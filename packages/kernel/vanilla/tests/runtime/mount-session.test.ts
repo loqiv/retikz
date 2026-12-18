@@ -1,5 +1,5 @@
-import type { IRScene } from '@retikz/core';
 // @vitest-environment jsdom
+import type { IRScene } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite } from '@retikz/core';
 import type { SceneCommit, ReconcilerPreparedCommit } from '@retikz/reconciler';
 import type { InputRendererFactory, InputRenderRuntimeConfig, RendererFactory } from '@retikz/render/runtime';

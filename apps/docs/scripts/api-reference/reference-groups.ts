@@ -22,7 +22,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     {
       title: { zh: '比例尺配置', en: 'Scale configuration' },
       members: ['IRPlotScale', 'IRPlotScaleOperation', 'IRPlotCustomScale'],
-      schemas: ['ScaleSchema', 'ScaleOperationSchema', 'CustomScaleSchema'],
+      schemas: ['ScaleSchema', 'PlotScaleOperationSchema', 'CustomScaleSchema'],
     },
     {
       title: { zh: '位置映射', en: 'Position mapping' },
@@ -102,8 +102,8 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'IRPlotCustomCoordinate',
       ],
       schemas: [
-        'CoordinateSchema',
-        'CoordinateOperationSchema',
+        'PlotCoordinateSchema',
+        'PlotCoordinateOperationSchema',
         'Cartesian2DSchema',
         'Cartesian1DSchema',
         'Polar1DSchema',
@@ -143,7 +143,13 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     },
     {
       title: { zh: '单元投影', en: 'Cell projection' },
-      members: ['Cell', 'CellGeometry', 'CellProjectionOptions', 'CellProjectableCoordinate', 'hasProjectCell'],
+      members: [
+        'CoordinateCell',
+        'CellGeometry',
+        'CellProjectionOptions',
+        'CellProjectableCoordinate',
+        'hasProjectCell',
+      ],
     },
   ],
   'viz/data/scale': [
@@ -605,14 +611,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '持久化配置',
         en: 'Persistent configuration',
       },
-      members: [
-        'IRScope',
-        'IRScopeAnchorPosition',
-        'IRScopeDefaults',
-        'IRScopePosition',
-        'IRScopePositionTarget',
-        'IRScopeProperties',
-      ],
+      members: ['IRScope', 'IRScopeDefaults', 'IRScopePosition', 'IRScopePositionTarget', 'IRScopeProperties'],
       schemas: [
         'ScopeSchema',
         'ScopePositionSchema',
@@ -724,7 +723,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '颜色解析',
         en: 'Color parsing',
       },
-      members: ['ParsedCssColor', 'staticCssNamedColorHexByName', 'compositeOpaqueColor', 'parseStaticCssColor'],
+      members: ['ParsedCssColor', 'compositeOpaqueColor', 'parseStaticCssColor'],
       schemas: [],
     },
     {
@@ -748,15 +747,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
   'kernel/packages/math': [
     {
       title: { zh: '角度与扫描', en: 'Angles and sweeps' },
-      members: [
-        'AngleRange',
-        'DEG_TO_RAD',
-        'RAD_TO_DEG',
-        'alignAngleSweep',
-        'normalizeAngleRange',
-        'normalizeDegrees',
-        'normalizeSignedDegrees',
-      ],
+      members: ['AngleRange', 'DEG_TO_RAD', 'RAD_TO_DEG', 'alignAngleSweep', 'normalizeAngleRange', 'normalizeDegrees'],
       schemas: [],
     },
     {
@@ -797,7 +788,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       },
       members: [
         'InputArcBoundingCandidates',
-        'InputArcSweepAngle',
         'Circle',
         'Ellipse',
         'InputEllipseArcAnglePoint',
@@ -810,7 +800,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'collectArcBoundingCandidates',
         'collectEllipseArcBoundingCandidates',
         'convexHull',
-        'isAngleWithinArcSweep',
         'pointAtArcAngle',
         'pointAtEllipseArcAngle',
       ],
@@ -847,14 +836,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '几何相交',
         en: 'Geometric intersections',
       },
-      members: [
-        'InputCircleCircle',
-        'InputLineCircle',
-        'InputLineLine',
-        'InputRayArcIntersection',
-        'intersect',
-        'intersectRayWithArc',
-      ],
+      members: ['InputCircleCircle', 'InputLineCircle', 'InputLineLine', 'intersect'],
       schemas: [],
     },
     {
@@ -1059,7 +1041,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       },
       members: [
         'IRPatternLineStyle',
-        'IRPatternLineStyleCycle',
         'IRPatternPaint',
         'PatternDefinition',
         'PatternEmitContext',
@@ -1616,7 +1597,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'FlowRoutingCapability',
         'FlowSmoothRoute',
         'FlowSmoothRouting',
-        'createFlowLayoutCatalog',
+        'buildFlowLayoutCatalog',
         'routeFlowEdges',
       ],
       schemas: [],
@@ -1740,12 +1721,12 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'createFunctionBlock',
         'createPackageBlock',
         'createModuleBlock',
-        'codeEntityContribution',
+        'codeEntityProviderContribution',
         'CodeBlockDefinition',
         'CodeBlockComposeContext',
         'CodeBlockTokens',
         'defineCodeBlock',
-        'createCodeBlockContribution',
+        'createCodeBlockProviderContribution',
       ],
       schemas: [],
     },

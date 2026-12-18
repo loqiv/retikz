@@ -18,10 +18,7 @@ import type { IRPlotChannel } from '../../../schemas';
 export const channelValue = (channel: IRPlotChannel | undefined, row: DataRecord): unknown =>
   channel === undefined ? undefined : readFieldPath(row, channelField(channel));
 
-/**
- * 把字段值按展示格式串格式化
- * @description temporal 使用 d3-time-format，其余使用 d3-format；非法格式或非法值回退到 String(value)
- */
+/** 按展示格式串格式化字段值（temporal 使用 d3-time-format，其余使用 d3-format）；非法格式或值回退到 String(value) */
 const applyDisplayFormat = (
   value: unknown,
   displayFormat: string,
@@ -67,11 +64,7 @@ export const labelOf = (
   return text;
 };
 
-/**
- * 创建 plot 字段收集器，支持 channel 结构并把所有写入落到传入 Set
- * @param fields 接收字段名的可变集合；收集操作直接写入此集合
- * @returns 共享传入集合的字段收集器，常量绑定不会加入字段
- */
+/** 创建共享传入 Set 的 plot 字段收集器，收集时直接原地写入集合并忽略常量绑定 */
 export const createFieldCollector = (fields: Set<string>): PlotFieldCollector => ({
   addField: field => {
     if (field !== undefined) fields.add(field);

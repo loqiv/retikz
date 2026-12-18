@@ -1,8 +1,10 @@
-export type { SceneRuntimeSnapshot } from './scene-frame';
-export type { SceneIdentity } from '@retikz/reconciler';
-export * from '../error';
-export { calculateDisplaySize, RenderTracePhase, RenderTraceUnit } from '../_shared';
-export * from './config';
+export { RenderTracePhase, RenderTraceUnit, calculateDisplaySize } from '../_shared';
+export { RetikzRenderError, RetikzRenderErrorCode } from '../error';
+export type { RetikzRenderErrorOptions } from '../error';
+export { RenderCachePolicy } from './config';
+export type { InputRenderRuntimeConfig, RenderHandlerContribution, RenderRuntimeCanvasConfig } from './config';
+export { mergeRenderHandlers } from './handlers';
+export { RendererCapability, defineRenderer, isRenderer } from './renderer';
 export type {
   CanvasRenderer,
   CanvasRendererImmutableOptions,
@@ -16,13 +18,11 @@ export type {
   RendererDefinitionBase,
   RendererFactory,
   RendererHost,
-  RendererImmutableOptions,
   RendererRead,
   RendererReceipt,
   RendererTokenBase,
   SvgRenderer,
   SvgRendererImmutableOptions,
 } from './renderer';
-export { defineRenderer, isRenderer, RendererCapability } from './renderer';
+export type { SceneRuntimeSnapshot } from './scene-frame';
 export * from './target';
-export { mergeRenderHandlers } from './handlers';

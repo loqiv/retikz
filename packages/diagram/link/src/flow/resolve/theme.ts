@@ -13,12 +13,7 @@ import type {
   IRFlowLayoutIntent,
 } from '../schemas';
 
-/**
- * 合并两层稀疏 Flow 布局意图，高优先级覆盖中非 `undefined` 的字段替换基础值
- * @param base 基础布局意图
- * @param override 高优先级覆盖意图
- * @returns 合并后的布局意图对象
- */
+/** 合并两层稀疏 Flow 布局意图，高优先级覆盖中非 `undefined` 的字段替换基础值 */
 export const mergeFlowLayoutIntent = (
   base: IRFlowLayoutIntent | undefined,
   override: IRFlowLayoutIntent | undefined,
@@ -142,12 +137,7 @@ const mergeGroupDefaults = (
   };
 };
 
-/**
- * 按布局间距、节点、分组与边四类目标合并两层 Flow 稀疏默认配置
- * @param base 基础默认配置
- * @param override 高优先级覆盖配置
- * @returns 合并后的 Flow 默认配置
- */
+/** 按布局间距、节点、分组与边四类目标合并两层 Flow 稀疏默认配置 */
 export const mergeFlowDefaults = (
   base: IRFlowDefaults | undefined,
   override: IRFlowDefaults | undefined,
@@ -165,48 +155,35 @@ export const mergeFlowDefaults = (
   };
 };
 
-const defaultFlowThemeCache = new WeakMap<CanonicalTheme, IRFlowDefaults>();
-
-/**
- * 根据当前 Core Theme 生成内置的 Neutral Flow 节点与边默认外观基线
- * @param theme 当前生效的完整 Core Theme
- * @returns 节点主色、同色轻填充、对比文字色以及边默认描边与标签字号的基线配置
- */
-export const getDefaultFlowTheme = (theme: CanonicalTheme): IRFlowDefaults => {
-  const cached = defaultFlowThemeCache.get(theme);
-  if (cached !== undefined) return cached;
-
-  const foreground = theme.mode === ThemeMode.Light ? '#777777' : '#888888';
-  const preset: IRFlowDefaults = {
-    node: {
-      style: {
+const createNeutralFlowTheme = (foreground: string): IRFlowDefaults =>
+  Object.freeze({
+    node: Object.freeze({
+      style: Object.freeze({
         color: foreground,
         textColor: 'contrast',
         fill: 0.12,
         stroke: 1,
         strokeWidth: 1,
-      },
-    },
-    edge: {
-      style: {
+      }),
+    }),
+    edge: Object.freeze({
+      style: Object.freeze({
         stroke: foreground,
         strokeWidth: 1,
-      },
-      labelFont: { size: 'sm' },
-    },
-  };
-  defaultFlowThemeCache.set(theme, preset);
-  return preset;
-};
+      }),
+      labelFont: Object.freeze({ size: 'sm' }),
+    }),
+  });
 
-/**
- * 按内置 Neutral 基线、当前 Core Theme 对应的命名 Flow 主题定义与实例内联 `defaultFlow` 的顺序解析最终 Flow 默认配置
- * @param theme 当前生效的完整 Core Theme
- * @param styles 按名称索引的 Flow 主题定义注册表
- * @param inline 可选的实例级 `defaultFlow` 覆盖
- * @returns 合并后的 Flow 默认配置
- * @throws {RetikzLinkError} 命名主题未注册时抛出 `LINK_PROVIDER_DEFINITION_NOT_REGISTERED`；主题回调失败时抛出 `LINK_PROVIDER_DEFINITION_CALLBACK_FAILED`
- */
+const DEFAULT_FLOW_THEMES: Readonly<Record<ThemeMode, IRFlowDefaults>> = Object.freeze({
+  [ThemeMode.Light]: createNeutralFlowTheme('#777777'),
+  [ThemeMode.Dark]: createNeutralFlowTheme('#888888'),
+});
+
+/** 返回当前 Core Theme 模式对应的内置 Neutral Flow 节点与边默认外观基线 */
+export const getDefaultFlowTheme = (theme: CanonicalTheme): IRFlowDefaults => DEFAULT_FLOW_THEMES[theme.mode];
+
+/** 按内置 Neutral 基线、已注册命名 Flow 主题与实例内联 `defaultFlow` 顺序解析最终默认配置。命名主题未注册或回调失败时抛出 `RetikzLinkError` */
 export const resolveFlowTheme = (
   theme: CanonicalTheme,
   styles: ReadonlyMap<string, FlowThemeDefinition>,

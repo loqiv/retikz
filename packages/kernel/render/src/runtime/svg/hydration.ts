@@ -1,11 +1,7 @@
-import { hasSceneAnimations } from '../../animation';
+import { hasSceneAnimations } from '../../animation/_internal';
 import type { HydrationController, HydrationTarget } from '../../hydration';
-import {
-  createContextBuilder,
-  createHydrationController,
-  createSvgAnimationControls,
-  createLayoutPointProjector,
-} from '../../hydration';
+import { createHydrationController } from '../../hydration';
+import { createContextBuilder, createLayoutPointProjector, createSvgAnimationControls } from '../../hydration/_runtime';
 import type { InputRenderRuntimeConfig } from '../config';
 import { mergeRenderHandlers } from '../handlers';
 import type { SceneRuntimeSnapshot } from '../scene-frame';
@@ -60,7 +56,7 @@ export const createSvgHydration = (
     }
   }
 
-  /** 从事件 target 上溯到 会话拓扑已索引的 occurrence 元素 */
+  // 从事件 target 上溯到会话拓扑已索引的 occurrence 元素
   const locateElement = (event: Event): Element | null => {
     let element = event.target instanceof Element ? event.target : null;
 

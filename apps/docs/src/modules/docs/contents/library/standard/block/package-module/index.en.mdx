@@ -7,7 +7,7 @@ description: Represent distribution package dependencies, subpath entries, and e
 
 ## Using this topic
 
-After [installation and first render](/library/standard/get-start), import from `/block` (the preview below shows the output shared by all four forms). React and Vanilla collect dependencies automatically; direct IR compilation installs `@retikz/standard` and registers `codeEntityContribution.providers` (`IRScene` type annotation is optional from `@retikz/core`).
+After [installation and first render](/library/standard/get-start), import from `/block` (the preview below shows the output shared by all four forms). React and Vanilla collect dependencies automatically; direct IR compilation installs `@retikz/standard` and registers `codeEntityProviderContribution.providers` (`IRScene` type annotation is optional from `@retikz/core`).
 
 <ComponentPreview files="package-module-entry" mode="simple" />
 
@@ -37,7 +37,7 @@ export const Example = () => (
 ```tsx
 import type { IRScene } from '@retikz/core';
 import { Layout } from '@retikz/react';
-import { codeEntityContribution, createModuleBlock, createPackageBlock } from '@retikz/standard/block';
+import { codeEntityProviderContribution, createModuleBlock, createPackageBlock } from '@retikz/standard/block';
 
 const ir: IRScene = {
   type: 'scene',
@@ -53,7 +53,7 @@ const ir: IRScene = {
   ],
 };
 
-export const Example = () => <Layout ir={ir} compile={{ providers: codeEntityContribution.providers }} />;
+export const Example = () => <Layout ir={ir} compile={{ providers: codeEntityProviderContribution.providers }} />;
 ```
 
 </DocTab>
@@ -84,7 +84,7 @@ console.log(svg);
 
 ```ts
 import type { IRScene } from '@retikz/core';
-import { codeEntityContribution, createModuleBlock, createPackageBlock } from '@retikz/standard/block';
+import { codeEntityProviderContribution, createModuleBlock, createPackageBlock } from '@retikz/standard/block';
 import { compileToScene, renderToSvg } from '@retikz/vanilla';
 
 const ir: IRScene = {
@@ -100,7 +100,7 @@ const ir: IRScene = {
     createModuleBlock({ position: [260, 0], name: 'block', exports: ['Block', 'TypeBlock', 'PackageBlock'] }),
   ],
 };
-const compileResult = compileToScene(ir, { compile: { providers: codeEntityContribution.providers } });
+const compileResult = compileToScene(ir, { compile: { providers: codeEntityProviderContribution.providers } });
 const svg = renderToSvg(compileResult.scene);
 console.log(svg);
 ```

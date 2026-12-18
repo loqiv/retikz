@@ -1,11 +1,11 @@
 import type { Awaitable } from '@retikz/foundation';
 
+import type { DataRecord } from '../_shared';
 import type { FieldModel, DataTransformResult } from '../model';
 import type { AnyDataReducerImplementation } from '../operators/reducer';
 import type { AnyDataRegressionImplementation } from '../operators/regression';
 import type { AnyDataSelectorImplementation } from '../operators/selector';
 import type { DataLineageOptions } from '../provenance';
-import type { DataRecord } from '../shared';
 import type {
   AnyDataTransformDefinition,
   AnyDataTransformImplementation,

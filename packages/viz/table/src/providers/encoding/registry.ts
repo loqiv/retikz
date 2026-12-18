@@ -22,13 +22,7 @@ export const resolveCellVisualScaleRegistry = (
 ): ReadonlyMap<string, AnyCellVisualScaleDefinition> =>
   buildCellDefinitionRegistry(BUILTIN_CELL_VISUAL_SCALES, custom, 'visual scale');
 
-/**
- * 从注册表中查找指定名称的单元格视觉比例尺定义
- * @param name 视觉比例尺注册名
- * @param registry 已解析的视觉比例尺注册表
- * @returns 匹配的视觉比例尺定义
- * @throws {RetikzTableError} 当指定名称未在注册表中注册时抛出
- */
+/** 从注册表中查找指定名称的单元格视觉比例尺定义，未注册时抛出错误 */
 export const requireCellVisualScaleDefinition = (
   name: string,
   registry: ReadonlyMap<string, AnyCellVisualScaleDefinition>,

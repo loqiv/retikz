@@ -27,10 +27,7 @@ import {
 } from './result';
 import { TransformExecution } from './run';
 
-/**
- * 预检通过后生成的固定阶段执行计划，可重复 `bind` 到符合同一字段模型的实际输入，每次绑定返回独立的一次性执行实例
- * @template TSource 当前计划支持的原生源句柄类型
- */
+/** 预检通过后生成的固定阶段执行计划，可重复 `bind` 到符合同一字段模型的实际输入，每次绑定返回独立的一次性执行实例 */
 export class PreparedTransformPlan<TSource> implements Extract<DataTransformPreparation<TSource>, { kind: 'ready' }> {
   /** 已完成预检后对调用方返回的判别值 */
   readonly kind = 'ready';

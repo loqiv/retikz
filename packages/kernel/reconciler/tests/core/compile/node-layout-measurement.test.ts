@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CompiledBoundaryGeometry } from '../../../../core/src';
-import type { TexLowerer } from '../../../../core/src/compile';
+import type { CompiledBoundaryGeometry, TexLowerer } from '../../../../core/src/compile';
 import { BuiltinCompileWarningCode } from '../../../../core/src/compile';
 import type { CompileWarning } from '../../../../core/src/compile/_shared';
 import type { CompiledNodeLayout } from '../../../../core/src/compile/node';

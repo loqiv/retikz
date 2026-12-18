@@ -30,12 +30,7 @@ type FlexLayoutArtifactParams = Readonly<{
   crossGap: number;
 }>;
 
-/**
- * 根据已完成定位的子项与行信息生成 Flex 布局编译产物
- * @description 按原始输入顺序汇总子项几何记录，按交叉轴物理顺序输出各行信息，并收集主轴与交叉轴上的固定间距及分配空间段
- * @param params 组装 Flex 布局产物所需的子项、行状态、容器边界与间距参数
- * @returns 包含容器边界、子项定位、物理行信息及排序后间距明细的 `FlexLayoutArtifact`
- */
+/** 根据已完成定位的子项与行信息生成 `FlexLayoutArtifact`，按输入顺序汇总子项、按交叉轴物理顺序输出行并收集主/交叉轴间距明细 */
 export const createFlexLayoutArtifact = ({
   placedBySource,
   allocation,

@@ -5,13 +5,7 @@ import { BuiltinExtensionPatternName } from './constants';
 
 const DEFAULT_STROKE_WIDTH = 1;
 
-/**
- * 按需在图案图元列表底层前置一个平铺单元大小的背景矩形
- * @param context 图案绘制上下文
- * @param tileSize 当前正方形平铺单元的边长
- * @param motif 前景纹样图元列表
- * @returns 包含可选背景与前景纹样的完整图元列表
- */
+/** 按需在图案图元列表底层前置一个平铺单元大小的背景矩形 */
 const withBackground = (
   context: PatternEmitContext,
   tileSize: number,
@@ -21,12 +15,7 @@ const withBackground = (
     ? [...motif]
     : [{ type: 'rect', x: 0, y: 0, width: tileSize, height: tileSize, fill: context.background }, ...motif];
 
-/**
- * 从图案绘制上下文提取描边颜色、线宽与虚线等描边样式字段
- * @description 未显式提供 `stroke` 时回退使用 `color`，未提供 `strokeWidth` 时回退使用 `1`
- * @param context 图案绘制上下文
- * @returns 路径图元可用的描边样式字段集合
- */
+/** 从图案绘制上下文提取描边样式字段。未提供 `stroke` 时回退 `color`，未提供 `strokeWidth` 时回退 `1` */
 const strokeStyleOf = (
   context: PatternEmitContext,
 ): Pick<
@@ -64,12 +53,7 @@ const fillStyleOf = (context: PatternEmitContext) => ({
   ...(context.stroke === undefined ? {} : strokeStyleOf(context)),
 });
 
-/**
- * 构造无填充的线框纹样路径图元
- * @param context 图案绘制上下文
- * @param commands 纹样路径命令序列
- * @returns 仅描边的路径图元
- */
+/** 构造无填充的线框纹样路径图元 */
 const strokeMotifPath = (context: PatternEmitContext, commands: Array<PathCommand>): PathPrimitive => ({
   type: 'path',
   commands,

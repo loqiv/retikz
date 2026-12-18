@@ -48,10 +48,7 @@ export type InputEllipseArcBoundingCandidates = Omit<InputEllipseArcAnglePoint, 
   endAngleDeg: number;
 };
 
-/**
- * 枚举角度区间内经过的坐标轴方向角（0°、90°、180°、270°）
- * @description 区间跨度达到一整圈时返回全部四个方向角
- */
+/** 枚举角度区间内经过的坐标轴方向角（0°、90°、180°、270°），跨度达整圈时返回全部四个方向角 */
 const collectAxisAngles = (lowerAngle: number, upperAngle: number): Array<number> => {
   if (!Number.isFinite(lowerAngle) || !Number.isFinite(upperAngle)) return [];
 

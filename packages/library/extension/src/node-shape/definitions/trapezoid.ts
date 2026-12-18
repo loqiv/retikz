@@ -39,11 +39,7 @@ const shortSideOf = (params: TrapezoidShapeParams): Side => params.shortSide ?? 
 
 const shortSideRatioOf = (params: TrapezoidShapeParams): number => params.shortSideRatio ?? 0.72;
 
-/**
- * 构造根据最终外接矩形半轴生成梯形局部顶点的函数
- * @param params 梯形参数
- * @returns 接收最终半宽与半高并返回 4 个顺时针局部顶点的函数
- */
+/** 构造按最终外接半轴生成 4 个顺时针梯形局部顶点的函数 */
 const trapezoidVertices =
   (params: TrapezoidShapeParams) =>
   (halfWidth: number, halfHeight: number): Array<Position> => {

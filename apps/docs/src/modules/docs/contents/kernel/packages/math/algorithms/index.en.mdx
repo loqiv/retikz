@@ -39,17 +39,12 @@ When $\det$ nears zero, the directions are parallel; `segmentSegment` additional
 
 Routing an edge to a rounded corner or sector border requires casting a ray from an origin and finding its **nearest hit along a circular arc**.
 
-Function <ApiSourceLink label="intersectRayWithArc" path="packages/kernel/math/src/algorithms/arc-intersection.ts" startLine={24}>`intersectRayWithArc(input)`</ApiSourceLink> (taking <ApiSourceLink label="InputRayArcIntersection" path="packages/kernel/math/src/algorithms/arc-intersection.ts" startLine={6}>`InputRayArcIntersection`</ApiSourceLink>) solves the full-circle quadratic and filters candidates by two rules:
-
-1. Parameter $s$ exceeds tolerance (forward ray direction only, which also avoids self-hitting at $s = 0$ when a ray starts on the arc itself);
-2. The candidate's angle around the arc center falls inside the arc's directed sweep.
-
-It returns **ascending ray parameters** in $O(1)$ time, so index `0` is always the first hit at `origin + s * direction`. Remember that `s` is a ray parameter, not Euclidean distance—multiply by `vector2.length(direction)` if `direction` is not unit-length.
+Pass a single `ArcSegment` to <ApiSourceLink label="intersectContourRay" path="packages/kernel/math/src/algorithms/contour.ts" startLine={631}>`intersectContourRay(segments, rayOrigin, toward)`</ApiSourceLink>: it solves the ray-circle candidates, filters for forward hits ($s > \varepsilon$) whose angle falls inside the arc's directed sweep, and returns the nearest hit coordinate (or `undefined` when the ray misses).
 
 <ComponentPreview
   files={['ray-arc', 'ray-arc.preview.tsx']}
   size="sm"
-  caption="Forward ray-arc intersections highlighted in purple"
+  caption="Nearest forward ray-arc intersection highlighted in purple"
   defaultSourceFile="ray-arc.preview.tsx"
 />
 
@@ -245,7 +240,6 @@ When you only need a rectangle defined by two opposite corners (with optional ro
 
 ## Errors and limitations
 
-- **Ray parameter vs. distance**: `intersectRayWithArc` returns parameter `s` in `origin + s * direction`; multiply by direction length if `direction` is not a unit vector.
 - **Polygon edge points**: `polygon.containsPoint` leaves points sitting directly on edges undefined; test segment membership explicitly when boundary classification matters.
 - **Curve parameters and length caches**: Parameter `t` is generally not arc-length proportion; cached `totalLength` in `curve.parameterAtDistance` must match the same `sampleCount`; do not mutate `segment` while a `CurveLengthModel` is in use.
 - **Minimum knots**: `curve.catmullRomToCubic` requires at least 2 knots; coincident knots stay finite without dividing by zero, though arbitrary inputs are not guaranteed self-intersection-free.
@@ -263,12 +257,6 @@ This section summarizes the public algorithm and contour exports covered on this
       type: 'typeof intersect',
       description:
         'O(1) intersection namespace for lines, segments, and circles (`lineLine`, `segmentSegment`, `lineCircle`, `circleCircle`); paired with `InputLineLine`, `InputLineCircle`, and `InputCircleCircle`.',
-    },
-    {
-      name: 'intersectRayWithArc',
-      kind: 'function',
-      type: '(input: InputRayArcIntersection) => Array<number>',
-      description: 'Returns forward ray-arc intersection parameters sorted ascending.',
     },
     {
       name: 'Circle',

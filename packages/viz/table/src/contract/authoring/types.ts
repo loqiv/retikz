@@ -14,8 +14,8 @@ export type InputTableDetailColumn = Omit<IRTableDetailColumn, 'header'> & {
   header?: IRTableCellPayload | string;
 };
 
-/** 与宿主框架无关的明细表格输入配置 */
-export type InputDetailTableConfig = Omit<IRDetailTable, 'namespace' | 'type' | 'data' | 'structure'> & {
+/** 与宿主框架无关的明细表格构造选项 */
+export type DetailTableOptions = Omit<IRDetailTable, 'namespace' | 'type' | 'data' | 'structure'> & {
   /** 运行时绑定的外部数据集引用名 */
   dataReference: string;
   /** 可选数据字段模型 */
@@ -29,6 +29,6 @@ export type InputDetailTableConfig = Omit<IRDetailTable, 'namespace' | 'type' | 
   header?: boolean;
 };
 
-/** 与宿主框架无关的手工表格输入配置 */
-export type InputManualTableConfig = Omit<IRManualTable, 'namespace' | 'type' | 'data' | 'structure'> &
+/** 与宿主框架无关的手工表格构造选项 */
+export type ManualTableOptions = Omit<IRManualTable, 'namespace' | 'type' | 'data' | 'structure'> &
   Omit<IRManualTableStructure, 'kind'>;

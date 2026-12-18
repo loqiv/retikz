@@ -7,11 +7,7 @@ import type { FontResolveContext, FontSizeResolveContext } from './types';
 /** 文本默认行高系数 */
 export const DEFAULT_TEXT_LINE_HEIGHT_FACTOR = 1.2;
 
-/**
- * 将字号解析为绘图坐标中的数值
- * @description 缺省时继承当前字号；预设与 rem 相对根字号计算，em 相对继承字号计算，数值直接使用
- * @throws 继承字号不是有限正数，或字号字符串不受支持时抛出 RetikzCoreError
- */
+/** 将字号解析为绘图坐标数值（预设与 rem 相对根字号、em 相对继承字号、缺省继承当前字号）；继承字号非正有限数或字号不受支持时抛出 `RetikzCoreError` */
 export const resolveFontSize = (size: IRFont['size'] | undefined, context: FontSizeResolveContext): number => {
   const { rootFontSize, inheritedFontSize } = context;
   if (!Number.isFinite(inheritedFontSize) || inheritedFontSize <= 0) {

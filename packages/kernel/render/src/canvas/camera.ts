@@ -1,13 +1,8 @@
 import type { Scene } from '@retikz/core';
 
-import { evaluateTrack, isAutoplayTrigger } from '../animation';
+import { evaluateTrack, isAutoplayTrigger } from '../animation/_internal';
 
-/**
- * 在 ctx 上施加 scene 根镜头变换；无镜头则不动
- * @description 与 SVG wrapCamera 对齐：遍历**全部** viewBox track 并按数组序逐层叠加（非只取首个）；只施加
- *   **自动播**（load / 缺省）track，manual / visible / onEvent 镜头不随共享时钟自动播（trigger 语义，
- *   交 per-id 激活路径）。在绘制所有 prim 之前应用（caller 的 ctx.save/restore 作用域内）
- */
+/** 在绘制全部图元前按数组序叠加场景根的自动播放 `viewBox` 镜头变换（须处于调用方 `save` / `restore` 内）；非自动播放镜头交由 per-id 激活路径 */
 export const applySceneCamera = (ctx: CanvasRenderingContext2D, scene: Scene, time: number): void => {
   const { x: lx, y: ly, width: lw, height: lh } = scene.layout;
 

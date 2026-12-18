@@ -139,10 +139,7 @@ export const buildCartesianYScale = (hasRect: boolean, explicit: InputPlotScale 
   return buildPositionScale(AUTO_Y, explicit?.type ?? 'linear', explicit);
 };
 
-/**
- * 推断极坐标角向比例尺类型
- * @description 扇区按连续累积角界采用 `linear`，径向柱状分类采用 `band`，闭合折线采用 `point`，其余默认 `linear`
- */
+/** 推断极坐标角向比例尺类型（扇区为 `linear`，径向柱状为 `band`，闭合折线为 `point`，其余默认 `linear`）；显式类型冲突时报错 */
 export const buildAngleScale = (
   collected: PlotDeclarationNormalizationState,
   explicit: InputPlotScale | undefined,

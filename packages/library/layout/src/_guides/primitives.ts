@@ -7,13 +7,7 @@ const rectangleSteps = ({ x, y, width, height }: BoundsRect): Array<IRStep> => [
   { type: 'step', kind: 'rectangle', from: [x, y], to: [x + width, y + height] },
 ];
 
-/**
- * 根据局部矩形生成虚线边框辅助路径，指定斜纹角度时额外叠加斜线图案填充
- * @param rect 辅助框在容器局部坐标系中的矩形范围
- * @param color 边框及斜纹填充的颜色
- * @param rotation 可选的斜线图案旋转角度（单位为度），省略时不填充斜纹
- * @returns 描述辅助边框的路径 IR 节点
- */
+/** 根据局部矩形生成虚线边框辅助路径，指定旋转角度时额外叠加斜线图案填充 */
 export const guideFrame = (rect: BoundsRect, color: string, rotation?: number): IRPath => {
   const fill: IRPatternPaint | undefined =
     rotation === undefined ? undefined : { kind: 'pattern', shape: 'lines', color, size: 12, strokeWidth: 1, rotation };
@@ -29,14 +23,7 @@ export const guideFrame = (rect: BoundsRect, color: string, rotation?: number): 
   };
 };
 
-/**
- * 构造外框减去内框交集区域后的环形斜纹辅助路径，用于标注内边距或外边距而不遮挡内部区域
- * @param outer 外层矩形边界
- * @param inner 内层镂空参考矩形，与 `outer` 的交集部分按奇偶填充规则挖空
- * @param color 边框及斜纹填充的颜色
- * @param rotation 斜线填充图案的旋转角度（单位为度）
- * @returns 包含环形辅助路径的单元素数组；当外框面积非正或与内框完全重合时返回空数组
- */
+/** 构造外框减去内框交集区域后的环形斜纹辅助路径（奇偶填充挖空）。外框面积非正或与内框完全重合时返回空数组 */
 export const guideRing = (outer: BoundsRect, inner: BoundsRect, color: string, rotation: number): Array<IRPath> => {
   if (outer.width <= 0 || outer.height <= 0) return [];
   const x = Math.max(outer.x, inner.x),
@@ -49,11 +36,7 @@ export const guideRing = (outer: BoundsRect, inner: BoundsRect, color: string, r
   return [frame];
 };
 
-/**
- * 在指定局部坐标处生成十字准星辅助路径，与矩形锚点标记区隔以便同点重合时仍可辨识
- * @description 以传入的 `{ x, y }` 为中心、臂长为 `4`，使用指定颜色 `color` 绘制水平与垂直两条交叉线段
- * @returns 表示十字准星的路径 IR 节点
- */
+/** 在指定局部坐标处生成臂长为 `4` 的十字准星辅助路径，以便与矩形锚点重合时仍可辨识 */
 export const guideCross = ({ x, y }: { x: number; y: number }, color: string): IRPath => ({
   type: 'path',
   style: { stroke: color, strokeWidth: 1 },

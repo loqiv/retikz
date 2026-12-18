@@ -21,7 +21,7 @@ description: Use for read-only reviews of a Retikz package, package group, or al
 | ----------------------------------------------------- | ------------------------------------------------ |
 | [代码质量](focus/code-quality.md)                     | 行为是否正确，有无多余状态、重复校验或计算？     |
 | [职责与公开边界](focus/ownership.md)                  | 谁定义、实现、适配与消费？公开面是否符合包使命？ |
-| [JSDoc](focus/jsdoc.md)                               | 公开声明处的说明是否准确、足以指导调用？         |
+| [JSDoc](focus/jsdoc.md)                               | 公开声明说明是否准确、包内注释与格式是否合规？   |
 | [文档全面性](focus/docs-coverage.md)                  | 已有能力能否被用户找到、学会并正确使用？         |
 | [能力完备性](focus/capability-completeness.md)        | 已承诺的能力是否真正贯通到可观察结果？           |
 | [包就绪性](../develop/reference/package-readiness.md) | 应有的工程配套是否齐备，公共机制是否实际接入？   |

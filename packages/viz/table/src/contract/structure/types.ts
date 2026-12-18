@@ -1,7 +1,7 @@
 import type { FieldMeasurementType, IRDataModel, IRDataScalarValue } from '@retikz/data';
 import type { ZodType } from 'zod';
 
-import type { IRTableCellPayload, IRTableStructureOperation } from '../../schemas';
+import type { IRTableStructureOperation } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
 import type { TableStructureOutput } from './output';
 
@@ -66,6 +66,3 @@ export type AnyTableStructureDefinition = Omit<TableStructureDefinition, 'kind' 
    */
   build: (spec: never, context: TableStructureContext) => TableStructureOutput;
 };
-
-/** 结构构建契约中使用的递归只读单元格载荷 */
-export type ReadonlyTableCellPayload = DeepReadonly<IRTableCellPayload>;

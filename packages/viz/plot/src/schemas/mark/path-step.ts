@@ -7,14 +7,16 @@ import { PositionEncodingSchema } from '../encoding';
 import { MarkTargetSchema } from './anchor';
 
 // Core 的部分目标允许剥离未知字段；在解析前排除 Plot 位置与图元身份，避免混合输入被静默接受
-const coreTargetFields = object({
+const coreTargetFieldsSchema = object({
   x: never().optional(),
   y: never().optional(),
   z: never().optional(),
   mark: never().optional(),
 });
-const coreTargetSchema: ZodType<IRTarget> = TargetSchema.and(coreTargetFields.or(PositionSchema));
-const coreAxisTargetSchema: ZodType<IRAxisLineTarget> = AxisLineTargetSchema.and(coreTargetFields.or(PositionSchema));
+const coreTargetSchema: ZodType<IRTarget> = TargetSchema.and(coreTargetFieldsSchema.or(PositionSchema));
+const coreAxisTargetSchema: ZodType<IRAxisLineTarget> = AxisLineTargetSchema.and(
+  coreTargetFieldsSchema.or(PositionSchema),
+);
 
 /** 校验绘图空间目标、数据位置或图元实例引用 */
 export const PlotPathStepTargetSchema = union([coreTargetSchema, PositionEncodingSchema, MarkTargetSchema]);

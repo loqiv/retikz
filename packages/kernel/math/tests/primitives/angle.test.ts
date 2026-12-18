@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  DEFAULT_EPSILON,
-  alignAngleSweep,
-  normalizeAngleRange,
-  normalizeDegrees,
-  normalizeSignedDegrees,
-} from '../../src';
+import { DEFAULT_EPSILON, alignAngleSweep, normalizeAngleRange, normalizeDegrees } from '../../src';
+import { normalizeSignedDegrees } from '../../src/primitives';
 
 describe('角度归一化', () => {
   it.each([

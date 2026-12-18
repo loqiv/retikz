@@ -89,13 +89,7 @@ const alignmentAnchor = (start: number, size: number, alignment: TableCellAlignm
   }
 };
 
-/**
- * 根据内容分配边界与单元格内边距计算单元格外部尺寸贡献
- * @param allocationBounds 单元格内容的分配边界
- * @param padding 单元格四边内边距
- * @returns 已冻结的外部宽与高
- * @throws {RetikzTableError} 当结果尺寸溢出为非有限数时抛出
- */
+/** 根据内容分配边界与四边内边距计算单元格外部尺寸贡献；结果非有限时抛出错误 */
 export const calculateTableCellOuterSize = (
   allocationBounds: BoundsRect,
   padding: Readonly<BoundsInsets>,
@@ -109,12 +103,7 @@ export const calculateTableCellOuterSize = (
   return { width, height };
 };
 
-/**
- * 根据已求解的行列轨道与间距计算跨行列单元格的表格局部外框
- * @param input 行列轨道几何、单元格起始下标、跨度与行列间距
- * @returns 已冻结的单元格外框边界（包含跨越的内部轨道间距）
- * @throws {RetikzTableError} 当跨度范围非法或外框溢出为非有限数时抛出
- */
+/** 根据已求解的行列轨道与间距计算跨行列单元格的表格局部外框（包含跨越的内部间距）；跨度非法或结果非有限时抛出错误 */
 export const calculateTableCellBox = (input: InputTableCellBox): BoundsRect => {
   assertStartAndSpan(input.rowIndex, input.rowSpan, input.rows.length, 'row');
   assertStartAndSpan(input.columnIndex, input.columnSpan, input.columns.length, 'column');
@@ -135,13 +124,7 @@ export const calculateTableCellBox = (input: InputTableCellBox): BoundsRect => {
   return box;
 };
 
-/**
- * 按四边内边距向内收缩单元格外框，计算内容区边界
- * @param box 单元格在表格局部坐标下的外框
- * @param padding 单元格四边内边距
- * @returns 已冻结的内容区边界，宽高下限夹紧为 0
- * @throws {RetikzTableError} 当结果内容区溢出为非有限数时抛出
- */
+/** 按四边内边距向内收缩单元格外框计算内容区边界（宽高下限夹紧为 0）；结果非有限时抛出错误 */
 export const calculateTableCellContentBox = (box: BoundsRect, padding: Readonly<BoundsInsets>): BoundsRect => {
   const contentBox = {
     x: box.x + Math.min(padding.left, box.width),
@@ -154,12 +137,7 @@ export const calculateTableCellContentBox = (box: BoundsRect, padding: Readonly<
   return contentBox;
 };
 
-/**
- * 根据内容区与缩放后分配边界的对齐锚点计算表格局部平移量
- * @param input 内容区边界、分配边界及横纵对齐方式
- * @returns 已冻结的表格局部平移量
- * @throws {RetikzTableError} 当结果平移量溢出为非有限数时抛出
- */
+/** 根据内容区与缩放后分配边界的对齐锚点计算表格局部平移量；结果非有限时抛出错误 */
 export const calculateTableCellTranslation = (input: InputTableCellTranslation): TableCellTranslation => {
   const x =
     alignmentAnchor(input.contentBox.x, input.contentBox.width, input.horizontalAlign) -

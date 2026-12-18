@@ -262,14 +262,7 @@ const edgeInputs = (
     };
   });
 
-/**
- * 测量所有节点、分组外框与边标签尺寸，求解容器宽高对齐约束并生成完整布局计算输入
- * @param diagram 已解析的规范 Flow 流程图模型
- * @param context 当前复合组件编译上下文
- * @param definition 选定的 Flow 布局定义
- * @returns 包含规范模型、布局计算输入与元素测量映射的完整测量快照
- * @throws {RetikzLinkError} 节点、分组或标签探测失败时抛出 `LINK_FLOW_MEASUREMENT_FAILED`；宽高对齐约束无法满足时抛出 `LINK_FLOW_CONSTRAINT_UNSATISFIABLE`
- */
+/** 测量所有节点、分组外框与边标签尺寸，求解容器宽高对齐约束并生成完整布局计算输入。探测失败或宽高约束不可满足时抛出 `RetikzLinkError` */
 export const measureFlowDiagram = (
   diagram: CanonicalFlowDiagram,
   context: CompositeLayoutContext,

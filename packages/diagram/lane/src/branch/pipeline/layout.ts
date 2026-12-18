@@ -1,13 +1,7 @@
 import { RetikzLaneError, RetikzLaneErrorCode } from '../../errors';
 import type { BranchLayoutDefinition, InputBranchLayout, BranchLayoutOutput } from '../contract';
 
-/**
- * 调用 Branch 布局回调，并校验节点覆盖、严格推进、主线单轨、路由端点与最小净间距约束
- * @param definition 待执行的 Branch 布局定义
- * @param input 已测量的分支图布局输入
- * @returns 校验通过的布局输出
- * @throws {RetikzLaneError} 布局回调抛出异常时抛出 `LANE_PROVIDER_DEFINITION_CALLBACK_FAILED`；输出违反任意几何或拓扑契约时抛出 `LANE_BRANCH_LAYOUT_OUTPUT_INVALID`
- */
+/** 调用 Branch 布局回调并校验节点覆盖、严格推进、主线单轨、路由端点与最小净间距约束。回调失败或输出违反契约时抛出 `RetikzLaneError` */
 export const executeBranchLayout = (
   definition: BranchLayoutDefinition,
   input: InputBranchLayout,

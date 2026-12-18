@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { calculateScopeEnvelopeBounds, compileScopeRectangleEnvelope, mergeScopeEnvelopeBounds } from '../../src';
+import { calculateScopeEnvelopeBounds, calculateScopeRectangleEnvelope, mergeScopeEnvelopeBounds } from '../../src';
 import { BUILTIN_SHAPES } from '../../src/providers/shape/shape';
 
 describe('Scope 矩形摘要', () => {
@@ -11,8 +11,8 @@ describe('Scope 矩形摘要', () => {
     expect(merged).toEqual(
       calculateScopeEnvelopeBounds([{ position: [-20, 3] }, { position: [5, -8] }, { position: [40, 12] }]),
     );
-    expect(compileScopeRectangleEnvelope(merged).rect).toEqual({ x: 10, y: 2, width: 60, height: 20, rotate: 0 });
-    expect(compileScopeRectangleEnvelope(left).rect).toEqual({ x: -7.5, y: -2.5, width: 25, height: 11, rotate: 0 });
+    expect(calculateScopeRectangleEnvelope(merged).rect).toEqual({ x: 10, y: 2, width: 60, height: 20, rotate: 0 });
+    expect(calculateScopeRectangleEnvelope(left).rect).toEqual({ x: -7.5, y: -2.5, width: 25, height: 11, rotate: 0 });
     expect(left).toEqual({ minX: -20, minY: -8, maxX: 5, maxY: 3 });
   });
   it('平局保留前段正负零，合法空输入产生零包络', () => {
@@ -22,7 +22,7 @@ describe('Scope 矩形摘要', () => {
     expect(Object.is(merged?.minX, -0)).toBe(true);
     expect(Object.is(merged?.maxY, 0)).toBe(true);
     expect(calculateScopeEnvelopeBounds([])).toBeUndefined();
-    expect(compileScopeRectangleEnvelope(undefined)).toEqual({
+    expect(calculateScopeRectangleEnvelope(undefined)).toEqual({
       rect: { x: 0, y: 0, width: 0, height: 0, rotate: 0 },
       margin: { top: 0, right: 0, bottom: 0, left: 0 },
     });

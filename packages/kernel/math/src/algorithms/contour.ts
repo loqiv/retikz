@@ -91,11 +91,7 @@ export type FilletSolution = {
   isClampedToZero: boolean;
 };
 
-/**
- * 段的「偏移线 / 弧」：把段朝 fillet 圆心侧平移 / 缩放 r
- * @description fillet 圆心是两段各自偏移 r 后的交点。line 偏移成平行线；arc 偏移成同心弧（半径 ±r）
- *   返回用于求交的表示（直线 = 过 point 的方向 dir 线；圆 = center + radius）
- */
+/** 朝 fillet 圆心侧偏移 r 后的求交表示：直线段偏移为平行线，圆弧段偏移为半径 ±r 的同心圆 */
 type Offset =
   | { kind: 'line'; point: Position; direction: Position } // 过 point、方向 direction 的直线
   | { kind: 'circle'; center: Position; radius: number };
@@ -108,11 +104,7 @@ const segmentStart = (seg: ContourSegment): Position =>
 const segmentEnd = (seg: ContourSegment): Position =>
   seg.kind === 'line' ? seg.to : pointAtArcAngle(seg.center, seg.radius, seg.endAngleDeg);
 
-/**
- * 段在某端的「行进切线」单位向量
- * @description atStart=true 取起点处沿行进方向的切线，否则取终点处。line 两端切线相同；
- *   arc 切线垂直于半径，方向随 counterClockwise 翻转（CW: (-sinθ, cosθ)，CCW: (sinθ, -cosθ)）
- */
+/** 计算段在起点（`atStart` 为 `true`）或终点处的行进方向单位切线；圆弧切线随 `counterClockwise` 翻转 */
 const tangentAt = (seg: ContourSegment, atStart: boolean): Position => {
   if (seg.kind === 'line') return vector2.normalize([seg.to[0] - seg.from[0], seg.to[1] - seg.from[1]]);
 
@@ -123,10 +115,7 @@ const tangentAt = (seg: ContourSegment, atStart: boolean): Position => {
   return [-Math.sin(rad) * sign, Math.cos(rad) * sign];
 };
 
-/**
- * 把一个点投影到段上、返回沿段的「已走比例」(line: t∈[0,1]；arc: 已扫角 / 总跨度)
- * @description 用于逐角夹紧：校验切点是否落在该段长度（弧用角度）内。返回 fraction 可能 <0 或 >1 表示越界
- */
+/** 将点投影到段上并返回沿段已走比例（直线按参数 t、圆弧按扫描角占比），越界时可能小于 0 或大于 1 */
 const fractionAlong = (seg: ContourSegment, p: Position, fromStart: boolean): number => {
   if (seg.kind === 'line') {
     const ex = seg.to[0] - seg.from[0];
@@ -158,12 +147,7 @@ const fractionAlong = (seg: ContourSegment, p: Position, fromStart: boolean): nu
   return swept / span;
 };
 
-/**
- * 段朝 fillet 圆心侧偏移 r：line→平行线、arc→同心圆
- * @description fillet 圆心所在侧由接缝转向 turnSign 决定（叉积 tIn×tOut）：凸角圆心在轮廓内侧、
- *   凹角（反向转）圆心在外侧（弧仍嵌入凹槽）；故偏移侧 = 行进方向左手 (-dy, dx) 乘 turnSign 符号
- *   arc 同心偏移返回 radius−r 主候选；±r 两候选由 offsetSegmentAlt 补齐、求交后按真实距离校验择优
- */
+/** 将段朝 fillet 圆心侧（由 `turnSign` 决定）偏移 r；圆弧仅返回 `radius - r` 主候选，另一候选由 `offsetSegmentAlt` 补齐 */
 const offsetSegment = (
   seg: ContourSegment,
   r: number,
@@ -232,11 +216,7 @@ const buildFilletSolution = (
 /** 点到垂足的欧氏距离 */
 const distanceToLineFoot = (p: Position, foot: Position): number => Math.hypot(p[0] - foot[0], p[1] - foot[1]);
 
-/**
- * fillet 圆心 → 段上切点
- * @description line：圆心在直线上的垂足。arc：圆心与 arc 圆心连线 ∩ arc 圆周（朝 fillet 圆心一侧）。
- *   切点须落在段几何上（line 在线上、arc 在弧角度区间内）才有效，否则返回 undefined
- */
+/** 由 fillet 圆心求段上切点（直线取垂足，圆弧取连线与圆周交点）；切点未落入有效几何区间时返回 `undefined` */
 const tangentPointOn = (
   seg: ContourSegment,
   filletCenter: Position,
@@ -303,14 +283,7 @@ const createClampedFillet = (corner: Position): FilletSolution => ({
   isClampedToZero: true,
 });
 
-/**
- * 解算一个接缝（segA 终点 = segB 起点）的 fillet
- * @description segA / segB 至少一为 line（arc-arc 由调用方提前拒绝）；流程：
- *   1. 取接缝点 corner、前段到达切线 tIn、后段离开切线 tOut，叉积 turnSign 定转向（含内侧）
- *   2. 由两段「内侧偏移 r」求 fillet 圆心：候选交点中挑离两段距离均≈r、且落在 corner 内侧的那个
- *   3. 圆心到两段的垂足 / 投影点 = 两切点
- *   4. 逐角夹紧：切点须落在两段剩余长度内（fraction∈[0,1]），越界则缩 r 重解；r→0 标记不倒
- */
+/** 解算单个接缝（至少一段为直线）的圆角；通过解析公式或偏移求交定位切点，空间不足时夹紧半径直至保留尖角 */
 const solveFillet = (segA: ContourSegment, segB: ContourSegment, r: number): FilletSolution => {
   const corner = segmentEnd(segA);
   if (!Number.isFinite(r) || r <= DEFAULT_EPSILON) return createClampedFillet(corner);

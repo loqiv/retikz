@@ -227,10 +227,7 @@ const calculateIntervalTicks = (
   }
 };
 
-/**
- * 解析 axis guide 使用的刻度值和标签
- * @description 优先消费显式 ticks.values；否则委托 PositionScale.ticks。格式化按 tickKind 选择数字 / 时间 formatter，分类和未知 tickKind 保留原标签
- */
+/** 解析 axis guide 使用的刻度值与标签；优先消费显式 ticks.values，否则委托 PositionScale.ticks 并按 tickKind 格式化 */
 export const resolveGuideTicks = (
   scale: PositionScale,
   source?: IRPlotGuideTickSource,

@@ -1,8 +1,8 @@
 import { isFiniteNumber } from '@retikz/math';
 
+import type { DataRecord } from '../../_shared';
 import { prepareFieldReader, readFieldPath } from '../../model';
 import { DataSortOrder, orderRows } from '../../order';
-import type { DataRecord } from '../../shared';
 import { calculateQuantileBandStats, rankedByNumericField, spreadFactorOf } from '../statistics';
 import type { AnyDataSelectorDefinition, AnyDataSelectorImplementation, RowSelection } from './contract';
 import { defineDataSelector, defineDataSelectorImplementation } from './contract';

@@ -13,7 +13,7 @@ import { BuiltinPlotCoordinate, PlotMark, IntervalBoundKind } from '../../schema
 import type { IRPlotAxisGuide, IRPlotMark } from '../../schemas';
 import { lowerCartesianGrid, lowerPolarAngularGrid, lowerPolarRadialGrid } from '../guide';
 
-type LowerResolvedFrameGridInput = Readonly<{
+type InputFrameGridLowering = Readonly<{
   frame: CoordinateFrame;
   gridGuides: ReadonlyArray<IRPlotAxisGuide>;
   provenance: ProvenanceContext | undefined;
@@ -22,18 +22,15 @@ type LowerResolvedFrameGridInput = Readonly<{
   marks: ReadonlyArray<IRPlotMark>;
 }>;
 
-/**
- * 在已有坐标帧上直接下沉网格图层，避免为 grid 重跑一次完整的 `resolveCoordinateFrame`
- * @returns 已直接下沉的网格层列表；当坐标系或刻度契约需要回退完整坐标帧解析时返回 `undefined`
- */
-export const lowerGridLayersForResolvedFrame = ({
+/** 在已有坐标帧上直接下沉网格图层，避免重跑完整坐标帧解析；需回退完整解析时返回 undefined */
+export const lowerFrameGridLayers = ({
   frame,
   gridGuides,
   provenance,
   guideRoleRangeOverrides,
   hasPlacementOverride = false,
   marks,
-}: LowerResolvedFrameGridInput): Array<IRScope> | undefined => {
+}: InputFrameGridLowering): Array<IRScope> | undefined => {
   if (gridGuides.length === 0) return [];
   if (frame.type === BuiltinPlotCoordinate.Cartesian1D || frame.type === BuiltinPlotCoordinate.Polar1D) return [];
   if (hasPlacementOverride) return undefined;

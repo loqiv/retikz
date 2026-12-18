@@ -17,7 +17,7 @@ import { createPathServices } from './layout';
 /** ⚡只复制宿主已生成的 JSON 描边数据，保留共享引用与 undefined，避免通用结构化克隆开销 */
 const cloneStrokeOutput = (output: PathEmitOutput): PathEmitOutput => {
   const copies = new WeakMap<object, object>();
-  /** 递归脱离可变容器，同次输出内的别名仍指向同一副本 */
+  // 递归脱离可变容器，同次输出内的别名仍指向同一副本
   const cloneValue = (value: unknown): unknown => {
     if (value === null || typeof value !== 'object') return value;
     const cached = copies.get(value);
@@ -66,7 +66,7 @@ export const emitDefinedPath = (
     if (typeof registered === 'object' && registered.kind === 'resourceRef') allowedResourceIds.add(registered.id);
     return registered;
   };
-  /** 只认证本次返回给 Definition 的宿主裁绘组，校验时比对其隔离快照 */
+  // 只认证本次返回给 Definition 的宿主裁绘组，校验时比对其隔离快照
   const recordHostClips = (primitives: ReadonlyArray<ScenePrimitive>) => {
     for (const primitive of primitives) {
       if (primitive.type !== 'group') continue;
@@ -78,7 +78,7 @@ export const emitDefinedPath = (
   };
 
   let appearance: CompiledPathAppearance | undefined;
-  /** 只有 Definition 实际读取外观时才登记对应 paint，描边缓存命中不触发重复登记 */
+  // 只有 Definition 实际读取外观时才登记对应 paint，描边缓存命中不触发重复登记
   const getOrCreateAppearance = (): CompiledPathAppearance => {
     if (appearance !== undefined) return appearance;
     const resolvedFill = canonicalPath.fill === undefined ? undefined : registerPaint(canonicalPath.fill);

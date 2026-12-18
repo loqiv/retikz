@@ -4,9 +4,9 @@ import {
   collectArcBoundingCandidates,
   collectEllipseArcBoundingCandidates,
   DEFAULT_EPSILON,
-  isAngleWithinArcSweep,
   pointAtArcAngle,
 } from '../../src';
+import { isAngleWithinArcSweep } from '../../src/primitives';
 
 /*
  * 约定（与 polar.ts 一致）：

@@ -1,4 +1,4 @@
-import { collectFormatFields, resolveDataRows, resolveFieldTypes } from '@retikz/data';
+import { resolveFieldFormats, resolveDataRows, resolveFieldTypes } from '@retikz/data';
 import type { DataRecord, IRDataModel } from '@retikz/data';
 
 /** 值解析示例的可写控件状态 */
@@ -58,6 +58,6 @@ export const valueParsingResultOf = (values: ValueParsingValues): Array<DataReco
   const { rows, model } = valueParsingInputOf(values);
   const fields = new Set(['month', 'revenue']);
   const baseTypes = resolveFieldTypes(model, rows, fields);
-  const { fieldTypeMap, parsers } = collectFormatFields(model, baseTypes, fields);
+  const { fieldTypeMap, parsers } = resolveFieldFormats(model, baseTypes, fields);
   return resolveDataRows(rows, fieldTypeMap, undefined, parsers);
 };

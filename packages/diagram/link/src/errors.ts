@@ -71,10 +71,7 @@ type RetikzLinkErrorOptions = RetikzErrorOptions<RetikzLinkErrorCode, RetikzLink
 
 /** `@retikz/link` 抛出的统一结构化错误 */
 export class RetikzLinkError extends RetikzError<RetikzLinkErrorCode, RetikzLinkErrorDetails> {
-  /**
-   * 创建 Link 结构化错误实例
-   * @param options 错误码、描述消息及可选诊断详情
-   */
+  /** 创建 Link 结构化错误实例 */
   constructor(options: RetikzLinkErrorOptions) {
     super(options);
   }

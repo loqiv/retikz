@@ -141,7 +141,7 @@ export const createPathCompileContext = (
   runtime: CompileRuntime,
   pending: InputPathCompilation,
 ): PathCompileContext => {
-  /** ⚡按变换链对象身份缓存位置上下文，仅在当前 PathCompileContext 内有效，名称仍动态查询 */
+  // ⚡按变换链对象身份缓存位置上下文，仅在当前 PathCompileContext 内有效，名称仍动态查询
   const positionContextCache = new WeakMap<ReadonlyArray<Transform>, PositionTargetEvaluateContext>();
   const targetResolver = createPathTargetResolver(chain => {
     let context = positionContextCache.get(chain);

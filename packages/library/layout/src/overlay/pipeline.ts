@@ -25,7 +25,7 @@ import {
   boundedAxisProposal,
   compensatedLayoutSum,
   contentRectOf,
-  createEffectiveLayoutItems,
+  createKeyedLayoutItems,
   createLayoutContributionResult,
   exactAxisProposal,
   finalizeLayoutResult,
@@ -109,14 +109,7 @@ type InputOverlayFinalPlacement = Readonly<{
   lastTarget: number | undefined;
 }>;
 
-/**
- * 按子项索引与固有模式缓存并探测单个叠放子项的水平槽位宽度
- * @description 坐标定位子项若声明了显式宽高则按精确尺寸试算，否则按当前固有模式测量；对齐子项在容器存在有限垂直约束时扣除上下外边距作为垂直上限参考
- * @param state 当前叠放容器的测量上下文与缓存状态
- * @param item 待测量的叠放子项
- * @param mode 当前请求的固有尺寸测量模式
- * @returns 子项在当前模式下的水平槽位宽度
- */
+/** 按子项索引与固有模式缓存并探测单个叠放子项的水平槽位宽度（坐标子项优先用显式宽高，对齐子项参考有限垂直约束） */
 const measureOverlayWidth = (
   state: OverlayMeasureState,
   item: MeasuredOverlayItem,
@@ -144,14 +137,7 @@ const measureOverlayWidth = (
   return probed;
 };
 
-/**
- * 结合水平上下文约束探测并缓存单个叠放子项的垂直测量结果
- * @description 基线对齐子项保留完整 `SelectedItem` 以读取基线，其余子项仅缓存垂直槽位高度
- * @param state 当前叠放容器的测量上下文与缓存状态
- * @param item 待测量的叠放子项
- * @param mode 当前请求的固有尺寸测量模式
- * @returns 基线子项的完整试算结果，或其余子项的垂直槽位高度
- */
+/** 结合水平上下文约束探测并缓存单个叠放子项的垂直测量结果。基线对齐子项缓存完整 `SelectedItem`，其余仅缓存槽位高度 */
 const measureOverlayY = (
   state: OverlayMeasureState,
   item: MeasuredOverlayItem,
@@ -235,14 +221,7 @@ const measureOverlayHeightDemand = (
     }),
   ).height;
 
-/**
- * 求解叠放容器在指定坐标轴上的最终分配尺寸
- * @description 优先使用尺寸策略与提议直接决定的已知值，否则按最小与自然内禀需求汇总两端内边距后裁决分配尺寸
- * @param state 当前叠放容器的测量上下文与缓存状态
- * @param includedMeasured 参与容器尺寸计算的叠放子项列表
- * @param axis 目标求解坐标轴
- * @returns 容器在该坐标轴上的最终分配尺寸
- */
+/** 求解叠放容器在指定轴上的最终分配尺寸，优先采用已知策略值否则按内禀需求汇总内边距裁决 */
 const calculateOverlayAxisSize = (
   state: OverlayMeasureState,
   includedMeasured: ReadonlyArray<MeasuredOverlayItem>,
@@ -281,14 +260,7 @@ const calculateOverlayAxisSize = (
   }).allocationSize;
 };
 
-/**
- * 基于最终容器内容区对全部子项（含 `exclude`）执行最终布局探测
- * @description `positioned` 子项按显式宽高或自然缓存发起精确探测；`aligned` 子项按扣除 `margin` 后的可用空间发起 `exact`（`stretch`）或 `bounded` 探测
- * @param state 当前叠放容器的测量上下文与缓存状态
- * @param measured 全部叠放子项列表
- * @param content 扣除内边距后的容器内容矩形
- * @returns 按作者索引排列的最终布局探测结果列表
- */
+/** 基于最终容器内容区对全部叠放子项（含 `exclude`）执行最终布局探测 */
 const probeFinalOverlayItems = (
   state: OverlayMeasureState,
   measured: ReadonlyArray<MeasuredOverlayItem>,
@@ -321,13 +293,7 @@ const probeFinalOverlayItems = (
     });
   });
 
-/**
- * 计算参与指定基线对齐且计入容器尺寸的对齐子项共享基线纵坐标
- * @description 首基线从内容区顶部向下取最大上伸，末基线从内容区底部向上取最大下伸；无参与者时返回 `undefined`
- * @param name 目标内置基线名称（首基线或末基线）
- * @param input 测量子项、最终探测结果、内容区矩形与默认垂直对齐配置
- * @returns 相对叠放容器坐标系的共享基线纵坐标；无匹配参与者时为 `undefined`
- */
+/** 计算参与指定基线对齐且计入容器尺寸的对齐子项共享基线纵坐标，无参与者时返回 `undefined` */
 const calculateOverlayBaselineTarget = (
   name: BuiltinLayoutAlignmentGuideName,
   input: InputOverlayBaselineTarget,
@@ -363,11 +329,7 @@ const calculateOverlayBaselineTarget = (
   return input.content.y + input.content.height - descent;
 };
 
-/**
- * 计算全部子项的最终槽位与平移量，并对基线对齐的对齐子项按共享基线目标重校准纵坐标
- * @param input 容器配置、子项探测结果、内容区与首末基线目标
- * @returns 按作者声明顺序排列的已定位子项列表
- */
+/** 计算全部叠放子项的最终槽位与平移量，并对基线对齐子项按共享基线目标重校准纵坐标 */
 const placeFinalOverlayItems = ({
   node,
   measured,
@@ -428,14 +390,7 @@ const placeFinalOverlayItems = ({
     };
   });
 
-/**
- * 计算叠放容器对外暴露的首末基线引导列表
- * @description 仅由参与容器尺寸计算的对齐子项导出；存在共享基线目标时直接复用，否则按作者正序（首基线）或逆序（末基线）选取首个真实基线并回退到首项边界
- * @param placedBySource 按作者顺序排列的已定位叠放子项列表
- * @param firstTarget 容器内已求解的首基线纵坐标
- * @param lastTarget 容器内已求解的末基线纵坐标
- * @returns 对外发布的首末基线数组；无参与尺寸计算的对齐子项时返回 `undefined`
- */
+/** 计算叠放容器对外暴露的首末基线引导。仅统计参与尺寸计算的对齐子项，有共享目标直接复用否则按正/逆序取真实基线并回退边界，无匹配子项返回 `undefined` */
 const buildOutgoingAlignmentGuides = (
   placedBySource: ReadonlyArray<PlacedOverlayItem>,
   firstTarget: number | undefined,
@@ -498,9 +453,10 @@ const calculateOverlayAllocation = (node: CanonicalOverlayLayout, context: Layou
 
   // 2. 准备测量上下文与缓存，按需依次求解水平与垂直分配尺寸
   const padding = node.padding;
-  const measured: Array<MeasuredOverlayItem> = createEffectiveLayoutItems(node.children).map(
-    (authored, sourceIndex) => ({ authored, sourceIndex }),
-  );
+  const measured: Array<MeasuredOverlayItem> = createKeyedLayoutItems(node.children).map((authored, sourceIndex) => ({
+    authored,
+    sourceIndex,
+  }));
   const includedMeasured = measured.filter(item => item.authored.sizeParticipation === LayoutSizeParticipation.Include);
   const state: OverlayMeasureState = {
     context,

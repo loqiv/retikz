@@ -7,8 +7,7 @@ import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { ShapePathSchema, ShapeVertexAngleSchema } from '../_shared';
 
 /**
- * 星形内半径与外半径的比值 Schema
- * @description 取值位于 `[0, 1]` 区间，用于按外接圆半径比例推导星形凹陷内顶点的半径
+ * 星形内半径与外半径的比值 Schema（取值范围 `[0, 1]`，按外接圆半径比例推导凹陷内顶点半径）
  * @default 0.5
  */
 export const StarInnerRatioSchema = NormalizedFractionSchema.default(0.5).describe(

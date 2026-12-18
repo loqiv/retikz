@@ -4,7 +4,7 @@ import { createSurface, surfaceProvider } from '@retikz/standard/presentation';
 import { describe, expect, it } from 'vitest';
 
 import type { IRTable } from '../../src';
-import { createTableRuntimeContribution, TABLE_NAMESPACE, TableType } from '../../src';
+import { createTableProviderContribution, TABLE_NAMESPACE, TableType } from '../../src';
 import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 describe('Standard Surface 里面的 Table', () => {
@@ -15,7 +15,7 @@ describe('Standard Surface 里面的 Table', () => {
       id: 'people',
       structure: { kind: 'manual', rows: [['Ada']] },
     };
-    const tableContribution = createTableRuntimeContribution({});
+    const tableContribution = createTableProviderContribution({});
     const providerDefinitions = resolveCoreProviderDependencies({
       contributions: [
         {

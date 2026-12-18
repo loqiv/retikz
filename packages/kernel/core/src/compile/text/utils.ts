@@ -40,7 +40,7 @@ export const calculateLabelProjectedHalfExtent = (
 
 /** 按既有折行规则访问可断单元，连续空白作为一个空格 */
 export const visitTextTokens = (text: string, visit: (token: string) => void): void => {
-  /** CJK / 全角字符范围：无需空白分隔，折行时可按单字符切分 */
+  // CJK / 全角字符范围：无需空白分隔，折行时可按单字符切分
   const isCjk = (character: string): boolean => {
     const codePoint = character.codePointAt(0) ?? 0;
     return (

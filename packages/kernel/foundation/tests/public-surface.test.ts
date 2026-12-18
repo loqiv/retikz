@@ -21,7 +21,6 @@ describe('基础公共面', () => {
         'RetikzError',
         'RetikzFoundationError',
         'RetikzFoundationErrorCode',
-        'staticCssNamedColorHexByName',
         'JsonObjectSchema',
         'JsonValueSchema',
         'assertPlainDataContainers',

@@ -18,11 +18,7 @@ import {
   triangleMarkDefinition,
 } from './definitions';
 
-/**
- * 将路径标记定义包装为不可变的 Core 依赖提供者
- * @param definition 待注册的路径标记定义
- * @returns 对应路径标记能力的依赖提供者
- */
+/** 将路径标记定义包装为不可变的 Core 依赖提供者 */
 const markProviderOf = (definition: MarkDefinition): CoreDependencyProvider =>
   Object.freeze({
     key: Object.freeze({ capability: ProviderCapability.Mark, name: definition.name }),

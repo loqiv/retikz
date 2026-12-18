@@ -24,7 +24,7 @@ export type RibbonEndpointGeometry = {
 };
 
 /** 端点端帽几何解析所需的横截面、配置与注册表输入 */
-type ResolveEndpointCapInput = Readonly<{
+type InputEndpointCapResolution = Readonly<{
   /** 待解析的端点位置 */
   endpoint: 'start' | 'end';
   /** 该端点处的原始横截面几何 */
@@ -37,15 +37,8 @@ type ResolveEndpointCapInput = Readonly<{
   round: (value: number) => number;
 }>;
 
-/**
- * 根据注册表中的端帽定义解析指定端点的端帽几何并校验接点连续性
- * @description 会先根据端面轴向与中心线切向确定端面外向法向量，调用端帽定义解析参数并生成路径，
- * 再校验延伸距离的有限性、首尾接点与两侧边的对齐情况以及圆弧段的连通性
- * @param input 端帽解析所需的端点位置、横截面几何、端帽配置、注册表与坐标取整函数
- * @returns 包含原始端面中点、外向单位向量、延伸后两侧接点及端帽路径命令的几何结果
- * @throws 当端帽名称未注册、参数校验失败，或生成的端帽路径不连续、接点不匹配、包含非法几何时抛出 `RetikzExtensionError`
- */
-export const resolveEndpointCap = (input: ResolveEndpointCapInput): RibbonEndpointGeometry => {
+/** 按注册表中的端帽定义解析端点几何并校验接点连续性与圆弧连通性。端帽未注册、参数校验失败或路径几何不连续时抛出 `RetikzExtensionError` */
+export const resolveEndpointCap = (input: InputEndpointCapResolution): RibbonEndpointGeometry => {
   const { endpoint, section, cap, registry, round } = input;
   const definition = registry.get(cap.name);
   if (definition === undefined)

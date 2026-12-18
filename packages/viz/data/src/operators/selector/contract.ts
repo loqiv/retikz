@@ -1,7 +1,7 @@
 import type { Awaitable } from '@retikz/foundation';
 import type { ZodType } from 'zod';
 
-import type { DataRecord } from '../../shared';
+import type { DataRecord } from '../../_shared';
 import type { IRDataSelectorOperation } from './schema';
 
 /** 行选择器的单条选中结果 */

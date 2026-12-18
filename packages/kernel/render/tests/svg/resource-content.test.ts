@@ -2,8 +2,15 @@
 import type { Scene, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
-import { bindWaapiDescriptors } from '../../src/animation';
+import type { AnimationControls } from '../../src/animation';
+import { bindWaapiDescriptorElements } from '../../src/animation/binding';
 import { renderToSvgString } from '../../src/svg';
+
+const bindWaapiDescriptors = (root: Element): AnimationControls =>
+  bindWaapiDescriptorElements(
+    [...(root.matches('[data-retikz-anim]') ? [root] : []), ...root.querySelectorAll('[data-retikz-anim]')],
+    () => true,
+  );
 import { compileTestResult } from '../helpers/compilation';
 
 describe('资源中的基础图元', () => {

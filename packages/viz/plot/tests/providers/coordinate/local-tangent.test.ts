@@ -5,12 +5,12 @@ import {
   createCartesian1DCoordinate,
   createPolarCoordinate,
   createPolar1DCoordinate,
-  resolveScaleRegistry,
+  resolvePlotScaleRegistry,
 } from '../../../src/providers';
 import type { InputPolarCoordinate } from '../../../src/providers';
 import { resolvePositionScale } from '../../../src/resolve/scale';
 
-const registry = resolveScaleRegistry();
+const registry = resolvePlotScaleRegistry();
 const scale = resolvePositionScale({ type: 'linear', name: 'x', domain: [0, 360] }, [0, 360], [0, 360], { registry });
 const polarInput: InputPolarCoordinate = {
   center: [0, 0],

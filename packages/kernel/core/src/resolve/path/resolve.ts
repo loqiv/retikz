@@ -49,9 +49,8 @@ const LABEL_POSITION: Record<PathLabelPosition, number> = {
 const isBuiltinStrokePath = (path: PathColorSource): boolean =>
   (path.kind ?? BuiltinPath.Stroke) === BuiltinPath.Stroke;
 
-/** 判断 Path 是否没有有效填充 */
-const hasNoEffectivePathFill = (path: PathColorSource): boolean =>
-  path.style?.fill === undefined || path.style.fill === 'none';
+/** 判断 Path 是否带有可见填充 */
+const hasPathFill = (path: PathColorSource): boolean => path.style?.fill !== undefined && path.style.fill !== 'none';
 
 /** 检查标签断线配置：显式设置仅限内置 Stroke 路径，开启时要求路径无填充 */
 const assertPathLabelInterruption = (
@@ -67,7 +66,7 @@ const assertPathLabelInterruption = (
     );
   }
 
-  if (label.interrupt && !hasNoEffectivePathFill(path)) {
+  if (label.interrupt && hasPathFill(path)) {
     throw new RetikzCoreError(
       RetikzCoreErrorCode.Resolve,
       `Path label interruption at ${formatPropertyPath(labelPath)}.interrupt cannot be used on a filled Stroke path.`,
@@ -474,7 +473,7 @@ export const resolvePath = (path: IRPathBase, context: PathResolveContext): Path
   const labelDefault = context.scopeDefaults?.path?.label ?? {};
   const labelMasterColor = labelDefault.color ?? styled.style?.color;
   const colorsResolved = resolvePathContextualColors(styled, context, irPath, labelMasterColor);
-  const canAutomaticallyInterrupt = isBuiltinStrokePath(colorsResolved) && hasNoEffectivePathFill(colorsResolved);
+  const canAutomaticallyInterrupt = isBuiltinStrokePath(colorsResolved) && !hasPathFill(colorsResolved);
   assertPathEndpointOverlapHost(colorsResolved, irPath);
   // ⚡无填充的内置 Stroke 接受所有断线取值，不遍历步骤做必然通过的校验
   if (!canAutomaticallyInterrupt) assertPathLabelInterruptionPolicy(colorsResolved, irPath);

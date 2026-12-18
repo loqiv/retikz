@@ -6,7 +6,7 @@ import type { SceneRuntime } from '@retikz/vanilla';
 const canInsert = (child: IRChild): child is InputWeaveElement =>
   !('namespace' in child) && (child.type !== 'scope' || child.children.every(canInsert));
 
-/** ⚡基础元素的类型是固定枚举；只有 Composite 的两个开放名称需要结构化编码。 */
+/** ⚡基础元素的类型是固定枚举；只有 Composite 的两个开放名称需要结构化编码 */
 const identity = (child: IRChild, index: number): string => {
   const type = 'namespace' in child ? JSON.stringify([child.namespace, child.type]) : child.type;
   if (child.key !== undefined) return type + ':key:' + child.key;
@@ -14,16 +14,16 @@ const identity = (child: IRChild, index: number): string => {
   return type + ':index:' + index;
 };
 
-/** ⚡仅对乱序兄弟求旧下标的最长递增子序列；未保留的位置改为插入。 */
+/** ⚡仅对乱序兄弟求旧下标的最长递增子序列；未保留的位置改为插入 */
 const retainOrderedChildren = (matches: Int32Array, next: ReadonlyArray<IRChild>): boolean => {
   const tails: Array<number> = [];
   const successors = new Int32Array(matches.length);
-  // 从右向左找递减序列；同长时优先保留在新声明中先出现的项，保持原有更新身份。
+  // 从右向左找递减序列；同长时优先保留在新声明中先出现的项，保持原有更新身份
   let anchor = Infinity;
   for (let i = matches.length - 1; i >= 0; i--) {
     const rank = matches[i];
     if (rank < 0) continue;
-    // 若前面的匹配跨过了不可重插的子树，沿用原来的整图替换边界。
+    // 若前面的匹配跨过了不可重插的子树，沿用原来的整图替换边界
     if (rank > anchor) return false;
     let low = 0;
     let high = tails.length;
@@ -34,7 +34,7 @@ const retainOrderedChildren = (matches: Int32Array, next: ReadonlyArray<IRChild>
     }
     successors[i] = low === 0 ? -1 : tails[low - 1];
     tails[low] = i;
-    // 必须保留 Composite 或包含它的 Scope；截断无法经过该锚点的更长候选。
+    // 必须保留 Composite 或包含它的 Scope；截断无法经过该锚点的更长候选
     if (!canInsert(next[i])) {
       anchor = rank;
       tails.length = low + 1;
@@ -48,7 +48,7 @@ const retainOrderedChildren = (matches: Int32Array, next: ReadonlyArray<IRChild>
   return true;
 };
 
-/** 返回同序标记或每个新位置对应的旧下标（-1 表示插入）；身份不唯一时不能推导批次。 */
+/** 返回同序标记或每个新位置对应的旧下标（-1 表示插入）；身份不唯一时不能推导批次 */
 const matchChildren = (previous: ReadonlyArray<IRChild>, next: ReadonlyArray<IRChild>) => {
   const indexes = new Map<string, number>();
   let aligned = previous.length === next.length;
@@ -58,7 +58,7 @@ const matchChildren = (previous: ReadonlyArray<IRChild>, next: ReadonlyArray<IRC
     if (aligned && previous[i] !== next[i] && key !== identity(next[i], i)) aligned = false;
   }
   if (indexes.size !== previous.length) return undefined;
-  // ⚡同序时一次唯一性检查同时覆盖新旧声明，不构造匹配表和保留集合。
+  // ⚡同序时一次唯一性检查同时覆盖新旧声明，不构造匹配表和保留集合
   if (aligned) return 'aligned';
 
   const matches = new Int32Array(next.length);
@@ -94,7 +94,7 @@ export const buildElementBatch = (
   const patched: Array<WeaveElementPatch> = [];
 
   const groupBindings = (bindings: ReadonlyArray<CompositeInputBinding>) => {
-    // ⚡普通场景没有运行时绑定，不为每层 Scope 创建空 Map。
+    // ⚡普通场景没有运行时绑定，不为每层 Scope 创建空 Map
     if (!bindings.length) return undefined;
     const groups = new Map<number, Array<CompositeInputBinding>>();
     for (const binding of bindings) {
@@ -121,7 +121,7 @@ export const buildElementBatch = (
     const nextInputs = groupBindings(newInputs);
     const parentId = runtime.getScopeId(oldPath, expected);
     if (matches !== 'aligned') {
-      // ⚡保留的下标已严格递增，反向扫描即可先删后插，不再建立 Set。
+      // ⚡保留的下标已严格递增，反向扫描即可先删后插，不再建立 Set
       let cursor = matches.length - 1;
       for (let i = previous.length - 1; i >= 0; i--) {
         while (cursor >= 0 && matches[cursor] === -1) cursor--;

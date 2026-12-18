@@ -28,15 +28,13 @@ Arcs and sectors frequently cross the `0° / 360°` seam (such as sweeping clock
 All angle helpers use **degrees**; convert to and from radians with <ApiSourceLink label="DEG_TO_RAD" path="packages/kernel/math/src/primitives/angle.ts" startLine={12}>`DEG_TO_RAD`</ApiSourceLink> and <ApiSourceLink label="RAD_TO_DEG" path="packages/kernel/math/src/primitives/angle.ts" startLine={15}>`RAD_TO_DEG`</ApiSourceLink>:
 
 - **Positive wrap**: Function <ApiSourceLink label="normalizeDegrees" path="packages/kernel/math/src/primitives/angle.ts" startLine={22}>`normalizeDegrees(angle)`</ApiSourceLink> maps any angle into `[0, 360)`.
-- **Signed wrap**: Function <ApiSourceLink label="normalizeSignedDegrees" path="packages/kernel/math/src/primitives/angle.ts" startLine={32}>`normalizeSignedDegrees(angle)`</ApiSourceLink> wraps into `(-180, 180]`, keeping `180°` positive.
 - **Unwrapped forward range**: Function <ApiSourceLink label="normalizeAngleRange" path="packages/kernel/math/src/primitives/angle.ts" startLine={44}>`normalizeAngleRange(start, end)`</ApiSourceLink> returns an <ApiSourceLink label="AngleRange" path="packages/kernel/math/src/primitives/angle.ts" startLine={2}>`AngleRange`</ApiSourceLink> (`{ start, end, mid }`), keeping `start` fixed and advancing `end` forward within one full turn.
 - **Directional alignment**: Function <ApiSourceLink label="alignAngleSweep" path="packages/kernel/math/src/primitives/angle.ts" startLine={58}>`alignAngleSweep(start, end, counterClockwise)`</ApiSourceLink> aligns `end` to the requested sweep direction—increasing (clockwise on screen) when `counterClockwise: false` and decreasing when `true`. Equal start/end preserves zero sweep, while non-zero full-turn inputs keep a full `360°` turn instead of collapsing to zero.
 
 ```ts
-import { alignAngleSweep, normalizeAngleRange, normalizeDegrees, normalizeSignedDegrees } from '@retikz/math';
+import { alignAngleSweep, normalizeAngleRange, normalizeDegrees } from '@retikz/math';
 
 normalizeDegrees(-30); // 330
-normalizeSignedDegrees(270); // -90
 normalizeAngleRange(300, 60); // { start: 300, end: 420, mid: 360 }
 alignAngleSweep(300, 60, false); // { start: 300, end: 420 }
 alignAngleSweep(300, 60, true); // { start: 300, end: 60 }
@@ -144,11 +142,10 @@ $$
 p(\theta)=(c_x+r\cos\theta,\ c_y+r\sin\theta),\qquad \theta\in\{0^\circ,90^\circ,180^\circ,270^\circ\}
 $$
 
-Five helpers in <ApiSourceLink label="arc.ts" path="packages/kernel/math/src/primitives/arc.ts" startLine={1}>`arc.ts`</ApiSourceLink> cover circular and axis-aligned elliptical arcs (paired with <ApiSourceLink label="InputArcBoundingCandidates" path="packages/kernel/math/src/primitives/arc.ts" startLine={5}>`InputArcBoundingCandidates`</ApiSourceLink>, <ApiSourceLink label="InputArcSweepAngle" path="packages/kernel/math/src/primitives/arc.ts" startLine={17}>`InputArcSweepAngle`</ApiSourceLink>, <ApiSourceLink label="InputEllipseArcAnglePoint" path="packages/kernel/math/src/primitives/arc.ts" startLine={32}>`InputEllipseArcAnglePoint`</ApiSourceLink>, and <ApiSourceLink label="InputEllipseArcBoundingCandidates" path="packages/kernel/math/src/primitives/arc.ts" startLine={44}>`InputEllipseArcBoundingCandidates`</ApiSourceLink>):
+Four public helpers in <ApiSourceLink label="arc.ts" path="packages/kernel/math/src/primitives/arc.ts" startLine={1}>`arc.ts`</ApiSourceLink> cover circular and axis-aligned elliptical arcs (paired with <ApiSourceLink label="InputArcBoundingCandidates" path="packages/kernel/math/src/primitives/arc.ts" startLine={5}>`InputArcBoundingCandidates`</ApiSourceLink>, <ApiSourceLink label="InputEllipseArcAnglePoint" path="packages/kernel/math/src/primitives/arc.ts" startLine={32}>`InputEllipseArcAnglePoint`</ApiSourceLink>, and <ApiSourceLink label="InputEllipseArcBoundingCandidates" path="packages/kernel/math/src/primitives/arc.ts" startLine={44}>`InputEllipseArcBoundingCandidates`</ApiSourceLink>):
 
 - **Sampling points**: Call <ApiSourceLink label="pointAtArcAngle" path="packages/kernel/math/src/primitives/arc.ts" startLine={82}>`pointAtArcAngle`</ApiSourceLink> and <ApiSourceLink label="pointAtEllipseArcAngle" path="packages/kernel/math/src/primitives/arc.ts" startLine={130}>`pointAtEllipseArcAngle`</ApiSourceLink>. On an ellipse, `angleDeg` is the **parametric angle**, which differs from the visual polar angle whenever $r_x \ne r_y$.
 - **Bounding candidates**: Call <ApiSourceLink label="collectArcBoundingCandidates" path="packages/kernel/math/src/primitives/arc.ts" startLine={93}>`collectArcBoundingCandidates`</ApiSourceLink> and <ApiSourceLink label="collectEllipseArcBoundingCandidates" path="packages/kernel/math/src/primitives/arc.ts" startLine={141}>`collectEllipseArcBoundingCandidates`</ApiSourceLink> to collect endpoints plus interior axis extrema for `boundsOf` (elliptical arc inputs carry no rotation angle and handle axis-aligned arcs only).
-- **Sweep membership**: Call <ApiSourceLink label="isAngleWithinArcSweep" path="packages/kernel/math/src/primitives/arc.ts" startLine={107}>`isAngleWithinArcSweep`</ApiSourceLink> to test whether an angle lies inside a directed arc interval.
 
 ## Errors and limitations
 
@@ -196,10 +193,10 @@ This section summarizes the public primitive exports covered on this page. See t
       description: 'Unwrapped angle interval and midpoint (in degrees) returned by `normalizeAngleRange`.',
     },
     {
-      name: 'normalizeDegrees / normalizeSignedDegrees / normalizeAngleRange / alignAngleSweep',
+      name: 'normalizeDegrees / normalizeAngleRange / alignAngleSweep',
       kind: 'function',
       type: '(angle: number) => number | (start: number, end: number) => AngleRange | (start: number, end: number, ccw: boolean) => { start: number; end: number }',
-      description: 'Normalize degrees into `[0, 360)` or `(-180, 180]`, and unwrap directed arc sweeps.',
+      description: 'Normalize degrees into `[0, 360)` and unwrap directed arc sweeps.',
     },
     {
       name: 'Position / Vector2',
@@ -260,11 +257,11 @@ This section summarizes the public primitive exports covered on this page. See t
         'Inscribed ellipse, circumscribed half-axes, containment checks, and directional boundary intersections.',
     },
     {
-      name: 'pointAtArcAngle / pointAtEllipseArcAngle / collectArcBoundingCandidates / collectEllipseArcBoundingCandidates / isAngleWithinArcSweep',
+      name: 'pointAtArcAngle / pointAtEllipseArcAngle / collectArcBoundingCandidates / collectEllipseArcBoundingCandidates',
       kind: 'function',
-      type: '(input) => Position | Array<Position> | boolean',
+      type: '(input) => Position | Array<Position>',
       description:
-        'Arc and axis-aligned ellipse-arc sampling, bounding candidates, and sweep checks; paired with `InputArcBoundingCandidates`, `InputArcSweepAngle`, `InputEllipseArcAnglePoint`, and `InputEllipseArcBoundingCandidates`.',
+        'Arc and axis-aligned ellipse-arc sampling and bounding candidates; paired with `InputArcBoundingCandidates`, `InputEllipseArcAnglePoint`, and `InputEllipseArcBoundingCandidates`.',
     },
   ]}
 />

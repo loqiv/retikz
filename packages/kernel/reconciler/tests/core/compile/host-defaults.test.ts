@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { SceneSchema, ScopeDefaultsSchema } from '../../../../core/src';
+import { SceneSchema } from '../../../../core/src';
+import { ScopeDefaultsSchema } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
 
 const render = (defaults: object, children: Array<object>) =>

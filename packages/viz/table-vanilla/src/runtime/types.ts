@@ -1,10 +1,10 @@
 import type { IRScene } from '@retikz/core';
 import type { Datasets } from '@retikz/data';
 import type { IRTable, TablesLoweringOptions, TableLayoutManifest, TableDataPreparationOptions } from '@retikz/table';
-import type { ProcessOptions, RenderToStringOptions } from '@retikz/vanilla';
+import type { ProcessOptions, RenderToSvgOptions } from '@retikz/vanilla';
 
 /** `renderTable` 同步渲染模式的共享选项 */
-export type TableRenderCommonOptions = RenderToStringOptions &
+export type TableRenderCommonOptions = RenderToSvgOptions &
   Pick<ProcessOptions, 'compile'> & {
     /** 根级 Core 主题配置 */
     theme?: IRScene['theme'];

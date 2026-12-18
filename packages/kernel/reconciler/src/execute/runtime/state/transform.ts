@@ -1,11 +1,7 @@
 import type { ComposedScopeTransform, IRPosition, Transform } from '@retikz/core';
-import { composeScopeTransform, applyScopeTransform, inverseScopeTransform } from '@retikz/core';
+import { applyScopeTransform, composeScopeTransform } from '@retikz/core';
 
-/**
- * 单次编译遍历共享的 Scope 变换组合器
- * @description 当前变换链由调用方传入，本对象不维护当前 Scope；组合操作不原位修改输入链或已有合成结果
- * @remarks 缓存按数组对象身份命中，内容相同但引用不同的链不共享缓存；输入链及其变换项在缓存期间应保持不变
- */
+/** 单次编译遍历共享的 Scope 变换组合器，不维护当前 Scope 且不原位修改输入链；缓存按输入数组身份命中，缓存期间调用方须保持链与项不变 */
 export class ScopeTransformComposer {
   /** 按变换链数组身份缓存合成矩阵及累计旋转、缩放信息 */
   private readonly transformCache = new WeakMap<ReadonlyArray<Transform>, ComposedScopeTransform>();
@@ -26,13 +22,7 @@ export class ScopeTransformComposer {
     return value;
   }
 
-  /**
-   * 将一组变换插入原链指定位置，并缓存组合链与合成结果
-   * @param chain 按祖先到当前层排列的原变换链
-   * @param index 插入位置，等于原链长度时表示追加
-   * @param transforms 保持自身顺序插入的变换序列
-   * @returns 非空组合返回新链或已有缓存；任一输入为空时直接复用另一输入
-   */
+  /** 将变换序列按原顺序插入原链指定位置（`index === chain.length` 表示追加）并缓存组合链与合成结果；任一输入为空时直接复用另一输入 */
   insert(
     chain: ReadonlyArray<Transform>,
     index: number,
@@ -75,10 +65,5 @@ export class ScopeTransformComposer {
   /** 将局部点按给定链投影到全局坐标，复用合成结果 */
   apply(point: IRPosition, chain: ReadonlyArray<Transform>) {
     return applyScopeTransform(point, this.compose(chain));
-  }
-
-  /** 将全局点反投影到给定链的局部坐标；链包含零缩放轴时抛出不可逆错误 */
-  inverse(point: IRPosition, chain: ReadonlyArray<Transform>) {
-    return inverseScopeTransform(point, this.compose(chain));
   }
 }

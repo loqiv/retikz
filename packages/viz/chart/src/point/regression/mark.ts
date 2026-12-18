@@ -71,13 +71,7 @@ const constantPathPropertiesOf = (properties: IRRegressionChartProperties): Json
   return result;
 };
 
-/**
- * 将回归图语义图元展开为可选观测点、主拟合趋势线与额外拟合趋势线 Plot mark 序列
- * @param encodings 经编码解析后的直接字段映射对象
- * @param properties 合并后的回归拟合与外观属性
- * @param showPoints 是否输出原始观测点图元
- * @returns 包含可选观测点与趋势线的非空 Plot mark 元组
- */
+/** 将回归图语义图元展开为可选观测点、主拟合趋势线与额外拟合趋势线 Plot mark 序列 */
 export const resolveRegressionMarkGroup = (
   encodings: JsonObject,
   properties: IRRegressionChartProperties,

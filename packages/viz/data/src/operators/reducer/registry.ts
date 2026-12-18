@@ -1,6 +1,6 @@
+import type { DataRecord } from '../../_shared';
+import { buildImplementationRegistry } from '../../_shared';
 import { RetikzDataError } from '../../error';
-import type { DataRecord } from '../../shared';
-import { buildImplementationRegistry } from '../../shared';
 import type { DataTransformOperator, DataTransformOutputDescriptor, DataTransformContext } from '../../transform';
 import type { AnyDataReducerDefinition, AnyDataReducerImplementation } from './contract';
 import { BUILTIN_DATA_REDUCER_IMPLEMENTATIONS, BUILTIN_DATA_REDUCERS } from './definitions';

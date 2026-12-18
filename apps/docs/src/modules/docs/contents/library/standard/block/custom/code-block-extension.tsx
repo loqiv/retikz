@@ -3,12 +3,12 @@ import { Layout } from '@retikz/react';
 import {
   CodeBlockFieldsSchema,
   CodeLogicSchema,
-  blockHeader,
-  blockTitle,
-  blockDescription,
-  blockField,
-  blockSection,
-  createCodeBlockContribution,
+  createBlockDescription,
+  createBlockField,
+  createBlockHeader,
+  createBlockSection,
+  createBlockTitle,
+  createCodeBlockProviderContribution,
   defineCodeBlock,
 } from '@retikz/standard/block';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
@@ -37,18 +37,18 @@ const service = defineCodeBlock({
     sectionBackground: { fill: theme.mode === 'dark' ? '#243047' : '#eaf0f8' },
   }),
   compose: (source, { codeBlockTokens: tokens }) => [
-    blockHeader({
+    createBlockHeader({
       prefix:
         source.icon === null
           ? undefined
           : (source.icon ?? { type: 'node', text: 'S', style: { textColor: tokens.accentColor } }),
       suffix: source.trail === null ? undefined : (source.trail ?? { type: 'node', text: 'service' }),
       children: [
-        blockTitle({ text: source.name, style: { textColor: tokens.textColor } }),
-        ...(source.description ? [blockDescription({ text: source.description })] : []),
+        createBlockTitle({ text: source.name, style: { textColor: tokens.textColor } }),
+        ...(source.description ? [createBlockDescription({ text: source.description })] : []),
       ],
     }),
-    blockSection({
+    createBlockSection({
       id: source.logic.id,
       title: source.logic.title,
       background: tokens.sectionBackground,
@@ -56,7 +56,7 @@ const service = defineCodeBlock({
         ? [source.logic.body.text]
         : source.logic.body.steps.map((step, i) => i + 1 + '. ' + step)
       ).map(text =>
-        blockField({
+        createBlockField({
           value: { text, style: { textColor: tokens.textColor, font: { family: tokens.codeFontFamily } } },
         }),
       ),
@@ -65,7 +65,7 @@ const service = defineCodeBlock({
 });
 
 const coreStyle = defineTheme({ name: 'service-example', resolve: () => ({}) });
-const contribution = createCodeBlockContribution(service);
+const contribution = createCodeBlockProviderContribution(service);
 
 const adapter: InputEmbedAdapter<ServiceSource> = {
   kind: 'example.serviceBlock',

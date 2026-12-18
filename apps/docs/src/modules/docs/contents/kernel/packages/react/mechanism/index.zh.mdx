@@ -11,7 +11,7 @@ description: 深入 @retikz/react 的 JSX 同步收集与事件旁路提取、bu
 
 <ComponentPreview files="react-pipeline" mode="simple" type="flow" />
 
-- **输入分流**：传入 `ir` 时跳过收集与事件扫描，直接进入主题/视窗/动画叠加；传入 `children` 时，先同步收集出 `InputScene`，再独立扫描出按 `id` 索引的 `HydrationHandlers`。
+- **输入分流**：传入 `ir` 时跳过收集与事件提取，直接进入主题/视窗/动画叠加；传入 `children` 时，在一次同步遍历中同时收集出 `InputScene` 与按 `id` 索引的 `HydrationHandlers`。
 - **宿主解耦**：`Layout` 不在 React Virtual DOM 中逐节点渲染 `<rect>` / `<path>`，而是只持有最外层 `<svg>` 或 `<canvas>`，把内部子节点与位图完全交给 `@retikz/vanilla/dom` 创建的 `RenderTarget` 管理。
 
 ## JSX 同步收集与事件旁路
@@ -22,7 +22,7 @@ description: 深入 @retikz/react 的 JSX 同步收集与事件旁路提取、bu
 
 1. **展开透明容器**：非合法 React 元素（`null` / `boolean` / 裸文本）直接跳过；`React.Fragment` 透明展开其 `children`。
 2. **识别 Kernel 标记并映射 `itemKey`**：按 `displayName` 命中 `Node`、`Path`、`Coordinate` 或 `Scope` 时，调用对应图元转换器（<ApiSourceLink label="convertNodeProps" path="packages/kernel/react/src/components/node/Node.tsx" startLine={121}>`convertNodeProps`</ApiSourceLink>、<ApiSourceLink label="convertPathProps" path="packages/kernel/react/src/components/path/Path.tsx" startLine={68}>`convertPathProps`</ApiSourceLink> 等）产出 `InputChild`（其中 `Node`、`Path`、`Scope` 一并透传 `paintOnly` 与 `pointerEvents`），并将显式传入的 `itemKey` 映射为 `InputChild.key`，不读取 React 保留的 `element.key`。
-3. **拦截类组件与短路 Tier 2 嵌入**：遇到函数类型节点时，先通过 `prototype.isReactComponent` 拦截类组件并抛出 `REACT_KERNEL_ERROR`；再调用 <ApiSourceLink label="readInputEmbedAdapter" path="packages/kernel/react/src/shared/embed.ts" startLine={79}>`readInputEmbedAdapter`</ApiSourceLink> 检查是否标记 `isTier2Embeddable`。命中时直接通过 <ApiSourceLink label="inputEmbedFromElement" path="packages/kernel/react/src/container/convert.ts" startLine={40}>`inputEmbedFromElement`</ApiSourceLink> 先剥离外层 `paintOnly` 与 `pointerEvents`，再调用 <ApiSourceLink label="createInputEmbedProps" path="packages/kernel/react/src/shared/embed.ts" startLine={103}>`createInputEmbedProps`</ApiSourceLink>（内部通过 `mapReactItemKey` 将 `itemKey` 映射为 `key`）转换领域属性并连同这两个参与策略一起构造 Vanilla `InputEmbed`（无显式 `id` 时生成 `${embedIdPrefix ?? '__retikz-react-embed'}:${kind}:${counter}` 匿名 ID），**不执行组件函数**。
+3. **拦截类组件与短路 Tier 2 嵌入**：遇到函数类型节点时，先通过 `prototype.isReactComponent` 拦截类组件并抛出 `REACT_KERNEL_ERROR`；再调用 <ApiSourceLink label="readInputEmbedAdapter" path="packages/kernel/react/src/shared/embed.ts" startLine={71}>`readInputEmbedAdapter`</ApiSourceLink> 检查是否标记 `isTier2Embeddable`。命中时直接通过 <ApiSourceLink label="inputEmbedFromElement" path="packages/kernel/react/src/container/convert.ts" startLine={40}>`inputEmbedFromElement`</ApiSourceLink> 先剥离外层 `paintOnly` 与 `pointerEvents`，再调用 <ApiSourceLink label="createInputEmbedProps" path="packages/kernel/react/src/shared/embed.ts" startLine={95}>`createInputEmbedProps`</ApiSourceLink>（内部通过 `mapReactItemKey` 将 `itemKey` 映射为 `key`）转换领域属性并连同这两个参与策略一起构造 Vanilla `InputEmbed`（无显式 `id` 时生成 `${embedIdPrefix ?? '__retikz-react-embed'}:${kind}:${counter}` 匿名 ID），**不执行组件函数**。
 4. **同步展开 Sugar 与用户封装组件**：其余普通函数组件（包括内置的 <ApiSourceLink label="Draw" path="packages/kernel/react/src/components/path/Draw.tsx" startLine={25}>`Draw`</ApiSourceLink>）直接同步执行 `type(props)` 并继续递归收集其返回树。
 
 图元内部的局部收集遵循同样的纯同步原则：
@@ -32,10 +32,10 @@ description: 深入 @retikz/react 的 JSX 同步收集与事件旁路提取、bu
 
 ### 为什么事件独立走旁路
 
-Core `IRScene` 要求 100% JSON 可序列化，因此交互回调函数不能夹带在 `InputScene` 中。在 `Layout` 内，由 <ApiSourceLink label="resolvedHandlers" path="packages/kernel/react/src/container/Layout.tsx" startLine={156}>`resolvedHandlers`</ApiSourceLink> 单独调用 <ApiSourceLink label="collectHydrationHandlers" path="packages/kernel/react/src/container/hydration.ts" startLine={118}>`collectHydrationHandlers`</ApiSourceLink> 扫描 JSX 子树：
+Core `IRScene` 要求 100% JSON 可序列化，因此交互回调函数不能夹带在 `InputScene` 中。在 `Layout` 内，由 <ApiSourceLink label="convertReactToInputSceneWithHandlers" path="packages/kernel/react/src/container/convert.ts" startLine={140}>`convertReactToInputSceneWithHandlers`</ApiSourceLink> 在收集 `InputScene` 的同一趟遍历中旁路提取事件注册表，再由 <ApiSourceLink label="resolvedHandlers" path="packages/kernel/react/src/container/Layout.tsx" startLine={156}>`resolvedHandlers`</ApiSourceLink> 与 `<Layout handlers>` 合并：
 
-- 遍历边界与 `convert.ts` 保持一致：`Fragment` 与普通函数组件继续展开，`<Scope>` 递归进入子图元；`<Node>`、`<Path>`、`<Draw>`、`<Coordinate>` 视为叶子停止向下递归；Tier 2 可嵌入组件在 <ApiSourceLink label="mergeElementHydrationHandlers" path="packages/kernel/react/src/container/hydration.ts" startLine={32}>`mergeElementHydrationHandlers`</ApiSourceLink> 捕获其自身 `id` 与事件后即刻短路，避免误展开其内部实现。
-- 同树内重复 `id` 在 `mergeElementHydrationHandlers` 中做浅覆盖合并（后声明覆盖同事件名）；而 JSX 收集结果与 `<Layout handlers>` 之间通过 `mergeRenderHandlers` 按注册序号 `0` / `1` 并存，同一事件会顺序触发两者。
+- 遍历边界与 `convert.ts` 完全一致：`Fragment` 与普通函数组件继续展开，`<Scope>` 递归进入子图元；`<Node>`、`<Path>`、`<Draw>`、`<Coordinate>` 视为叶子停止向下递归；Tier 2 可嵌入组件在 <ApiSourceLink label="collectElementHydrationHandlers" path="packages/kernel/react/src/container/hydration.ts" startLine={30}>`collectElementHydrationHandlers`</ApiSourceLink> 捕获其自身 `id` 与事件后即刻短路，避免误展开其内部实现。
+- 同树内重复 `id` 在 `collectElementHydrationHandlers` 中做浅覆盖合并（后声明覆盖同事件名）；而 JSX 收集结果与 `<Layout handlers>` 之间通过 `mergeRenderHandlers` 按注册序号 `0` / `1` 并存，同一事件会顺序触发两者。
 - 这样做还有一个直接收益：当父组件只重新创建了事件回调闭包、图形结构并未变化时，`resolvedIR` 引用保持不变，后续更新可直接命中“仅刷新渲染目标”分支，无需重新编译。
 
 ## `Layout` 更新分流与增量批次差分

@@ -98,7 +98,7 @@ export const layoutTextBlock = (
     let ascent = 0;
     let descent = 0;
 
-    /** 保存当前物理行并重置下一行的尺寸累积 */
+    // 保存当前物理行并重置下一行的尺寸累积
     const flushLine = () => {
       if (pieces.length === 0) {
         const empty = layoutTextLine([], {
@@ -129,11 +129,11 @@ export const layoutTextBlock = (
       sourceText += 'tex' in segment ? '\ufffc' : segment.text;
       return { segment, segmentIndex, start, end: sourceText.length };
     });
-    /** 当前作者行按片段索引缓存公式布局，避免折行候选重复降解 */
+    // 当前作者行按片段索引缓存公式布局，避免折行候选重复降解
     const texLayoutCache = new Map<number, CompiledTextLineLayout>();
     let lineSpan = 0;
     let tokenSpan = 0;
-    /** 布局作者行的指定范围，复用本行已降解的公式 */
+    // 布局作者行的指定范围，复用本行已降解的公式
     const measureRange = (start: number, end: number): CompiledTextLineLayout => {
       const result: CompiledTextLineLayout = { pieces: [], width: 0, ascent: 0, descent: 0 };
       // end 按作者顺序单调不减，范围内部的零长片段也参与行高计算
@@ -170,7 +170,7 @@ export const layoutTextBlock = (
     };
     let lineStart = 0;
     let lineEnd = 0;
-    /** 用指定范围替换当前物理行布局 */
+    // 用指定范围替换当前物理行布局
     const setRange = (start: number, end: number, lineLayout = measureRange(start, end)) => {
       lineStart = start;
       lineEnd = end;
@@ -192,7 +192,7 @@ export const layoutTextBlock = (
       continue;
     }
 
-    /** 尝试追加文本范围，超出宽度时先提交上一行 */
+    // 尝试追加文本范围，超出宽度时先提交上一行
     const appendRange = (start: number, end: number, tokenLayout?: CompiledTextLineLayout) => {
       const candidateStart = pieces.length === 0 ? start : lineStart;
       // ⚡候选行恰好是已测 token 时复用布局，跨 token 仍按整行测量

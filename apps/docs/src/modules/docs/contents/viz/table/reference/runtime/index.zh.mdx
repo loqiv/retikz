@@ -163,15 +163,15 @@ result.svg;
 result.manifest;
 ```
 
-| `renderTable` 选项 | 类型                                 | 默认值  | 描述                                                            |
-| ------------------ | ------------------------------------ | ------- | --------------------------------------------------------------- |
-| `theme?`           | `IRScene['theme']`                   | —       | 写入 standalone 根 Scene 的 Core Theme                          |
-| `data?`            | `Datasets`                           | `{}`    | Table 数据集                                                    |
-| `lowerOptions?`    | `TablesLoweringOptions`              | `{}`    | Formatter / Structure / Presentation / Visual Scale definitions |
-| `compile?`         | `RenderToStringOptions['compile']`   | `{}`    | Core compile options；额外 composites 写在这里                  |
-| `animation?`       | `RenderToStringOptions['animation']` | `{}`    | SSR 动画/截帧/easing 选项                                       |
-| `output?`          | `RenderToStringOptions['output']`    | `{}`    | SVG id 前缀与显示尺寸                                           |
-| `artifacts?`       | `boolean`                            | `false` | `true` 返回 `{ svg, manifest }`                                 |
+| `renderTable` 选项 | 类型                              | 默认值  | 描述                                                            |
+| ------------------ | --------------------------------- | ------- | --------------------------------------------------------------- |
+| `theme?`           | `IRScene['theme']`                | —       | 写入 standalone 根 Scene 的 Core Theme                          |
+| `data?`            | `Datasets`                        | `{}`    | Table 数据集                                                    |
+| `lowerOptions?`    | `TablesLoweringOptions`           | `{}`    | Formatter / Structure / Presentation / Visual Scale definitions |
+| `compile?`         | `ProcessOptions['compile']`       | `{}`    | Core compile options；额外 composites 写在这里                  |
+| `animation?`       | `RenderToSvgOptions['animation']` | `{}`    | SSR 动画/截帧/easing 选项                                       |
+| `output?`          | `RenderToSvgOptions['output']`    | `{}`    | SVG id 前缀与显示尺寸                                           |
+| `artifacts?`       | `boolean`                         | `false` | `true` 返回 `{ svg, manifest }`                                 |
 
 顶层 `composites` 已删除；使用 `compile.composites`。无论 `artifacts` 是否为 true，`renderTable()` 都只调用一次 `compileTable()`；false 只忽略 sidecar，不改变 Scene 或 transaction。
 

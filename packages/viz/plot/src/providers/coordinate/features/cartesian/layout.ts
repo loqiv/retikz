@@ -15,13 +15,7 @@ const maxLabelWidth = (
 ): number =>
   labels.length === 0 ? 0 : Math.max(...labels.map(text => measure({ type: 'node', ...node, text }, fontSize).width));
 
-/**
- * 根据整图尺寸、坐标轴刻度占位与额外预留计算绘图区矩形和最终四边留白
- * @description 自动留白使用 Core 文字测量结果，用户 `context.margin` 可逐边覆盖
- * @param context 包含尺寸、坐标轴、额外预留、边距覆盖与文字测量能力的布局上下文
- * @returns 计算得到的绘图区矩形与四边留白
- * @throws {RetikzPlotError} 当任一边留白非有限或为负，或留白之和超出画布尺寸导致无可用绘图区时抛出
- */
+/** 根据整图尺寸、坐标轴刻度占位、额外预留与用户边距覆盖计算绘图区矩形和最终四边留白；任一边留白非法或超出画布尺寸时抛出错误 */
 export const layoutPlotArea = (context: PlotAreaLayoutContext): PlotAreaLayout => {
   const { width, height } = context.size;
   const xAxis = context.axes.find(axis => axis.guide.dimension === 'x');

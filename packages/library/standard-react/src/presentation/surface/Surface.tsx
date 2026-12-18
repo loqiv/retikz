@@ -19,13 +19,7 @@ export type SurfaceProps = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'key
     children: ReactNode;
   };
 
-/**
- * 收集 `Surface` 的唯一子元素并组装为标准库承托面板输入结构
- * @param props `Surface` 元素上声明的原始属性对象
- * @param context 当前嵌入节点的场景收集上下文，用于为子元素生成稳定的嵌套标识前缀
- * @returns 可交由 `surfaceInputEmbedAdapter` 降级的 `InputSurface` 数据
- * @throws `RetikzStandardError` 当 `children` 转换结果不恰好包含一个绘图子节点时抛出
- */
+/** 收集 `Surface` 的唯一子元素并组装为 `InputSurface`；转换结果不为恰好一个绘图子节点时抛出 `AuthoringInvalid` 错误 */
 const createSurfaceInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const { children, ...input } = mapReactItemKey(props as SurfaceProps);
   const childInput = convertReactToInputScene(children, { embedIdPrefix: `${context.id}:child` });

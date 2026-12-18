@@ -50,7 +50,7 @@ const fieldMap: FieldSourcePathMap | undefined =
 | `numberString` | `continuous` | 允许前后空白与千分位逗号的数字串  |
 | `percent`      | `continuous` | 百分比串（如 `'50%'` 转为 `0.5`） |
 
-`format` 会蕴含字段类型；若同时显式声明 `type`，两者必须一致。存在格式解析器时直接按该格式解析，失败后交给校验阶段处理，不再回退默认转换。在直接调用 `@retikz/data` 时，用 `collectFormatFields()` 收集模型中的格式解析器并传给 `resolveDataRows()`。
+`format` 会蕴含字段类型；若同时显式声明 `type`，两者必须一致。存在格式解析器时直接按该格式解析，失败后交给校验阶段处理，不再回退默认转换。在直接调用 `@retikz/data` 时，用 `resolveFieldFormats()` 收集模型中的格式解析器并传给 `resolveDataRows()`。
 
 切换下方规范数据、混合数据与报表数据，观察同一消费配置如何接入不同存储格式：
 
@@ -149,7 +149,7 @@ const fieldMap: FieldSourcePathMap | undefined =
       description: '逻辑字段名到原始物理路径的映射（`fieldMap`），支持点分嵌套路径；省略项按同名读取。',
     },
     {
-      name: 'collectFormatFields',
+      name: 'resolveFieldFormats',
       kind: 'function',
       type: '(model, baseTypes, userSourceFields, registry?) => { fieldTypeMap, parsers }',
       description: '按模型中的 `format` 声明解析格式，返回更新后的类型映射与逐字段解析器。',

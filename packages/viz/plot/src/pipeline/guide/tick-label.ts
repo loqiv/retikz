@@ -9,7 +9,7 @@ type AxisTickLabelsToken = Exclude<NonNullable<IRPlotAxisGuide['tickLabels']>, f
 
 type AxisTickLabelLayoutToken = NonNullable<AxisTickLabelsToken['layout']>;
 
-type AxisTickLabelLayoutObject = Exclude<AxisTickLabelLayoutToken, false>;
+type AxisTickLabelLayoutConfig = Exclude<AxisTickLabelLayoutToken, false>;
 
 type TickLabelLayoutAxis = 'x' | 'y' | 'both';
 
@@ -120,7 +120,7 @@ const defaultTickLabelAutoAnglesOf = (mode: TickLabelLayoutMode): Array<number> 
 const tickLabelAutoRotateOf = (
   guide: IRPlotAxisGuide,
   nodes: ReadonlyArray<IRNode>,
-  layout: AxisTickLabelLayoutObject | undefined,
+  layout: AxisTickLabelLayoutConfig | undefined,
   options: TickLabelLayoutOptions,
 ): number => {
   const token = axisTickLabelsTokenOf(guide);
@@ -188,7 +188,7 @@ const applyTickLabelBounds = (
   boxes: ReadonlyArray<TickLabelBox>,
   axis: TickLabelLayoutAxis,
   range: readonly [number, number] | undefined,
-  layout: AxisTickLabelLayoutObject | undefined,
+  layout: AxisTickLabelLayoutConfig | undefined,
 ): Array<IRNode> => {
   if (range === undefined || axis === 'both' || layout?.bounds === false) return boxes.map(box => box.node);
 
@@ -254,7 +254,7 @@ const hideParityTickLabels = (
 
 const applyTickLabelHide = (
   nodes: ReadonlyArray<IRNode>,
-  layout: AxisTickLabelLayoutObject | undefined,
+  layout: AxisTickLabelLayoutConfig | undefined,
   options: TickLabelLayoutOptions,
   rotate: number,
 ): Array<IRNode> => {

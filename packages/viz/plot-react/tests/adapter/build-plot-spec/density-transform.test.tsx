@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createDensityAreaSpec } from '../../../../plot/tests/helpers/plot-spec-fixtures';
 import { buildPlotIR } from '../../../src/adapter';
 import { PathMark } from '../../../src/components/marks';
-import { PlotTransform } from '../../../src/components/transform';
+import { PlotTransform } from '../../../src/components/PlotTransform';
 
 describe('buildPlotIR 密度变换转发', () => {
   it('密度声明至红外', () => {

@@ -1,23 +1,23 @@
 export * from './builders';
 export * from './code';
 export {
-  block,
-  blockConstructorSection,
-  blockContent,
   blockDefinitions,
-  blockDescription,
-  blockField,
-  blockFooter,
-  blockHeader,
-  blockInputSection,
-  blockLogicSection,
-  blockMethodSection,
-  blockOutputSection,
-  blockPropertySection,
   blockProviders,
-  blockSection,
-  blockTitle,
   createBlock,
+  createBlockConstructorSection,
+  createBlockContent,
+  createBlockDescription,
+  createBlockField,
+  createBlockFooter,
+  createBlockHeader,
+  createBlockInputSection,
+  createBlockLogicSection,
+  createBlockMethodSection,
+  createBlockOutputSection,
+  createBlockPart,
+  createBlockPropertySection,
+  createBlockSection,
+  createBlockTitle,
 } from './composite';
 export * from './entities/composite';
 export * from './entities/schema';

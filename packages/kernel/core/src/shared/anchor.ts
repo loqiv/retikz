@@ -15,7 +15,7 @@ export const Side = {
 } as const;
 
 /** 标准角方向名称，是 core 内部唯一 corner 词汇 */
-export const Corner = {
+const Corner = {
   TopRight: 'top-right',
   TopLeft: 'top-left',
   BottomRight: 'bottom-right',
@@ -32,7 +32,7 @@ export type CenterAnchor = ValueOf<typeof CenterAnchor>;
 
 export type Side = ValueOf<typeof Side>;
 
-export type Corner = ValueOf<typeof Corner>;
+type Corner = ValueOf<typeof Corner>;
 
 export type Anchor = ValueOf<typeof Anchor>;
 
@@ -48,14 +48,11 @@ const cornerValues = [
 ] as const satisfies Readonly<Array<Corner>>;
 
 /** 先列四边、再列四角的八方向边界锚点集合 */
-export const anchorValues = [...sideValues, ...cornerValues] as const satisfies Readonly<Array<Anchor>>;
+const anchorValues = [...sideValues, ...cornerValues] as const satisfies Readonly<Array<Anchor>>;
 
 const anchorSet = new Set<string>(anchorValues);
 
-/**
- * 标准方向 anchor 在屏幕坐标系里的单位向量
- * @description 对角分量归一化，保证斜向 distance 与水平 / 垂直 distance 等长
- */
+/** 标准方向 anchor 在屏幕坐标系中的单位向量，对角分量已归一化以保证斜向距离与水平/垂直等长 */
 export const anchorUnitVectorByAnchor = {
   [Side.Top]: [0, -1],
   [Side.Bottom]: [0, 1],

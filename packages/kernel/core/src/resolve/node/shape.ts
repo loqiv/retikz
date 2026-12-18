@@ -73,10 +73,7 @@ const scaleJsonNumbers = (value: JsonValue, factor: number): JsonValue => {
 const scaleJsonObjectNumbers = (value: JsonObject, factor: number): JsonObject =>
   Object.fromEntries(Object.entries(value).map(([key, childValue]) => [key, scaleJsonNumbers(childValue, factor)]));
 
-/**
- * 查找节点形状定义，解析参数并应用节点缩放
- * @description 优先使用定义提供的 scaleParams；未提供时，将参数中的所有数值乘以两轴缩放系数的几何平均值
- */
+/** 查找节点形状定义、解析参数并应用节点缩放；未提供 `scaleParams` 时将参数内数值乘以两轴缩放几何均值 */
 export const resolveNodeShape = (input: InputNodeShapeResolve): CanonicalNodeShape => {
   const { node, shapeRegistry, scaleX, scaleY, irPath = [] } = input;
   const { type: shapeName, params: rawShapeParams } = resolveNodeShapePreset(node.shape);

@@ -215,10 +215,7 @@ const applyRangePadding = (
   return inverted;
 };
 
-/**
- * 解析连续 position scale 的最终 domain
- * @description 对单值 domain 先展开，再按显式 domain padding 单位与 scale 族约束处理 log / non-negative 等边界
- */
+/** 解析连续 position scale 的最终 domain；先展开单值域，再按显式 domainPadding 单位与 scale 族边界约束处理 */
 export const resolvePaddedDomain = (options: PaddedDomainResolveOptions): [number, number] => {
   assertFiniteDomain(options.domain, options.scaleName);
   const source: [number, number] = [options.domain[0], options.domain[1]];

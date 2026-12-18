@@ -88,14 +88,14 @@ export type CompiledPathAppearance = Readonly<
 >;
 
 /** Path 请求宿主标签编译时提供的已定位几何信息，不包含 Stroke 专属 interruption */
-export type PathLabel = Omit<PathDefinitionLabel, 'interrupt' | 'gap'>;
+export type HostPathLabel = Omit<PathDefinitionLabel, 'interrupt' | 'gap'>;
 
 /** Path 请求宿主标签编译时提供的已定位几何信息 */
 export type InputPathLabel = Readonly<{
   /** 标签配置相对宿主的来源路径，用于诊断 */
   sourcePath: PropertyPath;
   /** 按请求顺序排列的宿主标签 */
-  labels: ReadonlyArray<PathLabel>;
+  labels: ReadonlyArray<HostPathLabel>;
   /** 与标签逐项对应的几何采样点及切线 */
   samples: ReadonlyArray<
     Readonly<{

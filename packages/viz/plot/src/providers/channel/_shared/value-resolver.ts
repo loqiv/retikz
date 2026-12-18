@@ -84,11 +84,7 @@ export const createMarkValueResolver = <T>(
   };
 };
 
-/**
- * 将数据层的布尔或布尔字符串分类值还原为绘图布尔属性
- * @param value 原始字段值
- * @returns 解析出的布尔值；无法识别时返回 `undefined`
- */
+/** 将布尔值或布尔字符串分类值还原为绘图布尔属性，无法识别时返回 undefined */
 export const booleanChannelValue = (value: unknown): boolean | undefined => {
   if (typeof value === 'boolean') return value;
   switch (value) {

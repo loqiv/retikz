@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildPlotIR } from '../../../src/adapter';
 import { IntervalMark, PointMark } from '../../../src/components/marks';
-import { PlotTransform } from '../../../src/components/transform';
+import { PlotTransform } from '../../../src/components/PlotTransform';
 
 describe('buildPlotIR alpha.12 ADR-02（normalize / derive-interval / jitter 经同一 <PlotTransform> 透传）', () => {
   it('通过变换标准化然后堆叠百分比', () => {

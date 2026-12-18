@@ -16,10 +16,7 @@ import { ChartLayout } from './ChartLayout';
 
 const EMPTY_HOST: Pick<LayoutProps, 'width' | 'height' | 'viewBox'> = Object.freeze({});
 
-/**
- * 携带原始 slot 路径的 Chart declaration
- * @template TProps 具体图表 React 组件或声明组件接受的属性类型
- */
+/** 携带原始 slot 路径的 Chart declaration */
 export type CollectedChartDeclaration<TProps> = Readonly<{
   /** 当前声明组件的原始属性 */
   props: TProps;
@@ -46,13 +43,7 @@ type ChartTypeDeclarationCollector = (element: ReactElement, path: PropertyPath)
 export const duplicateDeclarationError = (name: string, path: PropertyPath): RetikzChartReactError =>
   new RetikzChartReactError(`chart react: ${name} may appear at most once at ${JSON.stringify(path)}`);
 
-/**
- * 收集图表公共子声明（`ChartData`、`ChartCoordinate`、`ChartLayout`、`ChartExtension`），并将具体类型子声明交由回调处理
- * @param children 去除展示文本标记后的 JSX 子节点
- * @param collectChartTypeDeclaration 具体图表类型提供的子声明识别回调
- * @returns 收集到的公共子声明对象
- * @throws {RetikzChartReactError} 当公共声明重复出现或遇到未支持的直接子节点时抛出
- */
+/** 收集图表公共子声明并将具体类型子声明交由回调处理；公共声明重复或遇到未支持的直接子节点时抛错 */
 export const collectChartDeclarations = (
   children: ReactNode,
   collectChartTypeDeclaration: ChartTypeDeclarationCollector,
@@ -149,13 +140,7 @@ type StandaloneChartDeclarations = Readonly<{
   host: Pick<LayoutProps, 'width' | 'height' | 'viewBox'>;
 }>;
 
-/**
- * 为独立渲染的图表提取外层 `<Layout>` 宿主尺寸与 `viewBox`，并将 `<ChartLayout>` 规范化为仅含 `layout` 的内部子声明
- * @param children 图表组件的原始 JSX 子节点
- * @param rootLayout 可选的根级 `layout` 属性，优先级高于 `<ChartLayout>` 宿主宽高
- * @returns 包含改写后 `children` 与外层 `<Layout>` 宿主属性的对象
- * @throws {RetikzChartReactError} 当 `<ChartLayout>` 重复出现或宽高不是正有限数值时抛出
- */
+/** 为独立渲染的图表提取外层 `<Layout>` 宿主尺寸与 `viewBox`，并将 `<ChartLayout>` 规范化为仅含 `layout` 的内部子声明；`<ChartLayout>` 重复或宽高非法时抛错 */
 export const prepareStandaloneChartDeclarations = (
   children: ReactNode,
   rootLayout?: ChartLayoutProps['layout'],
@@ -251,11 +236,7 @@ const isOrdinaryIterable = (value: unknown): value is Iterable<unknown> =>
   !isValidElement(value) &&
   Symbol.iterator in value;
 
-/**
- * 校验 `<ChartExtension>` 子节点不包含普通 `Iterable` 容器（仅支持 Plot 声明、数组、`Fragment` 与空槽位）
- * @param children `<ChartExtension>` 的 JSX 子节点
- * @throws {RetikzChartReactError} 当子节点包含非数组的普通 `Iterable` 对象时抛出
- */
+/** 校验 `<ChartExtension>` 子节点不包含非数组的普通 `Iterable` 容器（仅支持 Plot 声明、数组、`Fragment` 与空槽位），否则抛错 */
 export const assertChartExtensionChildren = (children: ReactNode): void => {
   const visit = (value: ReactNode): void => {
     if (Array.isArray(value)) {

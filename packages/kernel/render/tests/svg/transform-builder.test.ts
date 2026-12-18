@@ -1,7 +1,7 @@
 import type { Transform } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { buildTransform } from '../../src/svg';
+import { buildTransform } from '../../src/svg/transform-builder';
 
 describe('buildTransform: 单 kind', () => {
   it('默认两位舍入后负零输出为 0', () => {

@@ -1,10 +1,6 @@
 import { RetikzDataError } from '../error';
 
-/**
- * 按 `kind` 构建计算实现注册表，校验每个实现绑定的语义定义与 `definitions` 中为同一实例且无重复注册
- * @template TDefinition 带唯一 `kind` 键的语义定义类型
- * @template TImplementation 绑定到语义定义的计算实现类型
- */
+/** 按 `kind` 构建计算实现注册表，校验每个实现绑定的语义定义与 `definitions` 中为同一实例且无重复注册 */
 export const buildImplementationRegistry = <
   TDefinition extends { kind: string },
   TImplementation extends { definition: TDefinition },

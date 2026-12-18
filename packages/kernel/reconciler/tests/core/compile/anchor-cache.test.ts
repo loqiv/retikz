@@ -2,7 +2,7 @@ import { createBoundaryStore } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 import { strictObject } from 'zod';
 
-import type { CompiledBoundaryGeometry } from '../../../../core/src';
+import type { CompiledBoundaryGeometry } from '../../../../core/src/compile';
 import type { CompiledNodeLayout } from '../../../../core/src/compile/node';
 import type { ShapeDefinition } from '../../../../core/src/contract';
 import { defineShape } from '../../../../core/src/contract';

@@ -56,11 +56,7 @@ export const groupBodyAllocationProvider: CoreDependencyProvider = Object.freeze
   makeDefinition: () => groupBodyAllocationDefinition,
 });
 
-/**
- * 构造一个仅用于向分组外框申报正文分配边界的占位子元素
- * @param bounds 分组正文在局部坐标系中的分配矩形
- * @returns 对应的内部复合组件 IR
- */
+/** 构造一个仅用于向分组外框申报正文分配边界的占位子元素 */
 export const createGroupBodyAllocation = (bounds: Readonly<BoundsRect>): IRChild => ({
   namespace: LINK_NAMESPACE,
   type: GROUP_BODY_ALLOCATION_TYPE,

@@ -1,6 +1,6 @@
 import type { SceneResource } from '@retikz/core';
 
-import { buildClipDefinition, buildPaintDefinition } from '../../../src/svg';
+import { buildClipDefinition, buildPaintDefinition } from '../../../src/svg/builders';
 
 type Resources = { resources: Array<SceneResource>; idFor: (id: string) => string };
 

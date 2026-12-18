@@ -1,4 +1,4 @@
-import { createTableRuntimeContribution, TABLE_NAMESPACE } from '@retikz/table';
+import { createTableProviderContribution, TABLE_NAMESPACE } from '@retikz/table';
 import type { InputEmbedAdapter, InputEmbedContext } from '@retikz/vanilla';
 
 import { normalizeTable } from './normalize/table';
@@ -9,7 +9,7 @@ export const tableInputEmbedAdapter = {
   kind: TABLE_NAMESPACE,
   lower: (props: InputTableEmbed, _context: InputEmbedContext) => ({
     node: 'namespace' in props.table ? props.table : normalizeTable(props.table),
-    providerDependencies: createTableRuntimeContribution({
+    providerDependencies: createTableProviderContribution({
       data: props.datasets,
       lowerOptions: props.lowerOptions,
       composites: props.composites,

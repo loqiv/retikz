@@ -51,7 +51,7 @@ type LayoutArtifactItemBase = {
 
 ### 嵌套容器与 occurrence 隔离
 
-多层嵌套布局都在同一次 Core 编译中完成。每个容器通过内部辅助 <ApiSourceLink label="createEffectiveLayoutItems" path="packages/library/layout/src/_layout/resolve.ts" startLine={40}>`createEffectiveLayoutItems`</ApiSourceLink> 维护自己的局部子项 `key` 空间：省略 `key`（React 中为 `itemKey`）时，引擎按 `sourceIndex` 生成确定的唯一有效键（`item:0`、`item:1`……，遇到显式键冲突时自动追加后缀）；这个自动键只写入产物，不改写原始 Source IR。
+多层嵌套布局都在同一次 Core 编译中完成。每个容器通过内部辅助 <ApiSourceLink label="createKeyedLayoutItems" path="packages/library/layout/src/_layout/resolve.ts" startLine={34}>`createKeyedLayoutItems`</ApiSourceLink> 维护自己的局部子项 `key` 空间：省略 `key`（React 中为 `itemKey`）时，引擎按 `sourceIndex` 生成确定的唯一有效键（`item:0`、`item:1`……，遇到显式键冲突时自动追加后缀）；这个自动键只写入产物，不改写原始 Source IR。
 
 不同容器实例的产物由 Core 分配的编译期 occurrence 隔离。下图展示一个外层容器包含两个内层容器的场景（编号仅作读图辅助，不是序列化格式）：两个内层布局都声明了 `key: 'item'`，编译时仍按各自独立的 occurrence 发布 `LayoutArtifact`。
 

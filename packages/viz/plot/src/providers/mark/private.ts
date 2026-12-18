@@ -63,11 +63,7 @@ export const cellLayer = (
       };
 };
 
-/**
- * CellGeometry → core Node（统一装配）
- * @description rect → Node{position, minimumSize}；sector → Node{position:center, shape:sector}
- *   （半径 swap 保 outer>inner）；contour → Node{position: 顶点 AABB 中心, shape:contour{points}}；不可锚定 contour 返回 null
- */
+/** 将 CellGeometry 装配为 Core Node（rect、sector 或 contour）；不可锚定的 contour 返回 null */
 export const cellGeometryNode = (geometry: CellGeometry): IRNode | null => {
   if (geometry.kind === 'rect') {
     return {

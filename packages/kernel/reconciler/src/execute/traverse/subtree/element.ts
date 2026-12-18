@@ -184,28 +184,22 @@ export class CompileElementExecutor {
       };
     }
 
-    const drawing = this.finishDrawing(state);
-    const alignmentGuides =
-      state.alignmentGuides.length === 0 ? undefined : filterUnambiguousAlignmentGuides(state.alignmentGuides);
-
+    // 子树交付原始边界供父层放置；仅根 Scene 需要汇总 viewBox，对齐线由测量阶段交付。
+    const primitives = this.finishPrimitives(state);
     return {
-      ...drawing,
-      primitiveZIndices: this.output.hasZIndex
-        ? drawing.primitives.map(primitive => this.output.zIndexMap.get(primitive))
-        : [],
+      primitives,
+      visualBounds: undefined,
+      artifacts: this.runtime.context.shouldCaptureArtifacts ? orderCompileArtifacts(state.artifacts) : [],
+      primitiveZIndices: this.output.hasZIndex ? primitives.map(primitive => this.output.zIndexMap.get(primitive)) : [],
       layout: {
         allocations: state.allocations.filter(allocation => allocation.shouldSkipAllocation !== true),
-        ...(alignmentGuides === undefined ? {} : { alignmentGuides }),
       },
       geometries: state.geometries,
       bounds: state.bounds,
     };
   }
 
-  /**
-   * 遍历子元素并继承编译环境
-   * @param isRoot 是否处于本次子树编译的根层，用于选择初始来源信息和输入绑定，不一定是 Scene 根层
-   */
+  /** 遍历子元素并继承编译环境；`isRoot` 标识当前子树根层（用于选择初始来源与输入绑定，不一定是 Scene 根层） */
   compileChildren(
     children: ReadonlyArray<IRChild>,
     runtime: SubtreeCompileRuntime,

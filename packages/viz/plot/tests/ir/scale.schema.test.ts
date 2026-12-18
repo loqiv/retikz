@@ -1,7 +1,7 @@
 import { coerceTimestamp } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
-import { resolveScaleRegistry, builtinColorSchemeInterpolator } from '../../src/providers';
+import { resolvePlotScaleRegistry, builtinColorSchemeInterpolator } from '../../src/providers';
 import { resolveChannelScale } from '../../src/resolve/scale';
 import { ScaleSchema } from '../../src/schemas/scale';
 
@@ -15,7 +15,7 @@ const resolveColorRange = (source: unknown) =>
       coerceTimestamp,
       resolveColorScheme: builtinColorSchemeInterpolator,
     },
-    { registry: resolveScaleRegistry() },
+    { registry: resolvePlotScaleRegistry() },
     { checkFieldCompatible: false },
   );
 

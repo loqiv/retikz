@@ -36,10 +36,7 @@ export const isStrokeSegmentStep = (canon: CanonicalPathStep): canon is StrokeSe
   canon.kind === 'bend' ||
   canon.kind === 'fold';
 
-/**
- * 将普通 segment step 降级为 path commands
- * @returns `false` 表示 target clipping 失败，调用方应跳过整个 path
- */
+/** 将普通 segment step 降级为路径命令，返回 `false` 表示 target clipping 失败且调用方应跳过整个路径 */
 export const lowerSegmentStep = (step: StrokeSegmentStep, context: SegmentStepLoweringContext): boolean => {
   const { targetView, scopeChain, previous, currentAnchor, penOverride, commandEmitter } = context;
   const targetContext = { targetView, scopeChain };
