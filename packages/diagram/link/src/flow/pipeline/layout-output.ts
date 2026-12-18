@@ -67,7 +67,7 @@ const requireFiniteNumber = (
 ): number => (!Number.isFinite(value) ? invalidOutput(definition, path, 'expected a finite number.') : value);
 
 /** 校验矩形坐标与尺寸均为有限数值且宽高非负 */
-const parseLayoutBounds = (
+const canonicalizeLayoutBounds = (
   value: Readonly<BoundsRect>,
   definition: FlowLayoutDefinition,
   path: ReadonlyArray<string | number>,
@@ -268,7 +268,7 @@ export const assertPlacementInput = (
 };
 
 /** 校验 `placeLayout` 返回的容器与直接子项边界，确保子项顺序完整且保留测量尺寸。不满足时抛出 `RetikzLinkError` */
-export const parsePlacementOutput = (
+export const canonicalizePlacementOutput = (
   definition: FlowLayoutDefinition,
   input: InputFlowLayoutPlacement,
   value: FlowLayoutPlacementOutput,
@@ -289,7 +289,7 @@ export const parsePlacementOutput = (
       ]);
     }
 
-    const bounds = parseLayoutBounds(element.bounds, definition, [...elementPath, 'bounds']);
+    const bounds = canonicalizeLayoutBounds(element.bounds, definition, [...elementPath, 'bounds']);
     if (bounds.width !== expected.size.width || bounds.height !== expected.size.height) {
       invalidOutput(definition, [...elementPath, 'bounds'], 'Layout placement must preserve measured child size.', [
         expected.id,
@@ -299,7 +299,7 @@ export const parsePlacementOutput = (
     return { id: expected.id, bounds };
   });
 
-  return { bounds: parseLayoutBounds(value.bounds, definition, [...path, 'bounds']), elements };
+  return { bounds: canonicalizeLayoutBounds(value.bounds, definition, [...path, 'bounds']), elements };
 };
 
 /** 核对输入树中每个固定排列容器均已恰好调用一次 `placeLayout` 且最终输出严格保留其相对几何。缺漏调用或篡改几何时抛出 `RetikzLinkError` */
@@ -509,7 +509,7 @@ const assertRoute = (
 };
 
 /** 全面校验并归一化 Flow 布局回调输出，核验元素覆盖、尺寸、包含关系、兄弟无重叠、端点约束、路由参数值域与标签尺寸。违反任一契约时抛出 `RetikzLinkError` */
-export const parseFlowLayoutOutput = (
+export const canonicalizeFlowLayoutOutput = (
   definition: FlowLayoutDefinition,
   input: InputFlowLayoutComputation,
   value: FlowLayoutOutput,
@@ -529,7 +529,7 @@ export const parseFlowLayoutOutput = (
       ]);
     }
 
-    return { id: expected.id, bounds: parseLayoutBounds(elementValue.bounds, definition, [...path, 'bounds']) };
+    return { id: expected.id, bounds: canonicalizeLayoutBounds(elementValue.bounds, definition, [...path, 'bounds']) };
   });
   const boundsById = new Map(elements.map(element => [element.id, element.bounds]));
   assertElementGeometry(input.elements, boundsById, definition);
@@ -634,7 +634,7 @@ export const parseFlowLayoutOutput = (
     const labelBounds =
       relationValue.labelBounds === undefined
         ? undefined
-        : parseLayoutBounds(relationValue.labelBounds, definition, [...path, 'labelBounds']);
+        : canonicalizeLayoutBounds(relationValue.labelBounds, definition, [...path, 'labelBounds']);
     assertRoute(expected, route, labelBounds, boundsById, definition, index, endpoints, elements, context);
     if (
       route.kind === 'orthogonal' &&

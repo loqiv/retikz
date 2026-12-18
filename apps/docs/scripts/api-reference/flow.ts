@@ -128,7 +128,7 @@ export const flowApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
       'FlowLayoutEdgeOutput',
       'FlowDiagramDefinitionOptions',
       'createFlowDiagramProviderContribution',
-      'createFlowLayoutCatalog',
+      'buildFlowLayoutCatalog',
       'routeFlowEdges',
       'FlowDiagramArtifact',
       'IRFlowDiagram',

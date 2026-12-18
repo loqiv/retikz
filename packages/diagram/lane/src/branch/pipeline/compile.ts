@@ -46,10 +46,10 @@ export type BranchCompileDefinitionOptions = Readonly<{
   laneOptions: LaneDefinitionRegistries;
 }>;
 
-const DEFAULT_PATH_REGISTRY = resolvePathRegistry();
-const DEFAULT_ARROW_REGISTRY = resolveArrowRegistry();
-const DEFAULT_PATTERN_REGISTRY = resolvePatternRegistry();
-const DEFAULT_THEME_REGISTRY = resolveThemeRegistry();
+const BUILTIN_PATH_REGISTRY = resolvePathRegistry();
+const BUILTIN_ARROW_REGISTRY = resolveArrowRegistry();
+const BUILTIN_PATTERN_REGISTRY = resolvePatternRegistry();
+const BUILTIN_THEME_REGISTRY = resolveThemeRegistry();
 
 const translateBounds = (bounds: Readonly<BoundsRect>, position: Readonly<Position>): BoundsRect => ({
   ...bounds,
@@ -68,7 +68,7 @@ const comparablePaint = (paint: InputPaintResolution | undefined): JsonValue => 
   return paint.spec;
 };
 
-const resolveEffectiveSegmentAppearance = (
+const resolveMergedSegmentAppearance = (
   style: IRPathStyle | undefined,
   scopeDefaults: MergedScopeDefaults | undefined,
   mode: CompositeLayoutContext['theme']['mode'],
@@ -81,9 +81,9 @@ const resolveEffectiveSegmentAppearance = (
         isInlineMathEnabled: false,
         scopeDefaults,
         mode,
-        pathRegistry: DEFAULT_PATH_REGISTRY,
-        arrowRegistry: DEFAULT_ARROW_REGISTRY,
-        patternRegistry: DEFAULT_PATTERN_REGISTRY,
+        pathRegistry: BUILTIN_PATH_REGISTRY,
+        arrowRegistry: BUILTIN_ARROW_REGISTRY,
+        patternRegistry: BUILTIN_PATTERN_REGISTRY,
         round: value => value,
       },
     );
@@ -185,7 +185,7 @@ export const layoutBranchDiagram = (
   const scopeDefaults =
     source.defaults === undefined
       ? undefined
-      : resolveScopeInheritance({ defaults: source.defaults }, DEFAULT_THEME_REGISTRY).defaults;
+      : resolveScopeInheritance({ defaults: source.defaults }, BUILTIN_THEME_REGISTRY).defaults;
   const segmentStyles = new Map<string, { style: IRPathStyle; appearance: JsonObject }>();
 
   for (const [branchIndex, branch] of source.branches.entries())
@@ -193,7 +193,7 @@ export const layoutBranchDiagram = (
       const sourceId = branch.nodes[index - 1];
       const targetId = branch.nodes[index];
       const normalizedStyle = normalizeSegmentStyle(branch.style);
-      const appearance = resolveEffectiveSegmentAppearance(branch.style, scopeDefaults, context.theme.mode);
+      const appearance = resolveMergedSegmentAppearance(branch.style, scopeDefaults, context.theme.mode);
       const key = JSON.stringify([sourceId, targetId]);
       const previous = segmentStyles.get(key);
       if (previous === undefined) {

@@ -140,7 +140,7 @@ export const resolveFlowLayoutRegistry = (options: FlowLayoutRegistryOptions = {
  * @returns 按内置优先、自定义在后的顺序排列的布局目录条目数组
  * @throws {RetikzLinkError} 布局定义无效、名称冲突或默认布局未注册时抛出对应错误码
  */
-export const createFlowLayoutCatalog = (
+export const buildFlowLayoutCatalog = (
   options: FlowLayoutRegistryOptions = {},
 ): ReadonlyArray<FlowLayoutCatalogEntry> => {
   const resolved = resolveFlowLayoutRegistry(options);

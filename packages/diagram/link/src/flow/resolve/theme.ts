@@ -155,35 +155,33 @@ export const mergeFlowDefaults = (
   };
 };
 
-const defaultFlowThemeCache = new WeakMap<CanonicalTheme, IRFlowDefaults>();
-
-/** 根据当前 Core Theme 生成并缓存内置的 Neutral Flow 节点与边默认外观基线 */
-export const getDefaultFlowTheme = (theme: CanonicalTheme): IRFlowDefaults => {
-  const cached = defaultFlowThemeCache.get(theme);
-  if (cached !== undefined) return cached;
-
-  const foreground = theme.mode === ThemeMode.Light ? '#777777' : '#888888';
-  const preset: IRFlowDefaults = {
-    node: {
-      style: {
+const createNeutralFlowTheme = (foreground: string): IRFlowDefaults =>
+  Object.freeze({
+    node: Object.freeze({
+      style: Object.freeze({
         color: foreground,
         textColor: 'contrast',
         fill: 0.12,
         stroke: 1,
         strokeWidth: 1,
-      },
-    },
-    edge: {
-      style: {
+      }),
+    }),
+    edge: Object.freeze({
+      style: Object.freeze({
         stroke: foreground,
         strokeWidth: 1,
-      },
-      labelFont: { size: 'sm' },
-    },
-  };
-  defaultFlowThemeCache.set(theme, preset);
-  return preset;
-};
+      }),
+      labelFont: Object.freeze({ size: 'sm' }),
+    }),
+  });
+
+const DEFAULT_FLOW_THEMES: Readonly<Record<ThemeMode, IRFlowDefaults>> = Object.freeze({
+  [ThemeMode.Light]: createNeutralFlowTheme('#777777'),
+  [ThemeMode.Dark]: createNeutralFlowTheme('#888888'),
+});
+
+/** 返回当前 Core Theme 模式对应的内置 Neutral Flow 节点与边默认外观基线 */
+export const getDefaultFlowTheme = (theme: CanonicalTheme): IRFlowDefaults => DEFAULT_FLOW_THEMES[theme.mode];
 
 /** 按内置 Neutral 基线、已注册命名 Flow 主题与实例内联 `defaultFlow` 顺序解析最终默认配置。命名主题未注册或回调失败时抛出 `RetikzLinkError` */
 export const resolveFlowTheme = (
