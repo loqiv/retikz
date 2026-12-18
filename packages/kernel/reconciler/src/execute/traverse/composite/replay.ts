@@ -154,17 +154,15 @@ export const commitCompositeReplay = (
   }
 
   /** 将内部引用几何同步到放置后的位置，保持几何查询与图元呈现一致 */
-  if (!frame.context.paintOnly || frame.context.collectPaintGeometry)
-    for (const layout of transaction.geometries) {
-      contribution.geometries.push(
-        transforms === undefined || transforms.length === 0
-          ? layout
-          : projectReferenceGeometry(
-              layout,
-              execution.runtime.state.execution.scopeTransformComposer.compose(transforms),
-            ),
-      );
+  if (!frame.context.skipGeometries && (!frame.context.paintOnly || frame.context.collectPaintGeometry)) {
+    // 收集端只读取这些数组；坐标系未变时直接交付局部结果。
+    if (!transforms?.length) contribution.geometries = transaction.geometries;
+    else if (transaction.geometries.length) {
+      const projection = execution.runtime.state.execution.scopeTransformComposer.compose(transforms);
+      for (const layout of transaction.geometries)
+        contribution.geometries.push(projectReferenceGeometry(layout, projection));
     }
+  }
 
   if (frame.context.paintOnly) {
     execution.host.acceptContribution(frame, contribution);
@@ -172,47 +170,48 @@ export const commitCompositeReplay = (
   }
 
   /** 将试算注册的名称投影到最终引用坐标系并提交，同一几何的多个名称共享投影结果 */
-  const namespaceParentChain =
-    authoredPreliminary === undefined
-      ? frame.context.transformChains
-      : frame.context.transformChains.slice(0, frame.context.transformChains.length - authoredPreliminary.length);
-  const namespaceTransforms = transaction.scopeChainApplied
-    ? []
-    : [...(authoredPreliminary ?? []), ...(transforms ?? [])];
-  const publishedLayouts = new Map<CompiledReferenceGeometry, CompiledReferenceGeometry>();
+  if (transaction.namespaceChanges.length) {
+    const namespaceParentChain =
+      authoredPreliminary === undefined
+        ? frame.context.transformChains
+        : frame.context.transformChains.slice(0, frame.context.transformChains.length - authoredPreliminary.length);
+    const namespaceTransforms = transaction.scopeChainApplied
+      ? []
+      : [...(authoredPreliminary ?? []), ...(transforms ?? [])];
+    const publishedLayouts = new Map<CompiledReferenceGeometry, CompiledReferenceGeometry>();
 
-  for (const [changeIndex, change] of transaction.namespaceChanges.entries()) {
-    const previousLayout = change.entry.geometry;
-    const alreadyPublished = publishedLayouts.get(previousLayout);
-    const projectedLayout =
-      alreadyPublished ?? projectPublishedReference(previousLayout, namespaceParentChain, namespaceTransforms);
-    const projectedChange = { ...change, entry: { ...change.entry, geometry: projectedLayout } };
+    for (const [changeIndex, change] of transaction.namespaceChanges.entries()) {
+      const previousLayout = change.entry.geometry;
+      const alreadyPublished = publishedLayouts.get(previousLayout);
+      const projectedLayout =
+        alreadyPublished ?? projectPublishedReference(previousLayout, namespaceParentChain, namespaceTransforms);
+      const projectedChange = { ...change, entry: { ...change.entry, geometry: projectedLayout } };
 
-    const changeOccurrence = transaction.namespaceChangeOccurrences[changeIndex] ?? occurrence;
-    execution.runtime.state.execution.withWarningOccurrence(
-      replayOccurrence(occurrence, outputIndex, transaction.originOccurrence, changeOccurrence),
-      () => execution.runtime.state.execution.namespaceStack.commitForkChange(projectedChange),
-    );
+      const changeOccurrence = transaction.namespaceChangeOccurrences[changeIndex] ?? occurrence;
+      execution.runtime.state.execution.withWarningOccurrence(
+        replayOccurrence(occurrence, outputIndex, transaction.originOccurrence, changeOccurrence),
+        () => execution.runtime.state.execution.namespaceStack.commitForkChange(projectedChange),
+      );
 
-    if (alreadyPublished === undefined) contribution.publications.push(projectedLayout);
-    publishedLayouts.set(previousLayout, projectedLayout);
+      if (alreadyPublished === undefined) contribution.publications.push(projectedLayout);
+      publishedLayouts.set(previousLayout, projectedLayout);
+    }
   }
 
   /** 无放置裁剪时直接变换已有视觉边界；有裁剪时从最终图元重新计算可见包络 */
   if (!frame.context.skipBounds) {
     if (wrapperClipRef === undefined) {
-      for (const bounds of transaction.bounds) {
-        contribution.bounds.push({
-          boundsPoints:
-            transforms === undefined || transforms.length === 0
-              ? bounds.boundsPoints
-              : bounds.boundsPoints.map(point =>
-                  execution.runtime.state.execution.scopeTransformComposer.apply(point, transforms),
-                ),
-          shadow: bounds.shadow,
-          ...(bounds.isDecoration === undefined ? {} : { isDecoration: bounds.isDecoration }),
-        });
-      }
+      if (!transforms?.length) contribution.bounds = transaction.bounds;
+      else
+        for (const bounds of transaction.bounds) {
+          contribution.bounds.push({
+            boundsPoints: bounds.boundsPoints.map(point =>
+              execution.runtime.state.execution.scopeTransformComposer.apply(point, transforms),
+            ),
+            shadow: bounds.shadow,
+            ...(bounds.isDecoration === undefined ? {} : { isDecoration: bounds.isDecoration }),
+          });
+        }
     } else {
       const visualBounds = calculateBoundsOfPrimitives(
         committedPrimitives,
@@ -232,17 +231,16 @@ export const commitCompositeReplay = (
 
   /** 布局占用只应用放置变换，不随视觉裁剪缩减，并跳过无需向父级传播的贡献 */
   if (frame.context.layout?.shouldSkipAllocation !== true && transaction.allocations.length > 0) {
-    for (const allocation of transaction.allocations) {
-      if (allocation.shouldSkipAllocation === true) continue;
-      contribution.allocations.push({
-        boundsPoints:
-          transforms === undefined || transforms.length === 0
-            ? allocation.boundsPoints
-            : allocation.boundsPoints.map(point =>
-                execution.runtime.state.execution.scopeTransformComposer.apply(point, transforms),
-              ),
-      });
-    }
+    // 子树收尾时已剔除不传播的占位。
+    if (!transforms?.length) contribution.allocations = transaction.allocations;
+    else
+      for (const allocation of transaction.allocations) {
+        contribution.allocations.push({
+          boundsPoints: allocation.boundsPoints.map(point =>
+            execution.runtime.state.execution.scopeTransformComposer.apply(point, transforms),
+          ),
+        });
+      }
   }
 
   if (execution.runtime.context.shouldCaptureArtifacts) {

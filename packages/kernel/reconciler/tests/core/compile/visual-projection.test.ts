@@ -81,6 +81,7 @@ for (const degrees of [0, 37])
           '点和偏移矩形分组后的视觉与正式绘制一致 ' + [degrees, clipped, shouldCaptureArtifacts, opacity].join('/'),
           () => {
             const queries: Array<unknown> = [];
+            let queryVisual = true;
             const path = definePath({
               name: 'pair',
               schema: PathSchema.extend({ kind: literal('pair') }),
@@ -113,9 +114,11 @@ for (const degrees of [0, 37])
               layout: (handle, { proposal }, ctx) => {
                 const child = ctx.tryLayoutChild(handle, proposal);
                 if (child.kind === 'failed') return ctx.raise(child.failure);
-                const visual = ctx.tryMeasureVisualBounds(child.result);
-                if (visual.kind === 'failed') return ctx.raise(visual.failure);
-                queries.push(visual.result);
+                if (queryVisual) {
+                  const visual = ctx.tryMeasureVisualBounds(child.result);
+                  if (visual.kind === 'failed') return ctx.raise(visual.failure);
+                  queries.push(visual.result);
+                }
                 return {
                   kind: 'layout',
                   layout: {
@@ -126,15 +129,19 @@ for (const degrees of [0, 37])
                 };
               },
               compose: (_, { outputInput }, ctx) => {
-                queries.push(ctx.measureVisualBounds(outputInput));
+                if (queryVisual) queries.push(ctx.measureVisualBounds(outputInput));
                 return { children: [ctx.placeChild(outputInput)] };
               },
             });
-            const { scene } = compileTestResult(
-              { version: 1, type: 'scene', children: [{ namespace: 'test', type: 'frame' }] },
-              { paths: [path], composites: [parent], padding: 0 },
-              { shouldCaptureArtifacts },
-            );
+            const compile = () =>
+              compileTestResult(
+                { version: 1, type: 'scene', children: [{ namespace: 'test', type: 'frame' }] },
+                { paths: [path], composites: [parent], padding: 0 },
+                { shouldCaptureArtifacts },
+              );
+            const { scene } = compile();
+            queryVisual = false;
+            expect(compile().scene).toStrictEqual(scene);
             const actual = calculateBoundsOfPrimitives(scene.primitives, scene.resources, 'measurement');
             expect(actual).toBeDefined();
             expect(queries).toStrictEqual([actual, actual]);

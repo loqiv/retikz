@@ -56,7 +56,6 @@ const registerScopeLayoutPlaceholder = (
   const {
     context: { pathPrefix: locatorPrefix, transformChains },
   } = frame;
-  const scopeIrPath = createCompileChildPath(locatorPrefix, index);
   const parentFrameDepth = runtime.state.execution.namespaceStack.depth - 1;
   if (ir.id === undefined) {
     return parentFrameDepth;
@@ -67,7 +66,7 @@ const registerScopeLayoutPlaceholder = (
   };
   runtime.state.execution.namespaceStack.register(ir.id, {
     geometry: placeholderLayout,
-    irPath: [...scopeIrPath, 'id'],
+    irPath: [...createCompileChildPath(locatorPrefix, index), 'id'],
     state: 'scope-placeholder',
     scopeId,
   });
@@ -105,33 +104,30 @@ export const prepareScopeExecution = (
     state: frameState,
   } = frame;
 
+  const irPath = createCompileChildPath(locatorPrefix, index);
+  // 未指定主题时直接继承，不展开整条诊断路径。
   const themePath =
-    generatedOccurrence === undefined
-      ? formatPropertyPath([...createCompileChildPath(locatorPrefix, index), 'theme'])
-      : `${formatCompileOccurrence(generatedOccurrence)}.scope.theme`;
+    ir.theme === undefined
+      ? 'theme'
+      : generatedOccurrence === undefined
+        ? formatPropertyPath([...irPath, 'theme'])
+        : `${formatCompileOccurrence(generatedOccurrence)}.scope.theme`;
   // 生成 Scope 在此仅核对自身属性，不因外壳命中而跳过子项
   const canon =
     resolvedScope ??
     (generatedOccurrence &&
-      output.compositeDispatcher?.resolveScope(
-        runtime,
-        generatedOccurrence,
-        ir,
-        createCompileChildPath(locatorPrefix, index),
-        frame.context,
-        themePath,
-      )) ??
+      output.compositeDispatcher?.resolveScope(runtime, generatedOccurrence, ir, irPath, frame.context, themePath)) ??
     resolveScope(ir, {
       nodeDistance: runtime.context.layout.nodeDistance,
       parent: inheritedStyle,
       ...runtime.context.registries,
-      irPath: createCompileChildPath(locatorPrefix, index),
+      irPath,
       themePath,
     });
   const style = canon.inheritance;
   const scopeGeometryContext = {
     positionContext: createTreePositionContext(runtime, transformChains),
-    irPath: createCompileChildPath(locatorPrefix, index),
+    irPath,
     onWarn: runtime.state.workspace.diagnosticCollector.collect,
   };
   const paintOnly = frame.context.paintOnly || ir.paintOnly;
@@ -182,7 +178,7 @@ export const prepareScopeExecution = (
       collectPaintGeometry: !!paintOnly && (needsEnvelope || frame.context.collectPaintGeometry),
       layout: layoutContext,
       transformChains: preliminaryScopeChain,
-      pathPrefix: createCompileChildPath(locatorPrefix, index),
+      pathPrefix: irPath,
       ...(semanticOwner === undefined ? {} : { compileOwner: semanticOwner }),
       inheritance: style,
     },
@@ -248,8 +244,13 @@ export const prepareScopeExecution = (
       }
     }
 
-    if ((!paintOnly && !frame.context.skipGeometries) || frame.context.collectPaintGeometry)
-      frameState.geometries.push(...projectScopeCompileLayouts(ir, intrinsicLayout, state.geometries, scopeTransforms));
+    if ((!paintOnly && !frame.context.skipGeometries) || frame.context.collectPaintGeometry) {
+      if (ir.id === undefined && scopeTransforms.length === 0) frameState.geometries.push(...state.geometries);
+      else if (ir.id !== undefined || state.geometries.length > 0)
+        frameState.geometries.push(
+          ...projectScopeCompileLayouts(ir, intrinsicLayout, state.geometries, scopeTransforms),
+        );
+    }
     if (!paintOnly && ir.id !== undefined) {
       const finalEnvelope =
         scopeTransforms.length === 0
