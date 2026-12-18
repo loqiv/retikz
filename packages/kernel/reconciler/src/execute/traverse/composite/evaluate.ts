@@ -16,7 +16,6 @@ import type {
 import {
   BuiltinCompileWarningCode,
   bindComposite,
-  cloneAndFreezeJson,
   createContractViolationError,
   createLayoutProbeRecoverableError,
   guardProviderOutput,
@@ -28,7 +27,7 @@ import {
   safeThrownDetail,
 } from '@retikz/core';
 import type { JsonValue, PropertyPath } from '@retikz/foundation';
-import { formatPropertyPath } from '@retikz/foundation';
+import { cloneAndFreezeJson, formatPropertyPath } from '@retikz/foundation';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../../error';
 import type { CompileRuntime, CompositeReplayDeclaration, CompositeReplayWrapper } from '../../runtime';

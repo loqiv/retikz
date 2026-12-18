@@ -10,6 +10,7 @@
 4. **roadmap**：仅在重点功能、目标或必要依赖发生获批变化时按 [设计标准](../../develop/feature/architecture.md) 更新；不回填发布记录、ADR 细节或阶段检查清单，不因预发布递增搬迁未完成 ADR。
 5. **ADR 检查**：每次发包都做下方的全文审计；中版本首次正式发布时，另做中版本 ADR 整理。
 6. **lockfile**：package metadata 或依赖图变化导致 lockfile 漂移时，运行 `pnpm install`。
+7. **RC 公开面收敛检查**：发布组首次发布 RC（如 `rc.0`）前，按[成员引用与公开 API 收敛](../../review/focus/ownership/member-usage.md)完成目标发布组公开面审计（范围与审阅粒度在准备计划中确认），核对 `skills/*/manifest.json` 动态映射与 `apps/docs/{src,scripts}` 依赖；若需删改已冻结公开面，停止交人工裁定回 beta 或延期。
 
 ## ADR 全文审计
 

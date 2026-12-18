@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 
+import { SCHEMA_REGISTRY } from '../../src/modules/docs/components/mdx-content/zod-schema/schema-registry';
 import { translateLayoutApiReference } from './layout.en';
 import { writeReferenceFile } from './merged-reference';
 import type { ApiReferenceLanguage, ApiReferencePackageConfig } from './tex';
@@ -47,6 +48,10 @@ const layoutConfig: ApiReferencePackageConfig = {
   translate: translateLayoutApiReference,
 };
 
+const reachableRegistrySchemas = Object.fromEntries(
+  Object.entries(SCHEMA_REGISTRY).map(([name, entry]) => [name, entry.schema]),
+);
+
 /** 按组件职责补齐作者输入和持久化数据契约 */
 export const layoutApiReferenceConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
   layoutConfig,
@@ -62,6 +67,7 @@ export const layoutApiReferenceConfigs: ReadonlyArray<ApiReferencePackageConfig>
       },
     ],
     translate: translateLayoutApiReference,
+    reachableSchemas: reachableRegistrySchemas,
     schemaLocalizations: { ...layoutSchemaLocalizations },
   },
   {
@@ -76,6 +82,7 @@ export const layoutApiReferenceConfigs: ReadonlyArray<ApiReferencePackageConfig>
       },
     ],
     translate: translateLayoutApiReference,
+    reachableSchemas: reachableRegistrySchemas,
     schemaLocalizations: { ...layoutSchemaLocalizations },
   },
 ];

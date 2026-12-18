@@ -1,5 +1,5 @@
 import type { JsonValue } from '@retikz/foundation';
-import { RetikzError } from '@retikz/foundation';
+import { RetikzError, cloneAndFreezeJson } from '@retikz/foundation';
 import { describe, expect, it, vi } from 'vitest';
 import { boolean, custom, literal, number, strictObject, enum as zodEnum } from 'zod';
 
@@ -37,7 +37,6 @@ import { createCompileInvariantError, snapshotProviderPosition } from '../../../
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../../../core/src/error';
 import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
 import { isLayoutProbeRecoverableError } from '../../../../core/src/resolve';
-import { cloneAndFreezeJson } from '../../../../core/src/shared';
 import { compileScene } from '../../../src/execute';
 import * as compileProvenance from '../../../src/execute/provenance/tracker';
 import { createExecutionInvariantError, createCompileRuntime, NamespaceStack } from '../../../src/execute/runtime';

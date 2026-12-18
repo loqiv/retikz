@@ -26,12 +26,9 @@ export type {
   TextProps,
 } from './components';
 export {
-  AnimationModeContext,
   AnimationModeProvider,
   Layout,
-  RendererModeContext,
   RendererModeProvider,
-  ThemeContext,
   ThemeProvider,
   convertReactToInputScene,
   useAnimationMode,
@@ -48,14 +45,7 @@ export type {
   ThemeProviderProps,
 } from './container';
 export { RetikzReactError, RetikzReactErrorCode } from './error';
-export {
-  EVENT_PROP_TO_NAME,
-  KernelDisplayName,
-  createInputEmbedProps,
-  isEmbeddableMarked,
-  mapReactItemKey,
-  readInputEmbedAdapter,
-} from './shared';
+export { EVENT_PROP_TO_NAME, mapReactItemKey } from './shared';
 export type {
   HydrationEventPropName,
   HydrationEventProps,

@@ -1,7 +1,6 @@
 import type { IRAnimationTrack, Scene } from '@retikz/core';
 
 import { visitSceneAnimations } from '../_shared';
-import { bindWaapiDescriptorElements } from './binding';
 import { isAutoplayTrigger } from './channels';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
@@ -285,10 +284,3 @@ export const sceneAnimationDurationMs = (scene: Scene): number | null => {
 
   return max;
 };
-
-/** 绑定 root 自身及 descendants 上的全部 WAAPI descriptors */
-export const bindWaapiDescriptors = (root: Element): AnimationControls =>
-  bindWaapiDescriptorElements(
-    [...(root.matches('[data-retikz-anim]') ? [root] : []), ...root.querySelectorAll('[data-retikz-anim]')],
-    () => true,
-  );

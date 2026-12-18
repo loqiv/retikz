@@ -39,7 +39,6 @@ const config = {
         'RequireExactlyOne',
         'WithOptionalProperties',
         'WithRequiredProperties',
-        'staticCssNamedColorHexByName',
         'assertNonEmptyString',
         'assertPlainDataContainers',
         'assertPositiveNumber',

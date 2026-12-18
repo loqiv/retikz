@@ -16,8 +16,8 @@ import { FlowDiagram } from '@retikz/link-react/flow';
 import type { PlotLineageProps } from '@retikz/plot-react';
 import { Plot } from '@retikz/plot-react';
 import type { LayoutProps } from '@retikz/react';
-import { readInputEmbedAdapter } from '@retikz/react';
 import type { CompileOptions } from '@retikz/reconciler';
+import type { AnyInputEmbedAdapter } from '@retikz/vanilla';
 import type { ReactElement, ReactNode } from 'react';
 import { createElement, Fragment, isValidElement } from 'react';
 
@@ -119,12 +119,24 @@ const preparePreviewChartProps = (
   return { props: { ...props, children: visit(props.children as ReactNode) }, host };
 };
 
+type MaybeEmbeddableComponent = {
+  isTier2Embeddable?: boolean;
+  inputEmbedAdapter?: AnyInputEmbedAdapter;
+};
+
+/** 判断 React 元素类型是否带有可嵌入静态标记 */
+export const isPreviewEmbeddable = (component: ReactElement['type']): boolean =>
+  typeof component !== 'string' && (component as MaybeEmbeddableComponent).isTier2Embeddable === true;
+
+const readPreviewEmbedAdapter = (component: ReactElement['type']): AnyInputEmbedAdapter | null =>
+  isPreviewEmbeddable(component) ? ((component as MaybeEmbeddableComponent).inputEmbedAdapter ?? null) : null;
+
 /** 把 standalone 预览根投影为同一组件 InputEmbed 可消费的内容 props */
 export const previewEmbedPropsOf = (
   component: ReactElement['type'],
   props: Readonly<Record<string, unknown>>,
 ): Readonly<Record<string, unknown>> => {
-  const adapter = readInputEmbedAdapter(component);
+  const adapter = readPreviewEmbedAdapter(component);
   if (adapter === Plot.inputEmbedAdapter) return omitPreviewHostProps(props, plotStandalonePropKeys);
   if (
     [
@@ -151,7 +163,7 @@ export const previewHostDimensionsOf = (
   component: ReactElement['type'],
   props: Readonly<Record<string, unknown>> & PreviewHostDimensions,
 ): PreviewHostDimensions => {
-  const adapter = readInputEmbedAdapter(component);
+  const adapter = readPreviewEmbedAdapter(component);
   if (
     [
       SlopeChart,

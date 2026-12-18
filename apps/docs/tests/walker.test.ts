@@ -111,8 +111,8 @@ describe('walker — 元组/惰性/联合/discriminatedUnion', () => {
   });
 
   it('保留顶级联合内的注册名称', async () => {
-    const { TransformSchema } = await import('@retikz/core');
-    const r = walk(TransformSchema);
+    const { ScopePropertiesSchema } = await import('@retikz/core');
+    const r = walk(ScopePropertiesSchema.shape.transforms.unwrap().element);
 
     expect(r.kind).toBe('alias');
 
@@ -293,8 +293,8 @@ describe('walker — 顶级条目+对象+可选+约束', () => {
   });
 
   it('遍历顶级所属模块 schema，同时保留其描述', async () => {
-    const { ThemeSchema } = await import('@retikz/core');
-    const r = walk(ThemeSchema);
+    const { SceneSchema } = await import('@retikz/core');
+    const r = walk(SceneSchema.shape.theme.unwrap());
 
     expect(r.kind).toBe('object');
 

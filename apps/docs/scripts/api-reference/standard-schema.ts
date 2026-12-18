@@ -128,6 +128,7 @@ export const createStandardApiReferenceMdx = (
       ...config,
       schemaLocalizations: { ...shared, ...config.schemaLocalizations },
       reachableSchemas: {
+        ...Object.fromEntries(Object.entries(SCHEMA_REGISTRY).map(([name, entry]) => [name, entry.schema])),
         CellSchema: MapSchema.options[0].shape.entries.unwrap().unwrap().element.shape.key.options[1],
       },
       resolveSchemaLocalization: resolveStandardSchemaLocalization,

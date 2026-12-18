@@ -189,11 +189,8 @@ export const Demo = () => (
 );
 ```
 
-编写自定义扫描器或桥接工具时，可以直接复用包根导出的辅助函数与类型（含 `ReactItemKeyProps`、`WithReactItemKey`、`MappedReactItemKey`）：
+编写可嵌入组件与属性桥接工具时，可以直接复用包根导出的类型（`ReactInputEmbedContext`、`ReactItemKeyProps`、`WithReactItemKey`、`MappedReactItemKey`）与辅助函数：
 
-- `isEmbeddableMarked(element.type)`：判断组件类型是否带 `isTier2Embeddable === true`（原生宿主字符串标签返回 `false`）。
-- `readInputEmbedAdapter(element.type)`：读取静态 `inputEmbedAdapter`；普通组件返回 `null`，已标记但缺适配器时抛出 `REACT_KERNEL_ERROR`。
-- `createInputEmbedProps(element.type, props, context)`：先通过 `mapReactItemKey` 将 `itemKey` 映射为 `key`，再调用静态 `createInputEmbedProps` 或回退返回映射后的 `props`。
 - `mapReactItemKey(props)`：将 React 侧的 `itemKey` 幂等转换为底层 Vanilla / IR 的 `key` 字段（未传 `itemKey` 时原样返回）。
 
 ## 错误与限制

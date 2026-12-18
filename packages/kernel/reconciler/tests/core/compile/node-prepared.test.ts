@@ -1,13 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type {
-  IRNode,
-  ScenePrimitive,
-  NodeCompileContext,
-  PreparedNodeLayout,
-  PositionReferenceView,
-  TexLowerer,
-} from '../../../../core/src';
+import type { IRNode, ScenePrimitive, NodeCompileContext, PreparedNodeLayout, TexLowerer } from '../../../../core/src';
 import {
   compileNode,
   layoutNodeBody,
@@ -18,6 +11,7 @@ import {
   resolveNode,
   LayoutAxisProposalKind,
 } from '../../../../core/src';
+import type { PositionReferenceView } from '../../../../core/src/compile';
 import { layoutNode } from '../../../../core/src/compile/node/layout';
 import { createSharedCompileContext } from '../../../src/execute';
 

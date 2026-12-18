@@ -1,7 +1,12 @@
 import type { IRAnimationTrack, ScenePrimitive } from '@retikz/core';
 import { AnimationProperty } from '@retikz/core';
 
-import { animationSkipReason, calculateTransformOrigin, classifyProperty, sampleAnimationTrack } from '../../animation';
+import {
+  animationSkipReason,
+  calculateTransformOrigin,
+  classifyProperty,
+  sampleAnimationTrack,
+} from '../../animation/_internal';
 import type { TransformAnimationProperty } from '../../animation/channels';
 import { isTransformTrack } from '../../animation/channels';
 

@@ -16,7 +16,6 @@ describe('@retikz/vanilla 入口边界', () => {
       'BuiltinLayerName',
       'SceneRuntime',
       'DrawWay',
-      'parseNodeTarget',
       'parseTargetSugar',
       'parseWay',
       'parseWayWithTargets',
@@ -28,7 +27,14 @@ describe('@retikz/vanilla 入口边界', () => {
   it('no-dom-root-export：DOM mount/hydrate 只由 @retikz/vanilla/dom 提供', () => {
     const namespace = vanilla as Record<string, unknown>;
 
-    for (const name of ['mountSceneView', 'createDomProcessingController', 'updateParticipant']) {
+    for (const name of [
+      'mountSceneView',
+      'createDomProcessingController',
+      'updateParticipant',
+      'normalizeNode',
+      'normalizePath',
+      'parseNodeTarget',
+    ]) {
       expect(namespace[name]).toBeUndefined();
     }
   });

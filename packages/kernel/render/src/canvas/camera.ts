@@ -1,6 +1,6 @@
 import type { Scene } from '@retikz/core';
 
-import { evaluateTrack, isAutoplayTrigger } from '../animation';
+import { evaluateTrack, isAutoplayTrigger } from '../animation/_internal';
 
 /**
  * 在 ctx 上施加 scene 根镜头变换；无镜头则不动

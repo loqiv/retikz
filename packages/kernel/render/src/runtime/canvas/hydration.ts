@@ -6,8 +6,12 @@ import { prepareRuntimeSceneContent, getOrCreateOccurrenceAnimationIndex } from 
 import { hitTest } from '../../canvas/dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { HydrationController, HydrationTarget } from '../../hydration';
-import { createClockAnimationControls, createContextBuilder, createHydrationController } from '../../hydration';
-import { mergeCanvasAnimationEventHandlers } from '../../hydration/_runtime';
+import { createHydrationController } from '../../hydration';
+import {
+  createClockAnimationControls,
+  createContextBuilder,
+  mergeCanvasAnimationEventHandlers,
+} from '../../hydration/_runtime';
 import type { InputRenderRuntimeConfig } from '../config';
 import { mergeRenderHandlers } from '../handlers';
 import type { SceneRuntimeSnapshot } from '../scene-frame';

@@ -1,4 +1,3 @@
-import { formatCompileOccurrence } from '@retikz/reconciler';
 import { describe, expect, it } from 'vitest';
 import { boolean, literal, number, strictObject } from 'zod';
 
@@ -24,6 +23,7 @@ import {
   LayoutIntrinsicMode,
   naturalLayoutProposal,
 } from '../../../../core/src';
+import { formatCompileOccurrence } from '../../../src/execute';
 import { compileScene } from '../../../src/execute';
 import { CompositeCompileState, createCompileRuntime } from '../../../src/execute/runtime';
 import { createCompositeScopeChild } from '../../../src/execute/traverse/composite/handle';

@@ -2,7 +2,8 @@ import type { IRPathBase } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import type { InputNode, InputPath, InputScene } from '../../src';
-import { normalizeNode, normalizePath, normalizeScene } from '../../src';
+import { normalizeScene } from '../../src';
+import { normalizeNode, normalizePath } from '../../src/normalize';
 
 describe('Vanilla 输入标准化器', () => {
   it.each(['->', '<-', '<->'] as const)('箭头简写 %s 与显式端点对象等价，保留 marks', arrow => {

@@ -6,8 +6,6 @@ type ParseStaticCssColor = (input: string) => Readonly<{ r: number; g: number; b
 
 type CompositeOpaqueColor = (foreground: string, backdrop: string, weight: number) => `#${string}`;
 
-type NamedColorHexLookup = Readonly<Record<string, `#${string}`>>;
-
 const parseStaticCssColor = (input: string): ReturnType<ParseStaticCssColor> => {
   const candidate = (foundation as Record<string, unknown>).parseStaticCssColor;
 
@@ -20,13 +18,6 @@ const compositeOpaqueColor = (foreground: string, backdrop: string, weight: numb
 
   expect(candidate).toEqual(expect.any(Function));
   return (candidate as CompositeOpaqueColor)(foreground, backdrop, weight);
-};
-
-const staticCssNamedColorHexByName = (): NamedColorHexLookup => {
-  const candidate = (foundation as Record<string, unknown>).staticCssNamedColorHexByName;
-
-  expect(candidate).toEqual(expect.any(Object));
-  return candidate as NamedColorHexLookup;
 };
 
 const captureFoundationError = (operation: () => unknown): RetikzFoundationError => {
@@ -59,20 +50,6 @@ describe('parseStaticCssColor', () => {
       expect(parseStaticCssColor(input)).toBeNull();
     },
   );
-});
-
-describe('staticCssNamedColorHexByName', () => {
-  it('公开从命名颜色解析器源派生的冻结清单', () => {
-    const namedColorHexByName = staticCssNamedColorHexByName();
-
-    expect(Object.isFrozen(namedColorHexByName)).toBe(true);
-    expect(namedColorHexByName).toMatchObject({
-      darkorange: '#ff8c00',
-      rebeccapurple: '#663399',
-    });
-    expect(namedColorHexByName).not.toHaveProperty('transparent');
-    expect(Object.keys(namedColorHexByName)).toHaveLength(148);
-  });
 });
 
 describe('compositeOpaqueColor', () => {

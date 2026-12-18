@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 
+import { SCHEMA_REGISTRY } from '../../src/modules/docs/components/mdx-content/zod-schema/schema-registry';
 import { nodeSchemas } from '../schema-reference/node';
 import { writeReferenceFile } from './merged-reference';
 import { translateNodeApiReference } from './node.en';
@@ -69,6 +70,10 @@ const nodeEntries: ReadonlyArray<{ owner: string } & Omit<ApiReferenceEntry, 'so
   },
 ];
 
+const reachableRegistrySchemas = Object.fromEntries(
+  Object.entries(SCHEMA_REGISTRY).map(([name, entry]) => [name, entry.schema]),
+);
+
 /** 从各包公开入口生成节点参考，展示配置不改变源码声明 */
 export const nodeApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = nodeEntries.map(({ owner, ...entry }) => ({
   packageName: `@retikz/${owner}`,
@@ -82,6 +87,7 @@ export const nodeApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = nodeEntr
     },
   ],
   translate: translateNodeApiReference,
+  reachableSchemas: reachableRegistrySchemas,
   schemaLocalizations: {
     ...nodeSchemas,
     TextLineSchema: {

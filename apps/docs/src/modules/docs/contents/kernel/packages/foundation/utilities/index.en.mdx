@@ -194,9 +194,8 @@ const subset = pickDefined({ fill: 'blue', stroke: undefined, opacity: 0 }, ['fi
 
 In server builds, Node benchmarks, or pure compilation passes, there is no browser DOM or computed style engine. When you need deterministic color parsing or want to pre-composite a translucent foreground onto an opaque backdrop, use these static color primitives:
 
-- **Parse channels** (<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={353}>`parseStaticCssColor(input)`</ApiSourceLink>): Parses a static CSS color into a normalized <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={4}>`ParsedCssColor`</ApiSourceLink> (`{ r, g, b, a }` in `0..1`), returning `null` for invalid or unsupported inputs.
-- **Pre-composite onto opaque backdrop** (<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={387}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>): Pre-composites a static foreground color onto a **fully opaque** static backdrop using a `[0, 1]` weight, returning lowercase six-digit `#rrggbb`.
-- **Built-in named color map** (<ApiSourceLink label="staticCssNamedColorHexByName" path="packages/kernel/foundation/src/color.ts" startLine={171}>`staticCssNamedColorHexByName`</ApiSourceLink>): Frozen lookup map of all CSS named colors supported by the parser to lowercase `#rrggbb`.
+- **Parse channels** (<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={340}>`parseStaticCssColor(input)`</ApiSourceLink>): Parses a static CSS color into a normalized <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={4}>`ParsedCssColor`</ApiSourceLink> (`{ r, g, b, a }` in `0..1`), returning `null` for invalid or unsupported inputs.
+- **Pre-composite onto opaque backdrop** (<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={374}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>): Pre-composites a static foreground color onto a **fully opaque** static backdrop using a `[0, 1]` weight, returning lowercase six-digit `#rrggbb`.
 
 ### Supported syntax subset
 
@@ -222,7 +221,7 @@ parseStaticCssColor('hsl(0.5turn 100% 50% / 50%)'); // { r: 0, g: 1, b: 1, a: 0.
 compositeOpaqueColor('#336699', '#ffffff', 0.2); // '#d6e0eb'
 ```
 
-The interactive catalog below reads `staticCssNamedColorHexByName` directly. Search by color name or hex value, or type any static color syntax supported by Foundation to preview it.
+The interactive catalog below lists all 148 standard CSS named colors built into `parseStaticCssColor`. Search by color name or hex value, or type any static color syntax supported by Foundation to preview it.
 
 <StaticCssColorCatalog
   searchLabel="Search color name or CSS color"
@@ -359,12 +358,6 @@ This section summarizes the public utility members covered on this page. See the
       type: '(foreground: string, backdrop: string, weight: number) => `#${string}`',
       description:
         'Pre-composites a static foreground color onto an opaque backdrop in sRGB by a `[0, 1]` weight, returning `#rrggbb`.',
-    },
-    {
-      name: 'staticCssNamedColorHexByName',
-      kind: 'constant',
-      type: 'Readonly<Record<string, `#${string}`>>',
-      description: 'Frozen map of all CSS named colors supported by `parseStaticCssColor` to lowercase `#rrggbb`.',
     },
   ]}
 />
