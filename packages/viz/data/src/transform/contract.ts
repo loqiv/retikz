@@ -1,13 +1,9 @@
-import type { JsonValue, ValueOf } from '@retikz/foundation';
+import type { Awaitable, JsonValue, ValueOf } from '@retikz/foundation';
 import type { output, ZodType } from 'zod';
 
 import type { FieldMeasurementType, FieldModel } from '../model';
 import type { AnyDataReducerDefinition, AnySynchronousDataReducerImplementation } from '../operators/reducer';
-import type {
-  AnyDataRegressionDefinition,
-  AnySynchronousDataRegressionImplementation,
-  DataRegressionOperator,
-} from '../operators/regression';
+import type { AnyDataRegressionDefinition, AnySynchronousDataRegressionImplementation } from '../operators/regression';
 import type { AnyDataSelectorDefinition, AnySynchronousDataSelectorImplementation } from '../operators/selector';
 import type { DataLineageRecorder } from '../provenance';
 import type { DataRecord } from '../shared';
@@ -99,8 +95,6 @@ export type DataTransformOutputModel =
  * @description 提供行级/组级来源标记的读写方法，以及本次运行的算子注册表与血缘记录器。保行数变换通常浅拷贝行对象即可保留 `SOURCE_INDEX`；改行数变换若一条输出行对应多条源行，应通过 `groupProvenance` 挂载组级来源
  */
 export type DataTransformContext = {
-  /** 当前阶段已解析好的回归算子列表 */
-  dataRegressionOperators?: ReadonlyArray<DataRegressionOperator>;
   /** 读取单行来源下标；未开启来源追踪或该行未打标记时返回 `undefined` */
   readSourceIndex: (row: DataRecord) => number | undefined;
   /** 读取组级来源下标集合；分箱、汇总或自定义改行数变换的输出行可能携带 */
@@ -233,7 +227,7 @@ export type AnyDataTransformDefinition = Pick<DataTransformDefinition, 'schedule
  */
 export type DataTransformImplementation<
   TTransform extends IRDataTransform = IRDataTransform,
-  TResult extends Array<DataRecord> | Promise<Array<DataRecord>> = Array<DataRecord> | Promise<Array<DataRecord>>,
+  TResult extends Awaitable<Array<DataRecord>> = Awaitable<Array<DataRecord>>,
 > = Readonly<{
   /** 关联的变换语义定义 */
   definition: DataTransformDefinition<TTransform>;
@@ -250,7 +244,7 @@ export type DataTransformImplementation<
  */
 export const defineDataTransformImplementation = <
   TTransform extends IRDataTransform,
-  TResult extends Array<DataRecord> | Promise<Array<DataRecord>>,
+  TResult extends Awaitable<Array<DataRecord>>,
 >(
   implementation: DataTransformImplementation<TTransform, TResult>,
 ): DataTransformImplementation<TTransform, TResult> => implementation;
@@ -260,7 +254,7 @@ export const defineDataTransformImplementation = <
  * @template TResult `apply` 回调的返回类型，默认允许同步或异步
  */
 export type AnyDataTransformImplementation<
-  TResult extends Array<DataRecord> | Promise<Array<DataRecord>> = Array<DataRecord> | Promise<Array<DataRecord>>,
+  TResult extends Awaitable<Array<DataRecord>> = Awaitable<Array<DataRecord>>,
 > = Readonly<{
   /** 关联的变换语义定义 */
   definition: AnyDataTransformDefinition;

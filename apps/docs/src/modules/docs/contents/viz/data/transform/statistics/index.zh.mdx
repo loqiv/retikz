@@ -41,7 +41,7 @@ selector 返回 `Array<RowSelection>`（含 `row` 与可选 `rank`），数量�
 
 <ComponentPreview files="regression-example" hideCode type="illustration" size="lg" />
 
-`smooth` 按组提取有效观测交给回归实现的 `fit`（或异步 `fitAsync`）求出模型，再在采样区间内调用 `predict(x)` 生成预测行。显式 `extent` 只控制预测范围，不过滤参与拟合的观测；若方法声明了 `assertExtent`（如对数回归要求 $x>0$），预测前会先做域校验。组合回归（如 `auto`）还可以通过 `regressions` 与 `context.fitRegression()` 复用子模型。
+`smooth` 按组提取有效观测交给原子回归实现的 `fit` 求出模型，再在采样区间内调用 `predict(x)` 生成预测行。显式 `extent` 只控制预测范围，不过滤参与拟合的观测；若方法声明了 `assertExtent`（如对数回归要求 $x>0$），预测前会先做域校验。当 `method` 设为 `{ kind: 'auto', candidates? }` 时，`smooth` 会在规划阶段展开全部候选原子回归，并在运行期（异步模式下并发）拟合各候选后按 `evaluateDataRegression()` 选出误差最小的模型。
 
 <ComponentPreview files="regression-execution" type="flow" mode="simple" />
 
@@ -91,8 +91,9 @@ selector 返回 `Array<RowSelection>`（含 `row` 与可选 `rank`），数量�
     {
       name: 'DataRegressionImplementation.fit',
       kind: 'property',
-      type: '(pairs: ReadonlyArray<DataRegressionPair>, operation: TOperation, context: DataRegressionFitContext<DataRegressionModel>) => DataRegressionModel',
-      description: '同步拟合入口，返回预测模型；异步计算使用 `fitAsync`，两者至少提供一个。',
+      type: '(pairs: ReadonlyArray<DataRegressionPair>, operation: TOperation) => DataRegressionModel | Promise<DataRegressionModel>',
+      description: '回归拟合入口，同步或异步返回预测模型（同步变换入口仅接受同步实现）。',
+      required: true,
     },
     {
       name: 'DataRegressionModel.predict',

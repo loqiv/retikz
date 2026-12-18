@@ -4,7 +4,7 @@ import { createDataView } from '../model';
 import type { AnySynchronousDataReducerImplementation } from '../operators/reducer';
 import { resolveDataReducerImplementationRegistry } from '../operators/reducer';
 import type { AnySynchronousDataRegressionImplementation } from '../operators/regression';
-import { resolveDataRegressionImplementationRegistry, hasRegressionImplementations } from '../operators/regression';
+import { resolveDataRegressionImplementationRegistry } from '../operators/regression';
 import type { AnySynchronousDataSelectorImplementation } from '../operators/selector';
 import { resolveDataSelectorImplementationRegistry } from '../operators/selector';
 import type { DataLineageOptions, DataLineageRun } from '../provenance';
@@ -134,11 +134,6 @@ const applyToView = (
       throw new RetikzDataError(`data: "${stage.operation.kind}" has no matching synchronous implementation`);
 
     for (const operator of stage.operators) {
-      if (
-        operator.type === 'regression' &&
-        !hasRegressionImplementations(operator, context.dataRegressionImplementationRegistry ?? new Map(), 'sync')
-      )
-        throw new RetikzDataError('data: regression operator has no matching synchronous implementation');
       const matched =
         operator.type === 'reducer'
           ? context.dataReducerImplementationRegistry?.get(operator.operation.kind)
@@ -164,10 +159,7 @@ const applyToView = (
     const previous = rows;
 
     try {
-      rows = implementations[operationIndex].apply(rows, stage.operation as never, {
-        ...context,
-        dataRegressionOperators: stage.operators.filter(operator => operator.type === 'regression'),
-      });
+      rows = implementations[operationIndex].apply(rows, stage.operation as never, context);
     } catch (cause) {
       throw new RetikzDataError(
         `data: transform at index ${operationIndex} failed${cause instanceof RetikzDataError ? `: ${cause.message}` : ''}`,

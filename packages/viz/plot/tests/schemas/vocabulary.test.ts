@@ -67,7 +67,6 @@ describe('schema 词汇常量', () => {
     expect(Object.values(JitterAxis).sort()).toEqual(['both', 'x', 'y']);
     expect(Object.values(DensityBandwidthKind).sort()).toEqual(['silverman', 'value']);
     expect(Object.values(BuiltinDataRegressionMethod)).toEqual([
-      'auto',
       'linear',
       'quadratic',
       'polynomial',

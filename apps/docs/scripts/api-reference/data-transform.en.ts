@@ -503,51 +503,11 @@ const translations: Partial<Record<string, string>> = {
   '解析 transform registry': 'Resolves the transform Definition registry',
   '内置 transform 总是先注册；用户自定义 definition 不能覆盖内置 kind，也不能彼此重复':
     'Built-ins are registered first; custom Definitions cannot override built-in kinds or duplicate one another',
-  已解析参数对应的有序依赖: 'Ordered dependencies derived from parsed parameters',
-  '异构拟合计算注册项；调用前必须精确解析参数':
-    'Heterogeneous regression registration; parameters must be parsed before invocation',
-  '同步入口；整个依赖树必须具有同步能力':
-    'Synchronous entry; every transitive dependency must support synchronous fitting',
-  '异步入口；省略时异步执行器复用完整同步依赖树':
-    'Asynchronous entry; when omitted, async execution reuses a fully synchronous dependency tree',
-  未提供同步能力时不可进入同步执行集合:
-    'Without synchronous capability, this implementation cannot enter the synchronous execution set',
-  '异步入口；依赖可以是同步或异步实现': 'Asynchronous entry supporting synchronous or asynchronous dependencies',
-  '同步拟合入口要求显式提供 fit，不接受仅有 fitAsync 的实现':
-    'Synchronous fitting requires fit; implementations providing only fitAsync are excluded',
-  '可选异步能力；同步执行不会调用此入口':
-    'Optional asynchronous capability; synchronous execution never calls this entry',
-  本次请求的语义身份: 'Definition identity for this request',
-  保留候选顺序的传递依赖: 'Transitive dependencies preserving candidate order',
-  精确解析后的方法声明: 'Precisely parsed method declaration',
-  'Data 计算依赖类别': 'Data computation dependency category',
-  '从精确参数声明有序拟合依赖，不读取观测':
-    'Declares ordered regression dependencies from parsed parameters without reading observations',
-  不含执行状态的拟合依赖树: 'Regression dependency tree without execution state',
-  '已准备的组合拟合依赖；同步入口只注入同步回调':
-    'Prepared composite fitting dependencies; synchronous entries receive synchronous callbacks only',
-  当前组最终预测域: 'Final prediction extent for the current group',
-  '按 Definition 声明顺序拟合一个依赖，继承当前预测域':
-    'Fits a dependency by its declared index, inheriting the current prediction extent',
-  '当前组拟合请求；预测域不进入持久化模型':
-    'Current group fitting request; prediction extent is not persisted in the model',
-  '拟合的独立计算实现，显式声明同步与异步能力':
-    'Independent regression implementation with explicit synchronous and asynchronous capabilities',
   '方法 schema 接受的声明类型': 'Declaration type accepted by the method schema',
   精确解析后的参数类型: 'Precisely parsed parameter type',
   原始因变量空间中的样本内拟合优度: 'In-sample goodness of fit in the original response space',
   同一批观测的均方误差: 'Mean squared error on the same observations',
   '决定系数；常量响应时未定义': 'Coefficient of determination; undefined for constant responses',
-  当前阶段已精确解析的拟合依赖: 'Precisely parsed regression dependencies for the current stage',
-  保留同步入口与精确方法参数的关联: 'Preserves the association between synchronous fitting and exact method parameters',
-  '具备同步能力的计算实现；不会自动注册': 'Synchronous-capable implementation; does not register automatically',
-  '原样返回实现，保留必有同步入口的类型':
-    'Returns the implementation unchanged, retaining its required synchronous entry',
-  保留异步入口与精确方法参数的关联:
-    'Preserves the association between asynchronous fitting and exact method parameters',
-  '具备异步能力的计算实现；不会自动注册': 'Asynchronous-capable implementation; does not register automatically',
-  '原样返回实现，不推断或探测同步能力':
-    'Returns the implementation unchanged without inferring or probing synchronous capability',
   '在原始观测位置评价模型，不使用绘制采样点或丢弃观测':
     'Evaluates predictions at original observations without using drawing samples or dropping observations',
   '回归注册表保存的参数类型擦除定义，调用前须先经自身 `schema` 校验':
@@ -555,18 +515,9 @@ const translations: Partial<Record<string, string>> = {
   校验预测区间是否满足当前回归方法的定义域约束:
     'Validates whether the prediction extent satisfies the domain constraints of this regression method',
   回归方法唯一注册键: 'Unique registration key of the regression method',
-  根据已校验参数声明有序子回归方法: 'Declares ordered child regression methods from validated parameters',
   '精确参数校验 Schema': 'Exact parameter validation schema',
   回归实现注册表保存的参数擦除条目: 'Parameter-erased entry stored in a regression implementation registry',
   对应的回归语义定义身份: 'Corresponding regression semantic definition identity',
-  '同步拟合入口；启用时整棵子回归树须具备同步实现':
-    'Synchronous fitting entry; requires synchronous implementations across the entire child regression tree',
-  '可选异步拟合入口；省略时异步执行器复用同步实现':
-    'Optional asynchronous fitting entry; when omitted, async executors reuse the synchronous implementation',
-  '可选同步拟合入口；省略时不可用于同步执行入口':
-    'Optional synchronous fitting entry; when omitted, cannot be used with synchronous execution entries',
-  '异步拟合入口，可组合同步或异步子回归':
-    'Asynchronous fitting entry capable of composing synchronous or asynchronous child regressions',
   注册表存放异构行选择器定义时使用的擦除类型:
     'Erased type used when storing heterogeneous row selector definitions in a registry',
   '调用 `inputFields` 前必须先用对应 `schema` 解析参数':
@@ -597,11 +548,6 @@ const translations: Partial<Record<string, string>> = {
     'Return type of the `reduce` callback; allows synchronous or asynchronous results by default',
   关联的统计归约语义定义: 'Associated statistics reducer semantic definition',
   对已解析参数执行归约计算: 'Executes reduction computation with parsed parameters',
-  '同步执行入口要求的回归计算实现，必须显式提供 `fit`':
-    'Regression implementation required by synchronous execution entries; must explicitly provide `fit`',
-  同步拟合入口: 'Synchronous fitting entry',
-  '可选异步拟合入口（同步执行路径不调用）':
-    'Optional asynchronous fitting entry (not called on synchronous execution paths)',
   仅允许同步返回的行选择器计算实现: 'Row selector implementation restricted to synchronous returns',
   仅允许同步返回的统计归约计算实现: 'Statistics reducer implementation restricted to synchronous returns',
   仅允许同步返回的数据变换计算实现: 'Data transform implementation restricted to synchronous returns',
@@ -779,32 +725,18 @@ const translations: Partial<Record<string, string>> = {
   '可序列化的回归拟合方法声明 IR': 'Serializable regression fitting method declaration IR',
   内置与自定义回归方法共用的语义定义契约:
     'Shared semantic definition contract for built-in and custom regression methods',
-  'Schema 解析后传给子回归声明与预测域校验回调的参数类型':
-    'Schema-parsed parameter type passed to child regression declaration and extent validation callbacks',
   回归方法的唯一注册名称: 'Unique registration name of the regression method',
   校验预测区间是否满足方法专有定义域约束:
     'Validates whether the prediction extent satisfies method-specific domain constraints',
   '回归方法唯一注册键，须与 `schema` 声明的 `kind` 字面量一致':
     'Unique registration key of the regression method; must match the literal `kind` declared by `schema`',
-  根据已校验参数声明所需的有序子回归方法:
-    'Declares required ordered child regression methods from validated parameters',
   '精确参数 Schema，输入须满足 JSON 契约且 `kind` 字段与定义一致':
     'Exact parameter schema whose input must satisfy the JSON contract and match the definition `kind`',
-  '组合回归拟合的运行时上下文，供方法按声明顺序调用子回归模型':
-    'Runtime context for composite regression fitting, allowing methods to invoke child regression models in declared order',
-  '子回归拟合回调的返回类型；默认允许同步或异步模型，同步执行入口会收窄为 `DataRegressionModel`':
-    'Return type of the child regression callback; allows sync or async models by default and narrows to `DataRegressionModel` for sync entries',
   '当前分组最终采用的预测区间 `[min, max]`': 'Final prediction interval `[min, max]` used for the current group',
-  '按 `definition.regressions` 中的顺序拟合指定下标的子回归，自动继承当前预测域':
-    'Fits the child regression at the given index in `definition.regressions` order, inheriting the current prediction extent',
   单组回归拟合请求的附加选项: 'Additional options for a single-group regression fitting request',
-  '绑定指定回归语义定义的计算实现，显式声明同步或异步能力':
-    'Computation implementation bound to a regression semantic definition, explicitly declaring synchronous or asynchronous capabilities',
   'Schema 解析后的参数类型': 'Parameter type parsed by the schema',
   运行时回归拟合模型: 'Runtime fitted regression model',
   '根据自变量 `x` 预测数据空间中的因变量值': 'Predicts the dependent variable in data space for independent value `x`',
-  '回归算子的静态规划树（不含运行时执行状态）':
-    'Static planning tree of a regression operator without runtime execution state',
   单条有限数值回归观测点: 'Single finite numeric regression observation pair',
   自变量值: 'Independent variable value',
   因变量值: 'Dependent variable value',
@@ -864,7 +796,6 @@ const translations: Partial<Record<string, string>> = {
   '读取组级来源下标集合；分箱、汇总或自定义改行数变换的输出行可能携带':
     'Reads group-level provenance indices that may be attached to output rows from bin, summarize, or custom row-changing transforms',
   本次运行的同步回归实现注册表: 'Synchronous regression implementation registry for this run',
-  当前阶段已解析好的回归算子列表: 'Resolved regression operators for the current stage',
   本次运行的回归方法定义注册表: 'Regression method definition registry for this run',
   本次运行的同步行选择器实现注册表: 'Synchronous row selector implementation registry for this run',
   '行选择器定义注册表；省略时使用内置选择器定义':
@@ -1061,6 +992,23 @@ const translations: Partial<Record<string, string>> = {
   '自定义变换定义列表；省略时仅包含内置定义':
     'Custom transform definitions; includes built-in definitions only when omitted',
   变换名称重复时抛出: 'Thrown when transform names collide',
+  '`fit` 回调的返回类型，默认允许同步或异步':
+    'Return type of the `fit` callback; allows synchronous or asynchronous results by default',
+  对已解析参数执行回归拟合: 'Executes regression fitting with parsed parameters',
+  仅允许同步返回的回归计算实现: 'Regression computation implementation restricted to synchronous returns',
+  'Schema 解析后传给预测域校验与拟合回调的参数类型':
+    'Schema-parsed parameter type passed to extent validation and fitting callbacks',
+  绑定指定回归语义定义的计算实现: 'Computation implementation bound to a regression semantic definition',
+  'Schema 解析后传给 `fit` 的参数类型': 'Schema-parsed parameter type passed to `fit`',
+  '拟合模型或其 Promise 类型': 'Fitted regression model or a Promise resolving to it',
+  对单组有限数值观测点执行拟合并返回预测模型:
+    'Fits a single group of finite numeric observations and returns a prediction model',
+  经语义解析并绑定定义的单个回归算子: 'Single regression operator resolved semantically and bound to its definition',
+  '声明回归计算实现，保留语义定义与 `fit` 参数的类型关联':
+    'Declares a regression computation implementation while preserving type correlation between the definition and `fit` parameters',
+  '回归计算实现；不会自动注册': 'Regression computation implementation; does not register automatically',
+  '方法未注册、参数解析失败或缺少本地同步实现；返回入口在计算失败时也会抛出':
+    'The method is unregistered, parameter parsing fails, or a local synchronous implementation is missing; the returned entry also throws on computation failure',
 };
 const missing = new Set<string>();
 

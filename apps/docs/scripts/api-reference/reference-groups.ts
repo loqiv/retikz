@@ -648,6 +648,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       },
       members: [
         'AssertEqual',
+        'Awaitable',
         'NonEmptyReadonlyArray',
         'OpenString',
         'ValueOf',
@@ -1879,7 +1880,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'DataRegressionScore',
         'evaluateDataRegression',
         'DataRegressionFitOptions',
-        'DataRegressionFitContext',
         'DataRegressionOperator',
         'DataRegressionModel',
         'DataRegressionResolution',

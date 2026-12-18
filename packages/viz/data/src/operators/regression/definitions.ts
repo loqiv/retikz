@@ -1,5 +1,4 @@
 import { RetikzDataError, RetikzDataErrorCode } from '../../error';
-import { autoRegressionDefinition, autoRegressionImplementation } from './auto';
 import type {
   AnyDataRegressionDefinition,
   AnySynchronousDataRegressionImplementation,
@@ -115,7 +114,6 @@ const powerRegressionImplementation = defineDataRegressionImplementation({
 
 /** 内置回归拟合语义定义列表 */
 export const BUILTIN_DATA_REGRESSIONS: ReadonlyArray<AnyDataRegressionDefinition> = [
-  autoRegressionDefinition,
   linearRegressionDefinition,
   quadraticRegressionDefinition,
   polynomialRegressionDefinition,
@@ -126,7 +124,6 @@ export const BUILTIN_DATA_REGRESSIONS: ReadonlyArray<AnyDataRegressionDefinition
 
 /** 内置回归拟合同步计算实现列表 */
 export const BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousDataRegressionImplementation> = [
-  autoRegressionImplementation,
   linearRegressionImplementation,
   quadraticRegressionImplementation,
   polynomialRegressionImplementation,

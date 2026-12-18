@@ -8,13 +8,13 @@ import type {
 } from '../operators/regression';
 import {
   BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS,
-  hasRegressionImplementations,
-  fitPreparedRegressionAsync,
+  fitRegressionOperatorAsync,
+  resolveDataRegressionRegistry,
 } from '../operators/regression';
 import type { AnyDataSelectorImplementation, IRDataSelectorOperation } from '../operators/selector';
 import { BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS, resolveDataSelectorRegistry } from '../operators/selector';
 import type { AnyDataTransformImplementation, DataTransformStage, DataTransformContext } from '../transform';
-import { createAsyncBuiltinTransformImplementations } from '../transform';
+import { createAsyncBuiltinTransformImplementations, fitBestRegressionAsync, isAutoSmoothMethod } from '../transform';
 import type { DataTransformExecutionOptions } from './contract';
 
 /** 按 `kind` 合并内置与自定义计算实现，拒绝重复注册 */
@@ -58,7 +58,6 @@ export const createLocalTransformPreparation = <TSource>(
       throw new RetikzDataError(`data: "${stage.operation.kind}" references a different Definition`);
 
     for (const operator of stage.operators) {
-      if (operator.type === 'regression' && !hasRegressionImplementations(operator, regressions)) return undefined;
       const implementation =
         operator.type === 'reducer'
           ? reducers.get(operator.operation.kind)
@@ -75,6 +74,7 @@ export const createLocalTransformPreparation = <TSource>(
     return context => {
       const reducerOperators = stage.operators.filter(operator => operator.type === 'reducer');
       const selectorOperators = stage.operators.filter(operator => operator.type === 'selector');
+      const regressionOperators = stage.operators.filter(operator => operator.type === 'regression');
       const reducerDefinitions = resolveDataReducerRegistry([
         ...new Set(
           reducerOperators.flatMap(operator =>
@@ -97,8 +97,20 @@ export const createLocalTransformPreparation = <TSource>(
           ),
         ),
       ]);
+      const regressionDefinitions = resolveDataRegressionRegistry([
+        ...new Set(
+          regressionOperators.flatMap(operator =>
+            !BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS.some(
+              implementation => implementation.definition === operator.definition,
+            )
+              ? [operator.definition]
+              : [],
+          ),
+        ),
+      ]);
       context.dataReducerRegistry = reducerDefinitions;
       context.dataSelectorRegistry = selectorDefinitions;
+      context.dataRegressionRegistry = regressionDefinitions;
 
       let reducerIndex = 0;
       let selectorIndex = 0;
@@ -147,14 +159,25 @@ export const createLocalTransformPreparation = <TSource>(
         },
       };
 
-      const operator = stage.operators.find(candidate => candidate.type === 'regression');
+      const smoothMethod =
+        stage.operation.kind === 'smooth' && 'method' in stage.operation.params
+          ? stage.operation.params.method
+          : undefined;
+      const useAutoSelection =
+        typeof smoothMethod === 'object' &&
+        smoothMethod !== null &&
+        !Array.isArray(smoothMethod) &&
+        'kind' in smoothMethod &&
+        typeof smoothMethod.kind === 'string' &&
+        isAutoSmoothMethod({ kind: smoothMethod.kind });
       const regression = {
         fit: async (pairs: ReadonlyArray<DataRegressionPair>, fitOptions?: DataRegressionFitOptions) => {
-          if (operator?.type !== 'regression') throw new RetikzDataError('data: undeclared regression operator');
-          return fitPreparedRegressionAsync(operator, regressions, pairs, fitOptions);
-        },
-        assertExtent: (extent: [number, number]) => {
-          if (operator?.type === 'regression') operator.definition.assertExtent?.(operator.operation as never, extent);
+          if (regressionOperators.length === 0) throw new RetikzDataError('data: undeclared regression operator');
+          if (useAutoSelection) return fitBestRegressionAsync(regressionOperators, regressions, pairs, fitOptions);
+          const operator = regressionOperators[0];
+          const implementation = regressions.get(operator.operation.kind);
+          if (implementation === undefined) throw new RetikzDataError('data: missing prepared regression');
+          return fitRegressionOperatorAsync(operator, implementation, pairs, fitOptions);
         },
       };
 

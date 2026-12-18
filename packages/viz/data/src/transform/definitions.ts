@@ -1,8 +1,11 @@
+import type { Awaitable } from '@retikz/foundation';
+
 import { RetikzDataError } from '../error';
 import { FieldMeasurementType } from '../model';
 import type { DataRegressionFitOptions, DataRegressionModel, DataRegressionPair } from '../operators/regression';
-import { resolveRegressionOperator } from '../operators/regression';
+import { BuiltinDataRegressionMethod, resolveRegressionOperator } from '../operators/regression';
 import { buildImplementationRegistry, runDataComputationAsync } from '../shared';
+import { expandSmoothRegressionMethods } from './auto-regression';
 import { JitterAxis } from './constants';
 import type {
   AnySynchronousDataTransformImplementation,
@@ -425,13 +428,14 @@ const densityTransformImplementation = defineDataTransformImplementation({
   apply: (rows, operation, context) => applyDensity(rows, operation, context),
 });
 
-/** `smooth` 变换语义定义：声明回归方法算子，并将输出模型替换为分组键与预测采样坐标字段 */
+/** `smooth` 变换语义定义：声明回归方法算子（`auto` 展开为扁平候选列表），并将输出模型替换为分组键与预测采样坐标字段 */
 const smoothTransformDefinition = defineDataTransform({
   kind: 'smooth',
   paramsSchema: SmoothParamsSchema,
-  operators: (operation, context) => [
-    resolveRegressionOperator(operation.params.method ?? { kind: 'linear' }, context.dataRegressionRegistry),
-  ],
+  operators: (operation, context) =>
+    expandSmoothRegressionMethods(operation.params.method ?? { kind: BuiltinDataRegressionMethod.Linear }).map(method =>
+      resolveRegressionOperator(method, context.dataRegressionRegistry),
+    ),
   inputFields: operation => smoothInputFields(operation),
   outputModel: operation => ({
     kind: 'replace',
@@ -504,20 +508,11 @@ export const BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS: ReadonlyArray<AnySynchronou
   smoothTransformImplementation,
 ];
 
-/**
- * 基于给定的异步分组算子与回归引擎构造内置变换的异步计算实现列表
- * @param computation 供分组变换调用的归约与行选择异步执行器
- * @param regression 供平滑变换调用的回归拟合与预测域校验句柄
- * @returns 复用同一语义定义的内置变换实现列表
- */
+/** 基于给定的异步分组算子与回归拟合器构造内置变换的异步计算实现列表 */
 export const createAsyncBuiltinTransformImplementations = (
   computation: GroupComputation,
   regression: {
-    fit: (
-      pairs: Array<DataRegressionPair>,
-      options?: DataRegressionFitOptions,
-    ) => DataRegressionModel | Promise<DataRegressionModel>;
-    assertExtent: (extent: [number, number]) => void;
+    fit: (pairs: Array<DataRegressionPair>, options?: DataRegressionFitOptions) => Awaitable<DataRegressionModel>;
   },
 ): ReadonlyArray<AnyDataTransformImplementation> => [
   sortTransformImplementation,

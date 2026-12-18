@@ -87,7 +87,6 @@ export const dataTransformApiReferenceConfig: ApiReferencePackageConfig = {
         'DataRegressionScore',
         'evaluateDataRegression',
         'DataRegressionFitOptions',
-        'DataRegressionFitContext',
         'DataRegressionOperator',
         'DataRegressionDefinition',
         'defineDataRegression',

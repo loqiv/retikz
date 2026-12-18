@@ -1,3 +1,5 @@
+import type { Awaitable } from '@retikz/foundation';
+
 /**
  * 可同时以同步或异步方式驱动的计算生成器
  * @description 算法通过 `yield` 交出待执行的求值函数，由外层同步或异步驱动器负责求值并回传结果，避免同一算法写两份实现
@@ -10,7 +12,7 @@ export type DataComputation<TResult> = Generator<() => unknown, TResult, unknown
  * @description 因为 `Generator.next` 的传参类型为 `unknown`，这里集中做一次类型恢复，让调用处直接拿到 `T`
  * @template T 回调完成后回传给生成器的结果类型
  */
-export function* computeDataValue<T>(action: () => T | Promise<T>): DataComputation<T> {
+export function* computeDataValue<T>(action: () => Awaitable<T>): DataComputation<T> {
   return (yield action) as T;
 }
 

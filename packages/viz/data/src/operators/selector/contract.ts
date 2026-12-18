@@ -1,3 +1,4 @@
+import type { Awaitable } from '@retikz/foundation';
 import type { ZodType } from 'zod';
 
 import type { DataRecord } from '../../shared';
@@ -46,9 +47,7 @@ export type AnyDataSelectorDefinition = {
  */
 export type DataSelectorImplementation<
   TOperation = IRDataSelectorOperation,
-  TResult extends Array<RowSelection> | Promise<Array<RowSelection>> =
-    | Array<RowSelection>
-    | Promise<Array<RowSelection>>,
+  TResult extends Awaitable<Array<RowSelection>> = Awaitable<Array<RowSelection>>,
 > = Readonly<{
   /** 关联的行选择器语义定义 */
   definition: DataSelectorDefinition<TOperation>;
@@ -61,9 +60,7 @@ export type DataSelectorImplementation<
  * @template TResult `select` 回调的返回类型，默认允许同步或异步
  */
 export type AnyDataSelectorImplementation<
-  TResult extends Array<RowSelection> | Promise<Array<RowSelection>> =
-    | Array<RowSelection>
-    | Promise<Array<RowSelection>>,
+  TResult extends Awaitable<Array<RowSelection>> = Awaitable<Array<RowSelection>>,
 > = Readonly<{
   /** 关联的行选择器语义定义 */
   definition: AnyDataSelectorDefinition;
@@ -92,9 +89,6 @@ export const defineDataSelector = <const TKind extends string, TOperation>(
  * @param implementation 选择器计算实现；不会自动注册
  * @returns 原样返回传入的实现对象
  */
-export const defineDataSelectorImplementation = <
-  TOperation,
-  TResult extends Array<RowSelection> | Promise<Array<RowSelection>>,
->(
+export const defineDataSelectorImplementation = <TOperation, TResult extends Awaitable<Array<RowSelection>>>(
   implementation: DataSelectorImplementation<TOperation, TResult>,
 ): DataSelectorImplementation<TOperation, TResult> => implementation;

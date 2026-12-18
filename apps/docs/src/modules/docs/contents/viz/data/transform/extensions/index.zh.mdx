@@ -393,7 +393,7 @@ const trend = applyDataTransforms(
 ).rows;
 ```
 
-回归实现必须提供同步 `fit` 或异步 `fitAsync` 至少其一；组合方法可通过 Definition 的 `regressions` 声明子回归，并在回调中调用 `context.fitRegression(index, pairs)`。
+回归实现提供单个 `fit` 回调（可同步返回 `DataRegressionModel`，或在异步执行器中返回 `Promise<DataRegressionModel>`）；注册后的自定义原子方法可直接列入 `smooth` 变换 `{ kind: 'auto', candidates }` 参与自动择优。
 
 </DocStep>
 </DocSteps>
@@ -452,13 +452,13 @@ const trend = applyDataTransforms(
       name: 'defineDataRegression',
       kind: 'function',
       type: '(definition: DataRegressionDefinition<TOperation, TKind>) => DataRegressionDefinition<TOperation, TKind>',
-      description: '定义拟合器 schema、子回归与预测域校验。',
+      description: '定义拟合器 schema 与预测域校验。',
     },
     {
       name: 'defineDataRegressionImplementation',
       kind: 'function',
-      type: '(implementation: DataRegressionImplementation<TOperation>) => DataRegressionImplementation<TOperation>',
-      description: '绑定拟合器定义与同步 `fit` 或异步 `fitAsync` 拟合入口。',
+      type: '(implementation: DataRegressionImplementation<TOperation, TResult>) => DataRegressionImplementation<...>',
+      description: '绑定拟合器定义与 `fit` 拟合回调。',
     },
   ]}
 />

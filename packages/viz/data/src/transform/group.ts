@@ -1,3 +1,4 @@
+import type { Awaitable } from '@retikz/foundation';
 import { DEFAULT_EPSILON, isFiniteNumber } from '@retikz/math';
 import { scaleLinear as d3ScaleLinear } from 'd3-scale';
 
@@ -24,12 +25,9 @@ import type {
 /** 分组变换共用的算子调度接口，解耦算法编排与底层同步/异步实现 */
 export type GroupComputation = Readonly<{
   /** 对当前分组执行统计归约，允许同步或异步结果 */
-  reduce: (rows: Array<DataRecord>, operation: IRDataReducerOperation) => DataRecord | Promise<DataRecord>;
+  reduce: (rows: Array<DataRecord>, operation: IRDataReducerOperation) => Awaitable<DataRecord>;
   /** 对当前分组执行行选择，允许同步或异步结果 */
-  select: (
-    rows: Array<DataRecord>,
-    operation: IRDataSelectorOperation,
-  ) => Array<RowSelection> | Promise<Array<RowSelection>>;
+  select: (rows: Array<DataRecord>, operation: IRDataSelectorOperation) => Awaitable<Array<RowSelection>>;
 }>;
 
 /** `bin` 变换默认的区间下界输出字段名 */

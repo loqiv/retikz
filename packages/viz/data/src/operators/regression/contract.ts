@@ -1,3 +1,4 @@
+import type { Awaitable } from '@retikz/foundation';
 import type { ZodType } from 'zod';
 
 import type { IRDataRegressionMethod } from './schema';
@@ -27,27 +28,8 @@ export type DataRegressionFitOptions = Readonly<{
 }>;
 
 /**
- * 组合回归拟合的运行时上下文，供方法按声明顺序调用子回归模型
- * @template TModel 子回归拟合回调的返回类型；默认允许同步或异步模型，同步执行入口会收窄为 `DataRegressionModel`
- */
-export type DataRegressionFitContext<TModel = DataRegressionModel | Promise<DataRegressionModel>> =
-  DataRegressionFitOptions &
-    Readonly<{
-      /** 按 `definition.regressions` 中的顺序拟合指定下标的子回归，自动继承当前预测域 */
-      fitRegression: (index: number, pairs: ReadonlyArray<DataRegressionPair>) => TModel;
-    }>;
-
-/** 经精确解析与实现绑定后的单次回归拟合句柄 */
-export type DataRegressionResolution = Readonly<{
-  /** 拟合单组观测数据，返回包装异常与非有限值检查后的模型 */
-  fit: (pairs: ReadonlyArray<DataRegressionPair>, options?: DataRegressionFitOptions) => DataRegressionModel;
-  /** 校验预测区间是否合法 */
-  assertExtent: (extent: readonly [number, number]) => void;
-}>;
-
-/**
  * 内置与自定义回归方法共用的语义定义契约
- * @template TOperation Schema 解析后传给子回归声明与预测域校验回调的参数类型
+ * @template TOperation Schema 解析后传给预测域校验与拟合回调的参数类型
  * @template TKind 回归方法的唯一注册名称
  */
 export type DataRegressionDefinition<TOperation = IRDataRegressionMethod, TKind extends string = string> = {
@@ -55,8 +37,6 @@ export type DataRegressionDefinition<TOperation = IRDataRegressionMethod, TKind 
   kind: TKind;
   /** 精确参数 Schema，输入须满足 JSON 契约且 `kind` 字段与定义一致 */
   schema: ZodType<TOperation, IRDataRegressionMethod & { kind: NoInfer<TKind> }>;
-  /** 根据已校验参数声明所需的有序子回归方法 */
-  regressions?: (operation: TOperation) => ReadonlyArray<IRDataRegressionMethod>;
   /** 校验预测区间是否满足方法专有定义域约束 */
   assertExtent?: (operation: TOperation, extent: readonly [number, number]) => void;
 };
@@ -67,13 +47,11 @@ export type AnyDataRegressionDefinition = {
   kind: string;
   /** 精确参数校验 Schema */
   schema: ZodType;
-  /** 根据已校验参数声明有序子回归方法 */
-  regressions?: (operation: never) => ReadonlyArray<IRDataRegressionMethod>;
   /** 校验预测区间是否满足当前回归方法的定义域约束 */
   assertExtent?: (operation: never, extent: readonly [number, number]) => void;
 };
 
-/** 回归算子的静态规划树（不含运行时执行状态） */
+/** 经语义解析并绑定定义的单个回归算子 */
 export type DataRegressionOperator = Readonly<{
   /** 数据变换算子类别 */
   type: 'regression';
@@ -81,64 +59,45 @@ export type DataRegressionOperator = Readonly<{
   operation: IRDataRegressionMethod;
   /** 命中的回归方法语义定义 */
   definition: AnyDataRegressionDefinition;
-  /** 按声明顺序排列的子回归算子列表 */
-  regressions: ReadonlyArray<DataRegressionOperator>;
 }>;
 
-/** 同步回归拟合回调，子回归回调只返回同步模型 */
-type SynchronousRegressionFit<TOperation> = (
-  pairs: ReadonlyArray<DataRegressionPair>,
-  operation: TOperation,
-  context: DataRegressionFitContext<DataRegressionModel>,
-) => DataRegressionModel;
-
-/** 异步回归拟合回调，支持等待异步子回归模型 */
-type AsynchronousRegressionFit<TOperation> = (
-  pairs: ReadonlyArray<DataRegressionPair>,
-  operation: TOperation,
-  context: DataRegressionFitContext,
-) => DataRegressionModel | Promise<DataRegressionModel>;
-
-/** 回归计算能力联合：须至少提供同步 `fit` 或异步 `fitAsync` 之一 */
-type RegressionComputation<TOperation> =
-  | Readonly<{
-      /** 同步拟合入口；启用时整棵子回归树须具备同步实现 */
-      fit: SynchronousRegressionFit<TOperation>;
-      /** 可选异步拟合入口；省略时异步执行器复用同步实现 */
-      fitAsync?: AsynchronousRegressionFit<TOperation>;
-    }>
-  | Readonly<{
-      /** 可选同步拟合入口；省略时不可用于同步执行入口 */
-      fit?: SynchronousRegressionFit<TOperation>;
-      /** 异步拟合入口，可组合同步或异步子回归 */
-      fitAsync: AsynchronousRegressionFit<TOperation>;
-    }>;
-
 /**
- * 绑定指定回归语义定义的计算实现，显式声明同步或异步能力
- * @template TOperation Schema 解析后的参数类型
+ * 绑定指定回归语义定义的计算实现
+ * @template TOperation Schema 解析后传给 `fit` 的参数类型
+ * @template TResult 拟合模型或其 Promise 类型
  */
-export type DataRegressionImplementation<TOperation = IRDataRegressionMethod> = Readonly<{
+export type DataRegressionImplementation<
+  TOperation = IRDataRegressionMethod,
+  TResult extends Awaitable<DataRegressionModel> = Awaitable<DataRegressionModel>,
+> = Readonly<{
   /** 对应的回归语义定义身份 */
   definition: DataRegressionDefinition<TOperation>;
-}> &
-  RegressionComputation<TOperation>;
+  /** 对单组有限数值观测点执行拟合并返回预测模型 */
+  fit: (pairs: ReadonlyArray<DataRegressionPair>, operation: TOperation) => TResult;
+}>;
 
-/** 回归实现注册表保存的参数擦除条目 */
-export type AnyDataRegressionImplementation = Readonly<{
+/**
+ * 回归实现注册表保存的参数擦除条目
+ * @template TResult `fit` 回调的返回类型，默认允许同步或异步
+ */
+export type AnyDataRegressionImplementation<
+  TResult extends Awaitable<DataRegressionModel> = Awaitable<DataRegressionModel>,
+> = Readonly<{
   /** 对应的回归语义定义身份 */
   definition: AnyDataRegressionDefinition;
-}> &
-  RegressionComputation<never>;
+  /** 对已解析参数执行回归拟合 */
+  fit: (pairs: ReadonlyArray<DataRegressionPair>, operation: never) => TResult;
+}>;
 
-/** 同步执行入口要求的回归计算实现，必须显式提供 `fit` */
-export type AnySynchronousDataRegressionImplementation = Readonly<{
-  /** 对应的回归语义定义身份 */
-  definition: AnyDataRegressionDefinition;
-  /** 同步拟合入口 */
-  fit: SynchronousRegressionFit<never>;
-  /** 可选异步拟合入口（同步执行路径不调用） */
-  fitAsync?: AsynchronousRegressionFit<never>;
+/** 仅允许同步返回的回归计算实现 */
+export type AnySynchronousDataRegressionImplementation = AnyDataRegressionImplementation<DataRegressionModel>;
+
+/** 经精确解析与实现绑定后的单次回归拟合句柄 */
+export type DataRegressionResolution = Readonly<{
+  /** 拟合单组观测数据，返回包装异常与非有限值检查后的模型 */
+  fit: (pairs: ReadonlyArray<DataRegressionPair>, options?: DataRegressionFitOptions) => DataRegressionModel;
+  /** 校验预测区间是否合法 */
+  assertExtent: (extent: readonly [number, number]) => void;
 }>;
 
 /**
@@ -153,25 +112,12 @@ export const defineDataRegression = <const TKind extends string, TOperation>(
 ): DataRegressionDefinition<TOperation, TKind> => definition;
 
 /**
- * 声明具备同步拟合能力的回归计算实现，保留精确参数类型关联
- * @template TOperation Schema 解析后的参数类型
- * @param implementation 包含同步 `fit` 入口的回归实现
+ * 声明回归计算实现，保留语义定义与 `fit` 参数的类型关联
+ * @template TOperation Schema 解析后传给 `fit` 的参数类型
+ * @template TResult 拟合模型或其 Promise 类型
+ * @param implementation 回归计算实现；不会自动注册
  * @returns 原样返回传入的实现对象
  */
-export function defineDataRegressionImplementation<TOperation>(
-  implementation: DataRegressionImplementation<TOperation> & { fit: SynchronousRegressionFit<TOperation> },
-): DataRegressionImplementation<TOperation> & { fit: SynchronousRegressionFit<TOperation> };
-/**
- * 声明回归计算实现，保留异步或混合入口的精确参数类型关联
- * @template TOperation Schema 解析后的参数类型
- * @param implementation 回归计算实现
- * @returns 原样返回传入的实现对象
- */
-export function defineDataRegressionImplementation<TOperation>(
-  implementation: DataRegressionImplementation<TOperation>,
-): DataRegressionImplementation<TOperation>;
-export function defineDataRegressionImplementation<TOperation>(
-  implementation: DataRegressionImplementation<TOperation>,
-): DataRegressionImplementation<TOperation> {
-  return implementation;
-}
+export const defineDataRegressionImplementation = <TOperation, TResult extends Awaitable<DataRegressionModel>>(
+  implementation: DataRegressionImplementation<TOperation, TResult>,
+): DataRegressionImplementation<TOperation, TResult> => implementation;

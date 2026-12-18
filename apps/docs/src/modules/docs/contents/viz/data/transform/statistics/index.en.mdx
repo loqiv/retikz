@@ -41,7 +41,7 @@ Regressions fit finite `(x, y)` pairs into a runtime `DataRegressionModel`. Belo
 
 <ComponentPreview files="regression-example" hideCode type="illustration" size="lg" />
 
-`smooth` extracts valid pairs per group, invokes `fit` (or `fitAsync`), validates the prediction extent if `assertExtent` is declared (such as $x > 0$ for logarithmic models), and samples `predict(x)` to emit new rows. Composite methods such as `auto` declare `regressions` and invoke sub-models through `context.fitRegression()`.
+`smooth` extracts valid pairs per group, invokes the atomic regression's `fit` callback, validates the prediction extent if `assertExtent` is declared (such as $x > 0$ for logarithmic models), and samples `predict(x)` to emit new rows. When `method` is `{ kind: 'auto', candidates? }`, `smooth` expands all atomic candidates during planning, fits them (concurrently under async executors), and selects the lowest-MSE model via `evaluateDataRegression()`.
 
 <ComponentPreview files="regression-execution" type="flow" mode="simple" />
 
@@ -91,9 +91,10 @@ See [Transform API Reference](/viz/data/transform/reference) for full signatures
     {
       name: 'DataRegressionImplementation.fit',
       kind: 'property',
-      type: '(pairs: ReadonlyArray<DataRegressionPair>, operation: TOperation, context: DataRegressionFitContext<DataRegressionModel>) => DataRegressionModel',
+      type: '(pairs: ReadonlyArray<DataRegressionPair>, operation: TOperation) => DataRegressionModel | Promise<DataRegressionModel>',
       description:
-        'Synchronous fit entry returning a model; use `fitAsync` for async fitting (at least one is required).',
+        'Regression fit entry returning a model or Promise (synchronous transform entries require sync implementations).',
+      required: true,
     },
     {
       name: 'DataRegressionModel.predict',

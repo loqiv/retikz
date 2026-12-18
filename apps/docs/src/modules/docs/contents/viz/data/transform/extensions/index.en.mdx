@@ -393,7 +393,7 @@ const trend = applyDataTransforms(
 ).rows;
 ```
 
-Regression implementations must supply at least one of synchronous `fit` or asynchronous `fitAsync`. Composite methods declare child regressions via `regressions` and invoke them with `context.fitRegression(index, pairs)`.
+Regression implementations supply a single `fit` callback returning a `DataRegressionModel` (or `Promise<DataRegressionModel>` for async executors). Registered custom atomic methods can also be included in `smooth`'s `{ kind: 'auto', candidates }` selection.
 
 </DocStep>
 </DocSteps>
@@ -452,13 +452,13 @@ See [Transform API Reference](/viz/data/transform/reference) for full signatures
       name: 'defineDataRegression',
       kind: 'function',
       type: '(definition: DataRegressionDefinition<TOperation, TKind>) => DataRegressionDefinition<TOperation, TKind>',
-      description: 'Defines regression method schema, child regressions, and extent validation.',
+      description: 'Defines regression method schema and extent validation.',
     },
     {
       name: 'defineDataRegressionImplementation',
       kind: 'function',
-      type: '(implementation: DataRegressionImplementation<TOperation>) => DataRegressionImplementation<TOperation>',
-      description: 'Pairs a regression Definition with sync `fit` and/or async `fitAsync`.',
+      type: '(implementation: DataRegressionImplementation<TOperation, TResult>) => DataRegressionImplementation<...>',
+      description: 'Pairs a regression Definition with its `fit` callback.',
     },
   ]}
 />

@@ -1,3 +1,5 @@
+import type { Awaitable } from '@retikz/foundation';
+
 import type { FieldModel, DataTransformResult } from '../model';
 import type { AnyDataReducerImplementation } from '../operators/reducer';
 import type { AnyDataRegressionImplementation } from '../operators/regression';
@@ -95,7 +97,7 @@ export type DataTransformStageImplementation<TSource> = Readonly<{
   /** 该实现所对应的变换语义定义身份 */
   definition: AnyDataTransformDefinition;
   /** 执行本阶段变换并返回带有完整字段模型的结果 */
-  execute: (input: InputDataTransformStage<TSource>) => DataTransformResult | Promise<DataTransformResult>;
+  execute: (input: InputDataTransformStage<TSource>) => Awaitable<DataTransformResult>;
 }>;
 
 /**
@@ -132,7 +134,7 @@ export type DataTransformImplementationProvider<TSource> = Readonly<{
       requirements: DataTransformExecutionRequirements;
       signal?: AbortSignal;
     }>,
-  ) => DataTransformStageSupport<TSource> | Promise<DataTransformStageSupport<TSource>>;
+  ) => Awaitable<DataTransformStageSupport<TSource>>;
 }>;
 
 /**
@@ -172,13 +174,13 @@ export type DataTransformExecutionOptions<TSource> = Readonly<{
       requirements: DataTransformExecutionRequirements;
       signal?: AbortSignal;
     }>,
-  ) => DataTransformResult | Promise<DataTransformResult>;
+  ) => Awaitable<DataTransformResult>;
 }>;
 
 /** 绑定到具体输入的单次执行句柄 */
 export type DataTransformExecution = Readonly<{
   /** 触发实际计算；单次执行句柄在首次调用即消耗，重复调用将同步抛错 */
-  execute: () => DataTransformResult | Promise<DataTransformResult>;
+  execute: () => Awaitable<DataTransformResult>;
 }>;
 
 /**
@@ -209,7 +211,7 @@ export type DataTransformExecutor<TSource> = Readonly<{
     input: DataTransformInputDescriptor<TSource>,
     resolution: DataTransformResolution,
     options?: DataTransformRequestOptions,
-  ) => DataTransformPreparation<TSource> | Promise<DataTransformPreparation<TSource>>;
+  ) => Awaitable<DataTransformPreparation<TSource>>;
 }>;
 
 /**

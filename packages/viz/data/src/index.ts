@@ -113,7 +113,6 @@ export type {
   AnyDataRegressionImplementation,
   AnySynchronousDataRegressionImplementation,
   DataRegressionDefinition,
-  DataRegressionFitContext,
   DataRegressionFitOptions,
   DataRegressionImplementation,
   DataRegressionModel,

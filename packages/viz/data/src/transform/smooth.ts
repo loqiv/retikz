@@ -1,22 +1,18 @@
+import type { Awaitable } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzDataError } from '../error';
 import { readFieldPath } from '../model';
 import type {
-  AnySynchronousDataRegressionImplementation,
-  IRDataRegressionMethod,
   DataRegressionFitOptions,
   DataRegressionModel,
   DataRegressionPair,
+  IRDataRegressionMethod,
 } from '../operators/regression';
-import {
-  BuiltinDataRegressionMethod,
-  resolveDataRegression,
-  resolvePreparedRegression,
-  resolveDataRegressionImplementationRegistry,
-} from '../operators/regression';
+import { BuiltinDataRegressionMethod, resolveDataRegression } from '../operators/regression';
 import type { DataComputation, DataRecord } from '../shared';
 import { computeDataValue, runDataComputation } from '../shared';
+import { isAutoSmoothMethod, resolveAutoSmoothSync } from './auto-regression';
 import type { DataTransformContext } from './contract';
 import { groupRowsByFields, linearSamplesOf, prepareSampleProvenance } from './shared';
 import type { IRDataSmoothTransform } from './types';
@@ -85,11 +81,7 @@ export function* computeSmooth(
   operation: IRDataSmoothTransform,
   context: DataTransformContext,
   regression: {
-    fit: (
-      pairs: Array<DataRegressionPair>,
-      options?: DataRegressionFitOptions,
-    ) => DataRegressionModel | Promise<DataRegressionModel>;
-    assertExtent: (extent: [number, number]) => void;
+    fit: (pairs: Array<DataRegressionPair>, options?: DataRegressionFitOptions) => Awaitable<DataRegressionModel>;
   },
 ): DataComputation<Array<DataRecord>> {
   const method = smoothMethodOf(operation);
@@ -127,24 +119,11 @@ export const applySmooth = (
   rows: Array<DataRecord>,
   operation: IRDataSmoothTransform,
   context: DataTransformContext,
-): Array<DataRecord> =>
-  runDataComputation(
-    computeSmooth(
-      rows,
-      operation,
-      context,
-      context.dataRegressionOperators?.[0] === undefined
-        ? resolveDataRegression(
-            smoothMethodOf(operation),
-            context.dataRegressionRegistry,
-            context.dataRegressionImplementationRegistry,
-          )
-        : resolvePreparedRegression(
-            context.dataRegressionOperators[0],
-            context.dataRegressionImplementationRegistry ??
-              resolveDataRegressionImplementationRegistry<AnySynchronousDataRegressionImplementation>(
-                context.dataRegressionRegistry,
-              ),
-          ),
-    ),
-  );
+): Array<DataRecord> => {
+  const method = smoothMethodOf(operation);
+  const fit = isAutoSmoothMethod(method)
+    ? resolveAutoSmoothSync(method, context.dataRegressionRegistry, context.dataRegressionImplementationRegistry)
+    : resolveDataRegression(method, context.dataRegressionRegistry, context.dataRegressionImplementationRegistry).fit;
+
+  return runDataComputation(computeSmooth(rows, operation, context, { fit }));
+};

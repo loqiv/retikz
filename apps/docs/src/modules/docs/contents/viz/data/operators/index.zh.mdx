@@ -46,12 +46,13 @@ description: 浏览内置的 selector（行选择）、reducer（统计归约）
 
 根据 `(x, y)` 有限观测对拟合趋势预测模型，详见[regression · 拟合](/viz/data/operators/regression)。
 
-| 算子          | 用途         | 说明                                                |
-| ------------- | ------------ | --------------------------------------------------- |
-| `auto`        | 自动候选拟合 | 按候选列表逐一拟合并按拟合优度自动选择最佳模型      |
-| `linear`      | 线性回归     | 拟合直线 $y = a + bx$                               |
-| `quadratic`   | 二次回归     | 拟合二次曲线 $y = a + bx + cx^2$                    |
-| `polynomial`  | 多项式回归   | 按 2–6 阶拟合多项式曲线                             |
-| `logarithmic` | 对数回归     | 拟合 $y = a + b\ln x$，要求 $x > 0$                 |
-| `exponential` | 指数回归     | 拟合 $y = ae^{bx}$，要求观测 $y > 0$                |
-| `power`       | 幂函数回归   | 拟合 $y = ax^b$，要求观测 $x, y > 0$ 且预测 $x > 0$ |
+| 算子          | 用途       | 说明                                                |
+| ------------- | ---------- | --------------------------------------------------- |
+| `linear`      | 线性回归   | 拟合直线 $y = a + bx$                               |
+| `quadratic`   | 二次回归   | 拟合二次曲线 $y = a + bx + cx^2$                    |
+| `polynomial`  | 多项式回归 | 按 2–6 阶拟合多项式曲线                             |
+| `logarithmic` | 对数回归   | 拟合 $y = a + b\ln x$，要求 $x > 0$                 |
+| `exponential` | 指数回归   | 拟合 $y = ae^{bx}$，要求观测 $y > 0$                |
+| `power`       | 幂函数回归 | 拟合 $y = ax^b$，要求观测 $x, y > 0$ 且预测 $x > 0$ |
+
+> 仅在 `smooth` 变换中还可使用 `method: { kind: 'auto', candidates? }` 自动比较多个原子候选并选择拟合优度最高的模型，详见[regression · 拟合](/viz/data/operators/regression#auto--自动候选择优smooth-变换)。

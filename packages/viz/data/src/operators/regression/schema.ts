@@ -1,12 +1,10 @@
 import { createOpenStringSchema, JsonValueSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import type { input } from 'zod';
-import { array, literal, looseObject, number, strictObject, string, union } from 'zod';
+import { literal, looseObject, number, strictObject } from 'zod';
 
 /** 内置回归拟合方法标识；实际可用方法由当前注册表决定 */
 export const BuiltinDataRegressionMethod = {
-  /** 从候选方法中按同组观测择优 */
-  Auto: 'auto',
   /** 线性拟合 */
   Linear: 'linear',
   /** 二次多项式拟合 */
@@ -33,21 +31,6 @@ export const DataRegressionMethodSchema = looseObject({
 
 /** 内置回归方法的精确参数 Schema 集合 */
 export const BUILTIN_REGRESSION_METHOD_SCHEMAS = {
-  Auto: strictObject({
-    kind: literal(BuiltinDataRegressionMethod.Auto),
-    candidates: array(
-      union([
-        string()
-          .trim()
-          .min(1)
-          .transform(kind => ({ kind })),
-        DataRegressionMethodSchema,
-      ]),
-    )
-      .min(1)
-      .default(() => ['linear', 'quadratic', 'logarithmic', 'exponential', 'power'].map(kind => ({ kind })))
-      .describe('Ordered regression candidates; defaults exclude polynomial and custom methods'),
-  }),
   Linear: strictObject({ kind: literal(BuiltinDataRegressionMethod.Linear) }),
   Quadratic: strictObject({ kind: literal(BuiltinDataRegressionMethod.Quadratic) }),
   Polynomial: strictObject({

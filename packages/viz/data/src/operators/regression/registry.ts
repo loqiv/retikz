@@ -4,11 +4,11 @@ import type {
   AnyDataRegressionDefinition,
   AnyDataRegressionImplementation,
   AnySynchronousDataRegressionImplementation,
-  DataRegressionResolution,
-  DataRegressionOperator,
   DataRegressionFitOptions,
   DataRegressionModel,
+  DataRegressionOperator,
   DataRegressionPair,
+  DataRegressionResolution,
 } from './contract';
 import { BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS, BUILTIN_DATA_REGRESSIONS } from './definitions';
 import type { IRDataRegressionMethod } from './schema';
@@ -63,41 +63,6 @@ const regressionBoundary = <T>(method: IRDataRegressionMethod, action: () => T):
   }
 };
 
-/** 解析回归方法及其传递子回归，生成无循环的静态算子树 */
-export const resolveRegressionOperator = (
-  operation: IRDataRegressionMethod,
-  registry: ReadonlyMap<string, AnyDataRegressionDefinition> = resolveDataRegressionRegistry(),
-): DataRegressionOperator => {
-  const prepare = (method: IRDataRegressionMethod, ancestors: ReadonlyArray<string>): DataRegressionOperator =>
-    regressionBoundary(method, () => {
-      if (ancestors.includes(method.kind))
-        throw new RetikzDataError(`data: cyclic regression operator: ${[...ancestors, method.kind].join(' -> ')}`);
-      const definition = registry.get(method.kind);
-      if (definition === undefined) throw new RetikzDataError(`data: regression "${method.kind}" is not registered`);
-      const parsed = definition.schema.parse(method) as IRDataRegressionMethod;
-      const regressions = (definition.regressions?.(parsed as never) ?? []).map(child =>
-        prepare(child, [...ancestors, method.kind]),
-      );
-      return { type: 'regression', operation: parsed, definition, regressions };
-    });
-  return prepare(operation, []);
-};
-
-/** 检查回归算子树中每个节点是否具备匹配的实现及所需的同步/异步能力 */
-export const hasRegressionImplementations = (
-  operator: DataRegressionOperator,
-  implementations: ReadonlyMap<string, AnyDataRegressionImplementation>,
-  mode: 'sync' | 'async' = 'async',
-): boolean => {
-  const implementation = implementations.get(operator.operation.kind);
-  if (implementation === undefined) return false;
-  if (implementation.definition !== operator.definition)
-    throw new RetikzDataError(`data: regression "${operator.operation.kind}" references a different Definition`);
-  const childMode = mode === 'async' && implementation.fitAsync !== undefined ? 'async' : 'sync';
-  if (childMode === 'sync' && implementation.fit === undefined) return false;
-  return operator.regressions.every(child => hasRegressionImplementations(child, implementations, childMode));
-};
-
 /** 包装回归模型的 `predict` 方法，在预测抛错或返回非有限数值时抛出带方法信息的 `RetikzDataError` */
 const wrapRegressionModel = (method: IRDataRegressionMethod, model: DataRegressionModel): DataRegressionModel => ({
   predict: x =>
@@ -108,42 +73,47 @@ const wrapRegressionModel = (method: IRDataRegressionMethod, model: DataRegressi
     }),
 });
 
-/** 在已预检的回归算子树上执行同步拟合，按声明下标递归调用子回归模型 */
-const fitPreparedRegression = (
-  node: DataRegressionOperator,
-  implementations: ReadonlyMap<string, AnyDataRegressionImplementation>,
-  pairs: ReadonlyArray<DataRegressionPair>,
-  options: DataRegressionFitOptions,
-): DataRegressionModel =>
-  regressionBoundary(node.operation, () => {
-    const implementation = implementations.get(node.operation.kind);
-    if (implementation?.fit === undefined) throw new RetikzDataError('data: missing prepared synchronous regression');
-    if (options.extent !== undefined) node.definition.assertExtent?.(node.operation as never, options.extent);
-    const model = implementation.fit(pairs, node.operation as never, {
-      ...options,
-      fitRegression: (index, observations) => {
-        const child = node.regressions.at(index);
-        if (child === undefined || index < 0) throw new RetikzDataError('data: undeclared regression operator');
-        return fitPreparedRegression(child, implementations, observations, options);
-      },
-    });
-    return wrapRegressionModel(node.operation, model);
+/** 解析单个原子回归方法并校验参数，绑定命中的语义定义 */
+export const resolveRegressionOperator = (
+  operation: IRDataRegressionMethod,
+  registry: ReadonlyMap<string, AnyDataRegressionDefinition> = resolveDataRegressionRegistry(),
+): DataRegressionOperator =>
+  regressionBoundary(operation, () => {
+    const definition = registry.get(operation.kind);
+    if (definition === undefined) throw new RetikzDataError(`data: regression "${operation.kind}" is not registered`);
+    const parsed = definition.schema.parse(operation) as IRDataRegressionMethod;
+    return { type: 'regression', operation: parsed, definition };
   });
 
-/** 将已解析的回归算子树与同步计算实现绑定为可复用的拟合句柄 */
-export const resolvePreparedRegression = (
+/** 在单个已解析回归算子上执行同步拟合，应用预测域校验与非有限预测保护 */
+export const fitRegressionOperatorSync = (
   operator: DataRegressionOperator,
-  implementations: ReadonlyMap<string, AnySynchronousDataRegressionImplementation>,
-): DataRegressionResolution => {
-  if (!hasRegressionImplementations(operator, implementations, 'sync'))
-    throw new RetikzDataError('data: regression operator has no local implementation');
-  return {
-    fit: (pairs, options = {}) => fitPreparedRegression(operator, implementations, pairs, options),
-    assertExtent: extent =>
-      regressionBoundary(operator.operation, () =>
-        operator.definition.assertExtent?.(operator.operation as never, extent),
-      ),
-  };
+  implementation: AnySynchronousDataRegressionImplementation,
+  pairs: ReadonlyArray<DataRegressionPair>,
+  options: DataRegressionFitOptions = {},
+): DataRegressionModel =>
+  regressionBoundary(operator.operation, () => {
+    if (options.extent !== undefined) operator.definition.assertExtent?.(operator.operation as never, options.extent);
+    const model = implementation.fit(pairs, operator.operation as never);
+    return wrapRegressionModel(operator.operation, model);
+  });
+
+/** 在单个已解析回归算子上执行异步拟合，应用预测域校验与非有限预测保护 */
+export const fitRegressionOperatorAsync = async (
+  operator: DataRegressionOperator,
+  implementation: AnyDataRegressionImplementation,
+  pairs: ReadonlyArray<DataRegressionPair>,
+  options: DataRegressionFitOptions = {},
+): Promise<DataRegressionModel> => {
+  try {
+    if (options.extent !== undefined) operator.definition.assertExtent?.(operator.operation as never, options.extent);
+    const model = await implementation.fit(pairs, operator.operation as never);
+    return wrapRegressionModel(operator.operation, model);
+  } catch (cause) {
+    return regressionBoundary(operator.operation, () => {
+      throw cause;
+    });
+  }
 };
 
 /**
@@ -152,7 +122,7 @@ export const resolvePreparedRegression = (
  * @param registry 拟合语义定义；省略时使用内置定义
  * @param implementations 同步拟合实现；省略时按语义注册表建立内置实现映射
  * @returns 参数只解析一次、可用于多个分组的拟合入口
- * @throws {RetikzDataError} 方法未注册或参数解析失败；返回入口在计算失败时也会抛出
+ * @throws {RetikzDataError} 方法未注册、参数解析失败或缺少本地同步实现；返回入口在计算失败时也会抛出
  */
 export const resolveDataRegression = (
   method: IRDataRegressionMethod,
@@ -161,32 +131,18 @@ export const resolveDataRegression = (
     string,
     AnySynchronousDataRegressionImplementation
   > = resolveDataRegressionImplementationRegistry<AnySynchronousDataRegressionImplementation>(registry),
-): DataRegressionResolution => resolvePreparedRegression(resolveRegressionOperator(method, registry), implementations);
+): DataRegressionResolution => {
+  const operator = resolveRegressionOperator(method, registry);
+  const implementation = implementations.get(operator.operation.kind);
+  if (implementation === undefined) throw new RetikzDataError('data: regression operator has no local implementation');
+  if (implementation.definition !== operator.definition)
+    throw new RetikzDataError(`data: regression "${operator.operation.kind}" references a different Definition`);
 
-/** 在已预检的回归算子树上执行异步拟合，按声明顺序调用子回归并保留原始异常原因 */
-export const fitPreparedRegressionAsync = async (
-  operator: DataRegressionOperator,
-  implementations: ReadonlyMap<string, AnyDataRegressionImplementation>,
-  pairs: ReadonlyArray<DataRegressionPair>,
-  options: DataRegressionFitOptions = {},
-): Promise<DataRegressionModel> => {
-  try {
-    const implementation = implementations.get(operator.operation.kind);
-    if (implementation === undefined) throw new RetikzDataError('data: missing prepared regression');
-    if (implementation.fitAsync === undefined) return fitPreparedRegression(operator, implementations, pairs, options);
-    if (options.extent !== undefined) operator.definition.assertExtent?.(operator.operation as never, options.extent);
-    const model = await implementation.fitAsync(pairs, operator.operation as never, {
-      ...options,
-      fitRegression: (index, observations) => {
-        const child = operator.regressions.at(index);
-        if (child === undefined || index < 0) throw new RetikzDataError('data: undeclared regression operator');
-        return fitPreparedRegressionAsync(child, implementations, observations, options);
-      },
-    });
-    return wrapRegressionModel(operator.operation, model);
-  } catch (cause) {
-    return regressionBoundary(operator.operation, () => {
-      throw cause;
-    });
-  }
+  return {
+    fit: (pairs, options = {}) => fitRegressionOperatorSync(operator, implementation, pairs, options),
+    assertExtent: extent =>
+      regressionBoundary(operator.operation, () =>
+        operator.definition.assertExtent?.(operator.operation as never, extent),
+      ),
+  };
 };
