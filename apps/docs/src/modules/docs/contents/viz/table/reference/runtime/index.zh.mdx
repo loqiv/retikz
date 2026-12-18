@@ -46,10 +46,10 @@ Standalone 的 `theme` 写入根 Core Scene；embedded Table 不启动局部 com
 </div>
 
 1. **Canonical model**：先通过 Table schema，再由 Structure definition 规范化语义模型。每个 Cell 先按 host `theme.mode` 建立 Table owner-local 默认 preset；显式 `theme.name` 再应用注入的同名稀疏 Table defaults，随后按 `defaultTable`、`defaultCellStyle`、`defaultVisual`、显式 `layout.borders`、Cell 配置、encoding 和有序 rules 解析最终计划。value Cell 再执行胜出的 formatter/Presentation，content Cell 则绕过两者并应用解析后的 content style。
-2. **Natural proposal probes**：每个 Cell 先用 `naturalLayoutProposal` 执行 `layoutChild`，得到内容的 allocation bounds 与 visual bounds；这些 probe 只用于测量。
+2. **按需请求内容**：每个 Cell 的内容只声明一次。列宽已知且内容换行时可直接按该宽度排版，其他情形按需查自然尺寸。`tryLayoutChild` 提供局部占位；溢出判断需要时另查视觉边界。
 3. **列求解与 wrap**：natural 宽度、span、gap、track 配置，以及父级 x 轴 `exact.value` 或有限 `range.max` 一起进入列求解。只有开启 wrap 的 Cell 才按最终内容宽度再发起 `x: range(0, contentWidth)` probe。
 4. **行求解与放置**：最终 probe 的高度进入行求解，随后计算 Cell box、padding 后的 content box、fit / align / overflow placement，并建立 border conflict graph。
-5. **Replay 与发布**：runtime 只 replay 每个 Cell 的最终 probe 与最终 border Scope，构造 Scene children；同一 composite occurrence 同时发布 detached、递归冻结的 `TableLayoutManifest`。
+5. **放置与输出**：使用 `placeChild` 放置选中且可见的内容和边框。仅产物需要的视觉信息在开启捕获时补齐。
 
 ### 三个运行时不变量
 

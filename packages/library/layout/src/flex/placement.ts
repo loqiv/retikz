@@ -1,4 +1,4 @@
-import type { CompositeCompileContext, LayoutChildResult, LayoutProposal } from '@retikz/core';
+import type { LayoutProposal } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
@@ -10,23 +10,23 @@ import {
   exactAxisProposal,
   findAlignmentGuidePosition,
   rectAxis,
-  requireSourceChildProbe,
   calculateSpaceDistribution,
   structuralGuideOffsetOf,
 } from '../_layout';
+import type { GroupDemand, ItemGeometry } from '../_layout/group';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import { calculateFlexItemCrossSlotStart } from './engine';
 import type { FlexAxes, FlexLineState, MeasuredFlexItem, PlacedFlexItem } from './layout-state';
 import { crossMarginsOf, mainMarginsOf, physicalProposal, slotSizeOn } from './measurement';
-import type { CanonicalFlexLayout } from './resolve';
+import type { FlexGroup } from './resolve';
 import { FlexLayoutDirection } from './schema';
 
 /** 执行 Flex 子项最终测量与定位所需的上下文、行状态与测量缓存 */
-type FlexItemPlacementParams = Readonly<{
+type FlexItemPlacementParams<TResult extends ItemGeometry> = Readonly<{
   /** 当前复合组件的编译上下文 */
-  context: CompositeCompileContext;
+  context: GroupDemand<TResult>;
   /** 已补全默认值的 Flex 容器配置 */
-  node: CanonicalFlexLayout;
+  node: FlexGroup;
   /** 按原始输入顺序排列的已测量子项列表 */
   measured: ReadonlyArray<MeasuredFlexItem>;
   /** 已确定主轴槽位与交叉轴位置的行状态列表 */
@@ -38,7 +38,7 @@ type FlexItemPlacementParams = Readonly<{
   /** 同一行相邻子项之间的固定主轴间距 */
   mainGap: number;
   /** 交叉轴测量阶段缓存的子项完整布局结果 */
-  crossResults: ReadonlyArray<{ full?: LayoutChildResult }>;
+  crossResults: ReadonlyArray<{ full?: TResult }>;
   /** 为指定原始索引子项生成交叉轴测量提案的工厂函数 */
   crossProposalFor: (sourceIndex: number) => LayoutProposal;
 }>;
@@ -50,7 +50,7 @@ type FlexItemPlacementParams = Readonly<{
  * @returns 按原始输入顺序排列的已定位子项列表
  * @throws {RetikzLayoutError} 当存在未落入任何行的子项导致管线不变量被破坏时抛出 `RetikzLayoutErrorCode.PipelineInvariant`
  */
-export const placeFlexItems = ({
+export const placeFlexItems = <TResult extends ItemGeometry>({
   context,
   node,
   measured,
@@ -60,8 +60,8 @@ export const placeFlexItems = ({
   mainGap,
   crossResults,
   crossProposalFor,
-}: FlexItemPlacementParams): Array<PlacedFlexItem> => {
-  const placedSlots: Array<PlacedFlexItem | undefined> = Array.from({ length: measured.length });
+}: FlexItemPlacementParams<TResult>): Array<PlacedFlexItem<TResult>> => {
+  const placedSlots: Array<PlacedFlexItem<TResult> | undefined> = Array.from({ length: measured.length });
   const mainReverse =
     node.direction === FlexLayoutDirection.RowReverse || node.direction === FlexLayoutDirection.ColumnReverse;
 
@@ -94,18 +94,15 @@ export const placeFlexItems = ({
       }
 
       const alignment = item.authored.alignSelf ?? node.alignItems;
-      let finalResult: LayoutChildResult;
+      let finalResult: TResult;
       if (alignment === LayoutAlignment.Stretch) {
         const itemCrossSlot = Math.max(0, line.finalCrossSize - crossMargins.start - crossMargins.end);
-        finalResult = requireSourceChildProbe(
-          context,
+        finalResult = context.layout(
           item.sourceIndex,
           physicalProposal(axes.main, exactAxisProposal(mainSlot), exactAxisProposal(itemCrossSlot)),
         );
       } else {
-        finalResult =
-          crossResults[sourceIndex].full ??
-          requireSourceChildProbe(context, item.sourceIndex, crossProposalFor(sourceIndex));
+        finalResult = crossResults[sourceIndex].full ?? context.layout(item.sourceIndex, crossProposalFor(sourceIndex));
       }
 
       const crossSlotSize = slotSizeOn(finalResult, axes.cross);

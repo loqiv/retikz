@@ -1,19 +1,33 @@
 ﻿import { CompositeBaseSchema, defineComposite } from '@retikz/core';
 import type { IRChild, IRScene, ScenePrimitive } from '@retikz/core';
-import { createFlexLayout, flexLayoutDefinition, compileFlexLayout } from '@retikz/layout';
+import { createFlexLayout, flexLayoutDefinition } from '@retikz/layout';
 import { SceneReconciler } from '@retikz/reconciler';
 import { expect } from 'vitest';
 import { literal, string } from 'zod';
 
 import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
-import { counters, observeContext } from './_context';
+import { counters, observeContext, observePlacement } from './_context';
 
 const leafDefinition = defineComposite({
   namespace: 'layout-bench',
   type: 'leaf',
   schema: CompositeBaseSchema.extend({ namespace: literal('layout-bench'), type: literal('leaf'), id: string() }),
-  compile: (node, ctx) => ({
-    allocationBounds: { x: 0, y: 0, width: 16, height: 8 },
+  prepare: node => node,
+  layout: (_, request) => {
+    if (request.kind === 'contribution') {
+      const { axis } = request;
+      return {
+        kind: 'contribution',
+        contribution:
+          axis === 'x' ? { axis, width: 16 } : axis === 'y' ? { axis, height: 8 } : { axis, width: 16, height: 8 },
+      };
+    }
+    return {
+      kind: 'layout',
+      layout: { allocationBounds: { x: 0, y: 0, width: 16, height: 8 }, outputInput: undefined },
+    };
+  },
+  compose: (node, _, ctx) => ({
     children: [ctx.createScope({ id: node.id }, [])],
   }),
 });
@@ -59,11 +73,19 @@ for (const depth of [0, 1, 2])
     });
     const scene: IRScene = { type: 'scene', version: 1, children: [row(groups, 1024)] };
     const counts = counters();
+    const leaves = new WeakSet<object>();
     const diagnosticFlex: typeof flexLayoutDefinition = {
       ...flexLayoutDefinition,
-      compile(node, ctx) {
-        const isLeafGroup = node.children?.[0]?.child.type === 'leaf';
-        return compileFlexLayout(node, isLeafGroup ? observeContext(ctx, counts) : ctx);
+      prepare(source, ctx) {
+        const result = flexLayoutDefinition.prepare(source, ctx);
+        if (source.children?.[0]?.child.type === 'leaf') leaves.add(result);
+        return result;
+      },
+      layout(node, request, ctx) {
+        return flexLayoutDefinition.layout(node, request, leaves.has(node) ? observeContext(ctx, counts) : ctx);
+      },
+      compose(node, selected, ctx) {
+        return flexLayoutDefinition.compose(node, selected, leaves.has(node) ? observePlacement(ctx, counts) : ctx);
       },
     };
     const diagnostic = new SceneReconciler({ composites: [diagnosticFlex, leafDefinition], padding: 0 });
@@ -73,7 +95,7 @@ for (const depth of [0, 1, 2])
       diagnostic.dispose();
     }
     expect(counts.layout).toBeGreaterThanOrEqual(64);
-    expect(counts.replay).toBeGreaterThanOrEqual(64);
+    expect(counts.place).toBeGreaterThanOrEqual(64);
     const fresh = () => new SceneReconciler({ composites: [flexLayoutDefinition, leafDefinition], padding: 0 });
     let reconciler: ReturnType<typeof fresh>;
     return {

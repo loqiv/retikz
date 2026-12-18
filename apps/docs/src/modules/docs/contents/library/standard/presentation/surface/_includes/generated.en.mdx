@@ -2,19 +2,23 @@
 
 **Component declarations**
 
-#### <ApiSourceLink label={"Surface"} path={"packages/library/standard-react/src/presentation/surface/Surface.tsx"} startLine={42}>Surface</ApiSourceLink> / <ApiSourceLink label={"SurfaceProps"} path={"packages/library/standard-react/src/presentation/surface/Surface.tsx"} startLine={13}>SurfaceProps</ApiSourceLink>
+#### <ApiSourceLink label={"Surface"} path={"packages/library/standard-react/src/presentation/surface/Surface.tsx"} startLine={55}>Surface</ApiSourceLink> / <ApiSourceLink label={"SurfaceProps"} path={"packages/library/standard-react/src/presentation/surface/Surface.tsx"} startLine={16}>SurfaceProps</ApiSourceLink>
+
+The surface composite in @retikz/standard/presentation requires children to resolve to exactly one drawing element.
+
+Inherits padding, fill, stroke, corner radius, clipping and scope properties from IRSurface, mapping its child slot to a single React drawing element.
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Direct members">
 
-The remaining members are inherited from `IRSurface`, with `'namespace'`, `'type'`, `'child'` removed. See “Type definition” for the complete composition.
+The remaining members are inherited from `IRSurface`, with `'namespace'`, `'type'`, `'child'`, `'key'` removed. See “Type definition” for the complete composition.
 
 <ApiTable>
 
-| Member     | Type        | Default | Description                                                       |
-| ---------- | ----------- | ------- | ----------------------------------------------------------------- |
-| `children` | `ReactNode` | —       | Exactly one Kernel, Sugar, or Tier 2 child convertible to Core IR |
+| Member     | Type        | Default | Description                                                                     |
+| ---------- | ----------- | ------- | ------------------------------------------------------------------------------- |
+| `children` | `ReactNode` | —       | One drawing child, including core primitives, sugar and higher-level components |
 
 </ApiTable>
 
@@ -27,9 +31,10 @@ export declare const Surface: {
   (props: SurfaceProps, context?: any): ReactNode;
 };
 
-export type SurfaceProps = Omit<IRSurface, 'namespace' | 'type' | 'child'> & {
-  children: ReactNode;
-};
+export type SurfaceProps = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'key'> &
+  ReactItemKeyProps & {
+    children: ReactNode;
+  };
 ```
 
 </DocTab>
@@ -38,7 +43,9 @@ export type SurfaceProps = Omit<IRSurface, 'namespace' | 'type' | 'child'> & {
 
 **Direct calls**
 
-#### <ApiSourceLink label={"InputSurface"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={18}>InputSurface</ApiSourceLink>
+#### <ApiSourceLink label={"InputSurface"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={22}>InputSurface</ApiSourceLink>
+
+Specifies the background, border, padding, clipping and single child. An explicit ID can be persisted on the node and its underlying scope.
 
 <DocTabs defaultValue="members">
 
@@ -48,10 +55,10 @@ The remaining members are inherited from `IRSurface`, with `'namespace'`, `'type
 
 <ApiTable>
 
-| Member  | Type                | Default | Description                                           |
-| ------- | ------------------- | ------- | ----------------------------------------------------- |
-| `child` | `InputSurfaceChild` | —       | The single child and its optional Tier 2 dependencies |
-| `id?`   | `string`            | —       | Explicit identity to persist in Surface IR            |
+| Member  | Type                | Default | Description                                                                                              |
+| ------- | ------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
+| `child` | `InputSurfaceChild` | —       | The only child. Scene normalization expands it and collects its compile dependencies and runtime inputs. |
+| `id?`   | `string`            | —       | Optional embed ID, persisted on the generated panel and underlying scope                                 |
 
 </ApiTable>
 
@@ -70,13 +77,15 @@ export type InputSurface = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'id'
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputSurfaceChild"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={15}>InputSurfaceChild</ApiSourceLink>
+#### <ApiSourceLink label={"InputSurfaceChild"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={16}>InputSurfaceChild</ApiSourceLink>
 
 ```ts
 export type InputSurfaceChild = InputChild;
 ```
 
-#### <ApiSourceLink label={"surfaceInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={60}>surfaceInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"surfaceInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={78}>surfaceInputEmbedAdapter</ApiSourceLink>
+
+Normalizes the single child during normalizeScene, generates the composite and collects dependencies and runtime inputs.
 
 ```ts
 export declare const surfaceInputEmbedAdapter: InputEmbedAdapter<InputSurface>;
@@ -84,7 +93,9 @@ export declare const surfaceInputEmbedAdapter: InputEmbedAdapter<InputSurface>;
 
 **Execution and supporting contracts**
 
-#### <ApiSourceLink label={"surface"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={80}>surface</ApiSourceLink>
+#### <ApiSourceLink label={"surface"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={103}>surface</ApiSourceLink>
+
+The embed is expanded by surfaceInputEmbedAdapter during scene normalization.
 
 <DocTabs defaultValue="members">
 
@@ -92,10 +103,10 @@ export declare const surfaceInputEmbedAdapter: InputEmbedAdapter<InputSurface>;
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature           | Description |
-| ---------- | ------- | -------------------------- | ----------- |
-| Parameters | `input` | `InputSurface`             | —           |
-| Returns    | —       | `InputEmbed<InputSurface>` | —           |
+| Category   | Name    | Type / signature           | Description                                        |
+| ---------- | ------- | -------------------------- | -------------------------------------------------- |
+| Parameters | `input` | `InputSurface`             | Appearance, clipping, padding and the single child |
+| Returns    | —       | `InputEmbed<InputSurface>` | Surface embed usable as a Vanilla scene child      |
 
 </ApiTable>
 
@@ -111,7 +122,9 @@ export declare const surface: (input: InputSurface) => InputEmbed<InputSurface>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"surfaceChild"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={26}>surfaceChild</ApiSourceLink>
+#### <ApiSourceLink label={"surfaceChild"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={35}>surfaceChild</ApiSourceLink>
+
+Use this identity function to type-check the child separately from the panel configuration.
 
 <DocTabs defaultValue="members">
 
@@ -119,10 +132,10 @@ export declare const surface: (input: InputSurface) => InputEmbed<InputSurface>;
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature    | Description |
-| ---------- | ------- | ------------------- | ----------- |
-| Parameters | `child` | `InputSurfaceChild` | —           |
-| Returns    | —       | `InputSurfaceChild` | —           |
+| Category   | Name    | Type / signature    | Description                  |
+| ---------- | ------- | ------------------- | ---------------------------- |
+| Parameters | `child` | `InputSurfaceChild` | Vanilla content to wrap      |
+| Returns    | —       | `InputSurfaceChild` | The original child reference |
 
 </ApiTable>
 
@@ -138,7 +151,7 @@ export declare const surfaceChild: (child: InputSurfaceChild) => InputSurfaceChi
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createSurface"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={21}>createSurface</ApiSourceLink>
+#### <ApiSourceLink label={"createSurface"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={25}>createSurface</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -146,10 +159,10 @@ export declare const surfaceChild: (child: InputSurfaceChild) => InputSurfaceChi
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature | Description |
-| ---------- | ------- | ---------------- | ----------- |
-| Parameters | `input` | `IRSurface`      | —           |
-| Returns    | —       | `IRSurface`      | —           |
+| Category   | Name    | Type / signature | Description                                            |
+| ---------- | ------- | ---------------- | ------------------------------------------------------ |
+| Parameters | `input` | `IRSurface`      | Complete Surface IR configuration                      |
+| Returns    | —       | `IRSurface`      | Surface IR for serialization or use in a document tree |
 
 </ApiTable>
 
@@ -167,33 +180,111 @@ export declare const createSurface: (input: IRSurface) => IRSurface;
 
 **Persistent configuration**
 
-#### <ApiSourceLink label={"IRSurface"} path={"packages/library/standard/src/presentation/surface/schema.ts"} startLine={69}>IRSurface</ApiSourceLink>
+#### <ApiSourceLink label={"IRSurface"} path={"packages/library/standard/src/presentation/surface/schema.ts"} startLine={66}>IRSurface</ApiSourceLink>
 
 ```ts
-export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProperties | 'child'> &
-  IRScopeProperties &
-  Pick<ZodInfer<typeof SurfaceSchema>, 'child'>;
+export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProperties> & IRScopeProperties;
 ```
 
-#### <ApiSourceLink label={"SurfaceSchema"} path={"packages/library/standard/src/presentation/surface/schema.ts"} startLine={37}>SurfaceSchema</ApiSourceLink>
+#### <ApiSourceLink label={"InputSurfaceFrame"} path={"packages/library/standard/src/presentation/surface/resolve.ts"} startLine={12}>InputSurfaceFrame</ApiSourceLink>
+
+```ts
+export type InputSurfaceFrame = Pick<IRSurface, 'padding' | 'cornerRadius' | 'background' | 'border' | 'overflow'>;
+```
+
+#### <ApiSourceLink label={"calculateSurfaceContentProposal"} path={"packages/library/standard/src/presentation/surface/frame.ts"} startLine={73}>calculateSurfaceContentProposal</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name       | Type / signature    | Description                                                             |
+| ---------- | ---------- | ------------------- | ----------------------------------------------------------------------- |
+| Parameters | `frame`    | `InputSurfaceFrame` | Panel configuration                                                     |
+|            | `proposal` | `LayoutProposal`    | Outer constraints on both axes                                          |
+| Returns    | —          | `LayoutProposal`    | Both axes with padding removed                                          |
+| Throws     | —          | —                   | Throws a panel error when padding exceeds an exact size or upper bound. |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const calculateSurfaceContentProposal: (
+  frame: InputSurfaceFrame,
+  proposal: LayoutProposal,
+) => LayoutProposal;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"layoutSurfaceFrame"} path={"packages/library/standard/src/presentation/surface/frame.ts"} startLine={122}>layoutSurfaceFrame</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name       | Type / signature                                                                                                                                                                                                                                                                               | Description                                                              |
+| ---------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Parameters | `frame`    | `InputSurfaceFrame`                                                                                                                                                                                                                                                                            | Box model and decoration                                                 |
+|            | `proposal` | `LayoutProposal`                                                                                                                                                                                                                                                                               | Outer proposal before subtracting padding                                |
+|            | `content`  | `Readonly<{`<br />`allocationBounds: Readonly<BoundsRect>;`<br />`slotSize: Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>;`<br />`}>`                                                                                                                                      | Actual allocation and slot size of selected content                      |
+| Returns    | —          | `Readonly<{ allocationBounds: Readonly<BoundsRect>; background?: IRPath; border?: IRPath; clip?: { kind: string; params: Record<string, JsonValue> } \| { kind: 'rect'; params: { height: number; width: number; x: number; y: number } }; translation: Readonly<{ x: number; y: number }> }>` | Frame with top-left origin, content translation and optional decorations |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const layoutSurfaceFrame: (
+  frame: InputSurfaceFrame,
+  proposal: LayoutProposal,
+  content: Readonly<{ allocationBounds: Readonly<BoundsRect>; slotSize: Readonly<{ height: number; width: number }> }>,
+) => Readonly<{
+  allocationBounds: Readonly<BoundsRect>;
+  background?: IRPath;
+  border?: IRPath;
+  clip?:
+    | { kind: string; params: Record<string, JsonValue> }
+    | { kind: 'rect'; params: { height: number; width: number; x: number; y: number } };
+  translation: Readonly<{ x: number; y: number }>;
+}>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"SurfaceSchema"} path={"packages/library/standard/src/presentation/surface/schema.ts"} startLine={34}>SurfaceSchema</ApiSourceLink>
 
 <ZodSchema name="SurfaceSchema" />
 
 **Extension definitions and registration**
 
-#### <ApiSourceLink label={"surfaceDefinition"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={12}>surfaceDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"surfaceDefinition"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={11}>surfaceDefinition</ApiSourceLink>
 
 ```ts
-export const surfaceDefinition: CompositeDefinition<IRSurface, typeof STANDARD_NAMESPACE, typeof StandardType.Surface> =
-  defineComposite<typeof STANDARD_NAMESPACE, typeof StandardType.Surface, IRSurface>({
-    namespace: STANDARD_NAMESPACE,
-    type: StandardType.Surface,
-    schema: SurfaceSchema,
-    compile: evaluateSurface,
-  });
+export const surfaceDefinition = defineComposite({
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.Surface,
+  schema: SurfaceSchema,
+  prepare: prepareSurface,
+  layout: layoutSurface,
+  compose: composeSurface,
+});
 ```
 
-#### <ApiSourceLink label={"surfaceProvider"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={24}>surfaceProvider</ApiSourceLink>
+#### <ApiSourceLink label={"surfaceProvider"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={28}>surfaceProvider</ApiSourceLink>
 
 ```ts
 export const surfaceProvider: CoreDependencyProvider = Object.freeze({

@@ -78,13 +78,17 @@ describe('Vanilla trackLayout 适配与多槽绑定', () => {
   });
 
   it('含空槽、两个匿名嵌套 composite 独立 runtimeInput 及 guides subtree 均精确命中各自槽路径', () => {
-    const echoDef = {
+    const echoDef: typeof gridLayoutDefinition = {
       ...gridLayoutDefinition,
-      compile: (
-        _node: Parameters<typeof gridLayoutDefinition.compile>[0],
-        context: Parameters<typeof gridLayoutDefinition.compile>[1],
-      ) => ({
-        children: [{ type: 'node' as const, position: [0, 0] as [number, number], text: String(context.runtimeInput) }],
+      compose: (_structure, _layout, context) => ({
+        children: [
+          {
+            type: 'node' as const,
+            position: [0, 0] as [number, number],
+            layout: { textWrap: 'nowrap' as const },
+            text: String(context.runtimeInput),
+          },
+        ],
       }),
     };
     const makeEchoEmbed = (payload: string) => {

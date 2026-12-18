@@ -20,7 +20,8 @@ import { TableLayoutManifestSchema } from '../../contract';
 import { RetikzTableError } from '../../error';
 import type { IRTable } from '../../schemas';
 import { TABLE_NAMESPACE, TableSchema, TableType } from '../../schemas';
-import { compileTableTransaction } from '../layout';
+import { composeTable, layoutTableTransaction } from '../layout';
+import type { TableLayoutOutput } from '../layout';
 import type { TablesLoweringOptions } from '../types';
 import { TABLE_DEFINITION_KEYS } from './option-keys';
 
@@ -36,6 +37,8 @@ export const createTableCompositeDefinitions = (
 ): Array<
   CompositeDefinition<
     IRTable,
+    IRTable,
+    TableLayoutOutput,
     typeof TABLE_NAMESPACE,
     typeof TableType.Table,
     ZodOutput<typeof TableLayoutManifestSchema>
@@ -46,14 +49,9 @@ export const createTableCompositeDefinitions = (
     type: TableType.Table,
     schema: TableSchema,
     artifactSchema: TableLayoutManifestSchema,
-    compile: (spec: IRTable, context) => {
-      const transaction = compileTableTransaction(spec, datasets, options, context);
-      return {
-        children: transaction.children,
-        ...(transaction.allocationBounds === undefined ? {} : { allocationBounds: transaction.allocationBounds }),
-        ...(transaction.manifest === undefined ? {} : { artifact: transaction.manifest }),
-      };
-    },
+    prepare: (spec: IRTable) => spec,
+    layout: (spec, request, context) => layoutTableTransaction(spec, datasets, options, context, request),
+    compose: composeTable,
   }),
 ];
 

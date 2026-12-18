@@ -2,6 +2,7 @@ import { defineComposite } from '@retikz/core';
 import type { CoreDependencyProvider } from '@retikz/core';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
 import type { ShapeProperties } from '../_shared';
 import { lowerArc } from './pipeline';
 import { ArcSchema } from './schema';
@@ -12,7 +13,9 @@ export const arcDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardType.Arc,
   schema: ArcSchema,
-  compile: (source: IRArc) => ({ children: [lowerArc(source)] }),
+  prepare: (source: IRArc, context) => context.getOrCreateChild('body', () => lowerArc(source)),
+  layout: layoutSingleChild,
+  compose: composeSingleChild,
 });
 
 /**

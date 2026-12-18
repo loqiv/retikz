@@ -5,6 +5,7 @@ import { trackLayoutDefinition } from '@retikz/layout';
 import { expect, it } from 'vitest';
 import { literal } from 'zod';
 
+import { composeSingleChild, layoutSingleChild } from '../../src/_shared/child';
 import {
   arrayDefinition,
   mapDefinition,
@@ -21,7 +22,9 @@ const leaf = defineComposite({
   namespace: 'fixture',
   type: 'leaf',
   schema: CompositeBaseSchema.extend({ namespace: literal('fixture'), type: literal('leaf') }),
-  compile: (_source, context) => ({ children: [{ type: 'node', text: String(context.runtimeInput) }] }),
+  prepare: (_, ctx) => ctx.getOrCreateChild('content', () => ({ type: 'node', text: String(ctx.runtimeInput) })),
+  layout: layoutSingleChild,
+  compose: composeSingleChild,
 });
 const cell = { content: { namespace: 'fixture', type: 'leaf' } };
 const common = { namespace: 'standard', defaultCell: { style: { textColor: 'red' } } };

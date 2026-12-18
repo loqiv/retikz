@@ -10,13 +10,14 @@ it('保留完整 Path definition，并在 static 与 session processing 中执�
   const definition: AnyPathDefinition = {
     name: 'session-fixture',
     schema: PathSchema.extend({ kind: literal('session-fixture') }),
-    compile: () => ({
-      primitives: [{ type: 'ellipse', cx: 3, cy: 5, rx: 2, ry: 4 }],
+    layout: () => ({
       boundsPoints: [
         [1, 1],
         [5, 9],
       ],
+      outputInput: undefined,
     }),
+    emit: () => [{ type: 'ellipse', cx: 3, cy: 5, rx: 2, ry: 4 }],
   };
   const input: IRScene = {
     version: 1,

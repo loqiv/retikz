@@ -1,0 +1,109 @@
+{
+  "type": "scene",
+  "version": 1,
+  "viewBox": {
+    "x": 0,
+    "y": 0,
+    "width": 300,
+    "height": 155
+  },
+  "children": [
+    {
+      "type": "coordinate",
+      "id": "origin",
+      "position": [150, 100]
+    },
+    {
+      "type": "node",
+      "position": {
+        "of": "origin",
+        "offset": [-95, 0]
+      },
+      "shape": "diamond",
+      "layout": {
+        "padding": 0,
+        "minimumSize": {
+          "width": 30,
+          "height": 30
+        }
+      },
+      "style": {
+        "stroke": "#125758",
+        "fill": "#b8efe2"
+      },
+      "id": "a",
+      "label": {
+        "text": "Start",
+        "position": "top",
+        "distance": 20,
+        "pin": true
+      }
+    },
+    {
+      "type": "node",
+      "position": {
+        "of": "a",
+        "direction": "right",
+        "distance": 190
+      },
+      "shape": "ellipse",
+      "layout": {
+        "padding": 0,
+        "minimumSize": {
+          "width": 56,
+          "height": 40
+        }
+      },
+      "style": {
+        "stroke": "#284e85",
+        "fill": "#d5e6fc"
+      },
+      "id": "b",
+      "label": {
+        "text": "End",
+        "position": "top",
+        "distance": 20,
+        "pin": true
+      }
+    },
+    {
+      "type": "path",
+      "style": {
+        "stroke": "#246779",
+        "strokeWidth": 2
+      },
+      "marks": [
+        {
+          "position": 0.28,
+          "shape": "stealth",
+          "scale": 1.4
+        },
+        {
+          "position": 0.72,
+          "shape": "stealth",
+          "scale": 1.4
+        }
+      ],
+      "children": [
+        {
+          "type": "step",
+          "kind": "move",
+          "to": {
+            "id": "a",
+            "anchor": "right"
+          }
+        },
+        {
+          "type": "step",
+          "kind": "bend",
+          "to": {
+            "id": "b",
+            "anchor": "left"
+          },
+          "bendDirection": "left",
+          "bendAngle": 44
+        }
+      ]
+    }
+  ]
+}

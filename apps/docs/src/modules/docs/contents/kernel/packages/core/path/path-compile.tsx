@@ -55,7 +55,8 @@ const PathCompile: FC<PathCompileProps> = props => {
                 description={t.prepDesc}
                 hiddenSectionTitles
                 attributes={[
-                  { name: 'targets?', type: 'ReadonlyMap<string, Target>' },
+                  { name: 'targetMap?', type: 'ReadonlyMap<string, TargetResolution>' },
+                  { name: 'layout?', type: 'PreparedPathLayout | null' },
                   { name: 'emit?', type: 'PathEmitOutput | null' },
                   { name: 'stroke?', type: 'PreparedStrokeCompilation' },
                 ]}
@@ -90,7 +91,8 @@ const PathCompile: FC<PathCompileProps> = props => {
                 description={t.outDesc}
                 hiddenSectionTitles
                 attributes={[
-                  { name: 'targets?', type: 'ReadonlyMap<string, Target>' },
+                  { name: 'targetMap', type: 'ReadonlyMap<string, TargetResolution>' },
+                  { name: 'layout', type: 'PreparedPathLayout | null' },
                   { name: 'emit', type: 'PathEmitOutput | null' },
                   { name: 'stroke?', type: 'PreparedStrokeCompilation' },
                   { name: 'style', type: '{ shadow?: DropShadow }' },
@@ -106,11 +108,11 @@ const PathCompile: FC<PathCompileProps> = props => {
               <FunctionBlock
                 id="fn-bind"
                 size={{ x: { kind: 'fixed', value: 280 } }}
-                name="bindPathTargets"
+                name="layoutPath"
                 description={t.bindDesc}
                 hiddenSectionTitles={true}
                 sectionFieldDirections={{ body: 'column' }}
-                params={[{ name: 'input', type: 'resolution / ctx / targets?' }]}
+                params={[{ name: 'input', type: 'resolution / ctx / prepared?' }]}
                 body={[...t.bindBody]}
               />
             </FlexLayoutItem>
@@ -122,7 +124,7 @@ const PathCompile: FC<PathCompileProps> = props => {
                 description={t.hostDesc}
                 hiddenSectionTitles={true}
                 sectionFieldDirections={{ body: 'column' }}
-                params={[{ name: 'input', type: 'bound / ctx / stroke?' }]}
+                params={[{ name: 'input', type: 'bound / ctx / selection / stroke?' }]}
                 body={[...t.hostBody]}
               />
             </FlexLayoutItem>

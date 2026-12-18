@@ -178,11 +178,23 @@ describe('协调器编译跟踪', () => {
         namespace: literal('trace'),
         type: literal('replay'),
       }),
-      compile: (_node, context) => {
-        const child = context.layoutChild({ type: 'node', id: 'replayed', position: [0, 0] }, naturalLayoutProposal);
+      prepare: source => source,
+      layout: (_node, request, context) => {
+        const child = context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({ type: 'node', id: 'replayed', position: [0, 0] })),
+          naturalLayoutProposal,
+        );
         if (child.kind === LayoutChildProbeKind.Failed) return context.raise(child.failure);
-        return { children: [context.replay(child.result)] };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(child.result),
+            placements: [{ layout: child.result }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_node, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
 
     const session = new SceneReconciler({ composites: [composite] }, { mode: ReconcilerMode.Incremental, trace });

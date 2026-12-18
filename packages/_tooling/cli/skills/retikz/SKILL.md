@@ -15,11 +15,11 @@ Write compact UTF-8 JSON. For an image, run the local `render` command directly:
 ./node_modules/.bin/retikz render scene.json -o figure.svg --json
 ```
 
-PowerShell: `.\node_modules\.bin\retikz.cmd`. Render only requested formats (`.png` for Canvas, DPR 1 for frame pixels). On failure, read `errors` from the JSON receipt, fix the cause and retry the same command. An old output may still exist. On success, use `artifacts` for paths and inspect the drawing.
+PowerShell: `.\node_modules\.bin\retikz.cmd`. Repeat `-o` to emit multiple targets (such as `-o figure.svg -o preview.png --bg white`) in a single compile pass; PNG uses Canvas with DPR 1 for frame pixels. Render only requested formats (remove temporary preview files when not requested). On failure, read `errors` from the JSON receipt, fix the cause and retry the same command. An old output may still exist. On success, use `artifacts` for paths and inspect the drawing.
 
 ## Diagnose a problem
 
-- **Unknown field:** follow the error pointer into the IR. A missing pointer is not the root. Query the nearest known component once: `retikz schema <package> <component> --path <field> --json`. Use dotted field names without array indices. Resolve `$ref` from `data.schema`, keep local descriptions alongside `allOf`, and stop at recursive references.
+- **Unknown field:** follow the error pointer into the IR. A missing pointer is not the root. Query the nearest known component once: `retikz schema <package> <component> --path <field> --json` (comma-separate or repeat `--path` for multiple fields on one component, or pass multiple components `retikz schema <package> <c1> <c2> --json`). Use dotted field names without array indices. Resolve `$ref` from `data.schema` (or each entry under `data.paths` / `data.schemas`), keep local descriptions alongside `allOf`, and stop at recursive references.
 - **Unavailable output:** run `retikz doctor --json`. Native Canvas provides PNG and accurate text metrics. With `data.measurer: "fallback"`, SVG uses estimated metrics. For PNG or native metrics, install the matching optional dependencies and recheck.
 
 Render accepts `--theme light|dark` (or another registered theme), PNG also accepts `--dpr` and `--bg`. Use `-` for UTF-8 JSON on stdin.

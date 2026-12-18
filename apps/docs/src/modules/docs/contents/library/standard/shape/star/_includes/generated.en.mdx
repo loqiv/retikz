@@ -225,39 +225,18 @@ export type IRStar = ZodInput<typeof StarSchema>;
 
 **Extension definitions and registration**
 
-#### <ApiSourceLink label={"starDefinition"} path={"packages/library/standard/src/shape/star/composite.ts"} startLine={10}>starDefinition</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable>
-
-| Member               | Type                                              | Default      | Description |
-| -------------------- | ------------------------------------------------- | ------------ | ----------- |
-| `readonly compile`   | `(source: IRStar) => { children: Array<IRPath> }` | `...`        | —           |
-| `readonly namespace` | `'standard'`                                      | `'standard'` | —           |
-| `readonly schema`    | `typeof StarSchema`                               | `StarSchema` | —           |
-| `readonly type`      | `'star'`                                          | `'star'`     | —           |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
+#### <ApiSourceLink label={"starDefinition"} path={"packages/library/standard/src/shape/star/composite.ts"} startLine={12}>starDefinition</ApiSourceLink>
 
 ```ts
 export const starDefinition = defineComposite({
-  namespace: 'standard',
-  type: 'star',
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.Star,
   schema: StarSchema,
-  compile: (source: IRStar) => ({ children: [lowerStar(source)] }),
+  prepare: (source: IRStar, context) => context.getOrCreateChild('body', () => lowerStar(source)),
+  layout: layoutSingleChild,
+  compose: composeSingleChild,
 });
 ```
-
-</DocTab>
-
-</DocTabs>
 
 #### <ApiSourceLink label={"starProvider"} path={"packages/library/standard/src/shape/star/composite.ts"} startLine={25}>starProvider</ApiSourceLink>
 

@@ -5,7 +5,6 @@ import type {
   IRChild,
   IRScene,
   LayoutAlignmentGuide,
-  LayoutChildResult,
   ScenePrimitive,
   TextMeasurer,
   TextPrimitive,
@@ -20,6 +19,7 @@ import type { TexLowerer } from '../../../../core/src/compile/text';
 import { calculateAlphabeticBaselineY } from '../../../../core/src/compile/text';
 import { ASCENT_FACTOR, DESCENT_FACTOR } from '../../../../core/src/compile/text/metrics';
 import { compileTestResult } from '../../helpers/compilation';
+import { fixtureVisual } from '../../helpers/layout-fixture';
 import { sceneRectangles } from '../../helpers/scene-rectangles';
 
 const fixedMeasurer: TextMeasurer = text => ({
@@ -44,14 +44,22 @@ const probeGuidesOf = (child: IRChild, measureText: TextMeasurer): ReadonlyArray
       namespace: literal('test'),
       type: literal('baselineInspector'),
     }),
-    compile: (_node, context) => {
-      const probe = context.layoutChild(child, naturalLayoutProposal);
+    prepare: source => source,
+    layout: (_node, request, context) => {
+      const probe = context.tryLayoutChild(
+        context.getOrCreateChild('child:0', () => child),
+        naturalLayoutProposal,
+      );
       if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
 
-      guides = probe.result.alignmentGuides;
+      guides = context.getAlignmentGuides(probe.result);
 
-      return { children: [] };
+      return {
+        kind: 'layout',
+        layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+      };
     },
+    compose: (_node, _chosen, _context) => ({ children: [] }),
   });
 
   compileTestResult(sceneOf({ namespace: 'test', type: 'baselineInspector' }), {
@@ -66,7 +74,7 @@ const probeGuidesOf = (child: IRChild, measureText: TextMeasurer): ReadonlyArray
 const probeEmissionOf = (child: IRChild, measureText: TextMeasurer, precision?: number, lowerTex?: TexLowerer) => {
   let guides: ReadonlyArray<LayoutAlignmentGuide> | undefined;
   let allocationHeight: number | undefined;
-  let visualBounds: LayoutChildResult['visualBounds'] | undefined;
+  let visualBounds: ReturnType<typeof fixtureVisual> | undefined;
   const inspector = defineComposite({
     namespace: 'test',
     type: 'baselineEmissionInspector',
@@ -74,16 +82,28 @@ const probeEmissionOf = (child: IRChild, measureText: TextMeasurer, precision?: 
       namespace: literal('test'),
       type: literal('baselineEmissionInspector'),
     }),
-    compile: (_node, context) => {
-      const probe = context.layoutChild(child, naturalLayoutProposal);
+    prepare: source => source,
+    layout: (_node, request, context) => {
+      const probe = context.tryLayoutChild(
+        context.getOrCreateChild('child:0', () => child),
+        naturalLayoutProposal,
+      );
       if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
 
-      guides = probe.result.alignmentGuides;
-      allocationHeight = probe.result.allocationBounds.height;
-      visualBounds = probe.result.visualBounds;
+      guides = context.getAlignmentGuides(probe.result);
+      allocationHeight = context.getAllocationBounds(probe.result).height;
+      visualBounds = fixtureVisual(context, probe.result);
 
-      return { children: [context.replay(probe.result)] };
+      return {
+        kind: 'layout',
+        layout: {
+          allocationBounds: context.getAllocationBounds(probe.result),
+          placements: [{ layout: probe.result }],
+          outputInput: undefined,
+        },
+      };
     },
+    compose: (_node, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
   });
   const result = compileTestResult(sceneOf({ namespace: 'test', type: 'baselineEmissionInspector' }), {
     composites: [inspector],
@@ -305,7 +325,7 @@ describe('Node 布局对齐基线', () => {
         },
         fixedMeasurer,
       ),
-    ).toBeUndefined();
+    ).toEqual([]);
     expect(
       probeGuidesOf(
         {
@@ -315,7 +335,7 @@ describe('Node 布局对齐基线', () => {
         },
         fixedMeasurer,
       ),
-    ).toBeUndefined();
+    ).toEqual([]);
   });
 
   it('对引导和发射的单条物理线使用相同的权威基线', () => {

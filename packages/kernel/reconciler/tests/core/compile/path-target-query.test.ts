@@ -2,25 +2,28 @@ import { expect, it } from 'vitest';
 import { literal, strictObject } from 'zod';
 
 import type {
-  CompositeCompileContext,
+  CompositeLayoutContext,
   IRChild,
   IRNode,
-  LayoutChildResult,
+  LayoutChildHandle,
   IRTarget,
   PathTargetQueryResult,
 } from '../../../../core/src';
 import { CompositeBaseSchema, defineComposite, defineShape, naturalLayoutProposal } from '../../../../core/src';
 import { compileTestResult } from '../../helpers/compilation';
+import { emptyFixtureLayout } from '../../helpers/layout-fixture';
 
 /** 通过正式 Composite 回调验证查询隔离，并禁止查询产物进入最终 Scene */
-const runQueries = (query: (context: CompositeCompileContext) => void) => {
+const runQueries = (query: (context: CompositeLayoutContext) => void) => {
   const definition = defineComposite({
     namespace: 'test',
     type: 'query',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('query') }),
-    compile: (_node, context) => {
+    prepare: source => source,
+    compose: () => ({ children: [] }),
+    layout: (_node, _req, context) => {
       query(context);
-      return { children: [] };
+      return emptyFixtureLayout();
     },
   });
   const result = compileTestResult(
@@ -32,8 +35,11 @@ const runQueries = (query: (context: CompositeCompileContext) => void) => {
 };
 
 /** 通过正式布局入口取得查询所需结果 */
-const resolvedResultOf = (context: CompositeCompileContext, child: IRChild): LayoutChildResult => {
-  const probe = context.layoutChild(child, naturalLayoutProposal);
+const resolvedResultOf = (context: CompositeLayoutContext, key: string, child: IRChild): LayoutChildHandle => {
+  const probe = context.tryLayoutChild(
+    context.getOrCreateChild(key, () => child),
+    naturalLayoutProposal,
+  );
   if (probe.kind === 'failed') return context.raise(probe.failure);
   return probe.result;
 };
@@ -41,7 +47,7 @@ const resolvedResultOf = (context: CompositeCompileContext, child: IRChild): Lay
 it('同一布局结果隔离查询游标并保持快照，重新布局后观察输入变化', () => {
   runQueries(context => {
     const child: IRNode = { type: 'node', id: 'n', position: [30, 20] };
-    const compiled = resolvedResultOf(context, child);
+    const compiled = resolvedResultOf(context, 'position:0', child);
     const first = context.resolvePathTargets(compiled, { source: { id: 'n' }, points: [{ relative: [5, 0] }] });
     const second = context.resolvePathTargets(compiled, {
       source: [100, 50],
@@ -59,7 +65,10 @@ it('同一布局结果隔离查询游标并保持快照，重新布局后观察�
     const movedChild: IRNode = { ...child, position: [90, 80] };
     expect(context.resolvePathTargets(compiled, { source: { id: 'n' }, points: [] }).source).toEqual([30, 20]);
     expect(
-      context.resolvePathTargets(resolvedResultOf(context, movedChild), { source: { id: 'n' }, points: [] }).source,
+      context.resolvePathTargets(resolvedResultOf(context, 'position:1', movedChild), {
+        source: { id: 'n' },
+        points: [],
+      }).source,
     ).toEqual([90, 80]);
     expect(first).toEqual({ source: [30, 20], points: [[35, 20]] });
   });
@@ -68,7 +77,7 @@ it('同一布局结果隔离查询游标并保持快照，重新布局后观察�
 it('在目标失败后保持成功的几何图形可用并报告当前字段', () => {
   runQueries(context => {
     const child: IRNode = { type: 'node', id: 'n', position: [30, 20] };
-    const compiled = resolvedResultOf(context, child);
+    const compiled = resolvedResultOf(context, 'position:2', child);
     expect(() => context.resolvePathTargets(compiled, { source: { id: 'missing' }, points: [] })).toThrow(/source/);
     expect(() =>
       context.resolvePathTargets(compiled, { source: { id: 'n' }, points: [[0, 0], { id: 'missing' }] }),
@@ -79,7 +88,10 @@ it('在目标失败后保持成功的几何图形可用并报告当前字段', (
     });
     expect(() =>
       context.resolvePathTargets(
-        resolvedResultOf(context, { type: 'node', position: { kind: 'anchor', target: { id: 'missing' } } }),
+        resolvedResultOf(context, 'position:3', {
+          type: 'node',
+          position: { kind: 'anchor', target: { id: 'missing' } },
+        }),
         { source: [0, 0], points: [] },
       ),
     ).toThrow();
@@ -93,7 +105,9 @@ it('使特定于主题的几何图形在派生上下文和回调所属模块之�
     namespace: 'test',
     type: 'geometry',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('geometry') }),
-    compile: (_node, context) => ({
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: (_node, _layout, context) => ({
       children: [{ type: 'node', id: 'n', position: [context.theme.mode === 'dark' ? 80 : 20, 10] }],
     }),
   });
@@ -101,17 +115,22 @@ it('使特定于主题的几何图形在派生上下文和回调所属模块之�
     namespace: 'test',
     type: 'query',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('query') }),
-    compile: (_node, context) => {
+    prepare: source => source,
+    layout: (_node, request, context) => {
       for (const next of [context, context.withTheme({ mode: 'dark' }), context]) {
         positions.push(
-          next.resolvePathTargets(resolvedResultOf(next, { namespace: 'test', type: 'geometry' }), {
+          next.resolvePathTargets(resolvedResultOf(next, next.theme.mode, { namespace: 'test', type: 'geometry' }), {
             source: { id: 'n' },
             points: [],
           }).source,
         );
       }
-      return { children: [] };
+      return {
+        kind: 'layout',
+        layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+      };
     },
+    compose: (_node, _chosen, _context) => ({ children: [] }),
   });
   const source = {
     version: 1 as const,
@@ -135,7 +154,7 @@ it('在许多不同的查询之后保留根局部变换和早期坐标', () => {
   runQueries(context => {
     for (let index = 0; index < 80; index++) {
       const result = context.resolvePathTargets(
-        resolvedResultOf(context, {
+        resolvedResultOf(context, 'loop:' + index, {
           type: 'scope',
           localNamespace: true,
           transforms: [{ kind: 'scale', x: 2, y: 2 }],
@@ -146,10 +165,13 @@ it('在许多不同的查询之后保留根局部变换和早期坐标', () => {
       expect(result).toEqual({ source: [index, 10], points: [[index + 10, 10]] });
     }
     expect(
-      context.resolvePathTargets(resolvedResultOf(context, { type: 'node', id: 'n', position: [0, 10] }), {
-        source: { id: 'n' },
-        points: [],
-      }).source,
+      context.resolvePathTargets(
+        resolvedResultOf(context, 'position:5', { type: 'node', id: 'n', position: [0, 10] }),
+        {
+          source: { id: 'n' },
+          points: [],
+        },
+      ).source,
     ).toEqual([0, 10]);
   });
 });
@@ -160,9 +182,10 @@ it('使用平滑的光标语义查询真实的子目标，而无需发布探测�
     namespace: 'test',
     type: 'query',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('query') }),
-    compile: (_node, context) => {
+    prepare: source => source,
+    layout: (_node, request, context) => {
       observed = context.resolvePathTargets(
-        resolvedResultOf(context, {
+        resolvedResultOf(context, 'child:0', {
           type: 'scope',
           children: [
             {
@@ -186,8 +209,12 @@ it('使用平滑的光标语义查询真实的子目标，而无需发布探测�
           ],
         },
       );
-      return { children: [] };
+      return {
+        kind: 'layout',
+        layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+      };
     },
+    compose: (_node, _chosen, _context) => ({ children: [] }),
   });
   const result = compileTestResult(
     { version: 1, type: 'scene', children: [{ namespace: 'test', type: 'query' }] },
@@ -212,11 +239,12 @@ it('重复的本地阴影查询永远不会替换可见的祖先引用', () => {
     namespace: 'test',
     type: 'query',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('query') }),
-    compile: (_node, context) => {
+    prepare: source => source,
+    layout: (_node, request, context) => {
       for (let index = 0; index < 4; index++) {
         expect(
           context.resolvePathTargets(
-            resolvedResultOf(context, {
+            resolvedResultOf(context, 'child:0', {
               type: 'scope',
               localNamespace: true,
               children: [{ type: 'coordinate', id: 'origin', position: [70, 80] }],
@@ -225,14 +253,18 @@ it('重复的本地阴影查询永远不会替换可见的祖先引用', () => {
           ).source,
         ).toEqual([70, 80]);
         expect(
-          context.resolvePathTargets(resolvedResultOf(context, { type: 'scope', children: [] }), {
+          context.resolvePathTargets(resolvedResultOf(context, 'child:1', { type: 'scope', children: [] }), {
             source: { id: 'origin' },
             points: [],
           }).source,
         ).toEqual([20, 30]);
       }
-      return { children: [] };
+      return {
+        kind: 'layout',
+        layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+      };
     },
+    compose: (_node, _chosen, _context) => ({ children: [] }),
   });
   const result = compileTestResult(
     {
@@ -253,14 +285,19 @@ it('在缺失点使目标查询失败，而不是默默地删除它', () => {
     namespace: 'test',
     type: 'query',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('query') }),
-    compile: (_node, context) => {
+    prepare: source => source,
+    layout: (_node, request, context) => {
       const points: Array<IRTarget> = [[10, 0], { id: 'missing' }];
-      context.resolvePathTargets(resolvedResultOf(context, { type: 'scope', children: [] }), {
+      context.resolvePathTargets(resolvedResultOf(context, 'child:0', { type: 'scope', children: [] }), {
         source: [0, 0],
         points,
       });
-      return { children: [] };
+      return {
+        kind: 'layout',
+        layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+      };
     },
+    compose: (_node, _chosen, _context) => ({ children: [] }),
   });
 
   expect(() =>
@@ -277,9 +314,10 @@ it('使用调用者变换和带有嵌套绝对表达式的世界节点偏移', (
     namespace: 'test',
     type: 'query',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('query') }),
-    compile: (_node, context) => {
+    prepare: source => source,
+    layout: (_node, request, context) => {
       observed = context.resolvePathTargets(
-        resolvedResultOf(context, {
+        resolvedResultOf(context, 'child:0', {
           type: 'scope',
           children: [
             {
@@ -301,8 +339,12 @@ it('使用调用者变换和带有嵌套绝对表达式的世界节点偏移', (
           ],
         },
       );
-      return { children: [] };
+      return {
+        kind: 'layout',
+        layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+      };
     },
+    compose: (_node, _chosen, _context) => ({ children: [] }),
   });
   compileTestResult(
     {
@@ -344,13 +386,18 @@ it('查询注册的形状锚点而不是矩形近似值', () => {
     namespace: 'test',
     type: 'query',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('query') }),
-    compile: (_node, context) => {
+    prepare: source => source,
+    layout: (_node, request, context) => {
       observed = context.resolvePathTargets(
-        resolvedResultOf(context, { type: 'node', id: 'n', position: [100, 50], shape: 'query-shape' }),
+        resolvedResultOf(context, 'child:0', { type: 'node', id: 'n', position: [100, 50], shape: 'query-shape' }),
         { source: [0, 0], points: [{ id: 'n', anchor: 'tip' }] },
       );
-      return { children: [] };
+      return {
+        kind: 'layout',
+        layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+      };
     },
+    compose: (_node, _chosen, _context) => ({ children: [] }),
   });
   compileTestResult(
     { type: 'scene', version: 1, children: [{ namespace: 'test', type: 'query' }] },
@@ -366,9 +413,10 @@ it('在查询的根 Scope 命名空间内解析并返回其本地坐标', () => 
     namespace: 'test',
     type: 'query',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('query') }),
-    compile: (_node, context) => {
+    prepare: source => source,
+    layout: (_node, request, context) => {
       observed = context.resolvePathTargets(
-        resolvedResultOf(context, {
+        resolvedResultOf(context, 'child:0', {
           type: 'scope',
           localNamespace: true,
           transforms: [{ kind: 'scale', x: 2, y: 2 }],
@@ -376,8 +424,12 @@ it('在查询的根 Scope 命名空间内解析并返回其本地坐标', () => 
         }),
         { source: { id: 'n' }, points: [{ id: 'n', offset: [20, 0] }] },
       );
-      return { children: [] };
+      return {
+        kind: 'layout',
+        layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+      };
     },
+    compose: (_node, _chosen, _context) => ({ children: [] }),
   });
   compileTestResult(
     { type: 'scene', version: 1, children: [{ namespace: 'test', type: 'query' }] },
@@ -389,7 +441,7 @@ it('在查询的根 Scope 命名空间内解析并返回其本地坐标', () => 
 
 it('查询根局部名称但不穿透后代私有命名空间', () => {
   runQueries(context => {
-    const compiled = resolvedResultOf(context, {
+    const compiled = resolvedResultOf(context, 'position:6', {
       type: 'scope',
       localNamespace: true,
       children: [
@@ -411,7 +463,9 @@ it('派生主题查询保留原布局快照，查询后的结果仍可重放', (
     namespace: 'test',
     type: 'geometry',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('geometry') }),
-    compile: (_ir, context) => ({
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: (_ir, _layout, context) => ({
       children: [{ type: 'node', id: 'n', position: [context.theme.mode === 'dark' ? 80 : 20, 10] }],
     }),
   });
@@ -419,14 +473,23 @@ it('派生主题查询保留原布局快照，查询后的结果仍可重放', (
     namespace: 'test',
     type: 'query',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('query') }),
-    compile: (_ir, context) => {
-      const compiled = resolvedResultOf(context, { namespace: 'test', type: 'geometry' });
+    prepare: source => source,
+    layout: (_ir, request, context) => {
+      const compiled = resolvedResultOf(context, 'child:0', { namespace: 'test', type: 'geometry' });
       const dark = context.withTheme({ mode: 'dark' });
       expect(dark.resolvePathTargets(compiled, { source: { id: 'n' }, points: [] }).source).toEqual([20, 10]);
-      const updated = resolvedResultOf(dark, { namespace: 'test', type: 'geometry' });
+      const updated = resolvedResultOf(dark, 'dark', { namespace: 'test', type: 'geometry' });
       expect(context.resolvePathTargets(updated, { source: { id: 'n' }, points: [] }).source).toEqual([80, 10]);
-      return { children: [context.replay(compiled)] };
+      return {
+        kind: 'layout',
+        layout: {
+          allocationBounds: context.getAllocationBounds(compiled),
+          placements: [{ layout: compiled }],
+          outputInput: undefined,
+        },
+      };
     },
+    compose: (_ir, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
   });
   const result = compileTestResult(
     { type: 'scene', version: 1, children: [{ namespace: 'test', type: 'query' }] },
@@ -436,16 +499,21 @@ it('派生主题查询保留原布局快照，查询后的结果仍可重放', (
 });
 
 it('拒绝查询另一个回调拥有的真实布局结果', () => {
-  let previous: LayoutChildResult | undefined;
+  let previous: LayoutChildHandle | undefined;
   const query = defineComposite({
     namespace: 'test',
     type: 'query',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('query') }),
-    compile: (_ir, context) => {
+    prepare: source => source,
+    layout: (_ir, request, context) => {
       if (previous !== undefined) context.resolvePathTargets(previous, { source: [0, 0], points: [] });
-      previous = resolvedResultOf(context, { type: 'coordinate', id: 'n', position: [10, 20] });
-      return { children: [] };
+      previous = resolvedResultOf(context, 'child:0', { type: 'coordinate', id: 'n', position: [10, 20] });
+      return {
+        kind: 'layout',
+        layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+      };
     },
+    compose: (_ir, _chosen, _context) => ({ children: [] }),
   });
   expect(() =>
     compileTestResult(

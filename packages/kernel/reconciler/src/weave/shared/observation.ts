@@ -1,7 +1,7 @@
 import type { CompileWarning, SceneResources, PaintRegistry, ClipRegistry, ReferenceReadKind } from '@retikz/core';
 
 import type { CompileRuntime, NamespaceEntry } from '../../execute';
-import type { WeaveReferenceRead } from './reference';
+import type { WeaveReferenceRead } from './types';
 
 /** 本次计算使用的资源和诊断，读取事实通过独立数组交给节点持有 */
 export type WeaveObservationFacts = {

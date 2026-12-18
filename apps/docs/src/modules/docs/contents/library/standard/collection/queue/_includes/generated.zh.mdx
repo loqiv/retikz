@@ -446,14 +446,16 @@ export type IRQueue = Omit<
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"queueDefinition"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={10}>queueDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"queueDefinition"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={12}>queueDefinition</ApiSourceLink>
 
 ```ts
-export const queueDefinition: CompositeDefinition<IRQueue, 'standard', 'queue'> = defineComposite({
-  namespace: 'standard',
-  type: 'queue',
+export const queueDefinition = defineComposite({
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.Queue,
   schema: QueueSchema,
-  compile: compileQueue,
+  prepare: prepareQueue,
+  layout: layoutQueue,
+  compose: composeCells,
 });
 ```
 

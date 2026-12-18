@@ -115,16 +115,26 @@ export type PreparedNodeLayout = {
   frame?: NodeFrameLayout;
   /** 最终节点位置；缺省时读取当前定位依赖 */
   placement?: NodePlacement;
+  /** 已定位且包含外边距的主体四角，不包含标签与阴影 */
+  allocationPoints?: ReadonlyArray<Position>;
   /** 与当前 Canonical 标签顺序对应的阶段产物；缺项按需计算 */
   labels?: Array<PreparedNodeLabelLayout>;
 };
+
+/** 供父级布局读取和正式编译续算的主体布局 */
+export type NodeBodyLayoutResult = Readonly<{
+  /** 已测正文与外框、定位和占位；不表示标签已就绪 */
+  layout: Required<Pick<PreparedNodeLayout, 'content' | 'frame' | 'placement' | 'allocationPoints'>>;
+  /** 未旋转正文可提供的对齐线 */
+  alignmentGuides?: ReadonlyArray<LayoutAlignmentGuide>;
+}>;
 
 /** 节点最终图元与布局边界贡献 */
 export type NodeEmitOutput = {
   /** 已完成分组、变换和身份绑定的图元 */
   primitives: Array<ScenePrimitive>;
   /** 布局与视觉范围使用的边界贡献 */
-  bounds: Array<{ boundsPoints: Array<Position>; shadow?: CanonicalDropShadow }>;
+  bounds: Array<{ boundsPoints: ReadonlyArray<Position>; shadow?: CanonicalDropShadow }>;
 };
 
 /** 调用方确认有效的单个标签绘制结果 */
@@ -152,7 +162,7 @@ export type CompiledNode = {
   /** 当前连接面的能力绑定，直接来自 canon */
   boundary: CanonicalNodeBoundary;
   /** 整体布局与本次已知的局部布局产物 */
-  layout: WithRequiredProperties<PreparedNodeLayout, 'overall'>;
+  layout: WithRequiredProperties<PreparedNodeLayout, 'overall' | 'allocationPoints'>;
   /** 最终输出与本次已知的局部绘制产物 */
   emit: WithRequiredProperties<PreparedNodeEmit, 'overall'>;
   /** 可供父布局读取的对齐线 */

@@ -7,8 +7,10 @@ export {
   canDrawLiteralPath,
   bindScopeOutputAnimations,
   compileScene,
+  findNodeMeasurement,
   createNodeCompileContext,
   createNodeResolveContext,
+  measuredPath,
   createPathCompileContext,
   createPathResolveContext,
   createTreePositionContext,
@@ -56,6 +58,9 @@ export type {
   WorkspaceCompileState,
 } from './runtime';
 export {
+  type ReferenceRead,
+  doReferencesMatch,
+  isReferenceGeometryEqual,
   compileWarningOccurrenceOf,
   createCompileChildPath,
   createDuplicateWarning,

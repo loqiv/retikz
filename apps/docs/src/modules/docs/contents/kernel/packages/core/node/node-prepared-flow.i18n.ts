@@ -20,11 +20,11 @@ export type NodePreparedFlowCopy = {
 export const nodePreparedFlowI18n: Record<Lang, NodePreparedFlowCopy> = {
   zh: {
     entry: ['compileNode', 'canon · ctx · prepared?'],
-    hitLayoutAll: ['命中 layout.overall', '跳过全部布局计算'],
+    hitLayoutAll: ['命中 layout.overall', '跳过全部布局 · 缺四角仅补投影'],
     layoutGroup: 'layoutNode 局部切片命中',
     hitBody: ['content / frame', '单命跳测量或反馈 · 双命整块跳过'],
     hitLabelsL: ['labels[i]', 'measurement · placement 逐条命中'],
-    hitPlace: ['placement', '跳过定位求值与锚点双空间对齐'],
+    hitPlace: ['placement / allocationPoints', '跳过定位求值、锚点对齐与四角投影'],
     layoutOverall: ['layout.overall', 'CompiledNodeLayout'],
     hitEmitAll: ['命中 emit.overall', '跳过全部绘制与 bounds'],
     emitGroup: 'emitNode 局部切片命中',
@@ -36,11 +36,11 @@ export const nodePreparedFlowI18n: Record<Lang, NodePreparedFlowCopy> = {
   },
   en: {
     entry: ['compileNode', 'canon · ctx · prepared?'],
-    hitLayoutAll: ['layout.overall hit', 'Skip all layout passes'],
+    hitLayoutAll: ['layout.overall hit', 'Skip all layout · project corners if missing'],
     layoutGroup: 'layoutNode partial slice hits',
     hitBody: ['content / frame', 'Skip text or reflow; skip both if paired'],
     hitLabelsL: ['labels[i]', 'measurement · placement per label'],
-    hitPlace: ['placement', 'Skip position & anchor alignment'],
+    hitPlace: ['placement / allocationPoints', 'Skip position, anchor align & corner projection'],
     layoutOverall: ['layout.overall', 'CompiledNodeLayout'],
     hitEmitAll: ['emit.overall hit', 'Skip all emission & bounds'],
     emitGroup: 'emitNode partial slice hits',

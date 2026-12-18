@@ -1,4 +1,3 @@
-import type { LayoutChildResult } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
@@ -11,6 +10,7 @@ import {
   calculateLayoutSelfAxisOffset,
   structuralGuideOffsetOf,
 } from '../_layout';
+import type { SelectedItem } from '../_layout/layout-session';
 import type { CanonicalOverlayLayoutItem } from './resolve';
 import { LayoutSizeParticipation, OverlayPlacementKind } from './schema';
 
@@ -29,7 +29,7 @@ export type OverlayHeightProfileItem =
       /** 参与首基线或末基线对齐的垂直对齐方式 */
       alignment: BuiltinLayoutAlignmentGuideName;
       /** 基线对齐所需的完整子项布局测量结果 */
-      yResult: LayoutChildResult;
+      yResult: SelectedItem;
     })
   | (OverlayProfileBase & {
       /** 不含基线的垂直对齐方式 */
@@ -47,7 +47,7 @@ type InputOverlayItemPlacement = Pick<CanonicalOverlayLayoutItem, 'placement' | 
   /** 子项在垂直槽位内生效的对齐方式 */
   align: LayoutAlignmentWithBaseline;
   /** 用于定位真实分配边界的子项测量结果 */
-  result: LayoutChildResult;
+  result: SelectedItem;
 };
 
 /**

@@ -27,10 +27,10 @@ description: 定义并注册整条 Path 的输出方式，复用公开的描边�
 
 ## 定义能力
 
-用 `definePath` 声明一个显式 registry key、完整 Path subject schema，以及整条路径的 `compile` 函数。schema 应在开放的 `PathSchema` 上组合该 kind 的 literal 与 `kindOptions`，从而让 definition 自己拥有完整的 payload 约束。
+用 `definePath` 关联注册名、完整路径 schema、布局和绘制。示例只求解一次描边，再给同一组路径命令绘制两层不同宽度的线。
 
 ```tsx
-import type { ScenePrimitive } from '@retikz/core';
+import type { PathLayoutPart, ScenePrimitive } from '@retikz/core';
 import { definePath, PathSchema } from '@retikz/core';
 import { z } from 'zod';
 
@@ -43,41 +43,34 @@ const HighlightPathSchema = PathSchema.extend({
 });
 type HighlightPath = z.infer<typeof HighlightPathSchema>;
 
-const highlight = definePath<HighlightPath>({
+const highlight = definePath<HighlightPath, PathLayoutPart<'stroke'>>({
   name: 'highlight',
   schema: HighlightPathSchema,
-  compile: context => {
+  layout: context => {
+    const part = context.layoutStroke();
+    return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
+  },
+  emit: (context, part) => {
     const { kindOptions } = context.path;
-    const base = context.emitStroke();
-    if (base === null) return null;
-    return {
-      ...base,
-      primitives: Array.from(base.primitives).flatMap<ScenePrimitive>(primitive =>
-        primitive.type === 'path'
-          ? [
-              { ...primitive, stroke: '#facc15', strokeWidth: kindOptions.strokeWidth },
-              { ...primitive, stroke: '#0f766e', strokeWidth: 1.5 },
-            ]
-          : [primitive],
-      ),
-    };
+    return context.emitPart(part).flatMap<ScenePrimitive>(primitive =>
+      primitive.type === 'path'
+        ? [
+            { ...primitive, stroke: '#facc15', strokeWidth: kindOptions.strokeWidth },
+            { ...primitive, stroke: '#0f766e', strokeWidth: 1.5 },
+          ]
+        : [primitive],
+    );
   },
 });
 ```
 
-`name` 是 registry key，不从 Zod schema 的内部结构推导。`schema` 是该 kind 的完整 source subject schema：Core 的开放 `PathSchema` 先接受共享 host 字段，解析阶段找到 definition 后，再由这个 schema 校验 `kind`、`kindOptions` 与其它跨字段约束。definition 与 compile 函数只存在于运行时，不进入 IR。
+`name` 是 registry key，不从 Zod schema 的内部结构推导。`schema` 是该 kind 的完整 source subject schema：Core 的开放 `PathSchema` 先接受共享 host 字段，解析阶段找到 definition 后，再由这个 schema 校验 `kind`、`kindOptions` 与其它跨字段约束。定义与回调只存在于运行时，不进入 IR。
 
-`context.path` 是已补齐默认值的 `PathDefinitionConfig`，自定义字段保留 schema 推导的类型，标签位置已换算成数值；绘制属性从 `context.appearance` 读取。`compile` 返回的 `primitives` 和 `boundsPoints` 均接受 `Iterable`，Core 消费时会物化为数组；需要使用 `map`、`flatMap` 时先用 `Array.from` 转换。直接复用当前描边时调用 `context.emitStroke()`；若传入参数表示一份新的 Source IR，应显式构造它，不能将 canonical 配置展开后当成原始输入。
+布局读取 `context.path` 和 `strokeGeometry`。复用宿主描边时调用 `layoutStroke()`，显式传参时须传入新的原始路径。自行生成几何时，`materializePath` 只返回局部命令。返回的 `boundsPoints` 数组要包括全部局部占位点，含标签部件的边界。返回 `null` 则跳过绘制。
 
-Definition 中的标签 `text` 是 `TextBlockContent`，包含已确定的字体、行高、折行宽度和行片段。将现有标签直接交给 `emitHostLabels`；动态创建的原始标签先通过 `resolveHostLabel` 补全，再与几何采样点一起输出。`emitBoundaryLabels` 接收原始边界标签与支撑点，内部使用同一文本解析和布局规则。不要把确定态文本转换回字符串或再次作为 Source 解析。
+将已解析的标签与采样点交给 `layoutHostLabels`。动态创建的原始标签要先用 `resolveHostLabel` 补齐；边界标签则连同支撑点传给 `layoutBoundaryLabels`。在 `outputInput` 中保存需要绘制的部件，不要保存回调上下文。
 
-### 自行生成几何时的输出包装
-
-`context.appearance` 提供宿主的已解析外观，与 `PathPrimitive` 共用 `PathPrimitiveAppearance`（由填充、描边、透明度、效果和路径填充规则组成，宿主外观另外提供 `color`）。路径命令、箭头和图元标识不属于这份外观契约。
-
-`materializePath` 直接返回局部坐标系中的路径命令集合，不生成图元或标签。用这些命令自行生成 Scene 图元时，根据最终几何提供 `boundsPoints`，并在全部 `emitHostLabels` / `emitBoundaryLabels` 调用之后，用 `context.wrapOutput({ primitives, boundsPoints })` 包装完整输出并直接返回。Core 会把宿主标签的布局边界加入 `boundsPoints`，以完整边界的中心应用 Path `rotate` / `scale`，并处理宿主 `id`、`meta` 和动画。
-
-`emitStroke` 返回的结果已经完成这些包装，直接使用即可，不要再次调用 `wrapOutput`。自定义图元的 `boundsPoints` 必须与图元使用同一局部坐标系；调用包装后不要继续添加未变换的图元或边界点。若宿主标签或描边服务返回了文本裁绘组，只能原样透传，不要复制其 `clipRef`、替换子图元或跨调用复用。
+绘制通过 `context.appearance` 读取当前外观，`emitPart` 只接受所选布局的部件。`emit` 返回局部图元序列；Core 按完整占位中心应用旋转和缩放，统一处理标识、元数据和动画。文本裁绘组须原样透传。
 
 ## 注入与使用
 
@@ -130,15 +123,15 @@ const view = mountSceneView(document.getElementById('diagram')!, input, {
 
 ## 错误与限制
 
-输出不得携带 `resources` 或 `clipRef`。资源引用只能透传本次 `appearance` 或 `emitStroke` 生成的值；通过输入属性选择渐变或已注册的图案，由 Core 负责注册资源。手写其他资源 ID 会在 provider 输出边界报错，嵌套图元遵循相同规则。
+输出不得携带 `resources` 或 `clipRef`。资源引用只能透传本次 `appearance` 或 `emitPart` 生成的值；通过输入属性选择渐变或已注册的图案，由 Core 负责注册资源。手写其他资源 ID 会在 provider 输出边界报错，嵌套图元遵循相同规则。
 
 | 情况                               | 结果                                         |
 | ---------------------------------- | -------------------------------------------- |
-| definition `name` 为空或不是字符串 | `definePath` 立即拒绝                        |
+| definition `name` 为空或不是字符串 | 注册时拒绝                                   |
 | 与 `stroke` 或自定义项重名         | registry 合并时报重复注册                    |
 | Path 引用未注册 kind               | 编译列出可用名称与 `options.paths` 注入提示  |
 | 选定 definition schema 拒绝 Path   | 错误包含 kind 名和对应 IR 路径               |
-| provider 返回 `null`               | 该 Path 不产生图元                           |
+| 布局返回 `null`                    | 该 Path 不产生图元                           |
 | `boundsPoints` 不覆盖真实输出边界  | 自动布局与 Path 级 rotate / scale 依据会失真 |
 
 自定义 kind 返回的是后端中立 Scene primitive，不能把 SVG element、Canvas 实例、ReactNode 或函数塞进结果，也不能要求 renderer 识别自定义 `kind`。
@@ -152,14 +145,14 @@ const view = mountSceneView(document.getElementById('diagram')!, input, {
     {
       name: 'definePath',
       kind: 'function',
-      type: '<TPath>(definition: PathDefinition<TPath>) => PathDefinition<TPath>',
-      description: '创建可注册的整条 Path provider，并校验名称与 schema 的基础契约。',
+      type: '<TPath extends IRPathBase, TOutputInput = undefined>(definition: PathDefinition<TPath, TOutputInput>) => PathDefinition<TPath, TOutputInput>',
+      description: '保留路径配置和两阶段私有数据的类型关联。',
     },
     {
       name: 'PathDefinition',
       kind: 'type',
-      type: 'PathDefinition<TPath>',
-      description: '声明 kind 名、完整 Path schema 与输出 Scene 图元的编译函数。',
+      type: 'PathDefinition<TPath, TOutputInput>',
+      description: '声明注册名、完整 schema、布局与绘制函数。',
     },
     {
       name: 'Layout.compile.paths',

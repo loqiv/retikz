@@ -1,4 +1,5 @@
-import type { IRChild, LayoutChildResult, LayoutProposal, ScenePrimitive, TranslateTransform } from '@retikz/core';
+import type { CompositeLayout, CompositeLayoutRequest, CompositeLayoutResult, LayoutChildHandle } from '@retikz/core';
+import type { IRChild, LayoutProposal, ScenePrimitive, TranslateTransform } from '@retikz/core';
 import {
   ChildSchema,
   CompositeBaseSchema,
@@ -6,7 +7,6 @@ import {
   LayoutAlignmentGuideDimension,
   BuiltinLayoutAlignmentGuideName,
   LayoutAxisProposalKind,
-  LayoutChildProbeKind,
 } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 import { boolean, literal, number, string } from 'zod';
@@ -51,7 +51,8 @@ const createLeafDefinition = (logs: Array<ProbeLog>) =>
     namespace: 'overlay-test',
     type: 'leaf',
     schema: LeafSchema,
-    compile: (node, context) => {
+    prepare: node => node,
+    layout: (node, context) => {
       logs.push({ id: node.id, proposal: context.proposal });
       if (
         node.failOnExactPair &&
@@ -64,7 +65,7 @@ const createLeafDefinition = (logs: Array<ProbeLog>) =>
       const slotWidth = axisSize(context.proposal.x, node.width, node.minimumWidth ?? node.width);
       const slotHeight = axisSize(context.proposal.y, node.height, node.minimumHeight ?? node.height);
 
-      return {
+      const geometry = {
         allocationBounds: {
           x: node.originX,
           y: node.originY,
@@ -91,9 +92,20 @@ const createLeafDefinition = (logs: Array<ProbeLog>) =>
                 } as const,
               ]),
         ],
-        children: [context.createScope({ id: node.id, meta: { slotWidth, slotHeight } }, [])],
       };
+      if (context.kind === 'contribution') {
+        const { axis } = context;
+        const { width, height } = geometry.allocationBounds;
+        return {
+          kind: 'contribution',
+          contribution: axis === 'x' ? { axis, width } : axis === 'y' ? { axis, height } : { axis, width, height },
+        };
+      }
+      return { kind: 'layout', layout: { ...geometry, outputInput: { slotWidth, slotHeight } } };
     },
+    compose: (node, { outputInput }: CompositeLayout<{ slotWidth: number; slotHeight: number }>, context) => ({
+      children: [context.createScope({ id: node.id, meta: outputInput }, [])],
+    }),
   });
 
 const leaf = (
@@ -123,7 +135,11 @@ const intrinsicProposal = (mode: 'minimum' | 'natural'): LayoutProposal => ({
 
 const compileOverlay = (child: IRChild, proposal: LayoutProposal) => {
   const logs: Array<ProbeLog> = [];
-  let observed: LayoutChildResult | undefined;
+  let observed:
+    | (Pick<CompositeLayout<undefined>, 'allocationBounds' | 'alignmentGuides'> & {
+        slotSize: { width: number; height: number };
+      })
+    | undefined;
   const harness = defineComposite({
     namespace: 'overlay-test',
     type: 'harness',
@@ -132,14 +148,25 @@ const compileOverlay = (child: IRChild, proposal: LayoutProposal) => {
       type: literal('harness'),
       child: ChildSchema,
     }),
-    compile: (node, context) => {
-      const probe = context.layoutChild(node.child, proposal);
-      if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-
-      observed = probe.result;
-
-      return { children: [context.replay(probe.result)] };
+    prepare: (_, ctx) => ctx.getOrCreateChild('subject', () => ctx.selectSourceChild(['child'])),
+    layout: (handle, _, ctx): CompositeLayoutResult<LayoutChildHandle> => {
+      const probe = ctx.tryLayoutChild(handle, proposal);
+      if (probe.kind === 'failed') return ctx.raise(probe.failure);
+      const selected = probe.result;
+      const allocationBounds = ctx.getAllocationBounds(selected);
+      observed = {
+        allocationBounds,
+        slotSize: ctx.getSlotSize(selected),
+        alignmentGuides: ctx.getAlignmentGuides(selected),
+      };
+      return {
+        kind: 'layout',
+        layout: { allocationBounds, placements: [{ layout: selected }], outputInput: selected },
+      };
     },
+    compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+      children: [ctx.placeChild(outputInput)],
+    }),
   });
   const output = compileTestResult(
     {
@@ -188,6 +215,37 @@ const translationOf = (primitives: ReadonlyArray<ScenePrimitive>, id: string): R
 
   return found;
 };
+
+it.each([4, 8, 16])('真实同构链 %i 层逐实例复用同提案同轴测量且只求一次正式布局', depth => {
+  let child: IRChild = { type: 'node', position: [0, 0], text: 'v0' };
+  for (let level = 0; level < depth; level++)
+    child = createOverlayLayout({ children: [{ kind: 'overlay', child, placement: { kind: 'aligned' } }] });
+
+  const measurements = new Map<object, Array<CompositeLayoutRequest>>();
+  let selected = 0;
+  const observed: typeof overlayLayoutDefinition = {
+    ...overlayLayoutDefinition,
+    layout: (structure, request, context) => {
+      if (request.kind === 'contribution') {
+        const previous = measurements.get(structure) ?? [];
+        expect(previous).not.toContainEqual(request);
+        previous.push(request);
+        measurements.set(structure, previous);
+      } else selected += 1;
+      return overlayLayoutDefinition.layout(structure, request, context);
+    },
+  };
+  const result = compileTestResult(
+    { type: 'scene', version: 1, children: [child] },
+    {
+      composites: [observed],
+      measureText: (text, font) => ({ width: (text.length * font.size) / 2, height: font.size }),
+    },
+  );
+  expect(measurements.size).toBe(depth - 1);
+  expect(selected).toBe(depth);
+  expect(JSON.stringify(result.scene.primitives)).toContain('v0');
+});
 
 describe('OverlayLayout 编译契约', () => {
   it('保持最小和自然对齐的轮廓清晰', () => {

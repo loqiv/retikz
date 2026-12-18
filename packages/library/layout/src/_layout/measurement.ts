@@ -1,28 +1,19 @@
-import type {
-  CompositeCompileContext,
-  CompositeContributionResult,
-  LayoutAxisProposal,
-  LayoutChildResult,
-  LayoutIntrinsicMode,
-  LayoutProposal,
-} from '@retikz/core';
-import {
-  BuiltinLayoutAlignmentGuideName,
-  LayoutAlignmentGuideDimension,
-  LayoutAxisProposalKind,
-  LayoutChildProbeKind,
-} from '@retikz/core';
+import type { CompositeLayoutResult, LayoutAxisProposal, LayoutIntrinsicMode, LayoutProposal } from '@retikz/core';
+import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutAxisProposalKind } from '@retikz/core';
 import type { BoundsInsets } from '@retikz/math';
 
-import { selectLayoutChild } from '../_guides';
+import type { ItemGeometry } from '../_layout/group';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import type { LayoutAlignmentWithBaseline } from './constants';
 import { LayoutAxisSizeKind } from './constants';
 import { compensatedLayoutSum, layoutEpsilon } from './distribution';
 import type { InputLayoutAxisSizeResolution } from './geometry';
 import { calculateLayoutAxisSize } from './geometry';
-import type { PlacedLayoutChild } from './layout-session';
+import type { LayoutRun, SelectedItem } from './layout-session';
+import { selectItem } from './layout-session';
 import type { IRLayoutAxisSize } from './schema';
+
+type ContributionAnswer = Extract<CompositeLayoutResult<never>, { kind: 'contribution' }>;
 
 /**
  * 创建单轴固有尺寸提案
@@ -55,21 +46,9 @@ export const boundedAxisProposal = (max: number): LayoutAxisProposal => ({
   max,
 });
 
-/**
- * 按作者子项索引执行一次必须成功的布局探测，失败时通过编译上下文直接上报原始错误
- * @param context 当前复合组件的编译上下文
- * @param sourceIndex 子项在作者数组中的零基索引
- * @param proposal 传递给子项的双轴布局提案
- * @returns 子项在给定提案下的布局结果
- */
-export const requireSourceChildProbe = (
-  context: CompositeCompileContext,
-  sourceIndex: number,
-  proposal: LayoutProposal,
-): LayoutChildResult => {
-  const probe = context.layoutChild(selectLayoutChild(context, ['children', sourceIndex, 'child']), proposal);
-  return probe.kind === LayoutChildProbeKind.Failed ? context.raise(probe.failure) : probe.result;
-};
+/** 对指定来源索引的直接子项执行局部布局并返回几何，失败时提升错误 */
+export const requireSourceChildProbe = (run: LayoutRun, sourceIndex: number, proposal: LayoutProposal): SelectedItem =>
+  selectItem(run.context, run.children[sourceIndex], proposal);
 
 /**
  * 计算在测量子内容之前即可确定的指定轴内容区域有限上限
@@ -127,7 +106,7 @@ export const finiteAxisContentLimitOf = (
  * @returns 参考线或退回边缘的局部坐标，以及 `real` 标记表示是否为子项显式提供的参考线
  */
 export const findAlignmentGuidePosition = (
-  result: LayoutChildResult,
+  result: ItemGeometry,
   dimension: LayoutAlignmentGuideDimension,
   name: BuiltinLayoutAlignmentGuideName,
 ): { position: number; real: boolean } => {
@@ -152,7 +131,7 @@ export const findAlignmentGuidePosition = (
  * @returns 钳制到槽位尺寸范围内的相对偏移量，以及 `real` 标记表示是否来自真实参考线
  */
 export const structuralGuideOffsetOf = (
-  result: LayoutChildResult,
+  result: ItemGeometry,
   axis: LayoutAlignmentGuideDimension,
   name: BuiltinLayoutAlignmentGuideName,
 ): { offset: number; real: boolean } => {
@@ -171,9 +150,7 @@ export const structuralGuideOffsetOf = (
 };
 
 /** 计算放置后纵轴对齐参考线坐标所需的最小子项信息 */
-type PlacedGuideTarget = Pick<PlacedLayoutChild, 'result'> & {
-  translation: Pick<PlacedLayoutChild['translation'], 'y'>;
-};
+type PlacedGuideTarget = { result: ItemGeometry; translation: { y: number } };
 
 /**
  * 计算子项应用垂直平移后的纵轴对齐参考线在容器坐标系中的位置
@@ -232,30 +209,16 @@ export const calculateOutgoingPlacedGuide = (
   return real !== undefined ? real.coordinate : placedGuideCoordinate(traversal[0], name).coordinate;
 };
 
-/**
- * 按作者子项索引向编译器查询子项在指定单轴上的尺寸贡献
- * @param context 当前复合组件的编译上下文
- * @param sourceIndex 子项在作者数组中的零基索引
- * @param proposal 传递给子项的双轴布局提案
- * @param axis 要查询的水平或垂直轴
- * @returns 子项在请求轴上的尺寸贡献值
- * @throws {RetikzLayoutError} 当编译器返回的结果轴与请求轴不一致时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
- */
-export const measureLayoutAxis = (
-  context: CompositeCompileContext,
-  sourceIndex: number,
+/** 对指定来源索引的子项请求单轴测量，失败时通过上下文提升错误 */
+export const requireAxisMeasurement = (
+  run: LayoutRun,
+  index: number,
   proposal: LayoutProposal,
   axis: LayoutAlignmentGuideDimension,
-): number => {
-  const probe = context.measureChild(selectLayoutChild(context, ['children', sourceIndex, 'child']), proposal, axis);
-  if (probe.kind === 'failed') return context.raise(probe.failure);
-  if (axis === 'x' && probe.result.axis === 'x') return probe.result.width;
-  if (axis === 'y' && probe.result.axis === 'y') return probe.result.height;
-  throw new RetikzLayoutError({
-    code: RetikzLayoutErrorCode.GeometryInvalid,
-    message: 'Expected a single-axis contribution matching the requested axis',
-    details: { actualAxis: probe.result.axis, axis },
-  });
+) => {
+  const probe = run.context.tryMeasureChild(run.children[index], proposal, axis);
+  if (probe.kind === 'failed') return run.context.raise(probe.failure);
+  return probe;
 };
 
 /**
@@ -279,10 +242,10 @@ export const tryCalculateKnownLayoutAxisSize = (
  * @returns 匹配当前求值轴（单轴或双轴）的尺寸贡献结果
  */
 export const createLayoutContributionResult = (
-  context: CompositeCompileContext,
+  context: Pick<LayoutRun, 'evaluation' | 'proposal'>,
   width: number,
   height: number,
-): CompositeContributionResult => ({
+): ContributionAnswer => ({
   kind: 'contribution',
   contribution:
     context.evaluation.kind === 'contribution' && context.evaluation.axis === 'x'
@@ -299,9 +262,9 @@ export const createLayoutContributionResult = (
  * @returns 可提前确定的尺寸贡献结果；若当前不是贡献求值阶段或仍需测量子内容，则返回 `undefined`
  */
 export const tryCalculateKnownLayoutContribution = (
-  context: CompositeCompileContext,
+  context: Pick<LayoutRun, 'evaluation' | 'proposal'>,
   size: { x: IRLayoutAxisSize; y: IRLayoutAxisSize },
-): CompositeContributionResult | undefined => {
+): ContributionAnswer | undefined => {
   if (context.evaluation.kind !== 'contribution') return undefined;
   const axis = context.evaluation.axis;
   const width =
@@ -318,3 +281,20 @@ export const tryCalculateKnownLayoutContribution = (
     return { kind: 'contribution', contribution: { axis, width, height } };
   return undefined;
 };
+
+/** 读取已验证的单轴尺寸，其他轴不参与当前求解 */
+export const measureLayoutAxis = (
+  context: LayoutRun,
+  sourceIndex: number,
+  proposal: LayoutProposal,
+  axis: LayoutAlignmentGuideDimension,
+): number => {
+  const { result } = requireAxisMeasurement(context, sourceIndex, proposal, axis);
+  return result.axis === 'x' ? result.width : result.height;
+};
+
+/** 按本次请求的轴返回对应尺寸 */
+export const singleAxisContribution = (axis: LayoutAlignmentGuideDimension, size: number): ContributionAnswer => ({
+  kind: 'contribution',
+  contribution: axis === 'x' ? { axis, width: size } : { axis, height: size },
+});

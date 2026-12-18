@@ -1,4 +1,10 @@
-import type { IRPathBase, PathDefinitionCompileContext, PathCompileResult, PathDefinition } from '@retikz/core';
+import type {
+  IRPathBase,
+  PathDefinitionLayoutContext,
+  PathEmitOutput,
+  PathLayoutPart,
+  PathDefinition,
+} from '@retikz/core';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
@@ -6,7 +12,7 @@ import { BUILTIN_PATHS } from '../../src/providers/path';
 import { resolvePathLabelContent, resolvePathLabelColors } from '../../src/resolve';
 
 // 注册表擦除了泛型；此处验证已知的内置 stroke 委托契约
-const stroke = BUILTIN_PATHS.get('stroke')! as PathDefinition<IRPathBase>;
+const stroke = BUILTIN_PATHS.get('stroke')! as PathDefinition<IRPathBase, PathLayoutPart<'stroke'>>;
 for (const empty of [false, true]) {
   defineBenchmark(
     {
@@ -14,8 +20,8 @@ for (const empty of [false, true]) {
       dimensions: ['Path dispatch', empty ? '空结果' : '固定宿主结果', '单次委托'],
     },
     () => {
-      const path: PathDefinitionCompileContext['path'] = { type: 'path', children: [] };
-      const result: PathCompileResult | null = empty
+      const path: PathDefinitionLayoutContext['path'] = { type: 'path', children: [] };
+      const result: PathEmitOutput | null = empty
         ? null
         : {
             primitives: [
@@ -33,11 +39,16 @@ for (const empty of [false, true]) {
             ],
           };
       let receivedPath: IRPathBase | undefined;
-      const context: PathDefinitionCompileContext = {
+      const part =
+        result === null ? null : ({ boundsPoints: result.boundsPoints } as unknown as PathLayoutPart<'stroke'>);
+      const unexpected = (): never => {
+        throw Error('Unexpected label');
+      };
+      const context: PathDefinitionLayoutContext = {
         path,
-        emitStroke: subject => {
+        layoutStroke: subject => {
           receivedPath = subject;
-          return result;
+          return part;
         },
         materializePath: () => [],
         resolveHostLabel: label =>
@@ -45,16 +56,38 @@ for (const empty of [false, true]) {
             rootFontSize: 16,
             isInlineMathEnabled: false,
           }),
-        emitHostLabels: () => [],
-        emitBoundaryLabels: () => [],
-        wrapOutput: value => value,
-        appearance: { isStrokeEnabled: false },
+        layoutHostLabels: unexpected,
+        layoutBoundaryLabels: unexpected,
+        strokeGeometry: {
+          strokeWidth: 1,
+          isStrokeEnabled: false,
+          lineCap: 'butt',
+          lineJoin: 'miter',
+          dashPattern: [],
+          dashOffset: 0,
+        },
         round: Math.round,
       };
       return {
-        run: () => stroke.compile(context),
+        run: () => {
+          const layout = stroke.layout(context);
+          return layout === null
+            ? null
+            : stroke.emit(
+                {
+                  path,
+                  round: Math.round,
+                  appearance: { isStrokeEnabled: false },
+                  emitPart: value => {
+                    if (value !== part) throw Error('wrong selection');
+                    return result!.primitives;
+                  },
+                },
+                layout.outputInput,
+              );
+        },
         verify: actual => {
-          expect(actual).toBe(result);
+          expect(actual).toBe(result?.primitives ?? null);
           expect(receivedPath).toBeUndefined();
         },
       };

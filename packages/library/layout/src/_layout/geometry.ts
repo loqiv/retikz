@@ -145,7 +145,7 @@ export const positionedLayoutSlotOf = (input: InputPositionedLayoutSlot): Bounds
 };
 
 /** 按作者声明的策略边界限制候选尺寸；固定尺寸策略直接返回固定值 */
-const clampAuthoredSize = (value: number, policy: IRLayoutAxisSize): number => {
+export const clampAuthoredSize = (value: number, policy: IRLayoutAxisSize): number => {
   if (policy.kind === LayoutAxisSizeKind.Fixed) return policy.value;
   const atLeastMinimum = Math.max(value, policy.min ?? 0);
   return policy.max === undefined ? atLeastMinimum : Math.min(atLeastMinimum, policy.max);

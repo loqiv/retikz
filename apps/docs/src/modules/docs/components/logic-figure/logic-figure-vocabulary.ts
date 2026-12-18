@@ -14,12 +14,12 @@ export const logicFigureNodeStyle = {
   importantData: { color: 'darkorange' },
   algorithm: { color: 'darkviolet' },
   caption: { stroke: 'none', fill: 'none', textColor: 'gray' },
-  operation: { stroke: 'gray', strokeWidth: 1, fill: 'lightgray', opacity: { fill: 0.16 } },
+  operation: { stroke: 'gray', strokeWidth: 1, fill: 'lightgray', textColor: 'currentColor', opacity: { fill: 0.16 } },
   secondary: { stroke: 'none', fill: 'lightgray', opacity: { fill: 0.25 }, textColor: 'gray' },
   error: { color: '#cf3f3f' },
   success: { color: '#3b9b63' },
   warning: { color: '#d97706' },
-  disabled: { stroke: 'gray', textColor: 'gray', opacity: 0.6 },
+  disabled: { color: 'gray', dashPattern: [6, 4], textColor: 'gray', opacity: 0.6 },
 } as const satisfies Record<string, IRNodeStyle>;
 
 /** Docs 逻辑图边常用语义样式预设 */

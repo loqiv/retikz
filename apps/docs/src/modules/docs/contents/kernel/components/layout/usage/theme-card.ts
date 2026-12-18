@@ -41,31 +41,54 @@ export const themeCardComposite = defineComposite({
     type: z.literal('card').describe('Selects the theme-aware card composite variant.'),
     label: z.string().describe('Provides the text rendered inside the theme-aware card.'),
   }),
-  compile: (node, context) => {
-    const colors = context.theme.colors;
-    const visibleCategorical = colors.categorical.slice(0, 3);
-    const swatchStartX = -((visibleCategorical.length - 1) * 18) / 2;
-    const card: IRNode = {
-      type: 'node',
-      position: [0, -8],
-      text: node.label,
-      cornerRadius: 10,
-      style: {
-        fill: resolveCardFill(context.theme.name, context.theme.mode),
-        stroke: colors.semantic.warning,
-        strokeWidth: 2,
-        textColor: colors.semantic.error,
-      },
-      layout: { minimumSize: { width: 132, height: 54 }, padding: 8 },
-    };
-    const swatches = visibleCategorical.map((color, index): IRNode => ({
-      type: 'node',
-      position: [swatchStartX + index * 18, 32],
-      shape: 'circle',
-      style: { fill: color, stroke: 'none' },
-      layout: { minimumSize: 12, padding: 0 },
-    }));
+  prepare: (node, context) =>
+    context.getOrCreateChild('card', () => {
+      const colors = context.theme.colors;
+      const visibleCategorical = colors.categorical.slice(0, 3);
+      const swatchStartX = -((visibleCategorical.length - 1) * 18) / 2;
+      const card: IRNode = {
+        type: 'node',
+        position: [0, -8],
+        text: node.label,
+        cornerRadius: 10,
+        style: {
+          fill: resolveCardFill(context.theme.name, context.theme.mode),
+          stroke: colors.semantic.warning,
+          strokeWidth: 2,
+          textColor: colors.semantic.error,
+        },
+        layout: { minimumSize: { width: 132, height: 54 }, padding: 8 },
+      };
+      const swatches = visibleCategorical.map((color, index): IRNode => ({
+        type: 'node',
+        position: [swatchStartX + index * 18, 32],
+        shape: 'circle',
+        style: { fill: color, stroke: 'none' },
+        layout: { minimumSize: 12, padding: 0 },
+      }));
 
-    return { children: [card, ...swatches] };
+      return { type: 'scope', children: [card, ...swatches] };
+    }),
+  layout: (child, request, context) => {
+    if (request.kind === 'contribution') {
+      const size = context.tryMeasureChild(child, request.proposal, request.axis);
+      if (size.kind === 'failed') return context.raise(size.failure);
+      return { kind: 'contribution', contribution: size.result };
+    }
+    const answer = context.tryLayoutChild(child, request.proposal);
+    if (answer.kind === 'failed') return context.raise(answer.failure);
+    const selected = answer.result;
+    return {
+      kind: 'layout',
+      layout: {
+        allocationBounds: context.getAllocationBounds(selected),
+        alignmentGuides: context.getAlignmentGuides(selected),
+        placements: [{ layout: selected }],
+        outputInput: selected,
+      },
+    };
   },
+  compose: (_, { outputInput }, context) => ({
+    children: [context.placeChild(outputInput)],
+  }),
 });

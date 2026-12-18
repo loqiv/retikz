@@ -3,7 +3,7 @@ import type { ScenePrimitive, SceneResources } from '@retikz/core';
 import type { CompileRuntime } from '../../execute';
 import { importSceneResources } from '../../execute';
 import { collectContributionResources } from './contribution';
-import type { WeaveReferenceRead } from './reference';
+import type { WeaveReferenceRead } from './types';
 
 /** 部分复用未重新查询的引用仍属于本次计算依赖 */
 export const retainWeaveReads = (

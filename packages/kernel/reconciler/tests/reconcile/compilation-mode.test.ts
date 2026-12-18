@@ -5,6 +5,7 @@ import { literal } from 'zod';
 
 import { ReconcilerMode, SceneReconciler } from '../../src';
 import { compileTestResult, compileTestSnapshot } from '../helpers/compilation';
+import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 const input: IRScene = {
   version: 1,
@@ -84,7 +85,9 @@ describe('统一编译模式', () => {
       type: 'marker',
       schema: CompositeBaseSchema.extend({ namespace: literal('mode-test'), type: literal('marker') }),
       artifactSchema: literal('marker'),
-      compile: () => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({
         children: [{ type: 'node', position: [40, 50], text: 'generated' }],
         artifact: 'marker',
       }),
@@ -123,14 +126,31 @@ describe('统一编译模式', () => {
       type: 'probe',
       schema: CompositeBaseSchema.extend({ namespace: literal('mode-test'), type: literal('probe') }),
       artifactSchema: literal('probe'),
-      compile: (_input, context) => {
-        const probe = context.layoutChild(
-          { type: 'node', id: 'generated', position: { direction: 'right', of: 'origin' }, text: 'generated' },
+      prepare: source => source,
+      layout: (_input, request, context) => {
+        const probe = context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({
+            type: 'node',
+            id: 'generated',
+            position: { direction: 'right', of: 'origin' },
+            text: 'generated',
+          })),
           naturalLayoutProposal,
         );
         if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-        return { children: [context.replay(probe.result)], artifact: 'probe' };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(probe.result),
+            placements: [{ layout: probe.result }],
+            outputInput: 'probe',
+          },
+        };
       },
+      compose: (_input, chosen, context) => ({
+        children: [context.placeChild(chosen.placements![0].layout)],
+        artifact: chosen.outputInput,
+      }),
     });
     const source: IRScene = { ...input, children: [input.children[0], { namespace: 'mode-test', type: 'probe' }] };
     const options = { composites: [definition] };

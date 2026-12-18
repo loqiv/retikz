@@ -1,11 +1,6 @@
-import type { GroupPrimitive, IRChild, LayoutChildResult, LayoutProposal, ScenePrimitive } from '@retikz/core';
-import {
-  ChildSchema,
-  CompositeBaseSchema,
-  defineComposite,
-  LayoutAxisProposalKind,
-  LayoutChildProbeKind,
-} from '@retikz/core';
+import type { CompositeLayout, CompositeLayoutResult, LayoutChildHandle } from '@retikz/core';
+import type { GroupPrimitive, IRChild, LayoutProposal, ScenePrimitive } from '@retikz/core';
+import { ChildSchema, CompositeBaseSchema, defineComposite, LayoutAxisProposalKind } from '@retikz/core';
 import { LayoutAlignment, trackLayoutDefinition } from '@retikz/layout';
 import { describe, expect, it } from 'vitest';
 import { literal, number, string } from 'zod';
@@ -33,26 +28,42 @@ const leaf = (
 ): IRChild => ({ namespace: 'legend-ramp-test', type: 'leaf', id, width, height, ...options });
 
 const compileRamp = (child: IRChild, proposal?: LayoutProposal) => {
-  let observed: LayoutChildResult | undefined;
+  let observed:
+    | (Pick<CompositeLayout<undefined>, 'allocationBounds' | 'alignmentGuides'> & {
+        slotSize: { width: number; height: number };
+      })
+    | undefined;
   const leafDefinition = defineComposite({
     namespace: 'legend-ramp-test',
     type: 'leaf',
     schema: LeafSchema,
-    compile: (node, context) => ({
-      allocationBounds: {
-        x: 0,
-        y: 0,
-        width:
-          context.proposal.x.kind === LayoutAxisProposalKind.Exact && node.exactAllocationWidth !== undefined
-            ? node.exactAllocationWidth
-            : node.width,
-        height:
-          context.proposal.y.kind === LayoutAxisProposalKind.Exact && node.exactAllocationHeight !== undefined
-            ? node.exactAllocationHeight
-            : node.height,
-      },
-      children: [context.createScope({ id: node.id }, [])],
-    }),
+    prepare: node => node,
+    layout: (node, context) => {
+      const geometry = {
+        allocationBounds: {
+          x: 0,
+          y: 0,
+          width:
+            context.proposal.x.kind === LayoutAxisProposalKind.Exact && node.exactAllocationWidth !== undefined
+              ? node.exactAllocationWidth
+              : node.width,
+          height:
+            context.proposal.y.kind === LayoutAxisProposalKind.Exact && node.exactAllocationHeight !== undefined
+              ? node.exactAllocationHeight
+              : node.height,
+        },
+      };
+      if (context.kind === 'contribution') {
+        const { axis } = context;
+        const { width, height } = geometry.allocationBounds;
+        return {
+          kind: 'contribution',
+          contribution: axis === 'x' ? { axis, width } : axis === 'y' ? { axis, height } : { axis, width, height },
+        };
+      }
+      return { kind: 'layout', layout: { ...geometry, outputInput: undefined } };
+    },
+    compose: (node, _, context) => ({ children: [context.createScope({ id: node.id }, [])] }),
   });
   const harness = defineComposite({
     namespace: 'legend-ramp-test',
@@ -62,20 +73,31 @@ const compileRamp = (child: IRChild, proposal?: LayoutProposal) => {
       type: literal('harness'),
       child: ChildSchema,
     }),
-    compile: (node, context) => {
-      const probe = context.layoutChild(
-        node.child,
+    prepare: (_, ctx) => ctx.getOrCreateChild('subject', () => ctx.selectSourceChild(['child'])),
+    layout: (handle, _, ctx): CompositeLayoutResult<LayoutChildHandle> => {
+      const probe = ctx.tryLayoutChild(
+        handle,
         proposal ?? {
           x: { kind: LayoutAxisProposalKind.Intrinsic, mode: 'natural' },
           y: { kind: LayoutAxisProposalKind.Intrinsic, mode: 'natural' },
         },
       );
-      if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-
-      observed = probe.result;
-
-      return { children: [context.replay(probe.result)] };
+      if (probe.kind === 'failed') return ctx.raise(probe.failure);
+      const selected = probe.result;
+      const allocationBounds = ctx.getAllocationBounds(selected);
+      observed = {
+        allocationBounds,
+        slotSize: ctx.getSlotSize(selected),
+        alignmentGuides: ctx.getAlignmentGuides(selected),
+      };
+      return {
+        kind: 'layout',
+        layout: { allocationBounds, placements: [{ layout: selected }], outputInput: selected },
+      };
     },
+    compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+      children: [ctx.placeChild(outputInput)],
+    }),
   });
   const output = compileTestResultWithArtifacts(
     {
@@ -379,16 +401,26 @@ describe('Legend 斜坡编译契约', () => {
       namespace: 'legend-ramp-test',
       type: 'leaf',
       schema: LeafSchema,
-      compile: node => ({
-        allocationBounds: { x: 0, y: 0, width: node.width, height: node.height },
-        children: [{ type: 'node', id: node.id, position: [0, 0], shape: 'rectangle' }],
-      }),
+      prepare: node => node,
+      layout: (node, context) => {
+        const geometry = { allocationBounds: { x: 0, y: 0, width: node.width, height: node.height } };
+        if (context.kind === 'contribution') {
+          const { axis } = context;
+          const { width, height } = geometry.allocationBounds;
+          return {
+            kind: 'contribution',
+            contribution: axis === 'x' ? { axis, width } : axis === 'y' ? { axis, height } : { axis, width, height },
+          };
+        }
+        return { kind: 'layout', layout: { ...geometry, outputInput: undefined } };
+      },
+      compose: node => ({ children: [{ type: 'node', id: node.id, position: [0, 0], shape: 'rectangle' }] }),
     });
     const observedArtifacts: Array<unknown> = [];
     const wrappedLegend = {
       ...legendDefinition,
-      compile: (node: never, context: Parameters<typeof legendDefinition.compile>[1]) => {
-        const result = legendDefinition.compile(node, context);
+      compose: (...args: Parameters<typeof legendDefinition.compose>) => {
+        const result = legendDefinition.compose(...args);
         if (!('kind' in result)) observedArtifacts.push(result.artifact);
         return result;
       },

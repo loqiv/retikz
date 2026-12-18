@@ -1,11 +1,14 @@
 import type {
-  CompositeCompileContext,
-  CompositeCompileResult,
-  CompositeContributionResult,
-  LayoutAlignmentGuide,
-  LayoutAxisProposal,
-  LayoutChildResult,
+  CompositeChildHandle,
+  CompositeStructureContext,
+  CompositeOutputContext,
+  CompositeLayoutContext,
+  CompositeLayout,
+  CompositeLayoutResult,
+  CompositeOutput,
+  CompositeLayoutRequest,
 } from '@retikz/core';
+import type { LayoutAlignmentGuide, LayoutAxisProposal } from '@retikz/core';
 import {
   BuiltinLayoutAlignmentGuideName,
   LayoutAlignmentGuideDimension,
@@ -38,6 +41,8 @@ import {
   structuralGuideOffsetOf,
   translateLayoutRect,
 } from '../_layout';
+import { declareItems, itemPlacements, visualItems } from '../_layout/layout-session';
+import type { LayoutRun, SelectedItem } from '../_layout/layout-session';
 import type { OverlayArtifactPlacedItem } from './artifact';
 import { createOverlayLayoutArtifact } from './artifact';
 import type { OverlayHeightProfileItem, OverlayWidthProfileItem } from './layout';
@@ -48,7 +53,8 @@ import { LayoutSizeParticipation, OverlayPlacementKind } from './schema';
 import type { IROverlayLayout, OverlayLayoutArtifact } from './schema';
 
 /** 已完成最终尺寸试算、对齐与坐标定位的叠放子项 */
-type PlacedOverlayItem = OverlayArtifactPlacedItem & {
+type PlacedOverlayItem = Omit<OverlayArtifactPlacedItem, 'result'> & {
+  result: SelectedItem;
   /** 生效的垂直对齐方式 */
   alignment: LayoutAlignmentWithBaseline;
 };
@@ -57,12 +63,12 @@ type PlacedOverlayItem = OverlayArtifactPlacedItem & {
 type MeasuredOverlayItem = Pick<PlacedOverlayItem, 'authored' | 'sourceIndex'>;
 
 /** 垂直测量阶段的返回结果，基线对齐子项保留完整试算结果，其余子项仅保留槽位高度 */
-type OverlayYResult = LayoutChildResult | number;
+type OverlayYResult = SelectedItem | number;
 
 /** 叠放容器单次编译内的测量上下文与结果缓存 */
 type OverlayMeasureState = Readonly<{
   /** 核心编译器传入的求值上下文 */
-  context: CompositeCompileContext;
+  context: LayoutRun;
   /** 已补齐默认值的规范化叠放容器配置 */
   node: CanonicalOverlayLayout;
   /** 容器内容区域的有限水平宽度上限 */
@@ -80,7 +86,7 @@ type InputOverlayBaselineTarget = Readonly<{
   /** 全部待定位的叠放子项列表 */
   measured: ReadonlyArray<MeasuredOverlayItem>;
   /** 按作者索引排列的最终布局探测结果 */
-  finalResults: ReadonlyArray<LayoutChildResult>;
+  finalResults: ReadonlyArray<SelectedItem>;
   /** 扣除内边距后的容器内容矩形 */
   content: BoundsRect;
   /** 容器默认垂直对齐方式 */
@@ -94,7 +100,7 @@ type InputOverlayFinalPlacement = Readonly<{
   /** 全部待定位的叠放子项列表 */
   measured: ReadonlyArray<MeasuredOverlayItem>;
   /** 按作者索引排列的最终布局探测结果 */
-  finalResults: ReadonlyArray<LayoutChildResult>;
+  finalResults: ReadonlyArray<SelectedItem>;
   /** 扣除内边距后的容器内容矩形 */
   content: BoundsRect;
   /** 容器内已求解的首基线纵坐标 */
@@ -140,7 +146,7 @@ const measureOverlayWidth = (
 
 /**
  * 结合水平上下文约束探测并缓存单个叠放子项的垂直测量结果
- * @description 基线对齐子项保留完整 `LayoutChildResult` 以读取基线，其余子项仅缓存垂直槽位高度
+ * @description 基线对齐子项保留完整 `SelectedItem` 以读取基线，其余子项仅缓存垂直槽位高度
  * @param state 当前叠放容器的测量上下文与缓存状态
  * @param item 待测量的叠放子项
  * @param mode 当前请求的固有尺寸测量模式
@@ -216,7 +222,7 @@ const measureOverlayHeightDemand = (
         return {
           ...base,
           alignment,
-          yResult: measureOverlayY(state, item, mode) as LayoutChildResult,
+          yResult: measureOverlayY(state, item, mode) as SelectedItem,
         };
       }
 
@@ -287,7 +293,7 @@ const probeFinalOverlayItems = (
   state: OverlayMeasureState,
   measured: ReadonlyArray<MeasuredOverlayItem>,
   content: BoundsRect,
-): Array<LayoutChildResult> =>
+): Array<SelectedItem> =>
   measured.map(item => {
     const placement = item.authored.placement;
     if (placement.kind === OverlayPlacementKind.Positioned) {
@@ -472,34 +478,21 @@ const buildOutgoingAlignmentGuides = (
   ];
 };
 
-/**
- * 编译叠放布局节点并生成完整的布局结果与编译产物
- * @description 依次完成配置解析、水平与垂直尺寸测量、对齐与自身支点定位、基线对齐协调、按层级顺序回放子项以及布局产物组装
- * @param sourceLayout 叠放布局的声明式输入节点
- * @param context 核心编译器传入的完整布局求值上下文
- * @returns 包含布局作用域子节点、容器分配边界、对外基线引导与叠放布局产物的完整编译结果
- */
-export function compileOverlayLayout(
-  sourceLayout: IROverlayLayout,
-  context: CompositeCompileContext & { evaluation: Readonly<{ kind: 'layout' }> },
-): CompositeCompileResult<OverlayLayoutArtifact>;
-/**
- * 按求值上下文需求编译叠放布局，返回完整布局结果或指定坐标轴的尺寸贡献
- * @description 当上下文仅请求单轴或双轴尺寸贡献时，会在计算出对应轴尺寸后提前返回，跳过最终子项回放与产物生成
- * @param sourceLayout 叠放布局的声明式输入节点
- * @param context 核心编译器传入的布局或尺寸贡献求值上下文
- * @returns 完整布局编译结果或对应坐标轴的尺寸贡献结果
- */
-export function compileOverlayLayout(
-  sourceLayout: IROverlayLayout,
-  context: CompositeCompileContext,
-): CompositeCompileResult<OverlayLayoutArtifact> | CompositeContributionResult;
-export function compileOverlayLayout(
-  sourceLayout: IROverlayLayout,
-  context: CompositeCompileContext,
-): CompositeCompileResult<OverlayLayoutArtifact> | CompositeContributionResult {
-  // 1. 规范化配置，并在尺寸不依赖子内容时直接返回已知贡献
-  const node = resolveOverlayLayout(sourceLayout);
+/** Overlay `prepare` 阶段产出的容器结构与直接子项句柄 */
+export type OverlayStructure = {
+  node: CanonicalOverlayLayout;
+  children: Array<CompositeChildHandle>;
+};
+
+/** Overlay `layout` 选中后传给 `compose` 的布局求解结果 */
+export type OverlayLayoutOutput = {
+  allocation: BoundsRect;
+  content: BoundsRect;
+  placedBySource: Array<PlacedOverlayItem>;
+  alignmentGuides: Array<LayoutAlignmentGuide> | undefined;
+};
+
+const calculateOverlayAllocation = (node: CanonicalOverlayLayout, context: LayoutRun) => {
   const knownContribution = tryCalculateKnownLayoutContribution(context, node.size);
   if (knownContribution !== undefined) return knownContribution;
 
@@ -520,7 +513,7 @@ export function compileOverlayLayout(
 
   const width = calculateOverlayAxisSize(state, includedMeasured, 'x');
   if (context.evaluation.kind === 'contribution' && context.evaluation.axis === 'x')
-    return { kind: 'contribution', contribution: { axis: 'x', width } };
+    return { kind: 'contribution', contribution: { axis: 'x', width } } as const;
 
   const height = calculateOverlayAxisSize(state, includedMeasured, 'y');
   if (context.evaluation.kind === 'contribution') return createLayoutContributionResult(context, width, height);
@@ -534,31 +527,68 @@ export function compileOverlayLayout(
   const lastTarget = calculateOverlayBaselineTarget(BuiltinLayoutAlignmentGuideName.LastBaseline, baselineInput);
   const placedBySource = placeFinalOverlayItems({ node, measured, finalResults, content, firstTarget, lastTarget });
 
-  // 4. 按 zIndex 升序重放子项，导出基线并装配产物与容器作用域
+  const alignmentGuides = buildOutgoingAlignmentGuides(placedBySource, firstTarget, lastTarget);
+  return { allocation, content, placedBySource, alignmentGuides };
+};
+
+/** 规范化 Overlay 容器配置并声明稳定的直接子项句柄 */
+export const prepareOverlay = (source: IROverlayLayout, context: CompositeStructureContext): OverlayStructure => ({
+  node: resolveOverlayLayout(source),
+  children: declareItems(source.children ?? [], context),
+});
+
+/** 按父级请求求解 Overlay 容器的尺寸贡献或完整局部布局 */
+export const layoutOverlay = (
+  { node, children }: OverlayStructure,
+  request: CompositeLayoutRequest,
+  context: CompositeLayoutContext,
+): CompositeLayoutResult<OverlayLayoutOutput> => {
+  const result = calculateOverlayAllocation(node, {
+    context,
+    children,
+    proposal: request.proposal,
+    evaluation: request,
+  });
+  if ('contribution' in result) return result;
+
+  return {
+    kind: 'layout',
+    layout: {
+      allocationBounds: result.allocation,
+      alignmentGuides: result.alignmentGuides,
+      placements: itemPlacements(result.placedBySource),
+      outputInput: result,
+    },
+  };
+};
+
+/** 按绘制层级放置已选 Overlay 子项并按需生成辅助线与布局产物 */
+export const composeOverlay = (
+  { node }: OverlayStructure,
+  { outputInput: result }: CompositeLayout<OverlayLayoutOutput>,
+  context: CompositeOutputContext,
+): CompositeOutput<OverlayLayoutArtifact> => {
+  const { allocation, content, placedBySource } = result;
   const paintOrder = sortOverlayPaintOrder(
     placedBySource.map(item => ({ sourceIndex: item.sourceIndex, zIndex: item.authored.zIndex })),
   );
   const outputChildren = paintOrder.map(sourceIndex => {
     const placed = placedBySource[sourceIndex];
-    const replay = context.replay(placed.result, {
-      transforms: [{ kind: 'translate', x: placed.translation.x, y: placed.translation.y }],
-    });
-    return context.createScope({ zIndex: placed.authored.zIndex }, [replay]);
+    const output = context.placeChild(placed.result.selected);
+    return context.createScope({ zIndex: placed.authored.zIndex }, [output]);
   });
 
-  const alignmentGuides = buildOutgoingAlignmentGuides(placedBySource, firstTarget, lastTarget);
   const guides = resolveLayoutGuides(context);
   const artifact =
     context.shouldCaptureArtifacts || guides !== undefined
-      ? createOverlayLayoutArtifact({ placedBySource, allocation, content })
+      ? createOverlayLayoutArtifact({ placedBySource: visualItems(context, placedBySource), allocation, content })
       : undefined;
   return finalizeLayoutResult({
     context,
     children: outputChildren,
     allocation,
     overflow: node.overflow,
-    ...(alignmentGuides === undefined ? {} : { alignmentGuides }),
     ...(guides === undefined ? {} : { guides }),
     ...(artifact === undefined ? {} : { artifact }),
   });
-}
+};

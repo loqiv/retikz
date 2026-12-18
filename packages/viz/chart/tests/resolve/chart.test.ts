@@ -150,7 +150,7 @@ describe('Chart 解析', () => {
     const registry = resolveChartProviderRegistry([{ family: 'point', recipe, chartThemeDefinitions: [] }]);
     const cartesian = registry.runtime.coordinates.get('cartesian2D')!;
     const schema = strictObject({ type: literal('offset'), height: number().transform(v => v + 10) });
-    const coordinates = resolveCoordinateRegistry([{ ...cartesian, schema }]);
+    const coordinates = resolveCoordinateRegistry([{ ...cartesian, type: 'offset', schema }]);
     const coordinate = { type: 'offset', height: 20 };
     const result = resolveChartContent(sourceSchema.parse({ ...source, coordinate }), {
       theme: DEFAULT_CANONICAL_THEME,

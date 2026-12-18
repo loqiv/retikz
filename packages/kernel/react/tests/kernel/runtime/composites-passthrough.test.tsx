@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { literal, string } from 'zod';
 
 import { Layout } from '../../../src';
+import { emptyFixtureLayout } from '../../helpers/layout-fixture';
 import { mountedMarkup } from '../../helpers/mounted-markup';
 
 /**
@@ -20,7 +21,9 @@ const labeledBox = defineComposite({
     type: literal('labeledBox'),
     text: string(),
   }),
-  compile: node => ({
+  prepare: source => source,
+  layout: emptyFixtureLayout,
+  compose: node => ({
     children: [{ type: 'node', id: 'lb', position: [0, 0], shape: 'rectangle', text: node.text }],
   }),
 });

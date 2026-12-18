@@ -1,7 +1,8 @@
-import type { CompositeCompileContext } from '@retikz/core';
-import { LayoutItemKind, createFlexLayout, compileFlexLayout, intrinsicLayoutProposal } from '@retikz/layout';
+import type { CompositeLayoutContext } from '@retikz/core';
+import { LayoutItemKind, createFlexLayout, layoutItemPlacementsKey } from '@retikz/layout';
 
 import { createGroupBodyAllocation } from '../../_link';
+import { selectDiagramPart } from '../../_link/foundation/flex';
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
 import type {
   InputFlowLayoutContainer,
@@ -45,7 +46,7 @@ const widthFailure = (element: CanonicalFlowElement, reason: string): never => {
 export const allocateFlowContainerWidths = (
   diagram: CanonicalFlowDiagram,
   input: InputFlowLayoutComputation,
-  context: CompositeCompileContext,
+  context: CompositeLayoutContext,
   remeasure: (node: CanonicalFlowNode, allocatedWidth: number) => InputFlowLayoutLeaf,
 ): InputFlowLayoutComputation => {
   const authored = new Map<string, CanonicalFlowElement>();
@@ -127,17 +128,11 @@ export const allocateFlowContainerWidths = (
         child: createGroupBodyAllocation({ x: 0, y: 0, width: 0, height: 0 }),
       })),
     });
-    const children = (flex.children ?? []).map(item => context.bindChild(item.child, []));
-    const artifact = compileFlexLayout(flex, {
-      ...context,
-      shouldCaptureArtifacts: true,
-      evaluation: { kind: 'layout' },
-      proposal: intrinsicLayoutProposal('natural'),
-      selectSourceChild: path => children[path[1] as number],
-    }).artifact;
-    if (artifact === undefined) return widthFailure(owner, 'Flex allocation returned no artifact.');
+    const handle = selectDiagramPart(context, 'flex:' + JSON.stringify(flex), flex);
+    const placements = context.getChildProjection(handle, layoutItemPlacementsKey);
+    if (placements === undefined) return widthFailure(owner, 'Flex allocation returned no placement projection.');
 
-    const increments = new Map(artifact.items.map(item => [item.key, item.slotBounds.width]));
+    const increments = new Map(placements.map(item => [item.key, item.slotBounds.width]));
 
     return {
       ...row,

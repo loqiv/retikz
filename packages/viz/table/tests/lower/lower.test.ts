@@ -1,3 +1,4 @@
+import type { CompositeLayout, LayoutChildHandle } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject, string } from 'zod';
@@ -32,7 +33,9 @@ describe('Table 布局感知下沉', () => {
       type: TableType.Table,
       artifactSchema: TableLayoutManifestSchema,
     });
-    expect(definition.compile).toBeTypeOf('function');
+    expect(definition.prepare).toBeTypeOf('function');
+    expect(definition.layout).toBeTypeOf('function');
+    expect(definition.compose).toBeTypeOf('function');
   });
 
   it('编译一个规范根并返回其精确类型化的产物值', () => {
@@ -69,8 +72,31 @@ describe('Table 布局感知下沉', () => {
       namespace: 'fixture',
       type: 'badge',
       schema: BadgeSchema,
-      compile: node => ({
-        children: [{ type: 'node' as const, position: [0, 0] as [number, number], text: node.label }],
+      prepare: (node, ctx) =>
+        ctx.getOrCreateChild('body', () => ({
+          type: 'node' as const,
+          position: [0, 0] as [number, number],
+          text: node.label,
+        })),
+      layout: (handle, request, ctx) => {
+        if (request.kind === 'contribution') {
+          const size = ctx.tryMeasureChild(handle, request.proposal, request.axis);
+          if (size.kind === 'failed') return ctx.raise(size.failure);
+          return { kind: 'contribution', contribution: size.result };
+        }
+        const full = ctx.tryLayoutChild(handle, request.proposal);
+        if (full.kind === 'failed') return ctx.raise(full.failure);
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: ctx.getAllocationBounds(full.result),
+            placements: [{ layout: full.result }],
+            outputInput: full.result,
+          },
+        };
+      },
+      compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+        children: [ctx.placeChild(outputInput)],
       }),
     });
     const spec: IRTable = {

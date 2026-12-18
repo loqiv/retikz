@@ -4,7 +4,8 @@ import type {
   GroupPrimitive,
   IRChild,
   IRNode,
-  LayoutChildResult,
+  CompositeLayoutResult,
+  LayoutChildHandle,
   LayoutProposal,
   ScenePrimitive,
 } from '@retikz/core';
@@ -50,7 +51,13 @@ const compile = (
   },
   additionalDefinitions: Array<AnyCompositeDefinition> = [],
 ) => {
-  let observed: LayoutChildResult | undefined;
+  let observed:
+    | {
+        slotSize: Readonly<{ width: number; height: number }>;
+        allocationBounds: Readonly<{ x: number; y: number; width: number; height: number }>;
+        visualBounds?: Readonly<{ x: number; y: number; width: number; height: number }>;
+      }
+    | undefined;
   const warnings: Array<CompileWarning> = [];
   const harness = defineComposite({
     namespace: 'block-test',
@@ -60,11 +67,23 @@ const compile = (
       type: literal('harness'),
       child: ChildSchema,
     }),
-    compile: (source, context) => {
-      const probe = context.layoutChild(source.child, proposal);
+    prepare: (_, ctx) => ctx.getOrCreateChild('subject', () => ctx.selectSourceChild(['child'])),
+    layout: (handle, _, context): CompositeLayoutResult<LayoutChildHandle> => {
+      const probe = context.tryLayoutChild(handle, proposal);
       if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-      observed = probe.result;
-      return { children: [context.replay(probe.result)] };
+      const selected = probe.result;
+      const allocationBounds = context.getAllocationBounds(selected);
+      return {
+        kind: 'layout',
+        layout: { allocationBounds, placements: [{ layout: selected }], outputInput: selected },
+      };
+    },
+    compose: (_, { outputInput }, context) => {
+      observed = {
+        allocationBounds: context.getAllocationBounds(outputInput),
+        slotSize: context.getSlotSize(outputInput),
+      };
+      return { children: [context.placeChild(outputInput)] };
     },
   });
   const output = compileTestResultWithArtifacts(
@@ -102,8 +121,9 @@ describe('Block 内部结构编译', () => {
       namespace: 'test',
       type: 'measured',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('measured') }),
-      compile: (_source, context) => {
-        const request = context.evaluation;
+      prepare: () => undefined,
+      compose: () => ({ children: [] }),
+      layout: (_, request) => {
         evaluations.push(request.kind);
         if (request.kind === 'layout') throw new Error('unexpected full layout during measurement');
         const contribution =
@@ -120,15 +140,20 @@ describe('Block 内部结构编译', () => {
       namespace: 'test',
       type: 'measure',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('measure') }),
-      compile: (_source, context) => {
-        const probe = context.measureChild(drawing, context.proposal, axis);
+      prepare: (_, ctx) => ctx.getOrCreateChild('drawing', () => drawing),
+      layout: (child, { proposal }, context) => {
+        const probe = context.tryMeasureChild(child, proposal, axis);
         if (probe.kind === 'failed') return context.raise(probe.failure);
         const size = probe.result;
         expect(size.axis).toBe(axis);
         if ('width' in size) expect(size.width).toBe(24);
         if ('height' in size) expect(size.height).toBe(20);
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: () => ({ children: [] }),
     });
     compile({ namespace: 'test', type: 'measure' }, undefined, [measuring, measured]);
     expect(evaluations).toContain('contribution');
@@ -185,7 +210,25 @@ describe('Block 内部结构编译', () => {
       namespace: 'third',
       type: 'annotation',
       schema: CompositeBaseSchema.extend({ namespace: literal('third'), type: literal('annotation') }),
-      compile: () => ({ children: [node('annotation', 25, 12)] }),
+      prepare: (_, ctx) => ctx.getOrCreateChild('text', () => node('annotation', 25, 12)),
+      layout: (child, request, ctx): CompositeLayoutResult<LayoutChildHandle> => {
+        if (request.kind === 'contribution') {
+          const measured = ctx.tryMeasureChild(child, request.proposal, request.axis);
+          if (measured.kind === 'failed') return ctx.raise(measured.failure);
+          return { kind: 'contribution', contribution: measured.result };
+        }
+        const item = ctx.tryLayoutChild(child, request.proposal);
+        if (item.kind === 'failed') return ctx.raise(item.failure);
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: ctx.getAllocationBounds(item.result),
+            placements: [{ layout: item.result }],
+            outputInput: item.result,
+          },
+        };
+      },
+      compose: (_, { outputInput }, ctx) => ({ children: [ctx.placeChild(outputInput)] }),
     });
     const result = compile(blockContent({ children: [{ namespace: 'third', type: 'annotation' }] }), undefined, [
       annotation,

@@ -76,12 +76,18 @@ const themeNameOf = (name: string) =>
 
 const compositeOf = (namespace: string, type: string): AnyCompositeDefinition => {
   const schema = CompositeBaseSchema.extend({ namespace: literal(namespace), type: literal(type) });
-  return defineComposite({
+  const definition = defineComposite({
     namespace,
     type,
     schema,
-    compile: () => ({ children: [{ type: 'scope', children: [] }] }),
+    prepare: () => undefined,
+    layout: () => ({
+      kind: 'layout',
+      layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+    }),
+    compose: () => ({ children: [{ type: 'scope', children: [] }] }),
   });
+  return definition;
 };
 
 const definitionsOf = (...contributions: Array<ReturnType<typeof createTableRuntimeContribution>>) =>

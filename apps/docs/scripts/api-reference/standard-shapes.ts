@@ -81,6 +81,7 @@ export const writeStandardShapeApiReferences = async (
         entries: [
           {
             source: path.resolve(repositoryRoot, 'packages/library/standard/src/shape/index.ts'),
+            declarationOnlySymbols: names.map(name => name[0].toLowerCase() + name.slice(1) + 'Definition'),
             title: { zh: '`@retikz/standard`', en: '`@retikz/standard`' },
             symbols: names.flatMap(name => [
               `IR${name}`,

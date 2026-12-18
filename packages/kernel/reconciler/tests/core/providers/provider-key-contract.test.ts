@@ -6,6 +6,7 @@ import { CompositeBaseSchema, defineComposite, defineShape, resolveCompositeRegi
 import { BUILTIN_PATHS } from '../../../../core/src/providers/path';
 import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
 import { compileTestResult } from '../../helpers/compilation';
+import { emptyFixtureLayout } from '../../helpers/layout-fixture';
 
 describe('提供者键契约', () => {
   it('包含点号的命名空间与类型独立注册并编译到对应定义', () => {
@@ -13,13 +14,17 @@ describe('提供者键契约', () => {
       namespace: 'a.b',
       type: 'c',
       schema: CompositeBaseSchema.extend({ namespace: literal('a.b'), type: literal('c') }),
-      compile: () => ({ children: [{ type: 'node', position: [0, 0], text: 'first' }] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [{ type: 'node', position: [0, 0], text: 'first' }] }),
     });
     const second = defineComposite({
       namespace: 'a',
       type: 'b.c',
       schema: CompositeBaseSchema.extend({ namespace: literal('a'), type: literal('b.c') }),
-      compile: () => ({ children: [{ type: 'node', position: [40, 0], text: 'second' }] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [{ type: 'node', position: [40, 0], text: 'second' }] }),
     });
     const registry = resolveCompositeRegistry([first, second]);
 
@@ -112,7 +117,9 @@ describe('提供者键契约', () => {
       namespace: 'demo',
       type: 'badge',
       schema,
-      compile: () => ({ children: [{ type: 'node', id: 'badge', position: [0, 0], text: 'B' }] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [{ type: 'node', id: 'badge', position: [0, 0], text: 'B' }] }),
     });
     const ir: IRScene = { version: 1, type: 'scene', children: [{ namespace: 'demo', type: 'badge' }] };
 
@@ -128,7 +135,9 @@ describe('提供者键契约', () => {
         type: literal('badge'),
         text: string(),
       }).transform(node => ({ ...node, text: node.text.toUpperCase() })),
-      compile: node => ({ children: [{ type: 'node', position: [0, 0], text: node.text }] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: node => ({ children: [{ type: 'node', position: [0, 0], text: node.text }] }),
     });
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [{ namespace: 'demo', type: 'badge', text: 'hello' }] },
@@ -168,7 +177,9 @@ describe('提供者键契约', () => {
       namespace: 'demo',
       type: 'badge',
       schema,
-      compile: node => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: node => ({
         children: [
           {
             type: 'node',

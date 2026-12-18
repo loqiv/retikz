@@ -146,6 +146,22 @@ export const calculateLayoutTrackProfiles = (
   constraints: ReadonlyArray<LayoutTrackConstraint>,
   finite: boolean,
 ): { minimum: Array<number>; natural: Array<number> } => {
+  // ⚡单项占满一条普通轨道时，直接投影同一增长规则，有上限或非单位权重时保留通用分配
+  if (tracks.length === 1 && constraints.length === 1 && constraints[0].start === 0 && constraints[0].span === 1) {
+    const track = tracks[0];
+    const { minimum, natural } = constraints[0];
+    if (
+      (track.kind === 'content' || (track.kind === 'fraction' && track.factor === 1)) &&
+      Number.isFinite(minimum) &&
+      Number.isFinite(natural)
+    ) {
+      const floor = minimum > layoutEpsilon(minimum, 0) ? minimum : 0;
+      const grows = track.kind === 'content' ? track.mode === 'natural' : !finite;
+      const delta = natural - floor;
+      const size = grows && delta > layoutEpsilon(natural, floor) ? floor + delta : floor;
+      return { minimum: [floor], natural: [size] };
+    }
+  }
   const ordered = aggregateConstraints(constraints);
   const minimum = tracks.map(track =>
     track.kind === 'fixed' ? track.value : track.kind === 'minmax' && track.min.kind === 'fixed' ? track.min.value : 0,

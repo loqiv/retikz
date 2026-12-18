@@ -188,7 +188,7 @@ During scene normalization, converts direct items in `GridLayoutOptions` to Core
 export declare const gridLayoutInputEmbedAdapter: InputEmbedAdapter<GridLayoutOptions>;
 ```
 
-#### <ApiSourceLink label={"createGridLayout"} path={"packages/library/layout/src/grid/composite.ts"} startLine={35}>createGridLayout</ApiSourceLink> / <ApiSourceLink label={"InputGridLayoutConfig"} path={"packages/library/layout/src/grid/composite.ts"} startLine={10}>InputGridLayoutConfig</ApiSourceLink>
+#### <ApiSourceLink label={"createGridLayout"} path={"packages/library/layout/src/grid/composite.ts"} startLine={39}>createGridLayout</ApiSourceLink> / <ApiSourceLink label={"InputGridLayoutConfig"} path={"packages/library/layout/src/grid/composite.ts"} startLine={10}>InputGridLayoutConfig</ApiSourceLink>
 
 Validation and resolution supply defaults for omitted optional fields
 
@@ -301,6 +301,48 @@ export const GridOverlap = {
 export type GridOverlap = ValueOf<typeof GridOverlap>;
 ```
 
+#### <ApiSourceLink label={"calculateGridLayout"} path={"packages/library/layout/src/grid/pipeline.ts"} startLine={526}>calculateGridLayout</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Overload | Category        | Name         | Type / signature                                            | Description |
+| -------- | --------------- | ------------ | ----------------------------------------------------------- | ----------- |
+| 1        | Type parameters | `TSelection` | —                                                           | —           |
+|          | Parameters      | `context`    | `LayoutGroupContext`                                        | —           |
+|          |                 | `box`        | `TBox`                                                      | —           |
+|          |                 | `items`      | `ReadonlyArray<InputLayoutItem<TItem, TSelection>>`         | —           |
+|          |                 | `request`    | `Extract<CompositeLayoutRequest, { kind: 'contribution' }>` | —           |
+|          | Returns         | —            | `LayoutContribution`                                        | —           |
+| 2        | Type parameters | `TSelection` | —                                                           | —           |
+|          | Parameters      | `context`    | `LayoutGroupContext`                                        | —           |
+|          |                 | `box`        | `TBox`                                                      | —           |
+|          |                 | `items`      | `ReadonlyArray<InputLayoutItem<TItem, TSelection>>`         | —           |
+|          |                 | `request`    | `Extract<CompositeLayoutRequest, { kind: 'layout' }>`       | —           |
+|          | Returns         | —            | `LayoutGroupResult<TSelection>`                             | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+<TSelection>(context: LayoutGroupContext, box: TBox, items: ReadonlyArray<InputLayoutItem<TItem, TSelection>>, request: Extract<CompositeLayoutRequest, {
+    kind: 'contribution';
+}>): LayoutContribution;
+<TSelection>(context: LayoutGroupContext, box: TBox, items: ReadonlyArray<InputLayoutItem<TItem, TSelection>>, request: Extract<CompositeLayoutRequest, {
+    kind: 'layout';
+}>): LayoutGroupResult<TSelection>;
+```
+
+</DocTab>
+
+</DocTabs>
+
 ## Persistent configuration
 
 #### <ApiSourceLink label={"IRGridLayout"} path={"packages/library/layout/src/grid/schema.ts"} startLine={148}>IRGridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutSchema"} path={"packages/library/layout/src/grid/schema.ts"} startLine={68}>GridLayoutSchema</ApiSourceLink>
@@ -400,6 +442,8 @@ export type IRGridLayoutItem = ZodInput<typeof GridLayoutItemSchema>;
 ```ts
 export const gridLayoutDefinition: CompositeDefinition<
   IRGridLayout,
+  GridStructure,
+  GridLayoutOutput,
   typeof LAYOUT_NAMESPACE,
   typeof LayoutType.Grid,
   GridLayoutArtifact
@@ -407,12 +451,14 @@ export const gridLayoutDefinition: CompositeDefinition<
   namespace: LAYOUT_NAMESPACE,
   type: LayoutType.Grid,
   schema: GridLayoutSchema,
-  compile: compileGridLayout,
+  prepare: prepareGrid,
+  layout: layoutGrid,
+  compose: composeGrid,
   artifactSchema: GridLayoutArtifactSchema,
 });
 ```
 
-#### <ApiSourceLink label={"gridLayoutProvider"} path={"packages/library/layout/src/grid/composite.ts"} startLine={42}>gridLayoutProvider</ApiSourceLink>
+#### <ApiSourceLink label={"gridLayoutProvider"} path={"packages/library/layout/src/grid/composite.ts"} startLine={46}>gridLayoutProvider</ApiSourceLink>
 
 ```ts
 export const gridLayoutProvider: CoreDependencyProvider = createLayoutCompositeProvider(gridLayoutDefinition);

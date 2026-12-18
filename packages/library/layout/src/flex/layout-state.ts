@@ -1,7 +1,9 @@
-import type { LayoutAlignmentGuideDimension, LayoutChildResult } from '@retikz/core';
+import type { LayoutAlignmentGuideDimension } from '@retikz/core';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import type { KeyedLayoutItem, LayoutAlignmentWithBaseline } from '../_layout';
+import type { ItemGeometry } from '../_layout/group';
+import type { SelectedItem } from '../_layout/layout-session';
 import type { CanonicalFlexLayoutItem } from './resolve';
 
 /** Flex 主轴与交叉轴对应的物理坐标轴 */
@@ -15,7 +17,7 @@ export type FlexAxes = {
 /** 已完成主轴基准尺寸与最小约束测量的 Flex 子项 */
 export type MeasuredFlexItem = {
   /** 附带稳定键的已规范化子项配置 */
-  authored: KeyedLayoutItem<CanonicalFlexLayoutItem>;
+  authored: KeyedLayoutItem<Omit<CanonicalFlexLayoutItem, 'child'>>;
   /** 子项在原始输入列表中的零基索引 */
   sourceIndex: number;
   /** 弹性伸缩前的主轴基准槽位尺寸 */
@@ -45,7 +47,7 @@ export type FlexLineState = {
 };
 
 /** 已完成最终测量与坐标定位的 Flex 子项记录 */
-export type PlacedFlexItem = {
+export type PlacedFlexItem<TResult extends ItemGeometry = SelectedItem> = {
   /** 子项在原始输入列表中的零基索引 */
   sourceIndex: number;
   /** 已展开为四边数值的子项外边距 */
@@ -53,7 +55,7 @@ export type PlacedFlexItem = {
   /** 子项在容器坐标系中被分配的物理槽位矩形 */
   slotBounds: BoundsRect;
   /** 子项在最终提案下的布局编译结果 */
-  result: LayoutChildResult;
+  result: TResult;
   /** 将子项自身分配边界对齐到目标位置所需的二维平移量 */
   translation: { x: number; y: number };
   /** 子项实际生效的交叉轴对齐方式 */

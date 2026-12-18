@@ -1,12 +1,4 @@
-import type {
-  PathDefinitionConfig,
-  IRPosition,
-  PathDefinitionCompileContext,
-  InputPathLabel,
-  InputPathBoundaryLabel,
-  CompiledPathAppearance,
-  ScenePrimitive,
-} from '@retikz/core';
+import type { PathDefinitionConfig, IRPosition, PathDefinitionLayoutContext } from '@retikz/core';
 import type { CurveSegmentSample, Vector2 } from '@retikz/math';
 
 import type { IRRibbonPath } from '../path-schema';
@@ -41,18 +33,8 @@ export type RibbonCrossSection = {
   width: number;
 };
 
-/** 编译带状路径几何与标签时由宿主编译器提供的运行时服务与样式上下文 */
-export type RibbonEmitOptions = Readonly<{
-  /** 已解析的宿主路径填充、描边与视觉效果配置 */
-  appearance: CompiledPathAppearance;
-  /** 用于统一输出坐标精度的取整函数 */
-  round: (value: number) => number;
-  /** 将路径子节点物化为渲染后端无关路径命令的服务 */
-  materializePath: PathDefinitionCompileContext['materializePath'];
-  /** 根据采样位置与偏移生成沿路径宿主标签图元的服务 */
-  emitHostLabels: (input: InputPathLabel) => ReadonlyArray<ScenePrimitive>;
-  /** 补全宿主标签默认配置与继承属性的服务 */
-  resolveHostLabel: PathDefinitionCompileContext['resolveHostLabel'];
-  /** 生成起终点端帽外侧边界标签图元的服务 */
-  emitBoundaryLabels: (input: ReadonlyArray<InputPathBoundaryLabel>) => ReadonlyArray<ScenePrimitive>;
-}>;
+/** 带状几何只消费宿主的路径与标签布局能力 */
+export type RibbonLayoutOptions = Pick<
+  PathDefinitionLayoutContext,
+  'round' | 'materializePath' | 'resolveHostLabel' | 'layoutHostLabels' | 'layoutBoundaryLabels'
+>;

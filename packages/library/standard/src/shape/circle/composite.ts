@@ -2,6 +2,7 @@ import { defineComposite } from '@retikz/core';
 import type { CoreDependencyProvider } from '@retikz/core';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
 import type { ShapeProperties } from '../_shared';
 import { lowerCircle } from './pipeline';
 import { CircleSchema } from './schema';
@@ -12,7 +13,9 @@ export const circleDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardType.Circle,
   schema: CircleSchema,
-  compile: (source: IRCircle) => ({ children: [lowerCircle(source)] }),
+  prepare: (source: IRCircle, context) => context.getOrCreateChild('body', () => lowerCircle(source)),
+  layout: layoutSingleChild,
+  compose: composeSingleChild,
 });
 
 /**

@@ -33,13 +33,20 @@ import type { AxisAlignedBounds } from '@retikz/math';
 
 import type {
   CompositeOutputList,
+  ReferenceRead,
   RetainedProbeOutput,
   SharedCompileContext,
   SubtreeCompileState,
 } from '../../execute';
+import type { LayoutHistory } from '../../execute/runtime/state/layout-history';
 import type { WeaveChangeKind, WeaveChangeSource, WeaveElementPatchKind } from './constants';
 import type { WeaveContribution } from './contribution';
-import type { WeaveReferenceRead } from './reference';
+
+/** 由调度阶段确定读取的就绪时点 */
+export type WeaveReferenceRead = ReferenceRead &
+  Readonly<{
+    readiness: 'prepare' | 'output';
+  }>;
 
 /** 名称读取与父包络聚合实际依赖的最终结果粒度 */
 export type WeaveDependencyKind = ReferenceReadKind | 'layout';
@@ -204,6 +211,7 @@ export type WeavePathState = WeaveElementStateBase & {
   contribution?: WeaveContribution;
 };
 
+/** Scope 增量编译阶段的放置准备、子布局包络与裁剪缓存上下文 */
 export type WeaveScopeCompileContext = {
   /** 后代计算前的放置准备 */
   preparation: ScopePlacementPreparation;
@@ -325,6 +333,7 @@ export type WeaveCompositeStage = {
 
 /** Composite 独立保存实例状态与输出贡献，生成元素阶段仅在该实例内部可见 */
 type WeaveCompositeState = WeaveElementStateBase & {
+  layoutHistory?: LayoutHistory;
   /** 自身输入与有效上下文 */
   origin: Readonly<InputWeave<IRComposite>>;
   /** 本实例上次提交的领域私有状态 */

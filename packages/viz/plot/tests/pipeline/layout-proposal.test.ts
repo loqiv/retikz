@@ -1,4 +1,4 @@
-import type { LayoutChildResult, LayoutProposal } from '@retikz/core';
+import type { CompositeLayout, LayoutChildHandle, LayoutProposal } from '@retikz/core';
 import {
   CompositeBaseSchema,
   defineComposite,
@@ -49,23 +49,33 @@ const compileWithProposal = (
   proposal: LayoutProposal,
   child: IRPlot = plot(),
   lowerOptions: PlotsLoweringOptions = {},
-): LayoutChildResult => {
-  const observations: Array<LayoutChildResult> = [];
+): {
+  allocationBounds: CompositeLayout<undefined>['allocationBounds'];
+  slotSize: { width: number; height: number };
+} => {
+  const observations: Array<{
+    allocationBounds: CompositeLayout<undefined>['allocationBounds'];
+    slotSize: { width: number; height: number };
+  }> = [];
   const parent = defineComposite({
     namespace: 'fixture',
     type: 'proposal-parent',
     schema: ProposalParentSchema,
-    compile: (node, context) => {
-      const probe = context.layoutChild(node.child, proposal);
-      if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-
-      observations.push(probe.result);
-
+    prepare: (_, ctx) => ctx.getOrCreateChild('subject', () => ctx.selectSourceChild(['child'])),
+    layout: (handle, _, ctx) => {
+      const probe = ctx.tryLayoutChild(handle, proposal);
+      if (probe.kind === LayoutChildProbeKind.Failed) return ctx.raise(probe.failure);
+      const selected = probe.result;
+      const allocationBounds = ctx.getAllocationBounds(selected);
+      observations.push({ allocationBounds, slotSize: ctx.getSlotSize(selected) });
       return {
-        children: [context.replay(probe.result)],
-        allocationBounds: probe.result.allocationBounds,
+        kind: 'layout',
+        layout: { allocationBounds, placements: [{ layout: selected }], outputInput: selected },
       };
     },
+    compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+      children: [ctx.placeChild(outputInput)],
+    }),
   });
 
   compileTestResult(

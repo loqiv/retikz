@@ -1,4 +1,5 @@
 import type { CanonicalTheme } from '@retikz/core';
+import { ThemeMode } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
 
 import { mergeThemeFields, resolveRegisteredDefaults } from '../../_link';
@@ -65,7 +66,14 @@ export const mergeFlowEdgeDefaults = (
 ): IRFlowDefaultsEdge | undefined => {
   if (base === undefined && override === undefined) return undefined;
 
-  const style = mergeThemeFields(base?.style, override?.style);
+  const rawStyle = mergeThemeFields(base?.style, override?.style);
+  const style =
+    rawStyle !== undefined && override?.style?.color !== undefined && override.style.stroke === undefined
+      ? (({ stroke: _stroke, ...rest }) => {
+          void _stroke;
+          return rest;
+        })(rawStyle)
+      : rawStyle;
   const labelFont = mergeThemeFields(base?.labelFont, override?.labelFont);
   const source = mergeThemeFields(base?.source, override?.source);
   const target = mergeThemeFields(base?.target, override?.target);
@@ -157,8 +165,42 @@ export const mergeFlowDefaults = (
   };
 };
 
+const defaultFlowThemeCache = new WeakMap<CanonicalTheme, IRFlowDefaults>();
+
 /**
- * 合并当前 Core Theme 对应的命名 Flow 主题定义与实例内联 `defaultFlow`，解析最终 Flow 默认配置
+ * 根据当前 Core Theme 生成内置的 Neutral Flow 节点与边默认外观基线
+ * @param theme 当前生效的完整 Core Theme
+ * @returns 节点主色、同色轻填充、对比文字色以及边默认描边与标签字号的基线配置
+ */
+export const getDefaultFlowTheme = (theme: CanonicalTheme): IRFlowDefaults => {
+  const cached = defaultFlowThemeCache.get(theme);
+  if (cached !== undefined) return cached;
+
+  const foreground = theme.mode === ThemeMode.Light ? '#777777' : '#888888';
+  const preset: IRFlowDefaults = {
+    node: {
+      style: {
+        color: foreground,
+        textColor: 'contrast',
+        fill: 0.12,
+        stroke: 1,
+        strokeWidth: 1,
+      },
+    },
+    edge: {
+      style: {
+        stroke: foreground,
+        strokeWidth: 1,
+      },
+      labelFont: { size: 'sm' },
+    },
+  };
+  defaultFlowThemeCache.set(theme, preset);
+  return preset;
+};
+
+/**
+ * 按内置 Neutral 基线、当前 Core Theme 对应的命名 Flow 主题定义与实例内联 `defaultFlow` 的顺序解析最终 Flow 默认配置
  * @param theme 当前生效的完整 Core Theme
  * @param styles 按名称索引的 Flow 主题定义注册表
  * @param inline 可选的实例级 `defaultFlow` 覆盖
@@ -170,6 +212,7 @@ export const resolveFlowTheme = (
   styles: ReadonlyMap<string, FlowThemeDefinition>,
   inline?: IRFlowDefaults,
 ): IRFlowDefaults => {
+  const neutral = getDefaultFlowTheme(theme);
   const registered = resolveRegisteredDefaults('Flow', theme, styles);
-  return mergeFlowDefaults(registered, inline);
+  return mergeFlowDefaults(mergeFlowDefaults(neutral, registered), inline);
 };

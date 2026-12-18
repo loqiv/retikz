@@ -306,39 +306,18 @@ export type IRRectangle = ZodInput<typeof RectangleSchema>;
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"rectangleDefinition"} path={"packages/library/standard/src/shape/rectangle/composite.ts"} startLine={10}>rectangleDefinition</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员                 | 类型                                                   | 默认值            | 说明 |
-| -------------------- | ------------------------------------------------------ | ----------------- | ---- |
-| `readonly compile`   | `(source: IRRectangle) => { children: Array<IRPath> }` | `...`             | —    |
-| `readonly namespace` | `'standard'`                                           | `'standard'`      | —    |
-| `readonly schema`    | `typeof RectangleSchema`                               | `RectangleSchema` | —    |
-| `readonly type`      | `'rectangle'`                                          | `'rectangle'`     | —    |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
+#### <ApiSourceLink label={"rectangleDefinition"} path={"packages/library/standard/src/shape/rectangle/composite.ts"} startLine={12}>rectangleDefinition</ApiSourceLink>
 
 ```ts
 export const rectangleDefinition = defineComposite({
-  namespace: 'standard',
-  type: 'rectangle',
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.Rectangle,
   schema: RectangleSchema,
-  compile: (source: IRRectangle) => ({ children: [lowerRectangle(source)] }),
+  prepare: (source: IRRectangle, context) => context.getOrCreateChild('body', () => lowerRectangle(source)),
+  layout: layoutSingleChild,
+  compose: composeSingleChild,
 });
 ```
-
-</DocTab>
-
-</DocTabs>
 
 #### <ApiSourceLink label={"rectangleProvider"} path={"packages/library/standard/src/shape/rectangle/composite.ts"} startLine={25}>rectangleProvider</ApiSourceLink>
 

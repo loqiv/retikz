@@ -1,23 +1,21 @@
-import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
+import type { CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
-import type { output as ZodOutput } from 'zod';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
-import { compileMatrix } from './pipeline';
+import { composeCells } from '../_cell';
+import { prepareMatrix, layoutMatrix } from './pipeline';
 import { MatrixSchema } from './schema';
 import type { IRMatrix } from './schema';
 
 /** 矩阵（Matrix）复合组件的注册定义，关联 `MatrixSchema` 输入校验与共享行列轨道的矩形布局编译流程 */
-export const matrixDefinition: CompositeDefinition<
-  ZodOutput<typeof MatrixSchema>,
-  typeof STANDARD_NAMESPACE,
-  typeof StandardType.Matrix
-> = defineComposite<typeof STANDARD_NAMESPACE, typeof StandardType.Matrix, ZodOutput<typeof MatrixSchema>>({
+export const matrixDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardType.Matrix,
   schema: MatrixSchema,
-  compile: compileMatrix,
+  prepare: prepareMatrix,
+  layout: layoutMatrix,
+  compose: composeCells,
 });
 
 /**

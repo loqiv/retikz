@@ -1,8 +1,9 @@
+import type { CompositeLayout, CompositeLayoutResult, LayoutChildHandle } from '@retikz/core';
 import type {
   CompileWarning,
   GroupPrimitive,
   IRChild,
-  LayoutChildResult,
+  IRScene,
   LayoutProposal,
   ScenePrimitive,
   TranslateTransform,
@@ -13,9 +14,9 @@ import {
   CompositeBaseSchema,
   defineComposite,
   LayoutAxisProposalKind,
-  LayoutChildProbeKind,
 } from '@retikz/core';
 import { trackLayoutDefinition, LayoutAlignment, TrackLayoutArtifactSchema } from '@retikz/layout';
+import { SceneReconciler } from '@retikz/reconciler';
 import { describe, expect, it } from 'vitest';
 import { boolean, literal, number, strictObject, string } from 'zod';
 
@@ -54,7 +55,8 @@ const createLeafDefinition = (logs: Array<ProbeLog>) =>
     namespace: 'legend-test',
     type: 'leaf',
     schema: LeafSchema,
-    compile: (node, context) => {
+    prepare: node => node,
+    layout: (node, context) => {
       logs.push({ id: node.id, proposal: context.proposal });
       if (
         node.failOnExact &&
@@ -77,11 +79,23 @@ const createLeafDefinition = (logs: Array<ProbeLog>) =>
             ? node.exactAllocationHeight
             : node.height;
 
-      return {
-        allocationBounds: { x: node.originX, y: node.originY, width, height },
-        children: [context.createScope({ id: node.id }, [])],
-      };
+      const geometry = { allocationBounds: { x: node.originX, y: node.originY, width, height } };
+      if (context.kind === 'contribution') {
+        const { axis } = context;
+        const size = geometry.allocationBounds;
+        return {
+          kind: 'contribution',
+          contribution:
+            axis === 'x'
+              ? { axis, width: size.width }
+              : axis === 'y'
+                ? { axis, height: size.height }
+                : { axis, width: size.width, height: size.height },
+        };
+      }
+      return { kind: 'layout', layout: { ...geometry, outputInput: undefined } };
     },
+    compose: (node, _, context) => ({ children: [context.createScope({ id: node.id }, [])] }),
   });
 
 const leaf = (
@@ -121,7 +135,11 @@ const rangeProposal = (maxWidth?: number, maxHeight?: number): LayoutProposal =>
 
 const compileLegend = (child: IRChild, proposal: LayoutProposal = naturalProposal()) => {
   const logs: Array<ProbeLog> = [];
-  let observed: LayoutChildResult | undefined;
+  let observed:
+    | (Pick<CompositeLayout<undefined>, 'allocationBounds' | 'alignmentGuides'> & {
+        slotSize: { width: number; height: number };
+      })
+    | undefined;
   const harness = defineComposite({
     namespace: 'legend-test',
     type: 'harness',
@@ -130,14 +148,25 @@ const compileLegend = (child: IRChild, proposal: LayoutProposal = naturalProposa
       type: literal('harness'),
       child: ChildSchema,
     }),
-    compile: (node, context) => {
-      const probe = context.layoutChild(node.child, proposal);
-      if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-
-      observed = probe.result;
-
-      return { children: [context.replay(probe.result)] };
+    prepare: (_, ctx) => ctx.getOrCreateChild('subject', () => ctx.selectSourceChild(['child'])),
+    layout: (handle, _, ctx): CompositeLayoutResult<LayoutChildHandle> => {
+      const probe = ctx.tryLayoutChild(handle, proposal);
+      if (probe.kind === 'failed') return ctx.raise(probe.failure);
+      const selected = probe.result;
+      const allocationBounds = ctx.getAllocationBounds(selected);
+      observed = {
+        allocationBounds,
+        slotSize: ctx.getSlotSize(selected),
+        alignmentGuides: ctx.getAlignmentGuides(selected),
+      };
+      return {
+        kind: 'layout',
+        layout: { allocationBounds, placements: [{ layout: selected }], outputInput: selected },
+      };
     },
+    compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+      children: [ctx.placeChild(outputInput)],
+    }),
   });
   const output = compileTestResultWithArtifacts(
     {
@@ -384,6 +413,43 @@ describe('Legend 项目编译契约', () => {
     expect(translationOf(output.scene.primitives, 'sample-a')).toEqual({ x: 0, y: 6 });
     expect(translationOf(output.scene.primitives, 'label-a')).toEqual({ x: 33, y: 7 });
     expect(logs.some(log => log.id === 'label-a' && log.proposal.x.kind === LayoutAxisProposalKind.Range)).toBe(true);
+  });
+
+  it('更新一项宽度后，其余项不复用旧的共享样本列', () => {
+    const legend = (width: number) =>
+      createLegend({
+        content: {
+          kind: LegendContentKind.Items,
+          items: [
+            { key: 'a', sample: leaf('sample-a', 10, 10), label: leaf('label-a', 20, 8) },
+            { key: 'b', sample: leaf('sample-b', width, 6), label: leaf('label-b', 10, 12) },
+          ],
+        },
+      });
+    const source = (width: number): IRScene => ({
+      type: 'scene',
+      version: 1,
+      children: [{ type: 'scope', children: [legend(width)] }],
+    });
+    const options = { composites: [trackLayoutDefinition, legendDefinition, createLeafDefinition([])], padding: 0 };
+    const session = new SceneReconciler(options, { mode: 'incremental', shouldCaptureArtifacts: true });
+    try {
+      const before = session.mount(source(30)).compilation.result;
+      const after = session.update({
+        patched: [
+          { kind: 'update', target: { kind: 'child', scopeId: session.getScopeId([0]), index: 0 }, input: legend(55) },
+        ],
+      }).compilation.result;
+      const cold = compileTestResultWithArtifacts(source(55), options);
+
+      expect(translationOf(after.scene.primitives, 'label-a').x).toBe(
+        translationOf(before.scene.primitives, 'label-a').x + 25,
+      );
+      expect(after.scene).toEqual(cold.scene);
+      expect(after.artifacts?.map(artifact => artifact.value)).toEqual(cold.artifacts.map(artifact => artifact.value));
+    } finally {
+      session.dispose();
+    }
   });
 
   it.each([
@@ -763,8 +829,20 @@ describe('Legend 项目编译契约', () => {
         type: literal('typed-sample'),
       }),
       artifactSchema: strictObject({ role: literal('sample') }),
-      compile: (_, context) => ({
-        allocationBounds: { x: 0, y: 0, width: 16, height: 10 },
+      prepare: () => undefined,
+      layout: (_, context) => {
+        const geometry = { allocationBounds: { x: 0, y: 0, width: 16, height: 10 } };
+        if (context.kind === 'contribution') {
+          const { axis } = context;
+          const { width, height } = geometry.allocationBounds;
+          return {
+            kind: 'contribution',
+            contribution: axis === 'x' ? { axis, width } : axis === 'y' ? { axis, height } : { axis, width, height },
+          };
+        }
+        return { kind: 'layout', layout: { ...geometry, outputInput: undefined } };
+      },
+      compose: (_, __, context) => ({
         children: [context.createScope({ id: 'typed-sample' }, [])],
         artifact: { role: 'sample' },
       }),

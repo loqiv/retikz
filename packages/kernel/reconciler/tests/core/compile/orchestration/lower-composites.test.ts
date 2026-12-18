@@ -5,6 +5,7 @@ import type { CompileWarning, IRScene, ScenePrimitive } from '../../../../../cor
 import { BuiltinCompileWarningCode, CompositeBaseSchema, defineComposite } from '../../../../../core/src';
 import { compileTestResult } from '../../../helpers/compilation';
 import { flattenPrims } from '../../../helpers/flatten';
+import { emptyFixtureLayout } from '../../../helpers/layout-fixture';
 
 const findByType = <T extends ScenePrimitive['type']>(
   prims: Array<ScenePrimitive>,
@@ -25,7 +26,9 @@ const labeledBox = defineComposite({
   namespace: 'example',
   type: 'labeledBox',
   schema: LabeledBoxSchema,
-  compile: node => ({
+  prepare: source => source,
+  layout: emptyFixtureLayout,
+  compose: node => ({
     children: [{ type: 'node', id: 'lb', position: [0, 0], shape: 'rectangle', text: node.text }],
   }),
 });
@@ -35,7 +38,9 @@ const vanishing = defineComposite({
   namespace: 'example',
   type: 'vanishing',
   schema: CompositeBaseSchema.extend({ namespace: literal('example'), type: literal('vanishing') }),
-  compile: () => ({ children: [] }),
+  prepare: source => source,
+  layout: emptyFixtureLayout,
+  compose: () => ({ children: [] }),
 });
 
 /** panel → 展开出另一个 composite（labeledBox），验证嵌套 fixpoint */
@@ -43,7 +48,9 @@ const panel = defineComposite({
   namespace: 'example',
   type: 'panel',
   schema: CompositeBaseSchema.extend({ namespace: literal('example'), type: literal('panel') }),
-  compile: () => ({ children: [{ namespace: 'example', type: 'labeledBox', text: 'inner' }] }),
+  prepare: source => source,
+  layout: emptyFixtureLayout,
+  compose: () => ({ children: [{ namespace: 'example', type: 'labeledBox', text: 'inner' }] }),
 });
 
 /** loop → 展开出自身，验证环守卫 */
@@ -51,7 +58,9 @@ const loop = defineComposite({
   namespace: 'example',
   type: 'loop',
   schema: CompositeBaseSchema.extend({ namespace: literal('example'), type: literal('loop') }),
-  compile: () => ({ children: [{ namespace: 'example', type: 'loop' }] }),
+  prepare: source => source,
+  layout: emptyFixtureLayout,
+  compose: () => ({ children: [{ namespace: 'example', type: 'loop' }] }),
 });
 
 /** zbox → 展开出带 zIndex 的 node */
@@ -59,7 +68,9 @@ const zbox = defineComposite({
   namespace: 'example',
   type: 'zbox',
   schema: CompositeBaseSchema.extend({ namespace: literal('example'), type: literal('zbox') }),
-  compile: () => ({
+  prepare: source => source,
+  layout: emptyFixtureLayout,
+  compose: () => ({
     children: [{ type: 'node', id: 'z', position: [0, 0], shape: 'rectangle', text: 'z', zIndex: 10 }],
   }),
 });
@@ -69,7 +80,9 @@ const boxWithId = defineComposite({
   namespace: 'example',
   type: 'boxWithId',
   schema: CompositeBaseSchema.extend({ namespace: literal('example'), type: literal('boxWithId') }),
-  compile: () => ({
+  prepare: source => source,
+  layout: emptyFixtureLayout,
+  compose: () => ({
     children: [{ type: 'node', id: 'panel', position: [50, 50], shape: 'rectangle', text: 'P' }],
   }),
 });
@@ -121,7 +134,9 @@ describe('lowerComposites — 正常流程', () => {
       namespace: 'example',
       type: 'variantBox',
       schema,
-      compile: node => ({ children: [{ type: 'node', position: [0, 0], text: String(node.value) }] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: node => ({ children: [{ type: 'node', position: [0, 0], text: String(node.value) }] }),
     });
     const ir: IRScene = {
       version: 1,

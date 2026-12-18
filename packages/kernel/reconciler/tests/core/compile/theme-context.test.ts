@@ -4,6 +4,7 @@ import { literal } from 'zod';
 import type { IRChild, IRScene, CanonicalTheme } from '../../../../core/src';
 import { CompositeBaseSchema, defineComposite, defineTheme, ThemeMode } from '../../../../core/src';
 import { compileTestResult } from '../../helpers/compilation';
+import { emptyFixtureLayout } from '../../helpers/layout-fixture';
 
 const sceneOf = (children: Array<IRChild>, theme?: IRScene['theme']): IRScene => ({
   type: 'scene',
@@ -17,7 +18,9 @@ const createProbe = (observed: Array<CanonicalTheme>) =>
     namespace: 'theme-test',
     type: 'probe',
     schema: CompositeBaseSchema.extend({ namespace: literal('theme-test'), type: literal('probe') }),
-    compile: (_node, context) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: (_node, _layout, context) => {
       observed.push(context.theme);
       return { children: [{ type: 'node', position: [0, 0] }] };
     },

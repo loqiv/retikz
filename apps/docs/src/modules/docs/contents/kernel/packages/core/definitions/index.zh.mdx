@@ -33,14 +33,16 @@ Core 按绘图职责划出 7 类常规图形能力、1 类领域复合能力（C
 | **Shape**     | <ApiSourceLink label="defineShape" path="packages/kernel/core/src/contract/node/shape.ts" startLine={174}>`defineShape`</ApiSourceLink> / <ApiSourceLink label="resolveShapeRegistry" path="packages/kernel/core/src/providers/shape/shape.ts" startLine={20}>`resolveShapeRegistry`</ApiSourceLink>                        | `rectangle`、`ellipse`、`polygon`（`circle`/`diamond` 为声明预设） | 外接盒计算、命名锚点、边界点与形状图元     |
 | **Boundary**  | <ApiSourceLink label="defineBoundary" path="packages/kernel/core/src/contract/node/boundary.ts" startLine={50}>`defineBoundary`</ApiSourceLink> / <ApiSourceLink label="resolveBoundaryRegistry" path="packages/kernel/core/src/providers/boundary.ts" startLine={105}>`resolveBoundaryRegistry`</ApiSourceLink>            | `circle`、`rectangle`、`ellipse`                                   | 自动连线使用的几何表面（支持 `fit`/`gap`） |
 | **Clip**      | <ApiSourceLink label="defineClip" path="packages/kernel/core/src/contract/clip.ts" startLine={33}>`defineClip`</ApiSourceLink> / <ApiSourceLink label="resolveClipRegistry" path="packages/kernel/core/src/providers/clip.ts" startLine={31}>`resolveClipRegistry`</ApiSourceLink>                                          | `rect`                                                             | Scope 裁剪路径几何生成                     |
-| **Path**      | <ApiSourceLink label="definePath" path="packages/kernel/core/src/contract/path/path.ts" startLine={198}>`definePath`</ApiSourceLink> / <ApiSourceLink label="resolvePathRegistry" path="packages/kernel/core/src/providers/path.ts" startLine={28}>`resolvePathRegistry`</ApiSourceLink>                                    | `stroke`                                                           | 整条路径的输入 Schema 与编译输出           |
+| **Path**      | <ApiSourceLink label="definePath" path="packages/kernel/core/src/contract/path/path.ts" startLine={225}>`definePath`</ApiSourceLink> / <ApiSourceLink label="resolvePathRegistry" path="packages/kernel/core/src/providers/path.ts" startLine={32}>`resolvePathRegistry`</ApiSourceLink>                                    | `stroke`                                                           | 整条路径的输入 Schema 与编译输出           |
 | **Arrow**     | <ApiSourceLink label="defineArrow" path="packages/kernel/core/src/contract/path/arrow.ts" startLine={26}>`defineArrow`</ApiSourceLink> / <ApiSourceLink label="resolveArrowRegistry" path="packages/kernel/core/src/providers/arrow.ts" startLine={232}>`resolveArrowRegistry`</ApiSourceLink>                              | `normal`、`open`、`stealth`、`openStealth`、`circle`、`openCircle` | 端点箭头几何、尖端接合与线身收缩           |
 | **Mark**      | <ApiSourceLink label="defineMark" path="packages/kernel/core/src/contract/path/mark.ts" startLine={69}>`defineMark`</ApiSourceLink> / <ApiSourceLink label="resolveMarkRegistry" path="packages/kernel/core/src/providers/mark.ts" startLine={130}>`resolveMarkRegistry`</ApiSourceLink>                                    | `times`、`plus`、`check`、`star` + 全部已注册 Arrow 投影           | 沿路径采样的标记图元                       |
 | **Pattern**   | <ApiSourceLink label="definePattern" path="packages/kernel/core/src/contract/pattern.ts" startLine={107}>`definePattern`</ApiSourceLink> / <ApiSourceLink label="resolvePatternRegistry" path="packages/kernel/core/src/providers/pattern.ts" startLine={167}>`resolvePatternRegistry`</ApiSourceLink>                      | `lines`、`grid`、`dots`                                            | 后端中立的重复瓦片（tile motif）图案       |
 | **Theme**     | <ApiSourceLink label="defineTheme" path="packages/kernel/core/src/contract/theme.ts" startLine={32}>`defineTheme`</ApiSourceLink> / <ApiSourceLink label="resolveThemeRegistry" path="packages/kernel/core/src/providers/theme.ts" startLine={134}>`resolveThemeRegistry`</ApiSourceLink>                                   | 默认明暗色板（无命名内置）                                         | 命名主题色板解析（独立于 provider 依赖图） |
-| **Composite** | <ApiSourceLink label="defineComposite" path="packages/kernel/core/src/contract/composite/definition.ts" startLine={59}>`defineComposite`</ApiSourceLink> / <ApiSourceLink label="resolveCompositeRegistry" path="packages/kernel/core/src/providers/composite.ts" startLine={11}>`resolveCompositeRegistry`</ApiSourceLink> | 无内置项（由领域包或调用方注册）                                   | 领域声明展开、布局协作与领域 artifact      |
+| **Composite** | <ApiSourceLink label="defineComposite" path="packages/kernel/core/src/contract/composite/definition.ts" startLine={91}>`defineComposite`</ApiSourceLink> / <ApiSourceLink label="resolveCompositeRegistry" path="packages/kernel/core/src/providers/composite.ts" startLine={11}>`resolveCompositeRegistry`</ApiSourceLink> | 无内置项（由领域包或调用方注册）                                   | 领域声明展开、布局协作与领域 artifact      |
 
 扩展作者在实现几何方法时，可直接复用 Core `shared/` 提供的 `rect`、`polar`、`filletContour`、`contourCommands`、`boundaryFromContour` 等工具，保证自定义能力与内置能力遵循同一坐标与轮廓约定。
+
+**沿线标记的资源身份。** 自定义 Mark 在生成几何时看到的是 Core 按资源内容确定的局部引用。不要依赖宿主登记器分配的 ID 选择形状。输出时宿主只重绑已授权的绘制引用，不改写元数据。若同一个标记内相同的局部 ID 被登记成不同的绘制值，编译会拒绝该结果。端点箭头仍使用正式宿主。
 
 ## 单级键、两级键与冲突规则
 
@@ -130,7 +132,7 @@ console.log(scene);
     },
     {
       title: '元素 / Composite',
-      description: '深入 Composite 的绑定解析、布局提案、隔离试算、重放与局部补丁协议',
+      description: '深入 Composite 的绑定解析、三阶段回调、按需布局、选中放置与局部补丁协议',
       url: '/kernel/packages/core/composite',
     },
   ]}

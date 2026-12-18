@@ -1,5 +1,10 @@
 import type { CompileOccurrenceLocator, LayoutAxisProposal, LayoutProposal } from '@retikz/core';
-import { LayoutAxisProposalKind, createContractViolationError, isContractViolationError } from '@retikz/core';
+import {
+  naturalLayoutProposal,
+  LayoutAxisProposalKind,
+  createContractViolationError,
+  isContractViolationError,
+} from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
 import { formatCompileOccurrence } from '../../shared';
@@ -37,7 +42,10 @@ const cloneLayoutAxisProposal = (
 ): LayoutAxisProposal => {
   const { kind } = axis;
   if (kind === LayoutAxisProposalKind.Intrinsic) {
-    return Object.freeze({ kind, mode: axis.mode });
+    const { mode } = axis;
+    if (!Object.is(mode, 'minimum') && !Object.is(mode, 'natural'))
+      return invalidProposal(compositeKey, occurrence, 'unknown intrinsic mode');
+    return Object.freeze({ kind, mode });
   }
   if (kind === LayoutAxisProposalKind.Range) {
     const min = finiteNonNegative(axis.min, `${axisName}.min`, compositeKey, occurrence);
@@ -48,6 +56,7 @@ const cloneLayoutAxisProposal = (
     }
     return Object.freeze({ kind, min, ...(max === undefined ? {} : { max }) });
   }
+  if (!Object.is(kind, 'exact')) return invalidProposal(compositeKey, occurrence, 'unknown proposal kind');
   return Object.freeze({
     kind,
     value: finiteNonNegative(axis.value, `${axisName}.value`, compositeKey, occurrence),
@@ -60,6 +69,7 @@ export const cloneLayoutProposal = (
   compositeKey: string,
   occurrence: CompileOccurrenceLocator,
 ): LayoutProposal => {
+  if (proposal === naturalLayoutProposal) return proposal;
   try {
     return Object.freeze({
       x: cloneLayoutAxisProposal(proposal.x, 'x', compositeKey, occurrence),

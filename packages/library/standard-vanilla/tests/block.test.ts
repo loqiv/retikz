@@ -1,5 +1,3 @@
-import type { CompositeDefinition } from '@retikz/core';
-import type { IRGrid } from '@retikz/standard/presentation';
 import { createGrid, gridDefinition } from '@retikz/standard/presentation';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { embed, compileToScene, scene, renderToSvg } from '@retikz/vanilla';
@@ -26,9 +24,13 @@ it('从源槽位向展开后的不同路径转交运行时输入', () => {
     }),
   };
   const slot = (props: string) => embed({ adapter, props });
-  const definition: CompositeDefinition<IRGrid> = {
+  const definition = {
     ...gridDefinition,
-    compile: (_source, context) => ({ children: [{ type: 'node', text: String(context.runtimeInput) }] }),
+    compose: (_structure: unknown, _layout: unknown, context: { runtimeInput?: unknown }) => ({
+      children: [
+        { type: 'node' as const, layout: { textWrap: 'nowrap' as const }, text: String(context.runtimeInput) },
+      ],
+    }),
   };
   const source = scene({
     children: [
@@ -60,9 +62,13 @@ it('functionBlock 支持混合 body 行与多 section 中嵌套绘图的运行�
     }),
   };
   const slot = (props: string) => embed({ adapter, props });
-  const definition: CompositeDefinition<IRGrid> = {
+  const definition = {
     ...gridDefinition,
-    compile: (_source, context) => ({ children: [{ type: 'node', text: String(context.runtimeInput) }] }),
+    compose: (_structure: unknown, _layout: unknown, context: { runtimeInput?: unknown }) => ({
+      children: [
+        { type: 'node' as const, layout: { textWrap: 'nowrap' as const }, text: String(context.runtimeInput) },
+      ],
+    }),
   };
   const source = scene({
     children: [
@@ -144,9 +150,13 @@ it('logicBlock 支持混合 body 与多 section 嵌套绘图转交，且单区�
     }),
   };
   const slot = (props: string) => embed({ adapter, props });
-  const definition: CompositeDefinition<IRGrid> = {
+  const definition = {
     ...gridDefinition,
-    compile: (_source, context) => ({ children: [{ type: 'node', text: String(context.runtimeInput) }] }),
+    compose: (_structure: unknown, _layout: unknown, context: { runtimeInput?: unknown }) => ({
+      children: [
+        { type: 'node' as const, layout: { textWrap: 'nowrap' as const }, text: String(context.runtimeInput) },
+      ],
+    }),
   };
 
   const singleSvg = renderToSvg(
