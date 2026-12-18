@@ -1,7 +1,7 @@
 import { installedPackage, supportedPackageNames } from './core/registry.js';
 import { loadTex } from './tex.js';
 
-/** 探测当前安装的 Canvas 后端与可选公式引擎；不可用不影响其他能力。 */
+/** 探测当前安装的 Canvas 后端与可选公式引擎；不可用不影响其他能力 */
 export const inspectRuntime = async () => {
   const { measurer } = await import('./core/text-measure.js');
   let nativeCanvas = false;
