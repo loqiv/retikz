@@ -1,4 +1,4 @@
-import type { CompositeCompileContext } from '@retikz/core';
+import type { CompositeLayoutContext } from '@retikz/core';
 
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
 import type { InputFlowLayoutComputation, InputFlowLayoutElement } from '../contract';
@@ -17,7 +17,7 @@ import { createFlowLayoutExecutionContext } from './layout-placement';
 export const allocateFlowGroupHeights = (
   diagram: CanonicalFlowDiagram,
   input: InputFlowLayoutComputation,
-  context: CompositeCompileContext,
+  context: CompositeLayoutContext,
 ): InputFlowLayoutComputation => {
   const hasHeightConstraint = (elements: ReadonlyArray<CanonicalFlowElement>): boolean => {
     for (const element of elements) {

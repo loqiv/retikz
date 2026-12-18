@@ -15,62 +15,62 @@ export const compositeCompileI18n: Record<
     measureBody: ReadonlyArray<FunctionBodyItem<never>>;
     layoutDesc: string;
     layoutBody: ReadonlyArray<FunctionBodyItem<never>>;
-    replayDesc: string;
-    replayBody: ReadonlyArray<FunctionBodyItem<never>>;
+    placeDesc: string;
+    placeBody: ReadonlyArray<FunctionBodyItem<never>>;
   }
 > = {
   zh: {
-    resDesc: '经 Schema 校验后的只读领域输入',
-    ctxDesc: '提案、求值模式、隔离试算与运行时绑定',
-    ccDesc: '在隔离工作区内按求值模式生成产出',
+    resDesc: 'prepare 产出的稳定结构，跨提案共享',
+    ctxDesc: '按需查询、事实缓存与投影读写',
+    ccDesc: '按请求返回尺寸贡献或局部布局',
     ccBody: [
-      { label: 'evaluation.kind === contribution', value: '仅算轴向尺寸贡献，省去整棵子树展开' },
-      { id: 'cc-measure', label: 'context.measureChild', value: '按提案探查子项单轴自然/最小尺寸' },
-      { id: 'cc-layout', label: 'context.layoutChild', value: '隔离试算完整子布局，失败可 raise 上抛' },
-      { id: 'cc-replay', label: 'context.replay / patches', value: '单次重放选中结果，或返回局部补丁与 memo' },
+      { label: 'request.kind === contribution', value: '仅算请求轴尺寸贡献，不构造输出' },
+      { id: 'cc-measure', label: 'context.tryMeasureChild', value: '按提案探查子项 x / y / both 贡献' },
+      { id: 'cc-layout', label: 'context.tryLayoutChild', value: '求解局部子布局并在 placements 声明环境/裁剪' },
+      { id: 'cc-place', label: 'compose → placeChild', value: '仅在最终选中时放置已选子布局' },
     ],
-    outDesc: '尺寸贡献、全量 children 或局部 patches',
-    measureDesc: '轻量单轴尺寸探查',
+    outDesc: '尺寸贡献或局部布局',
+    measureDesc: '轻量尺寸贡献探查',
     measureBody: [
-      { label: '轴向求值', value: '优先走 contribution，不展开子树' },
-      { label: '返回结果', value: 'resolved | failed，无重放令牌' },
+      { label: '按轴求值', value: 'x / y / both 独立缓存，不提交图元' },
+      { label: '返回结果', value: 'resolved(contribution) | failed' },
     ],
-    layoutDesc: '完整隔离试算与令牌签发',
+    layoutDesc: '求解子项局部布局',
     layoutBody: [
-      { label: '隔离工作区', value: 'fork 命名空间与资源，零副作用' },
-      { label: '试算产出', value: 'bounds · guides 与可查点 result' },
+      { label: '返回句柄', value: 'resolved(LayoutChildHandle) | failed' },
+      { label: '查询接口', value: 'getAllocationBounds · getSlotSize · getChildProjection' },
     ],
-    replayDesc: '单次消费令牌并落地提交',
-    replayBody: [
-      { label: '单次包装', value: '附加数值 transforms / clip，免重编' },
-      { label: '名称提交', value: '试算 id 重投影后写入外层栈' },
+    placeDesc: '在 compose 中消费选中布局',
+    placeBody: [
+      { label: '单次放置', value: '只传 LayoutChildHandle，须且仅能放一次' },
+      { label: '变换与裁剪', value: '已由 layout.placements 的 environment / clip 固定' },
     ],
   },
   en: {
-    resDesc: 'Schema-validated read-only payload',
-    ctxDesc: 'Proposal, evaluation, probes & bindings',
-    ccDesc: 'Produce output per evaluation mode',
+    resDesc: 'Stable structure from prepare, shared across proposals',
+    ctxDesc: 'Local queries, layout facts & projections',
+    ccDesc: 'Solve the requested local geometry',
     ccBody: [
-      { label: 'evaluation.kind === contribution', value: 'Return axis size; skip full subtree' },
-      { id: 'cc-measure', label: 'context.measureChild', value: 'Probe child size on one axis' },
-      { id: 'cc-layout', label: 'context.layoutChild', value: 'Isolated child layout; raise on fail' },
-      { id: 'cc-replay', label: 'context.replay / patches', value: 'Single-use replay or local patches' },
+      { label: 'request.kind === contribution', value: 'Return requested axis size; no drawing' },
+      { id: 'cc-measure', label: 'context.tryMeasureChild', value: 'Probe child x / y / both contribution' },
+      { id: 'cc-layout', label: 'context.tryLayoutChild', value: 'Solve child layout; set env/clip in placements' },
+      { id: 'cc-place', label: 'compose → placeChild', value: 'Place selected layouts once when committed' },
     ],
-    outDesc: 'Axis contribution, children, or patches',
-    measureDesc: 'Lightweight single-axis probe',
+    outDesc: 'Axis contribution or local layout',
+    measureDesc: 'Lightweight size contribution probe',
     measureBody: [
-      { label: 'Axis query', value: 'Uses contribution; skips subtree' },
-      { label: 'Result', value: 'resolved | failed; no replay token' },
+      { label: 'Per-axis query', value: 'Caches x / y / both separately; no primitives' },
+      { label: 'Result', value: 'resolved(contribution) | failed' },
     ],
-    layoutDesc: 'Isolated trial layout & token',
+    layoutDesc: 'Solve local child layout',
     layoutBody: [
-      { label: 'Isolated fork', value: 'Forks namespaces & resources' },
-      { label: 'Probe output', value: 'bounds, guides & result token' },
+      { label: 'Handle output', value: 'resolved(LayoutChildHandle) | failed' },
+      { label: 'Inspectors', value: 'getAllocationBounds · getSlotSize · getChildProjection' },
     ],
-    replayDesc: 'Single-use commit & projection',
-    replayBody: [
-      { label: 'Numeric wrap', value: 'Add transforms/clip; no recompile' },
-      { label: 'ID commit', value: 'Reproject probed IDs to outer stack' },
+    placeDesc: 'Consume selected layout in compose',
+    placeBody: [
+      { label: 'Single placement', value: 'Takes LayoutChildHandle only; place exactly once' },
+      { label: 'Env & clip', value: 'Already fixed by layout.placements' },
     ],
   },
 };

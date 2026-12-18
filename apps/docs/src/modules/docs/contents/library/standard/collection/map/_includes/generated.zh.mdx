@@ -524,14 +524,16 @@ export type IRMap = Omit<
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"mapDefinition"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={10}>mapDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"mapDefinition"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={12}>mapDefinition</ApiSourceLink>
 
 ```ts
-export const mapDefinition: CompositeDefinition<IRMap, 'standard', 'map'> = defineComposite({
-  namespace: 'standard',
-  type: 'map',
+export const mapDefinition = defineComposite({
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.Map,
   schema: MapSchema,
-  compile: compileMap,
+  prepare: prepareMap,
+  layout: layoutMap,
+  compose: composeCells,
 });
 ```
 

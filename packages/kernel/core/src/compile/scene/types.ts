@@ -6,7 +6,7 @@ export type LayoutBoundsContribution = {
   /** 包络装饰的可见范围，需要沿祖先裁剪收敛 */
   isDecoration?: true;
   /** 当前 frame 中的几何点 */
-  boundsPoints: Array<IRPosition>;
+  boundsPoints: ReadonlyArray<IRPosition>;
   /** 与该点集关联的阴影外溢 */
   shadow?: CanonicalDropShadow;
   /** 为 true 时跳过该贡献的父布局占位汇总；省略或 false 时正常参与，不影响实际几何边界 */

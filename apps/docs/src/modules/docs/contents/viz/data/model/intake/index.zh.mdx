@@ -3,7 +3,7 @@ title: 数据接入
 description: 配置字段路径映射、内置格式解析、分类顺序与坏值校验，让外部数据平滑对齐字段模型。
 ---
 
-在[字段类型](/viz/data/model/field-types)中约定好逻辑字段后，就可以把真实数据接入这份约定：先用路径映射确定“从哪里读值”，再按类型与格式完成“如何解析”，最后决定分类域顺序与坏值校验策略。本页交互示例借用 Plot 直观呈现 `@retikz/data` 的处理结果。
+在[字段类型](/viz/data/model/field-types)中约定好逻辑字段后，就可以把真实数据接入这份约定：先用路径映射确定“从哪里读值”，再按类型与格式完成“如何解析”，最后决定分类域顺序与坏值校验策略。本页示例直接调用 `@retikz/data` 公开入口，以左右表格对照呈现原始输入与处理结果（橙色标出参与处理的输入列或行，蓝色标出输出结果）。
 
 ## 字段映射
 
@@ -15,16 +15,22 @@ description: 配置字段路径映射、内置格式解析、分类顺序与坏�
 import type { FieldSourcePathMap } from '@retikz/data';
 
 const fieldMap: FieldSourcePathMap | undefined =
-  source === 'finance' ? { month: 'period', revenue: 'amount' } : undefined;
+  source === 'finance'
+    ? { month: 'period', revenue: 'amount' }
+    : source === 'nested'
+      ? { revenue: 'pricing.amount' }
+      : undefined;
 ```
 
-切换下方的实际值、预测值和财务数据源：财务数据使用 `period` / `amount`，通过 `fieldMap` 对齐后，下游依然统一引用 `month` 和 `revenue`。
+切换下方的财务数据、嵌套对象与同名数据源：财务数据映射顶层异名 `period` / `amount`，嵌套对象通过 `pricing.amount` 下钻取值（`month` 省略即按同名读取），下游始终统一引用 `month` 和 `revenue`。
 
 <ComponentPreview
-  files={['source-binding', 'source-binding-preview.tsx', 'source-binding.data.ts']}
-  defaultSourceFile="source-binding-preview.tsx"
-  size="lg"
-  caption="下游始终引用 month 与 revenue；仅财务数据源通过 fieldMap 对齐物理路径。"
+  files={['source-binding', 'source-binding.data.ts', 'source-binding.preview.tsx']}
+  defaultSourceFile="source-binding.data.ts"
+  mode="showcase"
+  size="md"
+  previewClassName="h-62 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="下游始终引用 month 与 revenue；财务数据映射顶层异名，嵌套数据通过 pricing.amount 下钻取值，同名数据无需配置 fieldMap。"
 />
 
 `fieldMap` 只决定读取路径，不负责值转换；映射到不同路径时，建议在 `model` 中显式声明 `type` 或 `format`。
@@ -49,10 +55,12 @@ const fieldMap: FieldSourcePathMap | undefined =
 切换下方规范数据、混合数据与报表数据，观察同一消费配置如何接入不同存储格式：
 
 <ComponentPreview
-  files={['value-parsing', 'value-parsing-preview.tsx', 'value-parsing.data.ts']}
-  defaultSourceFile="value-parsing-preview.tsx"
-  size="lg"
-  caption="规范与混合数据走默认转换；报表数据由 slashDate 与 percent 解析。"
+  files={['value-parsing', 'value-parsing.data.ts', 'value-parsing.preview.tsx']}
+  defaultSourceFile="value-parsing.data.ts"
+  mode="showcase"
+  size="md"
+  previewClassName="h-62 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="规范与混合数据走默认转换；报表数据由 slashDate 与 percent 解析为毫秒时间戳和小数。"
 />
 
 ## 分类顺序
@@ -67,10 +75,12 @@ const fieldMap: FieldSourcePathMap | undefined =
 | 非空数组，如 `['S', 'M', 'L']`               | 指定类别排在最前，数据中其余未列出的类别追加在末尾 |
 
 <ComponentPreview
-  files={['data-model-order', 'data-model-order-preview.tsx', 'data-model-order.data.ts']}
-  defaultSourceFile="data-model-order-preview.tsx"
-  size="lg"
-  caption="源数据始终是 XL、S、L、M；order 只改变分类域顺序，不重排数据行。"
+  files={['data-model-order', 'data-model-order.data.ts', 'data-model-order.preview.tsx']}
+  defaultSourceFile="data-model-order.data.ts"
+  mode="showcase"
+  size="md"
+  previewClassName="h-52 sm:h-54 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="左侧原始行始终是 XL、S、L、M；order 只改变右侧分类域顺序，不重排数据行。"
 />
 
 `order` 仅决定**分类域**的顺序，不会重排数据行；要改变行的排列顺序，请使用[排序变换](/viz/data/transforms/row-organization)。在直接调用 `@retikz/data` 时，使用 `assertFieldOrders()` 预检具名排序是否已注册，用 `resolveCategoryDomain()` 生成排序后的分类域。
@@ -78,10 +88,12 @@ const fieldMap: FieldSourcePathMap | undefined =
 版本号应保留为字符串。`'10.2'` 和 `'10.18'` 按字母序会得到 `10.18 → 10.2`，而 `order: 'naturalAscending'` 会识别整数片段，得到正确的 `10.2 → 10.18`：
 
 <ComponentPreview
-  files={['version-order', 'version-order.preview.tsx', 'version-order.data.ts']}
-  defaultSourceFile="version-order.preview.tsx"
-  size="lg"
-  caption="默认采用自然升序；切换字母排序对比版本顺序与颜色映射的变化。"
+  files={['version-order', 'version-order.data.ts', 'version-order.preview.tsx']}
+  defaultSourceFile="version-order.data.ts"
+  mode="showcase"
+  size="md"
+  previewClassName="h-52 sm:h-54 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="默认采用自然升序；切换字母排序或自定义标签长度排序，对比右侧分类域顺序的变化。"
 />
 
 自然排序按连续 ASCII 数字片段做整数比较，超长整数不会丢失精度；`'v02'` 与 `'v2'` 比较等价时保留出现顺序，但仍是两个独立类别。
@@ -104,10 +116,12 @@ const fieldMap: FieldSourcePathMap | undefined =
 切换下方数据集与策略，观察部分坏值与全坏字段在不同策略下的表现：
 
 <ComponentPreview
-  files={['validation-policy', 'validation-policy-preview.tsx', 'validation-policy.data.ts']}
-  defaultSourceFile="validation-policy-preview.tsx"
-  size="lg"
-  caption="少量坏值可跳过；全坏字段触发抽样诊断；严格模式在首个坏值处失败。"
+  files={['validation-policy', 'validation-policy.data.ts', 'validation-policy.preview.tsx']}
+  defaultSourceFile="validation-policy.data.ts"
+  mode="showcase"
+  size="md"
+  previewClassName="h-74 sm:h-74 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="橙色标出非法或缺失值；跳过策略将其归一化为 undefined，全坏字段触发抽样诊断，严格模式在首个坏值处报错。"
 />
 
 <ComponentAlert

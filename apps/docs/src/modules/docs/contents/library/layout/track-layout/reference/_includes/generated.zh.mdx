@@ -256,7 +256,7 @@ export type InputTrackLayoutSlot =
 export declare const trackLayoutInputEmbedAdapter: InputEmbedAdapter<TrackLayoutOptions>;
 ```
 
-#### <ApiSourceLink label={"createTrackLayout"} path={"packages/library/layout/src/track/composite.ts"} startLine={34}>createTrackLayout</ApiSourceLink> / <ApiSourceLink label={"InputTrackLayoutConfig"} path={"packages/library/layout/src/track/composite.ts"} startLine={10}>InputTrackLayoutConfig</ApiSourceLink>
+#### <ApiSourceLink label={"createTrackLayout"} path={"packages/library/layout/src/track/composite.ts"} startLine={38}>createTrackLayout</ApiSourceLink> / <ApiSourceLink label={"InputTrackLayoutConfig"} path={"packages/library/layout/src/track/composite.ts"} startLine={10}>InputTrackLayoutConfig</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -547,6 +547,8 @@ export type IRTrackLayoutItem = ZodInput<typeof TrackLayoutItemSchema>;
 ```ts
 export const trackLayoutDefinition: CompositeDefinition<
   IRTrackLayout,
+  TrackStructure,
+  TrackLayoutOutput,
   typeof LAYOUT_NAMESPACE,
   typeof LayoutType.Track,
   TrackLayoutArtifact
@@ -554,12 +556,14 @@ export const trackLayoutDefinition: CompositeDefinition<
   namespace: LAYOUT_NAMESPACE,
   type: LayoutType.Track,
   schema: TrackLayoutSchema,
-  compile: compileTrackLayout,
+  prepare: prepareTrack,
+  layout: layoutTrack,
+  compose: composeTrack,
   artifactSchema: TrackLayoutArtifactSchema,
 });
 ```
 
-#### <ApiSourceLink label={"trackLayoutProvider"} path={"packages/library/layout/src/track/composite.ts"} startLine={41}>trackLayoutProvider</ApiSourceLink>
+#### <ApiSourceLink label={"trackLayoutProvider"} path={"packages/library/layout/src/track/composite.ts"} startLine={45}>trackLayoutProvider</ApiSourceLink>
 
 ```ts
 export const trackLayoutProvider: CoreDependencyProvider = createLayoutCompositeProvider(trackLayoutDefinition);

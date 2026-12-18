@@ -7,12 +7,12 @@ description: Full reference for retikz subcommands, flags, the --json receipt en
 
 ## Command overview
 
-| Command                                         | Positionals       | Specific flags                                         | Responsibility                                      |
-| ----------------------------------------------- | ----------------- | ------------------------------------------------------ | --------------------------------------------------- |
-| `retikz doctor`                                 | None              | —                                                      | Report Node/package versions, measurer, and formats |
-| `retikz schema [<package> [<name>]]`            | `0–2`             | `--path <field.path>`, `--depth <levels>`              | Export live input-side JSON Schema from packages    |
-| `retikz validate <file\|->`                     | `1` (file or `-`) | `--tex`                                                | Validate IR schema and test-compile once            |
-| `retikz render <file\|-> -o <out.svg\|out.png>` | `1` (file or `-`) | `-o` / `--output`, `--theme`, `--dpr`, `--bg`, `--tex` | Compile once and atomically write SVG or PNG        |
+| Command                                                    | Positionals       | Specific flags                                         | Responsibility                                       |
+| ---------------------------------------------------------- | ----------------- | ------------------------------------------------------ | ---------------------------------------------------- |
+| `retikz doctor`                                            | None              | —                                                      | Report Node/package versions, measurer, and formats  |
+| `retikz schema [<package> [<name...>]]`                    | `0+`              | `--path <field.path[,...]>`, `--depth <levels>`        | Export live input-side JSON Schema (single or batch) |
+| `retikz validate <file\|->`                                | `1` (file or `-`) | `--tex`                                                | Validate IR schema and test-compile once             |
+| `retikz render <file\|-> -o <out.svg\|out.png> [-o <...>]` | `1` (file or `-`) | `-o` / `--output`, `--theme`, `--dpr`, `--bg`, `--tex` | Compile once and atomically write SVG/PNG outputs    |
 
 Global flags accepted by every command:
 
@@ -45,13 +45,14 @@ Exports live input-side JSON Schema across three levels from installed packages:
 - `retikz schema`: Returns `{ packages }` listing each registered package key (`name`), npm `packageName`, and description.
 - `retikz schema <package>`: Reads `skills/retikz-<package>/manifest.json` from the resolved package and returns `{ packageName, version, schemas }` sorted by component name.
 - `retikz schema <package> <name>`: Loads the public Zod schema export and builds a view with `{ io: 'input', reused: 'ref', unrepresentable: 'any' }`, returning `{ packageName, version, name, description, schema }`.
+- `retikz schema <package> <name1> <name2> ...`: Queries multiple components in one call and returns `{ packageName, version, schemas: [{ name, description, schema }] }`. Cannot be combined with `--path`; duplicate component names fail with exit code `2`.
 
-`--path` and `--depth` require both `<package>` and `<name>`:
+`--path` requires a single `<package>` and `<name>`; `--depth` works for both single and batch component queries:
 
-- `--path <field.path>`: Dot-separated author property names; traverses local `$ref` aliases, union branches, and array items. Missing paths or empty segments fail with `UNKNOWN_SCHEMA_PATH` (exit code `2`).
+- `--path <field.path[,...]>`: Dot-separated author property names; traverses local `$ref` aliases, union branches, and array items. Pass comma-separated paths or repeat `--path` to query multiple fields of one component in a single `toJSONSchema` pass, returning `{ packageName, version, name, description, paths }`. Missing fields (`UNKNOWN_SCHEMA_PATH`), empty segments, or duplicate paths fail with exit code `2`.
 - `--depth <levels>`: Non-negative integer (default `1`) counting visible object property levels. Passing `0` returns a self-contained contract with only reachable `$defs`.
 
-Bounded views can also use `$ref` to share structures in local `$defs`. Branches with different descriptions can reference the same structure through `allOf`. Keep each branch's own `description`. Resolve references from `schema` in plain output or `data.schema` in a `--json` receipt. A reference can point inside a definition. Stop expanding when a target repeats on the current path. Definition names are local to each query.
+Bounded views can also use `$ref` to share structures in local `$defs`. Branches with different descriptions can reference the same structure through `allOf`. Keep each branch's own `description`. Resolve references from `schema` (`data.schema` with `--json`) for single queries, or from each `paths[key]` / `schemas[i].schema` entry for batch queries. A reference can point inside a definition. Stop expanding when a target repeats on the current path. Definition names are local to each query.
 
 ### `validate`
 
@@ -63,13 +64,14 @@ Pass `--tex` to check formulas with MathJax. Invalid formulas (`TEX_INVALID`) an
 
 ### `render`
 
-Runs the same validation and single compilation pass as `validate`, then encodes output based on the case-insensitive extension of `-o` / `--output` (`.svg` or `.png`):
+Runs the same validation and single compilation pass as `validate`, then encodes one or more `-o` / `--output` targets based on each case-insensitive extension (`.svg` or `.png`):
 
+- **Compile once, write multiple outputs**: Repeat `-o` to write multiple formats or paths from one compilation (for example `-o figure.svg -o preview.png --bg white`). Outputs sharing a format reuse the rendered payload without duplicating warnings; duplicate output paths fail with exit code `2`.
 - `--theme light|dark`: Overrides `theme.mode` for this render; when omitted, preserves the IR's `theme.mode` (defaulting to `'light'`).
 - `--tex`: Typesets formulas for export. As with `validate --tex`, a formula error returns exit code `3`; no output file is written or replaced.
-- `--dpr <scale>`: PNG only; positive finite number (default `1`).
-- `--bg <color>`: PNG only; non-blank background color string (transparent when omitted).
-- **Atomic replacement**: Writes to an exclusive temporary file in the target directory, renames it into place, and removes the temp file in `finally`. Existing files stay intact on failure.
+- `--dpr <scale>`: Allowed when at least one output is PNG; positive finite number (default `1`), applied to all PNG targets.
+- `--bg <color>`: Allowed when at least one output is PNG; non-blank background color string applied to all PNG targets (transparent when omitted).
+- **Render all before atomic writes**: Every target format is rendered in memory before writing; outputs are then written atomically via exclusive temp files and `rename` in `-o` order. Existing files stay intact if any target fails to render.
 - SVG output ensures `xmlns="http://www.w3.org/2000/svg"` on the root `<svg>` element and collects animation fallback warnings (`SVG_ANIMATION_WARN`).
 
 ## Output modes and machine receipts

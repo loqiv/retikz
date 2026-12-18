@@ -10,7 +10,7 @@ import { compositeCompileI18n } from './composite-compile.i18n';
 /** Composite 双向编译协议 Block 流程图的语言 */
 export type CompositeCompileProps = { lang?: Lang };
 
-/** 用 TypeBlock 与 FunctionBlock 展示 definition.compile 的双向协议上下文与返回联合 */
+/** 用 TypeBlock 与 FunctionBlock 展示 definition.layout 的双向协议上下文与返回联合 */
 const CompositeCompile: FC<CompositeCompileProps> = props => {
   const { lang = 'zh' } = props;
   const t = compositeCompileI18n[lang];
@@ -24,13 +24,13 @@ const CompositeCompile: FC<CompositeCompileProps> = props => {
               <TypeBlock
                 id="cc-res"
                 size={{ x: { kind: 'fixed', value: 280 } }}
-                name="CompositeResolution"
+                name="TStructure"
                 description={t.resDesc}
                 hiddenSectionTitles
                 attributes={[
-                  { name: 'ir', type: 'unknown' },
-                  { name: 'key', type: 'string' },
-                  { name: 'schema', type: 'ZodType' },
+                  { name: 'from', type: 'prepare(ir, ctx, memo?)' },
+                  { name: 'handles', type: 'CompositeChildHandle' },
+                  { name: 'data', type: 'readonly structure' },
                 ]}
               />
             </FlexLayoutItem>
@@ -38,19 +38,14 @@ const CompositeCompile: FC<CompositeCompileProps> = props => {
               <TypeBlock
                 id="cc-ctx"
                 size={{ x: { kind: 'fixed', value: 280 } }}
-                name="CompositeCompileContext"
+                name="CompositeLayoutContext"
                 description={t.ctxDesc}
                 sectionTitles={{ attributes: 'Attributes (part)', methods: 'Methods (part)' }}
-                attributes={[
-                  { name: 'proposal', type: 'LayoutProposal' },
-                  { name: 'evaluation', type: 'CompositeEvaluation' },
-                  { name: 'canPatch', type: 'boolean' },
-                  { name: 'shouldCaptureArtifacts', type: 'boolean' },
-                ]}
+                attributes={[{ name: 'theme', type: 'CanonicalTheme' }]}
                 methods={[
-                  'measureChild(child, proposal, axis) => MeasurementProbe',
-                  'layoutChild(child, proposal) => LayoutChildProbe',
-                  'replay(result, wrapper?) => CompositeCompileChild',
+                  'tryMeasureChild(child, proposal, axis)',
+                  'tryLayoutChild(child, proposal, env?)',
+                  'getOrCreateLayoutFact / getChildProjection',
                 ]}
               />
             </FlexLayoutItem>
@@ -63,30 +58,26 @@ const CompositeCompile: FC<CompositeCompileProps> = props => {
               <FunctionBlock
                 id="fn-compile-comp"
                 size={{ x: { kind: 'fixed', value: 300 } }}
-                name="definition.compile"
+                name="definition.layout"
                 description={t.ccDesc}
                 sectionFieldDirections={{ body: 'column' }}
                 params={[
-                  { id: 'cc-ir-in', name: 'ir', type: 'unknown' },
-                  { id: 'cc-ctx-in', name: 'context', type: 'CompositeCompileContext' },
-                  { id: 'cc-memo-in', name: 'memo?', type: 'object' },
+                  { id: 'cc-ir-in', name: 'structure', type: 'TStructure' },
+                  { name: 'request', type: 'CompositeLayoutRequest' },
+                  { id: 'cc-ctx-in', name: 'context', type: 'CompositeLayoutContext' },
                 ]}
                 body={[...t.ccBody]}
-                returns="CompositeEvaluationResult"
+                returns="CompositeLayoutResult"
               />
             </FlexLayoutItem>
             <FlexLayoutItem>
               <TypeBlock
                 id="cc-out"
                 size={{ x: { kind: 'fixed', value: 300 } }}
-                name="CompositeEvaluationResult"
+                name="CompositeLayoutResult"
                 description={t.outDesc}
                 hiddenSectionTitles
-                attributes={[
-                  'CompositeContributionResult',
-                  '| (CompositeCompileResult & { children })',
-                  '| (CompositeCompileResult & { patches })',
-                ]}
+                attributes={['{ kind: contribution, contribution }', '| { kind: layout, layout }']}
               />
             </FlexLayoutItem>
           </FlexLayout>
@@ -98,7 +89,7 @@ const CompositeCompile: FC<CompositeCompileProps> = props => {
               <FunctionBlock
                 id="fn-measure"
                 size={{ x: { kind: 'fixed', value: 280 } }}
-                name="context.measureChild"
+                name="context.tryMeasureChild"
                 description={t.measureDesc}
                 hiddenSectionTitles={true}
                 sectionFieldDirections={{ body: 'column' }}
@@ -110,7 +101,7 @@ const CompositeCompile: FC<CompositeCompileProps> = props => {
               <FunctionBlock
                 id="fn-layout"
                 size={{ x: { kind: 'fixed', value: 280 } }}
-                name="context.layoutChild"
+                name="context.tryLayoutChild"
                 description={t.layoutDesc}
                 hiddenSectionTitles={true}
                 sectionFieldDirections={{ body: 'column' }}
@@ -120,14 +111,14 @@ const CompositeCompile: FC<CompositeCompileProps> = props => {
             </FlexLayoutItem>
             <FlexLayoutItem>
               <FunctionBlock
-                id="fn-replay"
+                id="fn-place"
                 size={{ x: { kind: 'fixed', value: 280 } }}
-                name="context.replay"
-                description={t.replayDesc}
+                name="compose → placeChild"
+                description={t.placeDesc}
                 hiddenSectionTitles={true}
                 sectionFieldDirections={{ body: 'column' }}
-                params={[{ name: 'args', type: 'result / wrapper?' }]}
-                body={[...t.replayBody]}
+                params={[{ name: 'layout', type: 'LayoutChildHandle' }]}
+                body={[...t.placeBody]}
               />
             </FlexLayoutItem>
           </FlexLayout>
@@ -155,7 +146,7 @@ const CompositeCompile: FC<CompositeCompileProps> = props => {
         style={{ stroke: 'gray', dashPattern: [5, 3] }}
       />
       <Draw
-        way={[{ id: 'cc-replay', anchor: 'out' }, '-|-', { id: 'fn-replay', anchor: 'left' }]}
+        way={[{ id: 'cc-place', anchor: 'out' }, '-|-', { id: 'fn-place', anchor: 'left' }]}
         arrow="->"
         style={{ stroke: 'gray', dashPattern: [5, 3] }}
       />

@@ -2,12 +2,21 @@ import { DEFAULT_CANONICAL_THEME, naturalLayoutProposal } from '@retikz/core';
 import type {
   CompositeBoundChild,
   CompositeCompileChild,
-  CompositeCompileContext,
-  CompositeReplay,
+  CompositeLayoutContext,
+  CompositeOutputContext,
+  CompositeStructureContext,
+  CompositeLayoutRequest,
+  CompositeLayoutResult,
+  CompositeLayout,
+  CompositeChildHandle,
+  LayoutChildHandle,
+  LayoutChildProbe,
+  LayoutContribution,
+  LayoutMeasurementAxis,
   LayoutProposal,
 } from '@retikz/core';
 
-type LayoutContext = CompositeCompileContext & { evaluation: { kind: 'layout' } };
+type LayoutContext = CompositeLayoutContext & CompositeOutputContext;
 
 export function leafSize(proposal: LayoutProposal, responsive: boolean) {
   const x = proposal.x;
@@ -19,10 +28,7 @@ export function leafSize(proposal: LayoutProposal, responsive: boolean) {
 }
 
 // 在计时外包装调用；重复仅指同一子项、同一求值种类与同一提案。
-export function observeContext(
-  context: CompositeCompileContext,
-  counts: Record<string, number>,
-): CompositeCompileContext {
+export function observeContext<T extends CompositeLayoutContext>(context: T, counts: Record<string, number>): T {
   const seen = new Map<object, Set<string>>();
   function record(child: object, proposal: LayoutProposal, operation: string) {
     const key = JSON.stringify([operation, proposal]);
@@ -33,24 +39,30 @@ export function observeContext(
   }
   return {
     ...context,
-    measureChild(child, proposal, axis) {
+    tryMeasureChild(child, proposal, axis) {
       counts.measure++;
       record(child, proposal, axis);
-      return context.measureChild(child, proposal, axis);
+      return context.tryMeasureChild(child, proposal, axis);
     },
-    layoutChild(child, proposal) {
+    tryLayoutChild(child, proposal) {
       counts.layout++;
       record(child, proposal, 'layout');
-      return context.layoutChild(child, proposal);
+      return context.tryLayoutChild(child, proposal);
     },
-    replay(result, options) {
-      counts.replay++;
-      return context.replay(result, options);
-    },
-  } satisfies CompositeCompileContext;
+  } satisfies CompositeLayoutContext;
 }
 
-export const counters = () => ({ measure: 0, layout: 0, replay: 0, repeat: 0 });
+export const observePlacement = (
+  context: CompositeOutputContext,
+  counts: Record<string, number>,
+): CompositeOutputContext => ({
+  ...context,
+  placeChild(handle) {
+    counts.place++;
+    return context.placeChild(handle);
+  },
+});
+export const counters = () => ({ measure: 0, layout: 0, place: 0, repeat: 0 });
 
 // 受控宿主不执行 Core。私有品牌仅作本次 fixture 内的标识，不传给真实协调器。
 export function containerContext(
@@ -68,12 +80,15 @@ export function containerContext(
   const sizeOf = (child: unknown, proposal: LayoutProposal) =>
     slotWidths ? { width: widths.get(child)!, height: 8 } : leafSize(proposal, responsive);
   const compileChild = {} as CompositeCompileChild;
-  const replay = {} as CompositeReplay;
+  type Size = { width: number; height: number };
+  const sizeFor = (handle: LayoutChildHandle) => handle as unknown as Size;
+  const boundsOf = (handle: LayoutChildHandle) => ({ x: 0, y: 0, ...sizeFor(handle) });
   const unsupported = (): never => {
     throw new Error('Unexpected host capability in layout benchmark');
   };
   const host = {
     runtimeInput: undefined,
+    getOrCreateLayoutFact: (_key, _inputs, create) => create(),
     canPatch: false,
     shouldCaptureArtifacts: false,
     theme: DEFAULT_CANONICAL_THEME,
@@ -87,23 +102,51 @@ export function containerContext(
     warn: unsupported,
     raise: unsupported,
     resolvePathTargets: unsupported,
-    proposal: naturalLayoutProposal,
-    evaluation: { kind: 'layout' } as const,
+    getOrCreateChild: (_, create) => create() as unknown as CompositeChildHandle,
+    createLayoutProjection: () => ({}) as ReturnType<CompositeLayoutContext['createLayoutProjection']>,
+    getChildProjection: () => undefined,
+    tryMeasureVisualBounds: layout => ({ kind: 'resolved', result: boundsOf(layout) }),
+    getSlotSize: sizeFor,
+    getAllocationBounds: boundsOf,
+    measureVisualBounds: boundsOf,
+    getAlignmentGuides: () => [],
     selectSourceChild: path =>
       handles[path[2] === 'slots' ? Number(path[1]) * slotsPerItem + Number(path[3]) : Number(path[1])],
-    measureChild: (_child, proposal, axis) => {
-      const size = sizeOf(_child, proposal);
-      if (axis === 'x') return { kind: 'resolved', result: { axis, width: size.width } };
-      if (axis === 'y') return { kind: 'resolved', result: { axis, height: size.height } };
-      return { kind: 'resolved', result: { axis, ...size } };
+    tryMeasureChild: <T extends LayoutMeasurementAxis>(
+      child: CompositeChildHandle,
+      proposal: LayoutProposal,
+      axis: T,
+    ) => {
+      const { width, height } = sizeOf(child, proposal);
+      const answer: LayoutContribution =
+        axis === 'x' ? { axis, width } : axis === 'y' ? { axis, height } : { axis, width, height };
+      return { kind: 'resolved', result: answer } as LayoutChildProbe<Extract<LayoutContribution, { axis: T }>>;
     },
-    layoutChild: (_child, proposal) => {
-      const slotSize = sizeOf(_child, proposal);
-      const bounds = { x: 0, y: 0, ...slotSize };
-      return { kind: 'resolved', result: { slotSize, allocationBounds: bounds, visualBounds: bounds, replay } };
-    },
-    replay: () => compileChild,
+    tryLayoutChild: (child, proposal) => ({
+      kind: 'resolved',
+      result: sizeOf(child, proposal) as unknown as LayoutChildHandle,
+    }),
+    placeChild: () => compileChild,
     createScope: () => compileChild,
   } satisfies LayoutContext;
   return host;
+}
+
+export function runContainer<TSource, TStructure, TInput, TOutput>(
+  definition: {
+    prepare: (source: TSource, ctx: CompositeStructureContext) => TStructure;
+    layout: (
+      structure: TStructure,
+      request: CompositeLayoutRequest,
+      ctx: CompositeLayoutContext,
+    ) => CompositeLayoutResult<TInput>;
+    compose: (structure: TStructure, selected: CompositeLayout<TInput>, ctx: CompositeOutputContext) => TOutput;
+  },
+  node: NoInfer<TSource>,
+  ctx: LayoutContext,
+) {
+  const structure = definition.prepare(node, ctx);
+  const result = definition.layout(structure, { kind: 'layout', proposal: naturalLayoutProposal }, ctx);
+  if (result.kind !== 'layout') throw Error('expected layout');
+  return { ...definition.compose(structure, result.layout, ctx), allocationBounds: result.layout.allocationBounds };
 }

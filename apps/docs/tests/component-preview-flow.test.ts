@@ -514,7 +514,16 @@ describe('Flow Diagram 的 ComponentPreview 预览', () => {
           type: 'scope',
           transforms: [{ kind: 'translate', x: 80, y: 40 }],
           defaults: { path: { style: { stroke: '#c026d3' } } },
-          children: [source],
+          children: [
+            source,
+            {
+              type: 'path',
+              children: [
+                { type: 'step', kind: 'move', to: [0, 0] },
+                { type: 'step', kind: 'line', to: [24, 0] },
+              ],
+            },
+          ],
         },
       ],
     };
@@ -529,6 +538,7 @@ describe('Flow Diagram 的 ComponentPreview 预览', () => {
 
     expect(flowVanilla.svg).toContain('#0ea5e9');
     expect(flowVanilla.svg).toContain('#c026d3');
+    expect(flowVanilla.svg).toContain('data-retikz-id="source"');
     expect(flowVanilla.svg).toContain('translate(80');
     expect(flowVanilla.code).toContain('path(');
     expect(flowVanilla.code).toContain('scope(');

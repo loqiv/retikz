@@ -34,14 +34,14 @@ export const collectFormatFields = (
       );
     }
 
-    const impliedType = definition.impliedType;
-    if (field.type !== undefined && field.type !== impliedType) {
+    const formatType = definition.type;
+    if (field.type !== undefined && field.type !== formatType) {
       throw new RetikzDataError(
-        `data: field "${field.name}" declares type "${field.type}" but format "${field.format}" implies "${impliedType}" (incompatible)`,
+        `data: field "${field.name}" declares type "${field.type}" but format "${field.format}" implies "${formatType}" (incompatible)`,
       );
     }
 
-    fieldTypeMap.set(field.name, impliedType);
+    fieldTypeMap.set(field.name, formatType);
     parsers.set(field.name, definition.parse);
   }
 

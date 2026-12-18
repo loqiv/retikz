@@ -244,7 +244,7 @@ Flow and Link appearance settings change visible styles without changing graph s
   caption="Changing either section updates every object of that category, while the nodes, edges, and their relative positions remain unchanged."
 />
 
-`theme: { name, mode }` selects the theme environment; `flowThemeDefinitions` / `linkThemeDefinitions` inject matching Definitions. Explicit `defaultFlow` and `defaultLink` use the same paths as formal Source. Node and edge appearance precedence is Theme baseline, `defaultFlow`, then instance fields.
+`theme: { name, mode }` selects the theme environment; `flowThemeDefinitions` / `linkThemeDefinitions` inject matching Definitions. Explicit `defaultFlow` and `defaultLink` use the same paths as formal Source. Node and edge appearance cascades from the built-in Neutral baseline (Nodes default to `stroke: 1`, tinted `fill: 0.12`, and `textColor: 'contrast'`; Edge labels default to `sm` size), then named Theme, `defaultFlow`, and instance fields, so overriding `color` alone updates both border and tinted fill.
 
 Flow defaults contain `layout.nodeGap/rankGap`, `node.style/layout`, Group Surface appearance and caption arrangement and formatting, and Edge path, marker, and label formatting. Defaults for `caption.title` and `caption.description` apply only to authored text items and never create content. They exclude identity, children, automatic layout direction, routing, and overflow, and never create Groups or markers. Empty objects and undefined do not override values; 0 and false remain meaningful. Node fonts replace as a whole; Edge `labelFont` merges by field.
 
@@ -353,7 +353,7 @@ These are the members used to combine the features on this page. See the [API re
       kind: 'property',
       type: "InputFlowDiagram['defaultFlow']",
       description:
-        'Sets sparse defaults; instance fields take precedence. This page uses:\n- `node.style`: `{ fill?: string; stroke?: string; opacity?: { fill?: number }; strokeWidth?: number }` to change every Node’s colors, fill opacity, and stroke width\n- `edge.style`: `{ stroke?: string; strokeWidth?: number; opacity?: { stroke?: number } }` to change every Edge’s stroke color, width, and opacity\nOther fragments include `layout` and `group`; see the Schema reference for all fields.',
+        'Sets sparse defaults; instance fields take precedence. This page uses:\n- `node.style`: `{ color?: string; opacity?: { fill?: number }; strokeWidth?: number }` to update every Node’s master color (border and tinted fill via the Neutral baseline), fill opacity, and stroke width\n- `edge.style`: `{ stroke?: string; strokeWidth?: number; opacity?: { stroke?: number } }` to change every Edge’s stroke color, width, and opacity\nOther fragments include `layout` and `group`; see the Schema reference for all fields.',
     },
   ]}
 />

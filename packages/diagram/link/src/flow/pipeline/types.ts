@@ -1,5 +1,5 @@
-import type { IRNode, LayoutChildResult } from '@retikz/core';
-import type { BoundsInsets } from '@retikz/math';
+import type { IRNode } from '@retikz/core';
+import type { BoundsRect, BoundsInsets } from '@retikz/math';
 
 import type { InputFlowLayoutComputation } from '../contract';
 import type { CanonicalFlowDiagram } from '../resolve';
@@ -8,8 +8,8 @@ import type { CanonicalFlowDiagram } from '../resolve';
 export type FlowLeafMeasurement = Readonly<{
   /** 应用容器宽度策略后的最终 Core Node IR */
   node: IRNode;
-  /** 节点在原点处经布局探测得到的几何与重放结果 */
-  probe: LayoutChildResult;
+  /** 节点在原点处经布局探测得到的占位和视觉几何 */
+  probe: { allocationBounds: Readonly<BoundsRect>; visualBounds: Readonly<BoundsRect> };
 }>;
 
 /** Flow 元素测量记录：节点保存探测结果，分组与布局容器保存正文内缩量 */

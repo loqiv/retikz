@@ -94,7 +94,7 @@ export type FieldResolution = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataFieldDefinition"} path={"packages/viz/data/src/model/schema.ts"} startLine={80}>IRDataFieldDefinition</ApiSourceLink> / <ApiSourceLink label={"FieldDefinitionSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={34}>FieldDefinitionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataFieldDefinition"} path={"packages/viz/data/src/model/schema.ts"} startLine={78}>IRDataFieldDefinition</ApiSourceLink> / <ApiSourceLink label={"FieldDefinitionSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={34}>FieldDefinitionSchema</ApiSourceLink>
 
 **Common members**
 
@@ -111,14 +111,14 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <DocTabs defaultValue="categorical">
 
-<DocTab value="categorical" label="Members · Categorical">
+<DocTab value="categorical" label="Members · Categorical or inferred">
 
 <ApiTable>
 
-| Member   | Type                                                                                                                                 | Default | Description                                    |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------- |
-| `order?` | `string & {} \| "ascending" \| "descending" \| "appearance" \| "naturalAscending" \| "naturalDescending" \| Array<string \| number>` | —       | Category order; omitted means appearance order |
-| `type`   | `"categorical"`                                                                                                                      | —       | Categorical field measurement type             |
+| Member   | Type                                                                                                                                 | Default | Description                                                     |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------- | --------------------------------------------------------------- |
+| `order?` | `string & {} \| "ascending" \| "descending" \| "appearance" \| "naturalAscending" \| "naturalDescending" \| Array<string \| number>` | —       | Category order; omitted means appearance order                  |
+| `type?`  | `"categorical"`                                                                                                                      | —       | Categorical measurement type; omit to infer from format or data |
 
 </ApiTable>
 
@@ -132,19 +132,6 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | -------- | ---------------------------- | ------- | ----------------------------------------------------------------- |
 | `order?` | `never`                      | —       | Category order is not supported for continuous or temporal fields |
 | `type`   | `"continuous" \| "temporal"` | —       | Continuous or temporal field measurement type                     |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="inferred" label="Members · Inferred type">
-
-<ApiTable>
-
-| Member   | Type                                                                                                                                 | Default | Description                                         |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------- | --------------------------------------------------- |
-| `order?` | `string & {} \| "ascending" \| "descending" \| "appearance" \| "naturalAscending" \| "naturalDescending" \| Array<string \| number>` | —       | Category order; omitted means appearance order      |
-| `type?`  | `never`                                                                                                                              | —       | Omitted measurement type; infer from format or data |
 
 </ApiTable>
 
@@ -172,7 +159,7 @@ Field declarations branch by `type`: `categorical` supports category `order`; `c
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataModel"} path={"packages/viz/data/src/model/schema.ts"} startLine={86}>IRDataModel</ApiSourceLink> / <ApiSourceLink label={"DataModelSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={52}>DataModelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataModel"} path={"packages/viz/data/src/model/schema.ts"} startLine={84}>IRDataModel</ApiSourceLink> / <ApiSourceLink label={"DataModelSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={50}>DataModelSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -192,7 +179,7 @@ export type IRDataModel = ZodInfer<typeof DataModelSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataReference"} path={"packages/viz/data/src/model/schema.ts"} startLine={89}>IRDataReference</ApiSourceLink> / <ApiSourceLink label={"DataReferenceSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={70}>DataReferenceSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataReference"} path={"packages/viz/data/src/model/schema.ts"} startLine={87}>IRDataReference</ApiSourceLink> / <ApiSourceLink label={"DataReferenceSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={68}>DataReferenceSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -282,7 +269,7 @@ export type FieldMeasurementType = ValueOf<typeof FieldMeasurementType>;
 
 ## Field formats
 
-#### <ApiSourceLink label={"FieldFormat"} path={"packages/viz/data/src/model/schema.ts"} startLine={83}>FieldFormat</ApiSourceLink>
+#### <ApiSourceLink label={"FieldFormat"} path={"packages/viz/data/src/model/schema.ts"} startLine={81}>FieldFormat</ApiSourceLink>
 
 ```ts
 export type FieldFormat = NonNullable<IRDataFieldDefinition['format']>;
@@ -298,11 +285,11 @@ Definitions are runtime objects outside JSON IR; IRDataFieldDefinition.format st
 
 <ApiTable>
 
-| Member        | Type                                    | Default | Description                                                                                                                 |
-| ------------- | --------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `impliedType` | `FieldMeasurementType`                  | —       | The measurement type implied by this format; takes precedence over inference when the field omits type                      |
-| `name`        | `string`                                | —       | The registry key stored in IRDataFieldDefinition.format; must be nonempty and must not conflict with a built-in format name |
-| `parse`       | `(raw: unknown) => CanonicalFieldValue` | —       | Converts a raw value to a normalized runtime field value; undefined marks the value as invalid                              |
+| Member  | Type                                    | Default | Description                                                                                                                 |
+| ------- | --------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `name`  | `string`                                | —       | The registry key stored in IRDataFieldDefinition.format; must be nonempty and must not conflict with a built-in format name |
+| `parse` | `(raw: unknown) => CanonicalFieldValue` | —       | Converts a raw value to a normalized runtime field value; undefined marks the value as invalid                              |
+| `type`  | `FieldMeasurementType`                  | —       | The field measurement type of this format; takes precedence over inference when the field omits type                        |
 
 </ApiTable>
 
@@ -313,7 +300,7 @@ Definitions are runtime objects outside JSON IR; IRDataFieldDefinition.format st
 ```ts
 export type FieldFormatDefinition = {
   name: string;
-  impliedType: FieldMeasurementType;
+  type: FieldMeasurementType;
   parse: (raw: unknown) => CanonicalFieldValue;
 };
 ```
@@ -528,7 +515,7 @@ export declare const defineFieldOrder: (definition: FieldOrderDefinition) => Fie
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveCategoryDomain"} path={"packages/viz/data/src/order/category-domain.ts"} startLine={29}>resolveCategoryDomain</ApiSourceLink>
+#### <ApiSourceLink label={"resolveCategoryDomain"} path={"packages/viz/data/src/order/category.ts"} startLine={28}>resolveCategoryDomain</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

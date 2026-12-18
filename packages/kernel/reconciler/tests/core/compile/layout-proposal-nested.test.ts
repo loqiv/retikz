@@ -2,14 +2,7 @@ import { formatCompileOccurrence } from '@retikz/reconciler';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject, enum as zodEnum } from 'zod';
 
-import type {
-  CompileWarning,
-  IRPaint,
-  IRScene,
-  LayoutChildResult,
-  LayoutProposal,
-  TextMeasurer,
-} from '../../../../core/src';
+import type { CompileWarning, IRPaint, IRScene, LayoutProposal, TextMeasurer } from '../../../../core/src';
 import {
   BuiltinCompileWarningCode,
   BuiltinLayoutAlignmentGuideName,
@@ -22,6 +15,7 @@ import {
 } from '../../../../core/src';
 import type { CompileResult } from '../../../src/execute';
 import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
+import { snapshotGeometry } from '../../helpers/layout-fixture';
 
 const fixedMeasurer: TextMeasurer = text => ({
   width: [...text].length * 10,
@@ -69,8 +63,8 @@ const errorChainOf = (error: unknown): Array<Error> => {
 
 type NestedObservation = Readonly<{
   proposal: LayoutProposal;
-  text: LayoutChildResult;
-  path: LayoutChildResult;
+  text: ReturnType<typeof snapshotGeometry>;
+  path: ReturnType<typeof snapshotGeometry>;
   failureKind: string;
 }>;
 
@@ -78,13 +72,13 @@ type FixtureRun = Readonly<{
   result: Required<CompileResult>;
   warnings: ReadonlyArray<CompileWarning>;
   nestedObservations: ReadonlyArray<NestedObservation>;
-  parentResults: ReadonlyArray<LayoutChildResult>;
+  parentResults: ReadonlyArray<ReturnType<typeof snapshotGeometry>>;
   dispatches: Readonly<{ parent: number; nested: number; failing: number }>;
 }>;
 
 const runNestedFixture = (): FixtureRun => {
   const nestedObservations: Array<NestedObservation> = [];
-  const parentResults: Array<LayoutChildResult> = [];
+  const parentResults: Array<ReturnType<typeof snapshotGeometry>> = [];
   const warnings: Array<CompileWarning> = [];
   const dispatches = { parent: 0, nested: 0, failing: 0 };
 
@@ -95,7 +89,9 @@ const runNestedFixture = (): FixtureRun => {
       namespace: literal('nested-gate'),
       type: literal('failing'),
     }),
-    compile: () => {
+    prepare: source => source,
+    compose: () => ({ children: [] }),
+    layout: () => {
       dispatches.failing += 1;
       throw new Error('discarded nested candidate');
     },
@@ -113,23 +109,24 @@ const runNestedFixture = (): FixtureRun => {
       x: zodEnum(['intrinsic', 'range', 'exact']),
       y: zodEnum(['intrinsic', 'range', 'exact']),
     }),
-    compile: (_node, context) => {
+    prepare: source => source,
+    layout: (_node, request, context) => {
       dispatches.nested += 1;
-      const pathProbe = context.layoutChild(
-        {
+      const pathProbe = context.tryLayoutChild(
+        context.getOrCreateChild('child:0', () => ({
           type: 'path',
           children: [
             { type: 'step', kind: 'move', to: [0, 0] },
             { type: 'step', kind: 'line', to: [40, 10] },
           ],
           style: { stroke: '#000', strokeWidth: 4 },
-        },
-        context.proposal,
+        })),
+        request.proposal,
       );
       if (pathProbe.kind === LayoutChildProbeKind.Failed) return context.raise(pathProbe.failure);
 
-      const failedProbe = context.layoutChild(
-        {
+      const failedProbe = context.tryLayoutChild(
+        context.getOrCreateChild('child:1', () => ({
           type: 'scope',
           children: [
             {
@@ -141,8 +138,8 @@ const runNestedFixture = (): FixtureRun => {
             },
             { namespace: 'nested-gate', type: 'failing' },
           ],
-        },
-        context.proposal,
+        })),
+        request.proposal,
       );
 
       expect(failedProbe.kind).toBe(LayoutChildProbeKind.Failed);
@@ -151,47 +148,50 @@ const runNestedFixture = (): FixtureRun => {
         throw new Error('expected the nested candidate to fail recoverably');
       }
 
-      const textProbe = context.layoutChild(
-        {
+      const textProbe = context.tryLayoutChild(
+        context.getOrCreateChild('text:' + request.proposal.x.kind, () => ({
           type: 'node',
           id: 'shared-identity',
-          position: context.proposal.x.kind === LayoutAxisProposalKind.Exact ? [0, 0] : [100, 0],
+          position: request.proposal.x.kind === LayoutAxisProposalKind.Exact ? [0, 0] : [100, 0],
           shape: 'rectangle',
           text: 'aa bb cc',
           style: {
             font: { size: 10 },
-            fill: context.proposal.x.kind === LayoutAxisProposalKind.Exact ? selectedPaint : discardedPaint,
+            fill: request.proposal.x.kind === LayoutAxisProposalKind.Exact ? selectedPaint : discardedPaint,
             stroke: 'transparent',
           },
           layout: { lineHeight: 10, padding: 0, margin: 0 },
-        },
-        context.proposal,
+        })),
+        request.proposal,
       );
       if (textProbe.kind === LayoutChildProbeKind.Failed) return context.raise(textProbe.failure);
 
-      const selectedGuide = textProbe.result.alignmentGuides?.find(
-        guide => guide.name === BuiltinLayoutAlignmentGuideName.FirstBaseline,
-      );
+      const selectedGuide = context
+        .getAlignmentGuides(textProbe.result)
+        .find(guide => guide.name === BuiltinLayoutAlignmentGuideName.FirstBaseline);
       if (selectedGuide === undefined) throw new Error('expected the selected text first baseline guide');
 
       nestedObservations.push({
-        proposal: context.proposal,
-        text: textProbe.result,
-        path: pathProbe.result,
+        proposal: request.proposal,
+        text: snapshotGeometry(context, textProbe.result),
+        path: snapshotGeometry(context, pathProbe.result),
         failureKind: failedProbe.kind,
       });
 
       return {
-        children: [context.replay(textProbe.result)],
-        allocationBounds: textProbe.result.allocationBounds,
-        alignmentGuides: [selectedGuide],
-        artifact: {
-          role: 'nested',
-          x: context.proposal.x.kind,
-          y: context.proposal.y.kind,
+        kind: 'layout',
+        layout: {
+          placements: [{ layout: textProbe.result }],
+          allocationBounds: context.getAllocationBounds(textProbe.result),
+          alignmentGuides: [selectedGuide],
+          outputInput: { role: 'nested' as const, x: request.proposal.x.kind, y: request.proposal.y.kind },
         },
       };
     },
+    compose: (_node, chosen, context) => ({
+      children: [context.placeChild(chosen.placements![0].layout)],
+      artifact: chosen.outputInput,
+    }),
   });
 
   const parent = defineComposite({
@@ -202,29 +202,43 @@ const runNestedFixture = (): FixtureRun => {
       type: literal('parent'),
     }),
     artifactSchema: strictObject({ role: literal('parent') }),
-    compile: (_node, context) => {
+    prepare: source => source,
+    layout: (_node, request, context) => {
       dispatches.parent += 1;
 
-      expect(context.proposal).toEqual({
+      expect(request.proposal).toEqual({
         x: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
         y: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
       });
 
-      const discarded = context.layoutChild({ namespace: 'nested-gate', type: 'nested' }, minimumRangeProposal);
+      const discarded = context.tryLayoutChild(
+        context.getOrCreateChild('child:0', () => ({ namespace: 'nested-gate', type: 'nested' })),
+        minimumRangeProposal,
+      );
       if (discarded.kind === LayoutChildProbeKind.Failed) return context.raise(discarded.failure);
 
-      const selected = context.layoutChild({ namespace: 'nested-gate', type: 'nested' }, exactNaturalProposal);
+      const selected = context.tryLayoutChild(
+        context.getOrCreateChild('child:0', () => ({ namespace: 'nested-gate', type: 'nested' })),
+        exactNaturalProposal,
+      );
       if (selected.kind === LayoutChildProbeKind.Failed) return context.raise(selected.failure);
 
-      parentResults.push(discarded.result, selected.result);
+      parentResults.push(snapshotGeometry(context, discarded.result), snapshotGeometry(context, selected.result));
 
       return {
-        children: [context.replay(selected.result)],
-        allocationBounds: selected.result.allocationBounds,
-        alignmentGuides: selected.result.alignmentGuides,
-        artifact: { role: 'parent' },
+        kind: 'layout',
+        layout: {
+          allocationBounds: context.getAllocationBounds(selected.result),
+          alignmentGuides: context.getAlignmentGuides(selected.result),
+          placements: [{ layout: selected.result }],
+          outputInput: { role: 'parent' as const },
+        },
       };
     },
+    compose: (_node, chosen, context) => ({
+      children: [context.placeChild(chosen.placements![0].layout)],
+      artifact: chosen.outputInput,
+    }),
   });
 
   const scene: IRScene = {
@@ -281,7 +295,7 @@ describe('三层布局提案关闭', () => {
     expect(selectedParentResult.allocationBounds).toEqual(selectedObservation.text.allocationBounds);
     expect(selectedParentResult.visualBounds).toEqual(selectedObservation.text.visualBounds);
 
-    const selectedLeafGuide = selectedObservation.text.alignmentGuides?.find(
+    const selectedLeafGuide = selectedObservation.text.alignmentGuides.find(
       guide => guide.name === BuiltinLayoutAlignmentGuideName.FirstBaseline,
     );
 
@@ -343,7 +357,9 @@ describe('三层布局提案关闭', () => {
         namespace: literal('diagnostic-gate'),
         type: literal('leaf'),
       }),
-      compile: () => {
+      prepare: source => source,
+      compose: () => ({ children: [] }),
+      layout: () => {
         throw rootCause;
       },
     });
@@ -354,11 +370,16 @@ describe('三层布局提案关闭', () => {
         namespace: literal('diagnostic-gate'),
         type: literal('nested'),
       }),
-      compile: (_node, context) => {
-        const leafProbe = context.layoutChild({ namespace: 'diagnostic-gate', type: 'leaf' }, exactNaturalProposal);
+      prepare: source => source,
+      layout: (_node, request, context) => {
+        const leafProbe = context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({ namespace: 'diagnostic-gate', type: 'leaf' })),
+          exactNaturalProposal,
+        );
         if (leafProbe.kind === LayoutChildProbeKind.Failed) return context.raise(leafProbe.failure);
         throw new Error('expected the leaf probe to fail');
       },
+      compose: () => ({ children: [] }),
     });
     const parent = defineComposite({
       namespace: 'diagnostic-gate',
@@ -367,11 +388,16 @@ describe('三层布局提案关闭', () => {
         namespace: literal('diagnostic-gate'),
         type: literal('parent'),
       }),
-      compile: (_node, context) => {
-        const nestedProbe = context.layoutChild({ namespace: 'diagnostic-gate', type: 'nested' }, minimumRangeProposal);
+      prepare: source => source,
+      layout: (_node, request, context) => {
+        const nestedProbe = context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({ namespace: 'diagnostic-gate', type: 'nested' })),
+          minimumRangeProposal,
+        );
         if (nestedProbe.kind === LayoutChildProbeKind.Failed) return context.raise(nestedProbe.failure);
         throw new Error('expected the nested probe to fail');
       },
+      compose: () => ({ children: [] }),
     });
 
     let thrown: unknown;

@@ -4,9 +4,7 @@ import type {
   CompileOccurrenceLocator,
   CompileWarning,
   CompositeInputScope,
-  CompositeReplay,
   IRChild,
-  LayoutChildResult,
   LayoutMeasurementAxis,
   LayoutProposal,
   PathTargetQuery,
@@ -17,6 +15,7 @@ import type {
 import { BuiltinCompileWarningCode, calculateBoundsOfPrimitives, createContractViolationError } from '@retikz/core';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
 import { isFiniteBoundsRect } from '@retikz/math';
+import type { BoundsRect } from '@retikz/math';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../../error';
 import { CompileProvenanceTracker, sceneOutputCapture } from '../../provenance';
@@ -37,10 +36,10 @@ import {
 import type { CompositeElementDispatcher } from '../_shared';
 import { createTreePositionContext, createLayoutTargetResolver } from '../_shared';
 import { createPathResolveContext } from '../leaf';
-import type { SubtreeCompileHost } from '../subtree';
-import { boundsRectOf } from './layout';
+import type { SubtreeCompileHost, SubtreeCompileOptions } from '../subtree';
+import { prepareCompositeMeasurement } from './evaluate';
+import { snapshotAllocationBounds, snapshotAlignmentGuides, boundsRectOf, contributionOfBounds } from './layout';
 import { opaqueDescendantIds } from './output-list';
-import { calculateLayoutSlotSize } from './proposal';
 
 /** 每次调用绑定当时的可见名称，不保存上一轮的名称环境 */
 const createProbeTargetResolver = (
@@ -68,6 +67,8 @@ const createProbeTargetResolver = (
 
 /** 单次组件回调的隔离试编译依赖 */
 export type CompositeProbeContext = {
+  /** 仅查询时核验诊断，不将其发布到父工作区 */
+  checkWarning?: (warning: CompileWarning) => void;
   subtreeContext?: ContextEnvironment;
   /** 用于 fork 名称环境的外层编译状态 */
   runtime: CompileRuntime;
@@ -109,12 +110,30 @@ export type CompositeProbeEnvironment = {
 
 /** 单次隔离求值的可选测量与观察策略 */
 export type CompositeEvaluateOptions = {
+  /** 正式输出在已打开的事务中直接登记绘图资源 */
+  committing?: boolean;
   /** 仅求单轴尺寸贡献时指定的测量轴 */
   measurementAxis?: LayoutMeasurementAxis;
+  assembleLayout?: SubtreeCompileOptions['assembleLayout'];
   /** 增量试算复用阶段分发器 */
   compositeDispatcher?: CompositeElementDispatcher;
   /** 是否观察名称引用读取以判断试算结果可缓存性 */
   observeDependencies?: boolean;
+};
+
+/** 只有具名引用可能消费局部定义生成的名称，纯数值路径不要求展开兄弟输出 */
+const needsPublishedTargets = (child: IRChild): boolean => {
+  if ('namespace' in child) return false;
+  if (child.type === 'scope') return child.children.some(needsPublishedTargets);
+  if (child.type === 'path')
+    return (
+      child.children?.some(
+        step =>
+          ('to' in step && !Array.isArray(step.to)) ||
+          ('points' in step && step.points.some(point => !Array.isArray(point))),
+      ) ?? false
+    );
+  return child.position !== undefined && !Array.isArray(child.position);
 };
 
 /** 在隔离工作区执行子布局并收集未提交贡献 */
@@ -138,22 +157,23 @@ export const evaluateCompositeLayout = (
     observeDependencies = false,
   } = options;
 
-  const workspace = createWorkspaceCompileState(runtime.context);
+  const localWarnings: Array<CompileWarning> = [];
+  const workspace =
+    options.committing || measurementAxis !== undefined
+      ? {
+          ...runtime.state.workspace,
+          diagnosticCollector: {
+            warnings: localWarnings,
+            collect: (warning: CompileWarning) => {
+              localWarnings.push(warning);
+            },
+          },
+        }
+      : createWorkspaceCompileState(runtime.context);
   const warnings = workspace.diagnosticCollector.warnings;
 
   const captureWarning = (warning: CompileWarning): void => {
-    if (
-      warning.code === BuiltinCompileWarningCode.UnresolvedNodeReference ||
-      warning.code === BuiltinCompileWarningCode.OffsetBaseUnresolved ||
-      warning.code === BuiltinCompileWarningCode.PolarOriginUnresolved ||
-      warning.code === BuiltinCompileWarningCode.AtTargetUnresolved
-    ) {
-      throw new RetikzReconcilerError(
-        RetikzReconcilerErrorCode.Compile,
-        `Composite '${key}' at ${formatCompileOccurrence(occurrence)} cannot layout child with an unresolved reference: ${warning.message}`,
-      );
-    }
-
+    checkProbeWarning(key, occurrence, warning);
     workspace.diagnosticCollector.collect(warning);
   };
 
@@ -189,6 +209,13 @@ export const evaluateCompositeLayout = (
     context: {
       ...runtime.context,
       ...(isMeasurement ? { shouldCaptureArtifacts: false } : {}),
+      layoutOnly: isMeasurement
+        ? needsPublishedTargets(child)
+          ? 'names'
+          : 'bounds'
+        : options.committing && runtime.context.layoutOnly === 'names'
+          ? 'names'
+          : undefined,
       compositeInputs: probeInputs ?? { source: child, bindings: [] },
       theme: probeTheme,
       padding: undefined,
@@ -227,7 +254,7 @@ export const evaluateCompositeLayout = (
       shouldSkipAllocation: false,
       skipBounds: isMeasurement,
       proposal: clonedProposal,
-      ...(isMeasurement ? { measurementAxis } : {}),
+      ...(isMeasurement ? { measurementAxis, assembleLayout: options.assembleLayout } : {}),
       ...(isMeasurement
         ? {}
         : {
@@ -277,13 +304,64 @@ export const evaluateCompositeLayout = (
   };
 };
 
+/** 检查探测阶段产生的未解析引用告警，命中时立即以编译错误中止当前试算 */
+export const checkProbeWarning = (key: string, occurrence: CompileOccurrenceLocator, warning: CompileWarning) => {
+  if (
+    warning.code === BuiltinCompileWarningCode.UnresolvedNodeReference ||
+    warning.code === BuiltinCompileWarningCode.OffsetBaseUnresolved ||
+    warning.code === BuiltinCompileWarningCode.PolarOriginUnresolved ||
+    warning.code === BuiltinCompileWarningCode.AtTargetUnresolved
+  ) {
+    throw new RetikzReconcilerError(
+      RetikzReconcilerErrorCode.Compile,
+      `Composite '${key}' at ${formatCompileOccurrence(occurrence)} cannot layout child with an unresolved reference: ${warning.message}`,
+    );
+  }
+};
+
+/** 没有直接贡献的子项才进入子树遍历，纯数值请求不分配绘图工作区 */
+export const layoutCompositeChild = (
+  parent: CompositeProbeContext,
+  target: CompositeProbeTarget,
+  environment: CompositeProbeEnvironment,
+  axis?: LayoutMeasurementAxis,
+) => {
+  const { child, occurrence } = target;
+  const dispatcher = parent.host.compositeDispatcher?.probe(occurrence, false).begin();
+  if ('namespace' in child)
+    return prepareCompositeMeasurement(
+      dispatcher ? { ...parent, host: { ...parent.host, compositeDispatcher: dispatcher } } : parent,
+      { ...target, child },
+      environment,
+      axis,
+      warning => checkProbeWarning(parent.key, parent.occurrence, warning),
+    );
+  const { laid } = evaluateCompositeLayout(parent, target, environment, {
+    measurementAxis: axis ?? 'both',
+    compositeDispatcher: dispatcher,
+  });
+  const allocationBounds = snapshotAllocationBounds(boundsRectOf(laid), parent.key, occurrence);
+  return axis
+    ? { kind: 'contribution' as const, contribution: contributionOfBounds(axis, allocationBounds) }
+    : {
+        kind: 'layout' as const,
+        layout: {
+          allocationBounds,
+          alignmentGuides:
+            laid.layout.alignmentGuides && snapshotAlignmentGuides(laid.layout.alignmentGuides, parent.owner.label),
+          outputInput: undefined,
+        },
+      };
+};
+
 /** 将隔离布局结果封装为可选择重放的事务 */
 export const probeCompositeLayout = (
   probeContext: CompositeProbeContext,
   target: CompositeProbeTarget,
   environment: CompositeProbeEnvironment,
+  committing = false,
 ): {
-  layoutResult: LayoutChildResult;
+  visualBounds: Readonly<BoundsRect> | undefined;
   transaction: CompositeReplayTransaction;
   resolvePathTargets: (query: PathTargetQuery) => PathTargetQueryResult;
 } => {
@@ -299,12 +377,17 @@ export const probeCompositeLayout = (
   // 同一出现位置分开记录原始试算与变换后的重放；命中只借用局部产物，replay 凭据仍属于本轮
   const probeStage = host.compositeDispatcher?.probe(probeOccurrence, scopeChainApplied);
   const tracker = runtime.state.execution.provenanceTracker;
+  // 嵌套组件可读取回调环境，不能按普通 IR 的输入判断整次试算有效
+  const isPrimitiveTree = (element: IRChild): boolean =>
+    !('namespace' in element) && (element.type !== 'scope' || element.children.every(isPrimitiveTree));
+
   const eligible =
     probeStage !== undefined &&
-    probeInputs === undefined &&
+    !probeInputs?.bindings.length &&
+    isPrimitiveTree(child) &&
     (tracker === undefined || tracker[sceneOutputCapture]?.capture !== undefined);
   const previous = probeStage?.current;
-  const token = Object.freeze({}) as CompositeReplay;
+
   if (
     eligible &&
     previous &&
@@ -317,10 +400,10 @@ export const probeCompositeLayout = (
   ) {
     let cachedResolver: ((query: PathTargetQuery) => PathTargetQueryResult) | undefined;
     return {
-      layoutResult: Object.freeze({ ...previous.layout, replay: token }),
+      visualBounds: previous.visualBounds,
       transaction: {
         ...previous.contribution,
-        layoutIdentity: previous.layout,
+        layoutIdentity: previous.contribution,
         owner,
         originOccurrence: probeOccurrence,
         used: false,
@@ -360,11 +443,15 @@ export const probeCompositeLayout = (
   } = evaluateCompositeLayout(probeContext, target, environment, {
     compositeDispatcher: dispatcher,
     observeDependencies: eligible,
+    committing: committing && !eligible,
   });
-  const resources: SceneResources = {
-    paints: workspace.paintRegistry.getResources(),
-    clips: workspace.clipRegistry.getResources(),
-  };
+  const resources: SceneResources =
+    committing && !eligible
+      ? { paints: [], clips: [] }
+      : {
+          paints: workspace.paintRegistry.getResources(),
+          clips: workspace.clipRegistry.getResources(),
+        };
   const probeFrameDepth = namespaceStack.depth - 1;
   const allocationBounds = boundsRectOf(laid);
   if (
@@ -376,18 +463,9 @@ export const probeCompositeLayout = (
       `Composite '${key}' at ${formatCompileOccurrence(probeOccurrence)} produced non-finite allocationBounds.`,
     );
   }
-  const layout = {
-    allocationBounds,
-    slotSize: calculateLayoutSlotSize(allocationBounds, clonedProposal),
-    visualBounds:
-      calculateBoundsOfPrimitives(laid.primitives, resources, 'measurement') ??
-      Object.freeze({ x: 0, y: 0, width: 0, height: 0 }),
-    ...(laid.layout.alignmentGuides === undefined
-      ? {}
-      : { alignmentGuides: Object.freeze(laid.layout.alignmentGuides.map(guide => Object.freeze({ ...guide }))) }),
-  };
-  const layoutResult = Object.freeze({ ...layout, replay: token });
-
+  // 槽位、占位及基线已经由选中布局拥有，发射阶段只补视觉投影
+  const visualBounds =
+    committing && !eligible ? undefined : calculateBoundsOfPrimitives(laid.primitives, resources, 'measurement');
   const contribution = {
     nestedIds,
     primitives: laid.primitives,
@@ -414,10 +492,6 @@ export const probeCompositeLayout = (
     originOccurrence: probeOccurrence,
     used: false,
   };
-  // 嵌套组件可读取回调环境，不能按普通 IR 的输入判断整次试算有效
-  const isPrimitiveTree = (element: IRChild): boolean =>
-    !('namespace' in element) && (element.type !== 'scope' || element.children.every(isPrimitiveTree));
-
   // 显式局部点定位的 Node 与纯分组不消费祖先变换；名称读写和诊断另在实际执行时核对
   const hasLocalPlacement = (element: IRChild): boolean => {
     if ('namespace' in element) return false;
@@ -430,24 +504,18 @@ export const probeCompositeLayout = (
     );
   };
 
-  if (
-    eligible &&
-    !readReference &&
-    (registrationOccurrences?.size ?? 0) === 0 &&
-    warnings.length === 0 &&
-    isPrimitiveTree(child)
-  ) {
-    transaction.layoutIdentity = layout;
+  if (eligible && !readReference && (registrationOccurrences?.size ?? 0) === 0 && warnings.length === 0) {
+    transaction.layoutIdentity = contribution;
     probeStage.store({
       child,
       proposal: clonedProposal,
       chain: probeScopeChain,
       localPlacement: scopeChainApplied && hasLocalPlacement(child),
       targetChain,
-      layout,
+      visualBounds,
       contribution,
     });
   }
   // 此入口固定执行完整布局，始终具有结果查询能力
-  return { layoutResult, transaction, resolvePathTargets: resolvePathTargets! };
+  return { visualBounds, transaction, resolvePathTargets: resolvePathTargets! };
 };

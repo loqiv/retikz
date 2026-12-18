@@ -1,265 +1,177 @@
 import type {
-  CompositeCompileChild,
-  CompositeCompileContext,
-  CompositeOutputChild,
-  CompositeReplayWrapper,
-  IRChild,
-  IRScope,
-  LayoutChildProbe,
-  LayoutChildResult,
-  LayoutMeasurementAxis,
+  CompositeLayoutContext,
+  LayoutChildHandle,
   LayoutProposal,
+  LayoutAxisProposal,
+  IRChild,
+  LayoutMeasurementAxis,
+  LayoutContribution,
 } from '@retikz/core';
-import { LayoutChildProbeKind } from '@retikz/core';
-import type { IRFlexLayout, LayoutArtifactItemBase } from '@retikz/layout';
-import { compileFlexLayout, LAYOUT_NAMESPACE, LayoutType } from '@retikz/layout';
+import { naturalLayoutProposal } from '@retikz/core';
+import { calculateFlexLayout, LAYOUT_NAMESPACE, LayoutType } from '@retikz/layout';
+import type { InputLayoutItem, IRFlexLayout, IRFlexLayoutItem } from '@retikz/layout';
 import type { BoundsRect } from '@retikz/math';
-import { mergeBoundsRects } from '@retikz/math';
 
-import { RetikzLaneError, RetikzLaneErrorCode } from '../../errors';
+/** Diagram 外框中的具名区域标识 */
+export type FoundationRegionKey = 'drawing' | 'legend' | 'title' | 'description';
 
-/** 已提前完成单次编译的主绘图区输入，供外框直接复用尺寸、视觉边界与重放输出 */
-export type PrecompiledFoundationDrawing = Readonly<{
-  /** 主绘图区的布局探测结果（承载分配边界、视觉边界与槽位尺寸） */
-  probe: LayoutChildResult;
-  /** 可选的重放工厂，用于在接收外框平移/裁剪包装器时输出预封装子节点 */
-  replayOutput?: (context: CompositeCompileContext, wrapper?: CompositeReplayWrapper) => CompositeCompileChild;
-  /** 开启产物收集且外框含 Flex 布局时供 Core 登记嵌套 Flex 产物的原始绘图子节点 */
-  rawChild?: IRChild;
-}>;
+/** 单个已定位外框区域的布局句柄、分配边界与局部平移坐标 */
+export type FoundationRegion = {
+  /** 区域角色标识 */
+  key: FoundationRegionKey;
+  /** 区域对应的已选子项布局句柄 */
+  handle: LayoutChildHandle;
+  /** 区域自身的局部布局分配边界 */
+  allocationBounds: Readonly<BoundsRect>;
+  /** 区域相对外框内容区原点的水平偏移 */
+  x: number;
+  /** 区域相对外框内容区原点的垂直偏移 */
+  y: number;
+};
 
-/** 外框单次 Flex 编译返回的局部子树、边界与嵌套索引 */
-export type CompiledFlexSubtree = Readonly<{
-  children: ReadonlyArray<CompositeOutputChild>;
-  allocationBounds: BoundsRect;
-  visualBounds: BoundsRect;
-  artifactItems?: ReadonlyArray<LayoutArtifactItemBase>;
-  nestedBySourceIndex: ReadonlyMap<number, CompiledFlexSubtree>;
-}>;
+/** 求解外框区域布局所需的树根、提案、绘图区句柄与约束信息 */
+export type InputFoundationRegionsLayout = {
+  root: IRChild;
+  proposal: LayoutProposal;
+  drawing: LayoutChildHandle;
+  bounds: Readonly<BoundsRect>;
+  singleHeading: FoundationRegionKey;
+  requestedAxis?: LayoutMeasurementAxis;
+};
 
-/** 外框占位的空作用域图元，用于拦截主绘图区槽位与空壳 Surface 视觉边界测量 */
-export const DRAWING_PLACEHOLDER: IRScope = Object.freeze({ type: 'scope', children: [] });
+type RegionSelection = { allocationBounds: Readonly<BoundsRect>; regions: Array<FoundationRegion> };
 
-/** 仅供合成 Flex 结果持有的私有占位回放令牌；若意外透传给真实 reconciler 会立刻暴露而非误重放主绘图区 */
-const SYNTHETIC_REPLAY_TOKEN: LayoutChildResult['replay'] = Object.freeze({}) as unknown as LayoutChildResult['replay'];
+type RegionVisitNode = {
+  child: IRChild;
+  key: string;
+  proposal: LayoutProposal;
+  address: string;
+  axis?: LayoutMeasurementAxis;
+};
 
-/** 判断子元素是否为 Layout Flex 复合节点 */
-export const isFlexLayout = (child: IRChild): child is IRFlexLayout =>
+/** 按指定提案选定 Diagram 部件子项的布局句柄，探测失败时上报上下文 */
+export const selectDiagramPart = (
+  ctx: CompositeLayoutContext,
+  key: string,
+  child: IRChild,
+  proposal: LayoutProposal = naturalLayoutProposal,
+): LayoutChildHandle => {
+  const position = ctx.getOrCreateChild(key, () => child);
+  const result = ctx.tryLayoutChild(position, proposal);
+  if (result.kind === 'failed') return ctx.raise(result.failure);
+  return result.result;
+};
+
+/** 测量已选布局句柄的可见几何边界；空图元时返回零尺寸矩形 */
+export const visualOf = (ctx: CompositeLayoutContext, handle: LayoutChildHandle): Readonly<BoundsRect> => {
+  const bounds = ctx.tryMeasureVisualBounds(handle);
+  if (bounds.kind === 'failed') return ctx.raise(bounds.failure);
+  return bounds.result ?? { x: 0, y: 0, width: 0, height: 0 };
+};
+
+const isFlex = (child: IRChild): child is IRFlexLayout =>
   'namespace' in child && child.namespace === LAYOUT_NAMESPACE && child.type === LayoutType.Flex;
 
-/** 判断子元素是否为 Core Scope 节点 */
-export const isScope = (child: IRChild): child is IRScope => child.type === 'scope';
+const createRegionSelection = (
+  key: FoundationRegionKey,
+  handle: LayoutChildHandle,
+  allocationBounds: Readonly<BoundsRect>,
+): RegionSelection => ({
+  allocationBounds,
+  regions: [{ key, handle, allocationBounds, x: 0, y: 0 }],
+});
 
-/** 抛出外框组合阶段不变量错误 */
-export const foundationCompositionFailure = (reason: string): never => {
-  throw new RetikzLaneError({
-    code: RetikzLaneErrorCode.FoundationCompositionFailed,
-    message: `Diagram Foundation could not expose its canonical Layout placement: ${reason}`,
-    details: { stage: 'assemble', path: [], reason },
-  });
-};
+const calculateAxisSlotSize = (size: number, axis: LayoutAxisProposal): number =>
+  axis.kind === 'exact'
+    ? axis.value
+    : axis.kind === 'range'
+      ? Math.max(axis.min, Math.min(size, axis.max ?? Infinity))
+      : size;
 
-const proposalKeyOf = (proposal: LayoutProposal): string => {
-  const axisKey = (axis: LayoutProposal['x']): string => {
-    if (axis.kind === 'exact') return `e:${axis.value}`;
-    if (axis.kind === 'range') return `r:${axis.min}:${axis.max ?? ''}`;
-    return `i:${axis.mode}`;
-  };
-  return `${axisKey(proposal.x)}|${axisKey(proposal.y)}`;
-};
+const createMeasuredSelection = (size: LayoutContribution): RegionSelection => ({
+  allocationBounds: {
+    x: 0,
+    y: 0,
+    width: 'width' in size ? size.width : 0,
+    height: 'height' in size ? size.height : 0,
+  },
+  regions: [],
+});
 
-const wrapCompileChild = (
-  context: CompositeCompileContext,
-  child: CompositeCompileChild,
-  wrapper: CompositeReplayWrapper | undefined,
-): CompositeCompileChild => {
-  if (wrapper === undefined) return child;
-  const props: Omit<IRScope, 'type' | 'children'> = {
-    ...(wrapper.transforms === undefined ? {} : { transforms: [...wrapper.transforms] }),
-    ...(wrapper.clip === undefined ? {} : { clip: wrapper.clip }),
-  };
-  return props.transforms === undefined && props.clip === undefined ? child : context.createScope(props, [child]);
-};
+/** 以外框区域为直接子项；纯数值组只累加局部平移，不代理子项或读取产物 */
+export const layoutFoundationRegions = (ctx: CompositeLayoutContext, input: InputFoundationRegionsLayout) => {
+  const { root, proposal, drawing, bounds, singleHeading, requestedAxis } = input;
+  const picture = createRegionSelection('drawing', drawing, bounds);
+  // 降级只改变提案，不能用临时生成的 Flex / Scope 对象作组身份
+  const groups: ReadonlyArray<unknown> = [bounds.width, bounds.height, singleHeading];
 
-const measureFromResult = (
-  result: LayoutChildResult,
-  axis: LayoutMeasurementAxis,
-): {
-  kind: typeof LayoutChildProbeKind.Resolved;
-  result:
-    | { axis: 'x'; width: number }
-    | { axis: 'y'; height: number }
-    | { axis: 'both'; width: number; height: number };
-} => {
-  if (axis === 'x') return { kind: LayoutChildProbeKind.Resolved, result: { axis: 'x', width: result.slotSize.width } };
-  if (axis === 'y')
-    return { kind: LayoutChildProbeKind.Resolved, result: { axis: 'y', height: result.slotSize.height } };
-  return {
-    kind: LayoutChildProbeKind.Resolved,
-    result: { axis: 'both', width: result.slotSize.width, height: result.slotSize.height },
-  };
-};
-
-/** 单次递归编译外框 Flex 子树，透传已编译主绘图区并在同一次遍历中采集区域几何 */
-export const compileFoundationFlex = (
-  flex: IRFlexLayout,
-  proposal: LayoutProposal,
-  context: CompositeCompileContext,
-  drawing: PrecompiledFoundationDrawing,
-  shouldCaptureArtifacts: boolean,
-): CompiledFlexSubtree => {
-  const authoredChildren = flex.children ?? [];
-  const boundChildren = authoredChildren.map(item => context.bindChild(item.child, []));
-  const childIndexByBound = new Map<unknown, number>(boundChildren.map((bound, index) => [bound, index]));
-  const syntheticResults = new Map<LayoutChildResult, CompositeCompileChild>();
-  const nestedBySourceIndex = new Map<number, CompiledFlexSubtree>();
-  const probeCache = new Map<number, Map<string, LayoutChildProbe>>();
-  const nestedCache = new Map<number, Map<string, { compiled: CompiledFlexSubtree; result: LayoutChildResult }>>();
-
-  const compileNestedFlex = (
-    index: number,
-    nestedFlex: IRFlexLayout,
-    wrapperScope: IRScope | undefined,
-    childProposal: LayoutProposal,
-  ): { compiled: CompiledFlexSubtree; result: LayoutChildResult } => {
-    const key = proposalKeyOf(childProposal);
-    let byProposal = nestedCache.get(index);
-    if (byProposal === undefined) {
-      byProposal = new Map();
-      nestedCache.set(index, byProposal);
+  const visitRegion = (context: CompositeLayoutContext, node: RegionVisitNode): RegionSelection => {
+    const { child, key, proposal: request, address, axis: measure } = node;
+    if (key === 'drawing' || (key === 'main' && !isFlex(child))) return picture;
+    if (key === 'heading' && child.type === 'scope' && !('namespace' in child))
+      return visitRegion(context.withScope(child), { ...node, child: child.children[0] });
+    if (!isFlex(child)) {
+      const role = key === 'heading' ? singleHeading : (key as FoundationRegionKey);
+      if (measure) {
+        const position = context.getOrCreateChild('frame:' + role, () => child);
+        const answer = context.tryMeasureChild(position, request, measure);
+        if (answer.kind === 'failed') return context.raise(answer.failure);
+        return createMeasuredSelection(answer.result);
+      }
+      const handle = selectDiagramPart(context, 'frame:' + role, child, request);
+      return createRegionSelection(role, handle, context.getAllocationBounds(handle));
     }
-    const cached = byProposal.get(key);
-    if (cached !== undefined) {
-      nestedBySourceIndex.set(index, cached.compiled);
-      return cached;
-    }
-
-    const nestedContext = wrapperScope === undefined ? context : context.withScope(wrapperScope);
-    const compiled = compileFoundationFlex(nestedFlex, childProposal, nestedContext, drawing, shouldCaptureArtifacts);
-    const outputChild: CompositeCompileChild =
-      wrapperScope === undefined
-        ? context.createScope({}, compiled.children)
-        : nestedContext.createScope(
-            {
-              ...(wrapperScope.defaults === undefined ? {} : { defaults: wrapperScope.defaults }),
-              ...(wrapperScope.localNamespace === undefined ? {} : { localNamespace: wrapperScope.localNamespace }),
-            },
-            compiled.children,
-          );
-    const result: LayoutChildResult = {
-      allocationBounds: compiled.allocationBounds,
-      visualBounds: compiled.visualBounds,
-      slotSize: { width: compiled.allocationBounds.width, height: compiled.allocationBounds.height },
-      replay: SYNTHETIC_REPLAY_TOKEN,
+    const items: Array<InputLayoutItem<IRFlexLayoutItem, RegionSelection>> = (child.children ?? []).map(
+      ({ child: source, ...props }) => {
+        const evaluateChild = (childProposal: LayoutProposal, childAxis?: LayoutMeasurementAxis) =>
+          visitRegion(context, {
+            child: source,
+            key: props.key!,
+            proposal: childProposal,
+            address: address + ':' + props.key,
+            axis: childAxis,
+          });
+        return {
+          ...props,
+          layout: childProposal => {
+            const selected = evaluateChild(childProposal);
+            return { allocationBounds: selected.allocationBounds, selected };
+          },
+          measure: <TAxis extends LayoutMeasurementAxis>(childProposal: LayoutProposal, axis: TAxis) => {
+            const size = evaluateChild(childProposal, axis).allocationBounds;
+            const width = calculateAxisSlotSize(size.width, childProposal.x),
+              height = calculateAxisSlotSize(size.height, childProposal.y);
+            const answer: LayoutContribution =
+              axis === 'x' ? { axis, width } : axis === 'y' ? { axis, height } : { axis, width, height };
+            return answer as Extract<LayoutContribution, { axis: TAxis }>;
+          },
+        };
+      },
+    );
+    const group = {
+      groupKey: address,
+      inputs: [...groups, child.direction, child.gap, ...items.flatMap(item => [item.key, item.alignSelf])],
+      getOrCreateLayoutFact: context.getOrCreateLayoutFact,
     };
-    syntheticResults.set(result, outputChild);
-    nestedBySourceIndex.set(index, compiled);
-    const entry = { compiled, result };
-    byProposal.set(key, entry);
-    return entry;
+    if (measure)
+      return createMeasuredSelection(
+        calculateFlexLayout(group, child, items, { kind: 'contribution', proposal: request, axis: measure }),
+      );
+    const result = calculateFlexLayout(group, child, items, { kind: 'layout', proposal: request });
+    return {
+      allocationBounds: result.allocationBounds,
+      regions: result.items.flatMap(({ translation, selected }) =>
+        selected.regions.map(region => ({ ...region, x: region.x + translation.x, y: region.y + translation.y })),
+      ),
+    };
   };
 
-  const resolveIndexedChild = (
-    activeContext: CompositeCompileContext,
-    index: number,
-    childProposal: LayoutProposal,
-  ): LayoutChildProbe => {
-    const authored = authoredChildren[index].child;
-    if (authored === DRAWING_PLACEHOLDER) {
-      return { kind: LayoutChildProbeKind.Resolved, result: drawing.probe };
-    }
-
-    if (isFlexLayout(authored)) {
-      return {
-        kind: LayoutChildProbeKind.Resolved,
-        result: compileNestedFlex(index, authored, undefined, childProposal).result,
-      };
-    }
-
-    if (isScope(authored) && authored.children.length === 1 && isFlexLayout(authored.children[0])) {
-      return {
-        kind: LayoutChildProbeKind.Resolved,
-        result: compileNestedFlex(index, authored.children[0], authored, childProposal).result,
-      };
-    }
-
-    const key = proposalKeyOf(childProposal);
-    let byProposal = probeCache.get(index);
-    if (byProposal === undefined) {
-      byProposal = new Map();
-      probeCache.set(index, byProposal);
-    }
-    const cached = byProposal.get(key);
-    if (cached !== undefined) return cached;
-
-    const probe = activeContext.layoutChild(boundChildren[index], childProposal);
-    byProposal.set(key, probe);
-    return probe;
-  };
-
-  const createFlexProxyContext = (
-    base: CompositeCompileContext,
-  ): CompositeCompileContext & { evaluation: Readonly<{ kind: 'layout' }> } => ({
-    ...base,
-    shouldCaptureArtifacts,
-    evaluation: { kind: 'layout' } as const,
-    proposal,
-    withScope: scope => createFlexProxyContext(base.withScope(scope)),
-    selectSourceChild: path => boundChildren[path[1] as number],
-    layoutChild: (child, childProposal) => {
-      const index = childIndexByBound.get(child);
-      return index === undefined
-        ? base.layoutChild(child, childProposal)
-        : resolveIndexedChild(base, index, childProposal);
-    },
-    measureChild: (child, childProposal, axis) => {
-      const index = childIndexByBound.get(child);
-      if (index === undefined) return base.measureChild(child, childProposal, axis);
-      const authored = authoredChildren[index].child;
-      if (authored === DRAWING_PLACEHOLDER) return measureFromResult(drawing.probe, axis);
-      if (
-        isFlexLayout(authored) ||
-        (isScope(authored) && authored.children.length === 1 && isFlexLayout(authored.children[0]))
-      ) {
-        const probe = resolveIndexedChild(base, index, childProposal);
-        return probe.kind === LayoutChildProbeKind.Failed ? probe : measureFromResult(probe.result, axis);
-      }
-      const key = proposalKeyOf(childProposal);
-      const cached = probeCache.get(index)?.get(key);
-      if (cached !== undefined) {
-        return cached.kind === LayoutChildProbeKind.Failed ? cached : measureFromResult(cached.result, axis);
-      }
-      return base.measureChild(child, childProposal, axis);
-    },
-    replay: (result, wrapper) => {
-      if (result === drawing.probe) {
-        return drawing.replayOutput === undefined
-          ? base.replay(drawing.probe, wrapper)
-          : drawing.replayOutput(base, wrapper);
-      }
-      const synthetic = syntheticResults.get(result);
-      return synthetic === undefined ? base.replay(result, wrapper) : wrapCompileChild(base, synthetic, wrapper);
-    },
-  });
-
-  const compiled = compileFlexLayout(flex, createFlexProxyContext(context));
-  const allocationBounds = compiled.allocationBounds ?? { x: 0, y: 0, width: 0, height: 0 };
-  const artifactItems = compiled.artifact?.items;
-
-  let mergedVisual: BoundsRect | undefined;
-  if (shouldCaptureArtifacts && artifactItems !== undefined) {
-    for (const item of artifactItems) {
-      if (item.visualBounds.width > 0 || item.visualBounds.height > 0) {
-        mergedVisual = mergeBoundsRects(mergedVisual, item.visualBounds);
-      }
-    }
-  }
-
+  const result = visitRegion(ctx, { child: root, key: 'main', proposal, address: 'frame', axis: requestedAxis });
   return {
-    children: compiled.children,
-    allocationBounds,
-    visualBounds: mergedVisual ?? allocationBounds,
-    ...(artifactItems === undefined ? {} : { artifactItems }),
-    nestedBySourceIndex,
+    ...result,
+    slotSize: {
+      width: calculateAxisSlotSize(result.allocationBounds.width, proposal.x),
+      height: calculateAxisSlotSize(result.allocationBounds.height, proposal.y),
+    },
   };
 };

@@ -5,16 +5,16 @@ import {
   BuiltinReducerOperationKind,
   BuiltinSelectorOperationKind,
   FieldMeasurementType,
-  DEFAULT_TRANSFORM_CONTEXT,
-  defineRowSelector,
-  defineRowSelectorImplementation,
-  defineStatisticsReducer,
-  defineStatisticsReducerImplementation,
+  DEFAULT_DATA_TRANSFORM_CONTEXT,
+  defineDataSelector,
+  defineDataSelectorImplementation,
+  defineDataReducer,
+  defineDataReducerImplementation,
   ReducerOperationSchema,
-  resolveRowSelectorImplementationRegistry,
-  resolveRowSelectorRegistry,
-  resolveStatisticsReducerImplementationRegistry,
-  resolveStatisticsReducerRegistry,
+  resolveDataSelectorImplementationRegistry,
+  resolveDataSelectorRegistry,
+  resolveDataReducerImplementationRegistry,
+  resolveDataReducerRegistry,
   SelectorOperationSchema,
 } from '../../src';
 import {
@@ -27,8 +27,8 @@ import { BUILTIN_SELECTOR_OPERATION_SCHEMAS, resolveSelectorComputation } from '
 
 describe('统计提供者 schema 边界', () => {
   it('对每个内置定义使用 schema 所属模块实例', () => {
-    const reducerRegistry = resolveStatisticsReducerRegistry();
-    const selectorRegistry = resolveRowSelectorRegistry();
+    const reducerRegistry = resolveDataReducerRegistry();
+    const selectorRegistry = resolveDataSelectorRegistry();
     const reducerSchemas = [
       [BuiltinReducerOperationKind.Count, BUILTIN_REDUCER_OPERATION_SCHEMAS.Count],
       [BuiltinReducerOperationKind.Sum, BUILTIN_REDUCER_OPERATION_SCHEMAS.Sum],
@@ -61,9 +61,9 @@ describe('统计提供者 schema 边界', () => {
     const selector = { kind: BuiltinSelectorOperationKind.Min, by: 'value', typo: true } as const;
 
     expect(ReducerOperationSchema.safeParse(reducer).success).toBe(false);
-    expect(() => resolveReducerComputation(reducer, DEFAULT_TRANSFORM_CONTEXT)([{ value: 2 }])).toThrow();
+    expect(() => resolveReducerComputation(reducer, DEFAULT_DATA_TRANSFORM_CONTEXT)([{ value: 2 }])).toThrow();
     expect(SelectorOperationSchema.safeParse(selector).success).toBe(false);
-    expect(() => resolveSelectorComputation(selector, DEFAULT_TRANSFORM_CONTEXT)([{ value: 2 }])).toThrow();
+    expect(() => resolveSelectorComputation(selector, DEFAULT_DATA_TRANSFORM_CONTEXT)([{ value: 2 }])).toThrow();
   });
 
   it('公开标量缩减器和两个扩展端点的连续输出描述符', () => {
@@ -87,12 +87,12 @@ describe('统计提供者 schema 边界', () => {
   });
 
   it('将注册的归约器描述符用于自定义标量候选', () => {
-    const definition = defineStatisticsReducer({
+    const definition = defineDataReducer({
       kind: 'custom-scalar',
       schema: strictObject({ kind: literal('custom-scalar'), as: string() }),
       outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
     });
-    const registry = resolveStatisticsReducerRegistry([definition]);
+    const registry = resolveDataReducerRegistry([definition]);
 
     expect(reducerOutputDescriptors({ kind: 'custom-scalar', as: 'metric' }, registry)).toEqual([
       { field: 'metric', type: FieldMeasurementType.Continuous },
@@ -102,7 +102,7 @@ describe('统计提供者 schema 边界', () => {
 
   it('将自定义归约器 schema 转换输出直接传递到其定义', () => {
     let observed: unknown;
-    const definition = defineStatisticsReducer({
+    const definition = defineDataReducer({
       kind: 'unsafe-output',
       schema: strictObject({
         kind: literal('unsafe-output'),
@@ -110,7 +110,7 @@ describe('统计提供者 schema 边界', () => {
       }),
       outputs: () => [],
     });
-    const definitionImplementation = defineStatisticsReducerImplementation({
+    const definitionImplementation = defineDataReducerImplementation({
       definition,
       reduce: (_rows, operation) => {
         observed = operation.stamp;
@@ -118,10 +118,10 @@ describe('统计提供者 schema 边界', () => {
       },
     });
     const context = {
-      ...DEFAULT_TRANSFORM_CONTEXT,
-      statisticsReducerRegistry: resolveStatisticsReducerRegistry([definition]),
-      statisticsReducerImplementationRegistry: resolveStatisticsReducerImplementationRegistry(
-        resolveStatisticsReducerRegistry([definition]),
+      ...DEFAULT_DATA_TRANSFORM_CONTEXT,
+      dataReducerRegistry: resolveDataReducerRegistry([definition]),
+      dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(
+        resolveDataReducerRegistry([definition]),
         [definitionImplementation],
       ),
     };
@@ -133,14 +133,14 @@ describe('统计提供者 schema 边界', () => {
 
   it('将自定义选择器 schema 转换输出直接传递到其定义', () => {
     let observed: unknown;
-    const definition = defineRowSelector({
+    const definition = defineDataSelector({
       kind: 'unsafe-selector-output',
       schema: strictObject({
         kind: literal('unsafe-selector-output'),
         stamp: string().transform(value => new Date(value)),
       }),
     });
-    const definitionImplementation = defineRowSelectorImplementation({
+    const definitionImplementation = defineDataSelectorImplementation({
       definition,
       select: (_rows, operation) => {
         observed = operation.stamp;
@@ -148,10 +148,10 @@ describe('统计提供者 schema 边界', () => {
       },
     });
     const context = {
-      ...DEFAULT_TRANSFORM_CONTEXT,
-      rowSelectorRegistry: resolveRowSelectorRegistry([definition]),
-      rowSelectorImplementationRegistry: resolveRowSelectorImplementationRegistry(
-        resolveRowSelectorRegistry([definition]),
+      ...DEFAULT_DATA_TRANSFORM_CONTEXT,
+      dataSelectorRegistry: resolveDataSelectorRegistry([definition]),
+      dataSelectorImplementationRegistry: resolveDataSelectorImplementationRegistry(
+        resolveDataSelectorRegistry([definition]),
         [definitionImplementation],
       ),
     };

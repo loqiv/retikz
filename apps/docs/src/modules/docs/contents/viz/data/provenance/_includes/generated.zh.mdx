@@ -4,7 +4,7 @@
 
 #### <ApiSourceLink label={"SOURCE_INDEX"} path={"packages/viz/data/src/provenance/source.ts"} startLine={7}>SOURCE_INDEX</ApiSourceLink>
 
-数据进入 pipeline 时给每行打 `row[SOURCE_INDEX]=i`；Symbol 键不进 JSON.stringify，也不会被字符串路径解析读取
+数据进入变换流程时可写入 `row[SOURCE_INDEX] = i`；Symbol 键不会出现在 `JSON.stringify` 或字符串字段路径读取中
 
 ```ts
 export const SOURCE_INDEX = Symbol('retikz.data.sourceIndex');
@@ -12,13 +12,13 @@ export const SOURCE_INDEX = Symbol('retikz.data.sourceIndex');
 
 #### <ApiSourceLink label={"SOURCE_INDICES"} path={"packages/viz/data/src/provenance/source.ts"} startLine={23}>SOURCE_INDICES</ApiSourceLink>
 
-聚合 / 分箱等输出行可代表一组源行，故 provenance 记录源行索引集合
+聚合、分箱等改变行数的变换可写入 `row[SOURCE_INDICES] = [...]`，记录该输出行对应的一组原始行下标
 
 ```ts
 export const SOURCE_INDICES = Symbol('retikz.data.sourceIndices');
 ```
 
-#### <ApiSourceLink label={"tagSourceIndex"} path={"packages/viz/data/src/provenance/source.ts"} startLine={76}>tagSourceIndex</ApiSourceLink>
+#### <ApiSourceLink label={"tagSourceIndex"} path={"packages/viz/data/src/provenance/source.ts"} startLine={78}>tagSourceIndex</ApiSourceLink>
 
 已有行级或组级来源身份保持不变；未标记行才使用当前数组下标。object spread 会保留可枚举 symbol 属性，readFieldPath / JSON 都忽略它
 
@@ -28,10 +28,10 @@ export const SOURCE_INDICES = Symbol('retikz.data.sourceIndices');
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称   | 类型 / 签名         | 说明                                                           |
-| ------ | ------ | ------------------- | -------------------------------------------------------------- |
-| 参数   | `rows` | `Array<DataRecord>` | 待标记的输入行                                                 |
-| 返回值 | —      | `Array<DataRecord>` | 新数组及各行的浅拷贝；保留已有来源，为未标记行建立当前下标来源 |
+| 类别 | 名称 | 类型 / 签名 | 说明 |
+| --- | --- | --- | --- |
+| 参数 | `rows` | `Array<DataRecord>` | 待标记的输入行 |
+| 返回值 | — | `Array<DataRecord>` | 新数组及各行的浅拷贝；保留已有来源，为未标记行建立当前下标来源 |
 
 </ApiTable>
 
@@ -55,10 +55,10 @@ export declare const tagSourceIndex: (rows: Array<DataRecord>) => Array<DataReco
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称  | 类型 / 签名           | 说明                                 |
-| ------ | ----- | --------------------- | ------------------------------------ |
-| 参数   | `row` | `DataRecord`          | 待读取来源的行                       |
-| 返回值 | —     | `number \| undefined` | 单行来源索引；不存在时返回 undefined |
+| 类别 | 名称 | 类型 / 签名 | 说明 |
+| --- | --- | --- | --- |
+| 参数 | `row` | `DataRecord` | 待读取来源的数据行 |
+| 返回值 | — | `number \| undefined` | 零基来源下标；未打标记时返回 `undefined` |
 
 </ApiTable>
 
@@ -74,7 +74,7 @@ export declare const readSourceIndex: (row: DataRecord) => number | undefined;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"readSourceIndices"} path={"packages/viz/data/src/provenance/source.ts"} startLine={38}>readSourceIndices</ApiSourceLink>
+#### <ApiSourceLink label={"readSourceIndices"} path={"packages/viz/data/src/provenance/source.ts"} startLine={43}>readSourceIndices</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -82,10 +82,10 @@ export declare const readSourceIndex: (row: DataRecord) => number | undefined;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称  | 类型 / 签名                  | 说明                                               |
-| ------ | ----- | ---------------------------- | -------------------------------------------------- |
-| 参数   | `row` | `DataRecord`                 | 待读取来源的行                                     |
-| 返回值 | —     | `Array<number> \| undefined` | 行上保存的来源索引数组引用；不存在时返回 undefined |
+| 类别 | 名称 | 类型 / 签名 | 说明 |
+| --- | --- | --- | --- |
+| 参数 | `row` | `DataRecord` | 待读取来源的数据行（如分箱或汇总输出行） |
+| 返回值 | — | `Array<number> \| undefined` | 挂在行上的来源下标数组引用；不存在时返回 `undefined` |
 
 </ApiTable>
 
@@ -109,19 +109,21 @@ export declare const readSourceIndices: (row: DataRecord) => Array<number> | und
 
 <DocTab value="members" label="属性">
 
+
+
 <ApiTable>
 
-| 成员                  | 类型                                   | 默认值                                | 说明                                                                        |
-| --------------------- | -------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------- |
-| `calculationDetails?` | `false \| DataValueSampleOptions`      | `false`                               | 记录 reducer 输入值或 selector 候选详情，必须显式限制行数和字段             |
-| `fieldFlow?`          | `boolean`                              | `false`                               | 记录字段级读取 / 产出关系                                                   |
-| `reducerOperations?`  | `boolean`                              | `false`                               | 记录 reducer kind、目标字段和输入字段，不记录每行输入值                     |
-| `retainEvents?`       | `boolean`                              | `options.sink === undefined`          | 使用 sink 时是否仍在返回值中保留 events；默认 false，未设置 sink 时始终保留 |
-| `rowSamples?`         | `false \| DataValueSampleOptions`      | `false`                               | 记录 transform 前后 row 样本，必须显式限制行数和字段                        |
-| `selectorOperations?` | `boolean`                              | `false`                               | 记录 selector kind、排序 / 分组选项和被选行 sourceIdentity，不记录候选排名  |
-| `sink?`               | `DataLineageSink`                      | —                                     | 事件流式消费回调                                                            |
-| `sourceIdentity?`     | `boolean \| DataSourceIdentityOptions` | `{ mode: 'summary', maxIndices: 20 }` | 记录 sourceIndex / sourceIndices；对象存在时默认 summary + maxIndices: 20   |
-| `transformSteps?`     | `boolean`                              | `true`                                | 记录 transform 顺序、kind、输入 / 输出行数与输入 / 输出字段                 |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `calculationDetails?` | `false \| DataValueSampleOptions` | `false` | 是否记录归约输入值或选择器候选详情；开启时必须通过白名单显式限制行数和字段 |
+| `fieldFlow?` | `boolean` | `false` | 是否记录字段级别的读取与产出关系 |
+| `reducerOperations?` | `boolean` | `false` | 是否记录统计归约操作的类型与字段摘要（不记录具体行值） |
+| `retainEvents?` | `boolean` | `options.sink === undefined` | 配置了 `sink` 时是否仍在返回结果中保留 `events` 数组；未设置 `sink` 时始终保留 |
+| `rowSamples?` | `false \| DataValueSampleOptions` | `false` | 是否记录变换前后的行值样本；开启时必须通过白名单显式限制行数和字段 |
+| `selectorOperations?` | `boolean` | `false` | 是否记录行选择器的类型、选项与被选行来源摘要（不记录候选排名） |
+| `sink?` | `DataLineageSink` | — | 流式接收血缘事件的回调函数 |
+| `sourceIdentity?` | `boolean \| DataSourceIdentityOptions` | `{ mode: 'summary', maxIndices: 20 }` | 是否记录行来源索引；传 `true` 时使用默认摘要配置 |
+| `transformSteps?` | `boolean` | `true` | 是否记录每步变换的顺序、类型、输入输出行数与字段 |
 
 </ApiTable>
 
@@ -131,15 +133,15 @@ export declare const readSourceIndices: (row: DataRecord) => Array<number> | und
 
 ```ts
 export type DataLineageOptions = {
-  sourceIdentity?: boolean | DataSourceIdentityOptions;
-  transformSteps?: boolean;
-  fieldFlow?: boolean;
-  reducerOperations?: boolean;
-  selectorOperations?: boolean;
-  rowSamples?: false | DataValueSampleOptions;
-  calculationDetails?: false | DataValueSampleOptions;
-  sink?: DataLineageSink;
-  retainEvents?: boolean;
+    sourceIdentity?: boolean | DataSourceIdentityOptions;
+    transformSteps?: boolean;
+    fieldFlow?: boolean;
+    reducerOperations?: boolean;
+    selectorOperations?: boolean;
+    rowSamples?: false | DataValueSampleOptions;
+    calculationDetails?: false | DataValueSampleOptions;
+    sink?: DataLineageSink;
+    retainEvents?: boolean;
 };
 ```
 
@@ -151,8 +153,8 @@ export type DataLineageOptions = {
 
 ```ts
 export const DataSourceIdentityMode = {
-  Summary: 'summary',
-  Full: 'full',
+    Summary: 'summary',
+    Full: 'full',
 } as const;
 
 export type DataSourceIdentityMode = ValueOf<typeof DataSourceIdentityMode>;
@@ -164,12 +166,14 @@ export type DataSourceIdentityMode = ValueOf<typeof DataSourceIdentityMode>;
 
 <DocTab value="members" label="属性">
 
+
+
 <ApiTable>
 
-| 成员          | 类型                     | 默认值      | 说明                                                             |
-| ------------- | ------------------------ | ----------- | ---------------------------------------------------------------- |
-| `maxIndices?` | `number`                 | `20`        | summary 模式下保留的 sourceIndices 前缀长度，必须为正整数        |
-| `mode?`       | `DataSourceIdentityMode` | `'summary'` | summary 只记录 count + 前 maxIndices 个索引；full 只允许显式开启 |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `maxIndices?` | `number` | `20` | `summary` 模式下最多保留的来源索引数量，必须为正整数 |
+| `mode?` | `DataSourceIdentityMode` | `'summary'` | 来源索引记录模式；`summary` 仅保留总数与前 `maxIndices` 个索引，`full` 记录全部索引 |
 
 </ApiTable>
 
@@ -179,8 +183,8 @@ export type DataSourceIdentityMode = ValueOf<typeof DataSourceIdentityMode>;
 
 ```ts
 export type DataSourceIdentityOptions = {
-  mode?: DataSourceIdentityMode;
-  maxIndices?: number;
+    mode?: DataSourceIdentityMode;
+    maxIndices?: number;
 };
 ```
 
@@ -194,12 +198,14 @@ export type DataSourceIdentityOptions = {
 
 <DocTab value="members" label="属性">
 
+
+
 <ApiTable>
 
-| 成员      | 类型            | 默认值 | 说明                                                   |
-| --------- | --------------- | ------ | ------------------------------------------------------ |
-| `fields`  | `Array<string>` | —      | 允许记录值的字段白名单，必须非空；不允许省略后记录整行 |
-| `maxRows` | `number`        | —      | 最大记录行数，必须为正整数                             |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `fields` | `Array<string>` | — | 允许记录值的字段白名单，必须非空，禁止省略后记录整行 |
+| `maxRows` | `number` | — | 最多记录的样本行数，必须为正整数 |
 
 </ApiTable>
 
@@ -209,8 +215,8 @@ export type DataSourceIdentityOptions = {
 
 ```ts
 export type DataValueSampleOptions = {
-  maxRows: number;
-  fields: Array<string>;
+    maxRows: number;
+    fields: Array<string>;
 };
 ```
 
@@ -226,14 +232,16 @@ export type DataValueSampleOptions = {
 
 <DocTab value="members" label="属性">
 
+
+
 <ApiTable>
 
-| 成员        | 类型                     | 默认值 | 说明                                                            |
-| ----------- | ------------------------ | ------ | --------------------------------------------------------------- |
-| `count`     | `number`                 | —      | 来源索引总数                                                    |
-| `indices`   | `Array<number>`          | —      | 记录的来源索引；summary 模式为 capped 前缀，full 模式为完整列表 |
-| `mode`      | `DataSourceIdentityMode` | —      | 记录模式；summary 是默认安全摘要，full 只在显式开启时出现       |
-| `truncated` | `boolean`                | —      | summary 模式下是否因 maxIndices 截断                            |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `count` | `number` | — | 来源索引总数 |
+| `indices` | `Array<number>` | — | 记录到的来源索引；`summary` 模式为截断后的前缀，`full` 模式为完整列表 |
+| `mode` | `DataSourceIdentityMode` | — | 当前摘要使用的记录模式 |
+| `truncated` | `boolean` | — | `summary` 模式下是否因超过 `maxIndices` 而被截断 |
 
 </ApiTable>
 
@@ -243,10 +251,10 @@ export type DataValueSampleOptions = {
 
 ```ts
 export type DataSourceIdentity = {
-  mode: DataSourceIdentityMode;
-  count: number;
-  indices: Array<number>;
-  truncated: boolean;
+    mode: DataSourceIdentityMode;
+    count: number;
+    indices: Array<number>;
+    truncated: boolean;
 };
 ```
 
@@ -262,11 +270,11 @@ export type DataSourceIdentity = {
 
 <ApiTable>
 
-| 成员              | 类型                 | 默认值 | 说明             |
-| ----------------- | -------------------- | ------ | ---------------- |
-| `kind`            | `'source'`           | —      | 事件类型         |
-| `rowCount`        | `number`             | —      | 输入数据行数     |
-| `sourceIdentity?` | `DataSourceIdentity` | —      | 输入来源索引摘要 |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `kind` | `'source'` | — | 事件种类标识 |
+| `rowCount` | `number` | — | 输入数据行数 |
+| `sourceIdentity?` | `DataSourceIdentity` | — | 输入行的来源索引摘要 |
 
 </ApiTable>
 
@@ -276,17 +284,17 @@ export type DataSourceIdentity = {
 
 <ApiTable>
 
-| 成员                    | 类型                 | 默认值 | 说明                         |
-| ----------------------- | -------------------- | ------ | ---------------------------- |
-| `inputFields`           | `Array<string>`      | —      | definition 声明的输入字段    |
-| `inputRowCount`         | `number`             | —      | 输入行数                     |
-| `inputSourceIdentity?`  | `DataSourceIdentity` | —      | 输入来源索引摘要             |
-| `kind`                  | `'transformStep'`    | —      | 事件类型                     |
-| `operationIndex`        | `number`             | —      | transform 在声明数组中的下标 |
-| `operationKind`         | `string`             | —      | 数据变换种类                 |
-| `outputFields`          | `Array<string>`      | —      | definition 声明的输出字段    |
-| `outputRowCount`        | `number`             | —      | 输出行数                     |
-| `outputSourceIdentity?` | `DataSourceIdentity` | —      | 输出来源索引摘要             |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `inputFields` | `Array<string>` | — | 变换声明读取的输入字段列表 |
+| `inputRowCount` | `number` | — | 变换前的行数 |
+| `inputSourceIdentity?` | `DataSourceIdentity` | — | 输入行的来源索引摘要 |
+| `kind` | `'transformStep'` | — | 事件种类标识 |
+| `operationIndex` | `number` | — | 当前变换在声明数组中的零基下标 |
+| `operationKind` | `string` | — | 变换操作类型名称 |
+| `outputFields` | `Array<string>` | — | 变换声明产出的输出字段列表 |
+| `outputRowCount` | `number` | — | 变换后的行数 |
+| `outputSourceIdentity?` | `DataSourceIdentity` | — | 输出行的来源索引摘要 |
 
 </ApiTable>
 
@@ -296,13 +304,13 @@ export type DataSourceIdentity = {
 
 <ApiTable>
 
-| 成员             | 类型            | 默认值 | 说明                         |
-| ---------------- | --------------- | ------ | ---------------------------- |
-| `inputFields`    | `Array<string>` | —      | definition 声明的输入字段    |
-| `kind`           | `'fieldFlow'`   | —      | 事件类型                     |
-| `operationIndex` | `number`        | —      | transform 在声明数组中的下标 |
-| `operationKind`  | `string`        | —      | 数据变换种类                 |
-| `outputFields`   | `Array<string>` | —      | definition 声明的输出字段    |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `inputFields` | `Array<string>` | — | 变换声明读取的输入字段列表 |
+| `kind` | `'fieldFlow'` | — | 事件种类标识 |
+| `operationIndex` | `number` | — | 当前变换在声明数组中的零基下标 |
+| `operationKind` | `string` | — | 变换操作类型名称 |
+| `outputFields` | `Array<string>` | — | 变换声明产出的输出字段列表 |
 
 </ApiTable>
 
@@ -312,16 +320,16 @@ export type DataSourceIdentity = {
 
 <ApiTable>
 
-| 成员              | 类型                     | 默认值 | 说明                                                                    |
-| ----------------- | ------------------------ | ------ | ----------------------------------------------------------------------- |
-| `detailRows?`     | `Array<DataRecord>`      | —      | 诊断详情样本；仅 calculationDetails 开启时存在                          |
-| `inputFields`     | `Array<string>`          | —      | definition 声明的输入字段                                               |
-| `kind`            | `'reducerOperation'`     | —      | 事件类型                                                                |
-| `operation`       | `IRDataReducerOperation` | —      | reducer operation 配置摘要；只包含 JSON-safe operation 字段，不包含行值 |
-| `operationKind`   | `string`                 | —      | 聚合归约种类                                                            |
-| `outputFields`    | `Array<string>`          | —      | definition 声明的输出字段                                               |
-| `rowCount`        | `number`                 | —      | reducer 本次消费的行数                                                  |
-| `sourceIdentity?` | `DataSourceIdentity`     | —      | reducer 输入行来源摘要                                                  |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `detailRows?` | `Array<DataRecord>` | — | 计算详情样本，仅在开启 `calculationDetails` 时存在 |
+| `inputFields` | `Array<string>` | — | 归约声明读取的输入字段列表 |
+| `kind` | `'reducerOperation'` | — | 事件种类标识 |
+| `operation` | `IRDataReducerOperation` | — | 归约操作的可序列化配置摘要，不包含具体行值 |
+| `operationKind` | `string` | — | 归约操作类型名称 |
+| `outputFields` | `Array<string>` | — | 归约声明产出的输出字段列表 |
+| `rowCount` | `number` | — | 本次归约消费的行数 |
+| `sourceIdentity?` | `DataSourceIdentity` | — | 输入行的来源索引摘要 |
 
 </ApiTable>
 
@@ -331,16 +339,16 @@ export type DataSourceIdentity = {
 
 <ApiTable>
 
-| 成员                      | 类型                      | 默认值 | 说明                                                                     |
-| ------------------------- | ------------------------- | ------ | ------------------------------------------------------------------------ |
-| `detailRows?`             | `Array<DataRecord>`       | —      | 诊断详情样本；仅 calculationDetails 开启时存在                           |
-| `inputFields`             | `Array<string>`           | —      | definition 声明的输入字段                                                |
-| `kind`                    | `'selectorOperation'`     | —      | 事件类型                                                                 |
-| `operation`               | `IRDataSelectorOperation` | —      | selector operation 配置摘要；只包含 JSON-safe operation 字段，不包含行值 |
-| `operationKind`           | `string`                  | —      | 选择器种类                                                               |
-| `rowCount`                | `number`                  | —      | selector 本次消费的行数                                                  |
-| `selectedSourceIdentity?` | `DataSourceIdentity`      | —      | 被选行来源摘要                                                           |
-| `sourceIdentity?`         | `DataSourceIdentity`      | —      | selector 输入行来源摘要                                                  |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `detailRows?` | `Array<DataRecord>` | — | 计算详情样本，仅在开启 `calculationDetails` 时存在 |
+| `inputFields` | `Array<string>` | — | 选择器声明读取的输入字段列表 |
+| `kind` | `'selectorOperation'` | — | 事件种类标识 |
+| `operation` | `IRDataSelectorOperation` | — | 选择器操作的可序列化配置摘要，不包含具体行值 |
+| `operationKind` | `string` | — | 选择器操作类型名称 |
+| `rowCount` | `number` | — | 本次选择消费的候选行数 |
+| `selectedSourceIdentity?` | `DataSourceIdentity` | — | 被选中行的来源索引摘要 |
+| `sourceIdentity?` | `DataSourceIdentity` | — | 候选行的来源索引摘要 |
 
 </ApiTable>
 
@@ -350,13 +358,13 @@ export type DataSourceIdentity = {
 
 <ApiTable>
 
-| 成员             | 类型                  | 默认值 | 说明                            |
-| ---------------- | --------------------- | ------ | ------------------------------- |
-| `kind`           | `'rowSample'`         | —      | 事件类型                        |
-| `operationIndex` | `number`              | —      | transform 在声明数组中的下标    |
-| `operationKind`  | `string`              | —      | 数据变换种类                    |
-| `phase`          | `'input' \| 'output'` | —      | 样本来自 transform 输入还是输出 |
-| `rows`           | `Array<DataRecord>`   | —      | 裁剪后的 row 样本               |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `kind` | `'rowSample'` | — | 事件种类标识 |
+| `operationIndex` | `number` | — | 当前变换在声明数组中的零基下标 |
+| `operationKind` | `string` | — | 变换操作类型名称 |
+| `phase` | `'input' \| 'output'` | — | 样本采集时机：变换输入前或输出后 |
+| `rows` | `Array<DataRecord>` | — | 按白名单字段和行数上限裁剪后的样本行 |
 
 </ApiTable>
 
@@ -365,13 +373,7 @@ export type DataSourceIdentity = {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type DataLineageEvent =
-  | DataLineageSourceEvent
-  | DataLineageTransformStepEvent
-  | DataLineageFieldFlowEvent
-  | DataLineageReducerEvent
-  | DataLineageSelectorEvent
-  | DataLineageSampleEvent;
+export type DataLineageEvent = DataLineageSourceEvent | DataLineageTransformStepEvent | DataLineageFieldFlowEvent | DataLineageReducerEvent | DataLineageSelectorEvent | DataLineageSampleEvent;
 ```
 
 </DocTab>
@@ -384,13 +386,15 @@ export type DataLineageEvent =
 
 <DocTab value="members" label="属性">
 
+
+
 <ApiTable>
 
-| 成员              | 类型                 | 默认值 | 说明             |
-| ----------------- | -------------------- | ------ | ---------------- |
-| `kind`            | `'source'`           | —      | 事件类型         |
-| `rowCount`        | `number`             | —      | 输入数据行数     |
-| `sourceIdentity?` | `DataSourceIdentity` | —      | 输入来源索引摘要 |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `kind` | `'source'` | — | 事件种类标识 |
+| `rowCount` | `number` | — | 输入数据行数 |
+| `sourceIdentity?` | `DataSourceIdentity` | — | 输入行的来源索引摘要 |
 
 </ApiTable>
 
@@ -400,9 +404,9 @@ export type DataLineageEvent =
 
 ```ts
 export type DataLineageSourceEvent = {
-  kind: 'source';
-  rowCount: number;
-  sourceIdentity?: DataSourceIdentity;
+    kind: 'source';
+    rowCount: number;
+    sourceIdentity?: DataSourceIdentity;
 };
 ```
 
@@ -416,19 +420,21 @@ export type DataLineageSourceEvent = {
 
 <DocTab value="members" label="属性">
 
+
+
 <ApiTable>
 
-| 成员                    | 类型                 | 默认值 | 说明                         |
-| ----------------------- | -------------------- | ------ | ---------------------------- |
-| `inputFields`           | `Array<string>`      | —      | definition 声明的输入字段    |
-| `inputRowCount`         | `number`             | —      | 输入行数                     |
-| `inputSourceIdentity?`  | `DataSourceIdentity` | —      | 输入来源索引摘要             |
-| `kind`                  | `'transformStep'`    | —      | 事件类型                     |
-| `operationIndex`        | `number`             | —      | transform 在声明数组中的下标 |
-| `operationKind`         | `string`             | —      | 数据变换种类                 |
-| `outputFields`          | `Array<string>`      | —      | definition 声明的输出字段    |
-| `outputRowCount`        | `number`             | —      | 输出行数                     |
-| `outputSourceIdentity?` | `DataSourceIdentity` | —      | 输出来源索引摘要             |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `inputFields` | `Array<string>` | — | 变换声明读取的输入字段列表 |
+| `inputRowCount` | `number` | — | 变换前的行数 |
+| `inputSourceIdentity?` | `DataSourceIdentity` | — | 输入行的来源索引摘要 |
+| `kind` | `'transformStep'` | — | 事件种类标识 |
+| `operationIndex` | `number` | — | 当前变换在声明数组中的零基下标 |
+| `operationKind` | `string` | — | 变换操作类型名称 |
+| `outputFields` | `Array<string>` | — | 变换声明产出的输出字段列表 |
+| `outputRowCount` | `number` | — | 变换后的行数 |
+| `outputSourceIdentity?` | `DataSourceIdentity` | — | 输出行的来源索引摘要 |
 
 </ApiTable>
 
@@ -438,15 +444,15 @@ export type DataLineageSourceEvent = {
 
 ```ts
 export type DataLineageTransformStepEvent = {
-  kind: 'transformStep';
-  operationIndex: number;
-  operationKind: string;
-  inputRowCount: number;
-  outputRowCount: number;
-  inputFields: Array<string>;
-  outputFields: Array<string>;
-  inputSourceIdentity?: DataSourceIdentity;
-  outputSourceIdentity?: DataSourceIdentity;
+    kind: 'transformStep';
+    operationIndex: number;
+    operationKind: string;
+    inputRowCount: number;
+    outputRowCount: number;
+    inputFields: Array<string>;
+    outputFields: Array<string>;
+    inputSourceIdentity?: DataSourceIdentity;
+    outputSourceIdentity?: DataSourceIdentity;
 };
 ```
 
@@ -460,15 +466,17 @@ export type DataLineageTransformStepEvent = {
 
 <DocTab value="members" label="属性">
 
+
+
 <ApiTable>
 
-| 成员             | 类型            | 默认值 | 说明                         |
-| ---------------- | --------------- | ------ | ---------------------------- |
-| `inputFields`    | `Array<string>` | —      | definition 声明的输入字段    |
-| `kind`           | `'fieldFlow'`   | —      | 事件类型                     |
-| `operationIndex` | `number`        | —      | transform 在声明数组中的下标 |
-| `operationKind`  | `string`        | —      | 数据变换种类                 |
-| `outputFields`   | `Array<string>` | —      | definition 声明的输出字段    |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `inputFields` | `Array<string>` | — | 变换声明读取的输入字段列表 |
+| `kind` | `'fieldFlow'` | — | 事件种类标识 |
+| `operationIndex` | `number` | — | 当前变换在声明数组中的零基下标 |
+| `operationKind` | `string` | — | 变换操作类型名称 |
+| `outputFields` | `Array<string>` | — | 变换声明产出的输出字段列表 |
 
 </ApiTable>
 
@@ -478,11 +486,11 @@ export type DataLineageTransformStepEvent = {
 
 ```ts
 export type DataLineageFieldFlowEvent = {
-  kind: 'fieldFlow';
-  operationIndex: number;
-  operationKind: string;
-  inputFields: Array<string>;
-  outputFields: Array<string>;
+    kind: 'fieldFlow';
+    operationIndex: number;
+    operationKind: string;
+    inputFields: Array<string>;
+    outputFields: Array<string>;
 };
 ```
 
@@ -496,18 +504,20 @@ export type DataLineageFieldFlowEvent = {
 
 <DocTab value="members" label="属性">
 
+
+
 <ApiTable>
 
-| 成员              | 类型                     | 默认值 | 说明                                                                    |
-| ----------------- | ------------------------ | ------ | ----------------------------------------------------------------------- |
-| `detailRows?`     | `Array<DataRecord>`      | —      | 诊断详情样本；仅 calculationDetails 开启时存在                          |
-| `inputFields`     | `Array<string>`          | —      | definition 声明的输入字段                                               |
-| `kind`            | `'reducerOperation'`     | —      | 事件类型                                                                |
-| `operation`       | `IRDataReducerOperation` | —      | reducer operation 配置摘要；只包含 JSON-safe operation 字段，不包含行值 |
-| `operationKind`   | `string`                 | —      | 聚合归约种类                                                            |
-| `outputFields`    | `Array<string>`          | —      | definition 声明的输出字段                                               |
-| `rowCount`        | `number`                 | —      | reducer 本次消费的行数                                                  |
-| `sourceIdentity?` | `DataSourceIdentity`     | —      | reducer 输入行来源摘要                                                  |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `detailRows?` | `Array<DataRecord>` | — | 计算详情样本，仅在开启 `calculationDetails` 时存在 |
+| `inputFields` | `Array<string>` | — | 归约声明读取的输入字段列表 |
+| `kind` | `'reducerOperation'` | — | 事件种类标识 |
+| `operation` | `IRDataReducerOperation` | — | 归约操作的可序列化配置摘要，不包含具体行值 |
+| `operationKind` | `string` | — | 归约操作类型名称 |
+| `outputFields` | `Array<string>` | — | 归约声明产出的输出字段列表 |
+| `rowCount` | `number` | — | 本次归约消费的行数 |
+| `sourceIdentity?` | `DataSourceIdentity` | — | 输入行的来源索引摘要 |
 
 </ApiTable>
 
@@ -517,14 +527,14 @@ export type DataLineageFieldFlowEvent = {
 
 ```ts
 export type DataLineageReducerEvent = {
-  kind: 'reducerOperation';
-  operationKind: string;
-  operation: IRDataReducerOperation;
-  inputFields: Array<string>;
-  outputFields: Array<string>;
-  rowCount: number;
-  sourceIdentity?: DataSourceIdentity;
-  detailRows?: Array<DataRecord>;
+    kind: 'reducerOperation';
+    operationKind: string;
+    operation: IRDataReducerOperation;
+    inputFields: Array<string>;
+    outputFields: Array<string>;
+    rowCount: number;
+    sourceIdentity?: DataSourceIdentity;
+    detailRows?: Array<DataRecord>;
 };
 ```
 
@@ -538,18 +548,20 @@ export type DataLineageReducerEvent = {
 
 <DocTab value="members" label="属性">
 
+
+
 <ApiTable>
 
-| 成员                      | 类型                      | 默认值 | 说明                                                                     |
-| ------------------------- | ------------------------- | ------ | ------------------------------------------------------------------------ |
-| `detailRows?`             | `Array<DataRecord>`       | —      | 诊断详情样本；仅 calculationDetails 开启时存在                           |
-| `inputFields`             | `Array<string>`           | —      | definition 声明的输入字段                                                |
-| `kind`                    | `'selectorOperation'`     | —      | 事件类型                                                                 |
-| `operation`               | `IRDataSelectorOperation` | —      | selector operation 配置摘要；只包含 JSON-safe operation 字段，不包含行值 |
-| `operationKind`           | `string`                  | —      | 选择器种类                                                               |
-| `rowCount`                | `number`                  | —      | selector 本次消费的行数                                                  |
-| `selectedSourceIdentity?` | `DataSourceIdentity`      | —      | 被选行来源摘要                                                           |
-| `sourceIdentity?`         | `DataSourceIdentity`      | —      | selector 输入行来源摘要                                                  |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `detailRows?` | `Array<DataRecord>` | — | 计算详情样本，仅在开启 `calculationDetails` 时存在 |
+| `inputFields` | `Array<string>` | — | 选择器声明读取的输入字段列表 |
+| `kind` | `'selectorOperation'` | — | 事件种类标识 |
+| `operation` | `IRDataSelectorOperation` | — | 选择器操作的可序列化配置摘要，不包含具体行值 |
+| `operationKind` | `string` | — | 选择器操作类型名称 |
+| `rowCount` | `number` | — | 本次选择消费的候选行数 |
+| `selectedSourceIdentity?` | `DataSourceIdentity` | — | 被选中行的来源索引摘要 |
+| `sourceIdentity?` | `DataSourceIdentity` | — | 候选行的来源索引摘要 |
 
 </ApiTable>
 
@@ -559,14 +571,14 @@ export type DataLineageReducerEvent = {
 
 ```ts
 export type DataLineageSelectorEvent = {
-  kind: 'selectorOperation';
-  operationKind: string;
-  operation: IRDataSelectorOperation;
-  inputFields: Array<string>;
-  rowCount: number;
-  sourceIdentity?: DataSourceIdentity;
-  selectedSourceIdentity?: DataSourceIdentity;
-  detailRows?: Array<DataRecord>;
+    kind: 'selectorOperation';
+    operationKind: string;
+    operation: IRDataSelectorOperation;
+    inputFields: Array<string>;
+    rowCount: number;
+    sourceIdentity?: DataSourceIdentity;
+    selectedSourceIdentity?: DataSourceIdentity;
+    detailRows?: Array<DataRecord>;
 };
 ```
 
@@ -580,15 +592,17 @@ export type DataLineageSelectorEvent = {
 
 <DocTab value="members" label="属性">
 
+
+
 <ApiTable>
 
-| 成员             | 类型                  | 默认值 | 说明                            |
-| ---------------- | --------------------- | ------ | ------------------------------- |
-| `kind`           | `'rowSample'`         | —      | 事件类型                        |
-| `operationIndex` | `number`              | —      | transform 在声明数组中的下标    |
-| `operationKind`  | `string`              | —      | 数据变换种类                    |
-| `phase`          | `'input' \| 'output'` | —      | 样本来自 transform 输入还是输出 |
-| `rows`           | `Array<DataRecord>`   | —      | 裁剪后的 row 样本               |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `kind` | `'rowSample'` | — | 事件种类标识 |
+| `operationIndex` | `number` | — | 当前变换在声明数组中的零基下标 |
+| `operationKind` | `string` | — | 变换操作类型名称 |
+| `phase` | `'input' \| 'output'` | — | 样本采集时机：变换输入前或输出后 |
+| `rows` | `Array<DataRecord>` | — | 按白名单字段和行数上限裁剪后的样本行 |
 
 </ApiTable>
 
@@ -598,11 +612,11 @@ export type DataLineageSelectorEvent = {
 
 ```ts
 export type DataLineageSampleEvent = {
-  kind: 'rowSample';
-  operationIndex: number;
-  operationKind: string;
-  phase: 'input' | 'output';
-  rows: Array<DataRecord>;
+    kind: 'rowSample';
+    operationIndex: number;
+    operationKind: string;
+    phase: 'input' | 'output';
+    rows: Array<DataRecord>;
 };
 ```
 
@@ -618,10 +632,10 @@ export type DataLineageSampleEvent = {
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名        | 说明                     |
-| ------ | ------- | ------------------ | ------------------------ |
-| 参数   | `event` | `DataLineageEvent` | 本次发出的链路事件       |
-| 返回值 | —       | `void`             | 回调返回值不参与执行结果 |
+| 类别 | 名称 | 类型 / 签名 | 说明 |
+| --- | --- | --- | --- |
+| 参数 | `event` | `DataLineageEvent` | 本次产生的数据血缘事件 |
+| 返回值 | — | `void` | 返回值会被忽略，不影响数据变换执行结果 |
 
 </ApiTable>
 
@@ -643,11 +657,13 @@ export type DataLineageSink = (event: DataLineageEvent) => void;
 
 <DocTab value="members" label="属性">
 
+
+
 <ApiTable>
 
-| 成员     | 类型                      | 默认值 | 说明                 |
-| -------- | ------------------------- | ------ | -------------------- |
-| `events` | `Array<DataLineageEvent>` | —      | 本次运行记录到的事件 |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `events` | `Array<DataLineageEvent>` | — | 本次运行期间保留下来的血缘事件列表 |
 
 </ApiTable>
 
@@ -657,7 +673,7 @@ export type DataLineageSink = (event: DataLineageEvent) => void;
 
 ```ts
 export type DataLineageRun = {
-  events: Array<DataLineageEvent>;
+    events: Array<DataLineageEvent>;
 };
 ```
 

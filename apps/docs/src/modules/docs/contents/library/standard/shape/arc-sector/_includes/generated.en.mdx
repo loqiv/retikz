@@ -475,39 +475,18 @@ export type IRSector = ZodInput<typeof SectorSchema>;
 
 **Extension definitions and registration**
 
-#### <ApiSourceLink label={"arcDefinition"} path={"packages/library/standard/src/shape/arc/composite.ts"} startLine={10}>arcDefinition</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable>
-
-| Member               | Type                              | Default      | Description |
-| -------------------- | --------------------------------- | ------------ | ----------- |
-| `readonly compile`   | `typeof arcDefinition["compile"]` | `...`        | —           |
-| `readonly namespace` | `'standard'`                      | `'standard'` | —           |
-| `readonly schema`    | `typeof ArcSchema`                | `ArcSchema`  | —           |
-| `readonly type`      | `'arc'`                           | `'arc'`      | —           |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
+#### <ApiSourceLink label={"arcDefinition"} path={"packages/library/standard/src/shape/arc/composite.ts"} startLine={12}>arcDefinition</ApiSourceLink>
 
 ```ts
 export const arcDefinition = defineComposite({
-  namespace: 'standard',
-  type: 'arc',
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.Arc,
   schema: ArcSchema,
-  compile: (source: IRArc) => ({ children: [lowerArc(source)] }),
+  prepare: (source: IRArc, context) => context.getOrCreateChild('body', () => lowerArc(source)),
+  layout: layoutSingleChild,
+  compose: composeSingleChild,
 });
 ```
-
-</DocTab>
-
-</DocTabs>
 
 #### <ApiSourceLink label={"arcProvider"} path={"packages/library/standard/src/shape/arc/composite.ts"} startLine={25}>arcProvider</ApiSourceLink>
 
@@ -518,39 +497,18 @@ export const arcProvider: CoreDependencyProvider = Object.freeze({
 });
 ```
 
-#### <ApiSourceLink label={"sectorDefinition"} path={"packages/library/standard/src/shape/sector/composite.ts"} startLine={10}>sectorDefinition</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable>
-
-| Member               | Type                                                | Default        | Description |
-| -------------------- | --------------------------------------------------- | -------------- | ----------- |
-| `readonly compile`   | `(source: IRSector) => { children: Array<IRPath> }` | `...`          | —           |
-| `readonly namespace` | `'standard'`                                        | `'standard'`   | —           |
-| `readonly schema`    | `typeof SectorSchema`                               | `SectorSchema` | —           |
-| `readonly type`      | `'sector'`                                          | `'sector'`     | —           |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
+#### <ApiSourceLink label={"sectorDefinition"} path={"packages/library/standard/src/shape/sector/composite.ts"} startLine={12}>sectorDefinition</ApiSourceLink>
 
 ```ts
 export const sectorDefinition = defineComposite({
-  namespace: 'standard',
-  type: 'sector',
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.Sector,
   schema: SectorSchema,
-  compile: (source: IRSector) => ({ children: [lowerSector(source)] }),
+  prepare: (source: IRSector, context) => context.getOrCreateChild('body', () => lowerSector(source)),
+  layout: layoutSingleChild,
+  compose: composeSingleChild,
 });
 ```
-
-</DocTab>
-
-</DocTabs>
 
 #### <ApiSourceLink label={"sectorProvider"} path={"packages/library/standard/src/shape/sector/composite.ts"} startLine={25}>sectorProvider</ApiSourceLink>
 

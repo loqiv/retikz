@@ -3,15 +3,15 @@ import { object } from 'zod';
 
 import type { DataRecord } from '../../src';
 import {
-  applyTransforms,
-  defineTransform,
+  applyDataTransforms,
+  defineDataTransform,
   readSourceIndices,
   tagSourceIndex,
-  resolveTransformRegistry,
-  TransformSchema,
+  resolveDataTransformRegistry,
+  DataTransformSchema,
 } from '../../src';
 
-const smoothOperation = (operation: unknown) => TransformSchema.parse(operation);
+const smoothOperation = (operation: unknown) => DataTransformSchema.parse(operation);
 
 describe('平滑变换 schema（契约）', () => {
   it('接受平滑变换并保留 JSON 往返', () => {
@@ -29,7 +29,7 @@ describe('平滑变换 schema（契约）', () => {
       },
     };
 
-    expect(TransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
+    expect(DataTransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
   });
 
   it.each([
@@ -53,18 +53,24 @@ describe('平滑变换 schema（契约）', () => {
       },
     };
 
-    expect(TransformSchema.parse(operation)).toEqual(operation);
+    expect(DataTransformSchema.parse(operation)).toEqual(operation);
   });
 
   it('拒绝具有有用的 zod 错误的畸形平滑 JSON', () => {
     expect(() =>
-      TransformSchema.parse({ kind: 'smooth', params: { x: 'time', y: 'value', sampleCount: 1, xAs: 'x', yAs: 'y' } }),
+      DataTransformSchema.parse({
+        kind: 'smooth',
+        params: { x: 'time', y: 'value', sampleCount: 1, xAs: 'x', yAs: 'y' },
+      }),
     ).toThrow();
     expect(() =>
-      TransformSchema.parse({ kind: 'smooth', params: { x: 'time', y: 'value', extent: [4, 4], xAs: 'x', yAs: 'y' } }),
+      DataTransformSchema.parse({
+        kind: 'smooth',
+        params: { x: 'time', y: 'value', extent: [4, 4], xAs: 'x', yAs: 'y' },
+      }),
     ).toThrow();
     expect(() =>
-      TransformSchema.parse({
+      DataTransformSchema.parse({
         kind: 'smooth',
         params: {
           x: 'time',
@@ -89,7 +95,7 @@ describe('平滑变换行为（契约）', () => {
   ];
 
   it('计算显式范围内的已知线性回归线', () => {
-    const out = applyTransforms(rows.slice(0, 3), [
+    const out = applyDataTransforms(rows.slice(0, 3), [
       smoothOperation({
         kind: 'smooth',
         params: {
@@ -111,7 +117,7 @@ describe('平滑变换行为（契约）', () => {
     const quadraticRows: Array<DataRecord> = [-2, -1, 0, 1, 2].map(x => ({ x, y: x ** 2 + 2 * x + 1 }));
     const cubicRows: Array<DataRecord> = [-2, -1, 0, 1, 2].map(x => ({ x, y: x ** 3 - 2 * x + 1 }));
 
-    const quadratic = applyTransforms(quadraticRows, [
+    const quadratic = applyDataTransforms(quadraticRows, [
       smoothOperation({
         kind: 'smooth',
         params: {
@@ -125,7 +131,7 @@ describe('平滑变换行为（契约）', () => {
         },
       }),
     ]).rows;
-    const polynomialDegreeTwo = applyTransforms(quadraticRows, [
+    const polynomialDegreeTwo = applyDataTransforms(quadraticRows, [
       smoothOperation({
         kind: 'smooth',
         params: {
@@ -139,7 +145,7 @@ describe('平滑变换行为（契约）', () => {
         },
       }),
     ]).rows;
-    const polynomialDefault = applyTransforms(cubicRows, [
+    const polynomialDefault = applyDataTransforms(cubicRows, [
       smoothOperation({
         kind: 'smooth',
         params: {
@@ -164,7 +170,7 @@ describe('平滑变换行为（契约）', () => {
   });
 
   it('恢复已知的对数、指数和幂模型', () => {
-    const logarithmic = applyTransforms(
+    const logarithmic = applyDataTransforms(
       [0, 1, 2, 3].map(exponent => {
         const x = Math.exp(exponent);
         return { x, y: 2 + 3 * Math.log(x) };
@@ -184,7 +190,7 @@ describe('平滑变换行为（契约）', () => {
         }),
       ],
     ).rows;
-    const exponential = applyTransforms(
+    const exponential = applyDataTransforms(
       [0, 2, 4].map(x => ({ x, y: 2 * Math.exp(0.5 * x) })),
       [
         smoothOperation({
@@ -201,7 +207,7 @@ describe('平滑变换行为（契约）', () => {
         }),
       ],
     ).rows;
-    const power = applyTransforms(
+    const power = applyDataTransforms(
       [1, 2, 4].map(x => ({ x, y: 3 * x ** 2 })),
       [
         smoothOperation({
@@ -229,7 +235,7 @@ describe('平滑变换行为（契约）', () => {
   });
 
   it('使用观察到的 x 范围和默认样本计数', () => {
-    const out = applyTransforms(rows.slice(0, 3), [
+    const out = applyDataTransforms(rows.slice(0, 3), [
       smoothOperation({
         kind: 'smooth',
         params: {
@@ -253,7 +259,7 @@ describe('平滑变换行为（契约）', () => {
   });
 
   it('每组独立计算平滑线并保留组键', () => {
-    const out = applyTransforms(rows, [
+    const out = applyDataTransforms(rows, [
       smoothOperation({
         kind: 'smooth',
         params: {
@@ -281,7 +287,7 @@ describe('平滑变换行为（契约）', () => {
   });
 
   it('过滤非有限对，但保留有效对', () => {
-    const out = applyTransforms(
+    const out = applyDataTransforms(
       [
         { time: 0, value: 1 },
         { time: 1, value: 'NA' },
@@ -300,14 +306,14 @@ describe('平滑变换行为（契约）', () => {
   it('对于太少的有限对和垂直 x 方差，失败很大', () => {
     expect(
       () =>
-        applyTransforms(
+        applyDataTransforms(
           [{ time: 1, value: 2 }],
           [smoothOperation({ kind: 'smooth', params: { x: 'time', y: 'value', xAs: 'x', yAs: 'y' } })],
         ).rows,
     ).toThrow(/finite|two/i);
     expect(
       () =>
-        applyTransforms(
+        applyDataTransforms(
           [
             { time: 1, value: 2 },
             { time: 1, value: 4 },
@@ -325,7 +331,7 @@ describe('平滑变换行为（契约）', () => {
 
     expect(
       () =>
-        applyTransforms(insufficientRows, [
+        applyDataTransforms(insufficientRows, [
           smoothOperation({ kind: 'smooth', params: { x: 'x', y: 'y', method, xAs: 'trendX', yAs: 'trendY' } }),
         ]).rows,
     ).toThrow(/pairs|samples|degree|order/i);
@@ -334,7 +340,7 @@ describe('平滑变换行为（契约）', () => {
   it('对于秩不足的多项式输入，明确报错', () => {
     expect(
       () =>
-        applyTransforms(
+        applyDataTransforms(
           [
             { x: 0, y: 1 },
             { x: 1, y: 2 },
@@ -362,7 +368,7 @@ describe('平滑变换行为（契约）', () => {
 
     expect(
       () =>
-        applyTransforms(
+        applyDataTransforms(
           clusteredX.map(x => ({ x, y: 1 + x })),
           [
             smoothOperation({
@@ -416,7 +422,7 @@ describe('平滑变换行为（契约）', () => {
   ])('%s 明确报错', (_name, method, invalidRows) => {
     expect(
       () =>
-        applyTransforms(invalidRows, [
+        applyDataTransforms(invalidRows, [
           smoothOperation({ kind: 'smooth', params: { x: 'x', y: 'y', method, xAs: 'trendX', yAs: 'trendY' } }),
         ]).rows,
     ).toThrow(/positive|domain|logarithmic|exponential|power/i);
@@ -442,7 +448,7 @@ describe('平滑变换行为（契约）', () => {
   ])('当 %s 采样范围包含非正 x 时，明确报错', (_name, method, validRows) => {
     expect(
       () =>
-        applyTransforms(validRows, [
+        applyDataTransforms(validRows, [
           smoothOperation({
             kind: 'smooth',
             params: {
@@ -461,7 +467,7 @@ describe('平滑变换行为（契约）', () => {
   it('对于非有限系数和预测失败很大', () => {
     expect(
       () =>
-        applyTransforms(
+        applyDataTransforms(
           [
             { x: -1e308, y: -1e308 },
             { x: 1e308, y: 1e308 },
@@ -472,7 +478,7 @@ describe('平滑变换行为（契约）', () => {
 
     expect(
       () =>
-        applyTransforms(
+        applyDataTransforms(
           [
             { x: 0, y: 1 },
             { x: 1, y: Math.E },
@@ -498,7 +504,7 @@ describe('平滑变换行为（契约）', () => {
   it('中止整个分组变换并识别无效组', () => {
     expect(
       () =>
-        applyTransforms(
+        applyDataTransforms(
           [
             { series: 'A', x: 1, y: 2 },
             { series: 'A', x: 2, y: 3 },
@@ -524,7 +530,7 @@ describe('平滑变换行为（契约）', () => {
 
   it('记录组级种源索引', () => {
     const tagged = tagSourceIndex(rows);
-    const out = applyTransforms(tagged, [
+    const out = applyDataTransforms(tagged, [
       smoothOperation({
         kind: 'smooth',
         params: {
@@ -543,13 +549,13 @@ describe('平滑变换行为（契约）', () => {
   });
 
   it('拒绝自定义变换注册与平滑的冲突', () => {
-    const collision = defineTransform({
+    const collision = defineDataTransform({
       kind: 'smooth',
       paramsSchema: object({}),
       outputModel: () => ({ kind: 'preserve', outputs: [] }),
     });
 
-    expect(() => resolveTransformRegistry([collision])).toThrow(/duplicate transform registration/i);
+    expect(() => resolveDataTransformRegistry([collision])).toThrow(/duplicate transform registration/i);
   });
 });
 
@@ -559,7 +565,7 @@ it('自动拟合逐组选择，采样密度不改变模型且保留来源', () =
     { series: 'curve', x, y: x * x - 5 },
   ]);
   for (const sampleCount of [3, 9]) {
-    const result = applyTransforms(
+    const result = applyDataTransforms(
       rows,
       [
         smoothOperation({

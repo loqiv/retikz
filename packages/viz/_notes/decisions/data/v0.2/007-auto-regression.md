@@ -9,6 +9,8 @@ keywords: 自动拟合、auto、Regression、R2、候选方法、拟合优度、
 - 决策日期：2026-11-11
 - 关联：[roadmap](../../../roadmaps/data/v0.2.md) · [002](./002-transform-execution.md) · [Chart 006](../../chart/v0.1/006-regression.md) · [Chart 017](../../chart/v0.1/017-regression-definition-and-trend-curves.md) · [Data 能力完备设计](../../../architecture/data-capability-complete.md)
 
+> 架构修订（2026-12-18）：`auto` 已从原子 `DataRegressionDefinition` / `BUILTIN_DATA_REGRESSIONS` 契约抽离到 `transform/smooth` 编排层。上层 `method: { kind: 'auto', candidates? }` JSON IR、默认候选集、评价指标、同分顺序与 `RegressionNotApplicable` 排除规则保持不变；底层移除 `regressions` 递归组合、`DataRegressionFitContext` 及 `fit`/`fitAsync` 双入口联合，回归实现统一为单 `fit` 回调（`TResult = DataRegressionModel | Promise<DataRegressionModel>`），`smooth` 在语义规划阶段将 `auto` 展开为扁平的多个 `DataRegressionOperator`，异步执行器并发拟合所有候选后按声明顺序确定性择优。
+
 ## 背景与目标
 
 同一组观测可以用不同方法拟合。作者需要统一评价这些模型，并可将方法声明为自动选择，从指定候选中绘制拟合优度最高的一条趋势。内置方法和自定义方法必须使用相同数据、评分与失败规则，不能让各方法自报不可比较的分数。

@@ -287,7 +287,7 @@ The demo has two fixed layers: gray circles for A and blue diamonds for B. Switc
 
 ## Custom transforms
 
-Define custom Definitions and Implementations with `@retikz/data`. Plot accepts them through `definitions.transforms` and `implementations.transforms`; declarations retain the same `operation` structure. See [Data extensions](/viz/data/transform/extensions) for the full definition process.
+Define custom Definitions and Implementations with `@retikz/data`. Plot accepts them through `definitions.dataTransforms` and `implementations.dataTransforms`; declarations retain the same `operation` structure. See [Data extensions](/viz/data/transform/extensions) for the full definition process.
 
 <DocTabs defaultValue="react">
 <DocTab value="react" label="React">
@@ -295,7 +295,7 @@ Define custom Definitions and Implementations with `@retikz/data`. Plot accepts 
 This snippet shows only injection points. `definition`, `implementation`, and the matching `operation` come from an existing Data extension.
 
 ```tsx
-<Plot rows={rows} definitions={{ transforms: [definition] }} implementations={{ transforms: [implementation] }}>
+<Plot rows={rows} definitions={{ dataTransforms: [definition] }} implementations={{ dataTransforms: [implementation] }}>
   <PlotTransform operation={operation} />
   {/* Marks bind the outputs declared by this transform */}
 </Plot>
@@ -310,7 +310,7 @@ Store declarations in IR and pass runtime dependencies in `renderPlot` options.
 renderPlot(
   spec,
   { rows },
-  { definitions: { transforms: [definition] }, implementations: { transforms: [implementation] } },
+  { definitions: { dataTransforms: [definition] }, implementations: { dataTransforms: [implementation] } },
 );
 ```
 

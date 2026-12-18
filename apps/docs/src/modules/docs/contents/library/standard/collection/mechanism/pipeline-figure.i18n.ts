@@ -10,7 +10,7 @@ export const pipelineFigureI18n: Record<Lang, Array<string>> = {
     'MeasuredCell[][]\n保留结果与需求',
     'compileMatrix\n汇总轨道与放置',
     'CellPlacement[]\n最终位置与尺寸',
-    'compileCells\n回放与组装',
+    'layoutCells\n布局与放置',
     'children + allocationBounds\n交回编译上下文',
   ],
   en: [
@@ -21,7 +21,7 @@ export const pipelineFigureI18n: Record<Lang, Array<string>> = {
     'MeasuredCell[][]\nResults and needs',
     'compileMatrix\nTracks and placement',
     'CellPlacement[]\nPosition and size',
-    'compileCells\nReplay and assemble',
+    'layoutCells\nLayout and placement',
     'children + allocationBounds\nReturn to compiler',
   ],
 };

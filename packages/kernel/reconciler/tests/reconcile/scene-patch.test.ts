@@ -5,6 +5,7 @@ import { boolean, literal } from 'zod';
 
 import { ReconcilerMode, SceneReconciler } from '../../src';
 import type { CompileOptions, SceneCommit, WeaveBatch } from '../../src';
+import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 const viewBox = { x: -50, y: -50, width: 200, height: 150 };
 const untouched: IRNode = { type: 'node', id: 'untouched', position: [80, 0] };
@@ -217,7 +218,9 @@ it('Composite 输入变化但带 key 的输出不变时只推进版本', () => {
     namespace: 'matrix',
     type: 'stable',
     schema: CompositeBaseSchema.extend({ namespace: literal('matrix'), type: literal('stable'), flag: boolean() }),
-    compile: () => ({ children: [node({ key: 'a' })] }),
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: () => ({ children: [node({ key: 'a' })] }),
   });
   const input = (flag: boolean) => ({ namespace: 'matrix', type: 'stable', flag });
   expect(

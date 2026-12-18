@@ -1,12 +1,15 @@
 import type {
-  CompositeCompileContext,
-  CompositeCompileResult,
+  CompositeLayoutContext,
+  CompositeLayoutRequest,
+  CompositeLayoutResult,
+  CompositeLayout,
+  CompositeOutputContext,
+  CompositeOutput,
   IRChild,
   IRPath,
   IRPathStyle,
   IRScope,
   InputPaintResolution,
-  LayoutChildResult,
   MergedScopeDefaults,
 } from '@retikz/core';
 import {
@@ -22,13 +25,18 @@ import {
 } from '@retikz/core';
 import type { JsonObject, JsonValue } from '@retikz/foundation';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
-import { intrinsicLayoutProposal, requireLayoutProbe } from '@retikz/layout';
 import type { BoundsRect, Position } from '@retikz/math';
 
-import type { LaneDefinitionRegistries } from '../../_lane';
-import { composeLaneFoundation, resolveLaneDefinitionOptions, resolveLaneFoundation } from '../../_lane';
+import type { LaneDefinitionRegistries, LaneFoundationOutput } from '../../_lane';
+import {
+  layoutLaneFoundation,
+  buildLaneFoundation,
+  resolveLaneDefinitionOptions,
+  resolveLaneFoundation,
+} from '../../_lane';
+import { selectDiagramPart, visualOf } from '../../_lane/foundation/flex';
 import { RetikzLaneError, RetikzLaneErrorCode } from '../../errors';
-import type { BranchDiagramDefinitionOptions, BranchLayoutDefinition } from '../contract';
+import type { BranchDiagramDefinitionOptions, BranchLayoutDefinition, BranchLayoutOutput } from '../contract';
 import { resolveBranchDiagram } from '../resolve';
 import type { BranchDiagramArtifact, IRBranchDiagram } from '../schema';
 import { executeBranchLayout } from './layout';
@@ -63,7 +71,7 @@ const comparablePaint = (paint: InputPaintResolution | undefined): JsonValue => 
 const resolveEffectiveSegmentAppearance = (
   style: IRPathStyle | undefined,
   scopeDefaults: MergedScopeDefaults | undefined,
-  mode: CompositeCompileContext['theme']['mode'],
+  mode: CompositeLayoutContext['theme']['mode'],
 ): JsonObject => {
   try {
     const { canonicalPath } = resolvePath(
@@ -125,28 +133,50 @@ export const resolveBranchCompileOptions = (
   laneOptions: resolveLaneDefinitionOptions(options),
 });
 
+type BranchNodeMeasurement = {
+  id: string;
+  markerBounds: Readonly<BoundsRect>;
+  visualBounds: Readonly<BoundsRect>;
+};
+
+type BranchOutputData = {
+  bounds: Readonly<BoundsRect>;
+  output: BranchLayoutOutput;
+  measurements: Array<BranchNodeMeasurement>;
+  positions: Map<string, BranchLayoutOutput['nodes'][number]>;
+  definitionName: string;
+};
+
+type BranchOutput = LaneFoundationOutput<BranchOutputData>;
+
 /**
- * 编译分支图：依次执行拓扑解析、节点尺寸测量、布局求解、路径物化、外框装配与布局产物生成
+ * 求解分支图布局：依次执行拓扑解析、节点尺寸测量、布局求解、路径物化与外框布局
  * @param source 分支图 IR
- * @param context 当前复合组件编译上下文
+ * @param request 当前复合布局请求
+ * @param context 当前复合组件布局上下文
  * @param definition 选定的 Branch 布局定义
  * @param options 合并后的 Lane 扩展选项（或预解析结果）
- * @returns 包含最终渲染子树、外框分配边界与 `BranchDiagramArtifact` 的编译结果
+ * @returns 分支图的尺寸贡献或包含外框布局与输出数据的布局结果
  * @throws {RetikzLaneError} 测量失败、共享连接段样式冲突、布局输出违约或物化失败时抛出对应错误码
  */
-export const compileBranchDiagram = (
+export const layoutBranchDiagram = (
   source: IRBranchDiagram,
-  context: CompositeCompileContext,
+  request: CompositeLayoutRequest,
+  context: CompositeLayoutContext,
   definition: BranchLayoutDefinition,
   options: BranchDiagramDefinitionOptions | BranchCompileDefinitionOptions,
-): CompositeCompileResult<BranchDiagramArtifact> => {
+): CompositeLayoutResult<BranchOutput> => {
   context = context.withScope(source);
   const resolvedOptions = 'laneOptions' in options ? options : resolveBranchCompileOptions(options);
   const diagram = resolveBranchDiagram(source);
   const measurements = diagram.nodes.map(node => {
     try {
-      const probe = requireLayoutProbe(context, node, intrinsicLayoutProposal('natural'));
-      return { id: node.id, markerBounds: probe.allocationBounds, visualBounds: probe.visualBounds };
+      const selected = selectDiagramPart(context, 'node:' + node.id, node);
+      return {
+        id: node.id,
+        markerBounds: context.getAllocationBounds(selected),
+        visualBounds: visualOf(context, selected),
+      };
     } catch (cause) {
       throw new RetikzLaneError({
         code: RetikzLaneErrorCode.BranchMeasurementFailed,
@@ -218,50 +248,38 @@ export const compileBranchDiagram = (
   }
 
   const drawing: IRScope = { type: 'scope', children };
-  const isContribution = context.evaluation.kind === 'contribution';
 
   try {
-    const probe = requireLayoutProbe(context, drawing, intrinsicLayoutProposal('natural'));
-    const bounds = probe.visualBounds;
-    const normalizedBounds: BoundsRect = { x: 0, y: 0, width: bounds.width, height: bounds.height };
-    const normalizedProbe: LayoutChildResult = {
-      allocationBounds: normalizedBounds,
-      visualBounds: normalizedBounds,
-      slotSize: { width: bounds.width, height: bounds.height },
-      replay: probe.replay,
-    };
-    const replayDrawing = isContribution
-      ? undefined
-      : (replayContext: CompositeCompileContext, wrapper?: Parameters<CompositeCompileContext['replay']>[1]) => {
-          const translatedDrawing = replayContext.createScope(
-            { transforms: [{ kind: 'translate', x: -bounds.x, y: -bounds.y }] },
-            [replayContext.replay(probe)],
-          );
-          if (wrapper === undefined) return translatedDrawing;
-          const wrapperProps: Omit<IRScope, 'type' | 'children'> = {
-            ...(wrapper.transforms === undefined ? {} : { transforms: [...wrapper.transforms] }),
-            ...(wrapper.clip === undefined ? {} : { clip: wrapper.clip }),
-          };
-          return wrapperProps.transforms === undefined && wrapperProps.clip === undefined
-            ? translatedDrawing
-            : replayContext.createScope(wrapperProps, [translatedDrawing]);
-        };
-
-    const foundation = composeLaneFoundation(
-      resolveLaneFoundation(source, { ...resolvedOptions.laneOptions, theme: context.theme }),
-      {
-        probe: normalizedProbe,
-        ...(replayDrawing === undefined ? {} : { replayOutput: replayDrawing }),
-      },
+    const selected = selectDiagramPart(context, 'drawing', drawing);
+    const bounds = visualOf(context, selected);
+    return layoutLaneFoundation({
+      resolution: resolveLaneFoundation(source, { ...resolvedOptions.laneOptions, theme: context.theme }),
+      drawing,
+      selected,
       context,
-    );
-    if (isContribution) {
-      return {
-        allocationBounds: foundation.allocationBounds,
-        children: [],
-      };
-    }
+      request,
+      data: { bounds, output, measurements, positions, definitionName: definition.name },
+      normalize: bounds,
+    });
+  } catch (cause) {
+    throw new RetikzLaneError({
+      code: RetikzLaneErrorCode.BranchMaterializationFailed,
+      message: 'Branch drawing or Foundation could not be materialized.',
+      details: { stage: 'materialize', path: [] },
+      cause,
+    });
+  }
+};
 
+/** 按分支图选定布局组装最终外框作用域并在开启产物收集时生成 `BranchDiagramArtifact` */
+export const composeBranchDiagram = (
+  source: IRBranchDiagram,
+  { outputInput }: CompositeLayout<BranchOutput>,
+  context: CompositeOutputContext,
+): CompositeOutput<BranchDiagramArtifact> => {
+  try {
+    const { bounds, output, measurements, positions, definitionName } = outputInput.data;
+    const foundation = buildLaneFoundation(outputInput.panel, context);
     let artifact: BranchDiagramArtifact | undefined;
     if (context.shouldCaptureArtifacts) {
       if (
@@ -282,7 +300,7 @@ export const compileBranchDiagram = (
       );
 
       artifact = {
-        layout: { definition: definition.name },
+        layout: { definition: definitionName },
         frame: { allocationBounds: foundation.allocationBounds, visualBounds: foundation.visualBounds },
         regions: foundation.regions,
         nodes: measurements.map(node => {
@@ -320,7 +338,6 @@ export const compileBranchDiagram = (
     } = source;
 
     return {
-      allocationBounds: foundation.allocationBounds,
       children: [context.createScope(scope, foundation.children)],
       ...(artifact === undefined ? {} : { artifact }),
     };

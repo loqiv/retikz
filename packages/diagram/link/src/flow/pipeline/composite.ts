@@ -9,23 +9,35 @@ import type { FlowDiagramDefinitionRegistries } from '../providers';
 import { resolveFlowDiagramDefinitionOptions } from '../providers';
 import type { FlowDiagramArtifact, IRFlowDiagram } from '../schemas';
 import { FlowDiagramArtifactSchema, FlowDiagramSchema } from '../schemas';
-import { createCompileFlowDiagram } from './compile';
+import { composeFlowDiagram, createLayoutFlowDiagram } from './compile';
+import type { FlowOutput } from './compile';
 
 /** 基于已解析的 Flow 注册表创建 Flow 流程图复合组件定义 */
 const createFlowDiagramDefinitionFromOptions = (
   options: FlowDiagramDefinitionRegistries,
-): CompositeDefinition<IRFlowDiagram, typeof LINK_NAMESPACE, typeof LinkType.Flow, FlowDiagramArtifact> =>
+): CompositeDefinition<
+  IRFlowDiagram,
+  IRFlowDiagram,
+  FlowOutput,
+  typeof LINK_NAMESPACE,
+  typeof LinkType.Flow,
+  FlowDiagramArtifact
+> =>
   defineComposite({
     namespace: LINK_NAMESPACE,
     type: LinkType.Flow,
     schema: FlowDiagramSchema,
     artifactSchema: FlowDiagramArtifactSchema,
-    compile: createCompileFlowDiagram(options),
+    prepare: source => source,
+    layout: createLayoutFlowDiagram(options),
+    compose: composeFlowDiagram,
   });
 
 /** 使用内置主题与布局注册表的默认 Flow 流程图复合组件定义 */
 export const flowDiagramDefinition: CompositeDefinition<
   IRFlowDiagram,
+  IRFlowDiagram,
+  FlowOutput,
   typeof LINK_NAMESPACE,
   typeof LinkType.Flow,
   FlowDiagramArtifact

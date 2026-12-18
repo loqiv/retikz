@@ -1779,10 +1779,10 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'FieldDefinition',
     url: '/viz/data/model/reference#irdatafielddefinition--fielddefinitionschema',
   },
-  CustomTransformSchema: {
-    schema: DataIR.CustomTransformSchema,
-    label: 'ExternalTransform',
-    url: '/viz/data/transform/reference#externaltransformschema',
+  CustomDataTransformSchema: {
+    schema: DataIR.CustomDataTransformSchema,
+    label: 'CustomDataTransform',
+    url: '/viz/data/transform/reference#customdatatransformschema',
   },
   QuantileBandReducerOperationSchema: {
     schema: DataIR.QuantileBandReducerOperationSchema,
@@ -1830,9 +1830,9 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     url: '/viz/data/transform/reference#irdatatransformdeclaration--datatransformdeclarationschema',
   },
   DataTransformSchema: {
-    schema: DataIR.TransformSchema,
-    label: 'BuiltinDataTransform',
-    url: '/viz/data/transform/reference#irdatatransform--transformschema',
+    schema: DataIR.DataTransformSchema,
+    label: 'DataTransform',
+    url: '/viz/data/transform/reference#irdatatransform--datatransformschema',
   },
   SortParamsSchema: {
     schema: DataIR.SortParamsSchema,
@@ -2005,32 +2005,32 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     url: '/viz/data/operators/reducer#irdatareduceroperation--reduceroperationschemaquantile',
   },
   'BuiltinRegression.linear': {
-    schema: DataIR.BUILTIN_REGRESSIONS.find(definition => definition.kind === 'linear')!.schema,
+    schema: DataIR.BUILTIN_DATA_REGRESSIONS.find(definition => definition.kind === 'linear')!.schema,
     label: 'BuiltinRegression.linear',
     url: '/viz/data/operators/regression#builtin_regression_method_schemaslinear',
   },
   'BuiltinRegression.quadratic': {
-    schema: DataIR.BUILTIN_REGRESSIONS.find(definition => definition.kind === 'quadratic')!.schema,
+    schema: DataIR.BUILTIN_DATA_REGRESSIONS.find(definition => definition.kind === 'quadratic')!.schema,
     label: 'BuiltinRegression.quadratic',
     url: '/viz/data/operators/regression#builtin_regression_method_schemasquadratic',
   },
   'BuiltinRegression.polynomial': {
-    schema: DataIR.BUILTIN_REGRESSIONS.find(definition => definition.kind === 'polynomial')!.schema,
+    schema: DataIR.BUILTIN_DATA_REGRESSIONS.find(definition => definition.kind === 'polynomial')!.schema,
     label: 'BuiltinRegression.polynomial',
     url: '/viz/data/operators/regression#builtin_regression_method_schemaspolynomial',
   },
   'BuiltinRegression.logarithmic': {
-    schema: DataIR.BUILTIN_REGRESSIONS.find(definition => definition.kind === 'logarithmic')!.schema,
+    schema: DataIR.BUILTIN_DATA_REGRESSIONS.find(definition => definition.kind === 'logarithmic')!.schema,
     label: 'BuiltinRegression.logarithmic',
     url: '/viz/data/operators/regression#builtin_regression_method_schemaslogarithmic',
   },
   'BuiltinRegression.exponential': {
-    schema: DataIR.BUILTIN_REGRESSIONS.find(definition => definition.kind === 'exponential')!.schema,
+    schema: DataIR.BUILTIN_DATA_REGRESSIONS.find(definition => definition.kind === 'exponential')!.schema,
     label: 'BuiltinRegression.exponential',
     url: '/viz/data/operators/regression#builtin_regression_method_schemasexponential',
   },
   'BuiltinRegression.power': {
-    schema: DataIR.BUILTIN_REGRESSIONS.find(definition => definition.kind === 'power')!.schema,
+    schema: DataIR.BUILTIN_DATA_REGRESSIONS.find(definition => definition.kind === 'power')!.schema,
     label: 'BuiltinRegression.power',
     url: '/viz/data/operators/regression#builtin_regression_method_schemaspower',
   },
@@ -2222,10 +2222,10 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'SmoothTransform',
     url: '/viz/data/transforms/trend-sampling',
   },
-  RegressionMethodSchema: {
-    schema: DataIR.RegressionMethodSchema,
-    label: 'RegressionMethod',
-    url: '/viz/data/transform/reference#irregressionmethod--regressionmethodschema',
+  DataRegressionMethodSchema: {
+    schema: DataIR.DataRegressionMethodSchema,
+    label: 'DataRegressionMethod',
+    url: '/viz/data/transform/reference#irdataregressionmethod--dataregressionmethodschema',
   },
   MarkSchema: {
     schema: IRPlot.MarkSchema,

@@ -1,8 +1,10 @@
+import type { CompositeLayout, LayoutChildHandle } from '@retikz/core';
 import {
   CompositeBaseSchema,
   createCompositeInputBindings,
   defineComposite,
   defineTheme,
+  naturalLayoutProposal,
   RetikzCoreError,
   RetikzCoreErrorCode,
 } from '@retikz/core';
@@ -12,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
 import {
+  calculateGridLayout,
   createFlexLayout,
   createGridLayout,
   createOverlayLayout,
@@ -19,17 +22,37 @@ import {
   gridLayoutDefinition,
   overlayLayoutDefinition,
   LayoutItemKind,
-  LayoutOverflow,
   layoutGuides,
-  replayLayoutChildren,
 } from '../src';
+import type { LayoutGroupContext } from '../src';
 import { compileTestResult, compileTestResultWithArtifacts } from './helpers/compilation';
 
 const leaf = defineComposite({
   namespace: 'fixture',
   type: 'prepared',
   schema: CompositeBaseSchema.extend({ namespace: literal('fixture'), type: literal('prepared') }),
-  compile: (_node, context) => ({ children: [{ type: 'node', position: [0, 0], text: String(context.runtimeInput) }] }),
+  prepare: (_, ctx) =>
+    ctx.getOrCreateChild('label', () => ({ type: 'node', position: [0, 0], text: String(ctx.runtimeInput) })),
+  layout: (child, request, ctx) => {
+    if (request.kind === 'contribution') {
+      const size = ctx.tryMeasureChild(child, request.proposal, request.axis);
+      if (size.kind === 'failed') return ctx.raise(size.failure);
+      return { kind: 'contribution', contribution: size.result };
+    }
+    const p = ctx.tryLayoutChild(child, request.proposal);
+    if (p.kind === 'failed') return ctx.raise(p.failure);
+    return {
+      kind: 'layout',
+      layout: {
+        allocationBounds: ctx.getAllocationBounds(p.result),
+        placements: [{ layout: p.result }],
+        outputInput: p.result,
+      },
+    };
+  },
+  compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+    children: [ctx.placeChild(outputInput)],
+  }),
 });
 
 describe('Layout 准备子输入', () => {
@@ -171,14 +194,17 @@ describe('Layout 准备子输入', () => {
     }
   });
 
-  it('replayLayoutChildren 不校验消费方自带的 runtimeInput.guides 字段', () => {
+  it('普通输出不校验消费方自带的 runtimeInput.guides 字段', () => {
     const host = defineComposite({
       namespace: 'fixture',
       type: 'custom-replay',
       schema: CompositeBaseSchema.extend({ namespace: literal('fixture'), type: literal('custom-replay') }),
-      compile: (_node, context) => ({
-        children: [replayLayoutChildren(context, [], { x: 0, y: 0, width: 20, height: 10 }, LayoutOverflow.Visible)],
+      prepare: () => undefined,
+      layout: () => ({
+        kind: 'layout',
+        layout: { allocationBounds: { x: 0, y: 0, width: 20, height: 10 }, outputInput: undefined },
       }),
+      compose: (_, __, ctx) => ({ children: [ctx.createScope({}, [])] }),
     });
     const source: IRScene = {
       type: 'scene',
@@ -225,4 +251,46 @@ it('手写绑定按序号从实例主题取色，用正反斜纹分别画 paddin
   expect(JSON.stringify(scene)).toContain('#789abc');
   expect(JSON.stringify(scene)).not.toContain('#123456');
   expect(JSON.stringify(compile(2).scene)).toContain('#123456');
+});
+
+it('数值组不能复用前一布局回调的私有计算上下文', () => {
+  let retained: LayoutGroupContext | undefined;
+  const host = defineComposite({
+    namespace: 'fixture',
+    type: 'expired-group',
+    schema: CompositeBaseSchema.extend({ namespace: literal('fixture'), type: literal('expired-group') }),
+    prepare: () => undefined,
+    layout: (_, __, ctx) => {
+      const context = {
+        groupKey: 'grid',
+        inputs: [],
+        getOrCreateLayoutFact: ctx.getOrCreateLayoutFact,
+      };
+      calculateGridLayout(context, { columns: [{ kind: 'fixed', value: 10 }] }, [], {
+        kind: 'contribution',
+        axis: 'x',
+        proposal: naturalLayoutProposal,
+      });
+      retained = context;
+      return {
+        kind: 'layout',
+        layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+      };
+    },
+    compose: () => {
+      if (!retained) throw Error('missing layout context');
+      calculateGridLayout(retained, { columns: [{ kind: 'fixed', value: 10 }] }, [], {
+        kind: 'contribution',
+        axis: 'x',
+        proposal: naturalLayoutProposal,
+      });
+      return { children: [] };
+    },
+  });
+  expect(() =>
+    compileTestResult(
+      { type: 'scene', version: 1, children: [{ namespace: 'fixture', type: 'expired-group' }] },
+      { composites: [host] },
+    ),
+  ).toThrowError(expect.objectContaining({ code: RetikzCoreErrorCode.ContractViolation }));
 });

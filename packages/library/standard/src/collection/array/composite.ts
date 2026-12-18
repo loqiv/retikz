@@ -1,23 +1,29 @@
 import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
-import type { output as ZodOutput } from 'zod';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
-import { compileArray } from './pipeline';
+import { composeCells } from '../_cell';
+import type { CellOutput } from '../_cell';
+import { prepareArray, layoutArray } from './pipeline';
+import type { CanonicalArray } from './resolve';
 import { ArraySchema } from './schema';
 import type { IRArray } from './schema';
 
 /** 数组复合组件的定义对象，用于向核心编译器注册 `standard:array` 的 schema 校验与编译逻辑 */
 export const arrayDefinition: CompositeDefinition<
-  ZodOutput<typeof ArraySchema>,
+  IRArray,
+  CanonicalArray,
+  CellOutput,
   typeof STANDARD_NAMESPACE,
   typeof StandardType.Array
-> = defineComposite<typeof STANDARD_NAMESPACE, typeof StandardType.Array, ZodOutput<typeof ArraySchema>>({
+> = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardType.Array,
   schema: ArraySchema,
-  compile: compileArray,
+  prepare: prepareArray,
+  layout: layoutArray,
+  compose: composeCells,
 });
 
 /**

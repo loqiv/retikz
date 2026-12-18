@@ -3,7 +3,6 @@ import type {
   CompositeOutputChild,
   CompositeCompileScopeProperties,
   CompositeOutputPatch,
-  CompositeReplayWrapper,
   IRScope,
   IRScopeProperties,
 } from '@retikz/core';
@@ -13,6 +12,7 @@ import type {
   CompositeCompileOwner,
   CompositeCompileState,
   CompositeReplayDeclaration,
+  CompositeReplayWrapper,
   ProvidedInputs,
 } from '../../runtime';
 import { readCompositeChild } from './handle';
@@ -99,7 +99,7 @@ export const createCompositeDeclarations = (
           (entry.child.kind === 'bound' &&
             (entry.child.child.key !== undefined || entry.child.runtimeInputs.transparentScope)) ||
           (entry.child.kind === 'replay' &&
-            session.replayTransactions.get(entry.child.replay)?.declaration?.child.key !== undefined)
+            session.replayTransactions.get(entry.child.replay)?.declaration.child.key !== undefined)
         )
           return true;
         if (

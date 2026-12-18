@@ -1,16 +1,66 @@
 import type {
+  CompositeChildHandle,
   CompositeCompileChild,
-  CompositeCompileContext,
   CompositeCompileScopeProperties,
-  CompositeEvaluationResult,
+  CompositeLayoutContext,
+  CompositeLayoutRequest,
+  CompositeLayoutResult,
+  CompositeLayout,
+  CompositeOutputContext,
   IRChild,
   IRNode,
-  LayoutChildResult,
+  IRScope,
+  LayoutChildHandle,
+  LayoutChildPlacement,
 } from '@retikz/core';
-import { intrinsicLayoutProposal, requireLayoutProbe, calculateLayoutAxisSize } from '@retikz/layout';
+import { intrinsicLayoutProposal, calculateLayoutAxisSize } from '@retikz/layout';
+import type { BoundsRect } from '@retikz/math';
 
 import { RetikzStandardError, RetikzStandardErrorCode, roundedRectClip, roundedRectPath } from '../../_shared';
 import type { CanonicalCell } from './resolve';
+
+/** 集合单元格单次布局运行态，携带布局上下文、请求与子节点序号计数器 */
+export type CellRun = {
+  /** 复合组件布局上下文 */
+  context: CompositeLayoutContext;
+  /** 当前复合布局请求 */
+  request: CompositeLayoutRequest;
+  /** 递增分配的子项句柄序号 */
+  ordinal: number;
+};
+
+/** 单元格或索引内容经自然布局选定后的结果 */
+export type SelectedCellContent = {
+  selected: LayoutChildHandle;
+  slotSize: Readonly<{ width: number; height: number }>;
+  allocationBounds: Readonly<BoundsRect>;
+};
+
+/** 按自然尺寸提案为单元格或索引子项选定最终布局句柄与尺寸信息 */
+export const selectContent = (context: CompositeLayoutContext, child: CompositeChildHandle): SelectedCellContent => {
+  const probe = context.tryLayoutChild(child, intrinsicLayoutProposal('natural'));
+  if (probe.kind === 'failed') return context.raise(probe.failure);
+  const selected = probe.result;
+  return { selected, slotSize: context.getSlotSize(selected), allocationBounds: context.getAllocationBounds(selected) };
+};
+
+/** 集合除单元格本体外附加输出的额外作用域或已定位子项 */
+export type CellExtra = IRScope | LayoutChildPlacement;
+
+/** 集合布局阶段传给输出阶段的单元格、附加项与外框装饰输入 */
+export type CellOutput = {
+  /** 包裹整个集合的作用域配置 */
+  scope: CompositeCompileScopeProperties;
+  /** 已排布的单元格放置列表 */
+  cells: Array<CellPlacement>;
+  /** 除单元格本体外的附加作用域或子项放置 */
+  extra: Array<CellExtra>;
+  /** 集合外框标签与样式装饰 */
+  decoration: Pick<IRNode, 'label' | 'style'>;
+};
+
+/** 集合单元格管线的复合布局返回结果 */
+export type CellAnswer = CompositeLayoutResult<CellOutput>;
 
 /** 单元格经过自然尺寸测量后的中间结果，记录规范化单元格、内容探测结果及含内边距的所需宽高 */
 export type MeasuredCell = {
@@ -18,7 +68,7 @@ export type MeasuredCell = {
   cell: CanonicalCell;
 
   /** 格内绘图内容的自然布局探测结果；无内容时为 `undefined` */
-  result?: LayoutChildResult;
+  result?: SelectedCellContent;
 
   /** 单元格所需总宽度；显式指定数值宽度时直接采用，否则为内容宽度加上左右内边距 */
   width: number;
@@ -61,19 +111,25 @@ const cellContentDefaults = (cell: CanonicalCell): NonNullable<CompositeCompileS
 /**
  * 对单个规范化单元格的内容执行自然尺寸探测，并结合显式尺寸与内边距计算所需宽高
  * @param cell 已完成样式与布局继承的规范化单元格
- * @param context 复合组件编译上下文
+ * @param run 集合布局运行态上下文
  * @param scope 单元格内容测量所继承的父级作用域配置
  * @returns 包含内容探测结果与单元格所需总宽高的测量对象
  */
 export const measureCell = (
   cell: CanonicalCell,
-  context: CompositeCompileContext,
+  run: CellRun,
   scope: CompositeCompileScopeProperties,
 ): MeasuredCell => {
+  const position = run.ordinal++;
+  const context = run.context.withScope(scope).withScope({ defaults: cellContentDefaults(cell) });
+  const handle = () =>
+    context.getOrCreateChild('cell:' + position, () =>
+      cell.contentPath === undefined ? cell.content! : context.selectSourceChild(cell.contentPath),
+    );
   const { padding, width, height } = cell.layout;
   const fixedWidth = typeof width === 'number';
   const fixedHeight = typeof height === 'number';
-  if (context.evaluation.kind === 'contribution') {
+  if (run.request.kind === 'contribution') {
     if (cell.content === undefined || (fixedWidth && fixedHeight)) {
       return {
         cell,
@@ -82,11 +138,7 @@ export const measureCell = (
       };
     }
     const axis = fixedWidth ? 'y' : fixedHeight ? 'x' : 'both';
-    const child = cell.contentPath === undefined ? cell.content : context.selectSourceChild(cell.contentPath);
-    const probe = context
-      .withScope(scope)
-      .withScope({ defaults: cellContentDefaults(cell) })
-      .measureChild(child, intrinsicLayoutProposal('natural'), axis);
+    const probe = context.tryMeasureChild(handle(), intrinsicLayoutProposal('natural'), axis);
     if (probe.kind === 'failed') return context.raise(probe.failure);
     const measuredWidth = probe.result.axis === 'y' ? 0 : probe.result.width;
     const measuredHeight = probe.result.axis === 'x' ? 0 : probe.result.height;
@@ -96,14 +148,7 @@ export const measureCell = (
       height: fixedHeight ? height : measuredHeight + padding.top + padding.bottom,
     };
   }
-  const result =
-    cell.content === undefined
-      ? undefined
-      : requireLayoutProbe(
-          context.withScope(scope).withScope({ defaults: cellContentDefaults(cell) }),
-          cell.contentPath === undefined ? cell.content : context.selectSourceChild(cell.contentPath),
-          intrinsicLayoutProposal('natural'),
-        );
+  const result = cell.content === undefined ? undefined : selectContent(context, handle());
 
   return {
     cell,
@@ -140,7 +185,7 @@ export const cellReferenceNode = (
  * @param context 复合组件编译上下文
  * @returns 表示该单元格完整视觉层次的编译子项
  */
-const emitCell = (placed: CellPlacement, context: CompositeCompileContext): CompositeCompileChild => {
+const emitCell = (placed: CellPlacement, context: CompositeOutputContext): CompositeCompileChild => {
   const {
     measured: { cell, result },
     x,
@@ -153,9 +198,7 @@ const emitCell = (placed: CellPlacement, context: CompositeCompileContext): Comp
   void font;
   void textColor;
   const radius = Math.min(cornerRadius, width / 2, height / 2);
-  const { padding, overflow } = cell.layout;
-  const cx = Math.max(0, Math.min(width, (width + padding.left - padding.right) / 2));
-  const cy = Math.max(0, Math.min(height, (height + padding.top - padding.bottom) / 2));
+  const { overflow } = cell.layout;
 
   return context.createScope(
     {
@@ -181,17 +224,7 @@ const emitCell = (placed: CellPlacement, context: CompositeCompileContext): Comp
                 defaults: cellContentDefaults(cell),
                 ...(overflow === 'clip' ? { clip: roundedRectClip(width, height, radius) } : {}),
               },
-              [
-                context.replay(result, {
-                  transforms: [
-                    {
-                      kind: 'translate',
-                      x: cx - result.slotSize.width / 2 - result.allocationBounds.x,
-                      y: cy - result.slotSize.height / 2 - result.allocationBounds.y,
-                    },
-                  ],
-                }),
-              ],
+              [context.placeChild(result.selected)],
             ),
           ]),
       roundedRectPath(width, height, radius, { zIndex: 1, style: { ...border, fill: 'none' } }),
@@ -211,7 +244,7 @@ type CompileCellsOptions = {
    * 除单元格之外一并输出的额外编译子项（如开口边框、索引标签、操作箭头）
    * @default []
    */
-  extra?: Array<CompositeCompileChild>;
+  extra?: Array<CellExtra>;
   /**
    * 集合整体的外部标签及其文本样式配置
    * @default {}
@@ -219,25 +252,46 @@ type CompileCellsOptions = {
   decoration?: Pick<IRNode, 'label' | 'style'>;
 };
 
-/**
- * 解析集合最终分配边界，并将已排布单元格、附加子项、集合级装饰标签及带标识单元格的参考节点汇总输出为复合编译结果
- * @param cells 已确定位置与尺寸的单元格放置列表
- * @param options 集合自然宽高、外层作用域、附加子项与装饰标签配置
- * @param context 复合组件编译上下文
- * @returns 包含最终分配边界与顶层作用域子项的复合编译结果
- * @throws {RetikzStandardError} 当父级布局分配的宽度或高度小于集合所需自然尺寸（容差 `1e-8`）时抛出 `RetikzStandardErrorCode.PipelineInvariant` 错误
- */
-export const compileCells = (
+const placeContent = ({
+  measured: { cell, result },
+  x,
+  y,
+  width,
+  height,
+}: CellPlacement): Array<LayoutChildPlacement> => {
+  if (!result) return [];
+  const { padding } = cell.layout;
+  const cx = Math.max(0, Math.min(width, (width + padding.left - padding.right) / 2));
+  const cy = Math.max(0, Math.min(height, (height + padding.top - padding.bottom) / 2));
+  return [
+    {
+      layout: result.selected,
+      environment: {
+        scopes: [{ transforms: [{ kind: 'translate', x, y }] }],
+        transforms: [
+          {
+            kind: 'translate',
+            x: cx - result.slotSize.width / 2 - result.allocationBounds.x,
+            y: cy - result.slotSize.height / 2 - result.allocationBounds.y,
+          },
+        ],
+      },
+    },
+  ];
+};
+
+/** 校验集合外框分配尺寸，按请求返回尺寸贡献或汇总单元格与附加项的布局结果 */
+export const layoutCells = (
   cells: Array<CellPlacement>,
   options: CompileCellsOptions,
-  context: CompositeCompileContext,
-): CompositeEvaluationResult => {
+  { request }: CellRun,
+): CellAnswer => {
   const { width, height, scope, extra = [], decoration = {} } = options;
   const axisSize = (axis: 'x' | 'y', natural: number) =>
     calculateLayoutAxisSize({
       axis,
       policy: { kind: 'content' },
-      proposal: context.proposal[axis],
+      proposal: request.proposal[axis],
       minimumContribution: natural,
       naturalContribution: natural,
     }).allocationSize;
@@ -249,8 +303,8 @@ export const compileCells = (
       details: { width, height, allocation: allocationBounds },
     });
 
-  if (context.evaluation.kind === 'contribution') {
-    const { axis } = context.evaluation;
+  if (request.kind === 'contribution') {
+    const { axis } = request;
     return {
       kind: 'contribution',
       contribution:
@@ -262,8 +316,19 @@ export const compileCells = (
     };
   }
 
+  const placements = cells.flatMap(placeContent);
+  for (const item of extra) if ('layout' in item) placements.push(item);
+  return { kind: 'layout', layout: { allocationBounds, placements, outputInput: { scope, cells, extra, decoration } } };
+};
+
+/** 按已排布的单元格与附加项输出集合的最终作用域、外框装饰与引用节点 */
+export const composeCells = (
+  _: unknown,
+  { allocationBounds, outputInput: { scope, cells, extra, decoration } }: CompositeLayout<CellOutput>,
+  context: CompositeOutputContext,
+) => {
   const children: Array<IRChild | CompositeCompileChild> = cells.map(cell => emitCell(cell, context));
-  children.push(...extra);
+  for (const item of extra) children.push('layout' in item ? context.placeChild(item.layout) : item);
   if (decoration.label !== undefined || scope.id !== undefined) {
     const { font, textColor, color, opacity } = decoration.style ?? {};
     children.push({
@@ -317,5 +382,5 @@ export const compileCells = (
     });
   }
 
-  return { allocationBounds, children: [context.createScope(scope, children)] };
+  return { children: [context.createScope(scope, children)] };
 };

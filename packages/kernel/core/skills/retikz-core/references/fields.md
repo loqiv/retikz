@@ -1,0 +1,29 @@
+# Core field guide
+
+Read the relevant section only. Run the lookups after `retikz schema core`, appending `--json` for compact output. These are author fields; open provider names do not by themselves install an implementation.
+
+## Paint and stroke
+
+- `node --path "style.fill.stops,style.shadow,style.blendMode"`: stops use offset 0–1, CSS color and optional opacity. A conicGradient takes stops, center and starting angle. A shadow object needs preset or both offsets. Use style.color as the master color; numeric fill/stroke are weights derived from it, not opacity. Rectangles and ellipses ignore fillRule.
+- `path --path style.fill`: pattern tiles use size, rotation, background and motif color. Set dots radius, or customize grid horizontalStyle/verticalStyle. lineStyleCycle repeats sparse `{period,overrides:[{index,style}]}` with distinct zero-based indices. For image use href and fit (cover/contain/fill). SVG links the source; Canvas needs a host image loader. Check conic paint support on the target Canvas.
+- Use dashPattern and dashOffset for stroke rhythm. Nodes also accept dashed/dotted presets. Omit dashPattern for solid lines without inherited dashes. lineJoin styles the stroke; cornerRadius changes geometry.
+
+## Shapes, labels and text
+
+- `node --path "shape,boundary,position"`: shape can be a name or `{type,params}`. Polygon needs sides (3–1024); optional rotate and cornerRadius, aspectRatio for four sides. Rectangle params.cornerRadius overrides node.cornerRadius. Node rotate and scale transform the whole node. Use boundary:'shape' or another connection surface, e.g. `{type:'circle',params:{fit:'bounds'}}` (also tight; gap adjusts the fit). A target `{id,anchor,offset,boundary}` can override it. Anchors accept a direction, degrees or `{side,fraction}`.
+- `node --path "label,layout"`: label (or array) positions by direction, angle, side fraction or center. Set placement inside/outside, distance, align, rotate (degrees, radial or tangent), keepUpright. Style a leader via `pin:{stroke,strokeWidth}`. Set layout.width for exact border width, minimumSize for a lower bound, padding inside and margin outside. For either spacing use a number or `{default:4,x:8,bottom:0}`; side overrides axis overrides default. There is no layout.height; set minimumSize.height. Limit lines with maxTextWidth, textWrap:'wrap' or 'nowrap', lineHeight and `textOverflow:{mode:'ellipsis',maxLines:2}` (also trim/clip).
+- `node --path text`: newline or line array; use `{segments:[{text:'A'},{text:'B',font:{weight:'bold'}}]}` for spans on one baseline. Use textColor:'contrast' with solid opaque fills. Inline or display math strings and segments `{tex,displayMode,fontSize}` need optional @retikz/tex.
+
+## Routing and decoration
+
+- `path --path "children.kind,children.via,children.radius"`: built-in stroke paths use step children. axis-line projects a point or ID onto horizontal or vertical axis. Three-leg fold via '-|-' or '|-|' takes optional fraction. smooth takes points and tension. bendDirection left/right and bendAngle give way to outAngle/inAngle for tangent control; looseness adjusts handles. arc accepts an optional center, startAngle, endAngle and radius (number or `{x,y}`). Partial circlePath/ellipsePath can close by chord or sector, or stay open. Path rotate/scale act about the bounds center.
+- `path --path children.to`: `{relative:[dx,dy]}` retains the baseline, `{relativeAccumulate:[dx,dy]}` advances it. Interpolate absolute targets only.
+- `path --path "marks,arrow.end.shape"`: normal, open, stealth, openStealth, circle, openCircle work as arrows or marks. Marks also take times, plus, check, star. Adjust scale, length, width, fill and stroke; endpointOverlap controls contact at an arrow tip. Marks rotate automatically unless given degrees.
+- `path --path label`: label a path or individual segment. Use side and distance for offset, sloped to follow the tangent, interrupt and gap to cut a space. Labels default to positionMode:'step', marks to 'length'; positionGeometry selects original or rounded.
+
+## Groups, identity and motion
+
+- `scope --path "position,transforms,clip"`: align a transformed envelope via `{kind:'anchor',target,selfAnchor}`. Use boundingShape rectangle/circle. A scope id stays in the parent namespace. Transforms include translate (x,y), polar-translate, at-translate, offset-translate, between-translate, rotate (degrees), scale (x,y); pivot defaults to origin. Only rect clipping is built in.
+- `scope --path "theme,defaults"`: inherit theme name/mode, override locally. Reset defaults with reset:true or a list of node/path channels. Defaults style existing labels and arrows. Sibling key is reconciliation identity, not a target id. Node aliasIds require id. Node/path/scope meta carries JSON data, paintOnly:true omits layout and name contributions, pointerEvents:'none' disables targeting.
+- `node --path animations`: use tracks like `{property:'opacity',duration:500,keyframes:[{at:0,value:0},{at:1,value:1}]}`. Times are ascending fractions; duration/delay in ms. Set easing, iterations, direction, fill, trigger (load, visible, manual or `{onEvent:'start'}`) and transform origin. Channels include opacity, fillOpacity, strokeOpacity, fill, stroke, strokeWidth, dashOffset, translateX, translateY, rotate, scale, scaleX, scaleY and pathDraw as applicable. Root scene viewBox keyframes use [x,y,width,height]. Check SVG warnings; playback and event triggers depend on the host. PNG is static.
+- Host integrations, not extra JSON fields: Core exports schema validation, definition/registry helpers, resolution and compilation stages, and animation helpers (fadeIn, drawOn, scaleIn, slideIn, colorShift, cameraTo, loop, stagger). Custom shapes, boundaries, arrows, marks, patterns, clips, themes, path kinds with kindOptions and namespaced composites need a host providing their definitions. Use the built-ins in standalone CLI scenes.

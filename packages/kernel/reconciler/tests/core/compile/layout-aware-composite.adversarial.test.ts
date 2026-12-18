@@ -5,12 +5,11 @@ import { boolean, custom, literal, number, strictObject, enum as zodEnum } from 
 
 import type {
   CompileWarning,
-  CompositeCompileContext,
-  CompositeReplay,
+  CompositeLayoutContext,
   IRChild,
   IRScene,
   LayoutChildFailure,
-  LayoutChildResult,
+  LayoutChildHandle,
   LayoutProposal,
   SceneClipPath,
   ScenePrimitive,
@@ -44,6 +43,7 @@ import * as compileProvenance from '../../../src/execute/provenance/tracker';
 import { createExecutionInvariantError, createCompileRuntime, NamespaceStack } from '../../../src/execute/runtime';
 import { wrapLayoutProbeError } from '../../../src/execute/shared';
 import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
+import { tryFixtureVisual, emptyFixtureLayout, fixtureVisual } from '../../helpers/layout-fixture';
 import { pathArrows } from '../../helpers/path-arrows';
 
 const fixedMeasurer: TextMeasurer = text => ({
@@ -67,11 +67,15 @@ const sceneOf = (...children: Array<IRChild>): IRScene => ({
 });
 
 const resolvedResultOf = (
-  context: CompositeCompileContext,
+  context: CompositeLayoutContext,
+  key: string,
   child: IRChild,
   proposal: LayoutProposal = naturalLayoutProposal,
-): LayoutChildResult => {
-  const probe = context.layoutChild(child, proposal);
+): LayoutChildHandle => {
+  const probe = context.tryLayoutChild(
+    context.getOrCreateChild(key, () => child),
+    proposal,
+  );
   if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
   return probe.result;
 };
@@ -90,9 +94,11 @@ const createBoundsProbe = () =>
       allocation: BoundsSchema,
       visual: BoundsSchema,
     }),
-    compile: (node, context) => {
+    prepare: source => source,
+    layout: (node, request, context) => {
       const laid = resolvedResultOf(
         context,
+        'child:0',
         node.child,
         node.maxWidth === undefined
           ? naturalLayoutProposal
@@ -102,13 +108,21 @@ const createBoundsProbe = () =>
             },
       );
       return {
-        children: [context.replay(laid)],
-        artifact: {
-          allocation: laid.allocationBounds,
-          visual: laid.visualBounds,
+        kind: 'layout',
+        layout: {
+          allocationBounds: context.getAllocationBounds(laid),
+          placements: [{ layout: laid }],
+          outputInput: {
+            allocation: context.getAllocationBounds(laid),
+            visual: fixtureVisual(context, laid),
+          },
         },
       };
     },
+    compose: (node, chosen, context) => ({
+      children: [context.placeChild(chosen.placements![0].layout)],
+      artifact: chosen.outputInput,
+    }),
   });
 
 describe('布局感知的复契约束和边界', () => {
@@ -249,21 +263,26 @@ describe('布局感知的复契约束和边界', () => {
         yHasMax: boolean(),
         frozen: boolean(),
       }),
-      compile: (_, { proposal }) => {
+      prepare: source => source,
+      layout: (_, { proposal }, _context) => {
         if (proposal.x.kind !== LayoutAxisProposalKind.Exact || proposal.y.kind !== LayoutAxisProposalKind.Range) {
           throw new Error('Expected exact/range proposal');
         }
 
         return {
-          children: [],
-          artifact: {
-            xValue: proposal.x.value,
-            yMin: proposal.y.min,
-            yHasMax: proposal.y.max !== undefined,
-            frozen: Object.isFrozen(proposal) && Object.isFrozen(proposal.x) && Object.isFrozen(proposal.y),
+          kind: 'layout',
+          layout: {
+            allocationBounds: { x: 0, y: 0, width: 0, height: 0 },
+            outputInput: {
+              xValue: proposal.x.value,
+              yMin: proposal.y.min,
+              yHasMax: proposal.y.max !== undefined,
+              frozen: Object.isFrozen(proposal) && Object.isFrozen(proposal.x) && Object.isFrozen(proposal.y),
+            },
           },
         };
       },
+      compose: (_, chosen, _context) => ({ children: [], artifact: chosen.outputInput }),
     });
     const parent = defineComposite({
       namespace: 'test',
@@ -272,17 +291,27 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('constraintParent'),
       }),
-      compile: (_, context) => {
+      prepare: source => source,
+      layout: (_, request, context) => {
         const child = resolvedResultOf(
           context,
+          'child:0',
           { namespace: 'test', type: 'nestedConstraint' },
           {
             x: { kind: LayoutAxisProposalKind.Exact, value: 25 },
             y: { kind: LayoutAxisProposalKind.Range, min: 3 },
           },
         );
-        return { children: [context.replay(child)] };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(child),
+            placements: [{ layout: child }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
 
     const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'constraintParent' }), {
@@ -367,7 +396,9 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('dispatchSentinel'),
       }),
-      compile: () => {
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => {
         dispatched = true;
         return { children: [] };
       },
@@ -379,16 +410,21 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('invalidConstraint'),
       }),
-      compile: (_, context) => {
-        context.layoutChild(
-          {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({
             namespace: 'test',
             type: 'dispatchSentinel',
-          },
+          })),
           proposal,
         );
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -407,16 +443,21 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('invalidNestedProposal'),
       }),
-      compile: (_, context) => {
-        context.layoutChild(
-          { type: 'coordinate', id: 'point', position: [0, 0] },
+      prepare: source => source,
+      layout: (_, request, context) => {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({ type: 'coordinate', id: 'point', position: [0, 0] })),
           {
             x: { kind: LayoutAxisProposalKind.Exact, value: -1 },
             y: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
           },
         );
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
     const parent = defineComposite({
       namespace: 'test',
@@ -425,10 +466,18 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('discardInvalidNestedProposal'),
       }),
-      compile: (_, context) => {
-        context.layoutChild({ namespace: 'test', type: 'invalidNestedProposal' }, naturalLayoutProposal);
-        return { children: [] };
+      prepare: source => source,
+      layout: (_, request, context) => {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({ namespace: 'test', type: 'invalidNestedProposal' })),
+          naturalLayoutProposal,
+        );
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -446,16 +495,24 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('hostileNestedProposal'),
       }),
-      compile: (_, context) => {
+      prepare: source => source,
+      layout: (_, request, context) => {
         const hostileProposal = new Proxy(naturalLayoutProposal, {
           get: () => {
             throw new Error('hostile proposal access');
           },
         });
-        context.layoutChild({ type: 'coordinate', id: 'point', position: [0, 0] }, hostileProposal);
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({ type: 'coordinate', id: 'point', position: [0, 0] })),
+          hostileProposal,
+        );
 
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
     const parent = defineComposite({
       namespace: 'test',
@@ -464,10 +521,18 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('discardHostileNestedProposal'),
       }),
-      compile: (_, context) => {
-        context.layoutChild({ namespace: 'test', type: 'hostileNestedProposal' }, naturalLayoutProposal);
-        return { children: [] };
+      prepare: source => source,
+      layout: (_, request, context) => {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({ namespace: 'test', type: 'hostileNestedProposal' })),
+          naturalLayoutProposal,
+        );
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     let thrown: unknown;
@@ -517,16 +582,21 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal(`singleRead${axis.kind}ProposalParent`),
       }),
-      compile: (_, context) => {
-        const probe = context.layoutChild(
-          { type: 'coordinate', id: 'point', position: [0, 0] },
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const probe = context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({ type: 'coordinate', id: 'point', position: [0, 0] })),
           { x: guardedAxis, y: naturalLayoutProposal.y },
         );
 
         expect(probe.kind).toBe(LayoutChildProbeKind.Resolved);
 
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -546,10 +616,15 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('zeroChild'),
       }),
-      compile: (_, context) => {
-        received = context.proposal;
-        return { children: [] };
+      prepare: source => source,
+      layout: (_, request, _context) => {
+        received = request.proposal;
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
     const parent = defineComposite({
       namespace: 'test',
@@ -559,17 +634,23 @@ describe('布局感知的复契约束和边界', () => {
         type: literal('zeroParent'),
       }),
       artifactSchema: strictObject({ width: number(), height: number() }),
-      compile: (_, context) => {
+      prepare: source => source,
+      layout: (_, request, context) => {
         const child = resolvedResultOf(
           context,
+          'child:0',
           { namespace: 'test', type: 'zeroChild' },
           {
             x: { kind: LayoutAxisProposalKind.Exact, value: -0 },
             y: { kind: LayoutAxisProposalKind.Range, min: -0, max: 0 },
           },
         );
-        return { children: [], artifact: child.slotSize };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: context.getSlotSize(child) },
+        };
       },
+      compose: (_, chosen, _context) => ({ children: [], artifact: chosen.outputInput }),
     });
 
     const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'zeroParent' }), {
@@ -597,21 +678,26 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('forwardReference'),
       }),
-      compile: (_, context) => {
-        const probe = context.layoutChild(
-          {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const probe = context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({
             type: 'path',
             children: [
               { type: 'step', kind: 'move', to: [0, 0] },
               { type: 'step', kind: 'line', to: { id: 'later' } },
             ],
-          },
+          })),
           naturalLayoutProposal,
         );
         if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
 
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -640,7 +726,9 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('ordinaryFailure'),
       }),
-      compile: () => {
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => {
         throw ordinaryCause;
       },
     });
@@ -651,7 +739,9 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('nonErrorFailure'),
       }),
-      compile: () => {
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => {
         throw thrownValue;
       },
     });
@@ -662,10 +752,19 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('discardFailures'),
       }),
-      compile: (_, context) => {
+      prepare: source => source,
+      layout: (_, request, context) => {
         const probes = [
-          context.layoutChild({ namespace: 'test', type: 'ordinaryFailure' }, naturalLayoutProposal),
-          context.layoutChild({ namespace: 'test', type: 'nonErrorFailure' }, naturalLayoutProposal),
+          tryFixtureVisual(
+            context,
+            context.getOrCreateChild('child:0', () => ({ namespace: 'test', type: 'ordinaryFailure' })),
+            naturalLayoutProposal,
+          ),
+          tryFixtureVisual(
+            context,
+            context.getOrCreateChild('child:1', () => ({ namespace: 'test', type: 'nonErrorFailure' })),
+            naturalLayoutProposal,
+          ),
         ];
 
         for (const probe of probes) {
@@ -678,8 +777,12 @@ describe('布局感知的复契约束和边界', () => {
           }
         }
 
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'discardFailures' }), {
@@ -697,7 +800,9 @@ describe('布局感知的复契约束和边界', () => {
       namespace: 'test',
       type: 'rawCauseLeaf',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('rawCauseLeaf') }),
-      compile: () => {
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => {
         invocation += 1;
         if (invocation === 1) throw null;
         throw undefined;
@@ -707,11 +812,16 @@ describe('布局感知的复契约束和边界', () => {
       namespace: 'test',
       type: 'rawCauseParent',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('rawCauseParent') }),
-      compile: (_, context) => {
+      prepare: source => source,
+      layout: (_, request, context) => {
         const causes: Array<unknown> = [];
 
         for (let index = 0; index < 2; index += 1) {
-          const probe = context.layoutChild({ namespace: 'test', type: 'rawCauseLeaf' }, naturalLayoutProposal);
+          const probe = tryFixtureVisual(
+            context,
+            context.getOrCreateChild('child:0', () => ({ namespace: 'test', type: 'rawCauseLeaf' })),
+            naturalLayoutProposal,
+          );
           if (probe.kind === LayoutChildProbeKind.Resolved) throw new Error('expected failed probe');
 
           try {
@@ -725,8 +835,12 @@ describe('布局感知的复契约束和边界', () => {
 
         expect(causes).toEqual([null, undefined]);
 
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     compileTestResult(sceneOf({ namespace: 'test', type: 'rawCauseParent' }), { composites: [leaf, parent] });
@@ -738,12 +852,20 @@ describe('布局感知的复契约束和边界', () => {
       namespace: 'test',
       type: 'unregisteredProbeParent',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('unregisteredProbeParent') }),
-      compile: (_, context) => {
-        const probe = context.layoutChild({ namespace: 'missing', type: 'leaf' }, naturalLayoutProposal);
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const probe = context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({ namespace: 'missing', type: 'leaf' })),
+          naturalLayoutProposal,
+        );
 
         expect(probe.kind).toBe(LayoutChildProbeKind.Failed);
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     compileTestResult(sceneOf({ namespace: 'test', type: 'unregisteredProbeParent' }), {
@@ -763,15 +885,18 @@ describe('布局感知的复契约束和边界', () => {
         type: literal('deepSchemaLeaf'),
         required: number(),
       }),
-      compile: () => ({ children: [] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [] }),
     });
     const parent = defineComposite({
       namespace: 'test',
       type: 'deepSchemaParent',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('deepSchemaParent') }),
-      compile: (_, context) => {
-        const probe = context.layoutChild(
-          {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const probe = context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({
             type: 'scope',
             children: [
               {
@@ -779,13 +904,17 @@ describe('布局感知的复契约束和边界', () => {
                 children: [{ namespace: 'test', type: 'deepSchemaLeaf' }],
               },
             ],
-          },
+          })),
           naturalLayoutProposal,
         );
         if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
 
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -802,7 +931,9 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('selectedFailureLeaf'),
       }),
-      compile: () => {
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => {
         throw cause;
       },
     });
@@ -813,18 +944,24 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('selectedFailureParent'),
       }),
-      compile: (_, context) => {
-        const probe = context.layoutChild(
-          {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const probe = tryFixtureVisual(
+          context,
+          context.getOrCreateChild('child:0', () => ({
             type: 'scope',
             children: [{ namespace: 'test', type: 'selectedFailureLeaf' }],
-          },
+          })),
           naturalLayoutProposal,
         );
         if (probe.kind === LayoutChildProbeKind.Failed) context.raise(probe.failure);
 
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     let thrown: unknown;
@@ -849,7 +986,9 @@ describe('布局感知的复契约束和边界', () => {
       namespace: 'test',
       type: 'failureOwnerLeaf',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('failureOwnerLeaf') }),
-      compile: () => {
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => {
         throw new Error('candidate failed');
       },
     });
@@ -857,38 +996,61 @@ describe('布局感知的复契约束和边界', () => {
       namespace: 'test',
       type: 'failureOwnerProducer',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('failureOwnerProducer') }),
-      compile: (_, context) => {
+      prepare: source => source,
+      layout: (_, request, context) => {
         run += 1;
         if (run === 1) {
-          const probe = context.layoutChild({ namespace: 'test', type: 'failureOwnerLeaf' }, naturalLayoutProposal);
+          const probe = tryFixtureVisual(
+            context,
+            context.getOrCreateChild('child:0', () => ({ namespace: 'test', type: 'failureOwnerLeaf' })),
+            naturalLayoutProposal,
+          );
           if (probe.kind === LayoutChildProbeKind.Failed) retained = probe.failure;
-          return { children: [] };
+          return {
+            kind: 'layout',
+            layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+          };
         }
 
         return context.raise(retained!);
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
     const copied = defineComposite({
       namespace: 'test',
       type: 'copiedFailure',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('copiedFailure') }),
-      compile: (_, context) => {
-        const probe = context.layoutChild({ namespace: 'test', type: 'failureOwnerLeaf' }, naturalLayoutProposal);
-        if (probe.kind === LayoutChildProbeKind.Resolved) return { children: [] };
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const probe = tryFixtureVisual(
+          context,
+          context.getOrCreateChild('child:0', () => ({ namespace: 'test', type: 'failureOwnerLeaf' })),
+          naturalLayoutProposal,
+        );
+        if (probe.kind === LayoutChildProbeKind.Resolved)
+          return {
+            kind: 'layout',
+            layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+          };
         return context.raise({ ...probe.failure });
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
     const forged = defineComposite({
       namespace: 'test',
       type: 'forgedFailure',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('forgedFailure') }),
-      compile: (_, context) => context.raise(Object.freeze({}) as LayoutChildFailure),
+      prepare: source => source,
+      layout: (_node, _req, context) => context.raise(Object.freeze({}) as LayoutChildFailure),
+      compose: () => ({ children: [] }),
     });
     const foreign = defineComposite({
       namespace: 'test',
       type: 'foreignFailure',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('foreignFailure') }),
-      compile: (_, context) => context.raise(retained!),
+      prepare: source => source,
+      layout: (_node, _req, context) => context.raise(retained!),
+      compose: () => ({ children: [] }),
     });
 
     expect(() =>
@@ -924,10 +1086,19 @@ describe('布局感知的复契约束和边界', () => {
       namespace: 'test',
       type: 'fatalInvariantParent',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('fatalInvariantParent') }),
-      compile: (_, context) => {
-        context.layoutChild({ type: 'coordinate', id: 'invariant', position: [0, 0] }, naturalLayoutProposal);
-        return { children: [] };
+      prepare: source => source,
+      layout: (_, request, context) => {
+        tryFixtureVisual(
+          context,
+          context.getOrCreateChild('child:0', () => ({ type: 'coordinate', id: 'invariant', position: [0, 0] })),
+          naturalLayoutProposal,
+        );
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -945,10 +1116,19 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('compileProvenanceInvariantParent'),
       }),
-      compile: (_, context) => {
-        context.layoutChild({ type: 'scope', localNamespace: true, children: [] }, naturalLayoutProposal);
-        return { children: [] };
+      prepare: source => source,
+      layout: (_, request, context) => {
+        tryFixtureVisual(
+          context,
+          context.getOrCreateChild('child:0', () => ({ type: 'scope', localNamespace: true, children: [] })),
+          naturalLayoutProposal,
+        );
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
     const ir = sceneOf({ namespace: 'test', type: 'compileProvenanceInvariantParent' });
     const invariant = createExecutionInvariantError('Missing compile provenance');
@@ -973,10 +1153,18 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('invalidLayoutChildDiscriminatorParent'),
       }),
-      compile: (_, context) => {
-        context.layoutChild({ type: 'invalidLayoutChild' } as IRChild, naturalLayoutProposal);
-        return { children: [] };
+      prepare: source => source,
+      layout: (_, request, context) => {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({ type: 'invalidLayoutChild' }) as IRChild),
+          naturalLayoutProposal,
+        );
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -994,17 +1182,22 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('nonFiniteAutomaticAllocationParent'),
       }),
-      compile: (_, context) => {
-        context.layoutChild(
-          {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({
             type: 'scope',
             transforms: [{ kind: 'scale', x: 2 }],
             children: [{ type: 'coordinate', id: 'far', position: [Number.MAX_VALUE, 0] }],
-          },
+          })),
           naturalLayoutProposal,
         );
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -1036,7 +1229,9 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('dynamicCompileResult'),
       }),
-      compile: () => result,
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => result,
     });
 
     const compiled = compileTestResult(sceneOf({ namespace: 'test', type: 'dynamicCompileResult' }), {
@@ -1052,7 +1247,9 @@ describe('布局感知的复契约束和边界', () => {
       namespace: 'test',
       type: 'sparseProbeChildren',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('sparseProbeChildren') }),
-      compile: () => ({ children: Array<IRChild>(1) }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: Array<IRChild>(1) }),
     });
     const parent = defineComposite({
       namespace: 'test',
@@ -1061,10 +1258,19 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('sparseProbeChildrenParent'),
       }),
-      compile: (_, context) => {
-        context.layoutChild({ namespace: 'test', type: 'sparseProbeChildren' }, naturalLayoutProposal);
-        return { children: [] };
+      prepare: source => source,
+      layout: (_, request, context) => {
+        tryFixtureVisual(
+          context,
+          context.getOrCreateChild('child:0', () => ({ namespace: 'test', type: 'sparseProbeChildren' })),
+          naturalLayoutProposal,
+        );
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -1079,7 +1285,9 @@ describe('布局感知的复契约束和边界', () => {
       namespace: 'test',
       type: 'invalidOutputChild',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('invalidOutputChild') }),
-      compile: () => ({ children: [{ type: 'bogus' } as IRChild] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [{ type: 'bogus' } as IRChild] }),
     });
     const parent = defineComposite({
       namespace: 'test',
@@ -1088,10 +1296,19 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('invalidOutputChildParent'),
       }),
-      compile: (_, context) => {
-        context.layoutChild({ namespace: 'test', type: 'invalidOutputChild' }, naturalLayoutProposal);
-        return { children: [] };
+      prepare: source => source,
+      layout: (_, request, context) => {
+        tryFixtureVisual(
+          context,
+          context.getOrCreateChild('child:0', () => ({ namespace: 'test', type: 'invalidOutputChild' })),
+          naturalLayoutProposal,
+        );
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -1106,7 +1323,9 @@ describe('布局感知的复契约束和边界', () => {
       namespace: 'test',
       type: 'hostileCallbackResult',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('hostileCallbackResult') }),
-      compile: () =>
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () =>
         new Proxy(
           { children: [] },
           {
@@ -1123,10 +1342,19 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('hostileCallbackResultParent'),
       }),
-      compile: (_, context) => {
-        context.layoutChild({ namespace: 'test', type: 'hostileCallbackResult' }, naturalLayoutProposal);
-        return { children: [] };
+      prepare: source => source,
+      layout: (_, request, context) => {
+        tryFixtureVisual(
+          context,
+          context.getOrCreateChild('child:0', () => ({ namespace: 'test', type: 'hostileCallbackResult' })),
+          naturalLayoutProposal,
+        );
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -1144,7 +1372,9 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('hostileRuntimeScopeProps'),
       }),
-      compile: (_, context) => {
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (_, _layout, context) => {
         const props = new Proxy(
           {},
           {
@@ -1163,10 +1393,19 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('hostileRuntimeScopePropsParent'),
       }),
-      compile: (_, context) => {
-        context.layoutChild({ namespace: 'test', type: 'hostileRuntimeScopeProps' }, naturalLayoutProposal);
-        return { children: [] };
+      prepare: source => source,
+      layout: (_, request, context) => {
+        tryFixtureVisual(
+          context,
+          context.getOrCreateChild('child:0', () => ({ namespace: 'test', type: 'hostileRuntimeScopeProps' })),
+          naturalLayoutProposal,
+        );
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -1184,7 +1423,9 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('sparseRuntimeScopeChildren'),
       }),
-      compile: (_, context) => ({ children: [context.createScope({}, Array<IRChild>(1))] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (_, _layout, context) => ({ children: [context.createScope({}, Array<IRChild>(1))] }),
     });
     const parent = defineComposite({
       namespace: 'test',
@@ -1193,10 +1434,19 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('sparseRuntimeScopeChildrenParent'),
       }),
-      compile: (_, context) => {
-        context.layoutChild({ namespace: 'test', type: 'sparseRuntimeScopeChildren' }, naturalLayoutProposal);
-        return { children: [] };
+      prepare: source => source,
+      layout: (_, request, context) => {
+        tryFixtureVisual(
+          context,
+          context.getOrCreateChild('child:0', () => ({ namespace: 'test', type: 'sparseRuntimeScopeChildren' })),
+          naturalLayoutProposal,
+        );
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -1214,7 +1464,9 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('singleRectangleExpand'),
       }),
-      compile: () => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({
         children: [
           {
             type: 'path',
@@ -1252,7 +1504,9 @@ describe('布局感知的复契约束和边界', () => {
           namespace: literal('test'),
           type: literal(`malformedExpand${variant}`),
         }),
-        compile: () =>
+        prepare: source => source,
+        layout: emptyFixtureLayout,
+        compose: () =>
           variant === 'invalidChild'
             ? ({ children: [{ type: 'bogus' } as IRChild] } as never)
             : ({
@@ -1274,10 +1528,19 @@ describe('布局感知的复契约束和边界', () => {
           namespace: literal('test'),
           type: literal(`malformedExpand${variant}Parent`),
         }),
-        compile: (_, context) => {
-          context.layoutChild({ namespace: 'test', type: `malformedExpand${variant}` }, naturalLayoutProposal);
-          return { children: [] };
+        prepare: source => source,
+        layout: (_, request, context) => {
+          tryFixtureVisual(
+            context,
+            context.getOrCreateChild('child:0', () => ({ namespace: 'test', type: `malformedExpand${variant}` })),
+            naturalLayoutProposal,
+          );
+          return {
+            kind: 'layout',
+            layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+          };
         },
+        compose: (_source, _chosen, _context) => ({ children: [] }),
       });
 
       expect(() =>
@@ -1301,22 +1564,39 @@ describe('布局感知的复契约束和边界', () => {
       namespace: 'test',
       type: 'malformedShapeParent',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('malformedShapeParent') }),
-      compile: (_, context) => {
-        context.layoutChild(
-          { type: 'node', position: [0, 0], shape: { type: 'malformedProbeShape', params: {} } },
+      prepare: source => source,
+      layout: (_, request, context) => {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({
+            type: 'node',
+            position: [0, 0],
+            shape: { type: 'malformedProbeShape', params: {} },
+          })),
           naturalLayoutProposal,
         );
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
     const metricsParent = defineComposite({
       namespace: 'test',
       type: 'malformedMetricsParent',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('malformedMetricsParent') }),
-      compile: (_, context) => {
-        context.layoutChild({ type: 'node', position: [0, 0], text: 'bad metrics' }, naturalLayoutProposal);
-        return { children: [] };
+      prepare: source => source,
+      layout: (_, request, context) => {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({ type: 'node', position: [0, 0], text: 'bad metrics' })),
+          naturalLayoutProposal,
+        );
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -1377,10 +1657,19 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal(`hostileMetrics${variant}Parent`),
       }),
-      compile: (_, context) => {
-        context.layoutChild(child, naturalLayoutProposal);
-        return { children: [] };
+      prepare: source => source,
+      layout: (_, request, context) => {
+        tryFixtureVisual(
+          context,
+          context.getOrCreateChild('child:0', () => child),
+          naturalLayoutProposal,
+        );
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
     const measureText: TextMeasurer = () =>
       new Proxy(
@@ -1413,7 +1702,8 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal(`malformedTex${variant}Parent`),
       }),
-      compile: (_, context) => {
+      prepare: source => source,
+      layout: (_, request, context) => {
         const child: IRChild =
           variant === 'invalidLabelMetrics'
             ? {
@@ -1426,10 +1716,18 @@ describe('布局感知的复契约束和边界', () => {
                 position: [0, 0],
                 text: [{ segments: [{ tex: 'x' }] }],
               };
-        context.layoutChild(child, naturalLayoutProposal);
+        tryFixtureVisual(
+          context,
+          context.getOrCreateChild('child:0', () => child),
+          naturalLayoutProposal,
+        );
 
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     const lowerTex: TexLowerer = () => {
@@ -1480,20 +1778,25 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal(`throwing${provider}Parent`),
       }),
-      compile: (_, context) => {
-        const probe = context.layoutChild(
-          {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const probe = context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({
             type: 'node',
             position: [0, 0],
             text: provider === 'measureText' ? 'plain' : [{ segments: [{ tex: 'x' }] }],
-          },
+          })),
           naturalLayoutProposal,
         );
 
         expect(probe.kind).toBe(LayoutChildProbeKind.Failed);
 
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
     const options =
       provider === 'measureText'
@@ -1540,13 +1843,22 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('hostileCircumscribeParent'),
       }),
-      compile: (_, context) => {
-        context.layoutChild(
-          { type: 'node', position: [0, 0], shape: { type: 'hostileCircumscribeShape', params: {} } },
+      prepare: source => source,
+      layout: (_, request, context) => {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({
+            type: 'node',
+            position: [0, 0],
+            shape: { type: 'hostileCircumscribeShape', params: {} },
+          })),
           naturalLayoutProposal,
         );
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -1592,14 +1904,15 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal(`hostile${variant}Parent`),
       }),
-      compile: (_, context) => {
+      prepare: source => source,
+      layout: (_, request, context) => {
         const target = {
           id: 'target',
           ...(anchor === undefined ? {} : { anchor }),
           ...(variant === 'boundaryAnchor' ? { boundary: 'hostilePointBoundary' } : {}),
         };
-        context.layoutChild(
-          {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({
             type: 'scope',
             children: [
               {
@@ -1616,12 +1929,16 @@ describe('布局感知的复契约束和边界', () => {
                 ],
               },
             ],
-          },
+          })),
           naturalLayoutProposal,
         );
 
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -1658,18 +1975,23 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('hostileScaleParamsParent'),
       }),
-      compile: (_, context) => {
-        context.layoutChild(
-          {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({
             type: 'node',
             position: [0, 0],
             scale: 2,
             shape: { type: 'hostileScaleParamsShape', params: { radius: 5 } },
-          },
+          })),
           naturalLayoutProposal,
         );
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -1720,9 +2042,10 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal(`hostile${variant}Parent`),
       }),
-      compile: (_, context) => {
-        context.layoutChild(
-          {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({
             type: 'scope',
             children: [
               {
@@ -1740,11 +2063,15 @@ describe('布局感知的复契约束和边界', () => {
                 ],
               },
             ],
-          },
+          })),
           naturalLayoutProposal,
         );
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -1760,9 +2087,10 @@ describe('布局感知的复契约束和边界', () => {
     const hostilePath = definePath({
       name: 'hostilePath',
       schema: PathSchema.extend({ kind: literal('hostilePath') }),
-      compile: () =>
+      emit: () => [],
+      layout: () =>
         new Proxy(
-          { primitives: [], boundsPoints: [] },
+          { outputInput: undefined, boundsPoints: [] },
           {
             get: () => {
               throw new Error('hostile path result reflection');
@@ -1777,20 +2105,25 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('hostilePathParent'),
       }),
-      compile: (_, context) => {
-        context.layoutChild(
-          {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({
             type: 'path',
             kind: 'hostilePath',
             children: [
               { type: 'step', kind: 'move', to: [0, 0] },
               { type: 'step', kind: 'line', to: [10, 0] },
             ],
-          },
+          })),
           naturalLayoutProposal,
         );
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -1815,7 +2148,7 @@ describe('布局感知的复契约束和边界', () => {
       },
     });
     const result = new Proxy(
-      { primitives: [], boundsPoints: [point] },
+      { outputInput: undefined, boundsPoints: [point] },
       {
         get: (target, property, receiver) => {
           if (property === 'boundsPoints') {
@@ -1830,7 +2163,8 @@ describe('布局感知的复契约束和边界', () => {
     const dynamicPath = definePath({
       name: 'dynamicPath',
       schema: PathSchema.extend({ kind: literal('dynamicPath') }),
-      compile: () => result,
+      layout: () => result,
+      emit: () => [],
     });
 
     const compiled = compileTestResult(
@@ -1888,7 +2222,8 @@ describe('布局感知的复契约束和边界', () => {
         type: literal('malformedProviderParent'),
         variant: zodEnum(['shape', 'arrow', 'pattern', 'clip']),
       }),
-      compile: (value, context) => {
+      prepare: source => source,
+      layout: (value, request, context) => {
         const child: IRChild =
           value.variant === 'shape'
             ? { type: 'node', position: [0, 0], shape: { type: 'badEmitShape', params: {} } }
@@ -1912,10 +2247,18 @@ describe('布局感知的复契约束和边界', () => {
                     clip: { kind: 'badResolvedClip', params: {} } as never,
                     children: [{ type: 'node', position: [0, 0] }],
                   };
-        context.layoutChild(child, naturalLayoutProposal);
+        tryFixtureVisual(
+          context,
+          context.getOrCreateChild('child:0', () => child),
+          naturalLayoutProposal,
+        );
 
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_value, _chosen, _context) => ({ children: [] }),
     });
     const options = {
       composites: [parent],
@@ -1978,13 +2321,23 @@ describe('布局感知的复契约束和边界', () => {
         namespace: 'test',
         type: 'invalidNumericParent',
         schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('invalidNumericParent') }),
-        compile: (_, context) => {
-          context.layoutChild(
-            { type: 'node', position: [0, 0], shape: { type: 'invalidNumericShape', params: {} } },
+        prepare: source => source,
+        layout: (_, request, context) => {
+          tryFixtureVisual(
+            context,
+            context.getOrCreateChild('child:0', () => ({
+              type: 'node',
+              position: [0, 0],
+              shape: { type: 'invalidNumericShape', params: {} },
+            })),
             naturalLayoutProposal,
           );
-          return { children: [] };
+          return {
+            kind: 'layout',
+            layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+          };
         },
+        compose: (_source, _chosen, _context) => ({ children: [] }),
       });
       expect(() =>
         compileTestResult(sceneOf({ namespace: 'test', type: 'invalidNumericParent' }), {
@@ -2037,7 +2390,8 @@ describe('布局感知的复契约束和边界', () => {
         type: literal('proxyTrapParent'),
         variant: zodEnum(variants),
       }),
-      compile: (value, context) => {
+      prepare: source => source,
+      layout: (value, request, context) => {
         const child: IRChild =
           value.variant === 'scene'
             ? { type: 'node', position: [0, 0], shape: { type: 'proxyTrapShape', params: {} } }
@@ -2049,10 +2403,21 @@ describe('布局感知的复契约束和边界', () => {
                   { type: 'step', kind: 'line', to: [10, 0] },
                 ],
               };
-        const probe = context.layoutChild(child, naturalLayoutProposal);
+        const probe = context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => child),
+          naturalLayoutProposal,
+        );
         if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-        return { children: [context.replay(probe.result)] };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(probe.result),
+            placements: [{ layout: probe.result }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (value, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
     const options = {
       composites: [parent],
@@ -2122,18 +2487,24 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('nonFiniteVisualBoundsParent'),
       }),
-      compile: (_, context) => {
-        context.layoutChild(
-          {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        tryFixtureVisual(
+          context,
+          context.getOrCreateChild('child:0', () => ({
             type: 'node',
             position: [0, 0],
             shape: { type: 'nonFiniteVisualBoundsShape', params: {} },
             style: { fill: '#000' },
-          },
+          })),
           naturalLayoutProposal,
         );
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -2337,9 +2708,15 @@ describe('布局感知的复契约束和边界', () => {
         type: literal('hostileProxyFailureParent'),
         select: boolean(),
       }),
-      compile: (value, context) => {
-        const probe = context.layoutChild(
-          { type: 'node', position: [0, 0], shape: { type: 'throwingHostileProxyShape', params: {} } },
+      prepare: source => source,
+      layout: (value, request, context) => {
+        const probe = tryFixtureVisual(
+          context,
+          context.getOrCreateChild('child:0', () => ({
+            type: 'node',
+            position: [0, 0],
+            shape: { type: 'throwingHostileProxyShape', params: {} },
+          })),
           naturalLayoutProposal,
         );
 
@@ -2347,8 +2724,12 @@ describe('布局感知的复契约束和边界', () => {
 
         if (value.select && probe.kind === LayoutChildProbeKind.Failed) context.raise(probe.failure);
 
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_value, _chosen, _context) => ({ children: [] }),
     });
     const options = { composites: [parent], shapes: [throwingShape] };
 
@@ -2405,9 +2786,15 @@ describe('布局感知的复契约束和边界', () => {
         type: literal('selfPrototypeProxyParent'),
         select: boolean(),
       }),
-      compile: (value, context) => {
-        const probe = context.layoutChild(
-          { type: 'node', position: [0, 0], shape: { type: 'throwingSelfPrototypeProxyShape', params: {} } },
+      prepare: source => source,
+      layout: (value, request, context) => {
+        const probe = tryFixtureVisual(
+          context,
+          context.getOrCreateChild('child:0', () => ({
+            type: 'node',
+            position: [0, 0],
+            shape: { type: 'throwingSelfPrototypeProxyShape', params: {} },
+          })),
           naturalLayoutProposal,
         );
 
@@ -2415,8 +2802,12 @@ describe('布局感知的复契约束和边界', () => {
 
         if (value.select && probe.kind === LayoutChildProbeKind.Failed) context.raise(probe.failure);
 
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_value, _chosen, _context) => ({ children: [] }),
     });
     const options = { composites: [parent], shapes: [throwingShape] };
 
@@ -2457,20 +2848,26 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('discardThrowingClip'),
       }),
-      compile: (_, context) => {
-        const probe = context.layoutChild(
-          {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const probe = tryFixtureVisual(
+          context,
+          context.getOrCreateChild('child:0', () => ({
             type: 'scope',
             clip: { kind: 'ordinaryThrowingClip', params: {} } as never,
             children: [{ type: 'node', position: [0, 0] }],
-          },
+          })),
           naturalLayoutProposal,
         );
 
         expect(probe.kind).toBe(LayoutChildProbeKind.Failed);
 
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -2491,10 +2888,19 @@ describe('布局感知的复合回放所有权', () => {
         namespace: literal('test'),
         type: literal('duplicateReplayId'),
       }),
-      compile: (_, context) => {
-        const laid = resolvedResultOf(context, { type: 'coordinate', id: 'same', position: [20, 0] });
-        return { children: [context.replay(laid)] };
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', { type: 'coordinate', id: 'same', position: [20, 0] });
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
     const warnings: Array<CompileWarning> = [];
 
@@ -2533,12 +2939,24 @@ describe('布局感知的复合回放所有权', () => {
         namespace: literal('test'),
         type: literal('rawBeforeReplayId'),
       }),
-      compile: (_, context) => {
-        const laid = resolvedResultOf(context, { type: 'coordinate', id: 'same', position: [20, 0] });
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', { type: 'coordinate', id: 'same', position: [20, 0] });
         return {
-          children: [{ type: 'coordinate', id: 'same', position: [10, 0] }, context.replay(laid)],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_, chosen, context) => ({
+        children: [
+          { type: 'coordinate', id: 'same', position: [10, 0] },
+          context.placeChild(chosen.placements![0].layout),
+        ],
+      }),
     });
     const warnings: Array<CompileWarning> = [];
 
@@ -2576,22 +2994,31 @@ describe('布局感知的复合回放所有权', () => {
         namespace: literal('test'),
         type: literal('mixedZIndex'),
       }),
-      compile: (_, context) => {
-        const laid = resolvedResultOf(context, { type: 'node', position: [0, 0], zIndex: 10 });
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', { type: 'node', position: [0, 0], zIndex: 10 });
         return {
-          children: [
-            context.replay(laid),
-            {
-              type: 'path',
-              zIndex: 5,
-              children: [
-                { type: 'step', kind: 'move', to: [0, 0] },
-                { type: 'step', kind: 'line', to: [10, 0] },
-              ],
-            },
-          ],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_, chosen, context) => ({
+        children: [
+          context.placeChild(chosen.placements![0].layout),
+          {
+            type: 'path',
+            zIndex: 5,
+            children: [
+              { type: 'step', kind: 'move', to: [0, 0] },
+              { type: 'step', kind: 'line', to: [10, 0] },
+            ],
+          },
+        ],
+      }),
     });
 
     const result = compileTestResult(sceneOf({ namespace: 'test', type: 'mixedZIndex' }), {
@@ -2609,22 +3036,31 @@ describe('布局感知的复合回放所有权', () => {
         namespace: literal('test'),
         type: literal('transformedZIndex'),
       }),
-      compile: (_, context) => {
-        const laid = resolvedResultOf(context, { type: 'node', position: [0, 0], zIndex: 10 });
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', { type: 'node', position: [0, 0], zIndex: 10 });
         return {
-          children: [
-            context.replay(laid, { transforms: [{ kind: 'translate', x: 10, y: 0 }] }),
-            {
-              type: 'path',
-              zIndex: 5,
-              children: [
-                { type: 'step', kind: 'move', to: [0, 0] },
-                { type: 'step', kind: 'line', to: [10, 0] },
-              ],
-            },
-          ],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid, environment: { transforms: [{ kind: 'translate', x: 10, y: 0 }] } }],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_, chosen, context) => ({
+        children: [
+          context.placeChild(chosen.placements![0].layout),
+          {
+            type: 'path',
+            zIndex: 5,
+            children: [
+              { type: 'step', kind: 'move', to: [0, 0] },
+              { type: 'step', kind: 'line', to: [10, 0] },
+            ],
+          },
+        ],
+      }),
     });
 
     const result = compileTestResult(sceneOf({ namespace: 'test', type: 'transformedZIndex' }), {
@@ -2642,7 +3078,9 @@ describe('布局感知的复合回放所有权', () => {
         namespace: literal('test'),
         type: literal('multipleRoots'),
       }),
-      compile: () => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({
         children: [
           {
             type: 'path' as const,
@@ -2663,15 +3101,21 @@ describe('布局感知的复合回放所有权', () => {
         namespace: literal('test'),
         type: literal('wrappedMultipleRoots'),
       }),
-      compile: (_node, context) => {
-        const laid = resolvedResultOf(context, { namespace: 'test', type: 'multipleRoots' });
+      prepare: source => source,
+      layout: (_node, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', { namespace: 'test', type: 'multipleRoots' });
         return {
-          children: [
-            context.replay(laid, { clip: { kind: 'rect', params: { x: -20, y: -20, width: 40, height: 40 } } }),
-            { type: 'node', position: [20, 0], zIndex: 5 },
-          ],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid, clip: { kind: 'rect', params: { x: -20, y: -20, width: 40, height: 40 } } }],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_node, chosen, context) => ({
+        children: [context.placeChild(chosen.placements![0].layout), { type: 'node', position: [20, 0], zIndex: 5 }],
+      }),
     });
 
     const result = compileTestResult(sceneOf({ namespace: 'test', type: 'wrappedMultipleRoots' }), {
@@ -2686,7 +3130,7 @@ describe('布局感知的复合回放所有权', () => {
   });
 
   it('拒绝从先前编译中保留的回放令牌', () => {
-    let retained: LayoutChildResult | undefined;
+    let retained: LayoutChildHandle | undefined;
     let reuse = false;
     const definition = defineComposite({
       namespace: 'test',
@@ -2695,15 +3139,20 @@ describe('布局感知的复合回放所有权', () => {
         namespace: literal('test'),
         type: literal('retainedReplay'),
       }),
-      compile: (_, context) => {
-        if (reuse) {
-          return { children: [context.replay(retained!)] };
-        }
+      prepare: source => source,
+      layout: (_, request, context) => {
+        if (!reuse) retained = resolvedResultOf(context, 'child:0', { type: 'node', position: [0, 0], text: 'first' });
 
-        retained = resolvedResultOf(context, { type: 'node', position: [0, 0], text: 'first' });
-
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(retained!),
+            placements: [{ layout: retained! }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_source, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
 
     compileTestResult(sceneOf({ namespace: 'test', type: 'retainedReplay' }), {
@@ -2726,16 +3175,20 @@ describe('布局感知的复合回放所有权', () => {
         namespace: literal('test'),
         type: literal('forgedReplay'),
       }),
-      compile: (_node, context) => ({
-        children: [
-          context.replay({
-            allocationBounds: { x: 0, y: 0, width: 0, height: 0 },
-            slotSize: { width: 0, height: 0 },
-            visualBounds: { x: 0, y: 0, width: 0, height: 0 },
-            replay: Object.freeze({}) as CompositeReplay,
-          }),
-        ],
+      prepare: source => source,
+      layout: (_node, request, context) => ({
+        kind: 'layout',
+        layout: {
+          allocationBounds: context.getAllocationBounds({} as LayoutChildHandle),
+          placements: [
+            {
+              layout: {} as LayoutChildHandle,
+            },
+          ],
+          outputInput: undefined,
+        },
       }),
+      compose: (_node, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
 
     expect(() =>
@@ -2753,17 +3206,23 @@ describe('布局感知的复合回放所有权', () => {
         namespace: literal('test'),
         type: literal('copiedLayoutResult'),
       }),
-      compile: (_node, context) => {
-        const laid = resolvedResultOf(context, { type: 'node', position: [0, 0], text: 'real' });
+      prepare: source => source,
+      layout: (_node, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', { type: 'node', position: [0, 0], text: 'real' });
         return {
-          children: [
-            context.replay({
-              ...laid,
-              allocationBounds: { x: 0, y: 0, width: 999, height: 999 },
-            }),
-          ],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds({ ...laid }),
+            placements: [
+              {
+                layout: { ...laid },
+              },
+            ],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_node, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
 
     expect(() =>
@@ -2781,17 +3240,28 @@ describe('布局感知的复合回放所有权', () => {
         namespace: literal('test'),
         type: literal('moved'),
       }),
-      compile: (_, context) => {
-        const child = resolvedResultOf(context, {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const child = resolvedResultOf(context, 'child:0', {
           type: 'node',
           id: 'moved-node',
           position: [0, 0],
           layout: { minimumSize: 10, padding: 0, margin: 0 },
         });
         return {
-          children: [context.replay(child, { transforms: [{ kind: 'translate', x: 20, y: 30 }] })],
+          kind: 'layout',
+          layout: {
+            allocationBounds: {
+              ...context.getAllocationBounds(child),
+              x: context.getAllocationBounds(child).x + 20,
+              y: context.getAllocationBounds(child).y + 30,
+            },
+            placements: [{ layout: child, environment: { transforms: [{ kind: 'translate', x: 20, y: 30 }] } }],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
     const outer = defineComposite({
       namespace: 'test',
@@ -2801,13 +3271,22 @@ describe('布局感知的复合回放所有权', () => {
         type: literal('outer'),
       }),
       artifactSchema: BoundsSchema,
-      compile: (_, context) => {
-        const child = resolvedResultOf(context, { namespace: 'test', type: 'moved' });
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const child = resolvedResultOf(context, 'child:0', { namespace: 'test', type: 'moved' });
         return {
-          children: [context.replay(child)],
-          artifact: child.allocationBounds,
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(child),
+            placements: [{ layout: child }],
+            outputInput: context.getAllocationBounds(child),
+          },
         };
       },
+      compose: (_, chosen, context) => ({
+        children: [context.placeChild(chosen.placements![0].layout)],
+        artifact: chosen.outputInput,
+      }),
     });
     const result = compileTestResultWithArtifacts(
       sceneOf(
@@ -2847,10 +3326,19 @@ describe('布局感知复合组件的产物与下沉错误', () => {
         namespace: literal('test'),
         type: literal('recursive'),
       }),
-      compile: (_node, context) => {
-        const child = resolvedResultOf(context, { namespace: 'test', type: 'recursive' });
-        return { children: [context.replay(child)] };
+      prepare: source => source,
+      layout: (_node, request, context) => {
+        const child = resolvedResultOf(context, 'child:0', { namespace: 'test', type: 'recursive' });
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(child),
+            placements: [{ layout: child }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_node, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
 
     expect(() =>
@@ -2871,7 +3359,9 @@ describe('布局感知复合组件的产物与下沉错误', () => {
         type: literal('unsafeArtifact'),
       }),
       artifactSchema: unsafeSchema,
-      compile: () => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({
         children: [],
         artifact: new Map([['hidden', true]]) as unknown as JsonValue,
       }),
@@ -2894,7 +3384,9 @@ describe('布局感知复合组件的产物与下沉错误', () => {
         type: literal('specialArtifactKeys'),
       }),
       artifactSchema: custom<JsonValue>(),
-      compile: () => ({ children: [], artifact: payload }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [], artifact: payload }),
     });
 
     const artifact = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'specialArtifactKeys' }), {
@@ -2914,7 +3406,9 @@ describe('布局感知复合组件的产物与下沉错误', () => {
         type: literal('symbolArtifactKey'),
       }),
       artifactSchema: custom<JsonValue>(),
-      compile: () => ({ children: [], artifact: payload }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [], artifact: payload }),
     });
 
     expect(() =>

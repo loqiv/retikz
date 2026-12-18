@@ -31,7 +31,7 @@ export type CompositeArtifact<
  */
 export type CompositeArtifactOf<TDefinition> =
   TDefinition extends Pick<
-    CompositeDefinition<unknown, infer TNamespace, infer TType, JsonValue>,
+    CompositeDefinition<unknown, unknown, unknown, infer TNamespace, infer TType, JsonValue>,
     'namespace' | 'type' | 'artifactSchema'
   >
     ? CompositeArtifact<TNamespace, TType, ReturnType<TDefinition['artifactSchema']['parse']>>

@@ -581,7 +581,7 @@ export declare const resolveLayoutContainerBox: (source: IRLayoutContainerBox) =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"calculateLayoutAxisSize"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={186}>calculateLayoutAxisSize</ApiSourceLink> / <ApiSourceLink label={"InputLayoutAxisSizeResolution"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={60}>InputLayoutAxisSizeResolution</ApiSourceLink>
+#### <ApiSourceLink label={"calculateLayoutAxisSize"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={173}>calculateLayoutAxisSize</ApiSourceLink> / <ApiSourceLink label={"InputLayoutAxisSizeResolution"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={60}>InputLayoutAxisSizeResolution</ApiSourceLink>
 
 固定策略直接采用作者指定值；填充策略要求父提案提供有限可用空间并按作者上下限钳制；内容策略则依据父提案类型选取最小贡献、自然贡献或精确值，在应用作者上下限后与父级范围约束取交集钳制
 
@@ -654,7 +654,7 @@ export type LayoutAxisSizeResolution = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"contentRectOf"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={242}>contentRectOf</ApiSourceLink>
+#### <ApiSourceLink label={"contentRectOf"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={229}>contentRectOf</ApiSourceLink>
 
 当内边距之和大于分配尺寸时，对应方向的宽高会被钳制为 `0`
 
@@ -685,7 +685,7 @@ export declare const contentRectOf: (allocation: BoundsRect, padding: BoundsInse
 
 </DocTabs>
 
-#### <ApiSourceLink label={"positionedLayoutSlotOf"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={147}>positionedLayoutSlotOf</ApiSourceLink> / <ApiSourceLink label={"InputPositionedLayoutSlot"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={31}>InputPositionedLayoutSlot</ApiSourceLink>
+#### <ApiSourceLink label={"positionedLayoutSlotOf"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={134}>positionedLayoutSlotOf</ApiSourceLink> / <ApiSourceLink label={"InputPositionedLayoutSlot"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={31}>InputPositionedLayoutSlot</ApiSourceLink>
 
 将槽位自身的参考支点（命名锚点、归一化比例或局部坐标）对齐到内容区内的目标坐标并叠加物理偏移量，输出容器局部坐标系下的槽位边界
 
@@ -765,15 +765,9 @@ export declare const compensatedLayoutSum: (values: ReadonlyArray<number>) => nu
 
 </DocTabs>
 
-## 测量、放置与回放会话
+## 布局分组、提案与放置投影
 
-#### <ApiSourceLink label={"LayoutProbeChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={28}>LayoutProbeChild</ApiSourceLink>
-
-```ts
-export type LayoutProbeChild = IRChild | CompositeBoundChild;
-```
-
-#### <ApiSourceLink label={"MeasuredLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={31}>MeasuredLayoutChild</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutItemPlacement"} path={"packages/library/layout/src/\_layout/group.ts"} startLine={22}>LayoutItemPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -781,10 +775,13 @@ export type LayoutProbeChild = IRChild | CompositeBoundChild;
 
 <ApiTable>
 
-| 成员               | 类型                | 默认值 | 说明                     |
-| ------------------ | ------------------- | ------ | ------------------------ |
-| `readonly minimum` | `LayoutChildResult` | —      | 最小尺寸提案下的测量结果 |
-| `readonly natural` | `LayoutChildResult` | —      | 自然尺寸提案下的测量结果 |
+| 成员                        | 类型                                                       | 默认值 | 说明                                   |
+| --------------------------- | ---------------------------------------------------------- | ------ | -------------------------------------- |
+| `readonly allocationBounds` | `Readonly<BoundsRect>`                                     | —      | 平移至容器局部空间后的子项实际占位边界 |
+| `readonly key`              | `string`                                                   | —      | 子项在容器内的稳定标识键               |
+| `readonly slotBounds`       | `Readonly<BoundsRect>`                                     | —      | 子项在容器局部空间中的分配槽位矩形     |
+| `readonly sourceIndex`      | `number`                                                   | —      | 子项在原始声明列表中的零基索引         |
+| `readonly translation`      | `Readonly<{`<br />`x: number;`<br />`y: number;`<br />`}>` | —      | 从子项局部原点到容器局部坐标的平移量   |
 
 </ApiTable>
 
@@ -793,46 +790,15 @@ export type LayoutProbeChild = IRChild | CompositeBoundChild;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type MeasuredLayoutChild = Readonly<{
-  minimum: LayoutChildResult;
-  natural: LayoutChildResult;
-}>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"PlacedLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={39}>PlacedLayoutChild</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员                     | 类型                                                       | 默认值 | 说明                                                                                       |
-| ------------------------ | ---------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------ |
-| `readonly baseArtifact?` | `LayoutArtifactItemBase`                                   | —      | 包含身份、槽位、边界与平移的基础布局产物；仅在 `context.shouldCaptureArtifacts` 开启时生成 |
-| `readonly result`        | `LayoutChildResult`                                        | —      | 最终采用的子元素布局结果                                                                   |
-| `readonly slotBounds`    | `BoundsRect`                                               | —      | 父布局为该子元素分配的槽位边界                                                             |
-| `readonly translation`   | `Readonly<{`<br />`x: number;`<br />`y: number;`<br />`}>` | —      | 将真实分配边界定位到父槽位的平移量                                                         |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type PlacedLayoutChild = Readonly<{
-  result: LayoutChildResult;
-  slotBounds: BoundsRect;
+export type LayoutItemPlacement = Readonly<{
+  key: string;
+  sourceIndex: number;
+  slotBounds: Readonly<BoundsRect>;
+  allocationBounds: Readonly<BoundsRect>;
   translation: Readonly<{
     x: number;
     y: number;
   }>;
-  baseArtifact?: LayoutArtifactItemBase;
 }>;
 ```
 
@@ -840,7 +806,166 @@ export type PlacedLayoutChild = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intrinsicLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={91}>intrinsicLayoutProposal</ApiSourceLink>
+#### <ApiSourceLink label={"layoutItemPlacementsKey"} path={"packages/library/layout/src/\_layout/group.ts"} startLine={36}>layoutItemPlacementsKey</ApiSourceLink>
+
+```ts
+export const layoutItemPlacementsKey: CompositeContextKey<ReadonlyArray<LayoutItemPlacement>> =
+  createCompositeContextKey<ReadonlyArray<LayoutItemPlacement>>('layout.itemPlacements');
+```
+
+#### <ApiSourceLink label={"InputLayoutItem"} path={"packages/library/layout/src/\_layout/group.ts"} startLine={44}>InputLayoutItem</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员                | 类型                                           | 默认值 | 说明                                       |
+| ------------------- | ---------------------------------------------- | ------ | ------------------------------------------ |
+| `TItem` (泛型)      | `extends IRFlexLayoutItem \| IRGridLayoutItem` | —      | 底层 Flex 或 Grid 项配置类型               |
+| `TSelection` (泛型) | `—`                                            | —      | 调用方在 `layout` 中附带的私有选择结果类型 |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type InputLayoutItem<TItem extends IRFlexLayoutItem | IRGridLayoutItem, TSelection> = Omit<TItem, 'child'> &
+  Readonly<{
+    measure: <TAxis extends LayoutMeasurementAxis>(
+      proposal: LayoutProposal,
+      axis: TAxis,
+    ) => Extract<
+      LayoutContribution,
+      {
+        axis: TAxis;
+      }
+    >;
+    layout: (proposal: LayoutProposal) => Readonly<{
+      allocationBounds: Readonly<BoundsRect>;
+      alignmentGuides?: ReadonlyArray<LayoutAlignmentGuide>;
+      selected: TSelection;
+    }>;
+  }>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"LayoutGroupCalculator"} path={"packages/library/layout/src/\_layout/group.ts"} startLine={88}>LayoutGroupCalculator</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable variant="parameters">
+
+| 重载 | 类别   | 名称         | 类型 / 签名                                                 | 说明                                             |
+| ---- | ------ | ------------ | ----------------------------------------------------------- | ------------------------------------------------ |
+| 1    | 泛型   | `TSelection` | —                                                           | 共享 Flex 或 Grid 分配算法的数值分组计算函数签名 |
+|      | 参数   | `context`    | `LayoutGroupContext`                                        | —                                                |
+|      |        | `box`        | `TBox`                                                      | —                                                |
+|      |        | `items`      | `readonly Array<InputLayoutItem<TItem, TSelection>>`        | —                                                |
+|      |        | `request`    | `Extract<CompositeLayoutRequest, { kind: 'contribution' }>` | —                                                |
+|      | 返回值 | —            | `LayoutContribution`                                        | —                                                |
+| 2    | 泛型   | `TSelection` | —                                                           | 共享 Flex 或 Grid 分配算法的数值分组计算函数签名 |
+|      | 参数   | `context`    | `LayoutGroupContext`                                        | —                                                |
+|      |        | `box`        | `TBox`                                                      | —                                                |
+|      |        | `items`      | `readonly Array<InputLayoutItem<TItem, TSelection>>`        | —                                                |
+|      |        | `request`    | `Extract<CompositeLayoutRequest, { kind: 'layout' }>`       | —                                                |
+|      | 返回值 | —            | `LayoutGroupResult<TSelection>`                             | —                                                |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+<TSelection>(context: LayoutGroupContext, box: TBox, items: readonly Array<InputLayoutItem<TItem, TSelection>>, request: Extract<CompositeLayoutRequest, { kind: 'contribution' }>) => LayoutContribution
+<TSelection>(context: LayoutGroupContext, box: TBox, items: readonly Array<InputLayoutItem<TItem, TSelection>>, request: Extract<CompositeLayoutRequest, { kind: 'layout' }>) => LayoutGroupResult<TSelection>
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"LayoutGroupContext"} path={"packages/library/layout/src/\_layout/group.ts"} startLine={75}>LayoutGroupContext</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员                             | 类型                                                                                                                      | 默认值 | 说明                                               |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------- |
+| `readonly getOrCreateLayoutFact` | `<TValue>(key: CompositeContextKey<TValue>, inputs: ReadonlyArray<unknown>, createFact: () => NoInfer<TValue>) => TValue` | —      | 按稳定键与显式参数获取或计算可跨请求复用的领域事实 |
+| `readonly groupKey`              | `string`                                                                                                                  | —      | 实例内稳定且非空的逻辑分组标识键                   |
+| `readonly inputs`                | `ReadonlyArray<unknown>`                                                                                                  | —      | 覆盖回调闭包所读非追踪数据的显式依赖列表           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type LayoutGroupContext = Pick<CompositeLayoutContext, 'getOrCreateLayoutFact'> &
+  Readonly<{
+    groupKey: string;
+    inputs: ReadonlyArray<unknown>;
+  }>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"LayoutGroupResult"} path={"packages/library/layout/src/\_layout/group.ts"} startLine={63}>LayoutGroupResult</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员                        | 类型                                                                                    | 默认值 | 说明                                           |
+| --------------------------- | --------------------------------------------------------------------------------------- | ------ | ---------------------------------------------- |
+| `TSelection` (泛型)         | `—`                                                                                     | —      | 调用方在各项 `layout` 回调中返回的选择结果类型 |
+| `readonly alignmentGuides?` | `ReadonlyArray<LayoutAlignmentGuide>`                                                   | —      | 容器对外发布的对齐参考线，省略表示无对齐线     |
+| `readonly allocationBounds` | `Readonly<BoundsRect>`                                                                  | —      | 容器自身的局部占位边界                         |
+| `readonly contentBounds`    | `Readonly<BoundsRect>`                                                                  | —      | 扣除内边距后的内容区域边界                     |
+| `readonly items`            | `ReadonlyArray<LayoutItemPlacement & {`<br />`readonly selected: TSelection;`<br />`}>` | —      | 按来源顺序排列的各项放置几何及其最终选择       |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type LayoutGroupResult<TSelection> = Readonly<{
+  allocationBounds: Readonly<BoundsRect>;
+  contentBounds: Readonly<BoundsRect>;
+  alignmentGuides?: ReadonlyArray<LayoutAlignmentGuide>;
+  items: ReadonlyArray<
+    LayoutItemPlacement & {
+      readonly selected: TSelection;
+    }
+  >;
+}>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"intrinsicLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={132}>intrinsicLayoutProposal</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -867,7 +992,7 @@ export declare const intrinsicLayoutProposal: (mode: LayoutIntrinsicMode) => Lay
 
 </DocTabs>
 
-#### <ApiSourceLink label={"exactLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={81}>exactLayoutProposal</ApiSourceLink>
+#### <ApiSourceLink label={"exactLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={122}>exactLayoutProposal</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -888,143 +1013,6 @@ export declare const intrinsicLayoutProposal: (mode: LayoutIntrinsicMode) => Lay
 
 ```ts
 export declare const exactLayoutProposal: (slot: BoundsRect) => LayoutProposal;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"requireLayoutProbe"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={106}>requireLayoutProbe</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable variant="parameters">
-
-| 类别   | 名称       | 类型 / 签名               | 说明                             |
-| ------ | ---------- | ------------------------- | -------------------------------- |
-| 参数   | `context`  | `CompositeCompileContext` | 当前复合组件的编译上下文         |
-|        | `handle`   | `LayoutProbeChild`        | 待探测的子节点或已绑定子节点句柄 |
-|        | `proposal` | `LayoutProposal`          | 传递给子项的双轴布局提案         |
-| 返回值 | —          | `LayoutChildResult`       | 子项在给定提案下的布局结果       |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export declare const requireLayoutProbe: (
-  context: CompositeCompileContext,
-  handle: LayoutProbeChild,
-  proposal: LayoutProposal,
-) => LayoutChildResult;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"measureLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={121}>measureLayoutChild</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable variant="parameters">
-
-| 类别   | 名称      | 类型 / 签名               | 说明                                     |
-| ------ | --------- | ------------------------- | ---------------------------------------- |
-| 参数   | `context` | `CompositeCompileContext` | 当前复合组件的编译上下文                 |
-|        | `handle`  | `LayoutProbeChild`        | 待测量的子节点或已绑定子节点句柄         |
-| 返回值 | —         | `MeasuredLayoutChild`     | 包含最小尺寸与自然尺寸两组布局结果的对象 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export declare const measureLayoutChild: (
-  context: CompositeCompileContext,
-  handle: LayoutProbeChild,
-) => MeasuredLayoutChild;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"placeLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={135}>placeLayoutChild</ApiSourceLink>
-
-若未提供 `input.existingResult`，会以槽位宽高发起一次精确尺寸探测；随后计算将子项分配边界起点对齐到槽位起点所需的平移量，仅在 `input.context.shouldCaptureArtifacts` 开启时生成 `baseArtifact`
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable variant="parameters">
-
-| 类别   | 名称    | 类型 / 签名                                                                                                                                                                                                                | 说明                                                                       |
-| ------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 参数   | `input` | `Readonly<{`<br />`context: CompositeCompileContext;`<br />`handle: LayoutProbeChild;`<br />`slotBounds: BoundsRect;`<br />`key: string;`<br />`sourceIndex: number;`<br />`existingResult?: LayoutChildResult;`<br />`}>` | 编译上下文、子项句柄、最终槽位矩形、有效键、来源索引及可选的已缓存布局结果 |
-| 返回值 | —       | `PlacedLayoutChild`                                                                                                                                                                                                        | 包含布局结果、槽位边界、平移量与按需生成的基础布局产物的放置结果           |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export declare const placeLayoutChild: (
-  input: Readonly<{
-    context: CompositeCompileContext;
-    handle: LayoutProbeChild;
-    slotBounds: BoundsRect;
-    key: string;
-    sourceIndex: number;
-    existingResult?: LayoutChildResult;
-  }>,
-) => PlacedLayoutChild;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"replayLayoutChildren"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={263}>replayLayoutChildren</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable variant="parameters">
-
-| 类别   | 名称         | 类型 / 签名                                                         | 说明                                           |
-| ------ | ------------ | ------------------------------------------------------------------- | ---------------------------------------------- |
-| 参数   | `context`    | `CompositeCompileContext`                                           | 当前复合组件的编译上下文                       |
-|        | `children`   | `ReadonlyArray<Pick<PlacedLayoutChild, 'result' \| 'translation'>>` | 已确定布局结果与平移量的子项列表               |
-|        | `allocation` | `BoundsRect`                                                        | 容器自身的分配矩形，用于裁剪模式下确定裁剪范围 |
-|        | `overflow`   | `LayoutOverflow`                                                    | 容器的视觉溢出策略                             |
-| 返回值 | —            | `CompositeCompileChild`                                             | 包含全部重放子项的容器复合子节点               |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export declare const replayLayoutChildren: (
-  context: CompositeCompileContext,
-  children: ReadonlyArray<Pick<PlacedLayoutChild, 'result' | 'translation'>>,
-  allocation: BoundsRect,
-  overflow: LayoutOverflow,
-) => CompositeCompileChild;
 ```
 
 </DocTab>

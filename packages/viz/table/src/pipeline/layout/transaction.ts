@@ -1,10 +1,15 @@
 import type {
   CompositeCompileChild,
-  CompositeCompileContext,
+  CompositeLayoutContext,
   IRChild,
   LayoutAxisProposal,
   LayoutChildProbe,
-  LayoutChildResult,
+  LayoutChildHandle,
+  CompositeLayoutRequest,
+  CompositeLayoutResult,
+  CompositeLayout,
+  CompositeOutputContext,
+  CompositeOutput,
 } from '@retikz/core';
 import {
   LayoutAxisProposalKind,
@@ -39,9 +44,10 @@ import type {
 import { presentationInputsOfTableCellPlans, resolveTableCellPlans } from '../rule';
 import { resolveTableStructure } from '../structure';
 import type { TablesLoweringOptions } from '../types';
-import type { TableBorderCandidateResolution, TableBorderSide } from './border';
+import type { TableBorderCandidateResolution, TableBorderGraph, TableBorderSide } from './border';
 import { buildTableBorderGraph } from './border';
 import { calculateTableCellBox, calculateTableCellContentBox, calculateTableCellOuterSize } from './cell';
+import type { TableCellContentPlacement } from './content';
 import { placeTableCellContent } from './content';
 import { resolveTableLayout } from './resolve';
 import { calculateTableSpanContributions } from './span-computation';
@@ -55,15 +61,40 @@ import type {
   TableTrackContribution,
 } from './types';
 
-/** 单次表格布局事务编译产出的子节点与按需生成的布局清单 */
-type TableTransactionCompilation = Readonly<{
-  /** 可直接返回给 Core 组合编译回调的子节点列表 */
-  children: ReadonlyArray<IRChild | CompositeCompileChild>;
-  /** 仅在 `contribution` 短路路径下直接上报的外框分配边界 */
-  allocationBounds?: BoundsRect;
-  /** 与输出子节点同源的布局清单；仅在 `context.shouldCaptureArtifacts` 开启时生成 */
-  manifest?: TableLayoutManifestOutput;
+/** 表格布局事务传递给输出阶段的轨道、单元格探测、背景与边框数据 */
+export type TableLayoutOutput = Readonly<{
+  /** 已完成呈现阶段的表格事务输入 */
+  input: InputPresentedTableTransaction;
+  /** 求解后的各行轨道布局几何 */
+  rows: ReadonlyArray<CompiledTableTrackLayout>;
+  /** 求解后的各列轨道布局几何 */
+  columns: ReadonlyArray<CompiledTableTrackLayout>;
+  /** 各单元格的语义模型与最终布局句柄 */
+  probes: Array<TableCellProbe>;
+  /** 各单元格的外框与内容区域矩形 */
+  boxes: Array<{ box: BoundsRect; contentBox: BoundsRect }>;
+  /** 各单元格可选背景图元列表 */
+  backgrounds: Array<IRChild | undefined>;
+  /** 求解后的表格边框图 */
+  graph: TableBorderGraph;
+  /** 可选边框作用域的最终布局句柄 */
+  borderResult?: LayoutChildHandle;
 }>;
+
+type TableTransactionCompilation = CompositeLayoutResult<TableLayoutOutput>;
+
+const contributionOf = (
+  request: CompositeLayoutRequest,
+  width: number,
+  height: number,
+): TableTransactionCompilation => {
+  if (request.kind !== 'contribution') throw Error('Expected table contribution request');
+  const { axis } = request;
+  return {
+    kind: 'contribution',
+    contribution: axis === 'x' ? { axis, width } : axis === 'y' ? { axis, height } : { axis, width, height },
+  };
+};
 
 /** 已完成呈现阶段的表格布局事务输入 */
 type InputPresentedTableTransaction = Readonly<{
@@ -76,7 +107,7 @@ type InputPresentedTableTransaction = Readonly<{
   /** 与规范语义模型严格对齐的呈现结果 */
   presented: PresentedTableModel;
   /** 同次编译生效的 Core 主题上下文 */
-  theme: CompositeCompileContext['theme'];
+  theme: CompositeLayoutContext['theme'];
   /** 当前表格布局与呈现共同采用的已解析默认值 */
   defaultTable: TableDefaultsResolution;
   /** 同次编译产出的单元格计划、图例描述与视觉编码摘要 */
@@ -85,7 +116,7 @@ type InputPresentedTableTransaction = Readonly<{
 
 type TableCellProbe = Readonly<{
   semantic: SemanticTableCell;
-  final: LayoutChildResult;
+  final: LayoutChildHandle;
 }>;
 
 type TableTransactionStage = 'intrinsic Cell layout' | 'constrained Cell layout' | 'Border Scope layout';
@@ -156,12 +187,12 @@ const runTableTransactionStage = <TResult>(
 
 /** 提取探测结果；若遇到可恢复失败则补充表格阶段上下文后重新抛出 */
 const requireTableProbeResult = (
-  context: CompositeCompileContext,
-  probe: LayoutChildProbe,
+  context: CompositeLayoutContext,
+  probe: LayoutChildProbe<LayoutChildHandle>,
   stage: TableTransactionStage,
   tableId: string | undefined,
   cellLocator: TableTransactionCellLocator | undefined,
-): LayoutChildResult => {
+): LayoutChildHandle => {
   if (probe.kind === LayoutChildProbeKind.Resolved) return probe.result;
   return runTableTransactionStage(stage, tableId, cellLocator, () => context.raise(probe.failure));
 };
@@ -194,7 +225,7 @@ const trackLayoutsOf = (
 
 /** 结合 Core 主题与表格规格中的稀疏默认片段解析完整表格默认样式 */
 const resolveTableDefaults = (
-  theme: CompositeCompileContext['theme'],
+  theme: CompositeLayoutContext['theme'],
   spec:
     | Pick<IRTable, 'defaultCellStyle' | 'defaultCellLayout' | 'layout' | 'defaultVisual' | 'defaultTable'>
     | undefined,
@@ -383,9 +414,9 @@ const cellColumnWidth = (
 
 /** 构造单个单元格的最终 Core Scope，并在需要时重放其已探测内容 */
 const cellOutputOf = (
-  context: CompositeCompileContext,
+  context: CompositeOutputContext,
   probe: TableCellProbe,
-  placement: ReturnType<typeof placeTableCellContent>,
+  placement: TableCellContentPlacement,
 ): CompositeCompileChild => {
   const meta = {
     role: 'tableCell',
@@ -400,7 +431,7 @@ const cellOutputOf = (
   if (!placement.replayContent)
     return context.createScope({ ...(probe.semantic.id === undefined ? {} : { id: probe.semantic.id }), meta }, []);
 
-  const replay = context.replay(probe.final);
+  const replay = context.placeChild(probe.final);
   const transformed = context.createScope(
     {
       transforms: [
@@ -436,13 +467,14 @@ const cellOutputOf = (
 /** 基于已呈现的表格模型执行两阶段约束布局、边框图求解与 Core 下沉 */
 const compilePresentedTableTransaction = (
   input: InputPresentedTableTransaction,
-  context: CompositeCompileContext,
+  context: CompositeLayoutContext,
+  request: CompositeLayoutRequest,
 ): TableTransactionCompilation => {
-  const { tableId, meta, presented, layout: inputLayout, theme, defaultTable, plan } = input;
+  const { tableId, presented, layout: inputLayout, defaultTable, plan } = input;
   assertPresentedAlignment(presented);
   const semantic = presented.semantic;
   const resolved = resolveTableLayout(inputLayout);
-  const manifestThemeName = defaultTable.name;
+
   const cellContentMasterColor = (index: number): string =>
     presented.cells[index].appearance.content?.defaults?.style?.color ??
     (semantic.cells[index].location === TableCellLocation.ColumnHeader
@@ -457,8 +489,8 @@ const compilePresentedTableTransaction = (
     resolved.columns,
   );
   const allColumnsFixed = columnTracks.every(track => track.kind === 'fixed');
-  const isContribution = context.evaluation.kind === 'contribution';
-  const contributionAxis = context.evaluation.kind === 'contribution' ? context.evaluation.axis : undefined;
+  const isContribution = request.kind === 'contribution';
+  const contributionAxis = request.kind === 'contribution' ? request.axis : undefined;
 
   if (isContribution && contributionAxis === 'x' && allColumnsFixed) {
     const columnSizes = calculateTableTracks({
@@ -468,14 +500,16 @@ const compilePresentedTableTransaction = (
     });
     const width =
       columnSizes.reduce((total, size) => total + size, 0) + Math.max(0, columnSizes.length - 1) * resolved.columnGap;
-    return { children: [], allocationBounds: { x: 0, y: 0, width, height: 0 } };
+    return contributionOf(request, width, 0);
   }
 
-  const intrinsic = presented.cells.map((cell, index) => {
+  const handles = presented.cells.map((cell, index) => context.getOrCreateChild('cell:' + index, () => cell.content));
+  const intrinsic = presented.cells.map((_, index) => {
+    if (allColumnsFixed && semantic.cells[index].layout.wrap) return undefined;
     const semanticCell = semantic.cells[index];
     return requireTableProbeResult(
       context,
-      context.layoutChild(cell.content, naturalLayoutProposal),
+      context.tryLayoutChild(handles[index], naturalLayoutProposal),
       'intrinsic Cell layout',
       tableId,
       {
@@ -493,10 +527,11 @@ const compilePresentedTableTransaction = (
         columnTracks,
         resolved.columnGap,
         'column',
-        (cell, index) => calculateTableCellOuterSize(intrinsic[index].allocationBounds, cell.layout.padding).width,
+        (cell, index) =>
+          calculateTableCellOuterSize(context.getAllocationBounds(intrinsic[index]!), cell.layout.padding).width,
       );
 
-  const availableColumnSize = availableColumnSizeOf(context.proposal.x);
+  const availableColumnSize = availableColumnSizeOf(request.proposal.x);
   const columnSizes = calculateTableTracks({
     tracks: columnTracks,
     contributions: columnContributions,
@@ -507,7 +542,7 @@ const compilePresentedTableTransaction = (
     columnSizes.reduce((total, size) => total + size, 0) + Math.max(0, columnSizes.length - 1) * resolved.columnGap;
 
   if (isContribution && contributionAxis === 'x') {
-    return { children: [], allocationBounds: { x: 0, y: 0, width, height: 0 } };
+    return contributionOf(request, width, 0);
   }
 
   const columns = trackLayoutsOf(
@@ -526,11 +561,10 @@ const compilePresentedTableTransaction = (
     const rowSizes = calculateTableTracks({ tracks: rowTracks, contributions: [], gap: resolved.rowGap });
     const height =
       rowSizes.reduce((total, size) => total + size, 0) + Math.max(0, rowSizes.length - 1) * resolved.rowGap;
-    return { children: [], allocationBounds: { x: 0, y: 0, width, height } };
+    return contributionOf(request, width, height);
   }
 
   const probes: Array<TableCellProbe> = semantic.cells.map((cell, index) => {
-    const presentedCell = presented.cells[index];
     const contentWidth = Math.max(
       0,
       cellColumnWidth(cell, columns, resolved.columnGap) - cell.layout.padding.left - cell.layout.padding.right,
@@ -538,7 +572,7 @@ const compilePresentedTableTransaction = (
     const final = cell.layout.wrap
       ? requireTableProbeResult(
           context,
-          context.layoutChild(presentedCell.content, {
+          context.tryLayoutChild(handles[index], {
             x: { kind: LayoutAxisProposalKind.Range, min: 0, max: contentWidth },
             y: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
           }),
@@ -550,7 +584,7 @@ const compilePresentedTableTransaction = (
             columnIndex: cell.columnIndex,
           },
         )
-      : intrinsic[index];
+      : intrinsic[index]!;
 
     return { semantic: cell, final };
   });
@@ -562,13 +596,14 @@ const compilePresentedTableTransaction = (
         rowTracks,
         resolved.rowGap,
         'row',
-        (cell, index) => calculateTableCellOuterSize(probes[index].final.allocationBounds, cell.layout.padding).height,
+        (cell, index) =>
+          calculateTableCellOuterSize(context.getAllocationBounds(probes[index].final), cell.layout.padding).height,
       );
   const rowSizes = calculateTableTracks({ tracks: rowTracks, contributions: rowContributions, gap: resolved.rowGap });
   const height = rowSizes.reduce((total, size) => total + size, 0) + Math.max(0, rowSizes.length - 1) * resolved.rowGap;
 
   if (isContribution) {
-    return { children: [], allocationBounds: { x: 0, y: 0, width, height } };
+    return contributionOf(request, width, height);
   }
 
   const rows = trackLayoutsOf(
@@ -577,10 +612,7 @@ const compilePresentedTableTransaction = (
     resolved.rowGap,
   );
 
-  const backgroundOutputs: Array<IRChild> = [];
-  const cellPlacements: Array<ReturnType<typeof placeTableCellContent>> = [];
-  const placements: Array<CompiledTableCellLayout> | undefined = context.shouldCaptureArtifacts ? [] : undefined;
-  probes.forEach((probe, index) => {
+  const boxes = probes.map(probe => {
     const box = calculateTableCellBox({
       rows,
       columns,
@@ -593,44 +625,11 @@ const compilePresentedTableTransaction = (
     });
 
     const contentBox = calculateTableCellContentBox(box, probe.semantic.layout.padding);
-    const placement = placeTableCellContent({
-      sourceAllocationBounds: probe.final.allocationBounds,
-      sourceVisualOverflowBounds: probe.final.visualBounds,
-      contentBox,
-      horizontalAlign: probe.semantic.layout.horizontalAlign,
-      verticalAlign: probe.semantic.layout.verticalAlign,
-      fit: probe.semantic.layout.fit,
-      overflow: probe.semantic.layout.overflow,
-    });
-
-    cellPlacements.push(placement);
-    const background = emitTableCellBackground(
-      presented.cells[index].appearance.background,
-      box,
-      cellContentMasterColor(index),
-    );
-    if (background !== undefined) backgroundOutputs.push(background);
-
-    if (placements !== undefined) {
-      const visualOverflowBounds =
-        background === undefined
-          ? placement.visualOverflowBounds
-          : hasArea(placement.visualOverflowBounds)
-            ? (mergeBoundsRects(placement.visualOverflowBounds, box) ?? { ...box })
-            : { ...box };
-
-      placements.push({
-        ...(probe.semantic.id === undefined ? {} : { cellId: probe.semantic.id }),
-        box,
-        contentBox,
-        sourceAllocationBounds: { ...probe.final.allocationBounds },
-        sourceVisualOverflowBounds: { ...probe.final.visualBounds },
-        contentAllocationBounds: placement.contentAllocationBounds,
-        visualOverflowBounds,
-      });
-    }
+    return { box, contentBox };
   });
-
+  const backgrounds = boxes.map(({ box }, index) =>
+    emitTableCellBackground(presented.cells[index].appearance.background, box, cellContentMasterColor(index)),
+  );
   const defaultBorders = defaultTable.defaults.layout?.borders;
   const explicitHorizontalBorder = resolved.borders?.horizontal;
   const defaultHorizontalBorder = defaultBorders?.horizontal ?? undefined;
@@ -709,13 +708,88 @@ const compilePresentedTableTransaction = (
       ? undefined
       : requireTableProbeResult(
           context,
-          context.layoutChild(emitTableBorderScope(graph.edges, tableId), naturalLayoutProposal),
+          context.tryLayoutChild(
+            context.getOrCreateChild('border:' + width + ':' + height, () =>
+              emitTableBorderScope(graph.edges, tableId),
+            ),
+            naturalLayoutProposal,
+          ),
           'Border Scope layout',
           tableId,
           undefined,
         );
 
   const allocationBounds: BoundsRect = { x: 0, y: 0, width, height };
+  const placements = probes.flatMap(({ semantic: cell, final }, index) => {
+    const { contentBox } = boxes[index];
+    return cell.layout.overflow !== 'visible' && (contentBox.width === 0 || contentBox.height === 0)
+      ? []
+      : [{ layout: final }];
+  });
+  if (borderResult) placements.push({ layout: borderResult });
+  return {
+    kind: 'layout',
+    layout: {
+      allocationBounds,
+      placements,
+      outputInput: { input, rows, columns, probes, boxes, graph, borderResult, backgrounds },
+    },
+  };
+};
+
+/** 按表格选定布局组装根作用域、单元格背景、内容与边框，并在需要时生成布局清单产物 */
+export const composeTable = (
+  _: unknown,
+  { allocationBounds, outputInput }: CompositeLayout<TableLayoutOutput>,
+  context: CompositeOutputContext,
+): CompositeOutput<TableLayoutManifestOutput> => {
+  const { input, rows, columns, probes, boxes, graph, borderResult, backgrounds } = outputInput;
+  const { tableId, meta, presented, theme, defaultTable, plan } = input;
+  const semantic = presented.semantic;
+  const manifestThemeName = defaultTable.name;
+  const placements: Array<CompiledTableCellLayout> | undefined = context.shouldCaptureArtifacts ? [] : undefined;
+  const cellPlacements: Array<TableCellContentPlacement> = [];
+  const backgroundOutputs: Array<IRChild> = [];
+  probes.forEach((probe, index) => {
+    const { box, contentBox } = boxes[index];
+
+    const hidden = probe.semantic.layout.overflow !== 'visible' && (contentBox.width === 0 || contentBox.height === 0);
+    const actual = hidden ? zeroBounds() : context.getAllocationBounds(probe.final);
+    const visualBounds = placements && !hidden ? (context.measureVisualBounds(probe.final) ?? zeroBounds()) : actual;
+    const placement = placeTableCellContent({
+      sourceAllocationBounds: actual,
+      sourceVisualOverflowBounds: visualBounds,
+      contentBox,
+      horizontalAlign: probe.semantic.layout.horizontalAlign,
+      verticalAlign: probe.semantic.layout.verticalAlign,
+      fit: probe.semantic.layout.fit,
+      overflow: probe.semantic.layout.overflow,
+    });
+
+    cellPlacements.push(placement);
+    const background = backgrounds[index];
+    if (background !== undefined) backgroundOutputs.push(background);
+
+    if (placements !== undefined) {
+      const visualOverflowBounds =
+        background === undefined
+          ? placement.visualOverflowBounds
+          : hasArea(placement.visualOverflowBounds)
+            ? (mergeBoundsRects(placement.visualOverflowBounds, box) ?? { ...box })
+            : { ...box };
+
+      placements.push({
+        ...(probe.semantic.id === undefined ? {} : { cellId: probe.semantic.id }),
+        box,
+        contentBox,
+        sourceAllocationBounds: { ...actual },
+        sourceVisualOverflowBounds: { ...visualBounds },
+        contentAllocationBounds: placement.contentAllocationBounds,
+        visualOverflowBounds,
+      });
+    }
+  });
+
   const cellOutputs = probes.map((probe, index) => cellOutputOf(context, probe, cellPlacements[index]));
   const root = context.createScope(
     {
@@ -727,7 +801,7 @@ const compilePresentedTableTransaction = (
       emitTableBoundsSentinel(allocationBounds),
       ...backgroundOutputs,
       ...cellOutputs,
-      ...(borderResult === undefined ? [] : [context.replay(borderResult)]),
+      ...(borderResult === undefined ? [] : [context.placeChild(borderResult)]),
     ],
   );
 
@@ -741,8 +815,9 @@ const compilePresentedTableTransaction = (
       visual = mergeBoundsRects(visual, cell.visualOverflowBounds);
     }
   });
-  if (borderResult !== undefined && borderResult.visualBounds.width > 0 && borderResult.visualBounds.height > 0) {
-    visual = mergeBoundsRects(visual, borderResult.visualBounds);
+  if (borderResult) {
+    const bounds = context.measureVisualBounds(borderResult);
+    if (bounds && hasArea(bounds)) visual = mergeBoundsRects(visual, bounds);
   }
 
   const layout: CompiledTableLayout = {
@@ -755,7 +830,7 @@ const compilePresentedTableTransaction = (
 
   return {
     children: [root],
-    manifest: buildTableLayoutManifest(tableId, semantic, layout, graph.edges, {
+    artifact: buildTableLayoutManifest(tableId, semantic, layout, graph.edges, {
       ...(manifestThemeName === undefined ? {} : { name: manifestThemeName }),
       themeMode: theme.mode,
       defaultTable,
@@ -772,14 +847,16 @@ const compilePresentedTableTransaction = (
  * @param spec 顶层表格组合 IR
  * @param datasets 按数据集引用名索引的外部行数据集
  * @param options 表格扩展定义与数据选项
- * @param context Core 组合编译上下文，提供主题、父级布局提案与子项探测能力
- * @returns 可直接提交给 Core 组合编译回调的子节点列表，以及在 `context.shouldCaptureArtifacts` 开启时生成的布局清单
+ * @param context Core 组合布局上下文，提供主题与子项探测能力
+ * @param request 当前复合布局请求
+ * @returns 表格的尺寸贡献或包含轨道、单元格与边框句柄的布局结果
  */
-export const compileTableTransaction = (
+export const layoutTableTransaction = (
   spec: IRTable,
   datasets: Datasets,
   options: TablesLoweringOptions,
-  context: CompositeCompileContext,
+  context: CompositeLayoutContext,
+  request: CompositeLayoutRequest,
 ): TableTransactionCompilation => {
   const defaultTable = resolveTableDefaults(context.theme, spec, options.tableThemeDefinitions);
   const semantic = resolveTableStructure(spec.structure, {
@@ -792,7 +869,7 @@ export const compileTableTransaction = (
     skipBuiltinSchemaValidation: true,
   });
 
-  if (context.evaluation.kind === 'contribution') {
+  if (request.kind === 'contribution') {
     const resolved = resolveTableLayout(spec.layout);
     const columnTracks = applyTableTrackOverrides(
       semantic.columns.map(() => resolved.columnSize),
@@ -807,8 +884,8 @@ export const compileTableTransaction = (
       });
       const width =
         columnSizes.reduce((total, size) => total + size, 0) + Math.max(0, columnSizes.length - 1) * resolved.columnGap;
-      if (context.evaluation.axis === 'x') {
-        return { children: [], allocationBounds: { x: 0, y: 0, width, height: 0 } };
+      if (request.axis === 'x') {
+        return contributionOf(request, width, 0);
       }
 
       const rowDefaults = semantic.rows.map(row =>
@@ -819,7 +896,7 @@ export const compileTableTransaction = (
         const rowSizes = calculateTableTracks({ tracks: rowTracks, contributions: [], gap: resolved.rowGap });
         const height =
           rowSizes.reduce((total, size) => total + size, 0) + Math.max(0, rowSizes.length - 1) * resolved.rowGap;
-        return { children: [], allocationBounds: { x: 0, y: 0, width, height } };
+        return contributionOf(request, width, height);
       }
     }
   }
@@ -836,7 +913,7 @@ export const compileTableTransaction = (
     encodings: spec.encodings,
     visualScaleDefinitions: options.visualScaleDefinitions,
     defaultTable,
-    shouldCaptureArtifacts: context.shouldCaptureArtifacts,
+
     scaleContext: {
       ...(categoricalColors === undefined ? {} : { categoricalColors }),
       ...(sequentialColors === undefined ? {} : { sequentialColors }),
@@ -859,5 +936,6 @@ export const compileTableTransaction = (
       plan,
     },
     context,
+    request,
   );
 };

@@ -127,7 +127,7 @@ describe('IRDataFieldDefinition.format 自定义格式', () => {
   /** 千分位分隔的金额串：'1.234,56' → 1234.56（欧式小数逗号），演示自定义 continuous 解析 */
   const currencyFormat: FieldFormatDefinition = defineFieldFormat({
     name: 'currency',
-    impliedType: 'continuous',
+    type: 'continuous',
     parse: raw => {
       if (typeof raw !== 'string') return undefined;
 
@@ -149,7 +149,7 @@ describe('IRDataFieldDefinition.format 自定义格式', () => {
   });
 
   it('自定义格式隐含类型当省略时', () => {
-    // 省略 type → 由 definition.impliedType 覆盖推断（continuous），不被推断成 categorical
+    // 省略 type → 由 definition.type 覆盖推断（continuous），不被推断成 categorical
     const spec = specWithField({ name: 'v', format: 'currency' });
     const value = parseFirst(spec, { d: [{ v: '2.000,00', y: 1 }] }, 'v', {
       definitions: { formats: [currencyFormat] },
@@ -159,7 +159,7 @@ describe('IRDataFieldDefinition.format 自定义格式', () => {
   });
 
   it('自定义格式类型不匹配抛出', () => {
-    // 显式 temporal + 自定义 impliedType continuous 冲突 → lowering fail-loud
+    // 显式 temporal + 自定义格式 type continuous 冲突 → lowering fail-loud
     const spec = specWithField({ name: 'v', type: 'temporal', format: 'currency' });
 
     expect(() =>
@@ -205,9 +205,7 @@ describe('IRDataFieldDefinition.format 自定义格式', () => {
 
   it('自定义不能隐藏内置', () => {
     // 自定义 name 撞内置 → resolveFormatRegistry fail-loud（内置先占位）
-    expect(() => resolveFormatRegistry([{ name: 'percent', impliedType: 'continuous', parse: () => 0 }])).toThrow(
-      /duplicate/,
-    );
+    expect(() => resolveFormatRegistry([{ name: 'percent', type: 'continuous', parse: () => 0 }])).toThrow(/duplicate/);
   });
 
   it('resolveFormatRegistry 有六个内置函数', () => {
@@ -225,7 +223,7 @@ describe('IRDataFieldDefinition.format 自定义格式', () => {
     expect(typeof DataPublic.collectFormatFields).toBe('function');
     expect(DataPublic.BuiltinDataFieldFormat.Percent).toBe('percent');
     expect(DataPublic.BUILTIN_FORMATS.length).toBe(6);
-    expect(DataPublic.resolveFormatRegistry().get('iso')?.impliedType).toBe('temporal');
+    expect(DataPublic.resolveFormatRegistry().get('iso')?.type).toBe('temporal');
   });
 });
 

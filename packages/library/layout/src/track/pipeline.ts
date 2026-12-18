@@ -1,10 +1,14 @@
 import type {
-  CompositeBoundChild,
-  CompositeCompileContext,
-  CompositeCompileResult,
-  CompositeContributionResult,
-  LayoutChildResult,
+  CompositeLayout,
+  CompositeLayoutContext,
+  CompositeLayoutRequest,
+  CompositeLayoutResult,
+  CompositeOutputContext,
+  CompositeOutput,
+  CompositeStructureContext,
+  LayoutProposal,
 } from '@retikz/core';
+import type { CompositeChildHandle } from '@retikz/core';
 import {
   LayoutAlignmentGuideDimension,
   LayoutAxisProposalKind,
@@ -28,14 +32,16 @@ import {
   finiteAxisContentLimitOf,
   intrinsicAxisProposal,
   intrinsicLayoutProposal,
-  replayPlacedChildren,
-  requireLayoutProbe,
+  selectItem,
   tryCalculateKnownLayoutAxisSize,
   tryCalculateKnownLayoutContribution,
 } from '../_layout';
+import type { SelectedItem } from '../_layout/layout-session';
+import { itemPlacements, placeItems } from '../_layout/layout-session';
 import type { TrackWidths } from './flow';
 import { lastNonNullSlotIndex, maxOf, solveTrackWidths, sumWithGap } from './flow';
-import type { TrackBoundItem, TrackBoundSlot, TrackItemRowMetrics } from './placement';
+import { captureTrackLayout } from './placement';
+import type { PlacedTrackLayout, TrackBoundItem, TrackBoundSlot, TrackItemRowMetrics } from './placement';
 import { isBaselineAlignment, placeTrackLayout, realSlotBaselineOffset } from './placement';
 import type { CanonicalTrackLayout, CanonicalTrackLayoutTrack } from './resolve';
 import { materializeTrackLayoutTracks, resolveTrackLayout } from './resolve';
@@ -43,7 +49,7 @@ import type { IRTrackLayout, TrackLayoutArtifact } from './schema';
 import { TrackLayoutDirection, TrackLayoutWrap } from './schema';
 
 type MeasureSlotIntrinsicSizeInput = Readonly<{
-  handle: CompositeBoundChild;
+  handle: CompositeChildHandle;
   mode: LayoutIntrinsicMode;
   needWidth: boolean;
   needHeight: boolean;
@@ -58,7 +64,7 @@ const MINIMUM_HEIGHT_PROPOSAL = {
 
 /** 按需使用轻量 measureChild 探测单个槽位指定坐标轴的固有尺寸 */
 const measureSlotIntrinsicSize = (
-  context: CompositeCompileContext,
+  context: TrackRun,
   input: MeasureSlotIntrinsicSizeInput,
 ): Readonly<{ width: number; height: number }> => {
   const { handle, mode, needWidth, needHeight, fixedWidth } = input;
@@ -66,19 +72,23 @@ const measureSlotIntrinsicSize = (
   if (mode === LayoutIntrinsicMode.Minimum && needHeight) {
     let width = fixedWidth;
     if (needWidth) {
-      const widthProbe = context.measureChild(handle, intrinsicLayoutProposal(LayoutIntrinsicMode.Minimum), 'x');
-      if (widthProbe.kind === LayoutChildProbeKind.Failed) context.raise(widthProbe.failure);
-      if (widthProbe.result.axis !== 'y') width = widthProbe.result.width;
+      const widthProbe = context.context.tryMeasureChild(
+        handle,
+        intrinsicLayoutProposal(LayoutIntrinsicMode.Minimum),
+        'x',
+      );
+      if (widthProbe.kind === LayoutChildProbeKind.Failed) context.context.raise(widthProbe.failure);
+      width = widthProbe.result.width;
     }
-    const heightProbe = context.measureChild(handle, MINIMUM_HEIGHT_PROPOSAL, 'y');
-    if (heightProbe.kind === LayoutChildProbeKind.Failed) context.raise(heightProbe.failure);
-    const height = heightProbe.result.axis === 'x' ? 0 : heightProbe.result.height;
+    const heightProbe = context.context.tryMeasureChild(handle, MINIMUM_HEIGHT_PROPOSAL, 'y');
+    if (heightProbe.kind === LayoutChildProbeKind.Failed) context.context.raise(heightProbe.failure);
+    const height = heightProbe.result.height;
     return { width, height };
   }
 
   const axis = needWidth && needHeight ? 'both' : needWidth ? 'x' : 'y';
-  const probe = context.measureChild(handle, intrinsicLayoutProposal(mode), axis);
-  if (probe.kind === LayoutChildProbeKind.Failed) context.raise(probe.failure);
+  const probe = context.context.tryMeasureChild(handle, intrinsicLayoutProposal(mode), axis);
+  if (probe.kind === LayoutChildProbeKind.Failed) context.context.raise(probe.failure);
   if (probe.result.axis === 'both') return { width: probe.result.width, height: probe.result.height };
   return probe.result.axis === 'x'
     ? { width: probe.result.width, height: 0 }
@@ -93,7 +103,7 @@ const remeasureSlotProposal = (justify: LayoutAlignment, trackWidth: number) => 
 
 /** 计算单条条目在给定对齐策略下的行高与基线目标（缺真实基线的槽位统一回退 `start`） */
 const calculateItemRowMetrics = (
-  slotResults: ReadonlyArray<LayoutChildResult | null>,
+  slotResults: ReadonlyArray<SelectedItem | null>,
   align: LayoutAlignmentWithBaseline,
 ): TrackItemRowMetrics => {
   let maxRawHeight = 0;
@@ -124,7 +134,7 @@ const withPadding = (contentSize: number, startPadding: number, endPadding: numb
 
 /** 阶段一：绑定全部非空槽位并探测所需的最小与自然固有尺寸 */
 const bindTrackItems = (
-  context: CompositeCompileContext,
+  context: TrackRun,
   node: CanonicalTrackLayout,
   needsInitialHeight: boolean,
   needsMinimumHeight: boolean,
@@ -142,12 +152,7 @@ const bindTrackItems = (
     nonNullSlotCount: nonNullSlotCounts[itemIndex],
     slots: item.slots.map((slot, slotIndex): TrackBoundSlot | null => {
       if (slot === null) return null;
-      const handle = selectLayoutChild(
-        context,
-        slot.wrapped
-          ? ['children', itemIndex, 'slots', slotIndex, 'child']
-          : ['children', itemIndex, 'slots', slotIndex],
-      );
+      const handle = context.children[itemIndex][slotIndex]!;
       const track = canonicalTracks[slotIndex];
       const needWidth = track.size.kind !== 'fixed';
       const fixedWidth = track.size.kind === 'fixed' ? track.size.value : 0;
@@ -182,18 +187,18 @@ const bindTrackItems = (
 
 /** 阶段三（前半）：以冻结轨道宽度重测全部非空槽，计算条目行高、基线目标与最小高度 */
 const remeasureTrackItems = (
-  context: CompositeCompileContext,
+  context: TrackRun,
   node: CanonicalTrackLayout,
   boundItems: ReadonlyArray<TrackBoundItem>,
   trackWidthsByItem: ReadonlyArray<ReadonlyArray<number>>,
   needsMinimumHeight: boolean,
 ): Readonly<{
-  remeasuredResults: Array<Array<LayoutChildResult | null>>;
+  remeasuredResults: Array<Array<SelectedItem | null>>;
   rowMetrics: Array<TrackItemRowMetrics>;
   minItemHeights: Array<number>;
 }> => {
   const isContribution = context.evaluation.kind === 'contribution';
-  const remeasuredResults: Array<Array<LayoutChildResult | null>> = [];
+  const remeasuredResults: Array<Array<SelectedItem | null>> = [];
   const rowMetrics: Array<TrackItemRowMetrics> = [];
   const minItemHeights: Array<number> = [];
 
@@ -208,9 +213,9 @@ const remeasureTrackItems = (
         const bound = slots[slotIndex];
         if (bound === null) continue;
         const proposal = remeasureSlotProposal(bound.justify, trackWidthsByItem[itemIndex][slotIndex]);
-        const probe = context.measureChild(bound.handle, proposal, 'y');
-        if (probe.kind === LayoutChildProbeKind.Failed) context.raise(probe.failure);
-        const h = probe.result.axis === 'y' ? probe.result.height : 0;
+        const probe = context.context.tryMeasureChild(bound.handle, proposal, 'y');
+        if (probe.kind === LayoutChildProbeKind.Failed) context.context.raise(probe.failure);
+        const h = probe.result.height;
         if (h > maxRawHeight) maxRawHeight = h;
         const candidateMin = needsMinimumHeight ? bound.minimum.height : h;
         if (candidateMin > slotMinHeight) slotMinHeight = candidateMin;
@@ -221,11 +226,11 @@ const remeasureTrackItems = (
       continue;
     }
 
-    const slotResults = slots.map((bound, slotIndex): LayoutChildResult | null =>
+    const slotResults = slots.map((bound, slotIndex): SelectedItem | null =>
       bound === null
         ? null
-        : requireLayoutProbe(
-            context,
+        : selectItem(
+            context.context,
             bound.handle,
             remeasureSlotProposal(bound.justify, trackWidthsByItem[itemIndex][slotIndex]),
           ),
@@ -285,17 +290,43 @@ const summarizeLineHeights = (
   return { lineHeights, naturalContentHeight, minimumContentHeight };
 };
 
-/**
- * 编译多槽轨道布局容器，完成单向分组、轨道宽冻结、宽度约束重测、对齐定位、产物构建与辅助框叠加
- * @param source 原始轨道布局 IR 配置
- * @param context 当前复合组件的 Core 编译上下文
- * @returns 尺寸贡献结果或包含重放子节点、对齐参考线与 `TrackLayoutArtifact` 的最终编译结果
- */
-export const compileTrackLayout = (
-  source: IRTrackLayout,
-  context: CompositeCompileContext,
-): CompositeCompileResult<TrackLayoutArtifact> | CompositeContributionResult => {
+/** Track `prepare` 阶段产出的容器结构与按行列排列的槽位句柄 */
+export type TrackStructure = {
+  node: CanonicalTrackLayout;
+  children: Array<Array<CompositeChildHandle | null>>;
+};
+
+/** Track `layout` 选中后传给 `compose` 的布局求解结果 */
+export type TrackLayoutOutput = PlacedTrackLayout & {
+  allocation: BoundsRect;
+  content: BoundsRect;
+};
+
+/** 规范化 Track 容器配置并按行列槽位声明稳定的直接子项句柄 */
+export const prepareTrack = (source: IRTrackLayout, context: CompositeStructureContext): TrackStructure => {
   const node = resolveTrackLayout(source);
+  const children = node.children.map((item, i) =>
+    item.slots.map((slot, j) =>
+      slot === null
+        ? null
+        : context.getOrCreateChild('row:' + i + ':slot:' + j, () =>
+            selectLayoutChild(
+              context,
+              slot.wrapped ? ['children', i, 'slots', j, 'child'] : ['children', i, 'slots', j],
+            ),
+          ),
+    ),
+  );
+  return { node, children };
+};
+
+type TrackRun = {
+  context: CompositeLayoutContext;
+  proposal: LayoutProposal;
+  evaluation: CompositeLayoutRequest;
+  children: TrackStructure['children'];
+};
+const calculateTrackAllocation = (node: CanonicalTrackLayout, context: TrackRun) => {
   const early = tryCalculateKnownLayoutContribution(context, node.size);
   if (early !== undefined) return early;
 
@@ -353,7 +384,7 @@ export const compileTrackLayout = (
 
   if (context.evaluation.kind === 'contribution') {
     if (context.evaluation.axis === 'x') {
-      return { kind: 'contribution', contribution: { axis: 'x', width } };
+      return { kind: 'contribution', contribution: { axis: 'x', width } } as const;
     }
     const knownHeight = tryCalculateKnownLayoutAxisSize({
       axis: 'y',
@@ -406,11 +437,9 @@ export const compileTrackLayout = (
   // 第四阶段：应用容器剩余空间分布、定位槽位、按需生成产物与重放节点
   const allocation: BoundsRect = { x: 0, y: 0, width, height };
   const content = contentRectOf(allocation, padding);
-  const guides = resolveLayoutGuides(context);
-  const { placedForReplay, alignmentGuides, artifact } = placeTrackLayout({
-    context,
+  const placed = placeTrackLayout({
+    context: context.context,
     node,
-    allocation,
     content,
     boundItems,
     frozenX,
@@ -418,15 +447,47 @@ export const compileTrackLayout = (
     rowMetrics,
     lineHeights,
     naturalContentHeight,
-    captureArtifact: context.shouldCaptureArtifacts || guides !== undefined,
   });
+  return { allocation, content, ...placed };
+};
+
+/** 按父级请求求解 Track 容器的尺寸贡献或完整局部布局 */
+export const layoutTrack = (
+  { node, children }: TrackStructure,
+  request: CompositeLayoutRequest,
+  context: CompositeLayoutContext,
+): CompositeLayoutResult<TrackLayoutOutput> => {
+  const result = calculateTrackAllocation(node, { context, children, proposal: request.proposal, evaluation: request });
+  if ('contribution' in result) return result;
+  return {
+    kind: 'layout',
+    layout: {
+      allocationBounds: result.allocation,
+      alignmentGuides: result.alignmentGuides,
+      placements: itemPlacements(result.placedForReplay),
+      outputInput: result,
+    },
+  };
+};
+
+/** 放置已选 Track 槽位子项并按需生成辅助线与布局产物 */
+export const composeTrack = (
+  { node }: TrackStructure,
+  { outputInput }: CompositeLayout<TrackLayoutOutput>,
+  context: CompositeOutputContext,
+): CompositeOutput<TrackLayoutArtifact> => {
+  const { allocation, content, placedForReplay, capture } = outputInput;
+  const guides = resolveLayoutGuides(context);
+  const artifact =
+    context.shouldCaptureArtifacts || guides
+      ? captureTrackLayout(context, node, allocation, content, capture)
+      : undefined;
 
   return finalizeLayoutResult({
     context,
-    children: replayPlacedChildren(context, placedForReplay),
+    children: placeItems(context, placedForReplay),
     allocation,
     overflow: node.overflow,
-    ...(alignmentGuides === undefined ? {} : { alignmentGuides }),
     ...(guides === undefined ? {} : { guides }),
     ...(artifact === undefined ? {} : { artifact }),
   });

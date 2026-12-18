@@ -17,17 +17,17 @@ The chosen method determines fitting requirements, such as sufficient distinct x
 
 <DocTab value="members" label="Members">
 
-| Property             | Type                 | Description                                                           |
-| -------------------- | -------------------- | --------------------------------------------------------------------- |
-| `kind`               | `'smooth'`           | Transform kind                                                        |
-| `params.groupBy`     | `Array<string>`      | Optional group fields; omitted or empty means one group               |
-| `params.x`           | `string`             | Required numeric independent-variable field                           |
-| `params.y`           | `string`             | Required numeric dependent-variable field                             |
-| `params.method`      | `IRRegressionMethod` | Optional registered regression method; default linear                 |
-| `params.sampleCount` | `number`             | Optional samples per group; integer ≥ 2; default 64                   |
-| `params.extent`      | `[number, number]`   | Optional increasing sampling extent; default finite x range per group |
-| `params.xAs`         | `string`             | Required sampled x output field                                       |
-| `params.yAs`         | `string`             | Required predicted y output field                                     |
+| Property             | Type                     | Description                                                           |
+| -------------------- | ------------------------ | --------------------------------------------------------------------- |
+| `kind`               | `'smooth'`               | Transform kind                                                        |
+| `params.groupBy`     | `Array<string>`          | Optional group fields; omitted or empty means one group               |
+| `params.x`           | `string`                 | Required numeric independent-variable field                           |
+| `params.y`           | `string`                 | Required numeric dependent-variable field                             |
+| `params.method`      | `IRDataRegressionMethod` | Optional registered regression method; default linear                 |
+| `params.sampleCount` | `number`                 | Optional samples per group; integer ≥ 2; default 64                   |
+| `params.extent`      | `[number, number]`       | Optional increasing sampling extent; default finite x range per group |
+| `params.xAs`         | `string`                 | Required sampled x output field                                       |
+| `params.yAs`         | `string`                 | Required predicted y output field                                     |
 
 </DocTab>
 

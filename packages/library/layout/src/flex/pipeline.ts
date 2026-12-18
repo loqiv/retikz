@@ -1,10 +1,16 @@
 import type {
-  CompositeCompileContext,
-  CompositeCompileResult,
-  CompositeContributionResult,
-  LayoutAlignmentGuide,
-  LayoutProposal,
+  CompositeChildHandle,
+  CompositeStructureContext,
+  CompositeContextKey,
+  CompositeOutputContext,
+  CompositeLayoutContext,
+  CompositeLayout,
+  CompositeLayoutResult,
+  CompositeOutput,
 } from '@retikz/core';
+import { createCompositeContextKey } from '@retikz/core';
+import type { CompositeLayoutRequest, LayoutContribution } from '@retikz/core';
+import type { LayoutAlignmentGuide, LayoutProposal } from '@retikz/core';
 import {
   BuiltinLayoutAlignmentGuideName,
   LayoutAlignmentGuideDimension,
@@ -14,6 +20,7 @@ import {
 import type { BoundsRect } from '@retikz/math';
 
 import { resolveLayoutGuides } from '../_guides';
+import type { LayoutAxisSpan } from '../_layout';
 import {
   LayoutAlignment,
   LayoutAlignmentWithBaseline,
@@ -27,16 +34,26 @@ import {
   finalizeLayoutResult,
   finiteAxisContentLimitOf,
   intrinsicAxisProposal,
-  measureLayoutAxis,
+  singleAxisContribution,
   rectAxis,
-  replayPlacedChildren,
-  requireSourceChildProbe,
   tryCalculateKnownLayoutAxisSize,
   tryCalculateKnownLayoutContribution,
   calculateLayoutAxisSize,
   calculateOutgoingPlacedGuide,
   structuralGuideOffsetOf,
 } from '../_layout';
+import { layoutItemPlacementsKey } from '../_layout/group';
+import type {
+  GroupDemand,
+  ItemGeometry,
+  LayoutGroupContext,
+  InputLayoutItem,
+  LayoutGroupResult,
+  LayoutGroupCalculator,
+} from '../_layout/group';
+import { createDefinitionDemand, buildLayoutGroupResult, createNumericDemand } from '../_layout/group';
+import { declareItems, itemPlacements, placeItems, visualItems } from '../_layout/layout-session';
+import type { SelectedItem } from '../_layout/layout-session';
 import { createFlexLayoutArtifact } from './artifact';
 import {
   formFlexLines,
@@ -48,7 +65,9 @@ import {
 import type { FlexAxes, FlexLineState, MeasuredFlexItem, PlacedFlexItem } from './layout-state';
 import { crossMarginsOf, mainMarginsOf, physicalProposal, slotSizeOn } from './measurement';
 import { placeFlexItems } from './placement';
-import { resolveFlexLayout } from './resolve';
+import type { FlexBox, FlexGroup } from './resolve';
+import { resolveFlexGroup } from './resolve';
+import type { IRFlexLayoutItem } from './schema';
 import { FlexLayoutDirection, FlexLayoutWrap } from './schema';
 import type { FlexLayoutArtifact, IRFlexLayout } from './schema';
 
@@ -57,7 +76,7 @@ const buildOutgoingAlignmentGuides = (
   axes: FlexAxes,
   lineStates: ReadonlyArray<FlexLineState>,
   physicalLines: ReadonlyArray<FlexLineState> | undefined,
-  placedBySource: ReadonlyArray<PlacedFlexItem>,
+  placedBySource: ReadonlyArray<PlacedFlexItem<ItemGeometry>>,
 ): Array<LayoutAlignmentGuide> | undefined => {
   if (axes.main !== 'x' || lineStates.length === 0) return undefined;
 
@@ -100,32 +119,15 @@ const buildOutgoingAlignmentGuides = (
   ];
 };
 
-/**
- * 编译 Flex 布局容器，依次完成子项测量、换行分行、主轴与交叉轴尺寸求解、子项定位及结果重放
- * @param sourceLayout 待编译的 Flex 布局源 IR 配置
- * @param context 处于完整布局求值模式下的复合组件编译上下文
- * @returns 包含裁剪作用域、容器分配边界、水平行对外基线及 `FlexLayoutArtifact` 的完整编译结果
- */
-export function compileFlexLayout(
-  sourceLayout: IRFlexLayout,
-  context: CompositeCompileContext & { evaluation: Readonly<{ kind: 'layout' }> },
-): CompositeCompileResult<FlexLayoutArtifact>;
-/**
- * 按当前编译上下文的求值模式编译 Flex 布局，返回完整布局结果或指定坐标轴的尺寸贡献
- * @param sourceLayout 待编译的 Flex 布局源 IR 配置
- * @param context 复合组件编译上下文，决定执行完整布局还是单轴尺寸贡献查询
- * @returns 完整布局模式返回 `CompositeCompileResult<FlexLayoutArtifact>`，贡献查询模式返回对应坐标轴的尺寸贡献
- */
-export function compileFlexLayout(
-  sourceLayout: IRFlexLayout,
-  context: CompositeCompileContext,
-): CompositeCompileResult<FlexLayoutArtifact> | CompositeContributionResult;
-export function compileFlexLayout(
-  sourceLayout: IRFlexLayout,
-  context: CompositeCompileContext,
-): CompositeCompileResult<FlexLayoutArtifact> | CompositeContributionResult {
-  // 1. 规范化配置，并在尺寸不依赖子内容时直接返回已知贡献
-  const node = resolveFlexLayout(sourceLayout);
+const itemSizeKey = createCompositeContextKey<number>('flex.itemSize');
+const itemKeys = createCompositeContextKey<ReadonlyArray<CompositeContextKey<number>>>('flex.itemKeys');
+const basesKey = createCompositeContextKey<Array<MeasuredFlexItem>>('flex.bases');
+const linesKey = createCompositeContextKey<ReturnType<typeof formFlexLines>>('flex.lines');
+const mainSlotsKey =
+  createCompositeContextKey<Array<Pick<FlexLineState, 'itemIndexes' | 'mainSlots' | 'mainRemaining'>>>('flex.slots');
+
+/** Definition 和独立数值分组仅在输入查询及最终交付处区分，分配逻辑相同 */
+const calculateFlexAllocation = <TResult extends ItemGeometry>(node: FlexGroup, context: GroupDemand<TResult>) => {
   const knownContribution = tryCalculateKnownLayoutContribution(context, node.size);
   if (knownContribution !== undefined) return knownContribution;
 
@@ -154,43 +156,82 @@ export function compileFlexLayout(
     mainProposal.kind === LayoutAxisProposalKind.Intrinsic &&
     mainProposal.mode === LayoutIntrinsicMode.Minimum;
 
-  const measured = createEffectiveLayoutItems(node.children).map((authored, sourceIndex): MeasuredFlexItem => {
-    const crossMargins = crossMarginsOf(authored.margin, axes.cross);
-    const alignment = authored.alignSelf ?? node.alignItems;
-    const stretchedCrossSize =
-      alignment === LayoutAlignment.Stretch && definiteCrossSize !== undefined
-        ? Math.max(0, definiteCrossSize - crossMargins.start - crossMargins.end)
-        : undefined;
-    const crossBasis =
-      stretchedCrossSize !== undefined
-        ? exactAxisProposal(stretchedCrossSize)
-        : finiteCrossLimit === undefined
-          ? intrinsicAxisProposal(LayoutIntrinsicMode.Natural)
-          : boundedAxisProposal(finiteCrossLimit);
-    const childMinimum =
-      authored.min ??
-      measureLayoutAxis(
-        context,
-        sourceIndex,
-        physicalProposal(axes.main, intrinsicAxisProposal(LayoutIntrinsicMode.Minimum), crossBasis),
-        axes.main,
-      );
-    const flexBaseSlot =
-      authored.basis === 'content'
-        ? onlyMainMinimumContribution
-          ? 0
-          : measureLayoutAxis(
-              context,
-              sourceIndex,
-              physicalProposal(axes.main, intrinsicAxisProposal(LayoutIntrinsicMode.Natural), crossBasis),
+  // 直接位置先分桶，避免同一事实键下逐项扫描所有兄弟，单项与无需测量的组不建索引
+  let keys: ReadonlyArray<CompositeContextKey<number>> | undefined;
+  const sizeKey = (index: number) => {
+    if (node.children.length === 1) return itemSizeKey;
+    keys ??= context.fact(itemKeys, [node.children.length], () =>
+      node.children.map(() => createCompositeContextKey<number>('flex.itemSize')),
+    );
+    return keys[index];
+  };
+  const measured = context.fact(
+    basesKey,
+    [
+      node.direction,
+      finiteCrossLimit,
+      definiteCrossSize,
+      onlyMainMinimumContribution,
+      node.alignItems,
+      ...node.children.flatMap(i => [
+        i.key,
+        i.alignSelf,
+        i.basis,
+        i.min,
+        i.max,
+        i.grow,
+        i.shrink,
+        i.margin.left,
+        i.margin.right,
+        i.margin.top,
+        i.margin.bottom,
+      ]),
+    ],
+    () =>
+      createEffectiveLayoutItems(node.children).map((authored, sourceIndex): MeasuredFlexItem => {
+        const crossMargins = crossMarginsOf(authored.margin, axes.cross);
+        const alignment = authored.alignSelf ?? node.alignItems;
+        const stretchedCrossSize =
+          alignment === LayoutAlignment.Stretch && definiteCrossSize !== undefined
+            ? Math.max(0, definiteCrossSize - crossMargins.start - crossMargins.end)
+            : undefined;
+        const crossBasis =
+          stretchedCrossSize !== undefined
+            ? exactAxisProposal(stretchedCrossSize)
+            : finiteCrossLimit === undefined
+              ? intrinsicAxisProposal(LayoutIntrinsicMode.Natural)
+              : boundedAxisProposal(finiteCrossLimit);
+        let flexBaseSlot = 0;
+        if (authored.basis !== 'content') flexBaseSlot = authored.basis;
+        else if (!onlyMainMinimumContribution) {
+          const proposal = physicalProposal(axes.main, intrinsicAxisProposal(LayoutIntrinsicMode.Natural), crossBasis);
+          flexBaseSlot = context.measure(sourceIndex, proposal, axes.main);
+        }
+        const childMinimum =
+          authored.min ??
+          // 保持每项先自然值、再下限的失败顺序，只复用交叉提案一致的下限
+          context.fact(
+            sizeKey(sourceIndex),
+            [
+              'minimum',
+              authored.key,
               axes.main,
-            )
-        : authored.basis;
-    const minimumMainSlot =
-      authored.min ?? (authored.max !== undefined && childMinimum > authored.max ? authored.max : childMinimum);
+              stretchedCrossSize,
+              stretchedCrossSize === undefined ? finiteCrossLimit : undefined,
+            ],
+            () =>
+              context.measure(
+                sourceIndex,
+                physicalProposal(axes.main, intrinsicAxisProposal(LayoutIntrinsicMode.Minimum), crossBasis),
+                axes.main,
+              ),
+          );
+        const minimumMainSlot =
+          authored.min ?? (authored.max !== undefined && childMinimum > authored.max ? authored.max : childMinimum);
 
-    return { authored, sourceIndex, flexBaseSlot, minimumMainSlot };
-  });
+        return { authored, sourceIndex, flexBaseSlot, minimumMainSlot };
+      }),
+  );
 
   const mainItems = measured.map(item => {
     const margins = mainMarginsOf(item.authored.margin, node.direction);
@@ -242,10 +283,7 @@ export function compileFlexLayout(
 
   if (context.evaluation.kind === 'contribution') {
     if (context.evaluation.axis === axes.main) {
-      return {
-        kind: 'contribution',
-        contribution: axes.main === 'x' ? { axis: 'x', width: mainAllocation } : { axis: 'y', height: mainAllocation },
-      };
+      return singleAxisContribution(axes.main, mainAllocation);
     }
     if (knownCrossAllocation !== undefined) {
       return createLayoutContributionResult(
@@ -270,23 +308,34 @@ export function compileFlexLayout(
     (mainProposal.kind === LayoutAxisProposalKind.Intrinsic && mainProposal.mode === LayoutIntrinsicMode.Minimum) ||
     ('max' in mainSizePolicy && mainSizePolicy.max !== undefined);
 
-  const lineIndexes = formFlexLines(mainItems, {
-    wrap: node.wrap,
-    ...(hasFiniteWrapSpace ? { availableMainSize: mainContent.size } : {}),
-    gap: mainGap,
-  });
-  const lineStates: Array<FlexLineState> = lineIndexes.map(itemIndexes => {
-    const items = itemIndexes.map(index => mainItems[index]);
-    const distribution = calculateFlexLineMainSizes(items, mainContent.size, mainGap);
-    return {
-      itemIndexes,
-      mainSlots: distribution.values,
-      mainRemaining: distribution.remaining,
-      initialCrossSize: 0,
-      finalCrossSize: 0,
-      crossStart: 0,
-    };
-  });
+  const lineIndexes = context.fact(
+    linesKey,
+    [measured, node.wrap, hasFiniteWrapSpace ? mainContent.size : undefined, mainGap],
+    () =>
+      formFlexLines(mainItems, {
+        wrap: node.wrap,
+        ...(hasFiniteWrapSpace ? { availableMainSize: mainContent.size } : {}),
+        gap: mainGap,
+      }),
+  );
+  const distributionByLine = context.fact(mainSlotsKey, [lineIndexes, measured, mainContent.size, mainGap], () =>
+    lineIndexes.map(itemIndexes => {
+      const items = itemIndexes.map(index => mainItems[index]);
+      const distribution = calculateFlexLineMainSizes(items, mainContent.size, mainGap);
+      return {
+        itemIndexes,
+        mainSlots: distribution.values,
+        mainRemaining: distribution.remaining,
+      };
+    }),
+  );
+  // 交叉轴定位会修改行状态，不能将可写状态作为下一次求值的基线
+  const lineStates: Array<FlexLineState> = distributionByLine.map(line => ({
+    ...line,
+    initialCrossSize: 0,
+    finalCrossSize: 0,
+    crossStart: 0,
+  }));
 
   const mainSlotBySource: Array<number> = Array.from({ length: measured.length }, () => 0);
   lineStates.forEach(line =>
@@ -318,11 +367,15 @@ export function compileFlexLayout(
           alignment === LayoutAlignmentWithBaseline.FirstBaseline ||
           alignment === LayoutAlignmentWithBaseline.LastBaseline;
         if (isBaseline || (isLayoutEvaluation && alignment !== LayoutAlignment.Stretch)) {
-          const full = requireSourceChildProbe(context, item.sourceIndex, crossProposalFor(sourceIndex));
+          const full = context.layout(item.sourceIndex, crossProposalFor(sourceIndex));
           return { size: slotSizeOn(full, axes.cross), full };
         }
         return {
-          size: measureLayoutAxis(context, item.sourceIndex, crossProposalFor(sourceIndex), axes.cross),
+          size: context.fact(
+            sizeKey(sourceIndex),
+            ['cross', axes.cross, item.authored.key, mainSlotBySource[sourceIndex], finiteCrossLimit],
+            () => context.measure(item.sourceIndex, crossProposalFor(sourceIndex), axes.cross),
+          ),
           full: undefined,
         };
       });
@@ -411,7 +464,125 @@ export function compileFlexLayout(
     crossResults,
     crossProposalFor,
   });
-  const outputChildren = replayPlacedChildren(context, placedBySource);
+
+  const alignmentGuides = buildOutgoingAlignmentGuides(axes, lineStates, undefined, placedBySource);
+  return {
+    measured,
+    allocation,
+    content,
+    placedBySource,
+    axes,
+    lineStates,
+    mainContent,
+    crossContent,
+    mainGap,
+    crossGap,
+    alignmentGuides,
+  };
+};
+
+/** 仅求解数值分配，保留调用方拥有的最终选择 */
+const calculateGroup = <TSelection>(
+  context: LayoutGroupContext,
+  box: FlexBox,
+  items: ReadonlyArray<InputLayoutItem<IRFlexLayoutItem, TSelection>>,
+  request: CompositeLayoutRequest,
+): LayoutContribution | LayoutGroupResult<TSelection> => {
+  const result = calculateFlexAllocation(
+    resolveFlexGroup(box, items),
+    createNumericDemand<IRFlexLayoutItem, TSelection>(context, items, request),
+  );
+  return 'contribution' in result ? result.contribution : buildLayoutGroupResult(result);
+};
+
+/**
+ * 使用与 Flex 组件相同的求解器按需分配一组直接子项
+ * @param context 当前实例的事实入口、分组键和显式输入
+ * @param box 分组盒模型
+ * @param items 按来源排列的测量和布局操作
+ * @param request 所求轴或完整布局
+ * @returns 未投影的贡献或带调用方选择的逐项分配
+ */
+export const calculateFlexLayout = calculateGroup as LayoutGroupCalculator<FlexBox, IRFlexLayoutItem>;
+
+/** Flex `prepare` 阶段产出的容器结构与直接子项句柄 */
+export type FlexStructure = {
+  node: FlexGroup;
+  children: Array<CompositeChildHandle>;
+};
+
+/** Flex `layout` 选中后传给 `compose` 的布局求解结果 */
+export type FlexLayoutOutput = {
+  measured: Array<MeasuredFlexItem>;
+  allocation: BoundsRect;
+  content: BoundsRect;
+  placedBySource: Array<PlacedFlexItem<SelectedItem>>;
+  axes: FlexAxes;
+  lineStates: Array<FlexLineState>;
+  mainContent: LayoutAxisSpan;
+  crossContent: LayoutAxisSpan;
+  mainGap: number;
+  crossGap: number;
+  alignmentGuides: Array<LayoutAlignmentGuide> | undefined;
+};
+
+/** 规范化 Flex 容器配置并声明稳定的直接子项句柄 */
+export const prepareFlex = (source: IRFlexLayout, context: CompositeStructureContext): FlexStructure => ({
+  node: resolveFlexGroup(source, source.children ?? []),
+  children: declareItems(source.children ?? [], context),
+});
+
+/** 按父级请求求解 Flex 容器的单轴/双轴尺寸贡献或完整局部布局 */
+export const layoutFlex = (
+  { node, children }: FlexStructure,
+  request: CompositeLayoutRequest,
+  context: CompositeLayoutContext,
+): CompositeLayoutResult<FlexLayoutOutput> => {
+  const result = calculateFlexAllocation(
+    node,
+    createDefinitionDemand({ context, children, proposal: request.proposal, evaluation: request }, 'Flex'),
+  );
+  if ('contribution' in result) return result;
+  const items = buildLayoutGroupResult(result).items.map(
+    ({ key, sourceIndex, slotBounds, allocationBounds, translation }) => ({
+      key,
+      sourceIndex,
+      slotBounds,
+      allocationBounds,
+      translation,
+    }),
+  );
+  return {
+    kind: 'layout',
+    layout: {
+      allocationBounds: result.allocation,
+      alignmentGuides: result.alignmentGuides,
+      placements: itemPlacements(result.placedBySource),
+      projection: context.createLayoutProjection(layoutItemPlacementsKey, items),
+      outputInput: result,
+    },
+  };
+};
+
+/** 放置已选 Flex 子项并按需生成辅助线与布局产物 */
+export const composeFlex = (
+  { node }: FlexStructure,
+  { outputInput: result }: CompositeLayout<FlexLayoutOutput>,
+  context: CompositeOutputContext,
+): CompositeOutput<FlexLayoutArtifact> => {
+  const {
+    measured,
+    allocation,
+    content,
+    placedBySource,
+    axes,
+    lineStates,
+    mainContent,
+    crossContent,
+    mainGap,
+    crossGap,
+  } = result;
+  const outputChildren = placeItems(context, placedBySource);
 
   const guides = resolveLayoutGuides(context);
   const needsArtifact = context.shouldCaptureArtifacts || guides !== undefined;
@@ -420,11 +591,10 @@ export function compileFlexLayout(
       ? lineStates
       : [...lineStates].sort((first, second) => first.crossStart - second.crossStart)
     : undefined;
-  const alignmentGuides = buildOutgoingAlignmentGuides(axes, lineStates, physicalLines, placedBySource);
   const artifact =
     needsArtifact && physicalLines !== undefined
       ? createFlexLayoutArtifact({
-          placedBySource,
+          placedBySource: visualItems(context, placedBySource),
           allocation,
           content,
           measured,
@@ -442,8 +612,7 @@ export function compileFlexLayout(
     children: outputChildren,
     allocation,
     overflow: node.overflow,
-    ...(alignmentGuides === undefined ? {} : { alignmentGuides }),
     ...(guides === undefined ? {} : { guides }),
     ...(artifact === undefined ? {} : { artifact }),
   });
-}
+};

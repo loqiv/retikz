@@ -3,8 +3,7 @@ import type { CompiledReferenceGeometry } from '@retikz/core';
 import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/foundation';
 import type { AxisAlignedBounds } from '@retikz/math';
 
-import { shouldEmitScopeGroup } from '../../execute';
-import { isReferenceGeometryEqual } from '../shared';
+import { isReferenceGeometryEqual, shouldEmitScopeGroup } from '../../execute';
 import type { WeaveDependencyKind, WeaveEntry, WeaveScopeEntry } from '../shared';
 import { outputTaskAddress, prepareTaskAddress } from './task';
 import type { WeaveTaskAddress } from './task';

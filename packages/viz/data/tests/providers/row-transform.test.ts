@@ -3,19 +3,19 @@ import { describe, expect, it } from 'vitest';
 
 import type { DataView, DataRecord } from '../../src';
 import {
-  applyTransforms as applyDataTransforms,
-  applyTransformsToDataView,
+  applyDataTransforms,
+  applyDataTransformsToDataView,
   createDataView,
   FieldMeasurementType,
   readSourceIndices,
   readSourceIndex,
   tagSourceIndex,
-  resolveTransformRegistry,
+  resolveDataTransformRegistry,
 } from '../../src';
 
-const TRANSFORM_REGISTRY = resolveTransformRegistry();
+const TRANSFORM_REGISTRY = resolveDataTransformRegistry();
 
-const applyTransforms = (
+const runTransformRows = (
   rows: Array<DataRecord>,
   operations?: Parameters<typeof applyDataTransforms>[1],
   options?: Parameters<typeof applyDataTransforms>[2],
@@ -28,14 +28,14 @@ const SALES: Array<DataRecord> = [
   { month: 'Feb', product: 'B', revenue: 4 },
 ];
 
-describe('applyTransforms（契约）', () => {
+describe('applyDataTransforms（契约）', () => {
   it('通过共享 DataView 管线传播内置输出类型', () => {
     const baseView: DataView = createDataView(SALES, [
       { name: 'month', type: FieldMeasurementType.Categorical },
       { name: 'product', type: FieldMeasurementType.Categorical },
       { name: 'revenue', type: FieldMeasurementType.Continuous },
     ]);
-    const stacked = applyTransformsToDataView(
+    const stacked = applyDataTransformsToDataView(
       baseView,
       [{ kind: 'stack', params: { x: 'month', y: 'revenue', groupBy: 'product' } }],
       { registry: TRANSFORM_REGISTRY },
@@ -49,7 +49,7 @@ describe('applyTransforms（契约）', () => {
       { name: 'y1', type: FieldMeasurementType.Continuous },
     ]);
 
-    const binned = applyTransformsToDataView(baseView, [{ kind: 'bin', params: { field: 'revenue' } }], {
+    const binned = applyDataTransformsToDataView(baseView, [{ kind: 'bin', params: { field: 'revenue' } }], {
       registry: TRANSFORM_REGISTRY,
     }).dataView;
 
@@ -62,13 +62,13 @@ describe('applyTransforms（契约）', () => {
   });
 
   it('改造空管线', () => {
-    expect(applyTransforms(SALES)).toBe(SALES);
-    expect(applyTransforms(SALES, [])).toBe(SALES);
+    expect(runTransformRows(SALES)).toBe(SALES);
+    expect(runTransformRows(SALES, [])).toBe(SALES);
   });
 
   it('按输入位置为重复行引用分别分配堆叠区间', () => {
     const row = { v: 2 };
-    const stacked = applyTransforms([row, row], [{ kind: 'stack', params: { y: 'v' } }]);
+    const stacked = runTransformRows([row, row], [{ kind: 'stack', params: { y: 'v' } }]);
     expect(stacked.map(({ y0, y1 }) => [y0, y1])).toEqual([
       [0, 2],
       [2, 4],
@@ -79,14 +79,14 @@ describe('applyTransforms（契约）', () => {
   it('升序排序', () => {
     const rows = [{ m: 3 }, { m: 1 }, { m: 2 }];
 
-    expect(applyTransforms(rows, [{ kind: 'sort', params: { field: 'm' } }]).map(r => r.m)).toEqual([1, 2, 3]);
+    expect(runTransformRows(rows, [{ kind: 'sort', params: { field: 'm' } }]).map(r => r.m)).toEqual([1, 2, 3]);
   });
 
   it('降序排序', () => {
     const rows = [{ m: 1 }, { m: 3 }, { m: 2 }];
 
     expect(
-      applyTransforms(rows, [{ kind: 'sort', params: { field: 'm', order: 'descending' } }]).map(r => r.m),
+      runTransformRows(rows, [{ kind: 'sort', params: { field: 'm', order: 'descending' } }]).map(r => r.m),
     ).toEqual([3, 2, 1]);
   });
 
@@ -96,14 +96,14 @@ describe('applyTransforms（契约）', () => {
       { m: 1, tag: 'b' },
       { m: 0, tag: 'c' },
     ];
-    const out = applyTransforms(rows, [{ kind: 'sort', params: { field: 'm' } }]);
+    const out = runTransformRows(rows, [{ kind: 'sort', params: { field: 'm' } }]);
 
     expect(out.map(r => r.tag)).toEqual(['c', 'a', 'b']);
   });
 
   // stack
   it('堆叠两个系列', () => {
-    const out = applyTransforms(SALES, [{ kind: 'stack', params: { x: 'month', y: 'revenue', groupBy: 'product' } }]);
+    const out = runTransformRows(SALES, [{ kind: 'stack', params: { x: 'month', y: 'revenue', groupBy: 'product' } }]);
 
     // 保持输入顺序，追加 y0/y1；Jan: A[0,3] B[3,8]；Feb: A[0,2] B[2,6]
     expect(out[0]).toMatchObject({ month: 'Jan', product: 'A', y0: 0, y1: 3 });
@@ -113,7 +113,7 @@ describe('applyTransforms（契约）', () => {
   });
 
   it('堆叠第一段零', () => {
-    const out = applyTransforms(SALES, [{ kind: 'stack', params: { x: 'month', y: 'revenue', groupBy: 'product' } }]);
+    const out = runTransformRows(SALES, [{ kind: 'stack', params: { x: 'month', y: 'revenue', groupBy: 'product' } }]);
 
     // 每组首系列 y0 = 0
     expect(out.filter(r => r.product === 'A').every(r => r.y0 === 0)).toBe(true);
@@ -121,7 +121,7 @@ describe('applyTransforms（契约）', () => {
 
   it('堆叠单个系列', () => {
     const rows = [{ x: 'a', s: 'X', v: 5 }];
-    const out = applyTransforms(rows, [{ kind: 'stack', params: { x: 'x', y: 'v', groupBy: 's' } }]);
+    const out = runTransformRows(rows, [{ kind: 'stack', params: { x: 'x', y: 'v', groupBy: 's' } }]);
 
     expect(out[0]).toMatchObject({ y0: 0, y1: 5 });
   });
@@ -131,14 +131,14 @@ describe('applyTransforms（契约）', () => {
       { x: 'a', s: 'A', v: 3 },
       { x: 'a', s: 'B' }, // 缺 v → 按 0
     ];
-    const out = applyTransforms(rows, [{ kind: 'stack', params: { x: 'x', y: 'v', groupBy: 's' } }]);
+    const out = runTransformRows(rows, [{ kind: 'stack', params: { x: 'x', y: 'v', groupBy: 's' } }]);
 
     expect(out[1]).toMatchObject({ y0: 3, y1: 3 });
   });
 
   it('堆叠自定义输出字段', () => {
     const rows = [{ x: 'a', s: 'A', v: 2 }];
-    const out = applyTransforms(rows, [
+    const out = runTransformRows(rows, [
       { kind: 'stack', params: { x: 'x', y: 'v', groupBy: 's', startField: 'lo', endField: 'hi' } },
     ]);
 
@@ -151,7 +151,7 @@ describe('applyTransforms（契约）', () => {
       { x: 'a', s: 'A', v: 2 },
       { x: 'a', s: 'B', v: 6 },
     ];
-    const out = applyTransforms(rows, [
+    const out = runTransformRows(rows, [
       { kind: 'stack', params: { x: 'x', y: 'v', groupBy: 's', offset: 'normalize' } },
     ]);
 
@@ -168,7 +168,7 @@ describe('applyTransforms（契约）', () => {
     ];
 
     expect(() =>
-      applyTransforms(rows, [{ kind: 'stack', params: { x: 'x', y: 'v', groupBy: 's', offset: 'normalize' } }]),
+      runTransformRows(rows, [{ kind: 'stack', params: { x: 'x', y: 'v', groupBy: 's', offset: 'normalize' } }]),
     ).toThrow(/stack.*normalize.*negative.*v/i);
   });
 
@@ -178,7 +178,7 @@ describe('applyTransforms（契约）', () => {
       { x: 'a', s: 'B', v: Number.POSITIVE_INFINITY },
       { x: 'a', s: 'C', v: 2 },
     ];
-    const out = applyTransforms(rows, [
+    const out = runTransformRows(rows, [
       { kind: 'stack', params: { x: 'x', y: 'v', groupBy: 's', offset: 'normalize' } },
     ]);
 
@@ -195,7 +195,7 @@ describe('applyTransforms（契约）', () => {
       { x: 'a', s: 'B', v: -2 },
       { x: 'a', s: 'C', v: 4 },
     ];
-    const out = applyTransforms(rows, [
+    const out = runTransformRows(rows, [
       { kind: 'stack', params: { x: 'x', y: 'v', groupBy: 's', offset: 'diverging' } },
     ]);
 
@@ -211,7 +211,7 @@ describe('applyTransforms（契约）', () => {
       { x: 'a', s: 'A', v: 2 },
       { x: 'a', s: 'B', v: 6 },
     ];
-    const out = applyTransforms(rows, [{ kind: 'stack', params: { x: 'x', y: 'v', groupBy: 's', offset: 'center' } }]);
+    const out = runTransformRows(rows, [{ kind: 'stack', params: { x: 'x', y: 'v', groupBy: 's', offset: 'center' } }]);
 
     expect(out.map(row => [row.y0, row.y1])).toEqual([
       [-4, -2],
@@ -224,7 +224,9 @@ describe('applyTransforms（契约）', () => {
       { x: 'a', s: 'A', v: 2 },
       { x: 'a', s: 'B', v: 6 },
     ];
-    const out = applyTransforms(rows, [{ kind: 'stack', params: { x: 'x', y: 'v', groupBy: 's', offset: 'overlap' } }]);
+    const out = runTransformRows(rows, [
+      { kind: 'stack', params: { x: 'x', y: 'v', groupBy: 's', offset: 'overlap' } },
+    ]);
 
     expect(out.map(row => [row.y0, row.y1])).toEqual([
       [0, 2],
@@ -239,7 +241,7 @@ describe('applyTransforms（契约）', () => {
       { label: 'B', value: 5 },
       { label: 'C', value: 2 },
     ];
-    const out = applyTransforms(SHARE, [{ kind: 'stack', params: { y: 'value' } }]);
+    const out = runTransformRows(SHARE, [{ kind: 'stack', params: { y: 'value' } }]);
 
     // 行序累积：A[0,3] B[3,8] C[8,10]
     expect(out[0]).toMatchObject({ label: 'A', y0: 0, y1: 3 });
@@ -248,7 +250,7 @@ describe('applyTransforms（契约）', () => {
   });
 
   it('堆叠单链自定义输出字段', () => {
-    const out = applyTransforms(
+    const out = runTransformRows(
       [
         { label: 'A', value: 4 },
         { label: 'B', value: 6 },
@@ -263,7 +265,7 @@ describe('applyTransforms（契约）', () => {
   // pipeline
   it('管线排序然后堆叠', () => {
     // 先按 product 降序再堆叠 → 系列累加序随排序后的出现序（B 先于 A）
-    const out = applyTransforms(SALES, [
+    const out = runTransformRows(SALES, [
       { kind: 'sort', params: { field: 'product', order: 'descending' } },
       { kind: 'stack', params: { x: 'month', y: 'revenue', groupBy: 'product' } },
     ]);
@@ -279,7 +281,7 @@ describe('applyBin（契约）', () => {
   const GAPPED: Array<DataRecord> = [{ m: 0 }, { m: 1 }, { m: 2 }, { m: 8 }, { m: 9 }, { m: 10 }];
 
   it('箱计数直方图精确箱和空箱', () => {
-    const out = applyTransforms(GAPPED, [{ kind: 'bin', params: { field: 'm', count: 10 } }]);
+    const out = runTransformRows(GAPPED, [{ kind: 'bin', params: { field: 'm', count: 10 } }]);
 
     // 恰 10 箱（count:N → N 个箱，含空箱）
     expect(out.length).toBe(10);
@@ -299,7 +301,7 @@ describe('applyBin（契约）', () => {
 
   it('从下限开始的 bin 步骤策略图块', () => {
     const rows = [{ m: 0 }, { m: 3 }, { m: 7 }, { m: 10 }];
-    const out = applyTransforms(rows, [{ kind: 'bin', params: { field: 'm', step: 5 } }]);
+    const out = runTransformRows(rows, [{ kind: 'bin', params: { field: 'm', step: 5 } }]);
 
     // [0,5),[5,10] → 2 箱（last 含上界）；count: 0,3 → bin0=2；7,10 → bin1=2
     expect(out.length).toBe(2);
@@ -309,7 +311,7 @@ describe('applyBin（契约）', () => {
 
   it('bin 步骤将最后一个 bin 固定到明确的范围', () => {
     const rows = [{ m: 0 }, { m: 5 }, { m: 6 }, { m: 10 }, { m: 11 }];
-    const out = applyTransforms(rows, [{ kind: 'bin', params: { field: 'm', step: 6, extent: [0, 10] } }]);
+    const out = runTransformRows(rows, [{ kind: 'bin', params: { field: 'm', step: 6, extent: [0, 10] } }]);
 
     expect(out.map(row => [row.binStart, row.binEnd, row.binCount])).toEqual([
       [0, 6, 2],
@@ -321,7 +323,7 @@ describe('applyBin（契约）', () => {
     const rows = [{ m: 5 }, { m: 15 }, { m: 25 }, { m: 35 }];
 
     // K=3 thresholds + extent [0,40] 端点补齐 → edges [0,10,20,30,40] → 4 箱
-    const out = applyTransforms(rows, [
+    const out = runTransformRows(rows, [
       { kind: 'bin', params: { field: 'm', thresholds: [10, 20, 30], extent: [0, 40] } },
     ]);
 
@@ -341,26 +343,26 @@ describe('applyBin（契约）', () => {
       { m: 2, w: 20 },
       { m: 8, w: 5 },
     ];
-    const sum = applyTransforms(rows, [
+    const sum = runTransformRows(rows, [
       { kind: 'bin', params: { field: 'm', step: 5, metrics: [{ kind: 'sum', field: 'w', as: 'total' }] } },
     ]);
 
     // [0,5): w 10,20 → 30；[5,10]: w 5 → 5
     expect(sum.map(r => r.total)).toEqual([30, 5]);
 
-    const mean = applyTransforms(rows, [
+    const mean = runTransformRows(rows, [
       { kind: 'bin', params: { field: 'm', step: 5, metrics: [{ kind: 'mean', field: 'w', as: 'avg' }] } },
     ]);
 
     expect(mean.map(r => r.avg)).toEqual([15, 5]);
 
-    const min = applyTransforms(rows, [
+    const min = runTransformRows(rows, [
       { kind: 'bin', params: { field: 'm', step: 5, metrics: [{ kind: 'min', field: 'w', as: 'min' }] } },
     ]);
 
     expect(min.map(r => r.min)).toEqual([10, 5]);
 
-    const max = applyTransforms(rows, [
+    const max = runTransformRows(rows, [
       { kind: 'bin', params: { field: 'm', step: 5, metrics: [{ kind: 'max', field: 'w', as: 'max' }] } },
     ]);
 
@@ -369,7 +371,7 @@ describe('applyBin（契约）', () => {
 
   it('bin 自定义输出字段', () => {
     // step 从域下界（观测 min = 0）平铺 → [0,5]
-    const out = applyTransforms(
+    const out = runTransformRows(
       [{ m: 0 }],
       [
         {
@@ -384,11 +386,11 @@ describe('applyBin（契约）', () => {
   });
 
   it('bin 空数据不产生 bin', () => {
-    expect(applyTransforms([], [{ kind: 'bin', params: { field: 'm', count: 10 } }])).toEqual([]);
+    expect(runTransformRows([], [{ kind: 'bin', params: { field: 'm', count: 10 } }])).toEqual([]);
   });
 
   it('bin 单值不崩溃', () => {
-    const out = applyTransforms([{ m: 5 }], [{ kind: 'bin', params: { field: 'm', count: 4 } }]);
+    const out = runTransformRows([{ m: 5 }], [{ kind: 'bin', params: { field: 'm', count: 4 } }]);
 
     expect(out.length).toBeGreaterThanOrEqual(1);
     expect(out.every(r => typeof r.binStart === 'number' && typeof r.binEnd === 'number')).toBe(true);
@@ -399,7 +401,7 @@ describe('applyBin（契约）', () => {
 
   it('bin 度量总和缺失字段失败声音很大', () => {
     expect(() =>
-      applyTransforms(
+      runTransformRows(
         [{ m: 1 }],
         [{ kind: 'bin', params: { field: 'm', step: 5, metrics: [{ kind: 'sum', as: 'sum' }] } }],
       ),
@@ -407,7 +409,7 @@ describe('applyBin（契约）', () => {
   });
 
   it('分箱策略冲突时明确报错', () => {
-    expect(() => applyTransforms([{ m: 1 }], [{ kind: 'bin', params: { field: 'm', count: 5, step: 2 } }])).toThrow(
+    expect(() => runTransformRows([{ m: 1 }], [{ kind: 'bin', params: { field: 'm', count: 5, step: 2 } }])).toThrow(
       /mutually exclusive|strateg/i,
     );
   });
@@ -415,7 +417,7 @@ describe('applyBin（契约）', () => {
   it('箱步浮动漂移保持域最大值', () => {
     // 浮点箱宽（0.1）+ extent 上界观测：末边乘法/钉值须覆盖 domainMax，否则 1.0 落空被丢（bug hunt 回归）
     const rows: Array<DataRecord> = Array.from({ length: 11 }, (_, i) => ({ v: i * 0.1 }));
-    const out = applyTransforms(rows, [{ kind: 'bin', params: { field: 'v', step: 0.1, extent: [0, 1] } }]);
+    const out = runTransformRows(rows, [{ kind: 'bin', params: { field: 'v', step: 0.1, extent: [0, 1] } }]);
 
     // 11 个观测一个不丢
     expect(out.reduce((acc, r) => acc + (r.binCount as number), 0)).toBe(11);
@@ -424,7 +426,7 @@ describe('applyBin（契约）', () => {
   it('箱计数浮点漂移保持域最大值', () => {
     // count 策略下末边钉到 hi：非整除域不丢上界观测
     const rows: Array<DataRecord> = Array.from({ length: 8 }, (_, i) => ({ v: i }));
-    const out = applyTransforms(rows, [{ kind: 'bin', params: { field: 'v', count: 3, extent: [0, 7] } }]);
+    const out = runTransformRows(rows, [{ kind: 'bin', params: { field: 'v', count: 3, extent: [0, 7] } }]);
 
     expect(out.reduce((acc, r) => acc + (r.binCount as number), 0)).toBe(8);
   });
@@ -432,7 +434,7 @@ describe('applyBin（契约）', () => {
   it('超出过滤范围的箱阈值', () => {
     // 域外阈值剔除：thresholds [3,100] + 观测域 [1,9] → 内部仅 3 → [1,3,9] 两箱，无倒退/丢数
     const rows: Array<DataRecord> = [{ m: 1 }, { m: 5 }, { m: 9 }];
-    const out = applyTransforms(rows, [{ kind: 'bin', params: { field: 'm', thresholds: [3, 100] } }]);
+    const out = runTransformRows(rows, [{ kind: 'bin', params: { field: 'm', thresholds: [3, 100] } }]);
 
     expect(out.length).toBe(2);
     expect(out.map(r => [r.binStart, r.binEnd])).toEqual([
@@ -445,7 +447,7 @@ describe('applyBin（契约）', () => {
   it('bin 组级别来源来源索引', () => {
     // 分箱产 datum 的 provenance 指向源行集合（组级），而非单 sourceIndex
     const tagged = tagSourceIndex([{ m: 0 }, { m: 1 }, { m: 8 }]); // source idx 0,1,2
-    const out = applyTransforms(tagged, [{ kind: 'bin', params: { field: 'm', step: 5 } }]);
+    const out = runTransformRows(tagged, [{ kind: 'bin', params: { field: 'm', step: 5 } }]);
 
     // [0,5): 源行 0,1；[5,10]: 源行 2
     expect(readSourceIndices(out[0])).toEqual([0, 1]);
@@ -463,7 +465,7 @@ describe('applySummarize（契约）', () => {
   ];
 
   it('总结 groupby sum', () => {
-    const out = applyTransforms(ORDERS, [
+    const out = runTransformRows(ORDERS, [
       { kind: 'summarize', params: { groupBy: ['region'], metrics: [{ kind: 'sum', field: 'revenue', as: 'total' }] } },
     ]);
 
@@ -474,14 +476,14 @@ describe('applySummarize（契约）', () => {
 
   it('summarize 要求显式 as', () => {
     expect(() =>
-      applyTransforms(ORDERS, [
+      runTransformRows(ORDERS, [
         { kind: 'summarize', params: { groupBy: ['region'], metrics: [{ kind: 'sum', field: 'revenue' }] } },
       ]),
     ).toThrow();
   });
 
   it('总结多键复合', () => {
-    const out = applyTransforms(ORDERS, [
+    const out = runTransformRows(ORDERS, [
       {
         kind: 'summarize',
         params: { groupBy: ['region', 'product'], metrics: [{ kind: 'sum', field: 'revenue', as: 't' }] },
@@ -498,7 +500,7 @@ describe('applySummarize（契约）', () => {
   });
 
   it('汇总计数无字段', () => {
-    const out = applyTransforms(ORDERS, [
+    const out = runTransformRows(ORDERS, [
       { kind: 'summarize', params: { groupBy: ['region'], metrics: [{ kind: 'count', as: 'count' }] } },
     ]);
 
@@ -508,20 +510,20 @@ describe('applySummarize（契约）', () => {
   });
 
   it('总结平均值最小值最大值', () => {
-    const mean = applyTransforms(ORDERS, [
+    const mean = runTransformRows(ORDERS, [
       { kind: 'summarize', params: { groupBy: ['region'], metrics: [{ kind: 'mean', field: 'revenue', as: 'v' }] } },
     ]);
 
     expect(mean[0].v).toBe(4); // N: (3+5)/2
     expect(mean[1].v).toBe(3); // S: (2+4)/2
 
-    const min = applyTransforms(ORDERS, [
+    const min = runTransformRows(ORDERS, [
       { kind: 'summarize', params: { groupBy: ['region'], metrics: [{ kind: 'min', field: 'revenue', as: 'v' }] } },
     ]);
 
     expect(min.map(r => r.v)).toEqual([3, 2]);
 
-    const max = applyTransforms(ORDERS, [
+    const max = runTransformRows(ORDERS, [
       { kind: 'summarize', params: { groupBy: ['region'], metrics: [{ kind: 'max', field: 'revenue', as: 'v' }] } },
     ]);
 
@@ -529,7 +531,7 @@ describe('applySummarize（契约）', () => {
   });
 
   it('汇总更改行数', () => {
-    const out = applyTransforms(ORDERS, [
+    const out = runTransformRows(ORDERS, [
       { kind: 'summarize', params: { groupBy: ['region'], metrics: [{ kind: 'count', as: 'count' }] } },
     ]);
 
@@ -539,7 +541,7 @@ describe('applySummarize（契约）', () => {
 
   it('汇总字段缺失时明确报错', () => {
     expect(() =>
-      applyTransforms(ORDERS, [
+      runTransformRows(ORDERS, [
         { kind: 'summarize', params: { groupBy: ['region'], metrics: [{ kind: 'sum', as: 'total' }] } },
       ]),
     ).toThrow();
@@ -547,7 +549,7 @@ describe('applySummarize（契约）', () => {
 
   it('总结群体级别的来源索引', () => {
     const tagged = tagSourceIndex(ORDERS); // 0,1,2,3
-    const out = applyTransforms(tagged, [
+    const out = runTransformRows(tagged, [
       { kind: 'summarize', params: { groupBy: ['region'], metrics: [{ kind: 'sum', field: 'revenue', as: 't' }] } },
     ]);
 
@@ -557,7 +559,7 @@ describe('applySummarize（契约）', () => {
 
   // 交互：summarize（改行数）后接 stack（保行数）
   it('总结然后栈链', () => {
-    const out = applyTransforms(ORDERS, [
+    const out = runTransformRows(ORDERS, [
       {
         kind: 'summarize',
         params: { groupBy: ['region', 'product'], metrics: [{ kind: 'sum', field: 'revenue', as: 'total' }] },
@@ -584,7 +586,7 @@ describe('applyNormalize（契约）', () => {
   ];
 
   it('标准化组份额百分比', () => {
-    const out = applyTransforms(REVENUE, [
+    const out = runTransformRows(REVENUE, [
       { kind: 'normalize', params: { field: 'amount', groupBy: ['quarter'], basis: 'percent', as: 'share' } },
     ]);
 
@@ -599,7 +601,7 @@ describe('applyNormalize（契约）', () => {
   });
 
   it('normalize 默认使用 fraction', () => {
-    const out = applyTransforms(REVENUE, [
+    const out = runTransformRows(REVENUE, [
       { kind: 'normalize', params: { field: 'amount', groupBy: ['quarter'], as: 'frac' } },
     ]);
 
@@ -613,7 +615,7 @@ describe('applyNormalize（契约）', () => {
     ];
 
     expect(() =>
-      applyTransforms(rows, [{ kind: 'normalize', params: { field: 'v', groupBy: ['g'], as: 'share' } }]),
+      runTransformRows(rows, [{ kind: 'normalize', params: { field: 'v', groupBy: ['g'], as: 'share' } }]),
     ).toThrow(/normalize.*negative.*v/i);
   });
 
@@ -623,13 +625,13 @@ describe('applyNormalize（契约）', () => {
       { g: 'x', v: Number.NEGATIVE_INFINITY },
       { g: 'x', v: 2 },
     ];
-    const out = applyTransforms(rows, [{ kind: 'normalize', params: { field: 'v', groupBy: ['g'], as: 'share' } }]);
+    const out = runTransformRows(rows, [{ kind: 'normalize', params: { field: 'v', groupBy: ['g'], as: 'share' } }]);
 
     expect(out.map(row => row.share)).toEqual([0, 0, 1]);
   });
 
   it('规范化覆盖就地', () => {
-    const out = applyTransforms(
+    const out = runTransformRows(
       [
         { g: 'x', v: 2 },
         { g: 'x', v: 2 },
@@ -642,7 +644,7 @@ describe('applyNormalize（契约）', () => {
   });
 
   it('没有 groupby 时标准化全局', () => {
-    const out = applyTransforms(
+    const out = runTransformRows(
       [{ v: 1 }, { v: 3 }],
       [{ kind: 'normalize', params: { field: 'v', basis: 'percent', as: 's' } }],
     );
@@ -652,7 +654,7 @@ describe('applyNormalize（契约）', () => {
   });
 
   it('归一化零组和，无 nan', () => {
-    const out = applyTransforms(
+    const out = runTransformRows(
       [
         { g: 'z', v: 0 },
         { g: 'z', v: 0 },
@@ -666,7 +668,7 @@ describe('applyNormalize（契约）', () => {
 
   // 交互：normalize → stack = 百分比堆叠（每组 y1 上界 = 100）
   it('标准化然后堆叠百分比堆叠', () => {
-    const out = applyTransforms(REVENUE, [
+    const out = runTransformRows(REVENUE, [
       { kind: 'normalize', params: { field: 'amount', groupBy: ['quarter'], basis: 'percent', as: 'share' } },
       { kind: 'stack', params: { x: 'quarter', y: 'share', groupBy: 'product' } },
     ]);
@@ -687,7 +689,7 @@ describe('applyDeriveInterval（契约）', () => {
       { task: 'A', start: 1, end: 5 },
       { task: 'B', start: 3, end: 9 },
     ];
-    const out = applyTransforms(tasks, [{ kind: 'derive-interval', params: { startFrom: 'start', endFrom: 'end' } }]);
+    const out = runTransformRows(tasks, [{ kind: 'derive-interval', params: { startFrom: 'start', endFrom: 'end' } }]);
 
     expect(out.length).toBe(2);
     expect(out[0]).toMatchObject({ y0: 1, y1: 5 });
@@ -695,13 +697,13 @@ describe('applyDeriveInterval（契约）', () => {
   });
 
   it('从基线导出间隔', () => {
-    const out = applyTransforms([{ v: 8 }], [{ kind: 'derive-interval', params: { from: 'v', baseline: 2 } }]);
+    const out = runTransformRows([{ v: 8 }], [{ kind: 'derive-interval', params: { from: 'v', baseline: 2 } }]);
 
     expect(out[0]).toMatchObject({ y0: 2, y1: 8 });
   });
 
   it('派生间隔自定义字段', () => {
-    const out = applyTransforms(
+    const out = runTransformRows(
       [{ s: 1, e: 4 }],
       [{ kind: 'derive-interval', params: { startFrom: 's', endFrom: 'e', startField: 'lo', endField: 'hi' } }],
     );
@@ -710,7 +712,7 @@ describe('applyDeriveInterval（契约）', () => {
   });
 
   it('派生区间缺少源字段时明确报错', () => {
-    expect(() => applyTransforms([{ v: 1 }], [{ kind: 'derive-interval', params: {} }])).toThrow(
+    expect(() => runTransformRows([{ v: 1 }], [{ kind: 'derive-interval', params: {} }])).toThrow(
       /from|startFrom|endFrom/,
     );
   });
@@ -721,8 +723,8 @@ describe('applyDeriveInterval（契约）', () => {
       { x: 'a', v: 3 },
       { x: 'a', v: 5 },
     ];
-    const derived = applyTransforms(rows, [{ kind: 'derive-interval', params: { from: 'v' } }]);
-    const stacked = applyTransforms(rows, [{ kind: 'stack', params: { x: 'x', y: 'v' } }]);
+    const derived = runTransformRows(rows, [{ kind: 'derive-interval', params: { from: 'v' } }]);
+    const stacked = runTransformRows(rows, [{ kind: 'stack', params: { x: 'x', y: 'v' } }]);
 
     // derive：每行独立 [0,v]；stack：跨行累积 [0,3],[3,8]
     expect(derived.map(r => [r.y0, r.y1])).toEqual([
@@ -746,8 +748,8 @@ describe('applyJitter（契约）', () => {
 
   it('相同种子的抖动结果确定且一致', () => {
     const op = { kind: 'jitter', params: { axis: 'x', xField: 'dose', amount: 0.3, seed: 42 } } as const;
-    const a = applyTransforms(SAMPLES, [op]);
-    const b = applyTransforms(SAMPLES, [op]);
+    const a = runTransformRows(SAMPLES, [op]);
+    const b = runTransformRows(SAMPLES, [op]);
 
     expect(a.map(r => r.dose)).toEqual(b.map(r => r.dose));
 
@@ -758,10 +760,10 @@ describe('applyJitter（契约）', () => {
   });
 
   it('不同种子产生不同抖动结果', () => {
-    const a = applyTransforms(SAMPLES, [
+    const a = runTransformRows(SAMPLES, [
       { kind: 'jitter', params: { axis: 'x', xField: 'dose', amount: 0.3, seed: 1 } },
     ]);
-    const b = applyTransforms(SAMPLES, [
+    const b = runTransformRows(SAMPLES, [
       { kind: 'jitter', params: { axis: 'x', xField: 'dose', amount: 0.3, seed: 2 } },
     ]);
 
@@ -769,7 +771,7 @@ describe('applyJitter（契约）', () => {
   });
 
   it('抖动保留行计数和其他字段', () => {
-    const out = applyTransforms(SAMPLES, [
+    const out = runTransformRows(SAMPLES, [
       { kind: 'jitter', params: { axis: 'x', xField: 'dose', amount: 0.3, seed: 5 } },
     ]);
 
@@ -780,7 +782,7 @@ describe('applyJitter（契约）', () => {
   });
 
   it('抖动量为零是同一性', () => {
-    const out = applyTransforms(SAMPLES, [
+    const out = runTransformRows(SAMPLES, [
       { kind: 'jitter', params: { axis: 'x', xField: 'dose', amount: 0, seed: 9 } },
     ]);
 
@@ -788,14 +790,14 @@ describe('applyJitter（契约）', () => {
   });
 
   it('抖动同时作用于两个轴', () => {
-    const out = applyTransforms([{ x: 0, y: 0 }], [{ kind: 'jitter', params: { axis: 'both', amount: 1, seed: 3 } }]);
+    const out = runTransformRows([{ x: 0, y: 0 }], [{ kind: 'jitter', params: { axis: 'both', amount: 1, seed: 3 } }]);
 
     expect(typeof out[0].x).toBe('number');
     expect(typeof out[0].y).toBe('number');
   });
 
   it('抖动跳过非有限值', () => {
-    const out = applyTransforms(
+    const out = runTransformRows(
       [{ dose: 'NA', r: 1 }],
       [{ kind: 'jitter', params: { axis: 'x', xField: 'dose', amount: 1, seed: 0 } }],
     );
@@ -817,14 +819,14 @@ describe('分组行转换', () => {
       { team: 'A', item: 'book', value: 30 },
       { team: 'B', item: 'book', value: 35 },
     ]);
-    const selected = applyTransforms(rows, [
+    const selected = runTransformRows(rows, [
       {
         kind: 'select',
         params: { groupBy: ['team', 'item'], selector: { kind: 'max', by: 'value', tie: 'all' } },
       },
     ]);
     expect(selected.map(readSourceIndex)).toEqual([4, 2, 6, 1, 7]);
-    const summarized = applyTransforms(rows, [
+    const summarized = runTransformRows(rows, [
       {
         kind: 'summarize',
         params: { groupBy: ['team', 'item'], metrics: [{ kind: 'count', as: 'count' }] },
@@ -853,7 +855,7 @@ describe('分组行转换', () => {
       { team: 'A', item: 'x', value: 3, record: 'r6' },
     ]);
     const original = [...rows];
-    const output = applyTransforms(rows, [
+    const output = runTransformRows(rows, [
       { kind: 'sort', params: { field: 'value', groupBy: ['team', 'item'], order } },
     ]);
     const indices = order === 'ascending' ? [3, 0, 4, 2, 5, 1] : [0, 4, 3, 2, 1, 5];
@@ -864,8 +866,8 @@ describe('分组行转换', () => {
   it('空分组保留全局排序和 bin 行为', () => {
     const rows = [{ value: 3 }, { value: 1 }, { value: 2 }];
     for (const kind of ['sort', 'bin'] as const)
-      expect(applyTransforms(rows, [{ kind, params: { field: 'value', groupBy: [] } }])).toEqual(
-        applyTransforms(rows, [{ kind, params: { field: 'value' } }]),
+      expect(runTransformRows(rows, [{ kind, params: { field: 'value', groupBy: [] } }])).toEqual(
+        runTransformRows(rows, [{ kind, params: { field: 'value' } }]),
       );
   });
   it('对具有独立域和保留模型类型的复合组进行分类', () => {
@@ -884,7 +886,7 @@ describe('分组行转换', () => {
         { name: 'value', type: 'continuous' },
       ],
     );
-    const output = applyTransformsToDataView(view, [
+    const output = applyDataTransformsToDataView(view, [
       { kind: 'bin', params: { field: 'value', groupBy: ['team', 'item'], count: 2, nice: false } },
     ]).dataView;
     expect(output.rows.map(row => [row.team, row.item, row.binStart, row.binEnd, row.binCount])).toEqual([
@@ -909,7 +911,7 @@ describe('分组行转换', () => {
       { team: 'B', value: 10 },
       { team: 'A', value: 3 },
     ]);
-    const output = applyTransforms(rows, [
+    const output = runTransformRows(rows, [
       { kind: 'bin', params: { field: 'value', groupBy: ['team'], extent: [0, 10], step: 2 } },
     ]);
     expect(output.map(row => [row.team, row.binStart, row.binCount])).toEqual([

@@ -100,11 +100,15 @@ describe('Plot Vanilla Tier2 适配器', () => {
       { capability: 'shape', name: 'sector' },
       { capability: 'shape', name: 'contour' },
       { capability: 'composite', namespace: 'standard', type: 'legend' },
+      { capability: 'composite', namespace: 'layout', type: 'track' },
       { capability: 'path', name: 'ribbon' },
       { capability: 'composite', namespace: 'plot', type: 'plot' },
     ]);
-    expect(result.providerDependencies.providers).toHaveLength(5);
-    expect(result.providerDependencies.providers[4]).toMatchObject({
+    expect(result.providerDependencies.providers).toHaveLength(6);
+    expect(result.providerDependencies.providers[2]?.dependencies).toEqual([
+      { capability: 'composite', namespace: 'layout', type: 'track' },
+    ]);
+    expect(result.providerDependencies.providers[5]).toMatchObject({
       key: { capability: 'composite', namespace: 'plot', type: 'plot' },
       dependencies: [
         { capability: 'shape', name: 'sector' },
@@ -187,22 +191,23 @@ describe('Plot Vanilla Tier2 适配器', () => {
       { capability: 'shape', name: 'sector' },
       { capability: 'shape', name: 'contour' },
       { capability: 'composite', namespace: 'standard', type: 'legend' },
+      { capability: 'composite', namespace: 'layout', type: 'track' },
       { capability: 'path', name: 'ribbon' },
       { capability: 'composite', namespace: 'plot', type: 'plot' },
     ]);
-    expect(first.providerDependencies.providers).toHaveLength(5);
-    expect(first.providerDependencies.providers[4]?.key).toEqual({
+    expect(first.providerDependencies.providers).toHaveLength(6);
+    expect(first.providerDependencies.providers[5]?.key).toEqual({
       capability: 'composite',
       namespace: 'plot',
       type: 'plot',
     });
-    expect(first.providerDependencies.providers[4]?.dependencies).toEqual([
+    expect(first.providerDependencies.providers[5]?.dependencies).toEqual([
       { capability: 'shape', name: 'sector' },
       { capability: 'shape', name: 'contour' },
       { capability: 'composite', namespace: 'standard', type: 'legend' },
     ]);
-    expect(first.providerDependencies.providers[4]?.makeDefinition).toBe(
-      second.providerDependencies.providers[4]?.makeDefinition,
+    expect(first.providerDependencies.providers[5]?.makeDefinition).toBe(
+      second.providerDependencies.providers[5]?.makeDefinition,
     );
   });
 

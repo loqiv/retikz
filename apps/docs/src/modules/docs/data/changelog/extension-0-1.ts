@@ -14,6 +14,13 @@ export const extensionV01: Release = {
       },
       highlights: [
         {
+          label: { zh: '待发布：流带布局与输出分离', en: 'Unreleased: separate Ribbon layout and output' },
+          content: {
+            zh: 'Ribbon 沿用现有 IR。测量时计算轮廓与标签布局，选中后才生成绘制图元。',
+            en: 'Ribbon keeps the same IR. Measurement computes its outline and label layout, and only selected results produce primitives.',
+          },
+        },
+        {
           label: {
             zh: 'BREAKING：流带标签迁入 kindOptions.label',
             en: 'BREAKING: Ribbon centerline labels under kindOptions.label',

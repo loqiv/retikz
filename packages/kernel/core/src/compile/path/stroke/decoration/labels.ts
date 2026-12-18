@@ -2,7 +2,6 @@ import type { CurveSegmentSample } from '@retikz/math';
 
 import type { PathDefinitionLabel, ScenePrimitive } from '../../../../contract';
 import type { CanonicalPathStep, StrokePathResolution } from '../../../../resolve';
-import type { IRPosition } from '../../../../schemas';
 import { fallbackMeasurer } from '../../../text';
 import { emitPathLabelContent, measurePathLabel, placePathLabel, placePathLabelContent } from '../../label';
 import type { StrokePositionModel, StrokeLabelSample } from '../geometry';
@@ -80,7 +79,7 @@ export const layoutStrokeLabels = (
 };
 
 /** 保持普通步骤、断线步骤、宿主标签的绘制顺序，源槽位仍按声明编号 */
-const visitStrokeLabels = <TLabel>(
+export const visitStrokeLabels = <TLabel>(
   resolution: StrokePathResolution,
   slots: StrokeLabelSlots<TLabel>,
   visit: (label: PathDefinitionLabel, slot: TLabel | undefined, kind: 'steps' | 'host', index: number) => void,
@@ -112,7 +111,6 @@ export const emitStrokeLabels = (
     host: layouts.host.map(() => ({})),
   };
   const primitives: Array<ScenePrimitive> = [];
-  const boundsPoints: Array<IRPosition> = [];
   visitStrokeLabels(resolution, layouts, (label, layout, kind, index) => {
     const cached = prepared?.[kind]?.[index];
     if (layout?.placement === undefined || layout.placement === null) {
@@ -134,7 +132,6 @@ export const emitStrokeLabels = (
       cached?.overall !== undefined ? cached.overall : placePathLabelContent(content!, layout.placement, context.round);
     slots[kind][index] = { ...cached, ...(content === undefined ? {} : { content }), overall };
     if (overall !== null) primitives.push(overall);
-    boundsPoints.push(...layout.placement.boundsPoints);
   });
-  return { slots, primitives, boundsPoints };
+  return { slots, primitives };
 };

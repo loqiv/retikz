@@ -1,4 +1,6 @@
 export * from './compile';
+export { layoutStrokePath } from './layout';
+export { emitStrokePath } from './emit';
 export { lowerStrokePathGeometry, samplePathRoute } from './geometry';
 export * from './output';
 export type {

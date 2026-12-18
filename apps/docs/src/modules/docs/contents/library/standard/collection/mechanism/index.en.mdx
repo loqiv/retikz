@@ -74,7 +74,7 @@ Array arranges Cells in a sequence, Map pairs them as keys and values, Matrix st
 
 A collection's compile function calls `measureCell` for each resolved Cell. When content exists, it supplies the cell's font, text color, and related settings within the collection's theme and defaults, then measures with `intrinsicLayoutProposal('natural')`. Explicit children retain their authored slot's instance bindings, and the same cell styles apply during measurement and replay.
 
-“Natural” means this pass does not constrain content to the outer cell's final width. The content's own size and layout settings still apply. Probing performs the compilation work required by the content and returns a replayable `LayoutChildResult`, not just two dimensions. A nested collection completes its own resolution, measurement, and placement within that probe.
+A natural proposal does not impose the outer cell width. The child keeps its own constraints. `measureCell` selects the local layout and reads its allocation without drawing nested collections.
 
 Colored rectangles below represent content; light gray represents the cell. A and Bbbb first receive padding 8 on every side. The additional example on the right sets Bbbb's cell width to 60: its width need becomes 60 while its content remains 80 wide.
 
@@ -115,7 +115,7 @@ Placement produces `CellPlacement`, which references the earlier `MeasuredCell` 
 
 ## Content replay
 
-`compileCells` receives positioned cells and uses its internal `emitCell` to output the background, content layer, and border. The content layer reuses the probe result with `context.replay(result)`, adding only placement transforms and any required clipping.
+`layoutCells` assembles placements. `composeCells` organizes the background, content and border and calls `placeChild` for selected content.
 
 Bbbb is 80 × 36 in all three examples. The first cell provides extra room, the second allows overflow on both sides, and the third clips at the cell outline. Narrowing a cell does not scale Bbbb or reflow its content under the new width.
 
@@ -134,11 +134,11 @@ The collection also resolves its allocation against the parent's size proposal. 
 
 ## Complete implementation flow
 
-Use Matrix as the source-reading entry point below. The entire diagram belongs to one `compileMatrix` call: its `compileMatrix` node denotes track aggregation and placement after measurement, not a second invocation. The callback resolves and measures individual cells, then passes final positions to the shared output logic.
+For Matrix, `layoutMatrix` reads local allocations, solves tracks and selects placements before any formal output.
 
 <ComponentPreview files="pipeline-figure" mode="simple" type="flow" />
 
-Start with `resolveMatrix` to see how rows are preserved, then read `resolveCell` for cell settings. Return to the compile function to follow `MeasuredCell[][]` into `CellPlacement[]`, and finish with `emitCell` inside `compileCells` to understand replay. Follow the same order for Array, Map, Stack, Queue, and Chain, substituting their organization and placement stages.
+Start with `resolveMatrix` and `resolveCell`, follow `MeasuredCell[][]` to `CellPlacement[]`, then read `composeCells`.
 
 ## The Tree node and subtree path
 

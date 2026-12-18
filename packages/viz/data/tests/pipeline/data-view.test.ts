@@ -4,12 +4,12 @@ import { strictObject } from 'zod';
 
 import type { DataView } from '../../src';
 import {
-  defineTransformImplementation,
+  defineDataTransformImplementation,
   createDataView,
-  applyTransformsToDataView,
+  applyDataTransformsToDataView,
   FieldMeasurementType,
-  defineTransform,
-  resolveTransformRegistry,
+  defineDataTransform,
+  resolveDataTransformRegistry,
 } from '../../src';
 
 const sourceView = (): DataView =>
@@ -33,7 +33,7 @@ describe('解决了数据视图转换', () => {
   });
 
   it('保留输入字段证据并添加描述符导出的输出证据', () => {
-    const copyField = defineTransform({
+    const copyField = defineDataTransform({
       kind: 'copy-field',
       paramsSchema: strictObject({ field: NonBlankStringSchema, as: NonBlankStringSchema }),
       inputFields: operation => [operation.params.field],
@@ -42,17 +42,17 @@ describe('解决了数据视图转换', () => {
         outputs: [{ field: operation.params.as, type: { from: operation.params.field } }],
       }),
     });
-    const copyFieldImplementation = defineTransformImplementation({
+    const copyFieldImplementation = defineDataTransformImplementation({
       definition: copyField,
       apply: (rows, operation) => rows.map(row => ({ ...row, [operation.params.as]: row[operation.params.field] })),
     });
 
-    const result = applyTransformsToDataView(
+    const result = applyDataTransformsToDataView(
       sourceView(),
       [{ kind: 'copy-field', params: { field: 'source', as: 'copy' } }],
       {
-        registry: resolveTransformRegistry([copyField]),
-        transformImplementations: [copyFieldImplementation],
+        registry: resolveDataTransformRegistry([copyField]),
+        dataTransformImplementations: [copyFieldImplementation],
       },
     ).dataView;
 
@@ -65,7 +65,7 @@ describe('解决了数据视图转换', () => {
   });
 
   it('重建替换输出映射而不保留陈旧的输入证据', () => {
-    const replaceRows = defineTransform({
+    const replaceRows = defineDataTransform({
       kind: 'replace-rows',
       paramsSchema: strictObject({ as: NonBlankStringSchema }),
       outputModel: operation => ({
@@ -73,14 +73,14 @@ describe('解决了数据视图转换', () => {
         fields: [{ field: operation.params.as, type: FieldMeasurementType.Continuous }],
       }),
     });
-    const replaceRowsImplementation = defineTransformImplementation({
+    const replaceRowsImplementation = defineDataTransformImplementation({
       definition: replaceRows,
       apply: (_rows, operation) => [{ [operation.params.as]: 7 }],
     });
 
-    const result = applyTransformsToDataView(sourceView(), [{ kind: 'replace-rows', params: { as: 'value' } }], {
-      registry: resolveTransformRegistry([replaceRows]),
-      transformImplementations: [replaceRowsImplementation],
+    const result = applyDataTransformsToDataView(sourceView(), [{ kind: 'replace-rows', params: { as: 'value' } }], {
+      registry: resolveDataTransformRegistry([replaceRows]),
+      dataTransformImplementations: [replaceRowsImplementation],
     }).dataView;
 
     expect(result.rows).toEqual([{ value: 7 }]);
@@ -89,7 +89,7 @@ describe('解决了数据视图转换', () => {
 
   it('在执行操作之前拒绝未解析的描述符源', () => {
     let applyCalls = 0;
-    const invalidOutput = defineTransform({
+    const invalidOutput = defineDataTransform({
       kind: 'invalid-output',
       paramsSchema: strictObject({ as: NonBlankStringSchema }),
       outputModel: operation => ({
@@ -97,7 +97,7 @@ describe('解决了数据视图转换', () => {
         outputs: [{ field: operation.params.as, type: { from: 'missing' } }],
       }),
     });
-    const invalidOutputImplementation = defineTransformImplementation({
+    const invalidOutputImplementation = defineDataTransformImplementation({
       definition: invalidOutput,
       apply: (rows, operation) => {
         applyCalls += 1;
@@ -107,16 +107,16 @@ describe('解决了数据视图转换', () => {
 
     expect(
       () =>
-        applyTransformsToDataView(sourceView(), [{ kind: 'invalid-output', params: { as: 'value' } }], {
-          registry: resolveTransformRegistry([invalidOutput]),
-          transformImplementations: [invalidOutputImplementation],
+        applyDataTransformsToDataView(sourceView(), [{ kind: 'invalid-output', params: { as: 'value' } }], {
+          registry: resolveDataTransformRegistry([invalidOutput]),
+          dataTransformImplementations: [invalidOutputImplementation],
         }).dataView,
     ).toThrow('data: output references unknown field "missing"');
     expect(applyCalls).toBe(0);
   });
 
   it('替换陈旧的证据并观察显式非类型化输出字段的标量类型', () => {
-    const untypedReplace = defineTransform({
+    const untypedReplace = defineDataTransform({
       kind: 'untyped-replace',
       paramsSchema: strictObject({}),
       outputModel: () => ({
@@ -124,14 +124,14 @@ describe('解决了数据视图转换', () => {
         fields: [{ field: 'derived' }],
       }),
     });
-    const untypedReplaceImplementation = defineTransformImplementation({
+    const untypedReplaceImplementation = defineDataTransformImplementation({
       definition: untypedReplace,
       apply: () => [{ derived: 1 }],
     });
 
-    const result = applyTransformsToDataView(sourceView(), [{ kind: 'untyped-replace', params: {} }], {
-      registry: resolveTransformRegistry([untypedReplace]),
-      transformImplementations: [untypedReplaceImplementation],
+    const result = applyDataTransformsToDataView(sourceView(), [{ kind: 'untyped-replace', params: {} }], {
+      registry: resolveDataTransformRegistry([untypedReplace]),
+      dataTransformImplementations: [untypedReplaceImplementation],
     }).dataView;
 
     expect(result.rows).toEqual([{ derived: 1 }]);
@@ -150,7 +150,7 @@ describe('解决了数据视图转换', () => {
       ],
     );
 
-    const result = applyTransformsToDataView(view, [
+    const result = applyDataTransformsToDataView(view, [
       {
         kind: 'summarize',
         params: {

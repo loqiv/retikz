@@ -1,56 +1,97 @@
 import type {
-  CompositeBoundChild,
+  CompositeChildHandle,
+  CompositeLayoutContext,
+  CompositeStructureContext,
+  CompositeOutputContext,
+  CompositeLayoutRequest,
+  CompositeOutput,
   CompositeCompileChild,
-  CompositeCompileContext,
-  CompositeCompileResult,
-  IRChild,
   LayoutAlignmentGuide,
-  LayoutChildResult,
+  LayoutChildHandle,
+  LayoutChildPlacement,
   LayoutProposal,
 } from '@retikz/core';
 import {
   categoricalColorAt,
   createContractViolationError,
   LayoutAxisProposalKind,
-  LayoutChildProbeKind,
   LayoutIntrinsicMode,
   naturalLayoutProposal,
 } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
+import { selectLayoutChild } from '../_guides';
 import type { MergedLayoutGuides } from '../_guides';
 import type { LayoutArtifact } from '../schema';
-import { createLayoutArtifactItem } from './artifact';
 import { LayoutOverflow } from './constants';
-import type { LayoutArtifactItemBase } from './schema';
+import type { ItemGeometry } from './group';
 
-/** 可提交给布局探测的子项输入，可以是原始 IR 子节点或已绑定上下文的复合子节点句柄 */
-export type LayoutProbeChild = IRChild | CompositeBoundChild;
+/** 附带直接子布局句柄的已选布局项几何 */
+export type SelectedItem = ItemGeometry & { selected: LayoutChildHandle };
 
-/** 子项在最小尺寸与自然尺寸两种固有提案下的布局测量结果 */
-export type MeasuredLayoutChild = Readonly<{
-  /** 最小尺寸提案下的测量结果 */
-  minimum: LayoutChildResult;
-  /** 自然尺寸提案下的测量结果 */
-  natural: LayoutChildResult;
-}>;
+/** 单次布局求解运行时的上下文、已声明子项句柄与当前请求 */
+export type LayoutRun = {
+  context: CompositeLayoutContext;
+  children: ReadonlyArray<CompositeChildHandle>;
+  proposal: LayoutProposal;
+  evaluation: CompositeLayoutRequest;
+};
 
-/** 子项完成最终定位后的布局结果、槽位边界、平移量与通用布局产物 */
-export type PlacedLayoutChild = Readonly<{
-  /** 最终采用的子元素布局结果 */
-  result: LayoutChildResult;
-  /** 父布局为该子元素分配的槽位边界 */
-  slotBounds: BoundsRect;
-  /** 将真实分配边界定位到父槽位的平移量 */
-  translation: Readonly<{
-    /** 水平平移量 */
-    x: number;
-    /** 垂直平移量 */
-    y: number;
-  }>;
-  /** 包含身份、槽位、边界与平移的基础布局产物；仅在 `context.shouldCaptureArtifacts` 开启时生成 */
-  baseArtifact?: LayoutArtifactItemBase;
-}>;
+/** 在结构阶段按稳定键（冲突键退回位置键）声明容器的直接子项句柄 */
+export const declareItems = (items: ReadonlyArray<{ key?: string }>, context: CompositeStructureContext) => {
+  const keys = new Set<string>(),
+    duplicates = new Set<string>();
+  for (const { key } of items)
+    if (key !== undefined) {
+      if (keys.has(key)) duplicates.add(key);
+      keys.add(key);
+    }
+  return items.map(({ key }, index) =>
+    context.getOrCreateChild(key !== undefined && !duplicates.has(key) ? 'key:' + key : 'item:' + index, () =>
+      selectLayoutChild(context, ['children', index, 'child']),
+    ),
+  );
+};
+
+/** 对直接子项执行局部布局并返回其占位边界、槽尺寸与对齐线，失败时立即提升 */
+export const selectItem = (
+  context: CompositeLayoutContext,
+  handle: CompositeChildHandle,
+  proposal: LayoutProposal,
+): SelectedItem => {
+  const probe = context.tryLayoutChild(handle, proposal);
+  if (probe.kind === 'failed') return context.raise(probe.failure);
+  const selected = probe.result;
+  return {
+    selected,
+    allocationBounds: context.getAllocationBounds(selected),
+    slotSize: context.getSlotSize(selected),
+    alignmentGuides: context.getAlignmentGuides(selected),
+  };
+};
+
+type PositionedItem = { result: SelectedItem; translation: { x: number; y: number } };
+
+/** 将已定位子项列表转换为 `CompositeLayout.placements` 声明 */
+export const itemPlacements = (items: ReadonlyArray<PositionedItem>): ReadonlyArray<LayoutChildPlacement> =>
+  items.map(({ result, translation }) => ({
+    layout: result.selected,
+    environment: { transforms: [{ kind: 'translate', ...translation }] },
+  }));
+
+/** 在输出阶段按顺序调用 `placeChild` 放置全部已选子项 */
+export const placeItems = (context: CompositeOutputContext, items: ReadonlyArray<PositionedItem>) =>
+  items.map(({ result }) => context.placeChild(result.selected));
+
+/** 在产物捕获或辅助线渲染时为已选子项按需补齐视觉包络 */
+export const visualItems = <T extends PositionedItem>(context: CompositeOutputContext, items: ReadonlyArray<T>) =>
+  items.map(item => ({
+    ...item,
+    result: {
+      ...item.result,
+      visualBounds: context.measureVisualBounds(item.result.selected) ?? { x: 0, y: 0, width: 0, height: 0 },
+    },
+  }));
 
 /**
  * 统一收尾布局容器编译结果所需的输入参数
@@ -58,7 +99,7 @@ export type PlacedLayoutChild = Readonly<{
  */
 type FinalizeLayoutResultInput<TArtifact extends LayoutArtifact> = Readonly<{
   /** 当前复合组件的编译上下文 */
-  context: CompositeCompileContext;
+  context: CompositeOutputContext;
   /** 已排布好的普通子项节点列表 */
   children: ReadonlyArray<CompositeCompileChild>;
   /** 容器自身的分配矩形 */
@@ -97,98 +138,6 @@ export const intrinsicLayoutProposal = (mode: LayoutIntrinsicMode): LayoutPropos
     : naturalLayoutProposal;
 
 /**
- * 对子项执行一次必须成功的布局探测，探测失败时直接通过编译上下文上报原始错误
- * @param context 当前复合组件的编译上下文
- * @param handle 待探测的子节点或已绑定子节点句柄
- * @param proposal 传递给子项的双轴布局提案
- * @returns 子项在给定提案下的布局结果
- */
-export const requireLayoutProbe = (
-  context: CompositeCompileContext,
-  handle: LayoutProbeChild,
-  proposal: LayoutProposal,
-): LayoutChildResult => {
-  const probe = context.layoutChild(handle, proposal);
-  return probe.kind === LayoutChildProbeKind.Failed ? context.raise(probe.failure) : probe.result;
-};
-
-/**
- * 分别以最小尺寸和自然尺寸两种固有提案探测子项，获取其基础尺寸表现
- * @param context 当前复合组件的编译上下文
- * @param handle 待测量的子节点或已绑定子节点句柄
- * @returns 包含最小尺寸与自然尺寸两组布局结果的对象
- */
-export const measureLayoutChild = (
-  context: CompositeCompileContext,
-  handle: LayoutProbeChild,
-): MeasuredLayoutChild => ({
-  minimum: requireLayoutProbe(context, handle, intrinsicLayoutProposal(LayoutIntrinsicMode.Minimum)),
-  natural: requireLayoutProbe(context, handle, intrinsicLayoutProposal(LayoutIntrinsicMode.Natural)),
-});
-
-/**
- * 按最终槽位完成子项布局探测、平移量计算与按需通用子项产物构造
- * @description 若未提供 `input.existingResult`，会以槽位宽高发起一次精确尺寸探测；随后计算将子项分配边界起点对齐到槽位起点所需的平移量，仅在 `input.context.shouldCaptureArtifacts` 开启时生成 `baseArtifact`
- * @param input 编译上下文、子项句柄、最终槽位矩形、有效键、来源索引及可选的已缓存布局结果
- * @returns 包含布局结果、槽位边界、平移量与按需生成的基础布局产物的放置结果
- */
-export const placeLayoutChild = (
-  input: Readonly<{
-    context: CompositeCompileContext;
-    handle: LayoutProbeChild;
-    slotBounds: BoundsRect;
-    key: string;
-    sourceIndex: number;
-    existingResult?: LayoutChildResult;
-  }>,
-): PlacedLayoutChild => {
-  const result =
-    input.existingResult ?? requireLayoutProbe(input.context, input.handle, exactLayoutProposal(input.slotBounds));
-  const translation = {
-    x: input.slotBounds.x - result.allocationBounds.x,
-    y: input.slotBounds.y - result.allocationBounds.y,
-  };
-  if (!input.context.shouldCaptureArtifacts) {
-    return {
-      result,
-      slotBounds: input.slotBounds,
-      translation,
-    };
-  }
-  const baseArtifact = createLayoutArtifactItem({
-    key: input.key,
-    sourceIndex: input.sourceIndex,
-    margin: { top: 0, right: 0, bottom: 0, left: 0 },
-    slotBounds: input.slotBounds,
-    result,
-    translation,
-  });
-
-  return {
-    result,
-    slotBounds: input.slotBounds,
-    translation,
-    baseArtifact,
-  };
-};
-
-/**
- * 按各子项计算好的最终平移量重放其布局结果，生成待输出的子编译节点列表
- * @param context 当前复合组件的编译上下文
- * @param children 已确定布局结果与平移量的子项列表
- * @returns 附带平移变换的重放子节点数组
- */
-export const replayPlacedChildren = (
-  context: CompositeCompileContext,
-  children: ReadonlyArray<Pick<PlacedLayoutChild, 'result' | 'translation'>>,
-): Array<CompositeCompileChild> =>
-  children.map(child =>
-    context.replay(child.result, {
-      transforms: [{ kind: 'translate', x: child.translation.x, y: child.translation.y }],
-    }),
-  );
-
-/**
  * 为布局容器创建输出作用域，按需在常规内容下方放置调试辅助线并应用容器溢出裁剪
  * @description 当同时提供了布局编译产物与已解析的辅助线配置时，会将辅助线包裹为仅绘制、忽略指针事件的底层作用域（`zIndex: -1`），并将常规子项包裹在独立内容作用域（`zIndex: 0`）中置于其上方，两者共用同一容器裁剪
  * @param context 当前复合组件的编译上下文
@@ -199,7 +148,7 @@ export const replayPlacedChildren = (
  * @returns 包裹后的容器复合子节点
  */
 export const createLayoutScope = (
-  context: CompositeCompileContext,
+  context: CompositeOutputContext,
   children: ReadonlyArray<CompositeCompileChild>,
   allocation: BoundsRect,
   overflow: LayoutOverflow,
@@ -234,7 +183,7 @@ export const createLayoutScope = (
  */
 export const finalizeLayoutResult = <TArtifact extends LayoutArtifact>(
   input: FinalizeLayoutResultInput<TArtifact>,
-): CompositeCompileResult<TArtifact> => {
+): CompositeOutput<TArtifact> => {
   const scope = createLayoutScope(
     input.context,
     input.children,
@@ -246,23 +195,6 @@ export const finalizeLayoutResult = <TArtifact extends LayoutArtifact>(
   );
   return {
     children: [scope],
-    allocationBounds: input.allocation,
-    ...(input.alignmentGuides === undefined ? {} : { alignmentGuides: input.alignmentGuides }),
     ...(input.context.shouldCaptureArtifacts && input.artifact !== undefined ? { artifact: input.artifact } : {}),
   };
 };
-
-/**
- * 重放已定位的子项列表，并按容器溢出策略建立包含必要裁剪的布局作用域
- * @param context 当前复合组件的编译上下文
- * @param children 已确定布局结果与平移量的子项列表
- * @param allocation 容器自身的分配矩形，用于裁剪模式下确定裁剪范围
- * @param overflow 容器的视觉溢出策略
- * @returns 包含全部重放子项的容器复合子节点
- */
-export const replayLayoutChildren = (
-  context: CompositeCompileContext,
-  children: ReadonlyArray<Pick<PlacedLayoutChild, 'result' | 'translation'>>,
-  allocation: BoundsRect,
-  overflow: LayoutOverflow,
-): CompositeCompileChild => createLayoutScope(context, replayPlacedChildren(context, children), allocation, overflow);

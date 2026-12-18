@@ -1,12 +1,15 @@
-import type { WithRequiredProperties } from '@retikz/foundation';
 import { DEG_TO_RAD } from '@retikz/math';
 
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { CanonicalNode } from '../../resolve';
 import type { IRPosition } from '../../schemas';
+import { Anchor } from '../../shared';
+import { rect } from '../../shared/geometry';
 import { hasPreparedOverall } from '../_shared';
+import { calculateOuterBoundaryRect } from '../boundary';
 import type { CompiledBoundaryGeometry } from '../boundary';
 import { evaluatePosition } from '../reference';
+import { alignmentGuidesOfNode } from './content';
 import { measureNodeLabel, placeNodeLabel } from './label';
 import { measureNodeBody } from './measure';
 import { placeNode } from './placement';
@@ -15,6 +18,7 @@ import type {
   CompiledNodeLayout,
   NodeCompileContext,
   NodeLayoutGeometry,
+  NodeBodyLayoutResult,
   PreparedNodeLayout,
 } from './types';
 
@@ -27,15 +31,18 @@ export const projectNodeGeometry = (
   geometry: compiled.layout.overall.geometry,
 });
 
-/** 消费有效阶段产物并补齐布局，不判断跨次有效性或保存执行状态 */
-export const layoutNode = (
-  canon: CanonicalNode,
-  context: Omit<NodeCompileContext, 'round' | 'registerPaint'>,
-  prepared?: PreparedNodeLayout,
-): WithRequiredProperties<PreparedNodeLayout, 'overall'> => {
-  if (hasPreparedOverall(prepared)) return prepared;
+/** 以真实外框角点保留局部旋转，供上层继续变换 */
+const projectNodeAllocation = (layout: CompiledNodeLayout) => {
+  const outer = calculateOuterBoundaryRect(layout);
+  return [Anchor.TopLeft, Anchor.TopRight, Anchor.BottomLeft, Anchor.BottomRight].map(anchor =>
+    rect.anchor(outer, anchor),
+  );
+};
 
-  const { shape, boundary } = canon;
+type NodePlacementContext = Omit<NodeCompileContext, 'round' | 'registerPaint' | 'registerClipPath'>;
+
+/** 标签按定位前的主体取锚点，占位与对齐线使用最终位置 */
+const prepareNodeLayout = (canon: CanonicalNode, context: NodePlacementContext, prepared?: PreparedNodeLayout) => {
   const { positionContext } = context;
   const measured = measureNodeBody(canon, context, prepared);
   const { content: contentLayout } = measured;
@@ -72,9 +79,6 @@ export const layoutNode = (
     rectCenterX - paddingOffsetX,
     rectCenterY - paddingOffsetY,
   ];
-  const measuredLabels = canon.labels.map(
-    (label, index) => prepared?.labels?.[index]?.measurement ?? measureNodeLabel(label, context),
-  );
 
   const provisional: CompiledNodeLayout = {
     geometry: {
@@ -112,21 +116,63 @@ export const layoutNode = (
               font: canon.text!.font,
             },
   };
+
+  const placement = prepared?.placement ?? placeNode(canon, provisional, context);
+  const body = { ...provisional, geometry: { ...provisional.geometry, ...placement } };
+  const allocationPoints = prepared?.allocationPoints ?? projectNodeAllocation(body);
+  return {
+    provisional,
+    body,
+    layout: { content: measured.content, frame: measured.frame, placement, allocationPoints },
+  };
+};
+
+/**
+ * 测量并定位主体，不排版附属标签或登记绘制资源
+ * @param canon 已解析的节点
+ * @param context 度量、定位、边界查询与舍入环境
+ * @param prepared 调用方已核实对当前提案和引用仍有效的阶段
+ * @returns 含外边距的主体四角、可用的对齐线及可传给完整编译的局部布局
+ */
+export const layoutNodeBody = (
+  canon: CanonicalNode,
+  context: Omit<NodeCompileContext, 'registerPaint' | 'registerClipPath'>,
+  prepared?: PreparedNodeLayout,
+): NodeBodyLayoutResult => {
+  const { layout, body } = prepareNodeLayout(canon, context, prepared);
+  const alignmentGuides = alignmentGuidesOfNode(body, context.round);
+  return alignmentGuides === undefined ? { layout } : { layout, alignmentGuides };
+};
+
+/** 续用有效主体和标签阶段，完整布局命中时只补缺失的四角投影 */
+export const layoutNode = (
+  canon: CanonicalNode,
+  context: NodePlacementContext,
+  prepared?: PreparedNodeLayout,
+): CompiledNode['layout'] => {
+  if (hasPreparedOverall(prepared)) {
+    return {
+      ...prepared,
+      allocationPoints: prepared.allocationPoints ?? projectNodeAllocation(prepared.overall),
+    };
+  }
+  const { shape, boundary } = canon;
+  const { layout, body, provisional } = prepareNodeLayout(canon, context, prepared);
+  const measuredLabels = canon.labels.map(
+    (label, index) => prepared?.labels?.[index]?.measurement ?? measureNodeLabel(label, context),
+  );
+
   const labels = measuredLabels.map((measurement, index) => ({
     measurement,
     placement:
       prepared?.labels?.[index]?.placement ??
       placeNodeLabel({ shape, boundary, geometry: provisional.geometry }, measurement, canon.labels[index]),
   }));
-  const placement = prepared?.placement ?? placeNode(canon, provisional, context);
   return {
-    content: measured.content,
-    frame: measured.frame,
-    placement,
+    ...layout,
     labels,
     overall: {
-      ...provisional,
-      geometry: { ...provisional.geometry, ...placement },
+      ...body,
       labels: labels.length === 0 ? undefined : labels.map(label => ({ ...label.measurement, ...label.placement })),
     },
   };

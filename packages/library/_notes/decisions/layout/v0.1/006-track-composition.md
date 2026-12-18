@@ -1,3 +1,8 @@
+---
+description: 离散图例通过 Flex 和 TrackLayout 组合排版，移除独立轨道流计划，明确条目身份、槽位产物和注册边界。
+keywords: 轨道布局、TrackLayout、TrackFlow、Flex、图例、Legend、布局组合
+---
+
 # ADR-006：以布局组合取代独立轨道流计划
 
 - 状态：Accepted · 2026-12-15

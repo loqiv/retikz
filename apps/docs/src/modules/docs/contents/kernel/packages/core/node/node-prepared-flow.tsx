@@ -54,8 +54,8 @@ const NodePreparedFlow: FC<NodePreparedFlowProps> = props => {
               <FlowNodes
                 items={[
                   { id: 'hit-body', text: lines(t.hitBody), style: logicFigureNodeStyle.important },
-                  { id: 'hit-labels-l', text: lines(t.hitLabelsL) },
                   { id: 'hit-place', text: lines(t.hitPlace) },
+                  { id: 'hit-labels-l', text: lines(t.hitLabelsL) },
                 ]}
               />
             </FlowLayout>
@@ -112,8 +112,8 @@ const NodePreparedFlow: FC<NodePreparedFlowProps> = props => {
             style: logicFigureEdgeStyle.secondary,
           },
           { source: 'entry', target: 'layout-group' },
-          { source: 'hit-body', target: 'hit-labels-l' },
-          { source: 'hit-labels-l', target: 'hit-place' },
+          { source: 'hit-body', target: 'hit-place' },
+          { source: 'hit-place', target: 'hit-labels-l' },
           {
             source: { id: 'hit-layout-all', side: 'right' },
             target: { id: 'layout-overall', anchor: { side: 'top', fraction: 0.35 } },

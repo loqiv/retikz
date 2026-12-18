@@ -1,16 +1,16 @@
 import { BendDirection } from '@retikz/core';
 import {
-  BuiltinRegressionMethod,
+  BuiltinDataRegressionMethod,
   BuiltinCategoryOrderMode,
   DataSortOrder,
   BuiltinReducerOperationKind,
-  RowSelectorTie,
+  DataSelectorTie,
   BuiltinSelectorOperationKind,
   DensityBandwidthKind,
   JitterAxis,
   NormalizeBasis,
   PairMeasureOperationKind,
-  TransformSchema,
+  DataTransformSchema,
 } from '@retikz/data';
 import { RibbonAlignment, RibbonTaperInterpolation } from '@retikz/extension';
 import {
@@ -26,7 +26,7 @@ import { describe, expect, it } from 'vitest';
 describe('schema 词汇常量', () => {
   it('将绘图变换和数据词汇导出为 const 对象', () => {
     expect(Object.values(DataSortOrder).sort()).toEqual(['ascending', 'descending']);
-    expect(Object.values(RowSelectorTie).sort()).toEqual(['all', 'first', 'last']);
+    expect(Object.values(DataSelectorTie).sort()).toEqual(['all', 'first', 'last']);
     expect(Object.values(BuiltinReducerOperationKind).sort()).toEqual([
       'count',
       'extent',
@@ -66,8 +66,7 @@ describe('schema 词汇常量', () => {
     expect(Object.values(NormalizeBasis).sort()).toEqual(['fraction', 'percent']);
     expect(Object.values(JitterAxis).sort()).toEqual(['both', 'x', 'y']);
     expect(Object.values(DensityBandwidthKind).sort()).toEqual(['silverman', 'value']);
-    expect(Object.values(BuiltinRegressionMethod)).toEqual([
-      'auto',
+    expect(Object.values(BuiltinDataRegressionMethod)).toEqual([
       'linear',
       'quadratic',
       'polynomial',
@@ -87,14 +86,14 @@ describe('schema 词汇常量', () => {
 
   it('在转换 schema 解析中使用共享词汇值', () => {
     expect(
-      TransformSchema.parse({
+      DataTransformSchema.parse({
         kind: 'select',
         params: {
           selector: {
             kind: BuiltinSelectorOperationKind.Top,
             by: 'value',
             n: 1,
-            tie: RowSelectorTie.All,
+            tie: DataSelectorTie.All,
           },
         },
       }),

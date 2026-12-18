@@ -7,7 +7,6 @@ import { GridLayoutSchema, GridPlacementSchema } from './schema';
 import type { IRGridLayout, IRGridLayoutItem, IRGridPlacement } from './schema';
 
 const DEFAULT_GRID_ROWS = GridLayoutSchema.shape.rows.parse(undefined);
-const DEFAULT_GRID_CHILDREN = GridLayoutSchema.shape.children.parse(undefined);
 const DEFAULT_GRID_PLACEMENT_SPAN = GridPlacementSchema.shape.span.parse(undefined);
 const DEFAULT_GRID_IMPLICIT_COLUMN = GridLayoutSchema.shape.implicitColumn.parse(undefined);
 const DEFAULT_GRID_IMPLICIT_ROW = GridLayoutSchema.shape.implicitRow.parse(undefined);
@@ -54,16 +53,53 @@ const resolveGridPlacement = (source: IRGridPlacement | undefined): CanonicalGri
   span: source?.span ?? DEFAULT_GRID_PLACEMENT_SPAN,
 });
 
-/**
- * 解析网格布局输入节点，补齐容器盒模型、轨道默认值、对齐策略及子项外边距与跨度
- * @param source 网格布局的原始输入节点
- * @returns 字段完整、可供布局管线直接求解的网格容器配置
- */
-export const resolveGridLayout = (source: IRGridLayout): CanonicalGridLayout => {
+/** Grid 数值分组求解器接收的容器盒模型配置 */
+export type GridBox = Pick<
+  IRGridLayout,
+  | 'columns'
+  | 'rows'
+  | 'implicitColumn'
+  | 'implicitRow'
+  | 'autoFlow'
+  | 'overlap'
+  | 'gap'
+  | 'alignItems'
+  | 'justifyItems'
+  | 'alignContent'
+  | 'justifyContent'
+  | 'size'
+  | 'padding'
+>;
+
+/** 已规范化且不含子项 IR 的 Grid 分组配置 */
+export type GridGroup = CanonicalLayoutContainerBox &
+  Pick<IRGridLayout, 'columns'> &
+  Required<
+    Pick<
+      IRGridLayout,
+      | 'rows'
+      | 'implicitColumn'
+      | 'implicitRow'
+      | 'autoFlow'
+      | 'overlap'
+      | 'justifyItems'
+      | 'alignItems'
+      | 'justifyContent'
+      | 'alignContent'
+    >
+  > & {
+    /** 已展开为独立行列数值的轨道间距配置 */
+    gap: Exclude<NonNullable<IRGridLayout['gap']>, number>;
+    /** 不含子项 IR 的已规范化网格子项配置列表 */
+    children: Array<Omit<CanonicalGridLayoutItem, 'child'>>;
+  };
+
+/** 只保留求解需要的配置，防止数值事实留住子项回调 */
+export const resolveGridGroup = (source: GridBox, items: ReadonlyArray<Omit<IRGridLayoutItem, 'child'>>): GridGroup => {
   const gap = source.gap ?? DEFAULT_GRID_GAP;
   return {
-    ...source,
     ...resolveLayoutContainerBox(source),
+    columns: source.columns,
     rows: source.rows ?? [...DEFAULT_GRID_ROWS],
     implicitColumn: source.implicitColumn ?? DEFAULT_GRID_IMPLICIT_COLUMN,
     implicitRow: source.implicitRow ?? DEFAULT_GRID_IMPLICIT_ROW,
@@ -74,11 +110,21 @@ export const resolveGridLayout = (source: IRGridLayout): CanonicalGridLayout => 
     alignItems: source.alignItems ?? DEFAULT_GRID_ALIGN_ITEMS,
     justifyContent: source.justifyContent ?? DEFAULT_GRID_JUSTIFY_CONTENT,
     alignContent: source.alignContent ?? DEFAULT_GRID_ALIGN_CONTENT,
-    children: (source.children ?? DEFAULT_GRID_CHILDREN).map(item => ({
-      ...item,
+    children: items.map((item): Omit<CanonicalGridLayoutItem, 'child'> => ({
+      key: item.key,
+      kind: item.kind,
+      justifySelf: item.justifySelf,
+      alignSelf: item.alignSelf,
       margin: resolveLayoutItemMargin(item.margin),
       column: resolveGridPlacement(item.column),
       row: resolveGridPlacement(item.row),
     })),
   };
+};
+
+/** 解析含作者子项的完整容器，分配算法与数值入口共用 */
+export const resolveGridLayout = (source: IRGridLayout): CanonicalGridLayout => {
+  const children = source.children ?? [];
+  const group = resolveGridGroup(source, children);
+  return { ...source, ...group, children: group.children.map((config, index) => ({ ...children[index], ...config })) };
 };

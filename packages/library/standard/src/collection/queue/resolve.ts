@@ -14,7 +14,7 @@ const DEFAULT_PADDING = QueueSchema.options[0].shape.padding.parse(undefined);
 const DEFAULT_LAYOUT = QueueLayoutSchema.parse({});
 
 /** 解析后的规范化队列模型，已完成数据源展开、单元格样式继承与边框默认外观补齐，供队列编译管线消费 */
-type CanonicalQueue = Omit<
+export type CanonicalQueue = Omit<
   IRQueue,
   'items' | 'data' | 'skeleton' | 'dataExpand' | 'layout' | 'padding' | 'border' | 'arrow'
 > & {

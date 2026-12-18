@@ -1,12 +1,13 @@
-import type { CanonicalTheme } from '@retikz/core';
-import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
+import type { CanonicalTheme, ScenePrimitive } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME, resolveCoreProviderDependencies, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../src/errors';
 import type { FlowThemeDefinition } from '../../src/flow';
-import { defineFlowTheme } from '../../src/flow';
+import { createFlowDiagramProviderContribution, defineFlowTheme } from '../../src/flow';
 import { resolveFlowDiagramDefinitionOptions, resolveFlowThemeRegistry } from '../../src/flow/providers';
 import { resolveFlowDiagram } from '../../src/flow/resolve';
+import { compileTestResultWithArtifacts } from '../helpers/compilation';
 import { parseTestFlowDiagram } from './fixtures';
 
 const themeWith = (overrides: Partial<CanonicalTheme>): CanonicalTheme => ({
@@ -166,5 +167,141 @@ describe('Flow 主题级联', () => {
       font: { weight: 700 },
     });
     expect(entity.layout).toMatchObject({ margin: 0 });
+  });
+
+  it.each([
+    [ThemeMode.Light, '#777777'],
+    [ThemeMode.Dark, '#888888'],
+  ] as const)('在 %s 模式下提供内置 Neutral 节点与边基线', (mode, foreground) => {
+    const source = parseTestFlowDiagram({
+      namespace: 'link',
+      type: 'flow',
+      nodes: [
+        { id: 'plain', text: 'Plain' },
+        { id: 'accent', text: 'Accent', style: { color: 'dodgerblue' } },
+      ],
+      groups: [],
+      layouts: [],
+      children: ['plain', 'accent'],
+      edges: [{ source: 'plain', target: 'accent', label: 'flow' }],
+    });
+    const resolved = resolveFlowDiagram(source, {
+      theme: themeWith({ mode }),
+      flowThemeDefinitions: registryOf(),
+    });
+    const plain = resolved.elements[0];
+    const accent = resolved.elements[1];
+    if (plain.type !== 'node' || accent.type !== 'node') throw new Error('Expected Nodes');
+
+    expect(plain.style).toEqual({
+      color: foreground,
+      textColor: 'contrast',
+      fill: 0.12,
+      stroke: 1,
+      strokeWidth: 1,
+    });
+    expect(accent.style).toEqual({
+      color: 'dodgerblue',
+      textColor: 'contrast',
+      fill: 0.12,
+      stroke: 1,
+      strokeWidth: 1,
+    });
+    expect(resolved.edges[0]?.style).toEqual({ stroke: foreground, strokeWidth: 1 });
+    expect(resolved.edges[0]?.labelFont).toEqual({ size: 'sm' });
+  });
+
+  it('边默认采用 Neutral 灰色描边与箭头，局部 stroke 或 color 覆盖均同步生效', () => {
+    const flatten = (primitives: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> =>
+      primitives.flatMap(primitive =>
+        primitive.type === 'group' ? [primitive, ...flatten(primitive.children)] : [primitive],
+      );
+    const source = parseTestFlowDiagram({
+      namespace: 'link',
+      type: 'flow',
+      nodes: [
+        { id: 'a', text: 'A' },
+        { id: 'b', text: 'B' },
+        { id: 'c', text: 'C' },
+      ],
+      groups: [],
+      layouts: [],
+      children: ['a', 'b', 'c'],
+      edges: [
+        { source: 'a', target: 'b' },
+        { source: 'b', target: 'c', style: { stroke: '#cf3f3f' } },
+        { source: 'a', target: 'c', style: { color: 'green' } },
+      ],
+    });
+    const definitions = resolveCoreProviderDependencies({
+      contributions: [createFlowDiagramProviderContribution()],
+    });
+    const result = compileTestResultWithArtifacts(
+      { type: 'scene', version: 1, theme: { mode: ThemeMode.Light }, children: [source] },
+      {
+        ...definitions,
+        padding: 0,
+        measureText: text => ({ width: text.length * 8, height: 12, ascent: 9, descent: 3 }),
+      },
+    );
+    const paths = flatten(result.scene.primitives).filter(
+      (primitive): primitive is Extract<ScenePrimitive, { type: 'path' }> => primitive.type === 'path',
+    );
+    const arrowFillOf = (stroke: string) => {
+      const edge = paths.find(path => path.stroke === stroke);
+      const marker = edge?.arrowEnd?.marker.find(
+        (primitive): primitive is Extract<ScenePrimitive, { type: 'path' }> => primitive.type === 'path',
+      );
+      return marker?.fill;
+    };
+
+    expect(arrowFillOf('#777777')).toEqual({ kind: 'contextStroke' });
+    expect(arrowFillOf('#cf3f3f')).toEqual({ kind: 'contextStroke' });
+    expect(arrowFillOf('green')).toBe('green');
+  });
+
+  it('节点仅指定 color 时，依托 Neutral 基线编译出主色描边、同色浅底与高对比文字色', () => {
+    const flatten = (primitives: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> =>
+      primitives.flatMap(primitive =>
+        primitive.type === 'group' ? [primitive, ...flatten(primitive.children)] : [primitive],
+      );
+    const source = parseTestFlowDiagram({
+      namespace: 'link',
+      type: 'flow',
+      nodes: [{ id: 'accent', text: 'Accent', style: { color: 'dodgerblue' } }],
+      groups: [],
+      layouts: [],
+      children: ['accent'],
+    });
+    const definitions = resolveCoreProviderDependencies({
+      contributions: [createFlowDiagramProviderContribution()],
+    });
+    const warnings: Array<unknown> = [];
+    const result = compileTestResultWithArtifacts(
+      { type: 'scene', version: 1, theme: { mode: ThemeMode.Light }, children: [source] },
+      {
+        ...definitions,
+        padding: 0,
+        measureText: text => ({ width: text.length * 8, height: 12, ascent: 9, descent: 3 }),
+        onWarn: warning => {
+          warnings.push(warning);
+        },
+      },
+    );
+    const primitives = flatten(result.scene.primitives);
+    const box = primitives.find(
+      (primitive): primitive is Extract<ScenePrimitive, { type: 'rect' }> => primitive.type === 'rect',
+    );
+    const label = primitives.find(
+      (primitive): primitive is Extract<ScenePrimitive, { type: 'text' }> =>
+        primitive.type === 'text' && primitive.lines.some(line => line.text === 'Accent'),
+    );
+
+    expect(box?.stroke).toBe('#1e90ff');
+    expect(box?.fill).not.toBe('#1e90ff');
+    expect(box?.fill).not.toBe('dodgerblue');
+    expect(box?.fill).not.toBe('transparent');
+    expect(label?.fill).toBe('#000000');
+    expect(warnings).toEqual([]);
   });
 });

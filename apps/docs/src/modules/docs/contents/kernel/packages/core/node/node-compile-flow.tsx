@@ -50,8 +50,8 @@ const NodeCompileFlow: FC<NodeCompileFlowProps> = props => {
                 items={[
                   { id: 'l-content', text: lines(t.layoutContent) },
                   { id: 'l-frame', text: lines(t.layoutFrame) },
-                  { id: 'l-labels', text: lines(t.layoutLabels) },
                   { id: 'l-placement', text: lines(t.layoutPlacement) },
+                  { id: 'l-labels', text: lines(t.layoutLabels) },
                 ]}
               />
             </FlowLayout>
@@ -107,8 +107,8 @@ const NodeCompileFlow: FC<NodeCompileFlowProps> = props => {
       <FlowEdges
         items={[
           { source: 'l-content', target: 'l-frame' },
-          { source: 'l-frame', target: 'l-labels' },
-          { source: 'l-labels', target: 'l-placement' },
+          { source: 'l-frame', target: 'l-placement' },
+          { source: 'l-placement', target: 'l-labels' },
           {
             source: { id: 'prep-layout', side: 'top' },
             target: { id: 'layout-group', side: 'bottom' },

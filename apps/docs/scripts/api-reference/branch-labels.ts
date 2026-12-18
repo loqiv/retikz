@@ -36,8 +36,20 @@ export const apiReferenceBranchLabels: Readonly<
 > = {
   '@retikz/cli#SchemaDescriptionResult': [
     { value: 'packages', field: 'packages', required: true, label: { zh: '包目录', en: 'Package list' } },
-    { value: 'catalog', field: 'schemas', required: true, label: { zh: '组件目录', en: 'Component catalog' } },
+    {
+      value: 'catalog',
+      field: 'schemas',
+      type: 'Array<SchemaCatalogEntry>',
+      label: { zh: '组件目录', en: 'Component catalog' },
+    },
     { value: 'detail', field: 'schema', required: true, label: { zh: '组件契约', en: 'Component schema' } },
+    { value: 'paths', field: 'paths', required: true, label: { zh: '批量路径契约', en: 'Batch path schemas' } },
+    {
+      value: 'batch',
+      field: 'schemas',
+      type: 'Array<SchemaBatchEntry>',
+      label: { zh: '批量组件契约', en: 'Batch component schemas' },
+    },
   ],
   '@retikz/plot-react#IntervalMarkProps': markViewBranches,
   '@retikz/plot-react#PointMarkProps': markViewBranches,
@@ -162,42 +174,10 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'result', field: 'kind', type: "'result'", label: { zh: '已计算结果', en: 'Computed result' } },
     { value: 'source', field: 'kind', type: "'source'", label: { zh: '原生数据源', en: 'Native source' } },
   ],
-  '@retikz/data#RegressionImplementation': [
-    {
-      value: 'sync',
-      field: 'fit',
-      required: true,
-      and: [{ field: 'fitAsync', required: false }],
-      label: { zh: '同步能力，可选异步入口', en: 'Synchronous, optional async entry' },
-    },
-    {
-      value: 'async',
-      field: 'fitAsync',
-      required: true,
-      and: [{ field: 'fit', required: false }],
-      label: { zh: '异步能力，可选同步入口', en: 'Asynchronous, optional sync entry' },
-    },
-  ],
-  '@retikz/data#AnyRegressionImplementation': [
-    {
-      value: 'sync',
-      field: 'fit',
-      required: true,
-      and: [{ field: 'fitAsync', required: false }],
-      label: { zh: '同步能力，可选异步入口', en: 'Synchronous, optional async entry' },
-    },
-    {
-      value: 'async',
-      field: 'fitAsync',
-      required: true,
-      and: [{ field: 'fit', required: false }],
-      label: { zh: '异步能力，可选同步入口', en: 'Asynchronous, optional sync entry' },
-    },
-  ],
-  '@retikz/data#DataTransformDependency': [
-    { value: 'reducer', field: 'type', type: "'reducer'", label: { zh: '归约依赖', en: 'Reducer' } },
-    { value: 'selector', field: 'type', type: "'selector'", label: { zh: '行选择依赖', en: 'Selector' } },
-    { value: 'regression', field: 'type', type: "'regression'", label: { zh: '拟合依赖', en: 'Regression' } },
+  '@retikz/data#DataTransformOperator': [
+    { value: 'reducer', field: 'type', type: "'reducer'", label: { zh: '归约算子', en: 'Reducer' } },
+    { value: 'selector', field: 'type', type: "'selector'", label: { zh: '行选择算子', en: 'Selector' } },
+    { value: 'regression', field: 'type', type: "'regression'", label: { zh: '拟合算子', en: 'Regression' } },
   ],
   '@retikz/data#DataTransformInputDescriptor': [
     { value: 'source', field: 'kind', type: "'source'", label: { zh: '原生源预检', en: 'Source descriptor' } },
@@ -224,14 +204,19 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'value', field: 'kind', type: '"value"', label: { zh: '显式带宽', en: 'Explicit bandwidth' } },
   ],
   '@retikz/data#IRDataFieldDefinition': [
-    { value: 'categorical', field: 'type', type: '"categorical"', label: { zh: '离散类别', en: 'Categorical' } },
+    {
+      value: 'categorical',
+      field: 'type',
+      type: '"categorical"',
+      required: false,
+      label: { zh: '离散类别或推断类型', en: 'Categorical or inferred' },
+    },
     {
       value: 'measured',
       field: 'type',
       type: '"continuous" | "temporal"',
       label: { zh: '连续数值或时间', en: 'Continuous or temporal' },
     },
-    { value: 'inferred', field: 'type', required: false, label: { zh: '推断类型', en: 'Inferred type' } },
   ],
   '@retikz/standard/collection#IRArray': [
     { value: 'items', field: 'items', required: true, label: { zh: '显式单元格', en: 'Explicit cells' } },

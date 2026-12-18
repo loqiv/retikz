@@ -42,14 +42,6 @@ export type FieldResolver = (
   context: { dataReference: string; physicalPath: string; declaredType?: FieldMeasurementType },
 ) => FieldResolution | undefined;
 
-/** 数据层字段名收集器，用于汇总变换或数据源引用的逻辑字段名 */
-export type FieldCollector = {
-  /** 登记单个字段名；传入 `undefined` 时自动忽略 */
-  addField: (field: string | undefined) => void;
-  /** 批量登记多个字段名；其中的 `undefined` 会被自动忽略 */
-  addFields: (...fields: Array<string | undefined>) => void;
-};
-
 /** 按字段分支投影，保留测量类型与分类顺序的关联 */
 type DataTransformField<TField extends IRDataFieldDefinition> = TField extends IRDataFieldDefinition
   ? Pick<TField, 'name' | 'type' | 'order'>

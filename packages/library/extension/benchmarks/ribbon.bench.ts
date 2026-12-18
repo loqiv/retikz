@@ -22,7 +22,7 @@ for (const { kind, segments, samples } of cases) {
     () => {
       const origin: IRPosition = [0, 0];
       const commands: Array<PathCommand> = [{ kind: 'move', to: origin }];
-      type Context = Parameters<typeof ribbonPathDefinition.compile>[0];
+      type Context = Parameters<typeof ribbonPathDefinition.layout>[0];
       const children: NonNullable<Context['path']['children']> = [{ type: 'step', kind: 'move', to: origin }];
       for (let i = 0; i < segments; i++) {
         const to: IRPosition = [(i + 1) * 16, 0];
@@ -47,19 +47,41 @@ for (const { kind, segments, samples } of cases) {
       if (parsed.kindOptions.mode !== 'centerline') throw new Error('Expected centerline');
       const context: Context = {
         path: { type: 'path', kind: 'ribbon', kindOptions: parsed.kindOptions, children },
-        appearance: { isStrokeEnabled: false },
+        strokeGeometry: {
+          strokeWidth: 1,
+          isStrokeEnabled: false,
+          lineCap: 'butt',
+          lineJoin: 'miter',
+          dashPattern: [],
+          dashOffset: 0,
+        },
         round: value => value,
         materializePath: () => commands,
-        wrapOutput: output => output,
-        emitStroke: unexpected,
+        layoutStroke: unexpected,
         resolveHostLabel: unexpected,
-        emitHostLabels: unexpected,
-        emitBoundaryLabels: () => [],
+        layoutHostLabels: unexpected,
+        layoutBoundaryLabels: unexpected,
       };
       const observations = { segments, samples, outlineCommands: 0 };
       return {
         observations,
-        run: () => ribbonPathDefinition.compile(context),
+        run: () => {
+          const result = ribbonPathDefinition.layout(context);
+          return (
+            result && {
+              boundsPoints: result.boundsPoints,
+              primitives: ribbonPathDefinition.emit(
+                {
+                  path: context.path,
+                  round: context.round,
+                  appearance: { isStrokeEnabled: false },
+                  emitPart: unexpected,
+                },
+                result.outputInput,
+              ),
+            }
+          );
+        },
         verify: result => {
           const path = result && Array.from(result.primitives)[0];
           expect(path?.type).toBe('path');

@@ -316,13 +316,14 @@ it('自定义 Path 重用相同图元对象时保留各自的发射来源', () =
   const kind = definePath({
     name: 'shared-output',
     schema: PathSchema.extend({ kind: literal('shared-output') }),
-    compile: () => ({
-      primitives: [primitive],
+    layout: () => ({
       boundsPoints: [
         [0, 0],
         [10, 10],
       ],
+      outputInput: undefined,
     }),
+    emit: () => [primitive],
   });
   const input: IRScene = {
     type: 'scene',
@@ -367,7 +368,8 @@ it.each(['empty', 'null-path', 'retained'] as const)('Scope 裁空与动画诊�
       definePath({
         name: 'empty-output',
         schema: PathSchema.extend({ kind: literal('empty-output') }),
-        compile: () => null,
+        layout: () => null,
+        emit: () => [],
       }),
     ],
   };
@@ -395,7 +397,8 @@ it.each(['opacity', 'viewBox'] as const)('Path 可见性变化更新 Scope 动�
       definePath({
         name: 'empty-output',
         schema: PathSchema.extend({ kind: literal('empty-output') }),
-        compile: () => null,
+        layout: () => null,
+        emit: () => [],
       }),
     ],
   };

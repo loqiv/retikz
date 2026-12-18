@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataBinTransform } from '@retikz/data';
 
 import { distributionRowsOf } from './bin-density.data';
@@ -24,4 +24,4 @@ export const distributionBinOperationOf = (values: DistributionBinValues): IRDat
 });
 /** 执行当前控件对应的真实变换 */
 export const distributionBinResultOf = (values: DistributionBinValues): Array<DataRecord> =>
-  applyTransforms(distributionBinRowsOf(), [distributionBinOperationOf(values)]).rows;
+  applyDataTransforms(distributionBinRowsOf(), [distributionBinOperationOf(values)]).rows;

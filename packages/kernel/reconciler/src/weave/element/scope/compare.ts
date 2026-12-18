@@ -1,7 +1,7 @@
 import type { CanonicalScope, CanonicalScopeInheritance, CanonicalScopeTransform } from '@retikz/core';
 import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/foundation';
 
-import { isReferenceGeometryEqual } from '../../shared';
+import { isReferenceGeometryEqual } from '../../../execute';
 import type { WeaveScopeCompileContext } from '../../shared';
 
 /** 继承来自父级和局部默认合并；只比较默认通道及主题字段，不深扫整个继承树 */

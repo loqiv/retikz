@@ -20,7 +20,12 @@ const expandDefinition = defineComposite({
     type: literal('box'),
     value: number(),
   }),
-  compile: ir => ({ children: [{ type: 'node', position: [ir.value, 0] }] }),
+  prepare: ir => ir,
+  layout: () => ({
+    kind: 'layout',
+    layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+  }),
+  compose: ir => ({ children: [{ type: 'node', position: [ir.value, 0] }] }),
 });
 
 const layoutDefinition = defineComposite({
@@ -32,7 +37,12 @@ const layoutDefinition = defineComposite({
     value: number(),
   }),
   artifactSchema: strictObject({ value: number() }),
-  compile: ir => ({ children: [], artifact: { value: ir.value } }),
+  prepare: ir => ir,
+  layout: () => ({
+    kind: 'layout',
+    layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+  }),
+  compose: ir => ({ children: [], artifact: { value: ir.value } }),
 });
 
 describe('resolveComposite', () => {
@@ -41,7 +51,12 @@ describe('resolveComposite', () => {
       namespace: 'a.b',
       type: 'c',
       schema: CompositeBaseSchema.extend({ namespace: literal('a.b'), type: literal('c') }),
-      compile: () => ({ children: [] }),
+      prepare: () => undefined,
+      layout: () => ({
+        kind: 'layout',
+        layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+      }),
+      compose: () => ({ children: [] }),
     });
 
     expect(bindComposite({ namespace: 'a', type: 'b.c' }, resolveCompositeRegistry([definition]))).toEqual({
@@ -65,7 +80,10 @@ describe('resolveComposite', () => {
 
     expect(resolution).toMatchObject({ kind: 'compile', key: 'test.box', ir: source() });
 
-    expect(resolution.compile).toBe(expandDefinition.compile);
+    expect(resolution.prepare).toBe(expandDefinition.prepare);
+    expect(resolution.layout).toBe(expandDefinition.layout);
+    expect(resolution.compose).toBe(expandDefinition.compose);
+    expect(resolution).not.toHaveProperty('compile');
   });
 
   it('将布局感知组合与其产物 schema 绑定', () => {

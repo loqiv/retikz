@@ -1,8 +1,8 @@
-import type { LayoutChildResult } from '@retikz/core';
 import { LayoutAlignmentGuideDimension, BuiltinLayoutAlignmentGuideName } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { LayoutAlignment, LayoutAlignmentWithBaseline, LayoutSizeParticipation, OverlayPlacementKind } from '../../src';
+import type { SelectedItem } from '../../src/_layout/layout-session';
 import {
   placeOverlayItem,
   calculateOverlayWidth,
@@ -21,7 +21,7 @@ const result = (
     firstBaseline: number;
     lastBaseline: number;
   }> = {},
-): LayoutChildResult => ({
+): SelectedItem => ({
   slotSize: { width, height },
   allocationBounds: {
     x: options.allocationX ?? 0,
@@ -29,7 +29,6 @@ const result = (
     width: options.allocationWidth ?? width,
     height: options.allocationHeight ?? height,
   },
-  visualBounds: { x: 0, y: 0, width, height },
   alignmentGuides: [
     ...(options.firstBaseline === undefined
       ? []
@@ -50,9 +49,7 @@ const result = (
           } as const,
         ]),
   ],
-  replay: (() => {
-    throw new Error('Pure Overlay solver must not replay');
-  }) as never,
+  selected: {} as SelectedItem['selected'],
 });
 
 const margin = (value = 0) => ({ top: value, right: value, bottom: value, left: value });

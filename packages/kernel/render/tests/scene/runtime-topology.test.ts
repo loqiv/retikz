@@ -2,8 +2,8 @@ import type {
   CompileWarning,
   IRChild,
   IRScene,
-  LayoutChildResult,
-  CompositeCompileContext,
+  LayoutChildHandle,
+  CompositeLayoutContext,
   LayoutProposal,
   ScenePrimitive,
   AnyCompositeDefinition,
@@ -24,6 +24,7 @@ import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
 import { compileTestResult, compileTestSnapshot } from '../helpers/compilation';
+import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 type PrimitiveRecords = WeakMap<ScenePrimitive, Readonly<{ identity: SceneIdentity; semanticOwner: SceneIdentity }>>;
 const compileWithTopology = <const TComposite extends AnyCompositeDefinition>(
@@ -59,11 +60,15 @@ const flattenPrimitives = (primitives: ReadonlyArray<ScenePrimitive>): Array<Sce
 };
 
 const resolvedResultOf = (
-  context: CompositeCompileContext,
+  context: CompositeLayoutContext,
+  key: string,
   child: IRChild,
   proposal: LayoutProposal = naturalLayoutProposal,
-): LayoutChildResult => {
-  const probe = context.layoutChild(child, proposal);
+): LayoutChildHandle => {
+  const probe = context.tryLayoutChild(
+    context.getOrCreateChild(key, () => child),
+    proposal,
+  );
   if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
   return probe.result;
 };
@@ -90,13 +95,14 @@ describe('Core 规范 Runtime 拓扑', () => {
     const repeated = definePath({
       name: 'repeated',
       schema: PathSchema.extend({ kind: literal('repeated') }),
-      compile: () => ({
-        primitives: [sharedPrimitive, sharedPrimitive],
+      layout: () => ({
         boundsPoints: [
           [0, 0],
           [10, 10],
         ],
+        outputInput: undefined,
       }),
+      emit: () => [sharedPrimitive, sharedPrimitive],
     });
     const compiled = compileWithTopology(
       {
@@ -306,14 +312,24 @@ describe('Core 规范 Runtime 拓扑', () => {
         namespace: literal('test'),
         type: literal('topologyReplay'),
       }),
-      compile: (_, context) => {
-        context.layoutChild({ type: 'node', id: 'discarded', position: [-100, 0] }, naturalLayoutProposal);
-        const selected = resolvedResultOf(context, { type: 'node', id: 'selected', position: [0, 0] });
+      prepare: source => source,
+      layout: (_, request, context) => {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({ type: 'node', id: 'discarded', position: [-100, 0] })),
+          naturalLayoutProposal,
+        );
+        const selected = resolvedResultOf(context, 'child:1', { type: 'node', id: 'selected', position: [0, 0] });
 
         return {
-          children: [context.replay(selected, { transforms: [{ kind: 'translate', x: 20, y: 30 }] })],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(selected),
+            placements: [{ layout: selected, environment: { transforms: [{ kind: 'translate', x: 20, y: 30 }] } }],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
     const compiled = compileWithTopology(
       {
@@ -350,8 +366,9 @@ describe('Core 规范 Runtime 拓扑', () => {
       namespace: 'test',
       type: 'innerProvenanceReplay',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('innerProvenanceReplay') }),
-      compile: (_, context) => {
-        const selected = resolvedResultOf(context, {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const selected = resolvedResultOf(context, 'child:0', {
           type: 'scope',
           localNamespace,
           children: [
@@ -359,23 +376,40 @@ describe('Core 规范 Runtime 拓扑', () => {
             { type: 'coordinate', id: 'point', position: [10, 0] },
           ],
         });
-        return { children: [context.replay(selected)] };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(selected),
+            placements: [{ layout: selected }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
     const outer = defineComposite({
       namespace: 'test',
       type: 'outerProvenanceReplay',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('outerProvenanceReplay') }),
-      compile: (_, context) => {
-        const first = resolvedResultOf(context, { namespace: 'test', type: 'innerProvenanceReplay' });
-        const second = resolvedResultOf(context, { namespace: 'test', type: 'innerProvenanceReplay' });
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const first = resolvedResultOf(context, 'child:0', { namespace: 'test', type: 'innerProvenanceReplay' });
+        const second = resolvedResultOf(context, 'child:1', { namespace: 'test', type: 'innerProvenanceReplay' });
         return {
-          children: [
-            context.replay(first),
-            context.replay(second, { transforms: [{ kind: 'translate', x: 30, y: 0 }] }),
-          ],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(first),
+            placements: [
+              { layout: first },
+              { layout: second, environment: { transforms: [{ kind: 'translate', x: 30, y: 0 }] } },
+            ],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_, chosen, context) => ({
+        children: [context.placeChild(chosen.placements![0].layout), context.placeChild(chosen.placements![1].layout)],
+      }),
     });
     const compiled = compileWithTopology(
       {
@@ -418,7 +452,9 @@ describe('Core 规范 Runtime 拓扑', () => {
         namespace: literal('test'),
         type: literal('generatedBoundary'),
       }),
-      compile: () => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({
         children: [
           { type: 'node', id: 'duplicate', position: [0, 0] },
           { type: 'node', id: 'duplicate', position: [20, 0] },
@@ -453,7 +489,9 @@ describe('Core 规范 Runtime 拓扑', () => {
         namespace: literal('test'),
         type: literal('generatedDuplicate'),
       }),
-      compile: () => ({ children: [{ type: 'node', id: 'duplicate', position: [20, 0] }] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [{ type: 'node', id: 'duplicate', position: [20, 0] }] }),
     });
     const compiled = compileWithTopology(
       {
@@ -488,10 +526,19 @@ describe('Core 规范 Runtime 拓扑', () => {
         namespace: literal('test'),
         type: literal('replayedDuplicate'),
       }),
-      compile: (_, context) => {
-        const selected = resolvedResultOf(context, { type: 'node', id: 'duplicate', position: [20, 0] });
-        return { children: [context.replay(selected)] };
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const selected = resolvedResultOf(context, 'child:0', { type: 'node', id: 'duplicate', position: [20, 0] });
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(selected),
+            placements: [{ layout: selected }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
     const compiled = compileWithTopology(
       {
@@ -534,10 +581,19 @@ describe('Core 规范 Runtime 拓扑', () => {
         namespace: literal('test'),
         type: literal('replayedPathDuplicate'),
       }),
-      compile: (_, context) => {
-        const selected = resolvedResultOf(context, path(20));
-        return { children: [context.replay(selected)] };
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const selected = resolvedResultOf(context, 'child:0', path(20));
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(selected),
+            placements: [{ layout: selected }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
     const compiled = compileWithTopology(
       {
@@ -571,19 +627,28 @@ describe('Core 编译警告集合', () => {
         namespace: literal('test'),
         type: literal('outputReplayDuplicateOrder'),
       }),
-      compile: (_, context) => {
-        const replay = resolvedResultOf(context, { type: 'node', id: 'duplicate', position: [20, 0] });
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const replay = resolvedResultOf(context, 'child:0', { type: 'node', id: 'duplicate', position: [20, 0] });
         return {
-          children: [
-            {
-              type: 'path',
-              children: [{ type: 'step', kind: 'move', to: [0, 0] }],
-            },
-            { type: 'node', id: 'duplicate', position: [10, 0] },
-            context.replay(replay),
-          ],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(replay),
+            placements: [{ layout: replay }],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_, chosen, context) => ({
+        children: [
+          {
+            type: 'path',
+            children: [{ type: 'step', kind: 'move', to: [0, 0] }],
+          },
+          { type: 'node', id: 'duplicate', position: [10, 0] },
+          context.placeChild(chosen.placements![0].layout),
+        ],
+      }),
     });
     const warnings: Array<CompileWarning> = [];
 
@@ -610,21 +675,30 @@ describe('Core 编译警告集合', () => {
         namespace: literal('test'),
         type: literal('replayReplayDuplicateOrder'),
       }),
-      compile: (_, context) => {
-        const first = resolvedResultOf(context, { type: 'node', id: 'duplicate', position: [20, 0] });
-        const second = resolvedResultOf(context, { type: 'node', id: 'duplicate', position: [40, 0] });
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const first = resolvedResultOf(context, 'child:0', { type: 'node', id: 'duplicate', position: [20, 0] });
+        const second = resolvedResultOf(context, 'child:1', { type: 'node', id: 'duplicate', position: [40, 0] });
 
         return {
-          children: [
-            {
-              type: 'path',
-              children: [{ type: 'step', kind: 'move', to: [0, 0] }],
-            },
-            context.replay(first),
-            context.replay(second),
-          ],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(first),
+            placements: [{ layout: first }, { layout: second }],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_, chosen, context) => ({
+        children: [
+          {
+            type: 'path',
+            children: [{ type: 'step', kind: 'move', to: [0, 0] }],
+          },
+          context.placeChild(chosen.placements![0].layout),
+          context.placeChild(chosen.placements![1].layout),
+        ],
+      }),
     });
     const warnings: Array<CompileWarning> = [];
 
@@ -651,8 +725,9 @@ describe('Core 编译警告集合', () => {
         namespace: literal('test'),
         type: literal('replayedScopeWarningOrder'),
       }),
-      compile: (_, context) => {
-        const replay = resolvedResultOf(context, {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const replay = resolvedResultOf(context, 'child:0', {
           type: 'scope',
           localNamespace: true,
           children: [
@@ -664,8 +739,16 @@ describe('Core 编译警告集合', () => {
             { type: 'node', id: 'duplicate', position: [40, 0] },
           ],
         });
-        return { children: [context.replay(replay)] };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(replay),
+            placements: [{ layout: replay }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
     const warnings: Array<CompileWarning> = [];
 
@@ -692,24 +775,33 @@ describe('Core 编译警告集合', () => {
         namespace: literal('test'),
         type: literal('replayedWarningOrder'),
       }),
-      compile: (_, context) => {
-        const replay = resolvedResultOf(context, {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const replay = resolvedResultOf(context, 'child:0', {
           type: 'path',
           children: [{ type: 'step', kind: 'move', to: [20, 0] }],
         });
         return {
-          children: [
-            {
-              type: 'path',
-              children: [
-                { type: 'step', kind: 'move', to: { id: 'missing' } },
-                { type: 'step', kind: 'line', to: [10, 0] },
-              ],
-            },
-            context.replay(replay),
-          ],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(replay),
+            placements: [{ layout: replay }],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_, chosen, context) => ({
+        children: [
+          {
+            type: 'path',
+            children: [
+              { type: 'step', kind: 'move', to: { id: 'missing' } },
+              { type: 'step', kind: 'line', to: [10, 0] },
+            ],
+          },
+          context.placeChild(chosen.placements![0].layout),
+        ],
+      }),
     });
     const warnings: Array<CompileWarning> = [];
 
@@ -737,7 +829,9 @@ describe('Core 编译警告集合', () => {
         namespace: literal('test'),
         type: literal('warningOrder'),
       }),
-      compile: () => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({
         children: [
           {
             type: 'path',

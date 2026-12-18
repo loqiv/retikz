@@ -3,20 +3,21 @@ import type { BoundsRect } from '@retikz/math';
 
 import type { LayoutAxisSpan, LayoutSpacingArtifact } from '../_layout';
 import { appendAxisSpacingSegments, createLayoutArtifactItem, sortLayoutSpacing } from '../_layout';
+import type { SelectedItem } from '../_layout/layout-session';
 import type { MeasuredGridItem, PlacedGridItem } from './layout';
-import type { CanonicalGridLayout } from './resolve';
+import type { GridGroup } from './resolve';
 import type { GridLayoutArtifact } from './schema';
 
 /** 组装网格布局只读编译产物所需的最终布局数据 */
 type GridLayoutArtifactParams = Readonly<{
   /** 按作者顺序排列的已定位网格子项 */
-  placedBySource: ReadonlyArray<PlacedGridItem>;
+  placedBySource: ReadonlyArray<PlacedGridItem<SelectedItem & { visualBounds: BoundsRect }>>;
   /** 网格容器的完整分配区域 */
   allocation: BoundsRect;
   /** 扣除容器内边距后的内容区域 */
   content: BoundsRect;
   /** 已解析的网格容器配置，用于读取固定列间距与行间距 */
-  node: CanonicalGridLayout;
+  node: GridGroup;
   /** 与最终定位结果对应的网格子项记录，用于读取子项标识 `key` */
   measured: ReadonlyArray<MeasuredGridItem>;
   /** 已完成坐标定位的物理行轨道列表 */

@@ -19,6 +19,7 @@ import {
   scope,
 } from '../../src';
 import { compileTestResult } from '../helpers/compilation';
+import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 it('Node 与 Coordinate 的 opaque authoring 只进入来源站点，不进入嵌套 Core IR', () => {
   const marker = { request: 'opaque' };
@@ -99,7 +100,9 @@ const boxComposite = defineComposite({
     type: literal('box'),
     text: string(),
   }),
-  compile: composite => ({
+  prepare: source => source,
+  layout: emptyFixtureLayout,
+  compose: composite => ({
     children: [
       {
         type: 'node',

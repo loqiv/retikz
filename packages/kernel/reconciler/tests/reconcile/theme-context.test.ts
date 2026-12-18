@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
 import { compileTestResult } from '../helpers/compilation';
+import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 const themedComposite = defineComposite({
   namespace: 'theme-test',
@@ -13,7 +14,9 @@ const themedComposite = defineComposite({
     namespace: literal('theme-test'),
     type: literal('box'),
   }),
-  compile: (_node, context) => ({
+  prepare: source => source,
+  layout: emptyFixtureLayout,
+  compose: (_node, _layout, context) => ({
     children: [
       {
         type: 'node',

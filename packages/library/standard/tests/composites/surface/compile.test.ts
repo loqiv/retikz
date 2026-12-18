@@ -1,4 +1,4 @@
-import type { IRChild, LayoutChildResult, LayoutProposal } from '@retikz/core';
+import type { IRChild, CompositeLayoutResult, LayoutChildHandle, LayoutProposal } from '@retikz/core';
 import {
   ChildSchema,
   CompositeBaseSchema,
@@ -32,34 +32,41 @@ const createLeafDefinition = (logs: Array<ProbeLog>) =>
     namespace: 'surface-test',
     type: 'leaf',
     schema: LeafSchema,
-    compile: (node, context) => {
-      logs.push({ id: node.id, proposal: context.proposal });
+    prepare: node => node,
+    layout: (node, { proposal }) => {
+      logs.push({ id: node.id, proposal });
       if (node.reject) throw new Error(`Leaf '${node.id}' rejected its proposal`);
 
       return {
-        allocationBounds: {
-          x: node.originX,
-          y: node.originY,
-          width: node.width,
-          height: node.height,
+        kind: 'layout',
+        layout: {
+          outputInput: undefined,
+          allocationBounds: {
+            x: node.originX,
+            y: node.originY,
+            width: node.width,
+            height: node.height,
+          },
         },
-        children: [
-          context.createScope({ id: node.id }, [
-            {
-              type: 'node',
-              id: node.id,
-              position: [node.originX + node.width / 2, node.originY + node.height / 2],
-              layout: {
-                width: node.width,
-                minimumSize: { width: node.width, height: node.height },
-                padding: 0,
-                margin: 0,
-              },
-            },
-          ]),
-        ],
       };
     },
+    compose: (node, _, context) => ({
+      children: [
+        context.createScope({ id: node.id }, [
+          {
+            type: 'node',
+            id: node.id,
+            position: [node.originX + node.width / 2, node.originY + node.height / 2],
+            layout: {
+              width: node.width,
+              minimumSize: { width: node.width, height: node.height },
+              padding: 0,
+              margin: 0,
+            },
+          },
+        ]),
+      ],
+    }),
   });
 
 const leaf = (overrides: Record<string, unknown> = {}): IRChild => ({
@@ -83,7 +90,13 @@ const compileSurface = (
   appearance: Pick<IRSurface, 'background' | 'border' | 'cornerRadius' | 'overflow'> = {},
 ) => {
   const logs: Array<ProbeLog> = [];
-  let observed: LayoutChildResult | undefined;
+  let observed:
+    | {
+        slotSize: Readonly<{ width: number; height: number }>;
+        allocationBounds: Readonly<{ x: number; y: number; width: number; height: number }>;
+        visualBounds?: Readonly<{ x: number; y: number; width: number; height: number }>;
+      }
+    | undefined;
   const harness = defineComposite({
     namespace: 'surface-test',
     type: 'harness',
@@ -92,13 +105,24 @@ const compileSurface = (
       type: literal('harness'),
       child: ChildSchema,
     }),
-    compile: (node, context) => {
-      const result = context.layoutChild(node.child, proposal);
-      if (result.kind === LayoutChildProbeKind.Failed) return context.raise(result.failure);
-
-      observed = result.result;
-
-      return { children: [context.replay(result.result)] };
+    prepare: (_, ctx) => ctx.getOrCreateChild('subject', () => ctx.selectSourceChild(['child'])),
+    layout: (handle, _, context): CompositeLayoutResult<LayoutChildHandle> => {
+      const probe = context.tryLayoutChild(handle, proposal);
+      if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
+      const selected = probe.result;
+      const allocationBounds = context.getAllocationBounds(selected);
+      return {
+        kind: 'layout',
+        layout: { allocationBounds, placements: [{ layout: selected }], outputInput: selected },
+      };
+    },
+    compose: (_, { outputInput }, context) => {
+      observed = {
+        allocationBounds: context.getAllocationBounds(outputInput),
+        slotSize: context.getSlotSize(outputInput),
+        visualBounds: context.measureVisualBounds(outputInput),
+      };
+      return { children: [context.placeChild(outputInput)] };
     },
   });
   const surface = createSurface({
@@ -195,11 +219,18 @@ describe('Surface 布局编译', () => {
         type: literal('failure-harness'),
         child: ChildSchema,
       }),
-      compile: (node, context) => {
-        const result = context.layoutChild(node.child, proposal);
-        if (result.kind === LayoutChildProbeKind.Failed) return context.raise(result.failure);
-        return { children: [context.replay(result.result)] };
+      prepare: (_, ctx) => ctx.getOrCreateChild('subject', () => ctx.selectSourceChild(['child'])),
+      layout: (handle, _, context): CompositeLayoutResult<LayoutChildHandle> => {
+        const probe = context.tryLayoutChild(handle, proposal);
+        if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
+        const selected = probe.result;
+        const allocationBounds = context.getAllocationBounds(selected);
+        return {
+          kind: 'layout',
+          layout: { allocationBounds, placements: [{ layout: selected }], outputInput: selected },
+        };
       },
+      compose: (_, { outputInput }, context) => ({ children: [context.placeChild(outputInput)] }),
     });
     const surface = createSurface({
       namespace: 'standard',

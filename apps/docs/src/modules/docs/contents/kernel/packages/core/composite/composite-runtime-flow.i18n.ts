@@ -27,7 +27,7 @@ export const compositeRuntimeFlowI18n: Record<Lang, CompositeRuntimeFlowCopy> = 
   en: {
     entry: ['IRScene + runtime values', 'Functions & datasets outside JSON'],
     attach: ['createCompositeInputBindings', 'Bind by path outside IR'],
-    read: ['context.runtimeInput', 'Read bound value in compile'],
+    read: ['context.runtimeInput', 'Read bound value in callbacks'],
     forwardGroup: 'Forward or attach child bindings',
     select: ['selectSourceChild(path)', 'Forward authored subtree intact'],
     transfer: ['transferChild(child, slots)', 'Remap slots via { from, to }'],

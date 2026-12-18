@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataRelateTransform } from '@retikz/data';
 
 import { relationRowsOf } from './relation-generation.data';
@@ -25,4 +25,4 @@ export const relationRelateOperationOf = (values: RelationRelateValues): IRDataR
 });
 /** 执行当前控件对应的真实变换 */
 export const relationRelateResultOf = (values: RelationRelateValues): Array<DataRecord> =>
-  applyTransforms(relationRelateRowsOf(), [relationRelateOperationOf(values)]).rows;
+  applyDataTransforms(relationRelateRowsOf(), [relationRelateOperationOf(values)]).rows;

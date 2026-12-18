@@ -1,36 +1,45 @@
 import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzDataError, RetikzDataErrorCode } from '../../error';
-import type { RegressionModel, RegressionPair } from './contract';
-import type { IRRegressionMethod } from './schema';
+import type { DataRegressionModel, DataRegressionPair } from './contract';
+import type { IRDataRegressionMethod } from './schema';
 
+/** 一元线性回归拟合得到的截距与斜率 */
 type LinearCoefficients = Readonly<{
   intercept: number;
   slope: number;
 }>;
 
-const regressionError = (method: IRRegressionMethod, message: string): RetikzDataError =>
+/** 构造带方法名称前缀的常规回归计算错误 */
+const regressionError = (method: IRDataRegressionMethod, message: string): RetikzDataError =>
   new RetikzDataError(`data: ${method.kind} regression ${message}`);
 
-const notApplicable = (method: IRRegressionMethod, message: string): RetikzDataError =>
+/** 构造表示当前数据不满足方法前提条件的错误（`auto` 回归会自动跳过此类候选） */
+const notApplicable = (method: IRDataRegressionMethod, message: string): RetikzDataError =>
   new RetikzDataError(`data: ${method.kind} regression ${message}`, {
     code: RetikzDataErrorCode.RegressionNotApplicable,
   });
 
-const assertFiniteResult = (method: IRRegressionMethod, value: number, label: string): void => {
+/** 校验中间量或预测值是否为有限数值，非有限时立即报错 */
+const assertFiniteResult = (method: IRDataRegressionMethod, value: number, label: string): void => {
   if (!isFiniteNumber(value)) throw regressionError(method, `produced a non-finite ${label}`);
 };
 
-const assertPairCount = (pairs: ReadonlyArray<RegressionPair>, minimum: number, method: IRRegressionMethod): void => {
+/** 校验有效观测点数量是否满足最低拟合要求 */
+const assertPairCount = (
+  pairs: ReadonlyArray<DataRegressionPair>,
+  minimum: number,
+  method: IRDataRegressionMethod,
+): void => {
   if (pairs.length < minimum) {
     throw notApplicable(method, `requires at least ${minimum} finite x/y pairs`);
   }
 };
 
-/** 校验对数变换所需的观测值域 */
+/** 校验指定坐标轴上的所有观测值严格大于 0（供对数、指数与幂函数回归使用） */
 export const assertPositiveDomain = (
-  pairs: ReadonlyArray<RegressionPair>,
-  method: IRRegressionMethod,
+  pairs: ReadonlyArray<DataRegressionPair>,
+  method: IRDataRegressionMethod,
   axis: 'x' | 'y' | 'x/y',
 ): void => {
   const valid = pairs.every(pair => {
@@ -46,7 +55,11 @@ export const assertPositiveDomain = (
   if (!valid) throw notApplicable(method, `requires positive ${axis} values`);
 };
 
-const fitCenteredLinear = (pairs: ReadonlyArray<RegressionPair>, method: IRRegressionMethod): LinearCoefficients => {
+/** 对观测点去均值后求一元最小二乘斜率与截距，减少大偏移数据带来的数值误差 */
+const fitCenteredLinear = (
+  pairs: ReadonlyArray<DataRegressionPair>,
+  method: IRDataRegressionMethod,
+): LinearCoefficients => {
   assertPairCount(pairs, 2, method);
   const meanX = pairs.reduce((sum, pair) => sum + pair.x, 0) / pairs.length;
   const meanY = pairs.reduce((sum, pair) => sum + pair.y, 0) / pairs.length;
@@ -68,12 +81,12 @@ const fitCenteredLinear = (pairs: ReadonlyArray<RegressionPair>, method: IRRegre
   return { intercept, slope };
 };
 
-/** 以中心化线性拟合构造带逆变换的模型 */
+/** 先对（可能已做对数变换的）观测点做线性拟合，再通过 `inverse` 将预测值映射回原数据空间 */
 export const linearModel = (
-  pairs: ReadonlyArray<RegressionPair>,
-  method: IRRegressionMethod,
+  pairs: ReadonlyArray<DataRegressionPair>,
+  method: IRDataRegressionMethod,
   inverse: (coefficients: LinearCoefficients, x: number) => number,
-): RegressionModel => {
+): DataRegressionModel => {
   const coefficients = fitCenteredLinear(pairs, method);
   return {
     predict: x => {
@@ -84,6 +97,7 @@ export const linearModel = (
   };
 };
 
+/** 计算系数矩阵的无穷范数（各行元素绝对值之和的最大值），用于确定奇异判定容差 */
 const coefficientInfinityNorm = (matrix: Array<Array<number>>): number =>
   matrix.reduce(
     (maximum, row) =>
@@ -94,10 +108,11 @@ const coefficientInfinityNorm = (matrix: Array<Array<number>>): number =>
     0,
   );
 
+/** 用带行缩放部分主元的高斯消元法求解正规方程组，矩阵秩亏或出现非有限数时抛错 */
 const solveNormalEquations = (
   coefficientMatrix: Array<Array<number>>,
   resultColumn: Array<number>,
-  method: IRRegressionMethod,
+  method: IRDataRegressionMethod,
 ): Array<number> => {
   const dimension = coefficientMatrix.length;
   const matrix = coefficientMatrix.map(row => [...row]);
@@ -167,12 +182,12 @@ const solveNormalEquations = (
   return coefficients;
 };
 
-/** 在归一化自变量上求解多项式最小二乘模型 */
+/** 先将自变量归一化到 `[-1, 1]` 以改善条件数，再用正规方程求解指定阶数的多项式最小二乘模型 */
 export const fitPolynomial = (
-  pairs: ReadonlyArray<RegressionPair>,
+  pairs: ReadonlyArray<DataRegressionPair>,
   degree: number,
-  method: IRRegressionMethod,
-): RegressionModel => {
+  method: IRDataRegressionMethod,
+): DataRegressionModel => {
   const dimension = degree + 1;
   assertPairCount(pairs, dimension, method);
 

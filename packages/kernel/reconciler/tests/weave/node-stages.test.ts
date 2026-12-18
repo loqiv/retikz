@@ -163,10 +163,12 @@ describe('Node 阶段复用', () => {
       definePath({
         name,
         schema: PathSchema.extend({ kind: literal(name) }),
-        compile: context => {
+        layout: context => {
           calls[name]++;
-          return context.emitStroke();
+          const part = context.layoutStroke();
+          return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
         },
+        emit: (context, part) => context.emitPart(part),
       }),
     );
     const node: IRNode = { type: 'node', id: 'a', layout: { minimumSize: 40 } };

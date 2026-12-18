@@ -33,12 +33,13 @@ Scope 是常见的 lower target，其审计维度包括：
 
 这些维度只能帮助发现缺口，不能成为可任意删减的字段白名单。对于明确拥有 Scope-backed public surface、或根语义就是一个 Scope container 的 composite，默认应能承载完整的 Core Scope surface
 
-先确认所选 lowering channel。`CompositeDefinition.expand` 通过 `children` 返回普通 IR；layout-aware `compile` 的 `context.scope()` 复用完整 `IRScopeProps`，沿普通 Scope 主链消费作者定位、变换、样式与 defaults。`replay` wrapper 仅接受已 lowering 的数值 transforms 与 allocation-coordinate clip，不重新施加作者定位、身份、样式或 defaults。每个 lower-facing 字段都必须落到对应 channel，不能用 replay 替代 authored Scope
+先确认所选输出通道：`CompositeDefinition` 统一通过 `prepare`、`layout`、`compose` 三阶段协作。`compose` 中用 `context.createScope()` 复用完整 `IRScopeProps`，沿普通 Scope 主链消费作者定位、变换、样式与 defaults；`context.placeChild()` 只负责放置已在 `layout` 中选中的子项，并由其外层数值变换与裁剪承接定位，不重新施加作者定位、身份、样式或 defaults。
 
-| channel                | 根输出规则                                                                                                                                                     |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `expand`               | 有共享 group 语义时输出普通 `IRScope`；无共享语义时可输出有序 child 数组                                                                                       |
-| layout-aware `compile` | 使用 `context.scope()` 承载完整 authored Scope surface，使用 `replay()` 提交已布局 child 的数值变换与裁剪；两者产生 compile-local opaque child，不混用各自职责 |
+| 阶段 / 通道 | 职责与规则 |
+| --- | --- |
+| `prepare` | 声明稳定的直接子项句柄与只依赖输入的静态结构，不做子项测量或布局求解 |
+| `layout` | 按父级 `CompositeLayoutRequest` 试算单轴/双轴贡献或完整局部布局，返回 `CompositeLayoutResult` |
+| `compose` | 基于已选布局组装输出子项与产物；用 `context.createScope()` 承载 authored Scope surface，用 `context.placeChild()` 放置已选子项 |
 
 ## 2. 原子契约与底层逻辑复用
 
@@ -78,3 +79,4 @@ Scope 是常见的 lower target，其审计维度包括：
 - 同一 composite 的具体 Definition、创建工厂与依赖 Provider 合并为 owner-local `composite.ts`；schema、resolve、编译算法及独立 registry / 数据准备保持各自边界，`index.ts` 仍只做导出。合并时保持公开符号、初始化顺序与依赖方向，不跨包合并 adapter 工厂；删除原文件与遗留空目录，不保留转发层。
 - Tier 2 核心包在零运行期依赖的公共 `constants.ts`（如 `_<domain>/constants.ts` 或 `schemas/constants.ts`）中定义 `<DOMAIN>_NAMESPACE`（`as const`）与 `<Domain>Type`（`as const` 对象 + 同名 `ValueOf` 类型）并从包根 `src/index.ts` 导出；包内 `defineComposite`、`*ProviderKey`、根 Schema `literal(...)` 及 `-vanilla` 适配器统一引用，不维护单文件 `*_TYPE` 常量或重复字符串字面量。
 - `<Domain>Type` 的 IR 字符串值省略与所属 `namespace` 重复的后缀（如 `layout` 下用 `'flex' | 'grid' | 'overlay' | 'track'`）；跨命名空间收集或分发 composite 时必须按 `(namespace, type)` 隔离，不得仅按裸 `type` 去重或归类。
+- 具名实现的 `CompositeDefinition` 三阶段回调统一按 `prepare<Domain>`、`layout<Domain>`、`compose<Domain>` 命名（简单透传或单行声明可直接内联），不再使用 `build<Domain>Structure`、`build<Domain>Output` 或在 `layout` 阶段使用 `compile<Domain>`；供其他 Tier 2 在 `layout` 阶段直接复用的纯数值布局求解器使用 `calculate<Domain>Layout` 与之区分。

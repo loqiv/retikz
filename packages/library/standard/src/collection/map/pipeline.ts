@@ -1,23 +1,27 @@
-import type { CompositeCompileContext, CompositeEvaluationResult } from '@retikz/core';
+import type { CompositeLayoutContext, CompositeLayoutRequest } from '@retikz/core';
 
-import { compileCells, measureCell } from '../_cell';
-import type { CellPlacement } from '../_cell';
+import { layoutCells, measureCell } from '../_cell';
+import type { CellAnswer, CellPlacement, CellRun } from '../_cell';
+import type { CanonicalMap } from './resolve';
 import { resolveMap } from './resolve';
 import type { IRMap } from './schema';
 
-/**
- * 将键值映射声明编译为两列对齐的核心绘图结果
- * @description 会先规范化输入并对所有键格与值格各测量一次，再分别取键列与值列的最大宽度对齐两列，每行按该行键格与值格的较大高度排布；未显式指定固定尺寸的单元格会延展至对应列宽或行高，最终下沉为核心图元
- * @param node 待编译的键值映射 IR 节点
- * @param context 核心复合组件编译上下文，用于测量内容与构建下沉图元
- * @returns 包含两列单元格、外框装饰与整体占用尺寸的编译结果
- */
-export const compileMap = (node: IRMap, context: CompositeCompileContext): CompositeEvaluationResult => {
-  const { namespace: _namespace, type: _type, entries, defaultCell, layout, label, ...scope } = resolveMap(node);
+/** 规范化键值映射集合配置并生成稳定的布局结构输入 */
+export const prepareMap = (source: IRMap): CanonicalMap => resolveMap(source);
+
+/** 计算键值映射集合的尺寸贡献或双列键值单元格布局 */
+export const layoutMap = (
+  structure: CanonicalMap,
+  request: CompositeLayoutRequest,
+  base: CompositeLayoutContext,
+): CellAnswer => {
+  const context: CellRun = { context: base, request, ordinal: 0 };
+
+  const { namespace: _namespace, type: _type, entries, defaultCell, layout, label, ...scope } = structure;
   void _namespace;
   void _type;
   if (entries.length === 0)
-    return compileCells([], { width: 0, height: 0, scope, decoration: { label, style: defaultCell?.style } }, context);
+    return layoutCells([], { width: 0, height: 0, scope, decoration: { label, style: defaultCell?.style } }, context);
 
   const measured = entries.flatMap(entry => [entry.key, entry.value]).map(cell => measureCell(cell, context, scope));
   const { keyWidth, valueWidth } = measured.reduce(
@@ -28,12 +32,12 @@ export const compileMap = (node: IRMap, context: CompositeCompileContext): Compo
     },
     { keyWidth: 0, valueWidth: 0 },
   );
-  if (context.evaluation.kind === 'contribution') {
+  if (context.request.kind === 'contribution') {
     let totalHeight = 0;
     for (let index = 0; index < entries.length; index++) {
       totalHeight += Math.max(measured[index * 2].height, measured[index * 2 + 1].height) + layout.gap.row;
     }
-    return compileCells(
+    return layoutCells(
       [],
       { width: keyWidth + layout.gap.column + valueWidth, height: totalHeight - layout.gap.row, scope },
       context,
@@ -65,7 +69,7 @@ export const compileMap = (node: IRMap, context: CompositeCompileContext): Compo
     y += height + layout.gap.row;
   }
 
-  return compileCells(
+  return layoutCells(
     cells,
     {
       width: keyWidth + layout.gap.column + valueWidth,

@@ -5,7 +5,6 @@ import type {
   IRChild,
   IRNode,
   IRScene,
-  LayoutChildResult,
   LayoutProposal,
   ScenePrimitive,
   TextMeasurer,
@@ -23,6 +22,7 @@ import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
 import type { CompileOptions } from '../../../src/execute';
 import { compileTestResult } from '../../helpers/compilation';
 import { flattenPrims } from '../../helpers/flatten';
+import { snapshotGeometry } from '../../helpers/layout-fixture';
 
 const fixedMeasurer: TextMeasurer = text => ({
   width: [...text].length * 10,
@@ -54,10 +54,10 @@ const probeChild = (
   proposal: LayoutProposal,
   options: Pick<CompileOptions, 'lowerTex' | 'shapes'> = {},
 ): {
-  result: LayoutChildResult;
+  result: ReturnType<typeof snapshotGeometry>;
   textPrimitives: Array<TextPrimitive>;
 } => {
-  let observed: LayoutChildResult | undefined;
+  let observed: ReturnType<typeof snapshotGeometry> | undefined;
   const definition = defineComposite({
     namespace: 'test',
     type: 'builtinProbe',
@@ -66,14 +66,26 @@ const probeChild = (
       type: literal('builtinProbe'),
       child: ChildSchema,
     }),
-    compile: (node, context) => {
-      const probe = context.layoutChild(node.child, proposal);
+    prepare: source => source,
+    layout: (node, request, context) => {
+      const probe = context.tryLayoutChild(
+        context.getOrCreateChild('child:0', () => node.child),
+        proposal,
+      );
       if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
 
-      observed = probe.result;
+      observed = snapshotGeometry(context, probe.result);
 
-      return { children: [context.replay(probe.result)] };
+      return {
+        kind: 'layout',
+        layout: {
+          allocationBounds: context.getAllocationBounds(probe.result),
+          placements: [{ layout: probe.result }],
+          outputInput: undefined,
+        },
+      };
     },
+    compose: (node, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
   });
   const scene: IRScene = {
     version: 1,

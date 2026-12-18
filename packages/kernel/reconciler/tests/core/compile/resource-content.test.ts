@@ -300,15 +300,18 @@ describe('Scene 资源依赖关闭', () => {
     const path = definePath({
       name: 'custom',
       schema: PathSchema.extend({ kind: literal('custom') }),
-      compile: context =>
-        context.emitStroke({
+      layout: context => {
+        const part = context.layoutStroke({
           type: 'path',
           children: [
             { type: 'step', kind: 'move', to: [0, 0] },
             { type: 'step', kind: 'line', to: [100, 0] },
           ],
           style: { stroke: { kind: 'pattern', shape: 'first' } },
-        }),
+        });
+        return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
+      },
+      emit: (context, part) => context.emitPart(part),
     });
     const result = compileTestResult(input, { patterns, paths: [path] }).scene;
     expect([...result.resources.paints, ...result.resources.clips]).toHaveLength(1);
@@ -318,7 +321,8 @@ describe('Scene 资源依赖关闭', () => {
         paths: [
           {
             ...path,
-            compile: () => ({ primitives: [rectangle], boundsPoints: [], resources: { paints: [], clips: [] } }),
+            layout: () => ({ boundsPoints: [], outputInput: undefined }),
+            emit: () => Object.assign([rectangle], { resources: { paints: [], clips: [] } }),
           },
         ],
       }),
@@ -328,10 +332,8 @@ describe('Scene 资源依赖关闭', () => {
         paths: [
           {
             ...path,
-            compile: () => ({
-              primitives: [{ ...rectangle, fill: { kind: 'resourceRef', id: 'foreign' } }],
-              boundsPoints: [],
-            }),
+            layout: () => ({ boundsPoints: [], outputInput: undefined }),
+            emit: () => [{ ...rectangle, fill: { kind: 'resourceRef', id: 'foreign' } }],
           },
         ],
       }),

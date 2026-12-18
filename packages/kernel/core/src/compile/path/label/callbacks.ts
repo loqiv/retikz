@@ -3,26 +3,39 @@ import type { PropertyPath } from '@retikz/foundation';
 import type {
   InputPathBoundaryLabel,
   InputPathLabel,
-  PathDefinitionCompileContext,
+  PathDefinitionLabel,
+  PathDefinitionLayoutContext,
   ScenePrimitive,
 } from '../../../contract';
 import { mergePathLabel, resolvePathLabelColors, resolvePathLabelContent } from '../../../resolve';
-import type { IRPosition } from '../../../schemas';
-import type { BoundPathResolution, PathCompileContext } from '../types';
-import { emitBoundaryLabelPrimitive } from './boundary';
-import { emitLabelPrimitive } from './emit';
+import type { IRPathLabel } from '../../../schemas';
+import type { BoundPathResolution, PathLayoutContext, PathCompileContext } from '../types';
+import { layoutBoundaryLabel, placeBoundaryLabel } from './boundary';
+import { emitPathLabelContent, placePathLabelContent } from './emit';
+import { layoutPathLabel } from './layout';
+import type { CompiledPathLabelLayout } from './types';
 
-/** 标签回调共享本次 Definition 调用的边界贡献，供最终包装读取 */
+/** 单个路径标签或边界标签在布局阶段确定的位置与来源记录 */
+export type LabelPlacement = {
+  layout: CompiledPathLabelLayout;
+  label: PathDefinitionLabel;
+  boundary?: ReturnType<typeof layoutBoundaryLabel>;
+  source?: IRPathLabel;
+  request?: InputPathBoundaryLabel;
+  hostIndex?: number;
+};
+
+/** 仅在布局中测量文字与确定采样位置，保留本次可追溯的声明 */
 export const createPathLabelCallbacks = (
   resolution: BoundPathResolution,
-  context: PathCompileContext,
+  context: PathLayoutContext,
   targetWarn: (code: string, message: string, node?: { irPath?: PropertyPath }) => void,
 ) => {
   const { scopeDefaults, theme, measureText, round, rootFontSize, lowerTex } = context;
   const { irPath, canonicalPath } = resolution;
-  const hostLabelBoundsPoints: Array<IRPosition> = [];
-  const resolveHostLabel: PathDefinitionCompileContext['resolveHostLabel'] = label =>
-    resolvePathLabelContent(
+  const sources = new WeakMap<object, IRPathLabel>();
+  const resolveHostLabel: PathDefinitionLayoutContext['resolveHostLabel'] = label => {
+    const resolved = resolvePathLabelContent(
       resolvePathLabelColors(
         mergePathLabel(label, scopeDefaults.path?.label ?? {}, canonicalPath.color),
         scopeDefaults.path?.label?.color ?? canonicalPath.color,
@@ -32,61 +45,71 @@ export const createPathLabelCallbacks = (
       false,
       { rootFontSize, isInlineMathEnabled: lowerTex !== undefined, warn: targetWarn },
     );
-  const emitHostLabels = (input: InputPathLabel): ReadonlyArray<ScenePrimitive> =>
-    input.labels.flatMap((label, index) => {
+    sources.set(resolved, label);
+    return resolved;
+  };
+  const tex = (path: PropertyPath) => ({
+    lowerTex,
+    warn: (code: string, message: string) => targetWarn(code, message, { irPath: [...irPath, ...path] }),
+  });
+  const resolveBoundary = (request: InputPathBoundaryLabel) => {
+    const defaults = scopeDefaults.path?.label ?? {};
+    const styled = resolvePathLabelColors(
+      mergePathLabel(request.label, defaults, canonicalPath.color),
+      defaults.color ?? canonicalPath.color,
+      theme.mode,
+      [...irPath, ...request.sourcePath],
+    );
+    return resolvePathLabelContent(
+      { ...styled, position: 0, side: 'center', sloped: false, distance: 0, interrupt: false, gap: 0 },
+      false,
+      { rootFontSize, isInlineMathEnabled: lowerTex !== undefined, warn: tex(request.sourcePath).warn },
+    );
+  };
+  const layoutHostLabels = (input: InputPathLabel): Array<LabelPlacement> =>
+    input.labels.map((value, index) => {
       const sample = input.samples[index];
-      const sourcePath = [...irPath, ...input.sourcePath, index];
-      const emittedLabel = emitLabelPrimitive({ ...label, interrupt: false, gap: 0 }, sample, {
-        registerClipPath: context.registerClipPath,
-        measureText,
-        round,
-        hostOpacity: canonicalPath.opacity,
-        placement: { sideOffset: sample.sideOffset },
-        tex: {
-          lowerTex,
-          warn: (code, message) => targetWarn(code, message, { irPath: sourcePath }),
-        },
-      });
-      hostLabelBoundsPoints.push(...emittedLabel.boundsPoints);
-
-      return [emittedLabel.primitive];
-    });
-  const emitBoundaryLabels = (input: ReadonlyArray<InputPathBoundaryLabel>): ReadonlyArray<ScenePrimitive> =>
-    input.map(request => {
-      const labelDefault = scopeDefaults.path?.label ?? {};
-      const styled = resolvePathLabelColors(
-        mergePathLabel(request.label, labelDefault, canonicalPath.color),
-        labelDefault.color ?? canonicalPath.color,
-        theme.mode,
-        [...irPath, ...request.sourcePath],
-      );
-      const emitted = emitBoundaryLabelPrimitive(
-        request,
-        resolvePathLabelContent(
-          { ...styled, position: 0, side: 'center', sloped: false, distance: 0, interrupt: false, gap: 0 },
-          false,
-          {
-            rootFontSize,
-            isInlineMathEnabled: lowerTex !== undefined,
-            warn: (code, message) => targetWarn(code, message, { irPath: [...irPath, ...request.sourcePath] }),
-          },
-        ),
-        {
-          registerClipPath: context.registerClipPath,
+      const label = { ...value, interrupt: false, gap: 0 };
+      const hostIndex = canonicalPath.label?.findIndex(source => source === value);
+      return {
+        label,
+        layout: layoutPathLabel(label, sample, {
           measureText,
           round,
-          hostOpacity: canonicalPath.opacity,
-          tex: {
-            lowerTex,
-            warn: (code, message) => targetWarn(code, message, { irPath: [...irPath, ...request.sourcePath] }),
-          },
-        },
-      );
-      hostLabelBoundsPoints.push(...emitted.boundsPoints);
-      if (canonicalPath.meta !== undefined) emitted.primitive.meta = canonicalPath.meta;
-
-      return emitted.primitive;
+          placement: { sideOffset: sample.sideOffset },
+          tex: tex([...input.sourcePath, index]),
+        }),
+        source: sources.get(value),
+        hostIndex,
+      };
     });
-
-  return { emitHostLabels, resolveHostLabel, emitBoundaryLabels, hostLabelBoundsPoints };
+  const layoutBoundaryLabels = (requests: ReadonlyArray<InputPathBoundaryLabel>): Array<LabelPlacement> =>
+    requests.map(request => {
+      const label = resolveBoundary(request);
+      const boundary = layoutBoundaryLabel(request, label, { measureText, round, tex: tex(request.sourcePath) });
+      return { label, layout: boundary.base, boundary, request };
+    });
+  const emitLabels = (
+    items: ReadonlyArray<LabelPlacement>,
+    registerClipPath: PathCompileContext['registerClipPath'],
+  ): Array<ScenePrimitive> =>
+    items.map(({ layout, label, boundary, source, request, hostIndex }) => {
+      const current = request
+        ? resolveBoundary(request)
+        : source
+          ? resolveHostLabel(source)
+          : hostIndex !== undefined && hostIndex >= 0
+            ? canonicalPath.label![hostIndex]
+            : label;
+      const primitive = placePathLabelContent(
+        emitPathLabelContent(current, layout.block, canonicalPath.opacity, registerClipPath, round),
+        layout,
+        round,
+      );
+      if (!boundary) return primitive;
+      const group = placeBoundaryLabel(boundary, primitive, round);
+      if (canonicalPath.meta !== undefined) group.meta = canonicalPath.meta;
+      return group;
+    });
+  return { resolveHostLabel, layoutHostLabels, layoutBoundaryLabels, emitLabels };
 };

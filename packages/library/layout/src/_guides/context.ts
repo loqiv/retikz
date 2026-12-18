@@ -1,5 +1,10 @@
 import { createCompositeContextKey, createContractViolationError } from '@retikz/core';
-import type { CompositeCompileContext, CompositeContextKey, CompositeBoundChild } from '@retikz/core';
+import type {
+  CompositeStructureContext,
+  CompositeOutputContext,
+  CompositeContextKey,
+  CompositeBoundChild,
+} from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 
 import type { InputLayoutGuides, LayoutGuides } from './contract';
@@ -22,7 +27,7 @@ export type MergedLayoutGuides = Readonly<{
  * @returns 解析后的辅助框与配色索引输入对象；当运行时输入不是对象时返回 `undefined`
  * @throws 当 `guides` 既非绘制函数也非包含合法 `draw` 与 `scope` 的配置对象时抛出契约违例错误
  */
-export const localLayoutGuides = (context: CompositeCompileContext) => {
+export const localLayoutGuides = (context: Pick<CompositeStructureContext, 'runtimeInput'>) => {
   const raw = context.runtimeInput;
   const input =
     typeof raw === 'object' && raw !== null ? (raw as { guides?: InputLayoutGuides; colorIndex?: number }) : undefined;
@@ -48,7 +53,7 @@ export const localLayoutGuides = (context: CompositeCompileContext) => {
  * @returns 生效的辅助线绘制器与配色索引；未启用辅助线时返回 `undefined`
  * @throws 当 `guides` 运行时输入不合法时抛出契约违例错误
  */
-export const resolveLayoutGuides = (context: CompositeCompileContext): MergedLayoutGuides | undefined => {
+export const resolveLayoutGuides = (context: CompositeOutputContext): MergedLayoutGuides | undefined => {
   const input = localLayoutGuides(context);
   const local = input?.guides;
   const draw = typeof local === 'function' ? local : (local?.draw ?? context.readContext(layoutGuideKey));
@@ -63,7 +68,7 @@ export const resolveLayoutGuides = (context: CompositeCompileContext): MergedLay
  * @returns 已绑定源路径及可选辅助线上下文的子项句柄
  * @throws 当当前容器的运行时 `guides` 配置不合法时抛出契约违例错误
  */
-export const selectLayoutChild = (context: CompositeCompileContext, path: PropertyPath): CompositeBoundChild => {
+export const selectLayoutChild = (context: CompositeStructureContext, path: PropertyPath): CompositeBoundChild => {
   const child = context.selectSourceChild(path);
   const guides = localLayoutGuides(context)?.guides;
   return typeof guides === 'object' && guides.scope === 'subtree'

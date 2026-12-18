@@ -34,7 +34,9 @@ const FieldOrderSchema = union([
 /** 校验字段声明；仅分类字段或待推断为分类的字段可声明类别顺序 */
 export const FieldDefinitionSchema = union([
   FieldDefinitionBaseSchema.extend({
-    type: literal(FieldMeasurementType.Categorical).describe('Categorical field measurement type'),
+    type: literal(FieldMeasurementType.Categorical)
+      .optional()
+      .describe('Categorical measurement type; omit to infer from format or data'),
     order: FieldOrderSchema,
   }),
   FieldDefinitionBaseSchema.extend({
@@ -42,10 +44,6 @@ export const FieldDefinitionSchema = union([
       'Continuous or temporal field measurement type',
     ),
     order: never().optional().describe('Category order is not supported for continuous or temporal fields'),
-  }),
-  FieldDefinitionBaseSchema.extend({
-    type: never().optional().describe('Omitted measurement type; infer from format or data'),
-    order: FieldOrderSchema,
   }),
 ]).describe('Field declaration for type, format, and category order');
 

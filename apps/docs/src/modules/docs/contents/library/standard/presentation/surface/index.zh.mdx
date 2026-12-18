@@ -144,7 +144,7 @@ console.log(svg);
 
 <ComponentAlert type="tip" title="选读" description="本节解释内部实现，仅使用组件时可跳过，直接查阅后面的 API 参考。" />
 
-`surfaceDefinition` 先根据 parent proposal 和 padding 探测唯一 child，再回放 child 并输出背景 Path、内容 Scope 和边框 Path。`overflow="clip"` 的 clip 只挂在内容 Scope；Surface 自身的 Core `clip` 仍作用于完整外层。
+`surfaceDefinition` 从父提案扣除内边距，为唯一子项求布局，再用 `placeChild` 放置选中项 并输出背景 Path、内容 Scope 和边框 Path。`overflow="clip"` 的 clip 只挂在内容 Scope；Surface 自身的 Core `clip` 仍作用于完整外层。
 
 <ComponentPreview files="surface-lowering" mode="simple" type="flow" />
 

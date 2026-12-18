@@ -19,7 +19,7 @@ const lines = (pair: readonly [string, string]) => [
   { text: pair[1], font: { size: 11 }, fill: 'gray' },
 ];
 
-/** 展示 IRComposite → CompositeResolution → CompositeEvaluationResult 横向主链与上下游依赖 */
+/** 展示 IRComposite → CompositeResolution → prepare / layout / compose → 阶段产出的横向主链与上下游依赖 */
 const CompositeFlow: FC<CompositeFlowProps> = props => {
   const { lang = 'zh' } = props;
   const t = compositeFlowI18n[lang];
@@ -62,16 +62,31 @@ const CompositeFlow: FC<CompositeFlowProps> = props => {
           id="compile-column"
           kind="linear"
           direction="down"
-          gap={18}
+          gap={16}
           align="center"
           excludeFromBounds={['ctx']}
         >
-          <FlowNodes
-            items={[
-              { id: 'ctx', text: lines(t.ctx), style: logicFigureNodeStyle.secondary },
-              { id: 'compile', text: lines(t.compile) },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'ctx', text: lines(t.ctx), style: logicFigureNodeStyle.secondary }]} />
+          <FlowGroup
+            id="compile-group"
+            caption={{
+              side: 'top',
+              title: { text: t.compileCaption, textColor: 'gray', font: { size: 12, weight: 'normal' } },
+            }}
+            border={{ stroke: 'lightgray', dashPattern: [4, 3] }}
+            padding={{ top: 8, right: 12, bottom: 10, left: 12 }}
+            cornerRadius={6}
+          >
+            <FlowLayout id="compile-steps" kind="linear" direction="down" gap={10} itemWidth="match-largest">
+              <FlowNodes
+                items={[
+                  { id: 'prepare', text: lines(t.prepare) },
+                  { id: 'layout', text: lines(t.layout) },
+                  { id: 'compose', text: lines(t.compose) },
+                ]}
+              />
+            </FlowLayout>
+          </FlowGroup>
         </FlowLayout>
         <FlowNodes items={[{ id: 'result', text: lines(t.result), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
@@ -85,13 +100,15 @@ const CompositeFlow: FC<CompositeFlowProps> = props => {
           },
           { source: 'bind', target: 'resolve' },
           { source: 'resolve-group', target: 'resolution' },
-          { source: 'resolution', target: 'compile' },
+          { source: 'resolution', target: 'compile-group' },
           {
             source: { id: 'ctx', side: 'bottom' },
-            target: { id: 'compile', side: 'top' },
+            target: { id: 'compile-group', side: 'top' },
             style: logicFigureEdgeStyle.secondary,
           },
-          { source: 'compile', target: 'result' },
+          { source: 'prepare', target: 'layout' },
+          { source: 'layout', target: 'compose' },
+          { source: 'compile-group', target: 'result' },
         ]}
       />
     </PreviewFlowDiagram>

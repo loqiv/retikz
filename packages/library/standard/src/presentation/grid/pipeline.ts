@@ -4,6 +4,7 @@ import { enumerateLattice } from '../_shared/lattice';
 import type { IRStandardPathBorderStyle, IRStandardPathStrokeStyle } from '../_shared/path-style';
 import type { GridNumericBounds } from './bounds';
 import type { CanonicalGridLine } from './resolve';
+import type { CanonicalGrid } from './resolve';
 import { resolveGrid } from './resolve';
 import { GridBorderOrder } from './schema';
 import type { IRGrid } from './schema';
@@ -135,8 +136,11 @@ const createGridBorderPath = (
  * @returns 包含网格线与可选外框的核心 `Scope`
  * @throws {RetikzStandardError} 任意方向的格点枚举越界或超过单轴数量上限时抛出 `SchemaInvariant` 错误
  */
-export const lowerGrid = (grid: IRGrid): IRScope => {
-  const { namespace: _namespace, type: _type, bounds, line, border, ...scopeProps } = resolveGrid(grid);
+export const lowerGrid = (grid: IRGrid): IRScope => buildGridScope(resolveGrid(grid));
+
+/** 将规范化后的网格配置展开为包含外框与网格线路径的核心 `Scope` */
+export const buildGridScope = (grid: CanonicalGrid): IRScope => {
+  const { namespace: _namespace, type: _type, bounds, line, border, ...scopeProps } = grid;
   void _namespace;
   void _type;
   const canonical = bounds;

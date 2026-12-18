@@ -1,14 +1,14 @@
-import { defineRegression, defineRegressionImplementation, RetikzDataError } from '@retikz/data';
+import { defineDataRegression, defineDataRegressionImplementation, RetikzDataError } from '@retikz/data';
 import { z } from 'zod';
 
 /** 过原点直线仅声明方法名，不约束预测范围 */
-export const throughOrigin = defineRegression({
+export const throughOrigin = defineDataRegression({
   kind: 'through-origin',
   schema: z.strictObject({ kind: z.literal('through-origin') }),
 });
 
 /** 最小化原空间平方误差，拟合 y = slope * x */
-export const throughOriginImplementation = defineRegressionImplementation({
+export const throughOriginImplementation = defineDataRegressionImplementation({
   definition: throughOrigin,
   fit: pairs => {
     const sumXX = pairs.reduce((sum, pair) => sum + pair.x * pair.x, 0);

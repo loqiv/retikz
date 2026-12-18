@@ -14,7 +14,7 @@ export type PathBindTargetsCopy = {
 export const pathBindTargetsI18n: Record<Lang, PathBindTargetsCopy> = {
   zh: {
     entry: ['bindPathTargets', 'res · ctx · prepared?'],
-    hitTargets: ['命中 prepared.targets', 'restorePathStepTargets 回写步骤'],
+    hitTargets: ['命中 prepared.targetMap', 'restorePathStepTargets 回写步骤'],
     bindGroup: 'bindPathStepTargets 逐步骤扫描',
     rel: ['相对目标展开', 'relative 守基准 · Accumulate 推进'],
     resolve: ['bindTarget 查表', 'targetResolver → point · refPoint'],
@@ -24,7 +24,7 @@ export const pathBindTargetsI18n: Record<Lang, PathBindTargetsCopy> = {
   },
   en: {
     entry: ['bindPathTargets', 'res · ctx · prepared?'],
-    hitTargets: ['prepared.targets hit', 'restorePathStepTargets replay'],
+    hitTargets: ['prepared.targetMap hit', 'restorePathStepTargets replay'],
     bindGroup: 'bindPathStepTargets step scan',
     rel: ['Expand relative', 'relative holds · Accumulate advances'],
     resolve: ['bindTarget lookup', 'targetResolver → point · refPoint'],

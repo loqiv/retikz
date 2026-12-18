@@ -1,4 +1,4 @@
-import { BuiltinRegressionMethod } from '@retikz/data';
+import { BuiltinDataRegressionMethod } from '@retikz/data';
 
 import type { Lang } from '@/i18n';
 import type { PreviewControlContract } from '@/modules/docs/preview';
@@ -26,7 +26,7 @@ export const regressionControlContractOf = (method: string, lang: Lang = 'zh') =
                 { value: 'table', label: i18n.table },
               ],
             },
-            ...(method === BuiltinRegressionMethod.Polynomial
+            ...(method === BuiltinDataRegressionMethod.Polynomial
               ? [
                   {
                     kind: 'range' as const,
@@ -56,10 +56,10 @@ export const regressionControlContractOf = (method: string, lang: Lang = 'zh') =
     }),
     canonicalValues: {
       display: 'graph',
-      ...(method === BuiltinRegressionMethod.Polynomial ? { order: 3 } : {}),
+      ...(method === BuiltinDataRegressionMethod.Polynomial ? { order: 3 } : {}),
       sampleCount: 32,
       tail: 33,
     },
-    relatedApis: ['BUILTIN_REGRESSION_METHOD_SCHEMAS', 'resolveRegression', 'RegressionModel.predict'],
+    relatedApis: ['BUILTIN_REGRESSION_METHOD_SCHEMAS', 'resolveDataRegression', 'DataRegressionModel.predict'],
   } satisfies PreviewControlContract;
 };

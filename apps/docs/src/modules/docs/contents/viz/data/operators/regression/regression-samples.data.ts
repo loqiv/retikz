@@ -1,5 +1,5 @@
-import type { IRRegressionMethod } from '@retikz/data';
-import { BuiltinRegressionMethod, resolveRegression } from '@retikz/data';
+import type { IRDataRegressionMethod } from '@retikz/data';
+import { BuiltinDataRegressionMethod, resolveDataRegression } from '@retikz/data';
 
 /** 六种拟合方式共用的正值观测 */
 export const regressionSamples = [
@@ -31,13 +31,13 @@ export const regressionSamplesOf = (tail: number) =>
   regressionSamples.map(row => ({ ...row, y: row.x === 9 ? tail : row.y }));
 
 /** 方法参数由 Data 的公开拟合入口解析 */
-export const regressionMethodOf = (method: string, order?: number): IRRegressionMethod =>
-  method === BuiltinRegressionMethod.Polynomial && order !== undefined ? { kind: method, order } : { kind: method };
+export const regressionMethodOf = (method: string, order?: number): IRDataRegressionMethod =>
+  method === BuiltinDataRegressionMethod.Polynomial && order !== undefined ? { kind: method, order } : { kind: method };
 
 /** 同一个模型在原始 x 上求值，并按展示需要采样曲线；不向观测追加行 */
 export const regressionDataOf = (method: string, values: RegressionValues) => {
   const rows = regressionSamplesOf(values.tail);
-  const regression = resolveRegression(regressionMethodOf(method, values.order));
+  const regression = resolveDataRegression(regressionMethodOf(method, values.order));
   const extent: [number, number] = [rows[0].x, rows[rows.length - 1].x];
   regression.assertExtent(extent);
   const model = regression.fit(rows);

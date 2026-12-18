@@ -1,6 +1,6 @@
 import type { DataLineageOptions, DataLineageRun, DataTransformResult, DataView, Datasets } from '@retikz/data';
 import {
-  applyTransformsToDataView,
+  applyDataTransformsToDataView,
   createDataView,
   assertAllValuesValid,
   assertBoundData,
@@ -76,7 +76,7 @@ export const preparePlotDataScopes = (
     dataView: normalizedDataView,
     fieldTypeMap,
     normalized,
-    transformRegistry,
+    dataTransformRegistry,
     transformContext,
     scaleRegistry,
     markRegistry,
@@ -109,12 +109,12 @@ export const preparePlotDataScopes = (
   const rootTransformResult =
     preparedData !== undefined
       ? { dataView: normalizedDataView, lineage: preparedData.root.lineage ?? { events: [] } }
-      : applyTransformsToDataView(
+      : applyDataTransformsToDataView(
           normalizedDataView,
           node.transform?.map(declaration => declaration.operation),
           {
             provenance: lineageOptions !== undefined,
-            registry: transformRegistry,
+            registry: dataTransformRegistry,
             context: transformContext,
             lineage: lineageOptions,
           },
@@ -147,7 +147,7 @@ export const preparePlotDataScopes = (
           markIndex,
           mark,
           dataView: applyMarkTransforms(mark, inputDataView, {
-            registry: transformRegistry,
+            registry: dataTransformRegistry,
             context: transformContext,
           }),
         },
@@ -155,9 +155,9 @@ export const preparePlotDataScopes = (
       };
     }
 
-    const result = applyTransformsToDataView(inputDataView, transform, {
+    const result = applyDataTransformsToDataView(inputDataView, transform, {
       provenance: true,
-      registry: transformRegistry,
+      registry: dataTransformRegistry,
       context: transformContext,
       lineage: lineageOptions,
     });

@@ -2,44 +2,44 @@ import { describe, expect, it } from 'vitest';
 
 import {
   BinTransformSchema,
-  CustomTransformSchema,
-  resolveRegression,
+  CustomDataTransformSchema,
+  resolveDataRegression,
   SmoothTransformSchema,
   SortTransformSchema,
-  TransformSchema,
+  DataTransformSchema,
 } from '../../src';
 import { BuiltinTransformSchema } from '../../src/transform';
 
-describe('TransformSchema 排序/堆叠', () => {
+describe('DataTransformSchema 排序/堆叠', () => {
   // Happy path
   it('排序 schema 有效', () => {
     const t = { kind: 'sort', params: { field: 'month' } };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('按有效顺序排序', () => {
     const t = { kind: 'sort', params: { field: 'month', order: 'descending' } };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('堆叠 schema 有效', () => {
     const t = { kind: 'stack', params: { x: 'month', y: 'revenue', groupBy: 'product' } };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('堆叠自定义输出字段有效', () => {
     const t = { kind: 'stack', params: { x: 'm', y: 'r', groupBy: 'p', startField: 'lo', endField: 'hi' } };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('堆叠偏移量有效', () => {
     const t = { kind: 'stack', params: { x: 'm', y: 'r', groupBy: 'p', offset: 'diverging' } };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   // 错误路径
@@ -48,15 +48,15 @@ describe('TransformSchema 排序/堆叠', () => {
   });
 
   it('排序缺失字段被拒绝', () => {
-    expect(() => TransformSchema.parse({ kind: 'sort', params: {} })).toThrow();
+    expect(() => DataTransformSchema.parse({ kind: 'sort', params: {} })).toThrow();
   });
 
   it('排序错误顺序被拒绝', () => {
-    expect(() => TransformSchema.parse({ kind: 'sort', params: { field: 'm', order: 'up' } })).toThrow();
+    expect(() => DataTransformSchema.parse({ kind: 'sort', params: { field: 'm', order: 'up' } })).toThrow();
   });
 
   it('堆叠丢失 y 被拒绝', () => {
-    expect(() => TransformSchema.parse({ kind: 'stack', params: { x: 'm', groupBy: 'p' } })).toThrow();
+    expect(() => DataTransformSchema.parse({ kind: 'stack', params: { x: 'm', groupBy: 'p' } })).toThrow();
   });
 
   // stack 允许省略 x / groupBy，用于单链累积场景
@@ -64,53 +64,53 @@ describe('TransformSchema 排序/堆叠', () => {
     // 单链累积：只给 y，按数据序累加（饼图用法）
     const t = { kind: 'stack', params: { y: 'value' } };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('堆叠省略仅组有效', () => {
     const t = { kind: 'stack', params: { x: 'month', y: 'value' } };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('堆叠仅省略 x 有效', () => {
     const t = { kind: 'stack', params: { y: 'value', groupBy: 'product' } };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('堆叠完整形式仍然有效', () => {
     // 回归：原有完整堆叠柱写法（x + groupBy）依旧通过
     const t = { kind: 'stack', params: { x: 'month', y: 'revenue', groupBy: 'product' } };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('自定义字段有效的堆叠单链', () => {
     const t = { kind: 'stack', params: { y: 'value', startField: 'lo', endField: 'hi' } };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('堆叠省略 y 仍被拒绝', () => {
     // y 仍必填（累积的值字段）
-    expect(() => TransformSchema.parse({ kind: 'stack', params: {} })).toThrow();
+    expect(() => DataTransformSchema.parse({ kind: 'stack', params: {} })).toThrow();
   });
 });
 
-describe('TransformSchema 外部操作', () => {
+describe('DataTransformSchema 外部操作', () => {
   it('内置不良形状静态拒绝', () => {
-    expect(() => TransformSchema.parse({ kind: 'bin', params: {} })).toThrow();
+    expect(() => DataTransformSchema.parse({ kind: 'bin', params: {} })).toThrow();
   });
 
   it('外部类型打开配置有效', () => {
     const operation = { kind: 'regression', params: { x: 'year', y: 'value', degree: 1 } };
 
-    expect(TransformSchema.parse(operation)).toEqual(operation);
+    expect(DataTransformSchema.parse(operation)).toEqual(operation);
   });
 
   it('外部类型不能与内置类型冲突', () => {
-    expect(() => TransformSchema.parse({ kind: 'bin', params: { custom: true } })).toThrow(/built-in/i);
+    expect(() => DataTransformSchema.parse({ kind: 'bin', params: { custom: true } })).toThrow(/built-in/i);
   });
 
   it('外部操作 json 往返等价', () => {
@@ -119,7 +119,7 @@ describe('TransformSchema 外部操作', () => {
       params: { x: 'year', y: 'value', options: { robust: false, weights: [1, 2, 3] } },
     };
 
-    expect(TransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
+    expect(DataTransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
   });
 
   it.each([
@@ -128,7 +128,7 @@ describe('TransformSchema 外部操作', () => {
     ['NaN', Number.NaN],
     ['Infinity', Infinity],
   ])('外部操作报告深层非 JSON 值的路径：%s', (_name, value) => {
-    const result = CustomTransformSchema.safeParse({
+    const result = CustomDataTransformSchema.safeParse({
       kind: 'regression',
       params: {
         payload: { nested: [0, { bad: value }] },
@@ -148,19 +148,19 @@ describe('BinTransformSchema', () => {
       params: { field: 'measurement', count: 20, metrics: [{ kind: 'count', as: 'binCount' }] },
     };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('bin 步骤策略有效', () => {
     const t = { kind: 'bin', params: { field: 'x', step: 5 } };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('bin 阈值策略有效', () => {
     const t = { kind: 'bin', params: { field: 'x', thresholds: [10, 20, 30] } };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('bin 完整形式有效', () => {
@@ -177,30 +177,30 @@ describe('BinTransformSchema', () => {
       },
     };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('bin 最小有效', () => {
     const t = { kind: 'bin', params: { field: 'measurement' } };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('bin 缺失字段被拒绝', () => {
-    expect(() => TransformSchema.parse({ kind: 'bin', params: { count: 10 } })).toThrow();
+    expect(() => DataTransformSchema.parse({ kind: 'bin', params: { count: 10 } })).toThrow();
   });
 
   it('拒绝 bin 计数非整数', () => {
-    expect(() => TransformSchema.parse({ kind: 'bin', params: { field: 'x', count: 3.5 } })).toThrow();
+    expect(() => DataTransformSchema.parse({ kind: 'bin', params: { field: 'x', count: 3.5 } })).toThrow();
   });
 
   it('bin 拒绝非正步长', () => {
-    expect(() => TransformSchema.parse({ kind: 'bin', params: { field: 'x', step: 0 } })).toThrow();
+    expect(() => DataTransformSchema.parse({ kind: 'bin', params: { field: 'x', step: 0 } })).toThrow();
   });
 
   it('旧的缩小形状已被拒绝', () => {
     expect(() =>
-      TransformSchema.parse({ kind: 'bin', params: { field: 'x', reduce: 'sum', reduceField: 'weight' } }),
+      DataTransformSchema.parse({ kind: 'bin', params: { field: 'x', reduce: 'sum', reduceField: 'weight' } }),
     ).toThrow();
   });
 
@@ -213,7 +213,7 @@ describe('BinTransformSchema', () => {
         metrics: [{ kind: 'sum', field: 'w', as: 'totalWeight' }],
       },
     };
-    const round = TransformSchema.parse(JSON.parse(JSON.stringify(t)));
+    const round = DataTransformSchema.parse(JSON.parse(JSON.stringify(t)));
 
     expect(round).toEqual(t);
   });
@@ -233,12 +233,12 @@ describe('统计变换代数 schema', () => {
       },
     };
 
-    expect(TransformSchema.parse(operation)).toEqual(operation);
+    expect(DataTransformSchema.parse(operation)).toEqual(operation);
   });
 
   it('总结需要度量为', () => {
     expect(() =>
-      TransformSchema.parse({
+      DataTransformSchema.parse({
         kind: 'summarize',
         params: {
           groupBy: ['region'],
@@ -250,7 +250,7 @@ describe('统计变换代数 schema', () => {
 
   it('选择最大要求', () => {
     expect(() =>
-      TransformSchema.parse({
+      DataTransformSchema.parse({
         kind: 'select',
         params: {
           groupBy: ['series'],
@@ -271,7 +271,7 @@ describe('统计变换代数 schema', () => {
       },
     };
 
-    expect(TransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
+    expect(DataTransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
   });
 
   it('bin 使用共享指标并拒绝旧的归约形状', () => {
@@ -287,9 +287,12 @@ describe('统计变换代数 schema', () => {
       },
     };
 
-    expect(TransformSchema.parse(operation)).toEqual(operation);
+    expect(DataTransformSchema.parse(operation)).toEqual(operation);
     expect(() =>
-      TransformSchema.parse({ kind: 'bin', params: { field: 'measurement', reduce: 'sum', reduceField: 'weight' } }),
+      DataTransformSchema.parse({
+        kind: 'bin',
+        params: { field: 'measurement', reduce: 'sum', reduceField: 'weight' },
+      }),
     ).toThrow();
   });
 });
@@ -304,7 +307,7 @@ describe('SummarizeTransformSchema', () => {
       },
     };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('汇总计数有效', () => {
@@ -313,24 +316,24 @@ describe('SummarizeTransformSchema', () => {
       params: { groupBy: ['region', 'product'], metrics: [{ kind: 'count', as: 'count' }] },
     };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('总结全局组有效', () => {
     const t = { kind: 'summarize', params: { metrics: [{ kind: 'sum', field: 'revenue', as: 'totalRevenue' }] } };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('总结空 groupby 有效', () => {
     const t = { kind: 'summarize', params: { groupBy: [], metrics: [{ kind: 'sum', field: 'r', as: 'total' }] } };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('总结 groupby 非数组被拒绝', () => {
     expect(() =>
-      TransformSchema.parse({
+      DataTransformSchema.parse({
         kind: 'summarize',
         params: {
           groupBy: 'region',
@@ -342,7 +345,7 @@ describe('SummarizeTransformSchema', () => {
 
   it('汇总拒绝的重复指标输出', () => {
     expect(() =>
-      TransformSchema.parse({
+      DataTransformSchema.parse({
         kind: 'summarize',
         params: {
           groupBy: ['r'],
@@ -363,7 +366,7 @@ describe('SummarizeTransformSchema', () => {
         metrics: [{ kind: 'mean', field: 'revenue', as: 'avgRevenue' }],
       },
     };
-    const round = TransformSchema.parse(JSON.parse(JSON.stringify(t)));
+    const round = DataTransformSchema.parse(JSON.parse(JSON.stringify(t)));
 
     expect(round).toEqual(t);
   });
@@ -373,27 +376,29 @@ describe('NormalizeTransformSchema', () => {
   it('接受 normalize 完整配置', () => {
     const t = { kind: 'normalize', params: { field: 'amount', groupBy: ['quarter'], basis: 'percent', as: 'share' } };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('接受 normalize 最小配置', () => {
     const t = { kind: 'normalize', params: { field: 'amount' } };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('正常化缺失字段被拒绝', () => {
-    expect(() => TransformSchema.parse({ kind: 'normalize', params: { groupBy: ['q'] } })).toThrow();
+    expect(() => DataTransformSchema.parse({ kind: 'normalize', params: { groupBy: ['q'] } })).toThrow();
   });
 
   it('按非数组标准化分组被拒绝', () => {
     expect(() =>
-      TransformSchema.parse({ kind: 'normalize', params: { field: 'amount', groupBy: 'quarter' } }),
+      DataTransformSchema.parse({ kind: 'normalize', params: { field: 'amount', groupBy: 'quarter' } }),
     ).toThrow();
   });
 
   it('标准化不良基础被拒绝', () => {
-    expect(() => TransformSchema.parse({ kind: 'normalize', params: { field: 'amount', basis: 'ratio' } })).toThrow();
+    expect(() =>
+      DataTransformSchema.parse({ kind: 'normalize', params: { field: 'amount', basis: 'ratio' } }),
+    ).toThrow();
   });
 });
 
@@ -401,25 +406,25 @@ describe('DeriveIntervalTransformSchema', () => {
   it('接受双字段 deriveInterval 配置', () => {
     const t = { kind: 'derive-interval', params: { startFrom: 'start', endFrom: 'end' } };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('从基线有效导出间隔', () => {
     const t = { kind: 'derive-interval', params: { from: 'value', baseline: 10, startField: 'lo', endField: 'hi' } };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('导出区间非有限基线被拒绝', () => {
     expect(() =>
-      TransformSchema.parse({ kind: 'derive-interval', params: { from: 'v', baseline: Infinity } }),
+      DataTransformSchema.parse({ kind: 'derive-interval', params: { from: 'v', baseline: Infinity } }),
     ).toThrow();
   });
 
   it('导出等效的 json 往返间隔', () => {
     const t = { kind: 'derive-interval', params: { startFrom: 's', endFrom: 'e', startField: 'a', endField: 'b' } };
 
-    expect(TransformSchema.parse(JSON.parse(JSON.stringify(t)))).toEqual(t);
+    expect(DataTransformSchema.parse(JSON.parse(JSON.stringify(t)))).toEqual(t);
   });
 });
 
@@ -427,31 +432,31 @@ describe('JitterTransformSchema', () => {
   it('抖动完整形式有效', () => {
     const t = { kind: 'jitter', params: { axis: 'x', xField: 'dose', amount: 0.3, seed: 42 } };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('接受 jitter 最小配置', () => {
     const t = { kind: 'jitter', params: {} };
 
-    expect(TransformSchema.parse(t)).toEqual(t);
+    expect(DataTransformSchema.parse(t)).toEqual(t);
   });
 
   it('抖动种子非整数被拒绝', () => {
-    expect(() => TransformSchema.parse({ kind: 'jitter', params: { seed: 1.5 } })).toThrow();
+    expect(() => DataTransformSchema.parse({ kind: 'jitter', params: { seed: 1.5 } })).toThrow();
   });
 
   it('抖动负数被拒绝', () => {
-    expect(() => TransformSchema.parse({ kind: 'jitter', params: { amount: -1 } })).toThrow();
+    expect(() => DataTransformSchema.parse({ kind: 'jitter', params: { amount: -1 } })).toThrow();
   });
 
   it('抖动坏轴被拒绝', () => {
-    expect(() => TransformSchema.parse({ kind: 'jitter', params: { axis: 'z' } })).toThrow();
+    expect(() => DataTransformSchema.parse({ kind: 'jitter', params: { axis: 'z' } })).toThrow();
   });
 
   it('抖动 json 往返等效', () => {
     const t = { kind: 'jitter', params: { axis: 'both', xField: 'dx', yField: 'dy', amount: 2, seed: 7 } };
 
-    expect(TransformSchema.parse(JSON.parse(JSON.stringify(t)))).toEqual(t);
+    expect(DataTransformSchema.parse(JSON.parse(JSON.stringify(t)))).toEqual(t);
   });
 });
 
@@ -470,7 +475,7 @@ describe('DensityTransformSchema', () => {
       },
     };
 
-    expect(TransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
+    expect(DataTransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
   });
 
   it('接受 density 显式带宽', () => {
@@ -484,14 +489,14 @@ describe('DensityTransformSchema', () => {
       },
     };
 
-    expect(TransformSchema.parse(operation)).toEqual(operation);
+    expect(DataTransformSchema.parse(operation)).toEqual(operation);
   });
 
   it.each([
     ['xAs', { kind: 'density', params: { field: 'value', densityAs: 'density' } }],
     ['densityAs', { kind: 'density', params: { field: 'value', xAs: 'densityX' } }],
   ])('密度要求输出字段：%s', (_field, operation) => {
-    expect(() => TransformSchema.parse(operation)).toThrow();
+    expect(() => DataTransformSchema.parse(operation)).toThrow();
   });
 
   it.each([
@@ -509,7 +514,7 @@ describe('DensityTransformSchema', () => {
       },
     ],
   ])('密度拒绝输出碰撞：%s', (_name, operation) => {
-    expect(() => TransformSchema.parse(operation)).toThrow();
+    expect(() => DataTransformSchema.parse(operation)).toThrow();
   });
 
   it.each([
@@ -527,7 +532,7 @@ describe('DensityTransformSchema', () => {
       },
     ],
   ])('density 拒绝无效的 %s', (_name, operation) => {
-    expect(() => TransformSchema.parse(operation)).toThrow();
+    expect(() => DataTransformSchema.parse(operation)).toThrow();
   });
 });
 
@@ -547,7 +552,7 @@ describe('SmoothTransformSchema', () => {
       },
     };
 
-    expect(TransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
+    expect(DataTransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
   });
 
   it('接受 smooth 最小线性配置', () => {
@@ -586,14 +591,14 @@ describe('SmoothTransformSchema', () => {
       },
     };
 
-    expect(TransformSchema.parse(operation)).toEqual(operation);
+    expect(DataTransformSchema.parse(operation)).toEqual(operation);
   });
 
   it.each([
     ['xAs', { kind: 'smooth', params: { x: 'time', y: 'value', yAs: 'trendY' } }],
     ['yAs', { kind: 'smooth', params: { x: 'time', y: 'value', xAs: 'trendX' } }],
   ])('smooth 要求输出字段：%s', (_field, operation) => {
-    expect(() => TransformSchema.parse(operation)).toThrow();
+    expect(() => DataTransformSchema.parse(operation)).toThrow();
   });
 
   it.each([
@@ -612,7 +617,7 @@ describe('SmoothTransformSchema', () => {
       },
     ],
   ])('平滑拒绝输出碰撞：%s', (_name, operation) => {
-    expect(() => TransformSchema.parse(operation)).toThrow();
+    expect(() => DataTransformSchema.parse(operation)).toThrow();
   });
 
   it('平滑采样范围乱序时将错误定位到参数中的 extent', () => {
@@ -632,7 +637,7 @@ describe('SmoothTransformSchema', () => {
 
   it('平滑拒绝空方法名', () => {
     expect(() =>
-      TransformSchema.parse({
+      DataTransformSchema.parse({
         kind: 'smooth',
         params: { x: 'time', y: 'value', method: { kind: '' }, xAs: 'trendX', yAs: 'trendY' },
       }),
@@ -648,7 +653,7 @@ describe('SmoothTransformSchema', () => {
     ['unknown method field', { kind: 'quadratic', order: 2 }],
     ['linear method options', { kind: 'linear', order: 2 }],
   ])('smooth 拒绝无效方法变体：%s', (_name, method) => {
-    expect(() => resolveRegression(method)).toThrow();
+    expect(() => resolveDataRegression(method)).toThrow();
   });
 });
 
@@ -656,7 +661,7 @@ describe('转换分组 schema', () => {
   it.each(['sort', 'bin'])('往返 %s 分组而不实现默认值', kind => {
     for (const groupBy of [[], ['team', 'item']]) {
       const operation = { kind, params: { field: 'value', groupBy } };
-      expect(TransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
+      expect(DataTransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
     }
   });
   it.each(['sort', 'bin'])('拒绝参数路径中无效的 %s 分组', kind => {
@@ -668,16 +673,16 @@ describe('转换分组 schema', () => {
     }
   });
   it.each(['value', 'binStart', 'binEnd', 'binCount'])('拒绝与组 %s 发生冲突的 bin 输出', field => {
-    expect(() => TransformSchema.parse({ kind: 'bin', params: { field: 'value', groupBy: [field] } })).toThrow(
+    expect(() => DataTransformSchema.parse({ kind: 'bin', params: { field: 'value', groupBy: [field] } })).toThrow(
       /groupBy/,
     );
   });
   it('拒绝命名边界和多输出归约器碰撞', () => {
     expect(() =>
-      TransformSchema.parse({ kind: 'bin', params: { field: 'value', groupBy: ['team'], startField: 'team' } }),
+      DataTransformSchema.parse({ kind: 'bin', params: { field: 'value', groupBy: ['team'], startField: 'team' } }),
     ).toThrow(/groupBy/);
     expect(() =>
-      TransformSchema.parse({
+      DataTransformSchema.parse({
         kind: 'bin',
         params: {
           field: 'value',

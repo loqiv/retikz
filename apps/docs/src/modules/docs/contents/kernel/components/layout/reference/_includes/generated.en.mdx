@@ -13,7 +13,7 @@ For initial setup, see [Basic usage](/kernel/components/layout/usage). React pro
 
 ## Component declarations
 
-#### <ApiSourceLink label={"Layout"} path={"packages/kernel/react/src/container/Layout.tsx"} startLine={65}>Layout</ApiSourceLink> / <ApiSourceLink label={"LayoutProps"} path={"packages/kernel/react/src/container/Layout.tsx"} startLine={59}>LayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"Layout"} path={"packages/kernel/react/src/container/Layout.tsx"} startLine={79}>Layout</ApiSourceLink> / <ApiSourceLink label={"LayoutProps"} path={"packages/kernel/react/src/container/Layout.tsx"} startLine={73}>LayoutProps</ApiSourceLink>
 
 Renders either JSX children or a complete IR scene as SVG or Canvas; exactly one input is required
 
@@ -21,27 +21,27 @@ Renders either JSX children or a complete IR scene as SVG or Canvas; exactly one
 
 <ApiTable>
 
-| Member                 | Type                                                                                              | Default                 | Description                                                                                                                                                          |
-| ---------------------- | ------------------------------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animate?`             | `boolean`                                                                                         | `shouldEnableAnimation` | Enable playback; defaults to the system reduced-motion preference                                                                                                    |
-| `animationRef?`        | `Ref<AnimationControls \| null>`                                                                  | —                       | Animation controller ref                                                                                                                                             |
-| `animations?`          | `SceneOptions['animations']`                                                                      | —                       | —                                                                                                                                                                    |
-| `authoring?`           | `unknown`                                                                                         | —                       | Authoring metadata retained during normalization; excluded from Core IR                                                                                              |
-| `className?`           | `string`                                                                                          | —                       | Host className                                                                                                                                                       |
-| `readonly compile?`    | `CompileOptions`                                                                                  | —                       | Compile options                                                                                                                                                      |
-| `handlers?`            | `HydrationHandlers`                                                                               | —                       | Initial event handlers keyed by drawing element ID                                                                                                                   |
-| `height?`              | `number`                                                                                          | `calculateDisplaySize`  | Default display height of SVG or Canvas; derived from content dimensions when omitted. A single numeric dimension determines the other from the content aspect ratio |
-| `idPrefix?`            | `string`                                                                                          | —                       | SVG resource ID prefix; supplied by the host when omitted                                                                                                            |
-| `onArtifacts?`         | `(artifacts: ReadonlyArray<CompositeArtifact>) => void`                                           | —                       | Notification after compilation artifacts are committed; requires `reconciler={{ shouldCaptureArtifacts: true }}` and never fires when disabled                       |
-| `onCompileResult?`     | `(result: CompileResult) => void`                                                                 | —                       | Notification of the complete Core compilation result                                                                                                                 |
-| `onDiagnostic?`        | `(diagnostic: ReconcilerDiagnostic) => void`                                                      | —                       | Receives structured reconciler diagnostics                                                                                                                           |
-| `readonly reconciler?` | `Omit<FullSceneReconcilerOptions, 'target'> \| Omit<IncrementalSceneReconcilerOptions, 'target'>` | —                       | Reconciler execution options; the host supplies the commit target                                                                                                    |
-| `renderer?`            | `RenderMode`                                                                                      | `'svg'`                 | Renderer; defaults to SVG and may be inherited from framework context                                                                                                |
-| `snapshotAt?`          | `number`                                                                                          | —                       | Animation sampling time in milliseconds; freezes the drawing at that time without playback and takes precedence over animate                                         |
-| `style?`               | `CSSProperties`                                                                                   | —                       | Host inline styles                                                                                                                                                   |
-| `theme?`               | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                          | —                       | —                                                                                                                                                                    |
-| `viewBox?`             | `{ x: number; y: number; width: number; height: number; }`                                        | —                       | —                                                                                                                                                                    |
-| `width?`               | `number`                                                                                          | `calculateDisplaySize`  | Default display width of SVG or Canvas; derived from content dimensions when omitted. A single numeric dimension determines the other from the content aspect ratio  |
+| Member                 | Type                                                                     | Default                 | Description                                                                                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------ | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `animate?`             | `boolean`                                                                | `shouldEnableAnimation` | Enable playback; defaults to the system reduced-motion preference                                                                                                    |
+| `animationRef?`        | `Ref<AnimationControls \| null>`                                         | —                       | Animation controller ref                                                                                                                                             |
+| `animations?`          | `SceneOptions['animations']`                                             | —                       | —                                                                                                                                                                    |
+| `authoring?`           | `unknown`                                                                | —                       | Authoring metadata retained during normalization; excluded from Core IR                                                                                              |
+| `className?`           | `string`                                                                 | —                       | Host className                                                                                                                                                       |
+| `readonly compile?`    | `CompileOptions`                                                         | —                       | Compile options                                                                                                                                                      |
+| `handlers?`            | `HydrationHandlers`                                                      | —                       | Initial event handlers keyed by drawing element ID                                                                                                                   |
+| `height?`              | `number`                                                                 | `calculateDisplaySize`  | Default display height of SVG or Canvas; derived from content dimensions when omitted. A single numeric dimension determines the other from the content aspect ratio |
+| `idPrefix?`            | `string`                                                                 | —                       | SVG resource ID prefix; supplied by the host when omitted                                                                                                            |
+| `onArtifacts?`         | `(artifacts: ReadonlyArray<CompositeArtifact>) => void`                  | —                       | Fires after artifacts have been committed, only when explicitly enabled with `reconciler={{ shouldCaptureArtifacts: true }}`.                                        |
+| `onCompileResult?`     | `(result: CompileResult) => void`                                        | —                       | Notification of the complete Core compilation result                                                                                                                 |
+| `onDiagnostic?`        | `(diagnostic: ReconcilerDiagnostic) => void`                             | —                       | Receives structured reconciler diagnostics                                                                                                                           |
+| `readonly reconciler?` | `LayerReconcilerOptions`                                                 | —                       | Reconciler execution options; the host supplies the commit target                                                                                                    |
+| `renderer?`            | `RenderMode`                                                             | `'svg'`                 | Renderer; defaults to SVG and may be inherited from framework context                                                                                                |
+| `snapshotAt?`          | `number`                                                                 | —                       | Animation sampling time in milliseconds; freezes the drawing at that time without playback and takes precedence over animate                                         |
+| `style?`               | `CSSProperties`                                                          | —                       | Host inline styles                                                                                                                                                   |
+| `theme?`               | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }` | —                       | —                                                                                                                                                                    |
+| `viewBox?`             | `{ x: number; y: number; width: number; height: number; }`               | —                       | —                                                                                                                                                                    |
+| `width?`               | `number`                                                                 | `calculateDisplaySize`  | Default display width of SVG or Canvas; derived from content dimensions when omitted. A single numeric dimension determines the other from the content aspect ratio  |
 
 </ApiTable>
 
@@ -99,17 +99,17 @@ export type LayoutProps = Omit<SceneOptions, 'children'> & SceneViewOptions & La
 
 <ApiTable>
 
-| Member                 | Type                                                                                              | Default                 | Description                                                                                                                                                          |
-| ---------------------- | ------------------------------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animate?`             | `boolean`                                                                                         | `shouldEnableAnimation` | Enable playback; defaults to the system reduced-motion preference                                                                                                    |
-| `readonly compile?`    | `CompileOptions`                                                                                  | —                       | Compile options                                                                                                                                                      |
-| `handlers?`            | `HydrationHandlers`                                                                               | —                       | Initial event handlers keyed by drawing element ID                                                                                                                   |
-| `height?`              | `number`                                                                                          | `calculateDisplaySize`  | Default display height of SVG or Canvas; derived from content dimensions when omitted. A single numeric dimension determines the other from the content aspect ratio |
-| `idPrefix?`            | `string`                                                                                          | —                       | SVG resource ID prefix; supplied by the host when omitted                                                                                                            |
-| `readonly reconciler?` | `Omit<FullSceneReconcilerOptions, 'target'> \| Omit<IncrementalSceneReconcilerOptions, 'target'>` | —                       | Reconciler execution options; the host supplies the commit target                                                                                                    |
-| `renderer?`            | `RenderMode`                                                                                      | `'svg'`                 | Renderer; defaults to SVG and may be inherited from framework context                                                                                                |
-| `snapshotAt?`          | `number`                                                                                          | —                       | Animation sampling time in milliseconds; freezes the drawing at that time without playback and takes precedence over animate                                         |
-| `width?`               | `number`                                                                                          | `calculateDisplaySize`  | Default display width of SVG or Canvas; derived from content dimensions when omitted. A single numeric dimension determines the other from the content aspect ratio  |
+| Member                 | Type                     | Default                 | Description                                                                                                                                                          |
+| ---------------------- | ------------------------ | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `animate?`             | `boolean`                | `shouldEnableAnimation` | Enable playback; defaults to the system reduced-motion preference                                                                                                    |
+| `readonly compile?`    | `CompileOptions`         | —                       | Compile options                                                                                                                                                      |
+| `handlers?`            | `HydrationHandlers`      | —                       | Initial event handlers keyed by drawing element ID                                                                                                                   |
+| `height?`              | `number`                 | `calculateDisplaySize`  | Default display height of SVG or Canvas; derived from content dimensions when omitted. A single numeric dimension determines the other from the content aspect ratio |
+| `idPrefix?`            | `string`                 | —                       | SVG resource ID prefix; supplied by the host when omitted                                                                                                            |
+| `readonly reconciler?` | `LayerReconcilerOptions` | —                       | Reconciler execution options; the host supplies the commit target                                                                                                    |
+| `renderer?`            | `RenderMode`             | `'svg'`                 | Renderer; defaults to SVG and may be inherited from framework context                                                                                                |
+| `snapshotAt?`          | `number`                 | —                       | Animation sampling time in milliseconds; freezes the drawing at that time without playback and takes precedence over animate                                         |
+| `width?`               | `number`                 | `calculateDisplaySize`  | Default display width of SVG or Canvas; derived from content dimensions when omitted. A single numeric dimension determines the other from the content aspect ratio  |
 
 </ApiTable>
 
@@ -133,7 +133,7 @@ export type SceneViewOptions = ProcessOptions & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"scene"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={58}>scene</ApiSourceLink>
+#### <ApiSourceLink label={"scene"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={56}>scene</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -141,10 +141,10 @@ export type SceneViewOptions = ProcessOptions & {
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature                         | Description |
-| ---------- | ------- | ---------------------------------------- | ----------- |
-| Parameters | `input` | `InputScene['children'] \| SceneOptions` | —           |
-| Returns    | —       | `InputScene`                             | —           |
+| Category   | Name    | Type / signature                            | Description |
+| ---------- | ------- | ------------------------------------------- | ----------- |
+| Parameters | `input` | `ReadonlyArray<InputChild> \| SceneOptions` | —           |
+| Returns    | —       | `InputScene`                                | —           |
 
 </ApiTable>
 
@@ -153,14 +153,14 @@ export type SceneViewOptions = ProcessOptions & {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const scene: (input: InputScene['children'] | SceneOptions) => InputScene;
+export declare const scene: (input: ReadonlyArray<InputChild> | SceneOptions) => InputScene;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"layer"} path={"packages/kernel/vanilla/src/runtime/layers.ts"} startLine={45}>layer</ApiSourceLink>
+#### <ApiSourceLink label={"layer"} path={"packages/kernel/vanilla/src/runtime/layers.ts"} startLine={50}>layer</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -187,7 +187,7 @@ export declare const layer: (config: Omit<InputLayer, 'type'>) => InputLayer;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"layerFromInput"} path={"packages/kernel/vanilla/src/runtime/layers.ts"} startLine={48}>layerFromInput</ApiSourceLink>
+#### <ApiSourceLink label={"layerFromInput"} path={"packages/kernel/vanilla/src/runtime/layers.ts"} startLine={53}>layerFromInput</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -220,7 +220,7 @@ export declare const layerFromInput: (
 
 ## Direct calls
 
-#### <ApiSourceLink label={"InputLayer"} path={"packages/kernel/vanilla/src/runtime/layers.ts"} startLine={22}>InputLayer</ApiSourceLink>
+#### <ApiSourceLink label={"InputLayer"} path={"packages/kernel/vanilla/src/runtime/layers.ts"} startLine={28}>InputLayer</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -228,14 +228,14 @@ export declare const layerFromInput: (
 
 <ApiTable>
 
-| Member      | Type                 | Default                                      | Description                                                   |
-| ----------- | -------------------- | -------------------------------------------- | ------------------------------------------------------------- |
-| `bindings?` | `SceneInputBindings` | —                                            | Embed bindings for this scene only; not layer defaults        |
-| `config?`   | `ProcessOptions`     | —                                            | Execution options overriding the layer stack defaults         |
-| `name`      | `LayerName`          | —                                            | Unique layer name in the viewport                             |
-| `scene`     | `IRScene`            | —                                            | Complete Core IR for this layer                               |
-| `type`      | `'layer'`            | —                                            | Authoring layer discriminator, fixed to layer                 |
-| `zIndex?`   | `number`             | `background: 0; overlay: 100; otherwise: 10` | Layer stacking order; equal values preserve declaration order |
+| Member      | Type                 | Default | Description                                                                                                           |
+| ----------- | -------------------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
+| `bindings?` | `SceneInputBindings` | —       | Embed bindings for this scene only; not layer defaults                                                                |
+| `config?`   | `ProcessOptions`     | —       | Execution options overriding the layer stack defaults                                                                 |
+| `name`      | `LayerName`          | —       | Unique layer name in the viewport                                                                                     |
+| `scene`     | `IRScene`            | —       | Complete Core IR for this layer                                                                                       |
+| `type`      | `'layer'`            | —       | Authoring layer discriminator, fixed to layer                                                                         |
+| `zIndex?`   | `number`             | —       | Layer order; ties follow declaration order. Defaults to `0` for `background`, `100` for `overlay` and `10` otherwise. |
 
 </ApiTable>
 
@@ -258,7 +258,7 @@ export type InputLayer = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SceneOptions"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={16}>SceneOptions</ApiSourceLink>
+#### <ApiSourceLink label={"SceneOptions"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={14}>SceneOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

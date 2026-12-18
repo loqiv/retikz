@@ -14,7 +14,7 @@ const DEFAULT_PADDING = StackSchema.options[0].shape.padding.parse(undefined);
 const DEFAULT_LAYOUT = StackLayoutSchema.parse({});
 
 /** 解析后的规范化栈模型，已完成数据源展开、单元格样式继承与三边开放边框默认外观补齐，供栈编译管线消费 */
-type CanonicalStack = Omit<
+export type CanonicalStack = Omit<
   IRStack,
   'items' | 'data' | 'skeleton' | 'dataExpand' | 'layout' | 'padding' | 'border' | 'arrow'
 > & {

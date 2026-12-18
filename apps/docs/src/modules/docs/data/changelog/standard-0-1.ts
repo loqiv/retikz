@@ -14,6 +14,16 @@ export const standardV01: Release = {
       highlights: [
         {
           label: {
+            zh: '待发布（BREAKING）：直接计算面板外框',
+            en: 'Unreleased (BREAKING): compute Surface frames directly',
+          },
+          content: {
+            zh: '移除 compileSurface 和 compileSurfaceContent。InputSurfaceFrame 只描述盒模型与装饰。先用 calculateSurfaceContentProposal 扣除边距，再把选中内容的占位与槽尺寸交给 layoutSurfaceFrame，不需要额外包装组件。',
+            en: 'Removed compileSurface and compileSurfaceContent. InputSurfaceFrame describes the box and decoration. Use calculateSurfaceContentProposal to subtract padding and pass the selected allocation and slot size to layoutSurfaceFrame without adding a wrapper component.',
+          },
+        },
+        {
+          label: {
             zh: '待发布（BREAKING）：离散图例组合布局',
             en: 'Unreleased (breaking): Discrete legend composition',
           },

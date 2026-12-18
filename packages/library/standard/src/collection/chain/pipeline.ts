@@ -1,22 +1,28 @@
-import type { IRPath, IRStep, CompositeCompileContext, CompositeEvaluationResult } from '@retikz/core';
+import type { CompositeLayoutContext, CompositeLayoutRequest, IRPath, IRStep } from '@retikz/core';
 
-import { cellReferenceNode, compileCells, measureCell } from '../_cell';
-import type { CellPlacement } from '../_cell';
+import { cellReferenceNode, layoutCells, measureCell } from '../_cell';
+import type { CellAnswer, CellPlacement, CellRun } from '../_cell';
 import { layoutChainItems } from './layout';
 import { resolveChain } from './resolve';
-import type { CanonicalChainItem } from './resolve';
+import type { CanonicalChain, CanonicalChainItem } from './resolve';
 import type { IRChain } from './schema';
 import type { MeasuredChainItem } from './types';
 
-/**
- * 将链式复合组件编译为包含单元格、定位引用节点与自动连接路径的核心绘图结果
- * @description 先规范化三类输入并按深度优先顺序一次性测量所有单元格，再在主轴坐标系中完成串并联排布，最后将坐标映射回画布坐标系，在局部命名空间内为相邻单元和并行分支生成核心路径连接
- * @param source 待编译的链式复合组件 IR 节点
- * @param context 核心复合组件编译上下文，用于测量内容、创建局部作用域与构建下沉图元
- * @returns 包含全部单元格、连接路径、外框装饰与整体占用尺寸的编译结果
- */
-export const compileChain = (source: IRChain, context: CompositeCompileContext): CompositeEvaluationResult => {
-  const resolved = resolveChain(source);
+/** 链式集合 `prepare` 阶段产出的原始配置与规范化结果 */
+export type ChainStructure = { source: IRChain; resolved: CanonicalChain };
+
+/** 规范化链式集合配置并保留原始作用域与连接定义 */
+export const prepareChain = (source: IRChain): ChainStructure => ({ source, resolved: resolveChain(source) });
+
+/** 计算链式集合的尺寸贡献或单元格排布与分支连线布局 */
+export const layoutChain = (
+  structure: ChainStructure,
+  request: CompositeLayoutRequest,
+  base: CompositeLayoutContext,
+): CellAnswer => {
+  const context: CellRun = { context: base, request, ordinal: 0 };
+
+  const { source, resolved } = structure;
   const {
     items: _items,
     data: _data,
@@ -49,8 +55,8 @@ export const compileChain = (source: IRChain, context: CompositeCompileContext):
     );
   const measured = measureItems(resolved.items);
   const block = layoutChainItems(measured, resolved.layout, resolved.connection, down);
-  if (context.evaluation.kind === 'contribution')
-    return compileCells(
+  if (context.request.kind === 'contribution')
+    return layoutCells(
       [],
       { width: down ? block.height : block.width, height: down ? block.width : block.height, scope },
       context,
@@ -81,7 +87,7 @@ export const compileChain = (source: IRChain, context: CompositeCompileContext):
     return { ...options.path, type: 'path', children: [{ type: 'step', kind: 'move', to: targets.get(from)! }, step] };
   });
 
-  return compileCells(
+  return layoutCells(
     cells,
     {
       width: down ? block.height : block.width,
@@ -89,7 +95,7 @@ export const compileChain = (source: IRChain, context: CompositeCompileContext):
       scope,
       decoration: { style: defaultCell?.style, label },
       extra: [
-        context.createScope({ localNamespace: true, defaults: { reset: ['node'] } }, [...referenceNodes, ...paths]),
+        { type: 'scope', localNamespace: true, defaults: { reset: ['node'] }, children: [...referenceNodes, ...paths] },
       ],
     },
     context,

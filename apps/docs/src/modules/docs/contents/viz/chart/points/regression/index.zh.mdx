@@ -532,7 +532,7 @@ $$
 
 <ComponentPreview files="regression-fitting-flow" size="lg" hideCode type="flow" />
 
-用 `defineRegression` 声明方法语义，再用 `defineRegressionImplementation` 提供计算，分别通过 `lowerOptions.definitions.regressions` 与 `lowerOptions.implementations.regressions` 注入。JSON 只保存方法名和参数；外接引擎接入见 [Data 扩展机制](/viz/data/transform/extensions)。
+用 `defineDataRegression` 声明方法语义，再用 `defineDataRegressionImplementation` 提供计算，分别通过 `lowerOptions.definitions.dataRegressions` 与 `lowerOptions.implementations.dataRegressions` 注入。JSON 只保存方法名和参数；外接引擎接入见 [Data 扩展机制](/viz/data/transform/extensions)。
 
 下面实现一个**固定斜率拟合算法**：调用方给定斜率，算法根据观测数据自动求解截距，使残差平方和最小。它适合斜率已由先验关系确定、只需估计整体偏移的情况。
 
@@ -547,10 +547,10 @@ $$
 这个例子的拟合复杂度为 $O(N)$，单次预测为 $O(1)$。使用下面的三对观测并设置 `slope: 2`，得到 $a=4/3$；在 $x=0,1,2$ 处的预测值分别为 $4/3,10/3,16/3$。斜率由调用方指定，截距仍由当前组数据计算。
 
 ```ts
-import { defineRegressionImplementation, defineRegression, RetikzDataError } from '@retikz/data';
+import { defineDataRegressionImplementation, defineDataRegression, RetikzDataError } from '@retikz/data';
 import { literal, number, strictObject } from 'zod';
 
-export const fixedSlopeFit = defineRegression({
+export const fixedSlopeFit = defineDataRegression({
   kind: 'fixed-slope',
   schema: strictObject({
     kind: literal('fixed-slope'),
@@ -558,7 +558,7 @@ export const fixedSlopeFit = defineRegression({
   }),
 });
 /** fixedSlopeFit的本地计算实现 */
-export const fixedSlopeFitImplementation = defineRegressionImplementation({
+export const fixedSlopeFitImplementation = defineDataRegressionImplementation({
   definition: fixedSlopeFit,
   fit: (pairs, { slope }) => {
     if (pairs.length === 0) throw new RetikzDataError('fixed-slope requires at least one observation');
@@ -568,8 +568,8 @@ export const fixedSlopeFitImplementation = defineRegressionImplementation({
 });
 
 export const lowerOptions = {
-  definitions: { regressions: [fixedSlopeFit] },
-  implementations: { regressions: [fixedSlopeFitImplementation] },
+  definitions: { dataRegressions: [fixedSlopeFit] },
+  implementations: { dataRegressions: [fixedSlopeFitImplementation] },
 };
 export const rows = [
   { x: 0, y: 1 },

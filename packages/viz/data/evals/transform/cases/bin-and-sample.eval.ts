@@ -1,10 +1,10 @@
 import type { input } from 'zod';
 
-import type { TransformSchema } from '../../../src';
+import type { DataTransformSchema } from '../../../src';
 import type { DataEvalCase } from '../../create-suite';
 
 /** 自然语言任务及独立参考配置 */
-export const binAndSampleCases: Array<DataEvalCase<input<typeof TransformSchema>>> = [
+export const binAndSampleCases: Array<DataEvalCase<input<typeof DataTransformSchema>>> = [
   {
     id: 'T015',
     task: '各 region 将 sales 在 [0,100] 分成目标 5 桶，不修整边界。两边写 lo、hi，每桶交易笔数写 n。',

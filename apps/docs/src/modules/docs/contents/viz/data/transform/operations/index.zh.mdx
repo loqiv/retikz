@@ -22,7 +22,7 @@ description: 追踪变换声明如何解析参数、推进字段模型、预检�
 为了在计算真正开始前就拦截非法链路，`@retikz/data` 把一次变换拆成三个角色：
 
 - **声明**（Declaration / Operation）：纯 JSON 参数，用 `kind` 指定操作名称。
-- **语义定义**（Definition）：负责校验参数、声明读取字段、推导输出字段模型与子算子依赖。
+- **语义定义**（Definition）：负责校验参数、声明读取字段、推导输出字段模型与子算子。
 - **计算实现**（Implementation）：绑定同一份 Definition，提供真正处理行数据的函数。
 
 下面是同步执行入口的主链：先完成全部阶段的声明解析、模型推进与实现预检，全部通过后再逐阶段计算并校验结果。
@@ -49,8 +49,8 @@ description: 追踪变换声明如何解析参数、推进字段模型、预检�
 
 <ComponentAlert
   type="tip"
-  title="子算子依赖同步解析"
-  description="汇总中的 reducer、选择中的 selector 与平滑中的 regression 依赖也在这一阶段一并解析，并随对应变换阶段进入后续的实现预检。"
+  title="子算子同步解析"
+  description="汇总中的 reducer、选择中的 selector 与平滑中的 regression 子算子也在这一阶段一并解析，并随对应变换阶段进入后续的实现预检。"
 />
 
 ## 计算实现预检
@@ -59,7 +59,7 @@ description: 追踪变换声明如何解析参数、推进字段模型、预检�
 
 <ComponentPreview files="transform-preflight" type="flow" mode="simple" />
 
-匹配实现时不仅核对 `kind`，还要求 `implementation.definition === stage.definition`（同一语义定义对象引用），确保不会用语义不同的同名实现偷换契约。同步入口要求所有阶段及子算子依赖都具备同步实现；异步与外部引擎则通过执行器的 `prepare → bind → execute` 协议完成预检与单次执行。
+匹配实现时不仅核对 `kind`，还要求 `implementation.definition === stage.definition`（同一语义定义对象引用），确保不会用语义不同的同名实现偷换契约。同步入口要求所有阶段及子算子都具备同步实现；异步与外部引擎则通过执行器的 `prepare → bind → execute` 协议完成预检与单次执行。
 
 ## 结果校验
 
@@ -67,11 +67,11 @@ description: 追踪变换声明如何解析参数、推进字段模型、预检�
 
 <ComponentPreview files="transform-result" type="flow" mode="simple" />
 
-例如 `total` 已确定为连续数值字段，如果计算实现返回了字符串 `"forty"`，结果校验会立即报错并终止后续阶段。校验通过后，`applyTransforms` 返回 `{ rows, lineage? }`，`applyTransformsToDataView` 返回 `{ dataView, lineage? }`（保留完整字段模型与规范行）。
+例如 `total` 已确定为连续数值字段，如果计算实现返回了字符串 `"forty"`，结果校验会立即报错并终止后续阶段。校验通过后，`applyDataTransforms` 返回 `{ rows, lineage? }`，`applyDataTransformsToDataView` 返回 `{ dataView, lineage? }`（保留完整字段模型与规范行）。
 
 ## 完整实现流程
 
-下图给出同步入口 `applyTransforms` 的源码阅读路径：从建立视图与注册表开始，依次走完解析、预检、逐阶段计算与结果接入。
+下图给出同步入口 `applyDataTransforms` 的源码阅读路径：从建立视图与注册表开始，依次走完解析、预检、逐阶段计算与结果接入。
 
 <ComponentPreview files="transform-execution" type="flow" mode="simple" />
 
@@ -88,15 +88,15 @@ description: 追踪变换声明如何解析参数、推进字段模型、预检�
       description: '排序变换声明；`field` 必填，`order` 省略时按升序稳定排序。',
     },
     {
-      name: 'applyTransforms',
+      name: 'applyDataTransforms',
       kind: 'function',
-      type: '(rows: Array<DataRecord>, operations?: Array<IRDataTransform>, options?: ApplyTransformsOptions) => ApplyTransformsResult',
+      type: '(rows: Array<DataRecord>, operations?: Array<IRDataTransform>, options?: ApplyDataTransformsOptions) => ApplyDataTransformsResult',
       description: '同步对规范化行数组执行变换链，返回 `{ rows, lineage? }`；全链预检通过后按序计算并校验。',
     },
     {
-      name: 'applyTransformsToDataView',
+      name: 'applyDataTransformsToDataView',
       kind: 'function',
-      type: '(view: DataView, transforms?: Array<IRDataTransform>, options?: ApplyTransformsOptions) => ApplyTransformsToDataViewResult',
+      type: '(view: DataView, transforms?: Array<IRDataTransform>, options?: ApplyDataTransformsOptions) => ApplyDataTransformsToDataViewResult',
       description: '同步推进 `DataView`，返回 `{ dataView, lineage? }`，完整保留输出字段模型。',
     },
   ]}

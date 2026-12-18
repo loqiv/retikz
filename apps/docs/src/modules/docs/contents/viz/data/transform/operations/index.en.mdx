@@ -22,7 +22,7 @@ The output keeps only `team`, `total`, and `count`, with team B ordered ahead of
 To catch broken chains before touching data rows, `@retikz/data` separates three roles:
 
 - **Declaration / Operation**: plain JSON parameters with a `kind` discriminator.
-- **Definition**: validates parameters and declares input fields, output field models, and operator dependencies.
+- **Definition**: validates parameters and declares input fields, output field models, and child operators.
 - **Implementation**: binds to the exact same Definition and supplies the row-processing function.
 
 The synchronous pipeline parses declarations, advances field models, and preflights every implementation before executing stage by stage:
@@ -49,13 +49,13 @@ Each stage's output model becomes the next stage's input model, so sorting can s
 
 <ComponentAlert
   type="tip"
-  title="Operator dependencies resolve here too"
-  description="Reducer, selector, and regression dependencies referenced inside a transform are resolved during model propagation and checked together during preflight."
+  title="Child operators resolve here too"
+  description="Reducer, selector, and regression operators referenced inside a transform are resolved during model propagation and checked together during preflight."
 />
 
 ## Implementation preflight
 
-Once field models align, preflight verifies that **every stage and operator dependency has a matching implementation** before any computation starts:
+Once field models align, preflight verifies that **every stage and child operator has a matching implementation** before any computation starts:
 
 <ComponentPreview files="transform-preflight" type="flow" mode="simple" />
 
@@ -67,11 +67,11 @@ After each stage returns, its output model and typed field values are checked ag
 
 <ComponentPreview files="transform-result" type="flow" mode="simple" />
 
-If `total` is typed as continuous but an implementation returns `"forty"`, validation aborts the chain immediately. On success, `applyTransforms` returns `{ rows, lineage? }` and `applyTransformsToDataView` returns `{ dataView, lineage? }`.
+If `total` is typed as continuous but an implementation returns `"forty"`, validation aborts the chain immediately. On success, `applyDataTransforms` returns `{ rows, lineage? }` and `applyDataTransformsToDataView` returns `{ dataView, lineage? }`.
 
 ## Full execution flow
 
-Follow the synchronous `applyTransforms` source path from view creation through parsing, preflight, execution, and result ingestion:
+Follow the synchronous `applyDataTransforms` source path from view creation through parsing, preflight, execution, and result ingestion:
 
 <ComponentPreview files="transform-execution" type="flow" mode="simple" />
 
@@ -88,15 +88,15 @@ See [Transform API Reference](/viz/data/transform/reference) for full signatures
       description: 'Sort transform declaration; `field` is required and `order` defaults to ascending.',
     },
     {
-      name: 'applyTransforms',
+      name: 'applyDataTransforms',
       kind: 'function',
-      type: '(rows: Array<DataRecord>, operations?: Array<IRDataTransform>, options?: ApplyTransformsOptions) => ApplyTransformsResult',
+      type: '(rows: Array<DataRecord>, operations?: Array<IRDataTransform>, options?: ApplyDataTransformsOptions) => ApplyDataTransformsResult',
       description: 'Runs a transform chain synchronously over canonical rows and returns `{ rows, lineage? }`.',
     },
     {
-      name: 'applyTransformsToDataView',
+      name: 'applyDataTransformsToDataView',
       kind: 'function',
-      type: '(view: DataView, transforms?: Array<IRDataTransform>, options?: ApplyTransformsOptions) => ApplyTransformsToDataViewResult',
+      type: '(view: DataView, transforms?: Array<IRDataTransform>, options?: ApplyDataTransformsOptions) => ApplyDataTransformsToDataViewResult',
       description:
         'Advances a `DataView` synchronously and returns `{ dataView, lineage? }` preserving the field model.',
     },

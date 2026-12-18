@@ -1,14 +1,14 @@
-import { defineTransformImplementation } from '@retikz/data';
+import { defineDataTransformImplementation } from '@retikz/data';
 import {
-  applyTransforms,
+  applyDataTransforms,
   coerceValue,
-  defineTransform,
+  defineDataTransform,
   resolveDataRows,
   readFieldPath,
   FieldMeasurementType,
   readSourceIndex,
   tagSourceIndex,
-  resolveTransformRegistry,
+  resolveDataTransformRegistry,
 } from '@retikz/data';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
@@ -81,14 +81,14 @@ const ownRecord = <T>(key: string, value: T): Record<string, T> => {
 const inheritedRecord = <T>(key: string, value: T): Record<string, T> =>
   Object.create(ownRecord(key, value)) as Record<string, T>;
 
-const doubleDefinition = defineTransform({
+const doubleDefinition = defineDataTransform({
   kind: 'double',
   paramsSchema: object({ field: NonBlankStringSchema, as: NonBlankStringSchema }),
   inputFields: operation => [operation.params.field],
   outputModel: operation => ({ kind: 'preserve', outputs: [{ field: operation.params.as }] }),
 });
 
-const doubleDefinitionImplementation = defineTransformImplementation({
+const doubleDefinitionImplementation = defineDataTransformImplementation({
   definition: doubleDefinition,
   apply: (rows, operation) =>
     rows.map(row => ({
@@ -199,8 +199,8 @@ describe('coerce-before-transform 关键回归', () => {
       ],
       new Map([['v', FieldMeasurementType.Continuous]]),
     );
-    const stacked = applyTransforms(normalized, [{ kind: 'stack', params: { x: 'm', y: 'v' } }], {
-      registry: resolveTransformRegistry(),
+    const stacked = applyDataTransforms(normalized, [{ kind: 'stack', params: { x: 'm', y: 'v' } }], {
+      registry: resolveDataTransformRegistry(),
     }).rows;
 
     expect(stacked[1]).toMatchObject({ y0: 3, y1: 8 });
@@ -368,21 +368,21 @@ describe('自定义变换数据可移植性（契约）', () => {
         customSpec(),
         { d: [{ x: 2, y: 5 }] },
         {
-          definitions: { transforms: [doubleDefinition] },
-          implementations: { transforms: [doubleDefinitionImplementation] },
+          definitions: { dataTransforms: [doubleDefinition] },
+          implementations: { dataTransforms: [doubleDefinitionImplementation] },
         },
       ),
     ).not.toThrow();
   });
 
   it('严格模型拒绝未注册自定义输出字段', () => {
-    const missingOutputDefinition = defineTransform({
+    const missingOutputDefinition = defineDataTransform({
       kind: 'double',
       paramsSchema: doubleDefinition.schema.shape.params,
       inputFields: operation => [operation.params.field],
       outputModel: () => ({ kind: 'preserve', outputs: [] }),
     });
-    const missingOutputDefinitionImplementation = defineTransformImplementation({
+    const missingOutputDefinitionImplementation = defineDataTransformImplementation({
       definition: missingOutputDefinition,
       apply: doubleDefinitionImplementation.apply,
     });
@@ -392,8 +392,8 @@ describe('自定义变换数据可移植性（契约）', () => {
         customSpec(),
         { d: [{ x: 2, y: 5 }] },
         {
-          definitions: { transforms: [missingOutputDefinition] },
-          implementations: { transforms: [missingOutputDefinitionImplementation] },
+          definitions: { dataTransforms: [missingOutputDefinition] },
+          implementations: { dataTransforms: [missingOutputDefinitionImplementation] },
         },
       ),
     ).toThrow(/x2/);

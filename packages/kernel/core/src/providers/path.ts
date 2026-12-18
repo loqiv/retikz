@@ -1,17 +1,21 @@
-import type { AnyPathDefinition, PathDefinitionCompileContext } from '../contract';
+import type { PathDefinition, AnyPathDefinition, PathLayoutPart } from '../contract';
 import { definePath } from '../contract';
 import type { IRPathBase } from '../schemas';
 import { BuiltinPath, StrokePathSchema } from '../schemas';
 import { buildProviderRegistry } from './registry';
 
-/** 内置描边只原样返回宿主结果，不向扩展暴露其中的可变对象 */
-export const compileBuiltinStroke = (context: PathDefinitionCompileContext) => context.emitStroke();
-
-/** 标准描边 path：复用 core 的 stroke emission */
-const strokePath = definePath<IRPathBase>({
+/** 内置描边与外部定义使用同一组布局及绘制能力 */
+export const strokePath: PathDefinition<IRPathBase, PathLayoutPart<'stroke'>> = definePath<
+  IRPathBase,
+  PathLayoutPart<'stroke'>
+>({
   name: BuiltinPath.Stroke,
   schema: StrokePathSchema,
-  compile: compileBuiltinStroke,
+  layout: ({ layoutStroke }) => {
+    const part = layoutStroke();
+    return part === null ? null : { boundsPoints: part.boundsPoints, outputInput: part };
+  },
+  emit: ({ emitPart }, part) => emitPart(part),
 });
 
 /** 内置 path provider 注册项 */

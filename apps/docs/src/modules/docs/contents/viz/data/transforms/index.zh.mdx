@@ -20,7 +20,7 @@ description: 按场景浏览 12 种内置数据变换的输出粒度、适用任
 
 ## 变换与算子的分工
 
-许多变换内部复用[计算算子](/viz/data/operators)：例如同样是 `sum` 归约器，放入 `summarize` 会输出每组一行汇总，放入 `annotate` 则会把总和附加到每条明细行；`select` 与 `relate` 复用行选择器，`smooth` 复用回归拟合器。像 `sort`、`stack` 这类直接操作行序列的变换则无需额外算子。
+许多变换内部复用[计算算子](/viz/data/operators)：例如同样是 `sum` 归约器，放入 `summarize` 会输出每组一行汇总，放入 `annotate` 则会把总和附加到每条明细行；`select` 与 `relate` 复用选择器，`smooth` 复用拟合器。像 `sort`、`stack` 这类直接操作行序列的变换则无需额外算子。
 
 多条变换可以按顺序放进数组串联执行（例如先 `summarize` 按地区求和，再 `sort` 按总额降序），后一步直接消费前一步产出的行与字段模型。
 

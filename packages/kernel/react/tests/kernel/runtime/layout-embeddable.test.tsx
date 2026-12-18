@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { AnyCompositeDefinition, CompositeCoreProviderKey, CoreDependencyProvider } from '@retikz/core';
+import type { CompositeCoreProviderKey, CoreDependencyProvider } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite } from '@retikz/core';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import type { FC } from 'react';
@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { literal, string } from 'zod';
 
 import { Layout, Node } from '../../../src';
+import { emptyFixtureLayout } from '../../helpers/layout-fixture';
 import { mountedMarkup } from '../../helpers/mounted-markup';
 
 type FixtureProps = { id: string; data: unknown };
@@ -18,7 +19,7 @@ type EmbeddableFixture = FC<FixtureProps> & {
   inputEmbedAdapter?: InputEmbedAdapter<FixtureProps>;
 };
 
-const definitionOf = (key: CompositeCoreProviderKey): AnyCompositeDefinition => {
+const definitionOf = (key: CompositeCoreProviderKey) => {
   const schema = CompositeBaseSchema.extend({
     namespace: literal(key.namespace),
     type: literal(key.type),
@@ -28,7 +29,9 @@ const definitionOf = (key: CompositeCoreProviderKey): AnyCompositeDefinition => 
     namespace: key.namespace,
     type: key.type,
     schema,
-    compile: node => ({
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: node => ({
       children: [{ type: 'node', id: `${key.namespace}-${node.panelId}`, position: [0, 0], text: node.panelId }],
     }),
   });
