@@ -18,13 +18,7 @@ export type BranchDiagramProps = Omit<BranchDiagramOptions, 'nodes' | 'branches'
     children?: ReactNode;
   };
 
-/**
- * 收集 `<BranchDiagram>` 的 JSX 属性与平级 `<BranchNode>` / `<Branch>` 子节点，组装为 Vanilla `BranchDiagramOptions`
- * @param props `<BranchDiagram>` 组件属性
- * @param rejectHostProps 嵌入模式为 `true`，此时传入独立 `<Layout>` 宿主属性将抛出错误
- * @returns 对应的 Vanilla `BranchDiagramOptions` 对象
- * @throws {RetikzLaneReactError} 嵌入模式传入宿主属性时抛出 `LANE_REACT_BRANCH_HOST_PROPS_INVALID`；包含非法子节点时抛出 `LANE_REACT_BRANCH_CHILD_INVALID`
- */
+/** 收集 `<BranchDiagram>` 属性与平级 `<BranchNode>` / `<Branch>` 子节点并组装为 `BranchDiagramOptions`。嵌入模式传入独立宿主属性或包含非法子节点时抛出 `RetikzLaneReactError` */
 export const collectBranchDiagramInput = (
   props: BranchDiagramProps,
   rejectHostProps: boolean,
@@ -63,13 +57,7 @@ export const collectBranchDiagramInput = (
   return { ...input, nodes, branches };
 };
 
-/**
- * 将嵌入在 `<Layout>` 内的 `<BranchDiagram>` 属性转换为 Vanilla 嵌入配置
- * @param props 收集到的组件属性对象
- * @param _context React 嵌入收集上下文
- * @returns 对应的 `BranchDiagramOptions`
- * @throws {RetikzLaneReactError} 传入独立宿主属性或非法子节点时抛出对应错误码
- */
+/** 将嵌入在 `<Layout>` 内的 `<BranchDiagram>` 属性转换为 Vanilla 嵌入配置。传入独立宿主属性或非法子节点时抛出 `RetikzLaneReactError` */
 export const createBranchDiagramInput = (
   props: Readonly<Record<string, unknown>>,
   _context: ReactInputEmbedContext,

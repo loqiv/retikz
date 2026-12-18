@@ -23,11 +23,7 @@ import type {
 } from '../../contract';
 import { doFlowBoundsOverlap, findFlowCurveObstacleIntervals, getFlowCurveBounds } from '../../shared';
 
-/**
- * 复用 Core 弯曲控制点公式将 `FlowBendRoute` 转换为三次贝塞尔曲线段
- * @param route 已确定参数的弯曲参考路线
- * @returns 对应的三次贝塞尔 `CurveSegment`
- */
+/** 复用 Core 弯曲控制点公式将 `FlowBendRoute` 转换为三次贝塞尔曲线段 */
 export const createFlowBendCurve = (route: FlowBendRoute): CurveSegment => {
   const from: Position = [...route.points[0]],
     to: Position = [...route.points[1]];
@@ -39,11 +35,7 @@ export const createFlowBendCurve = (route: FlowBendRoute): CurveSegment => {
   return { kind: 'cubicBezier', from, to, control1, control2 };
 };
 
-/**
- * 将数值贝塞尔参考路线转换为 Math `CurveSegment` 以便复用曲线求值与相交检测
- * @param route 二次或三次贝塞尔参考路线
- * @returns 对应的 `CurveSegment`
- */
+/** 将数值贝塞尔参考路线转换为 Math `CurveSegment` 以便复用曲线求值与相交检测 */
 export const createFlowBezierCurve = (route: FlowBezierRoute): CurveSegment =>
   route.kind === 'curve'
     ? { kind: 'quadraticBezier', from: [...route.points[0]], to: [...route.points[1]], control: [...route.control] }
@@ -55,13 +47,7 @@ export const createFlowBezierCurve = (route: FlowBezierRoute): CurveSegment =>
         control2: [...route.control2],
       };
 
-/**
- * 收集单条关系路由寻优时需参与避让的障碍包围盒（排除不可见布局容器及起止端点的祖先分组外框）
- * @param input 布局计算输入（含元素树与叶节点外边距）
- * @param elementLayouts 全部元素的根坐标系布局矩形
- * @param relation 待评估的关系输入
- * @returns 障碍元素标识与含外边距包围盒列表
- */
+/** 收集单条关系路由寻优时需参与避让的障碍包围盒（排除不可见布局容器及起止端点的祖先分组外框） */
 export const flowEdgeObstacles = (
   input: InputFlowLayoutComputation,
   elementLayouts: ReadonlyArray<FlowLayoutElementOutput>,
@@ -103,13 +89,7 @@ export const flowEdgeObstacles = (
   return collect(input.elements);
 };
 
-/**
- * 检测穿点样条各曲线段与障碍物的接触情况，跨段合并连续接触区间后忽略首尾端点自身的连接区
- * @param route 已解析点列的穿点样条参考路线
- * @param relation 对应的关系输入
- * @param obstacles 障碍元素列表
- * @returns 与样条发生非端点碰撞的障碍元素 `id` 列表
- */
+/** 检测穿点样条各曲线段与障碍物的接触情况，跨段合并连续接触区间后忽略首尾端点自身连接区 */
 export const flowSmoothConflicts = (
   route: FlowSmoothRoute,
   relation: InputFlowLayoutEdge,
@@ -179,12 +159,7 @@ const routeCommands = (route: FlowLayoutRoute): Array<PathCommand> => {
   return commands;
 };
 
-/**
- * 计算折线中点处的紧凑关系标签预留矩形
- * @param points 折线顶点序列
- * @param size 测量得到的标签宽高
- * @returns Flow 根坐标系下的标签预留矩形
- */
+/** 计算折线中点处的紧凑关系标签预留矩形 */
 export const compactRouteLabelBounds = (
   points: ReadonlyArray<Readonly<Position>>,
   size: FlowLayoutSize,
@@ -223,12 +198,7 @@ export const compactRouteLabelBounds = (
   };
 };
 
-/**
- * 基于参考路线与标签定位参数估算关系标签的预留矩形（倾斜标签返回旋转后的轴对齐包围盒）
- * @param route 关系的参考路线
- * @param relation 包含标签测量尺寸与可选定位配置的关系输入
- * @returns Flow 根坐标系下的标签预留矩形；无标签或路线无法采样时返回 `undefined`
- */
+/** 基于参考路线与标签定位参数估算关系标签的预留矩形（倾斜标签返回旋转后的轴对齐包围盒，无标签或无法采样时返回 `undefined`） */
 export const flowRouteLabelBounds = (route: FlowLayoutRoute, relation: InputFlowLayoutEdge): BoundsRect | undefined => {
   if (relation.labelSize === undefined) return undefined;
 
@@ -261,13 +231,7 @@ export const flowRouteLabelBounds = (route: FlowLayoutRoute, relation: InputFlow
   return boundsToRect(boundsOf(corners)!);
 };
 
-/**
- * 按碰撞障碍数量与累计接触参数跨度为一条弯曲候选路线评分
- * @param route 候选弯曲参考路线
- * @param relation 对应的关系输入
- * @param obstacles 障碍元素列表
- * @returns `[冲突障碍数, 累计接触参数跨度]` 二元组
- */
+/** 按碰撞障碍数量与累计接触参数跨度为一条弯曲候选路线评分，返回 `[冲突障碍数, 累计接触参数跨度]` */
 export const scoreFlowBendNodes = (
   route: FlowBendRoute,
   relation: InputFlowLayoutEdge,
@@ -295,12 +259,7 @@ export const scoreFlowBendNodes = (
   return [count, span];
 };
 
-/**
- * 将弯曲参考几何计算失败包装为可定位至原始关系的 `RetikzLinkError` 并抛出
- * @param edgeIndex 关系在输入中的索引
- * @param relation 对应的关系输入
- * @param cause 底层 Core 抛出的原始异常
- */
+/** 将弯曲参考几何计算失败包装为可定位至原始关系的 `RetikzLinkError` 并抛出 */
 export const flowBendGeometryFailure = (edgeIndex: number, relation: InputFlowLayoutEdge, cause: unknown): never => {
   throw new RetikzLinkError({
     code: RetikzLinkErrorCode.FlowMaterializationFailed,

@@ -149,16 +149,7 @@ type BranchOutputData = {
 
 type BranchOutput = LaneFoundationOutput<BranchOutputData>;
 
-/**
- * 求解分支图布局：依次执行拓扑解析、节点尺寸测量、布局求解、路径物化与外框布局
- * @param source 分支图 IR
- * @param request 当前复合布局请求
- * @param context 当前复合组件布局上下文
- * @param definition 选定的 Branch 布局定义
- * @param options 合并后的 Lane 扩展选项（或预解析结果）
- * @returns 分支图的尺寸贡献或包含外框布局与输出数据的布局结果
- * @throws {RetikzLaneError} 测量失败、共享连接段样式冲突、布局输出违约或物化失败时抛出对应错误码
- */
+/** 求解分支图布局：依次执行拓扑解析、节点测量、布局求解、路径物化与外框布局。测量、共享段样式冲突、布局违约或物化失败时抛出 `RetikzLaneError` */
 export const layoutBranchDiagram = (
   source: IRBranchDiagram,
   request: CompositeLayoutRequest,

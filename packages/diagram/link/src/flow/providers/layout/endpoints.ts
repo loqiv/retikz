@@ -19,26 +19,13 @@ export type FlowEdgeEndpoints = Readonly<{
   target: FlowEndpointTarget;
 }>;
 
-/**
- * 在浮点容差范围内判断两个端点坐标是否重合
- * @param a 第一个端点坐标
- * @param b 第二个端点坐标
- * @returns 两坐标在容差内重合时返回 `true`
- */
+/** 在浮点容差范围内判断两个端点坐标是否重合 */
 export const areFlowEndpointsCoincident = (a: Readonly<Position>, b: Readonly<Position>): boolean =>
   a.every(
     (value, axis) => Math.abs(value - b[axis]) <= Number.EPSILON * 64 * Math.max(1, Math.abs(value), Math.abs(b[axis])),
   );
 
-/**
- * 解析单个关系端点在 Flow 根坐标系中的参考坐标；指定 `anchor` 时查询真实 Core 边界，否则返回元素中心
- * @param target 关系端点目标
- * @param elements 全部元素的根坐标系布局矩形
- * @param context 布局执行上下文（当 `target.anchor` 存在时必需）
- * @param origin 可选的来源关系索引与端点侧
- * @returns 端点在 Flow 根坐标系中的坐标
- * @throws {RetikzLinkError} 缺少执行上下文或目标元素无布局矩形时抛出 `LINK_FLOW_LAYOUT_OUTPUT_INVALID`
- */
+/** 解析单个关系端点在 Flow 根坐标系中的参考坐标：指定 `anchor` 时查询真实 Core 边界，否则返回元素中心。缺少执行上下文或目标元素无布局矩形时抛出 `RetikzLinkError` */
 export const resolveFlowEndpointPosition = (
   target: FlowEndpointTarget,
   elements: ReadonlyArray<FlowLayoutElementOutput>,
@@ -85,14 +72,7 @@ const allocationFailure = (record: EndpointRecord, reason: string): never => {
   });
 };
 
-/**
- * 按元素与侧边汇总关系端点约束，保留固定 `anchor` 并在各侧为请求分离的端点分配均分槽位
- * @param input 布局计算输入
- * @param elements 全部元素的最终根坐标系布局矩形
- * @param context 可选的布局执行上下文，用于核验固定锚点与同侧落点是否重合
- * @returns 与输入关系顺序一致的起止端点分配结果列表
- * @throws {RetikzLinkError} 固定锚点冲突或同侧无可用分离槽位时抛出 `LINK_FLOW_CONSTRAINT_UNSATISFIABLE`
- */
+/** 按元素与侧边汇总关系端点约束，保留固定 `anchor` 并在各侧为请求分离的端点分配均分槽位。固定锚点冲突或无可用分离槽位时抛出 `RetikzLinkError` */
 export const allocateFlowEndpoints = (
   input: InputFlowLayoutComputation,
   elements: ReadonlyArray<FlowLayoutElementOutput>,

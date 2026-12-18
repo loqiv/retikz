@@ -34,14 +34,7 @@ import {
 import type { FlowEndpointTarget } from '../schemas';
 import { FLOW_BEND_ANGLES, FlowRoutingKind, collapseFlowPoints } from '../shared';
 
-/**
- * 抛出可定位至布局输出字段路径的 `LINK_FLOW_LAYOUT_OUTPUT_INVALID` 错误
- * @param definition 产出无效结果的布局定义
- * @param path 出错字段在布局输出中的路径
- * @param reason 违反的具体契约原因
- * @param relatedIds 关联的元素或关系端点 `id` 列表
- * @param cause 可选底层异常原因
- */
+/** 抛出可定位至布局输出字段路径的 `LINK_FLOW_LAYOUT_OUTPUT_INVALID` 错误 */
 export const invalidOutput = (
   definition: FlowLayoutDefinition,
   path: ReadonlyArray<string | number>,
@@ -90,11 +83,7 @@ const parseLayoutBounds = (
   return bounds;
 };
 
-/**
- * 按深度优先前序将嵌套的 Flow 布局元素树展开为扁平数组
- * @param elements 顶层或子级元素列表
- * @returns 包含所有祖先与后代的扁平元素列表
- */
+/** 按深度优先前序将嵌套的 Flow 布局元素树展开为扁平数组 */
 export const flattenElements = (
   elements: ReadonlyArray<InputFlowLayoutElement>,
 ): ReadonlyArray<InputFlowLayoutElement> =>
@@ -229,13 +218,7 @@ export type PlacementRecord = Readonly<{
   output: FlowLayoutPlacementOutput;
 }>;
 
-/**
- * 校验布局回调传给 `placeLayout` 的容器参数与直接子项顺序是否与输入完全一致
- * @param definition 当前执行的 Flow 布局定义
- * @param expected 输入树中对应的固定排列容器
- * @param input 布局回调实际传入 `placeLayout` 的参数
- * @throws {RetikzLinkError} 配置、排除列表或直接子项顺序不匹配时抛出 `LINK_FLOW_LAYOUT_OUTPUT_INVALID`
- */
+/** 校验布局回调传给 `placeLayout` 的容器参数与直接子项顺序是否与输入完全一致。配置、排除列表或顺序不匹配时抛出 `RetikzLinkError` */
 export const assertPlacementInput = (
   definition: FlowLayoutDefinition,
   expected: InputFlowLayoutContainer,
@@ -284,14 +267,7 @@ export const assertPlacementInput = (
   }
 };
 
-/**
- * 校验 `placeLayout` 返回的容器与直接子项边界，确保子项顺序完整且保留测量尺寸
- * @param definition 当前执行的 Flow 布局定义
- * @param input 传给 `placeLayout` 的容器排列输入
- * @param value `placeLayout` 返回的原始排列输出
- * @returns 校验通过的规范排列输出
- * @throws {RetikzLinkError} 覆盖数量、子项标识、数值有限性或尺寸不匹配时抛出 `LINK_FLOW_LAYOUT_OUTPUT_INVALID`
- */
+/** 校验 `placeLayout` 返回的容器与直接子项边界，确保子项顺序完整且保留测量尺寸。不满足时抛出 `RetikzLinkError` */
 export const parsePlacementOutput = (
   definition: FlowLayoutDefinition,
   input: InputFlowLayoutPlacement,
@@ -326,14 +302,7 @@ export const parsePlacementOutput = (
   return { bounds: parseLayoutBounds(value.bounds, definition, [...path, 'bounds']), elements };
 };
 
-/**
- * 核对输入树中每个固定排列容器均已恰好调用一次 `placeLayout`，且最终输出严格保留了其相对排版结果
- * @param definition 当前执行的 Flow 布局定义
- * @param input 完整的布局计算输入
- * @param output 已校验的最终布局输出
- * @param records 本次布局期间记录的全部 `placeLayout` 调用映射
- * @throws {RetikzLinkError} 缺少调用或最终输出篡改了容器与子项相对几何时抛出 `LINK_FLOW_LAYOUT_OUTPUT_INVALID`
- */
+/** 核对输入树中每个固定排列容器均已恰好调用一次 `placeLayout` 且最终输出严格保留其相对几何。缺漏调用或篡改几何时抛出 `RetikzLinkError` */
 export const assertRecordedPlacements = (
   definition: FlowLayoutDefinition,
   input: InputFlowLayoutComputation,
@@ -539,15 +508,7 @@ const assertRoute = (
   }
 };
 
-/**
- * 全面校验并归一化 Flow 布局回调输出：检查元素覆盖、尺寸保持、包含关系、兄弟无重叠、端点约束、路由参数值域及标签预留尺寸
- * @param definition 当前执行的 Flow 布局定义
- * @param input 已测量的布局计算输入
- * @param value 布局回调返回的原始输出
- * @param context 布局执行上下文，用于核验端点坐标与分离约束
- * @returns 通过全部契约校验并归一化的布局输出
- * @throws {RetikzLinkError} 任意元素、端点、路由或标签违反布局契约时抛出 `LINK_FLOW_LAYOUT_OUTPUT_INVALID`
- */
+/** 全面校验并归一化 Flow 布局回调输出，核验元素覆盖、尺寸、包含关系、兄弟无重叠、端点约束、路由参数值域与标签尺寸。违反任一契约时抛出 `RetikzLinkError` */
 export const parseFlowLayoutOutput = (
   definition: FlowLayoutDefinition,
   input: InputFlowLayoutComputation,
