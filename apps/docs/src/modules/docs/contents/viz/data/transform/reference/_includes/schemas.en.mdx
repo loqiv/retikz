@@ -8,17 +8,17 @@ Configuration is inherited from executor defaults, host configuration, then the 
 
 <ZodSchema name="DataTransformDeclarationSchema" />
 
-## TransformSchema
+## DataTransformSchema
 
 Every transform uses `{ kind, params }`. Custom parameters must be JSON objects; rows, functions, and source handles are supplied at runtime.
 
 <ZodSchema name="DataTransformSchema" />
 
-## CustomTransformSchema
+## CustomDataTransformSchema
 
 This schema checks the JSON shape. The registered Definition validates exact parameters with its paramsSchema.
 
-<ZodSchema name="CustomTransformSchema" />
+<ZodSchema name="CustomDataTransformSchema" />
 
 ## SelectorOperationSchema
 
@@ -36,8 +36,8 @@ Shared reducer operation configuration. Additional custom fields must be JSON va
 
 <ZodSchema name="ReducerMetricsSchema" />
 
-## RegressionMethodSchema
+## DataRegressionMethodSchema
 
 The selected Definition validates method-specific parameters; see [Regression operators](/viz/data/operators/regression).
 
-<ZodSchema name="RegressionMethodSchema" />
+<ZodSchema name="DataRegressionMethodSchema" />

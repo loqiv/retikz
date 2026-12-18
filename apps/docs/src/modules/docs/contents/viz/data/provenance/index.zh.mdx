@@ -12,11 +12,11 @@ description: 追踪输出行对应的原始输入记录，并按需记录变换�
 
 ## 接入方式
 
-在 `applyTransforms`（或 `applyTransformsToDataView`）中开启 `provenance: true` 建立行来源，开启 `lineage: true` 记录默认执行事件：
+在 `applyDataTransforms`（或 `applyDataTransformsToDataView`）中开启 `provenance: true` 建立行来源，开启 `lineage: true` 记录默认执行事件：
 
 ```ts
 import type { IRDataTransform } from '@retikz/data';
-import { applyTransforms, readSourceIndices } from '@retikz/data';
+import { applyDataTransforms, readSourceIndices } from '@retikz/data';
 
 const sourceRows = [
   { region: 'East', period: 1, revenue: 3 },
@@ -35,7 +35,7 @@ const operations: Array<IRDataTransform> = [
   },
 ];
 
-const { rows, lineage } = applyTransforms(sourceRows, operations, { provenance: true, lineage: true });
+const { rows, lineage } = applyDataTransforms(sourceRows, operations, { provenance: true, lineage: true });
 const indices = readSourceIndices(rows[0]); // [2, 3]，对应 West 的两条原始明细
 const details = indices?.map(index => sourceRows[index]);
 console.log(details, lineage?.events);
@@ -111,7 +111,7 @@ console.log(details, lineage?.events);
 />
 
 ```ts
-const result = applyTransforms(sourceRows, operations, {
+const result = applyDataTransforms(sourceRows, operations, {
   provenance: true,
   lineage: {
     sink: event => console.log(event),

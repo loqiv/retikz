@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataSortTransform } from '@retikz/data';
 
 import { rowOrganizationRowsOf, rowOrganizationGroupByOf } from './row-organization.data';
@@ -21,4 +21,4 @@ export const rowSortOperationOf = (values: RowSortValues): IRDataSortTransform =
 
 /** 执行真实排序，保留输入字段及行数 */
 export const rowSortResultOf = (values: RowSortValues): Array<DataRecord> =>
-  applyTransforms(rowSortRowsOf(), [rowSortOperationOf(values)]).rows;
+  applyDataTransforms(rowSortRowsOf(), [rowSortOperationOf(values)]).rows;

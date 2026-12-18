@@ -24,7 +24,7 @@ import { BuiltinDataScale } from './constants';
 import { defineScale } from './contract';
 import type { ScaleDefinition, ScaleResolution, ScaleResolveContext, ScaleValue } from './contract';
 
-/** 连续映射共享的实例参数 */
+/** 连续数值比例尺共用的实例参数 Schema（`nice` 与 `clamp`） */
 const continuousParamsSchema = strictObject({
   nice: boolean()
     .default(false)
@@ -86,7 +86,7 @@ const DEFAULT_ORDINAL = ordinalParamsSchema.parse({});
 const DEFAULT_BAND = bandParamsSchema.parse({});
 const DEFAULT_POINT = pointParamsSchema.parse({});
 
-/** 从有限观测推断 extent，空数据保持数学默认域 */
+/** 解析连续比例尺的输入域：优先校验并使用显式 `domain`，否则从有限样本中求极值，无有效样本时回落到 `emptyFallback` */
 const numericDomain = (
   context: ScaleResolveContext,
   valid: (value: number) => boolean = () => true,
@@ -111,14 +111,14 @@ const numericDomain = (
   return minimum === Infinity ? emptyFallback : [minimum, maximum];
 };
 
-/** 读取显式或宿主缺省范围，不引入视觉默认值 */
+/** 读取比例尺的输出范围（显式 `range` 优先于宿主 `defaultRange`），缺失或为空时抛错 */
 const outputRange = (context: ScaleResolveContext): Array<ScaleValue> => {
   const range = context.range ?? context.defaultRange;
   if (range === undefined || range.length === 0) throw new RetikzDataError('scale requires an output range');
   return [...range];
 };
 
-/** 连续数值映射使用两端数值范围 */
+/** 读取连续数值比例尺的两端有限数字输出范围，未传时默认回落到 `[0, 1]` */
 const numericRange = (context: ScaleResolveContext): [number, number] => {
   const range = context.range ?? context.defaultRange ?? [0, 1];
   if (range.length !== 2 || !isFiniteNumber(range[0]) || !isFiniteNumber(range[1]))
@@ -126,7 +126,7 @@ const numericRange = (context: ScaleResolveContext): [number, number] => {
   return [range[0], range[1]];
 };
 
-/** 连续 D3 映射的数学结果，重建始终使用独立副本 */
+/** 将 D3 连续比例尺封装为 `ScaleResolution`，提供前置合法性过滤与基于独立副本的 `rebuild` */
 const continuousResolution = (
   scale: D3ScaleContinuousNumeric<number, number>,
   options: { valid?: (value: number) => boolean } = {},
@@ -162,8 +162,11 @@ const continuousResolution = (
   };
 };
 
+/** 连续与时间比例尺的字段兼容性判断：排除显式分类字段 */
 const isContinuousFieldCompatible = (fieldType: FieldMeasurementType | undefined): boolean =>
   fieldType !== FieldMeasurementType.Categorical;
+
+/** 分类比例尺的字段兼容性判断：排除显式时间字段 */
 const isCategoryFieldCompatible = (fieldType: FieldMeasurementType | undefined): boolean =>
   fieldType !== FieldMeasurementType.Temporal;
 
@@ -329,7 +332,7 @@ const timeDefinition = defineScale({
   },
 });
 
-/** 分类值域保持首次出现顺序，缺值不加入分类 */
+/** 按首次出现顺序去重构建分类输入域，跳过 `null` 缺失值 */
 const categoryDomain = (context: ScaleResolveContext): Array<string | number | boolean> => {
   const domain = new Set<string | number | boolean>();
   for (const value of context.domain ?? context.values) if (value !== null) domain.add(value);
@@ -360,7 +363,7 @@ const ordinalDefinition = defineScale({
   },
 });
 
-/** band/point 的分类映射结果，只有 band 提供区间宽度 */
+/** 将 D3 `band` / `point` 比例尺封装为 `ScaleResolution`；`band` 映射返回区间中心点并提供 `bandwidth` */
 const categoryResolution = (
   scale:
     | ReturnType<typeof d3ScaleBand<string | number | boolean>>
@@ -420,7 +423,7 @@ const pointDefinition = defineScale({
     ),
 });
 
-/** 分档映射和边界均来自同一 D3 实例 */
+/** 将 D3 分档比例尺（`quantize` / `quantile` / `threshold`）封装为带 `thresholds` 边界的 `ScaleResolution` */
 const binsResolution = (
   domain: Array<number>,
   range: Array<ScaleValue>,
@@ -478,7 +481,7 @@ const thresholdDefinition = defineScale({
   },
 });
 
-/** 保留单向和发散色带的既有退化分支，配色资源由宿主提供 */
+/** 构建顺序（`sequential`）与发散（`diverging`）渐变映射：优先使用显式颜色端点插值，否则回落到已注册的命名插值器 */
 const gradientResolution = (
   context: ScaleResolveContext,
   scheme: string | undefined,

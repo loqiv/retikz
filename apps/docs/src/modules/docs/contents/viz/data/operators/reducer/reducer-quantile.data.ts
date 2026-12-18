@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataTransform } from '@retikz/data';
 
 import { operatorSamplesOf } from '../operator-samples.data';
@@ -20,4 +20,4 @@ export const reducerQuantileRowsOf = (values: ReducerQuantileValues): Array<Data
 
 /** 执行本节规约，返回真实汇总行 */
 export const reducerQuantileResultOf = (values: ReducerQuantileValues): Array<DataRecord> =>
-  applyTransforms(reducerQuantileRowsOf(values), [reducerQuantileOperationOf(values)]).rows;
+  applyDataTransforms(reducerQuantileRowsOf(values), [reducerQuantileOperationOf(values)]).rows;

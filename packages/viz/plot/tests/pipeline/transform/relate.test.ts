@@ -1,4 +1,4 @@
-import { resolveTransformRegistry } from '@retikz/data';
+import { resolveDataTransformRegistry } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import { collectSourceFields } from '../../../src/pipeline/source-fields';
@@ -45,6 +45,6 @@ describe('关联变换', () => {
       ],
     });
 
-    expect([...collectSourceFields(spec, resolveTransformRegistry())].sort()).toEqual(['id', 'value', 'x']);
+    expect([...collectSourceFields(spec, resolveDataTransformRegistry())].sort()).toEqual(['id', 'value', 'x']);
   });
 });

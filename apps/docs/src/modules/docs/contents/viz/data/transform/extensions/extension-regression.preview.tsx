@@ -1,40 +1,48 @@
-import { PlotScale, PathMark, Plot, PlotAxis, PointMark } from '@retikz/plot-react';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
+import { DataTransformComparison } from '@/modules/docs/components/data-transform-comparison';
 
 import type { ExtensionRegressionValues } from './extension-regression.data';
-import { originOperation, originSamplesOf } from './extension-regression.data';
-import { throughOrigin, throughOriginImplementation } from './extension-regression.definition';
+import { originPredictionsOf, originSamplesOf } from './extension-regression.data';
 import { extensionRegressionI18n } from './extension-regression.i18n';
 
 /** 控件与语言输入 */
 export type ExtensionRegressionPreviewProps = ExtensionRegressionValues & { lang?: Lang };
-/** 注册自定义模型，smooth 负责采样，PathMark 连接预测行 */
+
+/** 对比原始观测与 smooth 采样的过原点预测行（trendX = 0 时 trendY 恒为 0） */
 export const ExtensionRegressionPreview: FC<ExtensionRegressionPreviewProps> = props => {
   const { lang = 'zh', offset } = props;
   const i18n = extensionRegressionI18n[lang];
+  const rows = originSamplesOf(offset);
+  const result = originPredictionsOf(offset);
+
   return (
-    <Plot
-      rows={originSamplesOf(offset)}
-      width={420}
-      height={260}
-      definitions={{ regressions: [throughOrigin] }}
-      implementations={{ regressions: [throughOriginImplementation] }}
-    >
-      <PlotScale dimension="x" type="linear" domain={[-0.5, 6.5]} />
-      <PlotScale dimension="y" type="linear" domain={[-3, 19]} />
-      <PointMark
-        encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } } }}
-        properties={{ fill: '#94a3b8', size: 5 }}
-      />
-      <PathMark
-        transforms={[{ operation: originOperation }]}
-        encodings={{ order: 'trendX', position: { x: { field: 'trendX' }, y: { field: 'trendY' } } }}
-        properties={{ stroke: '#2563eb', strokeWidth: 2 }}
-      />
-      <PlotAxis dimension="x" title={i18n.x} />
-      <PlotAxis dimension="y" title={i18n.y} grid />
-    </Plot>
+    <DataTransformComparison
+      source={{
+        dataReference: 'extension-regression-source',
+        rows,
+        columns: ['x', 'y'].map(field => ({ id: field, field, header: field })),
+        caption: i18n.source,
+        columnWidth: 74,
+        highlight: { columnIds: ['x', 'y'] },
+      }}
+      result={{
+        dataReference: 'extension-regression-result',
+        rows: result,
+        columns: ['trendX', 'trendY'].map(field => ({
+          id: field,
+          field,
+          header: field,
+          formatter: { name: 'number', options: { specifier: '.2~f' } },
+        })),
+        caption: i18n.result,
+        columnWidth: 78,
+        highlight: { columnIds: ['trendX', 'trendY'] },
+      }}
+      host="smooth"
+      operation="through-origin"
+      context="extent: [0, 6]"
+    />
   );
 };

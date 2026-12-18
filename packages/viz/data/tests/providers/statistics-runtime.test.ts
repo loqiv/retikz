@@ -6,12 +6,12 @@ import {
   BuiltinReducerOperationKind,
   BuiltinSelectorOperationKind,
   DataSortOrder,
-  DEFAULT_TRANSFORM_CONTEXT,
-  defineRowSelector,
-  defineStatisticsReducer,
-  resolveRowSelectorRegistry,
-  resolveStatisticsReducerRegistry,
-  RowSelectorTie,
+  DEFAULT_DATA_TRANSFORM_CONTEXT,
+  defineDataSelector,
+  defineDataReducer,
+  resolveDataSelectorRegistry,
+  resolveDataReducerRegistry,
+  DataSelectorTie,
 } from '../../src';
 import { reducerInputFields, reducerOutputFields, resolveReducerComputation } from '../../src/operators/reducer';
 import { resolveSelectorComputation, selectorInputFields } from '../../src/operators/selector';
@@ -23,49 +23,49 @@ describe('统计提供者运行时', () => {
     expect(
       resolveReducerComputation(
         { kind: BuiltinReducerOperationKind.Count, as: 'result' },
-        DEFAULT_TRANSFORM_CONTEXT,
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )(rows),
     ).toEqual({ result: 6 });
     expect(
       resolveReducerComputation(
         { kind: BuiltinReducerOperationKind.Sum, field: 'value', as: 'result' },
-        DEFAULT_TRANSFORM_CONTEXT,
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )(rows),
     ).toEqual({ result: 14 });
     expect(
       resolveReducerComputation(
         { kind: BuiltinReducerOperationKind.Mean, field: 'value', as: 'result' },
-        DEFAULT_TRANSFORM_CONTEXT,
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )(rows),
     ).toEqual({ result: 14 / 3 });
     expect(
       resolveReducerComputation(
         { kind: BuiltinReducerOperationKind.Median, field: 'value', as: 'result' },
-        DEFAULT_TRANSFORM_CONTEXT,
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )(rows),
     ).toEqual({ result: 4 });
     expect(
       resolveReducerComputation(
         { kind: BuiltinReducerOperationKind.Min, field: 'value', as: 'result' },
-        DEFAULT_TRANSFORM_CONTEXT,
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )(rows),
     ).toEqual({ result: 1 });
     expect(
       resolveReducerComputation(
         { kind: BuiltinReducerOperationKind.Max, field: 'value', as: 'result' },
-        DEFAULT_TRANSFORM_CONTEXT,
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )(rows),
     ).toEqual({ result: 9 });
     expect(
       resolveReducerComputation(
         { kind: BuiltinReducerOperationKind.Extent, field: 'value', as: { min: 'low', max: 'high' } },
-        DEFAULT_TRANSFORM_CONTEXT,
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )(rows),
     ).toEqual({ low: 1, high: 9 });
     expect(
       resolveReducerComputation(
         { kind: BuiltinReducerOperationKind.Quantile, field: 'value', p: 0.25, as: 'result' },
-        DEFAULT_TRANSFORM_CONTEXT,
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )(rows),
     ).toEqual({ result: 2.5 });
   });
@@ -77,7 +77,7 @@ describe('统计提供者运行时', () => {
     ) =>
       resolveReducerComputation(
         { kind, field: 'value', as: 'result' },
-        DEFAULT_TRANSFORM_CONTEXT,
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )(values.map(value => ({ value }))).result;
 
     expect(reduce([1e308, 1e308], BuiltinReducerOperationKind.Mean)).toBe(1e308);
@@ -92,19 +92,19 @@ describe('统计提供者运行时', () => {
     expect(
       resolveReducerComputation(
         { kind: BuiltinReducerOperationKind.Min, field: 'value', as: 'result' },
-        DEFAULT_TRANSFORM_CONTEXT,
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )(rows),
     ).toEqual({ result: 1 });
     expect(
       resolveReducerComputation(
         { kind: BuiltinReducerOperationKind.Max, field: 'value', as: 'result' },
-        DEFAULT_TRANSFORM_CONTEXT,
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )(rows),
     ).toEqual({ result: 1_000_000 });
     expect(
       resolveReducerComputation(
         { kind: BuiltinReducerOperationKind.Extent, field: 'value', as: { min: 'low', max: 'high' } },
-        DEFAULT_TRANSFORM_CONTEXT,
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )(rows),
     ).toEqual({ low: 1, high: 1_000_000 });
     expect(
@@ -116,7 +116,7 @@ describe('统计提供者运行时', () => {
           upperP: 0.75,
           outputs: { lower: 'lower', upper: 'upper', min: 'min', max: 'max' },
         },
-        DEFAULT_TRANSFORM_CONTEXT,
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )(rows),
     ).toMatchObject({ min: 1, max: 1_000_000 });
   });
@@ -135,18 +135,18 @@ describe('统计提供者运行时', () => {
     ];
 
     for (const operation of identityOperations) {
-      expect(resolveReducerComputation(operation, DEFAULT_TRANSFORM_CONTEXT)([])).toEqual({ result: 0 });
+      expect(resolveReducerComputation(operation, DEFAULT_DATA_TRANSFORM_CONTEXT)([])).toEqual({ result: 0 });
     }
 
     for (const operation of undefinedScalarOperations) {
-      const out = resolveReducerComputation(operation, DEFAULT_TRANSFORM_CONTEXT)([]);
+      const out = resolveReducerComputation(operation, DEFAULT_DATA_TRANSFORM_CONTEXT)([]);
 
       expect(Number.isNaN(out.result)).toBe(true);
     }
 
     const extent = resolveReducerComputation(
       { kind: BuiltinReducerOperationKind.Extent, field: 'value', as: { min: 'low', max: 'high' } },
-      DEFAULT_TRANSFORM_CONTEXT,
+      DEFAULT_DATA_TRANSFORM_CONTEXT,
     )([]);
 
     expect(Number.isNaN(extent.low)).toBe(true);
@@ -173,7 +173,7 @@ describe('统计提供者运行时', () => {
         },
         whisker: { kind: 'spread' },
       },
-      DEFAULT_TRANSFORM_CONTEXT,
+      DEFAULT_DATA_TRANSFORM_CONTEXT,
     )([]);
 
     expect(band.count).toBe(0);
@@ -210,7 +210,7 @@ describe('统计提供者运行时', () => {
     expect(
       resolveReducerComputation(
         operation,
-        DEFAULT_TRANSFORM_CONTEXT,
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )([{ value: 0 }, { value: 1 }, { value: 2 }, { value: 3 }, { value: 100 }]),
     ).toEqual({
       lower: 1,
@@ -236,7 +236,7 @@ describe('统计提供者运行时', () => {
           outputs: { lower: 'lower', upper: 'upper', whiskerMin: 'whiskerMin', whiskerMax: 'whiskerMax' },
           whisker: { kind: 'minMax' },
         },
-        DEFAULT_TRANSFORM_CONTEXT,
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )([{ value: 0 }, { value: 1 }, { value: 2 }, { value: 3 }, { value: 100 }]),
     ).toEqual({ lower: 1, upper: 3, whiskerMin: 0, whiskerMax: 100 });
   });
@@ -264,13 +264,13 @@ describe('统计提供者运行时', () => {
       { id: 'invalid', value: Number.NaN },
     ];
     const selectIds = (operation: IRDataSelectorOperation) =>
-      resolveSelectorComputation(operation, DEFAULT_TRANSFORM_CONTEXT)(rows).map(selection => selection.row.id);
+      resolveSelectorComputation(operation, DEFAULT_DATA_TRANSFORM_CONTEXT)(rows).map(selection => selection.row.id);
 
     expect(selectIds({ kind: BuiltinSelectorOperationKind.Min, by: 'value' })).toEqual(['first-min']);
-    expect(selectIds({ kind: BuiltinSelectorOperationKind.Min, by: 'value', tie: RowSelectorTie.Last })).toEqual([
+    expect(selectIds({ kind: BuiltinSelectorOperationKind.Min, by: 'value', tie: DataSelectorTie.Last })).toEqual([
       'last-min',
     ]);
-    expect(selectIds({ kind: BuiltinSelectorOperationKind.Min, by: 'value', tie: RowSelectorTie.All })).toEqual([
+    expect(selectIds({ kind: BuiltinSelectorOperationKind.Min, by: 'value', tie: DataSelectorTie.All })).toEqual([
       'first-min',
       'last-min',
     ]);
@@ -288,22 +288,25 @@ describe('统计提供者运行时', () => {
     expect(
       resolveSelectorComputation(
         { kind: BuiltinSelectorOperationKind.First, orderBy },
-        DEFAULT_TRANSFORM_CONTEXT,
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )(rows),
     ).toEqual([{ row: rows[1], rank: 1 }]);
     expect(
-      resolveSelectorComputation({ kind: BuiltinSelectorOperationKind.Last, orderBy }, DEFAULT_TRANSFORM_CONTEXT)(rows),
+      resolveSelectorComputation(
+        { kind: BuiltinSelectorOperationKind.Last, orderBy },
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
+      )(rows),
     ).toEqual([{ row: rows[0], rank: 1 }]);
     expect(
       resolveSelectorComputation(
         { kind: BuiltinSelectorOperationKind.Nth, orderBy, index: 1 },
-        DEFAULT_TRANSFORM_CONTEXT,
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )(rows),
     ).toEqual([{ row: rows[2], rank: 2 }]);
     expect(
       resolveSelectorComputation(
         { kind: BuiltinSelectorOperationKind.Nth, orderBy, index: 3 },
-        DEFAULT_TRANSFORM_CONTEXT,
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )(rows),
     ).toEqual([]);
   });
@@ -318,14 +321,14 @@ describe('统计提供者运行时', () => {
 
     expect(
       resolveSelectorComputation(
-        { kind: BuiltinSelectorOperationKind.Top, by: 'value', n: 2, tie: RowSelectorTie.All },
-        DEFAULT_TRANSFORM_CONTEXT,
+        { kind: BuiltinSelectorOperationKind.Top, by: 'value', n: 2, tie: DataSelectorTie.All },
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )(rows).map(selection => selection.row.id),
     ).toEqual(['high', 'tie-first', 'tie-last']);
     expect(
       resolveSelectorComputation(
-        { kind: BuiltinSelectorOperationKind.Bottom, by: 'value', n: 2, tie: RowSelectorTie.Last },
-        DEFAULT_TRANSFORM_CONTEXT,
+        { kind: BuiltinSelectorOperationKind.Bottom, by: 'value', n: 2, tie: DataSelectorTie.Last },
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )(rows).map(selection => selection.row.id),
     ).toEqual(['low', 'tie-last']);
   });
@@ -333,7 +336,7 @@ describe('统计提供者运行时', () => {
   it('选择分位数带和扩展栅栏之外的行', () => {
     const rows = [{ value: 0 }, { value: 1 }, { value: 2 }, { value: 3 }, { value: 100 }];
     const selectValues = (operation: IRDataSelectorOperation) =>
-      resolveSelectorComputation(operation, DEFAULT_TRANSFORM_CONTEXT)(rows).map(selection => selection.row.value);
+      resolveSelectorComputation(operation, DEFAULT_DATA_TRANSFORM_CONTEXT)(rows).map(selection => selection.row.value);
     const base = {
       kind: BuiltinSelectorOperationKind.OutsideQuantileBand,
       field: 'value',
@@ -363,13 +366,13 @@ describe('统计提供者运行时', () => {
     ];
 
     for (const operation of operations) {
-      expect(resolveSelectorComputation(operation, DEFAULT_TRANSFORM_CONTEXT)([])).toEqual([]);
+      expect(resolveSelectorComputation(operation, DEFAULT_DATA_TRANSFORM_CONTEXT)([])).toEqual([]);
     }
 
     expect(
       resolveSelectorComputation(
         { kind: BuiltinSelectorOperationKind.Min, by: 'value' },
-        DEFAULT_TRANSFORM_CONTEXT,
+        DEFAULT_DATA_TRANSFORM_CONTEXT,
       )([{ value: Number.NaN }, { value: Infinity }]),
     ).toEqual([]);
   });
@@ -383,18 +386,18 @@ describe('统计提供者运行时', () => {
       }),
     ).toEqual(['group', 'value']);
 
-    const reducer = defineStatisticsReducer({
+    const reducer = defineDataReducer({
       kind: 'custom-total',
       schema: strictObject({ kind: literal('custom-total') }),
       outputs: () => [],
     });
 
-    const selector = defineRowSelector({ kind: 'custom-row', schema: strictObject({ kind: literal('custom-row') }) });
+    const selector = defineDataSelector({ kind: 'custom-row', schema: strictObject({ kind: literal('custom-row') }) });
 
-    expect(() => resolveStatisticsReducerRegistry([reducer, reducer])).toThrow(
+    expect(() => resolveDataReducerRegistry([reducer, reducer])).toThrow(
       'data: duplicate statistics reducer registration: "custom-total"',
     );
-    expect(() => resolveRowSelectorRegistry([selector, selector])).toThrow(
+    expect(() => resolveDataSelectorRegistry([selector, selector])).toThrow(
       'data: duplicate row selector registration: "custom-row"',
     );
     expect(() => reducerInputFields({ kind: 'unknown-reducer' })).toThrow(

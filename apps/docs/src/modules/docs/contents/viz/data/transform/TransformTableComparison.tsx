@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { IRDataTransform } from '@retikz/data';
 import { Layout, Scope, Node } from '@retikz/react';
 import { DetailColumn } from '@retikz/table-react';
@@ -18,7 +18,7 @@ export type TransformTableComparisonProps = {
 /** Table 仅显示 Data 执行结果，不参与统计计算 */
 export const TransformTableComparison: FC<TransformTableComparisonProps> = props => {
   const { operations, before, after } = props;
-  const result = applyTransforms(mechanismRows, operations).rows;
+  const result = applyDataTransforms(mechanismRows, operations).rows;
   const layout = {
     columnSize: { kind: 'fixed' as const, value: 72 },
     rowSize: { kind: 'fixed' as const, value: 28 },

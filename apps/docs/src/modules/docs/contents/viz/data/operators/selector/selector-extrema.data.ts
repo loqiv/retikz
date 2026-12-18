@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataTransform } from '@retikz/data';
 
 /** 极值行示例的可写输入 */
@@ -31,4 +31,4 @@ export const selectorExtremaRowsOf = (values: SelectorExtremaValues): Array<Data
 
 /** 执行选择变换，返回原始记录与排名字段 */
 export const selectorExtremaResultOf = (values: SelectorExtremaValues): Array<DataRecord> =>
-  applyTransforms(selectorExtremaRowsOf(values), [selectorExtremaOperationOf(values)]).rows;
+  applyDataTransforms(selectorExtremaRowsOf(values), [selectorExtremaOperationOf(values)]).rows;

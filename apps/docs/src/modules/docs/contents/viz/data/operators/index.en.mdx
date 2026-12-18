@@ -46,12 +46,13 @@ Aggregate a group of rows into one or more statistical fields—see [reducer](/v
 
 Fit `(x, y)` observations into prediction models—see [regression](/viz/data/operators/regression).
 
-| Operator      | Purpose        | Description                                                 |
-| ------------- | -------------- | ----------------------------------------------------------- |
-| `auto`        | Auto selection | Evaluates candidate methods and picks the best-scoring fit  |
-| `linear`      | Linear         | Fits $y = a + bx$                                           |
-| `quadratic`   | Quadratic      | Fits $y = a + bx + cx^2$                                    |
-| `polynomial`  | Polynomial     | Fits degree 2–6 polynomial curves                           |
-| `logarithmic` | Logarithmic    | Fits $y = a + b\ln x$ (requires $x > 0$)                    |
-| `exponential` | Exponential    | Fits $y = ae^{bx}$ (requires $y > 0$)                       |
-| `power`       | Power          | Fits $y = ax^b$ (requires $x, y > 0$ and predicted $x > 0$) |
+| Operator      | Purpose     | Description                                                 |
+| ------------- | ----------- | ----------------------------------------------------------- |
+| `linear`      | Linear      | Fits $y = a + bx$                                           |
+| `quadratic`   | Quadratic   | Fits $y = a + bx + cx^2$                                    |
+| `polynomial`  | Polynomial  | Fits degree 2–6 polynomial curves                           |
+| `logarithmic` | Logarithmic | Fits $y = a + b\ln x$ (requires $x > 0$)                    |
+| `exponential` | Exponential | Fits $y = ae^{bx}$ (requires $y > 0$)                       |
+| `power`       | Power       | Fits $y = ax^b$ (requires $x, y > 0$ and predicted $x > 0$) |
+
+> Inside the `smooth` transform, you can also set `method: { kind: 'auto', candidates? }` to evaluate multiple atomic candidates and pick the best-scoring fit—see [regression](/viz/data/operators/regression#auto--automatic-selection-smooth-transform).

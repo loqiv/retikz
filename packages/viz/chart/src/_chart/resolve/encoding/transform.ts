@@ -2,7 +2,7 @@ import type {
   DataTransformOutputDescriptor,
   DataTransformOutputModel,
   IRDataReducerOperation,
-  TransformSemanticContext,
+  DataTransformSemanticContext,
   IRDataTransform,
 } from '@retikz/data';
 import { BuiltinDataTransform } from '@retikz/data';
@@ -81,11 +81,11 @@ const parseAggregateMapping = (
   }
 };
 
-const transformContextOf = (context: ChartEncodingResolveContext): TransformSemanticContext => ({
+const transformContextOf = (context: ChartEncodingResolveContext): DataTransformSemanticContext => ({
   model: context.source.data.model ?? [],
-  statisticsReducerRegistry: context.runtime.reducers,
-  regressionRegistry: context.runtime.regressions,
-  rowSelectorRegistry: context.runtime.selectors,
+  dataReducerRegistry: context.runtime.reducers,
+  dataRegressionRegistry: context.runtime.regressions,
+  dataSelectorRegistry: context.runtime.selectors,
 });
 
 const canonicalJson = (value: unknown): string => {

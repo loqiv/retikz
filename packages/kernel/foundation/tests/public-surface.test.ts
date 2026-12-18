@@ -1,7 +1,14 @@
+import type { AssertEqual, Awaitable } from '@retikz/foundation';
 import * as foundation from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 
+const assertAwaitableMatchesUnion: AssertEqual<Awaitable<number>, number | Promise<number>> = true;
+
 describe('基础公共面', () => {
+  it('导出 Awaitable 类型工具', () => {
+    expect(assertAwaitableMatchesUnion).toBe(true);
+  });
+
   it('仅从其根导出声明的运行时符号', () => {
     expect(Object.keys(foundation).sort()).toEqual(
       [

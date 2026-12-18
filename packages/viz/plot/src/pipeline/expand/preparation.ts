@@ -117,12 +117,12 @@ export const preparePlotData = async <TSource = never>(
   const executor =
     request.dataTransformExecutor ??
     createDataTransformExecutor<TSource>({
-      transformImplementations: options.implementations?.transforms,
-      statisticsReducerImplementations: options.implementations?.statisticsReducers,
-      rowSelectorImplementations: options.implementations?.rowSelectors,
-      regressionImplementations: options.implementations?.regressions,
+      dataTransformImplementations: options.implementations?.dataTransforms,
+      dataReducerImplementations: options.implementations?.dataReducers,
+      dataSelectorImplementations: options.implementations?.dataSelectors,
+      dataRegressionImplementations: options.implementations?.dataRegressions,
     });
-  const semantic = { transformRegistry: registries.transformRegistry, ...registries.transformContext };
+  const semantic = { dataTransformRegistry: registries.dataTransformRegistry, ...registries.transformContext };
   const descriptor = describeDataTransformInput(input);
   assertFieldOrders(descriptor.model, registries.fieldOrderRegistry);
   const rootResolution = resolveDataTransforms(spec.transform ?? [], descriptor.model, semantic);

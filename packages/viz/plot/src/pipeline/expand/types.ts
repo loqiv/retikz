@@ -1,9 +1,9 @@
 import type {
-  AnyRegressionDefinition,
-  AnyRowSelectorDefinition,
-  AnyStatisticsReducerDefinition,
-  AnyTransformDefinition,
-  ApplyTransformsOptions,
+  AnyDataRegressionDefinition,
+  AnyDataSelectorDefinition,
+  AnyDataReducerDefinition,
+  AnyDataTransformDefinition,
+  ApplyDataTransformsOptions,
   FieldFormatDefinition,
   FieldOrderDefinition,
   FieldResolver,
@@ -57,13 +57,13 @@ export type PlotDefinitions = {
    */
   coordinates?: Array<AnyCoordinateDefinition>;
   /** 自定义数据变换定义列表，与内置变换共用同一注册表 */
-  transforms?: Array<AnyTransformDefinition>;
+  dataTransforms?: Array<AnyDataTransformDefinition>;
   /** 当前运行注入的回归拟合定义列表 */
-  regressions?: Array<AnyRegressionDefinition>;
+  dataRegressions?: Array<AnyDataRegressionDefinition>;
   /** 自定义统计归约器定义列表，与内置归约器共用同一注册表 */
-  statisticsReducers?: Array<AnyStatisticsReducerDefinition>;
+  dataReducers?: Array<AnyDataReducerDefinition>;
   /** 自定义行选择器定义列表，与内置选择器共用同一注册表 */
-  rowSelectors?: Array<AnyRowSelectorDefinition>;
+  dataSelectors?: Array<AnyDataSelectorDefinition>;
   /** 自定义比例尺定义列表，位置比例尺与通道比例尺共用注册表 */
   scales?: Array<ScaleDefinition>;
   /** 自定义通道定义列表，位置、标签、图元、作用域、节点与路径通道共用注册表 */
@@ -76,14 +76,14 @@ export type PlotDefinitions = {
 
 /** Plot 使用的本地同步数据计算实现集合 */
 export type PlotImplementations = {
-  /** 本地同步 transform 实现；通用 Promise 执行器经异步作者准备接入 */
-  transforms?: ApplyTransformsOptions['transformImplementations'];
-  /** 本地同步 reducer 实现 */
-  statisticsReducers?: ApplyTransformsOptions['statisticsReducerImplementations'];
-  /** 本地同步 selector 实现 */
-  rowSelectors?: ApplyTransformsOptions['rowSelectorImplementations'];
-  /** 本地同步 regression 实现 */
-  regressions?: ApplyTransformsOptions['regressionImplementations'];
+  /** 本地同步数据变换实现；通用 Promise 执行器经异步作者准备接入 */
+  dataTransforms?: ApplyDataTransformsOptions['dataTransformImplementations'];
+  /** 本地同步数据归约实现 */
+  dataReducers?: ApplyDataTransformsOptions['dataReducerImplementations'];
+  /** 本地同步数据选择实现 */
+  dataSelectors?: ApplyDataTransformsOptions['dataSelectorImplementations'];
+  /** 本地同步数据回归实现 */
+  dataRegressions?: ApplyDataTransformsOptions['dataRegressionImplementations'];
 };
 
 /** `createPlotCompositeDefinitions` 的运行时编译选项 */

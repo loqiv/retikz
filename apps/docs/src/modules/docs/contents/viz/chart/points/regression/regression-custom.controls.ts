@@ -32,6 +32,6 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
       ],
     }),
     canonicalValues: { slope: 2 },
-    relatedApis: ['defineRegression', 'RegressionChart'],
+    relatedApis: ['defineDataRegression', 'RegressionChart'],
   } satisfies PreviewControlContract;
 };

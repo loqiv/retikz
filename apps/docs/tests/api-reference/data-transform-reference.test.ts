@@ -51,13 +51,13 @@ describe('合并数据变换参考', () => {
     const title = merged.split(/^#### /gmu)[1].split('\n')[0];
     expect([...title.matchAll(/>([^<]+)<\/ApiSourceLink>/gu)].map(link => link[1])).toEqual([
       'IRDataTransform',
-      'TransformSchema',
+      'DataTransformSchema',
     ]);
     for (const link of title.matchAll(/<ApiSourceLink\b[^>]+/gu)) {
       const file = link[0].match(/path=\{"([^"]+)"\}/u)![1];
       const line = Number(link[0].match(/startLine=\{(\d+)\}/u)![1]);
       const source = readFileSync(path.resolve(import.meta.dirname, '../../../..', file), 'utf8');
-      expect(source.split(/\r?\n/u)[line - 1]).toMatch(/IRDataTransform|TransformSchema/u);
+      expect(source.split(/\r?\n/u)[line - 1]).toMatch(/IRDataTransform|DataTransformSchema/u);
     }
   });
 

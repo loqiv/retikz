@@ -1,6 +1,8 @@
 /** @retikz/foundation 中文 JSDoc 的审阅后英文投影 */
 const translations: Readonly<Record<string, string>> = {
   '判断值是否为非 `null` 且非数组的对象值': 'Checks whether a value is a non-`null`, non-array object value',
+  '表示直接返回的值或解析为该值的 Promise': 'Represents a direct value or a Promise resolving to that value',
+  '直接返回或 Promise 解析后的值类型': 'Value type returned directly or resolved by a Promise',
   '仅排除原始值、`null` 与数组，不校验原型链；`Date`、`Map` 等对象实例同样返回 `true`':
     'Excludes primitives, `null`, and arrays without checking the prototype chain; object instances such as `Date` and `Map` also return `true`',
   待判断的值: 'Value to check',

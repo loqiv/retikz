@@ -32,6 +32,7 @@
 ## 注释与 JSDoc
 
 - JSDoc 默认必须写：导出类型（含导出的 `*Props`、`IR*` 等衍生类型）、接口、函数、组件、重要内部 helper、public props 和复杂对象字段都要注释；纯推断 / 重命名别名（如 `ValueOf`、`z.infer`、re-export 收窄）仅在同文件内语义自明时可省略。JSDoc 必须挂在最终 `export` 声明上，不得错挂在私有辅助类型上，批处理/解构导出同样不得漏写。
+- 详略按公开边界分级：只有包对外导出的声明（经 `package.json` `exports` / 根 `index.ts` 导出及其可达契约）需要按[公开 JSDoc 规范](../../docs/standard/jsdoc.md)编写完整 `@template` / `@param` / `@returns` / `@throws` 等标签；纯包内使用的符号（含未从根入口重导出的模块内 `export` 与内部 helper）只需简短说明用途（有非显而易见约束或副作用时再补一句），不写完整标签块。
 - JSDoc 写在声明处；文件头、import、re-export 和纯 barrel 默认不写说明，不用普通注释重复文件名、入口职责或导出分组。位于文件首行的声明仍按声明规则注释；整文件待办可在首行写 `// TODO-任务短名: ...` 并与正文空一行（见 [跨版本 TODO](../../develop/reference/todo.md)）。
 - 注释和 JSDoc 默认用中文；Zod `.describe(...)` 仍用英文描述契约。
 - 函数对象参数在函数 JSDoc 中只用单个 `@param` 整体描述语义，不展开 `@param obj.prop` 逐属性罗列，也不在函数签名中内联大片带逐字段注释的匿名对象字面量；对象字段较多（如 ≥5 个）、被复用或需要逐属性说明时，优先提取具名 `type` 并在 `type` 声明处逐属性写 JSDoc（短小且单次使用的自明内部对象不作预防性抽象）。

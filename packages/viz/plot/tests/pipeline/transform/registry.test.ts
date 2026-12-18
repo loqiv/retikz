@@ -1,15 +1,15 @@
-import { defineTransformImplementation } from '@retikz/data';
+import { defineDataTransformImplementation } from '@retikz/data';
 import type { DataRecord } from '@retikz/data';
 import {
-  applyTransforms,
-  defineTransform,
+  applyDataTransforms,
+  defineDataTransform,
   BuiltinDataTransform,
   DataTransformBindingClass,
   DataTransformFieldEffect,
   DataTransformPhase,
   readSourceIndices,
   tagSourceIndex,
-  resolveTransformRegistry,
+  resolveDataTransformRegistry,
 } from '@retikz/data';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
@@ -21,14 +21,14 @@ import type { IRPlot } from '../../../src/schemas';
 import { PlotSchema } from '../../../src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
 
-const doubleDefinition = defineTransform({
+const doubleDefinition = defineDataTransform({
   kind: 'double',
   paramsSchema: object({ field: NonBlankStringSchema, as: NonBlankStringSchema }),
   inputFields: operation => [operation.params.field],
   outputModel: operation => ({ kind: 'preserve', outputs: [{ field: operation.params.as }] }),
 });
 
-const doubleDefinitionImplementation = defineTransformImplementation({
+const doubleDefinitionImplementation = defineDataTransformImplementation({
   definition: doubleDefinition,
   apply: (rows, operation) =>
     rows.map(row => ({
@@ -37,7 +37,7 @@ const doubleDefinitionImplementation = defineTransformImplementation({
     })),
 });
 
-const groupSumDefinition = defineTransform({
+const groupSumDefinition = defineDataTransform({
   kind: 'group-sum',
   paramsSchema: object({ groupBy: NonBlankStringSchema, field: NonBlankStringSchema, as: NonBlankStringSchema }),
   inputFields: operation => [operation.params.groupBy, operation.params.field],
@@ -50,7 +50,7 @@ const groupSumDefinition = defineTransform({
   }),
 });
 
-const groupSumDefinitionImplementation = defineTransformImplementation({
+const groupSumDefinitionImplementation = defineDataTransformImplementation({
   definition: groupSumDefinition,
   apply: (rows, operation, context) => {
     const groups = new Map<string, Array<DataRecord>>();
@@ -81,8 +81,10 @@ const compile = (
     { version: 1, type: 'scene', children: [spec] },
     {
       composites: createPlotCompositeDefinitions(datasets, {
-        definitions: { transforms: definitions },
-        implementations: { transforms: definitions.includes(doubleDefinition) ? [doubleDefinitionImplementation] : [] },
+        definitions: { dataTransforms: definitions },
+        implementations: {
+          dataTransforms: definitions.includes(doubleDefinition) ? [doubleDefinitionImplementation] : [],
+        },
       }),
     },
   ).scene;
@@ -109,13 +111,13 @@ const pointSpec = (transform: IRPlot['transform']): IRPlot =>
 
 describe('转换注册表（契约）', () => {
   it('内置注册表包含所有转换类型', () => {
-    const registry = resolveTransformRegistry();
+    const registry = resolveDataTransformRegistry();
 
     expect([...registry.keys()].sort()).toEqual(Object.values(BuiltinDataTransform).sort());
   });
 
   it('发布可现场绑定绘图转换的时间表', () => {
-    const registry = resolveTransformRegistry();
+    const registry = resolveDataTransformRegistry();
 
     expect(registry.get(BuiltinDataTransform.Stack)?.schedule).toEqual({
       phase: DataTransformPhase.CumulativeDerive,
@@ -157,24 +159,24 @@ describe('转换注册表（契约）', () => {
   });
 
   it('重复自定义或内置注册抛出', () => {
-    expect(() => resolveTransformRegistry([doubleDefinition, doubleDefinition])).toThrow(
+    expect(() => resolveDataTransformRegistry([doubleDefinition, doubleDefinition])).toThrow(
       /duplicate transform registration/i,
     );
 
-    const builtinCollision = defineTransform({
+    const builtinCollision = defineDataTransform({
       kind: 'sort',
       paramsSchema: object({}),
       outputModel: () => ({ kind: 'preserve', outputs: [] }),
     });
 
-    expect(() => resolveTransformRegistry([builtinCollision])).toThrow(/duplicate transform registration/i);
+    expect(() => resolveDataTransformRegistry([builtinCollision])).toThrow(/duplicate transform registration/i);
   });
 
   it('自定义转换应用使用相同的注册表管线', () => {
-    const registry = resolveTransformRegistry([doubleDefinition]);
-    const rows = applyTransforms([{ x: 2, y: 5 }], [{ kind: 'double', params: { field: 'x', as: 'x2' } }], {
+    const registry = resolveDataTransformRegistry([doubleDefinition]);
+    const rows = applyDataTransforms([{ x: 2, y: 5 }], [{ kind: 'double', params: { field: 'x', as: 'x2' } }], {
       registry,
-      transformImplementations: [doubleDefinitionImplementation],
+      dataTransformImplementations: [doubleDefinitionImplementation],
     }).rows;
 
     expect(rows).toEqual([{ x: 2, y: 5, x2: 4 }]);
@@ -182,7 +184,7 @@ describe('转换注册表（契约）', () => {
 
   it('输入及输出字段参与源字段收集', () => {
     const spec = pointSpec([{ operation: { kind: 'double', params: { field: 'x', as: 'x2' } } }]);
-    const fields = collectSourceFields(spec, resolveTransformRegistry([doubleDefinition]));
+    const fields = collectSourceFields(spec, resolveDataTransformRegistry([doubleDefinition]));
 
     expect([...fields].sort()).toEqual(['x', 'y']);
   });
@@ -205,7 +207,7 @@ describe('转换注册表（契约）', () => {
   });
 
   it('未注册自定义输出字段时严格模型校验拒绝', () => {
-    const missingOutputDefinition = defineTransform({
+    const missingOutputDefinition = defineDataTransform({
       kind: 'double',
       paramsSchema: doubleDefinition.schema.shape.params,
       inputFields: operation => [operation.params.field],
@@ -217,15 +219,15 @@ describe('转换注册表（契约）', () => {
   });
 
   it('自定义组来源跟踪源索引', () => {
-    const registry = resolveTransformRegistry([groupSumDefinition]);
-    const rows = applyTransforms(
+    const registry = resolveDataTransformRegistry([groupSumDefinition]);
+    const rows = applyDataTransforms(
       tagSourceIndex([
         { group: 'A', value: 2 },
         { group: 'A', value: 3 },
         { group: 'B', value: 5 },
       ]),
       [{ kind: 'group-sum', params: { groupBy: 'group', field: 'value', as: 'total' } }],
-      { registry, transformImplementations: [groupSumDefinitionImplementation] },
+      { registry, dataTransformImplementations: [groupSumDefinitionImplementation] },
     ).rows;
 
     expect(rows).toEqual([
@@ -237,14 +239,14 @@ describe('转换注册表（契约）', () => {
   });
 
   it('自定义然后内置链使用一个注册表', () => {
-    const registry = resolveTransformRegistry([doubleDefinition]);
-    const rows = applyTransforms(
+    const registry = resolveDataTransformRegistry([doubleDefinition]);
+    const rows = applyDataTransforms(
       [{ x: 2 }, { x: 1 }],
       [
         { kind: 'double', params: { field: 'x', as: 'x2' } },
         { kind: 'sort', params: { field: 'x2', order: 'descending' } },
       ],
-      { registry, transformImplementations: [doubleDefinitionImplementation] },
+      { registry, dataTransformImplementations: [doubleDefinitionImplementation] },
     ).rows;
 
     expect(rows.map(row => row.x2)).toEqual([4, 2]);

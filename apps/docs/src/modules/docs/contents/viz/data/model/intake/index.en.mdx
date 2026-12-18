@@ -3,7 +3,7 @@ title: Data Intake
 description: Map source paths, parse built-in formats, order categories, and validate bad values so external data aligns cleanly with your field model.
 ---
 
-Once logical fields are defined in [Field Types](/viz/data/model/field-types), data intake connects real external rows to that contract: map physical paths, parse stored values, determine category order, and decide how to handle invalid values. Interactive examples below use Plot to visualize `@retikz/data` outputs.
+Once logical fields are defined in [Field Types](/viz/data/model/field-types), data intake connects real external rows to that contract: map physical paths, parse stored values, determine category order, and decide how to handle invalid values. Examples below call `@retikz/data` APIs directly and compare raw input rows against outputs side by side (orange highlights active inputs; blue highlights outputs).
 
 ## Field mapping
 
@@ -15,16 +15,22 @@ Physical paths support dot notation (such as `pricing.amount`): lookup checks fo
 import type { FieldSourcePathMap } from '@retikz/data';
 
 const fieldMap: FieldSourcePathMap | undefined =
-  source === 'finance' ? { month: 'period', revenue: 'amount' } : undefined;
+  source === 'finance'
+    ? { month: 'period', revenue: 'amount' }
+    : source === 'nested'
+      ? { revenue: 'pricing.amount' }
+      : undefined;
 ```
 
-Switch between the actual, forecast, and finance datasets below. Finance uses `period` and `amount`, aligned via `fieldMap` so downstream code always references `month` and `revenue`.
+Switch between the finance, nested, and matching-key datasets below: finance remaps top-level `period` and `amount`, nested drills into `pricing.amount` (while omitting `month` reads the same key name), and downstream code always references `month` and `revenue`.
 
 <ComponentPreview
-  files={['source-binding', 'source-binding-preview.tsx', 'source-binding.data.ts']}
-  defaultSourceFile="source-binding-preview.tsx"
-  size="lg"
-  caption="Downstream always references month and revenue; only the finance source uses fieldMap."
+  files={['source-binding', 'source-binding.data.ts', 'source-binding.preview.tsx']}
+  defaultSourceFile="source-binding.data.ts"
+  mode="showcase"
+  size="md"
+  previewClassName="h-62 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="Downstream always references month and revenue; finance remaps top-level keys, nested drills into pricing.amount, and matching keys need no fieldMap."
 />
 
 `fieldMap` changes only where values are read—not how they are converted. When remapping paths, declare `type` or `format` explicitly in `model`.
@@ -49,10 +55,12 @@ A format implies its measurement type; any explicit `type` must agree. When a fo
 Switch between canonical, mixed, and report datasets below:
 
 <ComponentPreview
-  files={['value-parsing', 'value-parsing-preview.tsx', 'value-parsing.data.ts']}
-  defaultSourceFile="value-parsing-preview.tsx"
-  size="lg"
-  caption="Canonical and mixed data use default coercion; report data uses slashDate and percent."
+  files={['value-parsing', 'value-parsing.data.ts', 'value-parsing.preview.tsx']}
+  defaultSourceFile="value-parsing.data.ts"
+  mode="showcase"
+  size="md"
+  previewClassName="h-62 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="Canonical and mixed data use default coercion; report data uses slashDate and percent to produce millisecond timestamps and decimal ratios."
 />
 
 ## Category order
@@ -67,10 +75,12 @@ Switch between canonical, mixed, and report datasets below:
 | Non-empty array, e.g. `['S', 'M', 'L']`      | Listed categories first, remaining observed categories appended   |
 
 <ComponentPreview
-  files={['data-model-order', 'data-model-order-preview.tsx', 'data-model-order.data.ts']}
-  defaultSourceFile="data-model-order-preview.tsx"
-  size="lg"
-  caption="Source rows stay XL, S, L, M; order updates the category domain without reordering rows."
+  files={['data-model-order', 'data-model-order.data.ts', 'data-model-order.preview.tsx']}
+  defaultSourceFile="data-model-order.data.ts"
+  mode="showcase"
+  size="md"
+  previewClassName="h-52 sm:h-54 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="Source rows on the left stay XL, S, L, M; order updates only the output category domain without reordering rows."
 />
 
 `order` arranges the **category domain**, not row order—use the [sort transform](/viz/data/transforms/row-organization) to reorder rows. When calling `@retikz/data` directly, validate named orders with `assertFieldOrders()` and compute the ordered domain with `resolveCategoryDomain()`.
@@ -78,10 +88,12 @@ Switch between canonical, mixed, and report datasets below:
 Keep version labels as strings. Lexicographic sorting puts `'10.18'` before `'10.2'`, whereas `order: 'naturalAscending'` compares integer segments and yields `10.2 → 10.18`:
 
 <ComponentPreview
-  files={['version-order', 'version-order.preview.tsx', 'version-order.data.ts']}
-  defaultSourceFile="version-order.preview.tsx"
-  size="lg"
-  caption="Natural ascending is default; switch to ascending to compare version positions and color domains."
+  files={['version-order', 'version-order.data.ts', 'version-order.preview.tsx']}
+  defaultSourceFile="version-order.data.ts"
+  mode="showcase"
+  size="md"
+  previewClassName="h-52 sm:h-54 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="Natural ascending is default; switch to alphabetical or custom label-length order to compare the output category domain."
 />
 
 Natural ordering compares arbitrary-length ASCII integer segments without precision loss; equivalent labels such as `'v02'` and `'v2'` preserve appearance order while staying distinct categories.
@@ -104,10 +116,12 @@ Downstream hosts such as Plot typically surface these checks as `validateData` (
 Switch datasets and policies below to compare partial bad values against completely broken fields:
 
 <ComponentPreview
-  files={['validation-policy', 'validation-policy-preview.tsx', 'validation-policy.data.ts']}
-  defaultSourceFile="validation-policy-preview.tsx"
-  size="lg"
-  caption="Partial bad values can be skipped; all-bad fields fail sampled checks; strict mode fails on the first bad value."
+  files={['validation-policy', 'validation-policy.data.ts', 'validation-policy.preview.tsx']}
+  defaultSourceFile="validation-policy.data.ts"
+  mode="showcase"
+  size="md"
+  previewClassName="h-74 sm:h-74 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="Orange highlights missing or invalid cells; skip coerces them to undefined, all-bad fields fail sampled checks, and strict mode fails on the first bad value."
 />
 
 <ComponentAlert

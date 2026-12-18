@@ -27,14 +27,14 @@ describe('扩大管线稳定面', () => {
 
   it('合并不同分组对象中的相同共享字段，允许各 Plot 使用不同尺寸', () => {
     const channels: PlotDefinitions['channels'] = [];
-    const transforms: PlotImplementations['transforms'] = [];
+    const dataTransforms: PlotImplementations['dataTransforms'] = [];
     const contributions = [200, 400].map(width =>
       createPlotProviderContribution(
         {},
         {
           layout: { width, height: width / 2, fontSize: 12 },
           definitions: { channels },
-          implementations: { transforms },
+          implementations: { dataTransforms },
         },
       ),
     );
@@ -48,7 +48,11 @@ describe('扩大管线稳定面', () => {
   it.each<[PlotsLoweringOptions, PlotsLoweringOptions, string]>([
     [{ layout: { fontSize: 12 } }, { layout: { fontSize: 16 } }, 'layout.fontSize'],
     [{ definitions: { channels: [] } }, { definitions: { channels: [] } }, 'definitions.channels'],
-    [{ implementations: { transforms: [] } }, { implementations: { transforms: [] } }, 'implementations.transforms'],
+    [
+      { implementations: { dataTransforms: [] } },
+      { implementations: { dataTransforms: [] } },
+      'implementations.dataTransforms',
+    ],
   ])('拒绝冲突的共享字段：%j / %j', (first, second, field) => {
     expect(() =>
       resolveCoreProviderDependencies({

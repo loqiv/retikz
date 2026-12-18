@@ -1,6 +1,7 @@
 import type { Buffer } from 'node:buffer';
 
 import type { Scene } from '@retikz/core';
+import type { Awaitable } from '@retikz/foundation';
 import { assertPositiveNumber } from '@retikz/foundation';
 
 import { drawScene } from '..';
@@ -12,7 +13,7 @@ type NapiCanvas = {
   width: number;
   height: number;
   getContext: (contextId: '2d') => CanvasRenderingContext2D | null;
-  encode?: (format: CanvasNodeImageFormat, quality?: number) => Promise<Buffer> | Buffer;
+  encode?: (format: CanvasNodeImageFormat, quality?: number) => Awaitable<Buffer>;
   toBuffer?: (mimeType: string, quality?: number) => Buffer;
 };
 

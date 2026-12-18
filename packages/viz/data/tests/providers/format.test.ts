@@ -56,7 +56,7 @@ describe('字段格式提供者运行时', () => {
   it('注册自定义格式而不改变后续注册表', () => {
     const currency = defineFieldFormat({
       name: 'currency',
-      impliedType: FieldMeasurementType.Continuous,
+      type: FieldMeasurementType.Continuous,
       parse: raw => Number(String(raw).replace('$', '')),
     });
     const registry = resolveFormatRegistry([currency]);
@@ -68,12 +68,12 @@ describe('字段格式提供者运行时', () => {
   it('拒绝重复格式注册', () => {
     const duplicateBuiltin = defineFieldFormat({
       name: BuiltinDataFieldFormat.Percent,
-      impliedType: FieldMeasurementType.Continuous,
+      type: FieldMeasurementType.Continuous,
       parse: () => 0,
     });
     const duplicateCustom = defineFieldFormat({
       name: 'currency',
-      impliedType: FieldMeasurementType.Continuous,
+      type: FieldMeasurementType.Continuous,
       parse: () => 0,
     });
 

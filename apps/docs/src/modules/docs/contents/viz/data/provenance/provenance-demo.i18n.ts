@@ -55,7 +55,7 @@ export const provenanceDemoI18n: Record<
     maxIndices: '摘要索引上限',
     steps: '变换阶段',
     fields: '字段流',
-    reducers: '规约算子',
+    reducers: '归约算子',
     selectors: '选择算子',
     samples: '输入与输出样本',
     details: '算子输入详情',
