@@ -248,13 +248,7 @@ const duplicateDefinition = (label: string, key: string): RetikzChartError =>
     details: { path: [label, key] },
   });
 
-/**
- * 合并并校验当前编译边界的配方、schema 与编码运行期注册表
- * @template TSource 当前 chartType 的精确 Chart Source IR 类型
- * @param contributions 同属一个 family 的 Chart 配方 contribution 列表
- * @returns 不含命名主题映射的配方注册表对象
- * @throws {RetikzChartError} 当列表为空、family 不一致、schema 标识不匹配、槽位重复或未知，或存在重复配方时抛出
- */
+/** 合并并校验当前编译边界的配方、schema 与编码运行期注册表；列表为空、family/schema 不匹配、槽位异常或配方重复时抛错 */
 export const resolveChartRecipeRegistry = <TSource extends IRChartSource>(
   contributions: ReadonlyArray<InputChartRecipeProviderContribution<TSource>>,
 ): Omit<ChartProviderRegistry, 'themes'> => {
@@ -336,13 +330,7 @@ export const resolveChartRecipeRegistry = <TSource extends IRChartSource>(
   });
 };
 
-/**
- * 在正式编译边界合并配方注册表与命名主题定义，并校验主题继承链
- * @template TSource 当前 chartType 的精确 Chart Source IR 类型
- * @param contributions 同属一个 family 的 Chart 配方 contribution 列表
- * @returns 包含配方、主题、联合 schema 与运行期定义的完整注册表
- * @throws {RetikzChartError} 当配方注册失败、主题定义非法、主题重名、父主题缺失或存在继承环时抛出
- */
+/** 在正式编译边界合并配方注册表与命名主题定义并校验主题继承链；配方非法、主题非法/重名或继承链缺父/成环时抛错 */
 export const resolveChartProviderRegistry = <TSource extends IRChartSource>(
   contributions: ReadonlyArray<InputChartRecipeProviderContribution<TSource>>,
 ): ChartProviderRegistry => {

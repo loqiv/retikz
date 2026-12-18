@@ -201,12 +201,7 @@ const growFlexibleNaturalSizes = (
   return 0;
 };
 
-/**
- * 将跨轨道单元格的外部尺寸要求传播为逐轨道尺寸贡献
- * @param input 规范轨道尺寸、单轨道贡献、跨轨道约束与轨道间距
- * @returns 已冻结的逐轨道贡献与各跨轨道单元格未满足尺寸
- * @throws {RetikzTableError} 当跨度下标、长度、范围或外部尺寸非法时抛出
- */
+/** 将跨轨道单元格的外部尺寸要求传播为逐轨道尺寸贡献并记录未满足尺寸；跨度下标、范围或尺寸非法时抛出错误 */
 export const calculateTableSpanContributions = (input: InputTableSpanContributions): TableSpanContributionResult => {
   const contributionSizes = [...collectTableTrackContributions(input.tracks.length, input.contributions)];
 

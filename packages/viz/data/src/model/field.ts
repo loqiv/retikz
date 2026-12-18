@@ -39,10 +39,7 @@ export const prepareFieldReader = (path: string): ((row: DataRecord) => unknown)
   return row => (Object.hasOwn(row, path) ? row[path] : readPathSegments(row, segments));
 };
 
-/**
- * 字段类型自动推断的内部采样上限
- * @description 采样上限保证推断成本有界；需要稳定语义时应在 data.model 显式声明字段 type
- */
+/** 字段类型自动推断的内部采样上限，用于控制推断成本；需要稳定语义时应在 `data.model` 显式声明字段 `type` */
 const MAX_SCAN_ROWS = 1000;
 
 /** 字段类型自动推断最多采集的非空样本数 */

@@ -22,10 +22,7 @@ type LowerResolvedFrameGridInput = Readonly<{
   marks: ReadonlyArray<IRPlotMark>;
 }>;
 
-/**
- * 在已有坐标帧上直接下沉网格图层，避免为 grid 重跑一次完整的 `resolveCoordinateFrame`
- * @returns 已直接下沉的网格层列表；当坐标系或刻度契约需要回退完整坐标帧解析时返回 `undefined`
- */
+/** 在已有坐标帧上直接下沉网格图层，避免重跑完整坐标帧解析；需回退完整解析时返回 undefined */
 export const lowerGridLayersForResolvedFrame = ({
   frame,
   gridGuides,

@@ -124,10 +124,7 @@ type BuiltinPaintChannels = {
   stroke: MarkChannelDefinition<IRPaintValue>;
 };
 
-/**
- * 创建内置 paint channel definitions
- * @returns 新建的 color、fill、stroke 通道定义集合
- */
+/** 创建内置 color、fill、stroke 绘制通道定义集合 */
 export const createBuiltinPaintChannels = (): BuiltinPaintChannels => ({
   color: createColorChannelDefinition({
     channel: 'color',

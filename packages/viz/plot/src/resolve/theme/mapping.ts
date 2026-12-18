@@ -22,10 +22,7 @@ const discriminatorOf = (value: JsonRecord): string | undefined => {
   return typeof type === 'string' ? type : undefined;
 };
 
-/**
- * 合并两个正式 Source 值
- * @description array、scalar、false、null、font、textOverflow 与不同 discriminator 整体替换；同 discriminator 的 object 逐字段合并。空对象和空 font 不产生覆盖
- */
+/** 合并两个正式 Source 值；数组、标量、false、null、font、textOverflow 及不同判别值对象整体替换，空对象与空 font 不覆盖 */
 const mergeSourceValue = (base: unknown, override: unknown, field: string | undefined = undefined): unknown => {
   if (override === undefined || !hasDefinedValue(override, field)) return base;
   if (field === 'font' || field === 'textOverflow') return override;
@@ -68,10 +65,7 @@ export const mergePlotDefaults = (
   override: IRPlotDefaults | undefined,
 ): IRPlotDefaults => mergeSourceValue(base ?? {}, override) ?? {};
 
-/**
- * 合并一个 guide 文本样式；非空 font 与 textOverflow 作为原子字段整体替换
- * @template T 合并后保留的参考线文本样式结构类型
- */
+/** 合并 guide 文本样式；非空 font 与 textOverflow 作为原子字段整体替换 */
 export const mergeGuideTextStyle = <T extends object>(base: T | undefined, override: object | undefined): T =>
   (mergeSourceValue(base ?? {}, override) ?? {}) as T;
 
@@ -106,10 +100,7 @@ const typographyAppliedToLegend = (
   };
 };
 
-/**
- * 以单个来源的内部顺序应用 Plot defaults
- * @description 先让 typography 覆盖之前来源的 Axis/Legend 文字样式，再应用本来源专用字段，确保后来源的全局字体可覆盖早来源的专用字体
- */
+/** 按单来源内部顺序应用 Plot defaults；先以 typography 覆盖先前来源文字样式，再应用本来源专用字段 */
 export const applyPlotDefaults = (
   base: IRPlotDefaults | undefined,
   source: IRPlotDefaults | undefined,

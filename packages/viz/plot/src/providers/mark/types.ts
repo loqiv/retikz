@@ -17,11 +17,7 @@ import type {
 } from '../../contract';
 import type { IRPlotMark } from '../../schemas';
 
-/**
- * 内置图元的编译行为定义（仅 provider 内部使用，行为函数不进 IR）
- * @description Plot mark schema 仍是 JSON IR 的静态单一真源；本接口承载字段收集、几何能力与下沉行为，按封闭的 type 集合分派
- * @template T schema 校验并交给字段收集、通道选择与下沉回调的 mark 类型
- */
+/** 内置图元的编译行为定义，承载字段收集、几何能力与下沉行为；仅 provider 内部使用，行为函数不进 IR */
 export type MarkDefinition<T extends IRPlotMark = IRPlotMark> = {
   /** 完整 mark operation schema；对应内置图元的静态 schema */
   schema: ZodType<T>;
@@ -29,11 +25,7 @@ export type MarkDefinition<T extends IRPlotMark = IRPlotMark> = {
   collectFields?: (mark: T, fields: PlotFieldCollector) => void;
   /** 附属标签的 Core 宿主；有标签样式编码时必须声明 */
   labelHost?: LabelHost;
-  /**
-   * 声明该 mark 能消费哪些通道交付面
-   * @description channel registry 会据此只解析 mark 实际会下沉的 channel definition。比如 point 可消费 mark / scope / node
-   *   通道，path 可消费 mark / scope / path 通道；内置图元按自己的 lowering 产物声明，避免 channel 层写死 mark type
-   */
+  /** 声明该 mark 可消费的通道交付面，供 channel registry 仅解析实际下沉的通道定义 */
   channelKinds?: (mark: T) => ReadonlySet<ChannelDefinitionKind>;
   /** 区间类 mark：某行 → 正交 Cell（interval 用；非区间类省略） */
   buildCell?: (mark: T, instance: MarkInstance, frame: CoordinateFrame, ctx?: IntervalContext) => Cell | null;
@@ -61,10 +53,7 @@ export type MarkDefinition<T extends IRPlotMark = IRPlotMark> = {
   ) => IRChild | null;
 };
 
-/**
- * registry 内部使用的宽类型
- * @description registry 需要存放不同 mark 子类型的 definition；真正调用前由 lowerMark 按 type 取出，行为函数入参用 never 防误调
- */
+/** registry 内部存放异构 mark 子类型定义的宽类型；调用前按 type 取出，行为函数入参以 never 防误调 */
 export type AnyMarkDefinition = {
   /** 注册后按具体 operation 调用的域留白能力 */
   domainPadding?: MarkDomainPaddingCapability<never>;

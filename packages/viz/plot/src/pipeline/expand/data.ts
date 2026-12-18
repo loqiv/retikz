@@ -56,10 +56,7 @@ export const applyMarkTransforms = (
   ).dataView;
 };
 
-/**
- * 校验 datasetFieldMaps 中的数据集与逻辑字段引用
- * @description 供 lowering 与 locator 共用，保证两条入口采用相同的 fail-loud 契约
- */
+/** 校验 datasetFieldMaps 中的数据集与逻辑字段引用，供 lowering 与 locator 共用同一 fail-loud 契约 */
 const assertDatasetFieldMaps = (
   spec: IRPlot,
   datasets: Datasets,
@@ -131,10 +128,7 @@ export const preparePlotRegistries = (options: PlotsLoweringOptions) => {
   };
 };
 
-/**
- * 准备绑定数据、字段类型及 lowering 所需 registry
- * @description 先校验 datasetFieldMaps，再解析 model / format / resolver 并恒归一化；transform 由调用方在本函数之后执行
- */
+/** 准备绑定数据、字段类型及 lowering 所需 registry；先校验 datasetFieldMaps 并恒归一化，transform 由调用方随后执行 */
 export const prepareRows = (
   spec: IRPlot,
   datasets: Datasets,

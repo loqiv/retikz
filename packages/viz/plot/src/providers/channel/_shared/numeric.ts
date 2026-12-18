@@ -20,15 +20,7 @@ export type NumericChannelOptions = {
   type?: 'linear' | 'sqrt';
 };
 
-/**
- * 通过共享比例尺映射注册表解析数值属性通道
- * @param context 通道解析上下文
- * @param channel 字段编码绑定；省略时返回 `undefined`
- * @param channelName 通道名称，用于错误提示、默认输出边界校验与图例描述符
- * @param options 默认输出区间、定义域、钳位与取整选项
- * @returns 逐行数值解析器及可选图例描述符；未绑定时返回 `undefined`
- * @throws {RetikzPlotError} 当字段类型非连续、引用未知比例尺或映射产出非有限／越界数值时抛出
- */
+/** 通过共享比例尺映射注册表解析数值属性通道；非连续字段、未知比例尺或映射产出非有限或越界数值时抛出错误 */
 export const resolveNumericChannel = (
   context: ChannelDefinitionResolveContext,
   channel: IRPlotChannel | undefined,

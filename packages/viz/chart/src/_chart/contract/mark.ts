@@ -46,9 +46,5 @@ export type ChartMarkBinding = Readonly<{
   }>;
 }>;
 
-/**
- * 定义一个 Chart mark
- * @param definition Chart mark 定义对象
- * @returns 原样返回传入的 Chart mark 定义
- */
+/** 定义一个 Chart mark，原样返回传入的定义对象 */
 export const defineChartMark = (definition: ChartMarkDefinition): ChartMarkDefinition => definition;

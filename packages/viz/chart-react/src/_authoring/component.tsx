@@ -153,17 +153,7 @@ const mergeChartPresentation = (
   return presentation;
 };
 
-/**
- * 合并具体图表的 React 根属性与子声明，校验互斥槽位并组装对应的 Vanilla 输入对象
- * @template TProps 具体图表 React 组件接受的属性类型
- * @template TSource 当前 chartType 的精确 Chart Source IR 类型
- * @template TInput 交给 Vanilla 工厂函数与嵌入适配器的领域输入类型
- * @param props 具体图表组件的根属性
- * @param declarations 从 `props.children` 收集到的全部子声明结果
- * @param encodingsDeclarationName 当前图表对应的字段映射声明组件名，用于缺失报错提示
- * @returns 规范化后交给 Vanilla 适配器的图表输入对象
- * @throws {RetikzChartReactError} 当同一槽位同时由根属性与子声明提供、缺少运行时数据或缺少必填字段映射时抛出
- */
+/** 合并具体图表的 React 根属性与子声明并组装对应的 Vanilla 输入对象；互斥槽位冲突、缺少运行时数据或缺少必填字段映射时抛错 */
 export const createTypedChartInput = <
   TProps extends TypedChartCommonProps<TSource>,
   TSource extends IRChartSource,
@@ -343,16 +333,7 @@ export const createTypedChartInput = <
   return input;
 };
 
-/**
- * 创建支持独立渲染与嵌入外层 `<Layout>` 的具体图表 React 组件
- * @template TProps 具体图表 React 组件接受的属性类型
- * @template TSource 当前 chartType 的精确 Chart Source IR 类型
- * @template TInput 交给 Vanilla 嵌入适配器的领域输入类型
- * @param displayName 组件的 `displayName`
- * @param createInput 将 React 属性与子声明转换为 Vanilla 输入的函数
- * @param adapter 当前图表对应的同步 `InputEmbed` 适配器
- * @returns 可独立渲染也可作为 Tier 2 嵌入节点的 React 图表组件
- */
+/** 创建支持独立渲染与嵌入外层 `<Layout>` 的具体图表 React 组件 */
 export const createTypedChartComponent = <
   TProps extends TypedChartCommonProps<TSource>,
   TSource extends IRChartSource,

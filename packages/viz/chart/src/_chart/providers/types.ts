@@ -30,10 +30,7 @@ export type ChartRecipeProviderContribution = Readonly<{
   runtimeDefinitions?: ChartRuntimeDefinitionOptions;
 }>;
 
-/**
- * registry 入口接收的精确 Chart recipe contribution
- * @template TSource 当前 chartType 的精确 Chart 输入声明类型，关联 recipe 与运行时组装
- */
+/** registry 入口接收的精确 Chart recipe contribution */
 export type InputChartRecipeProviderContribution<TSource extends IRChartSource> = Omit<
   ChartRecipeProviderContribution,
   'recipe'

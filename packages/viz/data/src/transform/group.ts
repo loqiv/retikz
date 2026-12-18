@@ -337,10 +337,7 @@ function* computeBinMetrics(
   return out;
 }
 
-/**
- * 同步与异步共用的 `bin` 生成器：按组对连续字段分箱，每箱输出一行（含空箱）
- * @description 分箱采用左闭右开区间 `[edge_i, edge_{i+1})`，最后一箱包含右端点；未传 `metrics` 时默认输出 `binCount`
- */
+/** 同步与异步共用的 `bin` 生成器：按组对连续字段分箱，每箱输出一行（含空箱）。区间采用左闭右开 `[edge_i, edge_{i+1})` 且最后一箱含右端点；未传 `metrics` 时默认输出 `binCount` */
 export function* computeBin(
   rows: Array<DataRecord>,
   operation: IRDataBinTransform,

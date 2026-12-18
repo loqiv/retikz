@@ -38,10 +38,7 @@ export const DEFAULT_JITTER_X_FIELD = 'x';
 /** `jitter` 变换默认被扰动的 `y` 字段名 */
 export const DEFAULT_JITTER_Y_FIELD = 'y';
 
-/**
- * `stack` 变换实现：在每个 `x` 分组内按系列顺序累加 `y`，为每行派生起止区间 `[startField, endField]`
- * @description 系列顺序取 `groupBy` 值的全局首次出现顺序；缺失或非有限值按 `0` 计入；`normalize` 偏移模式遇到有限负值时报错
- */
+/** `stack` 变换实现：在每个 `x` 分组内按 `groupBy` 全局首次出现顺序累加 `y` 派生 `[startField, endField]`。缺失或非有限值按 `0` 计入；`normalize` 偏移模式遇到有限负值时报错 */
 export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransform): Array<DataRecord> => {
   const startField = operation.params.startField ?? DEFAULT_START_FIELD;
   const endField = operation.params.endField ?? DEFAULT_END_FIELD;
@@ -133,10 +130,7 @@ export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransf
   return output;
 };
 
-/**
- * `normalize` 变换实现：将每行数值除以所在分组总和得到组内占比，保持行数不变
- * @description 省略 `groupBy` 时以全表为一组；遇到有限负值直接报错，缺失或非有限值按 `0` 计入；组总和为 `0` 时输出 `0`
- */
+/** `normalize` 变换实现：将每行数值除以所在分组总和得到组内占比，保持行数不变。省略 `groupBy` 时全表为一组；遇到有限负值报错，缺失或非有限值按 `0` 计入，组总和为 `0` 时输出 `0` */
 export const applyNormalize = (rows: Array<DataRecord>, operation: IRDataNormalizeTransform): Array<DataRecord> => {
   const outField = operation.params.as ?? operation.params.field;
   const scale = operation.params.basis === NormalizeBasis.Percent ? 100 : 1;
@@ -189,10 +183,7 @@ export const applyNormalize = (rows: Array<DataRecord>, operation: IRDataNormali
   });
 };
 
-/**
- * `derive-interval` 变换实现：逐行派生 `[startField, endField]` 区间，保持行数不变
- * @description 同时提供 `startFrom` 和 `endFrom` 时优先按双端点模式读取；否则按单值模式生成 `[baseline, from]`
- */
+/** `derive-interval` 变换实现：逐行派生 `[startField, endField]` 区间，保持行数不变。同时提供 `startFrom` 和 `endFrom` 时优先按双端点读取，否则生成 `[baseline, from]` */
 export const applyDeriveInterval = (
   rows: Array<DataRecord>,
   operation: IRDataDeriveIntervalTransform,
@@ -234,10 +225,7 @@ const mulberry32 = (seed: number): (() => number) => {
   };
 };
 
-/**
- * `jitter` 变换实现：在原始数据空间中为连续数值字段添加确定性伪随机偏移，保持行数不变
- * @description 非有限值会保留原值，但仍会消耗一次随机数以保证后续各行的偏移确定性
- */
+/** `jitter` 变换实现：在原始数据空间中为连续数值字段添加确定性伪随机偏移，保持行数不变。非有限值保留原值但仍消耗一次随机数以保证后续行偏移确定性 */
 export const applyJitter = (rows: Array<DataRecord>, operation: IRDataJitterTransform): Array<DataRecord> => {
   const axis = operation.params.axis ?? JitterAxis.X;
   const amount = operation.params.amount ?? 1;

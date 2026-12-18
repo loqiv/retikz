@@ -4,10 +4,7 @@ import { prepareFieldReader } from '../model';
 import { DataSortOrder } from '../order';
 import type { DataRecord } from '../shared';
 
-/**
- * 分位区间（`quantile-band`）按区间宽度外扩围栏与须线时的默认倍率（即常见箱线图 `1.5 × IQR` 中的 `1.5`）
- * @description 外扩围栏范围为 `[lower - factor * spread, upper + factor * spread]`，其中 `spread = upper - lower`
- */
+/** 分位区间（`quantile-band`）外扩围栏与须线时的默认倍率（1.5），围栏范围为 `[lower - factor * spread, upper + factor * spread]` */
 const DEFAULT_QUANTILE_BAND_SPREAD_FACTOR = 1.5;
 
 /** 计算中位数；输入为空数组时返回 `NaN` */

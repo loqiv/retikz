@@ -45,12 +45,7 @@ const compareAtoms = (left: TableBorderAtom, right: TableBorderAtom): number => 
   return left.key.localeCompare(right.key);
 };
 
-/**
- * 按规范冲突优先级规则解析每个原子边段的最终胜出边框候选
- * @param atoms 待解析的原子边段列表
- * @returns 已按规范顺序排列并递归冻结的原子边段解析结果
- * @throws {RetikzTableError} 当原子边段键重复、几何非法、缺少候选或贡献键不合法时抛出
- */
+/** 按规范冲突优先级解析每个原子边段的最终胜出边框候选并按规范顺序排列；边段键重复、几何非法或贡献不合法时抛出错误 */
 export const resolveCanonicalTableBorderAtoms = (
   atoms: ReadonlyArray<TableBorderAtom>,
 ): ReadonlyArray<CompiledTableBorderAtom> => {
