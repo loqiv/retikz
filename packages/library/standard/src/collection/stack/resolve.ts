@@ -30,11 +30,7 @@ export type CanonicalStack = Omit<
   border?: Omit<IRPath, 'type' | 'id' | 'children' | 'kind' | 'kindOptions'>;
 };
 
-/**
- * 将栈声明解析为规范化栈模型，展开显式单元格、JSON 数据或骨架输入，合并单元格默认样式并补齐布局、内边距与边框默认值
- * @param source 栈组件的声明对象
- * @returns 规范化后的栈模型，原始输入对象保持不变
- */
+/** 将栈声明解析为规范化栈模型，展开显式单元格、JSON 数据或骨架输入，合并单元格默认样式并补齐布局、内边距与边框默认值 */
 export const resolveStack = (source: IRStack): CanonicalStack => {
   const { items, data, dataExpand, skeleton, layout, border = DEFAULT_BORDER, padding, ...common } = source;
   const { defaultCell } = common;

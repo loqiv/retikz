@@ -61,14 +61,7 @@ export type MapProps = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | '
       }
   );
 
-/**
- * 将 `Map` 组件属性转换为 Vanilla `InputMap` 输入，透传 `skeleton` 与 `data` 入口，或从 `entries` 与 `MapEntry` 子节点中收集键值单元格内容
- * @description 通过 `entries` 传入的纯字符串键或值会保持字符串简写形式，其余单元格则会完成图形子节点转换
- * @param props 由 React 收集器提取的原始组件属性对象
- * @param context React 嵌入转换上下文
- * @returns 可交给 `mapInputEmbedAdapter` 下沉的 `InputMap` 输入对象
- * @throws {RetikzStandardError} JSX 条目结构非法，或某个单元格未生成恰好一个图形节点时抛出 `RetikzStandardErrorCode.AuthoringInvalid`
- */
+/** 将 `Map` 组件属性转换为 Vanilla `InputMap`（透传 `skeleton`/`data`，或收集 `entries`/`MapEntry` 并保留 `entries` 纯字符串简写）；结构或单元格图形数非法时抛出 `AuthoringInvalid` 错误 */
 const createMapInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const { data, entries: dataEntries, children, skeleton, dataExpand, ...input } = mapReactItemKey(props as MapProps);
   if (skeleton !== undefined) return { ...input, skeleton } satisfies InputMap;

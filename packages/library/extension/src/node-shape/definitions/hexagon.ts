@@ -32,20 +32,11 @@ export type HexagonShapeParams = ZodInfer<typeof HexagonShapeParamsSchema>;
 
 const shoulderDepthOf = (params: HexagonShapeParams): number => params.shoulderDepth ?? 12;
 
-/**
- * 将尖肩深度钳制在最终半宽以内，保证上下水平边不发生反向交叉
- * @param halfWidth 最终外接矩形的半宽
- * @param params 长六边形参数
- * @returns 实际生效的尖肩水平深度
- */
+/** 将尖肩深度钳制在最终半宽以内，防止上下水平边反向交叉 */
 const effectiveShoulderDepth = (halfWidth: number, params: HexagonShapeParams): number =>
   Math.min(halfWidth, shoulderDepthOf(params));
 
-/**
- * 构造根据最终外接矩形半轴生成长六边形局部顶点的函数
- * @param params 长六边形参数
- * @returns 接收最终半宽与半高并返回 6 个顺时针局部顶点的函数
- */
+/** 构造按最终外接半轴生成 6 个顺时针长六边形局部顶点的函数 */
 const hexagonVertices =
   (params: HexagonShapeParams) =>
   (halfWidth: number, halfHeight: number): Array<Position> => {

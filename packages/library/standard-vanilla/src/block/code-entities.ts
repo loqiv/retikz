@@ -40,29 +40,15 @@ export type LogicBlockOptions = Omit<CodeEntityOptions<'logicBlock'>, 'body'> & 
   body?: FunctionBody<InputChild>;
 };
 
-/**
- * 判断逻辑区行项是否为不含节点 `type` 与嵌入 `adapter` 标识的结构化键值字段
- * @param row 待判断的逻辑区行项
- * @returns 行项为 `FunctionBodyField` 时返回 `true`
- */
+/** 判断逻辑区行项是否为不含 `type` 与 `adapter` 标识的结构化键值字段 */
 const isFunctionBodyField = (row: FunctionBodyItem<InputChild>): row is FunctionBodyField =>
   typeof row === 'object' && !('type' in row) && !('adapter' in row);
 
-/**
- * 判断逻辑区行项是否为需要经由场景上下文归一化的 Vanilla 嵌入绘图节点
- * @param row 待判断的逻辑区行项
- * @returns 行项既非纯文本也非结构化字段时返回 `true`
- */
+/** 判断逻辑区行项是否为需要经场景上下文归一化的 Vanilla 嵌入绘图节点 */
 const isFunctionBodyDrawing = (row: FunctionBodyItem<InputChild>): row is InputChild =>
   typeof row !== 'string' && !isFunctionBodyField(row);
 
-/**
- * 为不含逻辑区嵌入子图元的代码实体构造直接下沉的 Vanilla 嵌入适配器
- * @template TProps 实体输入选项类型
- * @param kind 嵌入适配器的稳定类型标识
- * @param build 将实体选项构造为 `IRCodeEntity` 的工厂函数
- * @returns 下沉时生成对应 IR 节点并附带代码实体 provider 依赖的适配器
- */
+/** 为不含逻辑区嵌入子图元的代码实体构造直接下沉的 Vanilla 嵌入适配器 */
 const createEntityAdapter = <TProps>(
   kind: string,
   build: (props: TProps) => IRCodeEntity,
@@ -71,17 +57,7 @@ const createEntityAdapter = <TProps>(
   lower: props => ({ node: build(props), providerDependencies: codeEntityContribution }),
 });
 
-/**
- * 为支持在 `body` 内嵌入 Vanilla 子图元的代码实体（`functionBlock` 与 `logicBlock`）构造嵌入适配器
- * @description 若 `body` 为空、纯文本或不含嵌入绘图节点，会直接构建 IR 节点；若包含绘图节点（平铺行项或 `sections[].items` 内），
- * 则通过 `context.normalizeChildren` 统一归一化、回填原槽位、合并嵌套 provider 依赖并重映射运行时输入路径。
- * 当存在嵌入绘图节点但 `context.normalizeChildren` 缺失时，下沉过程会抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
- * @template TOptions 包含可选 `body` 字段的代码实体选项类型
- * @param kind 嵌入适配器的稳定类型标识
- * @param entityType 所属代码实体的类型判别值，用于错误详情诊断
- * @param build 将归一化后的选项构造为 `IRCodeEntity` 的工厂函数
- * @returns 支持逻辑区子图元归一化的 Vanilla 嵌入适配器
- */
+/** 为支持在 `body` 内嵌入 Vanilla 子图元的代码实体（`functionBlock`/`logicBlock`）构造嵌入适配器；存在嵌入绘图节点时经 `context.normalizeChildren` 归一化、合并依赖并重映射运行时输入路径，缺少 `normalizeChildren` 时抛出 `AuthoringInvalid` 错误 */
 const createBodyEntityAdapter = <TOptions extends { body?: FunctionBody<InputChild> }>(
   kind: string,
   entityType: 'functionBlock' | 'logicBlock',

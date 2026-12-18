@@ -17,14 +17,7 @@ import { pickBlockSurface } from '../surface';
 import type { CodeBlockDefinition } from './contract';
 import type { IRCodeBlock } from './schema';
 
-/**
- * 将自定义代码块定义包装为 Core 复合组件定义
- * @description 编译时先依据节点上的 `theme` 解析当前作用域主题和视觉配置，再调用 `definition.compose` 生成内部子节点并用根 `block` 包裹。
- * 若组合过程抛出异常，统一包装为错误码为 `RetikzStandardErrorCode.AuthoringInvalid` 的 `RetikzStandardError`
- * @template TSource 代码块定义 `schema` 接受并展开的完整输入类型
- * @param definition 自定义代码块实体定义
- * @returns 可注册到 Core 编译器的复合组件定义
- */
+/** 将自定义代码块定义包装为 Core 复合组件定义，解析作用域主题后用根 `block` 包裹组合结果；组合抛错时统一包装为 `AuthoringInvalid` 错误 */
 const createCodeBlockDefinition = <TSource extends IRCodeBlock>(
   definition: CodeBlockDefinition<TSource>,
 ): CompositeDefinition<TSource, CompositeChildHandle, LayoutChildHandle> =>

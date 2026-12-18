@@ -12,12 +12,7 @@ import type { RibbonWidthProfileDefinition } from './profile-contract';
 import { BUILTIN_RIBBON_WIDTH_PROFILES, resolveRibbonWidthProfileRegistry } from './profile-registry';
 import type { CanonicalRibbonPath } from './resolve';
 
-/**
- * 合并内置与自定义宽度函数、端帽注册表并构建 `ribbon` 路径定义
- * @param profiles 追加的自定义宽度函数定义列表
- * @param caps 追加的自定义端帽定义列表
- * @returns 名称为 `'ribbon'` 的路径定义对象
- */
+/** 合并内置与自定义宽度函数、端帽注册表并构建 `ribbon` 路径定义 */
 const createDefinition = (
   profiles: ReadonlyArray<RibbonWidthProfileDefinition>,
   caps: ReadonlyArray<RibbonCapDefinition>,

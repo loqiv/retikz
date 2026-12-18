@@ -9,11 +9,7 @@ import {
   polygonClipDefinition,
 } from './definitions';
 
-/**
- * 将裁剪区域定义包装为不可变的 Core 依赖提供者
- * @param definition 待注册的裁剪区域定义
- * @returns 对应裁剪能力的依赖提供者
- */
+/** 将裁剪区域定义包装为不可变的 Core 依赖提供者 */
 const clipProviderOf = (definition: ClipDefinition): CoreDependencyProvider =>
   Object.freeze({
     key: Object.freeze({ capability: ProviderCapability.Clip, name: definition.kind }),

@@ -93,10 +93,7 @@ export const visualItems = <T extends PositionedItem>(context: CompositeOutputCo
     },
   }));
 
-/**
- * 统一收尾布局容器编译结果所需的输入参数
- * @template TArtifact 对应布局容器的只读领域产物类型
- */
+/** 统一收尾布局容器编译结果所需的输入参数 */
 type FinalizeLayoutResultInput<TArtifact extends LayoutArtifact> = Readonly<{
   /** 当前复合组件的编译上下文 */
   context: CompositeOutputContext;
@@ -137,16 +134,7 @@ export const intrinsicLayoutProposal = (mode: LayoutIntrinsicMode): LayoutPropos
       }
     : naturalLayoutProposal;
 
-/**
- * 为布局容器创建输出作用域，按需在常规内容下方放置调试辅助线并应用容器溢出裁剪
- * @description 当同时提供了布局编译产物与已解析的辅助线配置时，会将辅助线包裹为仅绘制、忽略指针事件的底层作用域（`zIndex: -1`），并将常规子项包裹在独立内容作用域（`zIndex: 0`）中置于其上方，两者共用同一容器裁剪
- * @param context 当前复合组件的编译上下文
- * @param children 已排布好的普通子项节点列表
- * @param allocation 容器自身的分配矩形，用于裁剪模式下确定裁剪范围
- * @param overflow 容器的视觉溢出策略
- * @param guideRender 可选的辅助线渲染输入，同时包含已解析辅助线配置与同源布局产物
- * @returns 包裹后的容器复合子节点
- */
+/** 为布局容器创建输出作用域并按需应用溢出裁剪。同时提供产物与辅助线时将辅助线置于 `zIndex: -1` 仅绘制层、内容置于 `zIndex: 0` 层，共用同一裁剪 */
 export const createLayoutScope = (
   context: CompositeOutputContext,
   children: ReadonlyArray<CompositeCompileChild>,
@@ -175,12 +163,7 @@ export const createLayoutScope = (
   );
 };
 
-/**
- * 统一收尾布局容器编译结果：装配容器作用域、按需叠加调试辅助线并仅在收集开启时附带对外产物
- * @template TArtifact 对应布局容器的只读领域产物类型
- * @param input 编译上下文、输出子项、容器分配矩形、溢出策略、可选对齐线、已解析辅助线及同源产物
- * @returns 符合 Core 协议的完整布局编译结果
- */
+/** 统一收尾布局容器编译结果：装配容器作用域、按需叠加调试辅助线并仅在收集开启时附带对外产物 */
 export const finalizeLayoutResult = <TArtifact extends LayoutArtifact>(
   input: FinalizeLayoutResultInput<TArtifact>,
 ): CompositeOutput<TArtifact> => {

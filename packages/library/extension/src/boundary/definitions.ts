@@ -39,14 +39,7 @@ const COMPASS_ANCHORS: ReadonlyArray<Anchor> = [
   Anchor.TopRight,
 ];
 
-/**
- * 对基准矩形的宽、高半轴同步叠加有符号留白，并保留旋转角度
- * @param base 原始中心矩形
- * @param gap 叠加到两个半轴上的用户单位留白，正值外扩、负值内缩
- * @param name 当前连接面名称，用于构造错误上下文
- * @returns 调整尺寸后的中心矩形
- * @throws {RetikzExtensionError} 叠加留白后任一半轴小于等于 `0` 时抛出 `GeometryInvalid` 错误
- */
+/** 对基准中心矩形的宽、高半轴同步叠加有符号留白并保留旋转角度。任一半轴小于等于 `0` 时抛出 `GeometryInvalid` 错误 */
 const expandBoxByGap = (base: CenteredBox, gap: number, name: string): CenteredBox => {
   const halfWidth = base.width / 2 + gap;
   const halfHeight = base.height / 2 + gap;
@@ -67,14 +60,7 @@ const expandBoxByGap = (base: CenteredBox, gap: number, name: string): CenteredB
   };
 };
 
-/**
- * 计算圆角矩形或胶囊轮廓在标准八个方向上的世界坐标锚点
- * @description 四向主轴锚点落在各边中点，四个对角锚点沿圆角弧线 45 度位置向内缩进；未知锚点名返回 `undefined`
- * @param box 已含旋转信息的连接面中心矩形
- * @param name 待解析的锚点名称
- * @param radius 已夹紧后的圆角半径
- * @returns 对应的世界坐标点；不支持该锚点名时返回 `undefined`
- */
+/** 计算圆角矩形或胶囊轮廓在八个标准方向上的世界坐标锚点。四向主轴落于边中点、对角沿圆角 45 度内缩，未知锚点返回 `undefined` */
 const roundedRectAnchor = (box: CenteredBox, name: OpenString<Anchor>, radius: number): Position | undefined => {
   const halfWidth = box.width / 2;
   const halfHeight = box.height / 2;

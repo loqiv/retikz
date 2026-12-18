@@ -265,11 +265,7 @@ const defaultSectionFieldDirection = (key: SectionKey): 'column' | undefined => 
   }
 };
 
-/**
- * 将内置代码实体展开为 Standard Block 结构树，并记录 `body` 中嵌入式绘图节点的槽位传递映射
- * @param source 已通过 schema 校验的代码实体 IR 节点
- * @returns 展开后的根 `block` 节点与嵌入式绘图槽位映射列表
- */
+/** 将内置代码实体展开为 Standard Block 结构树，并记录 `body` 中嵌入式绘图节点的槽位传递映射 */
 const expandCodeEntity = (source: IRCodeEntity) => {
   const { name, description, sectionOrder, color, type } = source;
   const templates = 'templates' in source ? source.templates : undefined;

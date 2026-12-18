@@ -78,14 +78,7 @@ export type ChainProps = Omit<InputChain, 'items' | 'data' | 'skeleton' | 'dataE
       }
   );
 
-/**
- * 将 `Chain` 组件属性转换为 Vanilla `InputChain` 输入
- * @description `skeleton`、`data` 与 `items` 入口直接透传；使用 JSX `children` 入口时，先递归解析 `ChainCell`、`ChainParallel` 与 `ChainBranch` 结构并扁平收集所有单元格，统一完成图形子节点转换后再按原顺序回填到各串行与并行分支中，确保每个单元格获得唯一的嵌入索引
- * @param props 由 React 收集器提取的原始组件属性对象
- * @param context React 嵌入转换上下文
- * @returns 可交给 `chainInputEmbedAdapter` 下沉的 `InputChain` 输入对象
- * @throws {RetikzStandardError} JSX 中出现非法子节点，或某个单元格未生成恰好一个图形节点时抛出 `RetikzStandardErrorCode.AuthoringInvalid`
- */
+/** 将 `Chain` 组件属性转换为 Vanilla `InputChain`（`skeleton`/`data`/`items` 直接透传，JSX `children` 扁平收集单元格统一转换后按原序回填以保证嵌入索引唯一）；结构或单元格图形数非法时抛出 `AuthoringInvalid` 错误 */
 const createChainInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const { children, items, data, skeleton, dataExpand, ...rest } = mapReactItemKey(props as ChainProps);
   if (skeleton !== undefined) return { ...rest, skeleton } satisfies InputChain;

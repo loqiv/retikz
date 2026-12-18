@@ -25,13 +25,7 @@ export type InputShape<TSource> = TSource extends object
 /** 移除 `namespace` 与 `type` 固定标识字段后的持久化形状属性类型 */
 type ShapeProperties<TSource> = TSource extends object ? Omit<TSource, 'namespace' | 'type'> : never;
 
-/**
- * 将 Vanilla 形状输入中的目标坐标与箭头简写归一化为可构造标准形状 IR 的属性对象
- * @description 通过 `normalizePathArrow` 展开 `arrow` 简写，通过 `parseTargetSugar` 解析 `center`、`corner1` 与 `corner2` 中的目标简写，并剔除值为 `undefined` 的字段
- * @template TSource 目标形状的 IR 类型，返回值对应其省略 `namespace` 与 `type` 后的属性结构
- * @param input 包含几何、样式、可选 `id` 及 Vanilla 简写的形状输入对象
- * @returns 已展开简写且可直接传入对应 `create*` 形状构造函数的属性对象
- */
+/** 将 Vanilla 形状输入中的 `arrow` 与 `center`/`corner1`/`corner2` 目标简写归一化为标准形状 IR 属性对象，并剔除 `undefined` 字段 */
 export const normalizeShapeInput = <TSource>(
   input: InputShape<TSource> & { id?: string },
 ): ShapeProperties<TSource> => {

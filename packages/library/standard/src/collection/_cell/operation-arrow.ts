@@ -4,13 +4,7 @@ import type { input } from 'zod';
 import { resolveOpenBorderStyle } from './resolve';
 import type { OperationArrowSchema } from './schema';
 
-/**
- * 根据操作箭头外观配置与折线顶点序列生成带末端箭头的路径 IR
- * @description 未显式指定的描边颜色、描边宽度与填充会回退到 `OperationArrowSchema` 中定义的默认值（`'currentColor'`、`1`、`'none'`）
- * @param config 操作箭头的布尔开关或自定义外观配置
- * @param points 按顺序排列的折线路径顶点，首点生成移动步骤，其余顶点依次生成直线步骤
- * @returns 带末端箭头配置的 `IRPath`
- */
+/** 根据操作箭头配置与折线顶点生成带末端箭头的 `IRPath`，未指定的描边、线宽与填充回退至默认边框样式 */
 export const createOperationArrow = (
   config: input<typeof OperationArrowSchema>,
   points: Array<[number, number]>,
@@ -24,11 +18,7 @@ export const createOperationArrow = (
   };
 };
 
-/**
- * 返回线性排列方向在画布坐标系（右为正 X、下为正 Y）下对应的单位方向向量
- * @param direction 线性排列方向
- * @returns 长度为 `1` 的二维方向向量 `[dx, dy]`
- */
+/** 返回线性排列方向在画布坐标系（右正 X、下正 Y）下的单位方向向量 `[dx, dy]` */
 export const linearDirectionVector = (direction: 'up' | 'down' | 'left' | 'right'): [number, number] => {
   switch (direction) {
     case 'up':

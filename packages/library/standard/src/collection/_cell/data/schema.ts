@@ -12,8 +12,7 @@ export const DataExpandComponent = {
 export type DataExpandComponent = ValueOf<typeof DataExpandComponent>;
 
 /**
- * 校验嵌套 JSON 数据的递归展开策略
- * @description 设为 `true` 时展开所有非空数组与对象，设为 `false` 时保留序列化文本，传入组件类型数组时仅展开指定集合类型
+ * 校验嵌套 JSON 数据的递归展开策略：`true` 展开全部非空数组与对象，`false` 保留序列化文本，数组则仅展开指定集合类型
  * @default true
  */
 export const DataExpandSchema = union([boolean(), array(zodEnum(DataExpandComponent))])

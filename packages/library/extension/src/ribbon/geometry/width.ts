@@ -4,12 +4,7 @@ import type { CanonicalRibbonSampling, RibbonWidthResolution } from '../resolve'
 /** 计算标准三次平滑插值权重，用于平滑过渡带宽变化 */
 const smoothstep = (t: number): number => t * t * (3 - 2 * t);
 
-/**
- * 断言计算得到的带宽为有限非负数
- * @param width 待断言的带宽值
- * @param source 宽度来源描述，用于在报错信息中定位问题
- * @throws 当带宽为非有限数或负数时抛出 `RetikzExtensionError`
- */
+/** 断言计算得到的带宽为有限非负数，否则抛出 `GeometryInvalid` 错误 */
 const assertRibbonWidth = (width: number, source: string): void => {
   if (!Number.isFinite(width) || width < 0) {
     throw new RetikzExtensionError({
@@ -32,27 +27,14 @@ type InputRibbonWidthInterpolation = {
   mode: 'linear' | 'smooth' | 'step';
 };
 
-/**
- * 按指定插值方式计算区间内的带宽值
- * @description `step` 模式始终返回起点宽度；`linear` 与 `smooth` 模式直接按比例 `t` 计算结果，超出 0 到 1 范围时不自动裁剪
- * @param options 插值参数，包含起点宽度 `from`、终点宽度 `to`、区间比例 `t` 与插值模式 `mode`
- * @returns 计算得到的插值带宽
- */
+/** 按 `step`、`linear` 或 `smooth` 模式插值区间带宽。`step` 恒返回起点宽度，`linear`/`smooth` 对超出 `[0, 1]` 的 `t` 不自动裁剪 */
 export const interpolate = ({ from, to, t, mode }: InputRibbonWidthInterpolation): number => {
   if (mode === 'step') return from;
   const u = mode === 'smooth' ? smoothstep(t) : t;
   return from + (to - from) * u;
 };
 
-/**
- * 将已解析的带状路径宽度配置编译为按归一化位置求值的带宽函数
- * @description 根据宽度模式采用不同求值策略：`fixed` 恒定返回固定宽度；`taper` 在起止宽度间插值；
- * `stops` 按已排序的宽度控制点分段插值；`profile` 调用已绑定的宽度轮廓定义并校验每次求值结果
- * @param resolution 已完成轮廓绑定与参数校验的宽度解析结果
- * @param totalLength 中心线总弧长，用于传递给自定义宽度轮廓的 `widthAt` 回调
- * @returns 接收 0 到 1 归一化弧长位置并返回对应带宽的求值函数
- * @throws 当轮廓回调执行失败、返回非法宽度时抛出 `RetikzExtensionError`
- */
+/** 将已解析的带宽配置编译为按 `[0, 1]` 归一化弧长求值的带宽函数（支持 `fixed`/`taper`/`stops`/`profile`）。轮廓回调异常或返回非法宽度时抛出 `RetikzExtensionError` */
 export const widthFunction = (resolution: RibbonWidthResolution, totalLength: number): ((offset: number) => number) => {
   if ('definition' in resolution) {
     const { width, definition: profile, params } = resolution;
@@ -109,14 +91,7 @@ export const widthFunction = (resolution: RibbonWidthResolution, totalLength: nu
   };
 };
 
-/**
- * 计算中心线沿弧长均匀采样所需的点数
- * @description `fixed` 模式直接返回配置的固定点数；`adaptive` 模式按总弧长除以允许误差估算点数，
- * 并将结果限制在至少 2 个点且不超过 `maxSamples` 的范围内
- * @param sampling 已补全默认值的采样策略配置
- * @param totalLength 中心线总弧长
- * @returns 包含起终点在内的目标采样点数
- */
+/** 计算包含起终点在内的中心线采样点数。`fixed` 直接取配置值，`adaptive` 按总长与误差估算并钳制在 `[2, maxSamples]` 内 */
 export const calculateSampleCount = (sampling: CanonicalRibbonSampling, totalLength: number): number => {
   if (sampling.kind === 'fixed') return sampling.samples;
   return Math.max(2, Math.min(sampling.maxSamples, Math.ceil(totalLength / sampling.tolerance) + 1));

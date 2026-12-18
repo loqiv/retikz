@@ -9,10 +9,7 @@ import { NonNegativeNumberSchema, PositiveNumberSchema } from '@retikz/foundatio
 import { enum as zodEnum, number, strictObject } from 'zod';
 import type { RefinementCtx, input as ZodInput } from 'zod';
 
-/**
- * 标准几何图形共用的路径字段 Schema
- * @description 聚合 Core Path 的实例标识、变换、圆角、装饰与样式字段，作为各几何图形持久化契约的公共基础
- */
+/** 标准几何图形共用的路径字段 Schema，聚合 Core Path 的实例标识、变换、圆角、装饰与样式字段 */
 export const ShapePathSchema = strictObject({
   ...DrawableInstanceSchema.shape,
   ...PathTransformSchema.shape,
@@ -22,8 +19,7 @@ export const ShapePathSchema = strictObject({
 });
 
 /**
- * 局部圆弧或椭圆弧轮廓的闭合策略 Schema
- * @description 支持保持开放（`'open'`）、用弦连接起终点（`'chord'`）以及连向中心形成扇形（`'sector'`）
+ * 局部圆弧或椭圆弧轮廓的闭合策略 Schema（`'open'` 开放、`'chord'` 弦闭合、`'sector'` 连向中心成扇形）
  * @default 'chord'
  */
 export const ShapeClosedSchema = zodEnum(['open', 'chord', 'sector'])
@@ -31,16 +27,12 @@ export const ShapeClosedSchema = zodEnum(['open', 'chord', 'sector'])
   .describe('Closure of a partial outline: open, chord, or sector.');
 
 /**
- * 多边形与星形首个外顶点的方向角 Schema（单位为度）
- * @description 在屏幕坐标系下，`0` 度指向正右（`+x`），`90` 度指向正下（`+y`），`-90` 度朝向正上方
+ * 多边形与星形首个外顶点的方向角 Schema（度，屏幕坐标系下 `0` 指向 `+x`、`90` 指向 `+y`、`-90` 朝上）
  * @default -90
  */
 export const ShapeVertexAngleSchema = number().default(-90).describe('Angle of the first outer vertex in degrees.');
 
-/**
- * 用于拟合圆形或椭圆的轴对齐边界盒 Schema
- * @description 由起点坐标 `(x, y)` 与正的宽高尺寸确定矩形范围
- */
+/** 用于拟合圆形或椭圆的轴对齐边界盒 Schema，由起点 `(x, y)` 与正的宽高尺寸确定范围 */
 export const ShapeBoxSchema = strictObject({
   /** 边界盒起点横坐标（屏幕坐标系下为左上角） */
   x: number(),
@@ -52,10 +44,7 @@ export const ShapeBoxSchema = strictObject({
   height: PositiveNumberSchema,
 }).describe('Axis-aligned bounding box used to fit the shape.');
 
-/**
- * 边界盒内缩与外扩调整字段 Schema
- * @description `inset` 与 `outset` 互斥，均在水平与垂直两个方向的两侧对称生效
- */
+/** 边界盒内缩与外扩调整字段 Schema（`inset` 与 `outset` 互斥，双向两侧对称生效） */
 export const ShapeBoxAdjustmentSchema = strictObject({
   /** 向内均匀收缩边界盒的距离，非负数，与 `outset` 互斥 */
   inset: NonNegativeNumberSchema.optional().describe('Uniform inward box adjustment.'),
@@ -63,10 +52,7 @@ export const ShapeBoxAdjustmentSchema = strictObject({
   outset: NonNegativeNumberSchema.optional().describe('Uniform outward box adjustment.'),
 });
 
-/**
- * 几何图形角度字段 Schema（单位为度）
- * @description 三个角度字段均保持可选且不设默认值，供不同图形按需约束是必须提供两项还是允许全部省略以绘制完整轮廓。在屏幕坐标系下，`0` 度指向 `+x`，角度增大沿顺时针方向旋转
- */
+/** 几何图形角度字段 Schema（度，屏幕坐标系下 `0` 指向 `+x`、顺时针增大；三字段均可选无默认值） */
 export const ShapeAnglesSchema = strictObject({
   /** 起始角（度） */
   startAngle: number().optional().describe('Start angle in degrees.'),
@@ -76,10 +62,7 @@ export const ShapeAnglesSchema = strictObject({
   sweepAngle: number().optional().describe('Signed sweep in degrees; supply exactly two angle fields.'),
 });
 
-/**
- * 椭圆或椭圆弧双半轴长度 Schema
- * @description 水平与垂直半轴均为非负数，允许显式传入 `0` 以表达退化尺寸
- */
+/** 椭圆或椭圆弧双半轴长度 Schema（非负数，允许 `0` 表达退化尺寸） */
 export const ShapeRadiusAxesSchema = strictObject({
   /** 水平方向半轴长度，允许为 `0` */
   x: NonNegativeNumberSchema,
@@ -132,22 +115,12 @@ const countShapeAngles = (shape: ShapeAngles): number =>
   Number(shape.endAngle !== undefined) +
   Number(shape.sweepAngle !== undefined);
 
-/**
- * 判断图形输入是否恰好提供了起始角、终止角与扫角中的两项
- * @template TShape 包含角度字段的图形输入类型
- * @param shape 待检查的图形输入
- * @returns 恰好提供两个角度字段时返回 `true`，并将输入收窄为包含 `RequiredShapeAngles`
- */
+/** 判断图形输入是否恰好提供了 `startAngle`、`endAngle`、`sweepAngle` 中的两项并收窄为 `RequiredShapeAngles` */
 export const hasRequiredShapeAngles = <TShape extends ShapeAngles>(
   shape: TShape,
 ): shape is TShape & RequiredShapeAngles => countShapeAngles(shape) === 2;
 
-/**
- * 校验支持完整轮廓图形的角度组合与局部闭合字段
- * @description 允许省略全部角度以绘制完整轮廓，或恰好提供两项角度以绘制局部轮廓；未提供角度时不允许指定 `closed`
- * @param input 包含角度字段与可选 `closed` 字段的待校验对象
- * @param ctx Zod 校验上下文，用于在规则不满足时记录问题
- */
+/** 校验支持完整轮廓图形的角度组合（须为 0 项或 2 项），且未提供角度时不允许指定 `closed` */
 export const refineShapeAngles = (input: ShapeAngles & { closed?: string }, ctx: RefinementCtx): void => {
   const count = countShapeAngles(input);
   if (count !== 2 && count !== 0)
@@ -156,12 +129,7 @@ export const refineShapeAngles = (input: ShapeAngles & { closed?: string }, ctx:
     ctx.addIssue({ code: 'custom', path: ['closed'], message: 'Partial closure requires angles.' });
 };
 
-/**
- * 校验边界盒的内缩外扩配置及调整后的有效尺寸
- * @description 禁止同时提供 `inset` 与 `outset`，并要求经调整后的盒宽与盒高均严格大于 `0`
- * @param input 包含边界盒或对角点以及可选 `inset`、`outset` 的待校验对象
- * @param ctx Zod 校验上下文，用于在规则不满足时记录问题
- */
+/** 校验边界盒调整配置：禁止同时提供 `inset` 与 `outset`，且调整后宽高均须严格大于 `0` */
 export const refineShapeBox = (
   input: ZodInput<typeof ShapeBoxAdjustmentSchema> & {
     box?: ShapeBox;

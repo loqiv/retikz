@@ -69,12 +69,7 @@ type LayoutArtifactItemInput = Readonly<{
   translation: Readonly<{ x: number; y: number }>;
 }>;
 
-/**
- * 将一段正长度的间距区域追加到间距产物列表中
- * @description 当 `input.mainSize` 小于或等于 `0` 时直接忽略，不写入空区域
- * @param target 接收间距区域产物的目标数组
- * @param input 间距类型、主轴方向及主轴与交叉轴上的起止尺寸
- */
+/** 将一段正长度的间距区域追加到间距产物列表中，`mainSize <= 0` 时忽略 */
 const appendLayoutSpacing = (target: Array<LayoutSpacingArtifact>, input: LayoutSpacingInput): void => {
   if (input.mainSize <= 0) return;
 
@@ -88,12 +83,7 @@ const appendLayoutSpacing = (target: Array<LayoutSpacingArtifact>, input: Layout
   });
 };
 
-/**
- * 将相邻两项之间的空隙拆分为居中的固定间距与两侧的分布间距并追加到产物列表
- * @description 当区间长度小于或等于 `0` 时不写入任何间距；固定间距长度不超过区间总长度
- * @param target 接收间距区域产物的目标数组
- * @param input 相邻项之间的区间范围、固定间距值及交叉轴范围
- */
+/** 将相邻两项之间的正长度空隙拆分为居中的固定间距与两侧分布间距并追加到产物列表 */
 const appendLayoutSpacingInterval = (target: Array<LayoutSpacingArtifact>, input: LayoutSpacingIntervalInput): void => {
   const size = input.end - input.start;
   if (size <= 0) return;
@@ -126,12 +116,7 @@ const appendLayoutSpacingInterval = (target: Array<LayoutSpacingArtifact>, input
   });
 };
 
-/**
- * 收集沿单轴排列的各段区间在容器首尾及相邻项之间的间距区域
- * @description 首项之前与末项之后的剩余空间记为分布间距，相邻两项之间的空隙按固定间距居中拆分。当 `input.segments` 为空时不写入任何记录
- * @param target 接收间距区域产物的目标数组
- * @param input 主轴方向、有序区间列表、容器范围、交叉轴范围与固定间距
- */
+/** 收集沿单轴排列的各段区间在容器首尾及相邻项之间的间距区域，`segments` 为空时不写入 */
 export const appendAxisSpacingSegments = (
   target: Array<LayoutSpacingArtifact>,
   input: AxisSpacingSegmentsInput,
@@ -170,12 +155,7 @@ export const appendAxisSpacingSegments = (
   });
 };
 
-/**
- * 按规范顺序对间距区域列表排序并返回新数组
- * @description 排序优先级依次为主轴方向（水平优先于垂直）、主轴起点坐标、交叉轴起点坐标与间距类型（固定间距优先于分布间距）
- * @param spacing 待排序的间距区域列表
- * @returns 按规范顺序排列的间距区域新数组
- */
+/** 按主轴方向（水平优先）、主轴起点、交叉轴起点、间距类型（固定间距优先）的顺序排序并返回新数组 */
 export const sortLayoutSpacing = (spacing: ReadonlyArray<LayoutSpacingArtifact>): Array<LayoutSpacingArtifact> =>
   [...spacing].sort((first, second) => {
     if (first.axis !== second.axis) return first.axis === LayoutAlignmentGuideDimension.X ? -1 : 1;
@@ -192,12 +172,7 @@ export const sortLayoutSpacing = (spacing: ReadonlyArray<LayoutSpacingArtifact>)
     return first.kind === LayoutSpacingKind.Gap ? -1 : 1;
   });
 
-/**
- * 按给定偏移量平移矩形，常用于将子项局部边界转换到容器分配坐标系
- * @param rect 待平移的原始矩形
- * @param translation 水平与垂直平移量
- * @returns 平移后的矩形，宽高保持不变
- */
+/** 按给定偏移量平移矩形并保持宽高不变，常用于转换到容器分配坐标系 */
 export const translateLayoutRect = (rect: BoundsRect, translation: { x: number; y: number }): LayoutArtifactRect => ({
   x: rect.x + translation.x,
   y: rect.y + translation.y,
@@ -205,14 +180,7 @@ export const translateLayoutRect = (rect: BoundsRect, translation: { x: number; 
   height: rect.height,
 });
 
-/**
- * 在可用矩形区域内按水平与垂直对齐方式定位子项的真实槽位
- * @param available 容器为子项预留的可用矩形区域
- * @param result 子项在提案求解后返回的布局结果，提供实际槽位尺寸
- * @param horizontal 水平方向的对齐方式
- * @param vertical 垂直方向的对齐方式
- * @returns 对齐后的子项槽位矩形
- */
+/** 在可用矩形区域内按水平与垂直对齐方式定位子项的真实槽位矩形 */
 export const alignResolvedLayoutSlot = (
   available: BoundsRect,
   result: Pick<ItemGeometry, 'slotSize'>,
@@ -225,11 +193,7 @@ export const alignResolvedLayoutSlot = (
   height: result.slotSize.height,
 });
 
-/**
- * 根据子项的最终槽位、布局结果与平移量构造通用的子项布局产物
- * @param input 子项标识、作者顺序索引、外边距、最终槽位矩形、子项布局结果及最终平移量
- * @returns 包含外边距边界、槽位边界以及容器坐标系下分配边界与视觉边界的子项布局产物
- */
+/** 根据子项的最终槽位、布局结果与平移量构造通用的子项布局产物 */
 export const createLayoutArtifactItem = (input: LayoutArtifactItemInput): LayoutArtifactItemBase => ({
   key: input.key,
   sourceIndex: input.sourceIndex,

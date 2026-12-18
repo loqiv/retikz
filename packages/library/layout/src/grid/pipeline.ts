@@ -90,14 +90,7 @@ type InputGridRowMeasurement = Readonly<{
   mode: LayoutIntrinsicMode;
 }>;
 
-/**
- * 计算单轴上所有轨道尺寸、相邻固定间距与容器两侧内边距的稳定总和
- * @param contributions 各条轨道的尺寸贡献列表
- * @param gap 相邻轨道之间的固定间距
- * @param paddingStart 轴起始侧的容器内边距
- * @param paddingEnd 轴结束侧的容器内边距
- * @returns 包含内边距与固定间距的单轴总贡献尺寸
- */
+/** 计算单轴上所有轨道尺寸、相邻固定间距与容器两侧内边距的稳定总和 */
 const totalAxisContribution = (
   contributions: ReadonlyArray<number>,
   gap: number,
@@ -106,15 +99,7 @@ const totalAxisContribution = (
 ): number =>
   compensatedLayoutSum([paddingStart, paddingEnd, ...contributions, gap * Math.max(0, contributions.length - 1)]);
 
-/**
- * 将子项槽位尺寸与外边距换算为所跨轨道需要共同承担的目标尺寸
- * @description 跨越多条轨道时，跨度内部的固定轨道间距已自然提供部分空间，因此从目标尺寸中扣除并下限截断为 0
- * @param slot 子项测量得到的槽位尺寸
- * @param axis 当前计算的坐标轴方向
- * @param margin 子项四边外边距
- * @param internalGap 所跨轨道之间的固定间距总和
- * @returns 分配给对应轨道区间的非负目标尺寸
- */
+/** 将子项槽位尺寸与外边距换算为所跨轨道的目标尺寸，扣除跨度内部固定间距并下限截断为 `0` */
 const trackTargetOf = (slot: number, axis: 'x' | 'y', margin: BoundsInsets, internalGap: number): number => {
   const marginSize = axis === 'x' ? margin.left + margin.right : margin.top + margin.bottom;
   return Math.max(0, compensatedLayoutSum([slot, marginSize, -internalGap]));
@@ -139,11 +124,7 @@ const needsOnlyMinimum = (
   });
 };
 
-/**
- * 测量跨非固定列轨道的子项在最小与自然模式下的水平贡献，构造列轨道约束列表
- * @param input 列轨道测量所需的上下文、容器配置、列定义与子项列表
- * @returns 传递给通用轨道求解器的列轨道约束数组
- */
+/** 测量跨非固定列轨道的子项在最小与自然模式下的水平贡献，构造列轨道约束列表 */
 const measureGridColumnConstraints = ({
   context,
   node,
@@ -185,11 +166,7 @@ const measureGridColumnConstraints = ({
   }));
 };
 
-/**
- * 基于已定位列轨道测量子项垂直尺寸与单行基线伸展，构造行轨道约束列表
- * @param input 行轨道测量所需的上下文、容器配置、行定义、单行分组与列区间
- * @returns 传递给通用轨道求解器的行轨道约束数组
- */
+/** 基于已定位列轨道测量子项垂直尺寸与单行基线伸展，构造行轨道约束列表 */
 const measureGridRowConstraints = ({
   context,
   node,
@@ -244,14 +221,7 @@ const measureGridRowConstraints = ({
   return rowConstraints;
 };
 
-/**
- * 从包含单行子项的首末物理行中计算网格容器对外暴露的首末基线引导
- * @description 首基线按作者声明正序查找，末基线按作者声明逆序查找，优先采用子项真实基线，否则回退到稳定边界
- * @param positionedRows 已定位的行轨道物理区间列表
- * @param singleRowItems 按物理行索引分组的单行跨度子项列表
- * @param placedBySource 按作者顺序排列的已定位子项列表
- * @returns 对外发布的首末基线数组；无单行跨度子项时返回 `undefined`
- */
+/** 从包含单行子项的首末物理行计算网格容器对外暴露的首末基线引导。首基线正序、末基线逆序查找，无单行子项时返回 `undefined` */
 const buildOutgoingAlignmentGuides = (
   positionedRows: ReadonlyArray<LayoutAxisSpan>,
   singleRowItems: ReadonlyArray<ReadonlyArray<MeasuredGridItem>>,

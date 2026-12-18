@@ -40,12 +40,7 @@ const isWrappedTrackSlot = (
 ): slot is Readonly<{ child: InputChild | null; justify?: LayoutAlignment }> =>
   typeof slot === 'object' && slot !== null && 'child' in slot && !('type' in slot) && !('adapter' in slot);
 
-/**
- * 汇总布局子项的依赖、来源和绑定，将布局提供者排在子项之前
- * @param context 宿主嵌入上下文
- * @param input 布局子项、辅助线及对应的节点工厂和提供者
- * @returns 带有相对运行时输入路径的布局贡献
- */
+/** 汇总单子项布局的依赖、来源与相对运行时输入路径，并将布局提供者排在子项之前 */
 export const lowerLayout = <TItem extends SingleChildLayoutItem>(
   context: InputEmbedContext,
   input: InputLayoutLower<TItem>,
@@ -106,12 +101,7 @@ export const lowerLayout = <TItem extends SingleChildLayoutItem>(
   };
 };
 
-/**
- * 汇总多槽轨道布局条目的依赖、来源与槽位级运行时输入绑定，区分裸槽位与对象包装槽位的源路径
- * @param context 宿主嵌入上下文
- * @param input 多槽条目列表、辅助线及对应的节点工厂与提供者
- * @returns 带有精确多槽相对运行时输入路径的布局贡献
- */
+/** 汇总多槽轨道布局条目的依赖、来源与槽位级运行时输入绑定，并按裸槽位与包装槽位区分源路径 */
 export const lowerTrackLayout = (context: InputEmbedContext, input: InputTrackLayoutLower): InputEmbedContribution => {
   const { children, guides, provider, createNode } = input;
   const normalizeChildren = context.normalizeChildren;

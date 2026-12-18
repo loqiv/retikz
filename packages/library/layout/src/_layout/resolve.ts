@@ -30,13 +30,7 @@ export type CanonicalLayoutContainerBox = Required<Omit<IRLayoutContainerBox, 's
   padding: BoundsInsets;
 };
 
-/**
- * 为缺失作者键的布局项补全确定且在容器内唯一的有效键
- * @description 已指定 `key` 的项保持原样；未指定时默认使用 `item:<索引>`，若与现有键冲突则依次追加递增数字后缀直到唯一
- * @template TItem 原始布局项类型，其 `key` 须能接受任意自动生成的字符串
- * @param items 待补全有效键的原始布局项列表
- * @returns 与输入顺序一致、每项均带有唯一 `key` 的布局项数组
- */
+/** 为缺失 `key` 的布局项按顺序补全容器内唯一有效键（默认 `item:<索引>`，冲突时追加递增数字后缀），已有 `key` 保持原样 */
 export const createEffectiveLayoutItems = <TItem extends { key?: string }>(
   items: ReadonlyArray<TItem> & (string extends TItem['key'] ? unknown : never),
 ): Array<KeyedLayoutItem<TItem>> => {

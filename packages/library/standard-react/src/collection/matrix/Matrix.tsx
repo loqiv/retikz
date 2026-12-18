@@ -57,14 +57,7 @@ export type MatrixProps = Omit<IRMatrix, 'namespace' | 'type' | 'items' | 'data'
       }
   );
 
-/**
- * 将 `Matrix` 组件属性转换为 Vanilla `InputMatrix` 输入，透传 `skeleton` 与 `data` 入口，或收集 `items` 与 `MatrixRow`、`MatrixCell` 子节点中的二维单元格内容
- * @description 通过 `items` 传入的纯字符串项在转换后保持字符串简写形式，其余单元格则会按行列顺序完成图形子节点转换并还原为二维数组
- * @param props 由 React 收集器提取的原始组件属性对象
- * @param context React 嵌入转换上下文
- * @returns 可交给 `matrixInputEmbedAdapter` 下沉的 `InputMatrix` 输入对象
- * @throws {RetikzStandardError} JSX 中存在非法行或单元格子节点，或某个单元格未生成恰好一个图形节点时抛出 `RetikzStandardErrorCode.AuthoringInvalid`
- */
+/** 将 `Matrix` 组件属性转换为 Vanilla `InputMatrix`（透传 `skeleton`/`data`，或收集 `items`/`MatrixRow`/`MatrixCell` 并保留 `items` 纯字符串简写）；结构或单元格图形数非法时抛出 `AuthoringInvalid` 错误 */
 const createMatrixInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const { items, data, skeleton, children, dataExpand, ...input } = mapReactItemKey(props as MatrixProps);
   if (skeleton !== undefined) return { ...input, skeleton } satisfies InputMatrix;
