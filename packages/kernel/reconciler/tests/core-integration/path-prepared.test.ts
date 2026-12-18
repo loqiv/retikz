@@ -2,16 +2,19 @@ import type {
   IRPathBase,
   IRStep,
   PathCompileContext,
-  PathDefinitionCompileContext,
-  PathCompileResult,
+  PathDefinitionLayoutContext,
+  PathLayoutPart,
+  PathDefinitionEmitContext,
   ScenePrimitive,
   IRPosition,
 } from '@retikz/core';
 import {
   compilePath,
+  layoutPath,
   composeScopeTransform,
   definePath,
   defineMark,
+  definePattern,
   defineArrow,
   PathSchema,
   resolvePath,
@@ -23,14 +26,23 @@ import { literal } from 'zod';
 import { createSharedCompileContext, createWorkspaceCompileState } from '../../src/execute';
 
 const fixture = (
-  produce: (context: PathDefinitionCompileContext) => PathCompileResult | null = context => context.emitStroke(),
+  produce: (context: PathDefinitionLayoutContext) => PathLayoutPart<'stroke' | 'labels'> | null = context =>
+    context.layoutStroke(),
   options: Parameters<typeof createSharedCompileContext>[0] = {},
+  emit: (context: PathDefinitionEmitContext, part: PathLayoutPart<'stroke' | 'labels'>) => Iterable<ScenePrimitive> = (
+    context,
+    part,
+  ) => context.emitPart(part),
 ) => {
-  const compile = vi.fn(produce);
+  const compile = vi.fn((context: PathDefinitionLayoutContext) => {
+    const part = produce(context);
+    return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
+  });
   const definition = definePath({
     name: 'prepared',
     schema: PathSchema.extend({ kind: literal('prepared') }),
-    compile,
+    layout: compile,
+    emit,
   });
   const shared = createSharedCompileContext({ ...options, paths: [definition, ...(options.paths ?? [])] });
   const workspace = createWorkspaceCompileState(shared);
@@ -99,8 +111,8 @@ describe('Path prepared 复用', () => {
     expect(f.pointOfTarget).not.toHaveBeenCalled();
     expect(registerPaint).not.toHaveBeenCalled();
     expect(restored.paintRegistry.getResources()).toEqual(resources);
-    const overallOnly = compilePath(canon, f.context, { emit: first.emit });
-    expect(overallOnly.targetMap).toBeUndefined();
+    expect(() => compilePath(canon, f.context, { emit: first.emit })).toThrow(/layout/);
+    expect(() => compilePath(canon, f.context, { layout: first.layout })).toThrow(/targetMap/);
     expect(JSON.stringify(first.emit)).toBe(before);
   });
 
@@ -153,7 +165,7 @@ describe('Path prepared 复用', () => {
     const f = fixture(() => null);
     const canon = f.resolve({ type: 'path', kind: 'prepared' });
     const first = compilePath(canon, f.context);
-    expect(first.targetMap?.size).toBe(0);
+    expect(first.targetMap.size).toBe(0);
     expect(first.emit).toBeNull();
     f.compile.mockClear();
     expect(compilePath(canon, f.context, first).emit).toBeNull();
@@ -161,21 +173,29 @@ describe('Path prepared 复用', () => {
     const emptyTargets = compilePath(canon, f.context, { targetMap: first.targetMap });
     expect(emptyTargets.targetMap).toBe(first.targetMap);
     expect(f.compile).toHaveBeenCalledTimes(1);
-    f.compile.mockReturnValue({ primitives: [], boundsPoints: [] });
-    expect(compilePath(canon, f.context).emit).toEqual({ primitives: [], boundsPoints: [] });
+    const direct = fixture(c => c.layoutHostLabels({ labels: [], samples: [], sourcePath: [] }));
+    expect(compilePath(direct.resolve({ type: 'path', kind: 'prepared' }), direct.context).emit).toEqual({
+      primitives: [],
+      boundsPoints: [],
+    });
   });
 
   it('自定义 kind 的一次性迭代器被快照，整体可重复复用', () => {
     const primitive: ScenePrimitive = { type: 'rect', x: 0, y: 0, width: 8, height: 6, fill: 'blue' };
-    const f = fixture(() => ({
-      primitives: (function* () {
+    const f = fixture(
+      context =>
+        context.layoutStroke({
+          type: 'path',
+          children: [
+            { type: 'step', kind: 'move', to: [0, 0] },
+            { type: 'step', kind: 'line', to: [8, 6] },
+          ],
+        }),
+      {},
+      function* () {
         yield primitive;
-      })(),
-      boundsPoints: (function* (): Generator<IRPosition> {
-        yield [0, 0];
-        yield [8, 6];
-      })(),
-    }));
+      },
+    );
     const canon = f.resolve({ type: 'path', kind: 'prepared' });
     const first = compilePath(canon, f.context);
     expect(first.emit).toEqual({
@@ -274,14 +294,14 @@ describe('Path 原子阶段复用', () => {
     let alternate = false;
     const f = fixture(context =>
       alternate
-        ? context.emitStroke({
+        ? context.layoutStroke({
             type: 'path',
             children: [
               { type: 'step', kind: 'move', to: [10, 10] },
               { type: 'step', kind: 'line', to: [90, 70] },
             ],
           })
-        : context.emitStroke(),
+        : context.layoutStroke(),
     );
     const resolution = f.resolve(f.input);
     const first = compilePath(resolution, f.context);
@@ -351,7 +371,10 @@ describe('Path 局部图元缓存与隔离', () => {
       },
       {
         stroke: {
-          layout: { labels: { host: [{ measurement: first.stroke?.layout?.labels?.host?.[0]?.measurement }] } },
+          layout: {
+            marks: first.stroke?.layout?.marks?.map(({ visual }) => ({ visual })),
+            labels: { host: [{ measurement: first.stroke?.layout?.labels?.host?.[0]?.measurement }] },
+          },
           emit: {
             arrows: first.stroke?.emit?.arrows,
             marks: first.stroke?.emit?.marks?.map(mark => ({ content: mark.content })),
@@ -405,10 +428,9 @@ describe('Path 局部图元缓存与隔离', () => {
   });
 
   it('Definition 修改宿主返回的图元时，内部缓存与后续无参数调用保持独立', () => {
-    const f = fixture(context => {
-      const first = context.emitStroke();
-      if (first === null) return null;
-      const primitives = Array.from(first.primitives);
+    const f = fixture(undefined, {}, (context, part) => {
+      const first = context.emitPart(part);
+      const primitives = Array.from(first);
       const before = structuredClone(first);
       primitives[0].id = 'provider-mutated';
       const primitive = primitives[0];
@@ -416,11 +438,13 @@ describe('Path 局部图元缓存与隔离', () => {
       const command = primitive.commands[0];
       if (command.kind !== 'move') throw new Error('Expected a move');
       command.to[0] = 999;
-      Array.from(first.boundsPoints)[0][1] = 777;
-      const second = context.emitStroke();
+      expect(() => {
+        part.boundsPoints[0][1] = 777;
+      }).toThrow();
+      const second = context.emitPart(part);
       expect(second).toEqual(before);
-      expect(Array.from(second?.primitives ?? [])[0]?.id).toBeUndefined();
-      return { ...first, primitives };
+      expect(second[0]?.id).toBeUndefined();
+      return primitives;
     });
     const result = compilePath(f.resolve(f.input), f.context);
     expect(result.emit?.primitives[0]?.id).toBe('provider-mutated');
@@ -429,7 +453,7 @@ describe('Path 局部图元缓存与隔离', () => {
 });
 
 describe('描边整体与局部布局命中', () => {
-  it('仅提供描边整体绘制时不反推缺失布局，null 同样命中', () => {
+  it('描边整体输出不能代替布局，空值同样需要配套事实', () => {
     const f = fixture();
     const resolution = f.resolve({ ...f.input, kind: 'stroke', label: { text: 'label' } });
     const first = compilePath(resolution, f.context);
@@ -437,19 +461,16 @@ describe('描边整体与局部布局命中', () => {
     const registerPaint = vi.fn((paint: Parameters<PathCompileContext['registerPaint']>[0]) =>
       f.context.registerPaint(paint),
     );
-    const next = compilePath(
-      resolution,
-      { ...f.context, measureText, registerPaint },
-      { targetMap: first.targetMap, stroke: { emit: { overall: first.stroke?.emit?.overall } } },
-    );
-    expect(next.emit).toEqual(first.emit);
-    expect(next.stroke?.layout).toBeUndefined();
+    expect(() =>
+      compilePath(
+        resolution,
+        { ...f.context, measureText, registerPaint },
+        { targetMap: first.targetMap, stroke: { emit: { overall: first.stroke?.emit?.overall } } },
+      ),
+    ).toThrow(/layout/);
+    expect(() => compilePath(resolution, f.context, { stroke: { emit: { overall: null } } })).toThrow(/layout/);
     expect(registerPaint).not.toHaveBeenCalled();
-    expect(next.stroke?.emit?.overall).toBe(first.stroke?.emit?.overall);
     expect(measureText).not.toHaveBeenCalled();
-    const empty = compilePath(resolution, f.context, { stroke: { emit: { overall: null } } });
-    expect(empty.emit).toBeNull();
-    expect(empty.stroke?.layout).toBeUndefined();
   });
 
   it('逐标签和标记放置与 body 命中时，无需反推逻辑度量', () => {
@@ -486,4 +507,168 @@ describe('描边整体与局部布局命中', () => {
     expect(next.stroke?.layout?.body).toBe(first.stroke?.layout?.body);
     expect(measureText).not.toHaveBeenCalled();
   });
+});
+
+describe('沿线标记的局部资源身份', () => {
+  const gradient = (angle: number) => ({
+    kind: 'linearGradient' as const,
+    angle,
+    stops: [
+      { offset: 0, color: '#ffffff' },
+      { offset: 1, color: '#112233' },
+    ],
+  });
+  const create = () => {
+    const emit = vi.fn<Parameters<typeof defineMark>[0]['emit']>(({ stroke, fill }) => {
+      if (
+        typeof stroke !== 'object' ||
+        stroke.kind !== 'resourceRef' ||
+        typeof fill !== 'object' ||
+        fill.kind !== 'resourceRef'
+      )
+        throw Error('expected local references');
+      return [
+        {
+          type: 'group',
+          children: [
+            {
+              type: 'rect',
+              x: 0,
+              y: 0,
+              width: stroke.id === 'alias' ? 31 : 7,
+              height: 5,
+              stroke: { ...fill },
+              fill: { ...stroke },
+              meta: { kind: 'resourceRef', id: stroke.id },
+            },
+          ],
+        },
+      ];
+    });
+    const f = fixture(undefined, { marks: [defineMark({ name: 'local-id', emit })] });
+    const input: IRPathBase = {
+      type: 'path',
+      kind: 'stroke',
+      style: { stroke: 'blue', strokeWidth: 2 },
+      marks: [{ position: 0.5, shape: 'local-id', stroke: gradient(-0), fill: gradient(0) }],
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [100, 0] },
+      ],
+    };
+    return { ...f, emit, canon: f.resolve(input) };
+  };
+  it('宿主别名不影响几何，复制的引用可交换，元数据不重写', () => {
+    const { canon, context, emit } = create();
+    const direct = compilePath(canon, context);
+    const alias = compilePath(canon, {
+      ...context,
+      registerPaint: p => (typeof p === 'object' ? { kind: 'resourceRef', id: 'alias' } : p),
+    });
+    expect(emit).toHaveBeenCalledTimes(2);
+    expect(emit.mock.calls[0][0].stroke).toEqual(emit.mock.calls[1][0].stroke);
+    expect(alias.emit?.boundsPoints).toEqual(direct.emit?.boundsPoints);
+    expect(alias.stroke?.emit?.marks?.[0]?.content).toMatchObject([
+      { children: [{ width: 7, stroke: { id: 'alias' }, fill: { id: 'alias' }, meta: emit.mock.calls[0][0].stroke }] },
+    ]);
+  });
+  it('同一局部 ID 对应不同正式值时拒绝，换回一致绑定可以重试', () => {
+    const { canon, context } = create();
+    expect(() =>
+      compilePath(canon, {
+        ...context,
+        registerPaint: p =>
+          typeof p === 'object' && p.spec.kind === 'linearGradient'
+            ? Object.is(p.spec.angle, -0)
+              ? '#f00'
+              : '#00f'
+            : undefined,
+      }),
+    ).toThrow(/conflicting.*paint/i);
+    const actual = compilePath(canon, {
+      ...context,
+      registerPaint: p =>
+        typeof p === 'object' && p.spec.kind === 'linearGradient' && Object.is(p.spec.angle, -0)
+          ? { kind: 'contextStroke' }
+          : undefined,
+    });
+    expect(actual.stroke?.emit?.marks?.[0]?.content).toMatchObject([
+      { children: [{ stroke: { kind: 'contextStroke' }, fill: { kind: 'contextStroke' } }] },
+    ]);
+  });
+
+  it('标准宿主的多个沿线标记只发射一次相同图案', () => {
+    const tile = vi.fn((): Array<ScenePrimitive> => []);
+    const f = fixture(undefined, {
+      patterns: [definePattern({ name: 'counted-tile', emit: tile })],
+      marks: [
+        defineMark({
+          name: 'with-pattern',
+          emit: ({ fill }) => [{ type: 'rect', x: 0, y: 0, width: 5, height: 5, fill }],
+        }),
+      ],
+    });
+    const canon = f.resolve({
+      ...f.input,
+      kind: 'stroke',
+      marks: [0.2, 0.7].map(position => ({
+        position,
+        shape: 'with-pattern',
+        fill: { kind: 'pattern' as const, shape: 'counted-tile' },
+      })),
+    });
+    const output = compilePath(canon, { ...f.context, registerPaint: f.workspace.paintRegistry.register });
+    expect(output.stroke?.emit?.marks).toHaveLength(2);
+    expect(f.workspace.paintRegistry.getResources()).toHaveLength(1);
+    expect(tile).toHaveBeenCalledTimes(1);
+  });
+  it('宿主重复使用返回容器不能掩盖别名冲突或改写已输出的值', () => {
+    const { canon, context } = create();
+    const pooled = { kind: 'resourceRef' as const, id: 'first' };
+    let index = 0;
+    expect(() =>
+      compilePath(canon, {
+        ...context,
+        registerPaint: p => {
+          if (typeof p !== 'object') return p;
+          pooled.id = String(++index);
+          return pooled;
+        },
+      }),
+    ).toThrow(/conflicting.*paint/i);
+    pooled.id = 'alias';
+    const actual = compilePath(canon, { ...context, registerPaint: p => (typeof p === 'object' ? pooled : p) });
+    pooled.id = 'changed';
+    expect(actual.stroke?.emit?.marks?.[0]?.content).toMatchObject([
+      { children: [{ stroke: { id: 'alias' }, fill: { id: 'alias' } }] },
+    ]);
+  });
+});
+
+it('只求路径布局时不调用绘制和资源服务，任意点集由提供者确定，空绘制也保留占位', () => {
+  const layout = vi.fn(() => ({ boundsPoints: [[2, 3] as IRPosition, [20, 30] as IRPosition], outputInput: 17 }));
+  const emit = vi.fn(() => []);
+  const path = definePath({ name: 'separate', schema: PathSchema.extend({ kind: literal('separate') }), layout, emit });
+  const f = fixture(undefined, { paths: [path] });
+  const canon = f.resolve({ ...f.input, kind: 'separate' });
+  const prepared = layoutPath(canon, f.context);
+  expect(layout).toHaveBeenCalledOnce();
+  expect(emit).not.toHaveBeenCalled();
+  expect(f.registerPaint).not.toHaveBeenCalled();
+  expect(prepared.layout?.boundsPoints).toEqual([
+    [2, 3],
+    [20, 30],
+  ]);
+  const final = compilePath(canon, f.context, prepared);
+  expect(final.layout).toBe(prepared.layout);
+  expect(final.emit).toEqual({
+    primitives: [],
+    boundsPoints: [
+      [2, 3],
+      [20, 30],
+    ],
+  });
+  expect(layout).toHaveBeenCalledOnce();
+  expect(emit).toHaveBeenCalledOnce();
+  expect(emit).toHaveBeenCalledWith(expect.anything(), 17);
 });

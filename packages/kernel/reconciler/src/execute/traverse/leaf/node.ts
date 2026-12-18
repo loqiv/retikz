@@ -1,5 +1,18 @@
-import type { IRNode, CanonicalNode, CompiledNode, NodeCompileContext, NodeResolveContext } from '@retikz/core';
-import { compileNode, projectLayoutWithTransform, projectNodeGeometry, resolveNode } from '@retikz/core';
+import type {
+  LayoutAlignmentGuide,
+  IRNode,
+  CanonicalNode,
+  CompiledNode,
+  NodeCompileContext,
+  NodeResolveContext,
+} from '@retikz/core';
+import {
+  layoutNodeBody,
+  compileNode,
+  projectLayoutWithTransform,
+  projectNodeGeometry,
+  resolveNode,
+} from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 
 import type { CompileOwnerKey } from '../../provenance';
@@ -8,6 +21,7 @@ import { createCompileChildPath } from '../../shared';
 import type { ChildCompileContext, TreeExecutionHost } from '../_shared';
 import { applyPrimitiveParticipation, createTreePositionContext, recordPrimitiveZIndex } from '../_shared';
 import type { SubtreeCompileContext, SubtreeCompileRuntime } from '../subtree';
+import { findNodeMeasurement } from './measurement';
 
 /** 装配已完成 Node 所需的声明、路径与来源归属 */
 export type NodeAssemblyTarget = {
@@ -27,8 +41,7 @@ export const assembleNode = (
   compiled: CompiledNode,
 ): void => {
   const {
-    context: { transformChains, layout },
-    state: { primitives, geometries, publications, bounds, allocations, alignmentGuides },
+    state: { primitives, geometries, bounds },
   } = frame;
   const output = compiled.emit.overall;
   const paintOnly = frame.context.paintOnly || ir.paintOnly;
@@ -51,7 +64,34 @@ export const assembleNode = (
     if (frame.context.collectPaintGeometry) geometries.push(projectNodeGeometry(compiled));
     return;
   }
-  const nodeGeometry = projectNodeGeometry(compiled);
+  if (!frame.context.skipBounds) bounds.push(...output.bounds);
+  publishNodeLayout(runtime, ir, nodeIrPath, frame, {
+    nodeGeometry: projectNodeGeometry(compiled),
+    allocationPoints: compiled.layout.allocationPoints,
+    alignmentGuides: compiled.alignmentGuides,
+  });
+};
+
+type NodeLayoutPublication = {
+  nodeGeometry: ReturnType<typeof projectNodeGeometry>;
+  allocationPoints: CompiledNode['layout']['allocationPoints'];
+  alignmentGuides?: ReadonlyArray<LayoutAlignmentGuide>;
+};
+
+/** 局部几何与最终布局使用同一名称、占位及辅助线发布逻辑 */
+const publishNodeLayout = (
+  runtime: CompileRuntime,
+  ir: IRNode,
+  nodeIrPath: PropertyPath,
+  frame: SubtreeCompileRuntime,
+  publication: NodeLayoutPublication,
+) => {
+  const { nodeGeometry, allocationPoints, alignmentGuides: nodeAlignmentGuides } = publication;
+  const {
+    context: { transformChains, layout },
+    state: { geometries, publications, allocations, alignmentGuides },
+  } = frame;
+
   const boundaryState = runtime.state.workspace.boundaryStore.getOrCreateState(nodeGeometry.shape);
   boundaryState.irPath = nodeIrPath;
   boundaryState.warn = (code, message) =>
@@ -74,14 +114,13 @@ export const assembleNode = (
     publications.push(globalLayout);
   }
 
-  if (!frame.context.skipBounds) bounds.push(...output.bounds);
   if (layout?.shouldSkipAllocation !== true) {
     allocations.push({
-      boundsPoints: output.bounds[0].boundsPoints,
+      boundsPoints: allocationPoints,
       shouldSkipAllocation: layout?.shouldSkipAllocation,
     });
   }
-  const nodeAlignmentGuides = compiled.alignmentGuides;
+
   if (nodeAlignmentGuides !== undefined) {
     alignmentGuides.push(...nodeAlignmentGuides);
   }
@@ -142,9 +181,25 @@ export const visitNode = (
   const { runtime, output: outputState } = host;
   const { index, occurrence, semanticOwner } = site;
   const nodeIrPath = createCompileChildPath(frame.context.pathPrefix, index);
+  if (runtime.context.layoutOnly !== undefined) {
+    if (ir.paintOnly || frame.context.paintOnly) return;
+    const canon = resolveNode(ir, createNodeResolveContext(runtime, nodeIrPath, frame.context));
+    const context = createNodeCompileContext(runtime, canon, nodeIrPath, frame.context);
+    const cached = findNodeMeasurement(runtime, ir, frame.context.inheritance, frame.context.layout?.childProposal);
+    const { layout, alignmentGuides } = layoutNodeBody(canon, context, cached?.layout);
+    const { textWidth: width, textHeight: height } = layout.content;
+    const geometry = { ...layout.placement, margin: canon.layout.margin, contentSize: { width, height } };
+    publishNodeLayout(runtime, ir, nodeIrPath, frame, {
+      nodeGeometry: { shape: canon.shape, boundary: canon.boundary, geometry },
+      allocationPoints: layout.allocationPoints,
+      alignmentGuides,
+    });
+    return;
+  }
   const compileDirectly = () => {
     const canon = resolveNode(ir, createNodeResolveContext(runtime, nodeIrPath, frame.context));
-    return compileNode(canon, createNodeCompileContext(runtime, canon, nodeIrPath, frame.context));
+    const measured = findNodeMeasurement(runtime, ir, frame.context.inheritance, frame.context.layout?.childProposal);
+    return compileNode(canon, createNodeCompileContext(runtime, canon, nodeIrPath, frame.context), measured);
   };
   // 生成 Node 按出现位置核对解析与编译记录；复用的产物仍由本轮装配
   const compiled = outputState.compositeDispatcher

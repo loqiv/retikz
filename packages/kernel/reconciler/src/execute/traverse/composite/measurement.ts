@@ -1,234 +1,547 @@
-import type { CanonicalScopeInheritance, CompositeCompileContext, IRScopeProperties } from '@retikz/core';
+import type {
+  CompositeChildHandle,
+  CompositeCompileChild,
+  CompositeContextKey,
+  CompositeLayout,
+  CompositeLayoutContext,
+  InputLayoutChildEnvironment,
+  LayoutChildHandle,
+  LayoutChildPlacement,
+  LayoutChildProbe,
+  LayoutContribution,
+  LayoutMeasurementAxis,
+  LayoutProposal,
+  Transform,
+} from '@retikz/core';
 import {
   CompileExpansionKind,
-  LayoutChildProbeKind,
+  assertCompositeContextKey,
   createContractViolationError,
-  guardProviderOutput,
   isFatalProbeError,
+  prepareScopePlacement,
 } from '@retikz/core';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 
-import type { CompositeReplayMaterializeContext } from '../../runtime';
-import { doContextReadsMatch, enterContext, findBinding, readBinding } from '../../runtime';
-import { freezeOccurrence, wrapLayoutProbeError } from '../../shared';
-import type { SubtreeCompileRuntime } from '../subtree';
+import type { CompositeReplayDeclaration, CompositeReplayWrapper, ContextEnvironment } from '../../runtime';
+import { enterContext } from '../../runtime';
+import type { ChildSlot, ChildVariant, LayoutEvidence } from '../../runtime/state/layout-history';
+import { sameProposal } from '../../runtime/state/layout-history';
+import { LayoutInstance } from '../../runtime/state/layout-instance';
+import { doReferencesMatch, freezeOccurrence, wrapLayoutProbeError } from '../../shared';
+import { createTreePositionContext } from '../_shared';
+import { measureLocalNode, layoutLocalNode, findNodeMeasurement } from '../leaf/measurement';
 import { createLayoutChildFailure } from './failure';
-import { readCompositeChild } from './handle';
-import { boundsRectOf, contributionOfBounds, projectContribution } from './layout';
+import { createCompositeReplayChild } from './handle';
+import { contributionOfBounds, projectContribution } from './layout';
+import { opaqueDescendantIds } from './output-list';
 import type { CompositeProbeContext } from './probe';
-import { evaluateCompositeLayout, probeCompositeLayout } from './probe';
-import { cloneLayoutProposal } from './proposal';
+import { layoutCompositeChild, probeCompositeLayout } from './probe';
+import { cloneLayoutProposal, calculateLayoutSlotSize } from './proposal';
 
-/** 同一组件回调内共享的探测序号，不跨回调复用 */
-export type CompositeProbeSequence = { /** 下一个探测位置序号 */ index: number };
+const empty = Object.freeze({ x: 0, y: 0, width: 0, height: 0 });
 
-/** 创建尺寸测量回调，复用测量缓存并将可恢复错误转换为失败结果 */
-const createMeasureChild = (
-  probeContext: CompositeProbeContext,
-  frame: SubtreeCompileRuntime,
-  probeSequence: CompositeProbeSequence,
-  inheritance: CanonicalScopeInheritance,
-): CompositeCompileContext['measureChild'] => {
-  const { runtime, owner, key: ownerKey, occurrence, compositeDepth } = probeContext;
-  let measurementEnvironmentIdentity: number | undefined;
-  return (nextChild, proposal, axis) => {
-    /** 准备布局约束与子项，绑定子项必须属于当前回调 */
-    const clonedProposal = cloneLayoutProposal(proposal, ownerKey, occurrence);
-    const inputEntry = runtime.state.composite.outputChildren.get(nextChild);
-    if (inputEntry !== undefined && (inputEntry.owner !== owner || inputEntry.child.kind !== 'bound'))
-      throw createContractViolationError(`${owner.label} measureChild requires a child from this callback`);
-    const inputs = inputEntry?.child.kind === 'bound' ? inputEntry.child.runtimeInputs : undefined;
-    const child =
-      inputEntry?.child.kind === 'bound'
-        ? inputEntry.child.child
-        : guardProviderOutput(owner.label, () =>
-            readCompositeChild(owner.label, nextChild, `layoutChild input at probe ${probeSequence.index}`),
-          );
-    const probeIndex = probeSequence.index++;
+const invalidEnvironment = (environment: unknown) =>
+  environment !== undefined &&
+  (typeof environment !== 'object' ||
+    environment === null ||
+    Array.isArray(environment) ||
+    ('scopes' in environment && environment.scopes !== undefined && !Array.isArray(environment.scopes)) ||
+    ('transforms' in environment && environment.transforms !== undefined && !Array.isArray(environment.transforms)));
 
-    if ('paintOnly' in child && child.paintOnly)
-      return { kind: 'resolved', result: contributionOfBounds(axis, { x: 0, y: 0, width: 0, height: 0 }) };
+const matchesEnvironment = (item: ChildVariant, environment?: InputLayoutChildEnvironment) =>
+  item.environment === environment ||
+  (item.environment !== undefined &&
+    environment !== undefined &&
+    isJsonStructurallyEqual(item.environment, environment));
 
-    /** 按子项、测量轴、约束和有效编译环境查询尺寸缓存 */
-    // ⚡同一回调的稳定环境只序列化一次，跨回调按内容共享短编号
-    measurementEnvironmentIdentity ??= runtime.state.composite.internMeasurementContent(
-      JSON.stringify([inheritance.defaults, inheritance.theme, frame.context.transformChains, compositeDepth]),
-    );
-    const cacheKey = JSON.stringify([
-      runtime.state.composite.getOrCreateIdentity(inputs?.source ?? nextChild),
-      inputs === undefined ? runtime.state.composite.getOrCreateIdentity(owner) : null,
-      inputs?.sourcePath,
-      runtime.state.composite.internMeasurementChild(child),
-      axis,
-      clonedProposal,
-      measurementEnvironmentIdentity,
-      inputs?.bindings.map(input => [input.path, runtime.state.composite.getOrCreateIdentity(input.input)]),
-      runtime.state.composite.getOrCreateIdentity(runtime.state.execution.namespaceStack.measurementIdentity),
-    ]);
-    const environment = enterContext(frame.context.subtreeContext, inputs?.provided);
-    const cached = runtime.state.composite.getMeasurement(cacheKey);
-    if (cached && doContextReadsMatch(environment, cached.reads)) {
-      if (environment?.observe && cached.reads) {
-        for (const key of cached.reads.keys()) readBinding(environment, key);
+/** 按提案与环境查找已记录的直接子项变体 */
+const findVariant = (slot: ChildSlot, proposal: LayoutProposal, environment?: InputLayoutChildEnvironment) => {
+  for (let item = slot.first; item; item = item.next)
+    if (sameProposal(item.proposal, proposal) && matchesEnvironment(item, environment)) return item;
+};
+
+const createVariant = (slot: ChildSlot, proposal: LayoutProposal, environment?: InputLayoutChildEnvironment) => {
+  let inputs = slot.inputs;
+  if (environment !== undefined) {
+    let matchingInputs: ChildSlot['inputs'] | undefined;
+    for (let other = slot.first; other; other = other.next) {
+      if (matchesEnvironment(other, environment)) {
+        matchingInputs = other.inputs;
+        break;
       }
-      return cached.intrinsicMinimum === undefined
-        ? { kind: 'resolved', result: cached.result }
-        : { kind: 'resolved', result: cached.result, intrinsicMinimum: cached.intrinsicMinimum };
     }
+    inputs = matchingInputs ?? { ...inputs };
+  }
+  const item: ChildVariant = { slot, proposal, environment, inputs, next: slot.first };
+  slot.first = item;
+  return item;
+};
 
-    // ⚡只有实际试算才创建位置快照，命中缓存仍保留探测序号推进
-    const probeOccurrence = freezeOccurrence({
-      sourcePath: occurrence.sourcePath,
-      expansionPath: [...occurrence.expansionPath, { kind: CompileExpansionKind.Probe, index: probeIndex }],
-    });
+/** 构造直接子项测量与布局查询集合所需的运行环境选项 */
+export type ChildQueriesOptions = {
+  transformChains: ReadonlyArray<Transform>;
+  environment: ContextEnvironment;
+  assertActive: () => void;
+  getOrCreatePlacementRight: (source: object) => { used: boolean };
+  selection?: CompositeLayout<unknown>;
+};
 
-    /** 未命中缓存时隔离求值，优先使用尺寸贡献，否则从完整布局中提取尺寸 */
-    try {
-      let reads: Map<object, unknown> | undefined;
-      // 普通叶子不会调用 Composite；测量它时不创建读取观察器
-      const observesContext = 'namespace' in child || child.type === 'scope';
-      const { laid } = evaluateCompositeLayout(
-        observesContext
-          ? {
-              ...probeContext,
-              subtreeContext: {
-                bindings: environment?.bindings,
-                observe(key, binding) {
-                  environment?.observe?.(key, binding);
-                  if (binding === findBinding(environment, key))
-                    (reads ??= new Map()).set(key, binding?.values.get(key));
-                },
-              },
-            }
-          : probeContext,
-        { child, proposal: clonedProposal, occurrence: probeOccurrence },
+/** 位置独立于提案；局部求值不创建绘制事务，仅选择或显式视觉、引用查询需要它 */
+export const createChildQueries = (
+  context: CompositeProbeContext,
+  instance: LayoutInstance,
+  options: ChildQueriesOptions,
+) => {
+  const {
+    transformChains,
+    environment: bindings,
+    assertActive: check,
+    getOrCreatePlacementRight: right,
+    selection,
+  } = options;
+  const { owner, runtime, key, occurrence } = context;
+  const session = runtime.state.composite;
+  // 求尺寸时没有放置权，单项包装也无需建立两张句柄表
+  type Slot = { placement: LayoutChildPlacement; transaction?: { used: boolean } };
+  const placements = selection?.placements;
+  const single: Slot | undefined = placements?.length === 1 ? { placement: placements[0] } : undefined;
+  let slots: Map<LayoutChildHandle, Slot> | undefined;
+  if (placements && placements.length > 1) {
+    slots = new Map();
+    for (const placement of placements) slots.set(placement.layout, { placement });
+  }
+  const slotOf = (handle: LayoutChildHandle) =>
+    single && single.placement.layout === handle ? single : slots?.get(handle);
+
+  const throwLayoutContractViolation = (message: string): never => {
+    throw createContractViolationError(owner.label + ' ' + message);
+  };
+  const get = (handle: LayoutChildHandle) => {
+    if (selection && !slotOf(handle)) return throwLayoutContractViolation('requires a selected direct child layout');
+    return (
+      instance.variantsByHandle.get(handle) ??
+      throwLayoutContractViolation('received a forged layout result or a handle from another callback')
+    );
+  };
+  const validate = (layout: CompositeLayout<unknown>) => {
+    if (layout.projection && !instance.projections?.has(layout.projection))
+      throwLayoutContractViolation('returned a foreign projection');
+    const positions = layout.placements && layout.placements.length > 1 ? new Set<object>() : undefined;
+    for (const placement of layout.placements ?? []) {
+      const item =
+        instance.variantsByHandle.get(placement.layout) ?? throwLayoutContractViolation('selected an invalid layout');
+      if (positions?.has(item.slot.placement)) throwLayoutContractViolation('may place a direct child at most once');
+      positions?.add(item.slot.placement);
+    }
+  };
+
+  const prepare = (item: ChildVariant) => {
+    const {
+      inputs,
+      slot: { inheritance, index },
+    } = item;
+    let chain = transformChains;
+    const composer = runtime.state.execution.scopeTransformComposer;
+    for (const scope of item.environment?.scopes ?? []) {
+      const { preliminaryTransforms, positionTarget } = prepareScopePlacement(
+        { type: 'scope', position: scope.position, transforms: scope.transforms && [...scope.transforms] },
         {
-          scopeChain: frame.context.transformChains,
-          scopeDefaults: inheritance.defaults,
-          theme: inheritance.theme,
-          inputs,
+          positionContext: createTreePositionContext(runtime, chain),
+          irPath: occurrence.sourcePath,
+          onWarn: w => {
+            throw createContractViolationError(owner.label + ' invalid layout environment: ' + w.message);
+          },
         },
-        { measurementAxis: axis },
       );
-      const measurement = laid.layout.measurement;
-      const allocation = measurement?.contribution ?? contributionOfBounds(axis, boundsRectOf(laid));
-      const result = projectContribution(allocation, clonedProposal);
-      // ⚡最小尺寸只随当前自然查询传播，不为另一提案创建缓存条目。
-      const intrinsicMinimum = measurement?.intrinsicMinimum;
-      runtime.state.composite.setMeasurement(cacheKey, { result, reads, intrinsicMinimum });
-      if (intrinsicMinimum !== undefined) return { kind: 'resolved', result, intrinsicMinimum };
-      return { kind: 'resolved', result };
-    } catch (thrown) {
-      if (isFatalProbeError(thrown)) throw thrown;
-      const failure = createLayoutChildFailure(
-        runtime.state.composite.failures,
-        owner,
-        wrapLayoutProbeError(thrown),
-        'namespace' in child ? `${child.namespace}.${child.type}` : child.type,
-        probeOccurrence,
-      );
-      return { kind: 'failed', failure };
+      if (!preliminaryTransforms || positionTarget)
+        return throwLayoutContractViolation('unresolved layout environment requires a concrete position');
+      chain = composer.append(chain, preliminaryTransforms);
     }
+    if (item.environment?.transforms?.length) chain = composer.append(chain, item.environment.transforms);
+    item.world = chain;
+    const target = {
+      child: item.slot.child,
+      proposal: item.proposal,
+      occurrence:
+        item.slot.origin === occurrence
+          ? item.slot.locator!
+          : freezeOccurrence({
+              sourcePath: occurrence.sourcePath,
+              expansionPath: [...occurrence.expansionPath, { kind: CompileExpansionKind.Probe, index }],
+            }),
+    };
+    item.slot.origin = occurrence;
+    item.slot.locator = target.occurrence;
+    const childContext = { ...context, subtreeContext: enterContext(bindings, inputs.provided) };
+    const environment = {
+      scopeChain: chain,
+      scopeChainApplied: item.environment !== undefined,
+      scopeDefaults: inheritance.defaults,
+      theme: inheritance.theme,
+      inputs,
+    };
+    return { target, childContext, environment };
   };
-};
-
-/** 创建布局试算回调，保存可供后续重放的事务及重新物化能力 */
-const createLayoutChild = (
-  probeContext: CompositeProbeContext,
-  frame: SubtreeCompileRuntime,
-  probeSequence: CompositeProbeSequence,
-  inheritance: CanonicalScopeInheritance,
-  scopes: ReadonlyArray<Pick<IRScopeProperties, 'theme' | 'defaults'>>,
-): CompositeCompileContext['layoutChild'] => {
-  const { runtime, owner, key, occurrence } = probeContext;
-  return (nextChild, proposal) => {
-    /** 准备布局约束与子项，保留绑定子项的运行时输入 */
-    const clonedProposal = cloneLayoutProposal(proposal, key, occurrence);
-    const inputEntry = runtime.state.composite.outputChildren.get(nextChild);
-    if (inputEntry !== undefined && (inputEntry.owner !== owner || inputEntry.child.kind !== 'bound'))
-      throw createContractViolationError(
-        `${owner.label} layoutChild requires an authored or bound child from this callback`,
-      );
-
-    const probeInputs = inputEntry?.child.kind === 'bound' ? inputEntry.child.runtimeInputs : undefined;
-    const child =
-      inputEntry?.child.kind === 'bound'
-        ? inputEntry.child.child
-        : guardProviderOutput(owner.label, () =>
-            readCompositeChild(owner.label, nextChild, `layoutChild input at probe ${probeSequence.index}`),
-          );
-    const probeOccurrence = freezeOccurrence({
-      sourcePath: occurrence.sourcePath,
-      expansionPath: [...occurrence.expansionPath, { kind: CompileExpansionKind.Probe, index: probeSequence.index }],
-    });
-    probeSequence.index += 1;
-
-    /** 完整试算子树，取得布局结果及尚未提交的重放事务 */
+  const attempt = <T>(item: ChildVariant, run: () => T): LayoutChildProbe<T> => {
+    if (item.pending) return throwLayoutContractViolation('recursive layout request');
+    item.pending = true;
     try {
-      const childProbe = {
-        ...probeContext,
-        subtreeContext: enterContext(frame.context.subtreeContext, probeInputs?.provided),
-      };
-      const probeTarget = { child, proposal: clonedProposal, occurrence: probeOccurrence };
-      const probed = probeCompositeLayout(childProbe, probeTarget, {
-        scopeChain: frame.context.transformChains,
-        scopeDefaults: inheritance.defaults,
-        theme: inheritance.theme,
-        scopeChainApplied: false,
-        inputs: probeInputs,
+      return Object.freeze({ kind: 'resolved' as const, result: run() });
+    } catch (error) {
+      instance.markTransient();
+      if (isFatalProbeError(error)) throw error;
+      const { target } = prepare(item);
+      const { child } = target;
+      return Object.freeze({
+        kind: 'failed' as const,
+        failure: createLayoutChildFailure(
+          session.failures,
+          owner,
+          wrapLayoutProbeError(error),
+          'namespace' in child ? child.namespace + '.' + child.type : child.type,
+          target.occurrence,
+        ),
       });
-      const { layoutResult, transaction } = probed;
-      transaction.placement = inputEntry?.placement ?? inputEntry;
-      transaction.declaration = {
-        child,
-        proposal: clonedProposal,
-        scopes,
-        inputs: probeInputs,
-        index: probeOccurrence.expansionPath.at(-1)!.index,
-      };
-
-      /** 重放环境变化时，根据新的继承配置、主题和变换重新生成事务 */
-      transaction.materialize = (materializeContext: CompositeReplayMaterializeContext) =>
-        probeCompositeLayout(childProbe, probeTarget, {
-          ...materializeContext,
-          scopeChainApplied: true,
-          inputs: probeInputs,
-        }).transaction;
-
-      /** 登记结果与凭据的归属，后续由输出预检和 replay 提交阶段消费 */
-      runtime.state.composite.replayTransactions.set(layoutResult.replay, transaction);
-      runtime.state.composite.layoutResults.set(layoutResult, {
-        owner,
-        replay: layoutResult.replay,
-        resolvePathTargets: probed.resolvePathTargets,
-      });
-
-      return Object.freeze({ kind: LayoutChildProbeKind.Resolved, result: layoutResult });
-    } catch (thrown) {
-      if (isFatalProbeError(thrown)) throw thrown;
-
-      const error = wrapLayoutProbeError(thrown);
-      const fallbackProviderKey = 'namespace' in child ? `${child.namespace}.${child.type}` : child.type;
-      const failure = createLayoutChildFailure(
-        runtime.state.composite.failures,
-        owner,
-        error,
-        fallbackProviderKey,
-        probeOccurrence,
-      );
-
-      return Object.freeze({ kind: LayoutChildProbeKind.Failed, failure });
+    } finally {
+      item.pending = false;
     }
   };
-};
+  const observeWorld = <T>(item: ChildVariant, run: () => T) => {
+    const namespace = runtime.state.execution.namespaceStack;
+    // localNamespace 为本层声明遮蔽同名目标，仍向外查找未命中的名称
+    let pushed = 0;
+    try {
+      for (const scope of item.environment?.scopes ?? [])
+        if (scope.localNamespace) {
+          namespace.pushFrame();
+          pushed++;
+        }
+      return namespace.observeReferences((name, entry, kind) => {
+        if (namespace.isExternalRead(name, entry)) (item.references ??= []).push({ name, entry, kind });
+      }, run);
+    } finally {
+      while (pushed-- > 0) namespace.popFrame();
+    }
+  };
+  const compute = (item: ChildVariant, axis?: LayoutMeasurementAxis) => {
+    const {
+      slot: { inheritance },
+      proposal,
+    } = item;
+    const child = item.slot.child;
+    if ('paintOnly' in child && child.paintOnly)
+      return axis ? contributionOfBounds(axis, empty) : { allocationBounds: empty };
+    if (
+      !('namespace' in child) &&
+      child.type === 'node' &&
+      (child.position === undefined || Array.isArray(child.position))
+    ) {
+      if (axis) return contributionOfBounds(axis, measureLocalNode(runtime, child, inheritance, proposal));
+      return layoutLocalNode(runtime, child, inheritance, proposal);
+    }
+    const { childContext, target, environment } = prepare(item);
+    if (instance.currentHistory && 'namespace' in child && !session.layoutInstances.has(item.inputs)) {
+      const inner = new LayoutInstance();
+      inner.previousHistory = instance.previousHistory?.children?.get(item.slot.key);
+      session.layoutInstances.set(item.inputs, inner);
+    }
+    const result = observeWorld(item, () => layoutCompositeChild(childContext, target, environment, axis));
+    return result.kind === 'layout' ? result.layout : result.contribution;
+  };
+  const slotOfHandle = (handle: CompositeChildHandle) =>
+    instance.slotsByHandle.get(handle) ??
+    throwLayoutContractViolation('requires a direct child handle of this instance');
 
-/** 组合当前主题下的尺寸测量与布局试算操作，两者共享同一回调的归属和探测序号 */
-export const createCompositeMeasurementMethods = (
-  probeContext: CompositeProbeContext,
-  frame: SubtreeCompileRuntime,
-  probeSequence: CompositeProbeSequence,
-  inheritance: CanonicalScopeInheritance,
-  scopes: ReadonlyArray<Pick<IRScopeProperties, 'theme' | 'defaults'>> = [],
-): Pick<CompositeCompileContext, 'measureChild' | 'layoutChild'> => ({
-  measureChild: createMeasureChild(probeContext, frame, probeSequence, inheritance),
-  layoutChild: createLayoutChild(probeContext, frame, probeSequence, inheritance, scopes),
-});
+  // 在已确认因果的主动重证中失败时，只把该次凭据交给紧接的当前回调
+  let replayFailure: { item: ChildVariant; axis: LayoutMeasurementAxis; probe: LayoutChildProbe<never> } | undefined;
+  let replayedMeasurements: Map<ChildVariant, Set<LayoutMeasurementAxis>> | undefined;
+  const measure = (
+    position: ChildSlot,
+    proposal: LayoutProposal,
+    axis: LayoutMeasurementAxis,
+    environment: InputLayoutChildEnvironment | undefined,
+    replay = false,
+  ): LayoutChildProbe<LayoutContribution> => {
+    let item = findVariant(position, proposal, environment);
+    if (item?.pending) return throwLayoutContractViolation('recursive layout request');
+    if (replayFailure && replayFailure.item === item && replayFailure.axis === axis) {
+      const { probe } = replayFailure;
+      replayFailure = undefined;
+      instance.markTransient();
+      return probe;
+    }
+    const known = item?.contributions?.[axis];
+    if (known) {
+      // 主动重证若因后续事件失效，正式回调重读仍需保留本轮真实测量的出处
+      const executed = !replay && item !== undefined && (replayedMeasurements?.get(item)?.delete(axis) ?? false);
+      instance.recordMeasurement(position, proposal, environment, known, executed);
+      return Object.freeze({ kind: 'resolved', result: known });
+    }
+    item ??= createVariant(position, proposal, environment);
+    const measured = item;
+    const probe = attempt(measured, () => {
+      const result = compute(measured, axis);
+      if (!('axis' in result) || result.axis !== axis)
+        return throwLayoutContractViolation('expected the requested measurement axis');
+      const answer = projectContribution(result, measured.proposal);
+      (measured.contributions ??= {})[axis] = answer;
+      if (replay) {
+        const measurements = (replayedMeasurements ??= new Map());
+        let axes = measurements.get(measured);
+        if (!axes) {
+          axes = new Set();
+          measurements.set(measured, axes);
+        }
+        axes.add(axis);
+      }
+      instance.recordMeasurement(position, proposal, environment, answer, true);
+      return answer;
+    });
+    if (probe.kind === 'failed') {
+      if (replay) replayFailure = { item: measured, axis, probe };
+    }
+    return probe;
+  };
+
+  const tryMeasureChild: CompositeLayoutContext['tryMeasureChild'] = <TAxis extends LayoutMeasurementAxis>(
+    handle: CompositeChildHandle,
+    proposal: LayoutProposal,
+    axis: TAxis,
+    environment?: InputLayoutChildEnvironment,
+  ) => {
+    check();
+    if (!Object.is(axis, 'both') && !Object.is(axis, 'x') && !Object.is(axis, 'y'))
+      return throwLayoutContractViolation('invalid measurement axis');
+    if (invalidEnvironment(environment)) return throwLayoutContractViolation('invalid layout environment');
+    return measure(
+      slotOfHandle(handle),
+      cloneLayoutProposal(proposal, key, occurrence),
+      axis,
+      environment,
+    ) as LayoutChildProbe<Extract<LayoutContribution, { axis: TAxis }>>;
+  };
+
+  let selectionFailure: { item: ChildVariant; probe: LayoutChildProbe<never> } | undefined;
+  const select = (
+    position: ChildSlot,
+    proposal: LayoutProposal,
+    environment?: InputLayoutChildEnvironment,
+    replay = false,
+  ): LayoutChildProbe<LayoutChildHandle> => {
+    const item = findVariant(position, proposal, environment) ?? createVariant(position, proposal, environment);
+    if (item.pending) return throwLayoutContractViolation('recursive layout request');
+    if (selectionFailure?.item === item) {
+      const { probe } = selectionFailure;
+      selectionFailure = undefined;
+      instance.markTransient();
+      return probe;
+    }
+    if (item.handle) {
+      instance.recordSelection(item);
+      return Object.freeze({ kind: 'resolved' as const, result: item.handle });
+    }
+    const probe = attempt(item, () => {
+      const answer = compute(item);
+      if ('axis' in answer) return throwLayoutContractViolation('cannot select a contribution');
+      const slotSize = calculateLayoutSlotSize(answer.allocationBounds, item.proposal);
+      item.layout = { ...answer, slotSize };
+      const handle = Object.freeze({}) as LayoutChildHandle;
+      instance.variantsByHandle.set(handle, item);
+      item.handle = handle;
+      instance.recordSelection(item);
+      return handle;
+    });
+    if (replay && probe.kind === 'failed') selectionFailure = { item, probe };
+    return probe;
+  };
+  const tryLayoutChild: CompositeLayoutContext['tryLayoutChild'] = (handle, proposal, environment) => {
+    if (invalidEnvironment(environment)) return throwLayoutContractViolation('invalid layout environment');
+    return select(slotOfHandle(handle), cloneLayoutProposal(proposal, key, occurrence), environment);
+  };
+  const materialize = (handle: LayoutChildHandle, actual?: ReadonlyArray<Transform>) => {
+    const item = get(handle);
+    const committing = actual !== undefined;
+    const capture = committing && runtime.context.shouldCaptureArtifacts;
+    // 查询态没有产物权，若曾发布名称，只有世界链相同时才可直接采用该事务
+    if (
+      item.visual &&
+      !capture &&
+      (!actual || !item.visual.transaction.namespaceChanges.length || isJsonStructurallyEqual(item.world, actual))
+    )
+      return item.visual;
+    const { childContext, target, environment } = prepare(item);
+    if (actual) {
+      environment.scopeChain = actual;
+      environment.scopeChainApplied = true;
+      return probeCompositeLayout(childContext, target, environment, true);
+    }
+    const result = observeWorld(item, () =>
+      probeCompositeLayout(
+        runtime.context.shouldCaptureArtifacts
+          ? { ...childContext, runtime: { ...runtime, context: { ...runtime.context, shouldCaptureArtifacts: false } } }
+          : childContext,
+        target,
+        environment,
+      ),
+    );
+    item.visual = result;
+    return result;
+  };
+  const measureVisualBounds = (handle: LayoutChildHandle) =>
+    instance.recordProjection(get(handle), 'visual', materialize(handle).visualBounds);
+  const tryMeasureVisualBounds: CompositeLayoutContext['tryMeasureVisualBounds'] = handle =>
+    attempt(get(handle), () => measureVisualBounds(handle));
+  const privateProjection = (item: ChildVariant, projectionKey: object) => {
+    const projection = item.layout!.projection;
+    const entry = projection && session.layoutInstances.get(item.inputs)?.projections?.get(projection);
+    return entry?.key === projectionKey ? entry.value : undefined;
+  };
+  const read: Pick<
+    CompositeLayoutContext,
+    'getAllocationBounds' | 'getAlignmentGuides' | 'getSlotSize' | 'getChildProjection' | 'resolvePathTargets'
+  > = {
+    getAllocationBounds: handle => {
+      check();
+      const item = get(handle);
+      return instance.recordProjection(item, 'allocationBounds', item.layout!.allocationBounds);
+    },
+    getAlignmentGuides: handle => {
+      check();
+      const item = get(handle);
+      return instance.recordProjection(item, 'alignmentGuides', item.layout!.alignmentGuides ?? []);
+    },
+    getSlotSize: handle => {
+      check();
+      const item = get(handle);
+      return instance.recordProjection(item, 'slotSize', item.layout!.slotSize);
+    },
+    getChildProjection: <T>(handle: LayoutChildHandle, projectionKey: CompositeContextKey<T>) => {
+      check();
+      assertCompositeContextKey(projectionKey);
+      const item = get(handle);
+      return instance.recordProjection(item, projectionKey, privateProjection(item, projectionKey) as T | undefined);
+    },
+    resolvePathTargets: (handle, query) => {
+      check();
+      instance.markTransient();
+      return materialize(handle).resolvePathTargets(query);
+    },
+  };
+  let evidence: LayoutEvidence | undefined;
+  const getEvidence = (): LayoutEvidence =>
+    (evidence ??= {
+      environment: bindings,
+      measurement: (position, dependency) => {
+        const axis = dependency.expected.axis;
+        const item = findVariant(position, dependency.proposal, dependency.environment);
+        const answer = item?.contributions?.[axis];
+        if (answer) return answer;
+        // 只使用本轮 Node 已求得的正文尺寸，不从正式槽或其他轴推测成功。
+        const child = position.child;
+        if ('namespace' in child || child.type !== 'node' || child.paintOnly || !item?.layout) return;
+        const measured = findNodeMeasurement(runtime, child, position.inheritance, dependency.proposal);
+        if (measured) return projectContribution(contributionOfBounds(axis, measured.size), dependency.proposal);
+      },
+      replayMeasurement: (position, dependency) => {
+        const result = measure(position, dependency.proposal, dependency.expected.axis, dependency.environment, true);
+        if (result.kind === 'resolved') return result.result;
+      },
+      replaySelection: (position, dependency) => select(position, dependency.proposal, dependency.environment, true),
+      projection: (position, dependency) => {
+        const item = findVariant(position, dependency.proposal, dependency.environment);
+        if (!item?.layout) return false;
+        const { projection, value } = dependency;
+        if (typeof projection !== 'string') return Object.is(privateProjection(item, projection), value);
+        if (projection === 'visual') return !!item.visual && isJsonStructurallyEqual(item.visual.visualBounds, value);
+        return isJsonStructurallyEqual(
+          projection === 'alignmentGuides' ? (item.layout.alignmentGuides ?? []) : item.layout[projection],
+          value,
+        );
+      },
+    });
+  const placeChild = (handle: LayoutChildHandle): CompositeCompileChild => {
+    const item = get(handle);
+    const slot = slotOf(handle) ?? throwLayoutContractViolation('cannot place an unselected child');
+    const { placement } = slot;
+    if (slot.transaction) return throwLayoutContractViolation('placed the same child twice');
+    const {
+      inputs,
+      slot: { scopes, index, child, inheritance },
+    } = item;
+    const history = session.layoutInstances.get(inputs)?.currentHistory;
+    if (instance.currentHistory && history)
+      (instance.currentHistory.children ??= new Map()).set(item.slot.key, history);
+    const replay = {};
+    const transaction = {
+      owner,
+      used: false,
+      placement: item.slot.placement !== item.slot.handle ? right(item.slot.placement) : undefined,
+      declaration: {
+        childKey: item.slot.key,
+        child,
+        inputs,
+        proposal: item.proposal,
+        scopes,
+        index,
+        environment: placement.environment ?? item.environment,
+      },
+      originOccurrence: occurrence,
+      nestedIds: opaqueDescendantIds(child),
+      defaults: inheritance.defaults,
+      theme: inheritance.theme,
+      emit: (actual: ReadonlyArray<Transform>) => {
+        if (item.references) {
+          const namespace = runtime.state.execution.namespaceStack;
+          if (!doReferencesMatch(item.references, namespace))
+            throwLayoutContractViolation('placement environment shadows measured reference');
+          const composer = runtime.state.execution.scopeTransformComposer;
+          const original = composer.compose(item.world ?? []);
+          const destination = composer.compose(actual);
+          if (
+            !isJsonStructurallyEqual(original.forward, destination.forward) ||
+            original.rotation !== destination.rotation ||
+            original.scaleX !== destination.scaleX ||
+            original.scaleY !== destination.scaleY
+          )
+            throwLayoutContractViolation('placement environment differs from the measured reference frame');
+        }
+        return materialize(handle, actual).transaction;
+      },
+    };
+    slot.transaction = transaction;
+    session.replayTransactions.set(replay, transaction);
+    const transforms = (placement.environment ?? item.environment)?.transforms;
+    return createCompositeReplayChild(session, owner, replay, { transforms, clip: placement.clip });
+  };
+  const restore = (previous: CompositeReplayDeclaration, wrapper?: CompositeReplayWrapper) => {
+    for (const placement of placements ?? []) {
+      const item = get(placement.layout);
+      if (item.slot.key !== previous.childKey) continue;
+      if (!sameProposal(item.proposal, previous.proposal))
+        return throwLayoutContractViolation('retained placement requires matching proposal');
+      if (
+        !isJsonStructurallyEqual(previous.environment, placement.environment ?? item.environment) ||
+        !isJsonStructurallyEqual(wrapper?.clip, placement.clip) ||
+        !isJsonStructurallyEqual(wrapper?.transforms, (placement.environment ?? item.environment)?.transforms) ||
+        !isJsonStructurallyEqual(previous.scopes, item.slot.scopes)
+      )
+        return throwLayoutContractViolation('retained placement requires matching environment');
+      return placeChild(placement.layout);
+    }
+    return throwLayoutContractViolation('missing retained placement');
+  };
+  const verify = () => {
+    for (const placement of placements ?? [])
+      if (!slotOf(placement.layout)?.transaction?.used)
+        throwLayoutContractViolation('must place every selected child exactly once');
+  };
+  return {
+    restore,
+    getEvidence,
+    read,
+    layout: { tryMeasureChild, tryLayoutChild, tryMeasureVisualBounds },
+    output: { measureVisualBounds, placeChild },
+    validate,
+    verify,
+  };
+};

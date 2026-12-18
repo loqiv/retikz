@@ -12,12 +12,14 @@ import type {
   ScenePrimitive,
   Transform,
 } from '@retikz/core';
-import { compilePath, createPathTargetResolver, resolvePathAnimations, resolvePath } from '@retikz/core';
+import { layoutPath, compilePath, createPathTargetResolver, resolvePathAnimations, resolvePath } from '@retikz/core';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 
 import type { CompileOwnerKey } from '../../provenance';
 import { createExecutionInvariantError } from '../../runtime';
 import type { CompileRuntime } from '../../runtime';
-import { createCompileChildPath } from '../../shared';
+import type { ReferenceRead } from '../../shared';
+import { doReferencesMatch, createCompileChildPath } from '../../shared';
 import type {
   ChildCompileContext,
   CompositeElementDispatcher,
@@ -167,16 +169,66 @@ export const createPathCompileContext = (
   };
 };
 
+/** 查找当前路径在本轮测量阶段已缓存且输入与引用仍匹配的路径布局 */
+export const measuredPath = (runtime: CompileRuntime, pending: PendingPathEmission) => {
+  const entry = runtime.state.composite.pathLayouts.get(pending.path);
+  if (!entry) return;
+  const { input } = entry;
+  if (
+    isJsonStructurallyEqual(input.scopeChain, pending.scopeChain) &&
+    isJsonStructurallyEqual(input.scopeDefaults, pending.scopeDefaults) &&
+    isJsonStructurallyEqual(input.theme, pending.theme) &&
+    isJsonStructurallyEqual(input.irPath, pending.irPath) &&
+    doReferencesMatch(entry.reads, runtime.state.execution.namespaceStack)
+  )
+    return entry;
+};
+
+/** 在与绘制相同的引用可见阶段求占位，保留真实名称读边并在正式输出时核对 */
+const measurePendingPath = (runtime: CompileRuntime, pending: PendingPathEmission) => {
+  if (pending.paintOnly || pending.shouldSkipAllocation) return;
+  let prepared = measuredPath(runtime, pending)?.prepared;
+  if (!prepared) {
+    const namespace = runtime.state.execution.namespaceStack;
+    const { warnings } = runtime.state.workspace.diagnosticCollector;
+    const before = warnings.length;
+    const resolution = resolvePath(pending.path, createPathResolveContext(runtime, pending));
+    const reads: Array<ReferenceRead> = [];
+    namespace.setPhase('resolving');
+    try {
+      prepared = namespace.observeReferences(
+        (name, entry, kind) => {
+          reads.push({ name, entry, kind });
+        },
+        () => layoutPath(resolution, createPathCompileContext(runtime, pending)),
+      );
+    } finally {
+      namespace.setPhase('registering');
+    }
+    if (warnings.length === before) {
+      const { irPath, scopeChain, scopeDefaults, theme } = pending;
+      runtime.state.composite.pathLayouts.set(pending.path, {
+        input: { irPath, scopeChain, scopeDefaults, theme },
+        resolution,
+        reads,
+        prepared,
+      });
+    }
+  }
+  if (prepared.layout) pending.allocations.push({ boundsPoints: prepared.layout.boundsPoints });
+};
+
 /** 完整计算延迟 Path，不读取跨批结果 */
 const compilePendingPath = (runtime: CompileRuntime, pending: PendingPathEmission): CompiledPath => {
-  const canon = resolvePath(pending.path, createPathResolveContext(runtime, pending));
+  const measured = measuredPath(runtime, pending);
+  const canon = measured?.resolution ?? resolvePath(pending.path, createPathResolveContext(runtime, pending));
   const namespace = runtime.state.execution.namespaceStack;
   namespace.setPhase('resolving');
   try {
     return compilePath(
       canon,
       createPathCompileContext(runtime, pending),
-      canDrawLiteralPath(canon, pending.scopeChain) ? { targetMap: new Map() } : undefined,
+      measured?.prepared ?? (canDrawLiteralPath(canon, pending.scopeChain) ? { targetMap: new Map() } : undefined),
     );
   } finally {
     namespace.setPhase('registering');
@@ -220,17 +272,17 @@ export const assemblePaths = (
     if (zIndex !== undefined) {
       for (const prim of primitives) recordPrimitiveZIndex(output, prim, zIndex);
     }
-    if (result !== null && !pendingPath.paintOnly) {
+    if (compiled.layout !== null && !pendingPath.paintOnly) {
       // ⚡两种内部边界汇总只读同一份已物化点集，并在关闭收集时直接跳过
       if (pendingPath.skipBounds !== true) {
         pendingPath.bounds.push({
-          boundsPoints: result.boundsPoints,
+          boundsPoints: compiled.layout.boundsPoints,
           shadow: compiled.style.shadow,
         });
       }
       if (pendingPath.shouldSkipAllocation !== true) {
         pendingPath.allocations.push({
-          boundsPoints: result.boundsPoints,
+          boundsPoints: compiled.layout.boundsPoints,
           shouldSkipAllocation: pendingPath.shouldSkipAllocation,
         });
       }
@@ -260,6 +312,13 @@ export const flushPendingPathEmissions = (
   pendingPaths: ReadonlyArray<PendingPathEmission>,
 ): void => {
   if (pendingPaths.length === 0) return;
+  if (runtime.context.layoutOnly !== undefined) {
+    for (const pending of pendingPaths) {
+      runtime.state.execution.withWarningOccurrence(pending.occurrence, () => measurePendingPath(runtime, pending));
+      output.pendingPathCount--;
+    }
+    return;
+  }
 
   // 等名称注册完毕才核对生成 Path 的阶段记录，使引用目标按本轮几何解析
   const { compositeDispatcher } = output;

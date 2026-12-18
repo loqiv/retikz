@@ -12,6 +12,7 @@ import { literal, strictObject } from 'zod';
 
 import { NamespaceStack } from '../../../src/execute/runtime/state/namespace';
 import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
+import { emptyFixtureLayout, fixtureVisual } from '../../helpers/layout-fixture';
 
 const line: IRPathBase = {
   type: 'path',
@@ -27,7 +28,9 @@ const draw = (props: CompositeCompileScopeProperties, children: Array<IRChild> =
     namespace: 'test',
     type: 'marks',
     schema: strictObject({ namespace: literal('test'), type: literal('marks') }),
-    compile: (_, ctx) => ({ children: [ctx.createScope(props, children)] }),
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: (_, _layout, ctx) => ({ children: [ctx.createScope(props, children)] }),
   });
   return compileTestResult(
     { type: 'scene', version: 1, children: [{ namespace: 'test', type: 'marks' }] },
@@ -67,7 +70,9 @@ describe('Composite 输出参与策略', () => {
       namespace: 'test',
       type: 'owners',
       schema: strictObject({ namespace: literal('test'), type: literal('owners') }),
-      compile: (_, ctx) => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (_, _layout, ctx) => ({
         children: [
           ctx.createScope(
             { paintOnly: true, id: 'outer' },
@@ -139,7 +144,9 @@ describe('Composite 输出参与策略', () => {
         namespace: 'test',
         type: 'child',
         schema: strictObject({ namespace: literal('test'), type: literal('child') }),
-        compile: (_, ctx) => ({
+        prepare: source => source,
+        layout: emptyFixtureLayout,
+        compose: (_, _layout, ctx) => ({
           children: [
             line,
             ...(enabled
@@ -152,16 +159,26 @@ describe('Composite 输出参与策略', () => {
         namespace: 'test',
         type: 'parent',
         schema: strictObject({ namespace: literal('test'), type: literal('parent') }),
-        compile: (_, ctx) => {
-          const probe = ctx.layoutChild({ namespace: 'test', type: 'child' }, naturalLayoutProposal);
+        prepare: source => source,
+        layout: (_, request, ctx) => {
+          const probe = ctx.tryLayoutChild(
+            ctx.getOrCreateChild('child:0', () => ({ namespace: 'test', type: 'child' })),
+            naturalLayoutProposal,
+          );
           if (probe.kind === 'failed') return ctx.raise(probe.failure);
-          measured(probe.result.visualBounds, probe.result.allocationBounds);
+          measured(fixtureVisual(ctx, probe.result), ctx.getAllocationBounds(probe.result));
           return {
-            children: [
-              ctx.replay(probe.result, { clip: { kind: 'rect', params: { x: 0, y: 0, width: 1000, height: 500 } } }),
-            ],
+            kind: 'layout',
+            layout: {
+              allocationBounds: ctx.getAllocationBounds(probe.result),
+              placements: [
+                { layout: probe.result, clip: { kind: 'rect', params: { x: 0, y: 0, width: 1000, height: 500 } } },
+              ],
+              outputInput: undefined,
+            },
           };
         },
+        compose: (_, chosen, ctx) => ({ children: [ctx.placeChild(chosen.placements![0].layout)] }),
       });
       const result = compileTestResult(
         { version: 1, type: 'scene', children: [{ namespace: 'test', type: 'parent' }] },
@@ -222,20 +239,30 @@ describe('Composite 输出参与策略', () => {
         namespace: 'test',
         type: 'child',
         schema: strictObject({ namespace: literal('test'), type: literal('child') }),
-        compile: (_, ctx) => ({ children: [ctx.createScope({ id: 'anchor', paintOnly }, [line])] }),
+        prepare: source => source,
+        layout: emptyFixtureLayout,
+        compose: (_, _layout, ctx) => ({ children: [ctx.createScope({ id: 'anchor', paintOnly }, [line])] }),
       });
       const reader = defineComposite({
         namespace: 'test',
         type: 'reader',
         schema: strictObject({ namespace: literal('test'), type: literal('reader') }),
-        compile: (_, ctx) => {
-          const probe = ctx.layoutChild({ namespace: 'test', type: 'child' }, naturalLayoutProposal);
+        prepare: source => source,
+        layout: (_, request, ctx) => {
+          const probe = ctx.tryLayoutChild(
+            ctx.getOrCreateChild('child:0', () => ({ namespace: 'test', type: 'child' })),
+            naturalLayoutProposal,
+          );
           if (probe.kind === 'failed') return ctx.raise(probe.failure);
           const read = () => ctx.resolvePathTargets(probe.result, { source: { id: 'anchor' }, points: [] });
           if (paintOnly) expect(read).toThrow(/source/);
           else expect(read().source).toHaveLength(2);
-          return { children: [] };
+          return {
+            kind: 'layout',
+            layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+          };
         },
+        compose: (_source, _chosen, _ctx) => ({ children: [] }),
       });
       compileTestResult(
         { version: 1, type: 'scene', children: [{ namespace: 'test', type: 'reader' }] },
@@ -249,7 +276,9 @@ describe('Composite 输出参与策略', () => {
       namespace: 'test',
       type: 'toggle',
       schema: strictObject({ namespace: literal('test'), type: literal('toggle') }),
-      compile: (_, ctx) => {
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (_, _layout, ctx) => {
         const items = Array.from({ length: 34 }, (_item, index) => ({ ...line, id: 'mark' + index }));
         return {
           children: [
@@ -428,13 +457,29 @@ describe('Composite 输出参与策略', () => {
         namespace: 'test',
         type: 'rotate',
         schema: strictObject({ namespace: literal('test'), type: literal('rotate') }),
-        compile: (_, ctx) => {
+        prepare: source => source,
+        layout: (_value, _request, ctx) => {
+          if (kind !== 'replay') return emptyFixtureLayout();
+          const node = { type: 'node' as const, position: [90, 60] as [number, number], text: 'local' };
+          const probe = ctx.tryLayoutChild(
+            ctx.getOrCreateChild('child:0', () => node),
+            naturalLayoutProposal,
+          );
+          if (probe.kind === 'failed') return ctx.raise(probe.failure);
+          return {
+            kind: 'layout',
+            layout: {
+              allocationBounds: ctx.getAllocationBounds(probe.result),
+              placements: [{ layout: probe.result }],
+              outputInput: undefined,
+            },
+          };
+        },
+        compose: (_value, chosen, ctx) => {
           const node = { type: 'node' as const, position: [90, 60] as [number, number], text: 'local' };
           const children = () => {
             if (kind === 'replay') {
-              const probe = ctx.layoutChild(node, naturalLayoutProposal);
-              if (probe.kind === 'failed') return ctx.raise(probe.failure);
-              return [ctx.replay(probe.result)];
+              return [ctx.placeChild(chosen.placements![0].layout)];
             }
             if (kind === 'coordinate')
               return [node, { type: 'coordinate' as const, id: 'far', position: [400, 300] as [number, number] }];
@@ -466,14 +511,29 @@ describe('Composite 输出参与策略', () => {
       type: 'multi',
       schema: strictObject({ namespace: literal('test'), type: literal('multi') }),
       artifactSchema: strictObject({ role: literal('drawing') }),
-      compile: (_, ctx) => {
-        const probe = ctx.layoutChild(line, naturalLayoutProposal);
+      prepare: source => source,
+      layout: (_, request, ctx) => {
+        const probe = ctx.tryLayoutChild(
+          ctx.getOrCreateChild('child:0', () => line),
+          naturalLayoutProposal,
+        );
         if (probe.kind === 'failed') return ctx.raise(probe.failure);
         return {
-          artifact: { role: 'drawing' },
-          children: [ctx.replay(probe.result), ctx.bindChild({ type: 'node', id: 'n', text: 'label' }, [])],
+          kind: 'layout',
+          layout: {
+            allocationBounds: ctx.getAllocationBounds(probe.result),
+            placements: [{ layout: probe.result }],
+            outputInput: { role: 'drawing' },
+          },
         };
       },
+      compose: (_, chosen, ctx) => ({
+        children: [
+          ctx.placeChild(chosen.placements![0].layout),
+          ctx.bindChild({ type: 'node', id: 'n', text: 'label' }, []),
+        ],
+        artifact: chosen.outputInput,
+      }),
     });
     const result = compileTestResultWithArtifacts(
       {
@@ -494,21 +554,29 @@ describe('Composite 输出参与策略', () => {
       namespace: 'test',
       type: 'wrapped',
       schema: strictObject({ namespace: literal('test'), type: literal('wrapped') }),
-      compile: (_, ctx) => {
-        const probe = ctx.layoutChild(
-          { type: 'node', id: 'leaf', position: [10, 10], text: 'ok' },
+      prepare: source => source,
+      layout: (_, request, ctx) => {
+        const probe = ctx.tryLayoutChild(
+          ctx.getOrCreateChild('child:0', () => ({ type: 'node', id: 'leaf', position: [10, 10], text: 'ok' })),
           naturalLayoutProposal,
         );
         if (probe.kind === 'failed') return ctx.raise(probe.failure);
         return {
-          children: [
-            ctx.replay(probe.result, {
-              transforms: [{ kind: 'translate', x: 20, y: 30 }],
-              clip: { kind: 'rect', params: { x: 0, y: 0, width: 100, height: 100 } },
-            }),
-          ],
+          kind: 'layout',
+          layout: {
+            allocationBounds: ctx.getAllocationBounds(probe.result),
+            placements: [
+              {
+                layout: probe.result,
+                environment: { transforms: [{ kind: 'translate', x: 20, y: 30 }] },
+                clip: { kind: 'rect', params: { x: 0, y: 0, width: 100, height: 100 } },
+              },
+            ],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_, chosen, ctx) => ({ children: [ctx.placeChild(chosen.placements![0].layout)] }),
     });
     const session = new SceneReconciler({ composites: [wrapped] }, { mode: 'full', shouldCaptureProvenance: true });
     try {
@@ -537,7 +605,9 @@ describe('Composite 输出参与策略', () => {
       namespace: 'test',
       type: 'box',
       schema: strictObject({ namespace: literal('test'), type: literal('box') }),
-      compile: () => ({ children: [{ type: 'node', id: 'gen', position: [50, 50], text: 'hi' }] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [{ type: 'node', id: 'gen', position: [50, 50], text: 'hi' }] }),
     });
     const path: IRPathBase = {
       ...line,

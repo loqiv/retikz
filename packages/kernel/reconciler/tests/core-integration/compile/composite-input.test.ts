@@ -1,4 +1,4 @@
-import type { CompositeBoundChild, CompositeCompileContext, IRChild, IRScene } from '@retikz/core';
+import type { CompositeBoundChild, CompositeLayoutContext, IRChild, IRScene } from '@retikz/core';
 import {
   ChildSchema,
   CompositeBaseSchema,
@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { literal, string } from 'zod';
 
 import { compileTestResult } from '../../helpers/compilation';
+import { emptyFixtureLayout } from '../../helpers/layout-fixture';
 
 const leaf = (): IRChild => ({ namespace: 'fixture', type: 'prepared' });
 
@@ -26,13 +27,18 @@ const prepared = defineComposite({
     type: literal('prepared'),
     id: string().optional(),
   }),
-  compile: (_node, context) => ({
+  prepare: source => source,
+  layout: emptyFixtureLayout,
+  compose: (_node, _layout, context) => ({
     children: [{ type: 'node', position: [0, 0], text: String(context.runtimeInput ?? 'unbound') }],
   }),
 });
 
-const probe = (context: CompositeCompileContext, child: CompositeBoundChild) => {
-  const result = context.layoutChild(child, naturalLayoutProposal);
+const probe = (context: CompositeLayoutContext, child: CompositeBoundChild) => {
+  const result = context.tryLayoutChild(
+    context.getOrCreateChild('subject', () => child),
+    naturalLayoutProposal,
+  );
   if (result.kind === LayoutChildProbeKind.Failed) return context.raise(result.failure);
   return result.result;
 };
@@ -45,15 +51,28 @@ const container = defineComposite({
     type: literal('container'),
     child: ChildSchema,
   }),
-  compile: (_node, context) => {
+  prepare: source => source,
+  layout: (_node, request, context) => {
     const child = context.selectSourceChild(['child']);
-    const first = probe(context, child);
-    const second = probe(context, child);
+    const dark = context.withTheme({ mode: 'dark' });
+    const first = probe(dark, child);
+    const second = probe(dark, child);
 
-    expect(second.allocationBounds).toEqual(first.allocationBounds);
+    expect(second).toBe(first);
+    expect(context.getAllocationBounds(second)).toEqual(context.getAllocationBounds(first));
 
-    return { children: [context.createScope({ theme: { mode: 'dark' } }, [context.replay(second)])] };
+    return {
+      kind: 'layout',
+      layout: {
+        allocationBounds: context.getAllocationBounds(second),
+        placements: [{ layout: second }],
+        outputInput: undefined,
+      },
+    };
   },
+  compose: (_node, chosen, context) => ({
+    children: [context.createScope({ theme: { mode: 'dark' } }, [context.placeChild(chosen.placements![0].layout)])],
+  }),
 });
 
 describe('复合实例运行时输入', () => {
@@ -116,7 +135,9 @@ describe('复合实例运行时输入', () => {
       namespace: 'fixture',
       type: 'generated',
       schema: CompositeBaseSchema.extend({ namespace: literal('fixture'), type: literal('generated') }),
-      compile: (_node, context) => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (_node, _layout, context) => ({
         children: [context.bindChild(leaf(), [{ path: [], input: 'generated-prepared' }]), leaf()],
       }),
     });
@@ -180,7 +201,9 @@ describe('复合实例运行时输入', () => {
       namespace: 'fixture',
       type: 'duplicate',
       schema: CompositeBaseSchema.extend({ namespace: literal('fixture'), type: literal('duplicate') }),
-      compile: (_node, context) => {
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (_node, _layout, context) => {
         const child = context.bindChild(leaf(), [{ path: [], input: 'ready' }]);
         return { children: [child, child] };
       },
@@ -198,7 +221,9 @@ describe('复合实例运行时输入', () => {
         namespace: 'fixture',
         type: 'holder',
         schema: CompositeBaseSchema.extend({ namespace: literal('fixture'), type: literal('holder') }),
-        compile: (_node, context) => {
+        prepare: source => source,
+        layout: emptyFixtureLayout,
+        compose: (_node, _layout, context) => {
           if (previous !== undefined) return { children: [cloned ? structuredClone(previous) : previous] };
           previous = context.bindChild(leaf(), [{ path: [], input: 'ready' }]);
           return { children: [previous] };
@@ -226,7 +251,9 @@ describe('复合实例运行时输入', () => {
         type: literal('duplicateSource'),
         child: ChildSchema,
       }),
-      compile: (_node, context) => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (_node, _layout, context) => ({
         children: [context.selectSourceChild(['child']), context.selectSourceChild(['child'])],
       }),
     });
@@ -266,7 +293,9 @@ it.each(['duplicate', 'missing', 'different'] as const)('拒绝不合法的显�
       type: literal('transfer'),
       child: ChildSchema,
     }),
-    compile: (node, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: (node, _layout, ctx) => {
       const child = mode === 'different' ? { ...node.child, namespace: 'fixture', type: 'other' } : node.child;
       const wrapped: IRChild = { type: 'scope', children: [child, child] };
       const from = ['child'],

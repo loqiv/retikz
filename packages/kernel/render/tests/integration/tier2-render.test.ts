@@ -6,6 +6,7 @@ import { literal, string } from 'zod';
 import { drawScene } from '../../src/canvas';
 import { renderToSvgString } from '../../src/svg';
 import { compileTestResult } from '../helpers/compilation';
+import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 /**
  * Tier 2 composite —— renderer 对照（render 零源码改动）
@@ -19,7 +20,9 @@ const labeledBox = defineComposite({
     type: literal('labeledBox'),
     text: string(),
   }),
-  compile: (node, context) => ({
+  prepare: source => source,
+  layout: emptyFixtureLayout,
+  compose: (node, _layout, context) => ({
     children: [
       {
         type: 'node',

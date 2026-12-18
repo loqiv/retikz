@@ -5,6 +5,7 @@ import type { CompileWarning, IRScene, ScenePrimitive } from '../../../../../cor
 import { BuiltinCompileWarningCode, CompositeBaseSchema, defineComposite } from '../../../../../core/src';
 import { compileTestResult } from '../../../helpers/compilation';
 import { flattenPrims } from '../../../helpers/flatten';
+import { emptyFixtureLayout } from '../../../helpers/layout-fixture';
 
 const findByType = <T extends ScenePrimitive['type']>(
   prims: Array<ScenePrimitive>,
@@ -20,7 +21,9 @@ const labeledBox = defineComposite({
     type: literal('labeledBox'),
     text: string(),
   }),
-  compile: node => ({
+  prepare: source => source,
+  layout: emptyFixtureLayout,
+  compose: node => ({
     children: [{ type: 'node', id: 'lb', position: [0, 0], shape: 'rectangle', text: node.text }],
   }),
 });
@@ -31,13 +34,17 @@ describe('lowerComposites — 对抗性', () => {
       namespace: 'x',
       type: 'y',
       schema: CompositeBaseSchema.extend({ namespace: literal('x'), type: literal('y') }),
-      compile: () => ({ children: [] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [] }),
     });
     const dupB = defineComposite({
       namespace: 'x',
       type: 'y',
       schema: CompositeBaseSchema.extend({ namespace: literal('x'), type: literal('y') }),
-      compile: () => ({ children: [] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [] }),
     });
     const ir: IRScene = { version: 1, type: 'scene', children: [] };
 
@@ -51,13 +58,17 @@ describe('lowerComposites — 对抗性', () => {
       namespace: 'standard',
       type: 'userExtensionA',
       schema: CompositeBaseSchema.extend({ namespace: literal('standard'), type: literal('userExtensionA') }),
-      compile: () => ({ children: [{ type: 'node', id: 'first', position: [0, 0], text: 'first' }] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [{ type: 'node', id: 'first', position: [0, 0], text: 'first' }] }),
     });
     const second = defineComposite({
       namespace: 'standard',
       type: 'userExtensionB',
       schema: CompositeBaseSchema.extend({ namespace: literal('standard'), type: literal('userExtensionB') }),
-      compile: () => ({ children: [{ type: 'node', id: 'second', position: [20, 0], text: 'second' }] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [{ type: 'node', id: 'second', position: [20, 0], text: 'second' }] }),
     });
     const ir: IRScene = {
       version: 1,
@@ -77,13 +88,17 @@ describe('lowerComposites — 对抗性', () => {
       namespace: 'm',
       type: 'a',
       schema: CompositeBaseSchema.extend({ namespace: literal('m'), type: literal('a') }),
-      compile: () => ({ children: [{ namespace: 'm', type: 'b' }] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [{ namespace: 'm', type: 'b' }] }),
     });
     const bDef = defineComposite({
       namespace: 'm',
       type: 'b',
       schema: CompositeBaseSchema.extend({ namespace: literal('m'), type: literal('b') }),
-      compile: () => ({ children: [{ namespace: 'm', type: 'a' }] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [{ namespace: 'm', type: 'a' }] }),
     });
     const ir: IRScene = { version: 1, type: 'scene', children: [{ namespace: 'm', type: 'a' }] };
 
@@ -142,7 +157,9 @@ describe('lowerComposites — 对抗性', () => {
       namespace: 'mix',
       type: 'pair',
       schema: CompositeBaseSchema.extend({ namespace: literal('mix'), type: literal('pair') }),
-      compile: () => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({
         children: [
           { type: 'node', id: 'kept', position: [0, 0], text: 'kept' },
           { namespace: 'example', type: 'labeledBox', text: 'inner' },

@@ -12,7 +12,7 @@ description: 深入 Coordinate、Node、Path、Scope 四类基础元素如何沿
 <ComponentPreview files="weave-reuse-flow" mode="simple" type="flow" />
 
 1. **层 1：解析阶段短路**（`resolve`）：仅比较本元素实际消费的**窄解析上下文**（例如 Node 只看 `nodeDefaults` 与 `theme.mode`，不看 Path 默认值）以及原始声明 `origin.own`。全部等价时直接复用旧的规范化结果 `Canonical*`；未命中才调用 Core 的 `resolve*`，并通过 `retain*`（如 `retainCanonicalNode`、`retainPathResolution`）尽量保留等价子成员的对象引用，便于下游按引用快速判等。
-2. **层 2：整体编译短路**（`compile`）：核对规范化产物 `canon`、本层编译上下文（如变换链 `scopeChain` 与布局提案 `proposal`）以及上一轮记录的全部名称读取（`doWeaveReferencesMatch`）。全部匹配时调用 `restoreWeaveResources` 将旧绘制/裁剪资源回灌到本批工作区，直接返回 `reused: true`，零 Core 编译开销。
+2. **层 2：整体编译短路**（`compile`）：核对规范化产物 `canon`、本层编译上下文（如变换链 `scopeChain` 与布局提案 `proposal`）以及上一轮记录的全部名称读取（`doReferencesMatch`）。全部匹配时调用 `restoreWeaveResources` 将旧绘制/裁剪资源回灌到本批工作区，直接返回 `reused: true`，零 Core 编译开销。
 3. **层 3：prepare 缓存部分复用**（`Prepared*`）：若整体无法复用，Weave 把新旧 `canon` 拆到更细的几何、测量与样式维度，仅把仍然有效的切片放进 Core 的 `Prepared*` 参数中，同时只回灌**被复用图元实际引用到**的资源，再在 `observeReferences` 包裹下调用 Core 重新编译并录制新依赖。
 
 <ComponentAlert
@@ -36,7 +36,7 @@ description: 深入 Coordinate、Node、Path、Scope 四类基础元素如何沿
 
 ## Node 阶段复用
 
-节点的计算开销集中在文本测量、形状外框求解与标签排版。<ApiSourceLink label="executeWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={90}>`executeWeaveNode`</ApiSourceLink> 与 <ApiSourceLink label="compileWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={24}>`compileWeaveNode`</ApiSourceLink> 按三层漏斗逐级判定可复用的阶段与切片。先看单个 Node 的缓存结果受哪些外部因素影响：
+节点的计算开销集中在文本测量、形状外框求解与标签排版。<ApiSourceLink label="executeWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={91}>`executeWeaveNode`</ApiSourceLink> 与 <ApiSourceLink label="compileWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={24}>`compileWeaveNode`</ApiSourceLink> 按三层漏斗逐级判定可复用的阶段与切片。先看单个 Node 的缓存结果受哪些外部因素影响：
 
 | 外部影响因素 | 具体输入                                                | 影响的阶段                          |
 | ------------ | ------------------------------------------------------- | ----------------------------------- |
@@ -68,7 +68,7 @@ description: 深入 Coordinate、Node、Path、Scope 四类基础元素如何沿
 
 1. **诊断守卫**：上轮无诊断且本轮 `resolve` 未产生新诊断（`!observation?.diagnostics.length`）。
 2. **编译环境匹配**（`canRetain`）：父布局提案 `proposal` 结构等价，且祖先变换链 `scopeChain` 结构等价——若节点使用显式字面量坐标且无外部引用读取，即便 `scopeChain` 变化仍允许复用局部编译结果（世界投影在组装与名称发布阶段完成）。
-3. **名称引用有效**（`referencesValid`）：通过 `doWeaveReferencesMatch` 核对所有历史 `referenceReads`，确认依赖目标仍解析到等价几何。
+3. **名称引用有效**（`referencesValid`）：通过 `doReferencesMatch` 核对所有历史 `referenceReads`，确认依赖目标仍解析到等价几何。
 4. **规范化产物等价**（<ApiSourceLink label="isCanonicalNodeEqual" path="packages/kernel/reconciler/src/weave/element/node/compare.ts" startLine={38}>`isCanonicalNodeEqual`</ApiSourceLink>）：按领域语义比较新旧 `CanonicalNode` 的形状、边界、布局、样式（`fill`/`stroke` 走 `isPaintResolutionEqual`）、正文、标签与元数据。
 
 四项全部通过时，调用 `restoreWeaveResources` 将旧绘制与裁剪资源回灌进当前工作区，直接返回缓存的 `CompiledNode` 与 `reused: true`，零 `compileNode` 开销。
@@ -93,7 +93,7 @@ description: 深入 Coordinate、Node、Path、Scope 四类基础元素如何沿
 
 ## Path 阶段复用
 
-路径执行器 <ApiSourceLink label="executeWeavePath" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={178}>`executeWeavePath`</ApiSourceLink> 与 <ApiSourceLink label="preparePathCompilation" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={71}>`preparePathCompilation`</ApiSourceLink> 同样沿三层漏斗逐级短路，只是求值推迟到所有命名目标就绪后的 `output` 阶段。下图展示 Path 的整条复用主链：
+路径执行器 <ApiSourceLink label="executeWeavePath" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={185}>`executeWeavePath`</ApiSourceLink> 与 <ApiSourceLink label="preparePathCompilation" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={70}>`preparePathCompilation`</ApiSourceLink> 同样沿三层漏斗逐级短路，只是求值推迟到所有命名目标就绪后的 `output` 阶段。下图展示 Path 的整条复用主链：
 
 <ComponentPreview files="path-reuse-flow" mode="simple" type="flow" />
 
@@ -101,7 +101,7 @@ description: 深入 Coordinate、Node、Path、Scope 四类基础元素如何沿
 
 1. **`resolve` 短路**：仅比对路径自身声明、Path 默认样式与主题模式；三者未变时直接沿用旧解析结果，未命中才重跑 `resolvePath`，并为未变子成员保留旧对象引用供下游快速判等。
 2. **`compile` 整体短路**：规范化结果、祖先变换链与所有历史目标引用都仍有效时，直接恢复旧绘制资源并复用整条路径。
-3. **局部折线变换快路径**：对于无外部引用、无箭头与装饰的纯坐标折线（<ApiSourceLink label="isLocalPolyline" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={57}>`isLocalPolyline`</ApiSourceLink>），即便祖先变换链改动，只要重新映射回局部坐标后的折点未变，仍可直接复用整条描边。
+3. **局部折线变换快路径**：对于无外部引用、无箭头与装饰的纯坐标折线（<ApiSourceLink label="isLocalPolyline" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={56}>`isLocalPolyline`</ApiSourceLink>），即便祖先变换链改动，只要重新映射回局部坐标后的折点未变，仍可直接复用整条描边。
 4. **首帧纯字面量路径懒绑定**：首次增量挂载遇到无变换的纯字面量路径时，先跳过同步构建目标映射表，延后到提交后按 `4 ms` 时间片后台预热（机制见前文[增量 / 依赖调度](/kernel/packages/reconciler/weave-scheduling)）。
 
 ### prepare 缓存部分复用

@@ -1,6 +1,5 @@
+import type { IRScene } from '@retikz/core';
 // @vitest-environment jsdom
-
-import type { AnyCompositeDefinition, IRScene } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite } from '@retikz/core';
 import type { SceneCommit, ReconcilerPreparedCommit } from '@retikz/reconciler';
 import type { InputRendererFactory, InputRenderRuntimeConfig, RendererFactory } from '@retikz/render/runtime';
@@ -12,6 +11,7 @@ import type { InputEmbedAdapter, InputScene } from '../../src';
 import { embed } from '../../src';
 import type { MountOptions } from '../../src/dom';
 import { mountSceneView } from '../../src/dom';
+import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 const source = (fill: string): IRScene => ({
   version: 1,
@@ -117,12 +117,14 @@ const datasetCompositeSchema = CompositeBaseSchema.extend({
   type: literal('datasetBox'),
 });
 
-const makeDatasetDefinition = (contributions: ReadonlyArray<{ color: string }>): AnyCompositeDefinition =>
+const makeDatasetDefinition = (contributions: ReadonlyArray<{ color: string }>) =>
   defineComposite({
     namespace: 'fixture',
     type: 'datasetBox',
     schema: datasetCompositeSchema,
-    compile: () => ({
+    prepare: declaration => declaration,
+    layout: emptyFixtureLayout,
+    compose: () => ({
       children: [
         {
           type: 'node',
@@ -195,16 +197,22 @@ describe('mountSceneView 会话生命周期', () => {
         namespace: 'fixture',
         type: 'datasetBox',
         schema: datasetCompositeSchema,
-        compile: redCompile,
+
+        prepare: declaration => declaration,
+        layout: emptyFixtureLayout,
+        compose: redCompile,
       }),
       '#22c55e': defineComposite({
         namespace: 'fixture',
         type: 'datasetBox',
         schema: datasetCompositeSchema,
-        compile: greenCompile,
+
+        prepare: declaration => declaration,
+        layout: emptyFixtureLayout,
+        compose: greenCompile,
       }),
     } as const;
-    const makeDefinition = (contributions: ReadonlyArray<{ color: string }>): AnyCompositeDefinition =>
+    const makeDefinition = (contributions: ReadonlyArray<{ color: string }>) =>
       definitions[zodEnum(['#ef4444', '#22c55e']).parse(contributions[0].color)];
     const adapter: InputEmbedAdapter<{ color: string }> = {
       kind: 'fixture-cached-dataset',
@@ -324,7 +332,9 @@ describe('mountSceneView 会话生命周期', () => {
         namespace: 'fixture',
         type: 'box',
         schema,
-        compile: () => ({ children: [{ type: 'node', position: [0, 0], shape: 'rectangle', style: { fill } }] }),
+        prepare: declaration => declaration,
+        layout: emptyFixtureLayout,
+        compose: () => ({ children: [{ type: 'node', position: [0, 0], shape: 'rectangle', style: { fill } }] }),
       });
     const input: IRScene = { version: 1, type: 'scene', children: [{ namespace: 'fixture', type: 'box' }] };
     const container = document.createElement('div');
@@ -375,7 +385,9 @@ describe('mountSceneView 会话生命周期', () => {
         namespace: literal('fixture'),
         type: literal('compileOnce'),
       }),
-      compile,
+      prepare: declaration => declaration,
+      layout: emptyFixtureLayout,
+      compose: compile,
     });
     const input: IRScene = {
       version: 1,

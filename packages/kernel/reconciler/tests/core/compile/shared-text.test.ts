@@ -57,20 +57,21 @@ describe('正文和标签共享文本能力', () => {
     const definition = definePath({
       name: 'shared-labels',
       schema: PathSchema.extend({ kind: literal('shared-labels') }),
-      compile: context => {
+      layout: context => {
         const canon = context.resolveHostLabel(source);
         expect(canon.text.lines[0].segments).toMatchObject([{ text: 'abcd' }]);
         expect(canon.text.lineHeight).toBe(20);
-        const host = context.emitHostLabels({
+        const host = context.layoutHostLabels({
           sourcePath: ['label'],
           labels: [canon],
           samples: [{ point: [0, 0], tangent: [1, 0] }],
         });
-        const boundary = context.emitBoundaryLabels([
+        const boundary = context.layoutBoundaryLabels([
           { label: source, point: [100, 0], outward: [1, 0], sourcePath: ['kindOptions', 'label'] },
         ]);
-        return context.wrapOutput({ primitives: [...host, ...boundary], boundsPoints: [] });
+        return { boundsPoints: [...host.boundsPoints, ...boundary.boundsPoints], outputInput: [host, boundary] };
       },
+      emit: (context, parts) => parts.flatMap(context.emitPart),
     });
     const output = compileTestResult(
       { type: 'scene', version: 1, children: [{ type: 'path', kind: 'shared-labels', style: { opacity: 0.5 } }] },
@@ -238,20 +239,23 @@ describe('文本裁绘与限行', () => {
     const definition = definePath({
       name: 'host-clip',
       schema: PathSchema.extend({ kind: literal('host-clip') }),
-      compile: context => {
-        const labels = context
-          .emitHostLabels({
-            labels: [context.resolveHostLabel(source)],
-            samples: [{ point: [0, 0], tangent: [1, 0] }],
-            sourcePath: ['label'],
-          })
-          .concat(
-            context.emitBoundaryLabels([{ label: source, point: [0, 0], outward: [1, 0], sourcePath: ['label'] }]),
-          );
+      layout: context => {
+        const host = context.layoutHostLabels({
+          labels: [context.resolveHostLabel(source)],
+          samples: [{ point: [0, 0], tangent: [1, 0] }],
+          sourcePath: ['label'],
+        });
+        const edge = context.layoutBoundaryLabels([
+          { label: source, point: [0, 0], outward: [1, 0], sourcePath: ['label'] },
+        ]);
+        return { boundsPoints: [...host.boundsPoints, ...edge.boundsPoints], outputInput: [host, edge] };
+      },
+      emit: (context, parts) => {
+        const labels = parts.flatMap(context.emitPart);
         const group = flattenPrims(labels).find(p => p.type === 'group' && p.clipRef !== undefined);
         if (group?.type !== 'group') throw new Error('missing host text clip');
         if (mode === 'edit') group.children = [];
-        return { primitives: mode === 'copy' ? [{ ...group }] : labels, boundsPoints: [] };
+        return mode === 'copy' ? [{ ...group }] : labels;
       },
     });
     const run = () =>
@@ -304,13 +308,15 @@ it('标准描边允许转交本次宿主裁绘组，不接受上一次 Definitio
   const definition = definePath({
     name: 'forward-stroke',
     schema: PathSchema.extend({ kind: literal('forward-stroke') }),
-    compile: context => {
-      const stroke = context.emitStroke();
-      if (!stroke) return null;
-      const current = Array.from(stroke.primitives);
+    layout: context => {
+      const part = context.layoutStroke();
+      return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
+    },
+    emit: (context, part) => {
+      const current = Array.from(context.emitPart(part));
       const primitives = previous ?? current;
       previous = current;
-      return { ...stroke, primitives };
+      return primitives;
     },
   });
   const child = { ...pathOf(source), kind: 'forward-stroke', label: source };

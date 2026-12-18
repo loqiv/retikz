@@ -378,26 +378,22 @@ const compileScopeTree = (
   const steps = prepareScopeExecution(runtime, output, host, ir, index, frame, options);
   try {
     steps.children();
+    const layoutOnly = runtime.context.layoutOnly !== undefined;
     // 子项已处理，此处复用的是 Scope 自身的编译阶段，而非整块输出
     const compiled =
-      (occurrence &&
-        output.compositeDispatcher?.compileScope(
-          runtime,
-          occurrence,
-          ir,
-          frame.context,
-          steps,
-          warnings.slice(start),
-        )) ??
+      (!layoutOnly && occurrence
+        ? output.compositeDispatcher?.compileScope(runtime, occurrence, ir, frame.context, steps, warnings.slice(start))
+        : undefined) ??
       compileScope(steps.canon, steps.compileContext, {
         layout: { preparation: steps.preparation, envelope: steps.unusedEnvelope },
+        emit: layoutOnly ? { clip: { clipRef: undefined } } : undefined,
       });
     steps.project(compiled);
     steps.paths();
   } finally {
     steps.dispose();
   }
-  steps.publish();
+  if (runtime.context.layoutOnly === undefined) steps.publish();
 };
 
 /** 仅对输出阶段独立、已闭合的基础子树尝试整块复用 */
@@ -414,6 +410,7 @@ export const visitScope = (
   const dispatcher = output.compositeDispatcher;
   const tracker = runtime.state.execution.provenanceTracker;
   if (
+    runtime.context.layoutOnly !== undefined ||
     !dispatcher?.block ||
     !occurrence ||
     options.captureScopeTargets ||

@@ -7,6 +7,7 @@ import { expect, it } from 'vitest';
 import { boolean, literal } from 'zod';
 
 import { createBuiltinRenderer, createRenderTarget } from '../../src/runtime';
+import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 const makeHost = (mode: ReconcilerMode, options: CompileOptions) => {
   const host = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -154,7 +155,9 @@ it('Composite 局部替换并重排的增量输出等价于完整声明的首帧
     namespace: 'parity',
     type: 'cells',
     schema: CompositeBaseSchema.extend({ namespace: literal('parity'), type: literal('cells'), edited: boolean() }),
-    compile: ({ edited }, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: ({ edited }, _layout, ctx) => {
       if (edited && ctx.canPatch)
         return {
           patches: [

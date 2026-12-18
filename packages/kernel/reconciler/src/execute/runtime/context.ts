@@ -196,6 +196,8 @@ export type ExecutionCompileContext = {
   padding?: number;
   /** 是否收集复合组件产物 */
   shouldCaptureArtifacts: boolean;
+  /** 仅布局试算模式：`bounds` 只交付占位几何，`names` 额外沿选择链补引用几何与名称 */
+  layoutOnly?: 'bounds' | 'names';
 };
 
 /** 完整的树编译上下文；宿主文字度量服务在每次执行时包装独立缓存 */

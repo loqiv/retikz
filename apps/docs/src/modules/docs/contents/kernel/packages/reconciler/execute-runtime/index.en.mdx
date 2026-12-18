@@ -7,7 +7,7 @@ description: How CompileRuntime organizes cross-pass configuration, per-run scen
 
 ## Runtime Overview: CompileContext & CompileState
 
-Upon receiving a root scene, <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={21}>`createCompileRuntime`</ApiSourceLink> builds a `CompileRuntime` split at the top level by read/write responsibility into read-only <ApiSourceLink label="CompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={202}>`CompileContext`</ApiSourceLink> and mutable <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={23}>`CompileState`</ApiSourceLink>:
+Upon receiving a root scene, <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={25}>`createCompileRuntime`</ApiSourceLink> builds a `CompileRuntime` split at the top level by read/write responsibility into read-only <ApiSourceLink label="CompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={202}>`CompileContext`</ApiSourceLink> and mutable <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={23}>`CompileState`</ApiSourceLink>:
 
 <DocColumns cols={2}>
 <DocColumn title="CompileContext" description="Rules, host services, and per-run scene inputs kept read-only during compilation">
@@ -31,7 +31,7 @@ CompileState
 </DocColumn>
 </DocColumns>
 
-This split serves **cross-pass reuse** and **composite probe isolation**: while session options stay unchanged, the shared context is reused directly; when a composite probes candidate layouts inside one run, the probe reads outer names and shares measurement caches while isolating candidate resources and warnings in its own workspace.
+An unchanged session can reuse its context. Sizing reads outer names and keeps local results at each child position without allocating a drawing workspace for every proposal. Explicit visual and path queries can produce isolated output; discarded resources and warnings stay local.
 
 <ComponentPreview files="runtime-storage" mode="simple" type="flow" />
 
@@ -99,8 +99,8 @@ state.workspace
 
 ```text showLineNumbers={false}
 state.composite
-├── measurementCache (4096-entry LRU cache)
-├── layoutResults / replayTransactions (credential tables)
+├── measurements (4096-entry LRU cache)
+├── replayTransactions (selected placements)
 ├── outputChildren (output-handle ownership table)
 └── failures (recoverable probe failure log)
 ```
@@ -303,7 +303,7 @@ Caching it **amortizes trigonometry and matrix multiplication to once per Scope 
 
 ## Workspace State: Isolated Caches, Resources & Diagnostics
 
-The workspace factory <ApiSourceLink label="createWorkspaceCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/workspace.ts" startLine={28}>`createWorkspaceCompileState`</ApiSourceLink> allocates an isolated <ApiSourceLink label="WorkspaceCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/workspace.ts" startLine={16}>`WorkspaceCompileState`</ApiSourceLink> for a full pass, single-element weave pass, or composite probe:
+The workspace factory <ApiSourceLink label="createWorkspaceCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/workspace.ts" startLine={28}>`createWorkspaceCompileState`</ApiSourceLink> allocates an isolated <ApiSourceLink label="WorkspaceCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/workspace.ts" startLine={16}>`WorkspaceCompileState`</ApiSourceLink> for a full pass, single-element weave pass, or isolated composite output:
 
 ```ts showLineNumbers={false}
 type WorkspaceCompileState = {
@@ -359,19 +359,18 @@ type BoundaryStore = {
 
 ## Composite State: Session State Shared Across Probes
 
-Unlike `workspace`, which is created fresh for every probe, <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={177}>`CompositeCompileState`</ApiSourceLink> is shared across one root compilation and all of its child probes:
+The composite state <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={178}>`CompositeCompileState`</ApiSourceLink> is shared across one root compilation and all of its child probes:
 
 ```ts showLineNumbers={false}
 class CompositeCompileState {
   private measurements: Map<string, CachedMeasurement>;
-  readonly replayTransactions: WeakMap<object, CompositeReplayTransaction>;
-  readonly layoutResults: WeakMap<object, CompositeLayoutResultEntry>;
+  readonly replayTransactions: WeakMap<object, SelectedPlacement>;
   readonly outputChildren: WeakMap<object, CompositeRuntimeOutputEntry>;
   readonly failures: WeakMap<object, LayoutProbeFailureEntry>;
 }
 ```
 
-It pairs a 4096-entry LRU measurement cache for child measurements with four internal `WeakMap` registries binding opaque probe handles back to their owning callback, pending transaction, output ownership, and recoverable failures, preventing cross-callback forgery or double placement. See [Execute / Composite Evaluation](/kernel/packages/reconciler/execute-composite) for the full probing and atomic replay pipeline.
+The bounded measurement cache holds up to 4096 entries. Each `LayoutInstance` maps layout handles to variants in its own `variantsByHandle` map. Three session registries track selected placements, output ownership and recoverable failures. Delivery follows preflight. See [Execute / Composite Evaluation](/kernel/packages/reconciler/execute-composite).
 
 ## Further Reading
 

@@ -17,7 +17,7 @@ description: 跟随一次全量编译，看 Reconciler 如何编排 Core 计算�
 
 <ComponentPreview files="scheduling-overview" mode="simple" type="flow" />
 
-对应到实际函数边界与数据结构：会话先通过 <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={21}>`createCompileRuntime`</ApiSourceLink> 构造下方左侧的 `CompileRuntime`（配置与工作区），再调用 <ApiSourceLink label="compileScene" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={76}>`compileScene`</ApiSourceLink> 驱动子树执行器与整图收尾，最终返回冻结的 `SceneCompilationSnapshot`：
+对应到实际函数边界与数据结构：会话先通过 <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={25}>`createCompileRuntime`</ApiSourceLink> 构造下方左侧的 `CompileRuntime`（配置与工作区），再调用 <ApiSourceLink label="compileScene" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={76}>`compileScene`</ApiSourceLink> 驱动子树执行器与整图收尾，最终返回冻结的 `SceneCompilationSnapshot`：
 
 <ComponentPreview files="compile-scene" mode="simple" type="code" />
 
@@ -37,13 +37,13 @@ description: 跟随一次全量编译，看 Reconciler 如何编排 Core 计算�
   type="illustration"
 />
 
-执行器先由 <ApiSourceLink label="compileRootChildren" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={129}>`compileRootChildren`</ApiSourceLink> 按声明顺序扫描子项，再在收尾阶段通过 `finishDrawing` 完成回填与排序，同一份图元列表会依次经历三次变化：
+执行器先由 <ApiSourceLink label="compileRootChildren" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={125}>`compileRootChildren`</ApiSourceLink> 按声明顺序扫描子项，再在收尾阶段通过 `finishDrawing` 完成回填与排序，同一份图元列表会依次经历三次变化：
 
 | 时机      | 执行器的动作                                                                                                                                                                                                                                    | 图元列表（简写） |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| 读到路径  | <ApiSourceLink label="queuePathChild" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={62}>`queuePathChild`</ApiSourceLink> 将路径入队并保留当前求值上下文，在输出列表记下占位槽                                  | 占位             |
-| 读到 A、B | 调用 Core 编译节点；<ApiSourceLink label="assembleNode" path="packages/kernel/reconciler/src/execute/traverse/leaf/node.ts" startLine={23}>`assembleNode`</ApiSourceLink> 写入节点图元并在名称栈（按作用域存储「名称 → 几何」的查找栈）登记几何 | 占位、A、B       |
-| 子树收尾  | `finishDrawing` 调用 <ApiSourceLink label="flushPendingPathEmissions" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={257}>`flushPendingPathEmissions`</ApiSourceLink> 查出两端几何并回填原位                    | 路径、A、B       |
+| 读到路径  | <ApiSourceLink label="queuePathChild" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={64}>`queuePathChild`</ApiSourceLink> 将路径入队并保留当前求值上下文，在输出列表记下占位槽                                  | 占位             |
+| 读到 A、B | 调用 Core 编译节点；<ApiSourceLink label="assembleNode" path="packages/kernel/reconciler/src/execute/traverse/leaf/node.ts" startLine={31}>`assembleNode`</ApiSourceLink> 写入节点图元并在名称栈（按作用域存储「名称 → 几何」的查找栈）登记几何 | 占位、A、B       |
+| 子树收尾  | `finishDrawing` 调用 <ApiSourceLink label="flushPendingPathEmissions" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={308}>`flushPendingPathEmissions`</ApiSourceLink> 查出两端几何并回填原位                    | 路径、A、B       |
 
 根与嵌套分组（Scope）共用同一套子执行帧存储模型。下面把同样的三个声明放进一个 Scope，观察待处理任务列表如何通过占位对象 `P` 指回输出数组：
 
@@ -57,7 +57,7 @@ description: 跟随一次全量编译，看 Reconciler 如何编排 Core 计算�
 
 ## Scope 嵌套时的三步节奏
 
-当路径与 A、B 位于嵌套 Scope 内部时，多了一层相互依赖：Scope 的某些变换（如绕整组包络中心旋转或按自身锚点对齐）必须等子项全部排完、算出整体包络边界后才能最终确定，而本层路径又必须使用更新后的坐标变换去查节点端点。执行器通过 <ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={404}>`visitScope`</ApiSourceLink> 按三步衔接（下方虚线标出可选的局部名称帧生命周期）：
+当路径与 A、B 位于嵌套 Scope 内部时，多了一层相互依赖：Scope 的某些变换（如绕整组包络中心旋转或按自身锚点对齐）必须等子项全部排完、算出整体包络边界后才能最终确定，而本层路径又必须使用更新后的坐标变换去查节点端点。执行器通过 <ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={399}>`visitScope`</ApiSourceLink> 按三步衔接（下方虚线标出可选的局部名称帧生命周期）：
 
 <ComponentPreview files="scope-rhythm-flow" mode="simple" type="flow" />
 

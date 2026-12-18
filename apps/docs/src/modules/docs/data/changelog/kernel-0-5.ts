@@ -401,7 +401,7 @@ export const kernelV05: Release = {
       version: 'v0.5',
       description: {
         zh: '此包已从开发线移除，相关增量协调与运行会话能力已由 Reconciler 与 Vanilla 承接。以下记录保留早期版本提供的安全更新执行底座。',
-        en: 'This package has been removed from the development line; incremental reconciliation and runtime sessions are now provided by Reconciler and Vanilla. The entries below document the safe-update execution foundation in earlier versions.',
+        en: 'Removed from development. Reconciler and Vanilla now provide incremental reconciliation and runtime sessions. The entries below describe safe updates in earlier versions.',
       },
       highlights: [
         {
@@ -523,13 +523,20 @@ export const kernelV05: Release = {
       },
       highlights: [
         {
+          label: { zh: 'BREAKING：复合组件与路径分阶段定义', en: 'BREAKING: staged Composite and Path definitions' },
+          content: {
+            zh: '将复合定义的 compile 拆为 prepare、layout、compose；尺寸贡献和完整布局分别返回，最低与自然是独立请求。自定义 Path 改为 layout 与 emit，前者给出占位和私有输入，后者只返回图元；布局阶段使用 layoutStroke，正式输出用 emitPart。原子入口用 layoutPath 准备几何并保留 targetMap，CompiledPath.layout 为 PreparedPathLayout 或 null。旧类型已删除：CompositeCompileContext、CompositeEvaluation、CompositeContributionResult、LayoutMeasurementProbe、LayoutChildResult、CompositeReplay、CompositeReplayWrapper、CompositeCompileResult、CompositeEvaluationResult、PathDefinitionCompileContext、StrokeEmitter、PathCompileResult。',
+            en: 'Replace Composite compile with prepare, layout and compose. Contributions and full layouts are distinct; minimum and natural sizes use separate requests. Replace Path compile with layout for geometry and private input, and emit for primitives. Pair layoutStroke with emitPart. Use layoutPath to prepare geometry and retain targetMap. CompiledPath.layout is PreparedPathLayout or null. Removed types: CompositeCompileContext, CompositeEvaluation, CompositeContributionResult, LayoutMeasurementProbe, LayoutChildResult, CompositeReplay, CompositeReplayWrapper, CompositeCompileResult, CompositeEvaluationResult, PathDefinitionCompileContext, StrokeEmitter, PathCompileResult.',
+          },
+        },
+        {
           label: {
-            zh: '待发布：单轴自然贡献可选回传最小尺寸',
-            en: 'Unreleased: optional intrinsicMinimum on single-axis natural contributions',
+            zh: 'BREAKING：节点占位四角必填，沿线标记使用局部资源身份',
+            en: 'BREAKING: required Node allocation corners and local resource IDs for path marks',
           },
           content: {
-            zh: '`CompositeContributionResult` 与 `LayoutMeasurementProbe` 的 `resolved` 分支新增可选只读字段 `intrinsicMinimum?: number`，允许单轴 `intrinsic.natural` 查询顺带向上回传同条件下的绝对最小尺寸。`0` 为有效值（`-0` 按 `0` 返回），省略或 `undefined` 表示未提供；在 `both` 轴、非自然提案下传值或返回负数与非有限数将触发致命契约错误。`LayoutContribution`、`measureChild` / `layoutChild` / `replay` 签名与 IR / Scene 保持不变。',
-            en: 'Adds optional readonly `intrinsicMinimum?: number` to `CompositeContributionResult` and the `resolved` branch of `LayoutMeasurementProbe` so single-axis `intrinsic.natural` queries can return the equivalent absolute minimum size upward. `0` is valid (`-0` normalizes to `0`), and omission or `undefined` means not provided; supplying a value on `both` or non-natural proposals, or a negative or non-finite value, throws a fatal contract error. `LayoutContribution`, `measureChild` / `layoutChild` / `replay` signatures, IR, and Scene are unchanged.',
+            zh: '使用 `measureNodeBody` 和 `layoutNodeBody` 获取主体尺寸和占位四角，再交给 `compileNode` 补齐标签与绘制。沿线 Mark 使用按内容确定的局部资源引用，不再由宿主分配的 ID 决定几何。',
+            en: 'Use `measureNodeBody` and `layoutNodeBody` for body size and allocation corners, then pass the result to `compileNode` to finish labels and drawing. Marks along a path now see local content-based resource references instead of host-assigned IDs when building geometry.',
           },
         },
         {
@@ -1291,13 +1298,10 @@ export const kernelV05: Release = {
       },
       highlights: [
         {
-          label: {
-            zh: '待发布：校验并同项缓存单轴贡献的 intrinsicMinimum',
-            en: 'Unreleased: validate and co-cache intrinsicMinimum on natural contributions',
-          },
+          label: { zh: '待发布：复用选中的子项布局', en: 'Unreleased: reuse selected child layouts' },
           content: {
-            zh: 'Reconciler 在复合结果快照与 `measureChild` 中校验、按最小固有提案无裁剪投影并随同一自然查询缓存条目保存 `intrinsicMinimum`（`-0` 归一为 `0`），命中缓存时一并返回并向外传播上下文读取依赖。执行器不做跨提案缓存推断，也不从完整布局反推或主动补测最小值；非法值在快照校验阶段即致命失败，不降级为可恢复失败也不写入缓存。',
-            en: 'Reconciler validates, projects without range clamping, normalizes (`-0` to `0`), and caches `intrinsicMinimum` with the matching single-axis natural `measureChild` entry, propagating observed context reads on cache hit. It performs no cross-proposal cache inference and never infers or probes missing minimums from full layout; invalid values fail fatally during snapshotting without downgrading to recoverable failures or entering the cache.',
+            zh: '用 getOrCreateChild 声明直接子项，按需 tryMeasureChild 或 tryLayoutChild，选中后仅在输出阶段调用 placeChild。空视觉边界返回 undefined。纯尺寸查询不提交资源、名称或图元。',
+            en: 'Declare direct children with getOrCreateChild. Use tryMeasureChild or tryLayoutChild on demand, then call placeChild only for selected results during output. Empty visual bounds are undefined. Size queries publish no resources, names or primitives.',
           },
         },
         {

@@ -122,7 +122,7 @@ When `A`'s `compile` stage completes (geometry and name bindings are ready), the
 
 <ComponentPreview files="cutoff-propagation-flow" mode="simple" type="flow" />
 
-For standard consumers, `notifyWeaveConsumers` iterates `A.consumers`, inspects each consumer's recorded channels in `dependencies`, and runs <ApiSourceLink label="isReferenceGeometryEqual" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={20}>`isReferenceGeometryEqual`</ApiSourceLink> between `A`'s previously committed geometry and the new candidate geometry:
+For standard consumers, `notifyWeaveConsumers` iterates `A.consumers`, inspects each consumer's recorded channels in `dependencies`, and runs <ApiSourceLink label="isReferenceGeometryEqual" path="packages/kernel/reconciler/src/execute/shared/reference.ts" startLine={18}>`isReferenceGeometryEqual`</ApiSourceLink> between `A`'s previously committed geometry and the new candidate geometry:
 
 - **`'position'` read** (e.g. relative placement or point-only coordinate reference): Compares only the reference center coordinate.
 - **Explicit anchor read (`{ anchor, boundary }`)**: Evaluates old and new anchor coordinates (without emitting diagnostics; errors conservatively mark changed).
@@ -131,10 +131,10 @@ For standard consumers, `notifyWeaveConsumers` iterates `A.consumers`, inspects 
 
 Using the two paths above, when node `A` keeps its center fixed while its minimum size grows from `40` to `80`:
 
-| Consumer Path       | Read Granularity       | Comparison Result | Scheduling Action                                                                                                                                                                                                    |
-| ------------------- | ---------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Center-start path   | `{ anchor: 'center' }` | Center unchanged  | **Cut off**: not enqueued, not recompiled, keeps prior output                                                                                                                                                        |
-| Boundary-start path | `'boundary'`           | Rect changed      | Enqueued; <ApiSourceLink label="doWeaveReferencesMatch" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={57}>`doWeaveReferencesMatch`</ApiSourceLink> confirms invalidation and recompiles |
+| Consumer Path       | Read Granularity       | Comparison Result | Scheduling Action                                                                                                                                                                                            |
+| ------------------- | ---------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Center-start path   | `{ anchor: 'center' }` | Center unchanged  | **Cut off**: not enqueued, not recompiled, keeps prior output                                                                                                                                                |
+| Boundary-start path | `'boundary'`           | Rect changed      | Enqueued; <ApiSourceLink label="doReferencesMatch" path="packages/kernel/reconciler/src/execute/shared/reference.ts" startLine={55}>`doReferencesMatch`</ApiSourceLink> confirms invalidation and recompiles |
 
 Two additional early-cutoff optimizations curb broad fan-out:
 

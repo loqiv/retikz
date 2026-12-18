@@ -82,7 +82,12 @@ describe('Path 三层复用', () => {
     const definition = definePath({
       name: 'conditional',
       schema: PathSchema.extend({ kind: literal('conditional') }),
-      compile: context => (context.path.cornerRadius === 0 ? null : context.emitStroke()),
+      layout: context => {
+        if (context.path.cornerRadius === 0) return null;
+        const part = context.layoutStroke();
+        return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
+      },
+      emit: (context, part) => context.emitPart(part),
     });
     const path: IRPathBase = {
       type: 'path',
@@ -142,6 +147,23 @@ describe('Path 三层复用', () => {
     const session = new WeaveManager(source);
     const mounted = session.mount();
     const snapshot = structuredClone(mounted.compilation.result);
+    const both = [...path.marks!, { shape: 'star', position: 0.9, fill: gradient('#aaaaaa') }];
+    const fresh = new WeaveManager({ ...source, children: [{ ...path, marks: both }] });
+    fresh.mount();
+    const extra = session.prepareUpdate({
+      patched: [
+        {
+          kind: 'update',
+          target: { kind: 'id', scopeId: session.root.scopeId, id: 'painted' },
+          input: { ...path, marks: both },
+        },
+      ],
+    });
+    extra.commit();
+    extra.finish();
+    const current = readWeaveCurrent(fresh.root).children[0];
+    if (current.type !== 'path') throw new Error('Expected path');
+    expect(readWeaveCurrent(current).compile!.value.stroke!.layout!.marks![1].visual!.resources).toHaveLength(1);
     for (const marks of [
       [{ shape: 'star', position: 0.3, fill: gradient('#ff0000') }],
       [{ shape: 'star', position: 0.6, fill: gradient('#0000ff') }],
@@ -314,10 +336,12 @@ describe('Path 三层复用', () => {
     const definition = definePath({
       name: 'tracked',
       schema: PathSchema.extend({ kind: literal('tracked') }),
-      compile: context => {
+      layout: context => {
         calls++;
-        return context.emitStroke();
+        const part = context.layoutStroke();
+        return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
       },
+      emit: (context, part) => context.emitPart(part),
     });
     const path: IRPathBase = {
       type: 'path',
@@ -363,4 +387,92 @@ describe('Path 三层复用', () => {
     update.finish();
     expect(readWeaveCurrent(node).compile?.value).toBe(previous);
   });
+});
+
+it('不使用内置描边的扩展也能独立复用目标与布局；描边启用状态是几何依赖', () => {
+  let calls = 0;
+  const definition = definePath({
+    name: 'layout-counter',
+    schema: PathSchema.extend({ kind: literal('layout-counter') }),
+    layout: ({ strokeGeometry: { isStrokeEnabled, strokeWidth } }) => {
+      calls++;
+      return {
+        boundsPoints: [
+          [0, 0],
+          [10 + (isStrokeEnabled ? strokeWidth : 0), 10],
+        ],
+        outputInput: undefined,
+      };
+    },
+    emit: ({ appearance }) => [
+      { type: 'rect', width: 10, height: 10, x: 0, y: 0, fill: appearance.fill, opacity: appearance.opacity },
+    ],
+  });
+  const path: IRPathBase = { type: 'path', kind: definition.name, id: 'custom', style: { fill: 'red' } };
+  const scene: IRScene = { type: 'scene', version: 1, children: [path] };
+  const session = new WeaveManager(scene, { paths: [definition] });
+  session.mount();
+  const initial = calls;
+  const update = (style: IRPathBase['style']) => {
+    const next = session.prepareUpdate({
+      patched: [
+        {
+          kind: 'update',
+          target: { kind: 'id', scopeId: session.root.scopeId, id: 'custom' },
+          input: { ...path, style },
+        },
+      ],
+    });
+    next.commit();
+    next.finish();
+    return next.compilation.result.scene.primitives[0];
+  };
+  expect(update({ fill: 'blue', opacity: 0.4 })).toMatchObject({ fill: 'blue', opacity: 0.4 });
+  expect(calls).toBe(initial);
+  update({ fill: 'blue', stroke: 'red' });
+  expect(calls).toBe(initial + 1);
+  update({ fill: 'blue', stroke: 'green', color: 'red' });
+  expect(calls).toBe(initial + 1);
+});
+
+it.each([false, true])('Scope 换色只沿用有效的几何，派生描边 %s', derived => {
+  const children: IRPathBase['children'] = [
+    { type: 'step', kind: 'move', to: [0, 0] },
+    { type: 'step', kind: 'line', to: [40, 0] },
+  ];
+  const definition = definePath({
+    name: 'derived',
+    schema: PathSchema.extend({ kind: literal('derived') }),
+    layout: ctx => {
+      const part = ctx.layoutStroke({ type: 'path', children });
+      return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
+    },
+    emit: (ctx, part) => ctx.emitPart(part),
+  });
+  const path: IRPathBase = derived
+    ? { type: 'path', kind: 'derived', style: { stroke: 'black' }, children }
+    : { type: 'path', children };
+  const scope = (stroke: string) => ({ type: 'scope' as const, defaults: { path: { style: { stroke } } } });
+  const scene = (stroke: string): IRScene => ({
+    type: 'scene',
+    version: 1,
+    children: [{ ...scope(stroke), children: [path] }],
+  });
+  const options = { paths: [definition] };
+  const manager = new WeaveManager(scene('red'), options);
+  manager.mount();
+  const root = readWeaveCurrent(manager.root).children[0];
+  if (root.type !== 'scope') throw Error('scope');
+  const entry = readWeaveCurrent(root).children[0];
+  if (entry.type !== 'path') throw Error('path');
+  const first = readWeaveCurrent(entry).compile!.value;
+  const update = manager.prepareUpdate({
+    patched: [{ kind: 'update', target: { kind: 'scope', scopeId: root.scopeId }, input: scope('blue') }],
+  });
+  expect(update.compilation.result).toEqual(compileTestResult(scene('blue'), options));
+  update.commit();
+  update.finish();
+  const next = readWeaveCurrent(entry).compile!.value;
+  expect(next.targetMap).toBe(first.targetMap);
+  if (!derived) expect(next.layout).toBe(first.layout);
 });

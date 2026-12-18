@@ -5,6 +5,7 @@ import { expect } from 'vitest';
 import { boolean, literal, number } from 'zod';
 
 import { benchmarkCompileOptions } from '../../../_benchmarks/scene-options';
+import { emptyFixtureLayout } from '../helpers/layout-fixture';
 import { createBenchmarkNode } from '../reconcile/_execution';
 import { compileBenchmarkSnapshot } from '../reconcile/_snapshot';
 import type { UpdateBenchmarkOptions } from '../reconcile/_update';
@@ -24,7 +25,9 @@ const collection = (mode: 'plain' | 'keyed' | 'patches', reuseSlots = true) =>
       paint: boolean(),
       wide: boolean(),
     }),
-    compile: (input, ctx, memo?: CollectionMemo) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: (input, _layout, ctx, memo?: CollectionMemo) => {
       const pivot = Math.floor(input.count / 2);
       const render = (i: number, x: number) => {
         const middle = i === Math.floor(input.count / 2);
@@ -95,8 +98,9 @@ const layout = defineComposite({
     count: number(),
     paint: boolean(),
   }),
-  compile: (input, ctx) => ({
-    children: Array.from({ length: input.count }, (_, i) => {
+  prepare: source => source,
+  layout: (input, _request, ctx) => {
+    const placements = Array.from({ length: input.count }, (_, i) => {
       const middle = i === Math.floor(input.count / 2);
       const node: IRNode = {
         ...createBenchmarkNode(i),
@@ -104,13 +108,22 @@ const layout = defineComposite({
           ? { position: { of: 'anchor', direction: 'right' as const }, style: { fill: input.paint ? 'red' : 'blue' } }
           : {}),
       };
-      const measured = ctx.layoutChild(node, naturalLayoutProposal);
+      const measured = ctx.tryLayoutChild(
+        ctx.getOrCreateChild('item:' + i, () => node),
+        naturalLayoutProposal,
+      );
       if (measured.kind === 'failed') return ctx.raise(measured.failure);
-      return ctx.replay(measured.result);
-    }),
+      return { layout: measured.result };
+    });
+    return {
+      kind: 'layout',
+      layout: { placements, allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+    };
+  },
+  compose: (_input, chosen, ctx) => ({
+    children: chosen.placements!.map(({ layout: handle }) => ctx.placeChild(handle)),
   }),
 });
-
 /** 混合输出与布局试算共用的编译配置 */
 export const generatedOptions: CompileOptions = {
   ...benchmarkCompileOptions,
@@ -138,10 +151,10 @@ export const patchUpdateOptions = (count: number, change: CollectionChange): Upd
   const expected = change === 'paint' ? 1 : change === 'width' ? count - pivot : 0;
   let mounted = false;
   const outputs: Array<ReadonlyArray<CompositeOutputPatch>> = [];
-  const observed: typeof definition = {
+  const observed = {
     ...definition,
-    compile: (...args) => {
-      const result = definition.compile(...args);
+    compose: (...args: Parameters<typeof definition.compose>) => {
+      const result = definition.compose(...args);
       if ('kind' in result) return result;
       if (mounted) {
         if (!result.patches) throw new Error('期望 Composite 输出补丁，实际返回完整 children');

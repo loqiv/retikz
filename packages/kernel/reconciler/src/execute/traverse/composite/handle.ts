@@ -3,7 +3,6 @@ import type {
   CompositeCompileChild,
   CompositeCompileScopeProperties,
   IRChild,
-  CompositeReplayWrapper,
   CompositeOutputChild,
 } from '@retikz/core';
 import { createContractViolationError, guardProviderOutput } from '@retikz/core';
@@ -12,6 +11,7 @@ import type {
   CompileRuntime,
   CompositeCompileOwner,
   CompositeCompileState,
+  CompositeReplayWrapper,
   CompositeRuntimeOutputChild,
   ProvidedInputs,
 } from '../../runtime';
@@ -39,35 +39,19 @@ export const readCompositeChild = (owner: string, value: unknown, location: stri
 export const createCompositeReplayChild = (
   session: CompositeCompileState,
   owner: CompositeCompileOwner,
-  result: unknown,
+  replay: object,
   wrapper?: CompositeReplayWrapper,
-): CompositeCompileChild =>
-  guardProviderOutput(owner.label, () => {
-    if (result === null || typeof result !== 'object') {
-      throw createContractViolationError(`${owner.label} received an invalid or forged layout result.`);
-    }
+): CompositeCompileChild => {
+  const child: CompositeRuntimeOutputChild = {
+    kind: 'replay',
+    replay,
+    ...(wrapper === undefined ? {} : { wrapper }),
+  };
+  const handle = Object.freeze({}) as CompositeCompileChild;
+  session.outputChildren.set(handle, { owner, child, used: false });
 
-    const layoutResult = session.layoutResults.get(result);
-    if (layoutResult === undefined) {
-      throw createContractViolationError(`${owner.label} received an invalid or forged layout result.`);
-    }
-
-    if (layoutResult.owner !== owner) {
-      throw createContractViolationError(
-        `${owner.label} received a layout result that does not belong to this composite callback.`,
-      );
-    }
-
-    const child: CompositeRuntimeOutputChild = {
-      kind: 'replay',
-      replay: layoutResult.replay,
-      ...(wrapper === undefined ? {} : { wrapper }),
-    };
-    const handle = Object.freeze({}) as CompositeCompileChild;
-    session.outputChildren.set(handle, { owner, child, used: false });
-
-    return handle;
-  });
+  return handle;
+};
 
 /** 创建 callback-local context Scope output child */
 export const createCompositeScopeChild = (
@@ -98,7 +82,7 @@ export const createCompositeBoundChild = (
   session: CompositeCompileState,
   owner: CompositeCompileOwner,
   scope: ProvidedInputs,
-  placement?: { used: boolean },
+  placement?: { used: boolean; source?: object },
 ): CompositeBoundChild => {
   const child = readCompositeChild(owner.label, scope.source, 'bound child');
   const handle = Object.freeze({}) as CompositeBoundChild;

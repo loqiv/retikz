@@ -11,6 +11,7 @@ import { literal, number, strictObject } from 'zod';
 
 import { Layout } from '../../../src';
 import { compileTestResult } from '../../helpers/compilation';
+import { emptyFixtureLayout } from '../../helpers/layout-fixture';
 
 const card = defineComposite({
   namespace: 'third',
@@ -21,7 +22,9 @@ const card = defineComposite({
     width: number(),
   }),
   artifactSchema: strictObject({ width: number() }),
-  compile: node => ({
+  prepare: source => source,
+  layout: emptyFixtureLayout,
+  compose: node => ({
     children: [{ type: 'node', position: [0, 0], layout: { minimumSize: { width: node.width, height: 10 } } }],
     artifact: { width: node.width },
   }),
