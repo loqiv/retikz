@@ -154,7 +154,7 @@ const hasContextOptions = (opts: PlotLocatorOptions | undefined): boolean =>
 const isJsonObject = (value: JsonValue): value is JsonObject =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
-const facetMatches = (meta: JsonObject, facet: PlotFacetLocatorOptions | undefined): boolean => {
+const doesFacetMatch = (meta: JsonObject, facet: PlotFacetLocatorOptions | undefined): boolean => {
   if (facet === undefined) return true;
 
   const found = meta.facet;
@@ -163,7 +163,7 @@ const facetMatches = (meta: JsonObject, facet: PlotFacetLocatorOptions | undefin
   const facetMeta = found;
   if (facetMeta.id !== facet.id) return false;
 
-  const valueMatches = (foundValue: unknown, expected: PlotFacetLocatorValue): boolean => {
+  const doesFacetValueMatch = (foundValue: unknown, expected: PlotFacetLocatorValue): boolean => {
     const foundValues = Array.isArray(foundValue) ? foundValue : [foundValue];
     const expectedValues = Array.isArray(expected) ? expected : [expected];
     if (Array.isArray(expected)) {
@@ -173,19 +173,19 @@ const facetMatches = (meta: JsonObject, facet: PlotFacetLocatorOptions | undefin
     return foundValues.some(value => JSON.stringify(value) === JSON.stringify(expected));
   };
 
-  if (facet.row !== undefined && !valueMatches(facetMeta.row, facet.row)) return false;
-  if (facet.column !== undefined && !valueMatches(facetMeta.column, facet.column)) return false;
+  if (facet.row !== undefined && !doesFacetValueMatch(facetMeta.row, facet.row)) return false;
+  if (facet.column !== undefined && !doesFacetValueMatch(facetMeta.column, facet.column)) return false;
 
   return true;
 };
 
-const trackMatches = (meta: JsonObject, track: PlotLocatorOptions['track']): boolean =>
+const doesTrackMatch = (meta: JsonObject, track: PlotLocatorOptions['track']): boolean =>
   track === undefined ? true : meta.track === track;
 
 const doesContextMatch = (meta: JsonObject, opts: PlotLocatorOptions | undefined): boolean => {
   if (opts?.coordinateView !== undefined && meta.coordinateView !== opts.coordinateView) return false;
-  if (!trackMatches(meta, opts?.track)) return false;
-  return facetMatches(meta, opts?.facet);
+  if (!doesTrackMatch(meta, opts?.track)) return false;
+  return doesFacetMatch(meta, opts?.facet);
 };
 
 /** 从一次Plot lowering的数据artifact构建locator */

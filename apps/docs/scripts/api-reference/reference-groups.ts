@@ -22,7 +22,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     {
       title: { zh: '比例尺配置', en: 'Scale configuration' },
       members: ['IRPlotScale', 'IRPlotScaleOperation', 'IRPlotCustomScale'],
-      schemas: ['ScaleSchema', 'ScaleOperationSchema', 'CustomScaleSchema'],
+      schemas: ['ScaleSchema', 'PlotScaleOperationSchema', 'CustomScaleSchema'],
     },
     {
       title: { zh: '位置映射', en: 'Position mapping' },
@@ -102,8 +102,8 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'IRPlotCustomCoordinate',
       ],
       schemas: [
-        'CoordinateSchema',
-        'CoordinateOperationSchema',
+        'PlotCoordinateSchema',
+        'PlotCoordinateOperationSchema',
         'Cartesian2DSchema',
         'Cartesian1DSchema',
         'Polar1DSchema',
@@ -143,7 +143,13 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     },
     {
       title: { zh: '单元投影', en: 'Cell projection' },
-      members: ['Cell', 'CellGeometry', 'CellProjectionOptions', 'CellProjectableCoordinate', 'hasProjectCell'],
+      members: [
+        'CoordinateCell',
+        'CellGeometry',
+        'CellProjectionOptions',
+        'CellProjectableCoordinate',
+        'hasProjectCell',
+      ],
     },
   ],
   'viz/data/scale': [
@@ -1591,7 +1597,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'FlowRoutingCapability',
         'FlowSmoothRoute',
         'FlowSmoothRouting',
-        'createFlowLayoutCatalog',
+        'buildFlowLayoutCatalog',
         'routeFlowEdges',
       ],
       schemas: [],
@@ -1715,12 +1721,12 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'createFunctionBlock',
         'createPackageBlock',
         'createModuleBlock',
-        'codeEntityContribution',
+        'codeEntityProviderContribution',
         'CodeBlockDefinition',
         'CodeBlockComposeContext',
         'CodeBlockTokens',
         'defineCodeBlock',
-        'createCodeBlockContribution',
+        'createCodeBlockProviderContribution',
       ],
       schemas: [],
     },

@@ -183,14 +183,7 @@ const writeArtifact = async (output: string, content: string | Uint8Array): Prom
   }
 };
 
-/**
- * 按已解析的子命令与选项执行 CLI 核心逻辑并返回命令结果
- * @param command 规范化后的子命令名称
- * @param positionals 子命令后的位置参数列表
- * @param values 解析得到的命令行选项值对象
- * @param stdin 标准输入流，用于读取 `-` 指定的输入源
- * @returns 包含结构化输出数据、警告或产物列表的命令执行结果
- */
+/** 按已解析的子命令与选项执行 CLI 核心逻辑并返回结构化命令结果 */
 const executeParsed = async (
   command: string,
   positionals: ReadonlyArray<string>,

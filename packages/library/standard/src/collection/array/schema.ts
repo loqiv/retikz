@@ -94,7 +94,7 @@ const StructuredCellIdModeWithDefaultSchema = ArrayStructuredCellIdModeSchema.de
 const NON_BLANK_PATTERN = /\S/u;
 
 /** 数组三种互斥内容入口（`items`、`data`、`skeleton`）的联合校验 schema，并校验单元格标识唯一性与非空字符串规则 */
-const arraySources = union([
+const ArraySourcesSchema = union([
   ArrayBaseSchema.required({ items: true })
     .extend({
       skeleton: never().optional().describe('Not accepted in this input branch.'),
@@ -149,21 +149,21 @@ const arraySources = union([
  * 数组复合组件完整 IR 的校验 schema
  * @description 支持 `items`、`data` 与 `skeleton` 三种互斥的内容入口，并额外校验：当 `cellIdMode` 为 `'index'` 时必须提供数组 `id`；当启用显式 `index.labels` 时，标签数量必须与直属单元格总数一致
  */
-export const ArraySchema: typeof arraySources &
-  ZodType<output<typeof arraySources> & ArrayIdentity, input<typeof arraySources>> = arraySources
-  .refine(
+export const ArraySchema: typeof ArraySourcesSchema &
+  ZodType<output<typeof ArraySourcesSchema> & ArrayIdentity, input<typeof ArraySourcesSchema>> =
+  ArraySourcesSchema.refine(
     (node): node is typeof node & ArrayIdentity => node.cellIdMode !== ArrayCellIdMode.Index || node.id !== undefined,
     { path: ['id'], message: 'Index cell identity requires an Array id.' },
   )
-  .refine(
-    node => {
-      if (typeof node.index !== 'object' || node.index.labels === undefined) return true;
-      const count = node.items?.length ?? node.data?.length ?? node.skeleton?.count ?? node.skeleton?.labels?.length;
-      return node.index.labels.length === count;
-    },
-    { path: ['index', 'labels'], error: 'Index labels must match the direct cell count.' },
-  )
-  .describe('One-dimensional presentation from items, JSON data, or a schematic skeleton.');
+    .refine(
+      node => {
+        if (typeof node.index !== 'object' || node.index.labels === undefined) return true;
+        const count = node.items?.length ?? node.data?.length ?? node.skeleton?.count ?? node.skeleton?.labels?.length;
+        return node.index.labels.length === count;
+      },
+      { path: ['index', 'labels'], error: 'Index labels must match the direct cell count.' },
+    )
+    .describe('One-dimensional presentation from items, JSON data, or a schematic skeleton.');
 
 /** 当 `cellIdMode` 为 `'index'` 时收窄要求父级数组必须提供 `id` 的辅助交叉类型 */
 type ArrayIdentity = { cellIdMode: 'index'; id: string } | { cellIdMode: 'string' | 'explicit' };

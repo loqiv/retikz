@@ -282,7 +282,7 @@ export const evaluateCompositeLayout = (
       }, compile)
     : compile();
   const namespaceChanges = isMeasurement ? [] : namespaceStack.diffTopFrame(parentNamespace);
-  /** 仅完整布局按需构造查询能力；尺寸贡献不构造或保留额外的引用环境 */
+  // 仅完整布局按需构造查询能力；尺寸贡献不构造或保留额外的引用环境
   let resolvePathTargets: (query: PathTargetQuery) => PathTargetQueryResult = unavailablePathTargets;
   if (!isMeasurement && !options.committing) {
     let cachedResolver: ((query: PathTargetQuery) => PathTargetQueryResult) | undefined;

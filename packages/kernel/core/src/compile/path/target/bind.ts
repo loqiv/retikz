@@ -29,10 +29,7 @@ const bindTarget = (
   return { target, point, referencePoint };
 };
 
-/**
- * 解析路径步骤中可确定的目标坐标，并按字段路径登记绑定结果
- * @description 普通相对目标不更新后续偏移的基点，累积相对目标会更新；经过轴向线或平滑步骤后，后续相对目标保留给编译游标处理
- */
+/** 解析路径步骤中可确定的目标坐标并按字段路径登记；普通相对目标不更新基点、累积相对目标更新基点，经过轴向线或平滑步骤后保留给游标处理 */
 const bindPathStepTargets = (
   steps: ReadonlyArray<CanonicalPathStep>,
   context: Partial<Pick<PathCompileContext, 'scopeChain' | 'targetResolver'>>,

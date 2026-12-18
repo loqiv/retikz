@@ -60,13 +60,7 @@ export type LaneFoundationResolution = Readonly<{
   presentationAppearance: CanonicalLaneTheme['presentation'];
 }>;
 
-/**
- * 解析与具体图类型无关的 Diagram 外框与展示区配置，合并主题基线、实例默认配置与显式覆盖
- * @param source 图示的 `presentation`、`frame` 与 `defaultLane` 片段
- * @param context 当前 Core Theme 与 Diagram 主题注册表
- * @returns 可供外框装配下沉的完整解析结果
- * @throws {RetikzLaneError} 未声明 `presentation.legend` 却指定了图例停靠或间距字段时抛出 `LANE_RESOLVE_INVALID`
- */
+/** 解析 Diagram 外框与展示区配置并合并主题基线、实例默认配置与显式覆盖。未声明 `presentation.legend` 却指定图例停靠或间距字段时抛出 `RetikzLaneError` */
 export const resolveLaneFoundation = (
   source: LaneFoundationSource,
   context: LaneFoundationResolveContext,

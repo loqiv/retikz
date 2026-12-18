@@ -175,10 +175,7 @@ const mergeAxisGrid = (
   return { ...mergePathStyle(theme, local), ...local };
 };
 
-/**
- * 合并 axis guide 的 Plot defaults
- * @description 合并 line/tick line/tick label/title 的视觉字段，以及 grid 视觉与 domain endpoint 默认；ticks.values、ticks.count、tickLabels.format、title.text 和 grid projection 保持 local 语义
- */
+/** 合并 axis guide 的 Plot 视觉默认字段及 grid 视觉与端点默认，保持刻度值、格式化与投影等局部语义不变 */
 export const mergeAxisGuideDefaults = (theme: CanonicalPlotGuideTheme, guide: IRPlotAxisGuide): IRPlotAxisGuide => ({
   ...guide,
   ...(theme.axis.line === undefined
@@ -221,10 +218,7 @@ export const mergeAxisGuideDefaults = (theme: CanonicalPlotGuideTheme, guide: IR
     : { grid: mergeAxisGrid(theme.axis.grid, guide.grid) }),
 });
 
-/**
- * 合并 legend guide 的 Plot defaults
- * @description position、orient、channel、scale、ticks、tickLabels.format 等语义字段不参与合并
- */
+/** 合并 legend guide 的 Plot 视觉默认 token，不参与位置、通道、比例尺与刻度语义字段合并 */
 export const resolveLegendGuideTokens = (
   theme: CanonicalPlotGuideTheme,
   local: LegendStyle | undefined,

@@ -57,13 +57,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member        | Type                                                | Default | Description                                                        |
-| ------------- | --------------------------------------------------- | ------- | ------------------------------------------------------------------ |
-| `children?`   | `never`                                             | —       | —                                                                  |
-| `data?`       | `never`                                             | —       | —                                                                  |
-| `dataExpand?` | `never`                                             | —       | —                                                                  |
-| `items`       | `Array<string \| CellProps<IRArrayCell['layout']>>` | —       | Ordered text or styled cells, mutually exclusive with other inputs |
-| `skeleton?`   | `never`                                             | —       | —                                                                  |
+| Member        | Type                                                         | Default | Description                                                        |
+| ------------- | ------------------------------------------------------------ | ------- | ------------------------------------------------------------------ |
+| `children?`   | `never`                                                      | —       | —                                                                  |
+| `data?`       | `never`                                                      | —       | —                                                                  |
+| `dataExpand?` | `never`                                                      | —       | —                                                                  |
+| `items`       | `Array<string \| CollectionCellItem<IRArrayCell['layout']>>` | —       | Ordered text or styled cells, mutually exclusive with other inputs |
+| `skeleton?`   | `never`                                                      | —       | —                                                                  |
 
 </ApiTable>
 
@@ -120,7 +120,7 @@ export type ArrayProps = Omit<IRArray, 'namespace' | 'type' | 'items' | 'data' |
     | {
         skeleton?: never;
         data?: never;
-        items: Array<string | CellProps<IRArrayCell['layout']>>;
+        items: Array<string | CollectionCellItem<IRArrayCell['layout']>>;
         children?: never;
         dataExpand?: never;
       }

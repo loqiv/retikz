@@ -7,9 +7,9 @@ import type { BoundaryState, BoundaryStore, CompiledBoundaryGeometry } from './t
 
 /** 为一次编译创建独立的连接面状态、锚点缓存与诊断容器 */
 export const createBoundaryStore = (): BoundaryStore => {
-  /** 本次编译按形状绑定共享的包络缓存与已派发诊断 */
+  // 本次编译按形状绑定共享的包络缓存与已派发诊断
   const stateMap = new WeakMap<CanonicalNodeShape, BoundaryState>();
-  /** 本次编译按最终几何身份缓存锚点；投影后的新几何独立求值 */
+  // 本次编译按最终几何身份缓存锚点；投影后的新几何独立求值
   const anchorCache = new WeakMap<CompiledBoundaryGeometry, Map<string, Position>>();
 
   const getOrCreateState: BoundaryStore['getOrCreateState'] = shape => {

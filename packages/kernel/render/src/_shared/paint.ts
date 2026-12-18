@@ -25,12 +25,7 @@ type GradientLine = {
   y2: number;
 };
 
-/**
- * 根据渐变角度计算单位包围盒（`objectBoundingBox`）内经过中心 `(0.5, 0.5)` 的渐变线端点
- * @description `angle` 单位为度，屏幕坐标系下 `0°` 指向 `+x`（从左到右，默认值），`90°` 指向 `+y`（向下）。SVG 直接作为 `x1`/`y1`/`x2`/`y2` 使用，Canvas 按图元包围盒宽高与原点线性映射
- * @param angle 渐变方向角（度），省略时默认为 `0`
- * @returns 单位包围盒坐标系中的渐变起止端点
- */
+/** 按屏幕坐标系方向角（度，默认 0° 指向 +x、90° 指向 +y）计算单位包围盒内经过 `(0.5, 0.5)` 的渐变起止端点 */
 export const gradientLineFromAngle = (angle: number | undefined): GradientLine => {
   const rad = ((angle ?? 0) * Math.PI) / 180;
   const dx = Math.cos(rad);

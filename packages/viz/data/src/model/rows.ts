@@ -1,7 +1,7 @@
 import { isFiniteNumber } from '@retikz/math';
 
+import type { DataRecord } from '../_shared';
 import { RetikzDataError } from '../error';
-import type { DataRecord } from '../shared';
 import { coerceValue, getValueCoercer } from './coerce';
 import { FieldMeasurementType } from './constants';
 import type { FieldSourcePathMap, FieldMeasurementTypeMap, CanonicalFieldValue } from './contract';

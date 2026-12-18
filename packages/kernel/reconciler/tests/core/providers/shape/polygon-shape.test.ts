@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ScenePrimitive } from '../../../../../core/src/contract';
-import { polygon } from '../../../../../core/src/providers/shape';
+import { polygonShape } from '../../../../../core/src/providers/shape';
 import type { IRChild, IRScene } from '../../../../../core/src/schemas';
 import { NodeSchema, ShapeRefSchema } from '../../../../../core/src/schemas';
 import { compileTestResult } from '../../../helpers/compilation';
@@ -17,9 +17,9 @@ describe('polygon 圆连接包络', () => {
     { sides: 1024, rotate: 11 },
     { sides: 4, aspectRatio: 2 },
   ])('圆包络与实际轮廓最远顶点一致：%j', source => {
-    const params = polygon.paramsSchema.parse(source);
+    const params = polygonShape.paramsSchema.parse(source);
     const bounds = { x: 13, y: -7, width: 120, height: 80, rotate: 0.3 };
-    const commands = [...polygon.emit(bounds, {}, value => value, params)].flatMap(primitive =>
+    const commands = [...polygonShape.emit(bounds, {}, value => value, params)].flatMap(primitive =>
       primitive.type === 'path' ? primitive.commands : [],
     );
     const radii = commands.flatMap(command =>
@@ -27,14 +27,16 @@ describe('polygon 圆连接包络', () => {
         ? [Math.hypot(command.to[0] - bounds.x, command.to[1] - bounds.y)]
         : [],
     );
-    const envelope = polygon.computeConnectionEnvelope!(bounds, 'circle', params);
+    const envelope = polygonShape.computeConnectionEnvelope!(bounds, 'circle', params);
     expect(envelope?.halfWidth).toBeCloseTo(Math.max(...radii), 9);
     expect(envelope?.halfHeight).toBe(envelope?.halfWidth);
   });
 
   it('退化零尺寸圆包络仍拒绝无效半径', () => {
-    const params = polygon.paramsSchema.parse({ sides: 6 });
-    expect(() => polygon.computeConnectionEnvelope!({ x: 0, y: 0, width: 0, height: 0 }, 'circle', params)).toThrow();
+    const params = polygonShape.paramsSchema.parse({ sides: 6 });
+    expect(() =>
+      polygonShape.computeConnectionEnvelope!({ x: 0, y: 0, width: 0, height: 0 }, 'circle', params),
+    ).toThrow();
   });
 });
 
@@ -175,22 +177,22 @@ describe('polygon — 边界（边数极值）', () => {
 
 describe('polygon — 错误路径（paramsSchema 拒绝）', () => {
   it('paramsSchema 拒绝边数小于 3 的多边形', () => {
-    expect(() => polygon.paramsSchema.parse({ sides: 2 })).toThrow();
+    expect(() => polygonShape.paramsSchema.parse({ sides: 2 })).toThrow();
 
     // 端到端：compile 同样在 paramsSchema.parse 抛
     expect(() => compileTestResult(scene([polyNode({ sides: 2 })])).scene).toThrow();
   });
 
   it('拒绝多边形非整数边数 sides:3.5', () => {
-    expect(() => polygon.paramsSchema.parse({ sides: 3.5 })).toThrow();
+    expect(() => polygonShape.paramsSchema.parse({ sides: 3.5 })).toThrow();
   });
 
   it('拒绝多边形非有限旋转角 rotate:NaN', () => {
-    expect(() => polygon.paramsSchema.parse({ sides: 6, rotate: NaN })).toThrow();
+    expect(() => polygonShape.paramsSchema.parse({ sides: 6, rotate: NaN })).toThrow();
   });
 
   it('strictObject 拒绝多边形额外参数 { sides:6, foo:1 }', () => {
-    expect(() => polygon.paramsSchema.parse({ sides: 6, foo: 1 })).toThrow();
+    expect(() => polygonShape.paramsSchema.parse({ sides: 6, foo: 1 })).toThrow();
   });
 });
 
@@ -228,7 +230,7 @@ describe('polygon — 交互（self-rotate + Node.rotate）', () => {
     // scaleParams 返回原 params（不缩 sides / rotate）；内框随 scale×2 → 外接半径×2、顶点数不变。
     const params = { sides: 6, rotate: 10 };
 
-    expect(polygon.scaleParams!(params, 2, 2)).toEqual({ sides: 6, rotate: 10 });
+    expect(polygonShape.scaleParams!(params, 2, 2)).toEqual({ sides: 6, rotate: 10 });
 
     const base = compileTestResult(scene([polyNode({ sides: 6 }, { text: 'X' })])).scene;
     const big = compileTestResult(scene([polyNode({ sides: 6 }, { text: 'X', scale: 2 })])).scene;

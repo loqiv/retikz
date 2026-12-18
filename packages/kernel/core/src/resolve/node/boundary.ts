@@ -58,7 +58,7 @@ export const resolveNodeBoundary = (
     };
   }
 
-  /** 按名称排序列出已注册定义，供未知连接面的错误信息使用 */
+  // 按名称排序列出已注册定义，供未知连接面的错误信息使用
   const registeredNames = <TDefinition>(registry: ProviderRegistry<TDefinition>): string => {
     const names = [...registry.keys()];
     return names.sort().join(', ') || '(none registered)';

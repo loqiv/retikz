@@ -1,11 +1,11 @@
 import type { Awaitable } from '@retikz/foundation';
 
+import type { DataRecord } from '../_shared';
+import { buildImplementationRegistry, runDataComputationAsync } from '../_shared';
 import { RetikzDataError } from '../error';
 import { FieldMeasurementType } from '../model';
 import type { DataRegressionFitOptions, DataRegressionModel, DataRegressionPair } from '../operators/regression';
 import { BuiltinDataRegressionMethod, resolveRegressionOperator } from '../operators/regression';
-import type { DataRecord } from '../shared';
-import { buildImplementationRegistry, runDataComputationAsync } from '../shared';
 import { expandSmoothRegressionMethods } from './auto-regression';
 import { JitterAxis } from './constants';
 import type {

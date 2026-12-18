@@ -1,5 +1,5 @@
 import type { ReactItemKeyProps } from '@retikz/react';
-import type { InputManualTableConfig } from '@retikz/table';
+import type { ManualTableOptions } from '@retikz/table';
 import { tableInputEmbedAdapter } from '@retikz/table-vanilla';
 import type { FC, ReactNode } from 'react';
 
@@ -9,14 +9,14 @@ import { createReactTableInput, ReactTableRuntimeKind, buildReactTableRuntime } 
 import { TableRuntimeView } from './table-view';
 
 type ManualTableRootProps = TableCommonProps &
-  Omit<InputManualTableConfig, 'rowKinds' | 'rows' | 'key'> &
+  Omit<ManualTableOptions, 'rowKinds' | 'rows' | 'key'> &
   ReactItemKeyProps;
 
 type ManualTableRowsPropsMode = {
   /** 与手工表格 IR 一致的矩形行优先单元格矩阵 */
-  rows: InputManualTableConfig['rows'];
+  rows: ManualTableOptions['rows'];
   /** 可选的逐行语义类型列表，与 `<Row>` 子节点互斥 */
-  rowKinds?: InputManualTableConfig['rowKinds'];
+  rowKinds?: ManualTableOptions['rowKinds'];
   /** 使用 `rows` 时与 `children` 互斥 */
   children?: never;
 };

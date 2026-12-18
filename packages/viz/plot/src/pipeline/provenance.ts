@@ -5,10 +5,7 @@ import type { DatumIdRegistrar } from '../contract';
 import { slug } from '../contract';
 import { RetikzPlotError } from '../error';
 
-/**
- * 创建 plot 级 datum id 登记器
- * @description 登记器跨 mark 共享；缺字段、重复 id 或 slug 后碰撞都会 fail-loud
- */
+/** 创建跨 mark 共享的 plot 级 datum id 登记器；缺字段、重复 id 或 slug 碰撞时直接抛出错误 */
 export const createDatumIdRegistrar = (datumIdField: string, plotId: string): DatumIdRegistrar => {
   const seenIds = new Map<string, unknown>();
   return (row: DataRecord): string => {

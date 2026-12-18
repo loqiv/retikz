@@ -43,10 +43,7 @@ type CoordinateAxisLowerer = (
   provenance?: ProvenanceContext,
 ) => LoweredGuide;
 
-/**
- * 坐标 frame 解析所需的窄运行时上下文
- * @description source IR 通过 resolveCoordinateFrame 的首个参数传入；context 只携带数据、registry、布局输入与 pipeline 注入的下沉回调
- */
+/** 坐标帧解析所需的窄运行时上下文，携带数据、registry、布局输入与 pipeline 注入的下沉回调 */
 export type CoordinateResolveContext = {
   /** 位置通道对自定义数学映射的消费策略 */
   channels?: ReadonlyArray<AnyChannelDefinition>;

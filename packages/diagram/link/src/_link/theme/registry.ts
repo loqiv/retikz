@@ -27,12 +27,7 @@ export const buildThemeRegistry = <TDefinition extends Readonly<{ name: string }
   return registry;
 };
 
-/**
- * 校验自定义 Link 主题定义并构建按名称索引的注册表
- * @param custom 自定义 Link 主题定义列表
- * @returns 按主题名称索引的只读映射
- * @throws {RetikzLinkError} 出现同名主题定义时抛出 `LINK_PROVIDER_DEFINITION_DUPLICATE`
- */
+/** 校验自定义 Link 主题定义并构建按名称索引的注册表。出现同名定义时抛出 `RetikzLinkError` */
 export const resolveLinkThemeRegistry = (
   custom: ReadonlyArray<LinkThemeDefinition> | undefined = undefined,
 ): ReadonlyMap<string, LinkThemeDefinition> => buildThemeRegistry(custom, 'Link', 'reject');
@@ -43,12 +38,7 @@ export type LinkDefinitionRegistries = Readonly<{
   linkThemeDefinitions: ReadonlyMap<string, LinkThemeDefinition>;
 }>;
 
-/**
- * 校验并构建 Link 共享扩展定义的注册表集合
- * @param options Link 扩展配置，默认为空对象
- * @returns 已校验的注册表集合
- * @throws {RetikzLinkError} 存在重名主题定义时抛出 `LINK_PROVIDER_DEFINITION_DUPLICATE`
- */
+/** 校验并构建 Link 共享扩展定义的注册表集合。存在重名主题定义时抛出 `RetikzLinkError` */
 export const resolveLinkDefinitionOptions = (options: LinkDefinitionOptions = {}): LinkDefinitionRegistries => ({
   linkThemeDefinitions: resolveLinkThemeRegistry(options.linkThemeDefinitions),
 });

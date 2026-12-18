@@ -8,13 +8,7 @@ const setPlainProperty = (target: Record<string, unknown>, key: string, value: u
   target[key] = value;
 };
 
-/**
- * 递归剥离普通对象中值为 `undefined` 的自身可枚举属性，使归一化后的 IR 严格满足 JSON 契约
- * @description 无 `undefined` 键的子树走严格零分配快路径并保持原引用；不修改输入，不改动数组长度与元素 `undefined`，对稀疏数组、循环引用与非 plain 实例原样保留交下游校验报告
- * @template T 待清理的数据类型
- * @param value 待清理的值
- * @returns 剥离显式 `undefined` 对象键后的等价数据；无变更时返回原引用
- */
+/** 递归剥离普通对象中值为 `undefined` 的自身可枚举属性（无变更子树走零分配原引用快路径，不修改输入）；保留数组元素 `undefined`、稀疏数组、循环引用与非 plain 实例供下游校验 */
 export const pruneUndefinedPlainProperties = <T>(value: T): T => {
   let ancestors: Set<object> | undefined;
 

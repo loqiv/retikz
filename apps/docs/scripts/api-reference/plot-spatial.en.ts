@@ -1,5 +1,78 @@
 /** 比例尺与坐标系公开契约的英文说明 */
 const translations: Partial<Record<string, string>> = {
+  'PlotScale 组件的 React 作者属性': 'React authoring props for the PlotScale component',
+  '绑定的定位维度；极坐标下 `x` 为角向，`y` 为径向':
+    'Bound position dimension; in polar coordinates `x` is angular and `y` is radial',
+  '位置留白；分类比例尺保留类别域并压缩输出范围':
+    'Position padding; categorical scales retain their category domain and compress the output range',
+  对数底数: 'Logarithm base',
+  '显式数值或时间定义域；省略时从绑定数据推断':
+    'Explicit numeric or temporal domain; inferred from bound data when omitted',
+  '单值定义域的展开跨度；省略时按比例尺类型默认处理':
+    'Expansion span for a single-value domain; defaults by scale type when omitted',
+  对数位置比例尺: 'Logarithmic position scale',
+  线性区宽度常数: 'Width constant of the linear region',
+  对称对数位置比例尺: 'Symmetric logarithmic position scale',
+  '除 `log` 与 `symlog` 外的连续位置比例尺': 'Continuous position scale other than `log` and `symlog`',
+  首尾留白在范围两端的分配比例: 'Distribution ratio of outer padding between the two range ends',
+  '显式分类定义域；省略时按数据出现顺序推断':
+    'Explicit categorical domain; inferred in data encounter order when omitted',
+  相邻带宽间距占步长的比例: 'Gap between adjacent bands as a fraction of the step',
+  '首尾外侧留白占步长的比例；省略时等于 `paddingInner`':
+    'Outer padding as a fraction of the step; defaults to `paddingInner` when omitted',
+  分类带宽比例尺类型: 'Categorical band scale type',
+  首尾外侧留白占步长的比例: 'Outer padding as a fraction of the step',
+  分类点位比例尺类型: 'Categorical point scale type',
+  作者侧支持的位置比例尺类型: 'Position scale types supported by the authoring API',
+  声明某个坐标维度所用的位置比例尺输入: 'Input declaring the position scale for a coordinate dimension',
+  位置比例尺可配置的坐标维度: 'Coordinate dimensions configurable for position scales',
+  '将离散类别映射为等宽区间的带状比例尺 IR': 'Band scale IR mapping discrete categories to equal-width intervals',
+  分类标量取值: 'Categorical scalar value',
+  '自定义比例尺配置，运行时由 `ScaleDefinition` 精确校验并解析':
+    'Custom scale configuration validated and resolved by `ScaleDefinition` at runtime',
+  '连续发散色阶比例尺 IR，围绕中点向两侧发散':
+    'Continuous diverging color scale IR diverging from a midpoint toward both sides',
+  位置比例尺的定义域留白配置: 'Domain padding configuration for a position scale',
+  '线性比例尺 IR': 'Linear scale IR',
+  '对数比例尺 IR，定义域须全为正数': 'Logarithmic scale IR requiring a strictly positive domain',
+  '序数比例尺 IR，将离散类别映射到离散视觉输出（如颜色）':
+    'Ordinal scale IR mapping discrete categories to discrete visual outputs such as colors',
+  '将离散类别映射为等距点的点比例尺 IR': 'Point scale IR mapping discrete categories to equally spaced points',
+  '幂比例尺 IR': 'Power scale IR',
+  '分位分箱色阶比例尺 IR，按数据分位数切分颜色档位':
+    'Quantile binned color scale IR partitioning colors by data quantiles',
+  '等宽分箱色阶比例尺 IR': 'Equal-width binned color scale IR',
+  '径向比例尺 IR，输出面积感知半径，适用于极坐标或玫瑰图':
+    'Radial scale IR producing area-proportional radii for polar or rose charts',
+  '内置比例尺联合，包含连续、离散、时间、颜色及分箱映射类型':
+    'Built-in scale union covering continuous, discrete, temporal, color, and binned mappings',
+  '比例尺操作，包含内置比例尺配置或自定义比例尺配置':
+    'Scale operation combining built-in and custom scale configurations',
+  '连续顺序色阶比例尺 IR': 'Continuous sequential color scale IR',
+  '平方根比例尺 IR，面积感知且为 `size` 通道默认派生目标':
+    'Square-root scale IR with area-proportional sizing, used as the default derived scale for the `size` channel',
+  '对称对数比例尺 IR，适用于跨零或含负值的宽幅数据':
+    'Symmetric logarithmic scale IR for wide-range data crossing zero or containing negative values',
+  '阈值分箱色阶比例尺 IR，按自定义升序断点切分颜色档位':
+    'Threshold binned color scale IR partitioning colors by custom ascending breakpoints',
+  '时间比例尺 IR，映射毫秒时间戳': 'Time scale IR mapping millisecond timestamps',
+  '归一化位置比例尺接口，使连续、带状与点比例尺对坐标投影和引导组件暴露统一形态':
+    'Normalized position scale interface exposing a uniform shape for continuous, band, and point scales to projectors and guides',
+  '统一封装带宽、离散步长与刻度生成；连续比例尺与点比例尺的 `bandwidth` 恒为 `0`':
+    'Encapsulates bandwidth, discrete step, and tick generation; `bandwidth` is always `0` for continuous and point scales',
+  '分类带宽（连续或点比例尺为 `0`，带状比例尺为单个类别宽度）；反映最新 `setRange` 结果':
+    'Categorical bandwidth (`0` for continuous or point scales, single-category width for band scales); reflects the latest `setRange` call',
+  '将数据值映射为角色输出坐标（连续比例尺直接映射，band 取带宽中心，point 取点位）；非法值返回 `NaN`':
+    'Maps a data value to a role output coordinate (direct for continuous, band center for band, point position for point); returns `NaN` for invalid values',
+  '返回当前输入定义域；连续比例尺返回 `[min, max]`，分类比例尺返回类别序列':
+    'Returns the current input domain: `[min, max]` for continuous scales or the category sequence for categorical scales',
+  '返回当前输出范围 `[start, end]`': 'Returns the current output range `[start, end]`',
+  '更新比例尺输出范围 `[start, end]`': 'Updates the scale output range `[start, end]`',
+  '当前值域下的离散刻度步长；连续比例尺为 `0`': 'Discrete tick step under the current range; `0` for continuous scales',
+  '供引导组件格式化标签使用的刻度值族；自定义比例尺可省略以保留原刻度标签':
+    'Tick value family used by guides to format labels; custom scales may omit it to preserve original tick labels',
+  '生成刻度值与格式化标签；连续映射生成数值或时间刻度，分类映射为每个类别生成一个刻度':
+    'Generates tick values and formatted labels: numeric or temporal ticks for continuous scales, and one tick per category for categorical scales',
   位置比例尺声明组件: 'Position scale declaration component',
   '绑定哪个定位维度；polar 下 x 为角向，y 为径向':
     'Position dimension to bind; x is angular and y radial in polar coordinates',
@@ -85,6 +158,83 @@ const translations: Partial<Record<string, string>> = {
   '与 values 逐项对应的格式化标签': 'Formatted labels corresponding one-to-one with values',
   按显示顺序排列的刻度原始值: 'Raw tick values in display order',
   'position scale 的拓扑连续性': 'Topological continuity of a position scale',
+  'Plot 坐标系编写输入：字符串简写、内置对象配置或自定义坐标配置':
+    'Plot coordinate authoring input: string shorthand, built-in object configuration, or custom coordinate configuration',
+  '不同 definition 的 schema 泛型不同，registry 只负责执行 parse':
+    'Definitions have different schema types; the registry only executes parse',
+  坐标系唯一注册键: 'Unique registration key of the coordinate system',
+  '坐标帧投影正交单元（`CoordinateCell`）得到的几何形态':
+    'Geometry produced by projecting an orthogonal unit (`CoordinateCell`) through a coordinate frame',
+  '笛卡尔坐标系产出轴对齐矩形 `rect`，极坐标系产出环形扇区 `sector`，曲线或自定义坐标系通过密采样产出闭合轮廓 `contour`':
+    'Cartesian coordinates produce axis-aligned `rect` geometry, polar coordinates produce annular `sector` geometry, and curved or custom coordinates sample edges into a closed `contour`',
+  轴对齐矩形投影: 'Axis-aligned rectangle projection',
+  环形扇区投影: 'Annular sector projection',
+  密采样闭合轮廓投影: 'Densely sampled closed contour projection',
+  '原始角色值经各角色位置比例尺映射；支持角色空间位置调整时必须提供':
+    'Maps raw role values through their position scales; required when role-space placement adjustments are supported',
+  '角色空间边界约束所需的坐标边界度量；未提供时不支持要求自动约束的位置调整':
+    'Coordinate boundary metrics required for role-space containment; when omitted, adjustments requiring automatic containment are unsupported',
+  '二维通道投影便捷方法，委托 `projectRoles`；不适用时返回 `null`':
+    'Convenience 2D channel projection delegating to `projectRoles`; returns `null` when inapplicable',
+  '将正交单元投影为可绘制几何形态（可选），提供后才支持区间类图元\n将各角色的尺度输出区间投影为可绘制单元几何':
+    'Optional projection from an orthogonal unit to drawable geometry; enables interval marks by projecting role scale output intervals into renderable cell geometry',
+  '曲线或自定义坐标帧可借助 `densifyCellContour` 密采样为轮廓；未提供时区间类图元将报错':
+    'Curved or custom coordinate frames can sample edges into a contour via `densifyCellContour`; interval marks fail when omitted',
+  '已映射角色值投影为屏幕坐标；支持角色空间位置调整时必须提供':
+    'Projects mapped role values to screen coordinates; required when role-space placement adjustments are supported',
+  '按 `roles` 顺序将原始角色值投影为屏幕坐标；遇到非有限值时返回 `null`':
+    'Projects raw role values in `roles` order to screen coordinates; returns `null` for non-finite inputs',
+  '沿坐标几何连接两个已映射角色端点；无法投影时返回 `null`':
+    'Connects two mapped role endpoints along coordinate geometry; returns `null` when projection fails',
+  '位置角色顺序，决定从编码提取并传入 `projectRoles` 的参数顺序':
+    'Order of position roles determining how values are extracted from encodings and passed to `projectRoles`',
+  '各角色的位置比例尺（可选），供引导组件绘制坐标轴': 'Optional position scales by role used by guides to draw axes',
+  '沿该角色刻度并将其他角色锚定在定义域起点进行采样；省略表示该坐标系不绘制坐标轴':
+    'Samples along each role’s ticks with other roles anchored at their domain start; omission disables axis drawing',
+  '映射后角色参数递增时的屏幕切向量，与 `mapRoles`、`projectMappedRoles` 同源':
+    'Screen tangent vector as a mapped role parameter increases; shares the split projection model with `mapRoles` and `projectMappedRoles`',
+  '返回有限非零向量，奇点或尖点返回 `null`；显式节点定向要求提供此能力':
+    'Returns a finite nonzero vector, or `null` at a singularity or cusp; required for explicit node orientation',
+  '坐标系注册类型标识（内置如 `cartesian2D`，自定义为其注册的 `type`）':
+    'Registered coordinate type discriminator (built-in such as `cartesian2D`, or a custom registered `type`)',
+  '完整 coordinate operation schema，其 `type` 字段须与定义一致':
+    'Complete coordinate operation schema whose `type` field must match the definition',
+  '坐标系唯一注册键，须与 `schema` 声明的 `type` 字面量一致':
+    'Unique registration key of the coordinate system, matching the literal `type` declared by `schema`',
+  '坐标系定义解析回调 `resolve` 接收的共享上下文':
+    'Shared context received by the coordinate definition `resolve` callback',
+  '暴露坐标系无关的画布尺寸、数据收集、比例尺解析、引导组件下沉与来源追踪能力':
+    'Exposes coordinate-independent canvas sizing, data collection, scale resolution, guide lowering, and provenance helpers',
+  '图例预留区域；内置坐标系据此收窄绘图区，自定义坐标系可按需决定是否消费':
+    'Legend reservation area; built-in coordinates narrow the plot area accordingly, while custom coordinates may consume it as needed',
+  运行时坐标帧能力契约: 'Capability contract for runtime coordinate frames',
+  '内置坐标系与自定义注册坐标系均满足此接口；内置帧可附带专属字段并由类型守卫收窄。\n  编译阶段构造一次，供图元、引导组件与定位器共享；遇到非有限输入时投影返回 `null`':
+    'Satisfied by both built-in and custom registered coordinates; built-in frames may carry specialized fields narrowed by type guards. Constructed once during compilation and shared by marks, guides, and locators; projection returns `null` for non-finite inputs',
+  '将正交单元投影为可绘制几何形态（可选），提供后才支持区间类图元':
+    'Optional projection from an orthogonal unit to drawable geometry; enables interval marks when provided',
+  '`createCoordinateFrame` 的可选运行时能力配置':
+    'Optional runtime capability configuration for `createCoordinateFrame`',
+  '原始角色值经位置比例尺映射；支持角色空间位置调整时须与 `projectMappedRoles` 一同提供':
+    'Maps raw role values through position scales; provide together with `projectMappedRoles` to support role-space placement adjustments',
+  角色空间位置调整边界约束所需的坐标边界度量:
+    'Coordinate boundary metrics required for role-space placement containment',
+  '正交单元到几何形态的投影函数；提供后才支持区间类图元，省略时区间类图元直接报错':
+    'Projection function from orthogonal units to cell geometry; enables interval marks when provided, and interval marks throw when omitted',
+  '已映射角色值投影到屏幕；支持角色空间位置调整时须与 `mapRoles` 一同提供':
+    'Projects mapped role values to the screen; provide together with `mapRoles` to support role-space placement adjustments',
+  '各角色位置比例尺，供引导组件绘制坐标轴；省略表示该坐标系不绘制坐标轴':
+    'Position scales by role for drawing axes; omission disables axis drawing',
+  '一维笛卡尔直线坐标系配置（cartesian1D）':
+    'One-dimensional Cartesian straight-line coordinate configuration (cartesian1D)',
+  '内置坐标系配置（cartesian2D、polar2D、cartesian1D 或 polar1D）':
+    'Built-in coordinate configuration (cartesian2D, polar2D, cartesian1D, or polar1D)',
+  '坐标系配置，包含内置坐标系或自定义坐标系': 'Coordinate configuration combining built-in and custom coordinates',
+  '自定义坐标系配置，其投影行为由运行时 `CoordinateDefinition` 提供':
+    'Custom coordinate configuration whose projection behavior is supplied by a runtime `CoordinateDefinition`',
+  '一维极坐标圆周坐标系配置（polar1D）': 'One-dimensional polar circular coordinate configuration (polar1D)',
+  '二维极坐标系配置（polar2D）': 'Two-dimensional polar coordinate configuration (polar2D)',
+  '位置角色重复、命中保留类型名或注册类型冲突':
+    'Position roles are duplicated, hit a reserved type name, or conflict with an existing registered type',
   '`<Plot coordinate>` 入口形态：字符串简写、内置对象配置或自定义坐标配置':
     '`<Plot coordinate>` input: string shorthand, built-in object configuration, or custom coordinate configuration',
   'registry 内部使用的宽类型': 'Wide type used by the registry',
@@ -280,8 +430,8 @@ const translations: Partial<Record<string, string>> = {
   '当前 helper 只做 `CoordinateDefinition` 类型约束并原样返回定义对象；保留稳定入口是为了与其它 registry API 对齐，并为后续运行时校验、默认值归一或泛型收敛预留 contract hook':
     'This helper currently enforces the CoordinateDefinition type and returns the object unchanged. Its stable entry aligns with other registry APIs and leaves room for future validation, normalization, or generic constraints.',
   '判断坐标帧是否支持 cell 类几何投影': 'Checks whether a coordinate frame supports cell geometry projection',
-  'interval、reference band 等 mark 先构造逻辑 Cell，再要求 frame.projectCell 把 Cell 投成 rect / sector / contour。\n  这个 guard 只表示“能投 cell”，不表示 mark 侧一定能构造 cell；自定义 interval 仍需要 roleScales':
-    'Interval and reference-band marks construct a logical Cell and require frame.projectCell to produce a rectangle, sector, or contour. This guard confirms projection support only; custom intervals still need roleScales to construct cells.',
+  'interval、reference band 等 mark 先构造逻辑 CoordinateCell，再要求 frame.projectCell 把 CoordinateCell 投成 rect / sector / contour。\n  这个 guard 只表示“能投 cell”，不表示 mark 侧一定能构造 cell；自定义 interval 仍需要 roleScales':
+    'Interval and reference-band marks construct a logical CoordinateCell and require frame.projectCell to produce a rectangle, sector, or contour. This guard confirms projection support only; custom intervals still need roleScales to construct cells.',
   '按 Definition 契约读取已精确解析的 coordinate operation 的位置 scale 名称':
     'Reads position scale names from an already parsed coordinate operation according to its definition',
   '解析坐标系 registry': 'Resolves the coordinate registry',

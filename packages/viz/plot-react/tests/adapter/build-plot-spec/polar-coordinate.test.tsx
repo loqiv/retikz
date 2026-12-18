@@ -6,7 +6,7 @@ import { createPolarPieSpec } from '../../../../plot/tests/helpers/plot-spec-fix
 import { buildPlotIR } from '../../../src/adapter';
 import { PlotAxis } from '../../../src/components/guides';
 import { IntervalMark, PathMark } from '../../../src/components/marks';
-import { PlotScale } from '../../../src/components/scales';
+import { PlotScale } from '../../../src/components/PlotScale';
 
 describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
   it('转发坐标和插值敏感标记覆盖不变', () => {

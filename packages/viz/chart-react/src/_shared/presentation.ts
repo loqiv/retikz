@@ -106,13 +106,7 @@ type ChartPresentationMarkerSplit = Readonly<{
   chartChildren: ReactNode;
 }>;
 
-/**
- * 从子节点与透明 `Fragment` 中提取展示文本标记，并返回其余图表子声明
- * @description 标记在 JSX 中的书写顺序固定映射到 `title`、`subtitle`、`note`、`source` 四个槽位
- * @param children 图表组件的原始 JSX 子节点
- * @returns 提取出的展示文本槽位映射与剩余图表子节点
- * @throws {RetikzChartReactError} 当同一槽位重复出现，或标记正文为空、包含非文本节点时抛出
- */
+/** 从子节点与透明 `Fragment` 中提取展示文本标记（按 `title`、`subtitle`、`note`、`source` 固定槽位映射）并返回其余图表子声明；槽位重复、正文为空或含非文本节点时抛错 */
 export const splitPresentationMarkers = (children: ReactNode): ChartPresentationMarkerSplit => {
   if (children === null || children === undefined || typeof children === 'boolean') {
     return { presentation: EMPTY_PRESENTATION, chartChildren: children };

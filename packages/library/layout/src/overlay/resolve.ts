@@ -47,11 +47,7 @@ export type CanonicalOverlayLayout = Pick<IROverlayLayout, 'id' | 'key'> &
     children: Array<CanonicalOverlayLayoutItem>;
   };
 
-/**
- * 解析叠放布局输入节点，补齐容器盒模型、默认对齐方式以及各子项的定位模式、自身参考支点、偏移、尺寸参与策略与堆叠层级
- * @param source 叠放布局的原始输入节点
- * @returns 字段完整、可供叠放布局管线直接求解的容器配置
- */
+/** 解析叠放布局输入节点并补齐盒模型、默认对齐及各子项的定位、支点、偏移、尺寸参与与层级默认值 */
 export const resolveOverlayLayout = (source: IROverlayLayout): CanonicalOverlayLayout => ({
   ...source,
   ...resolveLayoutContainerBox(source),

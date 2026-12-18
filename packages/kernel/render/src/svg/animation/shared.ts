@@ -80,12 +80,7 @@ export const transformValue = (property: TransformAnimationProperty, value: numb
 export const iterationsToCss = (iterations: number | 'infinite' | undefined): string =>
   iterations === undefined ? '1' : iterations === 'infinite' ? 'infinite' : String(iterations);
 
-/**
- * 把一条 track 展开成 SVG 可消费的归一化帧（CSS @keyframes / WAAPI 共用）
- * @description 内置通道按类型映射：css 直属（opacity/fill/stroke/stroke-width）/ transform（合成串 + 支点）/
- *   pathDraw（stroke-dashoffset 1→0 + pathLength/dasharray setup）；fill/stroke 在 oklch 空间预采样成多帧。
- *   返回 `{ skip }` 表示该 track 不适用于当前元素（如 pathDraw 无描边），caller warn + 跳过
- */
+/** 将动画轨道展开为 CSS `@keyframes` 与 WAAPI 共用的归一化帧（含 css 直属、transform 支点与 pathDraw setup 属性）；不适用当前元素时返回 `{ skip }` 供上层告警跳过 */
 export const expandTrack = (track: IRAnimationTrack, prim: ScenePrimitive): ExpandedTrack | ExpandSkip => {
   const reason = animationSkipReason(prim, track);
   if (reason !== undefined) return { skip: reason };

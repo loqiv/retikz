@@ -1,8 +1,8 @@
 import type { ValueOf } from '@retikz/foundation';
 
+import type { DataRecord } from '../_shared';
 import type { IRDataReducerOperation } from '../operators/reducer';
 import type { IRDataSelectorOperation } from '../operators/selector';
-import type { DataRecord } from '../shared';
 import type { IRDataTransform } from '../transform';
 
 /** 数据来源索引的记录模式 */

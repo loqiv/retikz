@@ -14,10 +14,7 @@ const isLineageEventEqual = (left: DataLineageEvent, right: DataLineageEvent): b
   (left.kind === right.kind &&
     isJsonStructurallyEqual(JSON.parse(JSON.stringify(left)), JSON.parse(JSON.stringify(right))));
 
-/**
- * 绑定到具体输入的单次执行实例，调用 `execute()` 即消费执行权，禁止重复运行
- * @template TSource 本次绑定的原生源句柄类型
- */
+/** 绑定到具体输入的单次执行实例，调用 `execute()` 即消费执行权，禁止重复运行 */
 export class TransformExecution<TSource> implements DataTransformExecution {
   private consumed = false;
 

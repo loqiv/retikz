@@ -7,11 +7,7 @@ import { PlotMark } from '../../schemas';
 import { intervalMarkDefinition, pathMarkDefinition, pointMarkDefinition } from './features';
 import type { AnyMarkDefinition } from './types';
 
-/**
- * mark lowering 行为注册表：每个内置 mark 对应一个注册项（lowerMark 按 type 查表分发）
- * @description 对齐仓库已有 composite / coordinate 工厂注册范式；新增内置 mark = 加一条注册项，不改 lowerMark。
- *   Plot mark schema 仍是静态单一真源，不由此表组装
- */
+/** 内置图元 lowering 行为注册表，按图元类型查表分发；Plot mark schema 仍保持静态单一真源 */
 export const MARK_REGISTRY: Record<PlotMark, AnyMarkDefinition> = {
   [PlotMark.Point]: pointMarkDefinition,
   [PlotMark.Path]: pathMarkDefinition,
@@ -36,12 +32,7 @@ const applyScopeChannelDeliveries = (
   return layer;
 };
 
-/**
- * 执行已由 resolve 层选定的 mark definition，将数据行下沉成一个图层 Scope
- * @description **原则：尽可能用 Scope 承载共享信息，把每个 Node / Path 压到最小，以减小生成的 core IR 体积。**
- *   color 编码时按颜色分子 Scope；series 把记录拆成多系列（多线 / 分组 / 堆叠柱）。无可绘制图元返回 null。
- *   markProvenance 给定（provenance 开）→ 给图层 / series Path / datum Node 绑 id + 来源 meta
- */
+/** 执行已解析的 mark definition 将数据行下沉为图层 Scope 并应用 scope 通道交付；无可绘制图元时返回 null */
 export const lowerMark = (
   resolution: { definition: AnyMarkDefinition; operation: IRPlotMark },
   instances: InputMarkInstance,

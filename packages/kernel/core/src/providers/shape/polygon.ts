@@ -95,10 +95,7 @@ const diamondHalfAxesFor = (hw: number, hh: number, aspectRatio: number): { half
 const isAspectRatioDiamond = (params: PolygonParams): params is PolygonParams & { aspectRatio: number } =>
   params.sides === 4 && params.aspectRatio !== undefined;
 
-/**
- * 正多边形顶点的局部坐标
- * @description 顶点均布在外接圆上，按 params.rotate 自旋
- */
+/** 计算正多边形顶点的局部坐标，顶点均布在外接圆上并按 `params.rotate` 自旋 */
 const polygonLocalVertices = (radius: number, params: PolygonParams): Array<Position> => {
   const startDeg = params.rotate ?? 0;
   const stepDeg = 360 / params.sides;
@@ -136,7 +133,7 @@ const polygonVertices = (bounds: CenteredBox, params: PolygonParams): Array<Posi
  * 内置正多边形节点形状定义
  * @description 由 `sides` 与 `rotate` 决定顶点分布，`cornerRadius` 控制顶点圆角；四边形配合 `aspectRatio` 可生成扁菱形；节点缩放时仅缩放 `cornerRadius`。内置 `diamond` 预设编译时即展开为正多边形
  */
-export const polygon = defineShape<PolygonParams>({
+export const polygonShape = defineShape<PolygonParams>({
   name: BuiltinShape.Polygon,
   paramsSchema: polygonParamsSchema,
   computeCircumscribedGeometry: (hw, hh, params) => {

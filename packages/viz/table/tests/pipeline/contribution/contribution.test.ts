@@ -12,7 +12,7 @@ import { literal, strictObject } from 'zod';
 
 import type { TableProviderParams, TablesLoweringOptions, TableStructureOutput } from '../../../src';
 import {
-  createTableRuntimeContribution,
+  createTableProviderContribution,
   defineCellFormatter,
   defineCellPresentation,
   defineCellVisualScale,
@@ -90,10 +90,10 @@ const compositeOf = (namespace: string, type: string): AnyCompositeDefinition =>
   return definition;
 };
 
-const definitionsOf = (...contributions: Array<ReturnType<typeof createTableRuntimeContribution>>) =>
+const definitionsOf = (...contributions: Array<ReturnType<typeof createTableProviderContribution>>) =>
   resolveCoreProviderDependencies({ contributions });
 
-const tableProviderOf = (contribution: ReturnType<typeof createTableRuntimeContribution>) =>
+const tableProviderOf = (contribution: ReturnType<typeof createTableProviderContribution>) =>
   contribution.providers.find(
     provider =>
       provider.key.capability === 'composite' &&
@@ -120,9 +120,9 @@ const expectProviderFailure = (action: () => unknown, message: RegExp): void => 
 describe('Table 运行时贡献', () => {
   it('复用同名行数组，拒绝不同引用覆盖同名数据集', () => {
     const rows = [{ value: 1 }];
-    const first = createTableRuntimeContribution({ data: { sales: rows } });
-    const shared = createTableRuntimeContribution({ data: { sales: rows } });
-    const conflict = createTableRuntimeContribution({ data: { sales: [...rows] } });
+    const first = createTableProviderContribution({ data: { sales: rows } });
+    const shared = createTableProviderContribution({ data: { sales: rows } });
+    const conflict = createTableProviderContribution({ data: { sales: [...rows] } });
 
     expect(definitionsOf(first, shared).composites).toHaveLength(1);
     expectProviderFailure(() => definitionsOf(first, conflict), /sales.*conflicts by identity/);
@@ -130,10 +130,10 @@ describe('Table 运行时贡献', () => {
 
   it('使用稳定的工厂参考，同时保留数据集身份', () => {
     const rows: Array<Record<string, unknown>> = [{ value: 1 }];
-    const contribution = createTableRuntimeContribution({
+    const contribution = createTableProviderContribution({
       data: { sales: rows },
     });
-    const another = createTableRuntimeContribution({});
+    const another = createTableProviderContribution({});
 
     const provider = tableProviderOf(contribution);
     const anotherProvider = tableProviderOf(another);
@@ -150,7 +150,7 @@ describe('Table 运行时贡献', () => {
   it('下沉数据集并在附加项之前排序 Table 定义', () => {
     const extra = compositeOf('fixture', 'badge');
     const rows = [{ name: 'Ada' }];
-    const contribution = createTableRuntimeContribution({
+    const contribution = createTableProviderContribution({
       data: { people: rows },
       composites: [extra],
     });
@@ -186,7 +186,7 @@ describe('Table 运行时贡献', () => {
 
   it('通过嵌入运行时参数传递自定义 Table 样式定义', () => {
     const tableStyle = themeNameOf('brand');
-    const contribution = createTableRuntimeContribution({
+    const contribution = createTableProviderContribution({
       lowerOptions: { tableThemeDefinitions: [tableStyle] },
     });
     const result = compileTestResultWithArtifacts(
@@ -232,7 +232,7 @@ describe('Table 运行时贡献', () => {
     const themeNameB = themeNameOf('fixture-b');
     const compositeA = compositeOf('fixture', 'a');
     const compositeB = compositeOf('fixture', 'b');
-    const first = createTableRuntimeContribution({
+    const first = createTableProviderContribution({
       lowerOptions: {
         structureDefinitions: [structureA],
         formatterDefinitions: [formatterA],
@@ -242,7 +242,7 @@ describe('Table 运行时贡献', () => {
       },
       composites: [compositeA],
     });
-    const second = createTableRuntimeContribution({
+    const second = createTableProviderContribution({
       lowerOptions: {
         structureDefinitions: [structureA, structureB],
         formatterDefinitions: [formatterA, formatterB],
@@ -272,17 +272,17 @@ describe('Table 运行时贡献', () => {
     ],
     ['theme', { tableThemeDefinitions: [themeNameOf('same')] }, { tableThemeDefinitions: [themeNameOf('same')] }],
   ] as const)('对于具有不同定义对象的相同 %s 键，明确报错', (_label, firstOptions, secondOptions) => {
-    const first = createTableRuntimeContribution({ lowerOptions: firstOptions });
-    const second = createTableRuntimeContribution({ lowerOptions: secondOptions });
+    const first = createTableProviderContribution({ lowerOptions: firstOptions });
+    const second = createTableProviderContribution({ lowerOptions: secondOptions });
 
     expectProviderFailure(() => definitionsOf(first, second), /conflict/i);
   });
 
   it('对于具有不同对象的相同复合键，明确报错', () => {
-    const first = createTableRuntimeContribution({
+    const first = createTableProviderContribution({
       composites: [compositeOf('fixture', 'same')],
     });
-    const second = createTableRuntimeContribution({
+    const second = createTableProviderContribution({
       composites: [compositeOf('fixture', 'same')],
     });
 
@@ -292,9 +292,9 @@ describe('Table 运行时贡献', () => {
   it('需要未来的非定义下沉选项来共享相同的对象标识', () => {
     const shared = {};
     const optionsOf = (futureMode: object) => ({ futureMode }) as TablesLoweringOptions & { futureMode: object };
-    const first = createTableRuntimeContribution({ lowerOptions: optionsOf(shared) });
-    const second = createTableRuntimeContribution({ lowerOptions: optionsOf(shared) });
-    const conflict = createTableRuntimeContribution({ lowerOptions: optionsOf({}) });
+    const first = createTableProviderContribution({ lowerOptions: optionsOf(shared) });
+    const second = createTableProviderContribution({ lowerOptions: optionsOf(shared) });
+    const conflict = createTableProviderContribution({ lowerOptions: optionsOf({}) });
 
     expect(() => definitionsOf(first, second)).not.toThrow();
     expectProviderFailure(() => definitionsOf(first, conflict), /lower option.*futureMode/i);
@@ -304,9 +304,9 @@ describe('Table 运行时贡献', () => {
     const original = formatterOf('original');
     const late = formatterOf('late');
     const formatterDefinitions = [original];
-    const first = createTableRuntimeContribution({ lowerOptions: { formatterDefinitions } });
+    const first = createTableProviderContribution({ lowerOptions: { formatterDefinitions } });
     formatterDefinitions.push(late);
-    const second = createTableRuntimeContribution({
+    const second = createTableProviderContribution({
       lowerOptions: { formatterDefinitions: [formatterOf('late')] },
     });
 
@@ -317,9 +317,9 @@ describe('Table 运行时贡献', () => {
     const original = visualScaleOf('original');
     const late = visualScaleOf('late');
     const visualScaleDefinitions = [original];
-    const first = createTableRuntimeContribution({ lowerOptions: { visualScaleDefinitions } });
+    const first = createTableProviderContribution({ lowerOptions: { visualScaleDefinitions } });
     visualScaleDefinitions.push(late);
-    const second = createTableRuntimeContribution({
+    const second = createTableProviderContribution({
       lowerOptions: { visualScaleDefinitions: [visualScaleOf('late')] },
     });
 
@@ -343,7 +343,7 @@ describe('Table 运行时贡献', () => {
       Object.isFrozen(value),
     );
 
-    const contribution = createTableRuntimeContribution({
+    const contribution = createTableProviderContribution({
       lowerOptions: {
         structureDefinitions,
         formatterDefinitions,

@@ -2,7 +2,7 @@ import { FieldMeasurementType } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import { createPlotCompositeDefinitions } from '../../../src/pipeline/expand';
-import { resolveScaleRegistry } from '../../../src/providers';
+import { resolvePlotScaleRegistry } from '../../../src/providers';
 import {
   assertScaleFieldCompatible as assertScaleFieldCompatibleOp,
   derivePositionScale,
@@ -12,7 +12,7 @@ import { PlotSchema } from '../../../src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
 
 // 内置 scale registry：compat 校验经 registry isFieldCompatible 谓词，测试包一层省去逐处传参
-const scaleRegistry = resolveScaleRegistry();
+const scaleRegistry = resolvePlotScaleRegistry();
 
 const assertScaleFieldCompatible = (
   role: string,

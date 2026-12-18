@@ -26,7 +26,7 @@ type MeasuredTrackItem = Readonly<{
   slots: ReadonlyArray<MeasuredTrackSlot | null>;
 }>;
 
-type TrackWidthInput = Pick<CanonicalTrackLayout, 'direction' | 'wrap' | 'trackScope' | 'slotGap' | 'gap'> &
+type InputTrackWidths = Pick<CanonicalTrackLayout, 'direction' | 'wrap' | 'trackScope' | 'slotGap' | 'gap'> &
   Readonly<{
     items: ReadonlyArray<MeasuredTrackItem>;
     trackDefs: ReadonlyArray<IRLayoutTrackSize>;
@@ -92,7 +92,7 @@ const constraintsForItems = (
 };
 
 /** uniform 共享全局轮廓，其他模式按横排条目或整列求解；比例分配会修改自然宽，不能共用该数组 */
-const createTrackProfileResolver = ({ trackDefs, items, trackScope }: TrackWidthInput, finiteX: boolean) => {
+const createTrackProfileResolver = ({ trackDefs, items, trackScope }: InputTrackWidths, finiteX: boolean) => {
   const shared =
     trackScope === TrackLayoutTrackScope.Uniform
       ? calculateLayoutTrackProfiles(trackDefs, constraintsForItems(items, items.keys()), finiteX)
@@ -152,7 +152,7 @@ const solveMultiGroupFractions = (
 };
 
 /** 水平模式按条目自然宽度分行，再在各行内分配比例轨道 */
-const solveRows = (options: TrackWidthInput): TrackWidths => {
+const solveRows = (options: InputTrackWidths): TrackWidths => {
   const { items, trackDefs, slotGap, gap, availableMainSize } = options;
   const resolveProfiles = createTrackProfileResolver(options, availableMainSize !== undefined);
   const trackWidthsByItem: Array<Array<number>> = [];
@@ -271,7 +271,7 @@ type VerticalColumnWork = Readonly<{
 }>;
 
 /** 计算垂直模式下的列分组与冻结轨道宽度（不分配槽位矩形） */
-const solveColumns = (options: TrackWidthInput): TrackWidths => {
+const solveColumns = (options: InputTrackWidths): TrackWidths => {
   const { trackDefs, items, slotGap, gap } = options;
 
   const mainItems = verticalMainItems(items);
@@ -346,7 +346,7 @@ const solveColumns = (options: TrackWidthInput): TrackWidths => {
 };
 
 /** 无条目时仅显式的非内容轨道及其前置轨道占用空间 */
-const solveEmptyTracks = (options: TrackWidthInput): TrackWidths => {
+const solveEmptyTracks = (options: InputTrackWidths): TrackWidths => {
   const { trackDefs } = options;
   const activeEmptyTracks = activeTrackCountOf(trackDefs, 0);
   if (activeEmptyTracks === 0) {
@@ -370,7 +370,7 @@ const solveEmptyTracks = (options: TrackWidthInput): TrackWidths => {
 };
 
 /** 供编译管线使用的轻量级水平轨道宽冻结入口，直接返回逐条轨道宽度而不构造槽位矩形 */
-export const solveTrackWidths = (options: TrackWidthInput): TrackWidths => {
+export const solveTrackWidths = (options: InputTrackWidths): TrackWidths => {
   if (options.items.length === 0) return solveEmptyTracks(options);
   return options.direction === TrackLayoutDirection.Horizontal ? solveRows(options) : solveColumns(options);
 };

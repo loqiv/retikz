@@ -56,12 +56,7 @@ export type FlowDiagramDefinitionRegistries = Readonly<{
   flowLayouts: FlowLayoutRegistryResolution;
 }>;
 
-/**
- * 校验自定义 Flow 主题定义并构建按名称索引的注册表；相同对象引用自动去重
- * @param custom 自定义 Flow 主题定义列表
- * @returns 按主题名称索引的只读映射
- * @throws {RetikzLinkError} 同名收到不同主题定义对象时抛出 `LINK_PROVIDER_DEFINITION_DUPLICATE`
- */
+/** 校验自定义 Flow 主题定义并构建按名称索引的注册表，相同对象引用自动去重。同名收到不同定义对象时抛出 `RetikzLinkError` */
 export const resolveFlowThemeRegistry = (
   custom: ReadonlyArray<FlowThemeDefinition> | undefined = undefined,
 ): ReadonlyMap<string, FlowThemeDefinition> => buildThemeRegistry(custom, 'Flow', 'deduplicate');

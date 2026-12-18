@@ -6,7 +6,7 @@ import { NodeLabelEncodingSchema } from './label';
 import { VisualEncodingSchema } from './visual';
 
 /** 节点标签的字段名简写等价于同一标签索引的 text 绑定 */
-const nodeLabelEncoding = union([NonBlankStringSchema, NodeLabelEncodingSchema]);
+const NodeLabelEncodingValueSchema = union([NonBlankStringSchema, NodeLabelEncodingSchema]);
 
 /** 校验节点宿主的外观与标签字段编码；具体图元另行组合位置和构造规则 */
 export const NodeEncodingSchema = VisualEncodingSchema.extend({
@@ -25,7 +25,7 @@ export const NodeEncodingSchema = VisualEncodingSchema.extend({
   lineJoin: ChannelSchema.optional(),
   font: ChannelSchema.optional(),
   boundary: ChannelSchema.optional(),
-  label: union([nodeLabelEncoding, array(nodeLabelEncoding).min(1)])
+  label: union([NodeLabelEncodingValueSchema, array(NodeLabelEncodingValueSchema).min(1)])
     .optional()
     .describe(
       'Single label binding or non-empty array; strings bind text fields, and entries match fixed labels by index',

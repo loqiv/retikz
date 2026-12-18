@@ -34,7 +34,7 @@ export const ExtensionFormatPreview: FC<ExtensionFormatPreviewProps> = props => 
         columnWidth: 114,
         highlight: { columnIds: ['revenue'] },
       }}
-      host="collectFormatFields"
+      host="resolveFieldFormats"
       operation="thousands"
       context="defineFieldFormat"
     />

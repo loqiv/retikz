@@ -16,13 +16,7 @@ import { QueueItem } from './QueueItem';
  */
 export type QueueProps = LinearCollectionProps<InputQueue>;
 
-/**
- * 将 `Queue` 组件属性转换为 Vanilla `InputQueue` 输入，透传 `skeleton` 与 `data` 入口，或收集 `items` 与 `QueueItem` 子节点中的单元格内容
- * @param props 由 React 收集器提取的原始组件属性对象
- * @param context React 嵌入转换上下文
- * @returns 可交给 `queueInputEmbedAdapter` 下沉的 `InputQueue` 输入对象
- * @throws {RetikzStandardError} JSX 中存在非 `QueueItem` 子节点，或某个单元格未生成恰好一个图形节点时抛出 `RetikzStandardErrorCode.AuthoringInvalid`
- */
+/** 将 `Queue` 组件属性转换为 Vanilla `InputQueue`（透传 `skeleton`/`data`，或收集 `items`/`QueueItem` 子节点）；存在非法子节点或单元格图形数不为 1 时抛出 `AuthoringInvalid` 错误 */
 const createQueueInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const { data, items, children, skeleton, dataExpand, ...input } = mapReactItemKey(props as QueueProps);
   if (skeleton !== undefined) return { ...input, skeleton } satisfies InputQueue;

@@ -101,8 +101,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '严格 schema 校验的领域 Source，包含公共外框和稳定判别字段':
     'Domain Source validated by a strict schema, including the public shell and stable discriminators',
   '领域 schema 与内容组合回调': 'Domain schema and content composition callback',
-  '冻结后的同一个 Definition 对象；注册由 createCodeBlockContribution 完成':
-    'The same Definition object, frozen; register through createCodeBlockContribution',
+  '冻结后的同一个 Definition 对象；注册由 createCodeBlockProviderContribution 完成':
+    'The same Definition object, frozen; register through createCodeBlockProviderContribution',
   '父坐标系原点位置或最终锚点对齐，省略时为原点':
     'Origin in parent coordinates or final anchor alignment; defaults to the origin',
   '当前 Block 的有限视觉 token': 'Visual tokens for this Block',

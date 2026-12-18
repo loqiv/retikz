@@ -50,10 +50,7 @@ const approximateLength = (primitive: ScenePrimitive): number => {
   return length;
 };
 
-/**
- * 给时刻 time 把 primitive 的 tracks 应用到 canvasContext，返回带覆盖值的 primitive（无覆盖则原样返回）
- * @description canvasContext 变更（transform / lineDashOffset）须在调用方的 save/restore 作用域内调用
- */
+/** 按时刻 `time` 将图元动画轨道应用到 `canvasContext` 并返回带覆盖值的图元（无覆盖时原样返回）；上下文变换与虚线变更须处于调用方 `save` / `restore` 作用域内 */
 export const applyPrimitiveAnimations = (
   canvasContext: CanvasRenderingContext2D,
   primitive: ScenePrimitive,

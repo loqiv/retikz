@@ -51,12 +51,7 @@ const pathPropertiesOf = (properties: IRConnectedScatterChartProperties): JsonOb
   return result;
 };
 
-/**
- * 将连接散点图语义图元展开为开放路径与观测点两个 Plot mark
- * @param encodings 经编码解析后的直接字段映射对象
- * @param properties 合并后的连接散点图属性配置
- * @returns `[路径 Plot mark, 观测点 Plot mark]` 二元组
- */
+/** 将连接散点图语义图元展开为开放路径与观测点两个 Plot mark */
 export const resolveConnectedScatterMarkGroup = (
   encodings: JsonObject,
   properties: IRConnectedScatterChartProperties,

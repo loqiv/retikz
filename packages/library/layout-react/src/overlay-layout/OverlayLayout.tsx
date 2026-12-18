@@ -22,12 +22,7 @@ export type OverlayLayoutProps = Omit<OverlayLayoutOptions, 'children' | 'key'> 
     children?: ReactNode;
   }>;
 
-/**
- * 将 `OverlayLayout` 的 React 属性转换为 `overlayLayoutInputEmbedAdapter` 所需的 `OverlayLayoutOptions`
- * @param props React 元素上的原始属性对象
- * @param context React 嵌入收集上下文，用于为子项内的匿名嵌入分配稳定标识前缀
- * @returns 剥离 `authoring` 并将 `children` 收集为叠放布局子项列表后的 `OverlayLayoutOptions`
- */
+/** 剥离 `authoring` 并将 `OverlayLayout` 的 React 属性与子元素收集为 `OverlayLayoutOptions` */
 const createOverlayLayoutInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const { authoring: _authoring, children, ...input } = mapReactItemKey(props as OverlayLayoutProps);
   void _authoring;

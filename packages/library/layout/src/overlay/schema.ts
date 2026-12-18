@@ -150,14 +150,14 @@ export const OverlayLayoutSchema = CompositeBaseSchema.extend({
   })
   .describe('Sparse JSON-safe Layout OverlayLayout composite.');
 
-const OverlayResolvedPointSchema = strictObject({
+const OverlayArtifactPointSchema = strictObject({
   x: number().describe('Finite container-local horizontal coordinate.'),
   y: number().describe('Finite container-local vertical coordinate.'),
 });
 
-const OverlayResolvedPositionSchema = strictObject({
-  target: OverlayResolvedPointSchema.describe('Resolved positioned target in container allocation coordinates.'),
-  slotAnchor: OverlayResolvedPointSchema.describe('Resolved slot anchor in container allocation coordinates.'),
+const OverlayArtifactPositionSchema = strictObject({
+  target: OverlayArtifactPointSchema.describe('Resolved positioned target in container allocation coordinates.'),
+  slotAnchor: OverlayArtifactPointSchema.describe('Resolved slot anchor in container allocation coordinates.'),
 });
 
 const OverlayAlignedArtifactItemSchema = LayoutArtifactItemBaseSchema.extend({
@@ -166,7 +166,7 @@ const OverlayAlignedArtifactItemSchema = LayoutArtifactItemBaseSchema.extend({
 
 const OverlayPositionedArtifactItemSchema = LayoutArtifactItemBaseSchema.extend({
   placement: literal(OverlayPlacementKind.Positioned).describe('Authored positioned placement mode.'),
-  position: OverlayResolvedPositionSchema.describe('Resolved positioned target and slot anchor.'),
+  position: OverlayArtifactPositionSchema.describe('Resolved positioned target and slot anchor.'),
 }).describe('Positioned OverlayLayout item placement artifact.');
 
 const OverlayLayoutArtifactItemSchema = discriminatedUnion('placement', [

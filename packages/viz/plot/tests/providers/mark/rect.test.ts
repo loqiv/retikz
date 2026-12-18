@@ -3,7 +3,7 @@ import type { DataRecord } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import type { CoordinateFrame, IntervalContext, PositionScale } from '../../../src/contract';
-import type { Cell } from '../../../src/contract';
+import type { CoordinateCell } from '../../../src/contract';
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import { buildIntervalContext, intervalCell } from '../../../src/providers';
@@ -153,7 +153,7 @@ describe('rect cartesian 双 band cell 几何（projectCell rect 快路）', () 
 
     expect(cell).not.toBeNull();
 
-    const geometry = frame.projectCell(cell as Cell);
+    const geometry = frame.projectCell(cell as CoordinateCell);
 
     expect(geometry.kind).toBe('rect');
 

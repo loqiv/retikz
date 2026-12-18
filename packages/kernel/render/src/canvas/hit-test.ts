@@ -57,10 +57,7 @@ const hasFill = (prim: ScenePrimitive): boolean => {
   return fill !== undefined && fill !== 'none';
 };
 
-/**
- * 单图元点测：在当前 transform 栈下构建几何，先填充区（hasFill）再描边线判定
- * @description 描边半宽 = strokeTolerance ?? strokeWidth/2；context isPointInStroke 用 lineWidth/2 作半宽，故 lineWidth = 2×半宽
- */
+/** 在当前变换栈下对单图元先测填充区再测描边线；描边判定按 `2 * (strokeTolerance ?? strokeWidth / 2)` 设置 `lineWidth` */
 const hitPrim = (
   ctx: CanvasRenderingContext2D,
   prim: ScenePrimitive,
@@ -110,7 +107,11 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
   const resourceMap = getSceneResourceMap(scene);
   const { context2d: ctx, strokeTolerance } = options;
   // 按渲染逆序从上往下测试，命中即返回最近的带 ID 祖先
-  const walk = (prim: ScenePrimitive, nearestId: string | undefined, isResourceContent = false): string | null => {
+  const hitTestPrimitive = (
+    prim: ScenePrimitive,
+    nearestId: string | undefined,
+    isResourceContent = false,
+  ): string | null => {
     if (prim.pointerEvents === 'none') return null;
 
     const selfId = isResourceContent ? nearestId : (prim.id ?? nearestId);
@@ -128,7 +129,7 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
       let result: string | null = null;
 
       for (let i = prim.children.length - 1; i >= 0; i--) {
-        result = walk(prim.children[i], selfId, isResourceContent);
+        result = hitTestPrimitive(prim.children[i], selfId, isResourceContent);
         if (result !== null) break;
       }
 
@@ -156,7 +157,7 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
           ctx.translate(-spec.refX, -spec.baseSize / 2);
           let result: string | null = null;
           for (let index = spec.marker.length - 1; index >= 0; index--) {
-            result = walk(spec.marker[index], selfId, true);
+            result = hitTestPrimitive(spec.marker[index], selfId, true);
             if (result !== null) break;
           }
           ctx.restore();
@@ -173,7 +174,7 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
   };
 
   for (let i = scene.primitives.length - 1; i >= 0; i--) {
-    const result = walk(scene.primitives[i], undefined);
+    const result = hitTestPrimitive(scene.primitives[i], undefined);
     if (result !== null) return result;
   }
 

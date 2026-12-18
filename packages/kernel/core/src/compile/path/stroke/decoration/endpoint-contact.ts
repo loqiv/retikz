@@ -150,12 +150,7 @@ export const placeEndpointArrow = (
   };
 };
 
-/**
- * 保形截取首尾路径，并将 marker 朝向对齐到接合点与目标之间
- * @param commands 待原地截取首尾接合段的路径命令序列
- * @param context 首尾回缩系数、路径线宽与输出坐标取整上下文
- * @returns 首尾端点的角度与缩放接触补偿结果
- */
+/** 原地保形截取首尾接合段路径并将 marker 朝向对齐到接合点与目标之间，返回首尾端点的角度与缩放接触补偿 */
 export const shortenEndpointContacts = (
   commands: Array<PathCommand>,
   context: EndpointContactShortenContext,

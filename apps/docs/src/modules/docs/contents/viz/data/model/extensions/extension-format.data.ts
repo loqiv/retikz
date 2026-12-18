@@ -1,5 +1,5 @@
 import {
-  collectFormatFields,
+  resolveFieldFormats,
   defineFieldFormat,
   resolveDataRows,
   resolveFieldTypes,
@@ -42,6 +42,6 @@ export const extensionFormatResultOf = (): Array<DataRecord> => {
   const fields = new Set(['month', 'revenue']);
   const registry = resolveFormatRegistry([thousands]);
   const baseTypes = resolveFieldTypes(extensionFormatModel, thousandsRows, fields);
-  const { fieldTypeMap, parsers } = collectFormatFields(extensionFormatModel, baseTypes, fields, registry);
+  const { fieldTypeMap, parsers } = resolveFieldFormats(extensionFormatModel, baseTypes, fields, registry);
   return resolveDataRows(thousandsRows, fieldTypeMap, undefined, parsers);
 };

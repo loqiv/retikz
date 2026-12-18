@@ -39,13 +39,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member        | Type                                | Default | Description                                                  |
-| ------------- | ----------------------------------- | ------- | ------------------------------------------------------------ |
-| `children?`   | `never`                             | —       | —                                                            |
-| `data?`       | `never`                             | —       | —                                                            |
-| `dataExpand?` | `never`                             | —       | —                                                            |
-| `items`       | `Array<Array<string \| CellProps>>` | —       | Explicit rows of cells, each accepting text or a styled cell |
-| `skeleton?`   | `never`                             | —       | —                                                            |
+| Member        | Type                                         | Default | Description                                                  |
+| ------------- | -------------------------------------------- | ------- | ------------------------------------------------------------ |
+| `children?`   | `never`                                      | —       | —                                                            |
+| `data?`       | `never`                                      | —       | —                                                            |
+| `dataExpand?` | `never`                                      | —       | —                                                            |
+| `items`       | `Array<Array<string \| CollectionCellItem>>` | —       | Explicit rows of cells, each accepting text or a styled cell |
+| `skeleton?`   | `never`                                      | —       | —                                                            |
 
 </ApiTable>
 
@@ -109,7 +109,7 @@ export declare const Matrix: {
 export type MatrixProps = Omit<IRMatrix, 'namespace' | 'type' | 'items' | 'data' | 'skeleton' | 'dataExpand'> &
   (
     | {
-        items: Array<Array<string | CellProps>>;
+        items: Array<Array<string | CollectionCellItem>>;
         data?: never;
         skeleton?: never;
         children?: never;

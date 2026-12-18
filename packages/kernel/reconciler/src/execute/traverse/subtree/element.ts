@@ -199,10 +199,7 @@ export class CompileElementExecutor {
     };
   }
 
-  /**
-   * 遍历子元素并继承编译环境
-   * @param isRoot 是否处于本次子树编译的根层，用于选择初始来源信息和输入绑定，不一定是 Scene 根层
-   */
+  /** 遍历子元素并继承编译环境；`isRoot` 标识当前子树根层（用于选择初始来源与输入绑定，不一定是 Scene 根层） */
   compileChildren(
     children: ReadonlyArray<IRChild>,
     runtime: SubtreeCompileRuntime,

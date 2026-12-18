@@ -82,7 +82,7 @@ export const mergeScopeEnvelopeBounds = (
 };
 
 /** 从同坐标系极值生成矩形包络，不经过中心与宽高的中间往返 */
-export const compileScopeRectangleEnvelope = (
+export const calculateScopeRectangleEnvelope = (
   bounds: Readonly<AxisAlignedBounds> | undefined,
 ): CompiledScopeGeometry => ({
   rect:
@@ -115,7 +115,7 @@ export const layoutScopeEnvelope = (
       rotate: 0,
     };
   } else {
-    return compileScopeRectangleEnvelope(calculateScopeEnvelopeBounds(scopeLayouts));
+    return calculateScopeRectangleEnvelope(calculateScopeEnvelopeBounds(scopeLayouts));
   }
   return { rect, margin: { top: 0, right: 0, bottom: 0, left: 0 } };
 };

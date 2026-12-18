@@ -25,7 +25,7 @@ import {
   calculateLayoutAxisSize,
   compensatedLayoutSum,
   contentRectOf,
-  createEffectiveLayoutItems,
+  createKeyedLayoutItems,
   createLayoutContributionResult,
   exactAxisProposal,
   finalizeLayoutResult,
@@ -48,7 +48,7 @@ import { materializeTrackLayoutTracks, resolveTrackLayout } from './resolve';
 import type { IRTrackLayout, TrackLayoutArtifact } from './schema';
 import { TrackLayoutDirection, TrackLayoutWrap } from './schema';
 
-type MeasureSlotIntrinsicSizeInput = Readonly<{
+type InputSlotIntrinsicMeasurement = Readonly<{
   handle: CompositeChildHandle;
   mode: LayoutIntrinsicMode;
   needWidth: boolean;
@@ -65,7 +65,7 @@ const MINIMUM_HEIGHT_PROPOSAL = {
 /** 按需使用轻量 measureChild 探测单个槽位指定坐标轴的固有尺寸 */
 const measureSlotIntrinsicSize = (
   context: TrackRun,
-  input: MeasureSlotIntrinsicSizeInput,
+  input: InputSlotIntrinsicMeasurement,
 ): Readonly<{ width: number; height: number }> => {
   const { handle, mode, needWidth, needHeight, fixedWidth } = input;
   if (!needWidth && !needHeight) return { width: fixedWidth, height: 0 };
@@ -139,7 +139,7 @@ const bindTrackItems = (
   needsInitialHeight: boolean,
   needsMinimumHeight: boolean,
 ): Readonly<{ canonicalTracks: ReadonlyArray<CanonicalTrackLayoutTrack>; boundItems: Array<TrackBoundItem> }> => {
-  const keyedItems = createEffectiveLayoutItems(node.children);
+  const keyedItems = createKeyedLayoutItems(node.children);
   const nonNullSlotCounts = keyedItems.map(item => lastNonNullSlotIndex(item.slots) + 1);
   const maxItemSlotCount = maxOf(nonNullSlotCounts, count => count);
   const slotCount = Math.max(node.tracks.length, maxItemSlotCount);

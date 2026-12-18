@@ -12,13 +12,7 @@ const DEFAULT_NODE = TreeNodeDefaultsSchema.parse({ style: {}, layout: {} });
 
 const DEFAULT_LAYOUT = TreeLayoutSchema.parse({});
 
-/**
- * 合并树级别的默认连线配置与当前节点的局部连线覆盖，并补齐路径默认外观
- * @description 当节点将 `route` 切换为不同类型或非三段折线时，不继承父级配置的 `fraction`
- * @param root 树级别的默认连线配置，`false` 表示默认隐藏连线
- * @param local 当前节点的局部连线覆盖，`false` 表示隐藏当前入边
- * @returns 规范化后的连线配置，或 `false` 表示不绘制该连线
- */
+/** 合并树级默认连线与节点局部连线覆盖并补齐默认外观，返回 `false` 表示不绘制；切换路由类型或非三段折线时不继承父级 `fraction` */
 const resolveConnection = (
   root: IRTreeConnection | false | undefined,
   local?: IRTreeConnection | false,
@@ -52,11 +46,7 @@ const resolveConnection = (
     : { route: route ?? DEFAULT_CONNECTION.route, path: resolvedPath };
 };
 
-/**
- * 将树声明递归解析为规范化树模型，统一转换纯文本叶节点与对象节点，合并全局与局部节点样式及连线配置，同时保留 `null` 空子槽与显式节点 `id`
- * @param source 树组件的声明对象
- * @returns 规范化后的树模型，供树布局编译管线直接测量与排布
- */
+/** 将树声明递归解析为规范化树模型，统一转换纯文本与对象节点，合并节点样式及连线配置，同时保留 `null` 空子槽与显式节点 `id` */
 export const resolveTree = (source: IRTree): CanonicalTree => {
   const { root, defaultNode: node, defaultConnection: connection, layout, label, namespace, type, ...scope } = source;
   void namespace;

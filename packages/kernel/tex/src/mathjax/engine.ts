@@ -41,7 +41,7 @@ let sharedLiteAdaptor: LiteAdaptor | undefined;
  * ```
  */
 export const createMathJaxEngine = async (options?: MathJaxEngineOptions): Promise<MathJaxSvgEngine> => {
-  /** 根据有效 extension 集合生成 MathJax TeX package 顺序 */
+  // 根据有效 extension 集合生成 MathJax TeX package 顺序
   const getMathJaxPackages = (extensions: Array<MathJaxExtension>): Array<string> => {
     const packages = ['base'];
 

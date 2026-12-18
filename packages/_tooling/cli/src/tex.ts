@@ -2,7 +2,7 @@ import type { TexLowerer } from '@retikz/core';
 
 import { RetikzCliError, RetikzCliErrorCode } from './core/error.js';
 
-/** 仅在请求公式或探测环境时加载可选 peer；与安装包使用同一解析与初始化路径。 */
+/** 仅在请求公式或探测环境时加载可选 peer；与安装包使用同一解析与初始化路径 */
 export const loadTex = async (): Promise<TexLowerer> => {
   try {
     const { createMathJaxLowerTex } = await import('@retikz/tex');

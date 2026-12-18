@@ -2,7 +2,7 @@ Coordinate operations define positional roles and scale ownership. Two-dimension
 
 React / Vanilla authoring preserves omitted fields. The single coordinate schema declares the `polar2D` defaults: start angle `0`, end angle `360`, and inner-radius fraction `0`. Calling `parse()` materializes these defaults; Plot coordinate resolution reuses them without rewriting authored configuration.
 
-## CoordinateSchema
+## PlotCoordinateSchema
 
 <ZodSchema name="PlotCoordinateSchema" />
 
@@ -26,7 +26,7 @@ React / Vanilla authoring preserves omitted fields. The single coordinate schema
 
 <ZodSchema name="CustomCoordinateSchema" />
 
-## CoordinateOperationSchema
+## PlotCoordinateOperationSchema
 
 <ZodSchema name="PlotCoordinateOperationSchema" />
 

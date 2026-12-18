@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ScenePrimitive } from '../../../../../core/src/contract';
-import { rectangle } from '../../../../../core/src/providers/shape';
+import { rectangleShape } from '../../../../../core/src/providers/shape';
 import type { IRChild, IRScene } from '../../../../../core/src/schemas';
 import { NodeSchema, ShapeRefSchema } from '../../../../../core/src/schemas';
 import { compileTestResult } from '../../../helpers/compilation';
@@ -56,11 +56,11 @@ describe('rectangle — 错误路径（strictObject）', () => {
     expect(() => compileTestResult(ir).scene).toThrow();
 
     // 裸 schema 同样拒
-    expect(() => rectangle.paramsSchema.parse({ foo: 1 })).toThrow();
+    expect(() => rectangleShape.paramsSchema.parse({ foo: 1 })).toThrow();
   });
 
   it('拒绝矩形负圆角 cornerRadius:-3', () => {
-    expect(() => rectangle.paramsSchema.parse({ cornerRadius: -3 })).toThrow();
+    expect(() => rectangleShape.paramsSchema.parse({ cornerRadius: -3 })).toThrow();
   });
 });
 
@@ -112,10 +112,10 @@ describe('矩形 — 往返/scaleParams', () => {
 
   it('rectangle_rounded_scaled：node scale=2 → cornerRadius 随长度协同 ×2', () => {
     // cornerRadius 是长度（与半径同性），scaleParams 用 uniform 几何均值因子缩放。
-    expect(rectangle.scaleParams!({ cornerRadius: 6 }, 2, 2)).toEqual({ cornerRadius: 12 });
+    expect(rectangleShape.scaleParams!({ cornerRadius: 6 }, 2, 2)).toEqual({ cornerRadius: 12 });
 
     // 无 cornerRadius 时 scaleParams 返回原 params 不变
-    expect(rectangle.scaleParams!({}, 2, 2)).toEqual({});
+    expect(rectangleShape.scaleParams!({}, 2, 2)).toEqual({});
 
     // 端到端：compile scale:2 → emit cornerRadius ×2
     const compiled = compileTestResult(

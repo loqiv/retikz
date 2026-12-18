@@ -13,13 +13,7 @@ const DEFAULT_BEND_OUT_ANGLE = BendOutAngleSchema.parse(undefined);
 const DEFAULT_BEND_IN_ANGLE = BendInAngleSchema.parse(undefined);
 const DEFAULT_BEND_LOOSENESS = BendLoosenessSchema.parse(undefined);
 
-/**
- * 解析固定排列容器的完整有效配置；间距优先级为容器显式 `gap`、容器作用域 `nodeGap`、布局定义的物理轴默认间距
- * @param source 固定排列容器的原始 IR
- * @param layout 当前容器作用域的稀疏布局意图
- * @param definition 当前选定的 Flow 布局定义
- * @returns 已补全默认值的线性或网格排列配置
- */
+/** 解析固定排列容器的完整有效配置（间距优先级：容器显式 `gap` > 作用域 `nodeGap` > 布局定义物理轴默认间距） */
 export const resolveFlowPlacement = (
   source: IRFlowLayout,
   layout: IRFlowLayoutIntent,
@@ -110,14 +104,7 @@ const resolveFlowLayoutRouting = (
   };
 };
 
-/**
- * 按当前作用域显式意图、祖先作用域继承值与布局定义兜底默认值的优先级，解析单个作用域的完整布局配置
- * @param definition 当前选定的 Flow 布局定义
- * @param intent 当前作用域的稀疏布局意图
- * @param inheritedLayout 祖先作用域已解析的布局配置
- * @param routing 当前作用域或关系显式声明的路由覆盖
- * @returns 已补全方向、间距与路由参数的完整作用域配置
- */
+/** 按当前作用域显式意图、祖先作用域继承值与布局定义默认值的优先级，解析单个作用域的完整布局配置 */
 export const resolveFlowLayout = (
   definition: FlowLayoutDefinition,
   intent: IRFlowLayoutIntent,

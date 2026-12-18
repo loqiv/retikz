@@ -32,10 +32,7 @@ import {
 } from './axis-shared';
 import { rotatedLabelSizeOf, layoutTickLabelNodes } from './tick-label';
 
-/**
- * 极坐标点投影的窄返回值 helper
- * @description guide lowering 的 IR step 需要确定 Position；若上游 scale/tick 契约被破坏，则返回 [NaN, NaN] 让问题显性暴露
- */
+/** 极坐标点投影的窄返回值 helper；角度或半径非有限时返回 [NaN, NaN] 使上游契约破坏显性暴露 */
 const finitePolarPoint = (center: Position, angleDeg: number, radius: number): Position =>
   Number.isFinite(angleDeg) && Number.isFinite(radius) ? pointAtArcAngle(center, radius, angleDeg) : [NaN, NaN];
 
@@ -169,10 +166,7 @@ export const lowerPolarRadialGrid = (
   };
 };
 
-/**
- * 下沉极坐标角向轴：生成外圆弧轴线、角向刻度线、圆周外标签及可选辐条网格
- * @description 轴线沿 `outerRadius` 绘制，刻度沿径向向外延伸，标签按对应象限外展排布；开启 `grid` 时按角向刻度生成从内半径到外半径的辐条
- */
+/** 下沉极坐标角向轴，沿 outerRadius 生成轴线、径向刻度、象限外展标签及可选辐条网格 */
 export const lowerAngularAxis = (
   guide: IRPlotAxisGuide,
   ctx: GuideContext,
@@ -325,10 +319,7 @@ export const lowerAngularAxis = (
   return { gridLayer, axisLayer };
 };
 
-/**
- * 下沉极坐标径向轴：沿 `startAngle` 生成投影轴线、垂直刻度线、刻度标签及可选同心网格
- * @description 轴线与刻度位置复用坐标帧的映射后投影以对齐离散多边形网格；开启 `grid` 时按径向刻度生成同心圆环或多边形网格
- */
+/** 下沉极坐标径向轴，沿 startAngle 复用映射投影生成轴线、垂直刻度、标签及可选同心网格 */
 export const lowerRadialAxis = (
   guide: IRPlotAxisGuide,
   ctx: GuideContext,

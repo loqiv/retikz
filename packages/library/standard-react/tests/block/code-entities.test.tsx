@@ -95,7 +95,7 @@ describe('Standard-backed code entities', () => {
     expect(normalizeScene(authored).ir.children).toEqual([source]);
     const direct = compileToScene(
       { type: 'scene', version: 1, children: [source] },
-      { compile: resolveCoreProviderDependencies({ contributions: [standard.codeEntityContribution] }) },
+      { compile: resolveCoreProviderDependencies({ contributions: [standard.codeEntityProviderContribution] }) },
     ).scene;
     expect(compileToScene(jsx).scene).toEqual(direct);
     expect(compileToScene(authored).scene).toEqual(direct);

@@ -7,10 +7,7 @@ import { defaultRound } from './utils';
 
 type ArcCommand = ArcPathCommand | EllipseArcPathCommand;
 
-/**
- * SVG `<path>` A 命令的 large-arc-flag 与 sweep-flag
- * @description largeArc：对齐后的弧跨度 |Δ| > 180° 为 1；sweep：屏幕坐标顺时针为 1、逆时针为 0
- */
+/** 计算 SVG `<path>` `A` 命令的 `largeArc`（弧跨度绝对值 > 180° 时为 1）与 `sweep`（屏幕坐标顺时针为 1，逆时针为 0）标志 */
 const arcSvgFlags = (
   startAngleDeg: number,
   endAngleDeg: number,
@@ -23,10 +20,7 @@ const arcSvgFlags = (
   };
 };
 
-/**
- * 把单个 ellipseArc 命令编码为 SVG d 片段（按需拆 360° 退化）
- * @description SVG A 命令在弧跨度 = 360° 时退化为零长（起点==终点 → 不画）；拆成两段半弧绕过。其他跨度直接一段。返回的字符串数组按序拼到 d
- */
+/** 将单个 `arc` / `ellipseArc` 命令编码为 SVG `d` 片段数组；跨度达 360° 时拆成两段半弧以避免起终点重合退化 */
 const ellipseArcTokens = (command: ArcCommand, round: (n: number) => number): Array<string> => {
   const { start: startAngle, end: endAngle, direction } = commandArcSweep(command);
   const rx = command.kind === 'arc' ? command.radius : command.radiusX;

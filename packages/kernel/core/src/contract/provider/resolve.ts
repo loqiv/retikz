@@ -63,7 +63,7 @@ const findProvider = (index: ProviderIndex, key: CoreProviderKey): ProviderEntry
 const buildProviderIndex = (
   options: CoreProviderDependenciesResolveOptions,
 ): { index: ProviderIndex; roots: Array<CoreProviderKey>; definitions: CoreProviderDefinitions } => {
-  /** 写入完整 Core 提供者键对应的提供者 */
+  // 写入完整 Core 提供者键对应的提供者
   const setProvider = (index: ProviderIndex, entry: ProviderEntry): void => {
     if (entry.key.capability === ProviderCapability.Composite) {
       const namespaceProviders = index.composites.get(entry.key.namespace);
@@ -85,7 +85,7 @@ const buildProviderIndex = (
     capabilityProviders.set(entry.key.name, entry);
   };
 
-  /** 判断两组有序依赖是否逐项使用相同完整 key */
+  // 判断两组有序依赖是否逐项使用相同完整 key
   const isProviderDependencyListEqual = (
     left: ReadonlyArray<CoreProviderKey>,
     right: ReadonlyArray<CoreProviderKey>,
@@ -157,14 +157,14 @@ const collectReachableProviders = (
   index: ProviderIndex,
   roots: ReadonlyArray<CoreProviderKey>,
 ): Array<ProviderEntry> => {
-  /** 已完成访问的提供者，依赖排在消费方之前，每个提供者仅追加一次 */
+  // 已完成访问的提供者，依赖排在消费方之前，每个提供者仅追加一次
   const ordered: Array<ProviderEntry> = [];
-  /** 本次闭包遍历的提供者状态 Map，区分当前递归链与已完成节点 */
+  // 本次闭包遍历的提供者状态 Map，区分当前递归链与已完成节点
   const providerStateMap = new Map<ProviderEntry, 'visiting' | 'visited'>();
-  /** 当前递归链，进入时压栈、退出时弹栈，用于报告依赖路径 */
+  // 当前递归链，进入时压栈、退出时弹栈，用于报告依赖路径
   const providerStack: Array<ProviderEntry> = [];
 
-  /** 递归访问依赖，完成后追加到依赖优先输出 */
+  // 递归访问依赖，完成后追加到依赖优先输出
   const visitProvider = (key: CoreProviderKey, parent?: ProviderEntry): void => {
     const entry = findProvider(index, key);
     if (entry === undefined) {
@@ -240,7 +240,7 @@ const appendDefinition = (
   capability: ProviderCapability,
   definition: CoreProviderDefinition,
 ): void => {
-  /** 把定义放入其所属的编译选项集合 */
+  // 把定义放入其所属的编译选项集合
   const appendByCapability = (): void => {
     switch (capability) {
       case ProviderCapability.Shape:
@@ -349,7 +349,7 @@ const freezeResolvedDefinitions = (definitions: MutableCoreProviderDefinitions):
 export const resolveCoreProviderDependencies = (
   options: CoreProviderDependenciesResolveOptions,
 ): CoreProviderDefinitions => {
-  /** 判断定义标识是否与提供者键相同 */
+  // 判断定义标识是否与提供者键相同
   const doesDefinitionMatchKey = (key: CoreProviderKey, definition: CoreProviderDefinition): boolean => {
     const identity = readDefinitionIdentity(key.capability, definition);
     return key.capability === ProviderCapability.Composite

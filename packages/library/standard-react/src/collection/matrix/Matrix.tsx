@@ -7,7 +7,7 @@ import type { FC, ReactNode } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
 import type { StandardEmbeddableComponent } from '../../embeddable-component';
-import type { CellProps } from '../cell';
+import type { CollectionCellItem } from '../cell';
 import { collectCellMarkers, convertDrawableCell, markerCell } from '../cell';
 import { MatrixCell } from './MatrixCell';
 import { MatrixRow } from './MatrixRow';
@@ -21,7 +21,7 @@ export type MatrixProps = Omit<IRMatrix, 'namespace' | 'type' | 'items' | 'data'
   (
     | {
         /** 按行组织的显式二维单元格数组，与 `data`、`skeleton`、`children` 互斥；每格支持纯文本字符串或单元格配置对象 */
-        items: Array<Array<string | CellProps>>;
+        items: Array<Array<string | CollectionCellItem>>;
         data?: never;
         skeleton?: never;
         children?: never;
@@ -57,14 +57,7 @@ export type MatrixProps = Omit<IRMatrix, 'namespace' | 'type' | 'items' | 'data'
       }
   );
 
-/**
- * 将 `Matrix` 组件属性转换为 Vanilla `InputMatrix` 输入，透传 `skeleton` 与 `data` 入口，或收集 `items` 与 `MatrixRow`、`MatrixCell` 子节点中的二维单元格内容
- * @description 通过 `items` 传入的纯字符串项在转换后保持字符串简写形式，其余单元格则会按行列顺序完成图形子节点转换并还原为二维数组
- * @param props 由 React 收集器提取的原始组件属性对象
- * @param context React 嵌入转换上下文
- * @returns 可交给 `matrixInputEmbedAdapter` 下沉的 `InputMatrix` 输入对象
- * @throws {RetikzStandardError} JSX 中存在非法行或单元格子节点，或某个单元格未生成恰好一个图形节点时抛出 `RetikzStandardErrorCode.AuthoringInvalid`
- */
+/** 将 `Matrix` 组件属性转换为 Vanilla `InputMatrix`（透传 `skeleton`/`data`，或收集 `items`/`MatrixRow`/`MatrixCell` 并保留 `items` 纯字符串简写）；结构或单元格图形数非法时抛出 `AuthoringInvalid` 错误 */
 const createMatrixInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const { items, data, skeleton, children, dataExpand, ...input } = mapReactItemKey(props as MatrixProps);
   if (skeleton !== undefined) return { ...input, skeleton } satisfies InputMatrix;

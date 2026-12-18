@@ -13,7 +13,7 @@ import { resolveFormatRegistry } from './definitions';
  * @returns 更新后的字段类型映射与按字段名索引的值解析函数映射
  * @throws {RetikzDataError} 格式名称未注册，或字段显式声明的 `type` 与格式蕴含类型冲突
  */
-export const collectFormatFields = (
+export const resolveFieldFormats = (
   model: IRDataModel | undefined,
   baseTypes: FieldMeasurementTypeMap,
   userSourceFields: Set<string>,

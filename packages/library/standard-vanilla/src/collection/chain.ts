@@ -75,13 +75,7 @@ export type InputChain = Omit<
       }
   );
 
-/**
- * 将链连接线的 Vanilla 路径配置归一化为 `IRChainConnection`
- * @description 通过 `normalizePathArrow` 展开 `arrow` 箭头简写，保留其余路径外观与标记配置；
- * 当输入显式声明了 `arrow` 或 `marks` 时，保留显式空数组 `marks: []` 以覆盖默认连接线标记
- * @param defaultConnection 待归一化的 Vanilla 连接线配置
- * @returns 可直接写入 `IRChain` 的标准连接线配置
- */
+/** 将链连接线的 Vanilla 路径配置归一化为 `IRChainConnection`，展开 `arrow` 简写并在显式声明 `arrow` 且未传 `marks` 时补空数组 `marks: []` 以覆盖默认连接线标记 */
 const normalizeConnection = (defaultConnection: InputChainConnection): IRChainConnection => {
   const { path: inputPath, ...connection } = defaultConnection;
   if (inputPath === undefined) return connection;

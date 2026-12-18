@@ -1,4 +1,10 @@
-import type { PathCommand, PathDefinitionLayout, PathLayoutPart, PathDefinitionConfig, PathLabel } from '@retikz/core';
+import type {
+  PathCommand,
+  PathDefinitionLayout,
+  PathLayoutPart,
+  PathDefinitionConfig,
+  HostPathLabel,
+} from '@retikz/core';
 
 import type { RibbonCapDefinition } from '../cap-contract';
 import type { RibbonWidthProfileDefinition } from '../profile-contract';
@@ -12,15 +18,9 @@ import type { RibbonLayoutOptions, RibbonLike, RibbonSegment } from './types';
 import { widthFunction, calculateSampleCount } from './width';
 
 /** 已合并宿主默认配置并保留带状路径内外放置方式的标签配置 */
-type CompiledRibbonLabel = { label: PathLabel } & Pick<IRRibbonLabel, 'placement'>;
+type CompiledRibbonLabel = { label: HostPathLabel } & Pick<IRRibbonLabel, 'placement'>;
 
-/**
- * 归一化带状路径标签列表并补全宿主标签默认属性
- * @description 未显式指定 `side` 时，斜向标签或内置于带状区域内部的标签默认居中对齐（`'center'`），其余标签默认置于上方（`'top'`）
- * @param label 单个标签、标签数组或未配置
- * @param context 提供宿主标签解析服务的编译上下文
- * @returns 解析完成后的标签配置数组
- */
+/** 归一化带状路径标签列表并补全宿主默认值。未指定 `side` 时斜向或内置标签默认 `'center'`，其余默认 `'top'` */
 const resolveRibbonLabels = (
   label: IRRibbonLabel | Array<IRRibbonLabel> | undefined,
   context: RibbonLayoutOptions,
@@ -36,18 +36,7 @@ const resolveRibbonLabels = (
   }));
 };
 
-/**
- * 为每条沿路径标签采样中心线附着点、切向及相对带状边缘的法向偏移量
- * @description 根据对齐方式与标签所在侧计算中心线到对应边界的距离，再按 `placement` 决定向带状内部缩进或向外侧偏移
- * @param segments 按路径顺序排列的中心线段列表
- * @param totalLength 中心线总弧长
- * @param labels 已补全默认值的标签配置列表
- * @param widthAt 按归一化位置返回带宽的求值函数
- * @param endpointAxes 起终点显式端面轴向覆盖
- * @param align 带状区域相对中心线的对齐方式
- * @param round 输出坐标取整函数
- * @returns 与 `labels` 一一对应的采样位置、切向与侧向偏移结果数组
- */
+/** 为沿路径标签采样中心线附着点、切向及相对带状边缘的法向偏移量，按 `align` 与 `placement` 决定内外偏移 */
 const materializedSamples = (
   segments: ReadonlyArray<RibbonSegment>,
   totalLength: number,
@@ -95,17 +84,7 @@ export type RibbonLayoutOutput = {
   labels: Array<PathLayoutPart<'labels'>>;
 };
 
-/**
- * 计算带状路径的局部轮廓、标签位置和占位
- * @description `boundary` 模式直接物化上下两条边界曲线并首尾封口；`centerline` 模式先物化中心线并解析宽度、
- * 采样密度与起终点端帽，生成带状闭合轮廓后再依次布局沿路径标签与端点边界标签
- * @param path 已通过 schema 解析的带状路径定义配置
- * @param context 宿主编译器提供的路径物化、坐标取整、标签布局服务
- * @param profileRegistry 可用的宽度轮廓定义注册表
- * @param capRegistry 可用的端帽定义注册表
- * @returns 用于发射的轮廓、标签引用与完整占位点集
- * @throws 当宽度轮廓或端帽未注册、或几何计算非法时抛出 `RetikzExtensionError`
- */
+/** 计算带状路径的局部轮廓、标签位置与占位点集（支持 `boundary` 与 `centerline` 模式）。宽度轮廓或端帽未注册或几何非法时抛出 `RetikzExtensionError` */
 export const layoutRibbonPath = (
   path: PathDefinitionConfig<CanonicalRibbonPath>,
   context: RibbonLayoutOptions,

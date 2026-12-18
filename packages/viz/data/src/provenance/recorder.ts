@@ -1,6 +1,6 @@
+import type { DataRecord } from '../_shared';
 import { RetikzDataError } from '../error';
 import { readFieldPath } from '../model';
-import type { DataRecord } from '../shared';
 import type {
   DataLineageEvent,
   DataLineageOptions,
@@ -16,10 +16,7 @@ import { readSourceIndicesOf } from './source';
 /** `summary` 模式下默认最多保留的来源索引条数 */
 const DEFAULT_SOURCE_IDENTITY_LIMIT = 20;
 
-/**
- * 血缘记录器内部使用的归一化配置
- * @description 已补齐所有开关默认值，并将行样本与计算详情收敛为显式白名单或 `false`
- */
+/** 血缘记录器内部使用的归一化配置，已补齐所有开关默认值并将行样本与计算详情收敛为显式白名单或 `false` */
 type CanonicalDataLineageOptions = {
   /** 来源索引摘要策略；`false` 表示不记录来源索引 */
   sourceIdentity: false | Required<DataSourceIdentityOptions>;

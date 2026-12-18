@@ -56,13 +56,7 @@ type StarGeometry = {
   aabbHalfAxes: BoundsHalfAxes;
 };
 
-/**
- * 按外尖与内凹交替排列的序号计算单个星形顶点的局部坐标
- * @description 偶数序号对应外尖顶点，奇数序号对应内凹顶点
- * @param params 星形参数
- * @param index 顶点序号，范围为 `0` 到 `2 * params.points - 1`
- * @returns 相对星形中心的二维局部坐标
- */
+/** 计算单个星形顶点的局部坐标，偶数序号对应外尖、奇数序号对应内凹 */
 const starVertex = (params: StarShapeParams, index: number): Position => {
   const angle = ((params.rotate ?? 0) + index * (180 / params.points) - 90) * DEG_TO_RAD;
   const radius = index % 2 === 0 ? params.outerRadius : params.innerRadius;
@@ -86,11 +80,7 @@ const starHalfAxes = (params: StarShapeParams): BoundsHalfAxes => {
   return { halfWidth: maxAbsX, halfHeight: maxAbsY };
 };
 
-/**
- * 计算星形的全部局部顶点及关于中心对称的轴对齐包围盒半轴
- * @param params 星形参数
- * @returns 包含局部顶点数组与外接半轴的派生几何
- */
+/** 计算星形的全部局部顶点及关于中心对称的轴对齐包围盒半轴 */
 const starGeometry = (params: StarShapeParams): StarGeometry => {
   const count = 2 * params.points;
   const vertices = new Array<Position>(count);
@@ -109,12 +99,7 @@ const starGeometry = (params: StarShapeParams): StarGeometry => {
   return { vertices, aabbHalfAxes: { halfWidth: maxAbsX, halfHeight: maxAbsY } };
 };
 
-/**
- * 将星形各顶点直接变换到节点所在的世界坐标系
- * @param rect 节点的中心包围盒与旋转变换信息
- * @param params 星形参数
- * @returns 世界坐标系下的闭合星形顶点数组
- */
+/** 将星形各顶点直接变换到节点所在的世界坐标系 */
 const worldVertices = (rect: CenteredBox, params: StarShapeParams): Array<Position> => {
   // 发射路径与边界查询仅消费世界顶点，直接逐点变换以避免额外计算半轴或保留局部顶点数组
   const vertices = new Array<Position>(2 * params.points);

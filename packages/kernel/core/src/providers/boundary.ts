@@ -8,7 +8,7 @@ import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
 import { BoundaryFit, BuiltinShape } from '../schemas';
 import { boundsConnectionEnvelope } from '../shared';
 import { buildProviderRegistry } from './registry';
-import { ellipseShape, rectangle } from './shape';
+import { ellipseShape, rectangleShape } from './shape';
 
 const builtinBoundaryParamsSchema = strictObject({
   fit: zodEnum(BoundaryFit)
@@ -68,8 +68,8 @@ const rectangleBoundary = defineBoundary({
       params.gap,
       BuiltinShape.Rectangle,
     ),
-  computeBoundaryPoint: rectangle.computeBoundaryPoint,
-  resolveAnchor: rectangle.resolveAnchor,
+  computeBoundaryPoint: rectangleShape.computeBoundaryPoint,
+  resolveAnchor: rectangleShape.resolveAnchor,
 });
 
 /** 椭圆连接面：通过视觉外接矩形的外接椭圆复用 ellipse shape 几何 */

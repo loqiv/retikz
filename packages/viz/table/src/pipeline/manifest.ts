@@ -37,16 +37,7 @@ const alignmentError = (detail: string): never => {
   throw new RetikzTableError(`table: internal cell alignment: ${detail}`);
 };
 
-/**
- * 根据规范语义模型、布局几何、可见边框与溯源上下文构造表格布局清单
- * @param tableId 可选的公开表格标识
- * @param model 规范语义表格模型
- * @param layout 已求解的表格轨道与单元格几何
- * @param borderEdges 已合并的可见边框线段列表
- * @param manifestContext 样式、呈现、规则与视觉编码的溯源上下文
- * @returns 符合 `TableLayoutManifestSchema` 结构的清单对象
- * @throws {RetikzTableError} 当布局几何、呈现结果或单元格计划与语义模型无法逐项对齐时抛出
- */
+/** 根据规范语义模型、布局几何、可见边框与溯源上下文构造表格布局清单；布局、呈现或计划与语义模型无法逐项对齐时抛出错误 */
 export const buildTableLayoutManifest = (
   tableId: string | undefined,
   model: SemanticTableModel,

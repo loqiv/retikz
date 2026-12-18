@@ -72,11 +72,7 @@ const contrastingBlackOrWhite = (color: ParsedCssColor): '#000000' | '#ffffff' =
   return blackContrast >= whiteContrast ? '#000000' : '#ffffff';
 };
 
-/**
- * 将节点的 auto-contrast 文字色解析为对比度更高的黑色或白色
- * @description 仅对可解析且完全不透明的纯色填充计算；其余情况发出警告并使用 currentColor。没有内容继承文字色时移除该配置
- * @template TNode 需要解析对比文字色的节点类型，保留其它节点字段
- */
+/** 将节点的 auto-contrast 文字色解析为高对比度黑或白；仅对不透明纯色填充生效，其余警告回退 `currentColor`，无消费者时移除该配置 */
 export const resolveNodeTextColor = <TNode extends NodePrimaryColorSource>(
   node: TNode,
   labelDefault: IRNodeLabelDefault,

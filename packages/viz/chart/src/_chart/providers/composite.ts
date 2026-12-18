@@ -23,11 +23,7 @@ import { resolveChartProviderRegistry } from './registry';
 import { resolveChartFromProvider } from './resolve';
 import type { ChartProviderContribution, ChartProviderRegistry, ChartRecipeProviderContribution } from './types';
 
-/**
- * 创建指定 family 对应的 Core composite provider key
- * @param family Chart family 名称
- * @returns 冻结的 Core composite provider key
- */
+/** 创建指定 family 对应的冻结 Core composite provider key */
 export const chartProviderKeyOf = (family: string): CompositeCoreProviderKey =>
   Object.freeze({ capability: 'composite', namespace: CHART_NAMESPACE, type: family });
 
@@ -58,12 +54,7 @@ const chartProposalOf = (
   };
 };
 
-/**
- * 根据当前活跃的配方注册表创建支持布局协商的 Chart composite 定义
- * @param registry 当前编译边界的 Chart provider 注册表
- * @returns Core composite 定义
- * @throws {RetikzChartError} 当 `registry.recipes` 为空时抛出 `CHART_PROVIDER_REGISTRY_INVALID`
- */
+/** 根据当前活跃的配方注册表创建支持布局协商的 Chart composite 定义；`registry.recipes` 为空时抛出 `CHART_PROVIDER_REGISTRY_INVALID` */
 export const createChartDefinition = (
   registry: ChartProviderRegistry,
 ): CompositeDefinition<IRChartSource, IRChartSource, LayoutChildHandle, typeof CHART_NAMESPACE, string> => {
@@ -153,12 +144,7 @@ export const makeChartDefinition: CoreDependencyProvider<ChartRecipeProviderCont
 /** 当前 Chart provider 使用的稳定依赖顺序 */
 const CHART_PROVIDER_DEPENDENCIES = Object.freeze([surfaceProvider.key, flexLayoutProvider.key, plotProviderKey]);
 
-/**
- * 为具体 chartType 创建携带其配方、主题与运行期定义的 provider contribution
- * @template TSource 当前 chartType 的精确 Chart Source IR 类型
- * @param input 包含所属 family、配方定义、可选命名主题及 Plot lowering 选项的配置对象
- * @returns 可注入 Core 编译流程的 Chart provider contribution
- */
+/** 为具体 chartType 创建携带其配方、主题与运行期定义的 provider contribution */
 export const createChartProviderContribution = <TSource extends IRChartSource>(
   input: Readonly<{
     /** 当前 provider 所属的稳定 Chart family */

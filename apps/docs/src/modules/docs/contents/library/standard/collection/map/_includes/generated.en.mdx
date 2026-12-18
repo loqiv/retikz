@@ -53,13 +53,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member        | Type                                                                                    | Default | Description                                                        |
-| ------------- | --------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------ |
-| `children?`   | `never`                                                                                 | —       | —                                                                  |
-| `data?`       | `never`                                                                                 | —       | —                                                                  |
-| `dataExpand?` | `never`                                                                                 | —       | —                                                                  |
-| `entries`     | `Array<{`<br />`key: string \| CellProps;`<br />`value: string \| CellProps;`<br />`}>` | —       | Explicit key/value pairs, with text or styled cells on either side |
-| `skeleton?`   | `never`                                                                                 | —       | —                                                                  |
+| Member        | Type                                                                                                      | Default | Description                                                        |
+| ------------- | --------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------ |
+| `children?`   | `never`                                                                                                   | —       | —                                                                  |
+| `data?`       | `never`                                                                                                   | —       | —                                                                  |
+| `dataExpand?` | `never`                                                                                                   | —       | —                                                                  |
+| `entries`     | `Array<{`<br />`key: string \| CollectionCellItem;`<br />`value: string \| CollectionCellItem;`<br />`}>` | —       | Explicit key/value pairs, with text or styled cells on either side |
+| `skeleton?`   | `never`                                                                                                   | —       | —                                                                  |
 
 </ApiTable>
 
@@ -117,8 +117,8 @@ export type MapProps = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | '
         skeleton?: never;
         data?: never;
         entries: Array<{
-          key: string | CellProps;
-          value: string | CellProps;
+          key: string | CollectionCellItem;
+          value: string | CollectionCellItem;
         }>;
         children?: never;
         dataExpand?: never;

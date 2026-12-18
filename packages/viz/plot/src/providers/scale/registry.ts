@@ -11,7 +11,7 @@ export const BUILTIN_PLOT_SCALES = data.BUILTIN_SCALES;
  * @returns 按比例尺类型名称索引的注册表
  * @throws {RetikzPlotError} 当自定义比例尺定义存在冲突或非法配置时抛出
  */
-export const resolveScaleRegistry = (
+export const resolvePlotScaleRegistry = (
   custom: ReadonlyArray<data.ScaleDefinition> = [],
 ): Map<string, data.ScaleDefinition> => {
   try {

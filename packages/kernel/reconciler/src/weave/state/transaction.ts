@@ -69,10 +69,7 @@ export class WeaveTransaction {
     return owner.pending;
   }
 
-  /**
-   * 获取候选状态中可安全修改的属性；同批首次写入浅拷贝，之后复用副本
-   * @remarks 仅支持 Map、Set、Array；内部成员仍只读共享，可选属性不存在时不自动创建
-   */
+  /** 获取候选状态中可安全修改的 Map / Set / Array 属性（同批首次写入浅拷贝，之后复用副本）；内部成员仍只读共享，属性缺失时抛出错误而不自动创建 */
   editStateAttribute<
     TOwner extends WeaveStateOwner,
     TKey extends keyof WeaveStateOf<TOwner> & WeaveAttributeKey<WeaveStateOf<TOwner>>,

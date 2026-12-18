@@ -15,10 +15,7 @@ import type { IRPlotMark, IRPlotMarkPlacement } from '../../schemas';
 /** 单个 Mark 对各 role 提出的最终 range inset */
 type MarkPlacementRangeOverrides = Partial<Record<DimensionRole, readonly [number, number]>>;
 
-/**
- * 在最终 Mark lowering 前解析 role-space containment，并提议收窄后的 role ranges
- * @description 只读 Definition.measure，不执行 initializer；最终 frame 会用提议 range 重新解析 guide 与 mark
- */
+/** 在最终 Mark lowering 前仅基于 measure 解析 role-space containment 并提议收窄后的 role ranges，不执行 initializer */
 export const calculateMarkPlacementRangeOverrides = (
   resolution: { definition: AnyMarkDefinition; operation: IRPlotMark },
   rows: Array<DataRecord>,

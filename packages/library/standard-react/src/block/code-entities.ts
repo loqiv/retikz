@@ -1,14 +1,14 @@
 import { convertReactToInputScene, mapReactItemKey } from '@retikz/react';
 import type { ReactInputEmbedContext, WithReactItemKey } from '@retikz/react';
 import {
-  classBlockAdapter,
-  functionBlockAdapter,
-  instanceBlockAdapter,
-  logicBlockAdapter,
-  moduleBlockAdapter,
-  objectBlockAdapter,
-  packageBlockAdapter,
-  typeBlockAdapter,
+  classBlockInputEmbedAdapter,
+  functionBlockInputEmbedAdapter,
+  instanceBlockInputEmbedAdapter,
+  logicBlockInputEmbedAdapter,
+  moduleBlockInputEmbedAdapter,
+  objectBlockInputEmbedAdapter,
+  packageBlockInputEmbedAdapter,
+  typeBlockInputEmbedAdapter,
 } from '@retikz/standard-vanilla/block';
 import type { CodeEntityKind, CodeEntityOptions, FunctionBody, FunctionBodyItem } from '@retikz/standard/block';
 import type { InputChild, InputEmbedAdapter } from '@retikz/vanilla';
@@ -42,12 +42,7 @@ export type LogicBlockProps = WithReactItemKey<Omit<CodeEntityOptions<'logicBloc
 /** 判断逻辑区条目是否为待收集的 React 绘图元素 */
 const isBodyDrawing = (row: FunctionBodyItem<ReactElement>): row is ReactElement => isValidElement(row);
 
-/**
- * 将逻辑区条目数组中的 React 绘图元素转换为核心场景子节点，纯文本与结构化键值字段保持原样
- * @param items 逻辑区条目数组
- * @param prefix 用于为嵌入式绘图生成稳定子标识的前缀
- * @returns 转换后可交由底层适配器消费的逻辑区条目数组
- */
+/** 将逻辑区条目数组中的 React 绘图元素转换为核心场景子节点，纯文本与结构化字段保持原样 */
 const convertBodyItems = (
   items: ReadonlyArray<FunctionBodyItem<ReactElement>>,
   prefix: string,
@@ -73,13 +68,7 @@ const convertBodyItems = (
   return result;
 };
 
-/**
- * 预处理 `FunctionBlock` 与 `LogicBlock` 的 `body` 属性，递归转换数组或分组子区中嵌入的 React 绘图元素
- * @description 当 `body` 省略、为纯字符串或不含任何 React 绘图元素时直接原样透传
- * @param props 组件元素上声明的原始属性对象
- * @param context 当前嵌入节点的场景收集上下文
- * @returns 替换嵌入式 React 元素为标准场景子节点后的属性对象
- */
+/** 预处理 `FunctionBlock`/`LogicBlock` 的 `body` 属性，递归转换嵌入的 React 绘图元素；省略、纯字符串或无绘图元素时原样透传 */
 const createBodyEmbedProps = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const mapped = mapReactItemKey(props);
   const body = (mapped as { body?: FunctionBody<ReactElement> }).body;
@@ -106,14 +95,7 @@ const createBodyEmbedProps = (props: Readonly<Record<string, unknown>>, context:
   return changed ? { ...mapped, body: { sections } } : mapped;
 };
 
-/**
- * 创建绑定到对应 `@retikz/standard-vanilla/block` 适配器的代码实体 React 嵌入组件
- * @template TProps 组件接受的 React 属性类型
- * @param displayName 组件在开发工具与诊断信息中的显示名称
- * @param adapter 负责将输入降级为标准库复合图元的 `InputEmbedAdapter`
- * @param createInputEmbedProps 可选的属性预处理钩子，用于转换嵌套的 React 绘图元素
- * @returns 已挂载嵌入元信息的 `StandardEmbeddableComponent`
- */
+/** 创建绑定到对应 `@retikz/standard-vanilla/block` 适配器的代码实体 React 嵌入组件 */
 const createEntityComponent = <TProps>(
   displayName: string,
   adapter: InputEmbedAdapter<TProps>,
@@ -135,7 +117,7 @@ const createEntityComponent = <TProps>(
  */
 export const ObjectBlock: StandardEmbeddableComponent<CodeEntityReactProps<'objectBlock'>> = createEntityComponent(
   StandardDisplayName.ObjectBlock,
-  objectBlockAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'objectBlock'>>,
+  objectBlockInputEmbedAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'objectBlock'>>,
 );
 
 /**
@@ -144,7 +126,7 @@ export const ObjectBlock: StandardEmbeddableComponent<CodeEntityReactProps<'obje
  */
 export const TypeBlock: StandardEmbeddableComponent<CodeEntityReactProps<'typeBlock'>> = createEntityComponent(
   StandardDisplayName.TypeBlock,
-  typeBlockAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'typeBlock'>>,
+  typeBlockInputEmbedAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'typeBlock'>>,
 );
 
 /**
@@ -153,7 +135,7 @@ export const TypeBlock: StandardEmbeddableComponent<CodeEntityReactProps<'typeBl
  */
 export const ClassBlock: StandardEmbeddableComponent<CodeEntityReactProps<'classBlock'>> = createEntityComponent(
   StandardDisplayName.ClassBlock,
-  classBlockAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'classBlock'>>,
+  classBlockInputEmbedAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'classBlock'>>,
 );
 
 /**
@@ -162,7 +144,7 @@ export const ClassBlock: StandardEmbeddableComponent<CodeEntityReactProps<'class
  */
 export const InstanceBlock: StandardEmbeddableComponent<CodeEntityReactProps<'instanceBlock'>> = createEntityComponent(
   StandardDisplayName.InstanceBlock,
-  instanceBlockAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'instanceBlock'>>,
+  instanceBlockInputEmbedAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'instanceBlock'>>,
 );
 
 /**
@@ -171,7 +153,7 @@ export const InstanceBlock: StandardEmbeddableComponent<CodeEntityReactProps<'in
  */
 export const PackageBlock: StandardEmbeddableComponent<CodeEntityReactProps<'packageBlock'>> = createEntityComponent(
   StandardDisplayName.PackageBlock,
-  packageBlockAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'packageBlock'>>,
+  packageBlockInputEmbedAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'packageBlock'>>,
 );
 
 /**
@@ -180,7 +162,7 @@ export const PackageBlock: StandardEmbeddableComponent<CodeEntityReactProps<'pac
  */
 export const ModuleBlock: StandardEmbeddableComponent<CodeEntityReactProps<'moduleBlock'>> = createEntityComponent(
   StandardDisplayName.ModuleBlock,
-  moduleBlockAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'moduleBlock'>>,
+  moduleBlockInputEmbedAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'moduleBlock'>>,
 );
 
 /**
@@ -189,7 +171,7 @@ export const ModuleBlock: StandardEmbeddableComponent<CodeEntityReactProps<'modu
  */
 export const FunctionBlock: StandardEmbeddableComponent<FunctionBlockProps> = createEntityComponent(
   StandardDisplayName.FunctionBlock,
-  functionBlockAdapter as unknown as InputEmbedAdapter<FunctionBlockProps>,
+  functionBlockInputEmbedAdapter as unknown as InputEmbedAdapter<FunctionBlockProps>,
   createBodyEmbedProps,
 );
 
@@ -199,6 +181,6 @@ export const FunctionBlock: StandardEmbeddableComponent<FunctionBlockProps> = cr
  */
 export const LogicBlock: StandardEmbeddableComponent<LogicBlockProps> = createEntityComponent(
   StandardDisplayName.LogicBlock,
-  logicBlockAdapter as unknown as InputEmbedAdapter<LogicBlockProps>,
+  logicBlockInputEmbedAdapter as unknown as InputEmbedAdapter<LogicBlockProps>,
   createBodyEmbedProps,
 );

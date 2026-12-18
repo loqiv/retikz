@@ -341,11 +341,7 @@ const buildRootSubtree = (
   });
 };
 
-/**
- * 在 resource/layout/full reconcile 中按 SceneIdentity 保留稳定 primitive occurrence
- * @description resource head 先按 canonical descriptor key 创建或更新，随后切换 primitive consumer，最后才移除多余旧 head；
- *   稳定 key 原地更新时没有 handle 释放，任一后续失败由同一 journal 逆序恢复 resource 与 consumer
- */
+/** 在 resource/layout/full reconcile 中按 `SceneIdentity` 保留稳定图元 occurrence；按规范键先更新 resource head、再切换 consumer、最后移除旧 head，任一失败由同一 journal 逆序回滚 */
 export const reconcileFullIdentityDocument = (
   host: SVGSVGElement,
   descriptor: SvgNode,

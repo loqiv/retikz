@@ -52,11 +52,7 @@ export const requireCoordinateDefinition = (
   return definition;
 };
 
-/**
- * 校验内置 mark 的 encoding key 是否属于当前坐标系角色
- * @description schema 允许未知 key 承载自定义坐标系位置角色；lowering 必须按 active CoordinateDefinition.roles
- *   fail-loud，避免把 `size` / `opacity` 这类拼错或误放进 encoding 的字段静默当成无效位置角色
- */
+/** 校验内置 mark 的位置编码与属性键是否属于当前坐标系角色，未识别角色直接报错 */
 const assertKnownPositionEncodingRoles = (
   coordinateType: string,
   roles: ReadonlyArray<DimensionRole>,
@@ -79,10 +75,7 @@ const assertKnownPositionEncodingRoles = (
   }
 };
 
-/**
- * 按坐标系合法集校验每根 axis guide 的 dimension
- * @description 非法 dimension（如 cartesian 下 'angle'）fail-loud，给出清晰错误
- */
+/** 按坐标系合法角色集校验每根 axis guide 的 dimension，非法维度直接报错 */
 const assertValidGuideDimensions = (
   coordinateType: string,
   roles: ReadonlyArray<DimensionRole>,
@@ -99,10 +92,7 @@ const assertValidGuideDimensions = (
   }
 };
 
-/**
- * 按坐标系必填角色集校验每个位置图元的编码
- * @description 区间图元的 `extent` 与 `full` 边界不消费该角色的位置通道；其余图元缺少任一必填角色时报错
- */
+/** 按坐标系必填角色集校验每个位置图元的编码；区间图元的 `extent` 与 `full` 边界豁免对应角色 */
 const assertRequiredPositionChannels = (
   coordinateType: string,
   roles: ReadonlyArray<DimensionRole>,
@@ -135,11 +125,7 @@ const assertRequiredPositionChannels = (
   }
 };
 
-/**
- * 按坐标系解析出 mark / guide 共用的投影帧 + 下沉 guide 层
- * @description cartesian：x/y 角色绑 x/y scale、走 plotArea + 直线轴；polar：angle/radius 角色、走 polar layout + 弧 / 辐条轴。
- *   抽成纯函数使 mark 下沉与 locator 共用同一投影，杜绝两套投影漂移
- */
+/** 按坐标系解析出 mark 与 guide 共用的投影帧及下沉 guide 层，确保 mark 下沉与 locator 投影一致 */
 export const resolveCoordinateFrame = (
   source: IRPlot,
   context: CoordinateResolveContext,

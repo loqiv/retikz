@@ -120,10 +120,7 @@ export const calculateNodeLabelCenter = (
   label: Pick<NodeLabelLayout, 'centerOffset'>,
 ): Position => [layout.geometry.rect.x + label.centerOffset[0], layout.geometry.rect.y + label.centerOffset[1]];
 
-/**
- * 算 label 文本自旋角度
- * @description keepUpright 会翻转倒置文本
- */
+/** 计算标签文本自旋角度，`keepUpright` 启用时会翻转倒置文本 */
 const calculateLabelRotationDegrees = (
   label: Pick<CanonicalNodeLabel, 'position' | 'rotate' | 'keepUpright'>,
 ): number => calculateLabelRotation(label.rotate, label.keepUpright, calculateLabelPlacementVector(label.position));
@@ -159,10 +156,7 @@ export const placeNodeLabel = (
   };
 };
 
-/**
- * 节点 label 的外接点
- * @description 用于顶层 bbox / viewBox 计算
- */
+/** 计算节点标签的外接四角点，供顶层包围盒与 viewBox 汇总使用 */
 export const calculateNodeLabelExtentPoints = (
   layout: Pick<CompiledNodeLayout, 'geometry' | 'labels'>,
 ): Array<Position> => {

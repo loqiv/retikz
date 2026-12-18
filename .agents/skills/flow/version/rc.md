@@ -71,6 +71,7 @@ packaging / rc 发布候选：
 - 按依赖序 build 发布组。
 - `pnpm --filter @retikz/<pkg> publish --dry-run --no-git-checks --access public --tag next --registry https://registry.npmjs.org/`
 - 检查源码污染：`rg --files packages | rg "packages/.*/src/.*\.(d\.ts|d\.ts\.map|js)$"`
+- JSDoc 规范核验：按 [JSDoc 准确性与分级规范](../../review/focus/jsdoc.md) 对发布组（集成线发版扩大至全仓 `packages/*/*/src`）执行导出可达性清单检查，确认公开导出完整、纯包内声明无冗余标签块、函数体内无 `/** */` 且无格式违例（空 `*` 行、`@see`/`{@link}`、中文末句句号）；若涉及清理，须通过 AST 去注释零代码改动校验与复扫清零。
 - 至少用独立项目 smoke：安装目标 tag / tarball、import、typecheck、渲染最小示例。
 
 ### Stage 4 用户验收
@@ -124,7 +125,7 @@ rc 阶段整体：
 
 - 文档站核心路径可供新用户从零使用。
 - 发布后的构建产物已通过全站双语路由与默认 preview 检测。
-- API 参考与实现一致。
+- API 参考与实现一致，且发布组源码已通过 JSDoc 公开边界分级与格式核验。
 - 迁移指南覆盖 beta 阶段 breaking changes。
 - npm `next` 包可在独立项目安装并运行。
 - 剩余 TODO 均 non-blocking，并迁移到 stable 后或下一 minor 计划。

@@ -17,10 +17,7 @@ type ChartEncodingScaleConsumer = Readonly<{
   }>;
 }>;
 
-/**
- * exact recipe 中一个普通字段 slot 允许的 mapping 能力
- * @template TSlot 当前字段消费声明对应的槽位名称
- */
+/** exact recipe 中一个普通字段 slot 允许的 mapping 能力 */
 export type ChartEncodingFieldConsumer<TSlot extends string = string> = Readonly<{
   /** 当前 recipe 中被消费的字段映射槽位 */
   slot: TSlot;

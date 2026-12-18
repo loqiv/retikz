@@ -96,7 +96,7 @@ type CanvasAnimationCleanupQueue = Readonly<{
 
 type ListenerRegistration = { state: 'idle' | 'registering' | 'registered'; cleanupRequested: boolean };
 
-type VisibilityBindingDependencies = {
+type VisibilityBindingContext = {
   host: HTMLCanvasElement;
   scene: Scene;
   registry: IdClockRegistry;
@@ -256,11 +256,11 @@ const createCanvasAnimationOccurrenceIndex = (
 };
 
 /** 绑定可见性监听与 rAF 节流激活循环，支持注册期间同步重入 cleanup 的原子回收 */
-const bindCanvasVisibilityListeners = (deps: VisibilityBindingDependencies): void => {
-  const visibleIds = collectCanvasVisibleAnimationIds(deps.scene);
-  if (!deps.canSchedule() || visibleIds.size === 0 || typeof window === 'undefined') return;
+const bindCanvasVisibilityListeners = (context: VisibilityBindingContext): void => {
+  const visibleIds = collectCanvasVisibleAnimationIds(context.scene);
+  if (!context.canSchedule() || visibleIds.size === 0 || typeof window === 'undefined') return;
 
-  const activated = new Set(Array.from(visibleIds).filter(id => deps.registry.isActive(id)));
+  const activated = new Set(Array.from(visibleIds).filter(id => context.registry.isActive(id)));
   const scrollRegistration: ListenerRegistration = { state: 'idle', cleanupRequested: false };
   const resizeRegistration: ListenerRegistration = { state: 'idle', cleanupRequested: false };
   let scheduled: number | undefined;
@@ -268,21 +268,21 @@ const bindCanvasVisibilityListeners = (deps: VisibilityBindingDependencies): voi
 
   const activate = (): void => {
     scheduled = undefined;
-    if (!deps.canSchedule()) return;
+    if (!context.canSchedule()) return;
 
     let changed = false;
     for (const id of visibleIds) {
-      if (activated.has(id) || !isCanvasAnimationIdVisible(deps.host, deps.scene, id)) continue;
+      if (activated.has(id) || !isCanvasAnimationIdVisible(context.host, context.scene, id)) continue;
 
-      deps.registry.restart(id, deps.getClockTime());
+      context.registry.restart(id, context.getClockTime());
       activated.add(id);
       changed = true;
     }
 
-    if (changed) deps.onActivateChanged();
+    if (changed) context.onActivateChanged();
   };
 
-  /** 清理 listener；注册尚未返回时先关闭发布资格，由注册方在返回后接管清理 */
+  // 清理 listener；注册尚未返回时先关闭发布资格，由注册方在返回后接管清理
   const removeListener = (registration: ListenerRegistration, remove: () => void): void => {
     if (registration.state === 'idle') return;
     if (registration.state === 'registering') {
@@ -309,9 +309,9 @@ const bindCanvasVisibilityListeners = (deps: VisibilityBindingDependencies): voi
     ]);
   };
 
-  /** 外部 listener 注册返回后重新读取 registration 与 visibility gate */
+  // 外部 listener 注册返回后重新读取 registration 与 visibility gate
   const canPublishListener = (registration: ListenerRegistration): boolean =>
-    !registration.cleanupRequested && deps.canSchedule();
+    !registration.cleanupRequested && context.canSchedule();
 
   const registerListener = (registration: ListenerRegistration, register: () => void): boolean => {
     registration.state = 'registering';
@@ -327,13 +327,13 @@ const bindCanvasVisibilityListeners = (deps: VisibilityBindingDependencies): voi
     registration.state = 'registered';
     if (canPublishListener(registration)) return true;
 
-    deps.setVisibleTeardown(teardown);
+    context.setVisibleTeardown(teardown);
 
     try {
       teardown();
-      deps.clearVisibleTeardownIf(teardown);
+      context.clearVisibleTeardownIf(teardown);
     } catch (cause) {
-      deps.markNotDisposed();
+      context.markNotDisposed();
       throw cause;
     }
 
@@ -341,7 +341,7 @@ const bindCanvasVisibilityListeners = (deps: VisibilityBindingDependencies): voi
   };
 
   const schedule = (): void => {
-    if (!deps.canSchedule() || scheduled !== undefined || scheduleInProgress) return;
+    if (!context.canSchedule() || scheduled !== undefined || scheduleInProgress) return;
 
     scheduleInProgress = true;
 
@@ -356,14 +356,14 @@ const bindCanvasVisibilityListeners = (deps: VisibilityBindingDependencies): voi
       if (registration.consumed) return;
 
       scheduled = frame;
-      if (deps.canSchedule()) return;
+      if (context.canSchedule()) return;
 
       try {
         window.cancelAnimationFrame(frame);
         if (scheduled === frame) scheduled = undefined;
       } catch (cause) {
-        deps.setVisibleTeardown(teardown);
-        deps.markNotDisposed();
+        context.setVisibleTeardown(teardown);
+        context.markNotDisposed();
         throw cause;
       }
     } finally {
@@ -371,7 +371,7 @@ const bindCanvasVisibilityListeners = (deps: VisibilityBindingDependencies): voi
     }
   };
 
-  deps.setVisibleTeardown(teardown);
+  context.setVisibleTeardown(teardown);
 
   try {
     if (!registerListener(scrollRegistration, () => window.addEventListener('scroll', schedule, true))) return;
@@ -380,7 +380,7 @@ const bindCanvasVisibilityListeners = (deps: VisibilityBindingDependencies): voi
   } catch (cause) {
     try {
       teardown();
-      deps.clearVisibleTeardownIf(teardown);
+      context.clearVisibleTeardownIf(teardown);
     } catch (cleanupCause) {
       throw createCanvasVisibilitySetupError(cause, cleanupCause);
     }
@@ -467,7 +467,7 @@ export const createCanvasAnimation = (
   let clockDisposed = false;
   let clockReplacementInProgress = false;
 
-  /** 外部 animation callback 返回后重新读取 renderer animation gate */
+  // 外部 animation callback 返回后重新读取 renderer animation gate
   const isAnimationStateActive = (): boolean => enabled && !cleanupStarted;
 
   const renderFrame = (time = clock.time): void => {
@@ -482,7 +482,7 @@ export const createCanvasAnimation = (
     });
   };
 
-  /** 计算当前 Scene root 与各 occurrence timeline 的全局 envelope 终点 */
+  // 计算当前 Scene root 与各 occurrence timeline 的全局 envelope 终点
   const animationEnvelopeEnd = (): number | null => {
     const sceneDuration = sceneAnimationDurationMs(committed.scene);
     const rootDuration = sceneAnimationDurationMs({ ...committed.scene, primitives: [] });
@@ -520,7 +520,7 @@ export const createCanvasAnimation = (
     });
   };
 
-  /** 外部 cleanup 返回后重新读取 replacement gate，避免闭包状态被同步重入改写 */
+  // 外部 cleanup 返回后重新读取 replacement gate，避免闭包状态被同步重入改写
   const canContinueClockReplacement = (): boolean => !cleanupStarted && clockReplacementInProgress;
 
   const replaceClock = (time: number, shouldPlay: boolean): void => {
@@ -548,7 +548,7 @@ export const createCanvasAnimation = (
     }
   };
 
-  /** per-id play/restart/seek 后按有效时刻刷新 finite envelope，并确保新 clock 推进 */
+  // per-id play/restart/seek 后按有效时刻刷新 finite envelope，并确保新 clock 推进
   const startActiveTimelines = (): void => {
     if (!enabled || cleanupStarted) return;
 
@@ -634,7 +634,7 @@ export const createCanvasAnimation = (
     },
   });
 
-  /** 以 renderer-private token 与默认 public id 创建一组 per-id hydration controls */
+  // 以 renderer-private token 与默认 public id 创建一组 per-id hydration controls
   const createHydrationControls = (defaultId: string): HydrationAnimationControls =>
     createCanvasIdAnimationControls({
       registry: committed.registry,

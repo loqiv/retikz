@@ -1583,10 +1583,10 @@ export declare const createModuleBlock: (options: CodeEntityOptions<'moduleBlock
 
 </DocTabs>
 
-#### <ApiSourceLink label={"codeEntityContribution"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={350}>codeEntityContribution</ApiSourceLink>
+#### <ApiSourceLink label={"codeEntityProviderContribution"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={443}>codeEntityProviderContribution</ApiSourceLink>
 
 ```ts
-export declare const codeEntityContribution: CoreProviderContribution;
+export declare const codeEntityProviderContribution: CoreProviderContribution;
 ```
 
 #### <ApiSourceLink label={"CodeBlockDefinition"} path={"packages/library/standard/src/block/code/contract/types.ts"} startLine={33}>CodeBlockDefinition</ApiSourceLink>
@@ -1704,7 +1704,7 @@ export type CodeBlockTokens = Readonly<{
 | --------------- | ------------ | ------------------------------ | ------------------------------------------------------------------------------------------------ |
 | Type parameters | `TSource`    | `extends IRCodeBlock`          | Domain Source validated by a strict schema, including the public shell and stable discriminators |
 | Parameters      | `definition` | `CodeBlockDefinition<TSource>` | Domain schema and content composition callback                                                   |
-| Returns         | —            | `CodeBlockDefinition<TSource>` | The same Definition object, frozen; register through createCodeBlockContribution                 |
+| Returns         | —            | `CodeBlockDefinition<TSource>` | The same Definition object, frozen; register through createCodeBlockProviderContribution         |
 
 </ApiTable>
 
@@ -1722,7 +1722,7 @@ export declare const defineCodeBlock: <TSource extends IRCodeBlock>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCodeBlockContribution"} path={"packages/library/standard/src/block/code/composite.ts"} startLine={73}>createCodeBlockContribution</ApiSourceLink>
+#### <ApiSourceLink label={"createCodeBlockProviderContribution"} path={"packages/library/standard/src/block/code/composite.ts"} startLine={72}>createCodeBlockProviderContribution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1743,7 +1743,7 @@ export declare const defineCodeBlock: <TSource extends IRCodeBlock>(
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createCodeBlockContribution: <TSource extends IRCodeBlock>(
+export declare const createCodeBlockProviderContribution: <TSource extends IRCodeBlock>(
   definition: CodeBlockDefinition<TSource>,
 ) => CoreProviderContribution;
 ```

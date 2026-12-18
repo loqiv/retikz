@@ -16,10 +16,7 @@ type SceneIdentityMapNode<TValue> = {
   entry?: Readonly<{ value: TValue }>;
 };
 
-/**
- * 以结构化 identity path 建立经 Runtime contract 校验的值索引
- * @template TValue 与精确运行时标识关联的值类型，供 set 写入和 get 读取
- */
+/** 以结构化 identity path 建立经 Runtime contract 校验的值索引 */
 export type SceneIdentityMap<TValue> = Readonly<{
   /** 查询 exact identity 对应的值 */
   get: (identity: SceneIdentity) => TValue | undefined;
@@ -31,10 +28,7 @@ export type SceneIdentityMap<TValue> = Readonly<{
   delete: (identity: SceneIdentity) => boolean;
 }>;
 
-/**
- * 创建不拼接 identity key 的 Runtime identity 值索引
- * @template TValue 初始条目与后续索引读写使用的值类型
- */
+/** 创建基于路径 trie（不拼接 key）的 Runtime identity 值索引；初始条目存在重复路径时抛出错误 */
 export const createSceneIdentityMap = <TValue>(
   entries: ReadonlyArray<readonly [SceneIdentity, TValue]>,
 ): SceneIdentityMap<TValue> => {
@@ -96,10 +90,7 @@ type SemanticOwnerPublicIdState = {
   ambiguous: boolean;
 };
 
-/**
- * 按 semantic owner 聚合可供匿名 occurrence 继承的唯一公开 id
- * @description 一个 owner 可发射多个 primitive；重复出现同一公开 id 仍视为唯一，冲突 id 则不提供回退
- */
+/** 按 semantic owner 聚合可供匿名 occurrence 继承的唯一公开 id；同一 id 重复出现仍视为唯一，冲突 id 则不提供回退 */
 export const createSemanticOwnerPublicIdMap = (
   topology: ReadonlyArray<Readonly<{ semanticOwner: SceneIdentity; publicId?: string }>>,
 ): SceneIdentityMap<string> => {

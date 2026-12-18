@@ -1,11 +1,7 @@
 import type { TextFont, TextMeasurer } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 
-/**
- * 可打印 ASCII 字符（U+0020 至 U+007E）的水平前进量，单位为千分之一 em
- * @description 数据取自 Adobe Source Sans 3 Regular（3.052R）的字形度量
- * @see https://github.com/adobe-fonts/source-sans/blob/3.052R/OTF/SourceSans3-Regular.otf
- */
+/** 可打印 ASCII 字符（U+0020 至 U+007E）的水平前进量（单位千分之一 em），取自 Adobe Source Sans 3 Regular（3.052R）字形度量 */
 const asciiAdvances = [
   200, 289, 426, 497, 497, 824, 609, 249, 303, 303, 418, 497, 249, 311, 249, 350, 497, 497, 497, 497, 497, 497, 497,
   497, 497, 497, 249, 249, 497, 497, 497, 425, 847, 544, 588, 571, 615, 527, 494, 617, 652, 263, 480, 579, 486, 727,

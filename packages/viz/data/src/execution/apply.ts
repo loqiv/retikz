@@ -1,3 +1,4 @@
+import type { DataRecord } from '../_shared';
 import { RetikzDataError } from '../error';
 import type { DataView } from '../model';
 import { createDataView } from '../model';
@@ -16,7 +17,6 @@ import {
   tagSourceIndex,
   withGroupProvenance,
 } from '../provenance';
-import type { DataRecord } from '../shared';
 import type {
   AnyDataTransformDefinition,
   AnyDataTransformImplementation,

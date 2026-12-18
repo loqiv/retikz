@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createHistogramSpec } from '../../../../plot/tests/helpers/plot-spec-fixtures';
 import { buildPlotIR } from '../../../src/adapter';
 import { IntervalMark } from '../../../src/components/marks';
-import { PlotTransform } from '../../../src/components/transform';
+import { PlotTransform } from '../../../src/components/PlotTransform';
 
 describe('buildPlotIR 的 PlotTransform、bin、summarize 及 x0x1 直方图', () => {
   it('将声明的 bin 转换为 ir', () => {

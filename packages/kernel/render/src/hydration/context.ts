@@ -85,8 +85,8 @@ export type HydrationContext = {
 /** 命中 id 后构造上下文：控制器恒以 `handler(event, buildContext(event, id))` 调用 */
 export type HydrationContextBuilder = (event: Event, id: string) => HydrationContext;
 
-/** createCanvasIdAnimationControls 的 runtime 依赖（registry + 时钟 + 重绘） */
-export type CanvasIdControlsDependencies = {
+/** createCanvasIdAnimationControls 的运行时选项（registry + 时钟 + 重绘） */
+export type CanvasIdAnimationControlsOptions = {
   /** 按 id 的虚拟时钟登记表 */
   registry: IdClockRegistry;
   /** 当前全局时钟时刻（毫秒）；缺时钟时返回 0 */
@@ -101,8 +101,8 @@ export type CanvasIdControlsDependencies = {
   resolveIds?: (id: string) => ReadonlyArray<string> | undefined;
 };
 
-/** createContextBuilder 的 renderer 专有片段 */
-export type HydrationContextDependencies = {
+/** createContextBuilder 的 renderer 专有选项片段 */
+export type HydrationContextBuilderOptions = {
   /** 渲染后端 */
   renderer: RenderMode;
   /** figure 根（svg root / canvas） */
@@ -306,13 +306,13 @@ export const noopAnimationControls: HydrationAnimationControls = {
   seek: () => undefined,
 };
 
-/** 深度优先找首个匹配 id 的图元的 meta（同 id 共享）；无则 undefined */
-export const metaOf = (scene: Scene, id: string): JsonObject | undefined => {
-  const walk = (prims: ReadonlyArray<ScenePrimitive>): JsonObject | undefined => {
+/** 深度优先搜索首个匹配 id 的图元元数据（同 id 共享）；未命中返回 `undefined` */
+export const findSceneMeta = (scene: Scene, id: string): JsonObject | undefined => {
+  const findMetaInPrimitives = (prims: ReadonlyArray<ScenePrimitive>): JsonObject | undefined => {
     for (const prim of prims) {
       if (prim.id === id && prim.meta !== undefined) return prim.meta;
       if (prim.type === 'group') {
-        const found = walk(prim.children);
+        const found = findMetaInPrimitives(prim.children);
         if (found !== undefined) return found;
       }
     }
@@ -320,19 +320,19 @@ export const metaOf = (scene: Scene, id: string): JsonObject | undefined => {
     return undefined;
   };
 
-  return walk(scene.primitives);
+  return findMetaInPrimitives(scene.primitives);
 };
 
 /**
- * 同 id 全部图元的并集几何（scene user units）
+ * 计算同 id 全部图元的并集几何（scene user units）
  * @description 走 scene 树（累积 group transform），命中 id 的图元（叶子或 group）取其整棵子树叶子角点并集——
  *   覆盖「纯几何 Node 多平铺 shape 共享 id」与「文本 / rotate Node 单 GroupPrimitive 持 id」两种 stamp 形态。
  *   无匹配 / 无可解析几何 → undefined
  */
-export const geometryOf = (scene: Scene, id: string): HydrationGeometry | undefined => {
+export const calculateHydrationGeometry = (scene: Scene, id: string): HydrationGeometry | undefined => {
   let bbox: BBox | undefined;
 
-  const walk = (prims: ReadonlyArray<ScenePrimitive>, matrix: AffineMatrix): void => {
+  const accumulatePrimitiveGeometry = (prims: ReadonlyArray<ScenePrimitive>, matrix: AffineMatrix): void => {
     for (const prim of prims) {
       if (prim.id === id) bbox = accumulateSubtree(prim, matrix, bbox);
       if (prim.type === 'group') {
@@ -340,12 +340,12 @@ export const geometryOf = (scene: Scene, id: string): HydrationGeometry | undefi
           prim.transforms && prim.transforms.length > 0
             ? multiplyAffine(matrix, transformsToMatrix(prim.transforms))
             : matrix;
-        walk(prim.children, childMatrix);
+        accumulatePrimitiveGeometry(prim.children, childMatrix);
       }
     }
   };
 
-  walk(scene.primitives, AFFINE_IDENTITY);
+  accumulatePrimitiveGeometry(scene.primitives, AFFINE_IDENTITY);
 
   return toHydrationGeometry(bbox);
 };
@@ -434,8 +434,10 @@ export const createClockAnimationControls = (clock: ClockHandle): HydrationAnima
  *   offset / pause / active / stop，`drawScene` 经 `resolvePrimitiveAnimation` 折算各 occurrence 有效时刻。play / restart /
  *   seek 后确保时钟在跑；每次操作后重绘一帧
  */
-export const createCanvasIdAnimationControls = (deps: CanvasIdControlsDependencies): HydrationAnimationControls => {
-  const { registry, clockTime, ensurePlaying, renderFrame, defaultId, resolveIds } = deps;
+export const createCanvasIdAnimationControls = (
+  options: CanvasIdAnimationControlsOptions,
+): HydrationAnimationControls => {
+  const { registry, clockTime, ensurePlaying, renderFrame, defaultId, resolveIds } = options;
 
   const targets = (id: string | undefined): ReadonlyArray<string> => {
     if (id === undefined) return resolveIds?.(defaultId) ?? [defaultId];
@@ -498,7 +500,7 @@ export const createLayoutPointProjector =
  * @description renderer 无关骨架——meta / geometry 经 scene 按 id 聚合查询；element / point / animation 由 `sources`
  *   注入的 renderer 专有片段提供。无 scene → meta / geometry / scene 缺省。context 永远完整对象（绝不 undefined）
  */
-export const createContextBuilder = (sources: HydrationContextDependencies): HydrationContextBuilder => {
+export const createContextBuilder = (sources: HydrationContextBuilderOptions): HydrationContextBuilder => {
   const { renderer, root, scene, resolvePrimitivePaths, resolveElement, resolvePoint, makeAnimation } = sources;
 
   return (event, id) => {
@@ -509,7 +511,7 @@ export const createContextBuilder = (sources: HydrationContextDependencies): Hyd
       id,
       meta: currentScene
         ? primitivePaths === undefined
-          ? metaOf(currentScene, id)
+          ? findSceneMeta(currentScene, id)
           : metaAtPaths(currentScene, primitivePaths)
         : undefined,
       renderer,
@@ -518,7 +520,7 @@ export const createContextBuilder = (sources: HydrationContextDependencies): Hyd
       point: resolvePoint(event),
       geometry: currentScene
         ? primitivePaths === undefined
-          ? geometryOf(currentScene, id)
+          ? calculateHydrationGeometry(currentScene, id)
           : geometryAtPaths(currentScene, primitivePaths)
         : undefined,
       animation: makeAnimation(id, event),

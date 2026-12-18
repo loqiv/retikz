@@ -2,7 +2,7 @@ import type { CenteredBox, Position } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
 
 import type { PathCommand } from '../../src';
-import { polygon } from '../../src/providers/shape';
+import { polygonShape } from '../../src/providers/shape';
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
@@ -13,19 +13,19 @@ const squareRect = (size = 120): CenteredBox => ({ x: 0, y: 0, width: size, heig
 
 describe('多边形 cornerRadius — paramsSchema', () => {
   it('aspectRatio 只允许正四边形使用', () => {
-    expect(polygon.paramsSchema.parse({ sides: 4, aspectRatio: 1.8 })).toEqual({
+    expect(polygonShape.paramsSchema.parse({ sides: 4, aspectRatio: 1.8 })).toEqual({
       sides: 4,
       aspectRatio: 1.8,
     });
-    expect(() => polygon.paramsSchema.parse({ sides: 6, aspectRatio: 1.8 })).toThrow();
-    expect(() => polygon.paramsSchema.parse({ sides: 4, rotate: 15, aspectRatio: 1.8 })).toThrow();
+    expect(() => polygonShape.paramsSchema.parse({ sides: 6, aspectRatio: 1.8 })).toThrow();
+    expect(() => polygonShape.paramsSchema.parse({ sides: 4, rotate: 15, aspectRatio: 1.8 })).toThrow();
   });
 });
 
 describe('多边形 cornerRadius — 发射', () => {
   it('六边形圆角输出闭合轮廓，每个顶点连接一段短弧', () => {
     const rect = squareRect();
-    const prims = [...polygon.emit(rect, {}, round2, { sides: 6, cornerRadius: 8 })];
+    const prims = [...polygonShape.emit(rect, {}, round2, { sides: 6, cornerRadius: 8 })];
 
     expect(prims.length).toBe(1);
 
@@ -56,8 +56,8 @@ describe('多边形 cornerRadius — 边界感知', () => {
   it('polygon_boundary_aware：朝顶点方向 r>0 落 fillet 弧（≠ 尖顶点），r=0 = 尖顶点', () => {
     const rect = squareRect();
     const toward: Position = [1000, 0]; // 朝 +x 顶点方向
-    const sharp = polygon.computeBoundaryPoint(rect, toward, { sides: 4 });
-    const rounded = polygon.computeBoundaryPoint(rect, toward, { sides: 4, cornerRadius: 20 });
+    const sharp = polygonShape.computeBoundaryPoint(rect, toward, { sides: 4 });
+    const rounded = polygonShape.computeBoundaryPoint(rect, toward, { sides: 4, cornerRadius: 20 });
 
     // 朝顶点方向：尖角点离中心最远（外接半径）；倒角后该方向边界更靠近中心
     const distSharp = Math.hypot(sharp[0], sharp[1]);
@@ -73,8 +73,8 @@ describe('多边形 cornerRadius — 边界感知', () => {
   it('polygon_boundary_r0_eq_sharp：cornerRadius:0 boundary = 省略 cornerRadius', () => {
     const rect = squareRect();
     const toward: Position = [300, 130];
-    const omitted = polygon.computeBoundaryPoint(rect, toward, { sides: 5, rotate: 12 });
-    const zero = polygon.computeBoundaryPoint(rect, toward, { sides: 5, rotate: 12, cornerRadius: 0 });
+    const omitted = polygonShape.computeBoundaryPoint(rect, toward, { sides: 5, rotate: 12 });
+    const zero = polygonShape.computeBoundaryPoint(rect, toward, { sides: 5, rotate: 12, cornerRadius: 0 });
 
     expect(zero[0]).toBeCloseTo(omitted[0], 9);
     expect(zero[1]).toBeCloseTo(omitted[1], 9);
@@ -85,8 +85,8 @@ describe('多边形尖角轮廓', () => {
   it('旋转并平移的三角形输出已舍入顶点，零圆角与省略等价', () => {
     const bounds = { ...squareRect(137), x: 7, y: -3 };
     const params = { sides: 3, rotate: 30 };
-    const path = [...polygon.emit(bounds, {}, round2, params)][0];
-    const zero = [...polygon.emit(bounds, {}, round2, { ...params, cornerRadius: 0 })][0];
+    const path = [...polygonShape.emit(bounds, {}, round2, params)][0];
+    const zero = [...polygonShape.emit(bounds, {}, round2, { ...params, cornerRadius: 0 })][0];
     if (path.type !== 'path') throw new Error('expected path');
 
     // 等边三角形在 30° 朝向时，两端点的 x 跨度等于盒宽，底边到中心为宽度 / (2√3)
@@ -100,7 +100,7 @@ describe('多边形尖角轮廓', () => {
   });
 
   it('未舍入的非对称旋转三角形保留几何精度与闭合命令', () => {
-    const prims = [...polygon.emit(squareRect(137), {}, identity, { sides: 3, rotate: 30 })];
+    const prims = [...polygonShape.emit(squareRect(137), {}, identity, { sides: 3, rotate: 30 })];
     const path = prims[0];
     if (path.type !== 'path') throw new Error('expected path');
 
@@ -115,28 +115,28 @@ describe('多边形尖角轮廓', () => {
 
 describe('多边形 cornerRadius — scaleParams', () => {
   it('polygon_scaleParams_corner：scale=2 → cornerRadius×2、sides/rotate 不变', () => {
-    expect(polygon.scaleParams!({ sides: 6, rotate: 10, cornerRadius: 8 }, 2, 2)).toEqual({
+    expect(polygonShape.scaleParams!({ sides: 6, rotate: 10, cornerRadius: 8 }, 2, 2)).toEqual({
       sides: 6,
       rotate: 10,
       cornerRadius: 16,
     });
 
     // 几何均值因子：sx=4 sy=1 → factor=2
-    expect(polygon.scaleParams!({ sides: 5, cornerRadius: 10 }, 4, 1)).toEqual({
+    expect(polygonShape.scaleParams!({ sides: 5, cornerRadius: 10 }, 4, 1)).toEqual({
       sides: 5,
       cornerRadius: 20,
     });
   });
 
   it('polygon_scaleParams_no_corner：无 cornerRadius → 原 params 不变（sides/rotate 不缩）', () => {
-    expect(polygon.scaleParams!({ sides: 6, rotate: 10 }, 2, 2)).toEqual({ sides: 6, rotate: 10 });
+    expect(polygonShape.scaleParams!({ sides: 6, rotate: 10 }, 2, 2)).toEqual({ sides: 6, rotate: 10 });
   });
 });
 
 describe('多边形 cornerRadius — 外接圆不变', () => {
   it('polygon_circumscribe_unchanged：cornerRadius 变化不改 circumscribe AABB', () => {
-    const noCorner = polygon.computeCircumscribedGeometry(40, 30, { sides: 6 });
-    const withCorner = polygon.computeCircumscribedGeometry(40, 30, { sides: 6, cornerRadius: 12 });
+    const noCorner = polygonShape.computeCircumscribedGeometry(40, 30, { sides: 6 });
+    const withCorner = polygonShape.computeCircumscribedGeometry(40, 30, { sides: 6, cornerRadius: 12 });
 
     expect(withCorner).toEqual(noCorner);
   });
@@ -144,13 +144,13 @@ describe('多边形 cornerRadius — 外接圆不变', () => {
 
 describe('多边形菱形 aspectRatio', () => {
   it('aspectRatio=1 保留现有的菱形尺寸', () => {
-    expect(polygon.computeCircumscribedGeometry(40, 30, { sides: 4 })).toEqual(
-      polygon.computeCircumscribedGeometry(40, 30, { sides: 4, aspectRatio: 1 }),
+    expect(polygonShape.computeCircumscribedGeometry(40, 30, { sides: 4 })).toEqual(
+      polygonShape.computeCircumscribedGeometry(40, 30, { sides: 4, aspectRatio: 1 }),
     );
   });
 
   it('aspectRatio 控制四面菱形宽高比', () => {
-    const result = polygon.computeCircumscribedGeometry(40, 30, { sides: 4, aspectRatio: 1.8 });
+    const result = polygonShape.computeCircumscribedGeometry(40, 30, { sides: 4, aspectRatio: 1.8 });
 
     expect(result.halfWidth / result.halfHeight).toBeCloseTo(1.8, 10);
     expect(result.halfWidth).toBeCloseTo(94, 10);
@@ -160,14 +160,14 @@ describe('多边形菱形 aspectRatio', () => {
   it('boundaryPoint 和 connectionEnvelope 重复使用相同的各向异性金刚石轮廓', () => {
     const bounds = squareRect(100);
     const params = { sides: 4, aspectRatio: 1.8 } as const;
-    const right = polygon.computeBoundaryPoint({ ...bounds, width: 180 }, [1000, 0], params);
-    const top = polygon.computeBoundaryPoint(bounds, [0, 1000], params);
+    const right = polygonShape.computeBoundaryPoint({ ...bounds, width: 180 }, [1000, 0], params);
+    const top = polygonShape.computeBoundaryPoint(bounds, [0, 1000], params);
 
     expect(right[0]).toBeCloseTo(90, 10);
     expect(right[1]).toBeCloseTo(0, 10);
     expect(top[0]).toBeCloseTo(0, 10);
     expect(top[1]).toBeCloseTo(50, 10);
-    expect(polygon.computeConnectionEnvelope!({ ...bounds, width: 180 }, 'rectangle', params)).toEqual({
+    expect(polygonShape.computeConnectionEnvelope!({ ...bounds, width: 180 }, 'rectangle', params)).toEqual({
       halfWidth: 90,
       halfHeight: 50,
     });

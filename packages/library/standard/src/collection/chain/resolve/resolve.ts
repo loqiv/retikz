@@ -12,13 +12,7 @@ const DEFAULT_ROUTE = ChainConnectionSchema.options[0].shape.route.parse(undefin
 
 const DEFAULT_LAYOUT = ChainLayoutSchema.parse({});
 
-/**
- * 合并当前层级与父级的连接配置，并补齐默认路由、描边色与终点箭头
- * @description 仅当路由为 `'-|-'` 或 `'|-|'` 且未切换路由类型时才继承父级 `fraction`；`path` 下的数组属性（如 `marks`）由子级显式值整体替换
- * @param source 当前层级的稀疏连接配置
- * @param parent 父级已完成解析的连接配置
- * @returns 补齐默认值后的规范化连接配置
- */
+/** 合并当前层级与父级连接配置并补齐默认路由、描边色与终点箭头；仅三段折线且未切换路由类型时继承父级 `fraction`，`path` 数组属性由子级整体替换 */
 const resolveConnection = (
   source: IRChainConnection | undefined,
   parent?: CanonicalChainConnection,
@@ -40,12 +34,7 @@ const resolveConnection = (
   return { route, path };
 };
 
-/**
- * 将链式复合组件的源声明规范化为完整的编译输入模型
- * @description 会统一展开 `items`、`data` 或 `skeleton` 三种互斥内容入口，并沿串并联树递归继承与补齐布局参数、连接配置及单元格样式
- * @param source 原始链式复合组件声明
- * @returns 保留串并联结构且已补齐全部默认值的规范化链模型
- */
+/** 将链式复合组件源声明规范化为完整编译模型，展开 `items`/`data`/`skeleton` 并沿串并联树递归继承布局、连接与单元格样式 */
 export const resolveChain = (source: IRChain): CanonicalChain => {
   // 将骨架项递归转换为链项：空字符串转为空单元格，非空字符串保留为文本，分支对象展开为并行块
   const skeletonItems = (items: NonNullable<IRChainSkeleton['items']>): Array<IRChainItem> =>

@@ -11,12 +11,12 @@ export {
   calculateLayoutFromBounds,
   calculatePathBounds,
   calculateScopeEnvelopeBounds,
+  calculateScopeRectangleEnvelope,
   canonicalizeBoundsRect,
   compileCoordinate,
   compileNode,
   compilePath,
   compileScope,
-  compileScopeRectangleEnvelope,
   composeScopeTransform,
   createBoundaryStore,
   createClipRegistry,
@@ -80,7 +80,7 @@ export * from './contract';
 export * from './error';
 export {
   getDefaultCoreThemeColors,
-  rectangle,
+  rectangleShape,
   resolveArrowRegistry,
   resolveBoundaryRegistry,
   resolveClipRegistry,

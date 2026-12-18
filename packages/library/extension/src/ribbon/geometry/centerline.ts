@@ -7,13 +7,7 @@ import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
 import type { IRRibbonDirection } from '../schema';
 import type { RibbonSegment } from './types';
 
-/**
- * 将方向向量归一化为单位向量
- * @param vector 待归一化的二维方向向量
- * @param source 方向来源描述，用于在报错信息中指明端点或配置位置
- * @returns 归一化后的单位方向向量
- * @throws 当向量为零向量或包含非有限数值时抛出 `RetikzExtensionError`
- */
+/** 将二维方向向量归一化为单位向量，为零向量或含非有限数值时抛出 `GeometryInvalid` 错误 */
 const normalizeVector = (vector: Vector2, source: string): Vector2 => {
   const normalized = vector2.normalizeOrNull(vector);
   if (normalized === null) {
@@ -27,14 +21,7 @@ const normalizeVector = (vector: Vector2, source: string): Vector2 => {
   return normalized;
 };
 
-/**
- * 将端点方向声明解析为端面的单位轴向量
- * @description 支持角度值（单位为度）、二维方向向量以及不依赖命名原点的极坐标位置
- * @param direction 端点的显式横截面方向声明
- * @param source 方向来源标识（如 `'start'` 或 `'end'`），用于错误提示
- * @returns 归一化后的端面单位轴向量
- * @throws 当方向为零向量或包含非有限数值时抛出 `RetikzExtensionError`
- */
+/** 将角度（度）、二维向量或无原点极坐标解析为端面单位轴向量，零向量或非有限值时抛出 `GeometryInvalid` 错误 */
 export const directionToSectionAxis = (direction: IRRibbonDirection, source: string): Vector2 => {
   if (typeof direction === 'number') {
     return vector2.fromAngleDegrees(direction);
@@ -47,14 +34,7 @@ export const directionToSectionAxis = (direction: IRRibbonDirection, source: str
   return normalizeVector(polar.toPosition(direction), source);
 };
 
-/**
- * 将单条开放路径转换为中心线采样与端帽投影共用的数学曲线段
- * @description 仅接受单条开放子路径，保留圆弧扫描方向与椭圆旋转角
- * @param commands 由核心路径物化服务生成的结构化路径命令序列
- * @param source 路径来源标识，用于错误提示，默认 `'centerline'`
- * @returns 按原路径顺序排列的曲线段
- * @throws 当路径未以 `move` 开头、包含多个 `move` 子路径或出现 `close` 闭合命令时抛出 `RetikzExtensionError`
- */
+/** 将单条开放路径命令转换为保留圆弧方向与椭圆旋转角的数学曲线段。未以 `move` 开头、含多个 `move` 或含 `close` 时抛出 `GeometryInvalid` 错误 */
 export const commandsToCurves = (commands: ReadonlyArray<PathCommand>, source = 'centerline'): Array<CurveSegment> => {
   const requireCursor = (cursor: IRPosition | undefined, command: PathCommand): IRPosition => {
     if (cursor !== undefined) return cursor;
@@ -137,14 +117,7 @@ export const commandsToCurves = (commands: ReadonlyArray<PathCommand>, source = 
   return curves;
 };
 
-/**
- * 按距起点的累计弧长在整条中心线上采样位置与单位切向量
- * @description 会定位目标弧长所在的中心线段，并换算为该线段内的局部弧长进行采样；超出总弧长时落到末段终点
- * @param segments 按路径顺序排列的非空中心线段列表
- * @param totalLength 整条中心线的总弧长
- * @param target 距中心线起点的目标累计弧长
- * @returns 目标弧长处的采样点坐标与单位切向量
- */
+/** 按距起点的累计弧长在中心线上采样位置与单位切向量，超出总弧长时落到末段终点 */
 export const sampleAtDistance = (
   segments: ReadonlyArray<RibbonSegment>,
   totalLength: number,
@@ -172,12 +145,7 @@ type InputCommandSegments = {
   source: string;
 };
 
-/**
- * 校验边界路径为非零长度的单条开放子路径，不构建采样闭包与弧长查找表
- * @param commands 结构化路径命令序列
- * @param source 错误诊断中标识边界来源的名称
- * @throws 当路径不满足单条开放子路径要求，或总弧长非正、非有限时抛出 `RetikzExtensionError`
- */
+/** 校验边界路径为非零长度的单条开放子路径且不构建采样查找表，否则抛出 `GeometryInvalid` 错误 */
 export const assertValidOpenBoundary = (commands: ReadonlyArray<PathCommand>, source: string): void => {
   let totalLength = 0;
   for (const geometry of commandsToCurves(commands, source)) {
@@ -193,13 +161,7 @@ export const assertValidOpenBoundary = (commands: ReadonlyArray<PathCommand>, so
   }
 };
 
-/**
- * 从开放路径命令序列构建可采样的带状路径中心线段及总弧长
- * @description 依次校验开放路径结构、过滤零长度段并预构建弧长参数索引表
- * @param input 包含路径命令列表 `commands` 与错误来源标识 `source` 的输入对象
- * @returns 包含各中心线段 `segments` 与总弧长 `totalLength` 的结果对象
- * @throws 当路径不满足单条开放子路径要求，或总弧长非正、非有限时抛出 `RetikzExtensionError`
- */
+/** 从单条开放路径命令构建过滤零长度段且含弧长索引的可采样中心线段与总弧长，结构非法或总弧长非正时抛出 `GeometryInvalid` 错误 */
 export const segmentsFromCommands = ({
   commands,
   source,
