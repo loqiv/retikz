@@ -1,7 +1,7 @@
 import type { PathPrimitive, CompiledArrowEnd, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { buildPrimitive } from '../../../src/svg';
+import { buildPrimitive } from '../../../src/svg/builders';
 
 /** spec 转 marker id 的回调（按 detail 区分） */
 const markerIdFor = (spec: CompiledArrowEnd): string =>

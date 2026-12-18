@@ -5,16 +5,16 @@ import { SceneReconciler } from '@retikz/reconciler';
 import type { ReconcilerPreparedCommit, SceneCommit } from '@retikz/reconciler';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { RendererReceipt, InputRenderRuntimeConfig, RendererFactory, RendererRead } from '../../src/runtime';
+import { isRetikzRenderError } from '../../src/error';
+import type { InputRenderRuntimeConfig, RendererFactory, RendererRead, RendererReceipt } from '../../src/runtime';
 import {
-  createRenderTarget,
-  defineRenderer,
-  isRetikzRenderError,
-  prepareRuntimeConfig,
   RendererCapability,
   RetikzRenderError,
   RetikzRenderErrorCode,
+  createRenderTarget,
+  defineRenderer,
 } from '../../src/runtime';
+import { prepareRuntimeConfig } from '../../src/runtime/config';
 
 const scene = (text: string): IRScene => ({
   version: 1,

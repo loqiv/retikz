@@ -1,7 +1,8 @@
 import type { PathCommand, Transform } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { buildPathD, buildTransform } from '../../src/svg';
+import { buildPathD } from '../../src/svg/path-d-builder';
+import { buildTransform } from '../../src/svg/transform-builder';
 
 /**
  * builder 层的破坏视角补强测试。

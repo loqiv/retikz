@@ -20,7 +20,7 @@ export type SceneRuntimeSnapshot = Readonly<{
 }>;
 
 /** 一个已布局的出现位置；旧帧与新帧共享未变化的节点 */
-export type FrameNode = Readonly<{
+type FrameNode = Readonly<{
   binding: SceneBinding;
   primitive: ScenePrimitive;
   children: ReadonlyArray<FrameNode>;

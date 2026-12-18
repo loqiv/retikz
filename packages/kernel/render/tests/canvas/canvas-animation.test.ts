@@ -1,7 +1,7 @@
 import type { IRAnimationTrack, PathPrimitive, RectPrimitive, Scene, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createIdClockRegistry } from '../../src/animation';
+import { createIdClockRegistry } from '../../src/animation/_internal';
 import { drawScene } from '../../src/canvas';
 
 /**
