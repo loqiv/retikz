@@ -3,21 +3,21 @@ title: regression · 拟合
 description: 使用七种内置回归方法拟合趋势预测模型，支持自动候选择优与样本内拟合评估。
 ---
 
-**regression**（拟合器）从有限 `(x, y)` 观测中求解公式参数，返回带 `predict(x)` 的运行时预测模型。既可以通过 `resolveRegression(method).fit(pairs)` 独立调用，也可以在 [`smooth`](/viz/data/transforms/trend-sampling) 变换的 `params.method` 中使用。
+**regression**（拟合器）从有限 `(x, y)` 观测中求解公式参数，返回带 `predict(x)` 的运行时预测模型。既可以通过 `resolveDataRegression(method).fit(pairs)` 独立调用，也可以在 [`smooth`](/viz/data/transforms/trend-sampling) 变换的 `params.method` 中使用。
 
 下文各示例用灰点表示原始观测、蓝线表示拟合曲线，切换为表格可对照原始 `y` 与预测值 `fittedY`。
 
 ## auto · 自动候选择优
 
-当不确定数据更符合直线、二次曲线还是对数/指数趋势时，使用 `auto`：它按 `candidates` 的声明顺序逐一拟合，跳过不适用于当前观测或预测域的候选方法（例如含 $x \le 0$ 时自动跳过 `logarithmic`），再用 `evaluateRegression()` 比较样本内均方误差（MSE），选出误差最小的模型（误差相等时保留靠前的候选）。
+当不确定数据更符合直线、二次曲线还是对数/指数趋势时，使用 `auto`：它按 `candidates` 的声明顺序逐一拟合，跳过不适用于当前观测或预测域的候选方法（例如含 $x \le 0$ 时自动跳过 `logarithmic`），再用 `evaluateDataRegression()` 比较样本内均方误差（MSE），选出误差最小的模型（误差相等时保留靠前的候选）。
 
-| 属性         | 类型                                  | 说明                                                                                            |
-| ------------ | ------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `kind`       | `'auto'`                              | 拟合方式                                                                                        |
-| `candidates` | `Array<string \| IRRegressionMethod>` | 可选，有序候选列表；省略时默认 `['linear', 'quadratic', 'logarithmic', 'exponential', 'power']` |
+| 属性         | 类型                                      | 说明                                                                                            |
+| ------------ | ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `kind`       | `'auto'`                                  | 拟合方式                                                                                        |
+| `candidates` | `Array<string \| IRDataRegressionMethod>` | 可选，有序候选列表；省略时默认 `['linear', 'quadratic', 'logarithmic', 'exponential', 'power']` |
 
 ```ts
-import { resolveRegression } from '@retikz/data';
+import { resolveDataRegression } from '@retikz/data';
 
 const pairs = [
   { x: 1, y: 2.1 },
@@ -26,7 +26,7 @@ const pairs = [
   { x: 4, y: 16.1 },
 ];
 
-const model = resolveRegression({ kind: 'auto' }).fit(pairs);
+const model = resolveDataRegression({ kind: 'auto' }).fit(pairs);
 model.predict(5); // 自动选中拟合误差最小的候选模型进行预测
 ```
 
@@ -280,19 +280,19 @@ model.predict(5); // 自动选中拟合误差最小的候选模型进行预测
   caption="切换图形／表格，比较同一模型的曲线和 fittedY；调整末次观测值后重新拟合"
 />
 
-## 拟合评估（evaluateRegression）
+## 拟合评估（evaluateDataRegression）
 
-使用 `evaluateRegression(pairs, model)` 可以在原始观测点上直接计算样本内拟合优度，返回决定系数 `rSquared`（所有 $y$ 恒相等时为 `null`）与均方误差 `meanSquaredError`：
+使用 `evaluateDataRegression(pairs, model)` 可以在原始观测点上直接计算样本内拟合优度，返回决定系数 `rSquared`（所有 $y$ 恒相等时为 `null`）与均方误差 `meanSquaredError`：
 
 ```ts
-import { evaluateRegression, resolveRegression } from '@retikz/data';
+import { evaluateDataRegression, resolveDataRegression } from '@retikz/data';
 
 const pairs = [
   { x: 1, y: 2 },
   { x: 2, y: 4.1 },
   { x: 3, y: 5.9 },
 ];
-const model = resolveRegression({ kind: 'linear' }).fit(pairs);
-const score = evaluateRegression(pairs, model);
+const model = resolveDataRegression({ kind: 'linear' }).fit(pairs);
+const score = evaluateDataRegression(pairs, model);
 // { rSquared: 0.999..., meanSquaredError: 0.006... }
 ```

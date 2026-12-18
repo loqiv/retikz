@@ -4,14 +4,14 @@ import { prepareFieldReader, readFieldPath } from '../../model';
 import { DataSortOrder, orderRows } from '../../order';
 import type { DataRecord } from '../../shared';
 import { calculateQuantileBandStats, rankedByNumericField, spreadFactorOf } from '../statistics';
-import type { AnyRowSelectorDefinition, AnySynchronousRowSelectorImplementation, RowSelection } from './contract';
-import { defineRowSelector, defineRowSelectorImplementation } from './contract';
-import { BUILTIN_SELECTOR_OPERATION_SCHEMAS, BuiltinSelectorOperationKind, RowSelectorTie } from './schema';
+import type { AnyDataSelectorDefinition, AnySynchronousDataSelectorImplementation, RowSelection } from './contract';
+import { defineDataSelector, defineDataSelectorImplementation } from './contract';
+import { BUILTIN_SELECTOR_OPERATION_SCHEMAS, BuiltinSelectorOperationKind, DataSelectorTie } from './schema';
 
 /** 按数值字段排名后截取前 N 行，按 `first` / `last` / `all` 策略处理边界并列行并附带一基排名 */
 const selectTopBottomRows = (
   rows: Array<DataRecord>,
-  operation: { by: string; n: number; tie?: RowSelectorTie },
+  operation: { by: string; n: number; tie?: DataSelectorTie },
   direction: DataSortOrder,
 ): Array<RowSelection> => {
   const ranked = rankedByNumericField(rows, operation.by, direction);
@@ -21,13 +21,13 @@ const selectTopBottomRows = (
     const read = prepareFieldReader(operation.by);
     const threshold = read(selected[selected.length - 1]);
 
-    if (operation.tie === RowSelectorTie.All) {
+    if (operation.tie === DataSelectorTie.All) {
       for (let index = operation.n; index < ranked.length; index++) {
         const row = ranked[index];
         if (read(row) !== threshold) break;
         selected.push(row);
       }
-    } else if (operation.tie === RowSelectorTie.Last) {
+    } else if (operation.tie === DataSelectorTie.Last) {
       for (let index = operation.n; index < ranked.length; index++) {
         const row = ranked[index];
         if (read(row) !== threshold) break;
@@ -43,7 +43,7 @@ const selectTopBottomRows = (
 const selectNumericExtremum = (
   rows: Array<DataRecord>,
   by: string,
-  tie: RowSelectorTie | undefined,
+  tie: DataSelectorTie | undefined,
   findMax: boolean,
 ): Array<{ row: DataRecord; rank: number }> => {
   let bestValue = findMax ? -Infinity : Infinity;
@@ -57,55 +57,55 @@ const selectNumericExtremum = (
     if (bestRow === undefined || (findMax ? value > bestValue : value < bestValue)) {
       bestValue = value;
       bestRow = row;
-      if (tie === RowSelectorTie.All) allBest = [row];
+      if (tie === DataSelectorTie.All) allBest = [row];
     } else if (value === bestValue) {
-      if (tie === RowSelectorTie.All) allBest!.push(row);
-      else if (tie === RowSelectorTie.Last) bestRow = row;
+      if (tie === DataSelectorTie.All) allBest!.push(row);
+      else if (tie === DataSelectorTie.Last) bestRow = row;
     }
   }
 
   if (bestRow === undefined) return [];
-  if (tie === RowSelectorTie.All && allBest !== undefined) {
+  if (tie === DataSelectorTie.All && allBest !== undefined) {
     return allBest.map((row, index) => ({ row, rank: index + 1 }));
   }
   return [{ row: bestRow, rank: 1 }];
 };
 
 /** `min` 选择器语义定义：选出数值字段最小的原始行 */
-const minSelectorDefinition = defineRowSelector({
+const minSelectorDefinition = defineDataSelector({
   kind: BuiltinSelectorOperationKind.Min,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.Min,
   inputFields: operation => [operation.by],
 });
 
 /** `min` 选择器内置实现：单遍扫描取最小值行并处理并列策略 */
-const minSelectorImplementation = defineRowSelectorImplementation({
+const minSelectorImplementation = defineDataSelectorImplementation({
   definition: minSelectorDefinition,
   select: (rows, operation) => selectNumericExtremum(rows, operation.by, operation.tie, false),
 });
 
 /** `max` 选择器语义定义：选出数值字段最大的原始行 */
-const maxSelectorDefinition = defineRowSelector({
+const maxSelectorDefinition = defineDataSelector({
   kind: BuiltinSelectorOperationKind.Max,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.Max,
   inputFields: operation => [operation.by],
 });
 
 /** `max` 选择器内置实现：单遍扫描取最大值行并处理并列策略 */
-const maxSelectorImplementation = defineRowSelectorImplementation({
+const maxSelectorImplementation = defineDataSelectorImplementation({
   definition: maxSelectorDefinition,
   select: (rows, operation) => selectNumericExtremum(rows, operation.by, operation.tie, true),
 });
 
 /** `first` 选择器语义定义：选出当前顺序或显式排序后的首行 */
-const firstSelectorDefinition = defineRowSelector({
+const firstSelectorDefinition = defineDataSelector({
   kind: BuiltinSelectorOperationKind.First,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.First,
   inputFields: operation => operation.orderBy?.map(order => order.field) ?? [],
 });
 
 /** `first` 选择器内置实现：空输入返回空数组，未传 `orderBy` 时直接取第一行 */
-const firstSelectorImplementation = defineRowSelectorImplementation({
+const firstSelectorImplementation = defineDataSelectorImplementation({
   definition: firstSelectorDefinition,
   select: (rows, operation) => {
     if (rows.length === 0) return [];
@@ -116,14 +116,14 @@ const firstSelectorImplementation = defineRowSelectorImplementation({
 });
 
 /** `last` 选择器语义定义：选出当前顺序或显式排序后的末行 */
-const lastSelectorDefinition = defineRowSelector({
+const lastSelectorDefinition = defineDataSelector({
   kind: BuiltinSelectorOperationKind.Last,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.Last,
   inputFields: operation => operation.orderBy?.map(order => order.field) ?? [],
 });
 
 /** `last` 选择器内置实现：空输入返回空数组，未传 `orderBy` 时直接取最后一行 */
-const lastSelectorImplementation = defineRowSelectorImplementation({
+const lastSelectorImplementation = defineDataSelectorImplementation({
   definition: lastSelectorDefinition,
   select: (rows, operation) => {
     if (rows.length === 0) return [];
@@ -135,40 +135,40 @@ const lastSelectorImplementation = defineRowSelectorImplementation({
 });
 
 /** `top` 选择器语义定义：按数值字段降序选出前 N 行 */
-const topSelectorDefinition = defineRowSelector({
+const topSelectorDefinition = defineDataSelector({
   kind: BuiltinSelectorOperationKind.Top,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.Top,
   inputFields: operation => [operation.by],
 });
 
 /** `top` 选择器内置实现：降序排名后截取前 N 行并按策略处理边界并列 */
-const topSelectorImplementation = defineRowSelectorImplementation({
+const topSelectorImplementation = defineDataSelectorImplementation({
   definition: topSelectorDefinition,
   select: (rows, operation) => selectTopBottomRows(rows, operation, DataSortOrder.Descending),
 });
 
 /** `bottom` 选择器语义定义：按数值字段升序选出前 N 行 */
-const bottomSelectorDefinition = defineRowSelector({
+const bottomSelectorDefinition = defineDataSelector({
   kind: BuiltinSelectorOperationKind.Bottom,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.Bottom,
   inputFields: operation => [operation.by],
 });
 
 /** `bottom` 选择器内置实现：升序排名后截取前 N 行并按策略处理边界并列 */
-const bottomSelectorImplementation = defineRowSelectorImplementation({
+const bottomSelectorImplementation = defineDataSelectorImplementation({
   definition: bottomSelectorDefinition,
   select: (rows, operation) => selectTopBottomRows(rows, operation, DataSortOrder.Ascending),
 });
 
 /** `nth` 选择器语义定义：按稳定排序选出指定零基下标行 */
-const nthSelectorDefinition = defineRowSelector({
+const nthSelectorDefinition = defineDataSelector({
   kind: BuiltinSelectorOperationKind.Nth,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.Nth,
   inputFields: operation => operation.orderBy.map(order => order.field),
 });
 
 /** `nth` 选择器内置实现：下标越界时返回空数组，否则稳定排序后取对应行 */
-const nthSelectorImplementation = defineRowSelectorImplementation({
+const nthSelectorImplementation = defineDataSelectorImplementation({
   definition: nthSelectorDefinition,
   select: (rows, operation) => {
     if (operation.index >= rows.length) return [];
@@ -178,14 +178,14 @@ const nthSelectorImplementation = defineRowSelectorImplementation({
 });
 
 /** `outside-quantile-band` 选择器语义定义：选出落在分位区间或外扩围栏之外的原始行 */
-const outsideQuantileBandSelectorDefinition = defineRowSelector({
+const outsideQuantileBandSelectorDefinition = defineDataSelector({
   kind: BuiltinSelectorOperationKind.OutsideQuantileBand,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.OutsideQuantileBand,
   inputFields: operation => [operation.field],
 });
 
 /** `outside-quantile-band` 选择器内置实现：按分位上下界或外扩围栏筛出越界数值行 */
-const outsideQuantileBandSelectorImplementation = defineRowSelectorImplementation({
+const outsideQuantileBandSelectorImplementation = defineDataSelectorImplementation({
   definition: outsideQuantileBandSelectorDefinition,
   select: (rows, operation) => {
     const stats = calculateQuantileBandStats(rows, operation.field, operation.lowerP, operation.upperP);
@@ -210,7 +210,7 @@ const outsideQuantileBandSelectorImplementation = defineRowSelectorImplementatio
 });
 
 /** 内置行选择器语义定义列表，与自定义选择器共用同一注册与分派流程 */
-export const BUILTIN_ROW_SELECTORS: ReadonlyArray<AnyRowSelectorDefinition> = [
+export const BUILTIN_DATA_SELECTORS: ReadonlyArray<AnyDataSelectorDefinition> = [
   minSelectorDefinition,
   maxSelectorDefinition,
   firstSelectorDefinition,
@@ -222,7 +222,7 @@ export const BUILTIN_ROW_SELECTORS: ReadonlyArray<AnyRowSelectorDefinition> = [
 ];
 
 /** 内置行选择器同步计算实现列表 */
-export const BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousRowSelectorImplementation> = [
+export const BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousDataSelectorImplementation> = [
   minSelectorImplementation,
   maxSelectorImplementation,
   firstSelectorImplementation,

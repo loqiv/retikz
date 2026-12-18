@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataSelectTransform } from '@retikz/data';
 
 import { rowOrganizationRowsOf, rowOrganizationGroupByOf } from './row-organization.data';
@@ -21,4 +21,4 @@ export const rowSelectOperationOf = (values: RowSelectValues): IRDataSelectTrans
 
 /** 执行真实选择，输出所选原始记录及可选排名 */
 export const rowSelectResultOf = (values: RowSelectValues): Array<DataRecord> =>
-  applyTransforms(rowSelectRowsOf(), [rowSelectOperationOf(values)]).rows;
+  applyDataTransforms(rowSelectRowsOf(), [rowSelectOperationOf(values)]).rows;

@@ -11,25 +11,25 @@ import {
   spreadFactorOf,
   valuesWithin,
 } from '../statistics';
-import type { AnyStatisticsReducerDefinition, AnySynchronousStatisticsReducerImplementation } from './contract';
-import { defineStatisticsReducer, defineStatisticsReducerImplementation } from './contract';
+import type { AnyDataReducerDefinition, AnySynchronousDataReducerImplementation } from './contract';
+import { defineDataReducer, defineDataReducerImplementation } from './contract';
 import { BUILTIN_REDUCER_OPERATION_SCHEMAS, BuiltinReducerOperationKind } from './schema';
 
 /** `count` 归约语义定义：统计组内行数，不读取源字段 */
-const countReducerDefinition = defineStatisticsReducer({
+const countReducerDefinition = defineDataReducer({
   kind: BuiltinReducerOperationKind.Count,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Count,
   outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
 
 /** `count` 归约内置实现：直接输出当前分组的总行数 */
-const countReducerImplementation = defineStatisticsReducerImplementation({
+const countReducerImplementation = defineDataReducerImplementation({
   definition: countReducerDefinition,
   reduce: (rows, operation) => ({ [operation.as]: rows.length }),
 });
 
 /** `sum` 归约语义定义：读取单个数值字段并输出有限值之和 */
-const sumReducerDefinition = defineStatisticsReducer({
+const sumReducerDefinition = defineDataReducer({
   kind: BuiltinReducerOperationKind.Sum,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Sum,
   inputFields: operation => [operation.field],
@@ -37,7 +37,7 @@ const sumReducerDefinition = defineStatisticsReducer({
 });
 
 /** `sum` 归约内置实现：累加字段内的全部有限数值（空组返回 `0`） */
-const sumReducerImplementation = defineStatisticsReducerImplementation({
+const sumReducerImplementation = defineDataReducerImplementation({
   definition: sumReducerDefinition,
   reduce: (rows, operation) => ({
     [operation.as]: finiteFieldValuesOf(rows, operation.field).reduce((sum, value) => sum + value, 0),
@@ -45,7 +45,7 @@ const sumReducerImplementation = defineStatisticsReducerImplementation({
 });
 
 /** `mean` 归约语义定义：读取单个数值字段并输出有限值平均数 */
-const meanReducerDefinition = defineStatisticsReducer({
+const meanReducerDefinition = defineDataReducer({
   kind: BuiltinReducerOperationKind.Mean,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Mean,
   inputFields: operation => [operation.field],
@@ -53,7 +53,7 @@ const meanReducerDefinition = defineStatisticsReducer({
 });
 
 /** `mean` 归约内置实现：对字段内的有限数值求算术平均 */
-const meanReducerImplementation = defineStatisticsReducerImplementation({
+const meanReducerImplementation = defineDataReducerImplementation({
   definition: meanReducerDefinition,
   reduce: (rows, operation) => {
     const values = finiteFieldValuesOf(rows, operation.field);
@@ -62,7 +62,7 @@ const meanReducerImplementation = defineStatisticsReducerImplementation({
 });
 
 /** `median` 归约语义定义：读取单个数值字段并输出有限值中位数 */
-const medianReducerDefinition = defineStatisticsReducer({
+const medianReducerDefinition = defineDataReducer({
   kind: BuiltinReducerOperationKind.Median,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Median,
   inputFields: operation => [operation.field],
@@ -70,13 +70,13 @@ const medianReducerDefinition = defineStatisticsReducer({
 });
 
 /** `median` 归约内置实现：对字段内的有限数值求中位数 */
-const medianReducerImplementation = defineStatisticsReducerImplementation({
+const medianReducerImplementation = defineDataReducerImplementation({
   definition: medianReducerDefinition,
   reduce: (rows, operation) => ({ [operation.as]: calculateMedian(finiteFieldValuesOf(rows, operation.field)) }),
 });
 
 /** `min` 归约语义定义：读取单个数值字段并输出有限值最小值 */
-const minReducerDefinition = defineStatisticsReducer({
+const minReducerDefinition = defineDataReducer({
   kind: BuiltinReducerOperationKind.Min,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Min,
   inputFields: operation => [operation.field],
@@ -84,7 +84,7 @@ const minReducerDefinition = defineStatisticsReducer({
 });
 
 /** `min` 归约内置实现：取字段内有限数值的最小值 */
-const minReducerImplementation = defineStatisticsReducerImplementation({
+const minReducerImplementation = defineDataReducerImplementation({
   definition: minReducerDefinition,
   reduce: (rows, operation) => {
     const values = finiteFieldValuesOf(rows, operation.field);
@@ -93,7 +93,7 @@ const minReducerImplementation = defineStatisticsReducerImplementation({
 });
 
 /** `max` 归约语义定义：读取单个数值字段并输出有限值最大值 */
-const maxReducerDefinition = defineStatisticsReducer({
+const maxReducerDefinition = defineDataReducer({
   kind: BuiltinReducerOperationKind.Max,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Max,
   inputFields: operation => [operation.field],
@@ -101,7 +101,7 @@ const maxReducerDefinition = defineStatisticsReducer({
 });
 
 /** `max` 归约内置实现：取字段内有限数值的最大值 */
-const maxReducerImplementation = defineStatisticsReducerImplementation({
+const maxReducerImplementation = defineDataReducerImplementation({
   definition: maxReducerDefinition,
   reduce: (rows, operation) => {
     const values = finiteFieldValuesOf(rows, operation.field);
@@ -110,7 +110,7 @@ const maxReducerImplementation = defineStatisticsReducerImplementation({
 });
 
 /** `extent` 归约语义定义：读取单个数值字段并同时输出最小值与最大值两个字段 */
-const extentReducerDefinition = defineStatisticsReducer({
+const extentReducerDefinition = defineDataReducer({
   kind: BuiltinReducerOperationKind.Extent,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Extent,
   inputFields: operation => [operation.field],
@@ -121,7 +121,7 @@ const extentReducerDefinition = defineStatisticsReducer({
 });
 
 /** `extent` 归约内置实现：单遍扫描输出有限数值的最小值与最大值 */
-const extentReducerImplementation = defineStatisticsReducerImplementation({
+const extentReducerImplementation = defineDataReducerImplementation({
   definition: extentReducerDefinition,
   reduce: (rows, operation) => {
     const values = finiteFieldValuesOf(rows, operation.field);
@@ -131,7 +131,7 @@ const extentReducerImplementation = defineStatisticsReducerImplementation({
 });
 
 /** `quantile` 归约语义定义：读取单个数值字段并输出指定概率位置的分位点 */
-const quantileReducerDefinition = defineStatisticsReducer({
+const quantileReducerDefinition = defineDataReducer({
   kind: BuiltinReducerOperationKind.Quantile,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Quantile,
   inputFields: operation => [operation.field],
@@ -139,7 +139,7 @@ const quantileReducerDefinition = defineStatisticsReducer({
 });
 
 /** `quantile` 归约内置实现：按线性插值计算目标分位点 */
-const quantileReducerImplementation = defineStatisticsReducerImplementation({
+const quantileReducerImplementation = defineDataReducerImplementation({
   definition: quantileReducerDefinition,
   reduce: (rows, operation) => ({
     [operation.as]: calculateQuantile(finiteFieldValuesOf(rows, operation.field), operation.p),
@@ -147,7 +147,7 @@ const quantileReducerImplementation = defineStatisticsReducerImplementation({
 });
 
 /** `quantile-band` 归约语义定义：计算分位上下界、附加分位点以及可选围栏与须线字段 */
-const quantileBandReducerDefinition = defineStatisticsReducer({
+const quantileBandReducerDefinition = defineDataReducer({
   kind: BuiltinReducerOperationKind.QuantileBand,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.QuantileBand,
   inputFields: operation => [operation.field],
@@ -177,7 +177,7 @@ const quantileBandReducerDefinition = defineStatisticsReducer({
 });
 
 /** `quantile-band` 归约内置实现：按一次排序结果同时产出分位区间、极值与须线端点 */
-const quantileBandReducerImplementation = defineStatisticsReducerImplementation({
+const quantileBandReducerImplementation = defineDataReducerImplementation({
   definition: quantileBandReducerDefinition,
   reduce: (rows, operation) => {
     const stats = calculateQuantileBandStats(rows, operation.field, operation.lowerP, operation.upperP);
@@ -217,7 +217,7 @@ const quantileBandReducerImplementation = defineStatisticsReducerImplementation(
 });
 
 /** 内置统计归约语义定义列表，与自定义定义共用同一注册与分派流程 */
-export const BUILTIN_STATISTICS_REDUCERS: ReadonlyArray<AnyStatisticsReducerDefinition> = [
+export const BUILTIN_DATA_REDUCERS: ReadonlyArray<AnyDataReducerDefinition> = [
   countReducerDefinition,
   sumReducerDefinition,
   meanReducerDefinition,
@@ -230,15 +230,14 @@ export const BUILTIN_STATISTICS_REDUCERS: ReadonlyArray<AnyStatisticsReducerDefi
 ];
 
 /** 内置统计归约同步计算实现列表 */
-export const BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousStatisticsReducerImplementation> =
-  [
-    countReducerImplementation,
-    sumReducerImplementation,
-    meanReducerImplementation,
-    medianReducerImplementation,
-    minReducerImplementation,
-    maxReducerImplementation,
-    extentReducerImplementation,
-    quantileReducerImplementation,
-    quantileBandReducerImplementation,
-  ];
+export const BUILTIN_DATA_REDUCER_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousDataReducerImplementation> = [
+  countReducerImplementation,
+  sumReducerImplementation,
+  meanReducerImplementation,
+  medianReducerImplementation,
+  minReducerImplementation,
+  maxReducerImplementation,
+  extentReducerImplementation,
+  quantileReducerImplementation,
+  quantileBandReducerImplementation,
+];

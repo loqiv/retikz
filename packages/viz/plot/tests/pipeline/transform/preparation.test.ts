@@ -1,6 +1,6 @@
 import { createCompositeInputBindings } from '@retikz/core';
 import type { IRScene } from '@retikz/core';
-import { applyTransforms, createDataTransformExecutor, readSourceIndex, tagSourceIndex } from '@retikz/data';
+import { applyDataTransforms, createDataTransformExecutor, readSourceIndex, tagSourceIndex } from '@retikz/data';
 import type { DataTransformImplementationProvider } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
@@ -147,7 +147,7 @@ describe('Plot 全范围数据准备', () => {
     const upstreamRows = tagSourceIndex(
       Array.from({ length: 7 }, (_, index) => ({ value: index + 1, group: 'a' })),
     ).slice(5);
-    const lineage = applyTransforms(rows, [], { provenance: true, lineage: {} }).lineage;
+    const lineage = applyDataTransforms(rows, [], { provenance: true, lineage: {} }).lineage;
     expect(lineage).toBeDefined();
     const spec = specOf();
     spec.dataExecution = { mode: 'builtin' };

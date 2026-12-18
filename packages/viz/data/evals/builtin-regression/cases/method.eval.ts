@@ -1,9 +1,9 @@
-import type { IRRegressionMethod } from '../../../src';
+import type { IRDataRegressionMethod } from '../../../src';
 import type { DataEvalCase } from '../../create-suite';
 import { methodCases } from '../../regression-method/cases/method.eval';
 
 /** 方法选择复用开放入口的内置场景；精确参数题只面向内置定义契约 */
-export const cases: Array<DataEvalCase<IRRegressionMethod>> = [
+export const cases: Array<DataEvalCase<IRDataRegressionMethod>> = [
   ...methodCases
     .filter(item =>
       ['auto', 'linear', 'quadratic', 'polynomial', 'logarithmic', 'exponential', 'power'].includes(item.expected.kind),

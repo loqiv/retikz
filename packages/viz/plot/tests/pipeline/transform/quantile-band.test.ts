@@ -1,4 +1,9 @@
-import { applyTransforms, collectTransformFields, resolveTransformRegistry, TransformSchema } from '@retikz/data';
+import {
+  applyDataTransforms,
+  collectDataTransformFields,
+  resolveDataTransformRegistry,
+  DataTransformSchema,
+} from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import { collectSourceFields } from '../../../src/pipeline/source-fields';
@@ -33,7 +38,7 @@ describe('分位数带统计 schema（契约）', () => {
       },
     };
 
-    expect(TransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
+    expect(DataTransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
   });
 
   it('接受分位数带外选择器并保留 JSON 往返', () => {
@@ -52,12 +57,12 @@ describe('分位数带统计 schema（契约）', () => {
       },
     };
 
-    expect(TransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
+    expect(DataTransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
   });
 
   it('拒绝无效的概率顺序', () => {
     expect(() =>
-      TransformSchema.parse({
+      DataTransformSchema.parse({
         kind: 'summarize',
         params: {
           metrics: [
@@ -74,7 +79,7 @@ describe('分位数带统计 schema（契约）', () => {
     ).toThrow();
 
     expect(() =>
-      TransformSchema.parse({
+      DataTransformSchema.parse({
         kind: 'select',
         params: {
           selector: {
@@ -90,7 +95,7 @@ describe('分位数带统计 schema（契约）', () => {
 
   it('拒绝指标内部和跨指标的重复输出字段', () => {
     expect(() =>
-      TransformSchema.parse({
+      DataTransformSchema.parse({
         kind: 'summarize',
         params: {
           metrics: [
@@ -110,7 +115,7 @@ describe('分位数带统计 schema（契约）', () => {
     ).toThrow();
 
     expect(() =>
-      TransformSchema.parse({
+      DataTransformSchema.parse({
         kind: 'summarize',
         params: {
           metrics: [
@@ -130,7 +135,7 @@ describe('分位数带统计 schema（契约）', () => {
 
   it('拒绝负价差因子', () => {
     expect(() =>
-      TransformSchema.parse({
+      DataTransformSchema.parse({
         kind: 'summarize',
         params: {
           metrics: [
@@ -148,7 +153,7 @@ describe('分位数带统计 schema（契约）', () => {
     ).toThrow();
 
     expect(() =>
-      TransformSchema.parse({
+      DataTransformSchema.parse({
         kind: 'select',
         params: {
           selector: {
@@ -177,7 +182,7 @@ describe('分位数带统计行为（契约）', () => {
   ];
 
   it('计算箱线图形状的分位数带字段', () => {
-    const out = applyTransforms(rows, [
+    const out = applyDataTransforms(rows, [
       {
         kind: 'summarize',
         params: {
@@ -237,7 +242,7 @@ describe('分位数带统计行为（契约）', () => {
   });
 
   it('计算没有 q1 或 q3 字段的中心 80% 频带', () => {
-    const out = applyTransforms(rows, [
+    const out = applyDataTransforms(rows, [
       {
         kind: 'summarize',
         params: {
@@ -264,7 +269,7 @@ describe('分位数带统计行为（契约）', () => {
   });
 
   it('根据要求使用 minMax 晶须策略', () => {
-    const out = applyTransforms(rows, [
+    const out = applyDataTransforms(rows, [
       {
         kind: 'summarize',
         params: {
@@ -287,7 +292,7 @@ describe('分位数带统计行为（契约）', () => {
   });
 
   it('处理单值组并将空的有限组标记为无效', () => {
-    const out = applyTransforms(
+    const out = applyDataTransforms(
       [
         { group: 'A', value: 5 },
         { group: 'B', value: Number.NaN },
@@ -326,7 +331,7 @@ describe('分位数带统计行为（契约）', () => {
   });
 
   it('按源顺序选择分位数带边界之外的行', () => {
-    const out = applyTransforms(rows, [
+    const out = applyDataTransforms(rows, [
       {
         kind: 'select',
         params: {
@@ -352,7 +357,7 @@ describe('分位数带统计行为（契约）', () => {
   });
 
   it('选择展开栅栏之外的行', () => {
-    const out = applyTransforms(
+    const out = applyDataTransforms(
       [
         { group: 'A', value: 0 },
         { group: 'A', value: 10 },
@@ -381,7 +386,7 @@ describe('分位数带统计行为（契约）', () => {
   });
 
   it('报告输入和输出字段以进行严格的模型收集', () => {
-    const { inputFields, derivedOutputs } = collectTransformFields(
+    const { inputFields, derivedOutputs } = collectDataTransformFields(
       {
         kind: 'summarize',
         params: {
@@ -397,7 +402,7 @@ describe('分位数带统计行为（契约）', () => {
           ],
         },
       },
-      resolveTransformRegistry(),
+      resolveDataTransformRegistry(),
     );
 
     expect([...inputFields].sort()).toEqual(['group', 'value']);
@@ -451,6 +456,6 @@ describe('分位数带统计行为（契约）', () => {
       ],
     });
 
-    expect([...collectSourceFields(spec, resolveTransformRegistry())].sort()).toEqual(['group', 'value']);
+    expect([...collectSourceFields(spec, resolveDataTransformRegistry())].sort()).toEqual(['group', 'value']);
   });
 });

@@ -162,7 +162,7 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'result', field: 'kind', type: "'result'", label: { zh: '已计算结果', en: 'Computed result' } },
     { value: 'source', field: 'kind', type: "'source'", label: { zh: '原生数据源', en: 'Native source' } },
   ],
-  '@retikz/data#RegressionImplementation': [
+  '@retikz/data#DataRegressionImplementation': [
     {
       value: 'sync',
       field: 'fit',
@@ -178,7 +178,7 @@ export const apiReferenceBranchLabels: Readonly<
       label: { zh: '异步能力，可选同步入口', en: 'Asynchronous, optional sync entry' },
     },
   ],
-  '@retikz/data#AnyRegressionImplementation': [
+  '@retikz/data#AnyDataRegressionImplementation': [
     {
       value: 'sync',
       field: 'fit',

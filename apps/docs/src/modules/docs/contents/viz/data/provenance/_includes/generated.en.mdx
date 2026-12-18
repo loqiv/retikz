@@ -28,10 +28,10 @@ Preserves existing row or group provenance; only unmarked rows use their current
 
 <ApiTable variant="parameters">
 
-| Category   | Name   | Type / signature    | Description                                                                                                   |
-| ---------- | ------ | ------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Parameters | `rows` | `Array<DataRecord>` | Input rows to mark                                                                                            |
-| Returns    | —      | `Array<DataRecord>` | A new array of shallow row copies; preserves existing provenance and assigns current indices to unmarked rows |
+| Category | Name | Type / signature | Description |
+| --- | --- | --- | --- |
+| Parameters | `rows` | `Array<DataRecord>` | Input rows to mark |
+| Returns | — | `Array<DataRecord>` | A new array of shallow row copies; preserves existing provenance and assigns current indices to unmarked rows |
 
 </ApiTable>
 
@@ -55,10 +55,10 @@ export declare const tagSourceIndex: (rows: Array<DataRecord>) => Array<DataReco
 
 <ApiTable variant="parameters">
 
-| Category   | Name  | Type / signature      | Description                                           |
-| ---------- | ----- | --------------------- | ----------------------------------------------------- |
-| Parameters | `row` | `DataRecord`          | Data row whose provenance is read                     |
-| Returns    | —     | `number \| undefined` | Zero-based source index, or `undefined` when untagged |
+| Category | Name | Type / signature | Description |
+| --- | --- | --- | --- |
+| Parameters | `row` | `DataRecord` | Data row whose provenance is read |
+| Returns | — | `number \| undefined` | Zero-based source index, or `undefined` when untagged |
 
 </ApiTable>
 
@@ -82,10 +82,10 @@ export declare const readSourceIndex: (row: DataRecord) => number | undefined;
 
 <ApiTable variant="parameters">
 
-| Category   | Name  | Type / signature             | Description                                                                         |
-| ---------- | ----- | ---------------------------- | ----------------------------------------------------------------------------------- |
-| Parameters | `row` | `DataRecord`                 | Data row whose provenance is read (such as a bin or summarize output row)           |
-| Returns    | —     | `Array<number> \| undefined` | Reference to the source index array attached to the row, or `undefined` when absent |
+| Category | Name | Type / signature | Description |
+| --- | --- | --- | --- |
+| Parameters | `row` | `DataRecord` | Data row whose provenance is read (such as a bin or summarize output row) |
+| Returns | — | `Array<number> \| undefined` | Reference to the source index array attached to the row, or `undefined` when absent |
 
 </ApiTable>
 
@@ -109,19 +109,21 @@ export declare const readSourceIndices: (row: DataRecord) => Array<number> | und
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member                | Type                                   | Default                               | Description                                                                                                                         |
-| --------------------- | -------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `calculationDetails?` | `false \| DataValueSampleOptions`      | `false`                               | Whether to record reducer input values or selector candidate details; requires explicit row and field allowlist limits when enabled |
-| `fieldFlow?`          | `boolean`                              | `false`                               | Whether to record field-level read and output relationships                                                                         |
-| `reducerOperations?`  | `boolean`                              | `false`                               | Whether to record statistics reducer kinds and field summaries without per-row values                                               |
-| `retainEvents?`       | `boolean`                              | `options.sink === undefined`          | Whether to retain the `events` array in the return value when `sink` is configured; always retained when `sink` is omitted          |
-| `rowSamples?`         | `false \| DataValueSampleOptions`      | `false`                               | Whether to record row value samples before and after transforms; requires explicit row and field allowlist limits when enabled      |
-| `selectorOperations?` | `boolean`                              | `false`                               | Whether to record row selector kinds, options, and selected row source summaries without candidate rankings                         |
-| `sink?`               | `DataLineageSink`                      | —                                     | Callback receiving lineage events as a stream                                                                                       |
-| `sourceIdentity?`     | `boolean \| DataSourceIdentityOptions` | `{ mode: 'summary', maxIndices: 20 }` | Whether to record row source indices; uses default summary options when `true`                                                      |
-| `transformSteps?`     | `boolean`                              | `true`                                | Whether to record each transform step order, kind, input/output row counts, and fields                                              |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `calculationDetails?` | `false \| DataValueSampleOptions` | `false` | Whether to record reducer input values or selector candidate details; requires explicit row and field allowlist limits when enabled |
+| `fieldFlow?` | `boolean` | `false` | Whether to record field-level read and output relationships |
+| `reducerOperations?` | `boolean` | `false` | Whether to record statistics reducer kinds and field summaries without per-row values |
+| `retainEvents?` | `boolean` | `options.sink === undefined` | Whether to retain the `events` array in the return value when `sink` is configured; always retained when `sink` is omitted |
+| `rowSamples?` | `false \| DataValueSampleOptions` | `false` | Whether to record row value samples before and after transforms; requires explicit row and field allowlist limits when enabled |
+| `selectorOperations?` | `boolean` | `false` | Whether to record row selector kinds, options, and selected row source summaries without candidate rankings |
+| `sink?` | `DataLineageSink` | — | Callback receiving lineage events as a stream |
+| `sourceIdentity?` | `boolean \| DataSourceIdentityOptions` | `{ mode: 'summary', maxIndices: 20 }` | Whether to record row source indices; uses default summary options when `true` |
+| `transformSteps?` | `boolean` | `true` | Whether to record each transform step order, kind, input/output row counts, and fields |
 
 </ApiTable>
 
@@ -131,15 +133,15 @@ export declare const readSourceIndices: (row: DataRecord) => Array<number> | und
 
 ```ts
 export type DataLineageOptions = {
-  sourceIdentity?: boolean | DataSourceIdentityOptions;
-  transformSteps?: boolean;
-  fieldFlow?: boolean;
-  reducerOperations?: boolean;
-  selectorOperations?: boolean;
-  rowSamples?: false | DataValueSampleOptions;
-  calculationDetails?: false | DataValueSampleOptions;
-  sink?: DataLineageSink;
-  retainEvents?: boolean;
+    sourceIdentity?: boolean | DataSourceIdentityOptions;
+    transformSteps?: boolean;
+    fieldFlow?: boolean;
+    reducerOperations?: boolean;
+    selectorOperations?: boolean;
+    rowSamples?: false | DataValueSampleOptions;
+    calculationDetails?: false | DataValueSampleOptions;
+    sink?: DataLineageSink;
+    retainEvents?: boolean;
 };
 ```
 
@@ -151,8 +153,8 @@ export type DataLineageOptions = {
 
 ```ts
 export const DataSourceIdentityMode = {
-  Summary: 'summary',
-  Full: 'full',
+    Summary: 'summary',
+    Full: 'full',
 } as const;
 
 export type DataSourceIdentityMode = ValueOf<typeof DataSourceIdentityMode>;
@@ -164,12 +166,14 @@ export type DataSourceIdentityMode = ValueOf<typeof DataSourceIdentityMode>;
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member        | Type                     | Default     | Description                                                                                                                    |
-| ------------- | ------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `maxIndices?` | `number`                 | `20`        | Maximum number of source indices retained in `summary` mode; must be a positive integer                                        |
-| `mode?`       | `DataSourceIdentityMode` | `'summary'` | Source index recording mode: `summary` retains only the total count and first `maxIndices` indices; `full` records all indices |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `maxIndices?` | `number` | `20` | Maximum number of source indices retained in `summary` mode; must be a positive integer |
+| `mode?` | `DataSourceIdentityMode` | `'summary'` | Source index recording mode: `summary` retains only the total count and first `maxIndices` indices; `full` records all indices |
 
 </ApiTable>
 
@@ -179,8 +183,8 @@ export type DataSourceIdentityMode = ValueOf<typeof DataSourceIdentityMode>;
 
 ```ts
 export type DataSourceIdentityOptions = {
-  mode?: DataSourceIdentityMode;
-  maxIndices?: number;
+    mode?: DataSourceIdentityMode;
+    maxIndices?: number;
 };
 ```
 
@@ -194,12 +198,14 @@ export type DataSourceIdentityOptions = {
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member    | Type            | Default | Description                                                                                     |
-| --------- | --------------- | ------- | ----------------------------------------------------------------------------------------------- |
-| `fields`  | `Array<string>` | —       | Non-empty field allowlist permitted for value recording; cannot be omitted to record whole rows |
-| `maxRows` | `number`        | —       | Maximum number of sample rows to record; must be a positive integer                             |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `fields` | `Array<string>` | — | Non-empty field allowlist permitted for value recording; cannot be omitted to record whole rows |
+| `maxRows` | `number` | — | Maximum number of sample rows to record; must be a positive integer |
 
 </ApiTable>
 
@@ -209,8 +215,8 @@ export type DataSourceIdentityOptions = {
 
 ```ts
 export type DataValueSampleOptions = {
-  maxRows: number;
-  fields: Array<string>;
+    maxRows: number;
+    fields: Array<string>;
 };
 ```
 
@@ -226,14 +232,16 @@ export type DataValueSampleOptions = {
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member      | Type                     | Default | Description                                                                                   |
-| ----------- | ------------------------ | ------- | --------------------------------------------------------------------------------------------- |
-| `count`     | `number`                 | —       | Total number of source indices                                                                |
-| `indices`   | `Array<number>`          | —       | Recorded source indices: a truncated prefix in `summary` mode or the full list in `full` mode |
-| `mode`      | `DataSourceIdentityMode` | —       | Recording mode used by this summary                                                           |
-| `truncated` | `boolean`                | —       | Whether indices were truncated due to exceeding `maxIndices` in `summary` mode                |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `count` | `number` | — | Total number of source indices |
+| `indices` | `Array<number>` | — | Recorded source indices: a truncated prefix in `summary` mode or the full list in `full` mode |
+| `mode` | `DataSourceIdentityMode` | — | Recording mode used by this summary |
+| `truncated` | `boolean` | — | Whether indices were truncated due to exceeding `maxIndices` in `summary` mode |
 
 </ApiTable>
 
@@ -243,10 +251,10 @@ export type DataValueSampleOptions = {
 
 ```ts
 export type DataSourceIdentity = {
-  mode: DataSourceIdentityMode;
-  count: number;
-  indices: Array<number>;
-  truncated: boolean;
+    mode: DataSourceIdentityMode;
+    count: number;
+    indices: Array<number>;
+    truncated: boolean;
 };
 ```
 
@@ -262,11 +270,11 @@ export type DataSourceIdentity = {
 
 <ApiTable>
 
-| Member            | Type                 | Default | Description                        |
-| ----------------- | -------------------- | ------- | ---------------------------------- |
-| `kind`            | `'source'`           | —       | Event kind discriminator           |
-| `rowCount`        | `number`             | —       | Number of input rows               |
-| `sourceIdentity?` | `DataSourceIdentity` | —       | Source index summary of input rows |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `'source'` | — | Event kind discriminator |
+| `rowCount` | `number` | — | Number of input rows |
+| `sourceIdentity?` | `DataSourceIdentity` | — | Source index summary of input rows |
 
 </ApiTable>
 
@@ -276,17 +284,17 @@ export type DataSourceIdentity = {
 
 <ApiTable>
 
-| Member                  | Type                 | Default | Description                                                        |
-| ----------------------- | -------------------- | ------- | ------------------------------------------------------------------ |
-| `inputFields`           | `Array<string>`      | —       | Input fields declared as read by the transform                     |
-| `inputRowCount`         | `number`             | —       | Row count before the transform                                     |
-| `inputSourceIdentity?`  | `DataSourceIdentity` | —       | Source index summary of input rows                                 |
-| `kind`                  | `'transformStep'`    | —       | Event kind discriminator                                           |
-| `operationIndex`        | `number`             | —       | Zero-based index of the current transform in the declaration array |
-| `operationKind`         | `string`             | —       | Transform operation kind name                                      |
-| `outputFields`          | `Array<string>`      | —       | Output fields declared as produced by the transform                |
-| `outputRowCount`        | `number`             | —       | Row count after the transform                                      |
-| `outputSourceIdentity?` | `DataSourceIdentity` | —       | Source index summary of output rows                                |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `inputFields` | `Array<string>` | — | Input fields declared as read by the transform |
+| `inputRowCount` | `number` | — | Row count before the transform |
+| `inputSourceIdentity?` | `DataSourceIdentity` | — | Source index summary of input rows |
+| `kind` | `'transformStep'` | — | Event kind discriminator |
+| `operationIndex` | `number` | — | Zero-based index of the current transform in the declaration array |
+| `operationKind` | `string` | — | Transform operation kind name |
+| `outputFields` | `Array<string>` | — | Output fields declared as produced by the transform |
+| `outputRowCount` | `number` | — | Row count after the transform |
+| `outputSourceIdentity?` | `DataSourceIdentity` | — | Source index summary of output rows |
 
 </ApiTable>
 
@@ -296,13 +304,13 @@ export type DataSourceIdentity = {
 
 <ApiTable>
 
-| Member           | Type            | Default | Description                                                        |
-| ---------------- | --------------- | ------- | ------------------------------------------------------------------ |
-| `inputFields`    | `Array<string>` | —       | Input fields declared as read by the transform                     |
-| `kind`           | `'fieldFlow'`   | —       | Event kind discriminator                                           |
-| `operationIndex` | `number`        | —       | Zero-based index of the current transform in the declaration array |
-| `operationKind`  | `string`        | —       | Transform operation kind name                                      |
-| `outputFields`   | `Array<string>` | —       | Output fields declared as produced by the transform                |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `inputFields` | `Array<string>` | — | Input fields declared as read by the transform |
+| `kind` | `'fieldFlow'` | — | Event kind discriminator |
+| `operationIndex` | `number` | — | Zero-based index of the current transform in the declaration array |
+| `operationKind` | `string` | — | Transform operation kind name |
+| `outputFields` | `Array<string>` | — | Output fields declared as produced by the transform |
 
 </ApiTable>
 
@@ -312,16 +320,16 @@ export type DataSourceIdentity = {
 
 <ApiTable>
 
-| Member            | Type                     | Default | Description                                                                       |
-| ----------------- | ------------------------ | ------- | --------------------------------------------------------------------------------- |
-| `detailRows?`     | `Array<DataRecord>`      | —       | Calculation detail samples; present only when `calculationDetails` is enabled     |
-| `inputFields`     | `Array<string>`          | —       | Input fields declared as read by the reducer                                      |
-| `kind`            | `'reducerOperation'`     | —       | Event kind discriminator                                                          |
-| `operation`       | `IRDataReducerOperation` | —       | Serializable configuration summary of the reducer operation, excluding row values |
-| `operationKind`   | `string`                 | —       | Reducer operation kind name                                                       |
-| `outputFields`    | `Array<string>`          | —       | Output fields declared as produced by the reducer                                 |
-| `rowCount`        | `number`                 | —       | Number of rows consumed by this reducer invocation                                |
-| `sourceIdentity?` | `DataSourceIdentity`     | —       | Source index summary of input rows                                                |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `detailRows?` | `Array<DataRecord>` | — | Calculation detail samples; present only when `calculationDetails` is enabled |
+| `inputFields` | `Array<string>` | — | Input fields declared as read by the reducer |
+| `kind` | `'reducerOperation'` | — | Event kind discriminator |
+| `operation` | `IRDataReducerOperation` | — | Serializable configuration summary of the reducer operation, excluding row values |
+| `operationKind` | `string` | — | Reducer operation kind name |
+| `outputFields` | `Array<string>` | — | Output fields declared as produced by the reducer |
+| `rowCount` | `number` | — | Number of rows consumed by this reducer invocation |
+| `sourceIdentity?` | `DataSourceIdentity` | — | Source index summary of input rows |
 
 </ApiTable>
 
@@ -331,16 +339,16 @@ export type DataSourceIdentity = {
 
 <ApiTable>
 
-| Member                    | Type                      | Default | Description                                                                        |
-| ------------------------- | ------------------------- | ------- | ---------------------------------------------------------------------------------- |
-| `detailRows?`             | `Array<DataRecord>`       | —       | Calculation detail samples; present only when `calculationDetails` is enabled      |
-| `inputFields`             | `Array<string>`           | —       | Input fields declared as read by the selector                                      |
-| `kind`                    | `'selectorOperation'`     | —       | Event kind discriminator                                                           |
-| `operation`               | `IRDataSelectorOperation` | —       | Serializable configuration summary of the selector operation, excluding row values |
-| `operationKind`           | `string`                  | —       | Selector operation kind name                                                       |
-| `rowCount`                | `number`                  | —       | Number of candidate rows consumed by this selector invocation                      |
-| `selectedSourceIdentity?` | `DataSourceIdentity`      | —       | Source index summary of selected rows                                              |
-| `sourceIdentity?`         | `DataSourceIdentity`      | —       | Source index summary of candidate rows                                             |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `detailRows?` | `Array<DataRecord>` | — | Calculation detail samples; present only when `calculationDetails` is enabled |
+| `inputFields` | `Array<string>` | — | Input fields declared as read by the selector |
+| `kind` | `'selectorOperation'` | — | Event kind discriminator |
+| `operation` | `IRDataSelectorOperation` | — | Serializable configuration summary of the selector operation, excluding row values |
+| `operationKind` | `string` | — | Selector operation kind name |
+| `rowCount` | `number` | — | Number of candidate rows consumed by this selector invocation |
+| `selectedSourceIdentity?` | `DataSourceIdentity` | — | Source index summary of selected rows |
+| `sourceIdentity?` | `DataSourceIdentity` | — | Source index summary of candidate rows |
 
 </ApiTable>
 
@@ -350,13 +358,13 @@ export type DataSourceIdentity = {
 
 <ApiTable>
 
-| Member           | Type                  | Default | Description                                                        |
-| ---------------- | --------------------- | ------- | ------------------------------------------------------------------ |
-| `kind`           | `'rowSample'`         | —       | Event kind discriminator                                           |
-| `operationIndex` | `number`              | —       | Zero-based index of the current transform in the declaration array |
-| `operationKind`  | `string`              | —       | Transform operation kind name                                      |
-| `phase`          | `'input' \| 'output'` | —       | Sampling timing: before transform input or after transform output  |
-| `rows`           | `Array<DataRecord>`   | —       | Sample rows trimmed to the allowlisted fields and row limit        |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `'rowSample'` | — | Event kind discriminator |
+| `operationIndex` | `number` | — | Zero-based index of the current transform in the declaration array |
+| `operationKind` | `string` | — | Transform operation kind name |
+| `phase` | `'input' \| 'output'` | — | Sampling timing: before transform input or after transform output |
+| `rows` | `Array<DataRecord>` | — | Sample rows trimmed to the allowlisted fields and row limit |
 
 </ApiTable>
 
@@ -365,13 +373,7 @@ export type DataSourceIdentity = {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type DataLineageEvent =
-  | DataLineageSourceEvent
-  | DataLineageTransformStepEvent
-  | DataLineageFieldFlowEvent
-  | DataLineageReducerEvent
-  | DataLineageSelectorEvent
-  | DataLineageSampleEvent;
+export type DataLineageEvent = DataLineageSourceEvent | DataLineageTransformStepEvent | DataLineageFieldFlowEvent | DataLineageReducerEvent | DataLineageSelectorEvent | DataLineageSampleEvent;
 ```
 
 </DocTab>
@@ -384,13 +386,15 @@ export type DataLineageEvent =
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member            | Type                 | Default | Description                        |
-| ----------------- | -------------------- | ------- | ---------------------------------- |
-| `kind`            | `'source'`           | —       | Event kind discriminator           |
-| `rowCount`        | `number`             | —       | Number of input rows               |
-| `sourceIdentity?` | `DataSourceIdentity` | —       | Source index summary of input rows |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `'source'` | — | Event kind discriminator |
+| `rowCount` | `number` | — | Number of input rows |
+| `sourceIdentity?` | `DataSourceIdentity` | — | Source index summary of input rows |
 
 </ApiTable>
 
@@ -400,9 +404,9 @@ export type DataLineageEvent =
 
 ```ts
 export type DataLineageSourceEvent = {
-  kind: 'source';
-  rowCount: number;
-  sourceIdentity?: DataSourceIdentity;
+    kind: 'source';
+    rowCount: number;
+    sourceIdentity?: DataSourceIdentity;
 };
 ```
 
@@ -416,19 +420,21 @@ export type DataLineageSourceEvent = {
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member                  | Type                 | Default | Description                                                        |
-| ----------------------- | -------------------- | ------- | ------------------------------------------------------------------ |
-| `inputFields`           | `Array<string>`      | —       | Input fields declared as read by the transform                     |
-| `inputRowCount`         | `number`             | —       | Row count before the transform                                     |
-| `inputSourceIdentity?`  | `DataSourceIdentity` | —       | Source index summary of input rows                                 |
-| `kind`                  | `'transformStep'`    | —       | Event kind discriminator                                           |
-| `operationIndex`        | `number`             | —       | Zero-based index of the current transform in the declaration array |
-| `operationKind`         | `string`             | —       | Transform operation kind name                                      |
-| `outputFields`          | `Array<string>`      | —       | Output fields declared as produced by the transform                |
-| `outputRowCount`        | `number`             | —       | Row count after the transform                                      |
-| `outputSourceIdentity?` | `DataSourceIdentity` | —       | Source index summary of output rows                                |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `inputFields` | `Array<string>` | — | Input fields declared as read by the transform |
+| `inputRowCount` | `number` | — | Row count before the transform |
+| `inputSourceIdentity?` | `DataSourceIdentity` | — | Source index summary of input rows |
+| `kind` | `'transformStep'` | — | Event kind discriminator |
+| `operationIndex` | `number` | — | Zero-based index of the current transform in the declaration array |
+| `operationKind` | `string` | — | Transform operation kind name |
+| `outputFields` | `Array<string>` | — | Output fields declared as produced by the transform |
+| `outputRowCount` | `number` | — | Row count after the transform |
+| `outputSourceIdentity?` | `DataSourceIdentity` | — | Source index summary of output rows |
 
 </ApiTable>
 
@@ -438,15 +444,15 @@ export type DataLineageSourceEvent = {
 
 ```ts
 export type DataLineageTransformStepEvent = {
-  kind: 'transformStep';
-  operationIndex: number;
-  operationKind: string;
-  inputRowCount: number;
-  outputRowCount: number;
-  inputFields: Array<string>;
-  outputFields: Array<string>;
-  inputSourceIdentity?: DataSourceIdentity;
-  outputSourceIdentity?: DataSourceIdentity;
+    kind: 'transformStep';
+    operationIndex: number;
+    operationKind: string;
+    inputRowCount: number;
+    outputRowCount: number;
+    inputFields: Array<string>;
+    outputFields: Array<string>;
+    inputSourceIdentity?: DataSourceIdentity;
+    outputSourceIdentity?: DataSourceIdentity;
 };
 ```
 
@@ -460,15 +466,17 @@ export type DataLineageTransformStepEvent = {
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member           | Type            | Default | Description                                                        |
-| ---------------- | --------------- | ------- | ------------------------------------------------------------------ |
-| `inputFields`    | `Array<string>` | —       | Input fields declared as read by the transform                     |
-| `kind`           | `'fieldFlow'`   | —       | Event kind discriminator                                           |
-| `operationIndex` | `number`        | —       | Zero-based index of the current transform in the declaration array |
-| `operationKind`  | `string`        | —       | Transform operation kind name                                      |
-| `outputFields`   | `Array<string>` | —       | Output fields declared as produced by the transform                |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `inputFields` | `Array<string>` | — | Input fields declared as read by the transform |
+| `kind` | `'fieldFlow'` | — | Event kind discriminator |
+| `operationIndex` | `number` | — | Zero-based index of the current transform in the declaration array |
+| `operationKind` | `string` | — | Transform operation kind name |
+| `outputFields` | `Array<string>` | — | Output fields declared as produced by the transform |
 
 </ApiTable>
 
@@ -478,11 +486,11 @@ export type DataLineageTransformStepEvent = {
 
 ```ts
 export type DataLineageFieldFlowEvent = {
-  kind: 'fieldFlow';
-  operationIndex: number;
-  operationKind: string;
-  inputFields: Array<string>;
-  outputFields: Array<string>;
+    kind: 'fieldFlow';
+    operationIndex: number;
+    operationKind: string;
+    inputFields: Array<string>;
+    outputFields: Array<string>;
 };
 ```
 
@@ -496,18 +504,20 @@ export type DataLineageFieldFlowEvent = {
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member            | Type                     | Default | Description                                                                       |
-| ----------------- | ------------------------ | ------- | --------------------------------------------------------------------------------- |
-| `detailRows?`     | `Array<DataRecord>`      | —       | Calculation detail samples; present only when `calculationDetails` is enabled     |
-| `inputFields`     | `Array<string>`          | —       | Input fields declared as read by the reducer                                      |
-| `kind`            | `'reducerOperation'`     | —       | Event kind discriminator                                                          |
-| `operation`       | `IRDataReducerOperation` | —       | Serializable configuration summary of the reducer operation, excluding row values |
-| `operationKind`   | `string`                 | —       | Reducer operation kind name                                                       |
-| `outputFields`    | `Array<string>`          | —       | Output fields declared as produced by the reducer                                 |
-| `rowCount`        | `number`                 | —       | Number of rows consumed by this reducer invocation                                |
-| `sourceIdentity?` | `DataSourceIdentity`     | —       | Source index summary of input rows                                                |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `detailRows?` | `Array<DataRecord>` | — | Calculation detail samples; present only when `calculationDetails` is enabled |
+| `inputFields` | `Array<string>` | — | Input fields declared as read by the reducer |
+| `kind` | `'reducerOperation'` | — | Event kind discriminator |
+| `operation` | `IRDataReducerOperation` | — | Serializable configuration summary of the reducer operation, excluding row values |
+| `operationKind` | `string` | — | Reducer operation kind name |
+| `outputFields` | `Array<string>` | — | Output fields declared as produced by the reducer |
+| `rowCount` | `number` | — | Number of rows consumed by this reducer invocation |
+| `sourceIdentity?` | `DataSourceIdentity` | — | Source index summary of input rows |
 
 </ApiTable>
 
@@ -517,14 +527,14 @@ export type DataLineageFieldFlowEvent = {
 
 ```ts
 export type DataLineageReducerEvent = {
-  kind: 'reducerOperation';
-  operationKind: string;
-  operation: IRDataReducerOperation;
-  inputFields: Array<string>;
-  outputFields: Array<string>;
-  rowCount: number;
-  sourceIdentity?: DataSourceIdentity;
-  detailRows?: Array<DataRecord>;
+    kind: 'reducerOperation';
+    operationKind: string;
+    operation: IRDataReducerOperation;
+    inputFields: Array<string>;
+    outputFields: Array<string>;
+    rowCount: number;
+    sourceIdentity?: DataSourceIdentity;
+    detailRows?: Array<DataRecord>;
 };
 ```
 
@@ -538,18 +548,20 @@ export type DataLineageReducerEvent = {
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member                    | Type                      | Default | Description                                                                        |
-| ------------------------- | ------------------------- | ------- | ---------------------------------------------------------------------------------- |
-| `detailRows?`             | `Array<DataRecord>`       | —       | Calculation detail samples; present only when `calculationDetails` is enabled      |
-| `inputFields`             | `Array<string>`           | —       | Input fields declared as read by the selector                                      |
-| `kind`                    | `'selectorOperation'`     | —       | Event kind discriminator                                                           |
-| `operation`               | `IRDataSelectorOperation` | —       | Serializable configuration summary of the selector operation, excluding row values |
-| `operationKind`           | `string`                  | —       | Selector operation kind name                                                       |
-| `rowCount`                | `number`                  | —       | Number of candidate rows consumed by this selector invocation                      |
-| `selectedSourceIdentity?` | `DataSourceIdentity`      | —       | Source index summary of selected rows                                              |
-| `sourceIdentity?`         | `DataSourceIdentity`      | —       | Source index summary of candidate rows                                             |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `detailRows?` | `Array<DataRecord>` | — | Calculation detail samples; present only when `calculationDetails` is enabled |
+| `inputFields` | `Array<string>` | — | Input fields declared as read by the selector |
+| `kind` | `'selectorOperation'` | — | Event kind discriminator |
+| `operation` | `IRDataSelectorOperation` | — | Serializable configuration summary of the selector operation, excluding row values |
+| `operationKind` | `string` | — | Selector operation kind name |
+| `rowCount` | `number` | — | Number of candidate rows consumed by this selector invocation |
+| `selectedSourceIdentity?` | `DataSourceIdentity` | — | Source index summary of selected rows |
+| `sourceIdentity?` | `DataSourceIdentity` | — | Source index summary of candidate rows |
 
 </ApiTable>
 
@@ -559,14 +571,14 @@ export type DataLineageReducerEvent = {
 
 ```ts
 export type DataLineageSelectorEvent = {
-  kind: 'selectorOperation';
-  operationKind: string;
-  operation: IRDataSelectorOperation;
-  inputFields: Array<string>;
-  rowCount: number;
-  sourceIdentity?: DataSourceIdentity;
-  selectedSourceIdentity?: DataSourceIdentity;
-  detailRows?: Array<DataRecord>;
+    kind: 'selectorOperation';
+    operationKind: string;
+    operation: IRDataSelectorOperation;
+    inputFields: Array<string>;
+    rowCount: number;
+    sourceIdentity?: DataSourceIdentity;
+    selectedSourceIdentity?: DataSourceIdentity;
+    detailRows?: Array<DataRecord>;
 };
 ```
 
@@ -580,15 +592,17 @@ export type DataLineageSelectorEvent = {
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member           | Type                  | Default | Description                                                        |
-| ---------------- | --------------------- | ------- | ------------------------------------------------------------------ |
-| `kind`           | `'rowSample'`         | —       | Event kind discriminator                                           |
-| `operationIndex` | `number`              | —       | Zero-based index of the current transform in the declaration array |
-| `operationKind`  | `string`              | —       | Transform operation kind name                                      |
-| `phase`          | `'input' \| 'output'` | —       | Sampling timing: before transform input or after transform output  |
-| `rows`           | `Array<DataRecord>`   | —       | Sample rows trimmed to the allowlisted fields and row limit        |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `'rowSample'` | — | Event kind discriminator |
+| `operationIndex` | `number` | — | Zero-based index of the current transform in the declaration array |
+| `operationKind` | `string` | — | Transform operation kind name |
+| `phase` | `'input' \| 'output'` | — | Sampling timing: before transform input or after transform output |
+| `rows` | `Array<DataRecord>` | — | Sample rows trimmed to the allowlisted fields and row limit |
 
 </ApiTable>
 
@@ -598,11 +612,11 @@ export type DataLineageSelectorEvent = {
 
 ```ts
 export type DataLineageSampleEvent = {
-  kind: 'rowSample';
-  operationIndex: number;
-  operationKind: string;
-  phase: 'input' | 'output';
-  rows: Array<DataRecord>;
+    kind: 'rowSample';
+    operationIndex: number;
+    operationKind: string;
+    phase: 'input' | 'output';
+    rows: Array<DataRecord>;
 };
 ```
 
@@ -618,10 +632,10 @@ export type DataLineageSampleEvent = {
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature   | Description                                                     |
-| ---------- | ------- | ------------------ | --------------------------------------------------------------- |
-| Parameters | `event` | `DataLineageEvent` | Data lineage event emitted for this step                        |
-| Returns    | —       | `void`             | Return value is ignored and does not affect transform execution |
+| Category | Name | Type / signature | Description |
+| --- | --- | --- | --- |
+| Parameters | `event` | `DataLineageEvent` | Data lineage event emitted for this step |
+| Returns | — | `void` | Return value is ignored and does not affect transform execution |
 
 </ApiTable>
 
@@ -643,11 +657,13 @@ export type DataLineageSink = (event: DataLineageEvent) => void;
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member   | Type                      | Default | Description                             |
-| -------- | ------------------------- | ------- | --------------------------------------- |
-| `events` | `Array<DataLineageEvent>` | —       | Lineage events retained during this run |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `events` | `Array<DataLineageEvent>` | — | Lineage events retained during this run |
 
 </ApiTable>
 
@@ -657,7 +673,7 @@ export type DataLineageSink = (event: DataLineageEvent) => void;
 
 ```ts
 export type DataLineageRun = {
-  events: Array<DataLineageEvent>;
+    events: Array<DataLineageEvent>;
 };
 ```
 

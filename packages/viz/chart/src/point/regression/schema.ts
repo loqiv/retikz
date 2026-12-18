@@ -10,7 +10,7 @@ import {
   StrokeDashPatternSchema,
   StrokeWidthSchema,
 } from '@retikz/core';
-import { RegressionMethodSchema, SmoothParamsSchema } from '@retikz/data';
+import { DataRegressionMethodSchema, SmoothParamsSchema } from '@retikz/data';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { PointAutoPaddingSchema, PathCurve, PathPropertiesSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
@@ -54,7 +54,7 @@ const RegressionExtentSchema = SmoothParamsSchema.shape.extent.refine(
 
 /** 共享观测数据的额外拟合；省略项继承所在语义组的配置 */
 export const RegressionExtraMethodSchema = strictObject({
-  method: RegressionMethodSchema,
+  method: DataRegressionMethodSchema,
   sampleCount: SmoothParamsSchema.shape.sampleCount,
   extent: RegressionExtentSchema,
   trend: RegressionTrendPropertiesSchema.optional(),

@@ -4,7 +4,7 @@ import { RetikzDataError } from '../error';
 import { finiteFieldValuesOf, calculateSortedQuantile } from '../operators';
 import type { DataRecord } from '../shared';
 import { DensityBandwidthKind } from './constants';
-import type { TransformContext } from './contract';
+import type { DataTransformContext } from './contract';
 import { groupRowsByFields, linearSamplesOf, prepareSampleProvenance } from './shared';
 import type { IRDataDensityTransform } from './types';
 
@@ -96,7 +96,7 @@ export const densityInputFields = (operation: IRDataDensityTransform): Array<str
 export const applyDensity = (
   rows: Array<DataRecord>,
   operation: IRDataDensityTransform,
-  context: TransformContext,
+  context: DataTransformContext,
 ): Array<DataRecord> =>
   groupRowsByFields(rows, operation.params.groupBy).flatMap(group => {
     const rawValues = finiteFieldValuesOf(group.rows, operation.params.field);

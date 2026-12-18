@@ -17,7 +17,7 @@ export type RowSelection = {
  * @template TOperation schema 解析后用于字段分析与选择的参数类型
  * @template TKind 行选择器的唯一注册名称
  */
-export type RowSelectorDefinition<TOperation = IRDataSelectorOperation, TKind extends string = string> = {
+export type DataSelectorDefinition<TOperation = IRDataSelectorOperation, TKind extends string = string> = {
   /** 选择器操作唯一注册键，须与 `schema` 声明的 `kind` 字面量一致 */
   kind: TKind;
   /** 选择器操作 schema，输入必须满足 JSON 契约且包含与 `kind` 一致的字面量判别字段 */
@@ -27,21 +27,10 @@ export type RowSelectorDefinition<TOperation = IRDataSelectorOperation, TKind ex
 };
 
 /**
- * 定义一个行选择器，保留 `kind`、schema 与输入字段声明之间的类型关联
- * @template TKind 行选择器的唯一注册名称
- * @template TOperation schema 解析后用于字段分析与选择的参数类型
- * @param definition 选择器定义对象；不会自动注册
- * @returns 原样返回传入的定义对象
- */
-export const defineRowSelector = <const TKind extends string, TOperation>(
-  definition: RowSelectorDefinition<TOperation, TKind>,
-): RowSelectorDefinition<TOperation, TKind> => definition;
-
-/**
  * 注册表存放异构行选择器定义时使用的擦除类型
  * @description 调用 `inputFields` 前必须先用对应 `schema` 解析参数
  */
-export type AnyRowSelectorDefinition = {
+export type AnyDataSelectorDefinition = {
   /** 选择器操作唯一注册键 */
   kind: string;
   /** 用于解析具体选择器参数的 schema */
@@ -55,17 +44,46 @@ export type AnyRowSelectorDefinition = {
  * @template TOperation schema 解析后传给 `select` 的参数类型
  * @template TResult 选中结果数组或其 Promise 类型
  */
-export type RowSelectorImplementation<
+export type DataSelectorImplementation<
   TOperation = IRDataSelectorOperation,
   TResult extends Array<RowSelection> | Promise<Array<RowSelection>> =
     | Array<RowSelection>
     | Promise<Array<RowSelection>>,
 > = Readonly<{
   /** 关联的行选择器语义定义 */
-  definition: RowSelectorDefinition<TOperation>;
+  definition: DataSelectorDefinition<TOperation>;
   /** 从当前分组候选行中筛选出目标行及可选一基排名 */
   select: (rows: Array<DataRecord>, operation: TOperation) => TResult;
 }>;
+
+/**
+ * 注册表存放异构行选择器实现时使用的类型
+ * @template TResult `select` 回调的返回类型，默认允许同步或异步
+ */
+export type AnyDataSelectorImplementation<
+  TResult extends Array<RowSelection> | Promise<Array<RowSelection>> =
+    | Array<RowSelection>
+    | Promise<Array<RowSelection>>,
+> = Readonly<{
+  /** 关联的行选择器语义定义 */
+  definition: AnyDataSelectorDefinition;
+  /** 对已解析参数执行行选择 */
+  select: (rows: Array<DataRecord>, operation: never) => TResult;
+}>;
+
+/** 仅允许同步返回的行选择器计算实现 */
+export type AnySynchronousDataSelectorImplementation = AnyDataSelectorImplementation<Array<RowSelection>>;
+
+/**
+ * 定义一个行选择器，保留 `kind`、schema 与输入字段声明之间的类型关联
+ * @template TKind 行选择器的唯一注册名称
+ * @template TOperation schema 解析后用于字段分析与选择的参数类型
+ * @param definition 选择器定义对象；不会自动注册
+ * @returns 原样返回传入的定义对象
+ */
+export const defineDataSelector = <const TKind extends string, TOperation>(
+  definition: DataSelectorDefinition<TOperation, TKind>,
+): DataSelectorDefinition<TOperation, TKind> => definition;
 
 /**
  * 定义行选择器的计算实现，保留语义定义与 `select` 参数的类型关联
@@ -74,27 +92,9 @@ export type RowSelectorImplementation<
  * @param implementation 选择器计算实现；不会自动注册
  * @returns 原样返回传入的实现对象
  */
-export const defineRowSelectorImplementation = <
+export const defineDataSelectorImplementation = <
   TOperation,
   TResult extends Array<RowSelection> | Promise<Array<RowSelection>>,
 >(
-  implementation: RowSelectorImplementation<TOperation, TResult>,
-): RowSelectorImplementation<TOperation, TResult> => implementation;
-
-/**
- * 注册表存放异构行选择器实现时使用的类型
- * @template TResult `select` 回调的返回类型，默认允许同步或异步
- */
-export type AnyRowSelectorImplementation<
-  TResult extends Array<RowSelection> | Promise<Array<RowSelection>> =
-    | Array<RowSelection>
-    | Promise<Array<RowSelection>>,
-> = Readonly<{
-  /** 关联的行选择器语义定义 */
-  definition: AnyRowSelectorDefinition;
-  /** 对已解析参数执行行选择 */
-  select: (rows: Array<DataRecord>, operation: never) => TResult;
-}>;
-
-/** 仅允许同步返回的行选择器计算实现 */
-export type AnySynchronousRowSelectorImplementation = AnyRowSelectorImplementation<Array<RowSelection>>;
+  implementation: DataSelectorImplementation<TOperation, TResult>,
+): DataSelectorImplementation<TOperation, TResult> => implementation;

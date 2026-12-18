@@ -1,13 +1,13 @@
 import { ChartData } from '@retikz/chart-react';
 import { RegressionChart, RegressionEncodings, RegressionProperties } from '@retikz/chart-react/point';
-import type { IRRegressionMethod } from '@retikz/data';
+import type { IRDataRegressionMethod } from '@retikz/data';
 
 import { regressionTrendPropertiesOf } from './regression-basic-style';
 import { irisRegressionData } from './regression-basic.data';
 
-type RegressionMethodKind = IRRegressionMethod['kind'];
+type RegressionMethodKind = IRDataRegressionMethod['kind'];
 
-const methodOf = (kind: RegressionMethodKind, order: number): IRRegressionMethod =>
+const methodOf = (kind: RegressionMethodKind, order: number): IRDataRegressionMethod =>
   kind === 'polynomial' ? { kind, order } : { kind };
 
 /** 图形参数 */

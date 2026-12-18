@@ -1,4 +1,4 @@
-import type { IRRegressionMethod } from '@retikz/data';
+import type { IRDataRegressionMethod } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import { normalizeChartCoordinate } from '../src';
@@ -335,7 +335,7 @@ describe('Chart Vanilla 归一化', () => {
     expect(JSON.parse(JSON.stringify(source))).toEqual(source);
   });
 
-  const methods: Array<IRRegressionMethod> = [
+  const methods: Array<IRDataRegressionMethod> = [
     { kind: 'linear' },
     { kind: 'quadratic' },
     { kind: 'polynomial', order: 6 },

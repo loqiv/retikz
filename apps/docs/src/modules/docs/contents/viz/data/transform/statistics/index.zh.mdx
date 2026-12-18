@@ -11,7 +11,7 @@ description: 理解 selector、reducer 与 regression 三类算子如何返回�
 
 - **Selector**（选择器）：接收一组行，返回选中的原始行引用与可选一基排名（`RowSelection`）。
 - **Reducer**（归约器）：接收一组行，返回由声明字段组成的局部记录（如 `{ total: 40 }`）。
-- **Regression**（拟合器）：接收有限 `(x, y)` 观测对，返回带 `predict(x)` 方法的预测模型（`RegressionModel`）。
+- **Regression**（拟合器）：接收有限 `(x, y)` 观测对，返回带 `predict(x)` 方法的预测模型（`DataRegressionModel`）。
 
 下图对照同一组输入经过三条独立链路后的结果形态：
 
@@ -37,7 +37,7 @@ selector 返回 `Array<RowSelection>`（含 `row` 与可选 `rank`），数量�
 
 ## regression 算子
 
-回归算子接收有限 `(x, y)` 观测对，拟合参数并返回可调用的 `RegressionModel`。下图灰点是原始观测，蓝线是 `smooth` 对线性模型采样得到的预测结果：
+回归算子接收有限 `(x, y)` 观测对，拟合参数并返回可调用的 `DataRegressionModel`。下图灰点是原始观测，蓝线是 `smooth` 对线性模型采样得到的预测结果：
 
 <ComponentPreview files="regression-example" hideCode type="illustration" size="lg" />
 
@@ -62,7 +62,7 @@ selector 返回 `Array<RowSelection>`（含 `row` 与可选 `rank`），数量�
 <ComponentProps
   items={[
     {
-      name: 'RowSelectorImplementation.select',
+      name: 'DataSelectorImplementation.select',
       kind: 'property',
       type: '(rows: Array<DataRecord>, operation: TOperation) => Array<RowSelection> | Promise<Array<RowSelection>>',
       description: '从当前分组筛选原始行与可选一基排名；同步入口仅接受同步返回。',
@@ -75,27 +75,27 @@ selector 返回 `Array<RowSelection>`（含 `row` 与可选 `rank`），数量�
       description: '单条选中结果；宿主负责把选中行与排名组装为最终输出行。',
     },
     {
-      name: 'StatisticsReducerDefinition.outputs',
+      name: 'DataReducerDefinition.outputs',
       kind: 'property',
       type: '(operation: TReducerOperation) => Array<DataTransformOutputDescriptor>',
       description: '声明归约产出的全部字段及类型，用于模型推导与字段名冲突校验。',
       required: true,
     },
     {
-      name: 'StatisticsReducerImplementation.reduce',
+      name: 'DataReducerImplementation.reduce',
       kind: 'property',
-      type: '(rows: Array<DataRecord>, operation: TOperation, context: TransformContext) => DataRecord | Promise<DataRecord>',
+      type: '(rows: Array<DataRecord>, operation: TOperation, context: DataTransformContext) => DataRecord | Promise<DataRecord>',
       description: '对当前分组执行归约并返回声明字段片段；同步入口仅接受同步返回。',
       required: true,
     },
     {
-      name: 'RegressionImplementation.fit',
+      name: 'DataRegressionImplementation.fit',
       kind: 'property',
-      type: '(pairs: ReadonlyArray<RegressionPair>, operation: TOperation, context: RegressionFitContext<RegressionModel>) => RegressionModel',
+      type: '(pairs: ReadonlyArray<DataRegressionPair>, operation: TOperation, context: DataRegressionFitContext<DataRegressionModel>) => DataRegressionModel',
       description: '同步拟合入口，返回预测模型；异步计算使用 `fitAsync`，两者至少提供一个。',
     },
     {
-      name: 'RegressionModel.predict',
+      name: 'DataRegressionModel.predict',
       kind: 'property',
       type: '(x: number) => number',
       description: '在原始数据空间返回有限预测值；采样位置与输出行由宿主生成。',

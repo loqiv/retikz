@@ -1,6 +1,6 @@
 import type { IRNode, IRScope } from '@retikz/core';
-import { defineTransformImplementation } from '@retikz/data';
-import { defineTransform } from '@retikz/data';
+import { defineDataTransformImplementation } from '@retikz/data';
+import { defineDataTransform } from '@retikz/data';
 import { SOURCE_INDEX } from '@retikz/data';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
@@ -23,14 +23,14 @@ type Datasets = Record<string, Array<Record<string, unknown>>>;
 
 const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
 
-const doubleDefinition = defineTransform({
+const doubleDefinition = defineDataTransform({
   kind: 'double',
   paramsSchema: object({ field: NonBlankStringSchema, as: NonBlankStringSchema }),
   inputFields: operation => [operation.params.field],
   outputModel: operation => ({ kind: 'preserve', outputs: [{ field: operation.params.as }] }),
 });
 
-const doubleDefinitionImplementation = defineTransformImplementation({
+const doubleDefinitionImplementation = defineDataTransformImplementation({
   definition: doubleDefinition,
   apply: (rows, operation) =>
     rows.map(row => ({
@@ -39,7 +39,7 @@ const doubleDefinitionImplementation = defineTransformImplementation({
     })),
 });
 
-const groupSumDefinition = defineTransform({
+const groupSumDefinition = defineDataTransform({
   kind: 'group-sum',
   paramsSchema: object({ groupBy: NonBlankStringSchema, field: NonBlankStringSchema, as: NonBlankStringSchema }),
   inputFields: operation => [operation.params.groupBy, operation.params.field],
@@ -52,7 +52,7 @@ const groupSumDefinition = defineTransform({
   }),
 });
 
-const groupSumDefinitionImplementation = defineTransformImplementation({
+const groupSumDefinitionImplementation = defineDataTransformImplementation({
   definition: groupSumDefinition,
   apply: (rows, operation, context) => {
     const groups = new Map<string, Array<Record<string, unknown>>>();
@@ -691,8 +691,8 @@ describe('数据定位器变换注册表等价性', () => {
       ],
     };
     const options: PlotsLoweringOptions = {
-      definitions: { transforms: [doubleDefinition] },
-      implementations: { transforms: [doubleDefinitionImplementation] },
+      definitions: { dataTransforms: [doubleDefinition] },
+      implementations: { dataTransforms: [doubleDefinitionImplementation] },
       ...opts,
     };
     const nodes = datumNodes(firstLayer(spec, datasets, options));
@@ -766,8 +766,8 @@ describe('数据定位器变换注册表等价性', () => {
       ],
     };
     const locator = createPlotLocator(spec, datasets, {
-      definitions: { transforms: [groupSumDefinition] },
-      implementations: { transforms: [groupSumDefinitionImplementation] },
+      definitions: { dataTransforms: [groupSumDefinition] },
+      implementations: { dataTransforms: [groupSumDefinitionImplementation] },
       environment: {},
       ...opts,
     });

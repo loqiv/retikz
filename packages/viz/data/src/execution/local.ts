@@ -1,15 +1,19 @@
 import { RetikzDataError } from '../error';
-import type { AnyStatisticsReducerImplementation, IRDataReducerOperation } from '../operators/reducer';
-import { BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS, resolveStatisticsReducerRegistry } from '../operators/reducer';
-import type { AnyRegressionImplementation, RegressionFitOptions, RegressionPair } from '../operators/regression';
+import type { AnyDataReducerImplementation, IRDataReducerOperation } from '../operators/reducer';
+import { BUILTIN_DATA_REDUCER_IMPLEMENTATIONS, resolveDataReducerRegistry } from '../operators/reducer';
+import type {
+  AnyDataRegressionImplementation,
+  DataRegressionFitOptions,
+  DataRegressionPair,
+} from '../operators/regression';
 import {
-  BUILTIN_REGRESSION_IMPLEMENTATIONS,
+  BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS,
   hasRegressionImplementations,
   fitPreparedRegressionAsync,
 } from '../operators/regression';
-import type { AnyRowSelectorImplementation, IRDataSelectorOperation } from '../operators/selector';
-import { BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS, resolveRowSelectorRegistry } from '../operators/selector';
-import type { AnyTransformImplementation, DataTransformStage, TransformContext } from '../transform';
+import type { AnyDataSelectorImplementation, IRDataSelectorOperation } from '../operators/selector';
+import { BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS, resolveDataSelectorRegistry } from '../operators/selector';
+import type { AnyDataTransformImplementation, DataTransformStage, DataTransformContext } from '../transform';
 import { createAsyncBuiltinTransformImplementations } from '../transform';
 import type { DataTransformExecutionOptions } from './contract';
 
@@ -32,19 +36,19 @@ const indexImplementations = <T extends { definition: { kind: string } }>(
 /** 构建当前请求的本地实现索引，并为各阶段生成绑定子算子的准备函数 */
 export const createLocalTransformPreparation = <TSource>(
   options: DataTransformExecutionOptions<TSource>,
-  transforms: ReadonlyMap<string, AnyTransformImplementation>,
-): ((stage: DataTransformStage) => ((context: TransformContext) => AnyTransformImplementation) | undefined) => {
-  const reducers = indexImplementations<AnyStatisticsReducerImplementation>(
-    BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS,
-    options.statisticsReducerImplementations ?? [],
+  transforms: ReadonlyMap<string, AnyDataTransformImplementation>,
+): ((stage: DataTransformStage) => ((context: DataTransformContext) => AnyDataTransformImplementation) | undefined) => {
+  const reducers = indexImplementations<AnyDataReducerImplementation>(
+    BUILTIN_DATA_REDUCER_IMPLEMENTATIONS,
+    options.dataReducerImplementations ?? [],
   );
-  const selectors = indexImplementations<AnyRowSelectorImplementation>(
-    BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS,
-    options.rowSelectorImplementations ?? [],
+  const selectors = indexImplementations<AnyDataSelectorImplementation>(
+    BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS,
+    options.dataSelectorImplementations ?? [],
   );
-  const regressions = indexImplementations<AnyRegressionImplementation>(
-    BUILTIN_REGRESSION_IMPLEMENTATIONS,
-    options.regressionImplementations ?? [],
+  const regressions = indexImplementations<AnyDataRegressionImplementation>(
+    BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS,
+    options.dataRegressionImplementations ?? [],
   );
 
   return stage => {
@@ -71,10 +75,10 @@ export const createLocalTransformPreparation = <TSource>(
     return context => {
       const reducerOperators = stage.operators.filter(operator => operator.type === 'reducer');
       const selectorOperators = stage.operators.filter(operator => operator.type === 'selector');
-      const reducerDefinitions = resolveStatisticsReducerRegistry([
+      const reducerDefinitions = resolveDataReducerRegistry([
         ...new Set(
           reducerOperators.flatMap(operator =>
-            !BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS.some(
+            !BUILTIN_DATA_REDUCER_IMPLEMENTATIONS.some(
               implementation => implementation.definition === operator.definition,
             )
               ? [operator.definition]
@@ -82,10 +86,10 @@ export const createLocalTransformPreparation = <TSource>(
           ),
         ),
       ]);
-      const selectorDefinitions = resolveRowSelectorRegistry([
+      const selectorDefinitions = resolveDataSelectorRegistry([
         ...new Set(
           selectorOperators.flatMap(operator =>
-            !BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS.some(
+            !BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS.some(
               implementation => implementation.definition === operator.definition,
             )
               ? [operator.definition]
@@ -93,14 +97,14 @@ export const createLocalTransformPreparation = <TSource>(
           ),
         ),
       ]);
-      context.statisticsReducerRegistry = reducerDefinitions;
-      context.rowSelectorRegistry = selectorDefinitions;
+      context.dataReducerRegistry = reducerDefinitions;
+      context.dataSelectorRegistry = selectorDefinitions;
 
       let reducerIndex = 0;
       let selectorIndex = 0;
       const computation = {
         reduce: async (
-          rows: Parameters<AnyStatisticsReducerImplementation['reduce']>[0],
+          rows: Parameters<AnyDataReducerImplementation['reduce']>[0],
           operation: IRDataReducerOperation,
         ) => {
           const operator = reducerOperators[reducerIndex++ % reducerOperators.length];
@@ -121,7 +125,7 @@ export const createLocalTransformPreparation = <TSource>(
           return result;
         },
         select: async (
-          rows: Parameters<AnyRowSelectorImplementation['select']>[0],
+          rows: Parameters<AnyDataSelectorImplementation['select']>[0],
           operation: IRDataSelectorOperation,
         ) => {
           const operator = selectorOperators[selectorIndex++ % selectorOperators.length];
@@ -145,7 +149,7 @@ export const createLocalTransformPreparation = <TSource>(
 
       const operator = stage.operators.find(candidate => candidate.type === 'regression');
       const regression = {
-        fit: async (pairs: ReadonlyArray<RegressionPair>, fitOptions?: RegressionFitOptions) => {
+        fit: async (pairs: ReadonlyArray<DataRegressionPair>, fitOptions?: DataRegressionFitOptions) => {
           if (operator?.type !== 'regression') throw new RetikzDataError('data: undeclared regression operator');
           return fitPreparedRegressionAsync(operator, regressions, pairs, fitOptions);
         },
@@ -154,9 +158,9 @@ export const createLocalTransformPreparation = <TSource>(
         },
       };
 
-      const asyncTransforms = indexImplementations<AnyTransformImplementation>(
+      const asyncTransforms = indexImplementations<AnyDataTransformImplementation>(
         createAsyncBuiltinTransformImplementations(computation, regression),
-        options.transformImplementations ?? [],
+        options.dataTransformImplementations ?? [],
       );
       const implementation = asyncTransforms.get(stage.operation.kind);
       if (implementation === undefined || implementation.definition !== stage.definition)

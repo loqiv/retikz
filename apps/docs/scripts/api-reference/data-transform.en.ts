@@ -764,7 +764,8 @@ const translations: Partial<Record<string, string>> = {
   仅在首阶段消费的原生数据源句柄: 'Native data-source handle consumed only by the first stage',
   上游阶段计算结果输入判别值: 'Discriminator for upstream stage result input',
   '上一阶段产出的数据行、字段模型及血缘记录': 'Rows, field model, and lineage produced by the previous stage',
-  '调用 `defineTransform` 时传入的变换作者配置': 'Transform authoring configuration passed to `defineTransform`',
+  '调用 `defineDataTransform` 时传入的变换作者配置':
+    'Transform authoring configuration passed to `defineDataTransform`',
   '只需提供 `kind` 与参数 `paramsSchema`，完整 `{ kind, params }` schema 会由统一工厂自动组装':
     'Provide only `kind` and `paramsSchema`; the complete `{ kind, params }` schema is assembled automatically by the shared factory',
   '参数对象的输入与解析契约，决定回调中 `params` 的类型':
@@ -791,8 +792,8 @@ const translations: Partial<Record<string, string>> = {
     'Exact parameter schema whose input must satisfy the JSON contract and match the definition `kind`',
   '组合回归拟合的运行时上下文，供方法按声明顺序调用子回归模型':
     'Runtime context for composite regression fitting, allowing methods to invoke child regression models in declared order',
-  '子回归拟合回调的返回类型；默认允许同步或异步模型，同步执行入口会收窄为 `RegressionModel`':
-    'Return type of the child regression callback; allows sync or async models by default and narrows to `RegressionModel` for sync entries',
+  '子回归拟合回调的返回类型；默认允许同步或异步模型，同步执行入口会收窄为 `DataRegressionModel`':
+    'Return type of the child regression callback; allows sync or async models by default and narrows to `DataRegressionModel` for sync entries',
   '当前分组最终采用的预测区间 `[min, max]`': 'Final prediction interval `[min, max]` used for the current group',
   '按 `definition.regressions` 中的顺序拟合指定下标的子回归，自动继承当前预测域':
     'Fits the child regression at the given index in `definition.regressions` order, inheriting the current prediction extent',
@@ -885,8 +886,8 @@ const translations: Partial<Record<string, string>> = {
     'Declares reducer, selector, or regression operators used by the current operation',
   '声明该变换对字段模型的完整影响；无确定类型证据的输出可省略字段 `type`':
     'Declares the complete effect on the field model; output fields without type evidence may omit `type`',
-  '完整变换操作 schema，由 `defineTransform` 按 `kind` 与 `paramsSchema` 组装':
-    'Complete transform operation schema assembled by `defineTransform` from `kind` and `paramsSchema`',
+  '完整变换操作 schema，由 `defineDataTransform` 按 `kind` 与 `paramsSchema` 组装':
+    'Complete transform operation schema assembled by `defineDataTransform` from `kind` and `paramsSchema`',
   数据变换的独立计算实现: 'Independent computation implementation of a data transform',
   '对规范化数据行执行变换，不修改操作声明对象':
     'Applies the transform to normalized rows without mutating the operation declaration',
@@ -949,7 +950,8 @@ const translations: Partial<Record<string, string>> = {
     'Assembles a data transform semantic definition, automatically building the `{ kind, params }` schema while preserving parameter typing',
   '名称、参数 schema 与字段语义回调；不会自动注册':
     'Name, parameter schema, and field-semantics callbacks; does not register automatically',
-  '带完整操作 schema 的 `TransformDefinition`': '`TransformDefinition` with the assembled complete operation schema',
+  '带完整操作 schema 的 `DataTransformDefinition`':
+    '`DataTransformDefinition` with the assembled complete operation schema',
   '定义数据变换的计算实现，保留语义定义与 `apply` 参数之间的类型关联':
     'Defines a data transform implementation while preserving type correlation between the definition and `apply` parameters',
   '变换计算实现；不会自动注册': 'Transform implementation; does not register automatically',
@@ -1007,8 +1009,8 @@ const translations: Partial<Record<string, string>> = {
     'Builds a regression implementation registry, validating each implementation matches a registered semantic definition',
   '自定义回归实现类型，默认限定为同步实现':
     'Custom regression implementation type; restricted to synchronous implementations by default',
-  '已注册的回归语义定义映射；省略时使用 `resolveRegressionRegistry()`':
-    'Registered regression definition map; defaults to `resolveRegressionRegistry()` when omitted',
+  '已注册的回归语义定义映射；省略时使用 `resolveDataRegressionRegistry()`':
+    'Registered regression definition map; defaults to `resolveDataRegressionRegistry()` when omitted',
   '自定义回归计算实现列表；省略时仅包含内置实现':
     'Custom regression implementations; includes built-in implementations only when omitted',
   '名称到计算实现的映射，保留同步或异步结果类型':
@@ -1024,8 +1026,8 @@ const translations: Partial<Record<string, string>> = {
     'Builds a row selector implementation registry, validating each implementation matches a registered semantic definition',
   '自定义行选择器实现类型，默认限定为同步实现':
     'Custom row selector implementation type; restricted to synchronous implementations by default',
-  '已注册的行选择器语义定义映射；省略时使用 `resolveRowSelectorRegistry()`':
-    'Registered row selector definition map; defaults to `resolveRowSelectorRegistry()` when omitted',
+  '已注册的行选择器语义定义映射；省略时使用 `resolveDataSelectorRegistry()`':
+    'Registered row selector definition map; defaults to `resolveDataSelectorRegistry()` when omitted',
   '自定义行选择器计算实现列表；省略时仅包含内置实现':
     'Custom row selector implementations; includes built-in implementations only when omitted',
   '构建行选择器定义注册表，合并内置与自定义定义并校验名称冲突':
@@ -1037,8 +1039,8 @@ const translations: Partial<Record<string, string>> = {
     'Builds a statistics reducer implementation registry, validating each implementation matches a registered semantic definition',
   '自定义归约实现类型，默认限定为同步实现':
     'Custom reducer implementation type; restricted to synchronous implementations by default',
-  '已注册的统计归约语义定义映射；省略时使用 `resolveStatisticsReducerRegistry()`':
-    'Registered statistics reducer definition map; defaults to `resolveStatisticsReducerRegistry()` when omitted',
+  '已注册的统计归约语义定义映射；省略时使用 `resolveDataReducerRegistry()`':
+    'Registered statistics reducer definition map; defaults to `resolveDataReducerRegistry()` when omitted',
   '自定义归约计算实现列表；省略时仅包含内置实现':
     'Custom reducer implementations; includes built-in implementations only when omitted',
   '构建统计归约定义注册表，合并内置与自定义定义并校验名称冲突':
@@ -1050,8 +1052,8 @@ const translations: Partial<Record<string, string>> = {
     'Builds a data transform implementation registry, validating each implementation matches a registered semantic definition',
   '自定义变换实现类型，默认限定为同步实现':
     'Custom transform implementation type; restricted to synchronous implementations by default',
-  '已注册的变换语义定义映射；省略时使用 `resolveTransformRegistry()`':
-    'Registered transform definition map; defaults to `resolveTransformRegistry()` when omitted',
+  '已注册的变换语义定义映射；省略时使用 `resolveDataTransformRegistry()`':
+    'Registered transform definition map; defaults to `resolveDataTransformRegistry()` when omitted',
   '自定义变换计算实现列表；省略时仅包含内置实现':
     'Custom transform implementations; includes built-in implementations only when omitted',
   '构建数据变换定义注册表，合并内置与自定义定义并校验名称冲突':

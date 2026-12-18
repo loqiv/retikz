@@ -300,8 +300,8 @@ const translations: Partial<Record<string, string>> = {
     'Channel definition with a kind discriminator and binding reader or resolution callback',
   '原样返回传入的定义对象，不执行注册或解析':
     'Returns the supplied definition unchanged, without registering or resolving it',
-  '定义一个 Node 通道（对齐 defineScale / defineCoordinate / defineTransform；保留 resolve / deliver 的输出强类型）':
-    'Defines a Node channel, aligned with defineScale, defineCoordinate, and defineTransform, preserving strongly typed resolve and deliver outputs',
+  '定义一个 Node 通道（对齐 defineScale / defineCoordinate / defineDataTransform；保留 resolve / deliver 的输出强类型）':
+    'Defines a Node channel, aligned with defineScale, defineCoordinate, and defineDataTransform, preserving strongly typed resolve and deliver outputs',
   '通道定义；kind 可省略，返回时固定为对应种类':
     'Channel definition; kind is optional and fixed to the corresponding kind in the result',
   '补充种类判别后的新定义对象；回调保持原引用':

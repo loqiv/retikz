@@ -35,23 +35,23 @@ it('包根导出的每个 Zod 契约均来自实际评测入口或其输入子�
 });
 
 // Transform 的注册工厂会重新生成外壳，不能仅凭包根的对象引用判定覆盖
-for (const [kind, definition] of data.resolveTransformRegistry()) {
+for (const [kind, definition] of data.resolveDataTransformRegistry()) {
   it('内置变换注册契约与完整操作题库一致：' + kind, () => {
     const matching = transform.cases.filter(item => item.expected.kind === kind);
     expect(matching.length).toBeGreaterThan(0);
     for (const item of matching)
-      expect(definition.schema.parse(item.expected)).toEqual(data.TransformSchema.parse(item.expected));
+      expect(definition.schema.parse(item.expected)).toEqual(data.DataTransformSchema.parse(item.expected));
   });
 }
 
 it('内置统计与选行定义各有精确契约认可的答案', () => {
-  for (const [kind, definition] of data.resolveStatisticsReducerRegistry()) {
+  for (const [kind, definition] of data.resolveDataReducerRegistry()) {
     expect(
       reducer.cases.some(item => item.expected.kind === kind && definition.schema.safeParse(item.expected).success),
       kind,
     ).toBe(true);
   }
-  for (const [kind, definition] of data.resolveRowSelectorRegistry()) {
+  for (const [kind, definition] of data.resolveDataSelectorRegistry()) {
     expect(
       selector.cases.some(item => item.expected.kind === kind && definition.schema.safeParse(item.expected).success),
       kind,

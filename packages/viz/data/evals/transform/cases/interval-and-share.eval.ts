@@ -1,10 +1,10 @@
 import type { input } from 'zod';
 
-import type { TransformSchema } from '../../../src';
+import type { DataTransformSchema } from '../../../src';
 import type { DataEvalCase } from '../../create-suite';
 
 /** 自然语言任务及独立参考配置 */
-export const intervalAndShareCases: Array<DataEvalCase<input<typeof TransformSchema>>> = [
+export const intervalAndShareCases: Array<DataEvalCase<input<typeof DataTransformSchema>>> = [
   {
     id: 'T008',
     task: '把每行 sales 换成在全部行中的份额，覆盖原字段，不新增列。',

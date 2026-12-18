@@ -1,13 +1,13 @@
 import { RetikzDataError } from '../../error';
 import type { DataRecord } from '../../shared';
 import { buildImplementationRegistry } from '../../shared';
-import type { DataTransformOperator, DataTransformOutputDescriptor, TransformContext } from '../../transform';
+import type { DataTransformOperator, DataTransformOutputDescriptor, DataTransformContext } from '../../transform';
 import type {
-  AnyStatisticsReducerDefinition,
-  AnyStatisticsReducerImplementation,
-  AnySynchronousStatisticsReducerImplementation,
+  AnyDataReducerDefinition,
+  AnyDataReducerImplementation,
+  AnySynchronousDataReducerImplementation,
 } from './contract';
-import { BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS, BUILTIN_STATISTICS_REDUCERS } from './definitions';
+import { BUILTIN_DATA_REDUCER_IMPLEMENTATIONS, BUILTIN_DATA_REDUCERS } from './definitions';
 import type { IRDataReducerOperation } from './schema';
 
 /**
@@ -16,10 +16,10 @@ import type { IRDataReducerOperation } from './schema';
  * @returns 每次调用独立创建的名称到定义映射
  * @throws {RetikzDataError} 归约名称重复时抛出
  */
-export const resolveStatisticsReducerRegistry = (
-  custom?: ReadonlyArray<AnyStatisticsReducerDefinition>,
-): Map<string, AnyStatisticsReducerDefinition> => {
-  const registry = new Map(BUILTIN_STATISTICS_REDUCERS.map(def => [def.kind, def] as const));
+export const resolveDataReducerRegistry = (
+  custom?: ReadonlyArray<AnyDataReducerDefinition>,
+): Map<string, AnyDataReducerDefinition> => {
+  const registry = new Map(BUILTIN_DATA_REDUCERS.map(def => [def.kind, def] as const));
 
   for (const def of custom ?? []) {
     const { kind } = def;
@@ -33,32 +33,32 @@ export const resolveStatisticsReducerRegistry = (
 /**
  * 构建统计归约计算实现注册表，校验每个实现与已注册语义定义一一对应
  * @template TImplementation 自定义归约实现类型，默认限定为同步实现
- * @param definitions 已注册的统计归约语义定义映射；省略时使用 `resolveStatisticsReducerRegistry()`
+ * @param definitions 已注册的统计归约语义定义映射；省略时使用 `resolveDataReducerRegistry()`
  * @param custom 自定义归约计算实现列表；省略时仅包含内置实现
  * @returns 名称到计算实现的映射，保留同步或异步结果类型
  * @throws {RetikzDataError} 实现重复注册、对应定义未注册，或关联的语义定义对象不一致
  */
-export const resolveStatisticsReducerImplementationRegistry = <
-  TImplementation extends AnyStatisticsReducerImplementation = AnySynchronousStatisticsReducerImplementation,
+export const resolveDataReducerImplementationRegistry = <
+  TImplementation extends AnyDataReducerImplementation = AnySynchronousDataReducerImplementation,
 >(
-  definitions: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
+  definitions: ReadonlyMap<string, AnyDataReducerDefinition> = resolveDataReducerRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
-): Map<string, TImplementation | AnySynchronousStatisticsReducerImplementation> =>
-  buildImplementationRegistry(definitions, [...BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS, ...custom]);
+): Map<string, TImplementation | AnySynchronousDataReducerImplementation> =>
+  buildImplementationRegistry(definitions, [...BUILTIN_DATA_REDUCER_IMPLEMENTATIONS, ...custom]);
 
 /** 使用命中的归约定义 Schema 精确解析并收窄参数 */
-const parseReducerOperation = (definition: AnyStatisticsReducerDefinition, operation: IRDataReducerOperation): never =>
+const parseReducerOperation = (definition: AnyDataReducerDefinition, operation: IRDataReducerOperation): never =>
   definition.schema.parse(operation) as never;
 
 /** 从注册表查询统计归约定义，未注册时抛出带注册入口提示的错误 */
 const requireReducerDefinition = (
   operation: IRDataReducerOperation,
-  registry: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
-): AnyStatisticsReducerDefinition => {
+  registry: ReadonlyMap<string, AnyDataReducerDefinition> = resolveDataReducerRegistry(),
+): AnyDataReducerDefinition => {
   const definition = registry.get(operation.kind);
   if (definition === undefined) {
     throw new RetikzDataError(
-      `data: reducer kind "${operation.kind}" is not registered; pass a StatisticsReducerDefinition via options.statisticsReducerDefinitions`,
+      `data: reducer kind "${operation.kind}" is not registered; pass a DataReducerDefinition via options.dataReducerDefinitions`,
     );
   }
 
@@ -68,7 +68,7 @@ const requireReducerDefinition = (
 /** 解析并校验统计归约算子声明，绑定对应语义定义与规范参数 */
 export const resolveReducerOperator = (
   operation: IRDataReducerOperation,
-  registry: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
+  registry: ReadonlyMap<string, AnyDataReducerDefinition> = resolveDataReducerRegistry(),
 ): Extract<DataTransformOperator, { type: 'reducer' }> => {
   const definition = requireReducerDefinition(operation, registry);
   return { type: 'reducer', operation: definition.schema.parse(operation) as IRDataReducerOperation, definition };
@@ -82,7 +82,7 @@ export const resolveReducerOperator = (
  */
 export const reducerInputFields = (
   operation: IRDataReducerOperation,
-  registry: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
+  registry: ReadonlyMap<string, AnyDataReducerDefinition> = resolveDataReducerRegistry(),
 ): Array<string> => {
   const definition = requireReducerDefinition(operation, registry);
   return definition.inputFields?.(parseReducerOperation(definition, operation)) ?? [];
@@ -96,7 +96,7 @@ export const reducerInputFields = (
  */
 export const reducerOutputFields = (
   operation: IRDataReducerOperation,
-  registry: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
+  registry: ReadonlyMap<string, AnyDataReducerDefinition> = resolveDataReducerRegistry(),
 ): Array<string> => {
   const definition = requireReducerDefinition(operation, registry);
   const parsed = parseReducerOperation(definition, operation);
@@ -111,7 +111,7 @@ export const reducerOutputFields = (
  */
 export const reducerOutputDescriptors = (
   operation: IRDataReducerOperation,
-  registry: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
+  registry: ReadonlyMap<string, AnyDataReducerDefinition> = resolveDataReducerRegistry(),
 ): Array<DataTransformOutputDescriptor> => {
   const definition = requireReducerDefinition(operation, registry);
   return definition.outputs(parseReducerOperation(definition, operation));
@@ -125,14 +125,14 @@ export const reducerOutputDescriptors = (
  */
 export const resolveReducerComputation = (
   operation: IRDataReducerOperation,
-  context: TransformContext,
+  context: DataTransformContext,
 ): ((rows: Array<DataRecord>) => DataRecord) => {
-  const registry = context.statisticsReducerRegistry ?? resolveStatisticsReducerRegistry();
+  const registry = context.dataReducerRegistry ?? resolveDataReducerRegistry();
   const definition = requireReducerDefinition(operation, registry);
   const parsed = parseReducerOperation(definition, operation);
   const implementation = (
-    context.statisticsReducerImplementationRegistry ??
-    resolveStatisticsReducerImplementationRegistry<AnySynchronousStatisticsReducerImplementation>(registry)
+    context.dataReducerImplementationRegistry ??
+    resolveDataReducerImplementationRegistry<AnySynchronousDataReducerImplementation>(registry)
   ).get(operation.kind);
   if (implementation === undefined)
     throw new RetikzDataError(`data: reducer "${operation.kind}" has no local implementation`);

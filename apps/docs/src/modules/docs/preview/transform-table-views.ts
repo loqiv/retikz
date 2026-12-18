@@ -1,10 +1,10 @@
-import type { ApplyTransformsOptions, DataRecord, IRDataTransform } from '@retikz/data';
-import { applyTransforms } from '@retikz/data';
+import type { ApplyDataTransformsOptions, DataRecord, IRDataTransform } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 
 import type { PreviewTableView } from '../components/component-preview/author';
 
 /** 单一 transform 输出视图的运行时依赖 */
-export type TransformTableViewOptions = ApplyTransformsOptions;
+export type TransformTableViewOptions = ApplyDataTransformsOptions;
 
 /** transform table view 的静态或按实时控件派生的数据行 */
 export type TransformTableRows<TValues extends object> =
@@ -26,7 +26,7 @@ export const createTransformResultView = <TValues extends object>(
     const pipeline = Array.isArray(operations) ? [...operations] : [operations as IRDataTransform];
     const sourceRows = typeof rows === 'function' ? rows(values as TValues) : rows;
 
-    return applyTransforms([...sourceRows], pipeline, options).rows;
+    return applyDataTransforms([...sourceRows], pipeline, options).rows;
   },
 });
 

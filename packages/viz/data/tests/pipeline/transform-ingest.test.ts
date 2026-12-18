@@ -3,27 +3,27 @@ import { literal, strictObject, string } from 'zod';
 
 import type { IRDataTransform } from '../../src';
 import {
-  applyTransformsToDataView,
+  applyDataTransformsToDataView,
   createDataView,
-  defineStatisticsReducer,
-  defineStatisticsReducerImplementation,
+  defineDataReducer,
+  defineDataReducerImplementation,
   ingestDataTransformResult,
   resolveDataTransforms,
-  resolveStatisticsReducerRegistry,
+  resolveDataReducerRegistry,
 } from '../../src';
 
-const valuesReducer = defineStatisticsReducer({
+const valuesReducer = defineDataReducer({
   kind: 'custom-values',
   schema: strictObject({ kind: literal('custom-values'), field: string(), as: string() }),
   inputFields: operation => [operation.field],
   outputs: operation => [{ field: operation.as }],
 });
-const valuesImplementation = defineStatisticsReducerImplementation({
+const valuesImplementation = defineDataReducerImplementation({
   definition: valuesReducer,
   reduce: (rows, operation) => ({ [operation.as]: rows.map(row => row[operation.field]) }),
 });
-const valuesContext = { statisticsReducerRegistry: resolveStatisticsReducerRegistry([valuesReducer]) };
-const valuesOptions = { context: valuesContext, statisticsReducerImplementations: [valuesImplementation] };
+const valuesContext = { dataReducerRegistry: resolveDataReducerRegistry([valuesReducer]) };
+const valuesOptions = { context: valuesContext, dataReducerImplementations: [valuesImplementation] };
 
 it('将无类型字段保留在空模型中，而不分配回退类型', () => {
   const view = createDataView(
@@ -94,10 +94,10 @@ it('保留组类型证据，同时保留自定义非标量输出无类型', () =
   expect(view.model.find(field => field.name === 'payload')).toBeUndefined();
   expect(view.model).toEqual(resolution.stages[0].outputModel);
 
-  const sorted = applyTransformsToDataView(view, [{ kind: 'sort', params: { field: 'group' } }]).dataView;
+  const sorted = applyDataTransformsToDataView(view, [{ kind: 'sort', params: { field: 'group' } }]).dataView;
 
   expect(sorted.model).toEqual(resolution.stages[0].outputModel);
-  expect(() => applyTransformsToDataView(view, [{ kind: 'sort', params: { field: 'payload' } }]).dataView).toThrow(
+  expect(() => applyDataTransformsToDataView(view, [{ kind: 'sort', params: { field: 'payload' } }]).dataView).toThrow(
     /missing input field/,
   );
 });
@@ -105,7 +105,7 @@ it('保留组类型证据，同时保留自定义非标量输出无类型', () =
 it('在空的转换范围内保留未知字段的存在', () => {
   const model = [{ name: 'value', type: 'continuous' as const }];
   const input = ingestDataTransformResult(resolveDataTransforms([], model), { rows: [], model });
-  const root = applyTransformsToDataView(
+  const root = applyDataTransformsToDataView(
     input,
     [
       {
@@ -115,7 +115,7 @@ it('在空的转换范围内保留未知字段的存在', () => {
     ],
     valuesOptions,
   ).dataView;
-  const mark = applyTransformsToDataView(root, [{ kind: 'sort', params: { field: 'range' } }]).dataView;
+  const mark = applyDataTransformsToDataView(root, [{ kind: 'sort', params: { field: 'range' } }]).dataView;
 
   expect(mark.rows).toEqual([]);
   expect(mark.model.find(field => field.name === 'range')).toEqual({ name: 'range' });
@@ -144,19 +144,19 @@ it('通过分组摘要和下游排序保持两个范围端点的连续', () => {
     { name: 'low', type: 'continuous' },
     { name: 'high', type: 'continuous' },
   ];
-  const view = applyTransformsToDataView(input, [operation]).dataView;
+  const view = applyDataTransformsToDataView(input, [operation]).dataView;
   expect(view.model).toEqual(expectedModel);
   expect(view.rows).toEqual([
     { group: 'A', low: 1, high: 4 },
     { group: 'B', low: 2, high: 2 },
   ]);
-  const sorted = applyTransformsToDataView(view, [{ kind: 'sort', params: { field: 'high' } }]).dataView;
+  const sorted = applyDataTransformsToDataView(view, [{ kind: 'sort', params: { field: 'high' } }]).dataView;
   expect(sorted.rows).toEqual([
     { group: 'B', low: 2, high: 2 },
     { group: 'A', low: 1, high: 4 },
   ]);
 
-  const empty = applyTransformsToDataView(createDataView([], model), [operation]).dataView;
+  const empty = applyDataTransformsToDataView(createDataView([], model), [operation]).dataView;
   expect(empty.rows).toEqual([]);
   expect(empty.model).toEqual(expectedModel);
 
@@ -175,7 +175,7 @@ it.each(['sort', 'bin'] as const)('计算前预检缺少 %s 组字段', kind => 
   ).toThrow(/missing input field/);
 });
 it('拒绝执行前与组键冲突的自定义 bin 指标输出', () => {
-  const metric = defineStatisticsReducer({
+  const metric = defineDataReducer({
     kind: 'group-output',
     schema: strictObject({ kind: literal('group-output') }),
     outputs: () => [{ field: 'group', type: 'categorical' }],
@@ -194,7 +194,7 @@ it('拒绝执行前与组键冲突的自定义 bin 指标输出', () => {
         { name: 'group', type: 'categorical' },
         { name: 'value', type: 'continuous' },
       ],
-      { statisticsReducerRegistry: resolveStatisticsReducerRegistry([metric]) },
+      { dataReducerRegistry: resolveDataReducerRegistry([metric]) },
     ),
   ).toThrow(/groupBy/);
 });

@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_TRANSFORM_CONTEXT } from '../../src';
+import { DEFAULT_DATA_TRANSFORM_CONTEXT } from '../../src';
 
 describe('数据公共默认状态', () => {
   it('保持默认转换上下文在运行时不可变', () => {
-    const original = DEFAULT_TRANSFORM_CONTEXT.readSourceIndex;
-    const changed = Reflect.set(DEFAULT_TRANSFORM_CONTEXT, 'readSourceIndex', () => -1);
+    const original = DEFAULT_DATA_TRANSFORM_CONTEXT.readSourceIndex;
+    const changed = Reflect.set(DEFAULT_DATA_TRANSFORM_CONTEXT, 'readSourceIndex', () => -1);
 
     try {
-      expect(Object.isFrozen(DEFAULT_TRANSFORM_CONTEXT)).toBe(true);
+      expect(Object.isFrozen(DEFAULT_DATA_TRANSFORM_CONTEXT)).toBe(true);
       expect(changed).toBe(false);
-      expect(DEFAULT_TRANSFORM_CONTEXT.readSourceIndex).toBe(original);
+      expect(DEFAULT_DATA_TRANSFORM_CONTEXT.readSourceIndex).toBe(original);
     } finally {
-      if (changed) Reflect.set(DEFAULT_TRANSFORM_CONTEXT, 'readSourceIndex', original);
+      if (changed) Reflect.set(DEFAULT_DATA_TRANSFORM_CONTEXT, 'readSourceIndex', original);
     }
   });
 });

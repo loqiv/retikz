@@ -1,8 +1,8 @@
 import type { FieldModel } from '../model';
-import type { AnyStatisticsReducerDefinition, IRDataReducerOperation } from '../operators/reducer';
-import type { RegressionOperator } from '../operators/regression';
-import type { AnyRowSelectorDefinition, IRDataSelectorOperation } from '../operators/selector';
-import type { AnyTransformDefinition } from './contract';
+import type { AnyDataReducerDefinition, IRDataReducerOperation } from '../operators/reducer';
+import type { DataRegressionOperator } from '../operators/regression';
+import type { AnyDataSelectorDefinition, IRDataSelectorOperation } from '../operators/selector';
+import type { AnyDataTransformDefinition } from './contract';
 import type { IRDataExecution } from './declaration';
 import type { IRDataTransform } from './types';
 
@@ -14,7 +14,7 @@ export type DataTransformOperator =
       /** 该算子的精确操作声明 */
       operation: IRDataReducerOperation;
       /** 与操作匹配的语义定义 */
-      definition: AnyStatisticsReducerDefinition;
+      definition: AnyDataReducerDefinition;
     }>
   | Readonly<{
       /** 区分归约、行选择与拟合算子 */
@@ -22,14 +22,14 @@ export type DataTransformOperator =
       /** 该算子的精确操作声明 */
       operation: IRDataSelectorOperation;
       /** 与操作匹配的语义定义 */
-      definition: AnyRowSelectorDefinition;
+      definition: AnyDataSelectorDefinition;
     }>
-  | RegressionOperator;
+  | DataRegressionOperator;
 
 /** 按声明顺序解析的单个变换阶段 */
 export type DataTransformStage = Readonly<{
   /** 当前阶段的唯一语义身份 */
-  definition: AnyTransformDefinition;
+  definition: AnyDataTransformDefinition;
   /** 精确 schema 解析后的参数 */
   operation: IRDataTransform;
   /** 此声明的稀疏配置 */

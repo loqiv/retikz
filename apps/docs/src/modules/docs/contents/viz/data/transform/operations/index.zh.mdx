@@ -67,11 +67,11 @@ description: 追踪变换声明如何解析参数、推进字段模型、预检�
 
 <ComponentPreview files="transform-result" type="flow" mode="simple" />
 
-例如 `total` 已确定为连续数值字段，如果计算实现返回了字符串 `"forty"`，结果校验会立即报错并终止后续阶段。校验通过后，`applyTransforms` 返回 `{ rows, lineage? }`，`applyTransformsToDataView` 返回 `{ dataView, lineage? }`（保留完整字段模型与规范行）。
+例如 `total` 已确定为连续数值字段，如果计算实现返回了字符串 `"forty"`，结果校验会立即报错并终止后续阶段。校验通过后，`applyDataTransforms` 返回 `{ rows, lineage? }`，`applyDataTransformsToDataView` 返回 `{ dataView, lineage? }`（保留完整字段模型与规范行）。
 
 ## 完整实现流程
 
-下图给出同步入口 `applyTransforms` 的源码阅读路径：从建立视图与注册表开始，依次走完解析、预检、逐阶段计算与结果接入。
+下图给出同步入口 `applyDataTransforms` 的源码阅读路径：从建立视图与注册表开始，依次走完解析、预检、逐阶段计算与结果接入。
 
 <ComponentPreview files="transform-execution" type="flow" mode="simple" />
 
@@ -88,15 +88,15 @@ description: 追踪变换声明如何解析参数、推进字段模型、预检�
       description: '排序变换声明；`field` 必填，`order` 省略时按升序稳定排序。',
     },
     {
-      name: 'applyTransforms',
+      name: 'applyDataTransforms',
       kind: 'function',
-      type: '(rows: Array<DataRecord>, operations?: Array<IRDataTransform>, options?: ApplyTransformsOptions) => ApplyTransformsResult',
+      type: '(rows: Array<DataRecord>, operations?: Array<IRDataTransform>, options?: ApplyDataTransformsOptions) => ApplyDataTransformsResult',
       description: '同步对规范化行数组执行变换链，返回 `{ rows, lineage? }`；全链预检通过后按序计算并校验。',
     },
     {
-      name: 'applyTransformsToDataView',
+      name: 'applyDataTransformsToDataView',
       kind: 'function',
-      type: '(view: DataView, transforms?: Array<IRDataTransform>, options?: ApplyTransformsOptions) => ApplyTransformsToDataViewResult',
+      type: '(view: DataView, transforms?: Array<IRDataTransform>, options?: ApplyDataTransformsOptions) => ApplyDataTransformsToDataViewResult',
       description: '同步推进 `DataView`，返回 `{ dataView, lineage? }`，完整保留输出字段模型。',
     },
   ]}

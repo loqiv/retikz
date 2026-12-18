@@ -10,7 +10,7 @@ import type { RegressionChartOptions } from '@retikz/chart-vanilla/point';
 import { regressionChart } from '@retikz/chart-vanilla/point';
 import type { ScatterChartOptions } from '@retikz/chart-vanilla/point';
 import { scatterChart } from '@retikz/chart-vanilla/point';
-import { defineRegressionImplementation, defineRegression } from '@retikz/data';
+import { defineDataRegressionImplementation, defineDataRegression } from '@retikz/data';
 import { PointMark } from '@retikz/plot-react';
 import { normalizeScene, scene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
@@ -243,17 +243,17 @@ describe('Chart React InputEmbed 路由', () => {
 
 describe('自定义回归适配器等价性', () => {
   it('通过 React 和 Vanilla 保留自定义方法和运行时定义', () => {
-    const definition = defineRegression({
+    const definition = defineDataRegression({
       kind: 'identity-fit',
       schema: strictObject({ kind: literal('identity-fit') }),
     });
-    const definitionImplementation = defineRegressionImplementation({
+    const definitionImplementation = defineDataRegressionImplementation({
       definition,
       fit: () => ({ predict: x => x }),
     });
     const lowerOptions = {
-      definitions: { regressions: [definition] },
-      implementations: { regressions: [definitionImplementation] },
+      definitions: { dataRegressions: [definition] },
+      implementations: { dataRegressions: [definitionImplementation] },
     };
     const rows = [
       { x: 1, y: 1 },
@@ -273,6 +273,6 @@ describe('自定义回归适配器等价性', () => {
     const vanilla = regressionChart({ rows, encodings: { x: 'x', y: 'y' }, properties, lowerOptions }).props;
 
     expect(react).toEqual(vanilla);
-    expect(react.lowerOptions?.definitions?.regressions?.[0]).toBe(definition);
+    expect(react.lowerOptions?.definitions?.dataRegressions?.[0]).toBe(definition);
   });
 });

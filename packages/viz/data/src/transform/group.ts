@@ -9,7 +9,7 @@ import type { IRDataSelectorOperation, RowSelection } from '../operators/selecto
 import { resolveSelectorComputation } from '../operators/selector';
 import type { DataComputation, DataRecord } from '../shared';
 import { computeDataValue, runDataComputation } from '../shared';
-import type { TransformContext, TransformSemanticContext } from './contract';
+import type { DataTransformContext, DataTransformSemanticContext } from './contract';
 import { groupRowsByFields } from './shared';
 import { plannedReducerOutputs } from './statistic-plan';
 import type {
@@ -45,7 +45,7 @@ const DEFAULT_BIN_COUNT_METRIC = { kind: BuiltinReducerOperationKind.Count, as: 
 const DEFAULT_BIN_COUNT = 10;
 
 /** 为单次同步分组变换构建带缓存的算子调度器，同一 `operation` 对象只解析一次 */
-const synchronousGroupComputation = (context: TransformContext): GroupComputation => {
+const synchronousGroupComputation = (context: DataTransformContext): GroupComputation => {
   const reducers = new Map<IRDataReducerOperation, ReturnType<typeof resolveReducerComputation>>();
   const selectors = new Map<IRDataSelectorOperation, ReturnType<typeof resolveSelectorComputation>>();
   return {
@@ -79,7 +79,7 @@ type ReducerOutputConstraints = {
 /** 在执行归约前校验所有指标声明的输出字段，禁止与保留字段重名或彼此重复 */
 export const assertReducerMetrics = (
   metrics: ReadonlyArray<IRDataReducerOperation>,
-  context: Pick<TransformSemanticContext, 'statisticsReducerRegistry'>,
+  context: Pick<DataTransformSemanticContext, 'dataReducerRegistry'>,
   constraints: ReducerOutputConstraints,
 ): void => {
   const seen = new Set<string>();
@@ -103,7 +103,7 @@ export const assertReducerMetrics = (
 function* computeReducerMetrics(
   rows: Array<DataRecord>,
   metrics: ReadonlyArray<IRDataReducerOperation>,
-  context: TransformContext,
+  context: DataTransformContext,
   computation: GroupComputation = synchronousGroupComputation(context),
 ): DataComputation<DataRecord> {
   const out: DataRecord = {};
@@ -124,7 +124,7 @@ const selectorValueFieldOf = (selector: IRDataAnnotateSelector['selector']): str
 function* computeSelectorAnnotations(
   rows: Array<DataRecord>,
   operation: IRDataAnnotateTransform,
-  context: TransformContext,
+  context: DataTransformContext,
   computation: GroupComputation,
 ): DataComputation<DataRecord> {
   const out: DataRecord = {};
@@ -145,7 +145,7 @@ function* computeSelectorAnnotations(
 export function* computeSummarize(
   rows: Array<DataRecord>,
   operation: IRDataSummarizeTransform,
-  context: TransformContext,
+  context: DataTransformContext,
   computation: GroupComputation,
 ): DataComputation<Array<DataRecord>> {
   const output: Array<DataRecord> = [];
@@ -177,7 +177,7 @@ export function* computeSummarize(
 export const applySummarize = (
   rows: Array<DataRecord>,
   operation: IRDataSummarizeTransform,
-  context: TransformContext,
+  context: DataTransformContext,
 ): Array<DataRecord> =>
   runDataComputation(computeSummarize(rows, operation, context, synchronousGroupComputation(context)));
 
@@ -185,7 +185,7 @@ export const applySummarize = (
 export function* computeSelect(
   rows: Array<DataRecord>,
   operation: IRDataSelectTransform,
-  context: TransformContext,
+  context: DataTransformContext,
   computation: GroupComputation,
 ): DataComputation<Array<DataRecord>> {
   const output: Array<DataRecord> = [];
@@ -209,7 +209,7 @@ export function* computeSelect(
 export const applySelect = (
   rows: Array<DataRecord>,
   operation: IRDataSelectTransform,
-  context: TransformContext,
+  context: DataTransformContext,
 ): Array<DataRecord> =>
   runDataComputation(computeSelect(rows, operation, context, synchronousGroupComputation(context)));
 
@@ -217,7 +217,7 @@ export const applySelect = (
 export function* computeAnnotate(
   rows: Array<DataRecord>,
   operation: IRDataAnnotateTransform,
-  context: TransformContext,
+  context: DataTransformContext,
   computation: GroupComputation,
 ): DataComputation<Array<DataRecord>> {
   const output: Array<DataRecord> = [];
@@ -249,7 +249,7 @@ export function* computeAnnotate(
 export const applyAnnotate = (
   rows: Array<DataRecord>,
   operation: IRDataAnnotateTransform,
-  context: TransformContext,
+  context: DataTransformContext,
 ): Array<DataRecord> =>
   runDataComputation(computeAnnotate(rows, operation, context, synchronousGroupComputation(context)));
 
@@ -346,7 +346,7 @@ function* computeBinMetrics(
 export function* computeBin(
   rows: Array<DataRecord>,
   operation: IRDataBinTransform,
-  context: TransformContext,
+  context: DataTransformContext,
   computation: GroupComputation,
 ): DataComputation<Array<DataRecord>> {
   if (rows.length === 0) return [];
@@ -399,7 +399,7 @@ export function* computeBin(
 export const applyBin = (
   rows: Array<DataRecord>,
   operation: IRDataBinTransform,
-  context: TransformContext,
+  context: DataTransformContext,
 ): Array<DataRecord> => runDataComputation(computeBin(rows, operation, context, synchronousGroupComputation(context)));
 
 /** 将字段后缀首字母大写，用于拼接 `sourceX` / `targetX` 形式的端点输出字段名 */
@@ -446,7 +446,7 @@ const pairMeasureFieldsOf = (operation: IRDataRelateTransform, source: DataRecor
 export function* computeRelate(
   rows: Array<DataRecord>,
   operation: IRDataRelateTransform,
-  context: TransformContext,
+  context: DataTransformContext,
   computation: GroupComputation,
 ): DataComputation<Array<DataRecord>> {
   const output: Array<DataRecord> = [];
@@ -478,6 +478,6 @@ export function* computeRelate(
 export const applyRelate = (
   rows: Array<DataRecord>,
   operation: IRDataRelateTransform,
-  context: TransformContext,
+  context: DataTransformContext,
 ): Array<DataRecord> =>
   runDataComputation(computeRelate(rows, operation, context, synchronousGroupComputation(context)));

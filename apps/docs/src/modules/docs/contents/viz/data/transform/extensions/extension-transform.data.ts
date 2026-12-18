@@ -1,12 +1,12 @@
 import {
-  applyTransforms,
+  applyDataTransforms,
   DataTransformBindingClass,
   DataTransformFieldEffect,
   DataTransformPhase,
-  defineTransform,
-  defineTransformImplementation,
+  defineDataTransform,
+  defineDataTransformImplementation,
   FieldMeasurementType,
-  resolveTransformRegistry,
+  resolveDataTransformRegistry,
 } from '@retikz/data';
 import type { DataRecord } from '@retikz/data';
 import { z } from 'zod';
@@ -24,7 +24,7 @@ export const customTransformRows: Array<DataRecord> = [
 ];
 
 /** 按 JSON-safe factor 生成派生字段的自定义 transform */
-export const scaleField = defineTransform({
+export const scaleField = defineDataTransform({
   kind: 'scale-field',
   paramsSchema: z.strictObject({
     field: z.string().min(1).describe('Input field read from each row'),
@@ -44,7 +44,7 @@ export const scaleField = defineTransform({
 });
 
 /** scale-field 的本地计算实现 */
-export const scaleFieldImplementation = defineTransformImplementation({
+export const scaleFieldImplementation = defineDataTransformImplementation({
   definition: scaleField,
   apply: (rows, operation) =>
     rows.map(row => ({
@@ -54,7 +54,7 @@ export const scaleFieldImplementation = defineTransformImplementation({
 });
 
 /** 合并内置与自定义变换定义的注册表 */
-export const customTransformRegistry = resolveTransformRegistry([scaleField]);
+export const customTransformRegistry = resolveDataTransformRegistry([scaleField]);
 
 /** 按受控倍数构造自定义 scale-field 操作声明 */
 export const scaleFieldOperationOf = (values: ExtensionTransformValues) =>
@@ -67,9 +67,9 @@ export const scaleFieldOperationOf = (values: ExtensionTransformValues) =>
     },
   }) as const;
 
-/** 通过 applyTransforms 执行自定义变换并返回输出行 */
+/** 通过 applyDataTransforms 执行自定义变换并返回输出行 */
 export const scaleFieldResultOf = (values: ExtensionTransformValues): Array<DataRecord> =>
-  applyTransforms(customTransformRows, [scaleFieldOperationOf(values)], {
+  applyDataTransforms(customTransformRows, [scaleFieldOperationOf(values)], {
     registry: customTransformRegistry,
-    transformImplementations: [scaleFieldImplementation],
+    dataTransformImplementations: [scaleFieldImplementation],
   }).rows;

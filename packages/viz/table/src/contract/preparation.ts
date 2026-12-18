@@ -1,14 +1,14 @@
 import type {
   FieldFormatDefinition,
   FieldOrderDefinition,
-  AnyTransformDefinition,
-  AnyStatisticsReducerDefinition,
-  AnyRowSelectorDefinition,
-  AnyRegressionDefinition,
-  AnySynchronousTransformImplementation,
-  AnySynchronousStatisticsReducerImplementation,
-  AnySynchronousRowSelectorImplementation,
-  AnySynchronousRegressionImplementation,
+  AnyDataTransformDefinition,
+  AnyDataReducerDefinition,
+  AnyDataSelectorDefinition,
+  AnyDataRegressionDefinition,
+  AnySynchronousDataTransformImplementation,
+  AnySynchronousDataReducerImplementation,
+  AnySynchronousDataSelectorImplementation,
+  AnySynchronousDataRegressionImplementation,
   DataInputBindings,
   DataTransformExecutor,
   DataTransformResult,
@@ -22,21 +22,21 @@ export type TableDataOptions = Readonly<{
   /** 源数据格式定义 */
   formatDefinitions?: ReadonlyArray<FieldFormatDefinition>;
   /** 数据变换语义定义 */
-  transformDefinitions?: ReadonlyArray<AnyTransformDefinition>;
+  dataTransformDefinitions?: ReadonlyArray<AnyDataTransformDefinition>;
   /** 统计归约语义定义 */
-  statisticsReducerDefinitions?: ReadonlyArray<AnyStatisticsReducerDefinition>;
+  dataReducerDefinitions?: ReadonlyArray<AnyDataReducerDefinition>;
   /** 选行语义定义 */
-  rowSelectorDefinitions?: ReadonlyArray<AnyRowSelectorDefinition>;
+  dataSelectorDefinitions?: ReadonlyArray<AnyDataSelectorDefinition>;
   /** 回归拟合语义定义 */
-  regressionDefinitions?: ReadonlyArray<AnyRegressionDefinition>;
+  dataRegressionDefinitions?: ReadonlyArray<AnyDataRegressionDefinition>;
   /** 同步数据变换计算实现 */
-  transformImplementations?: ReadonlyArray<AnySynchronousTransformImplementation>;
+  dataTransformImplementations?: ReadonlyArray<AnySynchronousDataTransformImplementation>;
   /** 同步统计归约计算实现 */
-  statisticsReducerImplementations?: ReadonlyArray<AnySynchronousStatisticsReducerImplementation>;
+  dataReducerImplementations?: ReadonlyArray<AnySynchronousDataReducerImplementation>;
   /** 同步选行计算实现 */
-  rowSelectorImplementations?: ReadonlyArray<AnySynchronousRowSelectorImplementation>;
+  dataSelectorImplementations?: ReadonlyArray<AnySynchronousDataSelectorImplementation>;
   /** 同步回归拟合计算实现 */
-  regressionImplementations?: ReadonlyArray<AnySynchronousRegressionImplementation>;
+  dataRegressionImplementations?: ReadonlyArray<AnySynchronousDataRegressionImplementation>;
 }>;
 
 /**

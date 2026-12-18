@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { FieldMeasurementTypeMap, DataRecord } from '../../src';
 import {
   applyFieldResolver,
-  collectTransformFields,
+  collectDataTransformFields,
   RetikzDataError,
   assertAllValuesValid,
   coerceTimestamp,
@@ -42,7 +42,7 @@ describe('数据提供者运行时边界', () => {
     ]) {
       expect(run).toThrow(expect.objectContaining({ name: 'RetikzDataError', cause }));
     }
-    expect(() => collectTransformFields({ kind: 'normalize', params: {} })).toThrow(RetikzDataError);
+    expect(() => collectDataTransformFields({ kind: 'normalize', params: {} })).toThrow(RetikzDataError);
   });
 
   it('仅将有限的十进制值强制转换为连续数字', () => {

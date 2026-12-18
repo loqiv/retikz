@@ -2,13 +2,13 @@ import { RetikzDataError } from '../error';
 import type { DataTransformResult } from '../model';
 import { createDataLineageRecorder, toDataLineageOptions } from '../provenance';
 import type {
-  AnyTransformImplementation,
+  AnyDataTransformImplementation,
   DataTransformResolution,
   DataTransformStage,
-  TransformContext,
+  DataTransformContext,
 } from '../transform';
 import { resolveDataTransformOutputModel } from '../transform';
-import { DEFAULT_TRANSFORM_CONTEXT } from './apply';
+import { DEFAULT_DATA_TRANSFORM_CONTEXT } from './apply';
 import type {
   DataTransformExecution,
   DataTransformExecutionOptions,
@@ -106,7 +106,7 @@ export class PreparedTransformPlan<TSource> implements Extract<DataTransformPrep
   bindLocalStage(
     stage: DataTransformStage,
     operationIndex: number,
-    local: (context: TransformContext) => AnyTransformImplementation,
+    local: (context: DataTransformContext) => AnyDataTransformImplementation,
   ): DataTransformStageImplementation<TSource> {
     return {
       definition: stage.definition,
@@ -117,9 +117,9 @@ export class PreparedTransformPlan<TSource> implements Extract<DataTransformPrep
           lineageOptions === undefined
             ? undefined
             : createDataLineageRecorder({ ...lineageOptions, sink: undefined, retainEvents: true });
-        const context: TransformContext = this.requirements.preserveProvenance
-          ? { ...DEFAULT_TRANSFORM_CONTEXT, lineage }
-          : { ...DEFAULT_TRANSFORM_CONTEXT, groupProvenance: row => row, lineage };
+        const context: DataTransformContext = this.requirements.preserveProvenance
+          ? { ...DEFAULT_DATA_TRANSFORM_CONTEXT, lineage }
+          : { ...DEFAULT_DATA_TRANSFORM_CONTEXT, groupProvenance: row => row, lineage };
         if (current.kind === 'source') lineage?.recordSource(result.rows);
         const rows = await local(context).apply(result.rows, stage.operation as never, context);
         const semantic = { model: result.model, ...context };

@@ -3,14 +3,14 @@ import { object } from 'zod';
 
 import type { DataRecord, IRDataTransform } from '../../src';
 import {
-  applyTransforms,
-  applyTransformsToDataView,
+  applyDataTransforms,
+  applyDataTransformsToDataView,
   createDataView,
-  defineTransform,
-  defineTransformImplementation,
+  defineDataTransform,
+  defineDataTransformImplementation,
   readSourceIndex,
   readSourceIndices,
-  resolveTransformRegistry,
+  resolveDataTransformRegistry,
   RetikzDataError,
   SOURCE_INDEX,
   SOURCE_INDICES,
@@ -21,11 +21,11 @@ const sort: IRDataTransform = { kind: 'sort', params: { field: 'value' } };
 
 describe('同步变换入口', () => {
   it.each([undefined, false])('为血缘 = %s 的空链保留未触及的输入引用', lineage => {
-    const result = applyTransforms(input, [], { lineage });
+    const result = applyDataTransforms(input, [], { lineage });
     expect(result.rows).toBe(input);
     expect(result.lineage).toBeUndefined();
     const view = createDataView(input, [{ name: 'value', type: 'continuous' }]);
-    const viewResult = applyTransformsToDataView(view, [], { lineage });
+    const viewResult = applyDataTransformsToDataView(view, [], { lineage });
     expect(viewResult.dataView).toBe(view);
     expect(viewResult.lineage).toBeUndefined();
   });
@@ -36,7 +36,7 @@ describe('同步变换入口', () => {
     { provenance: false, recordEvents: true },
     { provenance: true, recordEvents: true },
   ])('保持来源追溯 = $provenance 独立于事件 = $recordEvents', ({ provenance, recordEvents }) => {
-    const result = applyTransforms(input, [sort], {
+    const result = applyDataTransforms(input, [sort], {
       provenance,
       lineage: recordEvents,
     });
@@ -57,7 +57,7 @@ describe('同步变换入口', () => {
       { value: 1, [SOURCE_INDICES]: [4, 6] },
     ];
     for (const provenance of [false, true]) {
-      const { rows } = applyTransforms(marked, [sort], { provenance });
+      const { rows } = applyDataTransforms(marked, [sort], { provenance });
       expect(readSourceIndices(rows[0])).toEqual([4, 6]);
       expect(readSourceIndex(rows[1])).toBe(8);
     }
@@ -65,7 +65,7 @@ describe('同步变换入口', () => {
 
   it('即使没有转换，也可以应用来源并记录源事件', () => {
     const view = createDataView(input, [{ name: 'value', type: 'continuous' }]);
-    const result = applyTransformsToDataView(view, [], { provenance: true, lineage: true });
+    const result = applyDataTransformsToDataView(view, [], { provenance: true, lineage: true });
     expect(result.dataView.rows.map(readSourceIndex)).toEqual([0, 1]);
     expect(result.dataView.model).toEqual(view.model);
     expect(result.lineage?.events.map(event => event.kind)).toEqual(['source']);
@@ -74,8 +74,8 @@ describe('同步变换入口', () => {
 
   it('true 与空配置使用相同的数量限制默认值', () => {
     const rows = Array.from({ length: 21 }, (_, value) => ({ value }));
-    const enabled = applyTransforms(rows, [sort], { provenance: true, lineage: true });
-    const configured = applyTransforms(rows, [sort], { provenance: true, lineage: {} });
+    const enabled = applyDataTransforms(rows, [sort], { provenance: true, lineage: true });
+    const configured = applyDataTransforms(rows, [sort], { provenance: true, lineage: {} });
     expect(enabled.lineage?.events).toEqual(configured.lineage?.events);
     expect(enabled.lineage?.events.map(event => event.kind)).toEqual(['source', 'transformStep']);
     expect(enabled.lineage?.events[0]).toMatchObject({
@@ -89,7 +89,7 @@ describe('同步变换入口', () => {
   });
 
   it('通过聚合传播新建立的源，而不记录事件', () => {
-    const { rows, lineage } = applyTransforms(
+    const { rows, lineage } = applyDataTransforms(
       input,
       [{ kind: 'summarize', params: { metrics: [{ kind: 'sum', field: 'value', as: 'total' }] } }],
       { provenance: true },
@@ -101,12 +101,12 @@ describe('同步变换入口', () => {
 
   it('在保留已传递到接收器的事件的同时引发计算失败', () => {
     const failure = new Error('external computation failed');
-    const definition = defineTransform({
+    const definition = defineDataTransform({
       kind: 'failingTransform',
       paramsSchema: object({}),
       outputModel: () => ({ kind: 'preserve', outputs: [] }),
     });
-    const implementation = defineTransformImplementation({
+    const implementation = defineDataTransformImplementation({
       definition,
       apply: () => {
         throw failure;
@@ -114,9 +114,9 @@ describe('同步变换入口', () => {
     });
     const delivered: Array<string> = [];
     expect(() =>
-      applyTransforms(input, [{ kind: 'failingTransform', params: {} }], {
-        registry: resolveTransformRegistry([definition]),
-        transformImplementations: [implementation],
+      applyDataTransforms(input, [{ kind: 'failingTransform', params: {} }], {
+        registry: resolveDataTransformRegistry([definition]),
+        dataTransformImplementations: [implementation],
         provenance: true,
         lineage: { sink: event => delivered.push(event.kind) },
       }),

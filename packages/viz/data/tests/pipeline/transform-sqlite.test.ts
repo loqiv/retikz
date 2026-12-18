@@ -4,11 +4,11 @@ import { expect, it } from 'vitest';
 
 import type { DataTransformImplementationProvider, FieldModel, DataRecord } from '../../src';
 import {
-  applyTransforms,
+  applyDataTransforms,
   createDataTransformExecutor,
   executeDataTransforms,
   resolveDataTransforms,
-  resolveTransformRegistry,
+  resolveDataTransformRegistry,
 } from '../../src';
 
 it('通过内置排序将 SQLite 聚合结果传递到第二个 SQLite 聚合中', async () => {
@@ -34,7 +34,7 @@ it('通过内置排序将 SQLite 聚合结果传递到第二个 SQLite 聚合中
     { kind: 'summarize' as const, params: { metrics: [{ kind: 'sum' as const, field: 'total', as: 'grandTotal' }] } },
   ];
   const executed: Array<string> = [];
-  const semantic = resolveTransformRegistry().get('summarize');
+  const semantic = resolveDataTransformRegistry().get('summarize');
   const provider: DataTransformImplementationProvider<never> = {
     resolve: (stage, context) => {
       const operation = stage.operation;
@@ -115,7 +115,7 @@ it('通过内置排序将 SQLite 聚合结果传递到第二个 SQLite 聚合中
     );
     const result = await executeDataTransforms({ kind: 'result', result: { rows, model } }, resolution, executor);
 
-    expect(result.rows).toEqual(applyTransforms(rows, operations).rows);
+    expect(result.rows).toEqual(applyDataTransforms(rows, operations).rows);
     expect(result.rows).toEqual([{ grandTotal: 9 }]);
     expect(executed).toEqual(['sqlite', 'sqlite']);
     expect(result.model).toEqual([{ name: 'grandTotal', type: 'continuous' }]);

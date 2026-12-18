@@ -25,7 +25,7 @@ import {
   WebFontSizePreset,
 } from '@retikz/core';
 import {
-  BuiltinRegressionMethod,
+  BuiltinDataRegressionMethod,
   BuiltinDataFieldFormat,
   FieldMeasurementType,
   DataSortOrder,
@@ -256,8 +256,8 @@ export const API_VALUE_REGISTRY = {
   Side: {
     values: Object.values(Side),
   },
-  BuiltinRegressionMethod: {
-    values: Object.values(BuiltinRegressionMethod),
+  BuiltinDataRegressionMethod: {
+    values: Object.values(BuiltinDataRegressionMethod),
   },
   StackOffset: {
     values: Object.values(StackOffset),

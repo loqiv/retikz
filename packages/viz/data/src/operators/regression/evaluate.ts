@@ -1,8 +1,8 @@
 import { RetikzDataError } from '../../error';
-import type { RegressionModel, RegressionPair } from './contract';
+import type { DataRegressionModel, DataRegressionPair } from './contract';
 
 /** 原始因变量空间中的样本内拟合优度 */
-export type RegressionScore = Readonly<{
+export type DataRegressionScore = Readonly<{
   /** 决定系数；常量响应时未定义 */
   rSquared: number | null;
   /** 同一批观测的均方误差 */
@@ -29,7 +29,10 @@ const compensatedSum = (values: ReadonlyArray<number>): number => {
  * @returns 决定系数 `rSquared`（所有 `y` 恒相等时为 `null`）与均方误差 `meanSquaredError`
  * @throws {RetikzDataError} 观测点少于 2 个、模型预测抛错、返回非有限值或指标溢出
  */
-export const evaluateRegression = (pairs: ReadonlyArray<RegressionPair>, model: RegressionModel): RegressionScore => {
+export const evaluateDataRegression = (
+  pairs: ReadonlyArray<DataRegressionPair>,
+  model: DataRegressionModel,
+): DataRegressionScore => {
   if (pairs.length < 2) throw new RetikzDataError('data: regression evaluation requires at least two observations');
   let scale = 0;
   const predictions = pairs.map(pair => {

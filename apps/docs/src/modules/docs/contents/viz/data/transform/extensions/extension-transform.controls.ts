@@ -18,7 +18,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
       ],
     }),
     canonicalValues: { factor: 2 },
-    relatedApis: ['defineTransform', 'defineTransformImplementation', 'applyTransforms'],
+    relatedApis: ['defineDataTransform', 'defineDataTransformImplementation', 'applyDataTransforms'],
   } satisfies PreviewControlContract;
 };
 

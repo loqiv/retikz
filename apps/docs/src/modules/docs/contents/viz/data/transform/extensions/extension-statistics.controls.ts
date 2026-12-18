@@ -29,7 +29,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
       ],
     }),
     canonicalValues: { operator: 'reducer' },
-    relatedApis: ['defineStatisticsReducer', 'defineRowSelector'],
+    relatedApis: ['defineDataReducer', 'defineDataSelector'],
   } satisfies PreviewControlContract;
 };
 

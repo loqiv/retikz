@@ -2,13 +2,13 @@ import type { IRDataReducerOperation } from '../operators/reducer';
 import { resolveReducerOperator } from '../operators/reducer';
 import type { IRDataSelectorOperation } from '../operators/selector';
 import { resolveSelectorOperator } from '../operators/selector';
-import type { TransformSemanticContext } from './contract';
+import type { DataTransformSemanticContext } from './contract';
 
 /** 挂载在单阶段语义上下文上的内部解析缓存键 */
 const planKey = Symbol('statistics plan');
 
 /** 语义规划阶段所需的归约与行选择器注册表子集 */
-type PlanRegistries = Pick<TransformSemanticContext, 'statisticsReducerRegistry' | 'rowSelectorRegistry'>;
+type PlanRegistries = Pick<DataTransformSemanticContext, 'dataReducerRegistry' | 'dataSelectorRegistry'>;
 
 /** 附带单阶段解析缓存的注册表上下文，避免同一阶段内重复校验同一算子对象 */
 type ScopedRegistries = PlanRegistries & {
@@ -20,8 +20,8 @@ type ScopedRegistries = PlanRegistries & {
 
 /** 为单个变换阶段创建带缓存的语义上下文，避免同阶段的字段分析与算子解析重复校验同一算子 */
 export const createStatisticPlanContext = (
-  context: TransformSemanticContext,
-): TransformSemanticContext & ScopedRegistries => ({
+  context: DataTransformSemanticContext,
+): DataTransformSemanticContext & ScopedRegistries => ({
   ...context,
   [planKey]: {},
 });
@@ -32,7 +32,7 @@ export const resolvePlannedReducer = (operation: IRDataReducerOperation, context
   const cache = scope && (scope.reducers ??= new Map());
   const prior = cache?.get(operation);
   if (prior !== undefined) return prior;
-  const resolved = resolveReducerOperator(operation, context.statisticsReducerRegistry);
+  const resolved = resolveReducerOperator(operation, context.dataReducerRegistry);
   cache?.set(operation, resolved);
   return resolved;
 };
@@ -43,7 +43,7 @@ export const resolvePlannedSelector = (operation: IRDataSelectorOperation, conte
   const cache = scope && (scope.selectors ??= new Map());
   const prior = cache?.get(operation);
   if (prior !== undefined) return prior;
-  const resolved = resolveSelectorOperator(operation, context.rowSelectorRegistry);
+  const resolved = resolveSelectorOperator(operation, context.dataSelectorRegistry);
   cache?.set(operation, resolved);
   return resolved;
 };

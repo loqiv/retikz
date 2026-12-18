@@ -1,7 +1,7 @@
 import { RetikzDataError } from '../error';
 import type { DataTransformResult } from '../model';
-import type { AnyTransformImplementation, DataTransformResolution } from '../transform';
-import { BUILTIN_TRANSFORM_IMPLEMENTATIONS } from '../transform';
+import type { AnyDataTransformImplementation, DataTransformResolution } from '../transform';
+import { BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS } from '../transform';
 import type {
   DataTransformExecutionOptions,
   DataTransformExecutor,
@@ -32,7 +32,7 @@ export const describeDataTransformInput = <TSource>(
 /** 数据变换执行器内部实现，持有已注册的外部提供者与本地变换实现；每次 `prepare` 独立生成请求级计划 */
 class TransformExecutor<TSource> implements DataTransformExecutor<TSource> {
   private readonly providers = new Map<string, DataTransformImplementationProvider<TSource>>();
-  private readonly implementations = new Map<string, AnyTransformImplementation>();
+  private readonly implementations = new Map<string, AnyDataTransformImplementation>();
 
   constructor(private readonly options: DataTransformExecutionOptions<TSource>) {
     this.prepare = this.prepare.bind(this);
@@ -42,7 +42,10 @@ class TransformExecutor<TSource> implements DataTransformExecutor<TSource> {
       this.providers.set(registration.name, registration.provider);
     }
 
-    for (const implementation of [...BUILTIN_TRANSFORM_IMPLEMENTATIONS, ...(options.transformImplementations ?? [])]) {
+    for (const implementation of [
+      ...BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS,
+      ...(options.dataTransformImplementations ?? []),
+    ]) {
       const { kind } = implementation.definition;
       if (this.implementations.has(kind))
         throw new RetikzDataError(`data: duplicate implementation registration: "${kind}"`);

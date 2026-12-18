@@ -9,8 +9,8 @@ description: 定义并注册自定义数据变换、选择器、归约器与拟�
 
 先确认能否通过组合[内置变换](/viz/data/transforms)完成需求；需要扩展时按改动范围选择入口：
 
-- **自定义变换**（`defineTransform`）：新增完整的行处理步骤，自由控制行增删、字段派生与输出模型。
-- **自定义算子**：复用现有变换的分组与表结构组装，只替换局部计算规则——行选择用 `defineRowSelector`，统计归约用 `defineStatisticsReducer`，趋势拟合用 `defineRegression`。
+- **自定义变换**（`defineDataTransform`）：新增完整的行处理步骤，自由控制行增删、字段派生与输出模型。
+- **自定义算子**：复用现有变换的分组与表结构组装，只替换局部计算规则——行选择用 `defineDataSelector`，统计归约用 `defineDataReducer`，趋势拟合用 `defineDataRegression`。
 
 如果你只想为已有内置变换接入外部计算引擎，直接复用原 Definition，按[计算契约](/viz/data/transform/computation)注册 Provider 即可。自定义 `kind` 不能与内置名称或同次注册的其他名称重复。
 
@@ -30,19 +30,19 @@ description: 定义并注册自定义数据变换、选择器、归约器与拟�
 <DocSteps>
 <DocStep title="定义参数与字段变化">
 
-`defineTransform` 自动把 `kind` 与 `paramsSchema` 组装成完整操作 schema，同时声明输入字段、`outputModel`（`preserve` 保留并扩展，或 `replace` 重建）以及可选的 `schedule`、`assert` 与 `operators`：
+`defineDataTransform` 自动把 `kind` 与 `paramsSchema` 组装成完整操作 schema，同时声明输入字段、`outputModel`（`preserve` 保留并扩展，或 `replace` 重建）以及可选的 `schedule`、`assert` 与 `operators`：
 
 ```ts
 import {
   DataTransformBindingClass,
   DataTransformFieldEffect,
   DataTransformPhase,
-  defineTransform,
+  defineDataTransform,
   FieldMeasurementType,
 } from '@retikz/data';
 import { z } from 'zod';
 
-const scaleField = defineTransform({
+const scaleField = defineDataTransform({
   kind: 'scale-field',
   paramsSchema: z.strictObject({
     field: z.string().min(1).describe('Input field read from each row'),
@@ -65,12 +65,12 @@ const scaleField = defineTransform({
 </DocStep>
 <DocStep title="编写计算实现">
 
-用 `defineTransformImplementation` 绑定上一步的定义，在 `apply` 中返回新行数组（浅拷贝原行可自动保留行级来源标记）：
+用 `defineDataTransformImplementation` 绑定上一步的定义，在 `apply` 中返回新行数组（浅拷贝原行可自动保留行级来源标记）：
 
 ```ts
-import { defineTransformImplementation } from '@retikz/data';
+import { defineDataTransformImplementation } from '@retikz/data';
 
-const scaleFieldImplementation = defineTransformImplementation({
+const scaleFieldImplementation = defineDataTransformImplementation({
   definition: scaleField,
   apply: (rows, operation) =>
     rows.map(row => ({
@@ -83,7 +83,7 @@ const scaleFieldImplementation = defineTransformImplementation({
 </DocStep>
 <DocStep title="注册并调用">
 
-在直接调用 `@retikz/data` 时，通过 `resolveTransformRegistry([scaleField])` 与 `transformImplementations: [scaleFieldImplementation]` 注入 `applyTransforms`；在 Plot 中通过 `definitions` 与 `implementations` 属性注入：
+在直接调用 `@retikz/data` 时，通过 `resolveDataTransformRegistry([scaleField])` 与 `dataTransformImplementations: [scaleFieldImplementation]` 注入 `applyDataTransforms`；在 Plot 中通过 `definitions` 与 `implementations` 属性注入：
 
 ```tsx
 import type { IRDataModel } from '@retikz/data';
@@ -107,8 +107,8 @@ export const CustomTransformExample: FC = () => (
     model={model}
     width={420}
     height={260}
-    definitions={{ transforms: [scaleField] }}
-    implementations={{ transforms: [scaleFieldImplementation] }}
+    definitions={{ dataTransforms: [scaleField] }}
+    implementations={{ dataTransforms: [scaleFieldImplementation] }}
   >
     <PlotTransform operation={{ kind: 'scale-field', params: { field: 'x', as: 'scaledX', factor: 2 } }} />
     <PointMark x="scaledX" y="y" />
@@ -138,10 +138,10 @@ export const CustomTransformExample: FC = () => (
 <DocStep title="定义选择算子">
 
 ```ts
-import { defineRowSelector } from '@retikz/data';
+import { defineDataSelector } from '@retikz/data';
 import { z } from 'zod';
 
-const closestToMean = defineRowSelector({
+const closestToMean = defineDataSelector({
   kind: 'closest-to-mean',
   schema: z.strictObject({
     kind: z.literal('closest-to-mean'),
@@ -155,9 +155,9 @@ const closestToMean = defineRowSelector({
 <DocStep title="实现选行逻辑">
 
 ```ts
-import { defineRowSelectorImplementation } from '@retikz/data';
+import { defineDataSelectorImplementation } from '@retikz/data';
 
-const closestToMeanImplementation = defineRowSelectorImplementation({
+const closestToMeanImplementation = defineDataSelectorImplementation({
   definition: closestToMean,
   select: (rows, operation) => {
     const candidates = rows
@@ -200,8 +200,8 @@ export const CustomSelectorExample: FC = () => (
     model={model}
     width={420}
     height={260}
-    definitions={{ rowSelectors: [closestToMean] }}
-    implementations={{ rowSelectors: [closestToMeanImplementation] }}
+    definitions={{ dataSelectors: [closestToMean] }}
+    implementations={{ dataSelectors: [closestToMeanImplementation] }}
   >
     <PlotTransform
       operation={{
@@ -228,10 +228,10 @@ export const CustomSelectorExample: FC = () => (
 <DocStep title="定义归约算子与输出字段">
 
 ```ts
-import { defineStatisticsReducer, FieldMeasurementType } from '@retikz/data';
+import { defineDataReducer, FieldMeasurementType } from '@retikz/data';
 import { z } from 'zod';
 
-const midpoint = defineStatisticsReducer({
+const midpoint = defineDataReducer({
   kind: 'midpoint',
   schema: z.strictObject({
     kind: z.literal('midpoint'),
@@ -247,9 +247,9 @@ const midpoint = defineStatisticsReducer({
 <DocStep title="实现归约计算">
 
 ```ts
-import { defineStatisticsReducerImplementation } from '@retikz/data';
+import { defineDataReducerImplementation } from '@retikz/data';
 
-const midpointImplementation = defineStatisticsReducerImplementation({
+const midpointImplementation = defineDataReducerImplementation({
   definition: midpoint,
   reduce: (rows, operation) => {
     const values = rows.map(row => Number(row[operation.field])).filter(Number.isFinite);
@@ -284,8 +284,8 @@ export const CustomReducerExample: FC = () => (
     model={model}
     width={420}
     height={260}
-    definitions={{ statisticsReducers: [midpoint] }}
-    implementations={{ statisticsReducers: [midpointImplementation] }}
+    definitions={{ dataReducers: [midpoint] }}
+    implementations={{ dataReducers: [midpointImplementation] }}
   >
     <PlotTransform
       operation={{
@@ -327,10 +327,10 @@ export const CustomReducerExample: FC = () => (
 <DocStep title="定义回归方法">
 
 ```ts
-import { defineRegression } from '@retikz/data';
+import { defineDataRegression } from '@retikz/data';
 import { z } from 'zod';
 
-const throughOrigin = defineRegression({
+const throughOrigin = defineDataRegression({
   kind: 'through-origin',
   schema: z.strictObject({ kind: z.literal('through-origin') }),
 });
@@ -340,9 +340,9 @@ const throughOrigin = defineRegression({
 <DocStep title="实现拟合与预测模型">
 
 ```ts
-import { defineRegressionImplementation, RetikzDataError } from '@retikz/data';
+import { defineDataRegressionImplementation, RetikzDataError } from '@retikz/data';
 
-const throughOriginImplementation = defineRegressionImplementation({
+const throughOriginImplementation = defineDataRegressionImplementation({
   definition: throughOrigin,
   fit: pairs => {
     const sumXX = pairs.reduce((sum, pair) => sum + pair.x * pair.x, 0);
@@ -359,7 +359,7 @@ const throughOriginImplementation = defineRegressionImplementation({
 <DocStep title="注册并在 smooth 中调用">
 
 ```ts
-import { applyTransforms, resolveRegressionRegistry } from '@retikz/data';
+import { applyDataTransforms, resolveDataRegressionRegistry } from '@retikz/data';
 
 const rows = [
   { x: 1, y: 3 },
@@ -370,7 +370,7 @@ const rows = [
   { x: 6, y: 13 },
 ];
 
-const trend = applyTransforms(
+const trend = applyDataTransforms(
   rows,
   [
     {
@@ -387,8 +387,8 @@ const trend = applyTransforms(
     },
   ],
   {
-    context: { regressionRegistry: resolveRegressionRegistry([throughOrigin]) },
-    regressionImplementations: [throughOriginImplementation],
+    context: { dataRegressionRegistry: resolveDataRegressionRegistry([throughOrigin]) },
+    dataRegressionImplementations: [throughOriginImplementation],
   },
 ).rows;
 ```
@@ -404,7 +404,7 @@ const trend = applyTransforms(
 
 - 同名 `kind`（含覆盖内置名）或重复注册实现会在构建注册表时抛错。
 - 实现的 `definition` 必须与注册表中的 Definition 为同一对象引用，不能仅靠相同 `kind` 匹配。
-- 同步入口（如 `applyTransforms`）不接受返回 Promise 的实现；异步实现请通过 `createDataTransformExecutor` 执行。
+- 同步入口（如 `applyDataTransforms`）不接受返回 Promise 的实现；异步实现请通过 `createDataTransformExecutor` 执行。
 
 ## 相关属性
 
@@ -413,51 +413,51 @@ const trend = applyTransforms(
 <ComponentProps
   items={[
     {
-      name: 'defineTransform',
+      name: 'defineDataTransform',
       kind: 'function',
-      type: '(definition: InputTransformDefinition<TKind, TParamsSchema>) => TransformDefinition<...>',
+      type: '(definition: InputDataTransformDefinition<TKind, TParamsSchema>) => DataTransformDefinition<...>',
       description: '组装变换语义定义，自动生成 `{ kind, params }` schema。',
     },
     {
-      name: 'defineTransformImplementation',
+      name: 'defineDataTransformImplementation',
       kind: 'function',
-      type: '(implementation: TransformImplementation<TTransform, TResult>) => TransformImplementation<TTransform, TResult>',
+      type: '(implementation: DataTransformImplementation<TTransform, TResult>) => DataTransformImplementation<TTransform, TResult>',
       description: '绑定变换语义定义与 `apply` 计算函数。',
     },
     {
-      name: 'defineRowSelector',
+      name: 'defineDataSelector',
       kind: 'function',
-      type: '(definition: RowSelectorDefinition<TOperation, TKind>) => RowSelectorDefinition<TOperation, TKind>',
+      type: '(definition: DataSelectorDefinition<TOperation, TKind>) => DataSelectorDefinition<TOperation, TKind>',
       description: '定义选择器参数 schema 与输入字段。',
     },
     {
-      name: 'defineRowSelectorImplementation',
+      name: 'defineDataSelectorImplementation',
       kind: 'function',
-      type: '(implementation: RowSelectorImplementation<TOperation, TResult>) => RowSelectorImplementation<...>',
+      type: '(implementation: DataSelectorImplementation<TOperation, TResult>) => DataSelectorImplementation<...>',
       description: '绑定选择器定义与 `select` 选行回调。',
     },
     {
-      name: 'defineStatisticsReducer',
+      name: 'defineDataReducer',
       kind: 'function',
-      type: '(definition: StatisticsReducerDefinition<TOperation, TKind>) => StatisticsReducerDefinition<...>',
+      type: '(definition: DataReducerDefinition<TOperation, TKind>) => DataReducerDefinition<...>',
       description: '定义归约器参数 schema、输入字段与输出字段描述。',
     },
     {
-      name: 'defineStatisticsReducerImplementation',
+      name: 'defineDataReducerImplementation',
       kind: 'function',
-      type: '(implementation: StatisticsReducerImplementation<TOperation, TResult>) => StatisticsReducerImplementation<...>',
+      type: '(implementation: DataReducerImplementation<TOperation, TResult>) => DataReducerImplementation<...>',
       description: '绑定归约器定义与 `reduce` 计算回调。',
     },
     {
-      name: 'defineRegression',
+      name: 'defineDataRegression',
       kind: 'function',
-      type: '(definition: RegressionDefinition<TOperation, TKind>) => RegressionDefinition<TOperation, TKind>',
+      type: '(definition: DataRegressionDefinition<TOperation, TKind>) => DataRegressionDefinition<TOperation, TKind>',
       description: '定义拟合器 schema、子回归与预测域校验。',
     },
     {
-      name: 'defineRegressionImplementation',
+      name: 'defineDataRegressionImplementation',
       kind: 'function',
-      type: '(implementation: RegressionImplementation<TOperation>) => RegressionImplementation<TOperation>',
+      type: '(implementation: DataRegressionImplementation<TOperation>) => DataRegressionImplementation<TOperation>',
       description: '绑定拟合器定义与同步 `fit` 或异步 `fitAsync` 拟合入口。',
     },
   ]}

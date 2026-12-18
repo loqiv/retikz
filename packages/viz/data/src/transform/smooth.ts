@@ -3,21 +3,21 @@ import { isFiniteNumber } from '@retikz/math';
 import { RetikzDataError } from '../error';
 import { readFieldPath } from '../model';
 import type {
-  AnySynchronousRegressionImplementation,
-  IRRegressionMethod,
-  RegressionFitOptions,
-  RegressionModel,
-  RegressionPair,
+  AnySynchronousDataRegressionImplementation,
+  IRDataRegressionMethod,
+  DataRegressionFitOptions,
+  DataRegressionModel,
+  DataRegressionPair,
 } from '../operators/regression';
 import {
-  BuiltinRegressionMethod,
-  resolveRegression,
+  BuiltinDataRegressionMethod,
+  resolveDataRegression,
   resolvePreparedRegression,
-  resolveRegressionImplementationRegistry,
+  resolveDataRegressionImplementationRegistry,
 } from '../operators/regression';
 import type { DataComputation, DataRecord } from '../shared';
 import { computeDataValue, runDataComputation } from '../shared';
-import type { TransformContext } from './contract';
+import type { DataTransformContext } from './contract';
 import { groupRowsByFields, linearSamplesOf, prepareSampleProvenance } from './shared';
 import type { IRDataSmoothTransform } from './types';
 
@@ -69,8 +69,8 @@ const groupSummaryOf = (operation: IRDataSmoothTransform, values: DataRecord): s
     : operation.params.groupBy.map(field => `${field}=${JSON.stringify(values[field])}`).join(', ');
 
 /** 解析 `smooth` 变换使用的回归方法，省略时默认采用线性回归 */
-const smoothMethodOf = (operation: IRDataSmoothTransform): IRRegressionMethod =>
-  operation.params.method ?? { kind: BuiltinRegressionMethod.Linear };
+const smoothMethodOf = (operation: IRDataSmoothTransform): IRDataRegressionMethod =>
+  operation.params.method ?? { kind: BuiltinDataRegressionMethod.Linear };
 
 /** 提取 `smooth` 变换读取的输入字段（`x`、`y` 与可选分组字段） */
 export const smoothInputFields = (operation: IRDataSmoothTransform): Array<string> => [
@@ -83,9 +83,12 @@ export const smoothInputFields = (operation: IRDataSmoothTransform): Array<strin
 export function* computeSmooth(
   rows: Array<DataRecord>,
   operation: IRDataSmoothTransform,
-  context: TransformContext,
+  context: DataTransformContext,
   regression: {
-    fit: (pairs: Array<RegressionPair>, options?: RegressionFitOptions) => RegressionModel | Promise<RegressionModel>;
+    fit: (
+      pairs: Array<DataRegressionPair>,
+      options?: DataRegressionFitOptions,
+    ) => DataRegressionModel | Promise<DataRegressionModel>;
     assertExtent: (extent: [number, number]) => void;
   },
 ): DataComputation<Array<DataRecord>> {
@@ -123,24 +126,24 @@ export function* computeSmooth(
 export const applySmooth = (
   rows: Array<DataRecord>,
   operation: IRDataSmoothTransform,
-  context: TransformContext,
+  context: DataTransformContext,
 ): Array<DataRecord> =>
   runDataComputation(
     computeSmooth(
       rows,
       operation,
       context,
-      context.regressionOperators?.[0] === undefined
-        ? resolveRegression(
+      context.dataRegressionOperators?.[0] === undefined
+        ? resolveDataRegression(
             smoothMethodOf(operation),
-            context.regressionRegistry,
-            context.regressionImplementationRegistry,
+            context.dataRegressionRegistry,
+            context.dataRegressionImplementationRegistry,
           )
         : resolvePreparedRegression(
-            context.regressionOperators[0],
-            context.regressionImplementationRegistry ??
-              resolveRegressionImplementationRegistry<AnySynchronousRegressionImplementation>(
-                context.regressionRegistry,
+            context.dataRegressionOperators[0],
+            context.dataRegressionImplementationRegistry ??
+              resolveDataRegressionImplementationRegistry<AnySynchronousDataRegressionImplementation>(
+                context.dataRegressionRegistry,
               ),
           ),
     ),

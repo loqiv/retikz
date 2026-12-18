@@ -18,7 +18,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
       ],
     }),
     canonicalValues: { offset: 0 },
-    relatedApis: ['defineRegression', 'defineRegressionImplementation', 'applyTransforms'],
+    relatedApis: ['defineDataRegression', 'defineDataRegressionImplementation', 'applyDataTransforms'],
   } satisfies PreviewControlContract;
 };
 

@@ -475,7 +475,7 @@ export const defineScopeChannel = <T extends JsonValue>(
 ): ScopeChannelDefinition<T> => ({ ...definition, kind: ChannelDefinitionKind.Scope });
 
 /**
- * 定义一个 Node 通道（对齐 defineScale / defineCoordinate / defineTransform；保留 resolve / deliver 的输出强类型）
+ * 定义一个 Node 通道（对齐 defineScale / defineCoordinate / defineDataTransform；保留 resolve / deliver 的输出强类型）
  * @template T 通道解析、传递或整层共享的视觉值类型
  * @param definition 通道定义；kind 可省略，返回时固定为对应种类
  * @returns 补充种类判别后的新定义对象；回调保持原引用

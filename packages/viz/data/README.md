@@ -20,7 +20,7 @@ Declare a logical field model, normalize external rows, then apply JSON-serializ
 ```ts
 import type { DataRecord, IRDataModel, IRDataTransform } from '@retikz/data';
 
-import { applyTransforms, FieldMeasurementType, resolveDataRows, resolveFieldTypes } from '@retikz/data';
+import { applyDataTransforms, FieldMeasurementType, resolveDataRows, resolveFieldTypes } from '@retikz/data';
 
 const rows: Array<DataRecord> = [
   { region: 'north', revenue: '12' },
@@ -48,7 +48,7 @@ const transforms: Array<IRDataTransform> = [
   },
 ];
 
-const summary = applyTransforms(canonicalRows, transforms).rows;
+const summary = applyDataTransforms(canonicalRows, transforms).rows;
 // [{ region: 'north', total: 20, rows: 2 }, { region: 'south', total: 5, rows: 1 }]
 ```
 
@@ -56,13 +56,13 @@ The model and transform operations are serializable. `rows`, custom parser funct
 
 ## Main entry points
 
-| Area             | Public entry points                                                                                                  |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Data contracts   | `DataReferenceSchema`, `DataModelSchema`, `FieldMeasurementType`, and schema-derived `IRDataXxx` types               |
-| Field processing | `resolveFieldTypes`, `collectFormatFields`, `applyFieldResolver`, `resolveDataRows`, `assertBoundData`               |
-| Data transforms  | `applyTransforms`, `applyTransformsToDataView`, `TransformSchema`                                                    |
-| Statistics       | reducer and selector schemas, `defineStatisticsReducer`, `defineRowSelector`                                         |
-| Extensions       | `defineFieldFormat`, `defineStatisticsReducer`, `defineRowSelector`, `defineTransform`, and their registry resolvers |
+| Area             | Public entry points                                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Data contracts   | `DataReferenceSchema`, `DataModelSchema`, `FieldMeasurementType`, and schema-derived `IRDataXxx` types              |
+| Field processing | `resolveFieldTypes`, `collectFormatFields`, `applyFieldResolver`, `resolveDataRows`, `assertBoundData`              |
+| Data transforms  | `applyDataTransforms`, `applyDataTransformsToDataView`, `DataTransformSchema`                                       |
+| Statistics       | reducer and selector schemas, `defineDataReducer`, `defineDataSelector`                                             |
+| Extensions       | `defineFieldFormat`, `defineDataReducer`, `defineDataSelector`, `defineDataTransform`, and their registry resolvers |
 
 ## Extending registries
 

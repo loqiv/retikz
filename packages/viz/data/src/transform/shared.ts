@@ -1,7 +1,7 @@
 import { readFieldPath } from '../model';
 import { readSourceIndicesOf, SOURCE_INDICES, withGroupProvenance } from '../provenance';
 import type { DataRecord } from '../shared';
-import type { TransformContext } from './contract';
+import type { DataTransformContext } from './contract';
 
 /** 单次分组的结果单元，包含保持原输入顺序的成员行与回写到输出行的分组键值 */
 type TransformRowGroup = {
@@ -90,7 +90,7 @@ export const linearSamplesOf = (extent: readonly [number, number], sampleCount: 
 /** 为同一分组的采样输出行预收集一次组级来源索引，避免每个采样点重复扫描原成员行，并在挂载时拷贝数组防止共享修改 */
 export const prepareSampleProvenance = (
   members: Array<DataRecord>,
-  context: TransformContext,
+  context: DataTransformContext,
 ): ((row: DataRecord) => DataRecord) => {
   if (context.groupProvenance !== withGroupProvenance) return row => context.groupProvenance(row, members);
   const indices = readSourceIndicesOf(members);

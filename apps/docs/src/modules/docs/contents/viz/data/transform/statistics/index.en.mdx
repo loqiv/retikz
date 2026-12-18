@@ -11,7 +11,7 @@ Operators are classified by what they return:
 
 - **Selector**: takes a group of rows and returns selected original row references with optional 1-based ranks (`RowSelection`).
 - **Reducer**: takes a group of rows and returns a partial record of declared fields (such as `{ total: 40 }`).
-- **Regression**: takes finite `(x, y)` observation pairs and returns a prediction model with `predict(x)` (`RegressionModel`).
+- **Regression**: takes finite `(x, y)` observation pairs and returns a prediction model with `predict(x)` (`DataRegressionModel`).
 
 The diagram below compares all three paths on the same input group:
 
@@ -37,7 +37,7 @@ For team A, the two reducers return `{ total: 40 }` and `{ count: 2 }`, and the 
 
 ## Regression operators
 
-Regressions fit finite `(x, y)` pairs into a runtime `RegressionModel`. Below, gray points are raw observations and the blue line is sampled by `smooth`:
+Regressions fit finite `(x, y)` pairs into a runtime `DataRegressionModel`. Below, gray points are raw observations and the blue line is sampled by `smooth`:
 
 <ComponentPreview files="regression-example" hideCode type="illustration" size="lg" />
 
@@ -62,7 +62,7 @@ See [Transform API Reference](/viz/data/transform/reference) for full signatures
 <ComponentProps
   items={[
     {
-      name: 'RowSelectorImplementation.select',
+      name: 'DataSelectorImplementation.select',
       kind: 'property',
       type: '(rows: Array<DataRecord>, operation: TOperation) => Array<RowSelection> | Promise<Array<RowSelection>>',
       description: 'Selects original rows and optional 1-based ranks for a group; sync entry requires sync return.',
@@ -75,28 +75,28 @@ See [Transform API Reference](/viz/data/transform/reference) for full signatures
       description: 'Single selected item assembled into output rows by the host transform.',
     },
     {
-      name: 'StatisticsReducerDefinition.outputs',
+      name: 'DataReducerDefinition.outputs',
       kind: 'property',
       type: '(operation: TReducerOperation) => Array<DataTransformOutputDescriptor>',
       description: 'Declares all fields produced by the reducer for model propagation and conflict checks.',
       required: true,
     },
     {
-      name: 'StatisticsReducerImplementation.reduce',
+      name: 'DataReducerImplementation.reduce',
       kind: 'property',
-      type: '(rows: Array<DataRecord>, operation: TOperation, context: TransformContext) => DataRecord | Promise<DataRecord>',
+      type: '(rows: Array<DataRecord>, operation: TOperation, context: DataTransformContext) => DataRecord | Promise<DataRecord>',
       description: 'Reduces a group into a partial record of declared fields; sync entry requires sync return.',
       required: true,
     },
     {
-      name: 'RegressionImplementation.fit',
+      name: 'DataRegressionImplementation.fit',
       kind: 'property',
-      type: '(pairs: ReadonlyArray<RegressionPair>, operation: TOperation, context: RegressionFitContext<RegressionModel>) => RegressionModel',
+      type: '(pairs: ReadonlyArray<DataRegressionPair>, operation: TOperation, context: DataRegressionFitContext<DataRegressionModel>) => DataRegressionModel',
       description:
         'Synchronous fit entry returning a model; use `fitAsync` for async fitting (at least one is required).',
     },
     {
-      name: 'RegressionModel.predict',
+      name: 'DataRegressionModel.predict',
       kind: 'property',
       type: '(x: number) => number',
       description:

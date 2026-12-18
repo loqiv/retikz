@@ -1,13 +1,13 @@
 import {
-  applyTransforms,
-  DEFAULT_TRANSFORM_CONTEXT,
-  defineRowSelector,
-  defineRowSelectorImplementation,
-  defineStatisticsReducer,
-  defineStatisticsReducerImplementation,
+  applyDataTransforms,
+  DEFAULT_DATA_TRANSFORM_CONTEXT,
+  defineDataSelector,
+  defineDataSelectorImplementation,
+  defineDataReducer,
+  defineDataReducerImplementation,
   FieldMeasurementType,
-  resolveRowSelectorRegistry,
-  resolveStatisticsReducerRegistry,
+  resolveDataSelectorRegistry,
+  resolveDataReducerRegistry,
 } from '@retikz/data';
 import type { DataRecord } from '@retikz/data';
 import { z } from 'zod';
@@ -29,7 +29,7 @@ export const scoreRows: Array<DataRecord> = [
 ];
 
 /** 取一组有限数值的中点（自定义归约器定义） */
-export const midpoint = defineStatisticsReducer({
+export const midpoint = defineDataReducer({
   kind: 'midpoint',
   schema: z.strictObject({
     kind: z.literal('midpoint'),
@@ -41,7 +41,7 @@ export const midpoint = defineStatisticsReducer({
 });
 
 /** midpoint 归约器的本地计算实现 */
-export const midpointImplementation = defineStatisticsReducerImplementation({
+export const midpointImplementation = defineDataReducerImplementation({
   definition: midpoint,
   reduce: (rows, operation) => {
     const values = rows.map(row => Number(row[operation.field])).filter(Number.isFinite);
@@ -51,7 +51,7 @@ export const midpointImplementation = defineStatisticsReducerImplementation({
 });
 
 /** 选择一组数据中最接近均值的原始行（自定义选择器定义） */
-export const closestToMean = defineRowSelector({
+export const closestToMean = defineDataSelector({
   kind: 'closest-to-mean',
   schema: z.strictObject({
     kind: z.literal('closest-to-mean'),
@@ -61,7 +61,7 @@ export const closestToMean = defineRowSelector({
 });
 
 /** closest-to-mean 选择器的本地计算实现 */
-export const closestToMeanImplementation = defineRowSelectorImplementation({
+export const closestToMeanImplementation = defineDataSelectorImplementation({
   definition: closestToMean,
   select: (rows, operation) => {
     const candidates = rows
@@ -99,26 +99,26 @@ export const closestToMeanSelectOperationOf = () =>
   }) as const;
 
 const reducerContext = {
-  ...DEFAULT_TRANSFORM_CONTEXT,
-  statisticsReducerRegistry: resolveStatisticsReducerRegistry([midpoint]),
+  ...DEFAULT_DATA_TRANSFORM_CONTEXT,
+  dataReducerRegistry: resolveDataReducerRegistry([midpoint]),
 };
 
 const selectorContext = {
-  ...DEFAULT_TRANSFORM_CONTEXT,
-  rowSelectorRegistry: resolveRowSelectorRegistry([closestToMean]),
+  ...DEFAULT_DATA_TRANSFORM_CONTEXT,
+  dataSelectorRegistry: resolveDataSelectorRegistry([closestToMean]),
 };
 
 /** 执行自定义归约器或选择器，返回实际结果行 */
 export const extensionStatisticsResultOf = (values: ExtensionStatisticsValues): Array<DataRecord> => {
   if (values.operator === 'selector') {
-    return applyTransforms(scoreRows, [closestToMeanSelectOperationOf()], {
+    return applyDataTransforms(scoreRows, [closestToMeanSelectOperationOf()], {
       context: selectorContext,
-      rowSelectorImplementations: [closestToMeanImplementation],
+      dataSelectorImplementations: [closestToMeanImplementation],
     }).rows;
   }
 
-  return applyTransforms(scoreRows, [midpointSummaryOperationOf()], {
+  return applyDataTransforms(scoreRows, [midpointSummaryOperationOf()], {
     context: reducerContext,
-    statisticsReducerImplementations: [midpointImplementation],
+    dataReducerImplementations: [midpointImplementation],
   }).rows;
 };

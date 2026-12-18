@@ -37,7 +37,7 @@ describe('Plot 转换表视图', () => {
       { source: 'Source', result: 'Scaled' },
       customTransformRows,
       scaleFieldOperationOf,
-      { transformDefinitions: [scaleField], transformImplementations: [scaleFieldImplementation] },
+      { dataTransformDefinitions: [scaleField], dataTransformImplementations: [scaleFieldImplementation] },
     );
     const resultRows = views[1].rows;
 

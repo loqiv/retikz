@@ -1,4 +1,4 @@
-import { applyTransforms, resolveRegressionRegistry } from '@retikz/data';
+import { applyDataTransforms, resolveDataRegressionRegistry } from '@retikz/data';
 import type { DataRecord, IRDataSmoothTransform } from '@retikz/data';
 
 import { throughOrigin, throughOriginImplementation } from './extension-regression.definition';
@@ -34,11 +34,11 @@ export const originOperation: IRDataSmoothTransform = {
   },
 };
 
-const regressionRegistry = resolveRegressionRegistry([throughOrigin]);
+const dataRegressionRegistry = resolveDataRegressionRegistry([throughOrigin]);
 
-/** 通过 applyTransforms + smooth 执行自定义拟合器，返回预测采样行 */
+/** 通过 applyDataTransforms + smooth 执行自定义拟合器，返回预测采样行 */
 export const originPredictionsOf = (offset: number): Array<DataRecord> =>
-  applyTransforms(originSamplesOf(offset), [originOperation], {
-    context: { regressionRegistry },
-    regressionImplementations: [throughOriginImplementation],
+  applyDataTransforms(originSamplesOf(offset), [originOperation], {
+    context: { dataRegressionRegistry },
+    dataRegressionImplementations: [throughOriginImplementation],
   }).rows;

@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataTransform } from '@retikz/data';
 
 import { operatorSamplesOf } from '../operator-samples.data';
@@ -19,4 +19,4 @@ export const reducerExtremaRowsOf = (values: ReducerExtremaValues): Array<DataRe
 
 /** 执行本节规约，返回真实汇总行 */
 export const reducerExtremaResultOf = (values: ReducerExtremaValues): Array<DataRecord> =>
-  applyTransforms(reducerExtremaRowsOf(values), [reducerExtremaOperationOf(values)]).rows;
+  applyDataTransforms(reducerExtremaRowsOf(values), [reducerExtremaOperationOf(values)]).rows;

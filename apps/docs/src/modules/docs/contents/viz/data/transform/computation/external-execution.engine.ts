@@ -1,7 +1,12 @@
-import { applyTransforms, BuiltinDataTransform, resolveTransformRegistry, SortTransformSchema } from '@retikz/data';
+import {
+  applyDataTransforms,
+  BuiltinDataTransform,
+  resolveDataTransformRegistry,
+  SortTransformSchema,
+} from '@retikz/data';
 import type { DataTransformImplementationProvider } from '@retikz/data';
 
-const sortDefinition = resolveTransformRegistry().get(BuiltinDataTransform.Sort);
+const sortDefinition = resolveDataTransformRegistry().get(BuiltinDataTransform.Sort);
 
 /** 用 Promise 演示已适配的内置 sort，复用排序算法以保持比较和缺失值语义 */
 export const createSortProvider = (onComplete: () => void): DataTransformImplementationProvider<never> => ({
@@ -21,7 +26,7 @@ export const createSortProvider = (onComplete: () => void): DataTransformImpleme
           await Promise.resolve();
           if (input.kind !== 'result') throw new Error('Expected canonical rows');
           const result = {
-            rows: applyTransforms(input.result.rows, [operation]).rows,
+            rows: applyDataTransforms(input.result.rows, [operation]).rows,
             model: input.result.model,
           };
           onComplete();

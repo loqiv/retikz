@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyTransforms, RetikzDataError, TransformSchema } from '../../src';
+import { applyDataTransforms, RetikzDataError, DataTransformSchema } from '../../src';
 
 describe('通过包根进行数据内置操作', () => {
   it.each([
@@ -69,13 +69,13 @@ describe('通过包根进行数据内置操作', () => {
       ],
     },
   ])('在没有宿主定义的情况下执行 $operation.kind', ({ operation, rows, expected }) => {
-    const parsed = TransformSchema.parse(JSON.parse(JSON.stringify(operation)));
+    const parsed = DataTransformSchema.parse(JSON.parse(JSON.stringify(operation)));
 
-    expect(applyTransforms(rows, [parsed]).rows).toEqual(expected);
+    expect(applyDataTransforms(rows, [parsed]).rows).toEqual(expected);
   });
 
   it('使用数字输出和声明的采样范围执行密度', () => {
-    const operation = TransformSchema.parse({
+    const operation = DataTransformSchema.parse({
       kind: 'density',
       params: {
         field: 'value',
@@ -86,7 +86,7 @@ describe('通过包根进行数据内置操作', () => {
         densityAs: 'density',
       },
     });
-    const rows = applyTransforms([{ value: 0 }, { value: 2 }], [operation]).rows;
+    const rows = applyDataTransforms([{ value: 0 }, { value: 2 }], [operation]).rows;
 
     expect(rows.map(row => row.sample)).toEqual([0, 2]);
     expect(rows[0].density).toBeCloseTo(0.226466623, 8);
@@ -94,13 +94,13 @@ describe('通过包根进行数据内置操作', () => {
   });
 
   it('验证内置配置而不是接受它作为外部操作', () => {
-    expect(TransformSchema.safeParse({ kind: 'stack', params: {} }).success).toBe(false);
+    expect(DataTransformSchema.safeParse({ kind: 'stack', params: {} }).success).toBe(false);
     expect(
-      TransformSchema.safeParse({ kind: 'density', params: { field: 'value', xAs: 'same', densityAs: 'same' } })
+      DataTransformSchema.safeParse({ kind: 'density', params: { field: 'value', xAs: 'same', densityAs: 'same' } })
         .success,
     ).toBe(false);
     expect(
-      TransformSchema.parse({ kind: 'custom.result', params: { field: 'value', nested: { enabled: true } } }),
+      DataTransformSchema.parse({ kind: 'custom.result', params: { field: 'value', nested: { enabled: true } } }),
     ).toEqual({
       kind: 'custom.result',
       params: {
@@ -111,8 +111,8 @@ describe('通过包根进行数据内置操作', () => {
   });
 
   it('将无效的数字转换输入报告为数据错误', () => {
-    expect(() => applyTransforms([{ value: -1 }], [{ kind: 'normalize', params: { field: 'value' } }]).rows).toThrow(
-      RetikzDataError,
-    );
+    expect(
+      () => applyDataTransforms([{ value: -1 }], [{ kind: 'normalize', params: { field: 'value' } }]).rows,
+    ).toThrow(RetikzDataError);
   });
 });

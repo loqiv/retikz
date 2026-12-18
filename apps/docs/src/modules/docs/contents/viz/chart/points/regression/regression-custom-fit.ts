@@ -1,8 +1,8 @@
-import { defineRegressionImplementation, defineRegression, RetikzDataError } from '@retikz/data';
+import { defineDataRegressionImplementation, defineDataRegression, RetikzDataError } from '@retikz/data';
 import { literal, number, strictObject } from 'zod';
 
 /** 固定斜率，通过最小二乘求解截距 */
-export const fixedSlopeFit = defineRegression({
+export const fixedSlopeFit = defineDataRegression({
   kind: 'fixed-slope',
   schema: strictObject({
     kind: literal('fixed-slope'),
@@ -11,7 +11,7 @@ export const fixedSlopeFit = defineRegression({
 });
 
 /** fixedSlopeFit的本地计算实现 */
-export const fixedSlopeFitImplementation = defineRegressionImplementation({
+export const fixedSlopeFitImplementation = defineDataRegressionImplementation({
   definition: fixedSlopeFit,
   fit: (pairs, { slope }) => {
     if (pairs.length === 0) throw new RetikzDataError('fixed-slope requires at least one observation');

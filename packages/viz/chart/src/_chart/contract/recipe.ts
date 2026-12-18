@@ -1,8 +1,8 @@
 import type {
-  AnyRegressionDefinition,
-  AnyRowSelectorDefinition,
-  AnyStatisticsReducerDefinition,
-  AnyTransformDefinition,
+  AnyDataRegressionDefinition,
+  AnyDataSelectorDefinition,
+  AnyDataReducerDefinition,
+  AnyDataTransformDefinition,
   IRDataTransform,
   IRDataTransformDeclaration,
   ScaleDefinition,
@@ -29,14 +29,14 @@ export type ChartEncodingRuntime = Readonly<{
   /** 位置通道的比例尺消费策略 */
   channels?: ReadonlyArray<AnyChannelDefinition>;
   /** Data 与 Plot 变换定义注册表 */
-  transforms: ReadonlyMap<string, AnyTransformDefinition>;
+  transforms: ReadonlyMap<string, AnyDataTransformDefinition>;
 
   /** 当前编译的回归拟合方法注册表 */
-  regressions: ReadonlyMap<string, AnyRegressionDefinition>;
+  regressions: ReadonlyMap<string, AnyDataRegressionDefinition>;
   /** 字段聚合映射可引用的统计归约定义注册表 */
-  reducers: ReadonlyMap<string, AnyStatisticsReducerDefinition>;
+  reducers: ReadonlyMap<string, AnyDataReducerDefinition>;
   /** Data 行选择器定义注册表 */
-  selectors: ReadonlyMap<string, AnyRowSelectorDefinition>;
+  selectors: ReadonlyMap<string, AnyDataSelectorDefinition>;
   /** Plot 比例尺定义注册表 */
   scales: ReadonlyMap<string, ScaleDefinition>;
   /** 与 Plot lowering 共享的坐标系定义注册表 */

@@ -178,18 +178,18 @@ export const createChartProviderContribution = <TSource extends IRChartSource>(
       ...(input.lowerOptions?.definitions?.coordinates === undefined
         ? {}
         : { coordinates: input.lowerOptions.definitions.coordinates }),
-      ...(input.lowerOptions?.definitions?.transforms === undefined
+      ...(input.lowerOptions?.definitions?.dataTransforms === undefined
         ? {}
-        : { transforms: input.lowerOptions.definitions.transforms }),
-      ...(input.lowerOptions?.definitions?.statisticsReducers === undefined
+        : { dataTransforms: input.lowerOptions.definitions.dataTransforms }),
+      ...(input.lowerOptions?.definitions?.dataReducers === undefined
         ? {}
-        : { statisticsReducers: input.lowerOptions.definitions.statisticsReducers }),
-      ...(input.lowerOptions?.definitions?.regressions === undefined
+        : { dataReducers: input.lowerOptions.definitions.dataReducers }),
+      ...(input.lowerOptions?.definitions?.dataRegressions === undefined
         ? {}
-        : { regressions: input.lowerOptions.definitions.regressions }),
-      ...(input.lowerOptions?.definitions?.rowSelectors === undefined
+        : { dataRegressions: input.lowerOptions.definitions.dataRegressions }),
+      ...(input.lowerOptions?.definitions?.dataSelectors === undefined
         ? {}
-        : { rowSelectors: input.lowerOptions.definitions.rowSelectors }),
+        : { dataSelectors: input.lowerOptions.definitions.dataSelectors }),
       ...(input.lowerOptions?.definitions?.scales === undefined
         ? {}
         : { scales: input.lowerOptions.definitions.scales }),

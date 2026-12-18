@@ -1,10 +1,10 @@
 import type { input } from 'zod';
 
-import type { RegressionMethodSchema } from '../../../src';
+import type { DataRegressionMethodSchema } from '../../../src';
 import type { DataEvalCase } from '../../create-suite';
 
 /** 自然语言任务及独立参考配置 */
-export const methodCases: Array<DataEvalCase<input<typeof RegressionMethodSchema>>> = [
+export const methodCases: Array<DataEvalCase<input<typeof DataRegressionMethodSchema>>> = [
   {
     id: 'M001',
     task: '使用自动择优拟合，不设置方法参数。',

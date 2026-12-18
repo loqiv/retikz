@@ -1,6 +1,6 @@
 import { RetikzDataError } from '../error';
-import type { AnyTransformDefinition, TransformSemanticContext } from './contract';
-import { resolveTransformRegistry } from './definitions';
+import type { AnyDataTransformDefinition, DataTransformSemanticContext } from './contract';
+import { resolveDataTransformRegistry } from './definitions';
 import { createStatisticPlanContext } from './statistic-plan';
 import type { IRDataTransform } from './types';
 
@@ -12,10 +12,10 @@ import type { IRDataTransform } from './types';
  * @returns 该变换读取的输入字段集合与新产出的派生字段集合
  * @throws {RetikzDataError} 变换未注册、参数解析或字段语义回调失败
  */
-export const collectTransformFields = (
+export const collectDataTransformFields = (
   transform: IRDataTransform,
-  registry: ReadonlyMap<string, AnyTransformDefinition> = resolveTransformRegistry(),
-  semantic: Omit<TransformSemanticContext, 'model'> & Partial<Pick<TransformSemanticContext, 'model'>> = {},
+  registry: ReadonlyMap<string, AnyDataTransformDefinition> = resolveDataTransformRegistry(),
+  semantic: Omit<DataTransformSemanticContext, 'model'> & Partial<Pick<DataTransformSemanticContext, 'model'>> = {},
 ): { inputFields: Set<string>; derivedOutputs: Set<string> } => {
   const definition = registry.get(transform.kind);
   if (definition === undefined) throw new RetikzDataError(`data: transform "${transform.kind}" is not registered`);

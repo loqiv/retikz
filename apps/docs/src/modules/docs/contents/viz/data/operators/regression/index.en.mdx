@@ -3,21 +3,21 @@ title: regression · Fitting
 description: Fit prediction models with seven built-in regression methods, including automatic candidate selection and in-sample evaluation.
 ---
 
-**Regression operators** fit finite `(x, y)` pairs into a callable runtime `RegressionModel` with `predict(x)`. Call them directly via `resolveRegression(method).fit(pairs)` or inside the [`smooth`](/viz/data/transforms/trend-sampling) transform via `params.method`.
+**Regression operators** fit finite `(x, y)` pairs into a callable runtime `DataRegressionModel` with `predict(x)`. Call them directly via `resolveDataRegression(method).fit(pairs)` or inside the [`smooth`](/viz/data/transforms/trend-sampling) transform via `params.method`.
 
 Each demo plots raw observations in gray and the fitted curve in blue; switch to table mode to compare raw `y` against `fittedY`.
 
 ## auto · Automatic selection
 
-When you are unsure which functional form best fits the data, use `auto`. It tries `candidates` in declared order, skips candidates inapplicable to the current observations or prediction extent (for example `logarithmic` when $x \le 0$), scores each fitted model with `evaluateRegression()`, and returns the model with the lowest mean squared error (breaking ties by candidate order).
+When you are unsure which functional form best fits the data, use `auto`. It tries `candidates` in declared order, skips candidates inapplicable to the current observations or prediction extent (for example `logarithmic` when $x \le 0$), scores each fitted model with `evaluateDataRegression()`, and returns the model with the lowest mean squared error (breaking ties by candidate order).
 
-| Property     | Type                                  | Description                                                                                               |
-| ------------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `kind`       | `'auto'`                              | Fitting method                                                                                            |
-| `candidates` | `Array<string \| IRRegressionMethod>` | Optional ordered candidates; defaults to `['linear', 'quadratic', 'logarithmic', 'exponential', 'power']` |
+| Property     | Type                                      | Description                                                                                               |
+| ------------ | ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `kind`       | `'auto'`                                  | Fitting method                                                                                            |
+| `candidates` | `Array<string \| IRDataRegressionMethod>` | Optional ordered candidates; defaults to `['linear', 'quadratic', 'logarithmic', 'exponential', 'power']` |
 
 ```ts
-import { resolveRegression } from '@retikz/data';
+import { resolveDataRegression } from '@retikz/data';
 
 const pairs = [
   { x: 1, y: 2.1 },
@@ -26,7 +26,7 @@ const pairs = [
   { x: 4, y: 16.1 },
 ];
 
-const model = resolveRegression({ kind: 'auto' }).fit(pairs);
+const model = resolveDataRegression({ kind: 'auto' }).fit(pairs);
 model.predict(5); // Predicts using the lowest-MSE applicable candidate
 ```
 
@@ -273,19 +273,19 @@ Built-in `power` parameter schema
   caption="Switch between graph and table to compare the same model’s curve and fittedY; changing the last observation refits the model"
 />
 
-## Model evaluation (`evaluateRegression`)
+## Model evaluation (`evaluateDataRegression`)
 
-Call `evaluateRegression(pairs, model)` to measure in-sample fit directly on the original observations, returning `rSquared` (`null` when all $y$ values are constant) and `meanSquaredError`:
+Call `evaluateDataRegression(pairs, model)` to measure in-sample fit directly on the original observations, returning `rSquared` (`null` when all $y$ values are constant) and `meanSquaredError`:
 
 ```ts
-import { evaluateRegression, resolveRegression } from '@retikz/data';
+import { evaluateDataRegression, resolveDataRegression } from '@retikz/data';
 
 const pairs = [
   { x: 1, y: 2 },
   { x: 2, y: 4.1 },
   { x: 3, y: 5.9 },
 ];
-const model = resolveRegression({ kind: 'linear' }).fit(pairs);
-const score = evaluateRegression(pairs, model);
+const model = resolveDataRegression({ kind: 'linear' }).fit(pairs);
+const score = evaluateDataRegression(pairs, model);
 // { rSquared: 0.999..., meanSquaredError: 0.006... }
 ```

@@ -5,23 +5,23 @@ import type { DataTransformImplementationProvider, FieldModel, InputDataTransfor
 import {
   createDataTransformExecutor,
   createDataLineageRecorder,
-  applyTransformsToDataView,
+  applyDataTransformsToDataView,
   createDataView,
   DataTransformDeclarationSchema,
   executeDataTransforms,
   resolveDataTransforms,
-  defineStatisticsReducer,
-  defineStatisticsReducerImplementation,
-  defineRowSelector,
-  defineRowSelectorImplementation,
-  defineRegression,
-  defineRegressionImplementation,
-  resolveStatisticsReducerRegistry,
-  resolveRowSelectorRegistry,
-  resolveRegressionRegistry,
-  defineTransform,
-  defineTransformImplementation,
-  resolveTransformRegistry,
+  defineDataReducer,
+  defineDataReducerImplementation,
+  defineDataSelector,
+  defineDataSelectorImplementation,
+  defineDataRegression,
+  defineDataRegressionImplementation,
+  resolveDataReducerRegistry,
+  resolveDataSelectorRegistry,
+  resolveDataRegressionRegistry,
+  defineDataTransform,
+  defineDataTransformImplementation,
+  resolveDataTransformRegistry,
   RetikzDataError,
   tagSourceIndex,
   readSourceIndices,
@@ -122,13 +122,13 @@ it.each([true, false])('使用 lineage=%s 来实现具体化源输入和空计�
 });
 
 it.each(['preserve', 'inherit'] as const)('通过空的本地 %s 结果保留精炼的现场证据', async mode => {
-  const definition = defineTransform({
+  const definition = defineDataTransform({
     kind: 'copy-field',
     paramsSchema: strictObject({}),
     inputFields: () => ['value'],
     outputModel: () => ({ kind: 'replace', fields: [{ field: 'copy', type: { from: 'value' } }] }),
   });
-  const implementation = defineTransformImplementation({
+  const implementation = defineDataTransformImplementation({
     definition,
     apply: rows => rows.map(row => ({ copy: row.value })),
   });
@@ -145,10 +145,10 @@ it.each(['preserve', 'inherit'] as const)('通过空的本地 %s 结果保留精
       },
     ],
     unknownModel,
-    { transformRegistry: resolveTransformRegistry([definition]) },
+    { dataTransformRegistry: resolveDataTransformRegistry([definition]) },
   );
   const executor = createDataTransformExecutor({
-    transformImplementations: [implementation],
+    dataTransformImplementations: [implementation],
     externalProviders: [
       {
         name: 'typed',
@@ -178,7 +178,7 @@ it.each(['preserve', 'inherit'] as const)('通过空的本地 %s 结果保留精
 
 it('无需计算即可解析自定义语义，并拒绝不匹配的本地或外部 Definition 身份', async () => {
   const semantic = () =>
-    defineTransform({
+    defineDataTransform({
       kind: 'derive-value',
       paramsSchema: strictObject({ field: string().default('value') }),
       inputFields: operation => [operation.params.field],
@@ -195,14 +195,14 @@ it('无需计算即可解析自定义语义，并拒绝不匹配的本地或外�
       { operation: { kind: 'sort', params: { field: 'derived' } } },
     ],
     model,
-    { transformRegistry: resolveTransformRegistry([definition]) },
+    { dataTransformRegistry: resolveDataTransformRegistry([definition]) },
   );
 
   expect(resolution.stages[0].operation).toEqual({ kind: 'derive-value', params: { field: 'value' } });
   expect(resolution.stages[1].outputModel).toEqual([...model, { name: 'derived', type: 'continuous' }]);
 
   let computed = 0;
-  const mismatched = defineTransformImplementation({
+  const mismatched = defineDataTransformImplementation({
     definition: differentDefinition,
     apply: rows => {
       computed++;
@@ -211,7 +211,7 @@ it('无需计算即可解析自定义语义，并拒绝不匹配的本地或外�
   });
 
   await expect(
-    createDataTransformExecutor({ transformImplementations: [mismatched] }).prepare(
+    createDataTransformExecutor({ dataTransformImplementations: [mismatched] }).prepare(
       { kind: 'result', model },
       resolution,
     ),
@@ -450,17 +450,17 @@ describe('数据执行策略和绑定', () => {
 
 it('同阶段统计依赖和输出模型消费同一次精确解析，不把结果带到下一请求', () => {
   let serial = 0;
-  const metric = defineStatisticsReducer({
+  const metric = defineDataReducer({
     kind: 'named-output',
     schema: strictObject({ kind: literal('named-output'), as: string().transform(name => `${name}-${++serial}`) }),
     outputs: operation => [{ field: operation.as, type: 'continuous' }],
   });
-  const statisticsReducerRegistry = resolveStatisticsReducerRegistry([metric]);
+  const dataReducerRegistry = resolveDataReducerRegistry([metric]);
   const plan = () =>
     resolveDataTransforms(
       [{ operation: { kind: 'summarize', params: { metrics: [{ kind: 'named-output', as: 'total' }] } } }],
       model,
-      { statisticsReducerRegistry },
+      { dataReducerRegistry },
     );
   for (const suffix of [1, 2]) {
     const stage = plan().stages[0];
@@ -471,12 +471,12 @@ it('同阶段统计依赖和输出模型消费同一次精确解析，不把结�
 
 it('在前进之前等待本地归约器、选择器和回归依赖项', async () => {
   const calls: Array<string> = [];
-  const reducer = defineStatisticsReducer({
+  const reducer = defineDataReducer({
     kind: 'async-sum',
     schema: strictObject({ kind: literal('async-sum'), as: string() }),
     outputs: operation => [{ field: operation.as, type: 'continuous' }],
   });
-  const reducerImplementation = defineStatisticsReducerImplementation({
+  const reducerImplementation = defineDataReducerImplementation({
     definition: reducer,
     reduce: async (rows, operation) => {
       await Promise.resolve();
@@ -484,8 +484,8 @@ it('在前进之前等待本地归约器、选择器和回归依赖项', async (
       return { [operation.as]: rows.reduce((sum, row) => sum + Number(row.value), 0) };
     },
   });
-  const selector = defineRowSelector({ kind: 'async-first', schema: strictObject({ kind: literal('async-first') }) });
-  const selectorImplementation = defineRowSelectorImplementation({
+  const selector = defineDataSelector({ kind: 'async-first', schema: strictObject({ kind: literal('async-first') }) });
+  const selectorImplementation = defineDataSelectorImplementation({
     definition: selector,
     select: async rows => {
       await Promise.resolve();
@@ -493,8 +493,8 @@ it('在前进之前等待本地归约器、选择器和回归依赖项', async (
       return [{ row: rows[0] }];
     },
   });
-  const regression = defineRegression({ kind: 'async-fit', schema: strictObject({ kind: literal('async-fit') }) });
-  const regressionImplementation = defineRegressionImplementation({
+  const regression = defineDataRegression({ kind: 'async-fit', schema: strictObject({ kind: literal('async-fit') }) });
+  const regressionImplementation = defineDataRegressionImplementation({
     definition: regression,
     fitAsync: async () => {
       await Promise.resolve();
@@ -503,9 +503,9 @@ it('在前进之前等待本地归约器、选择器和回归依赖项', async (
     },
   });
   const executor = createDataTransformExecutor({
-    statisticsReducerImplementations: [reducerImplementation],
-    rowSelectorImplementations: [selectorImplementation],
-    regressionImplementations: [regressionImplementation],
+    dataReducerImplementations: [reducerImplementation],
+    dataSelectorImplementations: [selectorImplementation],
+    dataRegressionImplementations: [regressionImplementation],
   });
   const resolution = resolveDataTransforms(
     [
@@ -528,9 +528,9 @@ it('在前进之前等待本地归约器、选择器和回归依赖项', async (
     ],
     model,
     {
-      statisticsReducerRegistry: resolveStatisticsReducerRegistry([reducer]),
-      rowSelectorRegistry: resolveRowSelectorRegistry([selector]),
-      regressionRegistry: resolveRegressionRegistry([regression]),
+      dataReducerRegistry: resolveDataReducerRegistry([reducer]),
+      dataSelectorRegistry: resolveDataSelectorRegistry([selector]),
+      dataRegressionRegistry: resolveDataRegressionRegistry([regression]),
     },
   );
 
@@ -542,27 +542,27 @@ it('在前进之前等待本地归约器、选择器和回归依赖项', async (
 });
 
 it('跨一个计划的绑定隔离异步运算符游标和血缘', async () => {
-  const sum = defineStatisticsReducer({
+  const sum = defineDataReducer({
     kind: 'partition-sum',
     schema: strictObject({ kind: literal('partition-sum') }),
     inputFields: () => ['value'],
     outputs: () => [{ field: 'total', type: 'continuous' }],
   });
-  const count = defineStatisticsReducer({
+  const count = defineDataReducer({
     kind: 'partition-count',
     schema: strictObject({ kind: literal('partition-count') }),
     outputs: () => [{ field: 'size', type: 'continuous' }],
   });
   const executor = createDataTransformExecutor({
-    statisticsReducerImplementations: [
-      defineStatisticsReducerImplementation({
+    dataReducerImplementations: [
+      defineDataReducerImplementation({
         definition: sum,
         reduce: async rows => {
           await Promise.resolve();
           return { total: rows.reduce((total, row) => total + Number(row.value), 0) };
         },
       }),
-      defineStatisticsReducerImplementation({
+      defineDataReducerImplementation({
         definition: count,
         reduce: async rows => {
           await Promise.resolve();
@@ -578,7 +578,7 @@ it('跨一个计划的绑定隔离异步运算符游标和血缘', async () => {
       },
     ],
     model,
-    { statisticsReducerRegistry: resolveStatisticsReducerRegistry([sum, count]) },
+    { dataReducerRegistry: resolveDataReducerRegistry([sum, count]) },
   );
   const ready = await executor.prepare({ kind: 'result', model }, resolution, { lineage: { reducerOperations: true } });
   if (ready.kind !== 'ready') throw new Error('expected supported plan');
@@ -975,18 +975,18 @@ it('使用异步自定义指标和存储聚合入口本地来源执行分层排�
     { name: 'item', type: 'categorical' },
     { name: 'value', type: 'continuous' },
   ]);
-  const metric = defineStatisticsReducer({
+  const metric = defineDataReducer({
     kind: 'bucket-size',
     schema: strictObject({ kind: literal('bucket-size') }),
     outputs: () => [{ field: 'size', type: 'continuous' }],
   });
-  const registry = resolveStatisticsReducerRegistry([metric]);
-  const sync = defineStatisticsReducerImplementation({
+  const registry = resolveDataReducerRegistry([metric]);
+  const sync = defineDataReducerImplementation({
     definition: metric,
     reduce: members => ({ size: members.length }),
   });
   const calls: Array<Array<number>> = [];
-  const asynchronous = defineStatisticsReducerImplementation({
+  const asynchronous = defineDataReducerImplementation({
     definition: metric,
     reduce: async members => {
       await Promise.resolve();
@@ -1009,15 +1009,15 @@ it('使用异步自定义指标和存储聚合入口本地来源执行分层排�
       },
     },
   ];
-  const expected = applyTransformsToDataView(
+  const expected = applyDataTransformsToDataView(
     view,
     declarations.map(declaration => declaration.operation),
-    { context: { statisticsReducerRegistry: registry }, statisticsReducerImplementations: [sync] },
+    { context: { dataReducerRegistry: registry }, dataReducerImplementations: [sync] },
   ).dataView;
   const actual = await executeDataTransforms(
     { kind: 'result', result: { rows, model: view.model } },
-    resolveDataTransforms(declarations, view.model, { statisticsReducerRegistry: registry }),
-    createDataTransformExecutor({ statisticsReducerImplementations: [asynchronous] }),
+    resolveDataTransforms(declarations, view.model, { dataReducerRegistry: registry }),
+    createDataTransformExecutor({ dataReducerImplementations: [asynchronous] }),
   );
   expect(actual.rows).toEqual(expected.rows);
   expect(actual.model).toEqual(expected.model);
@@ -1035,16 +1035,16 @@ it('使用异步自定义指标和存储聚合入口本地来源执行分层排�
 
 it('自动拟合在异步组合依赖中保留候选顺序与完整外部预检', async () => {
   const calls: Array<number> = [];
-  const leaf = defineRegression({
+  const leaf = defineDataRegression({
     kind: 'delayed-fit',
     schema: strictObject({ kind: literal('delayed-fit'), offset: number() }),
   });
-  const composite = defineRegression({
+  const composite = defineDataRegression({
     kind: 'delegated-fit',
     schema: strictObject({ kind: literal('delegated-fit'), offset: number() }),
     regressions: operation => [{ kind: 'delayed-fit', offset: operation.offset }],
   });
-  const leafImplementation = defineRegressionImplementation({
+  const leafImplementation = defineDataRegressionImplementation({
     definition: leaf,
     fitAsync: async (_pairs, operation) => {
       await Promise.resolve();
@@ -1052,11 +1052,11 @@ it('自动拟合在异步组合依赖中保留候选顺序与完整外部预检'
       return { predict: (x: number) => (x === 0 || x === 1 ? 2 : operation.offset) };
     },
   });
-  const compositeImplementation = defineRegressionImplementation({
+  const compositeImplementation = defineDataRegressionImplementation({
     definition: composite,
     fitAsync: async (pairs, _operation, context) => context.fitRegression(0, pairs),
   });
-  const regressionRegistry = resolveRegressionRegistry([leaf, composite]);
+  const dataRegressionRegistry = resolveDataRegressionRegistry([leaf, composite]);
   const observationModel: FieldModel = [
     { name: 'x', type: 'continuous' },
     { name: 'y', type: 'continuous' },
@@ -1085,7 +1085,7 @@ it('自动拟合在异步组合依赖中保留候选顺序与完整外部预检'
       },
     ],
     observationModel,
-    { regressionRegistry },
+    { dataRegressionRegistry },
   );
   const current: InputDataTransformStage<never> = {
     kind: 'result',
@@ -1098,7 +1098,7 @@ it('自动拟合在异步组合依赖中保留候选顺序与完整外部预检'
     },
   };
   const executor = createDataTransformExecutor({
-    regressionImplementations: [leafImplementation, compositeImplementation],
+    dataRegressionImplementations: [leafImplementation, compositeImplementation],
   });
   expect((await executeDataTransforms(current, resolution, executor)).rows).toEqual([
     { tx: 0, ty: 2 },
@@ -1108,7 +1108,7 @@ it('自动拟合在异步组合依赖中保留候选顺序与完整外部预检'
   calls.length = 0;
   const external = createDataTransformExecutor({
     dataExecution: { mode: 'hybrid', external: 'incomplete' },
-    regressionImplementations: [compositeImplementation],
+    dataRegressionImplementations: [compositeImplementation],
     externalProviders: [
       {
         name: 'incomplete',
@@ -1133,16 +1133,16 @@ it('自动拟合在异步组合依赖中保留候选顺序与完整外部预检'
 
 it.each([false, true])('异步执行器预检同步组合的完整依赖能力 asyncLeaf=%s', async asyncLeaf => {
   let calls = 0;
-  const leaf = defineRegression({
+  const leaf = defineDataRegression({
     kind: 'capability-leaf',
     schema: strictObject({ kind: literal('capability-leaf') }),
   });
-  const parent = defineRegression({
+  const parent = defineDataRegression({
     kind: 'sync-parent',
     schema: strictObject({ kind: literal('sync-parent') }),
     regressions: () => [{ kind: 'capability-leaf' }],
   });
-  const parentImplementation = defineRegressionImplementation({
+  const parentImplementation = defineDataRegressionImplementation({
     definition: parent,
     fit: (pairs, _operation, context) => {
       calls += 1;
@@ -1150,7 +1150,7 @@ it.each([false, true])('异步执行器预检同步组合的完整依赖能力 a
     },
   });
   const leafImplementation = asyncLeaf
-    ? defineRegressionImplementation({
+    ? defineDataRegressionImplementation({
         definition: leaf,
         fitAsync: async () => {
           await Promise.resolve();
@@ -1158,7 +1158,7 @@ it.each([false, true])('异步执行器预检同步组合的完整依赖能力 a
           return { predict: (x: number) => x * 2 };
         },
       })
-    : defineRegressionImplementation({
+    : defineDataRegressionImplementation({
         definition: leaf,
         fit: () => {
           calls += 1;
@@ -1186,7 +1186,7 @@ it.each([false, true])('异步执行器预检同步组合的完整依赖能力 a
       },
     ],
     observationModel,
-    { regressionRegistry: resolveRegressionRegistry([leaf, parent]) },
+    { dataRegressionRegistry: resolveDataRegressionRegistry([leaf, parent]) },
   );
   const current: InputDataTransformStage<never> = {
     kind: 'result',
@@ -1199,7 +1199,7 @@ it.each([false, true])('异步执行器预检同步组合的完整依赖能力 a
     },
   };
   const executor = createDataTransformExecutor({
-    regressionImplementations: [parentImplementation, leafImplementation],
+    dataRegressionImplementations: [parentImplementation, leafImplementation],
   });
   if (asyncLeaf) {
     await expect(executeDataTransforms(current, resolution, executor)).rejects.toThrow();

@@ -39,7 +39,7 @@ export const ExtensionTransformPreview: FC<ExtensionTransformPreviewProps> = pro
         columnWidth: 74,
         highlight: { columnIds: ['scaledX'] },
       }}
-      host="applyTransforms"
+      host="applyDataTransforms"
       operation="scale-field"
       context={`factor: ${values.factor}`}
     />

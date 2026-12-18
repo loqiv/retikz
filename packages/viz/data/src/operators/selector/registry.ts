@@ -1,14 +1,14 @@
 import { RetikzDataError } from '../../error';
 import type { DataRecord } from '../../shared';
 import { buildImplementationRegistry } from '../../shared';
-import type { DataTransformOperator, TransformContext } from '../../transform';
+import type { DataTransformOperator, DataTransformContext } from '../../transform';
 import type {
-  AnyRowSelectorDefinition,
-  AnyRowSelectorImplementation,
-  AnySynchronousRowSelectorImplementation,
+  AnyDataSelectorDefinition,
+  AnyDataSelectorImplementation,
+  AnySynchronousDataSelectorImplementation,
   RowSelection,
 } from './contract';
-import { BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS, BUILTIN_ROW_SELECTORS } from './definitions';
+import { BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS, BUILTIN_DATA_SELECTORS } from './definitions';
 import type { IRDataSelectorOperation } from './schema';
 
 /**
@@ -17,10 +17,10 @@ import type { IRDataSelectorOperation } from './schema';
  * @returns 每次调用独立创建的名称到定义映射
  * @throws {RetikzDataError} 选择器名称重复时抛出
  */
-export const resolveRowSelectorRegistry = (
-  custom?: ReadonlyArray<AnyRowSelectorDefinition>,
-): Map<string, AnyRowSelectorDefinition> => {
-  const registry = new Map(BUILTIN_ROW_SELECTORS.map(def => [def.kind, def] as const));
+export const resolveDataSelectorRegistry = (
+  custom?: ReadonlyArray<AnyDataSelectorDefinition>,
+): Map<string, AnyDataSelectorDefinition> => {
+  const registry = new Map(BUILTIN_DATA_SELECTORS.map(def => [def.kind, def] as const));
 
   for (const def of custom ?? []) {
     const { kind } = def;
@@ -34,32 +34,32 @@ export const resolveRowSelectorRegistry = (
 /**
  * 构建行选择器计算实现注册表，校验每个实现与已注册语义定义一一对应
  * @template TImplementation 自定义行选择器实现类型，默认限定为同步实现
- * @param definitions 已注册的行选择器语义定义映射；省略时使用 `resolveRowSelectorRegistry()`
+ * @param definitions 已注册的行选择器语义定义映射；省略时使用 `resolveDataSelectorRegistry()`
  * @param custom 自定义行选择器计算实现列表；省略时仅包含内置实现
  * @returns 名称到计算实现的映射，保留同步或异步结果类型
  * @throws {RetikzDataError} 实现重复注册、对应定义未注册，或关联的语义定义对象不一致
  */
-export const resolveRowSelectorImplementationRegistry = <
-  TImplementation extends AnyRowSelectorImplementation = AnySynchronousRowSelectorImplementation,
+export const resolveDataSelectorImplementationRegistry = <
+  TImplementation extends AnyDataSelectorImplementation = AnySynchronousDataSelectorImplementation,
 >(
-  definitions: ReadonlyMap<string, AnyRowSelectorDefinition> = resolveRowSelectorRegistry(),
+  definitions: ReadonlyMap<string, AnyDataSelectorDefinition> = resolveDataSelectorRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
-): Map<string, TImplementation | AnySynchronousRowSelectorImplementation> =>
-  buildImplementationRegistry(definitions, [...BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS, ...custom]);
+): Map<string, TImplementation | AnySynchronousDataSelectorImplementation> =>
+  buildImplementationRegistry(definitions, [...BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS, ...custom]);
 
 /** 使用命中的选择器定义 Schema 精确解析并收窄参数 */
-const parseSelectorOperation = (definition: AnyRowSelectorDefinition, operation: IRDataSelectorOperation): never =>
+const parseSelectorOperation = (definition: AnyDataSelectorDefinition, operation: IRDataSelectorOperation): never =>
   definition.schema.parse(operation) as never;
 
 /** 从注册表查询行选择器定义，未注册时抛出带注册入口提示的错误 */
 const requireSelectorDefinition = (
   operation: IRDataSelectorOperation,
-  registry: ReadonlyMap<string, AnyRowSelectorDefinition> = resolveRowSelectorRegistry(),
-): AnyRowSelectorDefinition => {
+  registry: ReadonlyMap<string, AnyDataSelectorDefinition> = resolveDataSelectorRegistry(),
+): AnyDataSelectorDefinition => {
   const definition = registry.get(operation.kind);
   if (definition === undefined) {
     throw new RetikzDataError(
-      `data: selector kind "${operation.kind}" is not registered; pass a RowSelectorDefinition via options.rowSelectorDefinitions`,
+      `data: selector kind "${operation.kind}" is not registered; pass a DataSelectorDefinition via options.dataSelectorDefinitions`,
     );
   }
 
@@ -69,7 +69,7 @@ const requireSelectorDefinition = (
 /** 解析并校验行选择器算子声明，绑定对应语义定义与规范参数 */
 export const resolveSelectorOperator = (
   operation: IRDataSelectorOperation,
-  registry: ReadonlyMap<string, AnyRowSelectorDefinition> = resolveRowSelectorRegistry(),
+  registry: ReadonlyMap<string, AnyDataSelectorDefinition> = resolveDataSelectorRegistry(),
 ): Extract<DataTransformOperator, { type: 'selector' }> => {
   const definition = requireSelectorDefinition(operation, registry);
   return { type: 'selector', operation: definition.schema.parse(operation) as IRDataSelectorOperation, definition };
@@ -83,7 +83,7 @@ export const resolveSelectorOperator = (
  */
 export const selectorInputFields = (
   operation: IRDataSelectorOperation,
-  registry: ReadonlyMap<string, AnyRowSelectorDefinition> = resolveRowSelectorRegistry(),
+  registry: ReadonlyMap<string, AnyDataSelectorDefinition> = resolveDataSelectorRegistry(),
 ): Array<string> => {
   const definition = requireSelectorDefinition(operation, registry);
   return definition.inputFields?.(parseSelectorOperation(definition, operation)) ?? [];
@@ -97,14 +97,14 @@ export const selectorInputFields = (
  */
 export const resolveSelectorComputation = (
   operation: IRDataSelectorOperation,
-  context: TransformContext,
+  context: DataTransformContext,
 ): ((rows: Array<DataRecord>) => Array<RowSelection>) => {
-  const registry = context.rowSelectorRegistry ?? resolveRowSelectorRegistry();
+  const registry = context.dataSelectorRegistry ?? resolveDataSelectorRegistry();
   const definition = requireSelectorDefinition(operation, registry);
   const parsed = parseSelectorOperation(definition, operation);
   const implementation = (
-    context.rowSelectorImplementationRegistry ??
-    resolveRowSelectorImplementationRegistry<AnySynchronousRowSelectorImplementation>(registry)
+    context.dataSelectorImplementationRegistry ??
+    resolveDataSelectorImplementationRegistry<AnySynchronousDataSelectorImplementation>(registry)
   ).get(operation.kind);
   if (implementation === undefined)
     throw new RetikzDataError(`data: selector "${operation.kind}" has no local implementation`);

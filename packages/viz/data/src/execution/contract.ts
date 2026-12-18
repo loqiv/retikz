@@ -1,12 +1,12 @@
 import type { FieldModel, DataTransformResult } from '../model';
-import type { AnyStatisticsReducerImplementation } from '../operators/reducer';
-import type { AnyRegressionImplementation } from '../operators/regression';
-import type { AnyRowSelectorImplementation } from '../operators/selector';
+import type { AnyDataReducerImplementation } from '../operators/reducer';
+import type { AnyDataRegressionImplementation } from '../operators/regression';
+import type { AnyDataSelectorImplementation } from '../operators/selector';
 import type { DataLineageOptions } from '../provenance';
 import type { DataRecord } from '../shared';
 import type {
-  AnyTransformDefinition,
-  AnyTransformImplementation,
+  AnyDataTransformDefinition,
+  AnyDataTransformImplementation,
   DataTransformResolution,
   DataTransformStage,
   IRDataExecution,
@@ -93,7 +93,7 @@ export type DataTransformRequestOptions = Readonly<{
  */
 export type DataTransformStageImplementation<TSource> = Readonly<{
   /** 该实现所对应的变换语义定义身份 */
-  definition: AnyTransformDefinition;
+  definition: AnyDataTransformDefinition;
   /** 执行本阶段变换并返回带有完整字段模型的结果 */
   execute: (input: InputDataTransformStage<TSource>) => DataTransformResult | Promise<DataTransformResult>;
 }>;
@@ -157,13 +157,13 @@ export type DataTransformExecutionOptions<TSource> = Readonly<{
   /** 按唯一名称引用的外部执行提供者列表 */
   externalProviders?: ReadonlyArray<DataTransformProviderRegistration<TSource>>;
   /** 额外注册的本地变换计算实现 */
-  transformImplementations?: ReadonlyArray<AnyTransformImplementation>;
+  dataTransformImplementations?: ReadonlyArray<AnyDataTransformImplementation>;
   /** 额外注册的本地统计归约实现 */
-  statisticsReducerImplementations?: ReadonlyArray<AnyStatisticsReducerImplementation>;
+  dataReducerImplementations?: ReadonlyArray<AnyDataReducerImplementation>;
   /** 额外注册的本地行选择实现 */
-  rowSelectorImplementations?: ReadonlyArray<AnyRowSelectorImplementation>;
+  dataSelectorImplementations?: ReadonlyArray<AnyDataSelectorImplementation>;
   /** 额外注册的本地回归拟合实现 */
-  regressionImplementations?: ReadonlyArray<AnyRegressionImplementation>;
+  dataRegressionImplementations?: ReadonlyArray<AnyDataRegressionImplementation>;
   /** 将原生源句柄物化为规范数据结果的回调，仅在全部预检通过后的本地执行阶段调用 */
   materializeSource?: (
     source: TSource,
