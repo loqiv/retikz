@@ -12,8 +12,14 @@ import {
 import type { ReconcilerCommitTarget, SceneCommit, SceneOutputPatch, SceneRootPatch } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { bindWaapiDescriptors } from '../../src/animation';
+import type { AnimationControls } from '../../src/animation';
 import { bindWaapiDescriptorElements, isWaapiAnimationStyleOwned } from '../../src/animation/binding';
+
+const bindWaapiDescriptors = (root: Element): AnimationControls =>
+  bindWaapiDescriptorElements(
+    [...(root.matches('[data-retikz-anim]') ? [root] : []), ...root.querySelectorAll('[data-retikz-anim]')],
+    () => true,
+  );
 import { renderToCanvas } from '../../src/canvas/dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../src/error';
 import type { HydrationAnimationControls, HydrationContext } from '../../src/hydration';

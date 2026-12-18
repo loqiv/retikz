@@ -1,5 +1,5 @@
 import type { ConnectionEnvelopeKind, IRNode, PathPrimitive, ScenePrimitive, ShapeDefinition } from '@retikz/core';
-import { boundsConnectionEnvelope, defineShape, ellipseShape, polygonShape, rectangleShape } from '@retikz/core';
+import { boundsConnectionEnvelope, defineShape, rectangleShape, resolveShapeRegistry } from '@retikz/core';
 import { sectorShapeDefinition, starShapeDefinition } from '@retikz/extension';
 import type { JsonObject } from '@retikz/foundation';
 import type { CenteredBox } from '@retikz/math';
@@ -21,6 +21,10 @@ type ResolvedVisualShape = {
   definition: ShapeDefinition;
   params: JsonObject;
 };
+
+const builtinShapes = resolveShapeRegistry();
+const ellipseShape = builtinShapes.get('ellipse')!;
+const polygonShape = builtinShapes.get('polygon')!;
 
 /** 返回 playground 中与 Node shape 完全相同的 definition 与参数 */
 const visualShapeOf = (shape: NodeShapeChoice): ResolvedVisualShape => {

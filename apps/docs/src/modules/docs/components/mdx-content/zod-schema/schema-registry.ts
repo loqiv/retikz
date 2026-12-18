@@ -192,6 +192,62 @@ export type SchemaRegistryEntry = {
   localizations?: Partial<Record<'zh' | 'en', SchemaRegistryLocalization>>;
 };
 
+const ThemeSchema = IR.SceneSchema.shape.theme.unwrap();
+const ViewBoxSchema = IR.SceneSchema.shape.viewBox.unwrap();
+const AnimationTrackSchema = IR.SceneSchema.shape.animations.unwrap().unwrap().element;
+const CompositeNodeSchema = (
+  IR.ChildSchema as unknown as { unwrap: () => { options: readonly [z.ZodType, z.ZodType] } }
+).unwrap().options[1];
+const TransformSchema = IR.ScopePropertiesSchema.shape.transforms.unwrap().element;
+const ScopePositionSchema = IR.ScopePropertiesSchema.shape.position.unwrap();
+const ScopeAnchorPositionSchema = ScopePositionSchema.options[1];
+const ScopeSelfPointSchema = ScopeAnchorPositionSchema.shape.selfAnchor.unwrap();
+const ScopeDefaultsSchema = IR.ScopePropertiesSchema.shape.defaults.unwrap();
+const RectClipSchema = IR.ClipSchema.options[0];
+const NodeStyleSchema = IR.NodeSchema.shape.style.unwrap();
+const NodePositionSchema = IR.NodeSchema.shape.position.unwrap();
+const AtPositionSchema = NodePositionSchema.options[2];
+const OffsetPositionSchema = NodePositionSchema.options[3];
+const BetweenPositionSchema = NodePositionSchema.options[4];
+const AnchorPositionSchema = NodePositionSchema.options[5];
+const LineSchema = IR.TextBlockSchema.options[1].element;
+const TextLineSchema = LineSchema.options[1];
+const SegmentedLineSchema = LineSchema.options[2];
+const TextSegmentSchema = SegmentedLineSchema.shape.segments.element.options[0];
+const MathSegmentSchema = SegmentedLineSchema.shape.segments.element.options[1];
+const ShapeRefSchema = IR.ShapeValueSchema.options[1];
+const PathMarkPlacementSchema = IR.PathDecorationSchema.shape.marks.unwrap().element;
+const MarkStyleSchema = PathMarkPlacementSchema.omit({
+  positionMode: true,
+  positionGeometry: true,
+  position: true,
+  rotate: true,
+});
+const PathArrowSchema = IR.PathDecorationSchema.shape.arrow.unwrap();
+const LinearGradientPaintSchema = IR.PaintSchema.options[0];
+const RadialGradientPaintSchema = IR.PaintSchema.options[1];
+const ConicGradientPaintSchema = IR.PaintSchema.options[2];
+const PatternPaintSchema = IR.PaintSchema.options[3];
+const ImagePaintSchema = IR.PaintSchema.options[4];
+const PatternShapeNameSchema = PatternPaintSchema.shape.shape;
+const PatternLineStyleSchema = PatternPaintSchema.shape.horizontalStyle.unwrap();
+const PatternLineStyleCycleSchema = PatternPaintSchema.shape.lineStyleCycle.unwrap();
+const PatternLineStyleOverrideSchema = PatternLineStyleCycleSchema.shape.overrides.element;
+const [
+  MoveStepSchema,
+  LineStepSchema,
+  AxisLineStepSchema,
+  ,
+  CycleStepSchema,
+  CurveStepSchema,
+  CubicStepSchema,
+  ,
+  ArcStepSchema,
+  CirclePathStepSchema,
+  EllipsePathStepSchema,
+  RectangleStepSchema,
+] = IR.StepSchema.options;
+
 export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   LineChartSchema: { schema: LineChartSchema, label: 'LineChartSchema' },
   SlopeChartSchema: { schema: SlopeChartSchema, label: 'SlopeChartSchema' },
@@ -520,7 +576,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     url: '/kernel/components/layout/reference#irscene--sceneschema',
   },
   ThemeSchema: {
-    schema: IR.ThemeSchema,
+    schema: ThemeSchema,
     label: 'Theme',
 
     localizations: {
@@ -535,12 +591,12 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   },
   ChildSchema: { schema: IR.ChildSchema, label: 'Child' },
   ViewBoxSchema: {
-    schema: IR.ViewBoxSchema,
+    schema: ViewBoxSchema,
     label: 'ViewBox',
     url: '/kernel/components/layout/reference#irviewbox--viewboxschema',
   },
   CompositeNodeSchema: {
-    schema: IR.CompositeNodeSchema,
+    schema: CompositeNodeSchema,
     label: 'CompositeNode',
   },
   JsonObjectSchema: {
@@ -595,52 +651,52 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'BoundaryAnchorRefSchema',
   },
   ScopePositionTargetSchema: {
-    schema: IR.ScopeAnchorPositionSchema.shape.target,
+    schema: ScopeAnchorPositionSchema.shape.target,
     label: 'ScopePositionTargetSchema',
   },
   TranslateSchema: {
-    schema: IR.TransformSchema.options[0],
+    schema: TransformSchema.options[0],
     label: 'TranslateSchema',
     url: '/kernel/components/scope/reference#scopeschema',
   },
   PolarTranslateSchema: {
-    schema: IR.TransformSchema.options[1],
+    schema: TransformSchema.options[1],
     label: 'PolarTranslateSchema',
     url: '/kernel/components/scope/reference#scopeschema',
   },
   AtTranslateSchema: {
-    schema: IR.TransformSchema.options[2],
+    schema: TransformSchema.options[2],
     label: 'AtTranslateSchema',
     url: '/kernel/components/scope/reference#scopeschema',
   },
   OffsetTranslateSchema: {
-    schema: IR.TransformSchema.options[3],
+    schema: TransformSchema.options[3],
     label: 'OffsetTranslateSchema',
     url: '/kernel/components/scope/reference#scopeschema',
   },
   BetweenTranslateSchema: {
-    schema: IR.TransformSchema.options[4],
+    schema: TransformSchema.options[4],
     label: 'BetweenTranslateSchema',
     url: '/kernel/components/scope/reference#scopeschema',
   },
   RotateSchema: {
-    schema: IR.TransformSchema.options[5],
+    schema: TransformSchema.options[5],
     label: 'RotateSchema',
     url: '/kernel/components/scope/reference#scopeschema',
   },
   'core.ScaleSchema': {
-    schema: IR.TransformSchema.options[6],
+    schema: TransformSchema.options[6],
     label: 'ScaleSchema',
     url: '/kernel/components/scope/reference#scopeschema',
   },
-  ScopePositionSchema: { schema: IR.ScopePositionSchema, label: 'ScopePosition' },
+  ScopePositionSchema: { schema: ScopePositionSchema, label: 'ScopePosition' },
   ScopeAnchorPositionSchema: {
-    schema: IR.ScopeAnchorPositionSchema,
+    schema: ScopeAnchorPositionSchema,
     label: 'ScopeAnchorPosition',
     url: '/kernel/components/scope/reference#irscopeanchorposition--scopeanchorpositionschema',
   },
   ScopeSelfPointSchema: {
-    schema: IR.ScopeSelfPointSchema,
+    schema: ScopeSelfPointSchema,
     label: 'ScopeSelfPoint',
     url: '/kernel/components/scope/reference#scopeselfpointschema',
   },
@@ -650,7 +706,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   },
   ScopeDefaultsSchema: {
     // 独立定义视图不改变其他页面按原实例展开 defaults 的行为
-    schema: IR.ScopeDefaultsSchema.clone(),
+    schema: ScopeDefaultsSchema.clone(),
     label: 'ScopeDefaultsSchema',
     url: '/kernel/components/scope/reference#irscopedefaults--scopedefaultsschema',
   },
@@ -667,12 +723,12 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'PathLabelDefault',
   },
   TransformSchema: {
-    schema: IR.TransformSchema,
+    schema: TransformSchema,
     label: 'Transform',
   },
   ClipSchema: { schema: IR.ClipSchema, label: 'Clip', url: '/kernel/components/scope/reference#clipschema' },
   RectClipSchema: {
-    schema: IR.RectClipSchema,
+    schema: RectClipSchema,
     label: 'RectClip',
     url: '/kernel/components/scope/reference#rectclipschema',
   },
@@ -701,7 +757,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'CompoundClip',
   },
   NodeStyleSchema: {
-    schema: IR.NodeStyleSchema,
+    schema: NodeStyleSchema,
     label: 'NodeStyleSchema',
     url: '/kernel/components/node/reference#irnodestyle--nodestyleschema',
   },
@@ -755,18 +811,18 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'LineHeight',
   },
   TextBlockSchema: { schema: IR.TextBlockSchema, label: 'TextBlock' },
-  LineSchema: { schema: IR.LineSchema, label: 'Line' },
+  LineSchema: { schema: LineSchema, label: 'Line' },
   TextLineSchema: {
-    schema: IR.TextLineSchema,
+    schema: TextLineSchema,
     label: 'TextLine',
   },
   SegmentedLineSchema: {
-    schema: IR.SegmentedLineSchema,
+    schema: SegmentedLineSchema,
     label: 'SegmentedLine',
   },
-  TextSegmentSchema: { schema: IR.TextSegmentSchema, label: 'TextSegment' },
-  MathSegmentSchema: { schema: IR.MathSegmentSchema, label: 'MathSegment' },
-  ShapeRefSchema: { schema: IR.ShapeRefSchema, label: 'ShapeRef' },
+  TextSegmentSchema: { schema: TextSegmentSchema, label: 'TextSegment' },
+  MathSegmentSchema: { schema: MathSegmentSchema, label: 'MathSegment' },
+  ShapeRefSchema: { schema: ShapeRefSchema, label: 'ShapeRef' },
   BoundarySchema: {
     schema: IR.BoundarySchema,
     label: 'BoundarySchema',
@@ -931,17 +987,17 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     url: '/library/extension/shape',
   },
   PathMarkPlacementSchema: {
-    schema: IR.PathMarkPlacementSchema,
+    schema: PathMarkPlacementSchema,
     label: 'PathMarkPlacement',
     url: '/kernel/components/path/reference#pathmarkplacementschema',
   },
   PathArrowSchema: {
-    schema: IR.PathArrowSchema,
+    schema: PathArrowSchema,
     label: 'PathArrow',
     url: '/kernel/components/path/reference#patharrowschema',
   },
   PathArrowEndSchema: {
-    schema: IR.PathArrowSchema.shape.start.unwrap(),
+    schema: PathArrowSchema.shape.start.unwrap(),
     label: 'PathArrowEnd',
   },
   StepSchema: { schema: IR.StepSchema, label: 'Step', url: '/kernel/components/path/reference#stepschema' },
@@ -957,23 +1013,23 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'PolarPosition',
   },
   AtPositionSchema: {
-    schema: IR.AtPositionSchema,
+    schema: AtPositionSchema,
     label: 'AtPosition',
   },
   OffsetPositionSchema: {
-    schema: IR.OffsetPositionSchema,
+    schema: OffsetPositionSchema,
     label: 'OffsetPosition',
   },
   BetweenPositionSchema: {
-    schema: IR.BetweenPositionSchema,
+    schema: BetweenPositionSchema,
     label: 'BetweenPosition',
   },
   AnchorPositionSchema: {
-    schema: IR.AnchorPositionSchema,
+    schema: AnchorPositionSchema,
     label: 'AnchorPosition',
   },
   AbsoluteTargetSchema: {
-    schema: IR.BetweenPositionSchema.shape.between._zod.def.items[0],
+    schema: BetweenPositionSchema.shape.between._zod.def.items[0],
     label: 'AbsoluteTarget',
   },
   NodeTargetSchema: {
@@ -1011,7 +1067,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'PaintValue',
   },
   GraphicStyleSchema: {
-    schema: IR.GraphicStyleSchema,
+    schema: IR.CascadingGraphicStyleSchema.clone(),
     label: 'GraphicStyle',
   },
   CascadingGraphicStyleSchema: {
@@ -1024,87 +1080,87 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     url: '/kernel/visual/style/reference#irdropshadow--dropshadowschema',
   },
   GradientStopSchema: {
-    schema: IR.LinearGradientPaintSchema.shape.stops.element,
+    schema: LinearGradientPaintSchema.shape.stops.element,
     label: 'GradientStop',
   },
   PaintSchema: { schema: IR.PaintSchema, label: 'Paint' },
   LinearGradientPaintSchema: {
-    schema: IR.LinearGradientPaintSchema,
+    schema: LinearGradientPaintSchema,
     label: 'LinearGradientPaint',
   },
   RadialGradientPaintSchema: {
-    schema: IR.RadialGradientPaintSchema,
+    schema: RadialGradientPaintSchema,
     label: 'RadialGradientPaint',
   },
   ConicGradientPaintSchema: {
-    schema: IR.ConicGradientPaintSchema,
+    schema: ConicGradientPaintSchema,
     label: 'ConicGradientPaint',
   },
   PatternShapeNameSchema: {
-    schema: IR.PatternShapeNameSchema,
+    schema: PatternShapeNameSchema,
     label: 'PatternShapeNameSchema',
     url: '/kernel/visual/style/reference#patternshapenameschema',
   },
   PatternLineStyleSchema: {
-    schema: IR.PatternLineStyleSchema,
+    schema: PatternLineStyleSchema,
     label: 'PatternLineStyleSchema',
     url: '/kernel/visual/style/reference#patternlinestyleschema',
   },
   PatternLineStyleOverrideSchema: {
-    schema: IR.PatternLineStyleOverrideSchema,
+    schema: PatternLineStyleOverrideSchema,
     label: 'PatternLineStyleOverrideSchema',
     url: '/kernel/visual/style/reference#patternlinestyleoverrideschema',
   },
   PatternLineStyleCycleSchema: {
-    schema: IR.PatternLineStyleCycleSchema,
+    schema: PatternLineStyleCycleSchema,
     label: 'PatternLineStyleCycleSchema',
     url: '/kernel/visual/style/reference#irpatternlinestylecycle--patternlinestylecycleschema',
   },
   PatternPaintSchema: {
-    schema: IR.PatternPaintSchema,
+    schema: PatternPaintSchema,
     label: 'PatternPaint',
     url: '/kernel/visual/style/reference#patternpaintschema',
   },
   ImagePaintSchema: {
-    schema: IR.ImagePaintSchema,
+    schema: ImagePaintSchema,
     label: 'ImagePaint',
   },
 
   AnimationTrackSchema: {
-    schema: IR.AnimationTrackSchema,
+    schema: AnimationTrackSchema,
     label: 'AnimationTrack',
     url: '/kernel/visual/animation/reference#iranimationtrack--animationtrackschema',
   },
 
   EasingSchema: {
-    schema: IR.AnimationTrackSchema.options[0].shape.easing.unwrap(),
+    schema: AnimationTrackSchema.options[0].shape.easing.unwrap(),
     label: 'Easing',
   },
   TriggerSchema: {
-    schema: IR.AnimationTrackSchema.options[0].shape.trigger.unwrap(),
+    schema: AnimationTrackSchema.options[0].shape.trigger.unwrap(),
     label: 'Trigger',
   },
   EventTriggerSchema: {
-    schema: IR.AnimationTrackSchema.options[0].shape.trigger.unwrap().options[1],
+    schema: AnimationTrackSchema.options[0].shape.trigger.unwrap().options[1],
     label: 'EventTrigger',
   },
   OriginSchema: {
-    schema: IR.AnimationTrackSchema.options[0].shape.origin.unwrap(),
+    schema: AnimationTrackSchema.options[0].shape.origin.unwrap(),
     label: 'Origin',
   },
 
   MoveStepSchema: {
-    schema: IR.MoveStepSchema,
+    schema: MoveStepSchema,
     label: 'MoveStep',
     url: '/kernel/components/path/reference#movestepschema',
   },
   LineStepSchema: {
-    schema: IR.LineStepSchema,
+    schema: LineStepSchema,
     label: 'LineStep',
     url: '/kernel/components/path/reference#linestepschema',
   },
   AxisLineStepSchema: {
-    schema: IR.AxisLineStepSchema,
+    schema: AxisLineStepSchema,
     label: 'AxisLineStep',
     url: '/kernel/components/path/reference#axislinestepschema',
   },
@@ -1114,17 +1170,17 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     url: '/kernel/components/path/reference#foldstepschema',
   },
   CycleStepSchema: {
-    schema: IR.CycleStepSchema,
+    schema: CycleStepSchema,
     label: 'CycleStep',
     url: '/kernel/components/path/reference#cyclestepschema',
   },
   CurveStepSchema: {
-    schema: IR.CurveStepSchema,
+    schema: CurveStepSchema,
     label: 'CurveStep',
     url: '/kernel/components/path/reference#curvestepschema',
   },
   CubicStepSchema: {
-    schema: IR.CubicStepSchema,
+    schema: CubicStepSchema,
     label: 'CubicStep',
     url: '/kernel/components/path/reference#cubicstepschema',
   },
@@ -1134,7 +1190,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     url: '/kernel/components/path/reference#bendstepschema',
   },
   ArcStepSchema: {
-    schema: IR.ArcStepSchema,
+    schema: ArcStepSchema,
     label: 'ArcStep',
     url: '/kernel/components/path/reference#arcstepschema',
   },
@@ -1158,17 +1214,17 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   ArcSchema: { schema: ArcSchema, label: 'Arc', url: '/library/standard/shape/arc-sector#arcschema' },
   SectorSchema: { schema: SectorSchema, label: 'Sector', url: '/library/standard/shape/arc-sector#sectorschema' },
   CirclePathStepSchema: {
-    schema: IR.CirclePathStepSchema,
+    schema: CirclePathStepSchema,
     label: 'CirclePathStep',
     url: '/kernel/components/path/reference#circlepathstepschema',
   },
   EllipsePathStepSchema: {
-    schema: IR.EllipsePathStepSchema,
+    schema: EllipsePathStepSchema,
     label: 'EllipsePathStep',
     url: '/kernel/components/path/reference#ellipsepathstepschema',
   },
   RectangleStepSchema: {
-    schema: IR.RectangleStepSchema,
+    schema: RectangleStepSchema,
     label: 'RectangleStep',
     url: '/kernel/components/path/reference#rectanglestepschema',
   },
@@ -1188,7 +1244,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   },
 
   MarkStyleSchema: {
-    schema: IR.MarkStyleSchema,
+    schema: MarkStyleSchema,
     label: 'MarkStyle',
     url: '/kernel/components/path/reference#markstyleschema',
   },

@@ -611,14 +611,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '持久化配置',
         en: 'Persistent configuration',
       },
-      members: [
-        'IRScope',
-        'IRScopeAnchorPosition',
-        'IRScopeDefaults',
-        'IRScopePosition',
-        'IRScopePositionTarget',
-        'IRScopeProperties',
-      ],
+      members: ['IRScope', 'IRScopeDefaults', 'IRScopePosition', 'IRScopePositionTarget', 'IRScopeProperties'],
       schemas: [
         'ScopeSchema',
         'ScopePositionSchema',
@@ -730,7 +723,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '颜色解析',
         en: 'Color parsing',
       },
-      members: ['ParsedCssColor', 'staticCssNamedColorHexByName', 'compositeOpaqueColor', 'parseStaticCssColor'],
+      members: ['ParsedCssColor', 'compositeOpaqueColor', 'parseStaticCssColor'],
       schemas: [],
     },
     {
@@ -754,15 +747,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
   'kernel/packages/math': [
     {
       title: { zh: '角度与扫描', en: 'Angles and sweeps' },
-      members: [
-        'AngleRange',
-        'DEG_TO_RAD',
-        'RAD_TO_DEG',
-        'alignAngleSweep',
-        'normalizeAngleRange',
-        'normalizeDegrees',
-        'normalizeSignedDegrees',
-      ],
+      members: ['AngleRange', 'DEG_TO_RAD', 'RAD_TO_DEG', 'alignAngleSweep', 'normalizeAngleRange', 'normalizeDegrees'],
       schemas: [],
     },
     {
@@ -803,7 +788,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       },
       members: [
         'InputArcBoundingCandidates',
-        'InputArcSweepAngle',
         'Circle',
         'Ellipse',
         'InputEllipseArcAnglePoint',
@@ -816,7 +800,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'collectArcBoundingCandidates',
         'collectEllipseArcBoundingCandidates',
         'convexHull',
-        'isAngleWithinArcSweep',
         'pointAtArcAngle',
         'pointAtEllipseArcAngle',
       ],
@@ -853,14 +836,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '几何相交',
         en: 'Geometric intersections',
       },
-      members: [
-        'InputCircleCircle',
-        'InputLineCircle',
-        'InputLineLine',
-        'InputRayArcIntersection',
-        'intersect',
-        'intersectRayWithArc',
-      ],
+      members: ['InputCircleCircle', 'InputLineCircle', 'InputLineLine', 'intersect'],
       schemas: [],
     },
     {
@@ -1065,7 +1041,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       },
       members: [
         'IRPatternLineStyle',
-        'IRPatternLineStyleCycle',
         'IRPatternPaint',
         'PatternDefinition',
         'PatternEmitContext',

@@ -15,7 +15,7 @@ export const Side = {
 } as const;
 
 /** 标准角方向名称，是 core 内部唯一 corner 词汇 */
-export const Corner = {
+const Corner = {
   TopRight: 'top-right',
   TopLeft: 'top-left',
   BottomRight: 'bottom-right',
@@ -32,7 +32,7 @@ export type CenterAnchor = ValueOf<typeof CenterAnchor>;
 
 export type Side = ValueOf<typeof Side>;
 
-export type Corner = ValueOf<typeof Corner>;
+type Corner = ValueOf<typeof Corner>;
 
 export type Anchor = ValueOf<typeof Anchor>;
 
@@ -48,7 +48,7 @@ const cornerValues = [
 ] as const satisfies Readonly<Array<Corner>>;
 
 /** 先列四边、再列四角的八方向边界锚点集合 */
-export const anchorValues = [...sideValues, ...cornerValues] as const satisfies Readonly<Array<Anchor>>;
+const anchorValues = [...sideValues, ...cornerValues] as const satisfies Readonly<Array<Anchor>>;
 
 const anchorSet = new Set<string>(anchorValues);
 

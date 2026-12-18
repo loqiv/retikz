@@ -62,14 +62,6 @@ export const mapReactItemKey = <TProps extends Readonly<Record<string, unknown>>
 };
 
 /**
- * 检查组件类型是否带有可嵌入静态标记
- * @param type React 元素类型
- * @returns 若标记了 `isTier2Embeddable` 则返回 `true`
- */
-export const isEmbeddableMarked = (type: ReactElement['type']): boolean =>
-  asMaybeEmbeddable(type)?.isTier2Embeddable === true;
-
-/**
  * 解析组件对应的 Vanilla 嵌入适配器
  * @description 组件声明可嵌入但缺少适配器时会抛出带组件名的错误；普通组件返回 `null`
  * @param type React 元素类型

@@ -1,5 +1,4 @@
 import type {
-  CompiledBoundaryGeometry,
   CompileOccurrenceLocator,
   CompileWarning,
   LayoutProposal,
@@ -19,6 +18,7 @@ import {
 import type { PropertyPath } from '@retikz/foundation';
 import { formatPropertyPath } from '@retikz/foundation';
 
+import type { CompiledBoundaryGeometry } from '../../../core/src/compile';
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../src/error';
 import type { SharedCompileContext, WorkspaceCompileState } from '../../src/execute';
 import { createWorkspaceCompileState } from '../../src/execute';

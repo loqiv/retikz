@@ -4,8 +4,15 @@ import { createSceneIdentity } from '@retikz/reconciler';
 import { describe, expect, it, vi } from 'vitest';
 
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../src/error';
-import type { HydrationHandlers, HydrationTarget, HydrationController } from '../../src/hydration';
-import { createHydrationController, locateSvg } from '../../src/hydration';
+import type { HydrationController, HydrationHandlers, HydrationTarget, Locate } from '../../src/hydration';
+import { createHydrationController } from '../../src/hydration';
+
+const locateSvg: Locate = event => {
+  const target = event.target;
+  return !(target instanceof Element)
+    ? null
+    : (target.closest('[data-retikz-id]')?.getAttribute('data-retikz-id') ?? null);
+};
 
 /*
  * 水合 renderer 无关控制器：根级委托 + enter/leave 合成 + dispose

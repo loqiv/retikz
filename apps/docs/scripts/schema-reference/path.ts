@@ -1,8 +1,8 @@
 import path from 'node:path';
 
-import { StepSchema } from '@retikz/core';
 import { z } from 'zod';
 
+import { SCHEMA_REGISTRY } from '../../src/modules/docs/components/mdx-content/zod-schema/schema-registry';
 import { readSchemaDescriptions } from './descriptions';
 
 const stepReference = path.resolve(
@@ -10,11 +10,13 @@ const stepReference = path.resolve(
   '../../src/modules/docs/contents/kernel/components/path/reference/_includes/schemas.zh.mdx',
 );
 
+const StepSchema = SCHEMA_REGISTRY.StepSchema.schema as z.ZodUnion<ReadonlyArray<z.ZodType>>;
+
 /** 按实际步骤分支复用 Schema 页字段说明；折线的两个 via 分支共享同一参考节 */
 const stepDescriptions = new Map<string, Readonly<Record<string, string>>>();
 for (const option of StepSchema.options) {
-  const branch = option instanceof z.ZodDiscriminatedUnion ? option.options[0] : option;
-  const kind = branch.shape.kind.value;
+  const branch = (option instanceof z.ZodDiscriminatedUnion ? option.options[0] : option) as z.ZodObject;
+  const kind = (branch.shape.kind as z.ZodLiteral<string>).value;
   const name = kind === 'axis-line' ? 'AxisLine' : kind[0].toUpperCase() + kind.slice(1);
   stepDescriptions.set(kind, readSchemaDescriptions(stepReference, name + 'StepSchema'));
 }

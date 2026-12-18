@@ -2,7 +2,12 @@ import type { ScenePrimitive } from '@retikz/core';
 import { AnimationProperty, commandEndpoint } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
-import { animationSkipReason, evaluateTrack, isAutoplayTrigger, calculateTransformOrigin } from '../animation';
+import {
+  animationSkipReason,
+  calculateTransformOrigin,
+  evaluateTrack,
+  isAutoplayTrigger,
+} from '../animation/_internal';
 
 /** 应用动画所需的子集选项 */
 type AnimateContext = {

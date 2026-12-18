@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CompileWarning, IRAnimationTrack, IRScene, ScenePrimitive } from '../../../../core/src';
-import {
-  AnimationTrackSchema,
-  BuiltinCompileWarningCode,
-  NodeDefaultSchema,
-  PathDefaultSchema,
-  SceneSchema,
-} from '../../../../core/src';
+import { BuiltinCompileWarningCode, NodeDefaultSchema, PathDefaultSchema, SceneSchema } from '../../../../core/src';
+import { AnimationTrackSchema } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
 import { flattenPrims } from '../../helpers/flatten';
 

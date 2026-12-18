@@ -45,17 +45,6 @@ export const mergeCanvasAnimationEventHandlers = (
   return Object.fromEntries(merged);
 };
 
-/** 为普通 Scene 合并用户 handlers 与事件触发的动画 */
-export const withCanvasAnimationEventHandlers = (
-  scene: Scene,
-  handlers: HydrationHandlers | undefined,
-): HydrationHandlers =>
-  mergeCanvasAnimationEventHandlers(handlers, visit => {
-    visitSceneAnimations(scene, (primitive, { hostId }) => {
-      if (primitive.animations !== undefined) visit(hostId, primitive.animations);
-    });
-  });
-
 /** Scene 中含 `visible` trigger 的 id 集合 */
 export const collectCanvasVisibleAnimationIds = (scene: Scene): Set<string> => {
   const ids = new Set<string>();

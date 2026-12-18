@@ -16,7 +16,6 @@ import type {
 import {
   BuiltinCompileWarningCode,
   bindComposite,
-  cloneAndFreezeCoreJson,
   createContractViolationError,
   createLayoutProbeRecoverableError,
   guardProviderOutput,
@@ -28,7 +27,7 @@ import {
   safeThrownDetail,
 } from '@retikz/core';
 import type { JsonValue, PropertyPath } from '@retikz/foundation';
-import { formatPropertyPath } from '@retikz/foundation';
+import { cloneAndFreezeJson, formatPropertyPath } from '@retikz/foundation';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../../error';
 import type { CompileRuntime, CompositeReplayDeclaration, CompositeReplayWrapper } from '../../runtime';
@@ -111,7 +110,7 @@ const snapshotCompositeCompileResult = (
       let frozenArtifact: JsonValue;
 
       try {
-        frozenArtifact = cloneAndFreezeCoreJson(artifact, `Composite '${key}' artifact`);
+        frozenArtifact = cloneAndFreezeJson(artifact, `Composite '${key}' artifact`);
       } catch (cause) {
         const detail = safeThrownDetail(cause);
         throw createContractViolationError(`${owner.label} returned a non-JSON artifact: ${detail}`, { cause });
@@ -180,7 +179,7 @@ export const resolveCompositeCallable = (
     );
   }
 
-  return resolveComposite(binding, occurrence.sourcePath);
+  return resolveComposite(binding, occurrence.sourcePath, runtime.state.composite);
 };
 
 type CompositeLayoutOptions = {

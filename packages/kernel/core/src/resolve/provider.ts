@@ -1,6 +1,6 @@
 import { formatPropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
-import type { ZodType } from 'zod';
+import type { core, ZodType } from 'zod';
 import { ZodError } from 'zod';
 
 import type { IRElementParticipation } from '../schemas';
@@ -26,6 +26,8 @@ type InputProviderPayloadParsing<TOutput> = {
   schema: ZodType<TOutput>;
   /** 待解析的原始数据 */
   value: unknown;
+  /** 本次解析专用的上下文，不修改注册定义 */
+  parseContext?: core.ParseContext<core.$ZodIssue>;
 };
 
 /** 将首个 schema 问题定位到输入属性路径 */
@@ -50,9 +52,10 @@ export const parseProviderPayload = <TOutput>({
   payloadName,
   schema,
   value,
+  parseContext,
 }: InputProviderPayloadParsing<TOutput>): TOutput => {
   try {
-    return schema.parse(value);
+    return schema.parse(value, parseContext);
   } catch (error) {
     const message = safeThrownDetail(error);
     const locator = appendPathIssuePath(capability, payloadName, irPath, error);

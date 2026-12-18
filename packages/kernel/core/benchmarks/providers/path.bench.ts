@@ -1,13 +1,8 @@
-import type {
-  IRPathBase,
-  PathDefinitionLayoutContext,
-  PathEmitOutput,
-  PathLayoutPart,
-  PathDefinition,
-} from '@retikz/core';
+import type { IRPathBase, PathDefinition, PathDefinitionLayoutContext, PathLayoutPart } from '@retikz/core';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
+import type { PathEmitOutput } from '../../src/compile';
 import { BUILTIN_PATHS } from '../../src/providers/path';
 import { resolvePathLabelContent, resolvePathLabelColors } from '../../src/resolve';
 

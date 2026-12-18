@@ -2,17 +2,22 @@
 import type { Scene } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { HydrationContext, HydrationHandlers } from '../../src/hydration';
+import type { HydrationContext, HydrationHandlers, Locate } from '../../src/hydration';
+import { createHydrationController } from '../../src/hydration';
 import {
+  calculateHydrationGeometry,
   createClockAnimationControls,
   createContextBuilder,
-  createHydrationController,
   createSvgAnimationControls,
-  calculateHydrationGeometry,
-  locateSvg,
   findSceneMeta,
-  findSvgElement,
-} from '../../src/hydration';
+} from '../../src/hydration/context';
+
+const findSvgElement = (event: Event): Element | null => {
+  const target = event.target;
+  return !(target instanceof Element) ? null : target.closest('[data-retikz-id]');
+};
+
+const locateSvg: Locate = event => findSvgElement(event)?.getAttribute('data-retikz-id') ?? null;
 
 /**
  * 水合 runtime 上下文：按 id 聚合的语义元素 context + per-id owner 动画控制

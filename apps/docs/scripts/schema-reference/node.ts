@@ -1,7 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-import * as IR from '@retikz/core';
 import { z } from 'zod';
 
 import { SCHEMA_REGISTRY } from '../../src/modules/docs/components/mdx-content/zod-schema/schema-registry';
@@ -124,7 +123,7 @@ export const nodeSchemas = {
 /** 生成节点 Schema 页面；字段结构由 ZodSchema 读取公开源码，中文说明由此配置维护 */
 export const writeNodeSchemaReferenceMdx = (outputDirectory: string): void => {
   for (const name of Object.keys(nodeSchemas) as Array<keyof typeof nodeSchemas>) {
-    if (!(name in IR)) continue;
+    if (!(name in SCHEMA_REGISTRY)) continue;
     const schema = SCHEMA_REGISTRY[name].schema;
     if (!(schema instanceof z.ZodObject)) continue;
 
@@ -146,7 +145,7 @@ export const writeNodeSchemaReferenceMdx = (outputDirectory: string): void => {
       ? '本页仅收录节点家族拥有的输入 Schema，来自 `@retikz/core`。共享的位置、形状、文字、字体、颜色和几何 Schema 只保留引用名称，不递归展开。React 的 Text 是行级语法糖，没有独立持久化 Schema。首次使用见[基础用法](/kernel/components/node/usage)。\n\nNode.position 可省略，Core 解析时使用局部原点 [0, 0]；直接 schema parse 会物化此默认值。Node 的 style / layout 和标签配置按需提供；字段省略时继续参与继承与编译默认值解析，不代表已写入固定值。显式字段覆盖继承值；label 的实际距离还取决于编译配置 labelDistance。Schema 表中的默认值只展示源码声明的默认。'
       : 'This page includes only input schemas owned by the node family, exported by `@retikz/core`. Shared position, shape, text, font, paint, and geometry schemas remain named references. React Text is line syntax with no separate persistent schema. Start with [Basic usage](/kernel/components/node/usage).\n\nNode.position is optional and resolves to the local origin [0, 0] in Core; direct schema parsing materializes this default. Provide Node style / layout and label options as needed. Omitted fields remain subject to inheritance and compile defaults; they are not materialized fixed values. Explicit fields override inherited values, and label distance also depends on compile labelDistance. Default columns show only defaults declared by the schema.';
     const sections = Object.entries(nodeSchemas)
-      .filter(([name]) => name in IR)
+      .filter(([name]) => name in SCHEMA_REGISTRY)
       .map(
         ([name, config]) =>
           `## ${name}\n\n<ZodSchema name="${name}"${zh ? ` description=${JSON.stringify(config.description)} descriptions={${JSON.stringify(config.descriptions, null, 2)}}` : ''} />`,

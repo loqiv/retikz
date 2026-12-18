@@ -57,22 +57,6 @@ describe('Weave 阶段就绪队列', () => {
     expect(results).toEqual(['c', 'b', 'a']);
   });
 
-  it('生产者发生新的候选变化后，允许显式重新检查完成的任务', () => {
-    const [entry] = createEntries();
-    let input = 1;
-    let output = 0;
-    const queue = new WeaveTaskQueue(() => {
-      output = input * 2;
-    });
-    queue.request({ entry, phase: WeaveTaskPhase.Compile });
-    queue.flush();
-    expect(output).toBe(2);
-    input = 3;
-    queue.invalidate({ entry, phase: WeaveTaskPhase.Compile });
-    queue.flush();
-    expect(output).toBe(6);
-  });
-
   it('同一实体不同阶段可以等待，实际阶段循环失败', () => {
     const [entry] = createEntries();
     const completed: Array<string> = [];

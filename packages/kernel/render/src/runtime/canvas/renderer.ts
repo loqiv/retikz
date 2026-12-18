@@ -1,6 +1,6 @@
 import type { ReconcilerPreparedCommit, SceneCommit } from '@retikz/reconciler';
 
-import { hasSceneAnimations } from '../../animation';
+import { hasSceneAnimations } from '../../animation/_internal';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { HydrationController } from '../../hydration';
 import { recoverHydrationSetupFailure } from '../../hydration/_runtime';

@@ -33,7 +33,7 @@ import type { InputBranchDiagram } from '@retikz/lane-vanilla/branch';
 import type { InputFlowDiagram } from '@retikz/link-vanilla/flow';
 import { FLOW_DIAGRAM_EMBED_KIND, normalizeFlowDiagram } from '@retikz/link-vanilla/flow';
 import type { AnyInputEmbed, InputEmbedAdapter, InputChild, InputScope, InputScene } from '@retikz/vanilla';
-import { embed, normalizeNode, normalizePath, normalizeScene, scene } from '@retikz/vanilla';
+import { embed, normalizeScene, scene } from '@retikz/vanilla';
 import type { FC, ReactNode } from 'react';
 import { Fragment, isValidElement } from 'react';
 
@@ -82,7 +82,7 @@ const sourceCoreChildOf = (
   if ('namespace' in input) return input;
   if (input.type === 'coordinate') return input;
   if (input.type === 'node') {
-    return normalizeNode(input);
+    return normalizeScene({ type: 'scene', children: [input] }).ir.children[0];
   }
 
   if (input.type === 'scope') {
@@ -99,8 +99,12 @@ const sourceCoreChildOf = (
     };
   }
 
-  if ('way' in input && input.way !== undefined) return normalizePath(input);
-  if (input.children !== undefined) return normalizePath({ ...input, children: input.children });
+  if ('way' in input && input.way !== undefined) {
+    return normalizeScene({ type: 'scene', children: [input] }).ir.children[0];
+  }
+  if (input.children !== undefined) {
+    return normalizeScene({ type: 'scene', children: [{ ...input, children: input.children }] }).ir.children[0];
+  }
   return input;
 };
 

@@ -22,12 +22,12 @@ import {
   naturalLayoutProposal,
 } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
-import { formatCompileOccurrence } from '@retikz/reconciler';
 import type { CompileOptions } from '@retikz/reconciler';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject, enum as zodEnum } from 'zod';
 
 import { BUILTIN_SHAPES } from '../../../../kernel/core/src/providers/shape/shape';
+import { formatCompileOccurrence } from '../../../../kernel/reconciler/src/execute';
 import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const fixedMeasurer: TextMeasurer = text => ({

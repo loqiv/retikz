@@ -194,9 +194,8 @@ const subset = pickDefined({ fill: 'blue', stroke: undefined, opacity: 0 }, ['fi
 
 在服务端、Node 基准测试或纯计算阶段，无法读取浏览器的 DOM 与计算样式。如果你需要解析颜色通道，或者把半透明前景色按权重预合成到白底/暗底上得到确定的不透明色值，可以使用这一组静态颜色原子：
 
-- **解析颜色通道**（<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={353}>`parseStaticCssColor(input)`</ApiSourceLink>）：将静态 CSS 颜色解析为归一化的 <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={4}>`ParsedCssColor`</ApiSourceLink>（`{ r, g, b, a }`，各通道均在 `0..1`）；不支持或格式错误时返回 `null`。
-- **不透明预合成**（<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={387}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>）：按闭区间 `0..1` 的权重，把静态前景色预合成到**必须完全不透明**的静态底色上，返回小写六位 `#rrggbb`。
-- **内置命名颜色表**（<ApiSourceLink label="staticCssNamedColorHexByName" path="packages/kernel/foundation/src/color.ts" startLine={171}>`staticCssNamedColorHexByName`</ApiSourceLink>）：解析器内置的 CSS 命名颜色到小写 `#rrggbb` 的冻结映射表。
+- **解析颜色通道**（<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={340}>`parseStaticCssColor(input)`</ApiSourceLink>）：将静态 CSS 颜色解析为归一化的 <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={4}>`ParsedCssColor`</ApiSourceLink>（`{ r, g, b, a }`，各通道均在 `0..1`）；不支持或格式错误时返回 `null`。
+- **不透明预合成**（<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={374}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>）：按闭区间 `0..1` 的权重，把静态前景色预合成到**必须完全不透明**的静态底色上，返回小写六位 `#rrggbb`。
 
 ### 支持的语法子集
 
@@ -222,7 +221,7 @@ parseStaticCssColor('hsl(0.5turn 100% 50% / 50%)'); // { r: 0, g: 1, b: 1, a: 0.
 compositeOpaqueColor('#336699', '#ffffff', 0.2); // '#d6e0eb'
 ```
 
-下方目录直接读取公开的 `staticCssNamedColorHexByName`：可以按名称或十六进制筛选，也可以直接输入 Foundation 支持的静态色值做即时预览。
+下方目录列出了 `parseStaticCssColor` 内置支持的全部 148 个 CSS 标准命名颜色：可以按名称或十六进制筛选，也可以直接输入 Foundation 支持的静态色值做即时预览。
 
 <StaticCssColorCatalog
   searchLabel="搜索颜色名或 CSS 色值"
@@ -348,12 +347,6 @@ compositeOpaqueColor('#336699', '#ffffff', 0.2); // '#d6e0eb'
       kind: 'function',
       type: '(foreground: string, backdrop: string, weight: number) => `#${string}`',
       description: '将静态前景色按 `[0, 1]` 权重 sRGB 预合成到不透明底色，输出小写 `#rrggbb`。',
-    },
-    {
-      name: 'staticCssNamedColorHexByName',
-      kind: 'constant',
-      type: 'Readonly<Record<string, `#${string}`>>',
-      description: '`parseStaticCssColor` 支持的全部 CSS 标准命名颜色及其小写 `#rrggbb` 映射。',
     },
   ]}
 />

@@ -1,4 +1,3 @@
-import { formatCompileOccurrence } from '@retikz/reconciler';
 import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject } from 'zod';
 
@@ -19,6 +18,7 @@ import {
   LayoutIntrinsicMode,
   naturalLayoutProposal,
 } from '../../../../core/src';
+import { formatCompileOccurrence } from '../../../src/execute';
 import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
 import { tryFixtureVisual, emptyFixtureLayout } from '../../helpers/layout-fixture';
 

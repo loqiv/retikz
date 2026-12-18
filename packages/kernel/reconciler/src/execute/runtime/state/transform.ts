@@ -1,5 +1,5 @@
 import type { ComposedScopeTransform, IRPosition, Transform } from '@retikz/core';
-import { composeScopeTransform, applyScopeTransform, inverseScopeTransform } from '@retikz/core';
+import { applyScopeTransform, composeScopeTransform } from '@retikz/core';
 
 /** 单次编译遍历共享的 Scope 变换组合器，不维护当前 Scope 且不原位修改输入链；缓存按输入数组身份命中，缓存期间调用方须保持链与项不变 */
 export class ScopeTransformComposer {
@@ -65,10 +65,5 @@ export class ScopeTransformComposer {
   /** 将局部点按给定链投影到全局坐标，复用合成结果 */
   apply(point: IRPosition, chain: ReadonlyArray<Transform>) {
     return applyScopeTransform(point, this.compose(chain));
-  }
-
-  /** 将全局点反投影到给定链的局部坐标；链包含零缩放轴时抛出不可逆错误 */
-  inverse(point: IRPosition, chain: ReadonlyArray<Transform>) {
-    return inverseScopeTransform(point, this.compose(chain));
   }
 }

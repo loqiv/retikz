@@ -2,7 +2,7 @@ import type { GroupPrimitive, SceneClipPath, SceneResource } from '@retikz/core'
 import { describe, expect, it } from 'vitest';
 
 import type { SvgNode } from '../../../src/svg';
-import { buildPrimitive } from '../../../src/svg';
+import { buildPrimitive } from '../../../src/svg/builders';
 import { renderClipDefs } from './resource-fixtures';
 
 /**

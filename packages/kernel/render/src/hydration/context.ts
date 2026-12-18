@@ -5,7 +5,7 @@ import type { JsonObject, PropertyPath } from '@retikz/foundation';
 import { AFFINE_IDENTITY, applyAffine, DEG_TO_RAD, multiplyAffine } from '@retikz/math';
 import type { AffineMatrix, BoundsRect } from '@retikz/math';
 
-import type { IdClockRegistry } from '../animation';
+import type { IdClockRegistry } from '../animation/_internal';
 import type { RenderMode } from '../runtime';
 
 /** stop 落 settled 用的 seek 时刻：远超任何有限动画时长，使 evaluateTrack fill-forward 到末态 */
@@ -494,37 +494,6 @@ export const createLayoutPointProjector =
       y: (mouse.clientY - rect.top - offsetY) / scale + layout.y,
     };
   };
-
-/**
- * 经 svg `getScreenCTM` 把指针映射到 viewBox(user) 坐标（无需 scene；standalone 最小 context 用）
- * @description scene 缺省时无 layout 可逆 meet-fit，改用浏览器原生 CTM（同时含 camera `<g>` 之外的根映射）。
- *   缺 `getScreenCTM` / `createSVGPoint`（jsdom / 非 svg）或非指针事件 → null
- */
-export const createSvgCtmPointProjector =
-  (root: Element) =>
-  (event: Event): HydrationContext['point'] => {
-    const mouse = event as MouseEvent;
-    if (typeof mouse.clientX !== 'number') return null;
-
-    const svg = root as Element & { getScreenCTM?: () => DOMMatrix | null; createSVGPoint?: () => DOMPoint };
-    if (typeof svg.getScreenCTM !== 'function' || typeof svg.createSVGPoint !== 'function') return null;
-
-    const ctm = svg.getScreenCTM();
-    if (!ctm) return null;
-
-    const point = svg.createSVGPoint();
-    point.x = mouse.clientX;
-    point.y = mouse.clientY;
-    const local = point.matrixTransform(ctm.inverse());
-
-    return { x: local.x, y: local.y };
-  };
-
-/** SVG 命中元素定位：从事件 target 上溯最近 `data-retikz-id` 图元（多图元 Node 时是被点中那片） */
-export const findSvgElement = (event: Event): Element | null => {
-  const target = event.target;
-  return !(target instanceof Element) ? null : target.closest('[data-retikz-id]');
-};
 
 /**
  * 组装 `buildContext`：命中 id → 完整 `HydrationContext`

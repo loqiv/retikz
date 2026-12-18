@@ -2,13 +2,13 @@ import type { IRAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
 
 import {
+  animationSkipReason,
+  calculateTransformOrigin,
   classifyProperty,
   evaluateTrack,
   isAutoplayTrigger,
-  animationSkipReason,
   sampleAnimationTrack,
-  calculateTransformOrigin,
-} from '../../animation';
+} from '../../animation/_internal';
 import type { TransformAnimationTrack } from '../../animation/channels';
 import { isTransformTrack } from '../../animation/channels';
 import type { SvgAttrs, SvgNode, SvgStyle } from '../types';

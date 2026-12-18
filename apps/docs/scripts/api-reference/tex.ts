@@ -2253,7 +2253,7 @@ export const createApiReferenceMdx = async (
                     const [rootName, ...fieldPath] = schemaName.split('.');
                     const reachable = config.reachableSchemas?.[rootName];
                     const exports = reachable
-                      ? { [rootName]: reachable }
+                      ? ({ ...config.reachableSchemas } as Record<string, unknown>)
                       : await loadPublicSchema(program, sourceSymbol);
                     const rootSchema = exports[rootName];
                     const schemaMembers = members.filter(member => member.schemaName === schemaName);
