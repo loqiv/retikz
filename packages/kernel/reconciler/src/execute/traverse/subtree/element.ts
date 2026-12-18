@@ -184,18 +184,15 @@ export class CompileElementExecutor {
       };
     }
 
-    const drawing = this.finishDrawing(state);
-    const alignmentGuides =
-      state.alignmentGuides.length === 0 ? undefined : filterUnambiguousAlignmentGuides(state.alignmentGuides);
-
+    // 子树交付原始边界供父层放置；仅根 Scene 需要汇总 viewBox，对齐线由测量阶段交付。
+    const primitives = this.finishPrimitives(state);
     return {
-      ...drawing,
-      primitiveZIndices: this.output.hasZIndex
-        ? drawing.primitives.map(primitive => this.output.zIndexMap.get(primitive))
-        : [],
+      primitives,
+      visualBounds: undefined,
+      artifacts: this.runtime.context.shouldCaptureArtifacts ? orderCompileArtifacts(state.artifacts) : [],
+      primitiveZIndices: this.output.hasZIndex ? primitives.map(primitive => this.output.zIndexMap.get(primitive)) : [],
       layout: {
         allocations: state.allocations.filter(allocation => allocation.shouldSkipAllocation !== true),
-        ...(alignmentGuides === undefined ? {} : { alignmentGuides }),
       },
       geometries: state.geometries,
       bounds: state.bounds,
