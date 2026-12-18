@@ -89,9 +89,6 @@ export type AnyDataRegressionImplementation<
   fit: (pairs: ReadonlyArray<DataRegressionPair>, operation: never) => TResult;
 }>;
 
-/** 仅允许同步返回的回归计算实现 */
-export type AnySynchronousDataRegressionImplementation = AnyDataRegressionImplementation<DataRegressionModel>;
-
 /** 经精确解析与实现绑定后的单次回归拟合句柄 */
 export type DataRegressionResolution = Readonly<{
   /** 拟合单组观测数据，返回包装异常与非有限值检查后的模型 */

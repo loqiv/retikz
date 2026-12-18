@@ -88,7 +88,6 @@ export {
 export type {
   AnyDataReducerDefinition,
   AnyDataReducerImplementation,
-  AnySynchronousDataReducerImplementation,
   DataReducerDefinition,
   DataReducerImplementation,
   IRDataQuantileBandReducerOperation,
@@ -111,7 +110,6 @@ export {
 export type {
   AnyDataRegressionDefinition,
   AnyDataRegressionImplementation,
-  AnySynchronousDataRegressionImplementation,
   DataRegressionDefinition,
   DataRegressionFitOptions,
   DataRegressionImplementation,
@@ -138,7 +136,6 @@ export {
 export type {
   AnyDataSelectorDefinition,
   AnyDataSelectorImplementation,
-  AnySynchronousDataSelectorImplementation,
   DataSelectorDefinition,
   DataSelectorImplementation,
   IRDataOutsideQuantileBandSelectorOperation,
@@ -261,7 +258,6 @@ export {
 export type {
   AnyDataTransformDefinition,
   AnyDataTransformImplementation,
-  AnySynchronousDataTransformImplementation,
   DataTransformContext,
   DataTransformDefinition,
   DataTransformImplementation,

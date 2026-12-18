@@ -3,7 +3,6 @@ import { buildImplementationRegistry } from '../../shared';
 import type {
   AnyDataRegressionDefinition,
   AnyDataRegressionImplementation,
-  AnySynchronousDataRegressionImplementation,
   DataRegressionFitOptions,
   DataRegressionModel,
   DataRegressionOperator,
@@ -42,11 +41,11 @@ export const resolveDataRegressionRegistry = (
  * @throws {RetikzDataError} 实现重复注册、对应定义未注册，或关联的语义定义对象不一致
  */
 export const resolveDataRegressionImplementationRegistry = <
-  TImplementation extends AnyDataRegressionImplementation = AnySynchronousDataRegressionImplementation,
+  TImplementation extends AnyDataRegressionImplementation = AnyDataRegressionImplementation<DataRegressionModel>,
 >(
   definitions: ReadonlyMap<string, AnyDataRegressionDefinition> = resolveDataRegressionRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
-): Map<string, TImplementation | AnySynchronousDataRegressionImplementation> =>
+): Map<string, TImplementation | AnyDataRegressionImplementation<DataRegressionModel>> =>
   buildImplementationRegistry(definitions, [...BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS, ...custom]);
 
 /** 统一包装回归执行过程中的异常，附带当前方法信息与错误码；已附带方法信息的同类错误直接透传 */
@@ -88,7 +87,7 @@ export const resolveRegressionOperator = (
 /** 在单个已解析回归算子上执行同步拟合，应用预测域校验与非有限预测保护 */
 export const fitRegressionOperatorSync = (
   operator: DataRegressionOperator,
-  implementation: AnySynchronousDataRegressionImplementation,
+  implementation: AnyDataRegressionImplementation<DataRegressionModel>,
   pairs: ReadonlyArray<DataRegressionPair>,
   options: DataRegressionFitOptions = {},
 ): DataRegressionModel =>
@@ -129,8 +128,8 @@ export const resolveDataRegression = (
   registry: ReadonlyMap<string, AnyDataRegressionDefinition> = resolveDataRegressionRegistry(),
   implementations: ReadonlyMap<
     string,
-    AnySynchronousDataRegressionImplementation
-  > = resolveDataRegressionImplementationRegistry<AnySynchronousDataRegressionImplementation>(registry),
+    AnyDataRegressionImplementation<DataRegressionModel>
+  > = resolveDataRegressionImplementationRegistry<AnyDataRegressionImplementation<DataRegressionModel>>(registry),
 ): DataRegressionResolution => {
   const operator = resolveRegressionOperator(method, registry);
   const implementation = implementations.get(operator.operation.kind);

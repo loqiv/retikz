@@ -5,14 +5,17 @@ import type {
   AnyDataReducerDefinition,
   AnyDataSelectorDefinition,
   AnyDataRegressionDefinition,
-  AnySynchronousDataTransformImplementation,
-  AnySynchronousDataReducerImplementation,
-  AnySynchronousDataSelectorImplementation,
-  AnySynchronousDataRegressionImplementation,
+  AnyDataTransformImplementation,
+  AnyDataReducerImplementation,
+  AnyDataSelectorImplementation,
+  AnyDataRegressionImplementation,
   DataInputBindings,
+  DataRecord,
+  DataRegressionModel,
   DataTransformExecutor,
   DataTransformResult,
   DataLineageOptions,
+  RowSelection,
 } from '@retikz/data';
 
 /** 表格编译复用的数据语义定义与同步计算实现选项 */
@@ -30,13 +33,13 @@ export type TableDataOptions = Readonly<{
   /** 回归拟合语义定义 */
   dataRegressionDefinitions?: ReadonlyArray<AnyDataRegressionDefinition>;
   /** 同步数据变换计算实现 */
-  dataTransformImplementations?: ReadonlyArray<AnySynchronousDataTransformImplementation>;
+  dataTransformImplementations?: ReadonlyArray<AnyDataTransformImplementation<Array<DataRecord>>>;
   /** 同步统计归约计算实现 */
-  dataReducerImplementations?: ReadonlyArray<AnySynchronousDataReducerImplementation>;
+  dataReducerImplementations?: ReadonlyArray<AnyDataReducerImplementation<DataRecord>>;
   /** 同步选行计算实现 */
-  dataSelectorImplementations?: ReadonlyArray<AnySynchronousDataSelectorImplementation>;
+  dataSelectorImplementations?: ReadonlyArray<AnyDataSelectorImplementation<Array<RowSelection>>>;
   /** 同步回归拟合计算实现 */
-  dataRegressionImplementations?: ReadonlyArray<AnySynchronousDataRegressionImplementation>;
+  dataRegressionImplementations?: ReadonlyArray<AnyDataRegressionImplementation<DataRegressionModel>>;
 }>;
 
 /**

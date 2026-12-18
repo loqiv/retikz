@@ -18,7 +18,8 @@ import {
 } from '../src';
 import type {
   AnyDataRegressionDefinition,
-  AnySynchronousDataRegressionImplementation,
+  AnyDataRegressionImplementation,
+  DataRegressionModel,
   DataRegressionPair,
   IRDataRegressionMethod,
 } from '../src';
@@ -32,7 +33,7 @@ const smoothAutoRows = (
     extent?: [number, number];
     sampleCount?: number;
     definitions?: ReadonlyArray<AnyDataRegressionDefinition>;
-    implementations?: ReadonlyArray<AnySynchronousDataRegressionImplementation>;
+    implementations?: ReadonlyArray<AnyDataRegressionImplementation<DataRegressionModel>>;
   } = {},
 ) => {
   const dataRegressionRegistry = resolveDataRegressionRegistry(options.definitions);

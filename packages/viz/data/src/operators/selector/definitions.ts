@@ -4,7 +4,7 @@ import { prepareFieldReader, readFieldPath } from '../../model';
 import { DataSortOrder, orderRows } from '../../order';
 import type { DataRecord } from '../../shared';
 import { calculateQuantileBandStats, rankedByNumericField, spreadFactorOf } from '../statistics';
-import type { AnyDataSelectorDefinition, AnySynchronousDataSelectorImplementation, RowSelection } from './contract';
+import type { AnyDataSelectorDefinition, AnyDataSelectorImplementation, RowSelection } from './contract';
 import { defineDataSelector, defineDataSelectorImplementation } from './contract';
 import { BUILTIN_SELECTOR_OPERATION_SCHEMAS, BuiltinSelectorOperationKind, DataSelectorTie } from './schema';
 
@@ -222,13 +222,14 @@ export const BUILTIN_DATA_SELECTORS: ReadonlyArray<AnyDataSelectorDefinition> = 
 ];
 
 /** 内置行选择器同步计算实现列表 */
-export const BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousDataSelectorImplementation> = [
-  minSelectorImplementation,
-  maxSelectorImplementation,
-  firstSelectorImplementation,
-  lastSelectorImplementation,
-  topSelectorImplementation,
-  bottomSelectorImplementation,
-  nthSelectorImplementation,
-  outsideQuantileBandSelectorImplementation,
-];
+export const BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS: ReadonlyArray<AnyDataSelectorImplementation<Array<RowSelection>>> =
+  [
+    minSelectorImplementation,
+    maxSelectorImplementation,
+    firstSelectorImplementation,
+    lastSelectorImplementation,
+    topSelectorImplementation,
+    bottomSelectorImplementation,
+    nthSelectorImplementation,
+    outsideQuantileBandSelectorImplementation,
+  ];

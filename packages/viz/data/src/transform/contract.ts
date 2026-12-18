@@ -2,9 +2,13 @@ import type { Awaitable, JsonValue, ValueOf } from '@retikz/foundation';
 import type { output, ZodType } from 'zod';
 
 import type { FieldMeasurementType, FieldModel } from '../model';
-import type { AnyDataReducerDefinition, AnySynchronousDataReducerImplementation } from '../operators/reducer';
-import type { AnyDataRegressionDefinition, AnySynchronousDataRegressionImplementation } from '../operators/regression';
-import type { AnyDataSelectorDefinition, AnySynchronousDataSelectorImplementation } from '../operators/selector';
+import type { AnyDataReducerDefinition, AnyDataReducerImplementation } from '../operators/reducer';
+import type {
+  AnyDataRegressionDefinition,
+  AnyDataRegressionImplementation,
+  DataRegressionModel,
+} from '../operators/regression';
+import type { AnyDataSelectorDefinition, AnyDataSelectorImplementation, RowSelection } from '../operators/selector';
 import type { DataLineageRecorder } from '../provenance';
 import type { DataRecord } from '../shared';
 import { createTransformSchema } from './factory';
@@ -110,13 +114,13 @@ export type DataTransformContext = {
   /** 数据血缘记录器；省略时不记录变换、归约或选择事件 */
   lineage?: DataLineageRecorder;
   /** 本次运行的同步变换计算实现注册表 */
-  dataTransformImplementationRegistry?: ReadonlyMap<string, AnySynchronousDataTransformImplementation>;
+  dataTransformImplementationRegistry?: ReadonlyMap<string, AnyDataTransformImplementation<Array<DataRecord>>>;
   /** 本次运行的同步统计归约实现注册表 */
-  dataReducerImplementationRegistry?: ReadonlyMap<string, AnySynchronousDataReducerImplementation>;
+  dataReducerImplementationRegistry?: ReadonlyMap<string, AnyDataReducerImplementation<DataRecord>>;
   /** 本次运行的同步行选择器实现注册表 */
-  dataSelectorImplementationRegistry?: ReadonlyMap<string, AnySynchronousDataSelectorImplementation>;
+  dataSelectorImplementationRegistry?: ReadonlyMap<string, AnyDataSelectorImplementation<Array<RowSelection>>>;
   /** 本次运行的同步回归实现注册表 */
-  dataRegressionImplementationRegistry?: ReadonlyMap<string, AnySynchronousDataRegressionImplementation>;
+  dataRegressionImplementationRegistry?: ReadonlyMap<string, AnyDataRegressionImplementation<DataRegressionModel>>;
 };
 
 /** 语义分析阶段使用的只读上下文，不读取行数据也不执行计算 */
@@ -261,6 +265,3 @@ export type AnyDataTransformImplementation<
   /** 对已解析参数执行变换计算 */
   apply: (rows: Array<DataRecord>, operation: never, context: DataTransformContext) => TResult;
 }>;
-
-/** 仅允许同步返回的数据变换计算实现 */
-export type AnySynchronousDataTransformImplementation = AnyDataTransformImplementation<Array<DataRecord>>;

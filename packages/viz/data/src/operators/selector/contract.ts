@@ -68,9 +68,6 @@ export type AnyDataSelectorImplementation<
   select: (rows: Array<DataRecord>, operation: never) => TResult;
 }>;
 
-/** 仅允许同步返回的行选择器计算实现 */
-export type AnySynchronousDataSelectorImplementation = AnyDataSelectorImplementation<Array<RowSelection>>;
-
 /**
  * 定义一个行选择器，保留 `kind`、schema 与输入字段声明之间的类型关联
  * @template TKind 行选择器的唯一注册名称

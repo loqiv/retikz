@@ -1,7 +1,8 @@
 import { RetikzDataError, RetikzDataErrorCode } from '../../error';
 import type {
   AnyDataRegressionDefinition,
-  AnySynchronousDataRegressionImplementation,
+  AnyDataRegressionImplementation,
+  DataRegressionModel,
   DataRegressionPair,
 } from './contract';
 import { defineDataRegression, defineDataRegressionImplementation } from './contract';
@@ -123,7 +124,9 @@ export const BUILTIN_DATA_REGRESSIONS: ReadonlyArray<AnyDataRegressionDefinition
 ];
 
 /** 内置回归拟合同步计算实现列表 */
-export const BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousDataRegressionImplementation> = [
+export const BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS: ReadonlyArray<
+  AnyDataRegressionImplementation<DataRegressionModel>
+> = [
   linearRegressionImplementation,
   quadraticRegressionImplementation,
   polynomialRegressionImplementation,

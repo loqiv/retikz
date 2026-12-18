@@ -2,11 +2,7 @@ import { RetikzDataError } from '../../error';
 import type { DataRecord } from '../../shared';
 import { buildImplementationRegistry } from '../../shared';
 import type { DataTransformOperator, DataTransformOutputDescriptor, DataTransformContext } from '../../transform';
-import type {
-  AnyDataReducerDefinition,
-  AnyDataReducerImplementation,
-  AnySynchronousDataReducerImplementation,
-} from './contract';
+import type { AnyDataReducerDefinition, AnyDataReducerImplementation } from './contract';
 import { BUILTIN_DATA_REDUCER_IMPLEMENTATIONS, BUILTIN_DATA_REDUCERS } from './definitions';
 import type { IRDataReducerOperation } from './schema';
 
@@ -39,11 +35,11 @@ export const resolveDataReducerRegistry = (
  * @throws {RetikzDataError} 实现重复注册、对应定义未注册，或关联的语义定义对象不一致
  */
 export const resolveDataReducerImplementationRegistry = <
-  TImplementation extends AnyDataReducerImplementation = AnySynchronousDataReducerImplementation,
+  TImplementation extends AnyDataReducerImplementation = AnyDataReducerImplementation<DataRecord>,
 >(
   definitions: ReadonlyMap<string, AnyDataReducerDefinition> = resolveDataReducerRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
-): Map<string, TImplementation | AnySynchronousDataReducerImplementation> =>
+): Map<string, TImplementation | AnyDataReducerImplementation<DataRecord>> =>
   buildImplementationRegistry(definitions, [...BUILTIN_DATA_REDUCER_IMPLEMENTATIONS, ...custom]);
 
 /** 使用命中的归约定义 Schema 精确解析并收窄参数 */
@@ -132,7 +128,7 @@ export const resolveReducerComputation = (
   const parsed = parseReducerOperation(definition, operation);
   const implementation = (
     context.dataReducerImplementationRegistry ??
-    resolveDataReducerImplementationRegistry<AnySynchronousDataReducerImplementation>(registry)
+    resolveDataReducerImplementationRegistry<AnyDataReducerImplementation<DataRecord>>(registry)
   ).get(operation.kind);
   if (implementation === undefined)
     throw new RetikzDataError(`data: reducer "${operation.kind}" has no local implementation`);

@@ -4,7 +4,6 @@ import { RetikzDataError, RetikzDataErrorCode } from '../error';
 import type {
   AnyDataRegressionDefinition,
   AnyDataRegressionImplementation,
-  AnySynchronousDataRegressionImplementation,
   DataRegressionFitOptions,
   DataRegressionModel,
   DataRegressionOperator,
@@ -125,8 +124,8 @@ export const resolveAutoSmoothSync = (
   registry: ReadonlyMap<string, AnyDataRegressionDefinition> = resolveDataRegressionRegistry(),
   implementations: ReadonlyMap<
     string,
-    AnySynchronousDataRegressionImplementation
-  > = resolveDataRegressionImplementationRegistry<AnySynchronousDataRegressionImplementation>(registry),
+    AnyDataRegressionImplementation<DataRegressionModel>
+  > = resolveDataRegressionImplementationRegistry<AnyDataRegressionImplementation<DataRegressionModel>>(registry),
 ): ((pairs: ReadonlyArray<DataRegressionPair>, options?: DataRegressionFitOptions) => DataRegressionModel) => {
   const candidates = expandSmoothRegressionMethods(method).map(candidate => {
     const operator = resolveRegressionOperator(candidate, registry);

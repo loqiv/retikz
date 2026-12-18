@@ -2,12 +2,7 @@ import { RetikzDataError } from '../../error';
 import type { DataRecord } from '../../shared';
 import { buildImplementationRegistry } from '../../shared';
 import type { DataTransformOperator, DataTransformContext } from '../../transform';
-import type {
-  AnyDataSelectorDefinition,
-  AnyDataSelectorImplementation,
-  AnySynchronousDataSelectorImplementation,
-  RowSelection,
-} from './contract';
+import type { AnyDataSelectorDefinition, AnyDataSelectorImplementation, RowSelection } from './contract';
 import { BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS, BUILTIN_DATA_SELECTORS } from './definitions';
 import type { IRDataSelectorOperation } from './schema';
 
@@ -40,11 +35,11 @@ export const resolveDataSelectorRegistry = (
  * @throws {RetikzDataError} 实现重复注册、对应定义未注册，或关联的语义定义对象不一致
  */
 export const resolveDataSelectorImplementationRegistry = <
-  TImplementation extends AnyDataSelectorImplementation = AnySynchronousDataSelectorImplementation,
+  TImplementation extends AnyDataSelectorImplementation = AnyDataSelectorImplementation<Array<RowSelection>>,
 >(
   definitions: ReadonlyMap<string, AnyDataSelectorDefinition> = resolveDataSelectorRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
-): Map<string, TImplementation | AnySynchronousDataSelectorImplementation> =>
+): Map<string, TImplementation | AnyDataSelectorImplementation<Array<RowSelection>>> =>
   buildImplementationRegistry(definitions, [...BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS, ...custom]);
 
 /** 使用命中的选择器定义 Schema 精确解析并收窄参数 */
@@ -104,7 +99,7 @@ export const resolveSelectorComputation = (
   const parsed = parseSelectorOperation(definition, operation);
   const implementation = (
     context.dataSelectorImplementationRegistry ??
-    resolveDataSelectorImplementationRegistry<AnySynchronousDataSelectorImplementation>(registry)
+    resolveDataSelectorImplementationRegistry<AnyDataSelectorImplementation<Array<RowSelection>>>(registry)
   ).get(operation.kind);
   if (implementation === undefined)
     throw new RetikzDataError(`data: selector "${operation.kind}" has no local implementation`);

@@ -4,11 +4,11 @@ import { RetikzDataError } from '../error';
 import { FieldMeasurementType } from '../model';
 import type { DataRegressionFitOptions, DataRegressionModel, DataRegressionPair } from '../operators/regression';
 import { BuiltinDataRegressionMethod, resolveRegressionOperator } from '../operators/regression';
+import type { DataRecord } from '../shared';
 import { buildImplementationRegistry, runDataComputationAsync } from '../shared';
 import { expandSmoothRegressionMethods } from './auto-regression';
 import { JitterAxis } from './constants';
 import type {
-  AnySynchronousDataTransformImplementation,
   AnyDataTransformDefinition,
   AnyDataTransformImplementation,
   DataTransformOutputDescriptor,
@@ -493,20 +493,21 @@ export const resolveDataTransformRegistry = (
 };
 
 /** 内置同步变换计算实现列表，与 `BUILTIN_DATA_TRANSFORMS` 语义定义一一对应 */
-export const BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousDataTransformImplementation> = [
-  sortTransformImplementation,
-  summarizeTransformImplementation,
-  selectTransformImplementation,
-  annotateTransformImplementation,
-  stackTransformImplementation,
-  binTransformImplementation,
-  normalizeTransformImplementation,
-  deriveIntervalTransformImplementation,
-  relateTransformImplementation,
-  jitterTransformImplementation,
-  densityTransformImplementation,
-  smoothTransformImplementation,
-];
+export const BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS: ReadonlyArray<AnyDataTransformImplementation<Array<DataRecord>>> =
+  [
+    sortTransformImplementation,
+    summarizeTransformImplementation,
+    selectTransformImplementation,
+    annotateTransformImplementation,
+    stackTransformImplementation,
+    binTransformImplementation,
+    normalizeTransformImplementation,
+    deriveIntervalTransformImplementation,
+    relateTransformImplementation,
+    jitterTransformImplementation,
+    densityTransformImplementation,
+    smoothTransformImplementation,
+  ];
 
 /** 基于给定的异步分组算子与回归拟合器构造内置变换的异步计算实现列表 */
 export const createAsyncBuiltinTransformImplementations = (
@@ -558,9 +559,9 @@ export const createAsyncBuiltinTransformImplementations = (
  * @throws {RetikzDataError} 实现重复注册、对应定义未注册，或关联的语义定义对象不一致
  */
 export const resolveDataTransformImplementationRegistry = <
-  TImplementation extends AnyDataTransformImplementation = AnySynchronousDataTransformImplementation,
+  TImplementation extends AnyDataTransformImplementation = AnyDataTransformImplementation<Array<DataRecord>>,
 >(
   definitions: ReadonlyMap<string, AnyDataTransformDefinition> = resolveDataTransformRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
-): Map<string, TImplementation | AnySynchronousDataTransformImplementation> =>
+): Map<string, TImplementation | AnyDataTransformImplementation<Array<DataRecord>>> =>
   buildImplementationRegistry(definitions, [...BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS, ...custom]);

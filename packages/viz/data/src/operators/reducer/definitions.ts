@@ -11,7 +11,7 @@ import {
   spreadFactorOf,
   valuesWithin,
 } from '../statistics';
-import type { AnyDataReducerDefinition, AnySynchronousDataReducerImplementation } from './contract';
+import type { AnyDataReducerDefinition, AnyDataReducerImplementation } from './contract';
 import { defineDataReducer, defineDataReducerImplementation } from './contract';
 import { BUILTIN_REDUCER_OPERATION_SCHEMAS, BuiltinReducerOperationKind } from './schema';
 
@@ -230,7 +230,7 @@ export const BUILTIN_DATA_REDUCERS: ReadonlyArray<AnyDataReducerDefinition> = [
 ];
 
 /** 内置统计归约同步计算实现列表 */
-export const BUILTIN_DATA_REDUCER_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousDataReducerImplementation> = [
+export const BUILTIN_DATA_REDUCER_IMPLEMENTATIONS: ReadonlyArray<AnyDataReducerImplementation<DataRecord>> = [
   countReducerImplementation,
   sumReducerImplementation,
   meanReducerImplementation,

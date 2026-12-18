@@ -1,11 +1,11 @@
 import { RetikzDataError } from '../error';
 import type { DataView } from '../model';
 import { createDataView } from '../model';
-import type { AnySynchronousDataReducerImplementation } from '../operators/reducer';
+import type { AnyDataReducerImplementation } from '../operators/reducer';
 import { resolveDataReducerImplementationRegistry } from '../operators/reducer';
-import type { AnySynchronousDataRegressionImplementation } from '../operators/regression';
+import type { AnyDataRegressionImplementation, DataRegressionModel } from '../operators/regression';
 import { resolveDataRegressionImplementationRegistry } from '../operators/regression';
-import type { AnySynchronousDataSelectorImplementation } from '../operators/selector';
+import type { AnyDataSelectorImplementation, RowSelection } from '../operators/selector';
 import { resolveDataSelectorImplementationRegistry } from '../operators/selector';
 import type { DataLineageOptions, DataLineageRun } from '../provenance';
 import {
@@ -18,8 +18,8 @@ import {
 } from '../provenance';
 import type { DataRecord } from '../shared';
 import type {
-  AnySynchronousDataTransformImplementation,
   AnyDataTransformDefinition,
+  AnyDataTransformImplementation,
   IRDataTransform,
   ParsedDataTransformDeclaration,
   DataTransformContext,
@@ -55,13 +55,13 @@ export type ApplyDataTransformsOptions = Readonly<{
   /** 本次变换使用的语义注册表 */
   registry?: ReadonlyMap<string, AnyDataTransformDefinition>;
   /** 显式注册的同步变换实现列表 */
-  dataTransformImplementations?: ReadonlyArray<AnySynchronousDataTransformImplementation>;
+  dataTransformImplementations?: ReadonlyArray<AnyDataTransformImplementation<Array<DataRecord>>>;
   /** 显式注册的同步统计归约实现列表 */
-  dataReducerImplementations?: ReadonlyArray<AnySynchronousDataReducerImplementation>;
+  dataReducerImplementations?: ReadonlyArray<AnyDataReducerImplementation<DataRecord>>;
   /** 显式注册的同步行选择实现列表 */
-  dataSelectorImplementations?: ReadonlyArray<AnySynchronousDataSelectorImplementation>;
+  dataSelectorImplementations?: ReadonlyArray<AnyDataSelectorImplementation<Array<RowSelection>>>;
   /** 显式注册的同步回归拟合实现列表 */
-  dataRegressionImplementations?: ReadonlyArray<AnySynchronousDataRegressionImplementation>;
+  dataRegressionImplementations?: ReadonlyArray<AnyDataRegressionImplementation<DataRegressionModel>>;
   /** 额外的溯源、统计注册表与计算上下文覆盖项 */
   context?: Partial<DataTransformContext>;
 }>;

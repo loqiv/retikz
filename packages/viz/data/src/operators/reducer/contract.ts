@@ -63,9 +63,6 @@ export type AnyDataReducerImplementation<TResult extends Awaitable<DataRecord> =
   reduce: (rows: Array<DataRecord>, operation: never, context: DataTransformContext) => TResult;
 }>;
 
-/** 仅允许同步返回的统计归约计算实现 */
-export type AnySynchronousDataReducerImplementation = AnyDataReducerImplementation<DataRecord>;
-
 /**
  * 定义一个统计归约算子，保留 `kind`、schema、输入字段与输出声明之间的类型关联
  * @template TKind 归约操作的唯一注册名称
