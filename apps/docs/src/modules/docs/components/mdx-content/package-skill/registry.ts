@@ -2,9 +2,12 @@ import type { Lang } from '@/i18n';
 
 import cliPackagesRef from '../../../../../../../../packages/_tooling/cli/skills/retikz/references/packages.md?raw';
 import cliSkill from '../../../../../../../../packages/_tooling/cli/skills/retikz/SKILL.md?raw';
+import coreLabelsExample from '../../../../../../../../packages/kernel/core/skills/retikz-core/examples/labels-and-marks.json?raw';
+import corePaintExample from '../../../../../../../../packages/kernel/core/skills/retikz-core/examples/paint-and-clip.json?raw';
 import corePathStepsExample from '../../../../../../../../packages/kernel/core/skills/retikz-core/examples/path-steps.json?raw';
 import coreShowcaseExample from '../../../../../../../../packages/kernel/core/skills/retikz-core/examples/showcase.json?raw';
 import coreManifest from '../../../../../../../../packages/kernel/core/skills/retikz-core/manifest.json?raw';
+import coreFieldsRef from '../../../../../../../../packages/kernel/core/skills/retikz-core/references/fields.md?raw';
 import coreGenerator from '../../../../../../../../packages/kernel/core/skills/retikz-core/scripts/generate-scene.js?raw';
 import coreSkill from '../../../../../../../../packages/kernel/core/skills/retikz-core/SKILL.md?raw';
 import texShowcase from '../../../../../../../../packages/kernel/tex/skills/retikz-tex/examples/showcase.json?raw';
@@ -60,8 +63,8 @@ export const PACKAGE_SKILLS = {
       '@retikz/core/skills/retikz-core/SKILL.md',
       coreSkill,
       'retikz-core',
-      '不依赖前端框架或图表提供方，直接用节点、坐标、路径与作用域绘制 Kernel JSON 场景。',
-      'Draw a Kernel JSON scene with nodes, coordinates, paths and scopes, without a framework or diagram provider.',
+      '按绘图需求查找 Core 能力，编写 JSON IR 并导出 SVG 或 Canvas PNG。',
+      'Find Core features by drawing task, write JSON IR and export SVG or Canvas PNG.',
     ),
     {
       id: 'manifest.json',
@@ -76,14 +79,50 @@ export const PACKAGE_SKILLS = {
       content: coreManifest,
     },
     {
+      id: 'references/fields.md',
+      kind: 'reference',
+      packagePath: '@retikz/core/skills/retikz-core/references/fields.md',
+      format: 'markdown',
+      title: 'fields.md',
+      description: {
+        zh: '按需查阅材质、定位、标注、路径、分组与动画的用法，以及需要宿主支持的能力。',
+        en: 'Look up paint, placement, labels, paths, groups, animation and features that require host support.',
+      },
+      content: coreFieldsRef,
+    },
+    {
+      id: 'examples/paint-and-clip.json',
+      kind: 'example',
+      packagePath: '@retikz/core/skills/retikz-core/examples/paint-and-clip.json',
+      format: 'json',
+      title: 'paint-and-clip.json',
+      description: {
+        zh: '用线性渐变铺底，裁剪点阵纹理，再用径向渐变和投影表现球体的明暗与层次。',
+        en: 'Layer a clipped dot pattern over a linear gradient and shade a sphere with a radial gradient and shadow.',
+      },
+      content: corePaintExample,
+    },
+    {
+      id: 'examples/labels-and-marks.json',
+      kind: 'example',
+      packagePath: '@retikz/core/skills/retikz-core/examples/labels-and-marks.json',
+      format: 'json',
+      title: 'labels-and-marks.json',
+      description: {
+        zh: '相对定位两个节点，用引线标注端点，并沿弯曲路径的切线放置箭头。',
+        en: 'Position two nodes relative to each other, add leader labels and place arrows along a curved path.',
+      },
+      content: coreLabelsExample,
+    },
+    {
       id: 'examples/path-steps.json',
       kind: 'example',
       packagePath: '@retikz/core/skills/retikz-core/examples/path-steps.json',
       format: 'json',
       title: 'path-steps.json',
       description: {
-        zh: '演示 path.children 按绘制顺序组合 move、line、curve、cubic 与 cycle 绘制闭合填充轮廓。',
-        en: 'Filled closed outline combining move, line, quadratic curve, cubic Bézier, and cycle path steps in drawing order.',
+        zh: '用二次和三次贝塞尔曲线围出填充轮廓，对比 smooth 过点、bend 弯曲和 arc 圆弧。',
+        en: 'Close a filled outline with Bézier curves and compare smooth through-points, a bend and a circular arc.',
       },
       content: corePathStepsExample,
     },

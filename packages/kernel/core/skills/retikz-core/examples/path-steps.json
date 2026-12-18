@@ -1,17 +1,91 @@
 {
   "type": "scene",
   "version": 1,
-  "viewBox": { "x": 0, "y": 0, "width": 160, "height": 100 },
+  "viewBox": {
+    "x": 0,
+    "y": 0,
+    "width": 260,
+    "height": 145
+  },
   "children": [
     {
       "type": "path",
-      "style": { "fill": "#c8ebe7", "stroke": "#185c55", "strokeWidth": 3 },
+      "style": {
+        "fill": "#c8ebe7",
+        "stroke": "#185c55",
+        "strokeWidth": 2
+      },
       "children": [
-        { "type": "step", "kind": "move", "to": [20, 76] },
-        { "type": "step", "kind": "line", "to": [20, 50] },
-        { "type": "step", "kind": "curve", "control": [38, 6], "to": [80, 32] },
-        { "type": "step", "kind": "cubic", "control1": [102, 46], "control2": [140, 12], "to": [140, 76] },
-        { "type": "step", "kind": "cycle" }
+        {
+          "type": "step",
+          "kind": "move",
+          "to": [20, 76]
+        },
+        {
+          "type": "step",
+          "kind": "line",
+          "to": [20, 50]
+        },
+        {
+          "type": "step",
+          "kind": "curve",
+          "control": [38, 6],
+          "to": [80, 32]
+        },
+        {
+          "type": "step",
+          "kind": "cubic",
+          "control1": [102, 46],
+          "control2": [140, 12],
+          "to": [140, 76]
+        },
+        {
+          "type": "step",
+          "kind": "cycle"
+        }
+      ]
+    },
+    {
+      "type": "path",
+      "style": {
+        "stroke": "#2b6484",
+        "strokeWidth": 3,
+        "lineCap": "round"
+      },
+      "children": [
+        {
+          "type": "step",
+          "kind": "move",
+          "to": [20, 116]
+        },
+        {
+          "type": "step",
+          "kind": "smooth",
+          "points": [
+            [60, 99],
+            [110, 123],
+            [150, 107]
+          ]
+        },
+        {
+          "type": "step",
+          "kind": "bend",
+          "to": [228, 99],
+          "bendDirection": "right",
+          "bendAngle": 32
+        },
+        {
+          "type": "step",
+          "kind": "move",
+          "to": [198, 55]
+        },
+        {
+          "type": "step",
+          "kind": "arc",
+          "startAngle": 180,
+          "endAngle": 360,
+          "radius": 30
+        }
       ]
     }
   ]

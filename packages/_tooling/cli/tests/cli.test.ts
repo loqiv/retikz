@@ -617,7 +617,7 @@ test('help option prints usage with exit code 0 and core skill examples validate
 
   const examplesDir = fileURLToPath(new URL('../../../kernel/core/skills/retikz-core/examples', import.meta.url));
   const exampleFiles = (await readdir(examplesDir)).filter(file => file.endsWith('.json')).sort();
-  expect(exampleFiles).toEqual(['path-steps.json', 'showcase.json']);
+  expect(exampleFiles).toEqual(['labels-and-marks.json', 'paint-and-clip.json', 'path-steps.json', 'showcase.json']);
 
   const directory = await mkdtemp(join(tmpdir(), 'retikz-core-examples-'));
   onTestFinished(() => rm(directory, { recursive: true, force: true }));
@@ -644,8 +644,16 @@ test('help option prints usage with exit code 0 and core skill examples validate
     expect(rendered.warnings, file).toEqual([]);
     const svg = await readFile(output, 'utf8');
     expect(svg, file).toContain('<svg');
-    if (file === 'path-steps.json') {
-      expect(svg).toContain('<path');
+    if (file === 'paint-and-clip.json') {
+      for (const resource of ['linearGradient', 'radialGradient', 'pattern', 'clipPath', 'feDropShadow']) {
+        expect(svg).toContain(`<${resource}`);
+      }
+    } else if (file === 'labels-and-marks.json') {
+      expect(svg).toContain('Start');
+      expect(svg).toContain('End');
+      expect(svg.match(/rotate\(/g)).toHaveLength(2);
+    } else if (file === 'path-steps.json') {
+      expect(svg).toMatch(/<path d="[^"]* C [^"]* A /);
     } else if (file === 'showcase.json') {
       expect(svg).toContain('Client');
       expect(svg).toContain('Gateway');
