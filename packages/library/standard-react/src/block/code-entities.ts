@@ -1,14 +1,14 @@
 import { convertReactToInputScene, mapReactItemKey } from '@retikz/react';
 import type { ReactInputEmbedContext, WithReactItemKey } from '@retikz/react';
 import {
-  classBlockAdapter,
-  functionBlockAdapter,
-  instanceBlockAdapter,
-  logicBlockAdapter,
-  moduleBlockAdapter,
-  objectBlockAdapter,
-  packageBlockAdapter,
-  typeBlockAdapter,
+  classBlockInputEmbedAdapter,
+  functionBlockInputEmbedAdapter,
+  instanceBlockInputEmbedAdapter,
+  logicBlockInputEmbedAdapter,
+  moduleBlockInputEmbedAdapter,
+  objectBlockInputEmbedAdapter,
+  packageBlockInputEmbedAdapter,
+  typeBlockInputEmbedAdapter,
 } from '@retikz/standard-vanilla/block';
 import type { CodeEntityKind, CodeEntityOptions, FunctionBody, FunctionBodyItem } from '@retikz/standard/block';
 import type { InputChild, InputEmbedAdapter } from '@retikz/vanilla';
@@ -117,7 +117,7 @@ const createEntityComponent = <TProps>(
  */
 export const ObjectBlock: StandardEmbeddableComponent<CodeEntityReactProps<'objectBlock'>> = createEntityComponent(
   StandardDisplayName.ObjectBlock,
-  objectBlockAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'objectBlock'>>,
+  objectBlockInputEmbedAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'objectBlock'>>,
 );
 
 /**
@@ -126,7 +126,7 @@ export const ObjectBlock: StandardEmbeddableComponent<CodeEntityReactProps<'obje
  */
 export const TypeBlock: StandardEmbeddableComponent<CodeEntityReactProps<'typeBlock'>> = createEntityComponent(
   StandardDisplayName.TypeBlock,
-  typeBlockAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'typeBlock'>>,
+  typeBlockInputEmbedAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'typeBlock'>>,
 );
 
 /**
@@ -135,7 +135,7 @@ export const TypeBlock: StandardEmbeddableComponent<CodeEntityReactProps<'typeBl
  */
 export const ClassBlock: StandardEmbeddableComponent<CodeEntityReactProps<'classBlock'>> = createEntityComponent(
   StandardDisplayName.ClassBlock,
-  classBlockAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'classBlock'>>,
+  classBlockInputEmbedAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'classBlock'>>,
 );
 
 /**
@@ -144,7 +144,7 @@ export const ClassBlock: StandardEmbeddableComponent<CodeEntityReactProps<'class
  */
 export const InstanceBlock: StandardEmbeddableComponent<CodeEntityReactProps<'instanceBlock'>> = createEntityComponent(
   StandardDisplayName.InstanceBlock,
-  instanceBlockAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'instanceBlock'>>,
+  instanceBlockInputEmbedAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'instanceBlock'>>,
 );
 
 /**
@@ -153,7 +153,7 @@ export const InstanceBlock: StandardEmbeddableComponent<CodeEntityReactProps<'in
  */
 export const PackageBlock: StandardEmbeddableComponent<CodeEntityReactProps<'packageBlock'>> = createEntityComponent(
   StandardDisplayName.PackageBlock,
-  packageBlockAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'packageBlock'>>,
+  packageBlockInputEmbedAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'packageBlock'>>,
 );
 
 /**
@@ -162,7 +162,7 @@ export const PackageBlock: StandardEmbeddableComponent<CodeEntityReactProps<'pac
  */
 export const ModuleBlock: StandardEmbeddableComponent<CodeEntityReactProps<'moduleBlock'>> = createEntityComponent(
   StandardDisplayName.ModuleBlock,
-  moduleBlockAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'moduleBlock'>>,
+  moduleBlockInputEmbedAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'moduleBlock'>>,
 );
 
 /**
@@ -171,7 +171,7 @@ export const ModuleBlock: StandardEmbeddableComponent<CodeEntityReactProps<'modu
  */
 export const FunctionBlock: StandardEmbeddableComponent<FunctionBlockProps> = createEntityComponent(
   StandardDisplayName.FunctionBlock,
-  functionBlockAdapter as unknown as InputEmbedAdapter<FunctionBlockProps>,
+  functionBlockInputEmbedAdapter as unknown as InputEmbedAdapter<FunctionBlockProps>,
   createBodyEmbedProps,
 );
 
@@ -181,6 +181,6 @@ export const FunctionBlock: StandardEmbeddableComponent<FunctionBlockProps> = cr
  */
 export const LogicBlock: StandardEmbeddableComponent<LogicBlockProps> = createEntityComponent(
   StandardDisplayName.LogicBlock,
-  logicBlockAdapter as unknown as InputEmbedAdapter<LogicBlockProps>,
+  logicBlockInputEmbedAdapter as unknown as InputEmbedAdapter<LogicBlockProps>,
   createBodyEmbedProps,
 );

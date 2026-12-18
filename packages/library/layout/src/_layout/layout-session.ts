@@ -94,7 +94,7 @@ export const visualItems = <T extends PositionedItem>(context: CompositeOutputCo
   }));
 
 /** 统一收尾布局容器编译结果所需的输入参数 */
-type FinalizeLayoutResultInput<TArtifact extends LayoutArtifact> = Readonly<{
+type InputLayoutFinalization<TArtifact extends LayoutArtifact> = Readonly<{
   /** 当前复合组件的编译上下文 */
   context: CompositeOutputContext;
   /** 已排布好的普通子项节点列表 */
@@ -165,7 +165,7 @@ export const createLayoutScope = (
 
 /** 统一收尾布局容器编译结果：装配容器作用域、按需叠加调试辅助线并仅在收集开启时附带对外产物 */
 export const finalizeLayoutResult = <TArtifact extends LayoutArtifact>(
-  input: FinalizeLayoutResultInput<TArtifact>,
+  input: InputLayoutFinalization<TArtifact>,
 ): CompositeOutput<TArtifact> => {
   const scope = createLayoutScope(
     input.context,

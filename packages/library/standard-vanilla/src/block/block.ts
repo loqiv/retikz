@@ -3,7 +3,7 @@ import { pathClipProvider } from '@retikz/extension';
 import type { PropertyPath } from '@retikz/foundation';
 import { flexLayoutProvider, gridLayoutProvider } from '@retikz/layout';
 import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
-import { blockProviders, createBlock, createBlockBuilders, mapBlockChildren } from '@retikz/standard/block';
+import { blockProviders, createBlockPart, createBlockBuilders, mapBlockChildren } from '@retikz/standard/block';
 import type { BlockPart } from '@retikz/standard/block';
 import { RetikzStandardError, RetikzStandardErrorCode, surfaceProvider } from '@retikz/standard/presentation';
 import { embed } from '@retikz/vanilla';
@@ -42,7 +42,7 @@ export const blockInputEmbedAdapter: InputEmbedAdapter<BlockPart<InputChild>> = 
     });
 
     if (children.length === 0) {
-      const emptyNode = createBlock(
+      const emptyNode = createBlockPart(
         mapBlockChildren(slots, (): IRChild => {
           throw new RetikzStandardError({
             code: RetikzStandardErrorCode.AuthoringInvalid,
@@ -58,7 +58,7 @@ export const blockInputEmbedAdapter: InputEmbedAdapter<BlockPart<InputChild>> = 
     }
 
     const normalized = context.normalizeChildren(children);
-    const node = createBlock(mapBlockChildren(slots, index => normalized.children[index]));
+    const node = createBlockPart(mapBlockChildren(slots, index => normalized.children[index]));
     const childRoots = normalized.providerDependencies.roots;
     const childProviders = normalized.providerDependencies.providers;
 

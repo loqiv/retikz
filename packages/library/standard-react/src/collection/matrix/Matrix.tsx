@@ -7,7 +7,7 @@ import type { FC, ReactNode } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
 import type { StandardEmbeddableComponent } from '../../embeddable-component';
-import type { CellProps } from '../cell';
+import type { CollectionCellItem } from '../cell';
 import { collectCellMarkers, convertDrawableCell, markerCell } from '../cell';
 import { MatrixCell } from './MatrixCell';
 import { MatrixRow } from './MatrixRow';
@@ -21,7 +21,7 @@ export type MatrixProps = Omit<IRMatrix, 'namespace' | 'type' | 'items' | 'data'
   (
     | {
         /** 按行组织的显式二维单元格数组，与 `data`、`skeleton`、`children` 互斥；每格支持纯文本字符串或单元格配置对象 */
-        items: Array<Array<string | CellProps>>;
+        items: Array<Array<string | CollectionCellItem>>;
         data?: never;
         skeleton?: never;
         children?: never;

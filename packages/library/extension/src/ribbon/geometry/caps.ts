@@ -24,7 +24,7 @@ export type RibbonEndpointGeometry = {
 };
 
 /** 端点端帽几何解析所需的横截面、配置与注册表输入 */
-type ResolveEndpointCapInput = Readonly<{
+type InputEndpointCapResolution = Readonly<{
   /** 待解析的端点位置 */
   endpoint: 'start' | 'end';
   /** 该端点处的原始横截面几何 */
@@ -38,7 +38,7 @@ type ResolveEndpointCapInput = Readonly<{
 }>;
 
 /** 按注册表中的端帽定义解析端点几何并校验接点连续性与圆弧连通性。端帽未注册、参数校验失败或路径几何不连续时抛出 `RetikzExtensionError` */
-export const resolveEndpointCap = (input: ResolveEndpointCapInput): RibbonEndpointGeometry => {
+export const resolveEndpointCap = (input: InputEndpointCapResolution): RibbonEndpointGeometry => {
   const { endpoint, section, cap, registry, round } = input;
   const definition = registry.get(cap.name);
   if (definition === undefined)

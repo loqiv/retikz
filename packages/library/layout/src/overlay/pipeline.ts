@@ -25,7 +25,7 @@ import {
   boundedAxisProposal,
   compensatedLayoutSum,
   contentRectOf,
-  createEffectiveLayoutItems,
+  createKeyedLayoutItems,
   createLayoutContributionResult,
   exactAxisProposal,
   finalizeLayoutResult,
@@ -453,9 +453,10 @@ const calculateOverlayAllocation = (node: CanonicalOverlayLayout, context: Layou
 
   // 2. 准备测量上下文与缓存，按需依次求解水平与垂直分配尺寸
   const padding = node.padding;
-  const measured: Array<MeasuredOverlayItem> = createEffectiveLayoutItems(node.children).map(
-    (authored, sourceIndex) => ({ authored, sourceIndex }),
-  );
+  const measured: Array<MeasuredOverlayItem> = createKeyedLayoutItems(node.children).map((authored, sourceIndex) => ({
+    authored,
+    sourceIndex,
+  }));
   const includedMeasured = measured.filter(item => item.authored.sizeParticipation === LayoutSizeParticipation.Include);
   const state: OverlayMeasureState = {
     context,

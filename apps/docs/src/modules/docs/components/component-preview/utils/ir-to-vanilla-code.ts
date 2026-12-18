@@ -32,7 +32,7 @@ import { BranchDiagramSchema } from '@retikz/lane/branch';
 import { LAYOUT_NAMESPACE, layoutGuides, LayoutType } from '@retikz/layout';
 import type { IRFlowDiagram } from '@retikz/link/flow';
 import { FlowDiagramSchema } from '@retikz/link/flow';
-import { BlockPartSchema, isBlockPart, mapBlockChildren, codeEntityContribution } from '@retikz/standard/block';
+import { BlockPartSchema, isBlockPart, mapBlockChildren, codeEntityProviderContribution } from '@retikz/standard/block';
 import type {
   IRQueue,
   IRStack,
@@ -340,7 +340,7 @@ const STANDARD_SHAPE_KINDS: ReadonlyArray<string> = [
 
 const BLOCK_HELPERS = new Set<string>([
   ...BlockPartSchema.options.map(schema => schema.shape.type.value),
-  ...codeEntityContribution.roots.flatMap(key => (key.capability === 'composite' ? [key.type] : [])),
+  ...codeEntityProviderContribution.roots.flatMap(key => (key.capability === 'composite' ? [key.type] : [])),
 ]);
 
 const STANDARD_HELPER_ORDER: ReadonlyArray<string> = [

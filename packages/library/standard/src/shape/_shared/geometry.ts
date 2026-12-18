@@ -5,7 +5,7 @@ import { SHAPE_PATH_KEYS } from './schema';
 import type { RequiredShapeAngles, ShapeAngles, ShapeBox, ShapePathProperties } from './schema';
 
 /** 计算图形轴对齐边界盒中心与有效尺寸的输入 */
-type ShapeBoxGeometryInput = Readonly<{
+type InputShapeBoxGeometry = Readonly<{
   /** 显式指定的轴对齐边界盒，提供时优先于 `corner1` / `corner2` */
   box?: ShapeBox;
   /** 对角矩形的第一个角点坐标 */
@@ -51,7 +51,7 @@ export function shapeAngles(source: ShapeAngles): { startAngle: number; endAngle
 
 /** 计算经 `inset`/`outset` 调整后的轴对齐边界盒中心与有效尺寸（优先使用 `box`，否则由 `corner1`/`corner2` 推导） */
 export const shapeBoxGeometry = (
-  input: ShapeBoxGeometryInput,
+  input: InputShapeBoxGeometry,
 ): { center: [number, number]; width: number; height: number } => {
   const { box, corner1 = [0, 0], corner2 = [0, 0], outset, inset } = input;
   const origin = box ? [box.x, box.y] : [Math.min(corner1[0], corner2[0]), Math.min(corner1[1], corner2[1])];

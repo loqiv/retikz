@@ -22,7 +22,7 @@ import {
   calculateLayoutTrackProfiles,
   compensatedLayoutSum,
   contentRectOf,
-  createEffectiveLayoutItems,
+  createKeyedLayoutItems,
   createLayoutContributionResult,
   finalizeLayoutResult,
   finiteAxisContentLimitOf,
@@ -294,7 +294,7 @@ const calculateGridAllocation = <TResult extends ItemGeometry>(node: GridGroup, 
   if (knownContribution !== undefined) return knownContribution;
 
   const padding = node.padding;
-  const authoredItems = createEffectiveLayoutItems(node.children);
+  const authoredItems = createKeyedLayoutItems(node.children);
   const placements = context.fact(
     cellsKey,
     [

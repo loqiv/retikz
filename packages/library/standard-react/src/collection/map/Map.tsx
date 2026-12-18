@@ -7,7 +7,7 @@ import type { FC, ReactNode } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
 import type { StandardEmbeddableComponent } from '../../embeddable-component';
-import type { CellProps } from '../cell';
+import type { CollectionCellItem } from '../cell';
 import { convertDrawableCell } from '../cell';
 import { collectMapEntries } from './convert-children';
 
@@ -36,9 +36,9 @@ export type MapProps = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | '
         /** 显式声明的有序键值对列表，与 `data`、`skeleton`、`children` 互斥；键与值均支持纯文本字符串或单元格配置对象，且允许不同条目使用相同的展示键 */
         entries: Array<{
           /** 当前条目的键侧纯文本或单元格配置 */
-          key: string | CellProps;
+          key: string | CollectionCellItem;
           /** 当前条目的值侧纯文本或单元格配置 */
-          value: string | CellProps;
+          value: string | CollectionCellItem;
         }>;
         children?: never;
         dataExpand?: never;

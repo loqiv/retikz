@@ -12,7 +12,7 @@ import { mergeDefinedProperties } from '@retikz/foundation';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared';
 import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
-import { block, blockPresentationProviders, blockProviders } from '../composite';
+import { blockPresentationProviders, blockProviders, createBlock } from '../composite';
 import { pickBlockSurface } from '../surface';
 import type { CodeBlockDefinition } from './contract';
 import type { IRCodeBlock } from './schema';
@@ -38,7 +38,7 @@ const createCodeBlockDefinition = <TSource extends IRCodeBlock>(
           ...mergeDefinedProperties([definition.resolveTokens?.(theme)]),
         };
         return context.getOrCreateChild('code', () =>
-          block({
+          createBlock({
             ...pickBlockSurface(source),
             children: [...definition.compose(source, { theme, codeBlockTokens })],
           }),
@@ -69,7 +69,7 @@ const makers = new WeakMap<object, CoreDependencyProvider['makeDefinition']>();
  * @param definition 通过 `defineCodeBlock` 创建的代码块定义；重复传入同一对象实例可保持 provider 身份一致
  * @returns 可直接注册到 Core 编译器的能力贡献对象
  */
-export const createCodeBlockContribution = <TSource extends IRCodeBlock>(
+export const createCodeBlockProviderContribution = <TSource extends IRCodeBlock>(
   definition: CodeBlockDefinition<TSource>,
 ): CoreProviderContribution => {
   const key: CompositeCoreProviderKey = {

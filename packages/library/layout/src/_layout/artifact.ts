@@ -19,7 +19,7 @@ type LayoutSpacingCrossAxis = Readonly<{
 }>;
 
 /** 单段间距区域的写入参数 */
-type LayoutSpacingInput = LayoutSpacingCrossAxis &
+type InputLayoutSpacing = LayoutSpacingCrossAxis &
   Readonly<{
     /** 间距类型（固定间距或分布间距） */
     kind: LayoutSpacingKind;
@@ -30,7 +30,7 @@ type LayoutSpacingInput = LayoutSpacingCrossAxis &
   }>;
 
 /** 相邻两项之间空隙拆分的输入参数 */
-type LayoutSpacingIntervalInput = LayoutSpacingCrossAxis &
+type InputLayoutSpacingInterval = LayoutSpacingCrossAxis &
   Readonly<{
     /** 空隙在主轴上的起始坐标 */
     start: number;
@@ -41,7 +41,7 @@ type LayoutSpacingIntervalInput = LayoutSpacingCrossAxis &
   }>;
 
 /** 收集单轴首尾与项间间距片段的输入参数 */
-type AxisSpacingSegmentsInput = LayoutSpacingCrossAxis &
+type InputAxisSpacingSegments = LayoutSpacingCrossAxis &
   Readonly<{
     /** 沿主轴有序排列的子项或轨道区间列表 */
     segments: ReadonlyArray<LayoutAxisSpan>;
@@ -54,7 +54,7 @@ type AxisSpacingSegmentsInput = LayoutSpacingCrossAxis &
   }>;
 
 /** 构造通用子项布局产物所需的定位数据 */
-type LayoutArtifactItemInput = Readonly<{
+type InputLayoutArtifactItem = Readonly<{
   /** 子项的稳定标识 */
   key: string;
   /** 子项在作者声明列表中的零基索引 */
@@ -70,7 +70,7 @@ type LayoutArtifactItemInput = Readonly<{
 }>;
 
 /** 将一段正长度的间距区域追加到间距产物列表中，`mainSize <= 0` 时忽略 */
-const appendLayoutSpacing = (target: Array<LayoutSpacingArtifact>, input: LayoutSpacingInput): void => {
+const appendLayoutSpacing = (target: Array<LayoutSpacingArtifact>, input: InputLayoutSpacing): void => {
   if (input.mainSize <= 0) return;
 
   target.push({
@@ -84,7 +84,7 @@ const appendLayoutSpacing = (target: Array<LayoutSpacingArtifact>, input: Layout
 };
 
 /** 将相邻两项之间的正长度空隙拆分为居中的固定间距与两侧分布间距并追加到产物列表 */
-const appendLayoutSpacingInterval = (target: Array<LayoutSpacingArtifact>, input: LayoutSpacingIntervalInput): void => {
+const appendLayoutSpacingInterval = (target: Array<LayoutSpacingArtifact>, input: InputLayoutSpacingInterval): void => {
   const size = input.end - input.start;
   if (size <= 0) return;
 
@@ -119,7 +119,7 @@ const appendLayoutSpacingInterval = (target: Array<LayoutSpacingArtifact>, input
 /** 收集沿单轴排列的各段区间在容器首尾及相邻项之间的间距区域，`segments` 为空时不写入 */
 export const appendAxisSpacingSegments = (
   target: Array<LayoutSpacingArtifact>,
-  input: AxisSpacingSegmentsInput,
+  input: InputAxisSpacingSegments,
 ): void => {
   if (input.segments.length === 0) return;
 
@@ -194,7 +194,7 @@ export const alignResolvedLayoutSlot = (
 });
 
 /** 根据子项的最终槽位、布局结果与平移量构造通用的子项布局产物 */
-export const createLayoutArtifactItem = (input: LayoutArtifactItemInput): LayoutArtifactItemBase => ({
+export const createLayoutArtifactItem = (input: InputLayoutArtifactItem): LayoutArtifactItemBase => ({
   key: input.key,
   sourceIndex: input.sourceIndex,
   marginBounds: outsetLayoutRect(input.slotBounds, input.margin),

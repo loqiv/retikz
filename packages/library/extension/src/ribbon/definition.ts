@@ -13,7 +13,7 @@ import { BUILTIN_RIBBON_WIDTH_PROFILES, resolveRibbonWidthProfileRegistry } from
 import type { CanonicalRibbonPath } from './resolve';
 
 /** 合并内置与自定义宽度函数、端帽注册表并构建 `ribbon` 路径定义 */
-const createDefinition = (
+const buildRibbonPathDefinition = (
   profiles: ReadonlyArray<RibbonWidthProfileDefinition>,
   caps: ReadonlyArray<RibbonCapDefinition>,
 ): PathDefinition<CanonicalRibbonPath, RibbonLayoutOutput> => {
@@ -35,7 +35,7 @@ const createDefinition = (
  * 预装配内置能力的流带（`ribbon`）路径定义
  * @description 内置 `bulge` 宽度函数以及 `butt`、`square`、`round`、`arc` 四种端帽，可在图的 `paths` 配置中直接装配使用
  */
-export const ribbonPathDefinition = createDefinition([], []);
+export const ribbonPathDefinition = buildRibbonPathDefinition([], []);
 
 /**
  * 创建流带（`ribbon`）路径定义，在保留全部内置宽度函数与端帽的基础上追加自定义扩展
@@ -57,4 +57,4 @@ export const createRibbonPathDefinition = (
     caps?: ReadonlyArray<RibbonCapDefinition>;
   }> = {},
 ): PathDefinition<CanonicalRibbonPath, RibbonLayoutOutput> =>
-  createDefinition(options.profiles ?? [], options.caps ?? []);
+  buildRibbonPathDefinition(options.profiles ?? [], options.caps ?? []);

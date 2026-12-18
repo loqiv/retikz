@@ -27,7 +27,7 @@ const DEFAULT_GRID_OFFSET = axisSchema.shape.grid.unwrap().options[1].shape.offs
 
 /** 校验默认值展开后才能确定的单轴约束（格点数量上限与刻度标签命中检查），不满足时抛出 `ResolveInvalid` 错误 */
 const assertDefaultDependentValues = (source: IRAxes['x'], axis: CanonicalAxesAxis, key: string): void => {
-  const fail = (message: string, path: Array<string | number>): never => {
+  const throwAxesResolveError = (message: string, path: Array<string | number>): never => {
     throw new RetikzStandardError({
       code: RetikzStandardErrorCode.ResolveInvalid,
       message,
@@ -43,7 +43,7 @@ const assertDefaultDependentValues = (source: IRAxes['x'], axis: CanonicalAxesAx
       origin: axis.grid.offset,
       includeBoundary: false,
     });
-    if (error !== undefined) fail(error, ['grid', 'spacing']);
+    if (error !== undefined) throwAxesResolveError(error, ['grid', 'spacing']);
   }
 
   if (!axis.ticks || !source.ticks) return;
@@ -60,7 +60,7 @@ const assertDefaultDependentValues = (source: IRAxes['x'], axis: CanonicalAxesAx
       origin: 0,
       includeBoundary: false,
     });
-    if (error !== undefined) fail(error, ['ticks', 'source', 'spacing']);
+    if (error !== undefined) throwAxesResolveError(error, ['ticks', 'source', 'spacing']);
   }
 
   if (ticks.labels) {
@@ -72,7 +72,13 @@ const assertDefaultDependentValues = (source: IRAxes['x'], axis: CanonicalAxesAx
             Math.abs(value - entry.value) <= Number.EPSILON * Math.max(1, Math.abs(value), Math.abs(entry.value)) * 8,
         )
       ) {
-        fail('Tick label values must refer to an emitted tick.', ['ticks', 'labels', 'entries', index, 'value']);
+        throwAxesResolveError('Tick label values must refer to an emitted tick.', [
+          'ticks',
+          'labels',
+          'entries',
+          index,
+          'value',
+        ]);
       }
     });
   }

@@ -64,7 +64,7 @@ export type TrackItemRowMetrics = Readonly<{
   baselineTarget?: number;
 }>;
 
-type PlaceTrackLayoutInput = Readonly<{
+type InputTrackLayoutPlacement = Readonly<{
   context: CompositeLayoutContext;
   node: CanonicalTrackLayout;
 
@@ -116,7 +116,7 @@ export const realSlotBaselineOffset = (
 };
 
 /** 在容器内容区内完成行/列分布、槽位对齐与最终回放收集，并返回外发基线参考线与产物快照 */
-export const placeTrackLayout = (input: PlaceTrackLayoutInput) => {
+export const placeTrackLayout = (input: InputTrackLayoutPlacement) => {
   const {
     context,
     node,

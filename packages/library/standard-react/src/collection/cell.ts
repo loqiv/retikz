@@ -15,7 +15,7 @@ type CellWithLayout<TLayout extends CellLayoutSource> = Omit<IRCell, 'layout'> &
  * @description 需要在单元格内嵌入图形或嵌套组件时，改用对应集合的单元格标记组件并通过 `children` 传入
  * @template TLayout 单元格允许的布局覆盖类型，默认沿用 `IRCell['layout']`
  */
-export type CellProps<TLayout extends CellLayoutSource = IRCell['layout']> = Omit<
+export type CollectionCellItem<TLayout extends CellLayoutSource = IRCell['layout']> = Omit<
   CellWithLayout<TLayout>,
   'content'
 > & {
@@ -29,7 +29,10 @@ export type LinearCollectionProps<TInput, TLayout extends CellLayoutSource = IRC
 }
   ? Omit<TInput, 'items' | 'key'> &
       ReactItemKeyProps &
-      ({ items: Array<string | CellProps<TLayout>>; children?: never } | { items?: never; children?: ReactNode })
+      (
+        | { items: Array<string | CollectionCellItem<TLayout>>; children?: never }
+        | { items?: never; children?: ReactNode }
+      )
   : Omit<TInput, 'key'> & ReactItemKeyProps & { children?: never };
 
 /**
@@ -131,7 +134,7 @@ export const createCellsInput = <TLayout extends CellLayoutSource>(
 
 /** 收集一维集合的单元格输入（优先读取 `items` 且保留纯字符串简写，否则从直属标记组件 `children` 收集）；遇到非法子节点或图形数不为 1 时抛出 `AuthoringInvalid` 错误 */
 export const createLinearCellsInput = <TLayout extends CellLayoutSource>(
-  items: Array<string | CellProps<TLayout>> | undefined,
+  items: Array<string | CollectionCellItem<TLayout>> | undefined,
   children: ReactNode,
   marker: FC<CellMarkerProps<TLayout>>,
   label: string,

@@ -53,13 +53,13 @@
 
 <ApiTable>
 
-| 成员          | 类型                                                                                    | 默认值 | 说明                                         |
-| ------------- | --------------------------------------------------------------------------------------- | ------ | -------------------------------------------- |
-| `children?`   | `never`                                                                                 | —      | —                                            |
-| `data?`       | `never`                                                                                 | —      | —                                            |
-| `dataExpand?` | `never`                                                                                 | —      | —                                            |
-| `entries`     | `Array<{`<br />`key: string \| CellProps;`<br />`value: string \| CellProps;`<br />`}>` | —      | 显式键值对序列，各侧接受文本或带样式的单元格 |
-| `skeleton?`   | `never`                                                                                 | —      | —                                            |
+| 成员          | 类型                                                                                                      | 默认值 | 说明                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------- |
+| `children?`   | `never`                                                                                                   | —      | —                                            |
+| `data?`       | `never`                                                                                                   | —      | —                                            |
+| `dataExpand?` | `never`                                                                                                   | —      | —                                            |
+| `entries`     | `Array<{`<br />`key: string \| CollectionCellItem;`<br />`value: string \| CollectionCellItem;`<br />`}>` | —      | 显式键值对序列，各侧接受文本或带样式的单元格 |
+| `skeleton?`   | `never`                                                                                                   | —      | —                                            |
 
 </ApiTable>
 
@@ -117,8 +117,8 @@ export type MapProps = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | '
         skeleton?: never;
         data?: never;
         entries: Array<{
-          key: string | CellProps;
-          value: string | CellProps;
+          key: string | CollectionCellItem;
+          value: string | CollectionCellItem;
         }>;
         children?: never;
         dataExpand?: never;

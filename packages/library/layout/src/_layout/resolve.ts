@@ -31,7 +31,7 @@ export type CanonicalLayoutContainerBox = Required<Omit<IRLayoutContainerBox, 's
 };
 
 /** 为缺失 `key` 的布局项按顺序补全容器内唯一有效键（默认 `item:<索引>`，冲突时追加递增数字后缀），已有 `key` 保持原样 */
-export const createEffectiveLayoutItems = <TItem extends { key?: string }>(
+export const createKeyedLayoutItems = <TItem extends { key?: string }>(
   items: ReadonlyArray<TItem> & (string extends TItem['key'] ? unknown : never),
 ): Array<KeyedLayoutItem<TItem>> => {
   const usedKeys = new Set(items.flatMap(item => (item.key === undefined ? [] : [item.key])));

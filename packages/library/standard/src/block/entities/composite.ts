@@ -13,15 +13,15 @@ import type { PropertyPath } from '@retikz/foundation';
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
 import {
-  block,
-  blockContent,
-  blockDescription,
-  blockField,
-  blockHeader,
+  createBlock,
+  createBlockContent,
+  createBlockDescription,
+  createBlockField,
+  createBlockHeader,
   blockPresentationProviders,
   blockProviders,
-  blockSection,
-  blockTitle,
+  createBlockSection,
+  createBlockTitle,
 } from '../composite';
 import { pickBlockSurface } from '../surface';
 import { CodeEntitySchema } from './schema';
@@ -83,15 +83,15 @@ const callableTextRow = (text: string, prefix: string, fallbackName = ''): IRChi
   const start = text.search(/[<(]/u);
   const name = start < 0 ? text : text.slice(0, start).trimEnd();
 
-  return blockField({ label: prefix + (name || fallbackName), value: start < 0 ? '' : text.slice(start) });
+  return createBlockField({ label: prefix + (name || fallbackName), value: start < 0 ? '' : text.slice(start) });
 };
 
 const parameterRow = (parameter: Parameter): IRChild => {
   if (typeof parameter === 'string') {
     const start = parameter.search(/[:=]/u);
-    if (start < 0) return blockField({ label: parameter, value: '' });
+    if (start < 0) return createBlockField({ label: parameter, value: '' });
 
-    return blockField({
+    return createBlockField({
       label: parameter.slice(0, start).trimEnd(),
       value: parameter.slice(start + (parameter[start] === ':' ? 1 : 0)).trimStart(),
     });
@@ -102,19 +102,19 @@ const parameterRow = (parameter: Parameter): IRChild => {
     .filter(part => part !== undefined)
     .join(' ');
 
-  return blockField({ id, label: name + (optional ? '?' : ''), value });
+  return createBlockField({ id, label: name + (optional ? '?' : ''), value });
 };
 
 const textRow = (row: string | { id?: string; text: string }): IRChild =>
-  typeof row === 'string' ? blockField({ value: row }) : blockField({ id: row.id, value: row.text });
+  typeof row === 'string' ? createBlockField({ value: row }) : createBlockField({ id: row.id, value: row.text });
 
 const moduleEntryRow = (entry: ModuleEntry): IRChild => {
-  if (typeof entry === 'string') return blockField({ value: entry });
+  if (typeof entry === 'string') return createBlockField({ value: entry });
   const { id, name, value, direction } = entry;
 
   return value === undefined
-    ? blockField({ id, value: name, direction })
-    : blockField({ id, label: name, value, direction });
+    ? createBlockField({ id, value: name, direction })
+    : createBlockField({ id, label: name, value, direction });
 };
 
 /** 将包或模块实体的各分组条目转换为 `blockField` 行并写入分区映射 */
@@ -149,9 +149,9 @@ const isFunctionBodySections = (
 
 const lowerFunctionBodyItem = (item: FunctionBodyItem): IRChild =>
   typeof item === 'string'
-    ? blockField({ value: item })
+    ? createBlockField({ value: item })
     : isFunctionBodyField(item)
-      ? blockField({ id: item.id, label: item.label, value: item.value, direction: item.direction })
+      ? createBlockField({ id: item.id, label: item.label, value: item.value, direction: item.direction })
       : item;
 
 const visibilityOf = (member: Member): keyof typeof VISIBILITY_MARKER =>
@@ -198,7 +198,7 @@ const addMemberSections = (
           .filter(part => part !== undefined)
           .join(' = ');
 
-        return blockField({ id, label, value: detail });
+        return createBlockField({ id, label, value: detail });
       }),
     );
   };
@@ -210,7 +210,7 @@ const addMemberSections = (
       rows.map(member =>
         typeof member === 'string'
           ? callableTextRow(member, prefix(member))
-          : blockField({
+          : createBlockField({
               id: member.id,
               label: prefix(member) + member.name,
               value: signature(member.params, member.returns),
@@ -231,7 +231,7 @@ const addMemberSections = (
       constructors.map(member =>
         typeof member === 'string'
           ? callableTextRow(member, prefix(member), name)
-          : blockField({ id: member.id, label: prefix(member) + name, value: signature(member.params) }),
+          : createBlockField({ id: member.id, label: prefix(member) + name, value: signature(member.params) }),
       ),
     );
   }
@@ -322,9 +322,12 @@ const expandCodeEntity = (source: IRCodeEntity) => {
   }
 
   const title = source.type === StandardType.InstanceBlock && source.className ? `${name}: ${source.className}` : name;
-  const header = blockHeader({
+  const header = createBlockHeader({
     suffix: { type: 'node', text: label },
-    children: [blockTitle({ text: title }), ...(description ? [blockDescription({ text: description })] : [])],
+    children: [
+      createBlockTitle({ text: title }),
+      ...(description ? [createBlockDescription({ text: description })] : []),
+    ],
   });
 
   const children: Array<IRChild> = [];
@@ -358,7 +361,7 @@ const expandCodeEntity = (source: IRCodeEntity) => {
         collectBodySlots(section.items, ['body', 'sections', sectionIndex, 'items']);
 
         children.push(
-          blockSection({
+          createBlockSection({
             id: section.id,
             title: section.title ?? 'Body',
             footnote: section.footnote,
@@ -384,7 +387,7 @@ const expandCodeEntity = (source: IRCodeEntity) => {
       sectionFieldDirections && Object.hasOwn(sectionFieldDirections, key) ? sectionFieldDirections[key] : undefined;
 
     children.push(
-      blockSection({
+      createBlockSection({
         id: sectionIds && Object.hasOwn(sectionIds, key) ? sectionIds[key] : undefined,
         title: customTitle ?? defaultSectionTitle(key, source.type),
         footnote: sectionFootnotes && Object.hasOwn(sectionFootnotes, key) ? sectionFootnotes[key] : undefined,
@@ -403,10 +406,10 @@ const expandCodeEntity = (source: IRCodeEntity) => {
   const surface = pickBlockSurface(source);
 
   return {
-    node: block({
+    node: createBlock({
       ...surface,
       color: color ?? defaultColor,
-      children: [header, ...(children.length ? [blockContent({ children })] : [])],
+      children: [header, ...(children.length ? [createBlockContent({ children })] : [])],
     }),
     slots,
   };
@@ -437,7 +440,7 @@ const providers: Array<CoreDependencyProvider> = definitions.map(definition => (
  * @description 打包全部 8 种内置代码实体（对象、类型、类、实例、函数、逻辑、包、模块）的复合组件提供者，
  * 以及它们依赖的 Block 部件、网格布局、弹性布局、表面与路径裁剪提供者
  */
-export const codeEntityContribution: CoreProviderContribution = {
+export const codeEntityProviderContribution: CoreProviderContribution = {
   roots: providers.map(provider => provider.key),
   providers: [
     ...providers,
