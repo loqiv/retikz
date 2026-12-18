@@ -935,37 +935,27 @@ describe('Flow Diagram 编译事务', () => {
         artifact => artifact.namespace === 'link' && artifact.type === 'flow',
       );
       const flowArtifact = Flow.FlowDiagramArtifactSchema.parse(flowArtifactEnvelope?.value);
-      const mainFlexArtifact = result.artifacts
-        .filter(artifact => artifact.namespace === 'layout' && artifact.type === 'flex')
-        .map(artifact => FlexLayoutArtifactSchema.parse(artifact.value))
-        .find(
-          artifact =>
-            artifact.items.some(item => item.key === 'drawing') && artifact.items.some(item => item.key === 'legend'),
-        );
-      const actualDrawing = mainFlexArtifact?.items.find(item => item.key === 'drawing');
-      const actualLegend = mainFlexArtifact?.items.find(item => item.key === 'legend');
-
-      expect(mainFlexArtifact).toBeDefined();
-      expect(actualDrawing).toBeDefined();
-      expect(actualLegend).toBeDefined();
-
-      if (actualDrawing === undefined || actualLegend === undefined) return;
-
-      const contentOffsetX = flowArtifact.frame.allocationBounds.x + 12;
-      const contentOffsetY = flowArtifact.frame.allocationBounds.y + 12;
-
-      expect(flowArtifact.regions.drawing.allocationBounds).toEqual({
-        x: actualDrawing.allocationBounds.x + contentOffsetX,
-        y: actualDrawing.allocationBounds.y + contentOffsetY,
-        width: actualDrawing.allocationBounds.width,
-        height: actualDrawing.allocationBounds.height,
-      });
-      expect(flowArtifact.regions.legend?.allocationBounds).toEqual({
-        x: actualLegend.allocationBounds.x + contentOffsetX,
-        y: actualLegend.allocationBounds.y + contentOffsetY,
-        width: actualLegend.allocationBounds.width,
-        height: actualLegend.allocationBounds.height,
-      });
+      const { drawing, legend: placed } = flowArtifact.regions;
+      expect(placed).toBeDefined();
+      if (!placed) throw Error('Legend is missing');
+      const box = placed.allocationBounds;
+      const area = drawing.allocationBounds;
+      const { width, height } = flowArtifact.frame.allocationBounds;
+      expect(drawing.origin).toHaveLength(2);
+      if (legendPosition === 'top') {
+        expect(box.y).toBe(12);
+        expect(box.x + box.width / 2).toBeCloseTo(width / 2);
+        expect(area.y).toBeCloseTo(box.y + box.height + 9);
+      } else {
+        expect(area.x).toBe(12);
+        expect(box.x).toBeCloseTo(area.x + area.width + 9);
+        expect(box.y + box.height).toBeCloseTo(height - 12);
+      }
+      expect(
+        result.artifacts
+          .filter(item => item.namespace === 'layout' && item.type === 'flex')
+          .map(item => FlexLayoutArtifactSchema.parse(item.value)),
+      ).toHaveLength(1);
     },
   );
 
@@ -1535,8 +1525,8 @@ describe('Flow Graph 物化不变量', () => {
       compositeDefinition.namespace === 'link' && compositeDefinition.type === 'flow'
         ? ({
             ...compositeDefinition,
-            compile: (node: never, context: Parameters<typeof compositeDefinition.compile>[1], memo?: never) => {
-              const result = compositeDefinition.compile(node, context, memo);
+            compose: (...args: Parameters<typeof compositeDefinition.compose>) => {
+              const result = compositeDefinition.compose(...args);
               if (!('kind' in result)) observedArtifacts.push(result.artifact);
               return result;
             },

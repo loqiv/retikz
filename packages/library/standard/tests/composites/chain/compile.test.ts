@@ -1,5 +1,6 @@
+import type { CompositeLayout, CompositeLayoutResult, LayoutChildHandle } from '@retikz/core';
 import type { LayoutProposal, PathPrimitive, ScenePrimitive } from '@retikz/core';
-import { ChildSchema, CompositeBaseSchema, defineComposite, LayoutChildProbeKind } from '@retikz/core';
+import { ChildSchema, CompositeBaseSchema, defineComposite } from '@retikz/core';
 import { pathClipDefinition } from '@retikz/extension';
 import { expect, it } from 'vitest';
 import { literal } from 'zod';
@@ -159,11 +160,20 @@ it('父约束不足时失败，充足空间不拉伸单元或间距', () => {
         type: literal('harness'),
         child: ChildSchema,
       }),
-      compile: (node, context) => {
-        const probe = context.layoutChild(node.child, proposal);
-        if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-        return { children: [context.replay(probe.result)] };
+      prepare: (_, ctx) => ctx.getOrCreateChild('subject', () => ctx.selectSourceChild(['child'])),
+      layout: (handle, _, ctx): CompositeLayoutResult<LayoutChildHandle> => {
+        const probe = ctx.tryLayoutChild(handle, proposal);
+        if (probe.kind === 'failed') return ctx.raise(probe.failure);
+        const selected = probe.result;
+        const allocationBounds = ctx.getAllocationBounds(selected);
+        return {
+          kind: 'layout',
+          layout: { allocationBounds, placements: [{ layout: selected }], outputInput: selected },
+        };
       },
+      compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+        children: [ctx.placeChild(outputInput)],
+      }),
     });
     return compileTestResult(
       {

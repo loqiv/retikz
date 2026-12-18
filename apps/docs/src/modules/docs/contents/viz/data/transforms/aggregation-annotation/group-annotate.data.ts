@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataAnnotateTransform } from '@retikz/data';
 
 import { groupRowsOf, groupFieldsOf } from './aggregation-annotation.data';
@@ -19,4 +19,4 @@ export const groupAnnotateOperationOf = (values: GroupAnnotateValues): IRDataAnn
 });
 /** 执行当前控件对应的真实变换 */
 export const groupAnnotateResultOf = (values: GroupAnnotateValues): Array<DataRecord> =>
-  applyTransforms(groupAnnotateRowsOf(), [groupAnnotateOperationOf(values)]).rows;
+  applyDataTransforms(groupAnnotateRowsOf(), [groupAnnotateOperationOf(values)]).rows;

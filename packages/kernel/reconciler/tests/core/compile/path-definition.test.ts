@@ -75,17 +75,16 @@ describe('Path 注册表', () => {
         kind: literal('highlight'),
         kindOptions: strictObject({ stroke: NonBlankStringSchema }),
       }),
-      compile: context => {
-        const base = context.emitStroke();
-        if (base === null) return null;
-
-        return {
-          ...base,
-          primitives: Array.from(base.primitives).map(primitive =>
+      layout: context => {
+        const part = context.layoutStroke();
+        return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
+      },
+      emit: (context, part) =>
+        context
+          .emitPart(part)
+          .map(primitive =>
             primitive.type === 'path' ? { ...primitive, stroke: context.path.kindOptions.stroke } : primitive,
           ),
-        };
-      },
     });
 
     const [prim] = pathPrims(
@@ -108,17 +107,18 @@ describe('Path 注册表', () => {
     const empty = definePath({
       name: 'empty',
       schema: customPathSchema('empty'),
-      compile: context => {
+      layout: context => {
         observed = context.path;
         return null;
       },
+      emit: () => [],
     });
     const output = compileTestResult(scene([{ type: 'path', kind: 'empty', style: { stroke: 'blue' } }]), {
       paths: [empty],
     });
 
     expect(output.scene.primitives).toEqual([]);
-    expect(observed).toMatchObject({ type: 'path', kind: 'empty', stroke: 'blue' });
+    expect(observed).toMatchObject({ type: 'path', kind: 'empty' });
     expect(observed).not.toHaveProperty('style');
   });
 
@@ -129,13 +129,16 @@ describe('Path 注册表', () => {
     const sourceStroke = definePath({
       name: 'source-stroke',
       schema: customPathSchema('source-stroke'),
-      compile: context => {
+      layout: context => {
         const line = context.path.children?.[1];
         observedPosition = line && 'label' in line ? line.label?.position : undefined;
+        const part = context.layoutStroke();
+        return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
+      },
+      emit: (context, part) => {
         observedStyle = context.appearance;
         observedStroke = context.appearance.stroke;
-
-        return context.emitStroke();
+        return context.emitPart(part);
       },
     });
     const compiled = compileTestResult(
@@ -161,12 +164,14 @@ describe('Path 注册表', () => {
     const silent = definePath({
       name: 'silent',
       schema: customPathSchema('silent'),
-      compile: () => null,
+      layout: () => null,
+      emit: () => [],
     });
     const direct = definePath({
       name: 'direct',
       schema: customPathSchema('direct'),
-      compile: () => ({ primitives: [], boundsPoints: [] }),
+      layout: () => ({ boundsPoints: [], outputInput: undefined }),
+      emit: () => [],
     });
     const children = steps;
     const source = {
@@ -187,7 +192,8 @@ describe('Path 注册表', () => {
     const custom = definePath({
       name: 'custom-overlap',
       schema: customPathSchema('custom-overlap'),
-      compile: () => ({ primitives: [], boundsPoints: [] }),
+      layout: () => ({ boundsPoints: [], outputInput: undefined }),
+      emit: () => [],
     });
     const input = scene([
       {
@@ -207,13 +213,16 @@ describe('Path 注册表', () => {
     const shortStroke = definePath({
       name: 'short-stroke',
       schema: customPathSchema('short-stroke'),
-      compile: context =>
-        context.emitStroke({
+      layout: context => {
+        const part = context.layoutStroke({
           type: 'path',
           kind: 'stroke',
           arrow: context.path.arrow,
           children: [{ type: 'step', kind: 'move', to: [0, 0] }],
-        }),
+        });
+        return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
+      },
+      emit: (context, part) => context.emitPart(part),
     });
     const warnings: Array<CompileWarning> = [];
     const source = {
@@ -241,31 +250,33 @@ describe('Path 注册表', () => {
     const plain = definePath({
       name: 'plain-stroke',
       schema: customPathSchema('plain-stroke'),
-      compile: context => {
-        const result = context.emitStroke();
-        if (result !== null) observed.push(Object.keys(result));
-        return result;
+      layout: context => {
+        const part = context.layoutStroke();
+        if (part) observed.push(Object.keys(part));
+        return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
       },
+      emit: (context, part) => context.emitPart(part),
     });
 
     pathPrims(scene([{ type: 'path', kind: 'plain-stroke', children: steps }] as IRScene['children']), {
       paths: [plain],
     });
 
-    expect(observed).toEqual([['primitives', 'boundsPoints']]);
+    expect(observed).toEqual([['boundsPoints']]);
   });
 
   it('将自定义路径基元保留在转换后的所属模块组中', () => {
     const badge = definePath({
       name: 'badge',
       schema: customPathSchema('badge'),
-      compile: () => ({
-        primitives: [{ type: 'rect', x: 0, y: 0, width: 10, height: 6, fill: 'gold' }],
+      layout: () => ({
         boundsPoints: [
           [0, 0],
           [10, 6],
         ],
+        outputInput: undefined,
       }),
+      emit: () => [{ type: 'rect', x: 0, y: 0, width: 10, height: 6, fill: 'gold' }],
     });
     const compiled = compileTestResult(
       scene([
@@ -306,7 +317,11 @@ describe('Path 注册表', () => {
         kind: literal('highlight'),
         kindOptions: strictObject({ stroke: NonBlankStringSchema }),
       }),
-      compile: context => context.emitStroke(),
+      layout: context => {
+        const part = context.layoutStroke();
+        return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
+      },
+      emit: (context, part) => context.emitPart(part),
     });
     const ir = scene([
       {
@@ -327,25 +342,26 @@ describe('Path 输出环绕', () => {
     const definition = definePath({
       name: 'ordered',
       schema: customPathSchema('ordered'),
-      compile: context => {
-        if (context.path.id === 'empty') return null;
-        const id = context.path.id ?? 'path';
-        return {
-          primitives: [0, 1].map(index => ({
-            type: 'rect' as const,
-            id: id + '-' + index,
-            x: index * 10,
-            y: 0,
-            width: 10,
-            height: 10,
-            fill: 'red',
-          })),
-          boundsPoints: [
-            [0, 0],
-            [20, 10],
-          ] as Array<IRPosition>,
-        };
-      },
+      layout: ({ path }) =>
+        path.id === 'empty'
+          ? null
+          : {
+              boundsPoints: [
+                [0, 0],
+                [20, 10],
+              ],
+              outputInput: path.id ?? 'path',
+            },
+      emit: (_, id) =>
+        [0, 1].map(index => ({
+          type: 'rect' as const,
+          id: id + '-' + index,
+          x: index * 10,
+          y: 0,
+          width: 10,
+          height: 10,
+          fill: 'red',
+        })),
     });
     const result = compileTestResult(
       scene([
@@ -362,7 +378,7 @@ describe('Path 输出环绕', () => {
       flatten(result.scene.primitives)
         .filter(p => p.type === 'rect')
         .map(p => p.id),
-    ).toEqual(['front-0', 'front-1', 'a-0', 'a-1', 'inner-0', 'inner-1', 'b-0', 'b-1']);
+    ).toEqual(['front', 'front-1', 'a', 'a-1', 'inner', 'inner-1', 'b', 'b-1']);
     expect(flatten(result.scene.primitives).filter(p => p.type === 'path')).toHaveLength(1);
   });
 
@@ -379,26 +395,25 @@ describe('Path 输出环绕', () => {
 
   it.each([false, true])('一次性输出保持图元顺序和布局结果（宿主包装：%s）', wrapped => {
     const compile = (iterable: boolean) =>
-      compileTestResult(scene([{ type: 'path', kind: 'iterable', rotate: 90 }]), {
+      compileTestResult(scene([{ type: 'path', kind: 'iterable', rotate: wrapped ? 90 : undefined }]), {
         padding: 0,
         paths: [
           definePath({
             name: 'iterable',
             schema: customPathSchema('iterable'),
-            compile: context => {
+            layout: () => ({
+              boundsPoints: [
+                [0, 0],
+                [20, 10],
+              ],
+              outputInput: undefined,
+            }),
+            emit: () => {
               const primitives: Array<ScenePrimitive> = [
                 { type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: 'red' },
                 { type: 'rect', x: 10, y: 0, width: 10, height: 10, fill: 'blue' },
               ];
-              const boundsPoints: Array<IRPosition> = [
-                [0, 0],
-                [20, 10],
-              ];
-              const output = {
-                primitives: iterable ? once(primitives) : primitives,
-                boundsPoints: iterable ? once(boundsPoints) : boundsPoints,
-              };
-              return wrapped ? context.wrapOutput(output) : output;
+              return iterable ? once(primitives) : primitives;
             },
           }),
         ],
@@ -417,10 +432,8 @@ describe('Path 输出环绕', () => {
     const definition = definePath({
       name: 'empty-iterable',
       schema: customPathSchema('empty-iterable'),
-      compile: context => {
-        const output = { primitives: once<ScenePrimitive>([]), boundsPoints: once<IRPosition>([]) };
-        return wrapped ? context.wrapOutput(output) : output;
-      },
+      layout: () => ({ boundsPoints: wrapped ? [[0, 0]] : [], outputInput: undefined }),
+      emit: () => once<ScenePrimitive>([]),
     });
     expect(
       compileTestResult(scene([{ type: 'path', kind: definition.name }]), { paths: [definition] }).scene.primitives,
@@ -444,13 +457,14 @@ describe('Path 输出环绕', () => {
     const definition = definePath({
       name: 'failing-iterable',
       schema: customPathSchema('failing-iterable'),
-      compile: context => {
-        const output = {
-          primitives: field === 'primitives' ? failing : [],
-          boundsPoints: field === 'boundsPoints' ? failing : [],
-        };
-        return wrapped ? context.wrapOutput(output) : output;
-      },
+      layout: () => ({
+        get boundsPoints(): Array<IRPosition> {
+          if (field === 'boundsPoints') throw cause;
+          return wrapped ? [[0, 0]] : [];
+        },
+        outputInput: undefined,
+      }),
+      emit: () => failing,
     });
     expect(() => compileTestResult(scene([{ type: 'path', kind: definition.name }]), { paths: [definition] })).toThrow(
       expect.objectContaining({ cause }),
@@ -475,10 +489,11 @@ describe('Path 输出环绕', () => {
     const custom = definePath({
       name: 'geometry-probe',
       schema: customPathSchema('geometry-probe'),
-      compile: context => {
+      layout: context => {
         commands = context.materializePath();
         return null;
       },
+      emit: () => [],
     });
     compileTestResult(scene([{ ...input, type: 'path', kind: custom.name }]), { paths: [custom] });
     const output = compileTestResult(scene([{ ...input, type: 'path' }])).scene;
@@ -493,10 +508,11 @@ describe('Path 输出环绕', () => {
     const custom = definePath({
       name: 'geometry-only',
       schema: customPathSchema('geometry-only'),
-      compile: context => {
+      layout: context => {
         commands = context.materializePath();
         return null;
       },
+      emit: () => [],
     });
     compileTestResult(
       scene([
@@ -528,20 +544,16 @@ describe('Path 输出环绕', () => {
     const custom = definePath({
       name: 'boundary-label-host',
       schema: customPathSchema('boundary-label-host'),
-      compile: context => {
+      layout: context => {
         const commands = context.materializePath();
-        const labels = context.emitBoundaryLabels([
+        const labels = context.layoutBoundaryLabels([
           { label: { text: 'target' }, point: [100, 0], outward: [1, 0], sourcePath: ['kindOptions', 'label'] },
         ]);
 
-        return context.wrapOutput({
-          primitives: once<ScenePrimitive>([{ type: 'path', commands: [...commands] }, ...labels]),
-          boundsPoints: once<IRPosition>([
-            [0, 0],
-            [100, 0],
-          ]),
-        });
+        return { boundsPoints: [[0, 0], [100, 0], ...labels.boundsPoints], outputInput: { commands, labels } };
       },
+      emit: (context, { commands, labels }) =>
+        once<ScenePrimitive>([{ type: 'path', commands: [...commands] }, ...context.emitPart(labels)]),
     });
     const output = compileTestResult(
       scene([
@@ -568,7 +580,11 @@ describe('Path 输出环绕', () => {
     const custom = definePath({
       name: 'delegated',
       schema: customPathSchema('delegated'),
-      compile: context => context.emitStroke(),
+      layout: context => {
+        const part = context.layoutStroke();
+        return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
+      },
+      emit: (context, part) => context.emitPart(part),
     });
     const input = { type: 'path' as const, children: steps, rotate: 90, scale: { x: 2, y: 3 } };
     const builtin = compileTestResult(scene([input]), { padding: 0 }).scene;

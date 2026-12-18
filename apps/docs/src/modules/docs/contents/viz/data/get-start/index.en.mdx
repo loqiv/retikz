@@ -18,7 +18,7 @@ A typical row preparation run follows three steps: **resolve field types → nor
 ```ts
 import type { DataRecord, IRDataModel, IRDataTransform } from '@retikz/data';
 
-import { applyTransforms, FieldMeasurementType, resolveDataRows, resolveFieldTypes } from '@retikz/data';
+import { applyDataTransforms, FieldMeasurementType, resolveDataRows, resolveFieldTypes } from '@retikz/data';
 
 // 1. Raw rows supplied at runtime (revenue arrives as strings)
 const rows: Array<DataRecord> = [
@@ -49,7 +49,7 @@ const transforms: Array<IRDataTransform> = [
   },
 ];
 
-const { rows: summary } = applyTransforms(canonicalRows, transforms);
+const { rows: summary } = applyDataTransforms(canonicalRows, transforms);
 console.log(summary);
 // [
 //   { region: 'north', total: 20, rows: 2 },
@@ -61,7 +61,7 @@ Each call handles a clear step:
 
 - `resolveFieldTypes(model, rows, fields)`: resolves [measurement types](/viz/data/model/field-types) for the active fields in `fields`; any field omitting `type` is inferred from samples in `rows`.
 - `resolveDataRows(rows, fieldTypeMap)`: converts raw values according to their resolved types (for example `'12'` to `12`) and returns a new array of canonical rows without mutating the input.
-- `applyTransforms(canonicalRows, transforms)`: preflight-checks the full transform chain, runs each stage in order, and returns `{ rows, lineage? }`—where `rows` holds the two region summary records.
+- `applyDataTransforms(canonicalRows, transforms)`: preflight-checks the full transform chain, runs each stage in order, and returns `{ rows, lineage? }`—where `rows` holds the two region summary records.
 
 Because `FieldMeasurementType` values are plain strings (such as `'continuous'`), both `model` and `transforms` are pure JSON and can be stored or reused across datasets while `rows` stays a runtime input.
 

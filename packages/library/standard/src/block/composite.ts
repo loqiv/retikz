@@ -7,7 +7,8 @@ import { STANDARD_NAMESPACE, StandardType } from '../_shared';
 import { surfaceProvider } from '../presentation';
 import { createBlockBuilders } from './builders';
 import { blockFieldShapeProvider } from './field-shape';
-import { compileBlock } from './pipeline';
+import { prepareBlock, layoutBlock, composeBlock } from './pipeline';
+import type { BlockLayoutOutput, BlockStructure } from './pipeline';
 import { BlockPartSchema } from './schema';
 import type { BlockPart, BlockTextOptions, IRBlock } from './schema';
 
@@ -44,11 +45,13 @@ export const createBlock = (part: BlockPart<IRChild>): IRBlock => {
 
 /** 全部 Block 结构部件（外壳、头部、内容区、底部、分区、字段行、主标题与辅助说明）对应的 Core 复合组件定义列表 */
 export const blockDefinitions = BlockPartSchema.options.map(schema =>
-  defineComposite<typeof STANDARD_NAMESPACE, IRBlock['type'], IRBlock>({
+  defineComposite<typeof STANDARD_NAMESPACE, IRBlock['type'], IRBlock, BlockStructure, BlockLayoutOutput>({
     namespace: STANDARD_NAMESPACE,
     type: schema.shape.type.value,
     schema,
-    compile: compileBlock,
+    prepare: prepareBlock,
+    layout: layoutBlock,
+    compose: composeBlock,
   }),
 );
 

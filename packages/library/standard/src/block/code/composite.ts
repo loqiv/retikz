@@ -1,14 +1,17 @@
+import { defineComposite } from '@retikz/core';
 import type {
+  CompositeChildHandle,
   CompositeCoreProviderKey,
   CompositeDefinition,
   CoreDependencyProvider,
   CoreProviderContribution,
+  LayoutChildHandle,
 } from '@retikz/core';
-import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 import { mergeDefinedProperties } from '@retikz/foundation';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared';
+import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
 import { block, blockPresentationProviders, blockProviders } from '../composite';
 import { pickBlockSurface } from '../surface';
 import type { CodeBlockDefinition } from './contract';
@@ -24,12 +27,14 @@ import type { IRCodeBlock } from './schema';
  */
 const createCodeBlockDefinition = <TSource extends IRCodeBlock>(
   definition: CodeBlockDefinition<TSource>,
-): CompositeDefinition<TSource> =>
+): CompositeDefinition<TSource, CompositeChildHandle, LayoutChildHandle> =>
   defineComposite({
     namespace: definition.namespace,
     type: definition.type,
     schema: definition.schema,
-    compile: (source, context) => {
+    layout: layoutSingleChild,
+    compose: composeSingleChild,
+    prepare: (source: TSource, context) => {
       const theme = context.withScope({ theme: source.theme }).theme;
       try {
         const codeBlockTokens = {
@@ -39,14 +44,12 @@ const createCodeBlockDefinition = <TSource extends IRCodeBlock>(
           codeFontFamily: 'monospace',
           ...mergeDefinedProperties([definition.resolveTokens?.(theme)]),
         };
-        return {
-          children: [
-            block({
-              ...pickBlockSurface(source),
-              children: [...definition.compose(source, { theme, codeBlockTokens })],
-            }),
-          ],
-        };
+        return context.getOrCreateChild('code', () =>
+          block({
+            ...pickBlockSurface(source),
+            children: [...definition.compose(source, { theme, codeBlockTokens })],
+          }),
+        );
       } catch (cause) {
         throw new RetikzStandardError({
           code: RetikzStandardErrorCode.AuthoringInvalid,

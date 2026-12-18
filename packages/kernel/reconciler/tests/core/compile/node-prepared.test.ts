@@ -10,6 +10,8 @@ import type {
 } from '../../../../core/src';
 import {
   compileNode,
+  layoutNodeBody,
+  measureNodeBody,
   projectNodeGeometry,
   createPaintRegistry,
   createPositionEvaluateContext,
@@ -55,6 +57,52 @@ const createFixture = (lowerTex?: TexLowerer) => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('节点 prepared 布局契约', () => {
+  it.each([0, 37])('主体布局 %i°：只测正文，正式编译沿用外框、占位与定位', rotate => {
+    const { context, resolve, source, measureText } = createFixture();
+    const canon = resolve({ ...source, rotate, layout: { margin: 3, padding: 2 } });
+    const direct = compileNode(canon, context);
+    const paint = vi.fn(context.registerPaint);
+    const emit = vi.spyOn(canon.shape.definition, 'emit');
+    measureText.mockClear();
+    const local = { ...context, registerPaint: paint };
+    const body = measureNodeBody(canon, local);
+    expect(measureText.mock.calls.map(([text]) => text)).toContain('body');
+    expect(measureText.mock.calls.every(([text]) => text === 'body')).toBe(true);
+    measureText.mockClear();
+    const partial = layoutNodeBody(canon, local, body);
+    expect(partial.layout).not.toHaveProperty('overall');
+    expect(partial.layout).not.toHaveProperty('labels');
+    expect(partial.layout.content).toBe(body.content);
+    expect(partial.layout.frame).toBe(body.frame);
+    expect(measureText).not.toHaveBeenCalled();
+    expect(emit).not.toHaveBeenCalled();
+    expect(paint).not.toHaveBeenCalled();
+    expect(partial.alignmentGuides).toEqual(direct.alignmentGuides);
+    if (rotate === 0) expect(partial.alignmentGuides?.length).toBeGreaterThan(0);
+    else expect(partial).not.toHaveProperty('alignmentGuides');
+    const points = partial.layout.allocationPoints;
+    expect(points).toHaveLength(4);
+    const { width, height } = body.frame.size;
+    const angle = (rotate * Math.PI) / 180;
+    for (const [index, [x, y]] of points.entries()) {
+      const dx = (index % 2 === 0 ? -1 : 1) * (width / 2 + 3);
+      const dy = (index < 2 ? -1 : 1) * (height / 2 + 3);
+      expect(x).toBeCloseTo(12 + dx * Math.cos(angle) - dy * Math.sin(angle));
+      expect(y).toBeCloseTo(24 + dx * Math.sin(angle) + dy * Math.cos(angle));
+    }
+    const full = compileNode(canon, local, partial);
+    expect(full.layout.placement).toBe(partial.layout.placement);
+    expect(full.layout.allocationPoints).toBe(points);
+    expect(full).toEqual(direct);
+    expect(measureText.mock.calls.map(([text]) => text)).toEqual(['first', 'second']);
+    expect(emit).toHaveBeenCalledTimes(1);
+    measureText.mockClear();
+    const restored = compileNode(canon, local, { layout: { overall: direct.layout.overall }, emit: direct.emit });
+    expect(restored.layout.allocationPoints).toEqual(points);
+    expect(measureText).not.toHaveBeenCalled();
+    expect(emit).toHaveBeenCalledTimes(1);
+  });
+
   it('整体布局复用保持结果引用，查询绑定始终来自当前 canon', () => {
     const { context, resolve, source, measureText } = createFixture();
     const first = compileNode(resolve({ ...source, label: undefined }), context);

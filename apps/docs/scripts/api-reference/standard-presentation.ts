@@ -44,7 +44,15 @@ const pages = {
   Surface: {
     react: ['Surface', 'SurfaceProps'],
     vanilla: ['surface', 'InputSurface', 'surfaceChild', 'InputSurfaceChild', 'surfaceInputEmbedAdapter'],
-    core: ['IRSurface', 'createSurface', 'surfaceDefinition', 'surfaceProvider'],
+    core: [
+      'IRSurface',
+      'InputSurfaceFrame',
+      'calculateSurfaceContentProposal',
+      'layoutSurfaceFrame',
+      'createSurface',
+      'surfaceDefinition',
+      'surfaceProvider',
+    ],
   },
   Axes: {
     react: ['Axes', 'AxesProps'],
@@ -59,6 +67,110 @@ const pages = {
 } as const;
 
 const translations: Readonly<Partial<Record<string, string>>> = {
+  '绘制静态笛卡尔参考坐标轴的声明式 React 组件，对应 `@retikz/standard/presentation` 的 `axes` 复合图元':
+    'React component for the static Cartesian axes composite in @retikz/standard/presentation',
+  '静态笛卡尔参考坐标轴组件 `Axes` 的属性配置': 'Props for the Axes component',
+  '支持配置共享原点与原点标签、横纵双轴的正负方向长度、端点箭头、规则或显式刻度、刻度标签以及轻量投影网格':
+    'Configure a shared origin and label, positive and negative axis lengths, arrows and regular or custom ticks.',
+  '直接对应 `@retikz/standard/presentation` 的 `InputAxes`，用于配置共享原点、横纵双轴长度、基线箭头、刻度、辅助网格与静态标签':
+    'Maps directly to the Axes input from @retikz/standard/presentation.',
+  '坐标轴在 Vanilla 场景中的嵌入适配器': 'Axes embed adapter for Vanilla scenes',
+  '在场景归一化阶段将 `InputAxes` 转为坐标轴复合节点，并自动附带坐标轴编译能力所需的依赖提供器':
+    'Converts InputAxes into a composite and collects dependencies during normalization.',
+  '创建可嵌入 Vanilla 场景的坐标轴图元': 'Creates Cartesian axes for embedding in a Vanilla scene.',
+  '返回的嵌入对象在场景归一化阶段通过 `axesInputEmbedAdapter` 下沉为坐标轴复合节点；若 `input.id` 已指定，会同步作为该嵌入对象的标识':
+    'The embed is expanded by axesInputEmbedAdapter during normalization.',
+  '坐标轴的原点、双轴刻度及作用域配置': 'Origin, axis ticks and scope options',
+  '可直接作为 Vanilla 场景子节点的坐标轴嵌入对象': 'Axes embed usable as a Vanilla scene child',
+  '创建坐标轴复合图元时的作者输入类型，省略固定的 `namespace` 与 `type` 标识字段':
+    'Author input without the fixed namespace and type fields',
+  静态笛卡尔参考坐标轴的持久化复合图元输入类型: 'Persistent input for static Cartesian reference axes',
+  '坐标轴复合图元的核心能力定义，关联校验模式与下沉编译入口':
+    'Core definition for axes, including validation and staged compilation',
+  向核心编译管线注册坐标轴复合图元的依赖提供器: 'Registers the axes composite with the core compiler.',
+  构造持久化的坐标轴复合图元: 'Creates persistent Cartesian axes.',
+  '坐标轴的原点、双轴及作用域配置': 'Origin, axes and scope options',
+  "附带标准命名空间与 `'axes'` 类型标识的坐标轴复合图元": 'Composite with the standard namespace and axes type',
+  '绘制规则笛卡尔背景网格的声明式 React 组件，对应 `@retikz/standard/presentation` 的 `grid` 复合图元':
+    'React component for the regular Cartesian background grid in @retikz/standard/presentation',
+  '规则笛卡尔网格组件 `Grid` 的属性配置': 'Props for the Grid component',
+  '支持通过双角点或中心点加宽高定义网格范围，并可分别配置横纵网格线间距、对齐基准、主网格线以及外框绘制顺序':
+    'Define a rectangle by two corners or by center and size. Set horizontal and vertical line spacing and styles separately.',
+  '直接对应 `@retikz/standard/presentation` 的 `InputGrid`，用于配置网格边界、横纵线间距、主网格线覆盖与可选外框':
+    'Maps directly to the Grid input from @retikz/standard/presentation.',
+  '网格在 Vanilla 场景中的嵌入适配器': 'Grid embed adapter for Vanilla scenes',
+  '在场景归一化阶段将 `InputGrid` 转为网格复合节点，并自动附带网格编译能力所需的依赖提供器':
+    'Converts InputGrid into a composite and collects dependencies during normalization.',
+  '创建可嵌入 Vanilla 场景的网格图元': 'Creates a grid for embedding in a Vanilla scene.',
+  '返回的嵌入对象在场景归一化阶段通过 `gridInputEmbedAdapter` 下沉为网格复合节点；若 `input.id` 已指定，会同步作为该嵌入对象的标识':
+    'The embed is expanded by gridInputEmbedAdapter during normalization.',
+  '网格的边界范围、网格线、可选外框及作用域配置': 'Grid bounds, lines, optional border and scope settings',
+  '可直接作为 Vanilla 场景子节点的网格嵌入对象': 'Grid embed usable as a Vanilla scene child',
+  '创建网格复合图元时的作者输入类型，省略固定的 `namespace` 与 `type` 标识字段':
+    'Author input without the fixed namespace and type fields',
+  规则笛卡尔网格的持久化复合图元输入类型: 'Persistent input for a regular Cartesian grid',
+  单方向网格线配置的持久化输入类型: 'Persistent input for lines in one direction',
+  '网格复合图元的核心能力定义，关联校验模式与下沉编译入口':
+    'Core definition for a grid, including validation and staged compilation',
+  向核心编译管线注册网格复合图元的依赖提供器: 'Registers the grid composite with the core compiler.',
+  构造持久化的网格复合图元: 'Creates a persistent grid.',
+  '网格的边界、线条、可选外框及作用域配置': 'Grid bounds, lines, optional border and scope settings',
+  "附带标准命名空间与 `'grid'` 类型标识的网格复合图元": 'Composite with the standard namespace and grid type',
+  '为单个子画布或图元提供背景填充、边框描边、内边距、圆角与溢出裁剪包装的承托面板组件':
+    'Wraps a single drawing or primitive with a background, border, padding, rounded corners and overflow clipping.',
+  '承托面板组件 `Surface` 的属性配置': 'Props for the Surface panel',
+  '对应 `@retikz/standard/presentation` 的 `surface` 复合图元，要求 `children` 恰好解析为单个绘图子元素':
+    'The surface composite in @retikz/standard/presentation requires children to resolve to exactly one drawing element.',
+  '继承 `@retikz/standard/presentation` 的 `IRSurface`（内边距、背景填充、边框描边、圆角半径、溢出裁剪与作用域属性），并将底层 `child` 槽位映射为必须包含单个合法绘图元素的 React `children`':
+    'Inherits padding, fill, stroke, corner radius, clipping and scope properties from IRSurface, mapping its child slot to a single React drawing element.',
+  '被承托面板包裹的单个绘图子元素，支持核心图元、语法糖或高层复合组件':
+    'One drawing child, including core primitives, sugar and higher-level components',
+  '在 Vanilla 场景中创建承托面板的输入配置': 'Input for a Surface in a Vanilla scene',
+  '定义面板的背景、边框、内边距与裁剪等表现属性以及所包裹的唯一子内容，可显式指定持久化到节点与底层作用域上的标识':
+    'Specifies the background, border, padding, clipping and single child. An explicit ID can be persisted on the node and its underlying scope.',
+  '承托面板包裹的唯一子内容，在场景归一化阶段展开并自动收集其编译依赖与运行时输入':
+    'The only child. Scene normalization expands it and collects its compile dependencies and runtime inputs.',
+  '可选的显式标识，既用作嵌入对象标识，也会持久化到生成的承托面板复合节点与底层作用域上':
+    'Optional embed ID, persisted on the generated panel and underlying scope',
+  '承托面板唯一子内容的输入类型，接受任意可参与 Vanilla 场景归一化的子节点':
+    'A single child accepted by Vanilla scene normalization',
+  '承托面板在 Vanilla 场景中的嵌入适配器': 'Surface embed adapter for Vanilla scenes',
+  '在 `normalizeScene` 阶段归一化唯一子内容，生成承托面板复合节点，并自动附带承托面板、路径裁剪及子内容所需的编译依赖提供器、重映射路径后的运行时输入绑定与作者定位信息。若未通过 `normalizeScene` 提供 `normalizeChildren`，或子内容未能归一化为恰好一个子节点，下沉时会抛出 `RetikzStandardError`':
+    'Normalizes the single child during normalizeScene, generates the composite and collects dependencies and runtime inputs.',
+  '创建可嵌入 Vanilla 场景的承托面板图元': 'Creates a Surface for embedding in a Vanilla scene.',
+  '返回的嵌入对象在场景归一化阶段通过 `surfaceInputEmbedAdapter` 下沉为承托面板复合节点；若 `input.id` 已指定，会同步作为该嵌入对象的标识':
+    'The embed is expanded by surfaceInputEmbedAdapter during scene normalization.',
+  '承托面板的外观、裁剪、内边距配置与唯一子内容': 'Appearance, clipping, padding and the single child',
+  '可直接作为 Vanilla 场景子节点的承托面板嵌入对象': 'Surface embed usable as a Vanilla scene child',
+  标注并原样返回承托面板的唯一子内容输入: 'Types and returns the sole Surface child unchanged.',
+  '该函数在运行时直接透传传入的子节点，便于在配置对象外独立声明并借助类型检查约束承托面板的唯一子内容':
+    'Use this identity function to type-check the child separately from the panel configuration.',
+  '将由承托面板包裹的 Vanilla 子内容': 'Vanilla content to wrap',
+  与参数相同的子内容引用: 'The original child reference',
+  '标准承托面板复合节点的可序列化 IR 类型，允许省略带有默认值的盒模型字段':
+    'Serializable Surface IR. Box model fields with defaults may be omitted.',
+  '仅控制内容提案、外框和装饰的面板配置，不含子项与作用域。':
+    'Panel options for content constraints, frame and decoration, excluding child and scope.',
+  '承托面板复合节点的标准定义，声明其输入校验规则与测量编译入口':
+    'Surface definition with input validation and layout and output callbacks',
+  '用于向编译器依赖注册表提供承托面板复合节点定义的依赖提供器，声明对路径裁剪能力的依赖':
+    'Registers the Surface definition and its dependency on path clipping.',
+  '从父提案扣除内边距，得到内容提案。': 'Subtracts padding from the parent proposal to obtain content constraints.',
+  面板配置: 'Panel configuration',
+  外框的双轴约束: 'Outer constraints on both axes',
+  扣除内边距后的双轴约束: 'Both axes with padding removed',
+  当精确尺寸或上限不能容纳内边距时抛出面板错误:
+    'Throws a panel error when padding exceeds an exact size or upper bound.',
+  '构造标准承托面板的 IR 节点对象，返回输入配置的浅拷贝': 'Creates Surface IR as a shallow copy of its configuration.',
+  '完整的承托面板 IR 配置': 'Complete Surface IR configuration',
+  '可用于文档树或序列化的承托面板 IR 对象': 'Surface IR for serialization or use in a document tree',
+  '由内容的局部占位与槽尺寸求外框，不查询子项或生成图元。':
+    'Computes the frame from local allocation and slot size without querying children or emitting primitives.',
+  面板盒模型与装饰: 'Box model and decoration',
+  '外框提案，不是已扣除内边距的内容提案': 'Outer proposal before subtracting padding',
+  已选内容的实际占位及其槽尺寸: 'Actual allocation and slot size of selected content',
+  '原点在左上角的外框、内容平移以及可选装饰声明':
+    'Frame with top-left origin, content translation and optional decorations',
   '绘制结构化图例的声明式无头组件，对应 `@retikz/standard/presentation` 的 `legend` 复合图元':
     'Headless React component for the `legend` composite in `@retikz/standard/presentation`',
   '图例组件 `Legend` 的属性配置联合类型，按 `kind` 判别离散条目形态（`LegendItemsFormProps`）与连续色带形态（`LegendRampFormProps`）':

@@ -3,6 +3,7 @@ import type {
   CoreDependencyProvider,
   LayoutAxisProposal,
   LayoutProposal,
+  LayoutChildHandle,
   CompositeDefinition,
 } from '@retikz/core';
 import { defineComposite, LayoutAxisProposalKind, LayoutChildProbeKind } from '@retikz/core';
@@ -65,7 +66,7 @@ const chartProposalOf = (
  */
 export const createChartDefinition = (
   registry: ChartProviderRegistry,
-): CompositeDefinition<IRChartSource, typeof CHART_NAMESPACE, string> => {
+): CompositeDefinition<IRChartSource, IRChartSource, LayoutChildHandle, typeof CHART_NAMESPACE, string> => {
   if (registry.recipes.size === 0) {
     throw new RetikzChartError({
       code: RetikzChartErrorCode.ProviderRegistryInvalid,
@@ -78,25 +79,24 @@ export const createChartDefinition = (
     namespace: CHART_NAMESPACE,
     type: registry.family,
     schema: registry.schema,
-    compile: (source, context) => {
-      if (context.evaluation.kind === 'contribution') {
+    prepare: source => source,
+    layout: (source, request, context) => {
+      if (request.kind === 'contribution') {
         const canResolveLayoutDirectly =
           source.layout?.width !== undefined ||
           source.coordinate !== undefined ||
-          context.proposal.x.kind === LayoutAxisProposalKind.Exact ||
-          context.evaluation.axis === 'y';
+          request.proposal.x.kind === LayoutAxisProposalKind.Exact ||
+          request.axis === 'y';
         const layout = canResolveLayoutDirectly
           ? resolveChartLayoutForCoordinateType(source, source.coordinate?.type)
           : resolveChartFromProvider(source, { theme: context.theme, registry }).presentation.layout;
-        const proposal = chartProposalOf(source, layout, context.proposal);
+        const proposal = chartProposalOf(source, layout, request.proposal);
+        const width = proposal.x.kind === LayoutAxisProposalKind.Exact ? proposal.x.value : layout.width,
+          height = proposal.y.kind === LayoutAxisProposalKind.Exact ? proposal.y.value : layout.height;
+        const { axis } = request;
         return {
-          children: [],
-          allocationBounds: {
-            x: 0,
-            y: 0,
-            width: proposal.x.kind === LayoutAxisProposalKind.Exact ? proposal.x.value : layout.width,
-            height: proposal.y.kind === LayoutAxisProposalKind.Exact ? proposal.y.value : layout.height,
-          },
+          kind: 'contribution',
+          contribution: axis === 'x' ? { axis, width } : axis === 'y' ? { axis, height } : { axis, width, height },
         };
       }
 
@@ -106,7 +106,7 @@ export const createChartDefinition = (
         context.warn(warning.code, warning.message, warning.subPath);
       }
 
-      const proposal = chartProposalOf(source, resolution.presentation.layout, context.proposal);
+      const proposal = chartProposalOf(source, resolution.presentation.layout, request.proposal);
       const prepared = context.runtimeInput as PreparedPlotData | undefined;
       const surface =
         prepared === undefined
@@ -120,7 +120,10 @@ export const createChartDefinition = (
                 input: prepared,
               },
             ]);
-      const probe = context.layoutChild(surface, proposal);
+      const probe = context.tryLayoutChild(
+        context.getOrCreateChild('surface', () => surface),
+        proposal,
+      );
       if (probe.kind === LayoutChildProbeKind.Failed) {
         try {
           return context.raise(probe.failure);
@@ -129,16 +132,17 @@ export const createChartDefinition = (
         }
       }
 
+      const { width, height } = context.getSlotSize(probe.result);
       return {
-        children: [context.replay(probe.result)],
-        allocationBounds: {
-          x: 0,
-          y: 0,
-          width: probe.result.slotSize.width,
-          height: probe.result.slotSize.height,
+        kind: 'layout',
+        layout: {
+          allocationBounds: { x: 0, y: 0, width, height },
+          placements: [{ layout: probe.result }],
+          outputInput: probe.result,
         },
       };
     },
+    compose: (_, { outputInput }, ctx) => ({ children: [ctx.placeChild(outputInput)] }),
   });
 };
 
@@ -178,18 +182,18 @@ export const createChartProviderContribution = <TSource extends IRChartSource>(
       ...(input.lowerOptions?.definitions?.coordinates === undefined
         ? {}
         : { coordinates: input.lowerOptions.definitions.coordinates }),
-      ...(input.lowerOptions?.definitions?.transforms === undefined
+      ...(input.lowerOptions?.definitions?.dataTransforms === undefined
         ? {}
-        : { transforms: input.lowerOptions.definitions.transforms }),
-      ...(input.lowerOptions?.definitions?.statisticsReducers === undefined
+        : { dataTransforms: input.lowerOptions.definitions.dataTransforms }),
+      ...(input.lowerOptions?.definitions?.dataReducers === undefined
         ? {}
-        : { statisticsReducers: input.lowerOptions.definitions.statisticsReducers }),
-      ...(input.lowerOptions?.definitions?.regressions === undefined
+        : { dataReducers: input.lowerOptions.definitions.dataReducers }),
+      ...(input.lowerOptions?.definitions?.dataRegressions === undefined
         ? {}
-        : { regressions: input.lowerOptions.definitions.regressions }),
-      ...(input.lowerOptions?.definitions?.rowSelectors === undefined
+        : { dataRegressions: input.lowerOptions.definitions.dataRegressions }),
+      ...(input.lowerOptions?.definitions?.dataSelectors === undefined
         ? {}
-        : { rowSelectors: input.lowerOptions.definitions.rowSelectors }),
+        : { dataSelectors: input.lowerOptions.definitions.dataSelectors }),
       ...(input.lowerOptions?.definitions?.scales === undefined
         ? {}
         : { scales: input.lowerOptions.definitions.scales }),

@@ -1,3 +1,4 @@
+import type { CompositeLayout, CompositeLayoutRequest, CompositeLayoutResult, LayoutChildHandle } from '@retikz/core';
 import type { IRChild, LayoutProposal } from '@retikz/core';
 import {
   BuiltinLayoutAlignmentGuideName,
@@ -25,7 +26,7 @@ import {
   layoutGuides,
   trackLayoutDefinition,
 } from '../../src';
-import { compileTestResultWithArtifacts, compileTestSnapshot } from '../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts, compileTestSnapshot } from '../helpers/compilation';
 
 const LeafSchema = CompositeBaseSchema.extend({
   namespace: literal('track-test'),
@@ -48,7 +49,8 @@ const createLeafDefinition = (logs: Array<ProbeRecord>) =>
     namespace: 'track-test',
     type: 'leaf',
     schema: LeafSchema,
-    compile: (node, context) => {
+    prepare: node => node,
+    layout: (node, context) => {
       logs.push({ id: node.id, proposal: context.proposal });
       if (node.failProbe) throw new Error(`Probe failed for '${node.id}'`);
 
@@ -73,7 +75,7 @@ const createLeafDefinition = (logs: Array<ProbeRecord>) =>
             ? node.wrappedHeight
             : node.height;
 
-      return {
+      const geometry = {
         allocationBounds: { x: 0, y: 0, width, height },
         alignmentGuides: [
           ...(node.firstBaseline === undefined
@@ -95,9 +97,23 @@ const createLeafDefinition = (logs: Array<ProbeRecord>) =>
                 } as const,
               ]),
         ],
-        children: [context.createScope({ id: node.id }, [])],
       };
+      if (context.kind === 'contribution') {
+        const { axis } = context;
+        const size = geometry.allocationBounds;
+        return {
+          kind: 'contribution',
+          contribution:
+            axis === 'x'
+              ? { axis, width: size.width }
+              : axis === 'y'
+                ? { axis, height: size.height }
+                : { axis, width: size.width, height: size.height },
+        };
+      }
+      return { kind: 'layout', layout: { ...geometry, outputInput: undefined } };
     },
+    compose: (node, _, context) => ({ children: [context.createScope({ id: node.id }, [])] }),
   });
 
 const leafChild = (id: string, width: number, height: number, extra: Record<string, unknown> = {}): IRChild => ({
@@ -129,14 +145,20 @@ const compileTrack = (
             namespace: literal('track-test'),
             type: literal('host'),
           }),
-          compile: (_hostNode, context) => {
-            const probe = context.layoutChild(node, options.parentProposal!);
-            if (probe.kind === 'failed') return context.raise(probe.failure);
+          prepare: (_, ctx) => ctx.getOrCreateChild('subject', () => node),
+          layout: (handle, _, ctx): CompositeLayoutResult<LayoutChildHandle> => {
+            const probe = ctx.tryLayoutChild(handle, options.parentProposal!);
+            if (probe.kind === 'failed') return ctx.raise(probe.failure);
+            const selected = probe.result;
+            const allocationBounds = ctx.getAllocationBounds(selected);
             return {
-              allocationBounds: probe.result.allocationBounds,
-              children: [context.replay(probe.result)],
+              kind: 'layout',
+              layout: { allocationBounds, placements: [{ layout: selected }], outputInput: selected },
             };
           },
+          compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+            children: [ctx.placeChild(outputInput)],
+          }),
         });
 
   const children: Array<IRChild> = hostDef === undefined ? [node] : [{ namespace: 'track-test', type: 'host' }];
@@ -151,6 +173,41 @@ const compileTrack = (
   if (entry === undefined) throw new Error('Expected TrackLayout artifact');
   return { result, artifact: entry.value, logs };
 };
+
+it.each([4, 8, 16])('真实同构链 %i 层逐实例复用同提案同轴测量且只求一次正式布局', depth => {
+  let child: IRChild = { type: 'node', position: [0, 0], text: 'v0' };
+  for (let level = 0; level < depth; level++)
+    child = createTrackLayout({
+      direction: TrackLayoutDirection.Vertical,
+      tracks: [{ kind: 'content', mode: 'natural' }],
+      children: [{ kind: 'track', slots: [child] }],
+    });
+
+  const measurements = new Map<object, Array<CompositeLayoutRequest>>();
+  let selected = 0;
+  const observed: typeof trackLayoutDefinition = {
+    ...trackLayoutDefinition,
+    layout: (structure, request, context) => {
+      if (request.kind === 'contribution') {
+        const previous = measurements.get(structure) ?? [];
+        expect(previous).not.toContainEqual(request);
+        previous.push(request);
+        measurements.set(structure, previous);
+      } else selected += 1;
+      return trackLayoutDefinition.layout(structure, request, context);
+    },
+  };
+  const result = compileTestResult(
+    { type: 'scene', version: 1, children: [child] },
+    {
+      composites: [observed],
+      measureText: (text, font) => ({ width: (text.length * font.size) / 2, height: font.size }),
+    },
+  );
+  expect(measurements.size).toBe(depth - 1);
+  expect(selected).toBe(depth);
+  expect(JSON.stringify(result.scene.primitives)).toContain('v0');
+});
 
 describe('TrackLayout 编译与几何行为契约', () => {
   it('水平 per-line 模式下各条目按自身槽宽独立排布，并在条目高度内按 alignItems 对齐', () => {

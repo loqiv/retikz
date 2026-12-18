@@ -1,4 +1,4 @@
-export * from './category-domain';
+export * from './category';
 export * from './contract';
 export * from './definitions';
 export * from './rows';

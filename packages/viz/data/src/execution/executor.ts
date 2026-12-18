@@ -1,7 +1,7 @@
 import { RetikzDataError } from '../error';
 import type { DataTransformResult } from '../model';
-import type { AnyTransformImplementation, DataTransformResolution } from '../transform';
-import { BUILTIN_TRANSFORM_IMPLEMENTATIONS } from '../transform';
+import type { AnyDataTransformImplementation, DataTransformResolution } from '../transform';
+import { BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS } from '../transform';
 import type {
   DataTransformExecutionOptions,
   DataTransformExecutor,
@@ -29,10 +29,10 @@ export const describeDataTransformInput = <TSource>(
 ): DataTransformInputDescriptor<TSource> =>
   input.kind === 'source' ? input : { kind: 'result', model: input.result.model };
 
-/** 复用注册环境；请求计划与执行状态由独立实例持有 */
+/** 数据变换执行器内部实现，持有已注册的外部提供者与本地变换实现；每次 `prepare` 独立生成请求级计划 */
 class TransformExecutor<TSource> implements DataTransformExecutor<TSource> {
   private readonly providers = new Map<string, DataTransformImplementationProvider<TSource>>();
-  private readonly implementations = new Map<string, AnyTransformImplementation>();
+  private readonly implementations = new Map<string, AnyDataTransformImplementation>();
 
   constructor(private readonly options: DataTransformExecutionOptions<TSource>) {
     this.prepare = this.prepare.bind(this);
@@ -42,7 +42,10 @@ class TransformExecutor<TSource> implements DataTransformExecutor<TSource> {
       this.providers.set(registration.name, registration.provider);
     }
 
-    for (const implementation of [...BUILTIN_TRANSFORM_IMPLEMENTATIONS, ...(options.transformImplementations ?? [])]) {
+    for (const implementation of [
+      ...BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS,
+      ...(options.dataTransformImplementations ?? []),
+    ]) {
       const { kind } = implementation.definition;
       if (this.implementations.has(kind))
         throw new RetikzDataError(`data: duplicate implementation registration: "${kind}"`);
@@ -50,7 +53,7 @@ class TransformExecutor<TSource> implements DataTransformExecutor<TSource> {
     }
   }
 
-  /** 固定本请求的全部阶段选择；预检期间不执行数据计算 */
+  /** 对全部变换阶段执行能力预检并固定每阶段的路由实现（外部提供者或本地实现），预检期间不计算行数据 */
   async prepare(
     descriptor: DataTransformInputDescriptor<TSource>,
     resolution: DataTransformResolution,
@@ -129,9 +132,9 @@ class TransformExecutor<TSource> implements DataTransformExecutor<TSource> {
             kind: 'unsupported',
             diagnostics: [
               {
-                code: 'NO_LOCAL_DEPENDENCY',
+                code: 'NO_LOCAL_OPERATOR',
                 operationIndex,
-                message: `data: "${stage.operation.kind}" has no local implementation for all dependencies`,
+                message: `data: "${stage.operation.kind}" has no local implementation for all operators`,
               },
             ],
           };

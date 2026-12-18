@@ -3,7 +3,8 @@ import { defineComposite } from '@retikz/core';
 import { trackLayoutProvider } from '@retikz/layout';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
-import { compileLegend } from './pipeline';
+import { prepareLegend, layoutLegend, composeLegend } from './pipeline';
+import type { LegendLayoutOutput, LegendStructure } from './pipeline';
 import { LegendArtifactSchema, LegendSchema } from './schema';
 import type { IRLegend, LegendArtifact } from './schema';
 
@@ -13,6 +14,8 @@ export type InputLegendConfig = Omit<IRLegend, 'namespace' | 'type'>;
 /** 图例复合节点的标准定义，声明其输入校验规则、编译管线与输出布局产物结构 */
 export const legendDefinition: CompositeDefinition<
   IRLegend,
+  LegendStructure,
+  LegendLayoutOutput,
   typeof STANDARD_NAMESPACE,
   typeof StandardType.Legend,
   LegendArtifact
@@ -20,7 +23,9 @@ export const legendDefinition: CompositeDefinition<
   namespace: STANDARD_NAMESPACE,
   type: StandardType.Legend,
   schema: LegendSchema,
-  compile: compileLegend,
+  prepare: prepareLegend,
+  layout: layoutLegend,
+  compose: composeLegend,
   artifactSchema: LegendArtifactSchema,
 });
 

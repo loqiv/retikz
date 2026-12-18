@@ -1,23 +1,29 @@
 import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
-import type { output as ZodOutput } from 'zod';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
-import { compileChain } from './pipeline';
+import { composeCells } from '../_cell';
+import type { CellOutput } from '../_cell';
+import { prepareChain, layoutChain } from './pipeline';
+import type { ChainStructure } from './pipeline';
 import { ChainSchema } from './schema';
 import type { IRChain } from './schema';
 
 /** 链式复合组件的定义对象，用于向核心编译器注册 `standard:chain` 的 schema 校验与编译逻辑 */
 export const chainDefinition: CompositeDefinition<
-  ZodOutput<typeof ChainSchema>,
+  IRChain,
+  ChainStructure,
+  CellOutput,
   typeof STANDARD_NAMESPACE,
   typeof StandardType.Chain
-> = defineComposite<typeof STANDARD_NAMESPACE, typeof StandardType.Chain, ZodOutput<typeof ChainSchema>>({
+> = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardType.Chain,
   schema: ChainSchema,
-  compile: compileChain,
+  prepare: prepareChain,
+  layout: layoutChain,
+  compose: composeCells,
 });
 
 /**

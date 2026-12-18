@@ -1,9 +1,17 @@
 import { defineComposite } from '@retikz/core';
-import type { CompositeSlotTransfer, CoreDependencyProvider, CoreProviderContribution, IRChild } from '@retikz/core';
+import type {
+  CompositeChildHandle,
+  CompositeSlotTransfer,
+  CoreDependencyProvider,
+  CoreProviderContribution,
+  IRChild,
+  LayoutChildHandle,
+} from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 import type { PropertyPath } from '@retikz/foundation';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
 import {
   block,
   blockContent,
@@ -15,7 +23,6 @@ import {
   blockSection,
   blockTitle,
 } from '../composite';
-import { evaluateBlockChild } from '../evaluate';
 import { pickBlockSurface } from '../surface';
 import { CodeEntitySchema } from './schema';
 import type {
@@ -410,13 +417,15 @@ const expandCodeEntity = (source: IRCodeEntity) => {
 };
 
 const definitions = CodeEntitySchema.options.map(schema =>
-  defineComposite<typeof STANDARD_NAMESPACE, CodeEntityKind, IRCodeEntity>({
+  defineComposite<typeof STANDARD_NAMESPACE, CodeEntityKind, IRCodeEntity, CompositeChildHandle, LayoutChildHandle>({
     namespace: STANDARD_NAMESPACE,
     type: ('options' in schema ? schema.options[0] : schema).shape.type.value,
     schema,
-    compile: (source, context) => {
+    layout: layoutSingleChild,
+    compose: composeSingleChild,
+    prepare: (source, context) => {
       const { node, slots } = expandCodeEntity(source);
-      return evaluateBlockChild(context, context.transferChild(node, slots));
+      return context.getOrCreateChild('entity', () => context.transferChild(node, slots));
     },
   }),
 );
@@ -437,7 +446,7 @@ export const codeEntityContribution: CoreProviderContribution = {
   providers: [
     ...providers,
     ...blockProviders,
-    // 内置实体按布局到外框的顺序提供依赖。
+    // 内置实体按布局到外框的顺序提供依赖
     ...blockPresentationProviders.toReversed(),
     pathClipProvider,
   ],

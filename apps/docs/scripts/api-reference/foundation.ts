@@ -21,6 +21,7 @@ const config = {
         'RetikzError',
         'RetikzFoundationError',
         'AssertEqual',
+        'Awaitable',
         'ObjectPropertiesEqualOptions',
         'IdAllocator',
         'JsonObject',

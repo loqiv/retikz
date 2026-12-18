@@ -251,7 +251,7 @@ During scene normalization, converts direct items in `OverlayLayoutOptions` to C
 export declare const overlayLayoutInputEmbedAdapter: InputEmbedAdapter<OverlayLayoutOptions>;
 ```
 
-#### <ApiSourceLink label={"createOverlayLayout"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={35}>createOverlayLayout</ApiSourceLink> / <ApiSourceLink label={"InputOverlayLayoutConfig"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={10}>InputOverlayLayoutConfig</ApiSourceLink>
+#### <ApiSourceLink label={"createOverlayLayout"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={39}>createOverlayLayout</ApiSourceLink> / <ApiSourceLink label={"InputOverlayLayoutConfig"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={10}>InputOverlayLayoutConfig</ApiSourceLink>
 
 Validation and resolution supply defaults for omitted optional fields
 
@@ -261,20 +261,20 @@ Validation and resolution supply defaults for omitted optional fields
 
 <ApiTable>
 
-| Member              | Type                                                                                                                                                                                                               | Default                                           | Description                                                             |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ----------------------------------------------------------------------- |
-| `alignItems?`       | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | `"center"`                                        | Default vertical alignment inherited by aligned and positioned items.   |
-| `children?`         | `IROverlayLayout['children']`                                                                                                                                                                                      | `[]`                                              | Authored overlay items in stable identity order.                        |
-| `id?`               | `string`                                                                                                                                                                                                           | —                                                 | Scene-wide declaration address; does not publish composite geometry.    |
-| `justifyItems?`     | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | `"center"`                                        | Default horizontal alignment inherited by aligned and positioned items. |
-| `key?`              | `string`                                                                                                                                                                                                           | —                                                 | Sibling identity for reconciliation, defaulting to the string index.    |
-| `overflow?`         | `"visible" \| "clip"`                                                                                                                                                                                              | `"visible"`                                       | Container visual overflow policy.                                       |
-| `padding?`          | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | Insets from allocation box to content box.                              |
-| `paintOnly?`        | `true`                                                                                                                                                                                                             | —                                                 | Draw without publishing names or layout contributions.                  |
-| `pointerEvents?`    | `"none"`                                                                                                                                                                                                           | —                                                 | Disable pointer targeting without changing layout.                      |
-| `size?`             | `IROverlayLayout['size']`                                                                                                                                                                                          | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | Container allocation size including padding.                            |
-| `input` (Parameter) | `InputOverlayLayoutConfig`                                                                                                                                                                                         | —                                                 | Overlay container and item configuration                                |
-| Returns             | `IROverlayLayout`                                                                                                                                                                                                  | —                                                 | Overlay input with the layout namespace and `overlay` type              |
+| Member              | Type                                                                                                                                                                                                               | Default                                           | Description                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `alignItems?`       | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | `"center"`                                        | Default vertical alignment inherited by aligned and positioned items.                                          |
+| `children?`         | `IROverlayLayout['children']`                                                                                                                                                                                      | `[]`                                              | Keep authored order. Child text is content, not an id. Preserve explicit child coordinates even at the origin. |
+| `id?`               | `string`                                                                                                                                                                                                           | —                                                 | Scene-wide declaration address; does not publish composite geometry.                                           |
+| `justifyItems?`     | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | `"center"`                                        | Default horizontal alignment inherited by aligned and positioned items.                                        |
+| `key?`              | `string`                                                                                                                                                                                                           | —                                                 | Sibling identity for reconciliation, defaulting to the string index.                                           |
+| `overflow?`         | `"visible" \| "clip"`                                                                                                                                                                                              | `"visible"`                                       | Container visual overflow policy.                                                                              |
+| `padding?`          | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | Insets from allocation box to content box.                                                                     |
+| `paintOnly?`        | `true`                                                                                                                                                                                                             | —                                                 | Draw without publishing names or layout contributions.                                                         |
+| `pointerEvents?`    | `"none"`                                                                                                                                                                                                           | —                                                 | Disable pointer targeting without changing layout.                                                             |
+| `size?`             | `IROverlayLayout['size']`                                                                                                                                                                                          | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | Container allocation size including padding.                                                                   |
+| `input` (Parameter) | `InputOverlayLayoutConfig`                                                                                                                                                                                         | —                                                 | Overlay container and item configuration                                                                       |
+| Returns             | `IROverlayLayout`                                                                                                                                                                                                  | —                                                 | Overlay input with the layout namespace and `overlay` type                                                     |
 
 </ApiTable>
 
@@ -294,7 +294,7 @@ export type InputOverlayLayoutConfig = Omit<IROverlayLayout, 'namespace' | 'type
 
 ## Persistent configuration
 
-#### <ApiSourceLink label={"IROverlayLayout"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={187}>IROverlayLayout</ApiSourceLink> / <ApiSourceLink label={"OverlayLayoutSchema"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={110}>OverlayLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IROverlayLayout"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={191}>IROverlayLayout</ApiSourceLink> / <ApiSourceLink label={"OverlayLayoutSchema"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={110}>OverlayLayoutSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -302,20 +302,20 @@ export type InputOverlayLayoutConfig = Omit<IROverlayLayout, 'namespace' | 'type
 
 <ApiTable>
 
-| Member           | Type                                                                                                                                                                                                               | Default                                           | Description                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ----------------------------------------------------------------------- |
-| `alignItems?`    | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | `"center"`                                        | Default vertical alignment inherited by aligned and positioned items.   |
-| `children?`      | `ZodInput<typeof OverlayLayoutSchema.shape["children"]>`                                                                                                                                                           | `[]`                                              | Authored overlay items in stable identity order.                        |
-| `id?`            | `string`                                                                                                                                                                                                           | —                                                 | Scene-wide declaration address; does not publish composite geometry.    |
-| `justifyItems?`  | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | `"center"`                                        | Default horizontal alignment inherited by aligned and positioned items. |
-| `key?`           | `string`                                                                                                                                                                                                           | —                                                 | Sibling identity for reconciliation, defaulting to the string index.    |
-| `namespace`      | `"layout"`                                                                                                                                                                                                         | —                                                 | Composite namespace for Layout capabilities.                            |
-| `overflow?`      | `"visible" \| "clip"`                                                                                                                                                                                              | `"visible"`                                       | Container visual overflow policy.                                       |
-| `padding?`       | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | Insets from allocation box to content box.                              |
-| `paintOnly?`     | `true`                                                                                                                                                                                                             | —                                                 | Draw without publishing names or layout contributions.                  |
-| `pointerEvents?` | `"none"`                                                                                                                                                                                                           | —                                                 | Disable pointer targeting without changing layout.                      |
-| `size?`          | `ZodInput<typeof OverlayLayoutSchema.shape["size"]>`                                                                                                                                                               | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | Container allocation size including padding.                            |
-| `type`           | `"overlay"`                                                                                                                                                                                                        | —                                                 | Composite type for deterministic overlay layout.                        |
+| Member           | Type                                                                                                                                                                                                               | Default                                           | Description                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `alignItems?`    | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | `"center"`                                        | Default vertical alignment inherited by aligned and positioned items.                                          |
+| `children?`      | `ZodInput<typeof OverlayLayoutSchema.shape["children"]>`                                                                                                                                                           | `[]`                                              | Keep authored order. Child text is content, not an id. Preserve explicit child coordinates even at the origin. |
+| `id?`            | `string`                                                                                                                                                                                                           | —                                                 | Scene-wide declaration address; does not publish composite geometry.                                           |
+| `justifyItems?`  | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | `"center"`                                        | Default horizontal alignment inherited by aligned and positioned items.                                        |
+| `key?`           | `string`                                                                                                                                                                                                           | —                                                 | Sibling identity for reconciliation, defaulting to the string index.                                           |
+| `namespace`      | `"layout"`                                                                                                                                                                                                         | —                                                 | Composite namespace for Layout capabilities.                                                                   |
+| `overflow?`      | `"visible" \| "clip"`                                                                                                                                                                                              | `"visible"`                                       | Container visual overflow policy.                                                                              |
+| `padding?`       | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | Insets from allocation box to content box.                                                                     |
+| `paintOnly?`     | `true`                                                                                                                                                                                                             | —                                                 | Draw without publishing names or layout contributions.                                                         |
+| `pointerEvents?` | `"none"`                                                                                                                                                                                                           | —                                                 | Disable pointer targeting without changing layout.                                                             |
+| `size?`          | `ZodInput<typeof OverlayLayoutSchema.shape["size"]>`                                                                                                                                                               | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | Container allocation size including padding.                                                                   |
+| `type`           | `"overlay"`                                                                                                                                                                                                        | —                                                 | Composite type for deterministic overlay layout.                                                               |
 
 </ApiTable>
 
@@ -342,7 +342,7 @@ Items share `kind`, `key`, `child`, and `margin`. See [LayoutItemSchema](/librar
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IROverlayLayoutItem"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={184}>IROverlayLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"IROverlayLayoutItem"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={188}>IROverlayLayoutItem</ApiSourceLink>
 
 **Common members**
 
@@ -403,7 +403,7 @@ export type IROverlayLayoutItem = ZodInput<typeof OverlayLayoutItemSchema>;
 
 ## Execution and supporting contracts
 
-#### <ApiSourceLink label={"OverlayLayoutArtifact"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={190}>OverlayLayoutArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayLayoutArtifact"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={194}>OverlayLayoutArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -431,7 +431,7 @@ export type OverlayLayoutArtifact = ZodInfer<typeof OverlayLayoutArtifactSchema>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IROverlayPlacement"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={181}>IROverlayPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"IROverlayPlacement"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={185}>IROverlayPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="expanded">
 
@@ -505,6 +505,8 @@ export type OverlayPlacementKind = ValueOf<typeof OverlayPlacementKind>;
 ```ts
 export const overlayLayoutDefinition: CompositeDefinition<
   IROverlayLayout,
+  OverlayStructure,
+  OverlayLayoutOutput,
   typeof LAYOUT_NAMESPACE,
   typeof LayoutType.Overlay,
   OverlayLayoutArtifact
@@ -512,12 +514,14 @@ export const overlayLayoutDefinition: CompositeDefinition<
   namespace: LAYOUT_NAMESPACE,
   type: LayoutType.Overlay,
   schema: OverlayLayoutSchema,
-  compile: compileOverlayLayout,
+  prepare: prepareOverlay,
+  layout: layoutOverlay,
+  compose: composeOverlay,
   artifactSchema: OverlayLayoutArtifactSchema,
 });
 ```
 
-#### <ApiSourceLink label={"overlayLayoutProvider"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={42}>overlayLayoutProvider</ApiSourceLink>
+#### <ApiSourceLink label={"overlayLayoutProvider"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={46}>overlayLayoutProvider</ApiSourceLink>
 
 ```ts
 export const overlayLayoutProvider: CoreDependencyProvider = createLayoutCompositeProvider(overlayLayoutDefinition);

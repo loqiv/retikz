@@ -1,11 +1,22 @@
-import type { CompositeCompileContext, CompositeCompileResult, IRScope, LayoutChildResult } from '@retikz/core';
+import type {
+  CompositeLayoutContext,
+  CompositeLayoutRequest,
+  CompositeLayoutResult,
+  CompositeLayout,
+  CompositeOutputContext,
+  CompositeOutput,
+  IRScope,
+  LayoutChildHandle,
+} from '@retikz/core';
 import { RetikzCoreError } from '@retikz/core';
-import { intrinsicLayoutProposal, requireLayoutProbe } from '@retikz/layout';
+import { intrinsicLayoutProposal } from '@retikz/layout';
 import type { Position } from '@retikz/math';
 
-import { composeLinkFoundation, resolveLinkFoundation } from '../../_link';
+import type { LinkFoundationOutput } from '../../_link';
+import { layoutLinkFoundation, buildLinkFoundation, resolveLinkFoundation } from '../../_link';
+import { selectDiagramPart } from '../../_link/foundation/flex';
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
-import type { FlowLayoutDefinition, FlowLayoutElementOutput } from '../contract';
+import type { FlowLayoutDefinition, FlowLayoutElementOutput, FlowLayoutOutput } from '../contract';
 import type { FlowDiagramDefinitionRegistries } from '../providers';
 import type { CanonicalFlowDiagram, CanonicalFlowElement } from '../resolve';
 import { assertFlowLayoutCapabilities, resolveFlowDiagram } from '../resolve';
@@ -77,21 +88,24 @@ const materializationFailure = (
 const drawingFailureContext = (
   diagram: CanonicalFlowDiagram,
   drawing: IRScope,
-  context: CompositeCompileContext,
+  context: CompositeLayoutContext,
 ): Readonly<{ path: ReadonlyArray<string | number>; relatedIds: ReadonlyArray<string> }> => {
   if (diagram.edges.length > 0) {
     if (diagram.edges.length > 1) {
       const elementCount = drawing.children.length - diagram.edges.length;
       if (elementCount >= 0) {
         const elementChildren = drawing.children.slice(0, elementCount);
-        const elementsProbe = context.layoutChild(
-          { type: 'scope', children: elementChildren },
+        const elementsProbe = context.tryLayoutChild(
+          context.getOrCreateChild('failure:base', () => ({ type: 'scope', children: elementChildren })),
           intrinsicLayoutProposal('natural'),
         );
         if (elementsProbe.kind === 'resolved') {
           for (const [edgeIndex, edge] of diagram.edges.entries()) {
-            const edgeProbe = context.layoutChild(
-              { type: 'scope', children: [...elementChildren, drawing.children[elementCount + edgeIndex]] },
+            const edgeProbe = context.tryLayoutChild(
+              context.getOrCreateChild('failure:' + edgeIndex, () => ({
+                type: 'scope',
+                children: [...elementChildren, drawing.children[elementCount + edgeIndex]],
+              })),
               intrinsicLayoutProposal('natural'),
             );
             if (edgeProbe.kind === 'failed') {
@@ -126,12 +140,12 @@ const layoutMeasuredFlow = (
   source: IRFlowDiagram,
   measurement: FlowMeasurement,
   definition: FlowLayoutDefinition,
-  context: CompositeCompileContext,
+  context: CompositeLayoutContext,
 ) => {
-  const queryByFrozenRef = new WeakMap<ReadonlyArray<FlowLayoutElementOutput>, LayoutChildResult>();
+  const queryByFrozenRef = new WeakMap<ReadonlyArray<FlowLayoutElementOutput>, LayoutChildHandle>();
   let queryElementsKey: string | undefined;
-  let queryLayout: LayoutChildResult | undefined;
-  const layoutQueryElements = (elements: ReadonlyArray<FlowLayoutElementOutput>): LayoutChildResult => {
+  let queryLayout: LayoutChildHandle | undefined;
+  const layoutQueryElements = (elements: ReadonlyArray<FlowLayoutElementOutput>): LayoutChildHandle => {
     const frozen = Object.isFrozen(elements);
     if (frozen) {
       const cachedByRef = queryByFrozenRef.get(elements);
@@ -146,7 +160,7 @@ const layoutMeasuredFlow = (
         ...(source.transforms === undefined ? {} : { transforms: source.transforms }),
         children: [materializeFlowElements(measurement, elements)],
       };
-      queryLayout = requireLayoutProbe(context, queryScope, intrinsicLayoutProposal('natural'));
+      queryLayout = selectDiagramPart(context, 'query:' + elementsKey, queryScope);
       queryElementsKey = elementsKey;
     }
     if (frozen) queryByFrozenRef.set(elements, queryLayout);
@@ -205,9 +219,13 @@ const layoutMeasuredFlow = (
 /**
  * 创建 Flow 流程图的编译回调，串联解析、能力检查、测量、布局求解、诊断、Core 物化、外框装配与产物生成
  */
-export const createCompileFlowDiagram =
+export const createLayoutFlowDiagram =
   (options: FlowDiagramDefinitionRegistries) =>
-  (source: IRFlowDiagram, context: CompositeCompileContext): CompositeCompileResult<FlowDiagramArtifact> => {
+  (
+    source: IRFlowDiagram,
+    request: CompositeLayoutRequest,
+    context: CompositeLayoutContext,
+  ): CompositeLayoutResult<FlowOutput> => {
     context = context.withScope(source);
     const definition = options.flowLayouts.defaultLayout;
     const diagram = resolveFlowDiagram(source, {
@@ -218,14 +236,12 @@ export const createCompileFlowDiagram =
 
     const measurement = measureFlowDiagram(diagram, context, definition);
     const output = layoutMeasuredFlow(source, measurement, definition, context);
-    const isContribution = context.evaluation.kind === 'contribution';
-    if (!isContribution) warnFlowRouteConflicts(measurement, output, context);
 
     const drawing = materializeFlowDrawing(measurement, output);
-    let drawingProbe: LayoutChildResult;
+    let drawingProbe: LayoutChildHandle;
 
     try {
-      drawingProbe = requireLayoutProbe(context, drawing, intrinsicLayoutProposal('natural'));
+      drawingProbe = selectDiagramPart(context, 'drawing', drawing);
     } catch (cause) {
       return materializationFailure(
         definition.name,
@@ -244,53 +260,69 @@ export const createCompileFlowDiagram =
       },
       { theme: context.theme, linkThemeDefinitions: options.linkThemeDefinitions },
     );
-    let foundation;
 
     try {
-      foundation = composeLinkFoundation(foundationResolution, { probe: drawingProbe, rawChild: drawing }, context);
+      return layoutLinkFoundation({
+        resolution: foundationResolution,
+        drawing,
+        selected: drawingProbe,
+        context,
+        request,
+        data: { measurement, diagram, output, definition },
+      });
     } catch (cause) {
       return materializationFailure(definition.name, 'assemble', 'Link Foundation probe failed.', cause, {
         path: [],
       });
     }
-
-    if (isContribution) {
-      return {
-        allocationBounds: foundation.allocationBounds,
-        children: [],
-      };
-    }
-
-    let artifact: FlowDiagramArtifact | undefined;
-    if (context.shouldCaptureArtifacts) {
-      if (
-        foundation.drawingOffset === undefined ||
-        foundation.regions === undefined ||
-        foundation.visualBounds === undefined
-      ) {
-        return materializationFailure(
-          definition.name,
-          'assemble',
-          'Link Foundation returned no placement regions.',
-          new Error('Missing foundation regions'),
-          { path: [] },
-        );
-      }
-      const drawingOffset: Position = [foundation.drawingOffset[0], foundation.drawingOffset[1]];
-      artifact = createFlowDiagramArtifact({
-        definitionName: definition.name,
-        frameAllocationBounds: foundation.allocationBounds,
-        frameVisualBounds: foundation.visualBounds,
-        regions: { ...foundation.regions, drawing: { ...foundation.regions.drawing, origin: drawingOffset } },
-        drawingOffset,
-        elements: diagram.elements,
-        edges: diagram.edges,
-        output,
-      });
-    }
-    return {
-      allocationBounds: foundation.allocationBounds,
-      children: [context.createScope(flowScopeProps(source), foundation.children)],
-      ...(artifact === undefined ? {} : { artifact }),
-    };
   };
+
+/** Flow 流程图布局阶段透传给输出阶段的面板与求解结果 */
+export type FlowOutput = LinkFoundationOutput<{
+  measurement: FlowMeasurement;
+  diagram: CanonicalFlowDiagram;
+  output: FlowLayoutOutput;
+  definition: FlowLayoutDefinition;
+}>;
+
+/** 按 Flow 流程图选定布局输出路由诊断、外框作用域及可选 `FlowDiagramArtifact` */
+export const composeFlowDiagram = (
+  source: IRFlowDiagram,
+  { outputInput }: CompositeLayout<FlowOutput>,
+  context: CompositeOutputContext,
+): CompositeOutput<FlowDiagramArtifact> => {
+  const { measurement, diagram, output, definition } = outputInput.data;
+  warnFlowRouteConflicts(measurement, output, context);
+  const foundation = buildLinkFoundation(outputInput.panel, context);
+  let artifact: FlowDiagramArtifact | undefined;
+  if (context.shouldCaptureArtifacts) {
+    if (
+      foundation.drawingOffset === undefined ||
+      foundation.regions === undefined ||
+      foundation.visualBounds === undefined
+    ) {
+      return materializationFailure(
+        definition.name,
+        'assemble',
+        'Link Foundation returned no placement regions.',
+        new Error('Missing foundation regions'),
+        { path: [] },
+      );
+    }
+    const drawingOffset: Position = [foundation.drawingOffset[0], foundation.drawingOffset[1]];
+    artifact = createFlowDiagramArtifact({
+      definitionName: definition.name,
+      frameAllocationBounds: foundation.allocationBounds,
+      frameVisualBounds: foundation.visualBounds,
+      regions: { ...foundation.regions, drawing: { ...foundation.regions.drawing, origin: drawingOffset } },
+      drawingOffset,
+      elements: diagram.elements,
+      edges: diagram.edges,
+      output,
+    });
+  }
+  return {
+    children: [context.createScope(flowScopeProps(source), foundation.children)],
+    ...(artifact === undefined ? {} : { artifact }),
+  };
+};

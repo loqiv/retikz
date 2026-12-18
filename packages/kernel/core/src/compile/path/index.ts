@@ -24,5 +24,6 @@ export type {
   PathEmitOutput,
   PathTargetResolver,
   PreparedPathCompilation,
+  PreparedPathLayout,
   TargetResolution,
 } from './types';

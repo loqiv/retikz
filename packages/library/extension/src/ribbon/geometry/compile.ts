@@ -1,4 +1,4 @@
-import type { PathCommand, PathCompileResult, PathDefinitionConfig, PathLabel, ScenePrimitive } from '@retikz/core';
+import type { PathCommand, PathDefinitionLayout, PathLayoutPart, PathDefinitionConfig, PathLabel } from '@retikz/core';
 
 import type { RibbonCapDefinition } from '../cap-contract';
 import type { RibbonWidthProfileDefinition } from '../profile-contract';
@@ -7,12 +7,12 @@ import type { CanonicalRibbonPath } from '../resolve';
 import type { IRRibbonLabel } from '../schema';
 import { segmentsFromCommands, directionToSectionAxis, sampleAtDistance } from './centerline';
 import { endpointLabelInput } from './endpoint-label';
-import { boundaryOutlineCommands, outlineCommands, ribbonCrossSection, styledPrimitiveFromOutline } from './outline';
-import type { RibbonEmitOptions, RibbonLike, RibbonSegment } from './types';
+import { boundaryOutlineCommands, outlineCommands, ribbonCrossSection } from './outline';
+import type { RibbonLayoutOptions, RibbonLike, RibbonSegment } from './types';
 import { widthFunction, calculateSampleCount } from './width';
 
 /** 已合并宿主默认配置并保留带状路径内外放置方式的标签配置 */
-type CompiledRibbonLabel = PathLabel & Pick<IRRibbonLabel, 'placement'>;
+type CompiledRibbonLabel = { label: PathLabel } & Pick<IRRibbonLabel, 'placement'>;
 
 /**
  * 归一化带状路径标签列表并补全宿主标签默认属性
@@ -23,12 +23,12 @@ type CompiledRibbonLabel = PathLabel & Pick<IRRibbonLabel, 'placement'>;
  */
 const resolveRibbonLabels = (
   label: IRRibbonLabel | Array<IRRibbonLabel> | undefined,
-  context: RibbonEmitOptions,
+  context: RibbonLayoutOptions,
 ): Array<CompiledRibbonLabel> => {
   if (label === undefined) return [];
   const labels = Array.isArray(label) ? label : [label];
   return labels.map(({ placement, ...source }) => ({
-    ...context.resolveHostLabel({
+    label: context.resolveHostLabel({
       ...source,
       side: source.side ?? (source.sloped === true || placement === 'inside' ? 'center' : 'top'),
     }),
@@ -57,7 +57,7 @@ const materializedSamples = (
   align: 'center' | 'left' | 'right',
   round: (value: number) => number,
 ): Array<Readonly<{ point: [number, number]; tangent: [number, number]; sideOffset?: number }>> =>
-  labels.map(label => {
+  labels.map(({ label, placement }) => {
     const offset = Math.max(0, Math.min(1, label.position));
     const sample = sampleAtDistance(segments, totalLength, offset * totalLength);
     const section = ribbonCrossSection({
@@ -85,51 +85,33 @@ const materializedSamples = (
       point: section.center,
       tangent: sample.tangent,
       sideOffset:
-        label.placement === 'inside' ? Math.max(0, boundaryOffset - label.distance) : boundaryOffset + label.distance,
+        placement === 'inside' ? Math.max(0, boundaryOffset - label.distance) : boundaryOffset + label.distance,
     };
   });
 
-/**
- * 将闭合轮廓与沿路径标签组装为最终的路径编译结果
- * @param ribbon 已归一化的带状路径编译输入
- * @param outline 包含闭合轮廓命令与包围点集的轮廓结果
- * @param context 提供外观样式与宿主标签发射服务的编译上下文
- * @param labels 待发射的沿路径标签列表，默认空数组
- * @param samples 与标签一一对应的中心线采样结果列表，默认空数组
- * @returns 包含轮廓图元、标签图元及包围点集的编译结果
- */
-const buildRibbonCompileResult = (
-  ribbon: RibbonLike,
-  outline: { commands: Array<PathCommand>; points: Array<[number, number]> },
-  context: RibbonEmitOptions,
-  labels: ReadonlyArray<PathLabel> = [],
-  samples: ReadonlyArray<Readonly<{ point: [number, number]; tangent: [number, number]; sideOffset?: number }>> = [],
-): PathCompileResult => {
-  const labelPrimitives: ReadonlyArray<ScenePrimitive> =
-    labels.length === 0 ? [] : context.emitHostLabels({ labels, samples, sourcePath: ['kindOptions', 'label'] });
-  return {
-    primitives: [styledPrimitiveFromOutline(outline, context.appearance), ...labelPrimitives],
-    boundsPoints: [...outline.points, ...samples.map(sample => sample.point)],
-  };
+/** 带状路径布局阶段传给发射阶段的闭合轮廓与标签部件句柄 */
+export type RibbonLayoutOutput = {
+  outline: { commands: Array<PathCommand>; points: Array<[number, number]> };
+  labels: Array<PathLayoutPart<'labels'>>;
 };
 
 /**
- * 将带状路径定义编译为可渲染的场景图元与包围盒点集
+ * 计算带状路径的局部轮廓、标签位置和占位
  * @description `boundary` 模式直接物化上下两条边界曲线并首尾封口；`centerline` 模式先物化中心线并解析宽度、
  * 采样密度与起终点端帽，生成带状闭合轮廓后再依次布局沿路径标签与端点边界标签
  * @param path 已通过 schema 解析的带状路径定义配置
- * @param context 宿主编译器提供的路径物化、坐标取整、外观样式与标签发射服务
+ * @param context 宿主编译器提供的路径物化、坐标取整、标签布局服务
  * @param profileRegistry 可用的宽度轮廓定义注册表
  * @param capRegistry 可用的端帽定义注册表
- * @returns 包含带状轮廓图元、标签图元及包围点集的编译结果
+ * @returns 用于发射的轮廓、标签引用与完整占位点集
  * @throws 当宽度轮廓或端帽未注册、或几何计算非法时抛出 `RetikzExtensionError`
  */
-export const compileRibbonPath = (
+export const layoutRibbonPath = (
   path: PathDefinitionConfig<CanonicalRibbonPath>,
-  context: RibbonEmitOptions,
+  context: RibbonLayoutOptions,
   profileRegistry: ReadonlyMap<string, RibbonWidthProfileDefinition>,
   capRegistry: ReadonlyMap<string, RibbonCapDefinition>,
-): PathCompileResult | null => {
+): PathDefinitionLayout<RibbonLayoutOutput> => {
   const options = resolveRibbonOptions(path.kindOptions);
   const ribbon: RibbonLike = { ...path, ...options };
 
@@ -139,7 +121,7 @@ export const compileRibbonPath = (
       lower: context.materializePath({ children: ribbon.lower }),
     });
 
-    return buildRibbonCompileResult(ribbon, outline, context);
+    return { boundsPoints: outline.points, outputInput: { outline, labels: [] } };
   }
 
   const { segments, totalLength } = segmentsFromCommands({ commands: context.materializePath(), source: 'centerline' });
@@ -176,12 +158,24 @@ export const compileRibbonPath = (
     labels.length === 0
       ? []
       : materializedSamples(segments, totalLength, labels, widthAt, endpointAxes, ribbon.align, context.round);
-  const result = buildRibbonCompileResult(ribbon, outline, context, labels, samples);
-  if (ribbon.start.label === undefined && ribbon.end.label === undefined) return result;
-  const endpointLabels = context.emitBoundaryLabels([
-    ...(ribbon.start.label === undefined ? [] : endpointLabelInput('start', ribbon.start, outline.start)),
-    ...(ribbon.end.label === undefined ? [] : endpointLabelInput('end', ribbon.end, outline.end)),
-  ]);
-
-  return { ...result, primitives: [...result.primitives, ...endpointLabels] };
+  const parts: Array<PathLayoutPart<'labels'>> = [];
+  if (labels.length)
+    parts.push(
+      context.layoutHostLabels({
+        labels: labels.map(item => item.label),
+        samples,
+        sourcePath: ['kindOptions', 'label'],
+      }),
+    );
+  if (ribbon.start.label !== undefined || ribbon.end.label !== undefined)
+    parts.push(
+      context.layoutBoundaryLabels([
+        ...(ribbon.start.label === undefined ? [] : endpointLabelInput('start', ribbon.start, outline.start)),
+        ...(ribbon.end.label === undefined ? [] : endpointLabelInput('end', ribbon.end, outline.end)),
+      ]),
+    );
+  return {
+    boundsPoints: [...outline.points, ...samples.map(s => s.point), ...parts.flatMap(part => part.boundsPoints)],
+    outputInput: { outline, labels: parts },
+  };
 };

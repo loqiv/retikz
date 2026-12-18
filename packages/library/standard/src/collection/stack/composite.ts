@@ -1,23 +1,21 @@
 import { defineComposite } from '@retikz/core';
-import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
+import type { CoreDependencyProvider } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
-import type { output as ZodOutput } from 'zod';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
-import { compileStack } from './pipeline';
+import { composeCells } from '../_cell';
+import { prepareStack, layoutStack } from './pipeline';
 import { StackSchema } from './schema';
 import type { IRStack } from './schema';
 
 /** 栈（Stack）复合组件的注册定义，关联 `StackSchema` 输入校验与线性堆叠布局编译流程 */
-export const stackDefinition: CompositeDefinition<
-  ZodOutput<typeof StackSchema>,
-  typeof STANDARD_NAMESPACE,
-  typeof StandardType.Stack
-> = defineComposite<typeof STANDARD_NAMESPACE, typeof StandardType.Stack, ZodOutput<typeof StackSchema>>({
+export const stackDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardType.Stack,
   schema: StackSchema,
-  compile: compileStack,
+  prepare: prepareStack,
+  layout: layoutStack,
+  compose: composeCells,
 });
 
 /**

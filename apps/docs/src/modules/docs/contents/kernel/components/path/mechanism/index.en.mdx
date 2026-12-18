@@ -41,7 +41,7 @@ For the declaration order Path(a → b), Node a, Node b, the figure expands only
 
 <ComponentPreview files="path-deferred" mode="simple" type="illustration" />
 
-Each deferred task uses <ApiSourceLink label="placeholderSlot" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={51}>`placeholderSlot`</ApiSourceLink> to reference both the output array and the placeholder object. Once nodes are registered, compilation resolves a and b, finds that placeholder in the array, and replaces it with path primitives. It does not store a fixed index. With the default `zIndex` shown here, the Path stays before both Nodes; explicit `zIndex` still participates in subsequent sorting. Pending tasks and placeholders are local to compilation and are not sent to the renderer as Scene primitives.
+Each deferred task uses <ApiSourceLink label="placeholderSlot" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={53}>`placeholderSlot`</ApiSourceLink> to reference both the output array and the placeholder object. Once nodes are registered, compilation resolves a and b, finds that placeholder in the array, and replaces it with path primitives. It does not store a fixed index. With the default `zIndex` shown here, the Path stays before both Nodes; explicit `zIndex` still participates in subsequent sorting. Pending tasks and placeholders are local to compilation and are not sent to the renderer as Scene primitives.
 
 This provides B's connection boundary while preserving the original drawing order. For how the name map registers nodes and why Node / Coordinate positioning resolves immediately, see [Node Implementation](/kernel/components/node/mechanism#positions-query-immediately-paths-consume-later).
 
@@ -51,7 +51,7 @@ A label gap depends on a path whose coordinates have already been resolved. Thes
 
 ### From steps to locatable segments
 
-Node references resolve to coordinates before <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink> turns Steps into concrete commands. One Step may emit several commands, as a fold does with multiple lines. Each drawable segment records its source Step, subpath, and cumulative distance range.
+Node references resolve to coordinates before <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={78}>`compilePath`</ApiSourceLink> turns Steps into concrete commands. One Step may emit several commands, as a fold does with multiple lines. Each drawable segment records its source Step, subpath, and cumulative distance range.
 
 <ComponentPreview files="path-resolution" mode="simple" type="illustration" />
 

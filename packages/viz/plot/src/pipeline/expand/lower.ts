@@ -1,4 +1,12 @@
-import type { IRChild, IRNode, IRScope, LayoutAxisProposal, CompositeDefinition, CanonicalTheme } from '@retikz/core';
+import type {
+  CanonicalTheme,
+  CompositeDefinition,
+  IRChild,
+  IRNode,
+  IRScope,
+  LayoutAxisProposal,
+  LayoutChildHandle,
+} from '@retikz/core';
 import {
   categoricalColorAt,
   defineComposite,
@@ -1504,7 +1512,7 @@ export const createPlotCompositeDefinitions = (
   datasets: Datasets,
   options: PlotsLoweringOptions = {},
 ): [
-  CompositeDefinition<IRPlot, typeof PLOT_NAMESPACE, typeof PlotType.Plot>,
+  CompositeDefinition<IRPlot, IRPlot, LayoutChildHandle, typeof PLOT_NAMESPACE, typeof PlotType.Plot>,
   typeof legendDefinition,
   typeof trackLayoutDefinition,
 ] => [
@@ -1512,33 +1520,42 @@ export const createPlotCompositeDefinitions = (
     namespace: PLOT_NAMESPACE,
     type: PlotType.Plot,
     schema: PlotSchema,
-    compile: (node: IRPlot, context) => {
+    prepare: (node: IRPlot) => node,
+    layout: (node, request, context) => {
       const intrinsicWidth = node.width ?? options.layout?.width ?? DEFAULT_PLOT_WIDTH;
       const intrinsicHeight = node.height ?? options.layout?.height ?? DEFAULT_PLOT_HEIGHT;
-      const width = calculatePlotAxisSize(intrinsicWidth, context.proposal.x);
-      const height = calculatePlotAxisSize(intrinsicHeight, context.proposal.y);
-      if (context.evaluation.kind === 'contribution') {
+      const width = calculatePlotAxisSize(intrinsicWidth, request.proposal.x);
+      const height = calculatePlotAxisSize(intrinsicHeight, request.proposal.y);
+      if (request.kind === 'contribution') {
+        const { axis } = request;
         return {
-          children: [],
-          allocationBounds: { x: 0, y: 0, width, height },
+          kind: 'contribution',
+          contribution: axis === 'x' ? { axis, width } : axis === 'y' ? { axis, height } : { axis, width, height },
         };
       }
       const loweredNode: IRPlot = { ...node, width, height };
-      const child = lowerPlot(
-        loweredNode,
-        datasets,
-        { ...options, textMeasurer: createPlotTextMeasurer(context) },
-        context.theme,
-        context.runtimeInput as PreparedPlotData | undefined,
+      const child = context.getOrCreateChild('plot:' + width + ':' + height, () =>
+        lowerPlot(
+          loweredNode,
+          datasets,
+          { ...options, textMeasurer: createPlotTextMeasurer(context) },
+          context.theme,
+          context.runtimeInput as PreparedPlotData | undefined,
+        ),
       );
-      const probe = context.layoutChild(child, context.proposal);
+      const probe = context.tryLayoutChild(child, request.proposal);
       if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
 
       return {
-        children: [context.replay(probe.result)],
-        allocationBounds: { x: 0, y: 0, width, height },
+        kind: 'layout',
+        layout: {
+          allocationBounds: { x: 0, y: 0, width, height },
+          placements: [{ layout: probe.result }],
+          outputInput: probe.result,
+        },
       };
     },
+    compose: (_, { outputInput }, ctx) => ({ children: [ctx.placeChild(outputInput)] }),
   }),
   legendDefinition,
   trackLayoutDefinition,

@@ -67,7 +67,7 @@ When traversal reaches a Node, compilation completes text and shape layout and p
 
 ### Positions query immediately; paths consume later
 
-To find `a`, <ApiSourceLink label="lookupEntry" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={467}>`lookupEntry`</ApiSourceLink> searches Maps from the stack top toward the bottom and returns the first match. Position resolution reads a geometry view of that layout: its center is `[40, 0]`, while the `right` anchor of this unrotated rectangle is `[70, 0]`. Automatic boundary connections also need the direction toward the other endpoint to compute an intersection; an id does not always resolve to one fixed point.
+To find `a`, <ApiSourceLink label="lookupEntry" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={476}>`lookupEntry`</ApiSourceLink> searches Maps from the stack top toward the bottom and returns the first match. Position resolution reads a geometry view of that layout: its center is `[40, 0]`, while the `right` anchor of this unrotated rectangle is `[70, 0]`. Automatic boundary connections also need the direction toward the other endpoint to compute an intersection; an id does not always resolve to one fixed point.
 
 The next diagram uses the declaration array `[Path(a, b), Node a, Node b]` within one scope. The path precedes both nodes, but traversal only enqueues it instead of immediately looking up its endpoints.
 

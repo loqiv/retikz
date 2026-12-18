@@ -1,36 +1,42 @@
-import { defineFieldOrder } from '@retikz/data';
-import { Plot, IntervalMark, PlotAxis, PlotScale } from '@retikz/plot-react';
 import type { FC } from 'react';
 
-import { versionRows } from './version-order.data';
+import type { Lang } from '@/i18n';
+import { DataTransformComparison } from '@/modules/docs/components/data-transform-comparison';
 
-/** 以长度比较类别，等长标签保持出现序 */
-const labelLength = defineFieldOrder({
-  name: 'labelLength',
-  compare: (a, b) => String(a).length - String(b).length,
-});
-/** 运行时选择具名分类顺序 */
-export type VersionOrderPreviewProps = { order: string };
-/** 内置与自定义通过同一个 order 字段消费 */
+import { versionOrderDomainOf, versionRows } from './version-order.data';
+import { versionOrderI18n } from './version-order.i18n';
+
+/** 运行时选择具名分类顺序与语言 */
+export type VersionOrderPreviewProps = { order: string; lang?: Lang };
+
+/** 内置与自定义比较器通过同一个 resolveCategoryDomain 入口消费 */
 export const VersionOrderPreview: FC<VersionOrderPreviewProps> = props => {
-  const { order } = props;
-  return (
-    <Plot
-      rows={versionRows}
-      model={[
-        { name: 'version', type: 'categorical', order },
-        { name: 'value', type: 'continuous' },
-      ]}
+  const { order, lang = 'zh' } = props;
+  const i18n = versionOrderI18n[lang];
+  const domain = versionOrderDomainOf(order);
+  const domainRows = domain.map((version, index) => ({ index: index + 1, version }));
 
-      width={410}
-      height={250}
-      style={{ maxWidth: '100%', height: 'auto' }}
-      definitions={{ fieldOrders: [labelLength] }}
-    >
-      <IntervalMark encodings={{ color: 'version', position: { x: { field: 'version' }, y: { field: 'value' } } }} />
-      <PlotScale dimension="y" type="linear" domainPadding={0} />
-      <PlotAxis dimension="x" />
-      <PlotAxis dimension="y" grid />
-    </Plot>
+  return (
+    <DataTransformComparison
+      source={{
+        dataReference: 'version-order-source',
+        rows: versionRows,
+        columns: ['version', 'value'].map(field => ({ id: field, field, header: field })),
+        caption: i18n.sourceCaption,
+        columnWidth: 78,
+        highlight: { columnIds: ['version'] },
+      }}
+      result={{
+        dataReference: 'version-order-domain',
+        rows: domainRows,
+        columns: ['index', 'version'].map(field => ({ id: field, field, header: field })),
+        caption: i18n.resultCaption,
+        columnWidth: 78,
+        highlight: { columnIds: ['index', 'version'] },
+      }}
+      host="resolveCategoryDomain"
+      operation={order === 'labelLength' ? 'custom' : 'order'}
+      context={order}
+    />
   );
 };

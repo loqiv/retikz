@@ -1,3 +1,4 @@
+import type { CompositeLayout, LayoutChildHandle } from '@retikz/core';
 import type {
   CompositeCoreProviderKey,
   CoreDependencyProvider,
@@ -52,7 +53,7 @@ const createTestDiagramFoundationDefinition = (
     namespace: 'diagram-test',
     type: 'foundation',
     schema: TestDiagramFoundationSchema,
-    compile: (source, context) => {
+    prepare: (source, context) => {
       const resolution = resolveLaneFoundation(
         {
           ...(source.presentation === undefined ? {} : { presentation: source.presentation }),
@@ -62,11 +63,24 @@ const createTestDiagramFoundationDefinition = (
         { theme: context.theme, laneThemeDefinitions: options.laneThemeDefinitions },
       );
       const surface = lowerLaneFoundation(resolution, source.drawing);
-      const result = context.layoutChild(surface, proposal ?? context.proposal);
+      return context.getOrCreateChild('surface', () => surface);
+    },
+    layout: (handle, request, context) => {
+      const result = context.tryLayoutChild(handle, proposal ?? request.proposal);
       if (result.kind === LayoutChildProbeKind.Failed) return context.raise(result.failure);
 
-      return { children: [context.replay(result.result)] };
+      return {
+        kind: 'layout',
+        layout: {
+          allocationBounds: context.getAllocationBounds(result.result),
+          placements: [{ layout: result.result }],
+          outputInput: result.result,
+        },
+      };
     },
+    compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+      children: [ctx.placeChild(outputInput)],
+    }),
   });
 
 const createTestDiagramFoundationProvider = (

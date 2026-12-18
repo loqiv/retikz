@@ -109,14 +109,14 @@ const lowerOptionsOf = (props: TableCommonProps): TablesLoweringOptions => ({
   tableThemeDefinitions: props.tableThemeDefinitions,
   formatDefinitions: props.formatDefinitions,
   fieldOrderDefinitions: props.fieldOrderDefinitions,
-  transformDefinitions: props.transformDefinitions,
-  statisticsReducerDefinitions: props.statisticsReducerDefinitions,
-  rowSelectorDefinitions: props.rowSelectorDefinitions,
-  regressionDefinitions: props.regressionDefinitions,
-  transformImplementations: props.transformImplementations,
-  statisticsReducerImplementations: props.statisticsReducerImplementations,
-  rowSelectorImplementations: props.rowSelectorImplementations,
-  regressionImplementations: props.regressionImplementations,
+  dataTransformDefinitions: props.dataTransformDefinitions,
+  dataReducerDefinitions: props.dataReducerDefinitions,
+  dataSelectorDefinitions: props.dataSelectorDefinitions,
+  dataRegressionDefinitions: props.dataRegressionDefinitions,
+  dataTransformImplementations: props.dataTransformImplementations,
+  dataReducerImplementations: props.dataReducerImplementations,
+  dataSelectorImplementations: props.dataSelectorImplementations,
+  dataRegressionImplementations: props.dataRegressionImplementations,
 });
 
 /** 统一提取 `<DetailTable>` 的 `columns` 属性或 `<DetailColumn>` 子节点 */

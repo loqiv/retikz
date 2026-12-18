@@ -2,7 +2,8 @@ import type { CompositeArtifactOf, CompositeDefinition, CoreDependencyProvider }
 import { defineComposite } from '@retikz/core';
 
 import { LAYOUT_NAMESPACE, LayoutType, createLayoutCompositeProvider } from '../_layout';
-import { compileFlexLayout } from './pipeline';
+import { prepareFlex, layoutFlex, composeFlex } from './pipeline';
+import type { FlexLayoutOutput, FlexStructure } from './pipeline';
 import { FlexLayoutArtifactSchema, FlexLayoutSchema } from './schema';
 import type { FlexLayoutArtifact, IRFlexLayout } from './schema';
 
@@ -12,6 +13,8 @@ export type InputFlexLayoutConfig = Omit<IRFlexLayout, 'namespace' | 'type'>;
 /** Flex 布局的复合组件定义，关联输入校验 Schema、编译管线与编译产物 Schema */
 export const flexLayoutDefinition: CompositeDefinition<
   IRFlexLayout,
+  FlexStructure,
+  FlexLayoutOutput,
   typeof LAYOUT_NAMESPACE,
   typeof LayoutType.Flex,
   FlexLayoutArtifact
@@ -19,7 +22,9 @@ export const flexLayoutDefinition: CompositeDefinition<
   namespace: LAYOUT_NAMESPACE,
   type: LayoutType.Flex,
   schema: FlexLayoutSchema,
-  compile: compileFlexLayout,
+  prepare: prepareFlex,
+  layout: layoutFlex,
+  compose: composeFlex,
   artifactSchema: FlexLayoutArtifactSchema,
 });
 

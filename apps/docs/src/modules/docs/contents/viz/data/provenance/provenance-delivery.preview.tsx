@@ -1,5 +1,5 @@
 import type { DataLineageEvent } from '@retikz/data';
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -13,7 +13,7 @@ export type ProvenanceDeliveryPreviewProps = { sink: boolean; retain: boolean; l
 export const ProvenanceDeliveryPreview: FC<ProvenanceDeliveryPreviewProps> = props => {
   const { sink, retain, lang } = props;
   const delivered: Array<DataLineageEvent> = [];
-  const { rows, lineage } = applyTransforms(sourceRows, provenanceOperationsOf('summarize'), {
+  const { rows, lineage } = applyDataTransforms(sourceRows, provenanceOperationsOf('summarize'), {
     provenance: true,
     lineage: { ...(sink ? { sink: event => delivered.push(event) } : {}), retainEvents: retain },
   });

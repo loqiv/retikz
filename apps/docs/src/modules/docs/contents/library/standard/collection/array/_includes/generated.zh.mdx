@@ -557,14 +557,22 @@ export type IRArrayIndexStyle = input<typeof ArrayIndexStyleSchema>;
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"arrayDefinition"} path={"packages/library/standard/src/collection/array/composite.ts"} startLine={10}>arrayDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"arrayDefinition"} path={"packages/library/standard/src/collection/array/composite.ts"} startLine={12}>arrayDefinition</ApiSourceLink>
 
 ```ts
-export const arrayDefinition: CompositeDefinition<IRArray, 'standard', 'array'> = defineComposite({
-  namespace: 'standard',
-  type: 'array',
+export const arrayDefinition: CompositeDefinition<
+  IRArray,
+  CanonicalArray,
+  CellOutput,
+  typeof STANDARD_NAMESPACE,
+  typeof StandardType.Array
+> = defineComposite({
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.Array,
   schema: ArraySchema,
-  compile: compileArray,
+  prepare: prepareArray,
+  layout: layoutArray,
+  compose: composeCells,
 });
 ```
 

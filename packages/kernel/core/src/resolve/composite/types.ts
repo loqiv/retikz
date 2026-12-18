@@ -1,7 +1,16 @@
 import type { JsonValue } from '@retikz/foundation';
 import type { ZodType } from 'zod';
 
-import type { AnyCompositeDefinition, CompositeCompileContext, CompositeEvaluationResult } from '../../contract';
+import type {
+  AnyCompositeDefinition,
+  CompositeStructureContext,
+  CompositeLayoutContext,
+  CompositeOutputContext,
+  CompositeLayout,
+  CompositeLayoutRequest,
+  CompositeLayoutResult,
+  CompositeOutput,
+} from '../../contract';
 import type { IRComposite } from '../../schemas';
 
 /** 复合组件定义的查找结果 */
@@ -25,12 +34,21 @@ export type CompositeBinding =
       source: IRComposite;
       /** 组件定义声明的完整 IR schema */
       schema: ZodType;
-      /** 接收已解析的组件 IR 并执行编译的回调 */
-      compile: (
-        ir: unknown,
-        context: CompositeCompileContext,
+      /** 已擦除类型的结构声明回调 */
+      prepare: (composite: unknown, context: CompositeStructureContext, memo?: object) => unknown;
+      /** 已擦除类型的按需布局回调 */
+      layout: (
+        structure: unknown,
+        request: CompositeLayoutRequest,
+        context: CompositeLayoutContext,
+      ) => CompositeLayoutResult<unknown>;
+      /** 已擦除类型的正式输出回调 */
+      compose: (
+        structure: unknown,
+        selected: CompositeLayout<unknown>,
+        context: CompositeOutputContext,
         memo?: object,
-      ) => CompositeEvaluationResult<JsonValue, object>;
+      ) => CompositeOutput<JsonValue, object>;
       /** 用于校验组件附加产物的可选 schema */
       artifactSchema?: ZodType<JsonValue>;
     };

@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataStackTransform } from '@retikz/data';
 
 import { numericRowsOf } from './numeric-derivation.data';
@@ -27,4 +27,4 @@ export const numericStackOperationOf = (values: NumericStackValues): IRDataStack
 });
 /** 执行当前控件对应的真实变换 */
 export const numericStackResultOf = (values: NumericStackValues): Array<DataRecord> =>
-  applyTransforms(numericStackRowsOf(), [numericStackOperationOf(values)]).rows;
+  applyDataTransforms(numericStackRowsOf(), [numericStackOperationOf(values)]).rows;

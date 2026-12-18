@@ -7,7 +7,7 @@ description: 纵贯 Path 在 Core 中的声明解析与编译流程：路径定�
 
 ## 数据结构与转换主链
 
-一条路径在 Core 中依次经历三态数据结构：作者书写的 <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={109}>`IRPath`</ApiSourceLink>、绑定路径定义并补全默认样式的 <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={329}>`PathResolution`</ApiSourceLink>（内含 <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={169}>`CanonicalPath`</ApiSourceLink>），以及最终交付目标绑定、图元与可选描边分片的 <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={153}>`CompiledPath`</ApiSourceLink>：
+一条路径在 Core 中依次经历三态数据结构：作者书写的 <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={109}>`IRPath`</ApiSourceLink>、绑定路径定义并补全默认样式的 <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={329}>`PathResolution`</ApiSourceLink>（内含 <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={169}>`CanonicalPath`</ApiSourceLink>），以及最终交付目标绑定、图元与可选描边分片的 <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={167}>`CompiledPath`</ApiSourceLink>：
 
 <DocColumns cols={3}>
 <DocColumn title="IRPath" description="作者声明的路径步骤、装饰与样式简写">
@@ -48,11 +48,12 @@ PathResolution
 
 ```text showLineNumbers={false}
 CompiledPath
-├── targets (Map<path, Target>)
+├── targetMap (ReadonlyMap<string, TargetResolution>)
+├── layout (PreparedPathLayout | null)
 ├── emit (PathEmitOutput | null)
 │   ├── primitives[]
 │   └── boundsPoints[]
-├── stroke? (PreparedStrokePath)
+├── stroke? (PreparedStrokePathCompilation)
 │   ├── layout (overall / geometry /
 │   │   metrics / positions / labels /
 │   │   marks / body)
@@ -76,11 +77,11 @@ CompiledPath
 | **参与策略**   | `paintOnly`、`pointerEvents`                  | 独立控制是否跳过边界/布局贡献与禁用指针命中；解析 provider 前自动剥离，组装输出时附加到路径图元                 |
 | **外部数据**   | `meta`                                        | 承载附加给路径的自定义 JSON 元数据；不参与几何与装饰计算，解析与编译期原样透传至 Scene 图元                     |
 
-这三层数据由 <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={471}>`resolvePath`</ApiSourceLink> 与 <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink>（内部串联目标绑定与定义编译，内置 `stroke` 复用 `emitStroke`）分两跳完成转换；下方汇入的 <ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={143}>`PreparedPathCompilation`</ApiSourceLink> 允许跳过已验证的 `targets`、`stroke` 或 `emit` 切片：
+`resolvePath` 绑定定义。编译器先绑定目标，再运行 `definition.layout` 获取局部几何。只有选中的结果才进入 `definition.emit`，由宿主统一包装。
 
 <ComponentPreview files="path-flow" mode="simple" type="flow" />
 
-注意 `compilePath` 内的 `emitDefinedPath`：自定义 `kind` 可以调用 `context.emitStroke()` 复用内置描边，也可以完全自绘几何并返回结构化图元。
+自定义路径在布局阶段调用 `layoutStroke`，在输出阶段用 `emitPart` 消费对应片段，也可以自己绘制。
 
 ## 声明解析：策略断言、定义绑定与按需装饰
 
@@ -100,57 +101,25 @@ CompiledPath
 
 ## 编译求值：目标绑定、宿主协议与切片跳过
 
-进入编译阶段，<ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink> 将路径编译拆为两段，并围绕三层切片支持增量短路：
-
-- **`targets`**（目标绑定）：引用就绪后把七类步骤目标按步骤位置解析成查询表；命中 `prepared.targets` 时直接跳过引用查询并回填上次的目标结果；
-- **`emitDefinedPath`**（受控宿主编译）：为路径定义派生隔离上下文并执行内置描边（可消费 `prepared.stroke` 分片）或自定义绘制，最后整理快照输出；
-- **`prepared.emit` 顶层短路**：调用方已确认完整输出（含合法空绘制 `null`）有效时，直接跳过目标绑定与定义编译。
+路径编译由同级入口 <ApiSourceLink label="layoutPath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={30}>`layoutPath`</ApiSourceLink> 与 <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={78}>`compilePath`</ApiSourceLink> 驱动：只求尺寸与占位时，调用方直接调 `layoutPath`（不接收 `registerPaint` / `registerClipPath`），由 <ApiSourceLink label="createPathLayoutContext" path="packages/kernel/core/src/compile/path/host/layout.ts" startLine={84}>`createPathLayoutContext`</ApiSourceLink> 提供纯几何与部件布局能力，计算并冻结宿主 `rotate`/`scale` 变换及 `boundsPoints`；正式绘制时，再把返回值作为 `prepared` 传给 `compilePath`，将同一份私有输入与部件选择交给 `definition.emit`。
 
 <ComponentPreview files="path-compile-flow" mode="simple" type="flow" />
 
-<ComponentAlert
-  type="tip"
-  title="为什么 Path 有顶层 prepared.emit 早退，而 Node / Scope 没有？"
-  description={
-    <>
-      Node 与 Scope 需要持续对外发布 <code>layout.overall</code>（几何轮廓、锚点或包络）供其他元素引用，即便命中{' '}
-      <code>emit.overall</code> 仍须保证布局就绪；而 Path 是只消费目标、不对外发布几何轮廓的终结元素，且支持没有{' '}
-      <code>stroke</code> 分层的自定义 <code>kind</code>，因此只要 <code>prepared.emit</code>（含合法 <code>null</code>
-      ）有效，便可在入口直接跳过 <code>bindPathTargets</code> 与定义编译。
-    </>
-  }
-/>
-
-对应到 <ApiSourceLink label="PathCompileContext" path="packages/kernel/core/src/compile/path/types.ts" startLine={86}>`PathCompileContext`</ApiSourceLink>、<ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={143}>`PreparedPathCompilation`</ApiSourceLink> 与 `bindPathTargets` / `emitDefinedPath` 的具体契约如下：
+布局上下文提供 `strokeGeometry`、`materializePath`、`layoutStroke` 与标签布局，返回不透明的 `PathLayoutPart` 且禁止登记绘制资源；输出上下文只提供懒加载 `appearance` 与按选择验真的 `emitPart`，不能修改已冻结的占位与变换。两个上下文均在各自回调结束时立刻失效。
 
 <ComponentPreview files="path-compile" mode="simple" type="code" />
 
-下面先梳理 `Prepared` 缓存命中路径，再按执行顺序拆解目标索引、宿主协议与内置 `stroke` 的源码实现（面向使用者的游标行为、节点裁剪、标签断线与箭头缩短示例见[组件 / Path 实现原理](/kernel/components/path/mechanism)）。
+### 已准备的目标与布局
 
-### `Prepared` 缓存命中与切片复用
+`PreparedPathCompilation` 可保存已经核实的目标绑定、布局与绘制分片：单改颜色/透明度可沿用布局（标签在发射期按本轮最新颜色重解析样式，不重排版），线宽或描边开关变化则需重跑布局。没有描边片段也能独立复用自定义布局。
 
-Core 本身不持有跨次状态，但 <ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={143}>`PreparedPathCompilation`</ApiSourceLink> 与内置描边的 <ApiSourceLink label="PreparedStrokePathCompilation" path="packages/kernel/core/src/compile/path/stroke/types.ts" startLine={184}>`PreparedStrokePathCompilation`</ApiSourceLink> 提供了从顶层整体短路到逐条标签/标记的多级命中点，让调用方按实际变更范围跳过对应计算：
+入口 `layoutPath` 对 `prepared` 执行强一致性校验，违反即抛契约错误：
+
+- 传入已求 `layout`（含 `null`）时必须配套 `targetMap`（空 Map 合法），且非空 `layout` 须通过内部 `WeakMap` 验真为当前 `PathDefinition` 产出；
+- 传入已求 `emit`（含 `null`）时必须配套 `layout` 且两者空值状态一致，禁止用旧绘制反推布局；
+- 传入 `stroke.emit.overall` 时必须配套 `stroke.layout.overall`。
 
 <ComponentPreview files="path-prepared-flow" mode="simple" type="flow" />
-
-下表汇总全部可命中项的相对计算开销（参考 <ApiSourceLink label="path.bench.ts" path="packages/kernel/core/benchmarks/compile/path.bench.ts" startLine={1}>`path.bench.ts`</ApiSourceLink> 多类典型负载表现）与主要计算点：
-
-| 缓存分类        | 缓存属性                         | 计算开销 | 简易说明                                                               |
-| --------------- | -------------------------------- | -------- | ---------------------------------------------------------------------- |
-| **整体**        | `emit`                           | 高       | 顶层短路（含合法 `null`），跳过目标绑定、宿主协议与全部 `stroke` 编译  |
-| `顶层`          | `targets`                        | 中低     | 七类步骤目标的引用查询、坐标求值与路径索引回写（空 Map 亦有效）        |
-| `stroke.layout` | `overall`                        | 高       | 整段描边布局短路，跳过几何、弧长、装饰与主线裁切                       |
-|                 | `geometry`                       | 中高     | 步骤游标降级、节点连接面裁剪与折角圆角双命令改写（`null` 表示空几何）  |
-|                 | `metrics` / `originalMetrics`    | 中高     | 按需构建路径弧长累加采样模型；仅圆角变更时可保留 `originalMetrics`     |
-|                 | `positions`                      | 中低     | 双模式（`original` / `effective`）沿线定位索引构建                     |
-|                 | `labels`（`steps[i]`/`host[i]`） | 中       | 逐条标签的文本测量（`measurement`）与沿线偏移采样（`placement`）       |
-|                 | `marks[i].placement`             | 中低     | 逐条沿线标记的采样点定位与切向朝向变换                                 |
-|                 | `body`                           | 中       | 端点箭头退缩接触、保护区构造、断口区间合并与曲线保形切分               |
-| `stroke.emit`   | `overall`                        | 高       | 在 `compileStrokePath` 入口直接短路，连同 `stroke.layout` 一并跳过     |
-|                 | `body`                           | 中       | 端点箭头求值、路径外观资源登记与主线分段/箭头图元生成                  |
-|                 | `arrows`（`start`/`end`）        | 低       | 仅 `body` 未命中时生效，跳过首尾箭头 provider 局部图元生成             |
-|                 | `labels`（`steps[i]`/`host[i]`） | 中低     | 逐条跳过原点文本/公式图元（`content`）或已放置完整标签（`overall`）    |
-|                 | `marks[i]`                       | 中低     | 逐条跳过标记局部 provider 图元（`content`）或外观物化分组（`overall`） |
 
 ### `bindPathTargets`：属性路径索引与游标延迟展开
 
@@ -163,23 +132,21 @@ Core 本身不持有跨次状态，但 <ApiSourceLink label="PreparedPathCompila
 
 ### `emitDefinedPath`：受控宿主边界与输出快照
 
-函数 <ApiSourceLink label="emitDefinedPath" path="packages/kernel/core/src/compile/path/host/emit.ts" startLine={32}>`emitDefinedPath`</ApiSourceLink> 为内置 `stroke` 与自定义路径 `kind` 提供统一的受控执行边界，并把产出整理为稳定输出：
+函数 <ApiSourceLink label="emitDefinedPath" path="packages/kernel/core/src/compile/path/host/emit.ts" startLine={45}>`emitDefinedPath`</ApiSourceLink> 为内置 `stroke` 与自定义路径 `kind` 提供统一的受控执行边界，并把产出整理为稳定输出：
 
 <ComponentPreview files="path-emit-defined" mode="simple" type="flow" />
-
-- **避免重复包装**：内置描边返回的结果已经带好外层变换与元数据，直接交付即可；只有自定义路径自绘的裸图元，才需要调用宿主包装器补齐变换和元数据，避免套两层壳。
-- **区分「画出来是空的」和「还没算」**：返回 `null` 表示已经算过、且这条路径合法不产生任何图形（例如零长度路径）；`undefined` 才表示没有提供缓存、需要重新编译。
-- **不处理跨元素等待与失效**：前向引用路径的排队等待、目标节点就绪后回填以及跨轮缓存失效判定，都由上层 Reconciler 负责（见 [执行 / 编译调度](/kernel/packages/reconciler/execute-scheduling)）。
+宿主为内置与自定义图元统一应用整条路径的旋转、缩放与元数据。布局返回 `null`
+表示已求空，不是缓存缺失。前向引用与跨轮失效归 Reconciler。
 
 ## 内置 `stroke`：`layoutStrokePath` 与 `emitStrokePath` 源码管线
 
-Core 将「通用 Path 宿主协议」与「内置 `stroke` 算法」彻底分开：任何自定义路径 `kind`（如 Ribbon、双线、弹簧线）都接入同一 `PathDefinition` 宿主边界，只有内置 `stroke`（或显式调用 `context.emitStroke()` 的定义）才会进入 <ApiSourceLink label="compileStrokePath" path="packages/kernel/core/src/compile/path/stroke/compile.ts" startLine={8}>`compileStrokePath`</ApiSourceLink> 标准描边管线。该管线与 `Node` 一样拆为 **`layoutStrokePath`**（几何、按需弧长、装饰与主线裁切）和 **`emitStrokePath`**（三路图元与包装）两段，每段均支持 `overall` 整体短路或逐项切片复用：
+Core 将「通用 Path 宿主协议」与「内置 `stroke` 算法」彻底分开：任何自定义路径 `kind`（如 Ribbon、双线、弹簧线）都接入同一 `PathDefinition` 宿主边界，只有内置 `stroke`（或显式调用 `context.layoutStroke()` 的定义）才会进入标准描边管线——布局阶段由 `host/layout.ts` 直接调用 **`layoutStrokePath`**（几何、按需弧长、装饰与主线裁切），发射阶段由 `host/emit.ts` 的 `emitPart` 直接调用 **`emitStrokePath`**（三路图元生成），每段均支持 `overall` 整体短路或逐项切片复用：
 
 <ComponentPreview files="path-stroke-flow" mode="simple" type="flow" />
 
 ### 几何降级、双版本命令与按需弧长模型
 
-在 <ApiSourceLink label="layoutStrokePath" path="packages/kernel/core/src/compile/path/stroke/layout.ts" startLine={17}>`layoutStrokePath`</ApiSourceLink> 的前半段，Core 按需构造几何与参数化采样模型：
+在 <ApiSourceLink label="layoutStrokePath" path="packages/kernel/core/src/compile/path/stroke/layout.ts" startLine={19}>`layoutStrokePath`</ApiSourceLink> 的前半段，Core 按需构造几何与参数化采样模型：
 
 <ComponentPreview files="path-stroke-geometry" mode="simple" type="flow" />
 
@@ -195,7 +162,8 @@ Core 将「通用 Path 宿主协议」与「内置 `stroke` 算法」彻底分�
 
 - **先给箭头留保护区，再切分可见线身**：算出首尾箭头需要往里退缩多少后，会在路径两端划出一段保护区，确保打断主线的标签缺口不会把箭头尖端切坏；接着把箭头退缩和标签缺口合在一起，沿着原曲线精准切出可见线段（路径太短时箭头自动等比缩小，零长度则省略）。
 - **命中主线缓存连带省掉箭头与外观计算**：路径的外观与端点箭头按需延迟计算；如果主线图元已经命中缓存，连端点箭头和样式准备都无需重跑，直接复用。
-- **汇总真实可见边界并套壳**：把路径骨架点、标签范围、标记落点和标记图形的实际包围盒合并在一起，最后统一套上整条路径的旋转、缩放与元数据输出。
+- **沿线 Mark 的隔离预发射与正式重绑**：由于沿线标记（`marks`）的图元包络参与路径占位而 `MarkDefinition` 未拆阶段，<ApiSourceLink label="measureStrokeMarkBounds" path="packages/kernel/core/src/compile/path/stroke/decoration/decorations.ts" startLine={162}>`measureStrokeMarkBounds`</ApiSourceLink> 在布局阶段通过 <ApiSourceLink label="emitLocalMarkVisual" path="packages/kernel/core/src/compile/path/stroke/decoration/marks.ts" startLine={81}>`emitLocalMarkVisual`</ApiSourceLink> 借助隔离的本地 `PaintRegistry` 预发射 `MarkVisual` 算包络并收集传递资源闭包；到正式发射阶段，<ApiSourceLink label="bindMarkVisual" path="packages/kernel/core/src/compile/path/stroke/decoration/marks.ts" startLine={182}>`bindMarkVisual`</ApiSourceLink> 对标准宿主经 <ApiSourceLink label="findCanonicalImporter" path="packages/kernel/core/src/compile/resource/registration.ts" startLine={19}>`findCanonicalImporter`</ApiSourceLink> 直接导入资源并复用原图元，对自定义宿主则重新登记 paint、校验同一局部 ID 不存在冲突绑定，并仅重绑图元 `fill`/`stroke`（含嵌套 `group` 与路径箭头 `marker`）而不改动 `meta`。
+- **汇总真实可见边界并套壳**：把路径骨架点、标签范围、标记落点和标记图形的实际包围盒合并在一起，在 `layoutPath` 冻结宿主变换，再于 `emitDefinedPath` 复用同一变换与元数据输出。
 
 ## 延伸阅读
 

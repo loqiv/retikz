@@ -2,6 +2,37 @@ import { translateLayoutApiReference } from './layout.en';
 
 /** 布局组件公开说明的受审阅英文翻译 */
 const translations: Readonly<Record<string, string>> = {
+  '使用与 Flex 组件相同的求解器按需分配一组直接子项':
+    'Solves a group of direct children on demand with the Flex solver.',
+  '使用与 Grid 组件相同的求解器按需分配一组直接子项':
+    'Solves a group of direct children on demand with the Grid solver.',
+  '共享 Flex 或 Grid 分配算法的数值分组计算函数签名':
+    'Numeric group calculator using the Flex or Grid allocation algorithm',
+  '数值分组求解上下文；分组键仅在当前实例内有效，显式输入须覆盖回调读取的非追踪数据':
+    'Numeric group context. Keys are local to one instance. Include all untracked callback dependencies in the inputs.',
+  按稳定键与显式参数获取或计算可跨请求复用的领域事实:
+    'Gets or computes a reusable layout fact by stable key and explicit inputs',
+  实例内稳定且非空的逻辑分组标识键: 'Stable, nonempty group key within this instance',
+  覆盖回调闭包所读非追踪数据的显式依赖列表: 'Explicit dependencies for untracked values read by callbacks',
+  数值分组的完整布局结果及按来源序排列的各项最终选择: 'Full group layout and final item selections in source order',
+  '调用方在各项 `layout` 回调中返回的选择结果类型': 'Selection returned by each item’s `layout` callback',
+  '容器对外发布的对齐参考线，省略表示无对齐线': 'Alignment guides exposed by the container. Omit when there are none.',
+  容器自身的局部占位边界: 'Local allocation bounds of the container',
+  扣除内边距后的内容区域边界: 'Content bounds after subtracting padding',
+  按来源顺序排列的各项放置几何及其最终选择: 'Item placements and final selections in source order',
+  '数值求解的直接子项配置，最终选择由调用方拥有':
+    'Direct child input for the numeric solver. The caller owns the final selection.',
+  '底层 Flex 或 Grid 项配置类型': 'Underlying Flex or Grid item options',
+  '调用方在 `layout` 中附带的私有选择结果类型': 'Caller-owned selection returned by `layout`',
+  '槽位、实际外框和放置均使用父容器局部坐标，按来源顺序提供':
+    'Slots, actual bounds and placements in parent-local coordinates, in source order',
+  平移至容器局部空间后的子项实际占位边界: 'Actual allocation bounds translated into container-local coordinates',
+  子项在容器内的稳定标识键: 'Stable item key within the container',
+  子项在容器局部空间中的分配槽位矩形: 'Allocated slot rectangle in container-local coordinates',
+  子项在原始声明列表中的零基索引: 'Zero-based item index in source order',
+  从子项局部原点到容器局部坐标的平移量: 'Translation from the item origin to container-local coordinates',
+  '只承载布局几何，不携带选择、绘制或发布权的领域投影键':
+    'Projection key for layout geometry only. It grants no selection, drawing or publication rights.',
   '声明一维弹性布局容器的 React 组件，按主轴方向排列子项并支持换行、伸缩与对齐':
     'React component that arranges flex items along a main axis with wrapping, growth, shrinking and alignment',
   '`FlexLayout` 的组件属性，继承 `FlexLayoutOptions` 的容器尺寸、主轴方向、换行、间距、对齐与辅助参考线配置':

@@ -1,7 +1,8 @@
-import { normalizeBranchDiagram } from '@retikz/lane-vanilla/branch';
-import { BranchDiagramSchema } from '@retikz/lane/branch';
+import { resolveCoreProviderDependencies } from '@retikz/core';
+import { branchDiagram, normalizeBranchDiagram } from '@retikz/lane-vanilla/branch';
+import { BranchDiagramSchema, createBranchDiagramProviderContribution } from '@retikz/lane/branch';
 import { convertReactToInputScene } from '@retikz/react';
-import { normalizeScene } from '@retikz/vanilla';
+import { compileToScene, normalizeScene } from '@retikz/vanilla';
 import { createElement } from 'react';
 import { expect, it } from 'vitest';
 
@@ -24,7 +25,7 @@ it('将 React 关键元数据保留在持久节点和分支 props 之外', () =>
   expect(Object.getOwnPropertyNames(source.branches[0])).toEqual(['id', 'nodes']);
 });
 
-it('通过相同的 Vanilla 源保留共享有序分支', () => {
+it('React、Vanilla 与直接 IR 保留同一有序分支的编译结果', () => {
   const input = convertReactToInputScene(
     <BranchDiagram mainBranch="main">
       <BranchNode id="a" labels={[{ text: 'A' }]} />
@@ -33,13 +34,32 @@ it('通过相同的 Vanilla 源保留共享有序分支', () => {
     </BranchDiagram>,
   );
   const result = normalizeScene(input);
-  const vanilla = normalizeBranchDiagram({
+  const branch = {
     mainBranch: 'main',
     nodes: [{ id: 'a', labels: [{ text: 'A' }] }, { id: 'b' }],
     branches: [{ id: 'main', nodes: ['a', 'b'] }],
-  });
+  };
+  const direct = BranchDiagramSchema.parse(normalizeBranchDiagram(branch));
 
-  expect(BranchDiagramSchema.parse(result.ir.children[0])).toEqual(BranchDiagramSchema.parse(vanilla));
+  expect(BranchDiagramSchema.parse(result.ir.children[0])).toEqual(direct);
+  const reconciler = { shouldCaptureArtifacts: true };
+  const reactResult = compileToScene(input, { reconciler });
+  const vanillaResult = compileToScene({ type: 'scene', children: [branchDiagram(branch)] }, { reconciler });
+  const irResult = compileToScene(
+    { type: 'scene', children: [direct] },
+    {
+      compile: resolveCoreProviderDependencies({ contributions: [createBranchDiagramProviderContribution()] }),
+      reconciler,
+    },
+  );
+  expect(reactResult.scene).toEqual(irResult.scene);
+  expect(reactResult.artifacts?.map(artifact => artifact.value)).toEqual(
+    irResult.artifacts?.map(artifact => artifact.value),
+  );
+  expect(vanillaResult.scene).toEqual(irResult.scene);
+  expect(vanillaResult.artifacts?.map(artifact => artifact.value)).toEqual(
+    irResult.artifacts?.map(artifact => artifact.value),
+  );
 });
 
 it('拒绝任意子内容和嵌入的宿主属性', () => {

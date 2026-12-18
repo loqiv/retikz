@@ -4,7 +4,7 @@ import * as plot from '../src';
 
 describe('@retikz/plot 公开接口', () => {
   it('将数据转换定义保存在其所属的包中', () => {
-    expect(plot).not.toHaveProperty('TransformSchema');
+    expect(plot).not.toHaveProperty('DataTransformSchema');
     expect(plot).not.toHaveProperty('StackTransformSchema');
     expect(plot).not.toHaveProperty('PlotTransform');
     expect(plot).not.toHaveProperty('resolvePlotTransformRegistry');

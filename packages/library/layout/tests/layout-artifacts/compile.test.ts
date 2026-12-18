@@ -1,3 +1,5 @@
+import { naturalLayoutProposal } from '@retikz/core';
+import type { CompositeLayout, CompositeOutputContext, LayoutChildHandle } from '@retikz/core';
 import type { IRChild, IRScene } from '@retikz/core';
 import {
   BuiltinLayoutAlignmentGuideName,
@@ -10,12 +12,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { literal, number, string } from 'zod';
 
-import type {
-  FlexLayoutCompileArtifact,
-  GridLayoutCompileArtifact,
-  OverlayLayoutCompileArtifact,
-  compileOverlayLayout,
-} from '../../src';
+import type { FlexLayoutCompileArtifact, GridLayoutCompileArtifact, OverlayLayoutCompileArtifact } from '../../src';
 import {
   createFlexLayout,
   createGridLayout,
@@ -33,7 +30,6 @@ import {
   LayoutSizeParticipation,
   overlayLayoutDefinition,
   OverlayPlacementKind,
-  placeLayoutChild,
   trackLayoutDefinition,
 } from '../../src';
 import { sortLayoutSpacing } from '../../src/_layout/artifact';
@@ -58,33 +54,47 @@ const ArtifactLeafDefinition = defineComposite({
   namespace: 'layout-artifact-test',
   type: 'leaf',
   schema: ArtifactLeafSchema,
-  compile: (node, context) => ({
-    allocationBounds: {
-      x: node.originX,
-      y: node.originY,
-      width: node.width,
-      height: node.height,
-    },
-    alignmentGuides: [
-      ...(node.firstBaseline === undefined
-        ? []
-        : [
-            {
-              name: BuiltinLayoutAlignmentGuideName.FirstBaseline,
-              dimension: LayoutAlignmentGuideDimension.Y,
-              position: node.firstBaseline,
-            } as const,
-          ]),
-      ...(node.lastBaseline === undefined
-        ? []
-        : [
-            {
-              name: BuiltinLayoutAlignmentGuideName.LastBaseline,
-              dimension: LayoutAlignmentGuideDimension.Y,
-              position: node.lastBaseline,
-            } as const,
-          ]),
-    ],
+  prepare: node => node,
+  layout: (node, context) => {
+    const geometry = {
+      allocationBounds: {
+        x: node.originX,
+        y: node.originY,
+        width: node.width,
+        height: node.height,
+      },
+      alignmentGuides: [
+        ...(node.firstBaseline === undefined
+          ? []
+          : [
+              {
+                name: BuiltinLayoutAlignmentGuideName.FirstBaseline,
+                dimension: LayoutAlignmentGuideDimension.Y,
+                position: node.firstBaseline,
+              } as const,
+            ]),
+        ...(node.lastBaseline === undefined
+          ? []
+          : [
+              {
+                name: BuiltinLayoutAlignmentGuideName.LastBaseline,
+                dimension: LayoutAlignmentGuideDimension.Y,
+                position: node.lastBaseline,
+              } as const,
+            ]),
+      ],
+    };
+    if (context.kind === 'contribution') {
+      const { axis } = context;
+      const { width, height } = geometry.allocationBounds;
+      return {
+        kind: 'contribution',
+        contribution: axis === 'x' ? { axis, width } : axis === 'y' ? { axis, height } : { axis, width, height },
+      };
+    }
+    return { kind: 'layout', layout: { ...geometry, outputInput: undefined } };
+  },
+  compose: (node, _, context) => ({
     children: [
       context.createScope(
         { id: node.id },
@@ -710,13 +720,14 @@ describe('布局编译产物', () => {
       const observedGuides: Array<unknown> = [];
       const wrapped = {
         ...sample.definition,
-        compile: (node: never, context: Parameters<typeof compileOverlayLayout>[1]) => {
-          const result = (sample.definition.compile as typeof compileOverlayLayout)(node, context);
-          if (!('kind' in result)) {
+        compose: (node: never, selected: CompositeLayout<never>, context: CompositeOutputContext) => {
+          const result = sample.definition.compose(node, selected, context);
+          const layout: CompositeLayout<unknown> = selected;
+          {
             observedArtifacts.push(result.artifact);
             observedHasArtifactKey.push('artifact' in result);
-            observedBounds.push(result.allocationBounds);
-            observedGuides.push(result.alignmentGuides);
+            observedBounds.push(layout.allocationBounds);
+            observedGuides.push(layout.alignmentGuides);
           }
           return result;
         },
@@ -849,7 +860,7 @@ describe('布局编译产物', () => {
     ).toThrow(/Layout guides/);
   });
 
-  it('placeLayoutChild 仅在 shouldCaptureArtifacts 开启时构造 baseArtifact', () => {
+  it('仅输出阶段按需读取选中布局的视觉边界', () => {
     const seen: Array<boolean> = [];
     const probe = defineComposite({
       namespace: 'layout-place-test',
@@ -859,16 +870,23 @@ describe('布局编译产物', () => {
         type: literal('host'),
         child: ChildSchema,
       }),
-      compile: (_node, context) => {
-        const placed = placeLayoutChild({
-          context,
-          handle: context.selectSourceChild(['child']),
-          slotBounds: { x: 4, y: 6, width: 20, height: 10 },
-          key: 'item',
-          sourceIndex: 0,
-        });
-        seen.push(placed.baseArtifact !== undefined);
-        return { children: [context.replay(placed.result)] };
+      prepare: (_, ctx) => ctx.getOrCreateChild('item', () => ctx.selectSourceChild(['child'])),
+      layout: (item, _, ctx) => {
+        const selected = ctx.tryLayoutChild(item, naturalLayoutProposal);
+        if (selected.kind === 'failed') return ctx.raise(selected.failure);
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: ctx.getAllocationBounds(selected.result),
+            placements: [{ layout: selected.result }],
+            outputInput: selected.result,
+          },
+        };
+      },
+      compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => {
+        seen.push(ctx.shouldCaptureArtifacts);
+        if (ctx.shouldCaptureArtifacts) expect(ctx.measureVisualBounds(outputInput)).toBeUndefined();
+        return { children: [ctx.placeChild(outputInput)] };
       },
     });
     const scene: IRScene = {

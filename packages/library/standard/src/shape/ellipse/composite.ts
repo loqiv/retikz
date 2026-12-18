@@ -2,6 +2,7 @@ import { defineComposite } from '@retikz/core';
 import type { CoreDependencyProvider } from '@retikz/core';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
 import type { ShapeProperties } from '../_shared';
 import { lowerEllipse } from './pipeline';
 import { EllipseSchema } from './schema';
@@ -12,7 +13,9 @@ export const ellipseDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardType.Ellipse,
   schema: EllipseSchema,
-  compile: (source: IREllipse) => ({ children: [lowerEllipse(source)] }),
+  prepare: (source: IREllipse, context) => context.getOrCreateChild('body', () => lowerEllipse(source)),
+  layout: layoutSingleChild,
+  compose: composeSingleChild,
 });
 
 /**

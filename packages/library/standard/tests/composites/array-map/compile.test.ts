@@ -1,5 +1,6 @@
-import type { AnyCompositeDefinition, IRChild, LayoutChildResult, LayoutProposal } from '@retikz/core';
-import { ChildSchema, CompositeBaseSchema, defineComposite, LayoutChildProbeKind } from '@retikz/core';
+import type { CompositeLayout, CompositeLayoutResult, LayoutChildHandle } from '@retikz/core';
+import type { AnyCompositeDefinition, IRChild, LayoutProposal } from '@retikz/core';
+import { ChildSchema, CompositeBaseSchema, defineComposite } from '@retikz/core';
 import { pathClipDefinition } from '@retikz/extension';
 import { intrinsicLayoutProposal } from '@retikz/layout';
 import { describe, expect, it } from 'vitest';
@@ -25,7 +26,11 @@ const compile = (
   extra: Array<AnyCompositeDefinition> = [],
   customArrayDefinition = arrayDefinition,
 ) => {
-  let observed: LayoutChildResult | undefined;
+  let observed:
+    | (Pick<CompositeLayout<undefined>, 'allocationBounds' | 'alignmentGuides'> & {
+        slotSize: { width: number; height: number };
+      })
+    | undefined;
   const harness = defineComposite({
     namespace: 'cell-test',
     type: 'harness',
@@ -34,14 +39,25 @@ const compile = (
       type: literal('harness'),
       child: ChildSchema,
     }),
-    compile: (node, context) => {
-      const probe = context.layoutChild(node.child, proposal);
-      if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-
-      observed = probe.result;
-
-      return { children: [context.replay(probe.result)] };
+    prepare: (_, ctx) => ctx.getOrCreateChild('subject', () => ctx.selectSourceChild(['child'])),
+    layout: (handle, _, ctx): CompositeLayoutResult<LayoutChildHandle> => {
+      const probe = ctx.tryLayoutChild(handle, proposal);
+      if (probe.kind === 'failed') return ctx.raise(probe.failure);
+      const selected = probe.result;
+      const allocationBounds = ctx.getAllocationBounds(selected);
+      observed = {
+        allocationBounds,
+        slotSize: ctx.getSlotSize(selected),
+        alignmentGuides: ctx.getAlignmentGuides(selected),
+      };
+      return {
+        kind: 'layout',
+        layout: { allocationBounds, placements: [{ layout: selected }], outputInput: selected },
+      };
     },
+    compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+      children: [ctx.placeChild(outputInput)],
+    }),
   });
   const scene = compileTestResult(
     { type: 'scene', version: 1, children: [{ namespace: 'cell-test', type: 'harness', child }] },
@@ -317,28 +333,38 @@ const custom = defineComposite({
     type: literal('foreign'),
     reject: boolean().default(false),
   }),
-  compile: node => {
+  prepare: node => node,
+  layout: (node, context) => {
     if (node.reject) throw new Error('foreign child rejected content');
 
     const bounds = { x: -12, y: 6, width: 20, height: 10 };
 
-    return {
-      allocationBounds: bounds,
-      children: [
-        {
-          type: 'node',
-          id: 'foreign-content',
-          position: [bounds.x + bounds.width / 2, bounds.y + bounds.height / 2],
-          layout: {
-            width: bounds.width,
-            minimumSize: { width: bounds.width, height: bounds.height },
-            padding: 0,
-            margin: 0,
-          },
-        },
-      ],
-    };
+    const geometry = { allocationBounds: bounds };
+    if (context.kind === 'contribution') {
+      const { axis } = context;
+      const { width, height } = geometry.allocationBounds;
+      return {
+        kind: 'contribution',
+        contribution: axis === 'x' ? { axis, width } : axis === 'y' ? { axis, height } : { axis, width, height },
+      };
+    }
+    return { kind: 'layout', layout: { ...geometry, outputInput: bounds } };
   },
+  compose: (_, { outputInput: bounds }: CompositeLayout<{ x: number; y: number; width: number; height: number }>) => ({
+    children: [
+      {
+        type: 'node',
+        id: 'foreign-content',
+        position: [bounds.x + bounds.width / 2, bounds.y + bounds.height / 2],
+        layout: {
+          width: bounds.width,
+          minimumSize: { width: bounds.width, height: bounds.height },
+          padding: 0,
+          margin: 0,
+        },
+      },
+    ],
+  }),
 });
 it('以负原点居中第三方内容并保持绘制位置', () => {
   const result = compile(
@@ -396,9 +422,9 @@ it('每个 Array 回调测量一次每个固定单元内容，包括更改后的
   const callsPerArray: Array<number> = [];
   const customArrayDefinition: typeof arrayDefinition = {
     ...arrayDefinition,
-    compile: (node, context) => {
+    layout: (node, request, context) => {
       const before = calls;
-      const result = arrayDefinition.compile(node, context);
+      const result = arrayDefinition.layout(node, request, context);
       callsPerArray.push(calls - before);
       return result;
     },
@@ -407,14 +433,25 @@ it('每个 Array 回调测量一次每个固定单元内容，包括更改后的
     namespace: 'cell-test',
     type: 'measured',
     schema: CompositeBaseSchema.extend({ namespace: literal('cell-test'), type: literal('measured') }),
-    compile: (_node, context) => {
+    prepare: () => undefined,
+    layout: (_node, context) => {
       calls++;
 
       expect(context.proposal.x.kind).toBe('intrinsic');
       expect(context.proposal.y.kind).toBe('intrinsic');
 
-      return { allocationBounds: { x: 0, y: 0, width: 80, height: 40 }, children: [] };
+      const geometry = { allocationBounds: { x: 0, y: 0, width: 80, height: 40 } };
+      if (context.kind === 'contribution') {
+        const { axis } = context;
+        const { width, height } = geometry.allocationBounds;
+        return {
+          kind: 'contribution',
+          contribution: axis === 'x' ? { axis, width } : axis === 'y' ? { axis, height } : { axis, width, height },
+        };
+      }
+      return { kind: 'layout', layout: { ...geometry, outputInput: undefined } };
     },
+    compose: () => ({ children: [] }),
   });
   compile(
     {
@@ -435,10 +472,10 @@ it('每个 Array 回调测量一次每个固定单元内容，包括更改后的
 
 it('将标签视觉溢出保留在父分配之外，包括索引列表', () => {
   const source = { namespace: 'standard', type: 'array', index: true, items: [cell('a', 40, 20)] };
-  const before = compile(source).observed;
-  const after = compile({ ...source, label: { text: 'a very long title outside allocation', distance: 30 } }).observed;
+  const before = compile(source);
+  const after = compile({ ...source, label: { text: 'a very long title outside allocation', distance: 30 } });
 
-  expect(after.allocationBounds).toEqual(before.allocationBounds);
-  expect(after.slotSize).toEqual(before.slotSize);
-  expect(after.visualBounds.height).toBeGreaterThan(before.visualBounds.height);
+  expect(after.observed.allocationBounds).toEqual(before.observed.allocationBounds);
+  expect(after.observed.slotSize).toEqual(before.observed.slotSize);
+  expect(after.scene.scene.layout.height).toBeGreaterThan(before.scene.scene.layout.height);
 });

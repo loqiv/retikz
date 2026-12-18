@@ -10,7 +10,8 @@ import type { PropertyPath } from '@retikz/foundation';
 import { isJsonStructurallyEqual, formatPropertyPath } from '@retikz/foundation';
 
 import type { CompileRuntime, ScopeExecutionSteps, SubtreeCompileContext } from '../../../execute';
-import { createWeaveObservation, doWeaveReferencesMatch, restoreWeaveResources } from '../../shared';
+import { doReferencesMatch } from '../../../execute';
+import { createWeaveObservation, restoreWeaveResources } from '../../shared';
 import type { WeaveStages, WeaveScopeState, WeaveReferenceRead } from '../../shared';
 import {
   isInheritanceEqual,
@@ -91,7 +92,7 @@ export const executeWeaveScope = (
     preparedDiagnostics.length === 0 &&
     isScopeCompilePropertiesEqual(previous.resolve.value, canon) &&
     isScopeCompileInputsEqual(previousCompile.context, compileInputs) &&
-    doWeaveReferencesMatch(previousReads, runtime.state.execution.namespaceStack)
+    doReferencesMatch(previousReads, runtime.state.execution.namespaceStack)
   ) {
     restoreWeaveResources(runtime, previousCompile.resources);
     return {

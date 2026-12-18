@@ -13,6 +13,7 @@ import type { CompiledTextBlockLayout } from '../../text';
 import type { CompiledPathLabelLayout, PathLabelContent } from '../label';
 import type { PathCompileContext, PathEmitOptions, PathEmitOutput, PathTargetContext } from '../types';
 import type { StrokeCommandFragment, StrokeEndpointPlacements } from './decoration';
+import type { MarkVisual } from './decoration/marks';
 import type {
   PathCommandEmitter,
   StrokeCornerSpan,
@@ -109,6 +110,8 @@ export type StrokeMarkPlacement = {
 
 /** 调用方确认有效的单标记放置 */
 export type PreparedStrokeMarkLayout = {
+  /** 标记的局部视觉，不持有宿主注册能力 */
+  visual?: MarkVisual;
   /** 标记的路径定位及变换 */
   placement?: StrokeMarkPlacement;
 };
@@ -138,6 +141,8 @@ export type LoweredStrokeBody = {
 
 /** 完整的标准描边布局，不包含 marker provider 图元或绘制外观 */
 export type StrokePathLayout = {
+  /** 尚未包装宿主变换的定位、标签与标记点 */
+  boundsPoints: Array<IRPosition>;
   /** 基础几何与原始步骤参数模型 */
   geometry: LoweredStrokePathGeometry;
   /** 按实际消费需求建立的逻辑长度模型 */
@@ -168,7 +173,7 @@ export type PreparedStrokePathLayout = Partial<Pick<StrokePathLayout, 'metrics' 
 
 /** 调用方确认有效的标准描边绘制原子产物 */
 export type PreparedStrokePathEmit = {
-  /** 已完成宿主包装的描边输出；null 表示无输出 */
+  /** 未应用路径宿主变换的描边输出；null 表示无输出 */
   overall?: PathEmitOutput | null;
   /** 尚未绑定宿主身份与整体变换的主线图元 */
   body?: ScenePrimitive;

@@ -2,6 +2,7 @@ import { defineComposite } from '@retikz/core';
 import type { CoreDependencyProvider } from '@retikz/core';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
 import type { ShapeProperties } from '../_shared';
 import { lowerPolygon } from './pipeline';
 import { PolygonSchema } from './schema';
@@ -12,7 +13,9 @@ export const polygonDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardType.Polygon,
   schema: PolygonSchema,
-  compile: (source: IRPolygon) => ({ children: [lowerPolygon(source)] }),
+  prepare: (source: IRPolygon, context) => context.getOrCreateChild('body', () => lowerPolygon(source)),
+  layout: layoutSingleChild,
+  compose: composeSingleChild,
 });
 
 /**

@@ -1,9 +1,9 @@
 ﻿import { createFlexLayout, createGridLayout, createOverlayLayout } from '@retikz/layout';
-import { compileFlexLayout, compileGridLayout, compileOverlayLayout } from '@retikz/layout';
+import { flexLayoutDefinition, gridLayoutDefinition, overlayLayoutDefinition } from '@retikz/layout';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
-import { containerContext, counters, observeContext } from './_context';
+import { containerContext, counters, observeContext, runContainer, observePlacement } from './_context';
 
 const variants = [
   ['F1/single', '单行'],
@@ -57,7 +57,7 @@ for (const count of [16, 128])
                 : {}),
             })),
           });
-          return (ctx: Context) => compileGridLayout(node, ctx);
+          return (ctx: Context) => runContainer(gridLayoutDefinition, node, ctx);
         }
         if (overlay) {
           const node = createOverlayLayout({
@@ -74,7 +74,7 @@ for (const count of [16, 128])
               },
             })),
           });
-          return (ctx: Context) => compileOverlayLayout(node, ctx);
+          return (ctx: Context) => runContainer(overlayLayoutDefinition, node, ctx);
         }
         const node = createFlexLayout({
           size,
@@ -89,13 +89,16 @@ for (const count of [16, 128])
             ...(responsive ? {} : { basis: width, shrink: 0 }),
           })),
         });
-        return (ctx: Context) => compileFlexLayout(node, ctx);
+        return (ctx: Context) => runContainer(flexLayoutDefinition, node, ctx);
       }
       const compile = workload();
       const observations = counters();
-      const observed = { ...observeContext(context, observations), evaluation: context.evaluation };
+      const observed = {
+        ...observeContext(context, observations),
+        placeChild: observePlacement(context, observations).placeChild,
+      };
       compile(observed);
-      expect(observations.replay).toBe(count);
+      expect(observations.place).toBe(count);
       const expectedBounds = { x: 0, y: 0, width: size.x.value, height: size.y.value };
       // 计时路径遵循默认 shouldCaptureArtifacts=false；逐项定位和行信息在计时外显式开启产物收集核验
       const diagnostic = compile({ ...context, shouldCaptureArtifacts: true });

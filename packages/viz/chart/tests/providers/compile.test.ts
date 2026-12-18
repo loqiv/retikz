@@ -5,10 +5,10 @@ import {
   DataTransformBindingClass,
   DataTransformFieldEffect,
   DataTransformPhase,
-  defineRegression,
-  defineRegressionImplementation,
-  defineTransform,
-  defineTransformImplementation,
+  defineDataRegression,
+  defineDataRegressionImplementation,
+  defineDataTransform,
+  defineDataTransformImplementation,
 } from '@retikz/data';
 import { pathClipProvider } from '@retikz/extension';
 import type { JsonObject, PropertyPath } from '@retikz/foundation';
@@ -964,7 +964,7 @@ describe('Chart 提供者通过 Core 编译', () => {
   });
 
   it('在 Chart 编码解析结果和 Plot 下沉之间共享自定义运行时定义', () => {
-    const copyField = defineTransform({
+    const copyField = defineDataTransform({
       kind: 'copy-chart-field',
       paramsSchema: strictObject({ field: NonBlankStringSchema, as: NonBlankStringSchema }),
       inputFields: operation => [operation.params.field],
@@ -978,14 +978,14 @@ describe('Chart 提供者通过 Core 编译', () => {
         fieldEffect: DataTransformFieldEffect.Preserve,
       },
     });
-    const copyFieldImplementation = defineTransformImplementation({
+    const copyFieldImplementation = defineDataTransformImplementation({
       definition: copyField,
       apply: (inputRows, operation) =>
         inputRows.map(row => ({ ...row, [operation.params.as]: row[operation.params.field] })),
     });
     const lowerOptions: PlotsLoweringOptions = {
-      definitions: { transforms: [copyField] },
-      implementations: { transforms: [copyFieldImplementation] },
+      definitions: { dataTransforms: [copyField] },
+      implementations: { dataTransforms: [copyFieldImplementation] },
     };
     const source = ScatterChartSchema.parse({
       namespace: 'chart',
@@ -1148,17 +1148,17 @@ describe('点感知编译边界', () => {
 });
 
 describe('注册回归编译', () => {
-  const definition = defineRegression({
+  const definition = defineDataRegression({
     kind: 'custom-polynomial',
     schema: strictObject({ kind: literal('custom-polynomial'), degree: number().default(2) }),
   });
-  const definitionImplementation = defineRegressionImplementation({
+  const definitionImplementation = defineDataRegressionImplementation({
     definition,
     fit: (_pairs, operation) => ({ predict: x => x ** operation.degree }),
   });
   const lowerOptions = {
-    definitions: { regressions: [definition] },
-    implementations: { regressions: [definitionImplementation] },
+    definitions: { dataRegressions: [definition] },
+    implementations: { dataRegressions: [definitionImplementation] },
   };
 
   const compile = (properties: JsonObject) => {

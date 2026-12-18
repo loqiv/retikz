@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject } from 'zod';
 
 import type {
-  CompositeCompileContext,
+  CompositeLayoutContext,
   IRChild,
   IRPaint,
   IRScene,
-  LayoutChildResult,
+  LayoutChildHandle,
   LayoutProposal,
 } from '../../../../core/src';
 import {
@@ -20,6 +20,7 @@ import {
   naturalLayoutProposal,
 } from '../../../../core/src';
 import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
+import { tryFixtureVisual, emptyFixtureLayout } from '../../helpers/layout-fixture';
 
 const scene = (children: IRScene['children']): IRScene => ({
   version: 1,
@@ -28,11 +29,15 @@ const scene = (children: IRScene['children']): IRScene => ({
 });
 
 const resolvedResultOf = (
-  context: CompositeCompileContext,
+  context: CompositeLayoutContext,
+  key: string,
   child: IRChild,
   proposal: LayoutProposal = naturalLayoutProposal,
-): LayoutChildResult => {
-  const probe = context.layoutChild(child, proposal);
+): LayoutChildHandle => {
+  const probe = context.tryLayoutChild(
+    context.getOrCreateChild(key, () => child),
+    proposal,
+  );
   if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
   return probe.result;
 };
@@ -54,32 +59,34 @@ describe('布局感知的复合事务和产物', () => {
         namespace: literal('test'),
         type: literal('multiProposalIsolation'),
       }),
-      compile: (_, context) => {
-        context.layoutChild(
-          {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({
             type: 'node',
             id: 'minimum-only',
             position: [0, 0],
             text: 'minimum',
             style: { fill: gradient('#100', '#200') },
-          },
+          })),
           {
             x: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Minimum },
             y: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
           },
         );
-        context.layoutChild(
-          {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:1', () => ({
             type: 'node',
             id: 'natural-only',
             position: [0, 0],
             text: 'natural',
             style: { fill: gradient('#300', '#400') },
-          },
+          })),
           naturalLayoutProposal,
         );
         const exact = resolvedResultOf(
           context,
+          'child:2',
           {
             type: 'node',
             id: 'exact-only',
@@ -93,8 +100,16 @@ describe('布局感知的复合事务和产物', () => {
           },
         );
 
-        return { children: [context.replay(exact)] };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(exact),
+            placements: [{ layout: exact }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
 
     const result = compileTestResultWithArtifacts(scene([{ namespace: 'test', type: 'multiProposalIsolation' }]), {
@@ -128,25 +143,34 @@ describe('布局感知的复合事务和产物', () => {
         namespace: literal('test'),
         type: literal('resourceProbe'),
       }),
-      compile: (_, context) => {
-        context.layoutChild(
-          {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({
             type: 'node',
             position: [0, 0],
             text: 'discarded',
             style: { fill: discarded },
-          },
+          })),
           naturalLayoutProposal,
         );
-        const final = resolvedResultOf(context, {
+        const final = resolvedResultOf(context, 'child:1', {
           type: 'node',
           position: [0, 0],
           text: 'selected',
           style: { fill: selected },
         });
 
-        return { children: [context.replay(final)] };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(final),
+            placements: [{ layout: final }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
 
     const result = compileTestResult(scene([{ namespace: 'test', type: 'resourceProbe' }]), {
@@ -174,17 +198,22 @@ describe('布局感知的复合事务和产物', () => {
         namespace: literal('test'),
         type: literal('warningProbe'),
       }),
-      compile: (_, context) => {
-        context.layoutChild(
-          {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({
             type: 'node',
             position: [0, 0],
             text: [{ segments: [{ tex: 'x' }] }],
-          },
+          })),
           naturalLayoutProposal,
         );
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
 
     compileTestResult(scene([{ namespace: 'test', type: 'warningProbe' }]), {
@@ -202,7 +231,9 @@ describe('布局感知的复合事务和产物', () => {
       namespace: 'test',
       type: 'lateProbeFailure',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('lateProbeFailure') }),
-      compile: () => {
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => {
         throw new Error('late failure');
       },
     });
@@ -213,9 +244,11 @@ describe('布局感知的复合事务和产物', () => {
         namespace: literal('test'),
         type: literal('failedSideEffectIsolation'),
       }),
-      compile: (_, context) => {
-        const probe = context.layoutChild(
-          {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const probe = tryFixtureVisual(
+          context,
+          context.getOrCreateChild('child:0', () => ({
             type: 'scope',
             children: [
               {
@@ -227,14 +260,18 @@ describe('布局感知的复合事务和产物', () => {
               },
               { namespace: 'test', type: 'lateProbeFailure' },
             ],
-          },
+          })),
           naturalLayoutProposal,
         );
 
         expect(probe.kind).toBe(LayoutChildProbeKind.Failed);
 
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
     const warnings: Array<{ code: string }> = [];
 
@@ -259,15 +296,24 @@ describe('布局感知的复合事务和产物', () => {
         namespace: literal('test'),
         type: literal('namedChild'),
       }),
-      compile: (_, context) => {
-        const laid = resolvedResultOf(context, {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', {
           type: 'node',
           id: 'inside',
           position: [20, 10],
           layout: { minimumSize: 10 },
         });
-        return { children: [context.replay(laid)] };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
     const result = compileTestResult(
       scene([
@@ -294,10 +340,18 @@ describe('布局感知的复合事务和产物', () => {
         namespace: literal('test'),
         type: literal('discardedNamespace'),
       }),
-      compile: (_, context) => {
-        context.layoutChild({ type: 'node', id: 'discarded', position: [20, 0] }, naturalLayoutProposal);
-        return { children: [] };
+      prepare: source => source,
+      layout: (_, request, context) => {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({ type: 'node', id: 'discarded', position: [20, 0] })),
+          naturalLayoutProposal,
+        );
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [] }),
     });
     const warnings: Array<{ code: string }> = [];
     const result = compileTestResult(
@@ -331,16 +385,25 @@ describe('布局感知的复合事务和产物', () => {
         namespace: literal('test'),
         type: literal('currentReferences'),
       }),
-      compile: (_, context) => {
-        const child = resolvedResultOf(context, {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const child = resolvedResultOf(context, 'child:0', {
           type: 'path',
           children: [
             { type: 'step', kind: 'move', to: [0, 0] },
             { type: 'step', kind: 'line', to: { id: 'ready' } },
           ],
         });
-        return { children: [context.replay(child)] };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(child),
+            placements: [{ layout: child }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
     const warnings: Array<{ code: string }> = [];
     const result = compileTestResult(
@@ -367,7 +430,9 @@ describe('布局感知的复合事务和产物', () => {
         type: literal('child'),
       }),
       artifactSchema: strictObject({ role: literal('child') }),
-      compile: () => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({
         children: [{ type: 'node', position: [0, 0], text: 'child' }],
         artifact: { role: 'child' },
       }),
@@ -380,13 +445,22 @@ describe('布局感知的复合事务和产物', () => {
         type: literal('parent'),
       }),
       artifactSchema: strictObject({ role: literal('parent') }),
-      compile: (_, context) => {
-        const laid = resolvedResultOf(context, { namespace: 'test', type: 'child' });
+      prepare: source => source,
+      layout: (_, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', { namespace: 'test', type: 'child' });
         return {
-          children: [context.replay(laid)],
-          artifact: { role: 'parent' },
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: { role: 'parent' },
+          },
         };
       },
+      compose: (_, chosen, context) => ({
+        children: [context.placeChild(chosen.placements![0].layout)],
+        artifact: chosen.outputInput,
+      }),
     });
 
     const result = compileTestResultWithArtifacts(scene([{ namespace: 'test', type: 'parent' }]), {
@@ -417,7 +491,9 @@ describe('布局感知的复合事务和产物', () => {
         type: literal('layoutArtifact'),
       }),
       artifactSchema: strictObject({ ok: literal(true) }),
-      compile: () => ({ children: [], artifact: { ok: true } }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [], artifact: { ok: true } }),
     });
     const wrapper = defineComposite({
       namespace: 'test',
@@ -426,7 +502,9 @@ describe('布局感知的复合事务和产物', () => {
         namespace: literal('test'),
         type: literal('wrapper'),
       }),
-      compile: () => ({ children: [{ namespace: 'test', type: 'layoutArtifact' }] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [{ namespace: 'test', type: 'layoutArtifact' }] }),
     });
 
     const result = compileTestResultWithArtifacts(scene([{ namespace: 'test', type: 'wrapper' }]), {
@@ -448,7 +526,9 @@ describe('布局感知的复合事务和产物', () => {
         type: literal('leafArtifact'),
       }),
       artifactSchema: strictObject({ leaf: literal(true) }),
-      compile: () => ({ children: [], artifact: { leaf: true } }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [], artifact: { leaf: true } }),
     });
     const wrapper = defineComposite({
       namespace: 'test',
@@ -457,7 +537,9 @@ describe('布局感知的复合事务和产物', () => {
         namespace: literal('test'),
         type: literal('scopeOutput'),
       }),
-      compile: () => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({
         children: [
           {
             type: 'scope',
@@ -501,7 +583,9 @@ describe('布局感知的复合事务和产物', () => {
         type: literal('replayedLeaf'),
       }),
       artifactSchema: strictObject({ leaf: literal(true) }),
-      compile: () => ({ children: [], artifact: { leaf: true } }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [], artifact: { leaf: true } }),
     });
     const parent = defineComposite({
       namespace: 'test',
@@ -510,21 +594,30 @@ describe('布局感知的复合事务和产物', () => {
         namespace: literal('test'),
         type: literal('replayedScope'),
       }),
-      compile: (_, context) => {
-        context.layoutChild(
-          {
+      prepare: source => source,
+      layout: (_, request, context) => {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({
             type: 'scope',
             children: [{ namespace: 'test', type: 'replayedLeaf' }],
-          },
+          })),
           naturalLayoutProposal,
         );
-        const selected = resolvedResultOf(context, {
+        const selected = resolvedResultOf(context, 'child:1', {
           type: 'scope',
           children: [{ namespace: 'test', type: 'replayedLeaf' }],
         });
 
-        return { children: [context.replay(selected)] };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(selected),
+            placements: [{ layout: selected }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
     const result = compileTestResultWithArtifacts(scene([{ namespace: 'test', type: 'replayedScope' }]), {
       composites: [leaf, parent],
@@ -551,7 +644,9 @@ describe('布局感知的复合事务和产物', () => {
         type: literal('frozen'),
       }),
       artifactSchema: strictObject({ width: number() }),
-      compile: () => ({ children: [], artifact: payload }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [], artifact: payload }),
     });
     const ir = scene([
       { namespace: 'test', type: 'frozen' },

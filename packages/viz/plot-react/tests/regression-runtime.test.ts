@@ -1,4 +1,4 @@
-import { defineFieldOrder, defineRegression, defineRegressionImplementation } from '@retikz/data';
+import { defineFieldOrder, defineDataRegression, defineDataRegressionImplementation } from '@retikz/data';
 import { lowerPlotWithLineage, PlotSchema } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject } from 'zod';
@@ -7,11 +7,11 @@ import { resolvePlotAuthoring } from '../src/plot-runtime';
 
 describe('Plot 回归运行时注入', () => {
   it.each([false, true])('转发带有嵌入=%s 的自定义配件定义', embedded => {
-    const definition = defineRegression({
+    const definition = defineDataRegression({
       kind: 'identity-fit',
       schema: strictObject({ kind: literal('identity-fit') }),
     });
-    const implementation = defineRegressionImplementation({ definition, fit: () => ({ predict: x => x }) });
+    const implementation = defineDataRegressionImplementation({ definition, fit: () => ({ predict: x => x }) });
     const spec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -38,8 +38,8 @@ describe('Plot 回归运行时注入', () => {
     });
     const result = resolvePlotAuthoring(
       {
-        definitions: { regressions: [definition] },
-        implementations: { regressions: [implementation] },
+        definitions: { dataRegressions: [definition] },
+        implementations: { dataRegressions: [implementation] },
         spec,
         datasets: {
           rows: [
@@ -51,11 +51,11 @@ describe('Plot 回归运行时注入', () => {
       { embedded },
     );
 
-    expect(result.lowerOptions.definitions?.regressions?.[0]).toBe(definition);
+    expect(result.lowerOptions.definitions?.dataRegressions?.[0]).toBe(definition);
     expect(() =>
       lowerPlotWithLineage(result.spec, result.datasets ?? {}, { ...result.lowerOptions, environment: {} }),
     ).not.toThrow();
-    expect(JSON.stringify(result.spec)).not.toMatch(/regressionDefinitions|predict|schema/);
+    expect(JSON.stringify(result.spec)).not.toMatch(/dataRegressions|predict|schema/);
   });
 });
 

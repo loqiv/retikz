@@ -5,7 +5,7 @@ import {
   AnnotateSelectorSchema,
   AnnotateTransformSchema,
   DataScalarReducerOperationSchema,
-  CustomTransformSchema,
+  CustomDataTransformSchema,
   OrderBySchema,
   OutsideQuantileBandBoundarySchema,
   OutsideQuantileBandSelectorOperationSchema,
@@ -18,7 +18,7 @@ import {
   SelectorOperationSchema,
   SelectTransformSchema,
   SummarizeTransformSchema,
-  TransformSchema,
+  DataTransformSchema,
 } from '../../src';
 import { BUILTIN_REDUCER_OPERATION_SCHEMAS } from '../../src/operators/reducer';
 
@@ -93,13 +93,13 @@ const closedObjectSchemaCases: Array<{
 
 describe('转换 schema', () => {
   it('解析变换操作并保持 JSON 往返等价', () => {
-    const operation = TransformSchema.parse({ kind: 'sort', params: { field: 'month', order: 'ascending' } });
+    const operation = DataTransformSchema.parse({ kind: 'sort', params: { field: 'month', order: 'ascending' } });
 
-    expect(TransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
+    expect(DataTransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
   });
 
   it('拒绝 schema 边界处无效的内置变换形状', () => {
-    expect(() => TransformSchema.parse({ kind: 'sort', params: { field: '' } })).toThrow();
+    expect(() => DataTransformSchema.parse({ kind: 'sort', params: { field: '' } })).toThrow();
     expect(ReducerOperationSchema.safeParse({ kind: 'sum' }).success).toBe(false);
     expect(SelectorOperationSchema.safeParse({ kind: 'min' }).success).toBe(false);
   });
@@ -175,7 +175,7 @@ describe('转换 schema', () => {
       },
     ];
     for (const { operation, path } of cases) {
-      expect(TransformSchema.safeParse(operation).success).toBe(false);
+      expect(DataTransformSchema.safeParse(operation).success).toBe(false);
       const schema = operation.kind === 'summarize' ? SummarizeTransformSchema : AnnotateTransformSchema;
       const result = schema.safeParse(operation);
       expect(result.success).toBe(false);
@@ -185,7 +185,7 @@ describe('转换 schema', () => {
 
   it('拒绝在一次操作中发生冲突的变换输出字段', () => {
     expect(
-      TransformSchema.safeParse({
+      DataTransformSchema.safeParse({
         kind: 'summarize',
         params: {
           groupBy: ['group'],
@@ -194,7 +194,7 @@ describe('转换 schema', () => {
       }).success,
     ).toBe(false);
     expect(
-      TransformSchema.safeParse({
+      DataTransformSchema.safeParse({
         kind: 'annotate',
         params: {
           metrics: [{ kind: 'sum', field: 'value', as: 'stat' }],
@@ -203,7 +203,7 @@ describe('转换 schema', () => {
       }).success,
     ).toBe(false);
     expect(
-      TransformSchema.safeParse({
+      DataTransformSchema.safeParse({
         kind: 'annotate',
         params: {
           selectors: [
@@ -251,9 +251,9 @@ describe('转换 schema', () => {
   });
 
   it('拒绝内置转换上的未知键，而不阻止外部配置', () => {
-    expect(() => TransformSchema.parse({ kind: 'sort', params: { field: 'month', oder: 'descending' } })).toThrow();
+    expect(() => DataTransformSchema.parse({ kind: 'sort', params: { field: 'month', oder: 'descending' } })).toThrow();
     expect(() =>
-      TransformSchema.parse({
+      DataTransformSchema.parse({
         kind: 'summarize',
         params: {
           groupBy: ['month'],
@@ -262,7 +262,7 @@ describe('转换 schema', () => {
       }),
     ).toThrow();
 
-    expect(TransformSchema.parse({ kind: 'host-transform', params: { extra: { enabled: true } } })).toEqual({
+    expect(DataTransformSchema.parse({ kind: 'host-transform', params: { extra: { enabled: true } } })).toEqual({
       kind: 'host-transform',
       params: { extra: { enabled: true } },
     });
@@ -275,10 +275,10 @@ describe('转换 schema', () => {
     ['NaN', Number.NaN],
     ['Infinity', Number.POSITIVE_INFINITY],
   ])('通过本机 Zod 包罗万象的路径报告自定义 %s 叶', (_name, value) => {
-    const schemas: Array<ZodType> = [CustomTransformSchema, ReducerOperationSchema, SelectorOperationSchema];
+    const schemas: Array<ZodType> = [CustomDataTransformSchema, ReducerOperationSchema, SelectorOperationSchema];
     for (const schema of schemas) {
       const payload = { nested: [0, { bad: value }] };
-      const isTransform = schema === CustomTransformSchema;
+      const isTransform = schema === CustomDataTransformSchema;
       const result = schema.safeParse(
         isTransform ? { kind: 'host-operation', params: { payload } } : { kind: 'host-operation', payload },
       );

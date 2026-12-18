@@ -1,4 +1,4 @@
-import type { CompositeCompileContext } from '@retikz/core';
+import type { CompositeOutputContext } from '@retikz/core';
 
 import type { FlowLayoutOutput } from '../contract';
 import {
@@ -22,7 +22,7 @@ import type { FlowMeasurement } from './types';
 export const warnFlowRouteConflicts = (
   measurement: FlowMeasurement,
   output: FlowLayoutOutput,
-  context: CompositeCompileContext,
+  context: CompositeOutputContext,
 ) => {
   for (const [index, geometry] of output.edges.entries()) {
     if (geometry.route.kind === 'smooth') {

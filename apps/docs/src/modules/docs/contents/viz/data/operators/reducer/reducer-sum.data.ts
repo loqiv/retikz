@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataTransform } from '@retikz/data';
 
 import { operatorSamplesOf } from '../operator-samples.data';
@@ -16,4 +16,4 @@ export const reducerSumRowsOf = (values: ReducerSumValues): Array<DataRecord> =>
 
 /** 执行本节规约，返回真实汇总行 */
 export const reducerSumResultOf = (values: ReducerSumValues): Array<DataRecord> =>
-  applyTransforms(reducerSumRowsOf(values), [reducerSumOperationOf(values)]).rows;
+  applyDataTransforms(reducerSumRowsOf(values), [reducerSumOperationOf(values)]).rows;

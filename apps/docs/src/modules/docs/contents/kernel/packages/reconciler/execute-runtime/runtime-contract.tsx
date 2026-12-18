@@ -121,7 +121,7 @@ const RuntimeContract: FC<RuntimeContractProps> = props => {
                 hiddenSectionTitles
                 attributes={[
                   { name: 'measurements', type: 'LRU Map (≤ 4096)' },
-                  { name: 'layoutResults / replayTransactions', type: 'WeakMap Credentials' },
+                  { name: 'replayTransactions', type: 'WeakMap · SelectedPlacement' },
                   { name: 'outputChildren / failures', type: 'WeakMap Handles' },
                 ]}
               />

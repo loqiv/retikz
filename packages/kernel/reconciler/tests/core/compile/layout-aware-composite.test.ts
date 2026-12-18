@@ -3,10 +3,10 @@ import { boolean, literal, number, strictObject } from 'zod';
 
 import type {
   CompileWarning,
-  CompositeCompileContext,
+  CompositeLayoutContext,
   IRChild,
   IRScene,
-  LayoutChildResult,
+  LayoutChildHandle,
   LayoutProposal,
   ScenePrimitive,
   TextMeasurer,
@@ -22,6 +22,7 @@ import {
   naturalLayoutProposal,
 } from '../../../../core/src';
 import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
+import { emptyFixtureLayout } from '../../helpers/layout-fixture';
 
 const fixedMeasurer: TextMeasurer = text => ({
   width: text.length * 10,
@@ -31,11 +32,15 @@ const fixedMeasurer: TextMeasurer = text => ({
 });
 
 const resolvedResultOf = (
-  context: CompositeCompileContext,
+  context: CompositeLayoutContext,
+  key: string,
   child: IRChild,
   proposal: LayoutProposal = naturalLayoutProposal,
-): LayoutChildResult => {
-  const probe = context.layoutChild(child, proposal);
+): LayoutChildHandle => {
+  const probe = context.tryLayoutChild(
+    context.getOrCreateChild(key, () => child),
+    proposal,
+  );
   if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
   return probe.result;
 };
@@ -54,31 +59,43 @@ const createLayoutDefinition = () =>
       naturalWidth: number(),
       rangeWidth: number(),
     }),
-    compile: (node, context) => {
-      expect(context.proposal).toEqual(naturalLayoutProposal);
-      expect(Object.isFrozen(context.proposal)).toBe(true);
-      expect(Object.isFrozen(context.proposal.x)).toBe(true);
-      expect(Object.isFrozen(context.proposal.y)).toBe(true);
+    prepare: source => source,
+    layout: (node, request, context) => {
+      expect(request.proposal).toEqual(naturalLayoutProposal);
+      expect(Object.isFrozen(request.proposal)).toBe(true);
+      expect(Object.isFrozen(request.proposal.x)).toBe(true);
+      expect(Object.isFrozen(request.proposal.y)).toBe(true);
 
-      const naturalProbe = context.layoutChild(node.child, naturalLayoutProposal);
+      const naturalProbe = context.tryLayoutChild(
+        context.getOrCreateChild('child:0', () => node.child),
+        naturalLayoutProposal,
+      );
 
       expect(naturalProbe.kind).toBe(LayoutChildProbeKind.Resolved);
 
       if (naturalProbe.kind === LayoutChildProbeKind.Failed) return context.raise(naturalProbe.failure);
 
-      const ranged = resolvedResultOf(context, node.child, {
+      const ranged = resolvedResultOf(context, 'child:0', node.child, {
         x: { kind: LayoutAxisProposalKind.Range, min: 0, max: node.width },
         y: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
       });
 
       return {
-        children: [context.replay(ranged)],
-        artifact: {
-          naturalWidth: naturalProbe.result.allocationBounds.width,
-          rangeWidth: ranged.allocationBounds.width,
+        kind: 'layout',
+        layout: {
+          allocationBounds: context.getAllocationBounds(ranged),
+          placements: [{ layout: ranged }],
+          outputInput: {
+            naturalWidth: context.getAllocationBounds(naturalProbe.result).width,
+            rangeWidth: context.getAllocationBounds(ranged).width,
+          },
         },
       };
     },
+    compose: (node, chosen, context) => ({
+      children: [context.placeChild(chosen.placements![0].layout)],
+      artifact: chosen.outputInput,
+    }),
   });
 
 const sceneOf = (child: IRChild): IRScene => ({
@@ -93,7 +110,8 @@ describe('布局感知复合', () => {
       namespace: 'test',
       type: 'scope-query',
       schema: strictObject({ namespace: literal('test'), type: literal('scope-query') }),
-      compile: (_source, context) => {
+      prepare: source => source,
+      layout: (_source, request, context) => {
         const child: IRChild = {
           type: 'scope',
           id: 'box',
@@ -101,14 +119,18 @@ describe('布局感知复合', () => {
         };
         for (let index = 0; index < 2; index++) {
           expect(
-            context.resolvePathTargets(resolvedResultOf(context, child), {
+            context.resolvePathTargets(resolvedResultOf(context, 'child:0', child), {
               source: { id: 'box', anchor: 'center' },
               points: [],
             }).source,
           ).toEqual([20, 10]);
         }
-        return { children: [child] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: child },
+        };
       },
+      compose: (_source, chosen, _context) => ({ children: [chosen.outputInput] }),
     });
     compileTestResult(sceneOf({ namespace: 'test', type: 'scope-query' }), { composites: [definition] });
   });
@@ -139,8 +161,11 @@ describe('布局感知复合', () => {
       namespace: 'test',
       type: 'themed-child',
       schema: strictObject({ namespace: literal('test'), type: literal('themed-child') }),
-      compile: (_source, context) => ({
-        children: [
+      prepare: source => source,
+      layout: (_source, request, context) => {
+        const laid = resolvedResultOf(
+          context,
+          'target',
           {
             type: 'node',
             id: 'target',
@@ -153,29 +178,55 @@ describe('布局感知复合', () => {
               minimumSize: { height: 20 },
             },
           },
-        ],
-      }),
+          request.proposal,
+        );
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: undefined,
+          },
+        };
+      },
+      compose: (_source, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
     const parent = defineComposite({
       namespace: 'test',
       type: 'themed-parent',
       schema: strictObject({ namespace: literal('test'), type: literal('themed-parent') }),
-      compile: (_source, context) => {
+      prepare: source => source,
+      layout: (_source, request, context) => {
         const source = { namespace: 'test', type: 'themed-child' };
         const bound = context.bindChild(source, []);
         const local = context.withTheme({ name: 'compact' });
-        const probe = local.layoutChild(bound, naturalLayoutProposal);
+        const probe = local.tryLayoutChild(
+          local.getOrCreateChild('child:0', () => bound),
+          naturalLayoutProposal,
+        );
         if (probe.kind === 'failed') return local.raise(probe.failure);
-        expect(probe.result.allocationBounds.width).toBe(40);
-        expect(resolvedResultOf(context, source).allocationBounds.width).toBe(80);
+        expect(context.getAllocationBounds(probe.result).width).toBe(40);
+        expect(context.getAllocationBounds(resolvedResultOf(context, 'child:1', source)).width).toBe(80);
         expect(
-          local.resolvePathTargets(resolvedResultOf(local, source), {
+          local.resolvePathTargets(probe.result, {
             source: { id: 'target', anchor: 'right' },
             points: [],
           }).source,
         ).toEqual([20, 0]);
-        return { children: [context.createScope({ theme: { name: 'compact' } }, [context.replay(probe.result)])] };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(probe.result),
+            placements: [{ layout: probe.result }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_source, chosen, context) => ({
+        children: [
+          context.createScope({ theme: { name: 'compact' } }, [context.placeChild(chosen.placements![0].layout)]),
+        ],
+      }),
     });
     const result = compileTestResult(sceneOf({ namespace: 'test', type: 'themed-parent' }), {
       composites: [parent, child],
@@ -193,7 +244,9 @@ describe('布局感知复合', () => {
         namespace: literal('test'),
         type: literal('warning'),
       }),
-      compile: (_node, context) => {
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (_node, _layout, context) => {
         context.warn('TEST_COMPOSITE_WARNING', 'Composite warning', ['recipe', 'marks', 0, 'override']);
         return { children: [] };
       },
@@ -222,7 +275,9 @@ describe('布局感知复合', () => {
         namespace: literal('test'),
         type: literal('warningChild'),
       }),
-      compile: (_node, context) => {
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (_node, _layout, context) => {
         context.warn('TEST_PROBE_WARNING', 'Probe warning');
         return { children: [] };
       },
@@ -235,11 +290,25 @@ describe('布局感知复合', () => {
         type: literal('warningParent'),
         replay: boolean(),
       }),
-      compile: (node, context) => {
-        const probe = context.layoutChild({ namespace: 'test', type: 'warningChild' }, naturalLayoutProposal);
+      prepare: source => source,
+      layout: (node, request, context) => {
+        const probe = context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({ namespace: 'test', type: 'warningChild' })),
+          naturalLayoutProposal,
+        );
         if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-        return { children: node.replay ? [context.replay(probe.result)] : [] };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(probe.result),
+            placements: node.replay ? [{ layout: probe.result }] : [],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (node, chosen, context) => ({
+        children: node.replay ? [context.placeChild(chosen.placements![0].layout)] : [],
+      }),
     });
     const discardedWarnings: Array<CompileWarning> = [];
     const replayedWarnings: Array<CompileWarning> = [];
@@ -263,10 +332,10 @@ describe('布局感知复合', () => {
     const measureText = vi.fn<TextMeasurer>(fixedMeasurer);
     const baseDefinition = createLayoutDefinition();
     let callsBeforeReplay = 0;
-    const definition: typeof baseDefinition = {
+    const definition = {
       ...baseDefinition,
-      compile: (node, context) => {
-        const output = baseDefinition.compile(node, context);
+      layout: (...args: Parameters<typeof baseDefinition.layout>) => {
+        const output = baseDefinition.layout(...args);
         callsBeforeReplay = measureText.mock.calls.length;
         return output;
       },
@@ -312,7 +381,8 @@ describe('布局感知复合', () => {
         xKind: literal(LayoutAxisProposalKind.Range),
         yMode: literal('natural'),
       }),
-      compile: (_node, { proposal }) => {
+      prepare: source => source,
+      layout: (_node, { proposal }, _context) => {
         if (
           proposal.x.kind !== LayoutAxisProposalKind.Range ||
           proposal.x.min !== 0 ||
@@ -324,10 +394,14 @@ describe('布局感知复合', () => {
         }
 
         return {
-          children: [],
-          artifact: { xKind: proposal.x.kind, yMode: proposal.y.mode },
+          kind: 'layout',
+          layout: {
+            allocationBounds: { x: 0, y: 0, width: 0, height: 0 },
+            outputInput: { xKind: proposal.x.kind, yMode: proposal.y.mode },
+          },
         };
       },
+      compose: (_node, chosen, _context) => ({ children: [], artifact: chosen.outputInput }),
     });
     const parent = defineComposite({
       namespace: 'test',
@@ -336,9 +410,11 @@ describe('布局感知复合', () => {
         namespace: literal('test'),
         type: literal('scopeConstraint'),
       }),
-      compile: (_node, context) => {
+      prepare: source => source,
+      layout: (_node, request, context) => {
         const laid = resolvedResultOf(
           context,
+          'child:0',
           {
             type: 'scope',
             children: [{ namespace: 'test', type: 'nestedConstraint' }],
@@ -348,8 +424,16 @@ describe('布局感知复合', () => {
             y: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
           },
         );
-        return { children: [context.replay(laid)] };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_node, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
 
     const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'scopeConstraint' }), {
@@ -381,12 +465,21 @@ describe('布局感知复合', () => {
         type: literal('duplicateReplay'),
         child: ChildSchema,
       }),
-      compile: (node, context) => {
-        const laid = resolvedResultOf(context, node.child);
+      prepare: source => source,
+      layout: (node, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', node.child);
         return {
-          children: [context.replay(laid), context.replay(laid)],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }, { layout: laid }],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (node, chosen, context) => ({
+        children: [context.placeChild(chosen.placements![0].layout), context.placeChild(chosen.placements![1].layout)],
+      }),
     });
 
     expect(() =>
@@ -398,6 +491,6 @@ describe('布局感知复合', () => {
         }),
         { composites: [definition] },
       ),
-    ).toThrow(/Composite 'test\.duplicateReplay' at children\[0\].*already replayed/i);
+    ).toThrow(/Composite 'test\.duplicateReplay' at children\[0\].*may place a direct child at most once/i);
   });
 });

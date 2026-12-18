@@ -11,9 +11,8 @@ import { describe, expect, it } from 'vitest';
 
 import { BUILTIN_SHAPES } from '../../../core/src/providers/shape/shape';
 import { RetikzReconcilerError } from '../../src/error';
-import { createSharedCompileContext } from '../../src/execute';
+import { createSharedCompileContext, isReferenceGeometryEqual } from '../../src/execute';
 import { WeaveManager } from '../../src/weave';
-import { isReferenceGeometryEqual } from '../../src/weave/shared/reference';
 import type { WeaveBinding } from '../helpers/atomic-runtime';
 import { compileTestResult } from '../helpers/compilation';
 import { testCompileNode, testCompileCoordinate, testCompilePath } from '../helpers/element';

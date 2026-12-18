@@ -1,9 +1,9 @@
 import type {
   CompileWarning,
-  CompositeCompileContext,
+  CompositeLayoutContext,
   IRChild,
   IRScene,
-  LayoutChildResult,
+  LayoutChildHandle,
   LayoutProposal,
   TextMeasurer,
 } from '@retikz/core';
@@ -22,6 +22,7 @@ import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject, string } from 'zod';
 
 import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
+import { fixtureVisual } from '../../helpers/layout-fixture';
 
 const fixedMeasurer: TextMeasurer = text => ({
   width: text.length * 10,
@@ -37,11 +38,15 @@ const sceneOf = (child: IRChild): IRScene => ({
 });
 
 const resolvedResultOf = (
-  context: CompositeCompileContext,
+  context: CompositeLayoutContext,
+  key: string,
   child: IRChild,
   proposal: LayoutProposal = naturalLayoutProposal,
-): LayoutChildResult => {
-  const probe = context.layoutChild(child, proposal);
+): LayoutChildHandle => {
+  const probe = context.tryLayoutChild(
+    context.getOrCreateChild(key, () => child),
+    proposal,
+  );
   if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
   return probe.result;
 };
@@ -71,22 +76,31 @@ describe('盒子 Layout 综合契约', () => {
         slotHeight: number(),
         visualWidth: number(),
       }),
-      compile: (node, context) => {
-        const laid = resolvedResultOf(context, node.child, {
+      prepare: source => source,
+      layout: (node, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', node.child, {
           x: { kind: LayoutAxisProposalKind.Range, min: 30, max: 50 },
           y: { kind: LayoutAxisProposalKind.Exact, value: 40 },
         });
         return {
-          children: [context.replay(laid)],
-          artifact: {
-            allocationWidth: laid.allocationBounds.width,
-            allocationHeight: laid.allocationBounds.height,
-            slotWidth: laid.slotSize.width,
-            slotHeight: laid.slotSize.height,
-            visualWidth: laid.visualBounds.width,
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: {
+              allocationWidth: context.getAllocationBounds(laid).width,
+              allocationHeight: context.getAllocationBounds(laid).height,
+              slotWidth: context.getSlotSize(laid).width,
+              slotHeight: context.getSlotSize(laid).height,
+              visualWidth: fixtureVisual(context, laid).width,
+            },
           },
         };
       },
+      compose: (node, chosen, context) => ({
+        children: [context.placeChild(chosen.placements![0].layout)],
+        artifact: chosen.outputInput,
+      }),
     });
 
     const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'slotProbe', child: boxNode() }), {
@@ -119,18 +133,27 @@ describe('盒子 Layout 综合契约', () => {
         slotWidth: number(),
         slotHeight: number(),
       }),
-      compile: (_node, context) => {
-        const laid = resolvedResultOf(context, boxNode());
+      prepare: source => source,
+      layout: (_node, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', boxNode());
         return {
-          children: [context.replay(laid)],
-          artifact: {
-            allocationWidth: laid.allocationBounds.width,
-            allocationHeight: laid.allocationBounds.height,
-            slotWidth: laid.slotSize.width,
-            slotHeight: laid.slotSize.height,
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: {
+              allocationWidth: context.getAllocationBounds(laid).width,
+              allocationHeight: context.getAllocationBounds(laid).height,
+              slotWidth: context.getSlotSize(laid).width,
+              slotHeight: context.getSlotSize(laid).height,
+            },
           },
         };
       },
+      compose: (_node, chosen, context) => ({
+        children: [context.placeChild(chosen.placements![0].layout)],
+        artifact: chosen.outputInput,
+      }),
     });
 
     const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'intrinsicSlot' }), {
@@ -158,25 +181,34 @@ describe('盒子 Layout 综合契约', () => {
         boundedHeight: number(),
         indefiniteHeight: number(),
       }),
-      compile: (_node, context) => {
-        const exact = resolvedResultOf(context, boxNode(), {
+      prepare: source => source,
+      layout: (_node, request, context) => {
+        const exact = resolvedResultOf(context, 'child:0', boxNode(), {
           x: { kind: LayoutAxisProposalKind.Exact, value: 0 },
           y: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
         });
-        const bounded = resolvedResultOf(context, boxNode(), {
+        const bounded = resolvedResultOf(context, 'child:0', boxNode(), {
           x: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
           y: { kind: LayoutAxisProposalKind.Range, min: 0, max: 0 },
         });
 
         return {
-          children: [context.replay(exact)],
-          artifact: {
-            exactWidth: exact.slotSize.width,
-            boundedHeight: bounded.slotSize.height,
-            indefiniteHeight: exact.slotSize.height,
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(exact),
+            placements: [{ layout: exact }],
+            outputInput: {
+              exactWidth: context.getSlotSize(exact).width,
+              boundedHeight: context.getSlotSize(bounded).height,
+              indefiniteHeight: context.getSlotSize(exact).height,
+            },
           },
         };
       },
+      compose: (_node, chosen, context) => ({
+        children: [context.placeChild(chosen.placements![0].layout)],
+        artifact: chosen.outputInput,
+      }),
     });
 
     const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'zeroProbe' }), {
@@ -201,14 +233,21 @@ describe('盒子 Layout 综合契约', () => {
         heightKind: string(),
         heightSize: number(),
       }),
-      compile: (_node, context) => ({
-        allocationBounds: { x: 5, y: 6, width: 20, height: 10 },
-        children: [{ type: 'coordinate', id: 'nested-point', position: [100, 100] }],
-        artifact: {
-          widthKind: context.proposal.x.kind,
-          heightKind: context.proposal.y.kind,
-          heightSize: context.proposal.y.kind === LayoutAxisProposalKind.Exact ? context.proposal.y.value : -1,
+      prepare: source => source,
+      layout: (_node, request, _context) => ({
+        kind: 'layout',
+        layout: {
+          allocationBounds: { x: 5, y: 6, width: 20, height: 10 },
+          outputInput: {
+            widthKind: request.proposal.x.kind,
+            heightKind: request.proposal.y.kind,
+            heightSize: request.proposal.y.kind === LayoutAxisProposalKind.Exact ? request.proposal.y.value : -1,
+          },
         },
+      }),
+      compose: (_node, chosen, _context) => ({
+        children: [{ type: 'coordinate', id: 'nested-point', position: [100, 100] }],
+        artifact: chosen.outputInput,
       }),
     });
     const parent = defineComposite({
@@ -226,9 +265,11 @@ describe('盒子 Layout 综合契约', () => {
         slotWidth: number(),
         slotHeight: number(),
       }),
-      compile: (_node, context) => {
+      prepare: source => source,
+      layout: (_node, request, context) => {
         const laid = resolvedResultOf(
           context,
+          'child:0',
           { namespace: 'test', type: 'nestedBox' },
           {
             x: { kind: LayoutAxisProposalKind.Exact, value: 80 },
@@ -236,17 +277,25 @@ describe('盒子 Layout 综合契约', () => {
           },
         );
         return {
-          children: [context.replay(laid)],
-          artifact: {
-            allocationX: laid.allocationBounds.x,
-            allocationY: laid.allocationBounds.y,
-            allocationWidth: laid.allocationBounds.width,
-            allocationHeight: laid.allocationBounds.height,
-            slotWidth: laid.slotSize.width,
-            slotHeight: laid.slotSize.height,
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: {
+              allocationX: context.getAllocationBounds(laid).x,
+              allocationY: context.getAllocationBounds(laid).y,
+              allocationWidth: context.getAllocationBounds(laid).width,
+              allocationHeight: context.getAllocationBounds(laid).height,
+              slotWidth: context.getSlotSize(laid).width,
+              slotHeight: context.getSlotSize(laid).height,
+            },
           },
         };
       },
+      compose: (_node, chosen, context) => ({
+        children: [context.placeChild(chosen.placements![0].layout)],
+        artifact: chosen.outputInput,
+      }),
     });
 
     const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'nestedParent' }), {
@@ -280,10 +329,12 @@ describe('盒子 Layout 综合契约', () => {
         namespace: literal('test'),
         type: literal('emptyBox'),
       }),
-      compile: () => ({
-        allocationBounds: { x: 2, y: 3, width: 40, height: 20 },
-        children: [],
+      prepare: source => source,
+      layout: (_source, _request, _ctx) => ({
+        kind: 'layout',
+        layout: { allocationBounds: { x: 2, y: 3, width: 40, height: 20 }, outputInput: undefined },
       }),
+      compose: (_source, _chosen, _ctx) => ({ children: [] }),
     });
     const parent = defineComposite({
       namespace: 'test',
@@ -298,13 +349,22 @@ describe('盒子 Layout 综合契约', () => {
         width: number(),
         height: number(),
       }),
-      compile: (_node, context) => {
-        const laid = resolvedResultOf(context, { namespace: 'test', type: 'emptyBox' });
+      prepare: source => source,
+      layout: (_node, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', { namespace: 'test', type: 'emptyBox' });
         return {
-          children: [context.replay(laid)],
-          artifact: { ...laid.allocationBounds },
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: { ...context.getAllocationBounds(laid) },
+          },
         };
       },
+      compose: (_node, chosen, context) => ({
+        children: [context.placeChild(chosen.placements![0].layout)],
+        artifact: chosen.outputInput,
+      }),
     });
 
     const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'emptyBoxParent' }), {
@@ -328,8 +388,12 @@ describe('盒子 Layout 综合契约', () => {
         namespace: literal('test'),
         type: literal('visibleOverflowLeaf'),
       }),
-      compile: () => ({
-        allocationBounds: { x: 0, y: 0, width: 10, height: 10 },
+      prepare: source => source,
+      layout: (_source, _request, _ctx) => ({
+        kind: 'layout',
+        layout: { allocationBounds: { x: 0, y: 0, width: 10, height: 10 }, outputInput: undefined },
+      }),
+      compose: (_source, _chosen, _ctx) => ({
         children: [{ type: 'node', position: [100, 100], minimumSize: 10, padding: 0, margin: 0 }],
       }),
     });
@@ -341,10 +405,22 @@ describe('盒子 Layout 综合契约', () => {
         type: literal('visibleOverflowParent'),
       }),
       artifactSchema: strictObject({ x: number(), y: number(), width: number(), height: number() }),
-      compile: (_node, context) => {
-        const laid = resolvedResultOf(context, { namespace: 'test', type: 'visibleOverflowLeaf' });
-        return { children: [context.replay(laid)], artifact: { ...laid.allocationBounds } };
+      prepare: source => source,
+      layout: (_node, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', { namespace: 'test', type: 'visibleOverflowLeaf' });
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: { ...context.getAllocationBounds(laid) },
+          },
+        };
       },
+      compose: (_node, chosen, context) => ({
+        children: [context.placeChild(chosen.placements![0].layout)],
+        artifact: chosen.outputInput,
+      }),
     });
 
     const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'visibleOverflowParent' }), {
@@ -374,23 +450,32 @@ describe('盒子 Layout 综合契约', () => {
         constrainedHeight: number(),
         slotWidth: number(),
       }),
-      compile: (_node, context) => {
+      prepare: source => source,
+      layout: (_node, request, context) => {
         const child = boxNode('aa aa');
-        const intrinsic = resolvedResultOf(context, child);
-        const constrained = resolvedResultOf(context, child, {
+        const intrinsic = resolvedResultOf(context, 'child:0', child);
+        const constrained = resolvedResultOf(context, 'child:0', child, {
           x: { kind: LayoutAxisProposalKind.Exact, value: 25 },
           y: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
         });
 
         return {
-          children: [context.replay(constrained)],
-          artifact: {
-            intrinsicHeight: intrinsic.allocationBounds.height,
-            constrainedHeight: constrained.allocationBounds.height,
-            slotWidth: constrained.slotSize.width,
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(constrained),
+            placements: [{ layout: constrained }],
+            outputInput: {
+              intrinsicHeight: context.getAllocationBounds(intrinsic).height,
+              constrainedHeight: context.getAllocationBounds(constrained).height,
+              slotWidth: context.getSlotSize(constrained).width,
+            },
           },
         };
       },
+      compose: (_node, chosen, context) => ({
+        children: [context.placeChild(chosen.placements![0].layout)],
+        artifact: chosen.outputInput,
+      }),
     });
 
     const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'exactWidthReflow' }), {
@@ -417,13 +502,18 @@ describe('盒子 Layout 综合契约', () => {
         namespace: literal('test'),
         type: literal('constraintMutator'),
       }),
-      compile: (_node, context) => {
-        const xProposal = context.proposal.x;
-        receivedFrozenConstraint = Object.isFrozen(context.proposal) && Object.isFrozen(xProposal);
+      prepare: source => source,
+      layout: (_node, request, _context) => {
+        const xProposal = request.proposal.x;
+        receivedFrozenConstraint = Object.isFrozen(request.proposal) && Object.isFrozen(xProposal);
         mutationSucceeded = Reflect.set(xProposal, 'value', -5);
 
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_node, _chosen, _context) => ({ children: [] }),
     });
     const parent = defineComposite({
       namespace: 'test',
@@ -433,17 +523,30 @@ describe('盒子 Layout 综合契约', () => {
         type: literal('constraintOwner'),
       }),
       artifactSchema: strictObject({ slotWidth: number() }),
-      compile: (_node, context) => {
+      prepare: source => source,
+      layout: (_node, request, context) => {
         const laid = resolvedResultOf(
           context,
+          'child:0',
           { namespace: 'test', type: 'constraintMutator' },
           {
             x: { kind: LayoutAxisProposalKind.Exact, value: 20 },
             y: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
           },
         );
-        return { children: [context.replay(laid)], artifact: { slotWidth: laid.slotSize.width } };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: { slotWidth: context.getSlotSize(laid).width },
+          },
+        };
       },
+      compose: (_node, chosen, context) => ({
+        children: [context.placeChild(chosen.placements![0].layout)],
+        artifact: chosen.outputInput,
+      }),
     });
 
     const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'constraintOwner' }), {
@@ -464,15 +567,24 @@ describe('盒子 Layout 综合契约', () => {
         namespace: literal('test'),
         type: literal('negativeZeroSlot'),
       }),
-      compile: (_node, context) => {
-        const laid = resolvedResultOf(context, boxNode(), {
+      prepare: source => source,
+      layout: (_node, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', boxNode(), {
           x: { kind: LayoutAxisProposalKind.Exact, value: -0 },
           y: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
         });
-        slotWidth = laid.slotSize.width;
+        slotWidth = context.getSlotSize(laid).width;
 
-        return { children: [context.replay(laid)] };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_node, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
 
     compileTestResult(sceneOf({ namespace: 'test', type: 'negativeZeroSlot' }), { composites: [definition] });
@@ -489,17 +601,25 @@ describe('盒子 Layout 综合契约', () => {
         namespace: literal('test'),
         type: literal('clippedReplay'),
       }),
-      compile: (_node, context) => {
-        const laid = resolvedResultOf(context, boxNode());
+      prepare: source => source,
+      layout: (_node, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', boxNode());
         return {
-          children: [
-            context.replay(laid, {
-              transforms: [{ kind: 'translate', x: 10, y: 20 }],
-              clip: { kind: 'rect', params: { x: 8, y: 18, width: 4, height: 4 } },
-            }),
-          ],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [
+              {
+                layout: laid,
+                environment: { transforms: [{ kind: 'translate', x: 10, y: 20 }] },
+                clip: { kind: 'rect', params: { x: 8, y: 18, width: 4, height: 4 } },
+              },
+            ],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_node, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
     const parent = defineComposite({
       namespace: 'test',
@@ -509,13 +629,25 @@ describe('盒子 Layout 综合契约', () => {
         type: literal('clippedReplayParent'),
       }),
       artifactSchema: strictObject({ width: number(), height: number() }),
-      compile: (_node, context) => {
-        const laid = resolvedResultOf(context, { namespace: 'test', type: 'clippedReplay' });
+      prepare: source => source,
+      layout: (_node, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', { namespace: 'test', type: 'clippedReplay' });
         return {
-          children: [context.replay(laid)],
-          artifact: { width: laid.allocationBounds.width, height: laid.allocationBounds.height },
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: {
+              width: context.getAllocationBounds(laid).width,
+              height: context.getAllocationBounds(laid).height,
+            },
+          },
         };
       },
+      compose: (_node, chosen, context) => ({
+        children: [context.placeChild(chosen.placements![0].layout)],
+        artifact: chosen.outputInput,
+      }),
     });
 
     const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'clippedReplayParent' }), {
@@ -571,18 +703,34 @@ describe('盒子 Layout 综合契约', () => {
         namespace: literal('test'),
         type: literal('invisibleReplayWrappers'),
       }),
-      compile: (_node, context) => {
-        const empty = resolvedResultOf(context, { type: 'coordinate', id: 'empty-coordinate', position: [20, 20] });
-        const clipped = resolvedResultOf(context, boxNode());
+      prepare: source => source,
+      layout: (_node, request, context) => {
+        const empty = resolvedResultOf(context, 'child:0', {
+          type: 'coordinate',
+          id: 'empty-coordinate',
+          position: [20, 20],
+        });
+        const clipped = resolvedResultOf(context, 'child:1', boxNode());
 
         return {
-          children: [
-            context.replay(empty, { clip: { kind: 'rect', params: { x: -10, y: -10, width: 5, height: 5 } } }),
-            context.replay(clipped, { clip: { kind: 'rect', params: { x: 20, y: 20, width: 5, height: 5 } } }),
-            { ...boxNode(), position: [100, 100] },
-          ],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(empty),
+            placements: [
+              { layout: empty, clip: { kind: 'rect', params: { x: -10, y: -10, width: 5, height: 5 } } },
+              { layout: clipped, clip: { kind: 'rect', params: { x: 20, y: 20, width: 5, height: 5 } } },
+            ],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_node, chosen, context) => ({
+        children: [
+          context.placeChild(chosen.placements![0].layout),
+          context.placeChild(chosen.placements![1].layout),
+          { ...boxNode(), position: [100, 100] },
+        ],
+      }),
     });
 
     const result = compileTestResult(sceneOf({ namespace: 'test', type: 'invisibleReplayWrappers' }), {
@@ -601,12 +749,23 @@ describe('盒子 Layout 综合契约', () => {
         namespace: literal('test'),
         type: literal('detachedReplayWrapper'),
       }),
-      compile: (_node, context) => {
-        const laid = resolvedResultOf(context, boxNode());
+      prepare: source => source,
+      layout: (_node, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', boxNode());
         const transforms = [{ kind: 'translate' as const, x: 5, y: 6 }];
         const clip = { kind: 'rect' as const, params: { x: -2, y: -2, width: 4, height: 4 } };
-        const replay = context.replay(laid, { transforms, clip });
 
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid, environment: { transforms }, clip }],
+            outputInput: undefined,
+          },
+        };
+      },
+      compose: (_node, chosen, context) => {
+        const replay = context.placeChild(chosen.placements![0].layout);
         return { children: [replay] };
       },
     });
@@ -655,10 +814,24 @@ describe('盒子 Layout 综合契约', () => {
         namespace: literal('test'),
         type: literal('invalidReplayWrapper'),
       }),
-      compile: (_node, context) => {
-        const laid = resolvedResultOf(context, boxNode());
-        return { children: [context.replay(laid, wrapper as never)] };
+      prepare: source => source,
+      layout: (_node, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', boxNode());
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [
+              {
+                layout: laid,
+                ...('clip' in wrapper ? { clip: wrapper.clip as never } : { environment: wrapper as never }),
+              },
+            ],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_node, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
 
     expect(() =>
@@ -682,10 +855,18 @@ describe('盒子 Layout 综合契约', () => {
         namespace: literal('test'),
         type: literal('invalidBoxConstraint'),
       }),
-      compile: (_node, context) => {
-        context.layoutChild(boxNode(), proposal as never);
-        return { children: [] };
+      prepare: source => source,
+      layout: (_node, request, context) => {
+        context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => boxNode()),
+          proposal as never,
+        );
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_node, _chosen, _context) => ({ children: [] }),
     });
 
     expect(() =>
@@ -704,7 +885,9 @@ describe('盒子 Layout 综合契约', () => {
         namespace: literal('test'),
         type: literal('invalidAllocation'),
       }),
-      compile: () => ({ allocationBounds, children: [boxNode()] }),
+      prepare: source => source,
+      layout: () => ({ kind: 'layout', layout: { allocationBounds, outputInput: undefined } }),
+      compose: () => ({ children: [boxNode()] }),
     });
 
     expect(() =>
@@ -734,7 +917,9 @@ describe('盒子 Layout 综合契约', () => {
         namespace: literal('test'),
         type: literal('dynamicAllocationChild'),
       }),
-      compile: () => ({ allocationBounds, children: [boxNode()] }),
+      prepare: source => source,
+      layout: () => ({ kind: 'layout', layout: { allocationBounds, outputInput: undefined } }),
+      compose: () => ({ children: [boxNode()] }),
     });
     const parent = defineComposite({
       namespace: 'test',
@@ -744,10 +929,18 @@ describe('盒子 Layout 综合契约', () => {
         type: literal('dynamicAllocationParent'),
       }),
       artifactSchema: strictObject({ width: number() }),
-      compile: (_node, context) => {
-        const laid = resolvedResultOf(context, { namespace: 'test', type: 'dynamicAllocationChild' });
-        return { children: [], artifact: { width: laid.allocationBounds.width } };
+      prepare: source => source,
+      layout: (_node, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', { namespace: 'test', type: 'dynamicAllocationChild' });
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: { x: 0, y: 0, width: 0, height: 0 },
+            outputInput: { width: context.getAllocationBounds(laid).width },
+          },
+        };
       },
+      compose: (_node, chosen, _context) => ({ children: [], artifact: chosen.outputInput }),
     });
 
     const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'dynamicAllocationParent' }), {
@@ -767,9 +960,11 @@ describe('盒子 Layout 综合契约', () => {
         type: literal('runtimeBox'),
         x: number(),
       }),
-      compile: (node, context) => {
+      prepare: source => source,
+      layout: (node, request, context) => {
         const laid = resolvedResultOf(
           context,
+          'child:0',
           {
             type: 'scope',
             children: [
@@ -783,10 +978,15 @@ describe('盒子 Layout 综合契约', () => {
           },
         );
         return {
-          allocationBounds: { x: node.x, y: 0, width: 20, height: 20 },
-          children: [context.replay(laid, { transforms: [{ kind: 'translate', x: node.x, y: 0 }] })],
+          kind: 'layout',
+          layout: {
+            allocationBounds: { x: node.x, y: 0, width: 20, height: 20 },
+            placements: [{ layout: laid, environment: { transforms: [{ kind: 'translate', x: node.x, y: 0 }] } }],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (node, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
     const initial = sceneOf({ namespace: 'test', type: 'runtimeBox', x: 0 });
     const next = sceneOf({ namespace: 'test', type: 'runtimeBox', x: 30 });

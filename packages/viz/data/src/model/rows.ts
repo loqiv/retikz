@@ -7,7 +7,7 @@ import { FieldMeasurementType } from './constants';
 import type { FieldSourcePathMap, FieldMeasurementTypeMap, CanonicalFieldValue } from './contract';
 import { physicalFieldPathOf, prepareFieldReader, readFieldPath } from './field';
 
-/** 按最终字段类型把自定义 parser 输出收窄到 canonical 值域 */
+/** 按目标字段类型校对自定义解析器返回值：分类允许字符串或有限数字，连续与时间仅允许有限数字，其余转为 `undefined` */
 const asParsedValue = (value: CanonicalFieldValue, type: FieldMeasurementType): CanonicalFieldValue => {
   if (type === FieldMeasurementType.Categorical) {
     return typeof value === 'string' || isFiniteNumber(value) ? value : undefined;
@@ -16,7 +16,7 @@ const asParsedValue = (value: CanonicalFieldValue, type: FieldMeasurementType): 
   return isFiniteNumber(value) ? value : undefined;
 };
 
-/** 判断 coercion / parser 结果是否满足指定字段测量类型的有效值域 */
+/** 判断转换或解析后的字段值是否有效：分类值非空即可，连续与时间值须为有限数字 */
 const isCoercedValid = (value: unknown, type: FieldMeasurementType): boolean =>
   type === FieldMeasurementType.Categorical ? value !== undefined && value !== null : isFiniteNumber(value);
 

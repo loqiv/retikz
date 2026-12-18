@@ -1,18 +1,14 @@
-import { collectTransformFields, resolveTransformRegistry, TransformSchema } from '@retikz/data';
+import { collectDataTransformFields, resolveDataTransformRegistry, DataTransformSchema } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import { collectSourceFields } from '../../../src/pipeline/source-fields';
-import { createFieldCollector } from '../../../src/providers/channel/_shared';
 import { PlotSchema } from '../../../src/schemas/plot';
 
-const smoothOperation = (operation: unknown) => TransformSchema.parse(operation);
+const smoothOperation = (operation: unknown) => DataTransformSchema.parse(operation);
 
 describe('平滑变换行为（契约）', () => {
   it('报告输入和输出字段以进行严格的模型收集', () => {
-    const fields = new Set<string>();
-    const derivedOutputs = new Set<string>();
-
-    collectTransformFields(
+    const { inputFields, derivedOutputs } = collectDataTransformFields(
       smoothOperation({
         kind: 'smooth',
         params: {
@@ -23,12 +19,10 @@ describe('平滑变换行为（契约）', () => {
           yAs: 'trendY',
         },
       }),
-      createFieldCollector(fields),
-      derivedOutputs,
-      resolveTransformRegistry(),
+      resolveDataTransformRegistry(),
     );
 
-    expect([...fields].sort()).toEqual(['series', 'time', 'value']);
+    expect([...inputFields].sort()).toEqual(['series', 'time', 'value']);
     expect([...derivedOutputs].sort()).toEqual(['trendX', 'trendY']);
   });
 
@@ -69,6 +63,6 @@ describe('平滑变换行为（契约）', () => {
       ],
     });
 
-    expect([...collectSourceFields(spec, resolveTransformRegistry())].sort()).toEqual(['series', 'time', 'value']);
+    expect([...collectSourceFields(spec, resolveDataTransformRegistry())].sort()).toEqual(['series', 'time', 'value']);
   });
 });

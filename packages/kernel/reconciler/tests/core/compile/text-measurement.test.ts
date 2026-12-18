@@ -15,12 +15,20 @@ describe('单次编译文字测量', () => {
       namespace: 'test',
       type: 'measure',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('measure') }),
-      compile: (_, context) => {
+      prepare: source => source,
+      layout: (_, request, context) => {
         for (const x of [0, 100]) {
-          context.layoutChild({ type: 'node', text: 'same', position: [x, 0] }, naturalLayoutProposal);
+          context.tryLayoutChild(
+            context.getOrCreateChild('child:0', () => ({ type: 'node', text: 'same', position: [x, 0] })),
+            naturalLayoutProposal,
+          );
         }
-        return { children: [{ type: 'node', text: 'same' }] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_source, _chosen, _context) => ({ children: [{ type: 'node', text: 'same' }] }),
     });
     const measureText = vi.fn<TextMeasurer>(() => ({ width: 20, height: 10 }));
     const result = compileTestResult(

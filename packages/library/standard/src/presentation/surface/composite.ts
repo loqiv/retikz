@@ -1,20 +1,21 @@
-import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
+import type { CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
-import { evaluateSurface } from './pipeline';
+import { prepareSurface, layoutSurface, composeSurface } from './pipeline';
 import { SurfaceSchema } from './schema';
 import type { IRSurface } from './schema';
 
 /** 承托面板复合节点的标准定义，声明其输入校验规则与测量编译入口 */
-export const surfaceDefinition: CompositeDefinition<IRSurface, typeof STANDARD_NAMESPACE, typeof StandardType.Surface> =
-  defineComposite<typeof STANDARD_NAMESPACE, typeof StandardType.Surface, IRSurface>({
-    namespace: STANDARD_NAMESPACE,
-    type: StandardType.Surface,
-    schema: SurfaceSchema,
-    compile: evaluateSurface,
-  });
+export const surfaceDefinition = defineComposite({
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.Surface,
+  schema: SurfaceSchema,
+  prepare: prepareSurface,
+  layout: layoutSurface,
+  compose: composeSurface,
+});
 
 /**
  * 构造标准承托面板的 IR 节点对象，返回输入配置的浅拷贝

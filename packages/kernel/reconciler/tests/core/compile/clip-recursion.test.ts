@@ -4,6 +4,7 @@ import { literal, number, strictObject } from 'zod';
 import type { IRClip, IRScene } from '../../../../core/src';
 import { CompositeBaseSchema, defineClip, defineComposite, RetikzCoreError } from '../../../../core/src';
 import { compileTestResult } from '../../helpers/compilation';
+import { emptyFixtureLayout } from '../../helpers/layout-fixture';
 
 const clippedIr = (clip: IRClip): IRScene => ({
   version: 1,
@@ -89,7 +90,9 @@ describe('裁剪递归防护', () => {
         namespace: literal('test'),
         type: literal('runtimeScopeClip'),
       }),
-      compile: (_, context) => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (_, _layout, context) => ({
         children: [
           context.createScope({ clip: { kind: 'recursive', params: { depth: 2 } } }, [
             { type: 'node', position: [0, 0], text: 'A' },

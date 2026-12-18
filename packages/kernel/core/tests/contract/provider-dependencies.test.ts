@@ -42,11 +42,16 @@ const shapeDefinitionOf = (name: string) =>
   });
 
 const compositeDefinitionOf = (namespace: string, type: string): AnyCompositeDefinition =>
-  defineComposite({
+  defineComposite<string, string, { namespace: string; type: string }, undefined, undefined>({
     namespace,
     type,
     schema: strictObject({ namespace: literal(namespace), type: literal(type) }),
-    compile: () => ({ children: [] }),
+    prepare: () => undefined,
+    layout: () => ({
+      kind: 'layout',
+      layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+    }),
+    compose: () => ({ children: [] }),
   });
 
 const arrowDefinitionOf = (name: string) =>

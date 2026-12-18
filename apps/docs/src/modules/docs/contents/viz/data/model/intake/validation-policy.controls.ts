@@ -1,77 +1,49 @@
-import type { PreviewControlContract } from '@/modules/docs/preview';
+import type { Lang } from '@/i18n';
 import { definePreviewControls } from '@/modules/docs/preview';
+import type { PreviewControlContract } from '@/modules/docs/preview';
 
-import { allInvalidRows, cleanRows, dirtyRows } from './validation-policy.data';
+import { validationPolicyI18n } from './validation-policy.i18n';
 
-/** 数据校验策略的中文控件 */
-export const validationPolicyControls = definePreviewControls({
-  presentation: 'panel',
-  title: '校验策略',
-  sections: [
-    {
-      label: '输入数据',
-      controls: [
+/** 校验策略示例的双语控件与重置基线 */
+export const createPreviewControlContract = (lang: Lang = 'zh') => {
+  const i18n = validationPolicyI18n[lang];
+  return {
+    controls: definePreviewControls({
+      presentation: 'panel',
+      title: i18n.title,
+      sections: [
         {
-          kind: 'table',
-          id: 'cleanRows',
-          label: '全部有效',
-          rows: cleanRows,
-          visibleWhen: { controlId: 'dataset', oneOf: ['clean'] },
-        },
-        {
-          kind: 'table',
-          id: 'dirtyRows',
-          label: '少量坏值',
-          rows: dirtyRows,
-          visibleWhen: { controlId: 'dataset', oneOf: ['dirty'] },
-        },
-        {
-          kind: 'table',
-          id: 'allInvalidRows',
-          label: '目标字段全坏',
-          rows: allInvalidRows,
-          visibleWhen: { controlId: 'dataset', oneOf: ['allInvalid'] },
-        },
-      ],
-    },
-    {
-      label: '校验',
-      controls: [
-        {
-          kind: 'select',
-          id: 'dataset',
-          label: '数据场景',
-          defaultValue: 'dirty',
-          options: [
-            { value: 'clean', label: '全部有效' },
-            { value: 'dirty', label: '少量坏值' },
-            { value: 'allInvalid', label: '目标字段全坏' },
-          ],
-        },
-        {
-          kind: 'select',
-          id: 'policy',
-          label: '策略',
-          defaultValue: 'skip',
-          options: [
-            { value: 'skip', label: '跳过非法值' },
-            { value: 'sample', label: '抽样诊断' },
-            { value: 'error', label: '遇错即停' },
+          controls: [
+            {
+              kind: 'select',
+              id: 'dataset',
+              label: i18n.dataset,
+              defaultValue: 'dirty',
+              options: [
+                { value: 'clean', label: i18n.clean },
+                { value: 'dirty', label: i18n.dirty },
+                { value: 'allInvalid', label: i18n.allInvalid },
+              ],
+            },
+            {
+              kind: 'select',
+              id: 'policy',
+              label: i18n.policy,
+              defaultValue: 'skip',
+              options: [
+                { value: 'skip', label: i18n.skip },
+                { value: 'sample', label: i18n.sample },
+                { value: 'error', label: i18n.error },
+              ],
+            },
           ],
         },
       ],
-    },
-  ],
-});
+    }),
+    canonicalValues: { dataset: 'dirty', policy: 'skip' },
+    relatedApis: ['resolveDataRows', 'assertBoundData', 'assertAllValuesValid'],
+  } satisfies PreviewControlContract;
+};
 
-/** 数据校验策略的稳定文档契约 */
-export const previewControlContract = {
-  controls: validationPolicyControls,
-  canonicalValues: { dataset: 'dirty', policy: 'skip' },
-  presets: [
-    { id: 'skip-dirty', label: '坏值继续绘图', values: { dataset: 'dirty', policy: 'skip' } },
-    { id: 'sample-empty', label: '全坏字段诊断', values: { dataset: 'allInvalid', policy: 'sample' } },
-    { id: 'strict-dirty', label: '首个坏值报错', values: { dataset: 'dirty', policy: 'error' } },
-  ],
-  relatedApis: ['Plot.validateData', 'Plot.invalid'],
-} satisfies PreviewControlContract;
+/** 缺少语言上下文时采用中文基线 */
+export const previewControlContract = createPreviewControlContract();

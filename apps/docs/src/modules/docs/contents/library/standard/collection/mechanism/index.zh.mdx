@@ -74,7 +74,7 @@ Array 将 Cell 排成序列，Map 将两个 Cell 组成键值条目，Matrix 按
 
 集合的编译函数对每个已解析 Cell 调用 `measureCell`。有内容时，它在集合的主题与默认样式环境下补入该格的字体、文字颜色等配置，再以 `intrinsicLayoutProposal('natural')` 测量。显式子图按作者槽位取回实例绑定；单格样式在试算与实际回放中保持一致。
 
-“自然”表示这一轮不把外层格子的最终宽度作为约束压给内容，内容自身的尺寸和布局配置仍然生效。探测会执行内容所需的编译工作，并返回可回放的 `LayoutChildResult`，不仅仅是一个宽高数值。若内容是嵌套集合，它会在这次探测内完成自己的解析、测量与排布。
+自然提案不强加外层格子的宽度。子项保留自身约束，`measureCell` 选中子布局并读取占位，不提前绘制嵌套集合。
 
 图中有色矩形是内容本体，浅灰区域是格子。A 与 Bbbb 都先加四边 8 的内边距；右侧另外给 Bbbb 设置格宽 60，因此单格宽度需求改为 60，而内容宽度仍为 80。
 
@@ -115,7 +115,7 @@ $$
 
 ## 内容回放
 
-`compileCells` 接收已定位的单格，内部由 `emitCell` 输出背景、内容层和边框。内容层使用 `context.replay(result)` 复用测量结果，只附加放置变换和需要的裁切。
+`layoutCells` 汇总放置。`composeCells` 在正式输出中组织背景、内容和边框，通过 `placeChild` 放置选中的内容。
 
 下图三处 Bbbb 内容都为 80 × 36。第一格有额外空间，第二格允许左右溢出，第三格在格子轮廓处裁切。格子变窄不会缩放 Bbbb，也不会触发按新宽度重新排版。
 
@@ -134,11 +134,11 @@ $$
 
 ## 完整实现流程
 
-下面以 Matrix 为源码阅读入口。整张图处于同一次 `compileMatrix` 调用中：图中的 `compileMatrix` 节点特指测量完成后的轨道汇总与放置阶段，不是再次调用这个函数。它逐格调用共享解析与测量，再把最终位置交给共享输出逻辑。
+以 Matrix 为例，`layoutMatrix` 逐格读取局部占位，汇总轨道，决定放置。此时尚未发射正式图元。
 
 <ComponentPreview files="pipeline-figure" mode="simple" type="flow" />
 
-阅读时先看 `resolveMatrix` 如何保留二维结构，再看 `resolveCell` 如何确定每格配置；回到编译函数追踪 `MeasuredCell[][]` 到 `CellPlacement[]` 的变化，最后读 `compileCells` 内部的 `emitCell`，理解内容如何回放。Array、Map、Stack、Queue 和 Chain 可以沿同样顺序阅读，只替换集合组织与排布部分。
+先读 `resolveMatrix`、`resolveCell`，再看 `MeasuredCell[][]` 如何变成 `CellPlacement[]`，最后读 `composeCells`。
 
 ## Tree 的节点与子树路径
 

@@ -1,8 +1,8 @@
-import { compileTrackLayout, createTrackLayout } from '@retikz/layout';
+import { trackLayoutDefinition, createTrackLayout } from '@retikz/layout';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
-import { containerContext, counters, observeContext } from './_context';
+import { containerContext, counters, observeContext, runContainer, observePlacement } from './_context';
 
 for (const count of [16, 128])
   for (const trackScope of ['uniform', 'per-line'] as const) {
@@ -40,7 +40,7 @@ for (const count of [16, 128])
           ];
         });
         const observations = counters();
-        const diagnostic = compileTrackLayout(node, {
+        const diagnostic = runContainer(trackLayoutDefinition, node, {
           ...context,
           shouldCaptureArtifacts: true,
         });
@@ -56,16 +56,19 @@ for (const count of [16, 128])
             })),
           ),
         );
-        const probe = compileTrackLayout(node, observeContext(context, observations));
+        const probe = runContainer(trackLayoutDefinition, node, {
+          ...observeContext(context, observations),
+          placeChild: observePlacement(context, observations).placeChild,
+        });
         expect(probe).not.toHaveProperty('artifact');
         expect(probe).toMatchObject({
           children: [expect.anything()],
           allocationBounds: { width: totalWidth, height: 64 },
         });
-        expect(observations.replay).toBe(count * 2);
+        expect(observations.place).toBe(count * 2);
         return {
           observations,
-          run: () => compileTrackLayout(node, context),
+          run: () => runContainer(trackLayoutDefinition, node, context),
           verify: output => {
             expect(output).toMatchObject({ allocationBounds: { width: totalWidth, height: 64 } });
             expect(output).not.toHaveProperty('artifact');

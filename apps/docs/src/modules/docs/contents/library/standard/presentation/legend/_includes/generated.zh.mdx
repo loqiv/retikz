@@ -353,7 +353,7 @@ export type LegendArtifact = ZodInfer<typeof LegendArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LegendCompileArtifact"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={28}>LegendCompileArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"LegendCompileArtifact"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={32}>LegendCompileArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -388,7 +388,7 @@ export type LegendCompileArtifact = CompositeArtifactOf<typeof legendDefinition>
 export type InputLegendConfig = Omit<IRLegend, 'namespace' | 'type'>;
 ```
 
-#### <ApiSourceLink label={"createLegend"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={35}>createLegend</ApiSourceLink>
+#### <ApiSourceLink label={"createLegend"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={39}>createLegend</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -554,6 +554,8 @@ export type IRLegendTick = ZodInput<typeof LegendTickSchema>;
 ```ts
 export const legendDefinition: CompositeDefinition<
   IRLegend,
+  LegendStructure,
+  LegendLayoutOutput,
   typeof STANDARD_NAMESPACE,
   typeof StandardType.Legend,
   LegendArtifact
@@ -561,12 +563,14 @@ export const legendDefinition: CompositeDefinition<
   namespace: STANDARD_NAMESPACE,
   type: StandardType.Legend,
   schema: LegendSchema,
-  compile: compileLegend,
+  prepare: prepareLegend,
+  layout: layoutLegend,
+  compose: composeLegend,
   artifactSchema: LegendArtifactSchema,
 });
 ```
 
-#### <ApiSourceLink label={"legendProvider"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={42}>legendProvider</ApiSourceLink>
+#### <ApiSourceLink label={"legendProvider"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={46}>legendProvider</ApiSourceLink>
 
 ```ts
 export const legendProvider: CoreDependencyProvider = Object.freeze({

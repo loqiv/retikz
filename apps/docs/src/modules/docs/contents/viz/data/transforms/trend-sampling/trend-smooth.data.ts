@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataSmoothTransform } from '@retikz/data';
 
 import { trendRowsOf } from './trend-sampling.data';
@@ -23,4 +23,4 @@ export const trendSmoothOperationOf = (values: TrendSmoothValues): IRDataSmoothT
 });
 /** 执行当前控件对应的真实变换 */
 export const trendSmoothResultOf = (values: TrendSmoothValues): Array<DataRecord> =>
-  applyTransforms(trendSmoothRowsOf(), [trendSmoothOperationOf(values)]).rows;
+  applyDataTransforms(trendSmoothRowsOf(), [trendSmoothOperationOf(values)]).rows;

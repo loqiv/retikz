@@ -22,7 +22,7 @@
   }}
 />
 
-## TransformSchema
+## DataTransformSchema
 
 所有变换使用 `{ kind, params }`。自定义参数必须是 JSON 对象；行数据、函数和源句柄由运行时提供。
 
@@ -35,12 +35,12 @@
   }}
 />
 
-## CustomTransformSchema
+## CustomDataTransformSchema
 
 这里检查 JSON 形态。注册的 Definition 还会用自己的 paramsSchema 校验精确参数。
 
 <ZodSchema
-  name="CustomTransformSchema"
+  name="CustomDataTransformSchema"
   description="自定义变换的可序列化参数。"
   descriptions={{
     kind: '自定义变换名称，不能与内置名称冲突',
@@ -71,7 +71,7 @@
 
 ## ReducerOperationSchema
 
-公共归约操作配置；自定义算子的额外字段必须是 JSON 值。具体参数见[规约算子](/viz/data/operators/reducer)。
+公共归约操作配置；自定义算子的额外字段必须是 JSON 值。具体参数见[归约算子](/viz/data/operators/reducer)。
 
 <ZodSchema
   name="ReducerOperationSchema"
@@ -92,12 +92,12 @@
 
 <ZodSchema name="ReducerMetricsSchema" description="具有唯一输出字段的非空归约指标列表。" descriptions={{}} />
 
-## RegressionMethodSchema
+## DataRegressionMethodSchema
 
 具体拟合参数由选中的 Definition 校验，见[拟合算子](/viz/data/operators/regression)。
 
 <ZodSchema
-  name="RegressionMethodSchema"
+  name="DataRegressionMethodSchema"
   description="可序列化的拟合方法参数。"
   descriptions={{
     kind: '已注册的拟合方法名称',

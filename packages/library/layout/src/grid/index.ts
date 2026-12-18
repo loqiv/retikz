@@ -1,3 +1,3 @@
 export * from './composite';
-export { compileGridLayout } from './pipeline';
+export { calculateGridLayout } from './pipeline';
 export * from './schema';

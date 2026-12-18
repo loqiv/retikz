@@ -5,8 +5,8 @@ import {
   DataTransformFieldEffect,
   DataTransformPhase,
   defineScale,
-  defineStatisticsReducer,
-  defineTransform,
+  defineDataReducer,
+  defineDataTransform,
 } from '@retikz/data';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
@@ -345,7 +345,7 @@ describe('分散 Chart 编码解析结果', () => {
   });
 
   it('通过所属模块定义解决自定义转换、归约器和缩放操作', () => {
-    const copyField = defineTransform({
+    const copyField = defineDataTransform({
       kind: 'copy-chart-field',
       paramsSchema: strictObject({ field: NonBlankStringSchema, as: NonBlankStringSchema }),
       inputFields: operation => [operation.params.field],
@@ -359,7 +359,7 @@ describe('分散 Chart 编码解析结果', () => {
         fieldEffect: DataTransformFieldEffect.Preserve,
       },
     });
-    const range = defineStatisticsReducer({
+    const range = defineDataReducer({
       kind: 'range-chart-value',
       schema: strictObject({
         kind: literal('range-chart-value'),
@@ -384,7 +384,7 @@ describe('分散 Chart 编码解析结果', () => {
         family: 'point',
         recipe: scatterChartDefinition,
         chartThemeDefinitions: [],
-        runtimeDefinitions: { transforms: [copyField], statisticsReducers: [range], scales: [mono] },
+        runtimeDefinitions: { dataTransforms: [copyField], dataReducers: [range], scales: [mono] },
       },
     ]);
 

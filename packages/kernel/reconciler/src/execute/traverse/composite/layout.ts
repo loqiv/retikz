@@ -37,14 +37,17 @@ export const snapshotAlignmentGuides = (
     }
 
     keys.add(key);
-    snapshot.push({ name, dimension, position });
+    snapshot.push(Object.freeze({ name, dimension, position }));
   }
 
-  return snapshot;
+  return Object.freeze(snapshot);
 };
 
 /** 从真实边界提取指定轴，不补齐未查询的尺寸 */
-export const contributionOfBounds = (axis: LayoutMeasurementAxis, bounds: BoundsRect): LayoutContribution =>
+export const contributionOfBounds = (
+  axis: LayoutMeasurementAxis,
+  bounds: Pick<BoundsRect, 'width' | 'height'>,
+): LayoutContribution =>
   axis === 'x'
     ? { axis, width: bounds.width }
     : axis === 'y'

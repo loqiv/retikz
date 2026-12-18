@@ -682,39 +682,18 @@ export type IREllipse = ZodInput<typeof EllipseSchema>;
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"circleDefinition"} path={"packages/library/standard/src/shape/circle/composite.ts"} startLine={10}>circleDefinition</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员                 | 类型                                                | 默认值         | 说明 |
-| -------------------- | --------------------------------------------------- | -------------- | ---- |
-| `readonly compile`   | `(source: IRCircle) => { children: Array<IRPath> }` | `...`          | —    |
-| `readonly namespace` | `'standard'`                                        | `'standard'`   | —    |
-| `readonly schema`    | `typeof CircleSchema`                               | `CircleSchema` | —    |
-| `readonly type`      | `'circle'`                                          | `'circle'`     | —    |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
+#### <ApiSourceLink label={"circleDefinition"} path={"packages/library/standard/src/shape/circle/composite.ts"} startLine={12}>circleDefinition</ApiSourceLink>
 
 ```ts
 export const circleDefinition = defineComposite({
-  namespace: 'standard',
-  type: 'circle',
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.Circle,
   schema: CircleSchema,
-  compile: (source: IRCircle) => ({ children: [lowerCircle(source)] }),
+  prepare: (source: IRCircle, context) => context.getOrCreateChild('body', () => lowerCircle(source)),
+  layout: layoutSingleChild,
+  compose: composeSingleChild,
 });
 ```
-
-</DocTab>
-
-</DocTabs>
 
 #### <ApiSourceLink label={"circleProvider"} path={"packages/library/standard/src/shape/circle/composite.ts"} startLine={25}>circleProvider</ApiSourceLink>
 
@@ -725,39 +704,18 @@ export const circleProvider: CoreDependencyProvider = Object.freeze({
 });
 ```
 
-#### <ApiSourceLink label={"ellipseDefinition"} path={"packages/library/standard/src/shape/ellipse/composite.ts"} startLine={10}>ellipseDefinition</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员                 | 类型                                                 | 默认值          | 说明 |
-| -------------------- | ---------------------------------------------------- | --------------- | ---- |
-| `readonly compile`   | `(source: IREllipse) => { children: Array<IRPath> }` | `...`           | —    |
-| `readonly namespace` | `'standard'`                                         | `'standard'`    | —    |
-| `readonly schema`    | `typeof EllipseSchema`                               | `EllipseSchema` | —    |
-| `readonly type`      | `'ellipse'`                                          | `'ellipse'`     | —    |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
+#### <ApiSourceLink label={"ellipseDefinition"} path={"packages/library/standard/src/shape/ellipse/composite.ts"} startLine={12}>ellipseDefinition</ApiSourceLink>
 
 ```ts
 export const ellipseDefinition = defineComposite({
-  namespace: 'standard',
-  type: 'ellipse',
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.Ellipse,
   schema: EllipseSchema,
-  compile: (source: IREllipse) => ({ children: [lowerEllipse(source)] }),
+  prepare: (source: IREllipse, context) => context.getOrCreateChild('body', () => lowerEllipse(source)),
+  layout: layoutSingleChild,
+  compose: composeSingleChild,
 });
 ```
-
-</DocTab>
-
-</DocTabs>
 
 #### <ApiSourceLink label={"ellipseProvider"} path={"packages/library/standard/src/shape/ellipse/composite.ts"} startLine={25}>ellipseProvider</ApiSourceLink>
 

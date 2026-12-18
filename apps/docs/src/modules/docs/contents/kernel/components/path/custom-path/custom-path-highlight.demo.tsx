@@ -1,4 +1,4 @@
-import type { ScenePrimitive } from '@retikz/core';
+import type { PathLayoutPart, ScenePrimitive } from '@retikz/core';
 import { definePath, PathSchema } from '@retikz/core';
 import { Layout, Node, Path, Step } from '@retikz/react';
 import type { FC } from 'react';
@@ -16,31 +16,29 @@ const HighlightPathSchema = PathSchema.extend({
 
 type HighlightPath = z.infer<typeof HighlightPathSchema>;
 
-const highlight = definePath<HighlightPath>({
+const highlight = definePath<HighlightPath, PathLayoutPart<'stroke'>>({
   name: 'highlight',
   schema: HighlightPathSchema,
-  compile: context => {
+  layout: context => {
+    const part = context.layoutStroke();
+    return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
+  },
+  emit: (context, part) => {
     const { kindOptions } = context.path;
-    const base = context.emitStroke();
-    if (base === null) return null;
-
-    return {
-      ...base,
-      primitives: Array.from(base.primitives).flatMap<ScenePrimitive>(primitive =>
-        primitive.type === 'path'
-          ? [
-              {
-                ...primitive,
-                stroke: kindOptions.stroke,
-                strokeWidth: kindOptions.strokeWidth ?? context.appearance.strokeWidth ?? 10,
-                lineCap: 'round',
-                lineJoin: 'round',
-              },
-              { ...primitive, stroke: '#0f766e', strokeWidth: 1.5 },
-            ]
-          : [primitive],
-      ),
-    };
+    return context.emitPart(part).flatMap<ScenePrimitive>(primitive =>
+      primitive.type === 'path'
+        ? [
+            {
+              ...primitive,
+              stroke: kindOptions.stroke,
+              strokeWidth: kindOptions.strokeWidth ?? context.appearance.strokeWidth ?? 10,
+              lineCap: 'round',
+              lineJoin: 'round',
+            },
+            { ...primitive, stroke: '#0f766e', strokeWidth: 1.5 },
+          ]
+        : [primitive],
+    );
   },
 });
 

@@ -4,17 +4,17 @@ import type { InputPathBoundaryLabel, PathDefinitionLabel, ScenePrimitive } from
 import { DEFAULT_BOUNDARY_LABEL } from '../../../resolve';
 import type { IRPosition } from '../../../schemas';
 import { placeLabelBox } from '../../text';
-import { emitLabelPrimitive } from './emit';
+import { layoutPathLabel } from './layout';
 import type { PathLabelContext } from './types';
 
 /** 复用文字发射与测量，以独立边界轴和文字角度定位 */
-export const emitBoundaryLabelPrimitive = (
+export const layoutBoundaryLabel = (
   input: InputPathBoundaryLabel,
   canon: PathDefinitionLabel,
   context: PathLabelContext,
-): { primitive: ScenePrimitive; boundsPoints: Array<IRPosition> } => {
+) => {
   const { label, point, outward } = input;
-  const base = emitLabelPrimitive(canon, { point: [0, 0], tangent: [1, 0] }, context);
+  const base = layoutPathLabel(canon, { point: [0, 0], tangent: [1, 0] }, context);
   let minX = Infinity;
   let maxX = -Infinity;
   let minY = Infinity;
@@ -44,26 +44,28 @@ export const emitBoundaryLabelPrimitive = (
     center[0] + (x - origin[0]) * cos - (y - origin[1]) * sin,
     center[1] + (x - origin[0]) * sin + (y - origin[1]) * cos,
   ]);
-  const round = context.round;
+  return { base, center, degrees, origin, boundsPoints };
+};
 
-  return {
-    primitive: {
+/** 在已选定的边界标签位置包裹局部文本，不再测量 */
+export const placeBoundaryLabel = (
+  { center, degrees, origin }: ReturnType<typeof layoutBoundaryLabel>,
+  primitive: ScenePrimitive,
+  round: PathLabelContext['round'],
+): ScenePrimitive => ({
+  type: 'group',
+  transforms: [{ kind: 'translate', x: round(center[0]), y: round(center[1]) }],
+  children: [
+    {
       type: 'group',
-      transforms: [{ kind: 'translate', x: round(center[0]), y: round(center[1]) }],
+      transforms: [{ kind: 'rotate', degrees: round(degrees), cx: 0, cy: 0 }],
       children: [
         {
           type: 'group',
-          transforms: [{ kind: 'rotate', degrees: round(degrees), cx: 0, cy: 0 }],
-          children: [
-            {
-              type: 'group',
-              transforms: [{ kind: 'translate', x: round(-origin[0]), y: round(-origin[1]) }],
-              children: [base.primitive],
-            },
-          ],
+          transforms: [{ kind: 'translate', x: round(-origin[0]), y: round(-origin[1]) }],
+          children: [primitive],
         },
       ],
     },
-    boundsPoints,
-  };
-};
+  ],
+});

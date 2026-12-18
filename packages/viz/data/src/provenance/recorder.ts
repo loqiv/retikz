@@ -13,34 +13,35 @@ import type {
 import { DataSourceIdentityMode } from './contract';
 import { readSourceIndicesOf } from './source';
 
+/** `summary` 模式下默认最多保留的来源索引条数 */
 const DEFAULT_SOURCE_IDENTITY_LIMIT = 20;
 
 /**
- * data lineage recorder 的归一化消费选项
- * @description 已补齐公开开关默认值，并把需要记录 row 值的选项收敛为显式白名单形态
+ * 血缘记录器内部使用的归一化配置
+ * @description 已补齐所有开关默认值，并将行样本与计算详情收敛为显式白名单或 `false`
  */
 type CanonicalDataLineageOptions = {
-  /** sourceIndex / sourceIndices 摘要策略；false 表示不记录来源索引 */
+  /** 来源索引摘要策略；`false` 表示不记录来源索引 */
   sourceIdentity: false | Required<DataSourceIdentityOptions>;
-  /** 是否记录 transform step 摘要事件 */
+  /** 是否记录每步变换的摘要事件 */
   transformSteps: boolean;
-  /** 是否记录字段输入 / 输出流向事件 */
+  /** 是否记录字段输入与输出流向事件 */
   fieldFlow: boolean;
-  /** 是否记录 reducer 操作摘要事件 */
+  /** 是否记录统计归约操作摘要事件 */
   reducerOperations: boolean;
-  /** 是否记录 selector 操作摘要事件 */
+  /** 是否记录行选择器操作摘要事件 */
   selectorOperations: boolean;
-  /** transform 前后 row 样本白名单；false 表示不记录行值 */
+  /** 变换前后行值样本的白名单配置；`false` 表示不记录行值 */
   rowSamples: false | DataValueSampleOptions;
-  /** reducer / selector 诊断详情白名单；false 表示不记录候选行值 */
+  /** 归约与选择器计算详情的白名单配置；`false` 表示不记录候选行值 */
   calculationDetails: false | DataValueSampleOptions;
   /** 可选的流式事件消费回调 */
   sink?: (event: DataLineageEvent) => void;
-  /** 是否在返回的 lineage run 中保留事件数组 */
+  /** 是否在返回的血缘结果中保留事件数组 */
   retainEvents: boolean;
 };
 
-/** 校验 sample 类开关，避免省略字段后记录整行 */
+/** 校验并规范行样本白名单配置，要求必须显式指定正整数行数上限与非空字段列表 */
 const parseDataSampleOptions = (
   value: false | DataValueSampleOptions | undefined,
   label: string,
@@ -63,7 +64,7 @@ const parseDataSampleOptions = (
   return value;
 };
 
-/** 解析 source identity 开关；默认 summary + 固定上限 */
+/** 解析来源索引记录选项，省略或传 `true` 时默认采用 `summary` 模式与 20 条上限 */
 const resolveSourceIdentityOptions = (
   value: DataLineageOptions['sourceIdentity'],
 ): false | Required<DataSourceIdentityOptions> => {
@@ -81,7 +82,7 @@ const resolveSourceIdentityOptions = (
   return { mode, maxIndices };
 };
 
-/** 归一化 lineage 开关默认值 */
+/** 补齐血缘配置各项默认值并校验采样白名单，生成内部统一配置 */
 const resolveCanonicalDataLineageOptions = (options: DataLineageOptions = {}): CanonicalDataLineageOptions => ({
   sourceIdentity: resolveSourceIdentityOptions(options.sourceIdentity),
   transformSteps: options.transformSteps ?? true,
@@ -94,7 +95,7 @@ const resolveCanonicalDataLineageOptions = (options: DataLineageOptions = {}): C
   retainEvents: options.sink === undefined || options.retainEvents === true,
 });
 
-/** 按字段白名单裁剪 row 样本 */
+/** 按最大行数与字段白名单裁剪数据行样本，避免泄露未授权字段 */
 const sampleRows = (rows: Array<DataRecord>, options: DataValueSampleOptions): Array<DataRecord> =>
   rows.slice(0, options.maxRows).map(row => {
     const out: DataRecord = {};
@@ -102,7 +103,7 @@ const sampleRows = (rows: Array<DataRecord>, options: DataValueSampleOptions): A
     return out;
   });
 
-/** 生成来源索引摘要 */
+/** 从数据行中汇总来源索引摘要，按 `summary` / `full` 模式决定是否截断 */
 const sourceIdentityOf = (
   rows: Array<DataRecord>,
   options: false | Required<DataSourceIdentityOptions>,
@@ -121,7 +122,7 @@ const sourceIdentityOf = (
   };
 };
 
-/** 将请求级事件开关转换为共享记录配置；具体默认值仍由 recorder 应用 */
+/** 将请求级的布尔或对象血缘开关统一转为 `DataLineageOptions`（`false` 转为 `undefined`，`true` 转为默认空对象） */
 export const toDataLineageOptions = (options?: boolean | DataLineageOptions): DataLineageOptions | undefined =>
   options === true ? {} : options === false ? undefined : options;
 
@@ -242,7 +243,7 @@ export const createDataLineageRecorder = (options: DataLineageOptions = {}): Dat
   };
 };
 
-/** 接入阶段新事件，统一裁剪采样和来源摘要，再按请求消费 sink */
+/** 接入并净化外部或子阶段返回的血缘事件：按当前请求开关过滤事件类型、裁剪样本字段与来源上限，并投递到 `sink` */
 export const importDataLineageEvents = (
   events: ReadonlyArray<DataLineageEvent>,
   options: DataLineageOptions,

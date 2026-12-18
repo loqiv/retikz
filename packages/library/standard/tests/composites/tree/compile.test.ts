@@ -1,6 +1,7 @@
-import type { LayoutChildResult, LayoutProposal, ScenePrimitive } from '@retikz/core';
-import { ChildSchema, CompositeBaseSchema, defineComposite, LayoutChildProbeKind } from '@retikz/core';
-import { expect, it, vi } from 'vitest';
+import type { CompositeLayout, CompositeLayoutResult, LayoutChildHandle } from '@retikz/core';
+import type { LayoutProposal, ScenePrimitive } from '@retikz/core';
+import { ChildSchema, CompositeBaseSchema, defineComposite } from '@retikz/core';
+import { expect, it } from 'vitest';
 import { literal } from 'zod';
 
 import { treeDefinition } from '../../../src/collection/tree';
@@ -261,7 +262,11 @@ it('多个匿名树的内部引用互不冲突，根变换保留实际节点引�
 
 it('父分配保留自然节点尺寸，过小约束失败', () => {
   const probe = (proposal: LayoutProposal) => {
-    let measured: LayoutChildResult | undefined;
+    let measured:
+      | (Pick<CompositeLayout<undefined>, 'allocationBounds' | 'alignmentGuides'> & {
+          slotSize: { width: number; height: number };
+        })
+      | undefined;
     const harness = defineComposite({
       namespace: 'tree-test',
       type: 'harness',
@@ -270,12 +275,25 @@ it('父分配保留自然节点尺寸，过小约束失败', () => {
         type: literal('harness'),
         child: ChildSchema,
       }),
-      compile: (source, context) => {
-        const result = context.layoutChild(source.child, proposal);
-        if (result.kind === LayoutChildProbeKind.Failed) return context.raise(result.failure);
-        measured = result.result;
-        return { children: [context.replay(result.result)] };
+      prepare: (_, ctx) => ctx.getOrCreateChild('subject', () => ctx.selectSourceChild(['child'])),
+      layout: (handle, _, ctx): CompositeLayoutResult<LayoutChildHandle> => {
+        const answer = ctx.tryLayoutChild(handle, proposal);
+        if (answer.kind === 'failed') return ctx.raise(answer.failure);
+        const selected = answer.result;
+        const allocationBounds = ctx.getAllocationBounds(selected);
+        measured = {
+          allocationBounds,
+          slotSize: ctx.getSlotSize(selected),
+          alignmentGuides: ctx.getAlignmentGuides(selected),
+        };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds, placements: [{ layout: selected }], outputInput: selected },
+        };
       },
+      compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+        children: [ctx.placeChild(outputInput)],
+      }),
     });
     compileTestResult(
       {
@@ -447,13 +465,18 @@ it('默认单字圆形节点保持 32 的最小尺寸', () => {
 it('匿名节点使用首个未被显式节点占用的数字后缀', () => {
   const observedTree: typeof treeDefinition = {
     ...treeDefinition,
-    compile(source, context) {
-      const layoutChild = vi.fn(context.layoutChild);
-      const result = treeDefinition.compile(source, { ...context, layoutChild });
-      expect(layoutChild).toHaveBeenCalledWith(
-        expect.objectContaining({ children: [expect.objectContaining({ id: 'tree-node-0:2' })] }),
-        expect.anything(),
-      );
+    layout(source, request, context) {
+      const children: Array<unknown> = [];
+      const result = treeDefinition.layout(source, request, {
+        ...context,
+        getOrCreateChild: (key, create) =>
+          context.getOrCreateChild(key, () => {
+            const child = create();
+            children.push(child);
+            return child;
+          }),
+      });
+      expect(children).toContainEqual(expect.objectContaining({ type: 'node', id: 'tree-node-0:2' }));
       return result;
     },
   };

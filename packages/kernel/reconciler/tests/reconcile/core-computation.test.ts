@@ -6,6 +6,7 @@ import { literal, strictObject, string } from 'zod';
 
 import { BUILTIN_SHAPES } from '../../../core/src/providers/shape/shape';
 import { compileTestResult } from '../helpers/compilation';
+import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 const sceneWithText = (text: string): IRScene => ({
   version: 1,
@@ -56,7 +57,9 @@ describe('Core Runtime 领域产物事务', () => {
     type: 'artifact',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('artifact'), label: string() }),
     artifactSchema: strictObject({ label: string() }),
-    compile: node => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: node => {
       if (node.label === 'fail') throw new Error('domain compilation failed');
       return { artifact: { label: node.label }, children: [{ type: 'node', text: node.label }] };
     },

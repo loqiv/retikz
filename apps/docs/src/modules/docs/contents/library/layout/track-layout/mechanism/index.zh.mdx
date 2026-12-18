@@ -3,13 +3,13 @@ title: 实现原理
 description: 理解多槽轨道的单向求解顺序、轨道宽度同步与产物投影
 ---
 
-先阅读[使用指南](/library/layout/track-layout/usage)。`TrackLayout` 通过 <ApiSourceLink label="trackLayoutDefinition" path="packages/library/layout/src/track/composite.ts" startLine={13}>`trackLayoutDefinition`</ApiSourceLink> 注册为布局感知复合组件，编译时进入 <ApiSourceLink label="compileTrackLayout" path="packages/library/layout/src/track/pipeline.ts" startLine={294}>`compileTrackLayout`</ApiSourceLink> 完成轨道补全、初测、分组与水平冻结、受约束纵轴重测以及最终回放。本页解释为什么这些布局结果成立，日常使用时不需要直接调用内部步骤。
+先阅读[使用指南](/library/layout/track-layout/usage)。`TrackLayout` 通过 <ApiSourceLink label="trackLayoutDefinition" path="packages/library/layout/src/track/composite.ts" startLine={14}>`trackLayoutDefinition`</ApiSourceLink> 注册为布局感知复合组件，编译时进入 <ApiSourceLink label="layoutTrack" path="packages/library/layout/src/track/pipeline.ts" startLine={455}>`layoutTrack`</ApiSourceLink> 完成轨道补全、初测、分组与水平冻结、受约束纵轴重测以及最终回放。本页解释为什么这些布局结果成立，日常使用时不需要直接调用内部步骤。
 
 ## 先补齐默认轨道，再统一消费共享求解器
 
 解析配置时，<ApiSourceLink label="resolveTrackLayout" path="packages/library/layout/src/track/resolve.ts" startLine={112}>`resolveTrackLayout`</ApiSourceLink> 与 <ApiSourceLink label="materializeTrackLayoutTracks" path="packages/library/layout/src/track/resolve.ts" startLine={89}>`materializeTrackLayoutTracks`</ApiSourceLink> 会根据 `Math.max(tracks.length, maxItemSlotCount)` 补齐槽轨道：槽 `0` 默认 `{ kind: 'content', mode: 'natural' }` + `justify: 'start'`，槽 `>= 1` 默认 `{ kind: 'fraction', factor: 1 }` + `justify: 'stretch'`。
 
-随后 `TrackLayout` 与 `GridLayout` 复用同一套底层轨道求解器 <ApiSourceLink label="calculateLayoutTrackProfiles" path="packages/library/layout/src/_layout/tracks.ts" startLine={144}>`calculateLayoutTrackProfiles`</ApiSourceLink> 与 <ApiSourceLink label="applyFractionTrackSizes" path="packages/library/layout/src/_layout/tracks.ts" startLine={227}>`applyFractionTrackSizes`</ApiSourceLink>：
+随后 `TrackLayout` 与 `GridLayout` 复用同一套底层轨道求解器 <ApiSourceLink label="calculateLayoutTrackProfiles" path="packages/library/layout/src/_layout/tracks.ts" startLine={144}>`calculateLayoutTrackProfiles`</ApiSourceLink> 与 <ApiSourceLink label="applyFractionTrackSizes" path="packages/library/layout/src/_layout/tracks.ts" startLine={243}>`applyFractionTrackSizes`</ApiSourceLink>：
 
 - 只有裸 `fraction` 与上限为 `fraction` 的 `minmax` 参与有限空间份额分配；如果某条 `minmax` 轨道的内容下限大于按份额分得的宽度，则冻结为下限并把余量重新分给剩余份额轨道。
 - 固定上限的 `minmax` 始终遵循下限优先（`max(min, min(max, v))`），保证与 `GridLayout` 行为完全一致。
@@ -35,9 +35,9 @@ description: 理解多槽轨道的单向求解顺序、轨道宽度同步与产�
 
 ## 多槽路径绑定、终测回放与产物投影
 
-在 Vanilla 与 React 适配层中，嵌套复合组件可能直接作为裸槽（`slots[j]`）或包装槽（`slots[j].child`）出现。编译管线在槽位侧按两种形态构造对称的源码路径，并经 <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/_guides/context.ts" startLine={66}>`selectLayoutChild`</ApiSourceLink> 完成绑定，确保匿名嵌套复合组件的 `runtimeInputs` 与 `guides: { scope: 'subtree' }` 都能准确命中对应槽位。
+在 Vanilla 与 React 适配层中，嵌套复合组件可能直接作为裸槽（`slots[j]`）或包装槽（`slots[j].child`）出现。编译管线在槽位侧按两种形态构造对称的源码路径，并经 <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/_guides/context.ts" startLine={71}>`selectLayoutChild`</ApiSourceLink> 完成绑定，确保匿名嵌套复合组件的 `runtimeInputs` 与 `guides: { scope: 'subtree' }` 都能准确命中对应槽位。
 
-所有最终候选选定后，仅选中的非空槽位候选经 <ApiSourceLink label="replayPlacedChildren" path="packages/library/layout/src/_layout/layout-session.ts" startLine={181}>`replayPlacedChildren`</ApiSourceLink> 平移回放，并由 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={201}>`createLayoutScope`</ApiSourceLink> 应用 `overflow` 裁切；随后由 <ApiSourceLink label="createTrackLayoutArtifact" path="packages/library/layout/src/track/artifact.ts" startLine={46}>`createTrackLayoutArtifact`</ApiSourceLink> 投影出只读的 <ApiSourceLink label="TrackLayoutArtifact" path="packages/library/layout/src/track/schema.ts" startLine={188}>`TrackLayoutArtifact`</ApiSourceLink>，按作者声明顺序保存每个条目的 `marginBounds`、`itemBounds` 与 `slots`（空槽为 `null`），以及每条物理列/行的 `bounds`、`itemKeys` 与 `tracks`。下图串联了从双形态路径绑定到终测回放与产物投影的完整链路：
+所有最终候选选定后，仅选中的非空槽位候选经 <ApiSourceLink label="placeItems" path="packages/library/layout/src/_layout/layout-session.ts" startLine={83}>`placeItems`</ApiSourceLink> 平移回放，并由 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={150}>`createLayoutScope`</ApiSourceLink> 应用 `overflow` 裁切；随后由 <ApiSourceLink label="createTrackLayoutArtifact" path="packages/library/layout/src/track/artifact.ts" startLine={46}>`createTrackLayoutArtifact`</ApiSourceLink> 投影出只读的 <ApiSourceLink label="TrackLayoutArtifact" path="packages/library/layout/src/track/schema.ts" startLine={188}>`TrackLayoutArtifact`</ApiSourceLink>，按作者声明顺序保存每个条目的 `marginBounds`、`itemBounds` 与 `slots`（空槽为 `null`），以及每条物理列/行的 `bounds`、`itemKeys` 与 `tracks`。下图串联了从双形态路径绑定到终测回放与产物投影的完整链路：
 
 <ComponentPreview files="output-flow" mode="simple" type="flow" />
 

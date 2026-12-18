@@ -5,6 +5,7 @@ import { boolean, literal } from 'zod';
 
 import { ReconcilerMode, SceneReconciler } from '../../src';
 import type { SceneCommit } from '../../src';
+import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 it('分组平移只提交自身属性，不重新发送组内图元', () => {
   const messages: Array<SceneCommit> = [];
@@ -96,7 +97,9 @@ it.each([
       type: literal('ordered'),
       reversed: boolean(),
     }),
-    compile: ({ reversed }, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: ({ reversed }, _layout, ctx) => {
       if (order === 'dabc' && reversed && ctx.canPatch)
         return { patches: [{ kind: 'move', from: { target: 'd' }, to: { target: 'a', position: 'before' } }] };
       const children = Array.from(reversed ? order : 'abcd', key => ({

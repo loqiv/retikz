@@ -41,7 +41,8 @@ export const lowerStandalonePlot = (
     namespace: PLOT_NAMESPACE,
     type: PlotType.Plot,
     schema: PlotSchema,
-    compile: (node: IRPlot, context) => {
+    prepare: (node: IRPlot) => node,
+    layout: (node, _, context) => {
       lowered = lowerPlotWithDataArtifact(
         node,
         datasets,
@@ -50,8 +51,12 @@ export const lowerStandalonePlot = (
         lineageOptions,
         preparedData,
       );
-      return { children: [] };
+      return {
+        kind: 'layout',
+        layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+      };
     },
+    compose: () => ({ children: [] }),
   });
   (() => {
     const reconciler = new SceneReconciler({

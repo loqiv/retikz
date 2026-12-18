@@ -55,8 +55,47 @@ export interface SchemaDetailResult {
   schema: Record<string, unknown>;
 }
 
-/** `describeSchema` 三级查询的联合结果 */
-export type SchemaDescriptionResult = SchemaPackagesResult | SchemaCatalogResult | SchemaDetailResult;
+/** `retikz schema <package> <name> --path <p1,p2>` 批量路径查询的返回结构 */
+export interface SchemaPathsDetailResult {
+  /** 已解析的 npm 包名 */
+  packageName: string;
+  /** 实际解析到的包版本 */
+  version: string;
+  /** 查询命中的组件名 */
+  name: string;
+  /** 组件用途简介 */
+  description: string;
+  /** 按请求路径映射的输入侧属性视图；depth 为 0 时提供完整契约 */
+  paths: Record<string, Record<string, unknown>>;
+}
+
+/** 批量组件查询中的单个组件 Schema 详情 */
+export interface SchemaBatchEntry {
+  /** 查询命中的组件名 */
+  name: string;
+  /** 组件用途简介 */
+  description: string;
+  /** 输入侧属性视图；depth 为 0 时提供完整契约 */
+  schema: Record<string, unknown>;
+}
+
+/** `retikz schema <package> <name1> <name2>` 批量组件查询的返回结构 */
+export interface SchemaBatchDetailResult {
+  /** 已解析的 npm 包名 */
+  packageName: string;
+  /** 实际解析到的包版本 */
+  version: string;
+  /** 按请求顺序返回的组件 Schema 详情列表 */
+  schemas: Array<SchemaBatchEntry>;
+}
+
+/** `describeSchema` 查询的联合结果 */
+export type SchemaDescriptionResult =
+  | SchemaPackagesResult
+  | SchemaCatalogResult
+  | SchemaDetailResult
+  | SchemaPathsDetailResult
+  | SchemaBatchDetailResult;
 
 interface CatalogEntry {
   description: string;
@@ -77,6 +116,9 @@ export const supportedPackageNames = (): Array<string> => PACKAGES.map(pkg => pk
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
+
+const isStringList = (value: string | ReadonlyArray<string> | undefined): value is ReadonlyArray<string> =>
+  Array.isArray(value);
 
 const isNonBlankString = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
 
@@ -182,16 +224,70 @@ export function describeSchema(
   name: string,
   options?: Readonly<{ path?: string; depth?: number }>,
 ): Promise<SchemaDetailResult>;
+/**
+ * 一次加载同一组件的输入侧 JSON Schema，按多条作者属性路径返回独立视图
+ * @param packageId 包短名
+ * @param name 组件查询名
+ * @param options 作者属性路径列表与展开深度，默认一级，0 表示完整契约
+ * @returns 按路径映射的组件 JSON Schema 描述
+ */
+export function describeSchema(
+  packageId: string,
+  name: string,
+  options: Readonly<{ paths: ReadonlyArray<string>; depth?: number }>,
+): Promise<SchemaPathsDetailResult>;
+/**
+ * 批量查询同一功能包内多个组件的输入侧 JSON Schema
+ * @param packageId 包短名
+ * @param names 组件查询名列表
+ * @param options 展开深度，默认一级，0 表示完整契约
+ * @returns 按请求顺序返回的组件 JSON Schema 描述列表
+ */
+export function describeSchema(
+  packageId: string,
+  names: ReadonlyArray<string>,
+  options?: Readonly<{ depth?: number }>,
+): Promise<SchemaBatchDetailResult>;
 export async function describeSchema(
   packageId?: string,
-  name?: string,
-  options: Readonly<{ path?: string; depth?: number }> = {},
+  name?: string | ReadonlyArray<string>,
+  options: Readonly<{ path?: string; paths?: ReadonlyArray<string>; depth?: number }> = {},
 ): Promise<SchemaDescriptionResult> {
   const depth = options.depth ?? 1;
   if (!Number.isSafeInteger(depth) || depth < 0)
     return throwCliRegistryError('ARGUMENT', 'depth must be a non-negative integer.', 2);
-  if ((!packageId || !name) && (options.path !== undefined || options.depth !== undefined)) {
+  if (options.path !== undefined && options.paths !== undefined) {
+    return throwCliRegistryError('ARGUMENT', 'Cannot specify both path and paths.', 2);
+  }
+  const hasQueryOption = options.path !== undefined || options.paths !== undefined || options.depth !== undefined;
+  if ((!packageId || name === undefined) && hasQueryOption) {
     return throwCliRegistryError('ARGUMENT', 'Schema query options require a package and component name.', 2);
+  }
+  if (isStringList(name)) {
+    if (name.length === 0) {
+      return throwCliRegistryError('ARGUMENT', 'Batch schema query requires at least one component name.', 2);
+    }
+    if (options.path !== undefined || options.paths !== undefined) {
+      return throwCliRegistryError('ARGUMENT', '--path cannot be combined with multiple schema names.', 2);
+    }
+    const seen = new Set<string>();
+    for (const item of name) {
+      if (seen.has(item)) {
+        return throwCliRegistryError('ARGUMENT', `Duplicate schema name '${item}'.`, 2);
+      }
+      seen.add(item);
+    }
+  } else if (options.paths !== undefined) {
+    if (options.paths.length === 0) {
+      return throwCliRegistryError('ARGUMENT', 'Batch path query requires at least one property path.', 2);
+    }
+    const seen = new Set<string>();
+    for (const item of options.paths) {
+      if (seen.has(item)) {
+        return throwCliRegistryError('ARGUMENT', `Duplicate property path '${item}'.`, 2);
+      }
+      seen.add(item);
+    }
   }
   if (packageId === undefined) {
     return {
@@ -225,8 +321,8 @@ export async function describeSchema(
     );
   }
 
+  const target = isStringList(name) ? name.join(',') : (name ?? 'index');
   try {
-    const target = name ?? 'index';
     const components = readCatalogComponents(catalogPath, packageName, version, target);
 
     if (name === undefined) {
@@ -239,6 +335,56 @@ export async function describeSchema(
       };
     }
 
+    const loadComponentSchema = (
+      componentName: string,
+      module: Record<string, unknown>,
+    ): { description: string; full: ReturnType<typeof SceneSchema.toJSONSchema> } => {
+      if (!Object.hasOwn(components, componentName)) {
+        return throwCliRegistryError(
+          'UNKNOWN_SCHEMA',
+          `Unknown schema '${componentName}' in ${packageName}. Run 'retikz schema ${packageId}' to list schemas.`,
+          2,
+        );
+      }
+      const component = components[componentName];
+      const schema = module[component.schema] as typeof SceneSchema | undefined;
+      if (!schema || typeof schema.toJSONSchema !== 'function') {
+        return createCatalogInternalError(
+          packageName,
+          version,
+          componentName,
+          `Missing Zod schema export '${component.schema}'.`,
+        );
+      }
+      return {
+        description: component.description,
+        full: schema.toJSONSchema({ io: 'input', reused: 'ref', unrepresentable: 'any' }),
+      };
+    };
+
+    if (isStringList(name)) {
+      for (const componentName of name) {
+        if (!Object.hasOwn(components, componentName)) {
+          return throwCliRegistryError(
+            'UNKNOWN_SCHEMA',
+            `Unknown schema '${componentName}' in ${packageName}. Run 'retikz schema ${packageId}' to list schemas.`,
+            2,
+          );
+        }
+      }
+      const module = await pkg.load();
+      const schemas: Array<SchemaBatchEntry> = [];
+      for (const componentName of name) {
+        const { description, full } = loadComponentSchema(componentName, module);
+        const selected = selectSchema(full, undefined, depth);
+        if (!selected) {
+          return createCatalogInternalError(packageName, version, componentName, 'Failed to build schema view.');
+        }
+        schemas.push({ name: componentName, description, schema: selected });
+      }
+      return { packageName, version, schemas };
+    }
+
     if (!Object.hasOwn(components, name)) {
       return throwCliRegistryError(
         'UNKNOWN_SCHEMA',
@@ -247,14 +393,25 @@ export async function describeSchema(
       );
     }
 
-    const component = components[name];
     const module = await pkg.load();
-    const schema = module[component.schema] as typeof SceneSchema | undefined;
-    if (!schema || typeof schema.toJSONSchema !== 'function') {
-      return createCatalogInternalError(packageName, version, name, `Missing Zod schema export '${component.schema}'.`);
+    const { description, full } = loadComponentSchema(name, module);
+
+    if (options.paths !== undefined) {
+      const paths: Record<string, Record<string, unknown>> = {};
+      for (const fieldPath of options.paths) {
+        const selected = selectSchema(full, fieldPath, depth);
+        if (!selected) {
+          return throwCliRegistryError(
+            'UNKNOWN_SCHEMA_PATH',
+            `Unknown property path '${fieldPath}' in ${packageId}.${name}.`,
+            2,
+          );
+        }
+        paths[fieldPath] = selected;
+      }
+      return { packageName, version, name, description, paths };
     }
 
-    const full = schema.toJSONSchema({ io: 'input', reused: 'ref', unrepresentable: 'any' });
     const selected = selectSchema(full, options.path, depth);
     if (!selected)
       return throwCliRegistryError(
@@ -266,12 +423,12 @@ export async function describeSchema(
       packageName,
       version,
       name,
-      description: component.description,
+      description,
       schema: selected,
     };
   } catch (error) {
     if (isRetikzCliError(error)) throw error;
     const reason = error instanceof Error ? error.message : String(error);
-    return createCatalogInternalError(packageName, version, name ?? 'index', reason, error);
+    return createCatalogInternalError(packageName, version, target, reason, error);
   }
 }

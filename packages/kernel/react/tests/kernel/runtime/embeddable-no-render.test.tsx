@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import type { AnyCompositeDefinition } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite } from '@retikz/core';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import type { FC } from 'react';
@@ -10,6 +9,7 @@ import { literal, string } from 'zod';
 import { Layout } from '../../../src';
 import { convertReactToInputScene } from '../../../src/container';
 import { collectHydrationHandlers } from '../../../src/container/hydration';
+import { emptyFixtureLayout } from '../../helpers/layout-fixture';
 import { mountedMarkup } from '../../helpers/mounted-markup';
 
 /**
@@ -37,7 +37,7 @@ type EmbeddableFixture = FC<FixtureProps> & {
  * 为某 namespace 造一个 composite 定义：节点带 panelId，展开成 id=`panel-${panelId}` 的 Tier1 <Node>，
  *   渲染后 SVG 含 data-retikz-id="panel-..." 供断言
  */
-const makePanelComposite = (namespace: string): AnyCompositeDefinition => {
+const makePanelComposite = (namespace: string) => {
   const schema = CompositeBaseSchema.extend({
     namespace: literal(namespace),
     type: literal('panel'),
@@ -47,7 +47,9 @@ const makePanelComposite = (namespace: string): AnyCompositeDefinition => {
     namespace,
     type: 'panel',
     schema,
-    compile: node => ({
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: node => ({
       children: [{ type: 'node', id: `panel-${node.panelId}`, position: [0, 0], text: node.panelId }],
     }),
   });

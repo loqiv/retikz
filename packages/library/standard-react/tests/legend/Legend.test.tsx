@@ -1,7 +1,5 @@
 import { resolveCoreProviderDependencies } from '@retikz/core';
-import type { CompositeDefinition } from '@retikz/core';
 import { convertReactToInputScene, Layout, Node, Path, Step } from '@retikz/react';
-import type { IRGrid } from '@retikz/standard/presentation';
 import {
   createGrid,
   createLegend,
@@ -44,9 +42,13 @@ const contribute = ({ children, ...props }: LegendProps) => {
 
 describe('<Legend>', () => {
   it('JSX 两个槽位经 Vanilla traversal 与最终编译保留独立实例输入', () => {
-    const definition: CompositeDefinition<IRGrid> = {
+    const definition = {
       ...gridDefinition,
-      compile: (_source, context) => ({ children: [{ type: 'node', text: String(context.runtimeInput) }] }),
+      compose: (_structure: unknown, _layout: unknown, context: { runtimeInput?: unknown }) => ({
+        children: [
+          { type: 'node' as const, layout: { textWrap: 'nowrap' as const }, text: String(context.runtimeInput) },
+        ],
+      }),
     };
     const provider: typeof gridProvider = { ...gridProvider, makeDefinition: () => definition };
     const adapter: InputEmbedAdapter<{ value: string }> = {

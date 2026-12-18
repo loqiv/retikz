@@ -446,14 +446,16 @@ export type IRStack = Omit<
 
 **Extension definitions and registration**
 
-#### <ApiSourceLink label={"stackDefinition"} path={"packages/library/standard/src/collection/stack/composite.ts"} startLine={10}>stackDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"stackDefinition"} path={"packages/library/standard/src/collection/stack/composite.ts"} startLine={12}>stackDefinition</ApiSourceLink>
 
 ```ts
-export const stackDefinition: CompositeDefinition<IRStack, 'standard', 'stack'> = defineComposite({
-  namespace: 'standard',
-  type: 'stack',
+export const stackDefinition = defineComposite({
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.Stack,
   schema: StackSchema,
-  compile: compileStack,
+  prepare: prepareStack,
+  layout: layoutStack,
+  compose: composeCells,
 });
 ```
 

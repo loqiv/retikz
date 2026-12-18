@@ -2,8 +2,8 @@
 export const replayCommitFlowI18n = {
   zh: {
     preflight: ['原子预检输出句柄', '归属 · 单次 used · 预降级 clip'],
-    drift: ['核对放置环境', 'defaults · theme 是否漂移'],
-    rematerialize: ['环境变化时重新试算', 'materialize()'],
+    drift: ['交付选中放置', '可复用已有视觉？'],
+    rematerialize: ['按需生成输出', 'compose'],
     mergeGroup: '合并试算事务（commitCompositeReplay）',
     wrap: ['导入资源并包装 Group', 'transforms · clip'],
     project: ['投影名称与边界', 'namespaceChanges · bounds'],
@@ -12,8 +12,8 @@ export const replayCommitFlowI18n = {
   },
   en: {
     preflight: ['Atomic preflight', 'owner · single-use · clip lowering'],
-    drift: ['Check placement env', 'defaults · theme drift'],
-    rematerialize: ['Re-materialize on drift', 'materialize()'],
+    drift: ['Deliver placement', 'Reusable visual result?'],
+    rematerialize: ['Emit on demand', 'compose'],
     mergeGroup: 'Merge replay (commitCompositeReplay)',
     wrap: ['Import resources & wrap', 'transforms · clip'],
     project: ['Project names & bounds', 'namespaceChanges · bounds'],

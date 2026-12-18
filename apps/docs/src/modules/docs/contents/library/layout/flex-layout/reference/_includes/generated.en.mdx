@@ -192,7 +192,7 @@ During scene normalization, converts direct items in `FlexLayoutOptions` to Core
 export declare const flexLayoutInputEmbedAdapter: InputEmbedAdapter<FlexLayoutOptions>;
 ```
 
-#### <ApiSourceLink label={"createFlexLayout"} path={"packages/library/layout/src/flex/composite.ts"} startLine={34}>createFlexLayout</ApiSourceLink> / <ApiSourceLink label={"InputFlexLayoutConfig"} path={"packages/library/layout/src/flex/composite.ts"} startLine={10}>InputFlexLayoutConfig</ApiSourceLink>
+#### <ApiSourceLink label={"createFlexLayout"} path={"packages/library/layout/src/flex/composite.ts"} startLine={38}>createFlexLayout</ApiSourceLink> / <ApiSourceLink label={"InputFlexLayoutConfig"} path={"packages/library/layout/src/flex/composite.ts"} startLine={10}>InputFlexLayoutConfig</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -300,6 +300,48 @@ export const FlexLayoutWrap = {
 export type FlexLayoutWrap = ValueOf<typeof FlexLayoutWrap>;
 ```
 
+#### <ApiSourceLink label={"calculateFlexLayout"} path={"packages/library/layout/src/flex/pipeline.ts"} startLine={503}>calculateFlexLayout</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Overload | Category        | Name         | Type / signature                                            | Description |
+| -------- | --------------- | ------------ | ----------------------------------------------------------- | ----------- |
+| 1        | Type parameters | `TSelection` | —                                                           | —           |
+|          | Parameters      | `context`    | `LayoutGroupContext`                                        | —           |
+|          |                 | `box`        | `TBox`                                                      | —           |
+|          |                 | `items`      | `ReadonlyArray<InputLayoutItem<TItem, TSelection>>`         | —           |
+|          |                 | `request`    | `Extract<CompositeLayoutRequest, { kind: 'contribution' }>` | —           |
+|          | Returns         | —            | `LayoutContribution`                                        | —           |
+| 2        | Type parameters | `TSelection` | —                                                           | —           |
+|          | Parameters      | `context`    | `LayoutGroupContext`                                        | —           |
+|          |                 | `box`        | `TBox`                                                      | —           |
+|          |                 | `items`      | `ReadonlyArray<InputLayoutItem<TItem, TSelection>>`         | —           |
+|          |                 | `request`    | `Extract<CompositeLayoutRequest, { kind: 'layout' }>`       | —           |
+|          | Returns         | —            | `LayoutGroupResult<TSelection>`                             | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+<TSelection>(context: LayoutGroupContext, box: TBox, items: ReadonlyArray<InputLayoutItem<TItem, TSelection>>, request: Extract<CompositeLayoutRequest, {
+    kind: 'contribution';
+}>): LayoutContribution;
+<TSelection>(context: LayoutGroupContext, box: TBox, items: ReadonlyArray<InputLayoutItem<TItem, TSelection>>, request: Extract<CompositeLayoutRequest, {
+    kind: 'layout';
+}>): LayoutGroupResult<TSelection>;
+```
+
+</DocTab>
+
+</DocTabs>
+
 ## Persistent configuration
 
 #### <ApiSourceLink label={"IRFlexLayout"} path={"packages/library/layout/src/flex/schema.ts"} startLine={153}>IRFlexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutSchema"} path={"packages/library/layout/src/flex/schema.ts"} startLine={85}>FlexLayoutSchema</ApiSourceLink>
@@ -396,6 +438,8 @@ export type IRFlexLayoutItem = ZodInput<typeof FlexLayoutItemSchema>;
 ```ts
 export const flexLayoutDefinition: CompositeDefinition<
   IRFlexLayout,
+  FlexStructure,
+  FlexLayoutOutput,
   typeof LAYOUT_NAMESPACE,
   typeof LayoutType.Flex,
   FlexLayoutArtifact
@@ -403,12 +447,14 @@ export const flexLayoutDefinition: CompositeDefinition<
   namespace: LAYOUT_NAMESPACE,
   type: LayoutType.Flex,
   schema: FlexLayoutSchema,
-  compile: compileFlexLayout,
+  prepare: prepareFlex,
+  layout: layoutFlex,
+  compose: composeFlex,
   artifactSchema: FlexLayoutArtifactSchema,
 });
 ```
 
-#### <ApiSourceLink label={"flexLayoutProvider"} path={"packages/library/layout/src/flex/composite.ts"} startLine={41}>flexLayoutProvider</ApiSourceLink>
+#### <ApiSourceLink label={"flexLayoutProvider"} path={"packages/library/layout/src/flex/composite.ts"} startLine={45}>flexLayoutProvider</ApiSourceLink>
 
 ```ts
 export const flexLayoutProvider: CoreDependencyProvider = createLayoutCompositeProvider(flexLayoutDefinition);

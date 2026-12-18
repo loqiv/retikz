@@ -222,39 +222,18 @@ export type IRPolygon = ZodInput<typeof PolygonSchema>;
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"polygonDefinition"} path={"packages/library/standard/src/shape/polygon/composite.ts"} startLine={10}>polygonDefinition</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员                 | 类型                                                 | 默认值          | 说明 |
-| -------------------- | ---------------------------------------------------- | --------------- | ---- |
-| `readonly compile`   | `(source: IRPolygon) => { children: Array<IRPath> }` | `...`           | —    |
-| `readonly namespace` | `'standard'`                                         | `'standard'`    | —    |
-| `readonly schema`    | `typeof PolygonSchema`                               | `PolygonSchema` | —    |
-| `readonly type`      | `'polygon'`                                          | `'polygon'`     | —    |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
+#### <ApiSourceLink label={"polygonDefinition"} path={"packages/library/standard/src/shape/polygon/composite.ts"} startLine={12}>polygonDefinition</ApiSourceLink>
 
 ```ts
 export const polygonDefinition = defineComposite({
-  namespace: 'standard',
-  type: 'polygon',
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.Polygon,
   schema: PolygonSchema,
-  compile: (source: IRPolygon) => ({ children: [lowerPolygon(source)] }),
+  prepare: (source: IRPolygon, context) => context.getOrCreateChild('body', () => lowerPolygon(source)),
+  layout: layoutSingleChild,
+  compose: composeSingleChild,
 });
 ```
-
-</DocTab>
-
-</DocTabs>
 
 #### <ApiSourceLink label={"polygonProvider"} path={"packages/library/standard/src/shape/polygon/composite.ts"} startLine={25}>polygonProvider</ApiSourceLink>
 

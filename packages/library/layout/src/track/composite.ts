@@ -2,7 +2,8 @@ import type { CompositeArtifactOf, CompositeDefinition, CoreDependencyProvider }
 import { defineComposite } from '@retikz/core';
 
 import { LAYOUT_NAMESPACE, LayoutType, createLayoutCompositeProvider } from '../_layout';
-import { compileTrackLayout } from './pipeline';
+import { prepareTrack, layoutTrack, composeTrack } from './pipeline';
+import type { TrackLayoutOutput, TrackStructure } from './pipeline';
 import type { IRTrackLayout, TrackLayoutArtifact } from './schema';
 import { TrackLayoutArtifactSchema, TrackLayoutSchema } from './schema';
 
@@ -12,6 +13,8 @@ export type InputTrackLayoutConfig = Omit<IRTrackLayout, 'namespace' | 'type'>;
 /** 轨道布局的复合组件定义，关联输入校验 Schema、编译管线与编译产物 Schema */
 export const trackLayoutDefinition: CompositeDefinition<
   IRTrackLayout,
+  TrackStructure,
+  TrackLayoutOutput,
   typeof LAYOUT_NAMESPACE,
   typeof LayoutType.Track,
   TrackLayoutArtifact
@@ -19,7 +22,9 @@ export const trackLayoutDefinition: CompositeDefinition<
   namespace: LAYOUT_NAMESPACE,
   type: LayoutType.Track,
   schema: TrackLayoutSchema,
-  compile: compileTrackLayout,
+  prepare: prepareTrack,
+  layout: layoutTrack,
+  compose: composeTrack,
   artifactSchema: TrackLayoutArtifactSchema,
 });
 

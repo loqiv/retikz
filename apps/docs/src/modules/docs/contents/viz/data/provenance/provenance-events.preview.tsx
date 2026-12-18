@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -13,7 +13,7 @@ export type ProvenanceEventsPreviewProps = ProvenanceEventValues & { lang?: Lang
 /** 配置改变事件内容，计算结果保持不变 */
 export const ProvenanceEventsPreview: FC<ProvenanceEventsPreviewProps> = props => {
   const options = lineageOptionsOf(props);
-  const { rows, lineage } = applyTransforms(sourceRows, eventOperations, {
+  const { rows, lineage } = applyDataTransforms(sourceRows, eventOperations, {
     provenance: props.provenance,
     lineage: options,
   });

@@ -3,8 +3,8 @@ import type { CanonicalCoordinate, IRCoordinate } from '@retikz/core';
 import { isObjectPropertiesEqual } from '@retikz/foundation';
 
 import type { CompileRuntime, SubtreeCompileContext } from '../../../execute';
-import { createTreePositionContext } from '../../../execute';
-import { createWeaveObservation, doWeaveReferencesMatch, restoreWeaveResources } from '../../shared';
+import { createTreePositionContext, doReferencesMatch } from '../../../execute';
+import { createWeaveObservation, restoreWeaveResources } from '../../shared';
 import type { WeaveStages, WeaveCoordinateState } from '../../shared';
 
 /** ⚡只展开坐标字段与位置顶层属性；嵌套位置引用变化时保守重算 */
@@ -42,7 +42,7 @@ export const executeWeaveCoordinate = (
     previousCompile?.diagnostics.length === 0 &&
     isCanonicalCoordinateEqual(before, canon) &&
     isObjectPropertiesEqual(previousCompile.context, compileInputs, { depth: 3 }) &&
-    doWeaveReferencesMatch(previousReads, runtime.state.execution.namespaceStack)
+    doReferencesMatch(previousReads, runtime.state.execution.namespaceStack)
   ) {
     restoreWeaveResources(runtime, previousCompile.resources);
     return {

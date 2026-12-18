@@ -4,19 +4,19 @@ import { literal, number, object, strictObject } from 'zod';
 
 import type { DataRecord } from '../../src';
 import {
-  defineTransformImplementation,
-  defineStatisticsReducerImplementation,
-  resolveStatisticsReducerImplementationRegistry,
-  applyTransforms,
+  defineDataTransformImplementation,
+  defineDataReducerImplementation,
+  resolveDataReducerImplementationRegistry,
+  applyDataTransforms,
   DataTransformBindingClass,
   DataTransformFieldEffect,
   DataTransformPhase,
-  DEFAULT_TRANSFORM_CONTEXT,
-  defineStatisticsReducer,
-  defineTransform,
+  DEFAULT_DATA_TRANSFORM_CONTEXT,
+  defineDataReducer,
+  defineDataTransform,
   readSourceIndices,
-  resolveStatisticsReducerRegistry,
-  resolveTransformRegistry,
+  resolveDataReducerRegistry,
+  resolveDataTransformRegistry,
   tagSourceIndex,
 } from '../../src';
 
@@ -29,13 +29,13 @@ const SALES: Array<DataRecord> = [
 
 describe('数据转换运行时', () => {
   it('通过共享注册表发布封闭的转换计划', () => {
-    expect(resolveTransformRegistry().get('sort')?.schedule).toEqual({
+    expect(resolveDataTransformRegistry().get('sort')?.schedule).toEqual({
       phase: DataTransformPhase.RowOrder,
       bindingClass: DataTransformBindingClass.Order,
       fieldEffect: DataTransformFieldEffect.Reorder,
     });
 
-    const custom = defineTransform({
+    const custom = defineDataTransform({
       kind: 'custom-derive',
       paramsSchema: strictObject({}),
       schedule: {
@@ -46,15 +46,15 @@ describe('数据转换运行时', () => {
       outputModel: () => ({ kind: 'preserve', outputs: [] }),
     });
 
-    expect(resolveTransformRegistry([custom]).get('custom-derive')?.schedule).toEqual(custom.schedule);
+    expect(resolveDataTransformRegistry([custom]).get('custom-derive')?.schedule).toEqual(custom.schedule);
   });
 
   it('通过默认的数据注册表执行稳定的排序和累积间隔', () => {
-    const sorted = applyTransforms([{ m: 3 }, { m: 1 }, { m: 2 }], [{ kind: 'sort', params: { field: 'm' } }]).rows;
+    const sorted = applyDataTransforms([{ m: 3 }, { m: 1 }, { m: 2 }], [{ kind: 'sort', params: { field: 'm' } }]).rows;
 
     expect(sorted.map(row => row.m)).toEqual([1, 2, 3]);
 
-    const stacked = applyTransforms(SALES, [
+    const stacked = applyDataTransforms(SALES, [
       { kind: 'stack', params: { x: 'month', y: 'revenue', groupBy: 'product' } },
     ]).rows;
 
@@ -67,7 +67,7 @@ describe('数据转换运行时', () => {
   });
 
   it('通过同一注册表执行自定义转换', () => {
-    const doubleRevenue = defineTransform({
+    const doubleRevenue = defineDataTransform({
       kind: 'double-revenue',
       paramsSchema: object({ field: NonBlankStringSchema, as: NonBlankStringSchema }),
       inputFields: operation => [operation.params.field],
@@ -76,18 +76,18 @@ describe('数据转换运行时', () => {
         outputs: [{ field: operation.params.as }],
       }),
     });
-    const doubleRevenueImplementation = defineTransformImplementation({
+    const doubleRevenueImplementation = defineDataTransformImplementation({
       definition: doubleRevenue,
       apply: (rows, operation) =>
         rows.map(row => ({ ...row, [operation.params.as]: Number(row[operation.params.field]) * 2 })),
     });
 
-    const out = applyTransforms(
+    const out = applyDataTransforms(
       [{ revenue: 3 }],
       [{ kind: 'double-revenue', params: { field: 'revenue', as: 'doubleRevenue' } }],
       {
-        registry: resolveTransformRegistry([doubleRevenue]),
-        transformImplementations: [doubleRevenueImplementation],
+        registry: resolveDataTransformRegistry([doubleRevenue]),
+        dataTransformImplementations: [doubleRevenueImplementation],
       },
     ).rows;
 
@@ -95,20 +95,20 @@ describe('数据转换运行时', () => {
   });
 
   it('未知和重复的转换注册失败', () => {
-    const custom = defineTransform({
+    const custom = defineDataTransform({
       kind: 'custom',
       paramsSchema: object({ value: number() }),
       outputModel: () => ({ kind: 'preserve', outputs: [] }),
     });
 
-    expect(() => applyTransforms([{ value: 1 }], [{ kind: 'missing', params: { value: 1 } }]).rows).toThrow(
+    expect(() => applyDataTransforms([{ value: 1 }], [{ kind: 'missing', params: { value: 1 } }]).rows).toThrow(
       /not registered/,
     );
-    expect(() => resolveTransformRegistry([custom, custom])).toThrow(/duplicate transform registration/);
+    expect(() => resolveDataTransformRegistry([custom, custom])).toThrow(/duplicate transform registration/);
   });
 
   it('通过汇总保留组来源追溯', () => {
-    const out = applyTransforms(tagSourceIndex(SALES), [
+    const out = applyDataTransforms(tagSourceIndex(SALES), [
       {
         kind: 'summarize',
         params: {
@@ -124,7 +124,7 @@ describe('数据转换运行时', () => {
 
   it('跨组重用已解析的归约器参数并重新解析新请求', () => {
     let parses = 0;
-    const reducer = defineStatisticsReducer({
+    const reducer = defineDataReducer({
       kind: 'prepared-count',
       schema: strictObject({
         kind: literal('prepared-count'),
@@ -138,13 +138,13 @@ describe('数据转换运行时', () => {
       }),
       outputs: operation => [{ field: operation.as }],
     });
-    const implementation = defineStatisticsReducerImplementation({
+    const implementation = defineDataReducerImplementation({
       definition: reducer,
       reduce: (rows, operation) => ({ [operation.as]: rows.length * operation.factor }),
     });
-    const registry = resolveStatisticsReducerRegistry([reducer]);
+    const registry = resolveDataReducerRegistry([reducer]);
     const run = (rows: Array<DataRecord>) =>
-      applyTransforms(
+      applyDataTransforms(
         rows,
         [
           {
@@ -154,11 +154,9 @@ describe('数据转换运行时', () => {
         ],
         {
           context: {
-            ...DEFAULT_TRANSFORM_CONTEXT,
-            statisticsReducerRegistry: registry,
-            statisticsReducerImplementationRegistry: resolveStatisticsReducerImplementationRegistry(registry, [
-              implementation,
-            ]),
+            ...DEFAULT_DATA_TRANSFORM_CONTEXT,
+            dataReducerRegistry: registry,
+            dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(registry, [implementation]),
           },
         },
       ).rows;
@@ -174,7 +172,7 @@ describe('数据转换运行时', () => {
   });
 
   it('使用来自转换上下文的自定义统计缩减器注册表', () => {
-    const range = defineStatisticsReducer({
+    const range = defineDataReducer({
       kind: 'range',
       schema: object({
         kind: literal('range'),
@@ -184,7 +182,7 @@ describe('数据转换运行时', () => {
       inputFields: operation => [operation.field],
       outputs: operation => [{ field: operation.as }],
     });
-    const rangeImplementation = defineStatisticsReducerImplementation({
+    const rangeImplementation = defineDataReducerImplementation({
       definition: range,
       reduce: (rows, operation) => {
         const values = rows.map(row => Number(row[operation.field]));
@@ -192,7 +190,7 @@ describe('数据转换运行时', () => {
       },
     });
 
-    const out = applyTransforms(
+    const out = applyDataTransforms(
       SALES,
       [
         {
@@ -205,10 +203,10 @@ describe('数据转换运行时', () => {
       ],
       {
         context: {
-          ...DEFAULT_TRANSFORM_CONTEXT,
-          statisticsReducerRegistry: resolveStatisticsReducerRegistry([range]),
-          statisticsReducerImplementationRegistry: resolveStatisticsReducerImplementationRegistry(
-            resolveStatisticsReducerRegistry([range]),
+          ...DEFAULT_DATA_TRANSFORM_CONTEXT,
+          dataReducerRegistry: resolveDataReducerRegistry([range]),
+          dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(
+            resolveDataReducerRegistry([range]),
             [rangeImplementation],
           ),
         },
@@ -225,36 +223,36 @@ describe('数据转换运行时', () => {
     let groupWriterCalls = 0;
     let firstStatCalls = 0;
     let secondStatCalls = 0;
-    const groupWriter = defineStatisticsReducer({
+    const groupWriter = defineDataReducer({
       kind: 'group-writer',
       schema: strictObject({ kind: literal('group-writer') }),
       outputs: () => ['group'].map(field => ({ field })),
     });
-    const groupWriterImplementation = defineStatisticsReducerImplementation({
+    const groupWriterImplementation = defineDataReducerImplementation({
       definition: groupWriter,
       reduce: () => {
         groupWriterCalls += 1;
         return { group: 2 };
       },
     });
-    const firstStat = defineStatisticsReducer({
+    const firstStat = defineDataReducer({
       kind: 'first-stat',
       schema: strictObject({ kind: literal('first-stat') }),
       outputs: () => ['stat'].map(field => ({ field })),
     });
-    const firstStatImplementation = defineStatisticsReducerImplementation({
+    const firstStatImplementation = defineDataReducerImplementation({
       definition: firstStat,
       reduce: () => {
         firstStatCalls += 1;
         return { stat: 1 };
       },
     });
-    const secondStat = defineStatisticsReducer({
+    const secondStat = defineDataReducer({
       kind: 'second-stat',
       schema: strictObject({ kind: literal('second-stat') }),
       outputs: () => ['stat'].map(field => ({ field })),
     });
-    const secondStatImplementation = defineStatisticsReducerImplementation({
+    const secondStatImplementation = defineDataReducerImplementation({
       definition: secondStat,
       reduce: () => {
         secondStatCalls += 1;
@@ -264,15 +262,15 @@ describe('数据转换运行时', () => {
 
     expect(
       () =>
-        applyTransforms(
+        applyDataTransforms(
           [{ group: 'A', value: 1 }],
           [{ kind: 'summarize', params: { groupBy: ['group'], metrics: [{ kind: 'group-writer' }] } }],
           {
             context: {
-              ...DEFAULT_TRANSFORM_CONTEXT,
-              statisticsReducerRegistry: resolveStatisticsReducerRegistry([groupWriter]),
-              statisticsReducerImplementationRegistry: resolveStatisticsReducerImplementationRegistry(
-                resolveStatisticsReducerRegistry([groupWriter]),
+              ...DEFAULT_DATA_TRANSFORM_CONTEXT,
+              dataReducerRegistry: resolveDataReducerRegistry([groupWriter]),
+              dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(
+                resolveDataReducerRegistry([groupWriter]),
                 [groupWriterImplementation],
               ),
             },
@@ -283,15 +281,15 @@ describe('数据转换运行时', () => {
 
     expect(
       () =>
-        applyTransforms(
+        applyDataTransforms(
           [{ value: 1 }],
           [{ kind: 'summarize', params: { metrics: [{ kind: 'first-stat' }, { kind: 'second-stat' }] } }],
           {
             context: {
-              ...DEFAULT_TRANSFORM_CONTEXT,
-              statisticsReducerRegistry: resolveStatisticsReducerRegistry([firstStat, secondStat]),
-              statisticsReducerImplementationRegistry: resolveStatisticsReducerImplementationRegistry(
-                resolveStatisticsReducerRegistry([firstStat, secondStat]),
+              ...DEFAULT_DATA_TRANSFORM_CONTEXT,
+              dataReducerRegistry: resolveDataReducerRegistry([firstStat, secondStat]),
+              dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(
+                resolveDataReducerRegistry([firstStat, secondStat]),
                 [firstStatImplementation, secondStatImplementation],
               ),
             },
@@ -304,12 +302,12 @@ describe('数据转换运行时', () => {
 
   it('拒绝与注释选择器字段冲突的自定义归约器输出', () => {
     let statWriterCalls = 0;
-    const statWriter = defineStatisticsReducer({
+    const statWriter = defineDataReducer({
       kind: 'stat-writer',
       schema: strictObject({ kind: literal('stat-writer') }),
       outputs: () => ['stat'].map(field => ({ field })),
     });
-    const statWriterImplementation = defineStatisticsReducerImplementation({
+    const statWriterImplementation = defineDataReducerImplementation({
       definition: statWriter,
       reduce: () => {
         statWriterCalls += 1;
@@ -319,7 +317,7 @@ describe('数据转换运行时', () => {
 
     expect(
       () =>
-        applyTransforms(
+        applyDataTransforms(
           [{ value: 1 }],
           [
             {
@@ -332,10 +330,10 @@ describe('数据转换运行时', () => {
           ],
           {
             context: {
-              ...DEFAULT_TRANSFORM_CONTEXT,
-              statisticsReducerRegistry: resolveStatisticsReducerRegistry([statWriter]),
-              statisticsReducerImplementationRegistry: resolveStatisticsReducerImplementationRegistry(
-                resolveStatisticsReducerRegistry([statWriter]),
+              ...DEFAULT_DATA_TRANSFORM_CONTEXT,
+              dataReducerRegistry: resolveDataReducerRegistry([statWriter]),
+              dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(
+                resolveDataReducerRegistry([statWriter]),
                 [statWriterImplementation],
               ),
             },
@@ -346,18 +344,18 @@ describe('数据转换运行时', () => {
   });
 
   it('允许使用不同的字段自定义注释缩减器和选择器输出', () => {
-    const meanWriter = defineStatisticsReducer({
+    const meanWriter = defineDataReducer({
       kind: 'mean-writer',
       schema: strictObject({ kind: literal('mean-writer') }),
       outputs: () => ['mean'].map(field => ({ field })),
     });
-    const meanWriterImplementation = defineStatisticsReducerImplementation({
+    const meanWriterImplementation = defineDataReducerImplementation({
       definition: meanWriter,
       reduce: rows => ({ mean: rows.reduce((sum, row) => sum + Number(row.value), 0) / rows.length }),
     });
 
     expect(
-      applyTransforms(
+      applyDataTransforms(
         [{ value: 1 }, { value: 2 }],
         [
           {
@@ -370,10 +368,10 @@ describe('数据转换运行时', () => {
         ],
         {
           context: {
-            ...DEFAULT_TRANSFORM_CONTEXT,
-            statisticsReducerRegistry: resolveStatisticsReducerRegistry([meanWriter]),
-            statisticsReducerImplementationRegistry: resolveStatisticsReducerImplementationRegistry(
-              resolveStatisticsReducerRegistry([meanWriter]),
+            ...DEFAULT_DATA_TRANSFORM_CONTEXT,
+            dataReducerRegistry: resolveDataReducerRegistry([meanWriter]),
+            dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(
+              resolveDataReducerRegistry([meanWriter]),
               [meanWriterImplementation],
             ),
           },
@@ -394,17 +392,17 @@ describe('数据转换运行时', () => {
     ];
 
     expect(
-      applyTransforms(rows, [{ kind: 'select', params: { selector: { kind: 'top', by: 'score', n: 2 } } }]).rows.map(
-        row => row.id,
-      ),
+      applyDataTransforms(rows, [
+        { kind: 'select', params: { selector: { kind: 'top', by: 'score', n: 2 } } },
+      ]).rows.map(row => row.id),
     ).toEqual(['A', 'B']);
     expect(
-      applyTransforms(rows, [
+      applyDataTransforms(rows, [
         { kind: 'select', params: { selector: { kind: 'top', by: 'score', n: 2, tie: 'last' } } },
       ]).rows.map(row => row.id),
     ).toEqual(['A', 'C']);
     expect(
-      applyTransforms(rows, [
+      applyDataTransforms(rows, [
         { kind: 'select', params: { selector: { kind: 'top', by: 'score', n: 2, tie: 'all' } } },
       ]).rows.map(row => row.id),
     ).toEqual(['A', 'B', 'C']);
@@ -417,17 +415,17 @@ describe('数据转换运行时', () => {
     ];
 
     expect(
-      applyTransforms(bottomRows, [
+      applyDataTransforms(bottomRows, [
         { kind: 'select', params: { selector: { kind: 'bottom', by: 'score', n: 2 } } },
       ]).rows.map(row => row.id),
     ).toEqual(['A', 'B']);
     expect(
-      applyTransforms(bottomRows, [
+      applyDataTransforms(bottomRows, [
         { kind: 'select', params: { selector: { kind: 'bottom', by: 'score', n: 2, tie: 'last' } } },
       ]).rows.map(row => row.id),
     ).toEqual(['A', 'C']);
     expect(
-      applyTransforms(bottomRows, [
+      applyDataTransforms(bottomRows, [
         { kind: 'select', params: { selector: { kind: 'bottom', by: 'score', n: 2, tie: 'all' } } },
       ]).rows.map(row => row.id),
     ).toEqual(['A', 'B', 'C']);
@@ -443,7 +441,7 @@ describe('数据转换运行时', () => {
     ];
 
     expect(
-      applyTransforms(rows, [
+      applyDataTransforms(rows, [
         {
           kind: 'select',
           params: {
@@ -453,7 +451,7 @@ describe('数据转换运行时', () => {
       ]).rows[0]?.id,
     ).toBe('two');
     expect(
-      applyTransforms(rows, [
+      applyDataTransforms(rows, [
         {
           kind: 'select',
           params: {
@@ -463,7 +461,7 @@ describe('数据转换运行时', () => {
       ]).rows[0]?.id,
     ).toBe('one');
     expect(
-      applyTransforms(rows, [
+      applyDataTransforms(rows, [
         {
           kind: 'select',
           params: {
@@ -473,7 +471,7 @@ describe('数据转换运行时', () => {
       ]).rows[0]?.id,
     ).toBe('missing-null');
     expect(
-      applyTransforms(rows, [
+      applyDataTransforms(rows, [
         {
           kind: 'select',
           params: {
@@ -483,7 +481,7 @@ describe('数据转换运行时', () => {
       ]).rows[0]?.id,
     ).toBe('one');
     expect(
-      applyTransforms(rows, [
+      applyDataTransforms(rows, [
         {
           kind: 'select',
           params: {
@@ -503,7 +501,7 @@ describe('数据转换运行时', () => {
       { id: 'missing-null', value: null },
     ];
 
-    expect(applyTransforms(rows, [{ kind: 'sort', params: { field: 'value' } }]).rows.map(row => row.id)).toEqual([
+    expect(applyDataTransforms(rows, [{ kind: 'sort', params: { field: 'value' } }]).rows.map(row => row.id)).toEqual([
       'one',
       'two',
       'missing-undefined',
@@ -511,7 +509,7 @@ describe('数据转换运行时', () => {
       'missing-null',
     ]);
     expect(
-      applyTransforms(rows, [{ kind: 'sort', params: { field: 'value', order: 'descending' } }]).rows.map(
+      applyDataTransforms(rows, [{ kind: 'sort', params: { field: 'value', order: 'descending' } }]).rows.map(
         row => row.id,
       ),
     ).toEqual(['two', 'one', 'missing-undefined', 'invalid-nan', 'missing-null']);

@@ -1,11 +1,11 @@
 import type { IRChild, IRPath } from '@retikz/core';
 import {
-  defineRegression,
-  defineRegressionImplementation,
-  DEFAULT_TRANSFORM_CONTEXT,
-  resolveRegressionRegistry,
-  resolveRegressionImplementationRegistry,
-  applyTransforms,
+  defineDataRegression,
+  defineDataRegressionImplementation,
+  DEFAULT_DATA_TRANSFORM_CONTEXT,
+  resolveDataRegressionRegistry,
+  resolveDataRegressionImplementationRegistry,
+  applyDataTransforms,
 } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject } from 'zod';
@@ -14,12 +14,12 @@ import { PlotSchema } from '../../../src';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import { measureLabel } from '../../helpers/text-measurement';
 
-const definition = defineRegression({
+const definition = defineDataRegression({
   kind: 'degree-fit',
   schema: strictObject({ kind: literal('degree-fit'), degree: number().default(1) }),
 });
 
-const implementation = defineRegressionImplementation({
+const implementation = defineDataRegressionImplementation({
   definition,
   fit: (_pairs, operation) => ({ predict: x => x ** operation.degree }),
 });
@@ -77,8 +77,8 @@ const draw = (degree: number, scale = 'linear', clamp = false, curve = 'catmullR
       },
       {
         layout: { width: 480, height: 300 },
-        definitions: { regressions: [definition] },
-        implementations: { regressions: [implementation] },
+        definitions: { dataRegressions: [definition] },
+        implementations: { dataRegressions: [implementation] },
         textMeasurer: measureLabel,
       },
     ).child,
@@ -108,19 +108,19 @@ describe('回归曲线几何', () => {
 });
 
 it('拒绝无效的中间预测', () => {
-  const brokenDefinition = defineRegression({
+  const brokenDefinition = defineDataRegression({
     kind: 'broken-line',
     schema: strictObject({ kind: literal('broken-line') }),
   });
-  const brokenImplementation = defineRegressionImplementation({
+  const brokenImplementation = defineDataRegressionImplementation({
     definition: brokenDefinition,
     fit: () => ({ predict: x => (x === 2 ? Infinity : x) }),
   });
-  const registry = resolveRegressionRegistry([brokenDefinition]);
+  const registry = resolveDataRegressionRegistry([brokenDefinition]);
 
   expect(
     () =>
-      applyTransforms(
+      applyDataTransforms(
         [
           { x: 1, y: 1 },
           { x: 3, y: 3 },
@@ -133,9 +133,11 @@ it('拒绝无效的中间预测', () => {
         ],
         {
           context: {
-            ...DEFAULT_TRANSFORM_CONTEXT,
-            regressionRegistry: registry,
-            regressionImplementationRegistry: resolveRegressionImplementationRegistry(registry, [brokenImplementation]),
+            ...DEFAULT_DATA_TRANSFORM_CONTEXT,
+            dataRegressionRegistry: registry,
+            dataRegressionImplementationRegistry: resolveDataRegressionImplementationRegistry(registry, [
+              brokenImplementation,
+            ]),
           },
         },
       ).rows,
@@ -145,7 +147,7 @@ it('拒绝无效的中间预测', () => {
 it('即使自定义拟合程序接受观察结果，也会拒绝退化的推断范围', () => {
   expect(
     () =>
-      applyTransforms(
+      applyDataTransforms(
         [
           { x: 1, y: 1 },
           { x: 1, y: 2 },
@@ -153,10 +155,10 @@ it('即使自定义拟合程序接受观察结果，也会拒绝退化的推断�
         [{ kind: 'smooth', params: { x: 'x', y: 'y', xAs: 'tx', yAs: 'ty', method: { kind: 'degree-fit' } } }],
         {
           context: {
-            ...DEFAULT_TRANSFORM_CONTEXT,
-            regressionRegistry: resolveRegressionRegistry([definition]),
-            regressionImplementationRegistry: resolveRegressionImplementationRegistry(
-              resolveRegressionRegistry([definition]),
+            ...DEFAULT_DATA_TRANSFORM_CONTEXT,
+            dataRegressionRegistry: resolveDataRegressionRegistry([definition]),
+            dataRegressionImplementationRegistry: resolveDataRegressionImplementationRegistry(
+              resolveDataRegressionRegistry([definition]),
               [implementation],
             ),
           },

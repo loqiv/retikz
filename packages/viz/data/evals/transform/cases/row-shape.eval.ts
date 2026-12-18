@@ -1,10 +1,10 @@
 import type { input } from 'zod';
 
-import type { TransformSchema } from '../../../src';
+import type { DataTransformSchema } from '../../../src';
 import type { DataEvalCase } from '../../create-suite';
 
 /** 自然语言任务及独立参考配置 */
-export const rowShapeCases: Array<DataEvalCase<input<typeof TransformSchema>>> = [
+export const rowShapeCases: Array<DataEvalCase<input<typeof DataTransformSchema>>> = [
   {
     id: 'T001',
     task: '按 region、city 两层分组，每组所有行按 sales 从大到小排列，不减少记录。',

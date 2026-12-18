@@ -7,7 +7,6 @@ import type {
   IRScope,
   LayoutAlignmentGuide,
   LayoutBoundsContribution,
-  LayoutContribution,
   LayoutMeasurementAxis,
   LayoutProposal,
   MergedScopeDefaults,
@@ -21,13 +20,12 @@ import type { AxisAlignedBounds } from '@retikz/math';
 import type { CompileOwnerKey } from '../../provenance';
 import type { CompileRuntime, ContextEnvironment, NamespaceStack } from '../../runtime';
 import type { CompositeElementDispatcher, InternalScenePrimitive } from '../_shared';
+import type { CompositeExecutionContext } from '../composite/types';
 import type { PendingPathEmission } from '../leaf';
 import { CompileElementExecutor } from './element';
 
 /** 子树向父布局提供的尺寸、占位与对齐信息 */
 type LayoutCompilation = {
-  /** 根组件按请求轴直接返回的尺寸贡献 */
-  contribution?: LayoutContribution;
   /** 顶层子项参与父布局的占位几何贡献 */
   allocations: Array<LayoutBoundsContribution>;
   /** 顶层子项向父布局提供的无歧义对齐参考 */
@@ -59,6 +57,8 @@ export type SubtreeCompileOptions = {
   compositeDispatcher?: CompositeElementDispatcher;
   /** 仅作用于本次执行根组件的需求 */
   measurementAxis?: LayoutMeasurementAxis;
+  /** 根组件已声明输出，仅在需要由子项汇总占位时继续执行 */
+  assembleLayout?: (execution: CompositeExecutionContext, frame: SubtreeCompileRuntime) => void;
   /** 查询 probe 在 Scope 出栈前读取最终引用环境，不向公共 context 暴露可变状态 */
   captureScopeTargets?: (child: IRScope, namespace: NamespaceStack, chain: ReadonlyArray<Transform>) => void;
   /** Scene 根不消费向上的局部几何 */

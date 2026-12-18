@@ -253,7 +253,7 @@ export type InputOverlayLayoutItem = InputLayoutItem<IROverlayLayoutItem>;
 export declare const overlayLayoutInputEmbedAdapter: InputEmbedAdapter<OverlayLayoutOptions>;
 ```
 
-#### <ApiSourceLink label={"createOverlayLayout"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={35}>createOverlayLayout</ApiSourceLink> / <ApiSourceLink label={"InputOverlayLayoutConfig"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={10}>InputOverlayLayoutConfig</ApiSourceLink>
+#### <ApiSourceLink label={"createOverlayLayout"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={39}>createOverlayLayout</ApiSourceLink> / <ApiSourceLink label={"InputOverlayLayoutConfig"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={10}>InputOverlayLayoutConfig</ApiSourceLink>
 
 未填写的可选字段会在后续校验与解析阶段补齐默认值
 
@@ -296,7 +296,7 @@ export type InputOverlayLayoutConfig = Omit<IROverlayLayout, 'namespace' | 'type
 
 ## 持久化配置
 
-#### <ApiSourceLink label={"IROverlayLayout"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={187}>IROverlayLayout</ApiSourceLink> / <ApiSourceLink label={"OverlayLayoutSchema"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={110}>OverlayLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IROverlayLayout"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={191}>IROverlayLayout</ApiSourceLink> / <ApiSourceLink label={"OverlayLayoutSchema"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={110}>OverlayLayoutSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -354,7 +354,7 @@ export type IROverlayLayout = ZodInput<typeof OverlayLayoutSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IROverlayLayoutItem"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={184}>IROverlayLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"IROverlayLayoutItem"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={188}>IROverlayLayoutItem</ApiSourceLink>
 
 **公共属性**
 
@@ -415,7 +415,7 @@ export type IROverlayLayoutItem = ZodInput<typeof OverlayLayoutItemSchema>;
 
 ## 执行与辅助契约
 
-#### <ApiSourceLink label={"OverlayLayoutArtifact"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={190}>OverlayLayoutArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayLayoutArtifact"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={194}>OverlayLayoutArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -443,7 +443,7 @@ export type OverlayLayoutArtifact = ZodInfer<typeof OverlayLayoutArtifactSchema>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IROverlayPlacement"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={181}>IROverlayPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"IROverlayPlacement"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={185}>IROverlayPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="expanded">
 
@@ -517,6 +517,8 @@ export type OverlayPlacementKind = ValueOf<typeof OverlayPlacementKind>;
 ```ts
 export const overlayLayoutDefinition: CompositeDefinition<
   IROverlayLayout,
+  OverlayStructure,
+  OverlayLayoutOutput,
   typeof LAYOUT_NAMESPACE,
   typeof LayoutType.Overlay,
   OverlayLayoutArtifact
@@ -524,12 +526,14 @@ export const overlayLayoutDefinition: CompositeDefinition<
   namespace: LAYOUT_NAMESPACE,
   type: LayoutType.Overlay,
   schema: OverlayLayoutSchema,
-  compile: compileOverlayLayout,
+  prepare: prepareOverlay,
+  layout: layoutOverlay,
+  compose: composeOverlay,
   artifactSchema: OverlayLayoutArtifactSchema,
 });
 ```
 
-#### <ApiSourceLink label={"overlayLayoutProvider"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={42}>overlayLayoutProvider</ApiSourceLink>
+#### <ApiSourceLink label={"overlayLayoutProvider"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={46}>overlayLayoutProvider</ApiSourceLink>
 
 ```ts
 export const overlayLayoutProvider: CoreDependencyProvider = createLayoutCompositeProvider(overlayLayoutDefinition);
