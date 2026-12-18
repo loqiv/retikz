@@ -60,7 +60,7 @@ export const createSvgHydration = (
     }
   }
 
-  /** 从事件 target 上溯到 会话拓扑已索引的 occurrence 元素 */
+  // 从事件 target 上溯到会话拓扑已索引的 occurrence 元素
   const locateElement = (event: Event): Element | null => {
     let element = event.target instanceof Element ? event.target : null;
 

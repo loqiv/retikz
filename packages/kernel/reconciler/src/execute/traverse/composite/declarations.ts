@@ -207,14 +207,7 @@ export const createCompositeDeclarations = (
   };
 };
 
-/**
- * 仅物化当前执行页；替换地址与本轮诊断位置分别传递
- * @param item 待物化的声明项
- * @param occurrence 当前声明对应的编译出现位置
- * @param operations 构造作用域、绑定上下文、重放试算结果及记录身份的操作集合
- * @param duplicates 同级中发生冲突的重复键集合
- * @returns 物化后的复合输出子节点
- */
+/** 仅物化当前执行页并登记子项稳定键（同级重复键清除身份）；替换地址与本轮诊断位置分别传递 */
 export const materializeCompositeDeclaration = (
   item: Declaration,
   occurrence: CompileOccurrenceLocator,

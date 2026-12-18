@@ -281,7 +281,7 @@ const bindCanvasVisibilityListeners = (deps: VisibilityBindingDependencies): voi
     if (changed) deps.onActivateChanged();
   };
 
-  /** 清理 listener；注册尚未返回时先关闭发布资格，由注册方在返回后接管清理 */
+  // 清理 listener；注册尚未返回时先关闭发布资格，由注册方在返回后接管清理
   const removeListener = (registration: ListenerRegistration, remove: () => void): void => {
     if (registration.state === 'idle') return;
     if (registration.state === 'registering') {
@@ -308,7 +308,7 @@ const bindCanvasVisibilityListeners = (deps: VisibilityBindingDependencies): voi
     ]);
   };
 
-  /** 外部 listener 注册返回后重新读取 registration 与 visibility gate */
+  // 外部 listener 注册返回后重新读取 registration 与 visibility gate
   const canPublishListener = (registration: ListenerRegistration): boolean =>
     !registration.cleanupRequested && deps.canSchedule();
 
@@ -466,7 +466,7 @@ export const createCanvasAnimation = (
   let clockDisposed = false;
   let clockReplacementInProgress = false;
 
-  /** 外部 animation callback 返回后重新读取 renderer animation gate */
+  // 外部 animation callback 返回后重新读取 renderer animation gate
   const isAnimationStateActive = (): boolean => enabled && !cleanupStarted;
 
   const renderFrame = (time = clock.time): void => {
@@ -481,7 +481,7 @@ export const createCanvasAnimation = (
     });
   };
 
-  /** 计算当前 Scene root 与各 occurrence timeline 的全局 envelope 终点 */
+  // 计算当前 Scene root 与各 occurrence timeline 的全局 envelope 终点
   const animationEnvelopeEnd = (): number | null => {
     const sceneDuration = sceneAnimationDurationMs(committed.scene);
     const rootDuration = sceneAnimationDurationMs({ ...committed.scene, primitives: [] });
@@ -519,7 +519,7 @@ export const createCanvasAnimation = (
     });
   };
 
-  /** 外部 cleanup 返回后重新读取 replacement gate，避免闭包状态被同步重入改写 */
+  // 外部 cleanup 返回后重新读取 replacement gate，避免闭包状态被同步重入改写
   const canContinueClockReplacement = (): boolean => !cleanupStarted && clockReplacementInProgress;
 
   const replaceClock = (time: number, shouldPlay: boolean): void => {
@@ -547,7 +547,7 @@ export const createCanvasAnimation = (
     }
   };
 
-  /** per-id play/restart/seek 后按有效时刻刷新 finite envelope，并确保新 clock 推进 */
+  // per-id play/restart/seek 后按有效时刻刷新 finite envelope，并确保新 clock 推进
   const startActiveTimelines = (): void => {
     if (!enabled || cleanupStarted) return;
 
@@ -633,7 +633,7 @@ export const createCanvasAnimation = (
     },
   });
 
-  /** 以 renderer-private token 与默认 public id 创建一组 per-id hydration controls */
+  // 以 renderer-private token 与默认 public id 创建一组 per-id hydration controls
   const createHydrationControls = (defaultId: string): HydrationAnimationControls =>
     createCanvasIdAnimationControls({
       registry: committed.registry,

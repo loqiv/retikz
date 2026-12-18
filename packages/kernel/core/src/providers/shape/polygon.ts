@@ -95,10 +95,7 @@ const diamondHalfAxesFor = (hw: number, hh: number, aspectRatio: number): { half
 const isAspectRatioDiamond = (params: PolygonParams): params is PolygonParams & { aspectRatio: number } =>
   params.sides === 4 && params.aspectRatio !== undefined;
 
-/**
- * 正多边形顶点的局部坐标
- * @description 顶点均布在外接圆上，按 params.rotate 自旋
- */
+/** 计算正多边形顶点的局部坐标，顶点均布在外接圆上并按 `params.rotate` 自旋 */
 const polygonLocalVertices = (radius: number, params: PolygonParams): Array<Position> => {
   const startDeg = params.rotate ?? 0;
   const stepDeg = 360 / params.sides;

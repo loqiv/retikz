@@ -57,10 +57,7 @@ const hasFill = (prim: ScenePrimitive): boolean => {
   return fill !== undefined && fill !== 'none';
 };
 
-/**
- * 单图元点测：在当前 transform 栈下构建几何，先填充区（hasFill）再描边线判定
- * @description 描边半宽 = strokeTolerance ?? strokeWidth/2；context isPointInStroke 用 lineWidth/2 作半宽，故 lineWidth = 2×半宽
- */
+/** 在当前变换栈下对单图元先测填充区再测描边线；描边判定按 `2 * (strokeTolerance ?? strokeWidth / 2)` 设置 `lineWidth` */
 const hitPrim = (
   ctx: CanvasRenderingContext2D,
   prim: ScenePrimitive,

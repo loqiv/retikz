@@ -25,10 +25,7 @@ const readElementHandlers = (props: Record<string, unknown>): ElementHandlers | 
   return handlers;
 };
 
-/**
- * 将元素的 `id` 与事件回调合并进水合注册表
- * @description 带回调但缺少有效非空字符串 `id` 时在开发环境告警并跳过；重复 `id` 会在开发环境告警，合并不同事件并将同一事件交由后声明者覆盖；未绑定任何回调的元素不进入注册表
- */
+/** 将元素的 `id` 与事件回调合并进水合注册表；缺有效 `id` 时在开发环境告警并跳过，重复 `id` 合并不同事件且同事件后声明覆盖先声明 */
 const mergeElementHydrationHandlers = (
   registry: Map<string, ElementHandlers>,
   props: Record<string, unknown>,
@@ -59,10 +56,7 @@ const mergeElementHydrationHandlers = (
   Object.assign(existing, handlers);
 };
 
-/**
- * 从 React DSL 子树收集元素事件回调
- * @description 带 `id` 且声明了 `on<Event>` 的元素会注册为水合事件挂点，`<Scope>` 与普通函数式简写组件会继续递归遍历子元素；带回调但缺少 `id` 时在开发环境告警并跳过，重复 `id` 合并不同事件且同一事件由后声明者覆盖
- */
+/** 递归遍历 React DSL 子树收集水合事件挂点；仅对 `<Scope>` 与非可嵌入函数式组件展开递归，缺 `id` 或重复 `id` 规则同 `mergeElementHydrationHandlers` */
 const visitHydrationChildren = (registry: Map<string, ElementHandlers>, children: ReactNode): void => {
   Children.forEach(children, child => {
     if (!isValidElement(child)) return;
@@ -102,19 +96,10 @@ const visitHydrationChildren = (registry: Map<string, ElementHandlers>, children
   });
 };
 
-/**
- * 将元素的 `id` 与事件回调合并进水合注册表
- * @description 带回调但缺少有效非空字符串 `id` 时在开发环境告警并跳过；重复 `id` 会在开发环境告警，合并不同事件并将同一事件交由后声明者覆盖；未绑定任何回调的元素不进入注册表
- */
+/** 将元素的 `id` 与事件回调合并进水合注册表；缺有效 `id` 时在开发环境告警并跳过，重复 `id` 合并不同事件且同事件后声明覆盖先声明 */
 export const collectElementHydrationHandlers = mergeElementHydrationHandlers;
 
-/**
- * 按元素 `id` 收集 React 子树中的水合事件回调
- * @description 返回 `{ [id]: { click, pointerEnter, ... } }` 映射表供 `<Layout>` 在渲染后绑定事件；带回调但缺少有效非空 `id` 时在开发环境告警并跳过，重复 `id` 会在开发环境告警，合并不同事件并将同一事件交由后声明者覆盖
- * @param children React 子节点树
- * @returns 以图元 `id` 为键的水合事件回调注册表
- * @throws {RetikzReactError} 遇到标记了可嵌入但缺少适配器的组件时抛出
- */
+/** 按元素 `id` 收集 React 子树水合事件回调注册表；无回调时复用 `EMPTY_HYDRATION_HANDLERS`，遇缺适配器的可嵌入组件时抛出 `RetikzReactError` */
 export const collectHydrationHandlers = (children: ReactNode): HydrationHandlers => {
   const registry = new Map<string, ElementHandlers>();
   visitHydrationChildren(registry, children);

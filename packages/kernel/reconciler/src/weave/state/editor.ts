@@ -44,10 +44,7 @@ export class WeaveEditor {
     private readonly scopeIds: IdAllocator,
   ) {}
 
-  /**
-   * 将一条增删改操作应用到候选声明树，并返回需由协调器处理的变化事实
-   * @description 此处只维护候选条目、容器结构和受影响名称；依赖传播、编译及最终提交留给调用方。空插入仍校验位置，但不产生变化
-   */
+  /** 将单条增删改操作应用到候选声明树并返回变化事实，依赖传播、编译与提交留给调用方；空插入仍校验位置但不产生变化 */
   applyPatch(
     patch: WeaveElementPatch,
     context: CanonicalScopeInheritance,
@@ -73,7 +70,7 @@ export class WeaveEditor {
           this.insertSubtree(input, parent, context, changes.insertedEntries),
         );
         const children = this.transaction.editStateAttribute(parent, 'children');
-        /** 创建条目时先追加到容器尾部，此处移除临时尾段并按指定索引放入 */
+        // 创建条目时先追加到容器尾部，此处移除临时尾段并按指定索引放入
         children.splice(length, inserted.length);
         children.splice(patch.index, 0, ...inserted);
         changes.changedEntries.push(...inserted);
@@ -128,7 +125,7 @@ export class WeaveEditor {
             'aliasIds' in after ? after.aliasIds : undefined,
           ) ||
           namespaceChanged;
-        /** 名称或空间变化需分别收集替换前后的声明，供后续重建索引与失效订阅 */
+        // 名称或空间变化需分别收集替换前后的声明，供后续重建索引与失效订阅
         if (changes.indexesChanged) this.collectIndexChanges(entry, changes, namespaceChanged);
         this.replaceEntryInput(entry, patch.input);
         this.transaction
@@ -145,7 +142,7 @@ export class WeaveEditor {
             'Replace the scene to remove a Composite declaration',
           );
         changes.changedEntries.push(entry);
-        /** 移除前记录旧声明名称；脱离候选树的整棵子树留给协调器断开依赖 */
+        // 移除前记录旧声明名称；脱离候选树的整棵子树留给协调器断开依赖
         this.collectIndexChanges(entry, changes);
         const parent = this.transaction.readState(entry).parent;
         const children = this.transaction.editStateAttribute(parent, 'children');

@@ -72,10 +72,7 @@ type NamespaceFrame = {
   pathMap: Map<string, ReadonlyArray<PropertyPath>>;
 };
 
-/**
- * 栈式 namespace frame
- * @description register 写入栈顶，lookup 按 inside-out 查找；同 frame 重名 last-wins 并触发诊断
- */
+/** 栈式 namespace frame，register 写入栈顶、lookup 按 inside-out 查找，同 frame 重名采用 last-wins 并触发诊断 */
 export class NamespaceStack {
   /** 当前捕获区间的 frame 写入观察器；fork 不继承，区间退出即移除 */
   private readonly frameObservers = new WeakMap<NamespaceFrame, Set<(id: string) => void>>();
@@ -171,10 +168,7 @@ export class NamespaceStack {
     }
   }
 
-  /**
-   * 创建只读快照语义的独立分支
-   * @description frame 容器会复制，既有 layout 只共享读取；后续 register / replace 不回写父栈
-   */
+  /** 创建只读快照语义的独立分支；复制 frame 容器、共享既有 layout 读取，后续 register / replace 不回写父栈 */
   fork(options: NamespaceStackOptions = {}): NamespaceStack {
     const fork = new NamespaceStack(
       { ...options, lookupExternal: options.lookupExternal ?? this.lookupExternal },
@@ -201,7 +195,7 @@ export class NamespaceStack {
   /** 捕获执行期间当前 frame 的绑定变化；子 frame 与未提交 fork 的写入不进入结果 */
   captureFrameChanges(execute: () => void): Array<NamespaceFrameChange> {
     const frame = this.frameStack[this.frameStack.length - 1];
-    /** ⚡仅在名称首次写入前保存旧绑定与声明长度，避免逐元素复制全部命名空间 */
+    // ⚡仅在名称首次写入前保存旧绑定与声明长度，避免逐元素复制全部命名空间
     const baselines = new Map<string, { entry: NamespaceEntry | undefined; pathCount: number }>();
     const observe = (id: string) => {
       if (!baselines.has(id)) {
@@ -219,7 +213,7 @@ export class NamespaceStack {
       if (this.frameStack[this.frameStack.length - 1] !== frame) {
         throw createExecutionInvariantError('NamespaceStack.captureFrameChanges: frame mismatch after compilation');
       }
-      /** 既有名称保持原 frame 顺序；新名称按首次发布顺序追加 */
+      // 既有名称保持原 frame 顺序；新名称按首次发布顺序追加
       const overwritten = new Map<string, NamespaceFrameChange>();
       const added: Array<NamespaceFrameChange> = [];
       for (const [id, baseline] of baselines) {

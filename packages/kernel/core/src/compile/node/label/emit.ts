@@ -25,10 +25,7 @@ type InputLabelBoxIntersection = {
   rotateDeg: number;
 };
 
-/**
- * 从标签中心朝目标点求旋转矩形的边界交点
- * @returns 射线与视觉盒的首次交点；两点距离小于几何容差时返回原 center 引用
- */
+/** 从标签中心朝目标点求旋转矩形的首次边界交点，两点距离小于几何容差时返回原 `center` 引用 */
 const calculateLabelBoxIntersection = ({
   center,
   border,

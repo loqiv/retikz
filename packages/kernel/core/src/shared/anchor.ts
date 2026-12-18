@@ -52,10 +52,7 @@ export const anchorValues = [...sideValues, ...cornerValues] as const satisfies 
 
 const anchorSet = new Set<string>(anchorValues);
 
-/**
- * 标准方向 anchor 在屏幕坐标系里的单位向量
- * @description 对角分量归一化，保证斜向 distance 与水平 / 垂直 distance 等长
- */
+/** 标准方向 anchor 在屏幕坐标系中的单位向量，对角分量已归一化以保证斜向距离与水平/垂直等长 */
 export const anchorUnitVectorByAnchor = {
   [Side.Top]: [0, -1],
   [Side.Bottom]: [0, 1],

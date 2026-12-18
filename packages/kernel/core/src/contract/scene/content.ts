@@ -25,12 +25,12 @@ export const visitSceneContent = (
   scene: Pick<Scene, 'primitives' | 'resources'>,
   visit?: (primitive: ScenePrimitive, context: SceneContentVisitContext) => void,
 ): ReadonlyMap<string, SceneResource> => {
-  /** 本次遍历的资源索引 Map，键为资源 id，值为资源对象 */
+  // 本次遍历的资源索引 Map，键为资源 id，值为资源对象
   const resourceMap = new Map<string, SceneResource>();
-  /** 当前递归链上的对象 Set，进入时加入、退出时移除，用于检测循环引用 */
+  // 当前递归链上的对象 Set，进入时加入、退出时移除，用于检测循环引用
   const activeObjects = new Set<object>();
 
-  /** 抛出包含 Scene 内容位置的错误 */
+  // 抛出包含 Scene 内容位置的错误
   const throwSceneContentError = (scenePath: string, reason: string): never => {
     throw new RetikzCoreError(RetikzCoreErrorCode.Compile, `Scene content ${scenePath}: ${reason}`);
   };
@@ -46,7 +46,7 @@ export const visitSceneContent = (
 
   // ⚡仅校验模式不构造 context 对象与 scenePath 诊断串，只在失败时从栈片段格式化
   if (visit === undefined) {
-    /** 仅校验时记录已完成的对象，避免共享资源沿不同使用处重复展开 */
+    // 仅校验时记录已完成的对象，避免共享资源沿不同使用处重复展开
     const validatedObjects = new Set<object>();
     const pathSegments: Array<string | number> = [];
     const formatScenePath = (depth: number): string => {
@@ -137,7 +137,7 @@ export const visitSceneContent = (
     return resourceMap;
   }
 
-  /** 在对象的递归访问作用域内执行操作，正常返回或抛错后均移除活动标记 */
+  // 在对象的递归访问作用域内执行操作，正常返回或抛错后均移除活动标记
   const withActiveObject = (contentObject: object, scenePath: string, action: () => void): void => {
     if (activeObjects.has(contentObject)) throwSceneContentError(scenePath, 'cyclic content or resource dependency');
     activeObjects.add(contentObject);
@@ -147,7 +147,7 @@ export const visitSceneContent = (
       activeObjects.delete(contentObject);
     }
   };
-  /** 查找引用的资源，并沿使用处的宿主上下文访问资源内容 */
+  // 查找引用的资源，并沿使用处的宿主上下文访问资源内容
   const visitResourceReference = (id: string, kind: SceneResource['kind'], context: SceneContentVisitContext): void => {
     const resource = resourceMap.get(id);
     if (resource === undefined || resource.kind !== kind) {
@@ -167,7 +167,7 @@ export const visitSceneContent = (
       );
     }
   };
-  /** 访问当前图元及其引用内容，递归传递宿主身份与 Scene 路径 */
+  // 访问当前图元及其引用内容，递归传递宿主身份与 Scene 路径
   const visitPrimitive = (primitive: ScenePrimitive, inheritedContext: SceneContentVisitContext): void => {
     const context = {
       ...inheritedContext,

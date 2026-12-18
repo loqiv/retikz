@@ -28,10 +28,7 @@ type InputStrokeCursor = {
   warn: (code: string, message: string, subPath?: PropertyPath) => void;
 };
 
-/**
- * path stroke step 循环共享的游标
- * @description 初始化时按声明顺序预解析普通目标 anchor；循环推进只消费当前索引的前一个 step
- */
+/** path stroke step 循环共享的游标，初始化时按声明顺序预解析普通目标 anchor，推进时仅消费前驱 step */
 export class StrokeCursor {
   /** axis-line 激活后的相对坐标基线；null 表示继续使用预归一化结果 */
   relativeBaseline: IRPosition | null = null;

@@ -1,9 +1,6 @@
 import { Anchor, Side } from '../anchor';
 
-/**
- * 矩形每条边的起止角点
- * @description 上下两边从左到右，左右两边从上到下
- */
+/** 矩形每条边的起止角点（上下两边从左到右，左右两边从上到下） */
 export const EDGE_ENDS = {
   [Side.Top]: [Anchor.TopLeft, Anchor.TopRight],
   [Side.Bottom]: [Anchor.BottomLeft, Anchor.BottomRight],
@@ -11,10 +8,7 @@ export const EDGE_ENDS = {
   [Side.Left]: [Anchor.TopLeft, Anchor.BottomLeft],
 } as const satisfies Record<Side, readonly [Anchor, Anchor]>;
 
-/**
- * 将椭圆某一侧的位置比例换算为角度，单位为度
- * @description t 从 0 到 1 表示从该侧起点走到终点，0.5 对应该侧正中方向
- */
+/** 将椭圆某一侧的比例 `t`（`0` 到 `1` 从起点到终点，`0.5` 为正中）换算为角度（度） */
 export const edgeAngleDeg = (side: Side, t: number): number => {
   switch (side) {
     case Side.Top:

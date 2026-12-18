@@ -2,10 +2,7 @@ import type { PathCommand, SceneClipPath, Transform } from '@retikz/core';
 import { commandArcStart } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
-/**
- * 重建当前 Canvas 路径为矩形或圆角矩形，不执行填充和描边
- * @param radius 圆角半径；省略时为 0，最大取宽高绝对值的一半
- */
+/** 重建当前 Canvas 路径为矩形或圆角矩形（不执行填充与描边）；`radius` 省略时为 0，上限取宽高绝对值的一半 */
 export const roundedRectPath = (
   ctx: CanvasRenderingContext2D,
   x: number,

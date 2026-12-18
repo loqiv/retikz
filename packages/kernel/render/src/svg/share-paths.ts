@@ -3,7 +3,7 @@ import { toSafeSvgToken } from './utils';
 
 const fillAttrs = new Set(['d', 'fill', 'fill-opacity', 'fill-rule', 'opacity']);
 
-/** 仅在独立导出的描述树中共享匿名填充路径；绘制属性留在实例，资源和动画节点不参与。 */
+/** 仅在独立导出的描述树中共享匿名填充路径；绘制属性留在实例，资源和动画节点不参与 */
 export const shareSvgPaths = (root: SvgNode, idPrefix: string): void => {
   const instances = new Map<string, Array<SvgNode>>();
   const visit = (node: SvgNode): void => {

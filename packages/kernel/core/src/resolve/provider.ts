@@ -12,10 +12,7 @@ import {
   isFatalProbeError,
 } from './diagnostics';
 
-/**
- * 扩展定义的输入数据与校验、诊断配置
- * @template TOutput 扩展定义的 schema 解析后的输出类型
- */
+/** 扩展定义的输入数据与校验、诊断配置 */
 type InputProviderPayloadParsing<TOutput> = {
   /** 能力名称，用于错误诊断 */
   capability: string;
@@ -45,10 +42,7 @@ const appendPathIssuePath = (
   ];
 };
 
-/**
- * 按扩展定义的 schema 解析输入；失败时包装为布局候选失败，并将原始异常保留为 cause
- * @template TOutput 扩展定义的 schema 解析后的输出类型
- */
+/** 按扩展定义的 schema 解析输入；失败时包装为布局候选失败并将原始异常保留为 cause */
 export const parseProviderPayload = <TOutput>({
   capability,
   providerName,

@@ -153,7 +153,7 @@ const bindVisibleTrigger = (
   let consumed = false;
   let registrationInProgress = true;
 
-  /** observer 注册返回后重新读取同步消费与 cleanup 状态 */
+  // observer 注册返回后重新读取同步消费与 cleanup 状态
   const shouldReleaseObserver = (): boolean => consumed || ctx.hasCleanupStarted();
   const observer = new IntersectionObserver(entries => {
     if (consumed || !ctx.isBindingActive()) return;
@@ -233,10 +233,7 @@ export const isWaapiAnimationStyleOwned = (element: SVGElement, key: string): bo
   (key === 'transform-origin' || key === 'transformOrigin' || key === 'transform-box' || key === 'transformBox') &&
   waapiStyleOwnerships.has(element);
 
-/**
- * 为一组实际 descriptor elements 创建可门控的 WAAPI binding
- * @description gate 只控制事件与可见性触发，供 renderer 在 commit / rollback 间原子切换 binding ownership
- */
+/** 为一组实际 descriptor elements 创建可门控的 WAAPI binding；gate 仅控制事件与可见性触发，供 renderer 在 commit / rollback 间原子切换所有权 */
 export const bindWaapiDescriptorElements = (
   elements: ReadonlyArray<Element>,
   isEnabled: () => boolean,
@@ -252,10 +249,10 @@ export const bindWaapiDescriptorElements = (
   let cleanupInProgress = false;
   let cleanupComplete = false;
 
-  /** 外部注册或回调返回后重新读取 cleanup 状态 */
+  // 外部注册或回调返回后重新读取 cleanup 状态
   const hasCleanupStarted = (): boolean => cleanupStarted;
 
-  /** 外部 gate 回调返回后重新读取 cleanup gate */
+  // 外部 gate 回调返回后重新读取 cleanup gate
   const isBindingActive = (): boolean => {
     if (cleanupStarted) return false;
     const enabled = isEnabled();
@@ -311,7 +308,7 @@ export const bindWaapiDescriptorElements = (
     }
   };
 
-  /** 接管外部刚创建的 animation，并在 gate 已失活时立即转入可重试清理 */
+  // 接管外部刚创建的 animation，并在 gate 已失活时立即转入可重试清理
   const retainAnimation = (animation: Animation): boolean => {
     pendingAnimations.add(animation);
     if (isBindingActive()) {

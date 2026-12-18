@@ -250,10 +250,7 @@ export const sampleStrokePathGeometry = (
   return undefined;
 };
 
-/**
- * 建立单次编译内的步骤索引，按既有 step-local 参数语义采样
- * @description 普通 step 保持原有单 command 参数、fold / smooth 保持按产生 command 等分
- */
+/** 建立单次编译内的步骤索引并按 step-local 参数语义采样；普通 step 按单命令采样，`fold`/`smooth` 按产物命令等分 */
 export const createStrokeStepSampler = (geometry: StrokePathGeometry) => {
   const occurrencesByStep = new Map<number, Array<StrokeCommandOccurrence>>();
   for (const occurrence of geometry.occurrences) {
