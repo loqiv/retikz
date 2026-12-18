@@ -1,4 +1,11 @@
-import type { CompositeCompileContext, ScenePrimitive, Transform } from '@retikz/core';
+import type { CompositeLayout, LayoutChildHandle } from '@retikz/core';
+import type {
+  CompositeLayoutContext,
+  LayoutProposal,
+  CompositeChildHandle,
+  ScenePrimitive,
+  Transform,
+} from '@retikz/core';
 import {
   CompositeBaseSchema,
   defineComposite,
@@ -22,7 +29,7 @@ import {
   TableType,
   TableSchema,
 } from '../../src';
-import { compileTableTransaction } from '../../src/pipeline/layout';
+import { layoutTableTransaction } from '../../src/pipeline/layout';
 import { CLEAN_TABLE_DEFAULTS } from '../fixtures/clean-table-defaults';
 import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 
@@ -191,7 +198,7 @@ describe('Table 布局事务', () => {
   });
 
   it('使用完整的有限范围提案作为选定的包装回放并发布其嵌套产物一次', () => {
-    const calls: Array<CompositeCompileContext['proposal']> = [];
+    const calls: Array<LayoutProposal> = [];
     const ProbeSchema = CompositeBaseSchema.extend({
       namespace: literal('fixture'),
       type: literal('probe'),
@@ -202,28 +209,40 @@ describe('Table 布局事务', () => {
       type: 'probe',
       schema: ProbeSchema,
       artifactSchema: ProbeArtifactSchema,
-      compile: (_node, context) => {
+      prepare: () => undefined,
+      layout: (_node, context) => {
         const maxWidth =
           context.proposal.x.kind === LayoutAxisProposalKind.Range && context.proposal.x.max !== undefined
             ? context.proposal.x.max
             : 100;
         calls.push(context.proposal);
-        const mode = context.proposal.x.kind === LayoutAxisProposalKind.Range ? 'range' : 'natural';
+        const mode: 'range' | 'natural' =
+          context.proposal.x.kind === LayoutAxisProposalKind.Range ? 'range' : 'natural';
 
         return {
-          children: [
-            {
-              type: 'node',
-              id: 'wrapped-node',
-              position: [0, 0],
-              shape: 'rectangle',
-              minimumSize: { width: maxWidth, height: mode === 'range' ? 40 : 20 },
-              padding: 0,
-            },
-          ],
-          artifact: { mode, maxWidth },
+          kind: 'layout',
+          layout: {
+            allocationBounds: { x: 0, y: 0, width: maxWidth, height: mode === 'range' ? 40 : 20 },
+            outputInput: { mode, maxWidth },
+          },
         };
       },
+      compose: (
+        _,
+        { outputInput: { mode, maxWidth } }: CompositeLayout<{ mode: 'natural' | 'range'; maxWidth: number }>,
+      ) => ({
+        children: [
+          {
+            type: 'node',
+            id: 'wrapped-node',
+            position: [0, 0],
+            shape: 'rectangle',
+            minimumSize: { width: maxWidth, height: mode === 'range' ? 40 : 20 },
+            padding: 0,
+          },
+        ],
+        artifact: { mode, maxWidth },
+      }),
     });
     const spec: IRTable = {
       namespace: TABLE_NAMESPACE,
@@ -253,7 +272,6 @@ describe('Table 布局事务', () => {
     const probeArtifacts = result.artifacts.filter(artifact => artifact.namespace === 'fixture');
 
     expect(calls).toEqual([
-      naturalLayoutProposal,
       {
         x: { kind: LayoutAxisProposalKind.Range, min: 0, max: 50 },
         y: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
@@ -279,15 +297,25 @@ describe('Table 布局事务', () => {
       namespace: 'fixture',
       type: 'outer',
       schema: OuterSchema,
-      compile: (node, context) => {
-        const tableProbe = context.layoutChild(node.table, {
+      prepare: (node, ctx) => ctx.getOrCreateChild('table', () => node.table),
+      layout: (handle, _, context) => {
+        const selected = context.tryLayoutChild(handle, {
           x,
           y: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
         });
-        if (tableProbe.kind === LayoutChildProbeKind.Failed) return context.raise(tableProbe.failure);
-
-        return { children: [context.replay(tableProbe.result)] };
+        if (selected.kind === 'failed') return context.raise(selected.failure);
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(selected.result),
+            placements: [{ layout: selected.result }],
+            outputInput: selected.result,
+          },
+        };
       },
+      compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+        children: [ctx.placeChild(outputInput)],
+      }),
     });
     const nested: IRTable = {
       namespace: TABLE_NAMESPACE,
@@ -328,15 +356,25 @@ describe('Table 布局事务', () => {
       namespace: 'fixture',
       type: 'limit-observer',
       schema: OuterSchema,
-      compile: (node, context) => {
-        const tableProbe = context.layoutChild(node.table, {
+      prepare: (node, ctx) => ctx.getOrCreateChild('table', () => node.table),
+      layout: (handle, _, context) => {
+        const selected = context.tryLayoutChild(handle, {
           x,
           y: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
         });
-        if (tableProbe.kind === LayoutChildProbeKind.Failed) return context.raise(tableProbe.failure);
-
-        return { children: [context.replay(tableProbe.result)] };
+        if (selected.kind === 'failed') return context.raise(selected.failure);
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(selected.result),
+            placements: [{ layout: selected.result }],
+            outputInput: selected.result,
+          },
+        };
       },
+      compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+        children: [ctx.placeChild(outputInput)],
+      }),
     });
     const nested: IRTable = {
       namespace: TABLE_NAMESPACE,
@@ -455,7 +493,7 @@ describe('Table 布局事务', () => {
     expect(result.manifest.cells[0].cellId).toBe('nested-cell');
   });
 
-  it('当祖先丢弃 Table 探测时，保留致命的嵌套 Cell 契约错误', () => {
+  it('丢弃 Table 测量不运行 Cell 输出，正式选中时拒绝非法输出', () => {
     const malformed = defineComposite({
       namespace: 'fixture',
       type: 'malformed-cell-output',
@@ -463,7 +501,12 @@ describe('Table 布局事务', () => {
         namespace: literal('fixture'),
         type: literal('malformed-cell-output'),
       }),
-      compile: () => ({ children: [{ type: 'bogus' } as never] }),
+      prepare: () => undefined,
+      layout: () => ({
+        kind: 'layout',
+        layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+      }),
+      compose: () => ({ children: [{ type: 'bogus' } as never] }),
     });
     const OuterSchema = CompositeBaseSchema.extend({
       namespace: literal('fixture'),
@@ -474,10 +517,16 @@ describe('Table 布局事务', () => {
       namespace: 'fixture',
       type: 'discard-table-probe',
       schema: OuterSchema,
-      compile: (node, context) => {
-        context.layoutChild(node.table, naturalLayoutProposal);
-        return { children: [] };
+      prepare: (node, ctx) => ctx.getOrCreateChild('table', () => node.table),
+      layout: (handle, _, context) => {
+        const selected = context.tryLayoutChild(handle, naturalLayoutProposal);
+        if (selected.kind === 'failed') return context.raise(selected.failure);
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: () => ({ children: [] }),
     });
     const table: IRTable = {
       namespace: TABLE_NAMESPACE,
@@ -497,6 +546,12 @@ describe('Table 布局事务', () => {
         },
         { composites: [malformed, ...createTableCompositeDefinitions({}), outer] },
       ),
+    ).not.toThrow();
+    expect(() =>
+      compileTestResult(
+        { version: 1, type: 'scene', children: [table] },
+        { composites: [malformed, ...createTableCompositeDefinitions({})] },
+      ),
     ).toThrow(/malformed-cell-output.*invalid output child.*index 0/i);
   });
 
@@ -510,7 +565,9 @@ describe('Table 布局事务', () => {
       namespace: 'fixture',
       type: 'intrinsic-failure',
       schema: FailingSchema,
-      compile: () => {
+      prepare: () => undefined,
+      compose: () => ({ children: [] }),
+      layout: () => {
         throw rootCause;
       },
     });
@@ -559,7 +616,9 @@ describe('Table 布局事务', () => {
         namespace: literal('fixture'),
         type: literal('anonymous-intrinsic-failure'),
       }),
-      compile: () => {
+      prepare: () => undefined,
+      compose: () => ({ children: [] }),
+      layout: () => {
         throw new Error('anonymous intrinsic failure');
       },
     });
@@ -586,7 +645,9 @@ describe('Table 布局事务', () => {
         namespace: literal('fixture'),
         type: literal('nested-table-failure'),
       }),
-      compile: () => {
+      prepare: () => undefined,
+      compose: () => ({ children: [] }),
+      layout: () => {
         throw rootCause;
       },
     });
@@ -608,11 +669,22 @@ describe('Table 布局事务', () => {
         type: literal('nested-table-failure-outer'),
         table: TableSchema,
       }),
-      compile: (node, context) => {
-        const probe = context.layoutChild(node.table, naturalLayoutProposal);
-        if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-        return { children: [context.replay(probe.result)] };
+      prepare: (node, ctx) => ctx.getOrCreateChild('table', () => node.table),
+      layout: (handle, _, context) => {
+        const selected = context.tryLayoutChild(handle, naturalLayoutProposal);
+        if (selected.kind === 'failed') return context.raise(selected.failure);
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(selected.result),
+            placements: [{ layout: selected.result }],
+            outputInput: selected.result,
+          },
+        };
       },
+      compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+        children: [ctx.placeChild(outputInput)],
+      }),
     });
 
     let thrown: unknown;
@@ -648,20 +720,18 @@ describe('Table 布局事务', () => {
       namespace: 'fixture',
       type: 'constrained-failure',
       schema: FailingSchema,
-      compile: (_node, context) => {
+      prepare: () => undefined,
+      layout: (_node, context) => {
         if (context.proposal.x.kind === LayoutAxisProposalKind.Range) throw rootCause;
 
         return {
-          children: [
-            {
-              type: 'node',
-              position: [0, 0],
-              minimumSize: { width: 80, height: 20 },
-              padding: 0,
-            },
-          ],
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 80, height: 20 }, outputInput: undefined },
         };
       },
+      compose: () => ({
+        children: [{ type: 'node', position: [0, 0], minimumSize: { width: 80, height: 20 }, padding: 0 }],
+      }),
     });
     const spec: IRTable = {
       namespace: TABLE_NAMESPACE,
@@ -707,22 +777,20 @@ describe('Table 布局事务', () => {
         namespace: literal('fixture'),
         type: literal('anonymous-constrained-failure'),
       }),
-      compile: (_node, context) => {
+      prepare: () => undefined,
+      layout: (_node, context) => {
         if (context.proposal.x.kind === LayoutAxisProposalKind.Range) {
           throw new Error('anonymous constrained failure');
         }
 
         return {
-          children: [
-            {
-              type: 'node',
-              position: [0, 0],
-              minimumSize: { width: 80, height: 20 },
-              padding: 0,
-            },
-          ],
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 80, height: 20 }, outputInput: undefined },
         };
       },
+      compose: () => ({
+        children: [{ type: 'node', position: [0, 0], minimumSize: { width: 80, height: 20 }, padding: 0 }],
+      }),
     });
     const spec: IRTable = {
       namespace: TABLE_NAMESPACE,
@@ -760,7 +828,9 @@ describe('Table 布局事务', () => {
         namespace: literal('fixture'),
         type: literal('border-failure'),
       }),
-      compile: () => {
+      prepare: () => undefined,
+      compose: () => ({ children: [] }),
+      layout: () => {
         throw rootCause;
       },
     });
@@ -774,9 +844,11 @@ describe('Table 布局事务', () => {
         namespace: literal('fixture'),
         type: literal('border-harness'),
       }),
-      compile: (_node, context) => {
-        const failedProbe = context.layoutChild(
-          { namespace: 'fixture', type: 'border-failure' },
+      prepare: () => undefined,
+      compose: () => ({ children: [] }),
+      layout: (_, request, context) => {
+        const failedProbe = context.tryLayoutChild(
+          context.getOrCreateChild('failure', () => ({ namespace: 'fixture', type: 'border-failure' })),
           naturalLayoutProposal,
         );
         if (failedProbe.kind === LayoutChildProbeKind.Resolved) {
@@ -784,15 +856,17 @@ describe('Table 布局事务', () => {
         }
 
         expectedFailure = failedProbe.failure;
-        const tableContext: CompositeCompileContext = {
+        let border: CompositeChildHandle | undefined;
+        const tableContext: CompositeLayoutContext = {
           ...context,
-          layoutChild: (child, proposal) => {
-            if (
-              !('type' in child) ||
-              child.type !== 'scope' ||
-              Reflect.get(child.meta ?? {}, 'role') !== 'tableBorders'
-            ) {
-              return context.layoutChild(child, proposal);
+          getOrCreateChild(key, create) {
+            const child = context.getOrCreateChild(key, create);
+            if (key.startsWith('border:')) border = child;
+            return child;
+          },
+          tryLayoutChild: (child, proposal) => {
+            if (child !== border) {
+              return context.tryLayoutChild(child, proposal);
             }
 
             borderLayoutCalls += 1;
@@ -806,9 +880,7 @@ describe('Table 布局事务', () => {
             return context.raise(failure);
           },
         };
-        compileTableTransaction(spec, {}, {}, tableContext);
-
-        return { children: [] };
+        return layoutTableTransaction(spec, {}, {}, tableContext, request);
       },
     });
 

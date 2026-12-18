@@ -8,6 +8,8 @@ import {
   createStrokeInterruptionIntervals,
   layoutStrokeLabels,
   layoutStrokeMarks,
+  measureStrokeMarkBounds,
+  visitStrokeLabels,
 } from './decoration';
 import type { StrokeInterruptionLabel, StrokeInterruptionProtectedRange } from './decoration';
 import { createStrokePathGeometry, createStrokePositionModel, lowerStrokePathGeometry } from './geometry';
@@ -75,6 +77,15 @@ export const layoutStrokePath = (
       context.round,
     );
   }
-  const overall: StrokePathLayout = { geometry, metrics, positions, labels, marks, body };
+  const boundsPoints = [...geometry.boundsPoints];
+  visitStrokeLabels(resolution, labels, (_, slot) => {
+    if (slot?.placement) boundsPoints.push(...slot.placement.boundsPoints);
+  });
+  if (marks.length) {
+    const bounds = measureStrokeMarkBounds(resolution, marks, context, prepared?.marks);
+    boundsPoints.push(...marks.map(mark => mark.placement.point));
+    if (bounds) boundsPoints.push([bounds.x, bounds.y], [bounds.x + bounds.width, bounds.y + bounds.height]);
+  }
+  const overall: StrokePathLayout = { geometry, metrics, positions, labels, marks, body, boundsPoints };
   return { geometry, metrics, positions, labels, marks, body, overall };
 };

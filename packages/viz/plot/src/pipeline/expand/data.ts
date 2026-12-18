@@ -1,34 +1,34 @@
 import type {
-  AnyTransformDefinition,
-  ApplyTransformsOptions,
+  AnyDataTransformDefinition,
+  ApplyDataTransformsOptions,
   DataRecord,
   DataView,
   Datasets,
   FieldMeasurementTypeMap,
   IRDataExecution,
   ScaleDefinition,
-  TransformContext,
+  DataTransformContext,
 } from '@retikz/data';
 import {
   applyFieldResolver,
   assertFieldOrders,
   resolveFieldOrderRegistry,
-  applyTransformsToDataView,
+  applyDataTransformsToDataView,
   collectFormatFields,
   createDataView,
-  DEFAULT_TRANSFORM_CONTEXT,
+  DEFAULT_DATA_TRANSFORM_CONTEXT,
   resolveDataRows,
   readFieldPath,
   resolveFieldTypes,
   resolveFormatRegistry,
-  resolveRowSelectorRegistry,
-  resolveRegressionRegistry,
-  resolveStatisticsReducerRegistry,
-  resolveTransformRegistry,
-  resolveTransformImplementationRegistry,
-  resolveStatisticsReducerImplementationRegistry,
-  resolveRowSelectorImplementationRegistry,
-  resolveRegressionImplementationRegistry,
+  resolveDataSelectorRegistry,
+  resolveDataRegressionRegistry,
+  resolveDataReducerRegistry,
+  resolveDataTransformRegistry,
+  resolveDataTransformImplementationRegistry,
+  resolveDataReducerImplementationRegistry,
+  resolveDataSelectorImplementationRegistry,
+  resolveDataRegressionImplementationRegistry,
 } from '@retikz/data';
 
 import type { AnyPositionAdjustmentDefinition } from '../../contract';
@@ -44,12 +44,12 @@ import type { PlotsLoweringOptions } from './types';
 export const applyMarkTransforms = (
   mark: IRPlotMark,
   dataView: DataView,
-  options: ApplyTransformsOptions,
+  options: ApplyDataTransformsOptions,
 ): DataView => {
   const transformDeclarations = mark.transforms;
   if (transformDeclarations === undefined) return dataView;
 
-  return applyTransformsToDataView(
+  return applyDataTransformsToDataView(
     dataView,
     transformDeclarations.map(declaration => declaration.operation),
     options,
@@ -94,35 +94,35 @@ const assertDatasetFieldMaps = (
 
 /** 为同步 lowering 和异步数据准备建立同一领域注册表 */
 export const preparePlotRegistries = (options: PlotsLoweringOptions) => {
-  const transformRegistry = resolveTransformRegistry(options.definitions?.transforms);
-  const transformContext: TransformContext = {
-    ...DEFAULT_TRANSFORM_CONTEXT,
-    regressionRegistry: resolveRegressionRegistry(options.definitions?.regressions),
-    statisticsReducerRegistry: resolveStatisticsReducerRegistry(options.definitions?.statisticsReducers),
-    rowSelectorRegistry: resolveRowSelectorRegistry(options.definitions?.rowSelectors),
+  const dataTransformRegistry = resolveDataTransformRegistry(options.definitions?.dataTransforms);
+  const transformContext: DataTransformContext = {
+    ...DEFAULT_DATA_TRANSFORM_CONTEXT,
+    dataRegressionRegistry: resolveDataRegressionRegistry(options.definitions?.dataRegressions),
+    dataReducerRegistry: resolveDataReducerRegistry(options.definitions?.dataReducers),
+    dataSelectorRegistry: resolveDataSelectorRegistry(options.definitions?.dataSelectors),
   };
-  transformContext.transformImplementationRegistry = resolveTransformImplementationRegistry(
-    transformRegistry,
-    options.implementations?.transforms,
+  transformContext.dataTransformImplementationRegistry = resolveDataTransformImplementationRegistry(
+    dataTransformRegistry,
+    options.implementations?.dataTransforms,
   );
-  transformContext.statisticsReducerImplementationRegistry = resolveStatisticsReducerImplementationRegistry(
-    transformContext.statisticsReducerRegistry,
-    options.implementations?.statisticsReducers,
+  transformContext.dataReducerImplementationRegistry = resolveDataReducerImplementationRegistry(
+    transformContext.dataReducerRegistry,
+    options.implementations?.dataReducers,
   );
-  transformContext.rowSelectorImplementationRegistry = resolveRowSelectorImplementationRegistry(
-    transformContext.rowSelectorRegistry,
-    options.implementations?.rowSelectors,
+  transformContext.dataSelectorImplementationRegistry = resolveDataSelectorImplementationRegistry(
+    transformContext.dataSelectorRegistry,
+    options.implementations?.dataSelectors,
   );
-  transformContext.regressionImplementationRegistry = resolveRegressionImplementationRegistry(
-    transformContext.regressionRegistry,
-    options.implementations?.regressions,
+  transformContext.dataRegressionImplementationRegistry = resolveDataRegressionImplementationRegistry(
+    transformContext.dataRegressionRegistry,
+    options.implementations?.dataRegressions,
   );
   const scaleRegistry = resolveScaleRegistry(options.definitions?.scales);
   const markRegistry = MARK_REGISTRY;
   const positionAdjustmentRegistry = resolvePositionAdjustmentRegistry(options.definitions?.positionAdjustments);
 
   return {
-    transformRegistry,
+    dataTransformRegistry,
     transformContext,
     scaleRegistry,
     markRegistry,
@@ -146,8 +146,8 @@ export const prepareRows = (
   dataView: DataView;
   fieldTypeMap: FieldMeasurementTypeMap;
   normalized: Array<DataRecord>;
-  transformRegistry: Map<string, AnyTransformDefinition>;
-  transformContext: TransformContext;
+  dataTransformRegistry: Map<string, AnyDataTransformDefinition>;
+  transformContext: DataTransformContext;
   scaleRegistry: Map<string, ScaleDefinition>;
   markRegistry: Readonly<Record<IRPlotMark['type'], AnyMarkDefinition>>;
   positionAdjustmentRegistry: Map<string, AnyPositionAdjustmentDefinition>;
@@ -156,14 +156,14 @@ export const prepareRows = (
   assertDatasetFieldMaps(spec, datasets, options.datasetFieldMaps);
   assertFieldOrders(spec.data.model, registries.fieldOrderRegistry);
   const {
-    transformRegistry,
+    dataTransformRegistry,
     transformContext,
     scaleRegistry,
     markRegistry,
     positionAdjustmentRegistry,
     fieldOrderRegistry,
   } = registries;
-  const userSourceFields = collectSourceFields(spec, transformRegistry, markRegistry, transformContext);
+  const userSourceFields = collectSourceFields(spec, dataTransformRegistry, markRegistry, transformContext);
 
   for (const field of spec.data.model ?? []) userSourceFields.add(field.name);
   const fieldMap =
@@ -241,7 +241,7 @@ export const prepareRows = (
     ),
     fieldTypeMap,
     normalized,
-    transformRegistry,
+    dataTransformRegistry,
     transformContext,
     scaleRegistry,
     markRegistry,

@@ -6,10 +6,11 @@ import { FieldMeasurementType } from './constants';
 import type { FieldSourcePathMap, FieldMeasurementTypeMap } from './contract';
 import type { IRDataModel } from './schema';
 
-/** 未显式映射的逻辑字段保留原名，不从映射对象的原型读取路径 */
+/** 查找逻辑字段对应的物理数据路径；未在 `mapping` 自有属性中声明时直接返回原字段名 */
 export const physicalFieldPathOf = (field: string, mapping?: FieldSourcePathMap): string =>
   mapping !== undefined && Object.hasOwn(mapping, field) ? mapping[field] : field;
 
+/** 按拆分后的属性名数组逐层读取嵌套对象字段，任一层缺失或非对象时返回 `undefined` */
 const readPathSegments = (row: DataRecord, segments: Array<string>): unknown => {
   let current: unknown = row;
 
@@ -77,7 +78,7 @@ export const inferCategoryDomain = (values: Array<unknown>): Array<string | numb
   return [...domain];
 };
 
-/** 单个字段样本值的测量类型推断策略：Date/string ISO -> temporal，bigint/finite number -> continuous，boolean/string -> categorical */
+/** 根据单个非空样本值判断字段测量类型：`Date` 或 ISO 日期串判为时间，`bigint` 或有限数字判为连续，布尔值或普通字符串判为分类 */
 const classifyFieldType = (value: unknown): FieldMeasurementType | undefined => {
   if (value instanceof Date) return FieldMeasurementType.Temporal;
   if (typeof value === 'bigint') return FieldMeasurementType.Continuous;

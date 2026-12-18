@@ -40,9 +40,29 @@ export const isCanonicalPathEqual = (
   )
     return false;
   return isOwnKeysEqual(previous, current, (key, left, right) => {
-    if ((!marks && key === 'marks') || key === 'fill' || key === 'stroke') return true;
+    if (
+      (!paint &&
+        (key === 'opacity' ||
+          key === 'color' ||
+          key === 'strokeOpacity' ||
+          key === 'fillOpacity' ||
+          key === 'blendMode' ||
+          key === 'shadow' ||
+          key === 'fillRule')) ||
+      (!marks && key === 'marks') ||
+      key === 'fill' ||
+      key === 'stroke'
+    )
+      return true;
     // schema parse 的几何、标签、标记和扩展 params 可深层重建；其余属性不递归
-    if (key === 'children' || key === 'label' || key === 'marks' || key === 'arrow' || key === 'params') {
+    if (
+      key === 'children' ||
+      key === 'label' ||
+      key === 'marks' ||
+      key === 'arrow' ||
+      key === 'params' ||
+      key === 'kindOptions'
+    ) {
       return isJsonStructurallyEqual(left, right);
     }
     return isObjectPropertiesEqual(left, right);

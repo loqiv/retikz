@@ -1,8 +1,8 @@
-import type { LayoutChildResult } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
 import type { KeyedLayoutItem } from '../_layout';
 import { createLayoutArtifactItem, calculateLayoutSelfAxisOffset } from '../_layout';
+import type { SelectedItem } from '../_layout/layout-session';
 import type { CanonicalOverlayLayoutItem } from './resolve';
 import { OverlayPlacementKind } from './schema';
 import type { OverlayLayoutArtifact } from './schema';
@@ -16,7 +16,7 @@ export type OverlayArtifactPlacedItem = {
   /** 子项在容器局部坐标系中解析后的槽位矩形 */
   slotBounds: BoundsRect;
   /** 最终定位阶段试算得到的子项布局结果 */
-  result: LayoutChildResult;
+  result: SelectedItem & { visualBounds: BoundsRect };
   /** 将子项内容放置到最终位置的二维平移量 */
   translation: { x: number; y: number };
 };

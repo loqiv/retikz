@@ -15,17 +15,17 @@ description: 按组拟合观测，并在等间距位置输出趋势预测行。
 
 <DocTab value="members" label="属性">
 
-| 属性                 | 类型                 | 说明                                           |
-| -------------------- | -------------------- | ---------------------------------------------- |
-| `kind`               | `'smooth'`           | 变换类型                                       |
-| `params.groupBy`     | `Array<string>`      | 可选，分组字段；省略或空数组表示全部记录为一组 |
-| `params.x`           | `string`             | 必填，自变量数值字段                           |
-| `params.y`           | `string`             | 必填，因变量数值字段                           |
-| `params.method`      | `IRRegressionMethod` | 可选，已注册拟合方法声明，默认 linear          |
-| `params.sampleCount` | `number`             | 可选，每组采样数，整数且至少 2，默认 64        |
-| `params.extent`      | `[number, number]`   | 可选，递增采样范围；默认组内有限 x 的范围      |
-| `params.xAs`         | `string`             | 必填，采样 x 输出字段                          |
-| `params.yAs`         | `string`             | 必填，预测 y 输出字段                          |
+| 属性                 | 类型                     | 说明                                           |
+| -------------------- | ------------------------ | ---------------------------------------------- |
+| `kind`               | `'smooth'`               | 变换类型                                       |
+| `params.groupBy`     | `Array<string>`          | 可选，分组字段；省略或空数组表示全部记录为一组 |
+| `params.x`           | `string`                 | 必填，自变量数值字段                           |
+| `params.y`           | `string`                 | 必填，因变量数值字段                           |
+| `params.method`      | `IRDataRegressionMethod` | 可选，已注册拟合方法声明，默认 linear          |
+| `params.sampleCount` | `number`                 | 可选，每组采样数，整数且至少 2，默认 64        |
+| `params.extent`      | `[number, number]`       | 可选，递增采样范围；默认组内有限 x 的范围      |
+| `params.xAs`         | `string`                 | 必填，采样 x 输出字段                          |
+| `params.yAs`         | `string`                 | 必填，预测 y 输出字段                          |
 
 </DocTab>
 

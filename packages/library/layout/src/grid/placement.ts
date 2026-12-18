@@ -1,4 +1,4 @@
-import type { CompositeCompileContext, LayoutAxisProposal, LayoutChildResult } from '@retikz/core';
+import type { LayoutAxisProposal } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension } from '@retikz/core';
 
 import type { LayoutAxisSpan } from '../_layout';
@@ -11,19 +11,19 @@ import {
   contentRectOf,
   exactAxisProposal,
   findAlignmentGuidePosition,
-  requireSourceChildProbe,
   structuralGuideOffsetOf,
 } from '../_layout';
+import type { GroupDemand, ItemGeometry } from '../_layout/group';
 import type { MeasuredGridItem, PlacedGridItem } from './layout';
 import { gridSpanRange, calculateGridRowMetrics } from './layout';
-import type { CanonicalGridLayout } from './resolve';
+import type { GridGroup } from './resolve';
 
 /** 执行网格子项最终探测、行基线度量与坐标定位所需的上下文输入 */
-type InputGridPlacement = Readonly<{
+type InputGridPlacement<TResult extends ItemGeometry> = Readonly<{
   /** 核心编译器传入的布局求值上下文 */
-  context: CompositeCompileContext;
+  context: GroupDemand<TResult>;
   /** 已补齐默认值的规范化网格容器配置 */
-  node: CanonicalGridLayout;
+  node: GridGroup;
   /** 按作者顺序排列的已分配轨道子项列表 */
   measured: ReadonlyArray<MeasuredGridItem>;
   /** 按物理行索引分组的单行跨度子项列表 */
@@ -50,14 +50,14 @@ export const itemAxisProposal = (alignment: LayoutAlignmentWithBaseline, size: n
  * @param input 网格最终定位所需的上下文、容器配置、子项列表及已定位的行列轨道
  * @returns 按作者声明顺序排列的已定位网格子项列表
  */
-export const placeGridItems = ({
+export const placeGridItems = <TResult extends ItemGeometry>({
   context,
   node,
   measured,
   singleRowItems,
   positionedColumns,
   positionedRows,
-}: InputGridPlacement): Array<PlacedGridItem> => {
+}: InputGridPlacement<TResult>): Array<PlacedGridItem<TResult>> => {
   const itemCells = measured.map(item => {
     const column = gridSpanRange(positionedColumns, item.columnStart, item.columnSpan);
     const row = gridSpanRange(positionedRows, item.rowStart, item.rowSpan);
@@ -68,9 +68,9 @@ export const placeGridItems = ({
     return { row, slot };
   });
 
-  const finalResults: Array<LayoutChildResult> = measured.map((item, index) => {
+  const finalResults: Array<TResult> = measured.map((item, index) => {
     const { slot } = itemCells[index];
-    return requireSourceChildProbe(context, item.sourceIndex, {
+    return context.layout(item.sourceIndex, {
       x: itemAxisProposal(item.authored.justifySelf ?? node.justifyItems, slot.width),
       y: itemAxisProposal(item.authored.alignSelf ?? node.alignItems, slot.height),
     });

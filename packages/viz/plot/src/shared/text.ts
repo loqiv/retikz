@@ -1,4 +1,4 @@
-import type { IRNode, IRPath, CompositeCompileContext } from '@retikz/core';
+import type { IRNode, IRPath, CompositeLayoutContext } from '@retikz/core';
 import { LayoutChildProbeKind, naturalLayoutProposal } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
@@ -41,7 +41,7 @@ const textProbeOf = (node: IRNode, fontSize: number): IRNode => ({
  * @param context 当前复合节点的 Core 编译上下文
  * @returns 基于该上下文测量未旋转标签尺寸的函数
  */
-export const createPlotTextMeasurer = (context: CompositeCompileContext): PlotLabelMeasure => {
+export const createPlotTextMeasurer = (context: CompositeLayoutContext): PlotLabelMeasure => {
   const cache = new Map<string, Pick<BoundsRect, 'width' | 'height'>>();
 
   return (node, fontSize) => {
@@ -54,9 +54,12 @@ export const createPlotTextMeasurer = (context: CompositeCompileContext): PlotLa
     const cached = cache.get(key);
     if (cached !== undefined) return cached;
 
-    const probe = context.layoutChild(textProbeOf(node, fontSize), naturalLayoutProposal);
-    const bounds =
-      probe.kind === LayoutChildProbeKind.Failed ? context.raise(probe.failure) : probe.result.visualBounds;
+    const sample = context.getOrCreateChild('text-sample:' + key, () => textProbeOf(node, fontSize));
+    const probe = context.tryLayoutChild(sample, naturalLayoutProposal);
+    if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
+    const visual = context.tryMeasureVisualBounds(probe.result);
+    if (visual.kind === 'failed') return context.raise(visual.failure);
+    const bounds = visual.result ?? { width: 0, height: 0 };
     cache.set(key, bounds);
     return bounds;
   };

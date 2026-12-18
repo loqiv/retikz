@@ -1,8 +1,8 @@
 import {
-  resolveRegressionRegistry,
-  resolveRowSelectorRegistry,
-  resolveStatisticsReducerRegistry,
-  resolveTransformRegistry,
+  resolveDataRegressionRegistry,
+  resolveDataSelectorRegistry,
+  resolveDataReducerRegistry,
+  resolveDataTransformRegistry,
 } from '@retikz/data';
 import { createReadonlyMap } from '@retikz/foundation';
 import { resolveCoordinateRegistry, resolveScaleRegistry } from '@retikz/plot';
@@ -180,10 +180,10 @@ const assertSlots = (recipe: AnyChartRecipeDefinition, path: ReadonlyArray<strin
 
 const runtimeDefinitionKeys = [
   'coordinates',
-  'transforms',
-  'statisticsReducers',
-  'regressions',
-  'rowSelectors',
+  'dataTransforms',
+  'dataReducers',
+  'dataRegressions',
+  'dataSelectors',
   'scales',
   'channels',
 ] as const satisfies ReadonlyArray<keyof ChartRuntimeDefinitionOptions>;
@@ -215,10 +215,10 @@ let defaultEncodingRuntime: ChartEncodingRuntime | undefined;
 /** 复用 Data 与 Plot 注册表解析器建立 Chart 编码运行期定义映射 */
 const resolveEncodingRuntime = (definitions: ChartRuntimeDefinitionOptions): ChartEncodingRuntime => {
   const isDefault =
-    definitions.transforms === undefined &&
-    definitions.regressions === undefined &&
-    definitions.statisticsReducers === undefined &&
-    definitions.rowSelectors === undefined &&
+    definitions.dataTransforms === undefined &&
+    definitions.dataRegressions === undefined &&
+    definitions.dataReducers === undefined &&
+    definitions.dataSelectors === undefined &&
     definitions.scales === undefined &&
     definitions.channels === undefined &&
     definitions.coordinates === undefined;
@@ -226,10 +226,10 @@ const resolveEncodingRuntime = (definitions: ChartRuntimeDefinitionOptions): Cha
 
   try {
     const runtime = Object.freeze({
-      transforms: createReadonlyMap(resolveTransformRegistry(definitions.transforms)),
-      regressions: createReadonlyMap(resolveRegressionRegistry(definitions.regressions)),
-      reducers: createReadonlyMap(resolveStatisticsReducerRegistry(definitions.statisticsReducers)),
-      selectors: createReadonlyMap(resolveRowSelectorRegistry(definitions.rowSelectors)),
+      transforms: createReadonlyMap(resolveDataTransformRegistry(definitions.dataTransforms)),
+      regressions: createReadonlyMap(resolveDataRegressionRegistry(definitions.dataRegressions)),
+      reducers: createReadonlyMap(resolveDataReducerRegistry(definitions.dataReducers)),
+      selectors: createReadonlyMap(resolveDataSelectorRegistry(definitions.dataSelectors)),
       scales: createReadonlyMap(resolveScaleRegistry(definitions.scales)),
       channels: definitions.channels,
       coordinates: createReadonlyMap(resolveCoordinateRegistry(definitions.coordinates)),

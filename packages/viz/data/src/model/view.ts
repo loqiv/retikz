@@ -3,7 +3,7 @@ import type { DataRecord } from '../shared';
 import type { FieldModel, DataView } from './contract';
 import { prepareFieldReader } from './field';
 
-/** ⚡只判别连续值或类别值，异质输入不需要收集其余观测 */
+/** ⚡从已归一化数据行中快速判断单个字段是纯连续数值还是纯分类字符串；一旦混入多种类型或非法值立即返回 `undefined` */
 const observeFieldType = (rows: Array<DataRecord>, name: string) => {
   const read = prepareFieldReader(name);
   let type: 'categorical' | 'continuous' | undefined;

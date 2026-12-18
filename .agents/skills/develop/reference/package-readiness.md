@@ -12,7 +12,7 @@
 | [性能测试](../../test/performance/SKILL.md)  | 所有包                              | 代表性工作负载覆盖主要计算或执行路径，测量边界明确，仓库或包级入口能发现；不要求同名 bench 脚本                               |
 | [Evals](../../test/eval/SKILL.md)            | 拥有可供作者生成 JSON 的输入 Schema | 从公开导出和内置注册表反查命名 Schema、定义参数的直接或嵌套断言、题集装配与离线自检；仅复用、转出或提供基础标量校验不重复建题 |
 | [Schema 查询输出预算](#schema-查询输出预算)  | 通过 CLI 提供 Schema 查询的包       | 核对各路径单层输出长度、超限后的下钻方式和 CLI 运行时保护                                                                     |
-| Skills                                       | 接入 CLI 的包                       | 核对随包技能的入口、用法、示例与当前命令一致，发布清单包含技能；区分源码可见和安装可用                                        |
+| [Skills](#随包-skill-覆盖)                   | 接入 CLI 或已有随包 Skill 的包      | 从公开能力反查说明与使用路径，核对发布清单和安装版可用性                                                                      |
 | [Tasks](../../test/task/SKILL.md)            | 接入 CLI 的包                       | 包内有面向用户目标的题目、验收依据和测试重点，能通过安装版 CLI 与授权技能完成；示例不替代盲测题                               |
 
 CLI 接入看用户能否通过 CLI 直接使用该包负责的命令、领域输入或可选能力。核对[注册入口](../../../../packages/_tooling/cli/src/core/registry.ts)及实际执行分支，不只查依赖表或 schema 命令。CLI 自身负责流程题，领域包负责能力题。
@@ -20,6 +20,10 @@ CLI 接入看用户能否通过 CLI 直接使用该包负责的命令、领域�
 Evals 有模型评测结果时，核对高正确率项的 [`describe` 精简分析](../../test/eval/analysis.md#describe-精简候选)：能否缩短或删除冗余描述，减少完整输入字符数；保留改动须有同条件对照证据，不能仅凭高分删减。
 
 以 [Kernel 职责](../../../../packages/kernel/AGENTS.md)为例：八包均需单测和性能测试。Core 拥有作者 IR 且通过 CLI 提供 Schema 查询，以上各项均需；[TeX](../../../../packages/_tooling/cli/src/tex.ts) 提供可选排版，需 Skills 和 Tasks，公式输入由 Core 评估。[Foundation](../../../../packages/kernel/foundation/src/schema.ts) 的通用值 Schema 不构成独立作者任务；CLI 内部调用 Reconciler、Render 不等于两包各自提供 CLI 领域入口。
+
+### 随包 Skill 覆盖
+
+有随包 Skill 的包必须完整说明本包公开功能，不得遗漏。逐项从公开入口、Schema 分支、内置注册表和实际命令反查：从 `SKILL.md` 能发现用途，并能直接或按需经 reference、示例、精确查询找到用法与限制。区分默认可用、需额外依赖或宿主注册；仅有名称、泛指查 Schema 或未链接的文件不算覆盖。
 
 ### Schema 查询输出预算
 

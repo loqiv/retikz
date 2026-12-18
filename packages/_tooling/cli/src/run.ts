@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { rename, rm, writeFile } from 'node:fs/promises';
-import { dirname, extname, join } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 import type { Readable } from 'node:stream';
 import { parseArgs } from 'node:util';
 
@@ -14,17 +14,17 @@ import { inspectRuntime } from './doctor.js';
 import { loadTex } from './tex.js';
 
 const usage =
-  'Usage: retikz doctor | schema [<package> [<name> [--path <field.path>] [--depth <levels>]]] | validate <file|-> [--tex] | render <file|-> [--tex] -o <output.svg|output.png> [--theme light|dark]. Schema depth: 1 by default, 0 for full detail. PNG options: --dpr <scale> --bg <color>. Add --json for a machine receipt.';
+  'Usage: retikz doctor | schema [<package> [<name...> [--path <field.path[,...]>] [--depth <levels>]]] | validate <file|-> [--tex] | render <file|-> [--tex] -o <output.svg|output.png> [-o <...>] [--theme light|dark]. Schema depth: 1 by default, 0 for full detail. Repeat --path or comma-separate paths for one component; pass multiple names for batch component lookup. PNG options: --dpr <scale> --bg <color>. Add --json for a machine receipt.';
 
 const VALUE_OPTIONS = new Set(['-o', '--output', '--theme', '--dpr', '--bg', '--path', '--depth']);
 
 const PARSE_OPTIONS = {
-  path: { type: 'string' },
+  path: { type: 'string', multiple: true },
   depth: { type: 'string' },
   tex: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   json: { type: 'boolean' },
-  output: { type: 'string', short: 'o' },
+  output: { type: 'string', short: 'o', multiple: true },
   theme: { type: 'string' },
   dpr: { type: 'string' },
   bg: { type: 'string' },
@@ -50,19 +50,64 @@ interface CommandIO {
 type ParsedCliValues = Readonly<{
   /** 是否在校验或渲染前按需加载 TeX 公式支持 */
   tex?: boolean;
-  /** 渲染命令的目标输出文件路径 */
-  output?: string;
+  /** 渲染命令的目标输出文件路径列表 */
+  output?: Array<string>;
   /** 渲染使用的主题名称（如 `light` 或 `dark`） */
   theme?: string;
   /** PNG 导出时的设备像素比字符串 */
   dpr?: string;
   /** PNG 导出时的背景色字符串 */
   bg?: string;
-  /** `schema` 子命令定位特定字段的路径表达式 */
-  path?: string;
+  /** `schema` 子命令定位特定字段的路径表达式列表 */
+  path?: Array<string>;
   /** `schema` 子命令展开嵌套结构的深度字符串 */
   depth?: string;
 }>;
+
+type RenderTarget = Readonly<{
+  path: string;
+  format: 'svg' | 'png';
+}>;
+
+const normalizeOutputKey = (outputPath: string): string => {
+  const resolved = resolve(outputPath);
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+};
+
+const parseRenderTargets = (outputs: ReadonlyArray<string> | undefined): Array<RenderTarget> => {
+  if (!outputs || outputs.length === 0) {
+    throw createArgumentError(usage);
+  }
+  const seen = new Set<string>();
+  const targets: Array<RenderTarget> = [];
+  for (const outputPath of outputs) {
+    const format = extname(outputPath).slice(1).toLowerCase();
+    if (format !== 'svg' && format !== 'png') {
+      throw createArgumentError(usage);
+    }
+    const key = normalizeOutputKey(outputPath);
+    if (seen.has(key)) {
+      throw createArgumentError(`Duplicate output path '${outputPath}'.`);
+    }
+    seen.add(key);
+    targets.push({ path: outputPath, format });
+  }
+  return targets;
+};
+
+const parseSchemaPaths = (rawPaths: ReadonlyArray<string>): Array<string> => {
+  const paths: Array<string> = [];
+  for (const raw of rawPaths) {
+    const segments = raw.split(',');
+    for (const segment of segments) {
+      if (!segment) {
+        throw createArgumentError('--path cannot contain empty entries.');
+      }
+      paths.push(segment);
+    }
+  }
+  return paths;
+};
 
 const createArgumentError = (message: string, cause?: unknown): RetikzCliError =>
   new RetikzCliError({
@@ -154,24 +199,28 @@ const executeParsed = async (
 ): Promise<CommandResult> => {
   const source = positionals.at(0);
   const count = positionals.length;
-  const { output, theme, dpr, bg } = values;
-  const format = extname(output ?? '')
-    .slice(1)
-    .toLowerCase();
+  const { output: outputs, theme, dpr, bg } = values;
+  const hasOutput = outputs !== undefined && outputs.length > 0;
+  const targets = command === 'render' ? parseRenderTargets(outputs) : [];
+  const hasPng = targets.some(target => target.format === 'png');
 
-  if ((dpr !== undefined || bg !== undefined) && (command !== 'render' || format !== 'png')) {
+  if ((dpr !== undefined || bg !== undefined) && (command !== 'render' || !hasPng)) {
     throw createArgumentError('--dpr and --bg require PNG output.');
   }
 
   const pixelRatio = dpr === undefined ? 1 : Number(dpr);
   assertPositiveNumber(pixelRatio, 'dpr', () => createArgumentError('--dpr must be positive and finite.'));
 
-  if (command !== 'render' && (output !== undefined || theme !== undefined)) {
+  if (command !== 'render' && (hasOutput || theme !== undefined)) {
     throw createArgumentError(usage);
   }
 
-  if ((values.path !== undefined || values.depth !== undefined) && (command !== 'schema' || count !== 2)) {
-    throw createArgumentError('--path and --depth require schema <package> <name>.');
+  const hasPath = values.path !== undefined && values.path.length > 0;
+  if (hasPath && (command !== 'schema' || count !== 2)) {
+    throw createArgumentError('--path requires schema <package> <name>.');
+  }
+  if (values.depth !== undefined && (command !== 'schema' || count < 2)) {
+    throw createArgumentError('--depth requires schema <package> <name...>.');
   }
   if (values.tex && command !== 'validate' && command !== 'render') {
     throw createArgumentError('--tex requires validate or render.');
@@ -182,25 +231,31 @@ const executeParsed = async (
       return { data: await inspectRuntime() };
     }
     case 'schema': {
-      if (count > 2) throw createArgumentError(usage);
-      const [packageId, schemaName] = positionals;
+      const [packageId, ...schemaNames] = positionals;
       if (count === 0) return { data: await describeSchema() };
       if (count === 1) return { data: await describeSchema(packageId) };
       if (values.depth !== undefined && !/^\d+$/.test(values.depth))
         throw createArgumentError('--depth must be a non-negative integer.');
+      const depth = values.depth === undefined ? undefined : Number(values.depth);
+      if (schemaNames.length > 1) {
+        return { data: await describeSchema(packageId, schemaNames, { depth }) };
+      }
+      const schemaName = schemaNames[0];
+      const rawPaths = values.path;
+      const paths = rawPaths && rawPaths.length > 0 ? parseSchemaPaths(rawPaths) : undefined;
+      if (paths && paths.length > 1) {
+        return { data: await describeSchema(packageId, schemaName, { paths, depth }) };
+      }
       return {
         data: await describeSchema(packageId, schemaName, {
-          path: values.path,
-          depth: values.depth === undefined ? undefined : Number(values.depth),
+          path: paths?.[0],
+          depth,
         }),
       };
     }
     case 'validate':
     case 'render': {
       if (count !== 1 || !source) throw createArgumentError(usage);
-      if (command === 'render' && format !== 'svg' && format !== 'png') {
-        throw createArgumentError(usage);
-      }
       if (theme !== undefined && theme !== 'light' && theme !== 'dark') {
         throw createArgumentError('Expected --theme light|dark.');
       }
@@ -222,19 +277,31 @@ const executeParsed = async (
         data: { theme: prepared.theme, measurer: prepared.measurer },
       };
 
-      if (output) {
-        let content: string | Uint8Array;
-        if (format === 'png') {
-          const { renderPng } = await import('./core/render-png.js');
-          ({ content } = await renderPng(prepared, { dpr: pixelRatio, background: bg }));
-        } else {
+      if (targets.length > 0) {
+        const renderedByFormat = new Map<'svg' | 'png', string | Uint8Array>();
+
+        if (targets.some(target => target.format === 'svg')) {
           const { renderPrepared } = await import('./core/render.js');
           const svg = renderPrepared(prepared);
-          content = svg.content;
+          renderedByFormat.set('svg', svg.content);
           warnings.push(...svg.warnings);
         }
-        await writeArtifact(output, content);
-        result.artifacts = [{ path: output, format, bytes: Buffer.byteLength(content) }];
+        if (hasPng) {
+          const { renderPng } = await import('./core/render-png.js');
+          const png = await renderPng(prepared, { dpr: pixelRatio, background: bg });
+          renderedByFormat.set('png', png.content);
+        }
+
+        const artifacts: Array<{ path: string; format: string; bytes: number }> = [];
+        for (const target of targets) {
+          const content = renderedByFormat.get(target.format);
+          if (content === undefined) {
+            throw new Error(`Missing rendered payload for format '${target.format}'.`);
+          }
+          await writeArtifact(target.path, content);
+          artifacts.push({ path: target.path, format: target.format, bytes: Buffer.byteLength(content) });
+        }
+        result.artifacts = artifacts;
       }
 
       return result;

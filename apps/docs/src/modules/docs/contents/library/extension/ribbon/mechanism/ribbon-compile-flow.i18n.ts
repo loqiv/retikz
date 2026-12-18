@@ -9,7 +9,7 @@ export const ribbonCompileFlowI18n = {
     centerline: ['centerline', '采样、轮廓、端帽与标签'],
     boundary: ['boundary', '反转并闭合上下边界'],
     host: ['Core Host 与注册表', 'materializePath / profile / cap'],
-    wrap: ['统一输出', 'Core · wrapOutput / bounds'],
+    wrap: ['统一输出', 'Core · host wrapper / bounds'],
     render: ['后端绘制', 'Scene Path → SVG / Canvas'],
   },
   en: {
@@ -19,7 +19,7 @@ export const ribbonCompileFlowI18n = {
     centerline: ['centerline', 'Sample, outline, caps & labels'],
     boundary: ['boundary', 'Reverse & close sides'],
     host: ['Core host & registries', 'materializePath / profile / cap'],
-    wrap: ['Wrap output', 'Core · wrapOutput / bounds'],
+    wrap: ['Wrap output', 'Core · host wrapper / bounds'],
     render: ['Render', 'Scene Path → SVG / Canvas'],
   },
 } as const satisfies Record<

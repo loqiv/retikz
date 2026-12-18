@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataTransform } from '@retikz/data';
 
 /** 计数示例的可写输入 */
@@ -23,4 +23,4 @@ export const reducerCountRows: Array<DataRecord> = [
 
 /** 执行计数变换，返回每组或全部订单的行数 */
 export const reducerCountResultOf = (values: ReducerCountValues): Array<DataRecord> =>
-  applyTransforms(reducerCountRows, [reducerCountOperationOf(values)]).rows;
+  applyDataTransforms(reducerCountRows, [reducerCountOperationOf(values)]).rows;

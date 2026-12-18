@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataTransform } from '@retikz/data';
 
 import { operatorSamplesOf } from '../operator-samples.data';
@@ -19,4 +19,4 @@ export const reducerCenterRowsOf = (values: ReducerCenterValues): Array<DataReco
 
 /** 执行本节规约，返回真实汇总行 */
 export const reducerCenterResultOf = (values: ReducerCenterValues): Array<DataRecord> =>
-  applyTransforms(reducerCenterRowsOf(values), [reducerCenterOperationOf(values)]).rows;
+  applyDataTransforms(reducerCenterRowsOf(values), [reducerCenterOperationOf(values)]).rows;

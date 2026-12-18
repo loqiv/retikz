@@ -2,6 +2,7 @@ import { defineComposite } from '@retikz/core';
 import type { CoreDependencyProvider } from '@retikz/core';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
 import type { ShapeProperties } from '../_shared';
 import { lowerRectangle } from './pipeline';
 import { RectangleSchema } from './schema';
@@ -12,7 +13,9 @@ export const rectangleDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardType.Rectangle,
   schema: RectangleSchema,
-  compile: (source: IRRectangle) => ({ children: [lowerRectangle(source)] }),
+  prepare: (source: IRRectangle, context) => context.getOrCreateChild('body', () => lowerRectangle(source)),
+  layout: layoutSingleChild,
+  compose: composeSingleChild,
 });
 
 /**

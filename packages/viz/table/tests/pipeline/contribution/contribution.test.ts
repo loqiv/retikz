@@ -76,12 +76,18 @@ const themeNameOf = (name: string) =>
 
 const compositeOf = (namespace: string, type: string): AnyCompositeDefinition => {
   const schema = CompositeBaseSchema.extend({ namespace: literal(namespace), type: literal(type) });
-  return defineComposite({
+  const definition = defineComposite({
     namespace,
     type,
     schema,
-    compile: () => ({ children: [{ type: 'scope', children: [] }] }),
+    prepare: () => undefined,
+    layout: () => ({
+      kind: 'layout',
+      layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+    }),
+    compose: () => ({ children: [{ type: 'scope', children: [] }] }),
   });
+  return definition;
 };
 
 const definitionsOf = (...contributions: Array<ReturnType<typeof createTableRuntimeContribution>>) =>
@@ -360,7 +366,7 @@ describe('Table 运行时贡献', () => {
 
     expect(Object.isFrozen(params)).toBe(true);
     expect(Object.isFrozen(params.lowerOptions)).toBe(true);
-    expect(params.lowerOptions).not.toHaveProperty('transformDefinitions');
+    expect(params.lowerOptions).not.toHaveProperty('dataTransformDefinitions');
     expect(Object.isFrozen(params.lowerOptions.structureDefinitions)).toBe(true);
     expect(Object.isFrozen(params.lowerOptions.formatterDefinitions)).toBe(true);
     expect(Object.isFrozen(params.lowerOptions.presentationDefinitions)).toBe(true);

@@ -68,21 +68,6 @@ const guardedEnd = (start: number, span: number, axis: 'column' | 'row', key: st
 };
 
 /**
- * 按已登记顺序查找与候选区域相交的第一个已占用区域
- * @param candidate 待检测的候选网格区域
- * @param occupied 已登记的占用区域列表
- * @returns 首个发生重叠的已占用区域；无冲突时返回 `undefined`
- */
-const firstOverlap = (candidate: OccupiedRect, occupied: ReadonlyArray<OccupiedRect>): OccupiedRect | undefined =>
-  occupied.find(
-    rect =>
-      candidate.columnStart < rect.columnEnd &&
-      rect.columnStart < candidate.columnEnd &&
-      candidate.rowStart < rect.rowEnd &&
-      rect.rowStart < candidate.rowEnd,
-  );
-
-/**
  * 求解网格子项的最终行列位置与跨度
  * @description 求解分三个阶段顺序执行：先登记行列起点均已显式指定的子项，再放置仅指定单轴起点的子项，最后按非紧凑游标沿自动流向放置完全自动定位的子项，并在需要时扩展隐式轨道数量
  * @param items 按作者顺序排列的待放置网格子项摘要
@@ -99,6 +84,23 @@ export const assignGridCells = (
   const occupied: Array<OccupiedRect> = [];
   const resolved: Array<CompiledGridPlacement> = Array.from({ length: items.length });
 
+  // 按行优先维护已占用的最末单元格。候选起点越过它时不可能重叠；
+  // 回填、乱序及跨行仍按登记顺序返回首个冲突，保持游标跳转语义。
+  let lastRow = -1;
+  let lastColumnEnd = 0;
+  const firstOverlap = (candidate: OccupiedRect): OccupiedRect | undefined => {
+    if (candidate.rowStart > lastRow || (candidate.rowStart === lastRow && candidate.columnStart >= lastColumnEnd)) {
+      return undefined;
+    }
+    return occupied.find(
+      rect =>
+        candidate.columnStart < rect.columnEnd &&
+        rect.columnStart < candidate.columnEnd &&
+        candidate.rowStart < rect.rowEnd &&
+        rect.rowStart < candidate.rowEnd,
+    );
+  };
+
   const register = (placement: CompiledGridPlacement, allowOverlap = false): void => {
     const rect: OccupiedRect = {
       columnStart: placement.columnStart,
@@ -106,7 +108,7 @@ export const assignGridCells = (
       rowStart: placement.rowStart,
       rowEnd: placement.rowStart + placement.rowSpan,
     };
-    if (!allowOverlap && firstOverlap(rect, occupied) !== undefined) {
+    if (!allowOverlap && firstOverlap(rect) !== undefined) {
       throw new RetikzLayoutError({
         code: RetikzLayoutErrorCode.PlacementInvalid,
         message: `GridLayout item '${placement.key}' overlaps an occupied explicit area`,
@@ -115,6 +117,13 @@ export const assignGridCells = (
     }
 
     occupied.push(rect);
+    const finalRow = rect.rowEnd - 1;
+    if (finalRow > lastRow) {
+      lastRow = finalRow;
+      lastColumnEnd = rect.columnEnd;
+    } else if (finalRow === lastRow) {
+      lastColumnEnd = Math.max(lastColumnEnd, rect.columnEnd);
+    }
     resolved[placement.sourceIndex] = placement;
     columnCount = Math.max(columnCount, rect.columnEnd);
     rowCount = Math.max(rowCount, rect.rowEnd);
@@ -153,7 +162,7 @@ export const assignGridCells = (
 
       for (;;) {
         const columnEnd = guardedEnd(resolvedColumnStart, columnSpan, 'column', item.key);
-        const collision = firstOverlap({ columnStart: resolvedColumnStart, columnEnd, rowStart, rowEnd }, occupied);
+        const collision = firstOverlap({ columnStart: resolvedColumnStart, columnEnd, rowStart, rowEnd });
         if (collision === undefined) break;
         resolvedColumnStart = collision.columnEnd;
       }
@@ -176,7 +185,7 @@ export const assignGridCells = (
 
       for (;;) {
         const rowEnd = guardedEnd(resolvedRowStart, rowSpan, 'row', item.key);
-        const collision = firstOverlap({ columnStart, columnEnd, rowStart: resolvedRowStart, rowEnd }, occupied);
+        const collision = firstOverlap({ columnStart, columnEnd, rowStart: resolvedRowStart, rowEnd });
         if (collision === undefined) break;
         resolvedRowStart = collision.rowEnd;
       }
@@ -224,7 +233,7 @@ export const assignGridCells = (
 
       const columnEnd = guardedEnd(cursorColumn, columnSpan, 'column', item.key);
       const rowEnd = guardedEnd(cursorRow, rowSpan, 'row', item.key);
-      const collision = firstOverlap({ columnStart: cursorColumn, columnEnd, rowStart: cursorRow, rowEnd }, occupied);
+      const collision = firstOverlap({ columnStart: cursorColumn, columnEnd, rowStart: cursorRow, rowEnd });
       if (collision === undefined) break;
       if (options.autoFlow === GridAutoFlow.Row) cursorColumn = collision.columnEnd;
       else cursorRow = collision.rowEnd;

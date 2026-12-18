@@ -1,18 +1,18 @@
 import { RetikzDataError } from '../error';
 import type { FieldModel } from '../model';
-import { resolveStatisticsReducerRegistry } from '../operators/reducer';
-import { resolveRegressionRegistry } from '../operators/regression';
-import { resolveRowSelectorRegistry } from '../operators/selector';
-import type { AnyTransformDefinition, DataTransformOutputModel, TransformSemanticContext } from './contract';
+import { resolveDataReducerRegistry } from '../operators/reducer';
+import { resolveDataRegressionRegistry } from '../operators/regression';
+import { resolveDataSelectorRegistry } from '../operators/selector';
+import type { AnyDataTransformDefinition, DataTransformOutputModel, DataTransformSemanticContext } from './contract';
 import type { IRDataTransformDeclaration } from './declaration';
-import { resolveTransformRegistry } from './definitions';
+import { resolveDataTransformRegistry } from './definitions';
 import type { DataTransformResolution } from './plan';
 import { createStatisticPlanContext } from './statistic-plan';
 
 /** 经对应语义定义 Schema 校验后的变换声明 */
 export type ParsedDataTransformDeclaration = Readonly<{
   /** 与声明匹配的数据变换语义定义 */
-  definition: AnyTransformDefinition;
+  definition: AnyDataTransformDefinition;
   /** 已通过精确 Schema 解析的数据变换声明 */
   declaration: IRDataTransformDeclaration;
 }>;
@@ -26,7 +26,7 @@ export type ParsedDataTransformDeclaration = Readonly<{
  */
 export const parseDataTransformDeclarations = (
   declarations: ReadonlyArray<IRDataTransformDeclaration>,
-  registry: ReadonlyMap<string, AnyTransformDefinition>,
+  registry: ReadonlyMap<string, AnyDataTransformDefinition>,
 ): Array<ParsedDataTransformDeclaration> =>
   declarations.map((declaration, operationIndex) => {
     const definition = registry.get(declaration.operation.kind);
@@ -46,10 +46,10 @@ export const parseDataTransformDeclarations = (
   });
 
 /** 语义解析阶段使用的注册表集合 */
-export type DataTransformResolveOptions = Omit<TransformSemanticContext, 'model'> &
+export type DataTransformResolveOptions = Omit<DataTransformSemanticContext, 'model'> &
   Readonly<{
     /** 内置与自定义数据变换定义的注册表 */
-    transformRegistry?: ReadonlyMap<string, AnyTransformDefinition>;
+    dataTransformRegistry?: ReadonlyMap<string, AnyDataTransformDefinition>;
   }>;
 
 /**
@@ -90,14 +90,7 @@ export const resolveDataTransformOutputModel = (input: FieldModel, output: DataT
   return [...fields.values()];
 };
 
-/**
- * 逐阶段解析已校验变换声明的输入字段、统计依赖与输出字段模型
- * @param declarations 已通过参数校验的变换声明列表
- * @param inputModel 首阶段可见的完整字段模型
- * @param options 可选统计与变换注册表；省略时使用内置注册表
- * @returns 包含全部阶段语义、依赖与预期输出模型的变换计划
- * @throws {RetikzDataError} 输入字段缺失、参数语义校验失败或依赖未注册时抛出
- */
+/** 逐阶段解析已校验变换声明的输入字段、子算子与输出字段模型 */
 export const resolveParsedDataTransforms = (
   declarations: ReadonlyArray<ParsedDataTransformDeclaration>,
   inputModel: FieldModel,
@@ -105,9 +98,9 @@ export const resolveParsedDataTransforms = (
 ): DataTransformResolution => {
   let model = inputModel;
   const registries = {
-    statisticsReducerRegistry: options.statisticsReducerRegistry ?? resolveStatisticsReducerRegistry(),
-    rowSelectorRegistry: options.rowSelectorRegistry ?? resolveRowSelectorRegistry(),
-    regressionRegistry: options.regressionRegistry ?? resolveRegressionRegistry(),
+    dataReducerRegistry: options.dataReducerRegistry ?? resolveDataReducerRegistry(),
+    dataSelectorRegistry: options.dataSelectorRegistry ?? resolveDataSelectorRegistry(),
+    dataRegressionRegistry: options.dataRegressionRegistry ?? resolveDataRegressionRegistry(),
   };
   const stages = declarations.map(({ definition, declaration }, operationIndex) => {
     try {
@@ -120,13 +113,13 @@ export const resolveParsedDataTransforms = (
       }
 
       definition.assert?.(operation as never, context);
-      const dependencies = definition.dependencies?.(operation as never, context) ?? [];
+      const operators = definition.operators?.(operation as never, context) ?? [];
       model = resolveDataTransformOutputModel(model, definition.outputModel(operation as never, context));
 
       return {
         definition,
         operation,
-        dependencies,
+        operators,
         outputModel: model,
         ...(declaration.dataExecution === undefined ? {} : { dataExecution: declaration.dataExecution }),
       };
@@ -155,7 +148,7 @@ export const resolveDataTransforms = (
   options: DataTransformResolveOptions = {},
 ): DataTransformResolution =>
   resolveParsedDataTransforms(
-    parseDataTransformDeclarations(declarations, options.transformRegistry ?? resolveTransformRegistry()),
+    parseDataTransformDeclarations(declarations, options.dataTransformRegistry ?? resolveDataTransformRegistry()),
     inputModel,
     options,
   );

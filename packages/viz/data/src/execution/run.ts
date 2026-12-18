@@ -8,14 +8,14 @@ import type { DataTransformExecution, InputDataTransformStage } from './contract
 import type { PreparedTransformPlan } from './prepared-plan';
 import { assertDataExecutionActive, assertDataTransformResult } from './result';
 
-/** 以历史事件的 JSON 表示比较前缀；对象键序和未写入 JSON 的可选字段均不影响配对 */
+/** 按 JSON 结构比较两条血缘事件是否等价，用于剔除外部提供者原样回传的历史事件前缀 */
 const isLineageEventEqual = (left: DataLineageEvent, right: DataLineageEvent): boolean =>
   left === right ||
   (left.kind === right.kind &&
     isJsonStructurallyEqual(JSON.parse(JSON.stringify(left)), JSON.parse(JSON.stringify(right))));
 
 /**
- * 一次真实输入的执行状态；开始调用即消费执行权
+ * 绑定到具体输入的单次执行实例，调用 `execute()` 即消费执行权，禁止重复运行
  * @template TSource 本次绑定的原生源句柄类型
  */
 export class TransformExecution<TSource> implements DataTransformExecution {
@@ -28,7 +28,7 @@ export class TransformExecution<TSource> implements DataTransformExecution {
     this.execute = this.execute.bind(this);
   }
 
-  /** 重复调用同步抛错；异步等待、失败与取消均不恢复执行权 */
+  /** 启动本次执行；重复调用同步抛错，且失败或取消后不恢复执行权 */
   execute(): Promise<DataTransformResult> {
     if (this.consumed) throw new RetikzDataError('data: execution can only run once; execution right consumed');
 
@@ -37,7 +37,7 @@ export class TransformExecution<TSource> implements DataTransformExecution {
     return this.run();
   }
 
-  /** 按固定阶段推进当前输入，事件累积只属于本次执行 */
+  /** 按预检固定的阶段顺序依次执行变换、校验每阶段输出模型并汇总本次血缘事件；若无变换且输入仍为原生源则执行物化 */
   private async run(): Promise<DataTransformResult> {
     const input = this.input;
     const { resolution, selected, localStages, requirements, signal } = this.plan;

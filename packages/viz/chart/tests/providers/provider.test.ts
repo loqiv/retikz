@@ -24,7 +24,7 @@ describe('具体的 Chart 提供者贡献', () => {
   });
 
   it('接受 Plot 下沉运行时定义作为第二个工厂参数', () => {
-    expect(() => createScatterChartProviderContribution([], { definitions: { transforms: [] } })).not.toThrow();
+    expect(() => createScatterChartProviderContribution([], { definitions: { dataTransforms: [] } })).not.toThrow();
   });
 
   it('通过相同的点提供者键贡献 Bubble', () => {

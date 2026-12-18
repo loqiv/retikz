@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { DataModelSchema, ReducerOperationSchema, SelectorOperationSchema, TransformSchema } from '../src';
+import { DataModelSchema, ReducerOperationSchema, SelectorOperationSchema, DataTransformSchema } from '../src';
 
 /** JSON Schema 无法完整投影的跨字段约束由原始 Zod 判定，不用模型猜隐藏实现 */
 it('字段声明不能重复命名', () => {
@@ -40,7 +40,7 @@ it.each([
     [kind + ' 覆盖分组键', { kind, params: { ...params, groupBy: ['x'] } }],
   ]),
   ['不能将内置排序作为自由参数扩展', { kind: 'sort', params: { custom: true } }],
-])('%s', (_, operation) => expect(TransformSchema.safeParse(operation).success).toBe(false));
+])('%s', (_, operation) => expect(DataTransformSchema.safeParse(operation).success).toBe(false));
 
 it('多输出统计必须生成不同的列，且分位带边界严格递增', () => {
   const band = { kind: 'quantile-band', field: 'v', lowerP: 0.25, upperP: 0.75, outputs: { lower: 'lo', upper: 'hi' } };

@@ -1,6 +1,4 @@
-import type { CompositeDefinition } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
-import type { IRGrid } from '@retikz/standard/presentation';
 import {
   createGrid,
   createSurface,
@@ -17,10 +15,17 @@ import { grid, surface, surfaceChild } from '../src/presentation';
 describe('表面（）', () => {
   it('通过 Surface 探测转发任意嵌套复合组件的准备输入', () => {
     let executions = 0;
-    const definition: CompositeDefinition<IRGrid> = {
+    const definition = {
       ...gridDefinition,
-      compile: (_node, context) => ({
-        children: [{ type: 'node' as const, position: [0, 0] as [number, number], text: String(context.runtimeInput) }],
+      compose: (_structure: unknown, _layout: unknown, context: { runtimeInput?: unknown }) => ({
+        children: [
+          {
+            type: 'node' as const,
+            position: [0, 0] as [number, number],
+            layout: { textWrap: 'nowrap' as const },
+            text: String(context.runtimeInput),
+          },
+        ],
       }),
     };
     const adapter: InputEmbedAdapter<unknown> = {

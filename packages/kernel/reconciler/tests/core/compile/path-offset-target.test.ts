@@ -197,7 +197,11 @@ describe('OffsetPosition: step.to 编译解析', () => {
       const countedStroke = definePath({
         name: 'counted-stroke',
         schema: PathSchema.extend({ kind: literal('counted-stroke') }),
-        compile: context => context.emitStroke(),
+        layout: context => {
+          const part = context.layoutStroke();
+          return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
+        },
+        emit: (context, part) => context.emitPart(part),
       });
       const target = { id: 'A', boundary: { type: 'counted', params: {} } } as const;
       const ir: IRScene = {

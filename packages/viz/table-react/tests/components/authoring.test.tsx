@@ -1,3 +1,5 @@
+import type { CompositeLayout, LayoutChildHandle } from '@retikz/core';
+
 // @vitest-environment jsdom
 import type { IRChild } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite, defineTheme } from '@retikz/core';
@@ -354,7 +356,27 @@ describe('Table React 组成根集成', () => {
         namespace: 'root-props',
         type: 'content',
         schema: compositeSchema,
-        compile: () => ({ children: [content] }),
+        prepare: (_, ctx) => ctx.getOrCreateChild('body', () => content),
+        layout: (handle, request, ctx) => {
+          if (request.kind === 'contribution') {
+            const size = ctx.tryMeasureChild(handle, request.proposal, request.axis);
+            if (size.kind === 'failed') return ctx.raise(size.failure);
+            return { kind: 'contribution', contribution: size.result };
+          }
+          const full = ctx.tryLayoutChild(handle, request.proposal);
+          if (full.kind === 'failed') return ctx.raise(full.failure);
+          return {
+            kind: 'layout',
+            layout: {
+              allocationBounds: ctx.getAllocationBounds(full.result),
+              placements: [{ layout: full.result }],
+              outputInput: full.result,
+            },
+          };
+        },
+        compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+          children: [ctx.placeChild(outputInput)],
+        }),
       }),
     ];
     const onManifest = vi.fn();

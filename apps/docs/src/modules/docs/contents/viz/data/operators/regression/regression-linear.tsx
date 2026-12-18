@@ -1,4 +1,4 @@
-import { BuiltinRegressionMethod } from '@retikz/data';
+import { BuiltinDataRegressionMethod } from '@retikz/data';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -11,7 +11,7 @@ import { regressionSourceOf } from './regression-source';
 /** 注册回退共用控件契约 */
 export const previewControls = previewControlContract.controls;
 const controlledPreview = defineControlledPreview(previewControlContract, values => (
-  <RegressionPreview {...values} method={BuiltinRegressionMethod.Linear} />
+  <RegressionPreview {...values} method={BuiltinDataRegressionMethod.Linear} />
 ));
 /** 源码展示实际拟合调用与两种预测位置 */
 export const previewSource = regressionSourceOf(
@@ -24,6 +24,6 @@ export type RegressionLinearProps = { lang?: Lang };
 const Demo: FC<RegressionLinearProps> = props => {
   const { lang = 'zh' } = props;
   const values = usePreviewControls(createPreviewControlContract(lang).controls);
-  return <RegressionPreview {...values} method={BuiltinRegressionMethod.Linear} lang={lang} />;
+  return <RegressionPreview {...values} method={BuiltinDataRegressionMethod.Linear} lang={lang} />;
 };
 export default Demo;

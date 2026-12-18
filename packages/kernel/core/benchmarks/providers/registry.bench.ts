@@ -104,7 +104,12 @@ defineBenchmark(
       namespace: `namespace-${index % 2}`,
       type: `custom-${Math.floor(index / 2)}`,
       schema: compositeSchema,
-      compile: () => ({ children: [] }),
+      prepare: () => undefined,
+      layout: () => ({
+        kind: 'layout' as const,
+        layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+      }),
+      compose: () => ({ children: [] }),
     }));
     return {
       run: () => resolveCompositeRegistry(custom),

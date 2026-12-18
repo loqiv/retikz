@@ -11,7 +11,7 @@ export const compileNode = (
   prepared?: PreparedNodeCompilation,
 ): CompiledNode => {
   const layout = layoutNode(canon, context, prepared?.layout);
-  const emit = emitNode(canon, layout.overall, context, prepared?.emit);
+  const emit = emitNode(canon, layout, context, prepared?.emit);
   return {
     shape: canon.shape,
     boundary: canon.boundary,

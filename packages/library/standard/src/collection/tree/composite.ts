@@ -1,22 +1,19 @@
 import { defineComposite } from '@retikz/core';
-import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
-import type { output as ZodOutput } from 'zod';
+import type { CoreDependencyProvider } from '@retikz/core';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
-import { compileTree } from './pipeline';
+import { prepareTree, layoutTree, composeTree } from './pipeline';
 import { TreeSchema } from './schema';
 import type { IRTree } from './schema';
 
 /** 树（Tree）复合组件的注册定义，关联 `TreeSchema` 输入校验与有序子树布局编译流程 */
-export const treeDefinition: CompositeDefinition<
-  ZodOutput<typeof TreeSchema>,
-  typeof STANDARD_NAMESPACE,
-  typeof StandardType.Tree
-> = defineComposite<typeof STANDARD_NAMESPACE, typeof StandardType.Tree, ZodOutput<typeof TreeSchema>>({
+export const treeDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardType.Tree,
   schema: TreeSchema,
-  compile: compileTree,
+  prepare: prepareTree,
+  layout: layoutTree,
+  compose: composeTree,
 });
 
 /**

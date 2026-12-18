@@ -18,7 +18,7 @@ import type {
   SortTransformSchema,
   StackTransformSchema,
   SummarizeTransformSchema,
-  TransformSchema,
+  DataTransformSchema,
 } from './schema';
 
 /** 排序变换（稳定排序，保行数） */
@@ -39,8 +39,8 @@ export type IRDataAnnotateTransform = ZodInfer<typeof AnnotateTransformSchema>;
 /** 内置 transform operation（排序、汇总、选行、标注、堆叠、分箱、归一化、区间派生、关系、抖动、密度与拟合） */
 export type IRDataBuiltinTransform = ZodInfer<typeof BuiltinTransformSchema>;
 
-/** transform operation（内置 ∪ 外部注册 kind 开放配置） */
-export type IRDataTransform = ZodInfer<typeof TransformSchema>;
+/** 数据变换操作声明 IR，包含内置变换与自定义注册变换 */
+export type IRDataTransform = ZodInfer<typeof DataTransformSchema>;
 
 /** 堆叠变换（跨行累积区间，保行数） */
 export type IRDataStackTransform = ZodInfer<typeof StackTransformSchema>;

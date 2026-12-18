@@ -1,12 +1,14 @@
+import type { Awaitable } from '@retikz/foundation';
+
 import type { FieldModel, DataTransformResult } from '../model';
-import type { AnyStatisticsReducerImplementation } from '../operators/reducer';
-import type { AnyRegressionImplementation } from '../operators/regression';
-import type { AnyRowSelectorImplementation } from '../operators/selector';
+import type { AnyDataReducerImplementation } from '../operators/reducer';
+import type { AnyDataRegressionImplementation } from '../operators/regression';
+import type { AnyDataSelectorImplementation } from '../operators/selector';
 import type { DataLineageOptions } from '../provenance';
 import type { DataRecord } from '../shared';
 import type {
-  AnyTransformDefinition,
-  AnyTransformImplementation,
+  AnyDataTransformDefinition,
+  AnyDataTransformImplementation,
   DataTransformResolution,
   DataTransformStage,
   IRDataExecution,
@@ -16,7 +18,7 @@ import type {
 export type DataTransformDiagnostic = Readonly<{
   /** 出错变换阶段在声明数组中的零基下标；源级失败时省略 */
   operationIndex?: number;
-  /** 可定位的参数或依赖路径 */
+  /** 可定位的参数或算子路径 */
   path?: string;
   /** 诊断分类码 */
   code: string;
@@ -93,9 +95,9 @@ export type DataTransformRequestOptions = Readonly<{
  */
 export type DataTransformStageImplementation<TSource> = Readonly<{
   /** 该实现所对应的变换语义定义身份 */
-  definition: AnyTransformDefinition;
+  definition: AnyDataTransformDefinition;
   /** 执行本阶段变换并返回带有完整字段模型的结果 */
-  execute: (input: InputDataTransformStage<TSource>) => DataTransformResult | Promise<DataTransformResult>;
+  execute: (input: InputDataTransformStage<TSource>) => Awaitable<DataTransformResult>;
 }>;
 
 /**
@@ -123,7 +125,7 @@ export type DataTransformStageSupport<TSource> =
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源
  */
 export type DataTransformImplementationProvider<TSource> = Readonly<{
-  /** 根据阶段参数、统计依赖、输入形态与来源要求返回支持判定结果 */
+  /** 根据阶段参数、子算子、输入形态与来源要求返回支持判定结果 */
   resolve: (
     stage: DataTransformStage,
     context: Readonly<{
@@ -132,7 +134,7 @@ export type DataTransformImplementationProvider<TSource> = Readonly<{
       requirements: DataTransformExecutionRequirements;
       signal?: AbortSignal;
     }>,
-  ) => DataTransformStageSupport<TSource> | Promise<DataTransformStageSupport<TSource>>;
+  ) => Awaitable<DataTransformStageSupport<TSource>>;
 }>;
 
 /**
@@ -157,13 +159,13 @@ export type DataTransformExecutionOptions<TSource> = Readonly<{
   /** 按唯一名称引用的外部执行提供者列表 */
   externalProviders?: ReadonlyArray<DataTransformProviderRegistration<TSource>>;
   /** 额外注册的本地变换计算实现 */
-  transformImplementations?: ReadonlyArray<AnyTransformImplementation>;
+  dataTransformImplementations?: ReadonlyArray<AnyDataTransformImplementation>;
   /** 额外注册的本地统计归约实现 */
-  statisticsReducerImplementations?: ReadonlyArray<AnyStatisticsReducerImplementation>;
+  dataReducerImplementations?: ReadonlyArray<AnyDataReducerImplementation>;
   /** 额外注册的本地行选择实现 */
-  rowSelectorImplementations?: ReadonlyArray<AnyRowSelectorImplementation>;
+  dataSelectorImplementations?: ReadonlyArray<AnyDataSelectorImplementation>;
   /** 额外注册的本地回归拟合实现 */
-  regressionImplementations?: ReadonlyArray<AnyRegressionImplementation>;
+  dataRegressionImplementations?: ReadonlyArray<AnyDataRegressionImplementation>;
   /** 将原生源句柄物化为规范数据结果的回调，仅在全部预检通过后的本地执行阶段调用 */
   materializeSource?: (
     source: TSource,
@@ -172,13 +174,13 @@ export type DataTransformExecutionOptions<TSource> = Readonly<{
       requirements: DataTransformExecutionRequirements;
       signal?: AbortSignal;
     }>,
-  ) => DataTransformResult | Promise<DataTransformResult>;
+  ) => Awaitable<DataTransformResult>;
 }>;
 
 /** 绑定到具体输入的单次执行句柄 */
 export type DataTransformExecution = Readonly<{
   /** 触发实际计算；单次执行句柄在首次调用即消耗，重复调用将同步抛错 */
-  execute: () => DataTransformResult | Promise<DataTransformResult>;
+  execute: () => Awaitable<DataTransformResult>;
 }>;
 
 /**
@@ -209,7 +211,7 @@ export type DataTransformExecutor<TSource> = Readonly<{
     input: DataTransformInputDescriptor<TSource>,
     resolution: DataTransformResolution,
     options?: DataTransformRequestOptions,
-  ) => DataTransformPreparation<TSource> | Promise<DataTransformPreparation<TSource>>;
+  ) => Awaitable<DataTransformPreparation<TSource>>;
 }>;
 
 /**

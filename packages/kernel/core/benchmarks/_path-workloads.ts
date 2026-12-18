@@ -12,7 +12,14 @@ import { createPositionEvaluateContext } from '../src/compile/reference';
 import type { PositionReferenceView } from '../src/compile/reference';
 import { createPaintRegistry } from '../src/compile/resource';
 import { definePath } from '../src/contract';
-import type { AnyPathDefinition, ScenePrimitive, Transform } from '../src/contract';
+import type {
+  PathLayoutPart,
+  PathCommand,
+  PathDefinitionLayout,
+  AnyPathDefinition,
+  ScenePrimitive,
+  Transform,
+} from '../src/contract';
 import {
   resolveArrowRegistry,
   resolveMarkRegistry,
@@ -247,33 +254,40 @@ const createPathBenchmarkDefinition = (
   return definePath({
     name: kind,
     schema: PathSchema.extend({ kind: literal(kind) }),
-    compile: context => {
+    layout: (
+      context,
+    ): PathDefinitionLayout<
+      | { kind: 'iterable' }
+      | { kind: 'double'; first: PathLayoutPart<'stroke'>; second: PathLayoutPart<'stroke'> }
+      | {
+          kind: 'materialized';
+          commands: ReadonlyArray<PathCommand>;
+          host: PathLayoutPart<'labels'>;
+          boundary: PathLayoutPart<'labels'>;
+        }
+    > => {
       if (kind === 'iterable')
         return {
-          primitives: (function* () {
-            yield* leaves;
-          })(),
-          boundsPoints: (function* (): Generator<IRPosition> {
-            yield [0, 0];
-            yield [scale * 10, 10];
-          })(),
+          boundsPoints: [
+            [0, 0],
+            [scale * 10, 10],
+          ],
+          outputInput: { kind: 'iterable' as const },
         };
       if (kind === 'double-stroke') {
-        const first = context.emitStroke();
-        const second = context.emitStroke();
-        if (first === null || second === null) throw new Error('Expected a drawable benchmark stroke');
-        const primitives = Array.from(first.primitives);
-        primitives[0].id = 'first-copy';
+        const first = context.layoutStroke(),
+          second = context.layoutStroke();
+        if (!first || !second) throw new Error('Expected a drawable benchmark stroke');
         return {
-          primitives: [...primitives, ...second.primitives],
           boundsPoints: [...first.boundsPoints, ...second.boundsPoints],
+          outputInput: { kind: 'double' as const, first, second },
         };
       }
       const commands = context.materializePath({ children: derivedChildren });
       const sample = samplePathRoute(commands, 0, 0.5)!;
       const label = context.resolveHostLabel({ text: 'host', font: { size: 10 }, side: 'center', distance: 0 });
-      const host = context.emitHostLabels({ labels: [label], samples: [sample], sourcePath: ['label'] });
-      const boundary = context.emitBoundaryLabels([
+      const host = context.layoutHostLabels({ labels: [label], samples: [sample], sourcePath: ['label'] });
+      const boundary = context.layoutBoundaryLabels([
         {
           label: { text: 'edge', font: { size: 10 }, distance: 4 },
           point: [20 + (scale - 1) * 10, 20],
@@ -281,22 +295,31 @@ const createPathBenchmarkDefinition = (
           sourcePath: ['edge'],
         },
       ]);
-      return context.wrapOutput({
-        primitives: [
-          {
-            type: 'path',
-            commands: [...commands],
-            stroke: context.appearance.stroke,
-            strokeWidth: context.appearance.strokeWidth,
-          },
-          ...host,
-          ...boundary,
-        ],
-        boundsPoints: [
-          [20, 20],
-          [20 + (scale - 1) * 10, 20],
-        ],
-      });
+      return {
+        boundsPoints: [[20, 20], [20 + (scale - 1) * 10, 20], ...host.boundsPoints, ...boundary.boundsPoints],
+        outputInput: { kind: 'materialized' as const, host, boundary, commands },
+      };
+    },
+    emit: (context, input) => {
+      if (input.kind === 'iterable')
+        return (function* () {
+          yield* leaves;
+        })();
+      if (input.kind === 'double') {
+        const primitives = Array.from(context.emitPart(input.first));
+        primitives[0].id = 'first-copy';
+        return [...primitives, ...context.emitPart(input.second)];
+      }
+      return [
+        {
+          type: 'path',
+          commands: [...input.commands],
+          stroke: context.appearance.stroke,
+          strokeWidth: context.appearance.strokeWidth,
+        },
+        ...context.emitPart(input.host),
+        ...context.emitPart(input.boundary),
+      ];
     },
   });
 };
@@ -385,7 +408,7 @@ export const createPathBenchmarkFixture = (kind: PathBenchmarkKind, scale: numbe
       source,
       canon: resolution.canonicalPath,
       expected,
-      targetMap: [...(expected.targetMap ?? [])],
+      targetMap: [...expected.targetMap],
       references: [...references],
     });
   const before = snapshot();

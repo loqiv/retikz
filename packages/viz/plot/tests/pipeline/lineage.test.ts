@@ -1,7 +1,7 @@
 import type { IRChild, IRNode, IRScope } from '@retikz/core';
-import { defineTransformImplementation } from '@retikz/data';
+import { defineDataTransformImplementation } from '@retikz/data';
 import type { Datasets } from '@retikz/data';
-import { defineTransform } from '@retikz/data';
+import { defineDataTransform } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { literal, object, union } from 'zod';
 
@@ -272,12 +272,12 @@ describe('绘制血缘运行时间', () => {
 
   it('为共享 Scene 和血缘产物执行一次根和标记本地转换', () => {
     const applyCounts = { root: 0, mark: 0 };
-    const countingTransform = defineTransform({
+    const countingTransform = defineDataTransform({
       kind: 'count-lineage-apply',
       paramsSchema: object({ scope: union([literal('root'), literal('mark')]) }),
       outputModel: () => ({ kind: 'preserve', outputs: [] }),
     });
-    const countingTransformImplementation = defineTransformImplementation({
+    const countingTransformImplementation = defineDataTransformImplementation({
       definition: countingTransform,
       apply: (rows, operation) => {
         applyCounts[operation.params.scope] += 1;
@@ -289,8 +289,8 @@ describe('绘制血缘运行时间', () => {
     spec.marks[0].transforms = [{ operation: { kind: 'count-lineage-apply', params: { scope: 'mark' } } }];
 
     lowerPlotWithLineage(spec, datasets, {
-      definitions: { transforms: [countingTransform] },
-      implementations: { transforms: [countingTransformImplementation] },
+      definitions: { dataTransforms: [countingTransform] },
+      implementations: { dataTransforms: [countingTransformImplementation] },
       environment: {},
       lineage: {},
     });
@@ -300,12 +300,12 @@ describe('绘制血缘运行时间', () => {
 
   it('针对血缘定位器请求执行一次根和标记本地转换', () => {
     const applyCounts = { root: 0, mark: 0 };
-    const countingTransform = defineTransform({
+    const countingTransform = defineDataTransform({
       kind: 'count-lineage-locator-apply',
       paramsSchema: object({ scope: union([literal('root'), literal('mark')]) }),
       outputModel: () => ({ kind: 'preserve', outputs: [] }),
     });
-    const countingTransformImplementation = defineTransformImplementation({
+    const countingTransformImplementation = defineDataTransformImplementation({
       definition: countingTransform,
       apply: (rows, operation) => {
         applyCounts[operation.params.scope] += 1;
@@ -317,8 +317,8 @@ describe('绘制血缘运行时间', () => {
     spec.marks[0].transforms = [{ operation: { kind: 'count-lineage-locator-apply', params: { scope: 'mark' } } }];
 
     createPlotLineageLocator(spec, datasets, {
-      definitions: { transforms: [countingTransform] },
-      implementations: { transforms: [countingTransformImplementation] },
+      definitions: { dataTransforms: [countingTransform] },
+      implementations: { dataTransforms: [countingTransformImplementation] },
       environment: {},
       lineage: {},
     });
@@ -328,12 +328,12 @@ describe('绘制血缘运行时间', () => {
 
   it('针对单独的 Scene 和血缘下沉请求独立执行转换', () => {
     const applyCounts = { root: 0, mark: 0 };
-    const countingTransform = defineTransform({
+    const countingTransform = defineDataTransform({
       kind: 'count-independent-lineage-apply',
       paramsSchema: object({ scope: union([literal('root'), literal('mark')]) }),
       outputModel: () => ({ kind: 'preserve', outputs: [] }),
     });
-    const countingTransformImplementation = defineTransformImplementation({
+    const countingTransformImplementation = defineDataTransformImplementation({
       definition: countingTransform,
       apply: (rows, operation) => {
         applyCounts[operation.params.scope] += 1;
@@ -345,8 +345,8 @@ describe('绘制血缘运行时间', () => {
     spec.marks[0].transforms = [{ operation: { kind: 'count-independent-lineage-apply', params: { scope: 'mark' } } }];
     const options = {
       lineage: {},
-      definitions: { transforms: [countingTransform] },
-      implementations: { transforms: [countingTransformImplementation] },
+      definitions: { dataTransforms: [countingTransform] },
+      implementations: { dataTransforms: [countingTransformImplementation] },
     };
 
     lowerPlotWithLineage(spec, datasets, { ...options, environment: {} });

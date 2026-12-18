@@ -7,5 +7,5 @@ export {
   calculateFlexLinesCrossProfile,
   calculateFlexLinesMainProfile,
 } from './engine';
-export { compileFlexLayout } from './pipeline';
+export { calculateFlexLayout } from './pipeline';
 export * from './schema';

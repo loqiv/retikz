@@ -6,6 +6,7 @@ import { boolean, literal, string } from 'zod';
 
 import { WeaveManager } from '../../src/weave';
 import { compileTestSnapshot } from '../helpers/compilation';
+import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 describe('Composite 增量贡献', () => {
   it('生成 Path 保留引用时只编译变化项，目标移动仍使同一条 Path 失效', () => {
@@ -31,7 +32,9 @@ describe('Composite 增量贡献', () => {
       namespace: 'test',
       type: 'stable',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('stable'), on: boolean() }),
-      compile: ({ on }) => ({ children: on ? next : first }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: ({ on }) => ({ children: on ? next : first }),
     });
     const input = (on: boolean) => ({ namespace: 'test', type: 'stable', on });
     const anchor = (x: number): IRCoordinate => ({ type: 'coordinate', id: 'anchor', position: [x, 0] });
@@ -84,7 +87,9 @@ describe('Composite 增量贡献', () => {
       namespace: 'test',
       type: 'placed',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('placed'), on: boolean() }),
-      compile: ({ on }, context) => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: ({ on }, _layout, context) => ({
         children: [0, 1].map(index =>
           context.createScope(
             {
@@ -123,7 +128,9 @@ describe('Composite 增量贡献', () => {
       namespace: 'test',
       type: 'mixed',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('mixed'), on: boolean() }),
-      compile: ({ on }) => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: ({ on }) => ({
         children: [
           {
             type: 'scope',
@@ -171,30 +178,39 @@ describe('Composite 增量贡献', () => {
       namespace: 'test',
       type: 'probeEnvironment',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('probeEnvironment') }),
-      compile: (_input, context) => {
-        const plain = context.layoutChild(
-          { type: 'node', position: [0, 0], text: 'fixed' },
+      prepare: source => source,
+      layout: (_input, request, context) => {
+        const plain = context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({ type: 'node', position: [0, 0], text: 'fixed' })),
           core.naturalLayoutProposal,
         );
         if (plain.kind === 'failed') return context.raise(plain.failure);
-        const dependent = context.layoutChild(
-          {
+        const dependent = context.tryLayoutChild(
+          context.getOrCreateChild('child:1', () => ({
             type: 'node',
             position: { direction: 'right', of: 'target', distance: 5 },
             text: 'moving',
-          },
+          })),
           core.naturalLayoutProposal,
         );
         if (dependent.kind === 'failed') return context.raise(dependent.failure);
         const point = context.resolvePathTargets(plain.result, { source: { id: 'target' }, points: [] }).source;
         return {
-          children: [
-            context.replay(plain.result),
-            context.replay(dependent.result),
-            { type: 'node', position: [point[0], point[1]], text: 'query' },
-          ],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(plain.result),
+            placements: [{ layout: plain.result }, { layout: dependent.result }],
+            outputInput: point,
+          },
         };
       },
+      compose: (_input, chosen, context) => ({
+        children: [
+          context.placeChild(chosen.placements![0].layout),
+          context.placeChild(chosen.placements![1].layout),
+          { type: 'node', position: [chosen.outputInput[0], chosen.outputInput[1]], text: 'query' },
+        ],
+      }),
     });
     const anchor = (x: number): IRCoordinate => ({ type: 'coordinate', id: 'target', position: [x, 10] });
     const scene = (x: number): IRScene => ({
@@ -231,7 +247,9 @@ describe('Composite 增量贡献', () => {
         type: literal('namedBlock'),
         duplicate: boolean(),
       }),
-      compile: ({ duplicate }) => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: ({ duplicate }) => ({
         children: [
           { type: 'scope', children: duplicate ? [{ type: 'coordinate', id: 'alias', position: [9, 2] }] : [] },
           { type: 'scope', children: [carrier] },
@@ -276,7 +294,9 @@ describe('Composite 增量贡献', () => {
       namespace: 'test',
       type: 'owned',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('owned'), value: string() }),
-      compile: (ir, _context, memo?: { value: string }) => {
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (ir, _layout, _context, memo?: { value: string }) => {
         seen.push(memo);
         if (ir.value === 'fail') throw new Error('aborted');
         return { children: [], memo: { value: ir.value } };
@@ -314,7 +334,9 @@ describe('Composite 增量贡献', () => {
       namespace: 'test',
       type: 'firstScope',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('firstScope') }),
-      compile: () => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({
         children: [{ type: 'scope', id: 'generatedA', children: [{ type: 'node', position: [0, 0] }] }],
       }),
     });
@@ -322,7 +344,9 @@ describe('Composite 增量贡献', () => {
       namespace: 'test',
       type: 'secondScope',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('secondScope') }),
-      compile: () => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({
         children: [
           {
             type: 'scope',
@@ -354,7 +378,9 @@ describe('Composite 增量贡献', () => {
       namespace: 'test',
       type: 'geometryConsumer',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('geometryConsumer') }),
-      compile: () => {
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => {
         calls++;
         return { children: [{ type: 'node', position: { direction: 'right', of: 'anchor' }, text: 'child' }] };
       },
@@ -386,7 +412,9 @@ describe('Composite 增量贡献', () => {
       namespace: 'test',
       type: 'scopedEdge',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('scopedEdge') }),
-      compile: () => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({
         children: [
           { type: 'node', id: 'generated', position: [0, 0] },
           {
@@ -432,7 +460,9 @@ describe('Composite 增量贡献', () => {
       namespace: 'test',
       type: 'stages',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('stages') }),
-      compile: () => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({
         children: [
           { type: 'node', id: 'generated', position: [10, 0] },
           {
@@ -489,7 +519,9 @@ describe('Composite 增量贡献', () => {
       namespace: 'test',
       type: 'drawing',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('drawing') }),
-      compile: () => {
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => {
         calls++;
         return {
           children: [

@@ -278,6 +278,32 @@ export type AssertEqual<TActual, TExpected> = [TActual] extends [TExpected]
 
 </DocTabs>
 
+#### <ApiSourceLink label={"Awaitable"} path={"packages/kernel/foundation/src/types.ts"} startLine={69}>Awaitable</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable>
+
+| Member               | Type | Default | Description                                           |
+| -------------------- | ---- | ------- | ----------------------------------------------------- |
+| `T` (Type parameter) | `—`  | —       | Value type returned directly or resolved by a Promise |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type Awaitable<T> = T | Promise<T>;
+```
+
+</DocTab>
+
+</DocTabs>
+
 #### <ApiSourceLink label={"NonEmptyReadonlyArray"} path={"packages/kernel/foundation/src/types.ts"} startLine={60}>NonEmptyReadonlyArray</ApiSourceLink>
 
 <DocTabs defaultValue="members">

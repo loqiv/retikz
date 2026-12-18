@@ -7,12 +7,12 @@ description: 查阅 retikz 全部子命令参数、--json 机器回执协议、�
 
 ## 命令一览
 
-| 命令                                            | 位置参数             | 专用选项                                               | 职责                                      |
-| ----------------------------------------------- | -------------------- | ------------------------------------------------------ | ----------------------------------------- |
-| `retikz doctor`                                 | 无                   | —                                                      | 报告 Node 与包版本、文本度量器与可用格式  |
-| `retikz schema [<package> [<name>]]`            | `0–2` 个             | `--path <field.path>`、`--depth <levels>`              | 实时查询已安装包的输入侧 JSON Schema      |
-| `retikz validate <file\|->`                     | `1` 个（文件或 `-`） | `--tex`                                                | 校验 IR Schema 并试编译一次，返回诊断信息 |
-| `retikz render <file\|-> -o <out.svg\|out.png>` | `1` 个（文件或 `-`） | `-o` / `--output`、`--theme`、`--dpr`、`--bg`、`--tex` | 单次编译并原子写出 SVG 或 PNG             |
+| 命令                                                       | 位置参数             | 专用选项                                               | 职责                                             |
+| ---------------------------------------------------------- | -------------------- | ------------------------------------------------------ | ------------------------------------------------ |
+| `retikz doctor`                                            | 无                   | —                                                      | 报告 Node 与包版本、文本度量器与可用格式         |
+| `retikz schema [<package> [<name...>]]`                    | `0+` 个              | `--path <field.path[,...]>`, `--depth <levels>`        | 实时查询已安装包的输入侧 JSON Schema（支持批量） |
+| `retikz validate <file\|->`                                | `1` 个（文件或 `-`） | `--tex`                                                | 校验 IR Schema 并试编译一次，返回诊断信息        |
+| `retikz render <file\|-> -o <out.svg\|out.png> [-o <...>]` | `1` 个（文件或 `-`） | `-o` / `--output`、`--theme`、`--dpr`、`--bg`、`--tex` | 单次编译并原子写出一个或多个 SVG / PNG           |
 
 通用选项适用于全部命令：
 
@@ -45,13 +45,14 @@ description: 查阅 retikz 全部子命令参数、--json 机器回执协议、�
 - `retikz schema`：返回 `{ packages }`，列出每个可查询包的短名 `name`、npm 包名 `packageName` 与简介。
 - `retikz schema <package>`：读取包内 `skills/retikz-<package>/manifest.json`，返回 `{ packageName, version, schemas }`（按组件名排序）。
 - `retikz schema <package> <name>`：加载对应公开 Zod Schema 并按 `{ io: 'input', reused: 'ref', unrepresentable: 'any' }` 导出属性视图，返回 `{ packageName, version, name, description, schema }`。
+- `retikz schema <package> <name1> <name2> ...`：同一命令批量查询多个组件，返回 `{ packageName, version, schemas: [{ name, description, schema }] }`；不支持与 `--path` 混用，重复组件名报参数错（退出码 `2`）。
 
-`--path` 与 `--depth` 仅在同时指定 `<package>` 和 `<name>` 时可用：
+`--path` 仅在指定单个 `<package>` 和 `<name>` 时可用，`--depth` 适用于单个或批量组件查询：
 
-- `--path <field.path>`：以 `.` 分隔作者字段名，自动穿透 `$ref`、联合分支与数组项；字段不存在或路径为空段时返回 `UNKNOWN_SCHEMA_PATH`（退出码 `2`）。
+- `--path <field.path[,...]>`：以 `.` 分隔作者字段名，自动穿透 `$ref`、联合分支与数组项；支持逗号分隔或重复传入多个 `--path` 做单组件多路径批量查询（仅执行一次 `toJSONSchema`），返回 `{ packageName, version, name, description, paths }`。字段不存在、路径为空段或重复路径均返回退出码 `2`（缺失字段码为 `UNKNOWN_SCHEMA_PATH`）。
 - `--depth <levels>`：非负整数，默认 `1`，按可见对象属性层级计数；设为 `0` 时返回仅含可达 `$defs` 的自包含完整契约。
 
-有限深度视图也可能用 `$ref` 指向本次查询的 `$defs`。结构相同但说明不同的分支可通过 `allOf` 引用公共结构，阅读时保留各分支自己的 `description`。普通输出以 `schema` 为根，`--json` 回执以 `data.schema` 为根。引用可能指向定义内部；遇到当前路径上已访问的目标时停止展开。不要跨查询复用定义名。
+有限深度视图也可能用 `$ref` 指向本次查询的 `$defs`。结构相同但说明不同的分支可通过 `allOf` 引用公共结构，阅读时保留各分支自己的 `description`。单查以 `schema`（`--json` 下为 `data.schema`）为根，批量查询以各条 `paths[key]` 或 `schemas[i].schema` 为根。引用可能指向定义内部；遇到当前路径上已访问的目标时停止展开。不要跨查询复用定义名。
 
 ### `validate`
 
@@ -63,13 +64,14 @@ description: 查阅 retikz 全部子命令参数、--json 机器回执协议、�
 
 ### `render`
 
-复用与 `validate` 相同的校验与单次编译链路，再根据 `-o` / `--output` 的文件扩展名（忽略大小写，仅接受 `.svg` 或 `.png`）写出产物：
+复用与 `validate` 相同的校验与单次编译链路，再根据一个或多个 `-o` / `--output` 的文件扩展名（忽略大小写，仅接受 `.svg` 或 `.png`）写出产物：
 
+- **单次编译多输出**：可重复传入 `-o` 同时导出多种格式或路径（如 `-o figure.svg -o preview.png --bg white`）。场景只编译一次，同格式内容复用且不重复告警；重复目标路径返回退出码 `2`。
 - `--theme light|dark`：显式覆盖场景主题模式；省略时沿用 IR 中的 `theme.mode`（默认 `'light'`）。
 - `--tex`：在导出时排版公式。与 `validate --tex` 一样，公式错误返回退出码 `3`，不会写入或替换输出文件。
-- `--dpr <scale>`：仅限 PNG，正有限数，默认 `1`。
-- `--bg <color>`：仅限 PNG，非空白背景色字符串；省略时保留透明通道。
-- **原子替换**：输出先以独占方式写入目标目录中的临时文件，成功后再 `rename` 到目标路径，并在 `finally` 中清理临时文件；编译或写入失败不会损坏已有成品。
+- `--dpr <scale>`：仅在输出包含至少一个 PNG 时允许，正有限数，默认 `1`，作用于全部 PNG 输出。
+- `--bg <color>`：仅在输出包含至少一个 PNG 时允许，非空白背景色字符串，作用于全部 PNG 输出；省略时保留透明通道。
+- **全成功再原子替换**：所有目标格式在内存中渲染成功后，才按 `-o` 顺序以独占临时文件原子 `rename` 写出；任一目标渲染失败不会替换已有成品。
 - SVG 渲染会自动补全根节点的 `xmlns="http://www.w3.org/2000/svg"`，并收集动画降级告警（`SVG_ANIMATION_WARN`）。
 
 ## 输出模式与机器回执

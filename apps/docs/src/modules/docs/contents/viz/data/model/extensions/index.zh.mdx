@@ -19,15 +19,17 @@ description: 注册自定义字段解析格式、分类排序规则或运行时�
 
 ## 定义字段格式
 
-使用 `defineFieldFormat` 声明具名解析格式：`name` 是模型中的引用键，`impliedType` 声明目标测量类型，`parse` 把原始值转为规范值（返回 `undefined` 表示无法解析）。
+使用 `defineFieldFormat` 声明具名解析格式：`name` 是模型中的引用键，`type` 声明目标测量类型，`parse` 把原始值转为规范值（返回 `undefined` 表示无法解析）。
 
 下面的例子把 `'1.2K'`、`'2.4K'` 这样的千分缩写字符串解析为连续数值 `1200`、`2400`，并注册为 `thousands` 格式：
 
 <ComponentPreview
-  files={['extension-format', 'extension-format-preview.tsx', 'extension-format.data.ts']}
-  defaultSourceFile="extension-format-preview.tsx"
-  size="lg"
-  caption="输入表保留原始 'K' 字符串；模型只保存格式名 thousands，解析函数在运行时注入。"
+  files={['extension-format', 'extension-format.data.ts', 'extension-format.preview.tsx']}
+  defaultSourceFile="extension-format.data.ts"
+  mode="showcase"
+  size="md"
+  previewClassName="h-62 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="左侧输入表保留原始 'K' 字符串；模型只保存格式名 thousands，解析函数在运行时注册并输出右侧连续数值。"
 />
 
 定义并通过 `resolveFormatRegistry` 注册即可直接用于 Data API：
@@ -38,7 +40,7 @@ import { defineFieldFormat, FieldMeasurementType, resolveFormatRegistry } from '
 
 const thousands = defineFieldFormat({
   name: 'thousands',
-  impliedType: FieldMeasurementType.Continuous,
+  type: FieldMeasurementType.Continuous,
   parse: raw => {
     if (typeof raw === 'number') return raw;
     if (typeof raw !== 'string') return undefined;
@@ -62,11 +64,14 @@ registry.get('thousands')?.parse('1.2K'); // 1200
 <ComponentPreview
   files={[
     'extension-order',
-    '/viz/data/model/intake/version-order.preview.tsx',
     '/viz/data/model/intake/version-order.data.ts',
+    '/viz/data/model/intake/version-order.preview.tsx',
   ]}
-  defaultSourceFile="/viz/data/model/intake/version-order.preview.tsx"
-  size="lg"
+  defaultSourceFile="/viz/data/model/intake/version-order.data.ts"
+  mode="showcase"
+  size="md"
+  previewClassName="h-52 sm:h-54 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="默认采用自定义 labelLength 按标签长度排序；可切换为内置排序规则对比右侧分类域顺序。"
 />
 
 ```ts
@@ -91,10 +96,12 @@ const domain = resolveCategoryDomain(['10.18', '2.0', '10.2', '10.2.0'], 'labelL
 下面把 `'2026Q1'` 这样的季度标签解析为季度起始的 UTC 毫秒时间戳：
 
 <ComponentPreview
-  files={['extension-resolver', 'extension-resolver-preview.tsx', 'extension-resolver.data.ts']}
-  defaultSourceFile="extension-resolver-preview.tsx"
-  size="lg"
-  caption="输入保留原始季度字符串；运行时解析器仅覆盖 quarter 字段的解析。"
+  files={['extension-resolver', 'extension-resolver.data.ts', 'extension-resolver.preview.tsx']}
+  defaultSourceFile="extension-resolver.data.ts"
+  mode="showcase"
+  size="md"
+  previewClassName="h-62 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="左侧保留原始季度字符串；运行时解析器仅覆盖 quarter 字段，右侧输出对应季度起始的 UTC 毫秒时间戳。"
 />
 
 ```ts
@@ -174,7 +181,7 @@ const resolveField: FieldResolver = field =>
     { title: '数据接入', description: '了解路径映射、内置格式与校验流程。', url: '/viz/data/model/intake' },
     {
       title: '数据变换扩展',
-      description: '定义自定义变换、行选择器、归约器与回归方法。',
+      description: '定义自定义变换、选择器、归约器与拟合器。',
       url: '/viz/data/transform/extensions',
     },
   ]}

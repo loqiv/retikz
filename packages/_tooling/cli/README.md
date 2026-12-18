@@ -9,15 +9,18 @@ retikz doctor --json
 retikz schema
 retikz schema core
 retikz schema core node
+retikz schema core node path
 retikz schema core node --path style.font
+retikz schema core node --path style.font --path layout
 retikz schema core node --path style --depth 2
 retikz render scene.json -o figure.svg --theme dark --json
 retikz render scene.json -o figure.png --dpr 2 --bg white --json
+retikz render scene.json -o figure.svg -o preview.png --bg white --json
 ```
 
-Run `render` directly for an image. It validates and compiles the scene before export. On failure, check the nonzero exit code and the `errors` in the JSON receipt; an earlier output file may still exist. Use `retikz validate scene.json --json` only to check the scene without exporting it.
+Run `render` directly for an image. It validates and compiles the scene once before export, and accepts repeated `-o` flags to write multiple SVG/PNG outputs from that single compilation (if any target fails to render, no output file is replaced). On failure, check the nonzero exit code and the `errors` in the JSON receipt; an earlier output file may still exist. Use `retikz validate scene.json --json` only to check the scene without exporting it.
 
-Component queries show one property level by default. Use a dotted author field path to start at a nested field. Depth counts object properties, not references or union branches. Use `--depth 0` only when you need the complete schema for the selected component or field; bounded views are for discovery, not validation. The same options are available as the third argument to `describeSchema("core", "node", { path: "style.font", depth: 1 })`.
+Component queries show one property level by default. Use a dotted author field path to start at a nested field, or comma-separate / repeat `--path` to inspect multiple fields of one component in a single call (`data.paths`). Pass multiple component names (`retikz schema core node path`) to inspect several components at once (`data.schemas`, cannot be combined with `--path`). Depth counts object properties, not references or union branches. Use `--depth 0` only when you need the complete schema for the selected component or field; bounded views are for discovery, not validation. The same options are available in `describeSchema`: `describeSchema("core", "node", { path: "style.font", depth: 1 })`, `describeSchema("core", "node", { paths: ["style.font", "layout"] })`, or `describeSchema("core", ["node", "path"])`.
 
 For a runnable scene, use the example in the retikz-core Skill shipped with @retikz/core. Pass `--theme light|dark` on `render` to override the scene's theme mode; omitting `--theme` keeps the IR's own `theme.mode` (defaulting to `light`). The optional `@napi-rs/canvas` dependency is normally installed automatically. When available it measures text for both SVG and PNG; otherwise SVG uses estimated metrics. PNG requires a working native backend. Check `data.measurer` with `retikz doctor --json`. Pass `--json` for one receipt on stdout; exit codes: 0 success, 1 unexpected failure, 2 usage, 3 input, 4 required package or Canvas unavailable, 5 file I/O. The [retikz Skill](skills/retikz/SKILL.md) accompanies this package; installing the npm package alone does not register it with your agent host.
 

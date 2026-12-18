@@ -1,8 +1,9 @@
 import type {
-  CompositeBoundChild,
-  CompositeCompileContext,
+  CompositeChildHandle,
+  CompositeLayoutContext,
+  CompositeOutputContext,
   LayoutAlignmentGuide,
-  LayoutChildResult,
+  LayoutChildHandle,
 } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension } from '@retikz/core';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
@@ -18,10 +19,11 @@ import {
   compensatedLayoutSum,
   exactLayoutProposal,
   outsetLayoutRect,
-  requireLayoutProbe,
+  selectItem,
   structuralGuideOffsetOf,
   translateLayoutRect,
 } from '../_layout';
+import type { SelectedItem } from '../_layout/layout-session';
 import type { CompiledTrackLayoutLine } from './artifact';
 import { createTrackLayoutArtifact } from './artifact';
 import type { MeasuredTrackSlot, TrackWidths } from './flow';
@@ -30,13 +32,18 @@ import type { CanonicalTrackLayout } from './resolve';
 import type { TrackLayoutArtifact } from './schema';
 import { TrackLayoutDirection } from './schema';
 
-type TrackLayoutArtifactItem = TrackLayoutArtifact['items'][number];
-type TrackLayoutArtifactSlot = NonNullable<TrackLayoutArtifactItem['slots'][number]>;
+type Item = TrackLayoutArtifact['items'][number];
+
+type TrackLayoutArtifactSlot = Omit<NonNullable<Item['slots'][number]>, 'visualBounds'> & {
+  selected: LayoutChildHandle;
+};
+
+type TrackLayoutArtifactItem = Omit<Item, 'slots'> & { slots: Array<TrackLayoutArtifactSlot | null> };
 
 /** 单个非空槽位绑定句柄与初始固有尺寸（固定轨道且无需初测高度时跳过） */
 export type TrackBoundSlot = MeasuredTrackSlot &
   Readonly<{
-    handle: CompositeBoundChild;
+    handle: CompositeChildHandle;
     justify: LayoutAlignment;
   }>;
 
@@ -58,31 +65,38 @@ export type TrackItemRowMetrics = Readonly<{
 }>;
 
 type PlaceTrackLayoutInput = Readonly<{
-  context: CompositeCompileContext;
+  context: CompositeLayoutContext;
   node: CanonicalTrackLayout;
-  allocation: BoundsRect;
+
   content: BoundsRect;
   boundItems: ReadonlyArray<TrackBoundItem>;
   frozenX: TrackWidths;
-  remeasuredResults: ReadonlyArray<ReadonlyArray<LayoutChildResult | null>>;
+  remeasuredResults: ReadonlyArray<ReadonlyArray<SelectedItem | null>>;
   rowMetrics: ReadonlyArray<TrackItemRowMetrics>;
   lineHeights: ReadonlyArray<number>;
   naturalContentHeight: number;
-  captureArtifact: boolean;
 }>;
 
 type PlacedReplayEntry = Readonly<{
   sourceIndex: number;
   alignment: LayoutAlignmentWithBaseline;
-  result: LayoutChildResult;
+  result: SelectedItem;
   translation: Readonly<{ x: number; y: number }>;
 }>;
 
-type PlaceTrackLayoutResult = Readonly<{
-  placedForReplay: ReadonlyArray<PlacedReplayEntry>;
-  alignmentGuides?: ReadonlyArray<LayoutAlignmentGuide>;
-  artifact?: TrackLayoutArtifact;
-}>;
+/** Track 布局输出阶段生成产物所需的行、槽位与条目几何快照 */
+export type TrackLayoutCapture = {
+  lines: Array<CompiledTrackLayoutLine>;
+  itemTracks: Array<Array<LayoutTrackArtifact>>;
+  items: Array<TrackLayoutArtifactItem>;
+};
+
+/** Track 放置阶段产出的重放列表、对外对齐线与产物快照 */
+export type PlacedTrackLayout = {
+  placedForReplay: Array<PlacedReplayEntry>;
+  alignmentGuides: Array<LayoutAlignmentGuide> | undefined;
+  capture: TrackLayoutCapture;
+};
 
 /** 判断对齐方式是否为首行或末行基线对齐 */
 export const isBaselineAlignment = (align: LayoutAlignmentWithBaseline): boolean =>
@@ -90,7 +104,7 @@ export const isBaselineAlignment = (align: LayoutAlignmentWithBaseline): boolean
 
 /** 读取槽位布局结果中的真实水平基线偏移；缺失真实基线时返回 `undefined` 以统一回退 `start` */
 export const realSlotBaselineOffset = (
-  result: LayoutChildResult,
+  result: SelectedItem,
   align: LayoutAlignmentWithBaseline,
 ): number | undefined => {
   const guideName =
@@ -106,11 +120,10 @@ export const realSlotBaselineOffset = (
  * @param input 已完成宽度冻结与纵轴重测的布局状态
  * @returns 待回放槽位列表、外发基线参考线与可选编译产物
  */
-export const placeTrackLayout = (input: PlaceTrackLayoutInput): PlaceTrackLayoutResult => {
+export const placeTrackLayout = (input: PlaceTrackLayoutInput) => {
   const {
     context,
     node,
-    allocation,
     content,
     boundItems,
     frozenX,
@@ -118,17 +131,14 @@ export const placeTrackLayout = (input: PlaceTrackLayoutInput): PlaceTrackLayout
     rowMetrics,
     lineHeights,
     naturalContentHeight,
-    captureArtifact,
   } = input;
   const isHorizontal = node.direction === TrackLayoutDirection.Horizontal;
   const trackWidthsByItem = frozenX.trackWidthsByItem;
-  const capture = captureArtifact
-    ? {
-        items: Array.from<TrackLayoutArtifactItem>({ length: boundItems.length }),
-        itemTracks: Array.from<Array<LayoutTrackArtifact>>({ length: boundItems.length }),
-        lines: new Array<CompiledTrackLayoutLine>(),
-      }
-    : undefined;
+  const capture = {
+    items: Array.from<TrackLayoutArtifactItem>({ length: boundItems.length }),
+    itemTracks: Array.from<Array<LayoutTrackArtifact>>({ length: boundItems.length }),
+    lines: new Array<CompiledTrackLayoutLine>(),
+  };
   const placedForReplay: Array<PlacedReplayEntry> = [];
   let firstItemEnd = 0;
   let lastItemStart = 0;
@@ -139,18 +149,15 @@ export const placeTrackLayout = (input: PlaceTrackLayoutInput): PlaceTrackLayout
     const align = item.alignSelf ?? node.alignItems;
     const metrics = rowMetrics[itemIndex];
     const trackWidths = trackWidthsByItem[itemIndex];
-    const itemCapture =
-      capture !== undefined
-        ? {
-            slots: Array.from<TrackLayoutArtifactSlot | null>({ length: item.slots.length }).fill(null),
-            tracks: new Array<LayoutTrackArtifact>(),
-          }
-        : undefined;
+    const itemCapture = {
+      slots: Array.from<TrackLayoutArtifactSlot | null>({ length: item.slots.length }).fill(null),
+      tracks: new Array<LayoutTrackArtifact>(),
+    };
 
     let trackX = itemX;
     for (let slotIndex = 0; slotIndex < trackWidths.length; slotIndex += 1) {
       const trackWidth = trackWidths[slotIndex];
-      itemCapture?.tracks.push({ start: trackX, size: trackWidth });
+      itemCapture.tracks.push({ start: trackX, size: trackWidth });
       const bound = slotIndex < item.slots.length ? item.slots[slotIndex] : null;
       const measured = slotIndex < item.slots.length ? remeasuredResults[itemIndex][slotIndex] : null;
       if (bound !== null && measured !== null) {
@@ -175,7 +182,7 @@ export const placeTrackLayout = (input: PlaceTrackLayoutInput): PlaceTrackLayout
         const finalResult =
           measured.slotSize.width === slotBounds.width && measured.slotSize.height === slotBounds.height
             ? measured
-            : requireLayoutProbe(context, bound.handle, exactLayoutProposal(slotBounds));
+            : selectItem(context, bound.handle, exactLayoutProposal(slotBounds));
         const translation = {
           x: alignAllocationInSlot(
             slotBounds,
@@ -198,11 +205,11 @@ export const placeTrackLayout = (input: PlaceTrackLayoutInput): PlaceTrackLayout
           result: finalResult,
           translation,
         });
-        if (itemCapture !== undefined) {
+        {
           itemCapture.slots[slotIndex] = {
             slotBounds,
             allocationBounds: translateLayoutRect(finalResult.allocationBounds, translation),
-            visualBounds: translateLayoutRect(finalResult.visualBounds, translation),
+            selected: finalResult.selected,
             translation,
           };
         }
@@ -213,7 +220,7 @@ export const placeTrackLayout = (input: PlaceTrackLayoutInput): PlaceTrackLayout
     const innerWidth = sumWithGap(trackWidths, node.slotGap);
     const itemBounds: BoundsRect = { x: itemX, y: itemY, width: innerWidth, height: metrics.height };
     const marginBounds = outsetLayoutRect(itemBounds, item.margin);
-    if (capture !== undefined && itemCapture !== undefined) {
+    {
       capture.items[itemIndex] = {
         key: item.key,
         sourceIndex: itemIndex,
@@ -256,7 +263,7 @@ export const placeTrackLayout = (input: PlaceTrackLayoutInput): PlaceTrackLayout
         cursorX += marginBounds.width + node.gap.column + xDistribution.between;
       }
 
-      if (capture !== undefined) {
+      {
         const resolvedLineWidth = empty
           ? line.width
           : Math.max(
@@ -302,7 +309,7 @@ export const placeTrackLayout = (input: PlaceTrackLayoutInput): PlaceTrackLayout
         cursorY += marginBounds.height + node.gap.row + yDistribution.between;
       }
 
-      if (capture !== undefined) {
+      {
         const resolvedColHeight =
           line.itemIndexes.length === 0
             ? 0
@@ -344,21 +351,37 @@ export const placeTrackLayout = (input: PlaceTrackLayoutInput): PlaceTrackLayout
     ];
   }
 
-  const artifact =
-    capture !== undefined
-      ? createTrackLayoutArtifact({
-          allocation,
-          content,
-          direction: node.direction,
-          gap: node.gap,
-          slotGap: node.slotGap,
-          ...capture,
-        })
-      : undefined;
-
-  return {
-    placedForReplay,
-    ...(alignmentGuides === undefined ? {} : { alignmentGuides }),
-    ...(artifact === undefined ? {} : { artifact }),
-  };
+  return { placedForReplay, alignmentGuides, capture };
 };
+
+/** 在输出阶段按需补齐各槽位视觉包络并构造 Track 布局产物 */
+export const captureTrackLayout = (
+  context: CompositeOutputContext,
+  node: CanonicalTrackLayout,
+  allocation: BoundsRect,
+  content: BoundsRect,
+  capture: TrackLayoutCapture,
+) =>
+  createTrackLayoutArtifact({
+    allocation,
+    content,
+    direction: node.direction,
+    gap: node.gap,
+    slotGap: node.slotGap,
+    lines: capture.lines,
+    itemTracks: capture.itemTracks,
+    items: capture.items.map(item => ({
+      ...item,
+      slots: item.slots.map(slot => {
+        if (!slot) return null;
+        const { selected, ...geometry } = slot;
+        return {
+          ...geometry,
+          visualBounds: translateLayoutRect(
+            context.measureVisualBounds(selected) ?? { x: 0, y: 0, width: 0, height: 0 },
+            geometry.translation,
+          ),
+        };
+      }),
+    })),
+  });

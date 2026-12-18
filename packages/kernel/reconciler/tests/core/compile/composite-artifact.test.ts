@@ -6,6 +6,7 @@ import { CompositeBaseSchema, defineComposite } from '../../../../core/src';
 import { ReconcilerMode, SceneReconciler } from '../../../src';
 import { orderCompileArtifacts } from '../../../src/execute/shared';
 import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
+import { emptyFixtureLayout } from '../../helpers/layout-fixture';
 
 describe('Composite 产物交付', () => {
   it('默认关闭产物收集时省略 artifacts 属性，并跳过 schema 声明与非 JSON 校验', () => {
@@ -15,7 +16,12 @@ describe('Composite 产物交付', () => {
       namespace: 'test',
       type: 'no-schema',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('no-schema') }),
-      compile: () => ({ children: [{ type: 'node', position: [0, 0] }], artifact: { fn: () => 1, circular } as never }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({
+        children: [{ type: 'node', position: [0, 0] }],
+        artifact: { fn: () => 1, circular } as never,
+      }),
     });
     const scene = {
       version: 1 as const,
@@ -56,7 +62,9 @@ describe('Composite 产物交付', () => {
       type: 'non-json',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('non-json') }),
       artifactSchema: strictObject({ count: number() }),
-      compile: () => ({ children: [], artifact: { count: () => 1 } as never }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [], artifact: { count: () => 1 } as never }),
     });
     const scene = {
       version: 1 as const,
@@ -77,7 +85,9 @@ describe('Composite 产物交付', () => {
       type: 'artifact',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('artifact') }),
       artifactSchema: strictObject({ nested: strictObject({ count: number() }) }),
-      compile: () => ({ children: [], artifact: payload }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [], artifact: payload }),
     });
     const result = compileTestResultWithArtifacts(
       {
@@ -117,7 +127,9 @@ describe('Composite 产物交付', () => {
         present: literal(true).optional(),
       }),
       artifactSchema: literal(null),
-      compile: node => (node.present ? { children: [], artifact: null } : { children: [] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: node => (node.present ? { children: [], artifact: null } : { children: [] }),
     });
     const result = compileTestResultWithArtifacts(
       {
@@ -200,7 +212,9 @@ describe('Composite 产物交付', () => {
         role: literal('normal').or(literal('paint-only')),
       }),
       artifactSchema: strictObject({ role: literal('normal').or(literal('paint-only')) }),
-      compile: (node, context) => {
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (node, _layout, context) => {
         const scoped = context.withScope({ defaults: { style: { stroke: '#111111' } } });
         const themed = context.withTheme({ mode: 'dark' });
         observed.push({
@@ -219,7 +233,9 @@ describe('Composite 产物交付', () => {
       namespace: 'test',
       type: 'paint-host',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('paint-host') }),
-      compile: (_node, context) => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (_node, _layout, context) => ({
         children: [
           { namespace: 'test', type: 'capture-flag', role: 'normal' },
           context.createScope({ paintOnly: true }, [{ namespace: 'test', type: 'capture-flag', role: 'paint-only' }]),

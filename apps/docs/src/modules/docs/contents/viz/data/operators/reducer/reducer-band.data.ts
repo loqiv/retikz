@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataTransform } from '@retikz/data';
 
 import { operatorSamplesOf } from '../operator-samples.data';
@@ -43,4 +43,4 @@ export const reducerBandRowsOf = (values: ReducerBandValues): Array<DataRecord> 
 
 /** 执行本节规约，返回真实汇总行 */
 export const reducerBandResultOf = (values: ReducerBandValues): Array<DataRecord> =>
-  applyTransforms(reducerBandRowsOf(values), [reducerBandOperationOf(values)]).rows;
+  applyDataTransforms(reducerBandRowsOf(values), [reducerBandOperationOf(values)]).rows;

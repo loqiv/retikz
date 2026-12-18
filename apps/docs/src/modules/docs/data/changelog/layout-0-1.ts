@@ -13,6 +13,13 @@ export const layoutV01: Release = {
       },
       highlights: [
         {
+          label: { zh: 'BREAKING：分组求解与逐项放置投影', en: 'BREAKING: group solvers and placement projections' },
+          content: {
+            zh: '使用 calculateFlexLayout、calculateGridLayout 直接进行数值分配。通过 layoutItemPlacementsKey 读取逐项槽位、实际占位和平移。独立容器改用对应 IR，选中后用 placeChild 放置。移除 compileFlexLayout、compileGridLayout、compileOverlayLayout、compileTrackLayout、LayoutProbeChild、MeasuredLayoutChild、PlacedLayoutChild、requireLayoutProbe、measureLayoutChild、placeLayoutChild 和 replayLayoutChildren；Flex 先查自然值，再按需查询最低值。',
+            en: 'Use calculateFlexLayout and calculateGridLayout for numeric grouping. Read slots, allocations and translations via layoutItemPlacementsKey. Use container IR for standalone layouts and place the selected results with placeChild. Removed compileFlexLayout, compileGridLayout, compileOverlayLayout, compileTrackLayout, LayoutProbeChild, MeasuredLayoutChild, PlacedLayoutChild, requireLayoutProbe, measureLayoutChild, placeLayoutChild and replayLayoutChildren. Flex queries natural size before any necessary minimum.',
+          },
+        },
+        {
           label: {
             zh: '待发布（BREAKING）：收窄轨道布局入口',
             en: 'Unreleased (breaking): Simplified track layout API',
@@ -76,8 +83,8 @@ export const layoutV01: Release = {
         {
           label: { zh: '独立能力边界', en: 'Independent capability boundary' },
           content: {
-            zh: 'Layout 只拥有容器排版、约束求解、placement 与 artifact；Core 继续拥有 proposal / probe / replay 和 Scene，算法布局仍在本包边界之外。',
-            en: 'Layout owns container arrangement, constraint solving, placement and artifacts. Core retains proposal, probe, replay, and Scene contracts, while algorithmic graph layout remains out of scope.',
+            zh: 'Layout 只拥有容器排版、约束求解、placement 与 artifact；Core 继续拥有 提案、子布局查询、放置 和 Scene，算法布局仍在本包边界之外。',
+            en: 'Layout owns container arrangement, constraint solving, placement and artifacts. Core retains proposal, child layout, placement, and Scene contracts, while algorithmic graph layout remains out of scope.',
           },
         },
         {

@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataSummarizeTransform } from '@retikz/data';
 
 import { groupRowsOf, groupFieldsOf } from './aggregation-annotation.data';
@@ -21,4 +21,4 @@ export const groupSummarizeOperationOf = (values: GroupSummarizeValues): IRDataS
 });
 /** 执行当前控件对应的真实变换 */
 export const groupSummarizeResultOf = (values: GroupSummarizeValues): Array<DataRecord> =>
-  applyTransforms(groupSummarizeRowsOf(), [groupSummarizeOperationOf(values)]).rows;
+  applyDataTransforms(groupSummarizeRowsOf(), [groupSummarizeOperationOf(values)]).rows;

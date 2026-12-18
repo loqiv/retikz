@@ -127,7 +127,12 @@ describe('Table 根规范 schema', () => {
       namespace: TABLE_NAMESPACE,
       type: TableType.Table,
       schema: TableSchema,
-      compile: () => ({ children: [{ type: 'scope', children: [] }] }),
+      prepare: () => undefined,
+      layout: () => ({
+        kind: 'layout',
+        layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+      }),
+      compose: () => ({ children: [{ type: 'scope', children: [] }] }),
     });
 
     expect(definition.schema).toBe(TableSchema);

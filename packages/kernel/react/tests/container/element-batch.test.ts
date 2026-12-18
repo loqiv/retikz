@@ -5,6 +5,7 @@ import { expect, it } from 'vitest';
 import { literal } from 'zod';
 
 import { buildElementBatch } from '../../src/container/element-batch';
+import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 const scene = (...children: Array<IRChild>): IRScene => ({ type: 'scene', version: 1, children });
 const node = (id: string): IRNode => ({ type: 'node', id, position: [0, 0] });
@@ -58,7 +59,9 @@ it('含 Composite 的 Scope 不可重插：前移保留旧地址和相对绑定�
     namespace: 'fixture',
     type: 'prepared',
     schema: CompositeBaseSchema.extend({ namespace: literal('fixture'), type: literal('prepared') }),
-    compile: (_node, context) => ({
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: (_node, _layout, context) => ({
       children: [{ type: 'node', position: [0, 0], text: String(context.runtimeInput) }],
     }),
   });

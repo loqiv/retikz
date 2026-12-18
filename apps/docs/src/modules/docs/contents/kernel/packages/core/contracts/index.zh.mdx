@@ -188,7 +188,7 @@ scene({
 </DocStep>
 <DocStep title="CompiledNode · 几何与图元产物">
 
-`compile` 阶段生成（<ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink>），完成文字测量、外框几何定位并产出最终图元，供 Reconciler 组装进 `Scene`：
+`compile` 阶段生成（<ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={159}>`CompiledNode`</ApiSourceLink>），完成文字测量、外框几何定位并产出最终图元，供 Reconciler 组装进 `Scene`：
 
 ```ts
 {
@@ -212,7 +212,7 @@ scene({
 </DocStep>
 </DocSteps>
 
-这套四态划分让每一层的职责边界一眼可见：**只有 `IRXxx` 负责持久化与跨界传输，`CanonicalXxx` 只承接供内部编译消费的规范化数据，`CompiledXxx` 只表达几何与图元结果**——渲染后端最终消费的 `Scene` 则是所有 `CompiledXxx` 汇总后的完整场景快照。少数需要在解析期把能力定义与规范化载荷打包返回的元素（Path 与 Composite）将解析产物命名为 `PathResolution` / `CompositeResolution`，Composite 的编译回调则通过双向协议返回 `CompositeEvaluationResult`，但仍遵循同一四态边界。
+这套四态划分让每一层的职责边界一眼可见：**只有 `IRXxx` 负责持久化与跨界传输，`CanonicalXxx` 只承接供内部编译消费的规范化数据，`CompiledXxx` 只表达几何与图元结果**——渲染后端最终消费的 `Scene` 则是所有 `CompiledXxx` 汇总后的完整场景快照。少数需要在解析期把能力定义与规范化载荷打包返回的元素（Path 与 Composite）将解析产物命名为 `PathResolution` / `CompositeResolution`，Composite 的 `layout` 返回 `CompositeLayoutResult`，`compose` 只为选中的布局返回 `CompositeOutput`，但仍遵循同一四态边界。
 
 ## 错误与诊断的三级隔离
 

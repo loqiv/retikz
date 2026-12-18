@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataJitterTransform } from '@retikz/data';
 
 import { numericRowsOf } from './numeric-derivation.data';
@@ -21,4 +21,4 @@ export const numericJitterOperationOf = (values: NumericJitterValues): IRDataJit
 });
 /** 执行当前控件对应的真实变换 */
 export const numericJitterResultOf = (values: NumericJitterValues): Array<DataRecord> =>
-  applyTransforms(numericJitterRowsOf(), [numericJitterOperationOf(values)]).rows;
+  applyDataTransforms(numericJitterRowsOf(), [numericJitterOperationOf(values)]).rows;

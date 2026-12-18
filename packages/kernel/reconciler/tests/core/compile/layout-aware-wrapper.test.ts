@@ -4,12 +4,12 @@ import { boolean, literal, number, strictObject } from 'zod';
 
 import type {
   CompositeCompileChild,
-  CompositeCompileContext,
+  CompositeLayoutContext,
   IRAnimationTrack,
   IRChild,
   IRPaint,
   IRScene,
-  LayoutChildResult,
+  LayoutChildHandle,
   LayoutProposal,
   ScenePrimitive,
 } from '../../../../core/src';
@@ -28,6 +28,7 @@ import { compileScene } from '../../../src/execute';
 import { CompositeCompileState, createCompileRuntime } from '../../../src/execute/runtime';
 import { createCompositeScopeChild } from '../../../src/execute/traverse/composite/handle';
 import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
+import { emptyFixtureLayout, fixtureVisual } from '../../helpers/layout-fixture';
 import { sceneRectangles } from '../../helpers/scene-rectangles';
 
 const scene = (children: IRScene['children']): IRScene => ({
@@ -44,11 +45,15 @@ const node = (id: string, position: readonly [number, number] = [0, 0]): IRChild
 });
 
 const resolvedResultOf = (
-  context: CompositeCompileContext,
+  context: CompositeLayoutContext,
+  key: string,
   child: IRChild,
   proposal: LayoutProposal = naturalLayoutProposal,
-): LayoutChildResult => {
-  const probe = context.layoutChild(child, proposal);
+): LayoutChildHandle => {
+  const probe = context.tryLayoutChild(
+    context.getOrCreateChild(key, () => child),
+    proposal,
+  );
   if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
   return probe.result;
 };
@@ -83,22 +88,28 @@ describe('布局感知复合运行时包装树', () => {
       namespace: 'test',
       type: 'proposalLeaf',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('proposalLeaf') }),
-      compile: (_value, context) => {
-        receivedProposal = context.proposal;
-        return { children: [] };
+      prepare: source => source,
+      layout: (_value, request, _context) => {
+        receivedProposal = request.proposal;
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_value, _chosen, _context) => ({ children: [] }),
     });
     const wrapper = defineComposite({
       namespace: 'test',
       type: 'proposalWrapper',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('proposalWrapper') }),
-      compile: (_value, context) => {
-        const probe = context.layoutChild(
-          {
+      prepare: source => source,
+      layout: (_value, request, context) => {
+        const probe = context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({
             type: 'scope',
             defaults: { node: { label: { font: { size: 12 } } }, path: { label: { font: { size: 12 } } } },
             children: [{ namespace: 'test', type: 'proposalLeaf' }],
-          },
+          })),
           {
             x: { kind: LayoutAxisProposalKind.Range, min: 0, max: 40 },
             y: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
@@ -106,8 +117,16 @@ describe('布局感知复合运行时包装树', () => {
         );
         if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
 
-        return { children: [context.replay(probe.result)] };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(probe.result),
+            placements: [{ layout: probe.result }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_value, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
 
     compileTestResult(scene([{ namespace: 'test', type: 'proposalWrapper' }]), {
@@ -133,9 +152,21 @@ describe('布局感知复合运行时包装树', () => {
         type: literal('wrappedNode'),
         child: ChildSchema,
       }),
-      compile: (value, context) => {
-        const laid = resolvedResultOf(context, value.child);
-        const replay = context.replay(laid);
+      prepare: source => source,
+      layout: (value, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', value.child);
+
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: undefined,
+          },
+        };
+      },
+      compose: (value, chosen, context) => {
+        const replay = context.placeChild(chosen.placements![0].layout);
         const placement = context.createScope(
           {
             transforms: [
@@ -145,7 +176,6 @@ describe('布局感知复合运行时包装树', () => {
           },
           [replay],
         );
-
         return {
           children: [
             context.createScope(
@@ -214,24 +244,33 @@ describe('布局感知复合运行时包装树', () => {
       namespace: 'test',
       type: 'referencedWrapper',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('referencedWrapper') }),
-      compile: (_value, context) => {
-        const laid = resolvedResultOf(context, node('target', [1, 0]));
+      prepare: source => source,
+      layout: (_value, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', node('target', [1, 0]));
         return {
-          children: [
-            context.createScope({ transforms: [{ kind: 'translate', x: 10, y: 0 }] }, [
-              context.replay(laid),
-              node('raw', [2, 0]),
-            ]),
-            {
-              type: 'path',
-              children: [
-                { type: 'step', kind: 'move', to: { id: 'raw', anchor: 'center' } },
-                { type: 'step', kind: 'line', to: { id: 'target', anchor: 'center' } },
-              ],
-            },
-          ],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_value, chosen, context) => ({
+        children: [
+          context.createScope({ transforms: [{ kind: 'translate', x: 10, y: 0 }] }, [
+            context.placeChild(chosen.placements![0].layout),
+            node('raw', [2, 0]),
+          ]),
+          {
+            type: 'path',
+            children: [
+              { type: 'step', kind: 'move', to: { id: 'raw', anchor: 'center' } },
+              { type: 'step', kind: 'line', to: { id: 'target', anchor: 'center' } },
+            ],
+          },
+        ],
+      }),
     });
 
     const result = compileTestResult(scene([{ namespace: 'test', type: 'referencedWrapper' }]), {
@@ -262,7 +301,9 @@ describe('布局感知复合运行时包装树', () => {
         namespace: literal('test'),
         type: literal('emptyAndSorted'),
       }),
-      compile: (_value, context) => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (_value, _layout, context) => ({
         children: [
           context.createScope({ id: 'empty', meta: { empty: true } }, []),
           node('plain', [20, 0]),
@@ -286,7 +327,9 @@ describe('布局感知复合运行时包装树', () => {
       namespace: 'test',
       type: 'allFields',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('allFields') }),
-      compile: (_value, context) => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (_value, _layout, context) => ({
         children: [
           context.createScope(
             {
@@ -337,26 +380,41 @@ describe('布局感知复合运行时包装树', () => {
       namespace: 'test',
       type: 'styledReplay',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('styledReplay') }),
-      compile: (_value, context) => {
-        const laid = resolvedResultOf(context, node('replayed'));
+      prepare: source => source,
+      layout: (_value, request, context) => {
+        const laid = resolvedResultOf(
+          context.withScope({
+            defaults: { style: { color: 'red' }, node: { shape: 'circle', style: { fill: 'white' } }, reset: true },
+          }),
+          'child:0',
+          node('replayed'),
+        );
         return {
-          children: [
-            context.createScope(
-              {
-                defaults: {
-                  style: { color: 'red' },
-                  node: {
-                    shape: 'circle',
-                    style: { fill: 'white' },
-                  },
-                  reset: true,
-                },
-              },
-              [context.replay(laid)],
-            ),
-          ],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_value, chosen, context) => ({
+        children: [
+          context.createScope(
+            {
+              defaults: {
+                style: { color: 'red' },
+                node: {
+                  shape: 'circle',
+                  style: { fill: 'white' },
+                },
+                reset: true,
+              },
+            },
+            [context.placeChild(chosen.placements![0].layout)],
+          ),
+        ],
+      }),
     });
 
     const result = compileTestResult(
@@ -387,25 +445,39 @@ describe('布局感知复合运行时包装树', () => {
       namespace: 'test',
       type: 'styledReplayLeaf',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('styledReplayLeaf') }),
-      compile: () => ({ children: [node('nested-replayed')] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [node('nested-replayed')] }),
     });
     const owner = defineComposite({
       namespace: 'test',
       type: 'styledReplayOwner',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('styledReplayOwner') }),
-      compile: (_value, context) => {
-        const laid = resolvedResultOf(context, { namespace: 'test', type: 'styledReplayLeaf' });
+      prepare: source => source,
+      layout: (_value, request, context) => {
+        const laid = resolvedResultOf(context.withScope({ defaults: { style: { fill: 'purple' } } }), 'child:0', {
+          namespace: 'test',
+          type: 'styledReplayLeaf',
+        });
         return {
-          children: [
-            context.createScope(
-              {
-                defaults: { style: { fill: 'purple' } },
-              },
-              [context.replay(laid)],
-            ),
-          ],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_value, chosen, context) => ({
+        children: [
+          context.createScope(
+            {
+              defaults: { style: { fill: 'purple' } },
+            },
+            [context.placeChild(chosen.placements![0].layout)],
+          ),
+        ],
+      }),
     });
 
     const result = compileTestResult(scene([{ namespace: 'test', type: 'styledReplayOwner' }]), {
@@ -432,13 +504,22 @@ describe('布局感知复合运行时包装树', () => {
         namespace: literal('test'),
         type: literal('duplicateWrappedReplay'),
       }),
-      compile: (_value, context) => {
-        const laid = resolvedResultOf(context, node('once'));
-        const replay = context.replay(laid);
+      prepare: source => source,
+      layout: (_value, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', node('once'));
 
         return {
-          children: [context.createScope({ id: 'a' }, [replay]), context.createScope({ id: 'b' }, [replay])],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: undefined,
+          },
         };
+      },
+      compose: (_value, chosen, context) => {
+        const replay = context.placeChild(chosen.placements![0].layout);
+        return { children: [context.createScope({ id: 'a' }, [replay]), context.createScope({ id: 'b' }, [replay])] };
       },
     });
 
@@ -455,18 +536,27 @@ describe('布局感知复合运行时包装树', () => {
       namespace: 'test',
       type: 'wholeTreePreflight',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('wholeTreePreflight') }),
-      compile: (_value, context) => {
-        const laid = resolvedResultOf(context, {
+      prepare: source => source,
+      layout: (_value, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', {
           type: 'node',
           id: 'same',
           position: [20, 0],
           text: [{ segments: [{ tex: 'x' }] }],
         });
-        const replay = context.replay(laid);
 
         return {
-          children: [replay, {} as CompositeCompileChild],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: undefined,
+          },
         };
+      },
+      compose: (_value, chosen, context) => {
+        const replay = context.placeChild(chosen.placements![0].layout);
+        return { children: [replay, {} as CompositeCompileChild] };
       },
     });
 
@@ -483,7 +573,7 @@ describe('布局感知复合运行时包装树', () => {
     let clipLowerCalls = 0;
     let replayHandle: CompositeCompileChild | undefined;
     let scopeHandle: CompositeCompileChild | undefined;
-    let retainedResult: LayoutChildResult | undefined;
+    let retainedResult: LayoutChildHandle | undefined;
     const conditionalClip = defineClip({
       kind: 'conditionalPreflightClip',
       schema: strictObject({
@@ -511,6 +601,7 @@ describe('布局感知复合运行时包装树', () => {
         }
       },
     });
+    let emitted = 0;
     const artifactLeaf = defineComposite({
       namespace: 'test',
       type: 'preflightArtifactLeaf',
@@ -519,32 +610,37 @@ describe('布局感知复合运行时包装树', () => {
         type: literal('preflightArtifactLeaf'),
       }),
       artifactSchema: strictObject({ candidate: literal(true) }),
-      compile: () => ({
-        children: [
-          {
-            type: 'scope',
-            children: [
-              {
-                type: 'node',
-                id: 'same',
-                position: [20, 0],
-                style: {
-                  fill: {
-                    kind: 'linearGradient',
-                    stops: [
-                      { offset: 0, color: '#000' },
-                      { offset: 1, color: '#fff' },
-                    ],
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => {
+        emitted++;
+        return {
+          children: [
+            {
+              type: 'scope',
+              children: [
+                {
+                  type: 'node',
+                  id: 'same',
+                  position: [20, 0],
+                  style: {
+                    fill: {
+                      kind: 'linearGradient',
+                      stops: [
+                        { offset: 0, color: '#000' },
+                        { offset: 1, color: '#fff' },
+                      ],
+                    },
                   },
                 },
-              },
-              node('same', [40, 0]),
-              { type: 'path', children: [] },
-            ],
-          },
-        ],
-        artifact: { candidate: true },
-      }),
+                node('same', [40, 0]),
+                { type: 'path', children: [] },
+              ],
+            },
+          ],
+          artifact: { candidate: true as const },
+        };
+      },
     });
     const definition = defineComposite({
       namespace: 'test',
@@ -554,18 +650,27 @@ describe('布局感知复合运行时包装树', () => {
         type: literal('nestedScopeClipPreflight'),
         fail: boolean(),
       }),
-      compile: (value, context) => {
-        const laid = resolvedResultOf(context, { namespace: 'test', type: 'preflightArtifactLeaf' });
+      prepare: source => source,
+      layout: (value, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', { namespace: 'test', type: 'preflightArtifactLeaf' });
         retainedResult = laid;
-        replayHandle = context.replay(laid);
+
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: undefined,
+          },
+        };
+      },
+      compose: (value, chosen, context) => {
+        replayHandle = context.placeChild(chosen.placements![0].layout);
         scopeHandle = context.createScope(
           { clip: { kind: 'conditionalPreflightClip', params: { fail: value.fail } } },
           [context.createScope({}, [])],
         );
-
-        return {
-          children: [replayHandle, scopeHandle],
-        };
+        return { children: [replayHandle, scopeHandle] };
       },
     });
     const warnings: Array<{ code: string }> = [];
@@ -599,21 +704,19 @@ describe('布局感知复合运行时包装树', () => {
     expect(composite.outputChildren.get(replayHandle!)).toMatchObject({ used: false });
     expect(composite.outputChildren.get(scopeHandle!)).toMatchObject({ used: false });
 
-    const transaction = composite.replayTransactions.get(retainedResult!.replay);
+    expect(retainedResult).toBeDefined();
+    const held = composite.outputChildren.get(replayHandle!)!.child;
+    if (held.kind !== 'replay') throw Error('Expected selected output');
+    const transaction = composite.replayTransactions.get(held.replay);
 
     expect(transaction).toMatchObject({ used: false });
-    expect(transaction?.primitives.length).toBeGreaterThan(0);
-    expect((transaction?.resources.paints.length ?? 0) + (transaction?.resources.clips.length ?? 0)).toBeGreaterThan(0);
-    expect(transaction?.warnings.length).toBeGreaterThan(0);
-    expect(transaction?.artifacts.length).toBeGreaterThan(0);
-    expect(transaction?.namespaceChanges.length).toBeGreaterThan(0);
-    expect(transaction?.provenance?.ownerMap.size).toBeGreaterThan(0);
-
+    expect(emitted).toBe(0);
     const committed = compileTestResult(
       scene([{ namespace: 'test', type: 'nestedScopeClipPreflight', fail: false }]),
       options,
     );
 
+    expect(emitted).toBe(1);
     expect(committed.scene.primitives).toHaveLength(2);
     expect(
       [...committed.scene.resources.paints, ...committed.scene.resources.clips].map(resource => resource.kind),
@@ -627,7 +730,9 @@ describe('布局感知复合运行时包装树', () => {
       namespace: 'test',
       type: 'repeatedScopeHandle',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('repeatedScopeHandle') }),
-      compile: (_value, context) => {
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (_value, _layout, context) => {
         const scope = context.createScope({ id: 'only-once' }, [node('inside')]);
         return { children: [scope, scope] };
       },
@@ -640,23 +745,31 @@ describe('布局感知复合运行时包装树', () => {
 
   it('拒绝跨编译会话保留的句柄和布局结果', () => {
     let retainedHandle: CompositeCompileChild | undefined;
-    let retainedResult: LayoutChildResult | undefined;
+    let retainedResult: LayoutChildHandle | undefined;
     let run = 0;
     const definition = defineComposite({
       namespace: 'test',
       type: 'retained',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('retained') }),
-      compile: (_value, context) => {
+      prepare: source => source,
+      layout: (_value, request, context) => {
         run += 1;
         if (run === 1) {
-          retainedResult = resolvedResultOf(context, node('retained'));
-          retainedHandle = context.replay(retainedResult);
-          return { children: [] };
+          retainedResult = resolvedResultOf(context, 'child:0', node('retained'));
         }
 
         return {
-          children: [retainedHandle ?? context.replay(retainedResult!)],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(retainedResult!),
+            placements: [{ layout: retainedResult! }],
+            outputInput: undefined,
+          },
         };
+      },
+      compose: (_value, chosen, context) => {
+        retainedHandle ??= context.placeChild(chosen.placements![0].layout);
+        return { children: [retainedHandle] };
       },
     });
 
@@ -669,23 +782,44 @@ describe('布局感知复合运行时包装树', () => {
 
   it('拒绝同一编译中另一个回调的输出句柄', () => {
     let foreignHandle: CompositeCompileChild | undefined;
-    let foreignResult: LayoutChildResult | undefined;
+    let foreignResult: LayoutChildHandle | undefined;
     const producer = defineComposite({
       namespace: 'test',
       type: 'producer',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('producer') }),
-      compile: (_value, context) => {
-        foreignResult = resolvedResultOf(context, node('foreign'));
-        foreignHandle = context.replay(foreignResult);
-        return { children: [] };
+      prepare: source => source,
+      layout: (_value, request, context) => {
+        foreignResult = resolvedResultOf(context, 'child:0', node('foreign'));
+
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(foreignResult),
+            placements: [{ layout: foreignResult }],
+            outputInput: undefined,
+          },
+        };
+      },
+      compose: (_value, chosen, context) => {
+        foreignHandle = context.placeChild(chosen.placements![0].layout);
+        return { children: [foreignHandle] };
       },
     });
     const consumer = defineComposite({
       namespace: 'test',
       type: 'consumer',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('consumer') }),
-      compile: (_value, context) => ({
-        children: [context.createScope({}, [foreignHandle ?? context.replay(foreignResult!)])],
+      prepare: source => source,
+      layout: (_value, request, context) => ({
+        kind: 'layout',
+        layout: {
+          allocationBounds: context.getAllocationBounds(foreignResult!),
+          placements: [{ layout: foreignResult! }],
+          outputInput: undefined,
+        },
+      }),
+      compose: (_value, chosen, context) => ({
+        children: [context.createScope({}, [foreignHandle ?? context.placeChild(chosen.placements![0].layout)])],
       }),
     });
 
@@ -697,25 +831,39 @@ describe('布局感知复合运行时包装树', () => {
         ]),
         { composites: [producer, consumer] },
       ),
-    ).toThrow(/does not belong to this composite callback|callback owner/i);
+    ).toThrow(/another callback|callback owner/i);
   });
 
   it('拒绝同一编译中另一个回调的布局结果', () => {
-    let foreignResult: LayoutChildResult | undefined;
+    let foreignResult: LayoutChildHandle | undefined;
     const producer = defineComposite({
       namespace: 'test',
       type: 'resultProducer',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('resultProducer') }),
-      compile: (_value, context) => {
-        foreignResult = resolvedResultOf(context, node('foreign-result'));
-        return { children: [] };
+      prepare: source => source,
+      layout: (_value, request, context) => {
+        foreignResult = resolvedResultOf(context, 'child:0', node('foreign-result'));
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_value, _chosen, _context) => ({ children: [] }),
     });
     const consumer = defineComposite({
       namespace: 'test',
       type: 'resultConsumer',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('resultConsumer') }),
-      compile: (_value, context) => ({ children: [context.replay(foreignResult!)] }),
+      prepare: source => source,
+      layout: (_value, request, context) => ({
+        kind: 'layout',
+        layout: {
+          allocationBounds: context.getAllocationBounds(foreignResult!),
+          placements: [{ layout: foreignResult! }],
+          outputInput: undefined,
+        },
+      }),
+      compose: (_value, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
 
     expect(() =>
@@ -726,7 +874,7 @@ describe('布局感知复合运行时包装树', () => {
         ]),
         { composites: [producer, consumer] },
       ),
-    ).toThrow(/does not belong to this composite callback|callback owner/i);
+    ).toThrow(/another callback|callback owner/i);
   });
 
   it('拒绝伪造的输出子项和伪造的布局结果', () => {
@@ -734,7 +882,9 @@ describe('布局感知复合运行时包装树', () => {
       namespace: 'test',
       type: 'forgedChild',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('forgedChild') }),
-      compile: (_value, context) => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (_value, _layout, context) => ({
         children: [context.createScope({}, [{} as CompositeCompileChild])],
       }),
     });
@@ -742,9 +892,16 @@ describe('布局感知复合运行时包装树', () => {
       namespace: 'test',
       type: 'forgedResult',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('forgedResult') }),
-      compile: (_value, context) => ({
-        children: [context.replay({} as LayoutChildResult)],
+      prepare: source => source,
+      layout: (_value, request, context) => ({
+        kind: 'layout',
+        layout: {
+          allocationBounds: context.getAllocationBounds({} as LayoutChildHandle),
+          placements: [{ layout: {} as LayoutChildHandle }],
+          outputInput: undefined,
+        },
       }),
+      compose: (_value, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
 
     expect(() =>
@@ -767,20 +924,29 @@ describe('布局感知复合运行时包装树', () => {
       namespace: 'test',
       type: 'resourceWrapper',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('resourceWrapper') }),
-      compile: (_value, context) => {
-        const laid = resolvedResultOf(context, {
+      prepare: source => source,
+      layout: (_value, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', {
           type: 'scope',
           clip: { kind: 'rect', params: { x: -20, y: -20, width: 40, height: 40 } },
           children: [{ ...node('resource'), fill: paint }],
         });
         return {
-          children: [
-            context.createScope({ clip: { kind: 'rect', params: { x: -10, y: -10, width: 20, height: 20 } } }, [
-              context.createScope({}, [context.replay(laid)]),
-            ]),
-          ],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_value, chosen, context) => ({
+        children: [
+          context.createScope({ clip: { kind: 'rect', params: { x: -10, y: -10, width: 20, height: 20 } } }, [
+            context.createScope({}, [context.placeChild(chosen.placements![0].layout)]),
+          ]),
+        ],
+      }),
     });
 
     const result = compileTestResult(scene([{ namespace: 'test', type: 'resourceWrapper' }]), {
@@ -805,23 +971,38 @@ describe('布局感知复合运行时包装树', () => {
       type: 'artifactLeaf',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('artifactLeaf') }),
       artifactSchema: strictObject({ leaf: literal(true) }),
-      compile: () => ({ children: [node('artifact-node')], artifact: { leaf: true } }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [node('artifact-node')], artifact: { leaf: true } }),
     });
     const parent = defineComposite({
       namespace: 'test',
       type: 'artifactParent',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('artifactParent') }),
       artifactSchema: strictObject({ parent: literal(true) }),
-      compile: (_value, context) => {
-        const laid = resolvedResultOf(context, {
+      prepare: source => source,
+      layout: (_value, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', {
           type: 'scope',
           children: [{ namespace: 'test', type: 'artifactLeaf' }],
         });
         return {
-          children: [context.createScope({ id: 'outer' }, [context.createScope({}, [context.replay(laid)])])],
-          artifact: { parent: true },
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: { parent: true },
+          },
         };
       },
+      compose: (_value, chosen, context) => ({
+        children: [
+          context.createScope({ id: 'outer' }, [
+            context.createScope({}, [context.placeChild(chosen.placements![0].layout)]),
+          ]),
+        ],
+        artifact: chosen.outputInput,
+      }),
     });
 
     const result = compileTestResultWithArtifacts(scene([{ namespace: 'test', type: 'artifactParent' }]), {
@@ -846,21 +1027,32 @@ describe('布局感知复合运行时包装树', () => {
       namespace: 'test',
       type: 'localWrapper',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('localWrapper') }),
-      compile: (_value, context) => {
-        const laid = resolvedResultOf(context, node('secret'));
+      prepare: source => source,
+      layout: (_value, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', node('secret'));
         return {
-          children: [
-            context.createScope({ id: 'local', localNamespace: true }, [context.replay(laid)]),
-            {
-              type: 'path',
-              children: [
-                { type: 'step', kind: 'move', to: [0, 0] },
-                { type: 'step', kind: 'line', to: { id: 'secret' } },
-              ],
-            },
-          ],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_value, chosen, context) => ({
+        children: [
+          context.createScope({ id: 'local', localNamespace: true }, [
+            context.placeChild(chosen.placements![0].layout),
+          ]),
+          {
+            type: 'path',
+            children: [
+              { type: 'step', kind: 'move', to: [0, 0] },
+              { type: 'step', kind: 'line', to: { id: 'secret' } },
+            ],
+          },
+        ],
+      }),
     });
 
     compileTestResult(scene([{ namespace: 'test', type: 'localWrapper' }]), {
@@ -879,12 +1071,25 @@ describe('布局感知复合运行时包装树', () => {
       namespace: 'test',
       type: 'localShadowWrapper',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('localShadowWrapper') }),
-      compile: (_value, context) => {
-        const laid = resolvedResultOf(context, node('shared', [10, 0]));
+      prepare: source => source,
+      layout: (_value, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', node('shared', [10, 0]));
         return {
-          children: [context.createScope({ id: 'local', localNamespace: true }, [context.replay(laid)])],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_value, chosen, context) => ({
+        children: [
+          context.createScope({ id: 'local', localNamespace: true }, [
+            context.placeChild(chosen.placements![0].layout),
+          ]),
+        ],
+      }),
     });
 
     const result = compileTestResult(scene([node('shared'), { namespace: 'test', type: 'localShadowWrapper' }]), {
@@ -902,14 +1107,23 @@ describe('布局感知复合运行时包装树', () => {
       namespace: 'test',
       type: 'duplicateGroup',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('duplicateGroup') }),
-      compile: (_value, context) => {
-        resolvedResultOf(context, { type: 'scope', children: [node('discarded'), node('discarded')] });
-        const laid = resolvedResultOf(context, {
+      prepare: source => source,
+      layout: (_value, request, context) => {
+        resolvedResultOf(context, 'child:0', { type: 'scope', children: [node('discarded'), node('discarded')] });
+        const laid = resolvedResultOf(context, 'child:1', {
           type: 'scope',
           children: [node('shared', [10, 0]), node('shared', [20, 0]), node('shared', [30, 0])],
         });
-        return { children: [context.replay(laid)] };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_value, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
     compileTestResult(scene([node('shared'), { namespace: 'test', type: 'duplicateGroup' }, node('shared', [40, 0])]), {
       composites: [definition],
@@ -928,8 +1142,9 @@ describe('布局感知复合运行时包装树', () => {
       namespace: 'test',
       type: 'orderedDuplicateWrapper',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('orderedDuplicateWrapper') }),
-      compile: (_value, context) => {
-        const laid = resolvedResultOf(context, {
+      prepare: source => source,
+      layout: (_value, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', {
           type: 'scope',
           children: [
             {
@@ -941,9 +1156,17 @@ describe('布局感知复合运行时包装树', () => {
           ],
         });
         return {
-          children: [context.createScope({ localNamespace: true }, [context.replay(laid)])],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [{ layout: laid }],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_value, chosen, context) => ({
+        children: [context.createScope({ localNamespace: true }, [context.placeChild(chosen.placements![0].layout)])],
+      }),
     });
 
     compileTestResult(scene([node('shared'), { namespace: 'test', type: 'orderedDuplicateWrapper' }]), {
@@ -976,16 +1199,31 @@ describe('布局感知复合运行时包装树', () => {
       namespace: 'test',
       type: 'optionalWrapperFields',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('optionalWrapperFields') }),
-      compile: (_value, context) => {
-        const laid = resolvedResultOf(context, node('optional-fields'));
+      prepare: source => source,
+      layout: (_value, request, context) => {
+        const laid = resolvedResultOf(
+          context.withScope({ defaults: { style: { fill: undefined } } }),
+          'child:0',
+          node('optional-fields'),
+        );
         return {
-          children: [
-            context.createScope({ id: undefined, defaults: { style: { fill: undefined } } }, [
-              context.replay(laid, { transforms: [{ kind: 'scale', x: 1, y: undefined }], clip: undefined }),
-            ]),
-          ],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [
+              { layout: laid, environment: { transforms: [{ kind: 'scale', x: 1, y: undefined }] }, clip: undefined },
+            ],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_value, chosen, context) => ({
+        children: [
+          context.createScope({ id: undefined, defaults: { style: { fill: undefined } } }, [
+            context.placeChild(chosen.placements![0].layout),
+          ]),
+        ],
+      }),
     });
 
     const result = compileTestResult(scene([{ namespace: 'test', type: 'optionalWrapperFields' }]), {
@@ -1001,15 +1239,29 @@ describe('布局感知复合运行时包装树', () => {
       type: 'replayCoordinateOrder',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('replayCoordinateOrder') }),
       artifactSchema: strictObject({ before: BoundsSchema, after: BoundsSchema }),
-      compile: (_value, context) => {
-        const laid = resolvedResultOf(context, node('coordinate-order'));
-        const before = laid.visualBounds;
-        const replay = context.replay(laid, {
-          transforms: [{ kind: 'translate', x: 20, y: 0 }],
-          clip: { kind: 'rect', params: { x: 18, y: -10, width: 4, height: 20 } },
-        });
+      prepare: source => source,
+      layout: (_value, request, context) => {
+        const laid = resolvedResultOf(context, 'child:0', node('coordinate-order'));
+        const before = fixtureVisual(context, laid);
 
-        return { children: [replay], artifact: { before, after: laid.visualBounds } };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid),
+            placements: [
+              {
+                layout: laid,
+                environment: { transforms: [{ kind: 'translate', x: 20, y: 0 }] },
+                clip: { kind: 'rect', params: { x: 18, y: -10, width: 4, height: 20 } },
+              },
+            ],
+            outputInput: { before, after: fixtureVisual(context, laid) },
+          },
+        };
+      },
+      compose: (_value, chosen, context) => {
+        const replay = context.placeChild(chosen.placements![0].layout);
+        return { children: [replay], artifact: chosen.outputInput };
       },
     });
 
@@ -1043,10 +1295,17 @@ describe('布局感知复合运行时包装树', () => {
       namespace: 'test',
       type: 'discardedResultScope',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('discardedResultScope') }),
-      compile: (_value, context) => {
-        const discarded = resolvedResultOf(context, node('discarded-result'));
-        return { children: [context.createScope({}, [discarded as unknown as CompositeCompileChild])] };
+      prepare: source => source,
+      layout: (_value, request, context) => {
+        const discarded = resolvedResultOf(context, 'child:0', node('discarded-result'));
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: discarded },
+        };
       },
+      compose: (_value, chosen, context) => ({
+        children: [context.createScope({}, [chosen.outputInput as unknown as CompositeCompileChild])],
+      }),
     });
 
     expect(() =>
@@ -1060,7 +1319,9 @@ describe('布局感知复合运行时包装树', () => {
       type: 'borderLeaf',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('borderLeaf') }),
       artifactSchema: strictObject({ role: literal('border') }),
-      compile: () => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({
         children: [
           {
             type: 'path',
@@ -1078,27 +1339,42 @@ describe('布局感知复合运行时包装树', () => {
       namespace: 'test',
       type: 'tableLike',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('tableLike') }),
-      compile: (_value, context) => {
-        const content = resolvedResultOf(context, node('content'), {
+      prepare: source => source,
+      layout: (_value, request, context) => {
+        const content = resolvedResultOf(context, 'child:0', node('content'), {
           x: { kind: LayoutAxisProposalKind.Range, min: 0, max: 40 },
           y: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
         });
-        const border = resolvedResultOf(context, { namespace: 'test', type: 'borderLeaf' });
+        const border = resolvedResultOf(context, 'child:1', { namespace: 'test', type: 'borderLeaf' });
+
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(content),
+            placements: [{ layout: content }, { layout: border }],
+            outputInput: undefined,
+          },
+        };
+      },
+      compose: (_value, chosen, context) => {
         const cell = context.createScope(
           {
             id: 'cell-0-0',
             clip: { kind: 'rect', params: { x: 0, y: 0, width: 40, height: 20 } },
             meta: { row: 0, column: 0 },
           },
-          [context.createScope({ transforms: [{ kind: 'translate', x: 5, y: 6 }] }, [context.replay(content)])],
+          [
+            context.createScope({ transforms: [{ kind: 'translate', x: 5, y: 6 }] }, [
+              context.placeChild(chosen.placements![0].layout),
+            ]),
+          ],
         );
-
         return {
           children: [
             context.createScope({ id: 'table-root', localNamespace: true }, [
               node('allocation-sentinel'),
               cell,
-              context.replay(border),
+              context.placeChild(chosen.placements![1].layout),
             ]),
           ],
         };

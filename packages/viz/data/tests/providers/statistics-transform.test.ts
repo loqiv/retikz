@@ -4,16 +4,16 @@ import { literal, number, object } from 'zod';
 
 import type { DataRecord } from '../../src';
 import {
-  defineStatisticsReducerImplementation,
-  defineRowSelectorImplementation,
-  resolveStatisticsReducerImplementationRegistry,
-  resolveRowSelectorImplementationRegistry,
-  applyTransforms,
-  DEFAULT_TRANSFORM_CONTEXT,
-  defineRowSelector,
-  defineStatisticsReducer,
-  resolveRowSelectorRegistry,
-  resolveStatisticsReducerRegistry,
+  defineDataReducerImplementation,
+  defineDataSelectorImplementation,
+  resolveDataReducerImplementationRegistry,
+  resolveDataSelectorImplementationRegistry,
+  applyDataTransforms,
+  DEFAULT_DATA_TRANSFORM_CONTEXT,
+  defineDataSelector,
+  defineDataReducer,
+  resolveDataSelectorRegistry,
+  resolveDataReducerRegistry,
   readSourceIndex,
   readSourceIndices,
   tagSourceIndex,
@@ -28,7 +28,7 @@ const ORDERS: Array<DataRecord> = [
 
 describe('统计变换代数（契约）', () => {
   it('总结多个指标', () => {
-    const out = applyTransforms(ORDERS, [
+    const out = applyDataTransforms(ORDERS, [
       {
         kind: 'summarize',
         params: {
@@ -49,7 +49,7 @@ describe('统计变换代数（契约）', () => {
   });
 
   it('总结全球组和组起源', () => {
-    const out = applyTransforms(tagSourceIndex(ORDERS), [
+    const out = applyDataTransforms(tagSourceIndex(ORDERS), [
       {
         kind: 'summarize',
         params: {
@@ -66,7 +66,7 @@ describe('统计变换代数（契约）', () => {
   });
 
   it('按组选择最大值时保留行及来源索引', () => {
-    const out = applyTransforms(tagSourceIndex(ORDERS), [
+    const out = applyDataTransforms(tagSourceIndex(ORDERS), [
       {
         kind: 'select',
         params: {
@@ -85,7 +85,7 @@ describe('统计变换代数（契约）', () => {
   });
 
   it('选择前 n 个写入等级', () => {
-    const out = applyTransforms(ORDERS, [
+    const out = applyDataTransforms(ORDERS, [
       {
         kind: 'select',
         params: {
@@ -105,7 +105,7 @@ describe('统计变换代数（契约）', () => {
   });
 
   it('按组标注均值时保留原始行', () => {
-    const out = applyTransforms(ORDERS, [
+    const out = applyDataTransforms(ORDERS, [
       {
         kind: 'annotate',
         params: {
@@ -125,7 +125,7 @@ describe('统计变换代数（契约）', () => {
   });
 
   it('注释选择器广播所选值', () => {
-    const out = applyTransforms(ORDERS, [
+    const out = applyDataTransforms(ORDERS, [
       {
         kind: 'annotate',
         params: {
@@ -145,7 +145,7 @@ describe('统计变换代数（契约）', () => {
   });
 
   it('关联每组的最小到最大', () => {
-    const out = applyTransforms(
+    const out = applyDataTransforms(
       [
         { series: 'A', id: 'a1', month: 1, value: 10 },
         { series: 'A', id: 'a2', month: 2, value: 4 },
@@ -193,7 +193,7 @@ describe('统计变换代数（契约）', () => {
   });
 
   it('bin 指标使用共享归约器', () => {
-    const out = applyTransforms(
+    const out = applyDataTransforms(
       [
         { x: 1, weight: 10 },
         { x: 2, weight: 20 },
@@ -221,7 +221,7 @@ describe('统计变换代数（契约）', () => {
   });
 
   it('summarize 使用自定义统计归约器', () => {
-    const weightedMean = defineStatisticsReducer({
+    const weightedMean = defineDataReducer({
       kind: 'weighted-mean',
       schema: object({
         kind: literal('weighted-mean'),
@@ -232,7 +232,7 @@ describe('统计变换代数（契约）', () => {
       inputFields: operation => [operation.field, operation.weight],
       outputs: operation => [{ field: operation.as }],
     });
-    const weightedMeanImplementation = defineStatisticsReducerImplementation({
+    const weightedMeanImplementation = defineDataReducerImplementation({
       definition: weightedMean,
       reduce: (rows, operation) => {
         const weighted = rows.reduce(
@@ -245,7 +245,7 @@ describe('统计变换代数（契约）', () => {
       },
     });
 
-    const out = applyTransforms(
+    const out = applyDataTransforms(
       [
         { group: 'A', value: 10, weight: 1 },
         { group: 'A', value: 20, weight: 3 },
@@ -261,10 +261,10 @@ describe('统计变换代数（契约）', () => {
       ],
       {
         context: {
-          ...DEFAULT_TRANSFORM_CONTEXT,
-          statisticsReducerRegistry: resolveStatisticsReducerRegistry([weightedMean]),
-          statisticsReducerImplementationRegistry: resolveStatisticsReducerImplementationRegistry(
-            resolveStatisticsReducerRegistry([weightedMean]),
+          ...DEFAULT_DATA_TRANSFORM_CONTEXT,
+          dataReducerRegistry: resolveDataReducerRegistry([weightedMean]),
+          dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(
+            resolveDataReducerRegistry([weightedMean]),
             [weightedMeanImplementation],
           ),
         },
@@ -275,7 +275,7 @@ describe('统计变换代数（契约）', () => {
   });
 
   it('select 中的自定义行选择器', () => {
-    const nearest = defineRowSelector({
+    const nearest = defineDataSelector({
       kind: 'nearest',
       schema: object({
         kind: literal('nearest'),
@@ -284,7 +284,7 @@ describe('统计变换代数（契约）', () => {
       }),
       inputFields: operation => [operation.field],
     });
-    const nearestImplementation = defineRowSelectorImplementation({
+    const nearestImplementation = defineDataSelectorImplementation({
       definition: nearest,
       select: (rows, operation) => {
         const ranked = [...rows].sort(
@@ -296,7 +296,7 @@ describe('统计变换代数（契约）', () => {
       },
     });
 
-    const out = applyTransforms(
+    const out = applyDataTransforms(
       [
         { group: 'A', value: 2 },
         { group: 'A', value: 9 },
@@ -314,10 +314,10 @@ describe('统计变换代数（契约）', () => {
       ],
       {
         context: {
-          ...DEFAULT_TRANSFORM_CONTEXT,
-          rowSelectorRegistry: resolveRowSelectorRegistry([nearest]),
-          rowSelectorImplementationRegistry: resolveRowSelectorImplementationRegistry(
-            resolveRowSelectorRegistry([nearest]),
+          ...DEFAULT_DATA_TRANSFORM_CONTEXT,
+          dataSelectorRegistry: resolveDataSelectorRegistry([nearest]),
+          dataSelectorImplementationRegistry: resolveDataSelectorImplementationRegistry(
+            resolveDataSelectorRegistry([nearest]),
             [nearestImplementation],
           ),
         },

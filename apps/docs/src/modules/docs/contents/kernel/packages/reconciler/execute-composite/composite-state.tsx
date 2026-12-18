@@ -29,9 +29,8 @@ const CompositeState: FC<CompositeStateProps> = props => {
                 hiddenSectionTitles
                 sectionFieldDirections={{ attributes: 'column' }}
                 attributes={[
-                  { name: 'measurements', type: 'Map<string, LayoutContribution>' },
-                  { id: 'cs-f-lr', name: 'layoutResults', type: 'WeakMap<object, LayoutEntry>' },
-                  { id: 'cs-f-rt', name: 'replayTransactions', type: 'WeakMap<object, ReplayTx>' },
+                  { name: 'measurements', type: 'Map<string, CachedMeasurement>' },
+                  { id: 'cs-f-rt', name: 'replayTransactions', type: 'WeakMap<object, SelectedPlacement>' },
                   { id: 'cs-f-oc', name: 'outputChildren', type: 'WeakMap<object, OutputEntry>' },
                   { name: 'failures', type: 'WeakMap<object, ProbeFailure>' },
                 ]}
@@ -51,7 +50,7 @@ const CompositeState: FC<CompositeStateProps> = props => {
                   { name: 'primitives / zIndices', type: 'ScenePrimitive[] / number[]' },
                   { name: 'namespaceChanges', type: 'NamespaceFrameChange[]' },
                   { name: 'resources / warnings', type: 'SceneResources / Warning[]' },
-                  { name: 'defaults / theme / materialize?', type: 'Inheritance / (ctx) => Tx' },
+                  { name: 'defaults / theme', type: 'Inheritance' },
                 ]}
               />
             </FlexLayoutItem>

@@ -17,6 +17,6 @@ export type CustomOrderProps = { lang?: Lang };
 const CustomOrder: FC<CustomOrderProps> = props => {
   const { lang = 'zh' } = props;
   const values = usePreviewControls(createPreviewControlContract(lang).controls);
-  return <VersionOrderPreview order={values.order} />;
+  return <VersionOrderPreview order={values.order} lang={lang} />;
 };
 export default CustomOrder;

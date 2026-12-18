@@ -17,21 +17,30 @@ const GroupBodyAllocationSchema = CompositeBaseSchema.extend({
 
 type IRGroupBodyAllocation = ZodOutput<typeof GroupBodyAllocationSchema>;
 
-const compileGroupBodyAllocation = (source: IRGroupBodyAllocation) => ({
-  allocationBounds: source.bounds,
-  children: [],
-});
-
 /** 仅向布局探测声明分组正文分配边界的内部复合组件定义 */
 export const groupBodyAllocationDefinition: CompositeDefinition<
   IRGroupBodyAllocation,
+  IRGroupBodyAllocation,
+  undefined,
   typeof LINK_NAMESPACE,
   typeof GROUP_BODY_ALLOCATION_TYPE
 > = defineComposite({
   namespace: LINK_NAMESPACE,
   type: GROUP_BODY_ALLOCATION_TYPE,
   schema: GroupBodyAllocationSchema,
-  compile: compileGroupBodyAllocation,
+  prepare: source => source,
+  layout: ({ bounds }, request) => {
+    if (request.kind === 'contribution') {
+      const { axis } = request;
+      const { width, height } = bounds;
+      return {
+        kind: 'contribution',
+        contribution: axis === 'x' ? { axis, width } : axis === 'y' ? { axis, height } : { axis, width, height },
+      };
+    }
+    return { kind: 'layout', layout: { allocationBounds: bounds, outputInput: undefined } };
+  },
+  compose: () => ({ children: [] }),
 });
 
 /** 分组正文分配边界内部复合组件的提供者标识键 */

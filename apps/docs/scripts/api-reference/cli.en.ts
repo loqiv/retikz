@@ -60,9 +60,40 @@ const translations: Readonly<Record<string, string>> = {
   实际解析到的包版本: 'Resolved package version',
   按名称排序的可查询组件列表: 'Queryable components sorted by name',
   '`retikz schema <package> <name>` 的返回结构': 'Result returned by `retikz schema <package> <name>`',
+  '`retikz schema <package> <name> --path <p1,p2>` 批量路径查询的返回结构':
+    'Result returned by batch path lookup `retikz schema <package> <name> --path <p1,p2>`',
+  '按请求路径映射的输入侧属性视图；depth 为 0 时提供完整契约':
+    'Input-side property views keyed by requested path; returns full contracts when depth is 0',
+  批量组件查询中的单个组件Schema详情: 'Single component schema detail inside a batch component query',
+  '批量组件查询中的单个组件 Schema 详情': 'Single component schema detail inside a batch component query',
+  '`retikz schema <package> <name1> <name2>` 批量组件查询的返回结构':
+    'Result returned by batch component lookup `retikz schema <package> <name1> <name2>`',
+  '按请求顺序返回的组件 Schema 详情列表': 'Component schema details returned in the requested order',
   查询命中的组件名: 'Matched component name',
   '输入侧属性视图；depth 为 0 时提供完整契约': 'Input-side property view; returns the full contract when depth is 0',
+  '`describeSchema` 查询的联合结果': 'Union result of `describeSchema` queries',
   '`describeSchema` 三级查询的联合结果': 'Union result of the three-level `describeSchema` query',
+  '查询当前 CLI 支持的功能包目录': 'Lists the packages currently supported by the CLI',
+  '省略或传 `undefined` 时返回受支持的包目录': 'Returns supported packages when omitted or `undefined`',
+  包目录列表: 'Supported package list',
+  查询指定功能包的可查询组件目录: 'Lists the queryable components of a package',
+  包短名: 'Short package key',
+  '省略或传 `undefined` 时返回该包可查询组件目录':
+    'Returns the queryable component catalog for the package when omitted or `undefined`',
+  该包的可查询组件目录: 'Queryable component catalog for the package',
+  '按已安装功能包的公开目录查询指定组件的输入侧 JSON Schema，不从用户输入推导导出名':
+    'Queries input-side JSON Schema for a component from an installed package catalog without deriving export names from user input',
+  '指定组件的 JSON Schema 描述': 'JSON Schema description for the selected component',
+  '一次加载同一组件的输入侧 JSON Schema，按多条作者属性路径返回独立视图':
+    'Loads a component input JSON Schema once and returns separate views for multiple author property paths',
+  '作者属性路径列表与展开深度，默认一级，0 表示完整契约':
+    'Author property path list and expansion depth; defaults to 1 level, 0 returns full contracts',
+  '按路径映射的组件 JSON Schema 描述': 'Component JSON Schema descriptions keyed by requested path',
+  '批量查询同一功能包内多个组件的输入侧 JSON Schema':
+    'Queries input-side JSON Schemas for multiple components in the same package',
+  组件查询名列表: 'List of component query names',
+  '展开深度，默认一级，0 表示完整契约': 'Expansion depth; defaults to 1 level, 0 returns full contracts',
+  '按请求顺序返回的组件 JSON Schema 描述列表': 'Component JSON Schema descriptions in requested order',
   '按已安装功能包的公开目录查询输入侧 JSON Schema，不从用户输入推导导出名':
     'Queries input-side JSON Schema from an installed package catalog without deriving export names from user input',
   '可选的包短名；省略时返回受支持的包目录': 'Optional short package key; returns supported packages when omitted',

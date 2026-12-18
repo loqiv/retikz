@@ -45,7 +45,7 @@ export const readSourceIndices = (row: DataRecord): Array<number> | undefined =>
   return Array.isArray(value) && value.every((v): v is number => typeof v === 'number') ? value : undefined;
 };
 
-/** 取一组行的源行索引集合；仅源行已 tagSourceIndex 时非空 */
+/** 收集一组数据行上已挂载的全部原始来源下标（自动展平组级与单行标记）；未打标记时返回空数组 */
 export const readSourceIndicesOf = (rows: Array<DataRecord>): Array<number> => {
   const out: Array<number> = [];
 
@@ -63,10 +63,7 @@ export const readSourceIndicesOf = (rows: Array<DataRecord>): Array<number> => {
   return out;
 };
 
-/**
- * 给改行数 transform 的输出行打组级源序标记
- * @description 成员行没有 sourceIndex 时原样返回；Symbol 键不会进入 JSON IR
- */
+/** 为汇总、分箱等改变行数的变换输出行挂载组级来源下标；成员行均无来源标记时原样返回 */
 export const withGroupProvenance = (row: DataRecord, members: Array<DataRecord>): DataRecord => {
   const indices = readSourceIndicesOf(members);
   return indices.length > 0 ? { ...row, [SOURCE_INDICES]: indices } : row;

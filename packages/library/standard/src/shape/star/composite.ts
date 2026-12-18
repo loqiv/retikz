@@ -2,6 +2,7 @@ import { defineComposite } from '@retikz/core';
 import type { CoreDependencyProvider } from '@retikz/core';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
 import type { ShapeProperties } from '../_shared';
 import { lowerStar } from './pipeline';
 import { StarSchema } from './schema';
@@ -12,7 +13,9 @@ export const starDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardType.Star,
   schema: StarSchema,
-  compile: (source: IRStar) => ({ children: [lowerStar(source)] }),
+  prepare: (source: IRStar, context) => context.getOrCreateChild('body', () => lowerStar(source)),
+  layout: layoutSingleChild,
+  compose: composeSingleChild,
 });
 
 /**

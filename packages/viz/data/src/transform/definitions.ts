@@ -1,22 +1,25 @@
+import type { Awaitable } from '@retikz/foundation';
+
 import { RetikzDataError } from '../error';
 import { FieldMeasurementType } from '../model';
-import type { RegressionFitOptions, RegressionModel, RegressionPair } from '../operators/regression';
-import { resolveRegressionDependency } from '../operators/regression';
+import type { DataRegressionFitOptions, DataRegressionModel, DataRegressionPair } from '../operators/regression';
+import { BuiltinDataRegressionMethod, resolveRegressionOperator } from '../operators/regression';
+import type { DataRecord } from '../shared';
 import { buildImplementationRegistry, runDataComputationAsync } from '../shared';
+import { expandSmoothRegressionMethods } from './auto-regression';
 import { JitterAxis } from './constants';
 import type {
-  AnySynchronousTransformImplementation,
-  AnyTransformDefinition,
-  AnyTransformImplementation,
+  AnyDataTransformDefinition,
+  AnyDataTransformImplementation,
   DataTransformOutputDescriptor,
-  TransformSemanticContext,
+  DataTransformSemanticContext,
 } from './contract';
 import {
   DataTransformBindingClass,
   DataTransformFieldEffect,
   DataTransformPhase,
-  defineTransform,
-  defineTransformImplementation,
+  defineDataTransform,
+  defineDataTransformImplementation,
 } from './contract';
 import { applyDensity, densityInputFields } from './density';
 import type { GroupComputation } from './group';
@@ -73,8 +76,8 @@ import {
 } from './statistic-plan';
 import type { IRDataBinTransform } from './types';
 
-/** 内置 sort transform definition；读取排序与分组字段，组内稳定重排输入行 */
-const sortTransformDefinition = defineTransform({
+/** `sort` 变换语义定义：读取排序与可选分组字段，仅重排行顺序而不改变字段模型 */
+const sortTransformDefinition = defineDataTransform({
   kind: 'sort',
   paramsSchema: SortParamsSchema,
   inputFields: operation => [operation.params.field, ...(operation.params.groupBy ?? [])],
@@ -86,14 +89,14 @@ const sortTransformDefinition = defineTransform({
   },
 });
 
-/** 与 sortTransformDefinition 共享语义的内置计算 */
-const sortTransformImplementation = defineTransformImplementation({
+/** `sort` 变换内置实现：在各分组内按目标字段稳定排序 */
+const sortTransformImplementation = defineDataTransformImplementation({
   definition: sortTransformDefinition,
   apply: (rows, operation) => applySort(rows, operation),
 });
 
-/** 内置 summarize transform definition；声明 groupBy 与 reducer 输入字段，并输出 reducer 派生字段 */
-const summarizeTransformDefinition = defineTransform({
+/** `summarize` 变换语义定义：校验归约指标不与分组字段重名，并将输出模型替换为分组键加指标字段 */
+const summarizeTransformDefinition = defineDataTransform({
   kind: 'summarize',
   paramsSchema: SummarizeParamsSchema,
   assert: (operation, context) =>
@@ -101,7 +104,7 @@ const summarizeTransformDefinition = defineTransform({
       reservedFields: new Set(operation.params.groupBy ?? []),
       reservedLabel: 'a groupBy field',
     }),
-  dependencies: (operation, context) => operation.params.metrics.map(metric => resolvePlannedReducer(metric, context)),
+  operators: (operation, context) => operation.params.metrics.map(metric => resolvePlannedReducer(metric, context)),
   inputFields: (operation, context) => [
     ...(operation.params.groupBy ?? []),
     ...operation.params.metrics.flatMap(metric => plannedReducerFields(metric, context)),
@@ -118,17 +121,17 @@ const summarizeTransformDefinition = defineTransform({
   },
 });
 
-/** 与 summarizeTransformDefinition 共享语义的内置计算 */
-const summarizeTransformImplementation = defineTransformImplementation({
+/** `summarize` 变换内置实现：按组聚合统计指标，每组输出一行 */
+const summarizeTransformImplementation = defineDataTransformImplementation({
   definition: summarizeTransformDefinition,
   apply: (rows, operation, context) => applySummarize(rows, operation, context),
 });
 
-/** 内置 select transform definition；声明 groupBy 与 selector 输入字段，并可输出 rankAs 字段 */
-const selectTransformDefinition = defineTransform({
+/** `select` 变换语义定义：按选择器筛选代表行，保留原字段模型并可选追加排名字段 */
+const selectTransformDefinition = defineDataTransform({
   kind: 'select',
   paramsSchema: SelectParamsSchema,
-  dependencies: (operation, context) => [resolvePlannedSelector(operation.params.selector, context)],
+  operators: (operation, context) => [resolvePlannedSelector(operation.params.selector, context)],
   inputFields: (operation, context) => [
     ...(operation.params.groupBy ?? []),
     ...plannedSelectorFields(operation.params.selector, context),
@@ -142,14 +145,14 @@ const selectTransformDefinition = defineTransform({
   }),
 });
 
-/** 与 selectTransformDefinition 共享语义的内置计算 */
-const selectTransformImplementation = defineTransformImplementation({
+/** `select` 变换内置实现：按组筛选代表行并按需写入一基排名 */
+const selectTransformImplementation = defineDataTransformImplementation({
   definition: selectTransformDefinition,
   apply: (rows, operation, context) => applySelect(rows, operation, context),
 });
 
-/** 内置 annotate transform definition；声明 groupBy、reducer、selector 输入字段，并输出全部回填字段 */
-const annotateTransformDefinition = defineTransform({
+/** `annotate` 变换语义定义：校验指标与选择器输出字段不冲突，保留原模型并追加全部回填字段 */
+const annotateTransformDefinition = defineDataTransform({
   kind: 'annotate',
   paramsSchema: AnnotateParamsSchema,
   assert: (operation, context) =>
@@ -157,7 +160,7 @@ const annotateTransformDefinition = defineTransform({
       reservedFields: new Set((operation.params.selectors ?? []).map(selector => selector.as)),
       reservedLabel: 'an annotate selector output field',
     }),
-  dependencies: (operation, context) => [
+  operators: (operation, context) => [
     ...(operation.params.metrics ?? []).map(metric => resolvePlannedReducer(metric, context)),
     ...(operation.params.selectors ?? []).map(annotation => resolvePlannedSelector(annotation.selector, context)),
   ],
@@ -181,13 +184,14 @@ const annotateTransformDefinition = defineTransform({
   }),
 });
 
-/** 与 annotateTransformDefinition 共享语义的内置计算 */
-const annotateTransformImplementation = defineTransformImplementation({
+/** `annotate` 变换内置实现：将分组统计与代表行结果回填到组内每一行 */
+const annotateTransformImplementation = defineDataTransformImplementation({
   definition: annotateTransformDefinition,
   apply: (rows, operation, context) => applyAnnotate(rows, operation, context),
 });
 
-const stackTransformDefinition = defineTransform({
+/** `stack` 变换语义定义：在当前模型上追加堆叠起止区间字段（默认 `y0`、`y1`） */
+const stackTransformDefinition = defineDataTransform({
   kind: 'stack',
   paramsSchema: StackParamsSchema,
   inputFields: operation => [
@@ -209,13 +213,14 @@ const stackTransformDefinition = defineTransform({
   },
 });
 
-/** 与 stackTransformDefinition 共享语义的内置计算 */
-const stackTransformImplementation = defineTransformImplementation({
+/** `stack` 变换内置实现：按分组与系列顺序累加数值，派生每行堆叠区间 */
+const stackTransformImplementation = defineDataTransformImplementation({
   definition: stackTransformDefinition,
   apply: (rows, operation) => applyStack(rows, operation),
 });
 
-const binOutputModel = (operation: IRDataBinTransform, context: TransformSemanticContext) => {
+/** 构造 `bin` 变换的替换型输出模型：包含分组键、分箱中点字段、区间上下界及箱内统计指标 */
+const binOutputModel = (operation: IRDataBinTransform, context: DataTransformSemanticContext) => {
   const metrics = binMetricOperations(operation);
   const metricDescriptors = metrics.flatMap(metric => plannedReducerOutputs(metric, context));
   const output = binOutputFields(operation);
@@ -230,7 +235,8 @@ const binOutputModel = (operation: IRDataBinTransform, context: TransformSemanti
   return { kind: 'replace' as const, fields };
 };
 
-const binTransformDefinition = defineTransform({
+/** `bin` 变换语义定义：声明分箱输入、统计指标算子及替换型输出模型 */
+const binTransformDefinition = defineDataTransform({
   kind: 'bin',
   paramsSchema: BinParamsSchema,
   assert: (operation, context) => {
@@ -242,7 +248,7 @@ const binTransformDefinition = defineTransform({
       }
     }
   },
-  dependencies: (operation, context) =>
+  operators: (operation, context) =>
     binMetricOperations(operation).map(metric => resolvePlannedReducer(metric, context)),
   inputFields: (operation, context) => [
     operation.params.field,
@@ -257,13 +263,14 @@ const binTransformDefinition = defineTransform({
   },
 });
 
-/** 与 binTransformDefinition 共享语义的内置计算 */
-const binTransformImplementation = defineTransformImplementation({
+/** `bin` 变换内置实现：按组对连续字段分箱并汇总各箱指标 */
+const binTransformImplementation = defineDataTransformImplementation({
   definition: binTransformDefinition,
   apply: (rows, operation, context) => applyBin(rows, operation, context),
 });
 
-const normalizeTransformDefinition = defineTransform({
+/** `normalize` 变换语义定义：保留原模型并输出组内归一化后的连续数值字段 */
+const normalizeTransformDefinition = defineDataTransform({
   kind: 'normalize',
   paramsSchema: NormalizeParamsSchema,
   inputFields: operation => [operation.params.field, ...(operation.params.groupBy ?? [])],
@@ -278,13 +285,14 @@ const normalizeTransformDefinition = defineTransform({
   },
 });
 
-/** 与 normalizeTransformDefinition 共享语义的内置计算 */
-const normalizeTransformImplementation = defineTransformImplementation({
+/** `normalize` 变换内置实现：将各行数值除以分组总和得到比例或百分比 */
+const normalizeTransformImplementation = defineDataTransformImplementation({
   definition: normalizeTransformDefinition,
   apply: (rows, operation) => applyNormalize(rows, operation),
 });
 
-const deriveIntervalTransformDefinition = defineTransform({
+/** `derive-interval` 变换语义定义：保留原模型并追加逐行派生的起止区间字段 */
+const deriveIntervalTransformDefinition = defineDataTransform({
   kind: 'derive-interval',
   paramsSchema: DeriveIntervalParamsSchema,
   inputFields: operation =>
@@ -305,16 +313,17 @@ const deriveIntervalTransformDefinition = defineTransform({
   },
 });
 
-/** 与 deriveIntervalTransformDefinition 共享语义的内置计算 */
-const deriveIntervalTransformImplementation = defineTransformImplementation({
+/** `derive-interval` 变换内置实现：基于单值与基线或双端点字段逐行生成区间 */
+const deriveIntervalTransformImplementation = defineDataTransformImplementation({
   definition: deriveIntervalTransformDefinition,
   apply: (rows, operation) => applyDeriveInterval(rows, operation),
 });
 
-const relateTransformDefinition = defineTransform({
+/** `relate` 变换语义定义：声明源/目标端点选择器算子，并将输出模型替换为分组键、端点字段与配对度量 */
+const relateTransformDefinition = defineDataTransform({
   kind: 'relate',
   paramsSchema: RelateParamsSchema,
-  dependencies: (operation, context) => [
+  operators: (operation, context) => [
     resolvePlannedSelector(operation.params.source.selector, context),
     resolvePlannedSelector(operation.params.target.selector, context),
   ],
@@ -348,13 +357,14 @@ const relateTransformDefinition = defineTransform({
   }),
 });
 
-/** 与 relateTransformDefinition 共享语义的内置计算 */
-const relateTransformImplementation = defineTransformImplementation({
+/** `relate` 变换内置实现：按组选取源行与目标行并生成关系记录 */
+const relateTransformImplementation = defineDataTransformImplementation({
   definition: relateTransformDefinition,
   apply: (rows, operation, context) => applyRelate(rows, operation, context),
 });
 
-const jitterTransformDefinition = defineTransform({
+/** `jitter` 变换语义定义：保留原模型并对指定坐标轴字段原地施加扰动 */
+const jitterTransformDefinition = defineDataTransform({
   kind: 'jitter',
   paramsSchema: JitterParamsSchema,
   inputFields: operation => {
@@ -391,13 +401,14 @@ const jitterTransformDefinition = defineTransform({
   },
 });
 
-/** 与 jitterTransformDefinition 共享语义的内置计算 */
-const jitterTransformImplementation = defineTransformImplementation({
+/** `jitter` 变换内置实现：基于确定性随机种子在数据空间中扰动坐标值 */
+const jitterTransformImplementation = defineDataTransformImplementation({
   definition: jitterTransformDefinition,
   apply: (rows, operation) => applyJitter(rows, operation),
 });
 
-const densityTransformDefinition = defineTransform({
+/** `density` 变换语义定义：将输出模型替换为分组键、采样横坐标及核密度估计值字段 */
+const densityTransformDefinition = defineDataTransform({
   kind: 'density',
   paramsSchema: DensityParamsSchema,
   inputFields: operation => densityInputFields(operation),
@@ -411,18 +422,20 @@ const densityTransformDefinition = defineTransform({
   }),
 });
 
-/** 与 densityTransformDefinition 共享语义的内置计算 */
-const densityTransformImplementation = defineTransformImplementation({
+/** `density` 变换内置实现：按组执行一维高斯核密度估计并等距采样 */
+const densityTransformImplementation = defineDataTransformImplementation({
   definition: densityTransformDefinition,
   apply: (rows, operation, context) => applyDensity(rows, operation, context),
 });
 
-const smoothTransformDefinition = defineTransform({
+/** `smooth` 变换语义定义：声明回归方法算子（`auto` 展开为扁平候选列表），并将输出模型替换为分组键与预测采样坐标字段 */
+const smoothTransformDefinition = defineDataTransform({
   kind: 'smooth',
   paramsSchema: SmoothParamsSchema,
-  dependencies: (operation, context) => [
-    resolveRegressionDependency(operation.params.method ?? { kind: 'linear' }, context.regressionRegistry),
-  ],
+  operators: (operation, context) =>
+    expandSmoothRegressionMethods(operation.params.method ?? { kind: BuiltinDataRegressionMethod.Linear }).map(method =>
+      resolveRegressionOperator(method, context.dataRegressionRegistry),
+    ),
   inputFields: operation => smoothInputFields(operation),
   outputModel: operation => ({
     kind: 'replace',
@@ -434,14 +447,14 @@ const smoothTransformDefinition = defineTransform({
   }),
 });
 
-/** 与 smoothTransformDefinition 共享语义的内置计算 */
-const smoothTransformImplementation = defineTransformImplementation({
+/** `smooth` 变换内置实现：按组拟合回归模型并等距输出趋势预测点 */
+const smoothTransformImplementation = defineDataTransformImplementation({
   definition: smoothTransformDefinition,
   apply: (rows, operation, context) => applySmooth(rows, operation, context),
 });
 
-/** 内置 transform definition 列表；内置 transform 与自定义 transform 共享同一 registry 分派流程 */
-export const BUILTIN_TRANSFORMS: ReadonlyArray<AnyTransformDefinition> = [
+/** 内置数据变换语义定义列表，与自定义变换共用同一套注册与分派流程 */
+export const BUILTIN_DATA_TRANSFORMS: ReadonlyArray<AnyDataTransformDefinition> = [
   sortTransformDefinition,
   summarizeTransformDefinition,
   selectTransformDefinition,
@@ -456,19 +469,16 @@ export const BUILTIN_TRANSFORMS: ReadonlyArray<AnyTransformDefinition> = [
   smoothTransformDefinition,
 ];
 
-/** 默认 transform registry 的私有稳定索引；公开只读视图与每次 resolver 副本均从此生成 */
-const BUILTIN_TRANSFORM_REGISTRY = new Map(BUILTIN_TRANSFORMS.map(def => [def.kind, def] as const));
-
 /**
  * 构建数据变换定义注册表，合并内置与自定义定义并校验名称冲突
  * @param custom 自定义变换定义列表；省略时仅包含内置定义
  * @returns 每次调用独立创建的名称到定义映射
  * @throws {RetikzDataError} 变换名称重复时抛出
  */
-export const resolveTransformRegistry = (
-  custom?: ReadonlyArray<AnyTransformDefinition>,
-): Map<string, AnyTransformDefinition> => {
-  const registry = new Map(BUILTIN_TRANSFORM_REGISTRY);
+export const resolveDataTransformRegistry = (
+  custom?: ReadonlyArray<AnyDataTransformDefinition>,
+): Map<string, AnyDataTransformDefinition> => {
+  const registry = new Map(BUILTIN_DATA_TRANSFORMS.map(def => [def.kind, def] as const));
 
   for (const def of custom ?? []) {
     const { kind } = def;
@@ -482,64 +492,59 @@ export const resolveTransformRegistry = (
   return registry;
 };
 
-/** 内置同步变换计算实现列表，与 `BUILTIN_TRANSFORMS` 语义定义一一对应 */
-export const BUILTIN_TRANSFORM_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousTransformImplementation> = [
-  sortTransformImplementation,
-  summarizeTransformImplementation,
-  selectTransformImplementation,
-  annotateTransformImplementation,
-  stackTransformImplementation,
-  binTransformImplementation,
-  normalizeTransformImplementation,
-  deriveIntervalTransformImplementation,
-  relateTransformImplementation,
-  jitterTransformImplementation,
-  densityTransformImplementation,
-  smoothTransformImplementation,
-];
+/** 内置同步变换计算实现列表，与 `BUILTIN_DATA_TRANSFORMS` 语义定义一一对应 */
+export const BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS: ReadonlyArray<AnyDataTransformImplementation<Array<DataRecord>>> =
+  [
+    sortTransformImplementation,
+    summarizeTransformImplementation,
+    selectTransformImplementation,
+    annotateTransformImplementation,
+    stackTransformImplementation,
+    binTransformImplementation,
+    normalizeTransformImplementation,
+    deriveIntervalTransformImplementation,
+    relateTransformImplementation,
+    jitterTransformImplementation,
+    densityTransformImplementation,
+    smoothTransformImplementation,
+  ];
 
-/**
- * 基于给定的异步分组算子与回归引擎构造内置变换的异步计算实现列表
- * @param computation 供分组变换调用的归约与行选择异步执行器
- * @param regression 供平滑变换调用的回归拟合与预测域校验句柄
- * @returns 复用同一语义定义的内置变换实现列表
- */
+/** 基于给定的异步分组算子与回归拟合器构造内置变换的异步计算实现列表 */
 export const createAsyncBuiltinTransformImplementations = (
   computation: GroupComputation,
   regression: {
-    fit: (pairs: Array<RegressionPair>, options?: RegressionFitOptions) => RegressionModel | Promise<RegressionModel>;
-    assertExtent: (extent: [number, number]) => void;
+    fit: (pairs: Array<DataRegressionPair>, options?: DataRegressionFitOptions) => Awaitable<DataRegressionModel>;
   },
-): ReadonlyArray<AnyTransformImplementation> => [
+): ReadonlyArray<AnyDataTransformImplementation> => [
   sortTransformImplementation,
-  defineTransformImplementation({
+  defineDataTransformImplementation({
     definition: summarizeTransformDefinition,
     apply: (rows, operation, context) =>
       runDataComputationAsync(computeSummarize(rows, operation, context, computation)),
   }),
-  defineTransformImplementation({
+  defineDataTransformImplementation({
     definition: selectTransformDefinition,
     apply: (rows, operation, context) => runDataComputationAsync(computeSelect(rows, operation, context, computation)),
   }),
-  defineTransformImplementation({
+  defineDataTransformImplementation({
     definition: annotateTransformDefinition,
     apply: (rows, operation, context) =>
       runDataComputationAsync(computeAnnotate(rows, operation, context, computation)),
   }),
   stackTransformImplementation,
-  defineTransformImplementation({
+  defineDataTransformImplementation({
     definition: binTransformDefinition,
     apply: (rows, operation, context) => runDataComputationAsync(computeBin(rows, operation, context, computation)),
   }),
   normalizeTransformImplementation,
   deriveIntervalTransformImplementation,
-  defineTransformImplementation({
+  defineDataTransformImplementation({
     definition: relateTransformDefinition,
     apply: (rows, operation, context) => runDataComputationAsync(computeRelate(rows, operation, context, computation)),
   }),
   jitterTransformImplementation,
   densityTransformImplementation,
-  defineTransformImplementation({
+  defineDataTransformImplementation({
     definition: smoothTransformDefinition,
     apply: (rows, operation, context) => runDataComputationAsync(computeSmooth(rows, operation, context, regression)),
   }),
@@ -548,15 +553,15 @@ export const createAsyncBuiltinTransformImplementations = (
 /**
  * 构建数据变换计算实现注册表，校验每个实现与已注册语义定义一一对应
  * @template TImplementation 自定义变换实现类型，默认限定为同步实现
- * @param definitions 已注册的变换语义定义映射；省略时使用 `resolveTransformRegistry()`
+ * @param definitions 已注册的变换语义定义映射；省略时使用 `resolveDataTransformRegistry()`
  * @param custom 自定义变换计算实现列表；省略时仅包含内置实现
  * @returns 名称到计算实现的映射，保留同步或异步结果类型
  * @throws {RetikzDataError} 实现重复注册、对应定义未注册，或关联的语义定义对象不一致
  */
-export const resolveTransformImplementationRegistry = <
-  TImplementation extends AnyTransformImplementation = AnySynchronousTransformImplementation,
+export const resolveDataTransformImplementationRegistry = <
+  TImplementation extends AnyDataTransformImplementation = AnyDataTransformImplementation<Array<DataRecord>>,
 >(
-  definitions: ReadonlyMap<string, AnyTransformDefinition> = resolveTransformRegistry(),
+  definitions: ReadonlyMap<string, AnyDataTransformDefinition> = resolveDataTransformRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
-): Map<string, TImplementation | AnySynchronousTransformImplementation> =>
-  buildImplementationRegistry(definitions, [...BUILTIN_TRANSFORM_IMPLEMENTATIONS, ...custom]);
+): Map<string, TImplementation | AnyDataTransformImplementation<Array<DataRecord>>> =>
+  buildImplementationRegistry(definitions, [...BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS, ...custom]);

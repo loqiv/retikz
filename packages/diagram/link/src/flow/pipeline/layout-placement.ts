@@ -1,18 +1,17 @@
-import type { CompositeCompileContext } from '@retikz/core';
+import type { CompositeLayoutContext } from '@retikz/core';
 import {
   createFlexLayout,
   createGridLayout,
   FlexLayoutDirection,
   LayoutAlignment,
   LayoutItemKind,
-  compileFlexLayout,
-  compileGridLayout,
-  intrinsicLayoutProposal,
+  layoutItemPlacementsKey,
 } from '@retikz/layout';
 import type { BoundsRect } from '@retikz/math';
 import { mergeBoundsRects } from '@retikz/math';
 
 import { createGroupBodyAllocation } from '../../_link';
+import { selectDiagramPart } from '../../_link/foundation/flex';
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
 import type {
   InputFlowLayoutElement,
@@ -147,7 +146,7 @@ const projectPlacementBounds = (
  * @returns 包含 `placeLayout` 方法的部分执行上下文
  */
 export const createFlowLayoutExecutionContext = (
-  context: CompositeCompileContext,
+  context: CompositeLayoutContext,
   flow: InputFlowLayoutComputation,
 ): Pick<FlowLayoutExecutionContext, 'placeLayout'> => ({
   placeLayout: input => {
@@ -197,14 +196,6 @@ export const createFlowLayoutExecutionContext = (
           }),
         });
 
-        const children = grid.children?.map(item => context.bindChild(item.child, [])) ?? [];
-        const compileContext: CompositeCompileContext = {
-          ...context,
-          shouldCaptureArtifacts: true,
-          proposal: intrinsicLayoutProposal('natural'),
-          selectSourceChild: path => children[path[1] as number],
-        };
-
         // 所有 relation 基于同一输入取最大标签尺寸，避免遍历顺序影响结果
         let rowGap = layout.gap.row;
         let columnGap = layout.gap.column;
@@ -242,17 +233,16 @@ export const createFlowLayoutExecutionContext = (
           }
         }
 
-        const artifact = compileGridLayout(
-          { ...grid, gap: { row: rowGap, column: columnGap } },
-          { ...compileContext, evaluation: { kind: 'layout' } },
-        ).artifact;
-        if (artifact === undefined) return placementFailure(input, 'GridLayout returned no placement artifact.');
+        const gridInput = { ...grid, gap: { row: rowGap, column: columnGap } };
+        const handle = selectDiagramPart(context, 'grid:' + JSON.stringify(gridInput), gridInput);
+        const placements = context.getChildProjection(handle, layoutItemPlacementsKey);
+        if (placements === undefined) return placementFailure(input, 'GridLayout returned no placement projection.');
 
         return projectPlacementBounds(
           input,
           {
-            bounds: artifact.container.allocationBounds,
-            elements: artifact.items.map(item => ({ id: item.key, bounds: item.allocationBounds })),
+            bounds: context.getAllocationBounds(handle),
+            elements: placements.map(item => ({ id: item.key, bounds: item.allocationBounds })),
           },
           flow,
         );
@@ -270,21 +260,15 @@ export const createFlowLayoutExecutionContext = (
           margin: element.margin,
         })),
       });
-      const children = flex.children?.map(item => context.bindChild(item.child, [])) ?? [];
-      const artifact = compileFlexLayout(flex, {
-        ...context,
-        shouldCaptureArtifacts: true,
-        evaluation: { kind: 'layout' },
-        proposal: intrinsicLayoutProposal('natural'),
-        selectSourceChild: path => children[path[1] as number],
-      }).artifact;
-      if (artifact === undefined) return placementFailure(input, 'FlexLayout returned no placement artifact.');
+      const handle = selectDiagramPart(context, 'flex:' + JSON.stringify(flex), flex);
+      const placements = context.getChildProjection(handle, layoutItemPlacementsKey);
+      if (placements === undefined) return placementFailure(input, 'FlexLayout returned no placement projection.');
 
       return projectPlacementBounds(
         input,
         {
-          bounds: artifact.container.allocationBounds,
-          elements: artifact.items.map(item => ({ id: item.key, bounds: item.allocationBounds })),
+          bounds: context.getAllocationBounds(handle),
+          elements: placements.map(item => ({ id: item.key, bounds: item.allocationBounds })),
         },
         flow,
       );

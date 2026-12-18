@@ -1,7 +1,6 @@
 import type { StrokePathResolution } from '../../../resolve';
 import { hasPreparedOverall } from '../../_shared';
 import type { RegisterPaint } from '../../resource';
-import { calculateBoundsOfPrimitives } from '../../scene';
 import {
   emitStrokeArrows,
   emitStrokeLabels,
@@ -9,7 +8,6 @@ import {
   emitInterruptedPathFragments,
   splitSubPathsForEndpointArrows,
 } from './decoration';
-import { wrapPathPrimitiveOutput } from './output';
 import type {
   CompiledStrokeAppearance,
   CompiledStrokePath,
@@ -60,27 +58,7 @@ export const emitStrokePath = (
     (layout.body.kind === 'continuous'
       ? splitSubPathsForEndpointArrows(layout.body.commands, getOrCreateAppearance(), arrows!.specs)
       : emitInterruptedPathFragments(layout.body.fragments, getOrCreateAppearance(), arrows!.specs));
-  const boundsPoints = [
-    ...layout.geometry.boundsPoints,
-    ...labels.boundsPoints,
-    ...layout.marks.map(mark => mark.placement.point),
-  ];
-  const markBounds =
-    marks.primitives.length === 0
-      ? undefined
-      : calculateBoundsOfPrimitives(marks.primitives, context.options?.resources?.() ?? { paints: [], clips: [] });
-  if (markBounds !== undefined)
-    boundsPoints.push(
-      [markBounds.x, markBounds.y],
-      [markBounds.x + markBounds.width, markBounds.y + markBounds.height],
-    );
-  const overall = wrapPathPrimitiveOutput({
-    path: canon,
-    primitive: body,
-    bodyPrimitives: [body, ...marks.primitives, ...labels.primitives],
-    boundsPoints,
-    round: context.round,
-  });
+  const overall = { primitives: [body, ...marks.primitives, ...labels.primitives], boundsPoints: layout.boundsPoints };
   return {
     ...prepared,
     body,

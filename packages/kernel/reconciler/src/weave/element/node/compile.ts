@@ -4,14 +4,13 @@ import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/founda
 import type { PropertyPath } from '@retikz/foundation';
 
 import type { CompileRuntime, SubtreeCompileContext } from '../../../execute';
-import { createNodeCompileContext, createNodeResolveContext } from '../../../execute';
 import {
-  isTextBlockEqual,
-  createWeaveObservation,
-  doWeaveReferencesMatch,
-  restoreWeaveResources,
-  retainWeaveReads,
-} from '../../shared';
+  createNodeCompileContext,
+  createNodeResolveContext,
+  doReferencesMatch,
+  findNodeMeasurement,
+} from '../../../execute';
+import { isTextBlockEqual, createWeaveObservation, restoreWeaveResources, retainWeaveReads } from '../../shared';
 import type { WeaveObservation, WeaveStages, WeaveNodeState, WeaveReferenceRead } from '../../shared';
 import {
   isCanonicalNodeEqual,
@@ -48,7 +47,7 @@ export const compileWeaveNode = (
   else evaluatePosition(position, context.positionContext);
   const old = previous.compiled;
   const sameLabels = previous.canon.labels === canon.labels;
-  // 锚点放置可读取标签布局；标签变化时不沿用依赖旧标签的最终位置
+  // 仅直接坐标在标签变化时无须重复核验引用
   const stablePlacement = sameLabels || Array.isArray(position);
   const sameLabel = canon.labels.map(
     (label, index) => sameLabels || isJsonStructurallyEqual(previous.canon.labels[index], label),
@@ -58,6 +57,7 @@ export const compileWeaveNode = (
     : {
         content: old.layout.content,
         frame: old.layout.frame,
+        allocationPoints: stablePlacement ? old.layout.allocationPoints : undefined,
         placement: stablePlacement ? old.layout.placement : undefined,
         labels: canon.labels.map((label, index) =>
           sameLabel[index]
@@ -142,7 +142,7 @@ export const executeWeaveNode = (
 
   // 2. 核对引用、编译上下文与解析结果，并要求新旧诊断均允许整体复用
   const referencesValid =
-    previousCompile !== undefined && doWeaveReferencesMatch(previousReads, runtime.state.execution.namespaceStack);
+    previousCompile !== undefined && doReferencesMatch(previousReads, runtime.state.execution.namespaceStack);
   const sameProposal =
     previousCompile !== undefined && isJsonStructurallyEqual(previousCompile.context.proposal, compileInputs.proposal);
   const canRetain =
@@ -178,16 +178,22 @@ export const executeWeaveNode = (
     before !== undefined && previousCompile !== undefined && previousCompile.diagnostics.length === 0 && sameProposal
       ? { canon: before, compiled: previousCompile.value }
       : undefined;
+  const measured =
+    reusable === undefined
+      ? findNodeMeasurement(runtime, child, context.inheritance, context.layout?.childProposal)
+      : undefined;
   const compiled = runtime.state.execution.namespaceStack.observeReferences(observation.read, () =>
-    compileWeaveNode(
-      canon,
-      createNodeCompileContext(observation.runtime, canon, path, context),
-      reusable,
-      referencesValid && canRetain,
-      previousCompile && (previousCompile.resources.paints.length || previousCompile.resources.clips.length)
-        ? primitives => restoreWeaveResources(observation.runtime, previousCompile.resources, primitives)
-        : undefined,
-    ),
+    measured !== undefined
+      ? compileNode(canon, createNodeCompileContext(observation.runtime, canon, path, context), measured)
+      : compileWeaveNode(
+          canon,
+          createNodeCompileContext(observation.runtime, canon, path, context),
+          reusable,
+          referencesValid && canRetain,
+          previousCompile && (previousCompile.resources.paints.length || previousCompile.resources.clips.length)
+            ? primitives => restoreWeaveResources(observation.runtime, previousCompile.resources, primitives)
+            : undefined,
+        ),
   );
   // 局部复用可能跳过原有读取，保留仍有效的依赖事实
   if (canRetain && referencesValid && reusable !== undefined) retainWeaveReads(observation.reads, previousReads);

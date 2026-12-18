@@ -56,10 +56,15 @@ The demo below wires a Promise-based provider for built-in `sort`. All three exe
 External implementations must reference the exact same Definition object—not merely a matching `kind` string:
 
 ```ts
-import { applyTransforms, BuiltinDataTransform, resolveTransformRegistry, SortTransformSchema } from '@retikz/data';
+import {
+  applyDataTransforms,
+  BuiltinDataTransform,
+  resolveDataTransformRegistry,
+  SortTransformSchema,
+} from '@retikz/data';
 import type { DataTransformImplementationProvider } from '@retikz/data';
 
-const sortDefinition = resolveTransformRegistry().get(BuiltinDataTransform.Sort);
+const sortDefinition = resolveDataTransformRegistry().get(BuiltinDataTransform.Sort);
 ```
 
 </DocStep>
@@ -87,7 +92,7 @@ const provider: DataTransformImplementationProvider<never> = {
           if (input.kind !== 'result') throw new Error('Expected canonical rows');
           await Promise.resolve();
           return {
-            rows: applyTransforms(input.result.rows, [operation]).rows,
+            rows: applyDataTransforms(input.result.rows, [operation]).rows,
             model: input.result.model,
           };
         },

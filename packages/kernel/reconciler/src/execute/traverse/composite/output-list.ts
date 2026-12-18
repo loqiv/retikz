@@ -2,15 +2,14 @@ import type {
   CompositeCompileScopeProperties,
   CompositeOutputPatch,
   CompositeOutputChild,
-  CompositeReplayWrapper,
   IRChild,
   IRScopeProperties,
 } from '@retikz/core';
 import { hasPropertyPathPrefix } from '@retikz/foundation';
 
-import type { CompositeReplayDeclaration, ProvidedInputs } from '../../runtime';
+import type { CompositeReplayDeclaration, CompositeReplayWrapper, ProvidedInputs } from '../../runtime';
 
-// 作者声明快照；运行时句柄在捕获时已转换为可重新物化的值
+/** 作者声明快照，运行时句柄在捕获时已转换为可重新物化的值 */
 export type Declaration = {
   key?: string;
   nestedIds?: ReadonlyMap<string, number>;
@@ -27,9 +26,10 @@ export type Declaration = {
     | { kind: 'replay'; probe: CompositeReplayDeclaration; wrapper?: CompositeReplayWrapper };
 };
 
-/** 固定大小的输出页；替换不复制同父 key 索引 */
+/** 固定大小的输出页，替换不复制同父 key 索引 */
 export const compositePageSize = 32;
-// 每个容器维护自己的兄弟 key 与子树 Scope 索引
+
+/** 每个容器维护的兄弟 key、子树 Scope 与绘图 id 索引 */
 export type CompositeOutputList = {
   pages: Array<Array<Declaration>>;
   duplicates?: ReadonlySet<string>;
@@ -44,23 +44,30 @@ export type CompositeOutputList = {
 };
 
 type Fail = (reason: string) => never;
+
 type Scope = Extract<Declaration['value'], { children: CompositeOutputList }>;
+
 const scopeOf = ({ value }: Declaration): Scope | undefined =>
   value.kind === 'scope' || value.kind === 'irScope' ? value : undefined;
+
 const itemAt = ({ pages }: CompositeOutputList, index: number) =>
   pages[Math.floor(index / compositePageSize)][index % compositePageSize];
+
 const emptyIndex: ReadonlyMap<string, number> = new Map();
+
 const idOf = ({ value }: Declaration) => {
   if (value.kind === 'scope' || value.kind === 'irScope') return value.props.id;
   return value.kind === 'replay' ? value.probe.child.id : value.child.id;
 };
+
 const containsAuthor = (item: Declaration) => {
   const value = item.value;
   if (value.kind === 'scope' || value.kind === 'irScope') return !!value.children.authors?.size;
   if (value.kind === 'replay' || value.kind === 'bound') return true;
   return 'namespace' in value.child;
 };
-// 绑定和重放的原始 Scope 保持不透明，其内部声明仍参与场景 id 遮蔽
+
+/** 收集绑定和重放原始 Scope 内部声明的绘图 id，保持不透明但仍参与场景 id 遮蔽 */
 export const opaqueDescendantIds = (child: IRChild): Map<string, number> | undefined => {
   let ids: Map<string, number> | undefined;
   const visit = (item: IRChild) => {
@@ -73,6 +80,7 @@ export const opaqueDescendantIds = (child: IRChild): Map<string, number> | undef
   visit(child);
   return ids;
 };
+
 const indexIds = (pages: ReadonlyArray<ReadonlyArray<Declaration>>) => {
   let ids: Map<string, number> | undefined;
   let index = 0;
@@ -109,7 +117,7 @@ const indexScopeKeys = (pages: CompositeOutputList['pages'], fail: Fail): Readon
   return keys ?? emptyIndex;
 };
 
-// 结构改动只重排当前容器；相同位置、相同声明的完整页继续复用
+/** 按页打包输出声明并复用未变化页，同时重建兄弟 key 与 id 索引 */
 export const packOutputList = (
   items: ReadonlyArray<Declaration>,
   fail: Fail,
@@ -147,7 +155,7 @@ export const packOutputList = (
   };
 };
 
-// 诊断描述最终候选树；没有冲突的树直接跳过，包括空补丁更新
+/** 上报最终候选树中的重复兄弟 key 诊断，无冲突树直接跳过 */
 export const reportOutputKeyWarnings = (list: CompositeOutputList, warn: (message: string) => void) => {
   if (!list.hasDuplicateKeys) return;
   for (const key of list.duplicates ?? []) warn('duplicate sibling key: ' + key);
@@ -158,7 +166,7 @@ export const reportOutputKeyWarnings = (list: CompositeOutputList, warn: (messag
     }
 };
 
-// 将嵌套作者的发布归到外层第一个不透明声明，不开放其私有子项
+/** 将嵌套作者的发布归到外层第一个不透明声明，不开放其私有子项 */
 export const nestedOwnerAt = (
   list: CompositeOutputList,
   path: ReadonlyArray<{ index: number }>,
@@ -169,7 +177,7 @@ export const nestedOwnerAt = (
   return scope && depth + 1 < path.length ? nestedOwnerAt(scope.children, path, depth + 1) : item;
 };
 
-// 所有嵌套结果就绪后统一更新索引，每个受影响的页最多复制一次
+/** 所有嵌套结果就绪后统一更新索引，每个受影响的页最多复制一次 */
 export const attachNestedIds = (
   list: CompositeOutputList,
   publications: ReadonlyMap<Declaration, ReadonlyMap<string, number>>,
@@ -199,10 +207,12 @@ export const attachNestedIds = (
 };
 
 type Slot = { list: CompositeOutputList; path: Array<number>; index: number };
+
 type Selection = Extract<CompositeOutputPatch, { kind: 'move' }>['from'];
+
 type Placement = Extract<CompositeOutputPatch, { kind: 'move' }>['to'];
 
-// 只复制写过的目录和页，失败时丢弃本批候选；不修改已提交基线
+/** 在候选输出上顺序应用增量补丁，仅复制受影响的目录和页且不改写已提交基线 */
 export const applyOutputPatches = (
   previous: CompositeOutputList,
   patches: ReadonlyArray<CompositeOutputPatch>,

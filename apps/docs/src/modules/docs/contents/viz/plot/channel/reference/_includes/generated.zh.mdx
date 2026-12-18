@@ -1663,7 +1663,7 @@ export declare const markChannelEncoding: (mark: IRPlotMark, target: string) => 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PlotFieldCollector"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={203}>PlotFieldCollector</ApiSourceLink>
+#### <ApiSourceLink label={"PlotFieldCollector"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={202}>PlotFieldCollector</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1675,7 +1675,7 @@ export declare const markChannelEncoding: (mark: IRPlotMark, target: string) => 
 | ------------ | ------------------------------------------------- | ------ | --------------------------------------------------- |
 | `addChannel` | `(channel?: IRPlotChannel) => void`               | —      | 加入编码引用的字段路径，固定属性不经过字段收集器    |
 | `addField`   | `(field?: string) => void`                        | —      | 加入一个字段名；undefined 表示该位置没有字段引用    |
-| `addFields`  | `(...fields: Array<string \| undefined>) => void` | —      | 批量登记多个字段名；其中的 `undefined` 会被自动忽略 |
+| `addFields`  | `(...fields: Array<string \| undefined>) => void` | —      | 批量加入多个字段名；其中的 `undefined` 会被自动忽略 |
 
 </ApiTable>
 
@@ -1684,8 +1684,9 @@ export declare const markChannelEncoding: (mark: IRPlotMark, target: string) => 
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type PlotFieldCollector = Pick<FieldCollector, 'addFields'> & {
+export type PlotFieldCollector = {
   addField: (field?: string) => void;
+  addFields: (...fields: Array<string | undefined>) => void;
   addChannel: (channel?: IRPlotChannel) => void;
 };
 ```

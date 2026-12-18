@@ -1,5 +1,5 @@
-import type { AnyTransformDefinition, TransformContext, IRDataTransformDeclaration } from '@retikz/data';
-import { collectTransformFields, resolveTransformRegistry } from '@retikz/data';
+import type { AnyDataTransformDefinition, DataTransformContext, IRDataTransformDeclaration } from '@retikz/data';
+import { collectDataTransformFields, resolveDataTransformRegistry } from '@retikz/data';
 
 import type { AnyMarkDefinition } from '../providers';
 import { createFieldCollector, MARK_REGISTRY } from '../providers';
@@ -16,21 +16,23 @@ const collectTransformPipelineFields = (
   transforms: ReadonlyArray<IRDataTransformDeclaration>,
   initialDerived: ReadonlySet<string>,
   sourceFields: Set<string>,
-  transformRegistry: ReadonlyMap<string, AnyTransformDefinition>,
-  transformContext?: TransformContext,
+  dataTransformRegistry: ReadonlyMap<string, AnyDataTransformDefinition>,
+  transformContext?: DataTransformContext,
 ): Set<string> => {
   const derived = new Set(initialDerived);
 
   for (const { operation: transform } of transforms) {
-    const inputs = new Set<string>();
-    const outputs = new Set<string>();
-    collectTransformFields(transform, createFieldCollector(inputs), outputs, transformRegistry, transformContext);
+    const { inputFields, derivedOutputs } = collectDataTransformFields(
+      transform,
+      dataTransformRegistry,
+      transformContext,
+    );
 
-    for (const input of inputs) {
+    for (const input of inputFields) {
       if (!derived.has(input)) sourceFields.add(input);
     }
 
-    for (const output of outputs) derived.add(output);
+    for (const output of derivedOutputs) derived.add(output);
   }
 
   return derived;
@@ -39,16 +41,16 @@ const collectTransformPipelineFields = (
 /** 收集 plot spec 引用的外部源字段；派生字段会被排除，不参与 data.model strict 校验 */
 export const collectSourceFields = (
   spec: IRPlot,
-  transformRegistry: ReadonlyMap<string, AnyTransformDefinition> = resolveTransformRegistry(),
+  dataTransformRegistry: ReadonlyMap<string, AnyDataTransformDefinition> = resolveDataTransformRegistry(),
   markRegistry: Readonly<Record<IRPlotMark['type'], AnyMarkDefinition>> = MARK_REGISTRY,
-  transformContext?: TransformContext,
+  transformContext?: DataTransformContext,
 ): Set<string> => {
   const fields = new Set<string>();
   const plotDerived = collectTransformPipelineFields(
     spec.transform ?? [],
     new Set(),
     fields,
-    transformRegistry,
+    dataTransformRegistry,
     transformContext,
   );
 
@@ -57,7 +59,7 @@ export const collectSourceFields = (
       markTransformOf(mark) ?? [],
       plotDerived,
       fields,
-      transformRegistry,
+      dataTransformRegistry,
       transformContext,
     );
     const markFields = new Set<string>();

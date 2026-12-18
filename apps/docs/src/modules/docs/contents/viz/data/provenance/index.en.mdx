@@ -12,11 +12,11 @@ Sorting shuffles row positions, and grouped summarization collapses many detail 
 
 ## Getting started
 
-Enable `provenance: true` on `applyTransforms` (or `applyTransformsToDataView`) to attach row source indices, and `lineage: true` to record default execution events:
+Enable `provenance: true` on `applyDataTransforms` (or `applyDataTransformsToDataView`) to attach row source indices, and `lineage: true` to record default execution events:
 
 ```ts
 import type { IRDataTransform } from '@retikz/data';
-import { applyTransforms, readSourceIndices } from '@retikz/data';
+import { applyDataTransforms, readSourceIndices } from '@retikz/data';
 
 const sourceRows = [
   { region: 'East', period: 1, revenue: 3 },
@@ -35,7 +35,7 @@ const operations: Array<IRDataTransform> = [
   },
 ];
 
-const { rows, lineage } = applyTransforms(sourceRows, operations, { provenance: true, lineage: true });
+const { rows, lineage } = applyDataTransforms(sourceRows, operations, { provenance: true, lineage: true });
 const indices = readSourceIndices(rows[0]); // [2, 3], the two original West rows
 const details = indices?.map(index => sourceRows[index]);
 console.log(details, lineage?.events);
@@ -111,7 +111,7 @@ By default, events are returned in `lineage.events`. Supply `sink` to stream eve
 />
 
 ```ts
-const result = applyTransforms(sourceRows, operations, {
+const result = applyDataTransforms(sourceRows, operations, {
   provenance: true,
   lineage: {
     sink: event => console.log(event),

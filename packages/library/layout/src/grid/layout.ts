@@ -1,15 +1,16 @@
-import type { LayoutChildResult } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension } from '@retikz/core';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import type { IRLayoutTrackSize, KeyedLayoutItem, LayoutAxisSpan } from '../_layout';
 import { LayoutAlignmentWithBaseline, compensatedLayoutSum, structuralGuideOffsetOf } from '../_layout';
+import type { ItemGeometry } from '../_layout/group';
+import type { SelectedItem } from '../_layout/layout-session';
 import type { CanonicalGridLayoutItem } from './resolve';
 
 /** 已分配行列轨道、等待尺寸测量与最终定位的网格子项 */
 export type MeasuredGridItem = {
   /** 已补齐标识与默认值的作者子项配置 */
-  authored: KeyedLayoutItem<CanonicalGridLayoutItem>;
+  authored: KeyedLayoutItem<Omit<CanonicalGridLayoutItem, 'child'>>;
   /** 子项在作者声明列表中的零基索引 */
   sourceIndex: number;
   /** 起始列轨道的零基索引 */
@@ -23,7 +24,7 @@ export type MeasuredGridItem = {
 };
 
 /** 已完成最终尺寸试算与坐标定位的网格子项 */
-export type PlacedGridItem = Omit<MeasuredGridItem, 'authored'> & {
+export type PlacedGridItem<TResult extends ItemGeometry = SelectedItem> = Omit<MeasuredGridItem, 'authored'> & {
   /** 展开为四边数值的子项外边距 */
   margin: BoundsInsets;
   /** 子项在容器局部坐标系中解析后的槽位矩形 */
@@ -31,7 +32,7 @@ export type PlacedGridItem = Omit<MeasuredGridItem, 'authored'> & {
   /** 生效的垂直对齐方式 */
   alignment: LayoutAlignmentWithBaseline;
   /** 最终定位阶段试算得到的子项布局结果 */
-  result: LayoutChildResult;
+  result: TResult;
   /** 将子项内容放置到最终位置的二维平移量 */
   translation: { x: number; y: number };
 };
@@ -102,7 +103,7 @@ export const gridSpanRange = (tracks: ReadonlyArray<LayoutAxisSpan>, start: numb
  * @returns 包含行高及可选首末基线偏移量的行度量结果
  */
 export const calculateGridRowMetrics = (
-  participants: ReadonlyArray<Pick<PlacedGridItem, 'alignment' | 'margin' | 'result'>>,
+  participants: ReadonlyArray<Pick<PlacedGridItem<ItemGeometry>, 'alignment' | 'margin' | 'result'>>,
 ): GridRowMetrics => {
   let ordinary = 0;
   let firstAscent = 0;

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
 import { Layout, Node, Scope, Text, ThemeProvider } from '../../../src';
+import { emptyFixtureLayout } from '../../helpers/layout-fixture';
 import { mountedMarkup } from '../../helpers/mounted-markup';
 
 const testThemeDefinitions = ['academic', 'vibrant', 'clean'].map(name =>
@@ -25,7 +26,9 @@ const themedBox = defineComposite({
     namespace: literal('theme-test'),
     type: literal('box'),
   }),
-  compile: (_node, context) => ({
+  prepare: source => source,
+  layout: emptyFixtureLayout,
+  compose: (_node, _layout, context) => ({
     children: [
       {
         type: 'node',
@@ -76,7 +79,9 @@ const themeProbe = defineComposite({
     namespace: literal('theme-test'),
     type: literal('probe'),
   }),
-  compile: (_node, context) => {
+  prepare: source => source,
+  layout: emptyFixtureLayout,
+  compose: (_node, _layout, context) => {
     const styleColor =
       context.theme.name === 'clean'
         ? '#layout-style'

@@ -3,21 +3,21 @@ import { object } from 'zod';
 
 import type { DataRecord } from '../../src';
 import {
-  applyTransforms as applyDataTransforms,
-  defineTransform,
+  applyDataTransforms,
+  defineDataTransform,
   readSourceIndices,
   tagSourceIndex,
-  resolveTransformRegistry,
-  TransformSchema,
+  resolveDataTransformRegistry,
+  DataTransformSchema,
 } from '../../src';
 
-const applyTransforms = (
+const runTransformRows = (
   rows: Array<DataRecord>,
   operations?: Parameters<typeof applyDataTransforms>[1],
   options?: Parameters<typeof applyDataTransforms>[2],
 ): Array<DataRecord> => applyDataTransforms(rows, operations, options).rows;
 
-const densityOperation = (operation: unknown) => TransformSchema.parse(operation);
+const densityOperation = (operation: unknown) => DataTransformSchema.parse(operation);
 
 describe('密度变换 schema（契约）', () => {
   it('接受密度变换并保留 JSON 往返', () => {
@@ -34,24 +34,24 @@ describe('密度变换 schema（契约）', () => {
       },
     };
 
-    expect(TransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
+    expect(DataTransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
   });
 
   it('拒绝具有有用的 zod 错误的畸形密度 JSON', () => {
     expect(() =>
-      TransformSchema.parse({
+      DataTransformSchema.parse({
         kind: 'density',
         params: { field: 'value', sampleCount: 1, xAs: 'x', densityAs: 'density' },
       }),
     ).toThrow();
     expect(() =>
-      TransformSchema.parse({
+      DataTransformSchema.parse({
         kind: 'density',
         params: { field: 'value', extent: [4, 4], xAs: 'x', densityAs: 'density' },
       }),
     ).toThrow();
     expect(() =>
-      TransformSchema.parse({
+      DataTransformSchema.parse({
         kind: 'density',
         params: {
           field: 'value',
@@ -73,7 +73,7 @@ describe('密度变换行为（契约）', () => {
   ];
 
   it('计算显式范围内的显式带宽密度样本', () => {
-    const out = applyTransforms(rows.slice(0, 2), [
+    const out = runTransformRows(rows.slice(0, 2), [
       densityOperation({
         kind: 'density',
         params: {
@@ -97,7 +97,7 @@ describe('密度变换行为（契约）', () => {
   });
 
   it('默认使用 Silverman 带宽并发出排序样本', () => {
-    const out = applyTransforms(
+    const out = runTransformRows(
       [{ value: 0 }, { value: 1 }, { value: 2 }, { value: 4 }, { value: 8 }],
       [densityOperation({ kind: 'density', params: { field: 'value', xAs: 'densityX', densityAs: 'density' } })],
     );
@@ -113,7 +113,7 @@ describe('密度变换行为（契约）', () => {
   });
 
   it('独立计算每个组的密度并保留组键', () => {
-    const out = applyTransforms(rows, [
+    const out = runTransformRows(rows, [
       densityOperation({
         kind: 'density',
         params: {
@@ -141,7 +141,7 @@ describe('密度变换行为（契约）', () => {
   });
 
   it('允许单值和同值组的显式带宽', () => {
-    const single = applyTransforms(
+    const single = runTransformRows(
       [{ value: 5 }],
       [
         densityOperation({
@@ -160,7 +160,7 @@ describe('密度变换行为（契约）', () => {
     expect(single.map(row => row.x)).toEqual([2, 5, 8]);
     expect(single[1].d).toBeGreaterThan(single[0].d as number);
 
-    const identical = applyTransforms(
+    const identical = runTransformRows(
       [{ value: 4 }, { value: 4 }],
       [
         densityOperation({
@@ -181,19 +181,19 @@ describe('密度变换行为（契约）', () => {
 
   it('当无法计算默认 Silverman 带宽时，会失败', () => {
     expect(() =>
-      applyTransforms(
+      runTransformRows(
         [{ value: 5 }],
         [densityOperation({ kind: 'density', params: { field: 'value', xAs: 'x', densityAs: 'd' } })],
       ),
     ).toThrow(/bandwidth|sample/i);
     expect(() =>
-      applyTransforms(
+      runTransformRows(
         [{ value: 5 }, { value: 5 }],
         [densityOperation({ kind: 'density', params: { field: 'value', xAs: 'x', densityAs: 'd' } })],
       ),
     ).toThrow(/bandwidth|identical/i);
     expect(() =>
-      applyTransforms(
+      runTransformRows(
         [{ value: 'NA' }],
         [densityOperation({ kind: 'density', params: { field: 'value', xAs: 'x', densityAs: 'd' } })],
       ),
@@ -202,7 +202,7 @@ describe('密度变换行为（契约）', () => {
 
   it('记录组级种源索引', () => {
     const tagged = tagSourceIndex(rows);
-    const out = applyTransforms(tagged, [
+    const out = runTransformRows(tagged, [
       densityOperation({
         kind: 'density',
         params: {
@@ -250,12 +250,12 @@ describe('密度变换行为（契约）', () => {
   });
 
   it('拒绝自定义变换注册与密度的冲突', () => {
-    const collision = defineTransform({
+    const collision = defineDataTransform({
       kind: 'density',
       paramsSchema: object({}),
       outputModel: () => ({ kind: 'preserve', outputs: [] }),
     });
 
-    expect(() => resolveTransformRegistry([collision])).toThrow(/duplicate transform registration/i);
+    expect(() => resolveDataTransformRegistry([collision])).toThrow(/duplicate transform registration/i);
   });
 });

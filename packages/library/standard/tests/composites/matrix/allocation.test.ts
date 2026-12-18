@@ -1,5 +1,6 @@
-import type { AnyCompositeDefinition, IRChild, LayoutChildResult, LayoutProposal } from '@retikz/core';
-import { ChildSchema, CompositeBaseSchema, defineComposite, LayoutChildProbeKind } from '@retikz/core';
+import type { CompositeLayout, CompositeLayoutResult, LayoutChildHandle } from '@retikz/core';
+import type { AnyCompositeDefinition, IRChild, LayoutProposal } from '@retikz/core';
+import { ChildSchema, CompositeBaseSchema, defineComposite } from '@retikz/core';
 import { pathClipDefinition } from '@retikz/extension';
 import { intrinsicLayoutProposal } from '@retikz/layout';
 import { describe, expect, it } from 'vitest';
@@ -14,7 +15,11 @@ const compile = (
   proposal: LayoutProposal = intrinsicLayoutProposal('natural'),
   extra: Array<AnyCompositeDefinition> = [],
 ) => {
-  let observed: LayoutChildResult | undefined;
+  let observed:
+    | (Pick<CompositeLayout<undefined>, 'allocationBounds' | 'alignmentGuides'> & {
+        slotSize: { width: number; height: number };
+      })
+    | undefined;
   const harness = defineComposite({
     namespace: 'cell-test',
     type: 'harness',
@@ -23,14 +28,25 @@ const compile = (
       type: literal('harness'),
       child: ChildSchema,
     }),
-    compile: (node, context) => {
-      const probe = context.layoutChild(node.child, proposal);
-      if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-
-      observed = probe.result;
-
-      return { children: [context.replay(probe.result)] };
+    prepare: (_, ctx) => ctx.getOrCreateChild('subject', () => ctx.selectSourceChild(['child'])),
+    layout: (handle, _, ctx): CompositeLayoutResult<LayoutChildHandle> => {
+      const probe = ctx.tryLayoutChild(handle, proposal);
+      if (probe.kind === 'failed') return ctx.raise(probe.failure);
+      const selected = probe.result;
+      const allocationBounds = ctx.getAllocationBounds(selected);
+      observed = {
+        allocationBounds,
+        slotSize: ctx.getSlotSize(selected),
+        alignmentGuides: ctx.getAlignmentGuides(selected),
+      };
+      return {
+        kind: 'layout',
+        layout: { allocationBounds, placements: [{ layout: selected }], outputInput: selected },
+      };
     },
+    compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+      children: [ctx.placeChild(outputInput)],
+    }),
   });
   const scene = compileTestResult(
     { type: 'scene', version: 1, children: [{ namespace: 'cell-test', type: 'harness', child }] },

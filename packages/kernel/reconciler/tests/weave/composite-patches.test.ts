@@ -7,6 +7,7 @@ import { boolean, literal, string } from 'zod';
 import { CompileElementExecutor } from '../../src/execute';
 import { WeaveManager } from '../../src/weave';
 import { compileTestSnapshot } from '../helpers/compilation';
+import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 it('普通输出的 key 不进入图元编译，嵌套作者可读取自身 key', () => {
   const body = Object.freeze({ type: 'node' as const, key: 'body', text: '正文' });
@@ -14,7 +15,9 @@ it('普通输出的 key 不进入图元编译，嵌套作者可读取自身 key'
     namespace: 'test',
     type: 'domain-key',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('domain-key'), key: string() }),
-    compile: ({ key }) => ({
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: ({ key }) => ({
       children: [{ type: 'scope', id: 'shared', key: 'same-scope', children: [{ type: 'node', text: key }] }],
     }),
   });
@@ -22,7 +25,9 @@ it('普通输出的 key 不进入图元编译，嵌套作者可读取自身 key'
     namespace: 'test',
     type: 'inline',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('inline') }),
-    compile: () => ({
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: () => ({
       children: [
         {
           type: 'scope',
@@ -53,7 +58,9 @@ it('按同父 key 更新嵌套正文；回滚后仍基于上次成功输出', ()
     namespace: 'test',
     type: 'patch',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('patch'), red: boolean() }),
-    compile: ({ red }, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: ({ red }, _layout, ctx) => {
       const body = { type: 'node' as const, text: 'B', style: { fill: red ? 'red' : 'blue' } };
       if (ctx.canPatch) return { patches: [{ kind: 'replace', parent: 'B', target: 'body', content: body }] };
       return {
@@ -97,7 +104,9 @@ it('同父重排使用显式身份，后续补丁仍写入原来的 B', () => {
       order: string(),
       patch: boolean(),
     }),
-    compile: ({ order, patch }, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: ({ order, patch }, _layout, ctx) => {
       const node = (id: string) => ({ type: 'node' as const, text: patch && id === 'B' ? 'changed' : id });
       if (ctx.canPatch && patch) return { patches: [{ kind: 'replace', target: 'B', content: node('B') }] };
       return { children: Array.from(order, id => ({ ...node(id), key: id })) };
@@ -141,7 +150,9 @@ it.each(['missing', 'cycle', 'missing-anchor', 'boundary', 'no-baseline', 'repla
       namespace: 'test',
       type: 'invalid',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('invalid'), invalid: boolean() }),
-      compile: ({ invalid }, ctx) => {
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: ({ invalid }, _layout, ctx) => {
         const child = { type: 'node' as const, text: 'body' };
         if (reason === 'no-baseline') return { patches: [] };
         if (!invalid)
@@ -170,7 +181,9 @@ it.each(['missing', 'cycle', 'missing-anchor', 'boundary', 'no-baseline', 'repla
       namespace: 'test',
       type: 'nested',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('nested') }),
-      compile: () => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({
         children: [{ type: 'scope', key: 'nested-only', children: [{ type: 'node', text: 'private' }] }],
       }),
     });
@@ -201,7 +214,9 @@ it.each(['context', 'raw-keyed', 'raw-index'])('%s：首次深层替换只访问
     namespace: 'test',
     type: 'pages',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('pages'), red: boolean() }),
-    compile: ({ red }, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: ({ red }, _layout, ctx) => {
       const node = (i: number) => ({
         type: 'node' as const,
         text: String(i),
@@ -266,17 +281,32 @@ it('空补丁沿用声明，但重新解析外部锚点；重放不保存上次�
     namespace: 'test',
     type: 'reader',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('reader') }),
-    compile: (_, ctx) => {
+    prepare: source => source,
+    layout: (_, request, ctx) => {
+      const probe = ctx.tryLayoutChild(
+        ctx.getOrCreateChild('child:0', () => ({
+          type: 'node',
+          text: 'B',
+          position: { of: 'anchor', direction: 'right' },
+        })),
+        naturalLayoutProposal,
+      );
+      if (probe.kind === 'failed') return ctx.raise(probe.failure);
+      return {
+        kind: 'layout',
+        layout: {
+          allocationBounds: ctx.getAllocationBounds(probe.result),
+          placements: [{ layout: probe.result }],
+          outputInput: undefined,
+        },
+      };
+    },
+    compose: (_ir, chosen, ctx) => {
       if (ctx.canPatch) {
         patchCalls++;
         return { patches: [] };
       }
-      const probe = ctx.layoutChild(
-        { type: 'node', text: 'B', position: { of: 'anchor', direction: 'right' } },
-        naturalLayoutProposal,
-      );
-      if (probe.kind === 'failed') return ctx.raise(probe.failure);
-      return { children: [ctx.keyed('B', ctx.replay(probe.result))] };
+      return { children: [ctx.keyed('B', ctx.placeChild(chosen.placements![0].layout))] };
     },
   });
   const anchor = (x: number): IRCoordinate => ({ type: 'coordinate', id: 'anchor', position: [x, 0] });
@@ -306,7 +336,9 @@ it('位置地址可替换未标记子项并改变类型；强制全算不暴露�
     namespace: 'test',
     type: 'index',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('index'), changed: boolean() }),
-    compile: ({ changed }, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: ({ changed }, _layout, ctx) => {
       seen.push(ctx.canPatch);
       const child = changed
         ? { type: 'coordinate' as const, id: 'new', position: [0, 0] as [number, number] }
@@ -340,7 +372,9 @@ it('重排后默认 key 与相同的显式 key 匹配，不混用其它父级的
     namespace: 'test',
     type: 'slots',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('slots'), swap: boolean() }),
-    compile: ({ swap }, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: ({ swap }, _layout, ctx) => {
       const body = (text: string) => ctx.createScope({}, [{ type: 'node', key: 'body', text }]);
       const first = swap ? ctx.keyed('0', body('first')) : body('first');
       const second = ctx.keyed('B', body('second'));
@@ -382,7 +416,9 @@ it('结构补丁按候选树顺序寻址；跨父移动继承目标布局，失�
     namespace: 'test',
     type: 'structural',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('structural'), step: string() }),
-    compile: ({ step }, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: ({ step }, _layout, ctx) => {
       const original = step === 'start';
       const destination = (children: Array<IRChild>) =>
         ctx.createScope({ id: 'right', key: 'right', transforms: [{ kind: 'translate', x: 17, y: 8 }] }, children);
@@ -453,7 +489,9 @@ it('重复 key 只告警；局部 key 和全局 id 均取最后一项，删除�
     namespace: 'test',
     type: 'duplicates',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('duplicates'), updated: boolean() }),
-    compile: ({ updated }, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: ({ updated }, _layout, ctx) => {
       if (!ctx.canPatch) return { children: updated ? [node('final'), node('new')] : [node('first'), node('second')] };
       return {
         patches: [
@@ -488,13 +526,32 @@ it.each(['source', 'other-author', 'nested', 'insert-nested', 'replay', 'bound',
       namespace: 'test',
       type: 'foreign',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('foreign') }),
-      compile: () => ({ children: [{ type: 'path', id: 'shared', children: [] }] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [{ type: 'path', id: 'shared', children: [] }] }),
     });
     const writer = defineComposite({
       namespace: 'test',
       type: 'writer',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('writer'), edit: boolean() }),
-      compile: ({ edit }, ctx) => {
+      prepare: source => source,
+      layout: (_value, _req, ctx) => {
+        if (mode !== 'replay') return emptyFixtureLayout();
+        const probe = ctx.tryLayoutChild(
+          ctx.getOrCreateChild('child:0', () => other),
+          naturalLayoutProposal,
+        );
+        if (probe.kind === 'failed') return ctx.raise(probe.failure);
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: ctx.getAllocationBounds(probe.result),
+            placements: [{ layout: probe.result }],
+            outputInput: undefined,
+          },
+        };
+      },
+      compose: ({ edit }, chosen, ctx) => {
         if (edit && ctx.canPatch && mode === 'insert-nested')
           return {
             patches: [
@@ -510,9 +567,7 @@ it.each(['source', 'other-author', 'nested', 'insert-nested', 'replay', 'bound',
                 : [{ kind: 'remove', id: 'shared' }],
           };
         if (mode === 'replay') {
-          const probe = ctx.layoutChild(other, naturalLayoutProposal);
-          if (probe.kind === 'failed') return ctx.raise(probe.failure);
-          return { children: [{ type: 'node', id: 'shared' }, ctx.replay(probe.result)] };
+          return { children: [{ type: 'node', id: 'shared' }, ctx.placeChild(chosen.placements![0].layout)] };
         }
         if (mode === 'bound')
           return {
@@ -576,7 +631,9 @@ it('多选删除按操作开始时的地址去重，各容器的下标互不漂�
     namespace: 'test',
     type: 'batch-delete',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('batch-delete'), mode: string() }),
-    compile: ({ mode }, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: ({ mode }, _layout, ctx) => {
       const node = (id: string) => ({ type: 'node' as const, id, text: id });
       const group = (id: string, ids: Array<string>) => ({
         type: 'scope' as const,
@@ -627,7 +684,9 @@ it('Scope key 跨父重复时拒绝完整输出和补丁，不以绘图 id 或�
     namespace: 'test',
     type: 'scope-keys',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('scope-keys'), step: string() }),
-    compile: ({ step }, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: ({ step }, _layout, ctx) => {
       const scope: IRChild = { type: 'scope', key: 'cell', children: [] };
       if (!ctx.canPatch)
         return {
@@ -665,11 +724,16 @@ it('空补丁保留子输出但提交新的 artifact，显式布局变化或后�
     type: 'published',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('published'), step: string() }),
     artifactSchema: string(),
-    compile: ({ step }, ctx) => {
-      const common = {
-        artifact: step,
-        ...(step === 'layout' ? { allocationBounds: { x: 0, y: 0, width: 300, height: 100 } } : {}),
-      };
+    prepare: source => source,
+    layout: ({ step }) => ({
+      kind: 'layout',
+      layout: {
+        allocationBounds: { x: 0, y: 0, width: step === 'layout' ? 300 : 0, height: step === 'layout' ? 100 : 0 },
+        outputInput: undefined,
+      },
+    }),
+    compose: ({ step }, _layout, ctx) => {
+      const common = { artifact: step };
       const item = (i: number) => ({
         type: 'node' as const,
         key: String(i),
@@ -708,7 +772,9 @@ it('更新外部锚点时空补丁不会遮蔽既有的连接依赖', () => {
     namespace: 'test',
     type: 'linked-list',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('linked-list'), tag: string() }),
-    compile: (_declaration, ctx) =>
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: (_declaration, _layout, ctx) =>
       ctx.canPatch
         ? { patches: [] }
         : {
@@ -741,7 +807,9 @@ it('跨页单点替换与全量输出一致，新出现的外部引用随后仍�
     namespace: 'test',
     type: 'segments',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('segments'), step: string() }),
-    compile: ({ step }, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: ({ step }, _layout, ctx) => {
       const node = (index: number): IRChild => ({
         type: 'node',
         key: String(index),
@@ -797,7 +865,9 @@ it.each([false, true])('页包围盒保持阴影极值；位于旋转及裁剪 S
     namespace: 'test',
     type: 'bounds-list',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('bounds-list'), small: boolean() }),
-    compile: ({ small }, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: ({ small }, _layout, ctx) => {
       const node = (i: number): IRChild => ({
         type: 'node',
         key: String(i),

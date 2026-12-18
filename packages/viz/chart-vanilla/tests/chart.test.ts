@@ -2,13 +2,13 @@ import type { IRChartSource } from '@retikz/chart';
 import { defineChartTheme } from '@retikz/chart';
 import { defineTheme } from '@retikz/core';
 import {
-  applyTransformsToDataView,
+  applyDataTransformsToDataView,
   createDataView,
-  resolveTransformRegistry,
-  defineTransformImplementation,
-  defineRegressionImplementation,
-  defineTransform,
-  defineRegression,
+  resolveDataTransformRegistry,
+  defineDataTransformImplementation,
+  defineDataRegressionImplementation,
+  defineDataTransform,
+  defineDataRegression,
 } from '@retikz/data';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { definePlotTheme } from '@retikz/plot';
@@ -255,7 +255,7 @@ describe('Chart Vanilla 编写', () => {
   });
 
   it('与 Chart 解析结果和 Plot 下沉共享自定义转换定义，无需序列化运行时', () => {
-    const copyField = defineTransform({
+    const copyField = defineDataTransform({
       kind: 'copy-chart-field',
       paramsSchema: strictObject({ field: NonBlankStringSchema, as: NonBlankStringSchema }),
       inputFields: operation => [operation.params.field],
@@ -264,7 +264,7 @@ describe('Chart Vanilla 编写', () => {
         outputs: [{ field: operation.params.as, type: { from: operation.params.field } }],
       }),
     });
-    const copyFieldImplementation = defineTransformImplementation({
+    const copyFieldImplementation = defineDataTransformImplementation({
       definition: copyField,
       apply: (inputRows, operation) =>
         inputRows.map(row => ({ ...row, [operation.params.as]: row[operation.params.field] })),
@@ -280,8 +280,8 @@ describe('Chart Vanilla 编写', () => {
         transform: [{ operation: { kind: 'copy-chart-field', params: { field: 'x', as: 'copiedX' } } }],
       },
       lowerOptions: {
-        definitions: { transforms: [copyField] },
-        implementations: { transforms: [copyFieldImplementation] },
+        definitions: { dataTransforms: [copyField] },
+        implementations: { dataTransforms: [copyFieldImplementation] },
       },
     });
 
@@ -289,15 +289,15 @@ describe('Chart Vanilla 编写', () => {
     expect(JSON.stringify(sourceOf(chart))).toContain('copy-chart-field');
     expect(JSON.stringify(sourceOf(chart))).not.toMatch(/outputModel|apply/);
 
-    const prepared = applyTransformsToDataView(
+    const prepared = applyDataTransformsToDataView(
       createDataView(rows, [
         { name: 'x', type: 'continuous' },
         { name: 'y', type: 'continuous' },
       ]),
       [{ kind: 'copy-chart-field', params: { field: 'x', as: 'copiedX' } }],
       {
-        registry: resolveTransformRegistry([copyField]),
-        transformImplementations: [copyFieldImplementation],
+        registry: resolveDataTransformRegistry([copyField]),
+        dataTransformImplementations: [copyFieldImplementation],
       },
     ).dataView;
     expect(prepared.rows.map(row => row.copiedX)).toEqual(rows.map(row => row.x));
@@ -370,11 +370,11 @@ describe('Chart Vanilla 编写', () => {
 
 describe('自定义回归 SSR', () => {
   it('消费运行时定义并仅在 Source 中保留 JSON 方法参数', () => {
-    const definition = defineRegression({
+    const definition = defineDataRegression({
       kind: 'identity-fit',
       schema: strictObject({ kind: literal('identity-fit') }),
     });
-    const definitionImplementation = defineRegressionImplementation({
+    const definitionImplementation = defineDataRegressionImplementation({
       definition,
       fit: () => ({ predict: x => x }),
     });
@@ -383,14 +383,14 @@ describe('自定义回归 SSR', () => {
       encodings: { x: 'x', y: 'y' },
       properties: { method: { kind: 'identity-fit' }, trend: { curve: 'catmullRom' } },
       lowerOptions: {
-        definitions: { regressions: [definition] },
-        implementations: { regressions: [definitionImplementation] },
+        definitions: { dataRegressions: [definition] },
+        implementations: { dataRegressions: [definitionImplementation] },
       },
     });
     const rendered = renderChart(chart);
 
     expect(rendered.svg).toContain('<svg');
     expect((rendered.svg.match(/<ellipse\b/g) ?? []).length).toBe(regressionRows.length);
-    expect(JSON.stringify(sourceOf(chart))).not.toMatch(/regressionDefinitions|predict|schema/);
+    expect(JSON.stringify(sourceOf(chart))).not.toMatch(/dataRegressions|predict|schema/);
   });
 });

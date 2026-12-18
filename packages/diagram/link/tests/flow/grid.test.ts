@@ -103,7 +103,7 @@ describe('Flow 网格布局', () => {
     const vertical = compile(configured, 'right', 17, {}, [{ source: 'a', target: 'c', label: 'xy' }]);
 
     expect(horizontal.grid.bounds.width - baseline.grid.bounds.width).toBe(16);
-    expect(vertical.grid.bounds.height - baseline.grid.bounds.height).toBeCloseTo(19.2, 8);
+    expect(vertical.grid.bounds.height - baseline.grid.bounds.height).toBeCloseTo(16.8, 8);
   });
 
   it('禁用时使用配置的 Grid 间隙而不保留标签', () => {

@@ -2,19 +2,19 @@
 import { number, strictObject } from 'zod';
 
 import {
-  applyTransforms,
-  defineTransform,
-  defineTransformImplementation,
-  resolveTransformRegistry,
+  applyDataTransforms,
+  defineDataTransform,
+  defineDataTransformImplementation,
+  resolveDataTransformRegistry,
   SortTransformSchema,
   SummarizeTransformSchema,
-  TransformSchema,
+  DataTransformSchema,
 } from '../../src';
 
 describe('变换参数契约', () => {
   it('通过 JSON 往返保留操作包络', () => {
     const operation = { kind: 'sort', params: { field: 'value', order: 'descending' } };
-    expect(TransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
+    expect(DataTransformSchema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
   });
 
   it('需要参数并拒绝额外的包络字段', () => {
@@ -22,8 +22,8 @@ describe('变换参数契约', () => {
     expect(SortTransformSchema.safeParse({ kind: 'sort', params: { field: 'value' }, extra: true }).success).toBe(
       false,
     );
-    expect(TransformSchema.safeParse({ kind: 'custom', params: {}, extra: true }).success).toBe(false);
-    expect(TransformSchema.safeParse({ kind: 'custom', params: { callback: () => 1 } }).success).toBe(false);
+    expect(DataTransformSchema.safeParse({ kind: 'custom', params: {}, extra: true }).success).toBe(false);
+    expect(DataTransformSchema.safeParse({ kind: 'custom', params: { callback: () => 1 } }).success).toBe(false);
   });
 
   it('定位 params 内的跨字段参数错误', () => {
@@ -36,13 +36,13 @@ describe('变换参数契约', () => {
   });
 
   it('组装自定义定义并应用解析的参数默认值', () => {
-    const definition = defineTransform({
+    const definition = defineDataTransform({
       kind: 'multiply',
       paramsSchema: strictObject({ factor: number().default(2) }),
       inputFields: () => ['value'],
       outputModel: () => ({ kind: 'preserve', outputs: [] }),
     });
-    const implementation = defineTransformImplementation({
+    const implementation = defineDataTransformImplementation({
       definition,
       apply: (rows, operation) => rows.map(row => ({ ...row, value: Number(row.value) * operation.params.factor })),
     });
@@ -51,9 +51,9 @@ describe('变换参数契约', () => {
       params: { factor: 2 },
     });
     expect(
-      applyTransforms([{ value: 3 }], [{ kind: 'multiply', params: {} }], {
-        registry: resolveTransformRegistry([definition]),
-        transformImplementations: [implementation],
+      applyDataTransforms([{ value: 3 }], [{ kind: 'multiply', params: {} }], {
+        registry: resolveDataTransformRegistry([definition]),
+        dataTransformImplementations: [implementation],
       }).rows,
     ).toEqual([{ value: 6 }]);
   });

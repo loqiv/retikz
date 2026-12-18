@@ -45,14 +45,16 @@ const packages = await describeSchema();
 // 2. List queryable components in core
 const catalog = await describeSchema('core');
 
-// 3. Query a nested author field path at bounded depth
+// 3. Query nested author fields (single path, batch paths, or batch components)
 const fontView = await describeSchema('core', 'node', { path: 'style.font', depth: 1 });
+const nodePaths = await describeSchema('core', 'node', { paths: ['style.font', 'layout'], depth: 1 });
+const batch = await describeSchema('core', ['node', 'path'], { depth: 1 });
 
 // 4. Request the complete self-contained contract with reachable $defs
 const fullScene = await describeSchema('core', 'scene', { depth: 0 });
 ```
 
-As on the command line, `path` and `depth` require both `packageId` and `name`. `depth` defaults to `1` and must be a non-negative safe integer.
+As on the command line, `path` and `paths` are mutually exclusive and require a single `packageId` and `name`. `depth` defaults to `1` and must be a non-negative safe integer.
 
 Even at depth 1, a component view may share repeated structures via `$ref`. Resolve the entire pointer from the returned `schema`, including paths inside `$defs`. Track targets on the current path to avoid recursive expansion. Keep the branch description when reading shared fields through `allOf`.
 

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { literal, string } from 'zod';
 
 import { scene as inputScene, compileToScene } from '../../src';
+import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 describe('compileToScene 场景与编译结果', () => {
   it('Vanilla 与直接 JSON 在 Dark Theme 下解析相同 contextual color', () => {
@@ -29,7 +30,9 @@ describe('compileToScene 场景与编译结果', () => {
         namespace: literal('theme-test'),
         type: literal('box'),
       }),
-      compile: (_node, context) => ({
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (_node, _layout, context) => ({
         children: [
           {
             type: 'node',
@@ -70,7 +73,12 @@ describe('compileToScene 场景与编译结果', () => {
       type: 'marker',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('marker'), label: string() }),
       artifactSchema: string(),
-      compile: input => ({ children: [{ type: 'node', id: input.label, position: [0, 0] }], artifact: input.label }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: input => ({
+        children: [{ type: 'node', id: input.label, position: [0, 0] }],
+        artifact: input.label,
+      }),
     });
     const ir: IRScene = { version: 1, type: 'scene', children: [{ namespace: 'test', type: 'marker', label: 'a' }] };
     const defaultCompiled = compileToScene(ir, { compile: { composites: [marker] } });

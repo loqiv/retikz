@@ -278,6 +278,32 @@ export type AssertEqual<TActual, TExpected> = [TActual] extends [TExpected]
 
 </DocTabs>
 
+#### <ApiSourceLink label={"Awaitable"} path={"packages/kernel/foundation/src/types.ts"} startLine={69}>Awaitable</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员       | 类型 | 默认值 | 说明                              |
+| ---------- | ---- | ------ | --------------------------------- |
+| `T` (泛型) | `—`  | —      | 直接返回或 Promise 解析后的值类型 |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type Awaitable<T> = T | Promise<T>;
+```
+
+</DocTab>
+
+</DocTabs>
+
 #### <ApiSourceLink label={"NonEmptyReadonlyArray"} path={"packages/kernel/foundation/src/types.ts"} startLine={60}>NonEmptyReadonlyArray</ApiSourceLink>
 
 <DocTabs defaultValue="members">

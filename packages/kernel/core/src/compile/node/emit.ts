@@ -3,23 +3,21 @@ import { RAD_TO_DEG } from '@retikz/math';
 
 import type { ScenePrimitive } from '../../contract';
 import type { CanonicalNode } from '../../resolve';
-import { Anchor } from '../../shared';
-import { rect } from '../../shared/geometry';
 import { hasPreparedOverall } from '../_shared';
-import { calculateOuterBoundaryRect } from '../boundary';
 import { emitCompiledNodeText, buildNodeTextStyle } from './content';
 import { emitNodeLabelPrimitives, calculateNodeLabelExtentPoints } from './label';
 import { emitNodeShapePrimitives } from './shape';
-import type { CompiledNodeLayout, NodeCompileContext, NodeEmitOutput, PreparedNodeEmit } from './types';
+import type { CompiledNode, NodeCompileContext, NodeEmitOutput, PreparedNodeEmit } from './types';
 
 /** 组装局部绘制产物、节点元数据和边界 */
 const emitNodeOutput = (
   canon: CanonicalNode,
-  layout: CompiledNodeLayout,
+  layout: CompiledNode['layout'],
   drawing: Required<Pick<PreparedNodeEmit, 'content' | 'frame'>> & { labels: Array<Array<ScenePrimitive>> },
   round: (value: number) => number,
 ): NodeEmitOutput => {
-  const { geometry, text } = layout;
+  const { overall, allocationPoints } = layout;
+  const { geometry, text } = overall;
   const { style, animations } = canon;
   const metadata = {
     ...(canon.id === undefined ? {} : { id: canon.id }),
@@ -56,17 +54,14 @@ const emitNodeOutput = (
       ...drawing.labels.flat(),
     ];
   }
-  const outer = calculateOuterBoundaryRect(layout);
   return {
     primitives,
     bounds: [
       {
-        boundsPoints: [Anchor.TopLeft, Anchor.TopRight, Anchor.BottomLeft, Anchor.BottomRight].map(anchor =>
-          rect.anchor(outer, anchor),
-        ),
+        boundsPoints: allocationPoints,
         shadow: style.shadow,
       },
-      { boundsPoints: calculateNodeLabelExtentPoints(layout) },
+      { boundsPoints: calculateNodeLabelExtentPoints(overall) },
     ],
   };
 };
@@ -74,23 +69,24 @@ const emitNodeOutput = (
 /** 复用已准备的节点绘制产物并计算缺失部分，不判断跨次复用条件 */
 export const emitNode = (
   canon: CanonicalNode,
-  layout: CompiledNodeLayout,
+  layout: CompiledNode['layout'],
   context: Pick<NodeCompileContext, 'round' | 'registerPaint' | 'registerClipPath'>,
   prepared?: PreparedNodeEmit,
 ): WithRequiredProperties<PreparedNodeEmit, 'overall'> => {
   if (hasPreparedOverall(prepared)) return prepared;
 
+  const { overall } = layout;
   const { round, registerPaint } = context;
   const drawing = {
-    frame: prepared?.frame ?? emitNodeShapePrimitives(layout, canon.style, canon.shape, round, registerPaint),
-    content: prepared?.content ?? emitCompiledNodeText(layout, buildNodeTextStyle(canon), context),
-    labels: (layout.labels ?? []).map(
-      (_, index) => prepared?.labels?.[index]?.overall ?? emitNodeLabelPrimitives(layout, canon, index, context),
+    frame: prepared?.frame ?? emitNodeShapePrimitives(overall, canon.style, canon.shape, round, registerPaint),
+    content: prepared?.content ?? emitCompiledNodeText(overall, buildNodeTextStyle(canon), context),
+    labels: (overall.labels ?? []).map(
+      (_, index) => prepared?.labels?.[index]?.overall ?? emitNodeLabelPrimitives(overall, canon, index, context),
     ),
   };
   return {
     ...drawing,
-    labels: drawing.labels.map(overall => ({ overall })),
+    labels: drawing.labels.map(label => ({ overall: label })),
     overall: emitNodeOutput(canon, layout, drawing, round),
   };
 };

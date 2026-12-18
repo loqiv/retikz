@@ -18,7 +18,9 @@ export const bindComposite = (source: IRComposite, composites: CompositeRegistry
     source,
     schema: definition.schema,
     // resolveComposite 使用同一定义的 schema 解析组件 IR 后，才交给此回调
-    compile: definition.compile as RegisteredCompositeBinding['compile'],
+    prepare: definition.prepare as RegisteredCompositeBinding['prepare'],
+    layout: definition.layout as RegisteredCompositeBinding['layout'],
+    compose: definition.compose as RegisteredCompositeBinding['compose'],
     ...(definition.artifactSchema === undefined ? {} : { artifactSchema: definition.artifactSchema }),
   };
 };

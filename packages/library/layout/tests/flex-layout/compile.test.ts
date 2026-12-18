@@ -1,4 +1,5 @@
-import type { IRChild, LayoutChildResult, LayoutProposal, ScenePrimitive, TranslateTransform } from '@retikz/core';
+import type { CompositeLayout, CompositeLayoutResult, LayoutChildHandle } from '@retikz/core';
+import type { IRChild, LayoutProposal, ScenePrimitive, TranslateTransform } from '@retikz/core';
 import {
   BuiltinLayoutAlignmentGuideName,
   ChildSchema,
@@ -6,7 +7,6 @@ import {
   defineComposite,
   LayoutAlignmentGuideDimension,
   LayoutAxisProposalKind,
-  LayoutChildProbeKind,
 } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 import { boolean, literal, number, string } from 'zod';
@@ -49,7 +49,8 @@ const createLeafDefinition = (logs: Array<ProbeLog>) =>
     namespace: 'flex-test',
     type: 'leaf',
     schema: LeafSchema,
-    compile: (node, context) => {
+    prepare: node => node,
+    layout: (node, context) => {
       logs.push({ id: node.id, proposal: context.proposal });
       if (
         (node.failOnExact &&
@@ -73,7 +74,7 @@ const createLeafDefinition = (logs: Array<ProbeLog>) =>
         : node.width;
       const height = node.responsive && node.area !== undefined ? node.area / Math.max(1, width) : node.height;
 
-      return {
+      const geometry = {
         allocationBounds: {
           x: node.originX,
           y: node.originY,
@@ -100,9 +101,23 @@ const createLeafDefinition = (logs: Array<ProbeLog>) =>
                 } as const,
               ]),
         ],
-        children: [context.createScope({ id: node.id }, [])],
       };
+      if (context.kind === 'contribution') {
+        const { axis } = context;
+        const size = geometry.allocationBounds;
+        return {
+          kind: 'contribution',
+          contribution:
+            axis === 'x'
+              ? { axis, width: size.width }
+              : axis === 'y'
+                ? { axis, height: size.height }
+                : { axis, width: size.width, height: size.height },
+        };
+      }
+      return { kind: 'layout', layout: { ...geometry, outputInput: undefined } };
     },
+    compose: (node, _, context) => ({ children: [context.createScope({ id: node.id }, [])] }),
   });
 
 const leaf = (
@@ -129,7 +144,11 @@ const exactProposal = (width: number, height: number): LayoutProposal => ({
 
 const compileFlex = (child: IRChild, proposal: LayoutProposal) => {
   const logs: Array<ProbeLog> = [];
-  let observed: LayoutChildResult | undefined;
+  let observed:
+    | (Pick<CompositeLayout<undefined>, 'allocationBounds' | 'alignmentGuides'> & {
+        slotSize: { width: number; height: number };
+      })
+    | undefined;
   const harness = defineComposite({
     namespace: 'flex-test',
     type: 'harness',
@@ -138,14 +157,25 @@ const compileFlex = (child: IRChild, proposal: LayoutProposal) => {
       type: literal('harness'),
       child: ChildSchema,
     }),
-    compile: (node, context) => {
-      const probe = context.layoutChild(node.child, proposal);
-      if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-
-      observed = probe.result;
-
-      return { children: [context.replay(probe.result)] };
+    prepare: (_, ctx) => ctx.getOrCreateChild('subject', () => ctx.selectSourceChild(['child'])),
+    layout: (handle, _, ctx): CompositeLayoutResult<LayoutChildHandle> => {
+      const probe = ctx.tryLayoutChild(handle, proposal);
+      if (probe.kind === 'failed') return ctx.raise(probe.failure);
+      const selected = probe.result;
+      const allocationBounds = ctx.getAllocationBounds(selected);
+      observed = {
+        allocationBounds,
+        slotSize: ctx.getSlotSize(selected),
+        alignmentGuides: ctx.getAlignmentGuides(selected),
+      };
+      return {
+        kind: 'layout',
+        layout: { allocationBounds, placements: [{ layout: selected }], outputInput: selected },
+      };
     },
+    compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+      children: [ctx.placeChild(outputInput)],
+    }),
   });
   const output = compileTestResultWithArtifacts(
     {
@@ -752,7 +782,7 @@ describe('FlexLayout 编译契约', () => {
       exactProposal(20, 30),
     );
 
-    expect(result.observed.alignmentGuides).toBeUndefined();
+    expect(result.observed.alignmentGuides).toEqual([]);
     expect(translationOf(result.output.scene.primitives, 'a')).toEqual({ x: 0, y: 0 });
   });
 

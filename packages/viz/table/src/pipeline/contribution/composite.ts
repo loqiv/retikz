@@ -20,7 +20,8 @@ import { TableLayoutManifestSchema } from '../../contract';
 import { RetikzTableError } from '../../error';
 import type { IRTable } from '../../schemas';
 import { TABLE_NAMESPACE, TableSchema, TableType } from '../../schemas';
-import { compileTableTransaction } from '../layout';
+import { composeTable, layoutTableTransaction } from '../layout';
+import type { TableLayoutOutput } from '../layout';
 import type { TablesLoweringOptions } from '../types';
 import { TABLE_DEFINITION_KEYS } from './option-keys';
 
@@ -36,6 +37,8 @@ export const createTableCompositeDefinitions = (
 ): Array<
   CompositeDefinition<
     IRTable,
+    IRTable,
+    TableLayoutOutput,
     typeof TABLE_NAMESPACE,
     typeof TableType.Table,
     ZodOutput<typeof TableLayoutManifestSchema>
@@ -46,14 +49,9 @@ export const createTableCompositeDefinitions = (
     type: TableType.Table,
     schema: TableSchema,
     artifactSchema: TableLayoutManifestSchema,
-    compile: (spec: IRTable, context) => {
-      const transaction = compileTableTransaction(spec, datasets, options, context);
-      return {
-        children: transaction.children,
-        ...(transaction.allocationBounds === undefined ? {} : { allocationBounds: transaction.allocationBounds }),
-        ...(transaction.manifest === undefined ? {} : { artifact: transaction.manifest }),
-      };
-    },
+    prepare: (spec: IRTable) => spec,
+    layout: (spec, request, context) => layoutTableTransaction(spec, datasets, options, context, request),
+    compose: composeTable,
   }),
 ];
 
@@ -166,51 +164,51 @@ const mergeLowerOptions = (optionSets: ReadonlyArray<TablesLoweringOptions>): Ta
       definition => definition.name,
       'field format',
     ),
-    transformDefinitions: mergeByIdentity(
+    dataTransformDefinitions: mergeByIdentity(
       optionSets,
-      options => options.transformDefinitions,
+      options => options.dataTransformDefinitions,
       definition => definition.kind,
       'transform definition',
     ),
-    statisticsReducerDefinitions: mergeByIdentity(
+    dataReducerDefinitions: mergeByIdentity(
       optionSets,
-      options => options.statisticsReducerDefinitions,
+      options => options.dataReducerDefinitions,
       definition => definition.kind,
       'reducer definition',
     ),
-    rowSelectorDefinitions: mergeByIdentity(
+    dataSelectorDefinitions: mergeByIdentity(
       optionSets,
-      options => options.rowSelectorDefinitions,
+      options => options.dataSelectorDefinitions,
       definition => definition.kind,
       'selector definition',
     ),
-    regressionDefinitions: mergeByIdentity(
+    dataRegressionDefinitions: mergeByIdentity(
       optionSets,
-      options => options.regressionDefinitions,
+      options => options.dataRegressionDefinitions,
       definition => definition.kind,
       'regression definition',
     ),
-    transformImplementations: mergeByIdentity(
+    dataTransformImplementations: mergeByIdentity(
       optionSets,
-      options => options.transformImplementations,
+      options => options.dataTransformImplementations,
       implementation => implementation.definition.kind,
       'transform implementation',
     ),
-    statisticsReducerImplementations: mergeByIdentity(
+    dataReducerImplementations: mergeByIdentity(
       optionSets,
-      options => options.statisticsReducerImplementations,
+      options => options.dataReducerImplementations,
       implementation => implementation.definition.kind,
       'reducer implementation',
     ),
-    rowSelectorImplementations: mergeByIdentity(
+    dataSelectorImplementations: mergeByIdentity(
       optionSets,
-      options => options.rowSelectorImplementations,
+      options => options.dataSelectorImplementations,
       implementation => implementation.definition.kind,
       'selector implementation',
     ),
-    regressionImplementations: mergeByIdentity(
+    dataRegressionImplementations: mergeByIdentity(
       optionSets,
-      options => options.regressionImplementations,
+      options => options.dataRegressionImplementations,
       implementation => implementation.definition.kind,
       'regression implementation',
     ),

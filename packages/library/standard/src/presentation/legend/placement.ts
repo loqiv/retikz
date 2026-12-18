@@ -1,24 +1,7 @@
-import type {
-  CompositeCompileChild,
-  CompositeCompileContext,
-  CompositeCompileScopeProperties,
-  LayoutChildResult,
-} from '@retikz/core';
-import { LayoutAxisProposalKind } from '@retikz/core';
-import type {
-  LayoutArtifactContainer,
-  LayoutArtifactItemBase,
-  LayoutProbeChild,
-  MeasuredLayoutChild,
-  PlacedLayoutChild,
-} from '@retikz/layout';
+import type { CompositeCompileScopeProperties, LayoutProposal } from '@retikz/core';
 import {
   LayoutAlignment,
   compensatedLayoutSum,
-  intrinsicLayoutProposal,
-  placeLayoutChild,
-  replayLayoutChildren,
-  requireLayoutProbe,
   calculateFlexLineCrossMetrics,
   calculateFlexLineMainProfile,
   calculateLayoutAxisSize,
@@ -26,14 +9,6 @@ import {
 import type { BoundsRect } from '@retikz/math';
 
 import type { CanonicalLegend } from './resolve';
-import type { LegendPlacedChildArtifact } from './schema';
-
-/** 已完成最终放置并按需附带图例对外子元素几何产物的布局子项 */
-type FinalPlacedChild = PlacedLayoutChild &
-  Readonly<{
-    /** 面向外部公开的图例子元素放置几何产物；仅在 `context.shouldCaptureArtifacts` 开启时生成 */
-    artifact?: LegendPlacedChildArtifact;
-  }>;
 
 /** 从规范化图例配置中剥离图例专属布局字段，保留透传给根作用域的通用属性 */
 export const authoredScopePropsOf = (node: CanonicalLegend): CompositeCompileScopeProperties => {
@@ -75,20 +50,6 @@ export const paddingAxisSize = (
   axis === 'x'
     ? compensatedLayoutSum([padding.left, padding.right])
     : compensatedLayoutSum([padding.top, padding.bottom]);
-
-/**
- * 提取图例标题在指定物理坐标轴上的最小尺寸与自然尺寸，无标题时两者均为 `0`
- * @param title 已测量的标题子元素结果，未声明标题时为 `undefined`
- * @param axis 目标坐标轴
- * @returns 标题在该轴上的最小与自然尺寸
- */
-export const titleAxisProfile = (
-  title: MeasuredLayoutChild | undefined,
-  axis: 'x' | 'y',
-): Readonly<{ minimum: number; natural: number }> => ({
-  minimum: title === undefined ? 0 : axis === 'x' ? title.minimum.slotSize.width : title.minimum.slotSize.height,
-  natural: title === undefined ? 0 : axis === 'x' ? title.natural.slotSize.width : title.natural.slotSize.height,
-});
 
 /** 将标题或正文的最小与自然尺寸封装为零边距、不伸缩的弹性布局项描述 */
 const profileFlexItemOf = (
@@ -167,7 +128,7 @@ export const rootProfile = (
  */
 export const calculateLegendAxisSize = (
   node: CanonicalLegend,
-  context: CompositeCompileContext,
+  context: { proposal: LayoutProposal },
   axis: 'x' | 'y',
   profile: Readonly<{ minimum: number; natural: number }>,
 ): number =>
@@ -179,33 +140,7 @@ export const calculateLegendAxisSize = (
     naturalContribution: profile.natural,
   }).allocationSize;
 
-/**
- * 在确定的内容区域宽度下对标题执行最终测量，高度保持自然尺寸探测
- * @param context 复合节点编译上下文
- * @param handle 标题子元素句柄，未声明标题时为 `undefined`
- * @param contentWidth 图例内容区域的最终可用宽度
- * @returns 标题的最终测量结果，无标题时返回 `undefined`
- */
-export const finalTitleProbe = (
-  context: CompositeCompileContext,
-  handle: LayoutProbeChild | undefined,
-  contentWidth: number,
-): LayoutChildResult | undefined =>
-  handle === undefined
-    ? undefined
-    : requireLayoutProbe(context, handle, {
-        x: { kind: LayoutAxisProposalKind.Range, min: 0, max: contentWidth },
-        y: intrinsicLayoutProposal('natural').y,
-      });
-
-/**
- * 按水平对齐方式计算结构块左上角在图例内容区域中的横坐标
- * @description 当结构块宽度超过内容区域宽度时，直接按差值计算偏移，不做下界截断
- * @param contentBounds 图例内容区域矩形
- * @param structuralWidth 待对齐结构块的宽度
- * @param alignment 内容水平对齐方式
- * @returns 对齐后的结构块左上角横坐标
- */
+/** 按内容对齐方式计算图例结构块在内容区域内的水平起始坐标 */
 export const alignedContentX = (
   contentBounds: BoundsRect,
   structuralWidth: number,
@@ -219,94 +154,4 @@ export const alignedContentX = (
     default:
       return contentBounds.x;
   }
-};
-
-/** 提取共享布局子项产物中的槽位、分配边界、视觉边界与平移量，构造成图例子元素产物 */
-export const stripPlacedArtifact = (artifact: LayoutArtifactItemBase): LegendPlacedChildArtifact =>
-  Object.freeze({
-    slotBounds: artifact.slotBounds,
-    allocationBounds: artifact.allocationBounds,
-    visualBounds: artifact.visualBounds,
-    translation: artifact.translation,
-  });
-
-/**
- * 按目标槽位完成图例子元素的精确探测与最终定位，并在开启产物收集时生成可观测放置产物
- * @param context 复合节点编译上下文
- * @param handle 子元素句柄
- * @param slotBounds 目标布局槽位矩形
- * @param key 子元素在布局流程中的标识名
- * @param sourceIndex 子元素在来源集合中的零基索引
- * @param existingResult 可选的已有测量结果，传入后可直接复用而避免重复探测
- * @returns 包含布局放置信息与按需生成的图例子元素产物的最终放置对象
- */
-export const placeFinalChild = (
-  context: CompositeCompileContext,
-  handle: LayoutProbeChild,
-  slotBounds: BoundsRect,
-  key: string,
-  sourceIndex: number,
-  existingResult?: LayoutChildResult,
-): FinalPlacedChild => {
-  const placed = placeLayoutChild({
-    context,
-    handle,
-    slotBounds,
-    key,
-    sourceIndex,
-    ...(existingResult === undefined ? {} : { existingResult }),
-  });
-  return placed.baseArtifact === undefined
-    ? placed
-    : Object.freeze({
-        ...placed,
-        artifact: stripPlacedArtifact(placed.baseArtifact),
-      });
-};
-
-/**
- * 放置可选标题并合并正文子元素，生成共享根作用域，并按需产出容器与标题几何产物
- * @param context 复合节点编译上下文
- * @param node 规范化后的图例配置
- * @param allocation 图例整体的分配边界矩形
- * @param contentBounds 扣除内边距后的内容区域矩形
- * @param titleHandle 标题子元素句柄，无标题时为 `undefined`
- * @param titleResult 标题最终测量结果，无标题时为 `undefined`
- * @param body 已完成最终放置的正文子元素列表
- * @returns 供编译结果返回的根作用域子节点列表，以及开启产物收集时的容器几何产物与标题放置产物
- */
-export const finishLegendLayout = (
-  context: CompositeCompileContext,
-  node: CanonicalLegend,
-  allocation: BoundsRect,
-  contentBounds: BoundsRect,
-  titleHandle: LayoutProbeChild | undefined,
-  titleResult: LayoutChildResult | undefined,
-  body: Array<FinalPlacedChild>,
-): {
-  children: Array<CompositeCompileChild>;
-  container?: LayoutArtifactContainer;
-  title?: LegendPlacedChildArtifact | null;
-} => {
-  const titleSlot =
-    titleResult === undefined
-      ? undefined
-      : {
-          x: alignedContentX(contentBounds, titleResult.slotSize.width, node.contentAlign),
-          y: contentBounds.y,
-          width: titleResult.slotSize.width,
-          height: titleResult.slotSize.height,
-        };
-  const title =
-    titleHandle === undefined || titleResult === undefined || titleSlot === undefined
-      ? null
-      : placeFinalChild(context, titleHandle, titleSlot, 'title', 0, titleResult);
-
-  const placed = title === null ? body : [title, ...body];
-  const children: Array<CompositeCompileChild> = [
-    context.createScope(authoredScopePropsOf(node), [replayLayoutChildren(context, placed, allocation, node.overflow)]),
-  ];
-  if (!context.shouldCaptureArtifacts) return { children };
-  const container = Object.freeze({ allocationBounds: allocation, contentBounds });
-  return { children, container, title: title?.artifact ?? null };
 };

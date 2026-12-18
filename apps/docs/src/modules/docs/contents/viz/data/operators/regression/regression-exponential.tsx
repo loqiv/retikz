@@ -1,4 +1,4 @@
-import { BuiltinRegressionMethod } from '@retikz/data';
+import { BuiltinDataRegressionMethod } from '@retikz/data';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -11,7 +11,7 @@ import { regressionSourceOf } from './regression-source';
 /** 注册回退共用控件契约 */
 export const previewControls = previewControlContract.controls;
 const controlledPreview = defineControlledPreview(previewControlContract, values => (
-  <RegressionPreview {...values} method={BuiltinRegressionMethod.Exponential} />
+  <RegressionPreview {...values} method={BuiltinDataRegressionMethod.Exponential} />
 ));
 /** 源码展示实际拟合调用与两种预测位置 */
 export const previewSource = regressionSourceOf(
@@ -24,6 +24,6 @@ export type RegressionExponentialProps = { lang?: Lang };
 const Demo: FC<RegressionExponentialProps> = props => {
   const { lang = 'zh' } = props;
   const values = usePreviewControls(createPreviewControlContract(lang).controls);
-  return <RegressionPreview {...values} method={BuiltinRegressionMethod.Exponential} lang={lang} />;
+  return <RegressionPreview {...values} method={BuiltinDataRegressionMethod.Exponential} lang={lang} />;
 };
 export default Demo;

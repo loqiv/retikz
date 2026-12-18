@@ -2,7 +2,6 @@ import type {
   CompileExpansionKind,
   Transform,
   CompileOccurrenceLocator,
-  CompositeReplay,
   IRChild,
   IRScope,
   SceneClipPath,
@@ -13,9 +12,11 @@ import type { CompileOwnerKey } from '../../provenance';
 import type {
   CompileRuntime,
   CompositeCompileOwner,
-  CompositeReplayTransaction,
+  CompositeReplay,
   CompositeRuntimeOutputChild,
+  SelectedPlacement,
 } from '../../runtime';
+import type { LayoutHistory } from '../../runtime/state/layout-history';
 import type { PreparedChildContext, TreeOutputState } from '../_shared';
 import type { ScopeExecutionOptions } from '../scope';
 import type { SubtreeCompileRuntime, SubtreeOutputContribution, SubtreeCompileHost } from '../subtree';
@@ -24,7 +25,7 @@ import type { CompositeOutputList } from './output-list';
 /** 完成预检的重放事务及外层裁剪 */
 export type PreparedReplay = {
   /** 选中的隔离试编译贡献 */
-  transaction: CompositeReplayTransaction;
+  transaction: SelectedPlacement;
   /** 预检阶段解析的包装裁剪 */
   wrapperClipPath?: SceneClipPath;
 };
@@ -104,8 +105,11 @@ export type CompositeOutputTarget = {
 
 /** 单个作者实例的一轮领域状态交换，不传递给生成的子项 */
 export type CompositeMemoSlot = {
-  /** 全部根页均已闭合，不含作者的显式布局覆盖 */
+  history?: LayoutHistory;
+  /** 全部根页均已闭合 */
   closedChildren?: boolean;
+  /** 影响闭合输出的占位与辅助线，独立于 artifact 和 memo */
+  layoutSummary?: ReadonlyArray<unknown>;
   /** 作者回调完成后尝试共享已提交的子输出；artifact 单独更新 */
   reuseChildren?: (tree: CompositeOutputList, artifact?: CompositeArtifact) => boolean;
   checkOutputOwner?: (id: string) => void;

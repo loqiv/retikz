@@ -3,7 +3,7 @@ export { resolveBoundaryRegistry } from './boundary';
 export { resolveClipRegistry } from './clip';
 export * from './composite';
 export * from './mark';
-export { compileBuiltinStroke, resolvePathRegistry } from './path';
+export { strokePath, resolvePathRegistry } from './path';
 export { resolvePatternRegistry } from './pattern';
 export { requireProviderDefinition } from './registry';
 export type { ProviderRegistry } from './registry';

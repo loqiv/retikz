@@ -13,7 +13,7 @@
 
 ## 组件声明
 
-#### <ApiSourceLink label={"Layout"} path={"packages/kernel/react/src/container/Layout.tsx"} startLine={65}>Layout</ApiSourceLink> / <ApiSourceLink label={"LayoutProps"} path={"packages/kernel/react/src/container/Layout.tsx"} startLine={59}>LayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"Layout"} path={"packages/kernel/react/src/container/Layout.tsx"} startLine={79}>Layout</ApiSourceLink> / <ApiSourceLink label={"LayoutProps"} path={"packages/kernel/react/src/container/Layout.tsx"} startLine={73}>LayoutProps</ApiSourceLink>
 
 将 JSX 子图元或完整 IR 渲染为 SVG 或 Canvas，必须选择一种输入
 
@@ -21,27 +21,27 @@
 
 <ApiTable>
 
-| 成员                   | 类型                                                                                              | 默认值                  | 说明                                                                                                          |
-| ---------------------- | ------------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `animate?`             | `boolean`                                                                                         | `shouldEnableAnimation` | 是否播放动画；未指定时遵循系统减少动态效果偏好                                                                |
-| `animationRef?`        | `Ref<AnimationControls \| null>`                                                                  | —                       | 动画控制器出口                                                                                                |
-| `animations?`          | `SceneOptions['animations']`                                                                      | —                       | —                                                                                                             |
-| `authoring?`           | `unknown`                                                                                         | —                       | 归一化时保留的作者元数据，不进入 Core IR                                                                      |
-| `className?`           | `string`                                                                                          | —                       | 宿主 className                                                                                                |
-| `readonly compile?`    | `CompileOptions`                                                                                  | —                       | 编译选项                                                                                                      |
-| `handlers?`            | `HydrationHandlers`                                                                               | —                       | 按图元 id 绑定的初始事件处理函数表                                                                            |
-| `height?`              | `number`                                                                                          | `calculateDisplaySize`  | SVG 或 Canvas 默认显示高度；缺省按内容尺寸计算，单轴数值尺寸按内容比例补齐另一轴                              |
-| `idPrefix?`            | `string`                                                                                          | —                       | SVG 资源 id 前缀；省略时由宿主生成                                                                            |
-| `onArtifacts?`         | `(artifacts: ReadonlyArray<CompositeArtifact>) => void`                                           | —                       | 编译附加产物成功提交后的通知；需通过 `reconciler={{ shouldCaptureArtifacts: true }}` 显式开启，未开启时不触发 |
-| `onCompileResult?`     | `(result: CompileResult) => void`                                                                 | —                       | Core 完整编译结果通知                                                                                         |
-| `onDiagnostic?`        | `(diagnostic: ReconcilerDiagnostic) => void`                                                      | —                       | 接收协调器的结构化诊断                                                                                        |
-| `readonly reconciler?` | `Omit<FullSceneReconcilerOptions, 'target'> \| Omit<IncrementalSceneReconcilerOptions, 'target'>` | —                       | 协调器执行选项；提交目标由宿主接入                                                                            |
-| `renderer?`            | `RenderMode`                                                                                      | `'svg'`                 | 渲染后端；缺省使用 SVG，框架宿主可从上下文继承                                                                |
-| `snapshotAt?`          | `number`                                                                                          | —                       | 动画采样时刻，单位为毫秒；指定后定格在该时刻，不播放动画，优先于 animate                                      |
-| `style?`               | `CSSProperties`                                                                                   | —                       | 宿主内联样式                                                                                                  |
-| `theme?`               | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                          | —                       | —                                                                                                             |
-| `viewBox?`             | `{ x: number; y: number; width: number; height: number; }`                                        | —                       | —                                                                                                             |
-| `width?`               | `number`                                                                                          | `calculateDisplaySize`  | SVG 或 Canvas 默认显示宽度；缺省按内容尺寸计算，单轴数值尺寸按内容比例补齐另一轴                              |
+| 成员                   | 类型                                                                     | 默认值                  | 说明                                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `animate?`             | `boolean`                                                                | `shouldEnableAnimation` | 是否播放动画；未指定时遵循系统减少动态效果偏好                                                                |
+| `animationRef?`        | `Ref<AnimationControls \| null>`                                         | —                       | 动画控制器出口                                                                                                |
+| `animations?`          | `SceneOptions['animations']`                                             | —                       | —                                                                                                             |
+| `authoring?`           | `unknown`                                                                | —                       | 归一化时保留的作者元数据，不进入 Core IR                                                                      |
+| `className?`           | `string`                                                                 | —                       | 宿主 className                                                                                                |
+| `readonly compile?`    | `CompileOptions`                                                         | —                       | 编译选项                                                                                                      |
+| `handlers?`            | `HydrationHandlers`                                                      | —                       | 按图元 id 绑定的初始事件处理函数表                                                                            |
+| `height?`              | `number`                                                                 | `calculateDisplaySize`  | SVG 或 Canvas 默认显示高度；缺省按内容尺寸计算，单轴数值尺寸按内容比例补齐另一轴                              |
+| `idPrefix?`            | `string`                                                                 | —                       | SVG 资源 id 前缀；省略时由宿主生成                                                                            |
+| `onArtifacts?`         | `(artifacts: ReadonlyArray<CompositeArtifact>) => void`                  | —                       | 编译附加产物成功提交后的通知；需通过 `reconciler={{ shouldCaptureArtifacts: true }}` 显式开启，未开启时不触发 |
+| `onCompileResult?`     | `(result: CompileResult) => void`                                        | —                       | Core 完整编译结果通知                                                                                         |
+| `onDiagnostic?`        | `(diagnostic: ReconcilerDiagnostic) => void`                             | —                       | 接收协调器的结构化诊断                                                                                        |
+| `readonly reconciler?` | `LayerReconcilerOptions`                                                 | —                       | 协调器执行选项；提交目标由宿主接入                                                                            |
+| `renderer?`            | `RenderMode`                                                             | `'svg'`                 | 渲染后端；缺省使用 SVG，框架宿主可从上下文继承                                                                |
+| `snapshotAt?`          | `number`                                                                 | —                       | 动画采样时刻，单位为毫秒；指定后定格在该时刻，不播放动画，优先于 animate                                      |
+| `style?`               | `CSSProperties`                                                          | —                       | 宿主内联样式                                                                                                  |
+| `theme?`               | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }` | —                       | —                                                                                                             |
+| `viewBox?`             | `{ x: number; y: number; width: number; height: number; }`               | —                       | —                                                                                                             |
+| `width?`               | `number`                                                                 | `calculateDisplaySize`  | SVG 或 Canvas 默认显示宽度；缺省按内容尺寸计算，单轴数值尺寸按内容比例补齐另一轴                              |
 
 </ApiTable>
 
@@ -99,17 +99,17 @@ export type LayoutProps = Omit<SceneOptions, 'children'> & SceneViewOptions & La
 
 <ApiTable>
 
-| 成员                   | 类型                                                                                              | 默认值                  | 说明                                                                             |
-| ---------------------- | ------------------------------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------- |
-| `animate?`             | `boolean`                                                                                         | `shouldEnableAnimation` | 是否播放动画；未指定时遵循系统减少动态效果偏好                                   |
-| `readonly compile?`    | `CompileOptions`                                                                                  | —                       | 编译选项                                                                         |
-| `handlers?`            | `HydrationHandlers`                                                                               | —                       | 按图元 id 绑定的初始事件处理函数表                                               |
-| `height?`              | `number`                                                                                          | `calculateDisplaySize`  | SVG 或 Canvas 默认显示高度；缺省按内容尺寸计算，单轴数值尺寸按内容比例补齐另一轴 |
-| `idPrefix?`            | `string`                                                                                          | —                       | SVG 资源 id 前缀；省略时由宿主生成                                               |
-| `readonly reconciler?` | `Omit<FullSceneReconcilerOptions, 'target'> \| Omit<IncrementalSceneReconcilerOptions, 'target'>` | —                       | 协调器执行选项；提交目标由宿主接入                                               |
-| `renderer?`            | `RenderMode`                                                                                      | `'svg'`                 | 渲染后端；缺省使用 SVG，框架宿主可从上下文继承                                   |
-| `snapshotAt?`          | `number`                                                                                          | —                       | 动画采样时刻，单位为毫秒；指定后定格在该时刻，不播放动画，优先于 animate         |
-| `width?`               | `number`                                                                                          | `calculateDisplaySize`  | SVG 或 Canvas 默认显示宽度；缺省按内容尺寸计算，单轴数值尺寸按内容比例补齐另一轴 |
+| 成员                   | 类型                     | 默认值                  | 说明                                                                             |
+| ---------------------- | ------------------------ | ----------------------- | -------------------------------------------------------------------------------- |
+| `animate?`             | `boolean`                | `shouldEnableAnimation` | 是否播放动画；未指定时遵循系统减少动态效果偏好                                   |
+| `readonly compile?`    | `CompileOptions`         | —                       | 编译选项                                                                         |
+| `handlers?`            | `HydrationHandlers`      | —                       | 按图元 id 绑定的初始事件处理函数表                                               |
+| `height?`              | `number`                 | `calculateDisplaySize`  | SVG 或 Canvas 默认显示高度；缺省按内容尺寸计算，单轴数值尺寸按内容比例补齐另一轴 |
+| `idPrefix?`            | `string`                 | —                       | SVG 资源 id 前缀；省略时由宿主生成                                               |
+| `readonly reconciler?` | `LayerReconcilerOptions` | —                       | 协调器执行选项；提交目标由宿主接入                                               |
+| `renderer?`            | `RenderMode`             | `'svg'`                 | 渲染后端；缺省使用 SVG，框架宿主可从上下文继承                                   |
+| `snapshotAt?`          | `number`                 | —                       | 动画采样时刻，单位为毫秒；指定后定格在该时刻，不播放动画，优先于 animate         |
+| `width?`               | `number`                 | `calculateDisplaySize`  | SVG 或 Canvas 默认显示宽度；缺省按内容尺寸计算，单轴数值尺寸按内容比例补齐另一轴 |
 
 </ApiTable>
 
@@ -133,7 +133,7 @@ export type SceneViewOptions = ProcessOptions & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"scene"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={58}>scene</ApiSourceLink>
+#### <ApiSourceLink label={"scene"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={56}>scene</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -141,10 +141,10 @@ export type SceneViewOptions = ProcessOptions & {
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                              | 说明 |
-| ------ | ------- | ---------------------------------------- | ---- |
-| 参数   | `input` | `InputScene['children'] \| SceneOptions` | —    |
-| 返回值 | —       | `InputScene`                             | —    |
+| 类别   | 名称    | 类型 / 签名                                 | 说明 |
+| ------ | ------- | ------------------------------------------- | ---- |
+| 参数   | `input` | `ReadonlyArray<InputChild> \| SceneOptions` | —    |
+| 返回值 | —       | `InputScene`                                | —    |
 
 </ApiTable>
 
@@ -153,14 +153,14 @@ export type SceneViewOptions = ProcessOptions & {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const scene: (input: InputScene['children'] | SceneOptions) => InputScene;
+export declare const scene: (input: ReadonlyArray<InputChild> | SceneOptions) => InputScene;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"layer"} path={"packages/kernel/vanilla/src/runtime/layers.ts"} startLine={45}>layer</ApiSourceLink>
+#### <ApiSourceLink label={"layer"} path={"packages/kernel/vanilla/src/runtime/layers.ts"} startLine={50}>layer</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -187,7 +187,7 @@ export declare const layer: (config: Omit<InputLayer, 'type'>) => InputLayer;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"layerFromInput"} path={"packages/kernel/vanilla/src/runtime/layers.ts"} startLine={48}>layerFromInput</ApiSourceLink>
+#### <ApiSourceLink label={"layerFromInput"} path={"packages/kernel/vanilla/src/runtime/layers.ts"} startLine={53}>layerFromInput</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -220,7 +220,7 @@ export declare const layerFromInput: (
 
 ## 直接调用
 
-#### <ApiSourceLink label={"InputLayer"} path={"packages/kernel/vanilla/src/runtime/layers.ts"} startLine={22}>InputLayer</ApiSourceLink>
+#### <ApiSourceLink label={"InputLayer"} path={"packages/kernel/vanilla/src/runtime/layers.ts"} startLine={28}>InputLayer</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -228,14 +228,14 @@ export declare const layerFromInput: (
 
 <ApiTable>
 
-| 成员        | 类型                 | 默认值                                       | 说明                                               |
-| ----------- | -------------------- | -------------------------------------------- | -------------------------------------------------- |
-| `bindings?` | `SceneInputBindings` | —                                            | 仅随当前场景参与编译的嵌入绑定，不属于图层默认配置 |
-| `config?`   | `ProcessOptions`     | —                                            | 覆盖层栈的执行配置                                 |
-| `name`      | `LayerName`          | —                                            | 在视口内唯一的名称                                 |
-| `scene`     | `IRScene`            | —                                            | 当前层的完整 Core IR                               |
-| `type`      | `'layer'`            | —                                            | 固定为 layer 的作者分层标识                        |
-| `zIndex?`   | `number`             | `background: 0; overlay: 100; otherwise: 10` | 同值保持声明顺序的分层排序值                       |
+| 成员        | 类型                 | 默认值 | 说明                                                                                                      |
+| ----------- | -------------------- | ------ | --------------------------------------------------------------------------------------------------------- |
+| `bindings?` | `SceneInputBindings` | —      | 仅随当前场景参与编译的嵌入绑定，不属于图层默认配置                                                        |
+| `config?`   | `ProcessOptions`     | —      | 覆盖层栈的执行配置                                                                                        |
+| `name`      | `LayerName`          | —      | 在视口内唯一的名称                                                                                        |
+| `scene`     | `IRScene`            | —      | 当前层的完整 Core IR                                                                                      |
+| `type`      | `'layer'`            | —      | 固定为 layer 的作者分层标识                                                                               |
+| `zIndex?`   | `number`             | —      | 分层排序值；相同值保持声明顺序，未指定时 `background` 默认为 `0`、`overlay` 默认为 `100`、其余默认为 `10` |
 
 </ApiTable>
 
@@ -258,7 +258,7 @@ export type InputLayer = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SceneOptions"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={16}>SceneOptions</ApiSourceLink>
+#### <ApiSourceLink label={"SceneOptions"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={14}>SceneOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

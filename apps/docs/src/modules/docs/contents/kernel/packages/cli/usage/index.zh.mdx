@@ -35,8 +35,10 @@ retikz schema core
 # 3. 查看组件顶层作者字段（默认 --depth 1）
 retikz schema core node
 
-# 4. 直达嵌套作者字段或指定展开层级
+# 4. 直达嵌套作者字段、批量查询多个字段或一次查看多个组件
 retikz schema core node --path style.font
+retikz schema core node --path style.font --path layout
+retikz schema core node path
 retikz schema core node --path style --depth 2
 
 # 5. 仅在确需完整自包含契约（含 $defs）时使用 --depth 0
@@ -98,6 +100,8 @@ node node_modules/@retikz/core/skills/retikz-core/scripts/generate-scene.js
 ```sh
 retikz render scene.json -o figure.svg --json
 retikz render scene.json -o figure-dark.svg --theme dark --json
+# 一次编译同时导出 SVG 与 PNG 预览
+retikz render scene.json -o figure.svg -o preview.png --bg "#ffffff" --json
 ```
 
 </DocTab>

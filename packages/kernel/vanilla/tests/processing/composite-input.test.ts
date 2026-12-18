@@ -11,12 +11,17 @@ import { literal } from 'zod';
 
 import type { InputEmbedAdapter, InputEmbedContribution, InputScene } from '../../src';
 import { embed, SceneRuntime, compileToScene, normalizeScene } from '../../src';
+import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 const leafDefinition = defineComposite({
   namespace: 'fixture',
   type: 'prepared',
   schema: CompositeBaseSchema.extend({ namespace: literal('fixture'), type: literal('prepared') }),
-  compile: (_node, context) => ({ children: [{ type: 'node', position: [0, 0], text: String(context.runtimeInput) }] }),
+  prepare: declaration => declaration,
+  layout: emptyFixtureLayout,
+  compose: (_node, _layout, context) => ({
+    children: [{ type: 'node', position: [0, 0], text: String(context.runtimeInput) }],
+  }),
 });
 
 const makeContribution = (text: string): InputEmbedContribution => ({
@@ -149,13 +154,25 @@ describe('预处理复合组件输入的消费', () => {
       namespace: 'fixture',
       type: 'outer',
       schema: CompositeBaseSchema.extend({ namespace: literal('fixture'), type: literal('outer'), child: ChildSchema }),
-      compile: (_node, context) => {
+      prepare: declaration => declaration,
+      layout: (_node, request, context) => {
         const child = context.selectSourceChild(['child']);
-        const probe = context.layoutChild(child, naturalLayoutProposal);
+        const probe = context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => child),
+          naturalLayoutProposal,
+        );
         if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
 
-        return { children: [context.replay(probe.result)] };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(probe.result),
+            placements: [{ layout: probe.result }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_node, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
     const outer: InputEmbedAdapter<unknown> = {
       kind: 'outer',

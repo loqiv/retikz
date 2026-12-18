@@ -16,7 +16,7 @@ const isValidIsoCalendarDate = (value: string): boolean => {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 };
 
-/** 数值 coercion：number 原样，safe-integer bigint 转 number，严格数字串转 number，其余转 undefined */
+/** 把原始值转换为有限数值：有限数字原样保留，安全整数范围内的 `bigint` 与严格数字串转为数字，其余返回 `undefined` */
 const coerceNumber = (value: unknown): number | undefined => {
   switch (typeof value) {
     case 'number':
@@ -37,7 +37,7 @@ const coerceNumber = (value: unknown): number | undefined => {
   }
 };
 
-/** 分类 coercion：string / finite number 原样，boolean 转字符串，其余跳过 */
+/** 把原始值转换为分类值：字符串和有限数字原样保留，布尔值转为字符串，其余返回 `undefined` */
 const coerceCategory = (value: unknown): string | number | undefined => {
   switch (typeof value) {
     case 'string':
