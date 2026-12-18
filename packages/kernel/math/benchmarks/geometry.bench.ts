@@ -5,13 +5,13 @@ import {
   intersectContourRay,
   normalizeAngleRange,
   normalizeDegrees,
-  normalizeSignedDegrees,
   rectOutline,
   solveContourFillets,
 } from '@retikz/math';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
+import { normalizeSignedDegrees } from '../src/primitives';
 
 for (const degrees of [-450, 0, 450]) {
   defineBenchmark(

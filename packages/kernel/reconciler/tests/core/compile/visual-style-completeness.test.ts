@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 
-import { defineArrow, SceneSchema, ArrowStyleSchema, TextLineSchema, SegmentedLineSchema } from '../../../../core/src';
+import { ArrowStyleSchema, SceneSchema, defineArrow } from '../../../../core/src';
 import type { ScenePrimitive } from '../../../../core/src';
+import { SegmentedLineSchema, TextLineSchema } from '../../../../core/src/schemas';
 import { NodeLabelPinSchema } from '../../../../core/src/schemas/node/label';
 import { compileTestResult } from '../../helpers/compilation';
 

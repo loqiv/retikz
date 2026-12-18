@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { CompiledBoundaryGeometry } from '../../../../core/src';
+import type { CompiledBoundaryGeometry } from '../../../../core/src/compile';
 import type { CompiledNodeLayout } from '../../../../core/src/compile/node';
 import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
 import { NamespaceStack } from '../../../src/execute/runtime';

@@ -1,12 +1,6 @@
-import type {
-  IRNode,
-  IRCoordinate,
-  IRPathBase,
-  InputScopeCompile,
-  ScopePlacementPreparation,
-  CompiledBoundaryGeometry,
-} from '@retikz/core';
+import type { IRCoordinate, IRNode, IRPathBase, ScopePlacementPreparation } from '@retikz/core';
 
+import type { CompiledBoundaryGeometry, InputScopeCompile } from '../../../core/src/compile';
 import {
   compileWeaveNode,
   compileWeaveCoordinate,

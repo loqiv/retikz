@@ -1,7 +1,8 @@
 import type { AnimationPresetOptions } from '@retikz/core';
-import { AnimationTrackSchema, loop, stagger } from '@retikz/core';
+import { loop, stagger } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
+import { AnimationTrackSchema } from '../../../../kernel/core/src/schemas';
 import { grow, growUp, pulse, spin, flash, blink, wiggle } from '../../src';
 import { compileTestResult } from '../helpers/compilation';
 

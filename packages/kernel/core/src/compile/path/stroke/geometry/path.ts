@@ -210,10 +210,7 @@ export const createStrokePathGeometry = (
 };
 
 /** 按整条未切断逻辑路径采样 host label */
-export const sampleStrokePathGeometry = (
-  geometry: StrokePathGeometry,
-  position: number,
-): StrokeLabelSample | undefined => {
+const sampleStrokePathGeometry = (geometry: StrokePathGeometry, position: number): StrokeLabelSample | undefined => {
   const { occurrences } = geometry;
   if (occurrences.length === 0) return undefined;
 
@@ -254,7 +251,7 @@ export const sampleStrokePathGeometry = (
  * 建立单次编译内的步骤索引，按既有 step-local 参数语义采样
  * @description 普通 step 保持原有单 command 参数、fold / smooth 保持按产生 command 等分
  */
-export const createStrokeStepSampler = (geometry: StrokePathGeometry) => {
+const createStrokeStepSampler = (geometry: StrokePathGeometry) => {
   const occurrencesByStep = new Map<number, Array<StrokeCommandOccurrence>>();
   for (const occurrence of geometry.occurrences) {
     const occurrences = occurrencesByStep.get(occurrence.sourceStepIndex);

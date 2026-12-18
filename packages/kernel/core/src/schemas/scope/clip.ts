@@ -44,11 +44,5 @@ const CustomClipSchema = strictObject({
 /** 校验内置矩形或按 kind 注册的自定义裁剪描述 */
 export const ClipSchema = union([RectClipSchema, CustomClipSchema]);
 
-/** 矩形裁切 IR 类型 */
-export type IRRectClip = ZodInfer<typeof RectClipSchema>;
-
-/** 自定义裁切 IR 类型：`kind` 对应 compile options 中注册的 clip provider */
-export type IRCustomClip = ZodInfer<typeof CustomClipSchema>;
-
 /** 裁切 IR 类型：Core 仅提供基础分支，其余 kind 通过 provider 扩展 */
 export type IRClip = ZodInfer<typeof ClipSchema>;

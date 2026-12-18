@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { CascadingGraphicStyleSchema, GraphicStyleSchema, ScopeSchema } from '../../../../core/src';
+import { CascadingGraphicStyleSchema, ScopeSchema } from '../../../../core/src';
 import type { IRScope, ScenePrimitive } from '../../../../core/src';
+import { GraphicStyleSchema } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
 
 const leaves = (primitives: Array<ScenePrimitive>): Array<ScenePrimitive> =>

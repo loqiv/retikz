@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
-import { definePath, PathSchema, resolvePathRegistry, StrokePathSchema } from '../../../../../core/src';
+import { definePath, PathSchema, resolvePathRegistry } from '../../../../../core/src';
+import { StrokePathSchema } from '../../../../../core/src/schemas';
 import { compileTestResult } from '../../../helpers/compilation';
 
 const steps = [
