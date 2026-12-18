@@ -175,7 +175,7 @@ const svg = renderToSvg(compileToScene(input).scene);
 
 ## Runtime assembly guarantees
 
-Guide resolution, contract validation, and overlay wrapping are handled jointly by <ApiSourceLink label="resolveLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={56}>`resolveLayoutGuides`</ApiSourceLink>, <ApiSourceLink label="localLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={30}>`localLayoutGuides`</ApiSourceLink>, and <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={137}>`createLayoutScope`</ApiSourceLink>. Each container builds its layout artifact once on demand—only when `context.shouldCaptureArtifacts` is enabled or an active guide drawer is resolved:
+Guide resolution, contract validation, and overlay wrapping are handled jointly by <ApiSourceLink label="resolveLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={56}>`resolveLayoutGuides`</ApiSourceLink>, <ApiSourceLink label="localLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={30}>`localLayoutGuides`</ApiSourceLink>, and <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={150}>`createLayoutScope`</ApiSourceLink>. Each container builds its layout artifact once on demand—only when `context.shouldCaptureArtifacts` is enabled or an active guide drawer is resolved:
 
 ```ts
 const guides = resolveLayoutGuides(context);

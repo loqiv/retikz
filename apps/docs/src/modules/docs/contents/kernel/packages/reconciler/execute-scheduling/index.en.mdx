@@ -17,7 +17,7 @@ A full compilation runs in three hops from the scene declaration: preparing the 
 
 <ComponentPreview files="scheduling-overview" mode="simple" type="flow" />
 
-Mapping onto concrete function boundaries and data structures, the session calls <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={25}>`createCompileRuntime`</ApiSourceLink> to build the `CompileRuntime` shown on the left (shared config and mutable workspace state), then invokes <ApiSourceLink label="compileScene" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={76}>`compileScene`</ApiSourceLink> to drive subtree execution and finalization, returning a frozen `SceneCompilationSnapshot`:
+Mapping onto concrete function boundaries and data structures, the session calls <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={21}>`createCompileRuntime`</ApiSourceLink> to build the `CompileRuntime` shown on the left (shared config and mutable workspace state), then invokes <ApiSourceLink label="compileScene" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={76}>`compileScene`</ApiSourceLink> to drive subtree execution and finalization, returning a frozen `SceneCompilationSnapshot`:
 
 <ComponentPreview files="compile-scene" mode="simple" type="code" />
 
@@ -42,8 +42,8 @@ The executor scans children in declaration order via <ApiSourceLink label="compi
 | Moment        | Executor action                                                                                                                                                                                                                                                                            | Primitive list (shorthand) |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
 | Visit path    | <ApiSourceLink label="queuePathChild" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={64}>`queuePathChild`</ApiSourceLink> queues the path with its evaluation context and a slot                                                                           | placeholder                |
-| Visit A, B    | Invokes Core to compile nodes; <ApiSourceLink label="assembleNode" path="packages/kernel/reconciler/src/execute/traverse/leaf/node.ts" startLine={31}>`assembleNode`</ApiSourceLink> emits primitives and registers geometry in the namespace stack (scoped name-to-geometry lookup stack) | placeholder, A, B          |
-| Subtree close | `finishDrawing` calls <ApiSourceLink label="flushPendingPathEmissions" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={308}>`flushPendingPathEmissions`</ApiSourceLink> to resolve endpoints and backfill in place                                          | path, A, B                 |
+| Visit A, B    | Invokes Core to compile nodes; <ApiSourceLink label="assembleNode" path="packages/kernel/reconciler/src/execute/traverse/leaf/node.ts" startLine={37}>`assembleNode`</ApiSourceLink> emits primitives and registers geometry in the namespace stack (scoped name-to-geometry lookup stack) | placeholder, A, B          |
+| Subtree close | `finishDrawing` calls <ApiSourceLink label="flushPendingPathEmissions" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={309}>`flushPendingPathEmissions`</ApiSourceLink> to resolve endpoints and backfill in place                                          | path, A, B                 |
 
 The root and nested groups (Scopes) share the same execution-frame storage model. Placing the same three declarations inside a Scope shows how pending path tasks point back to placeholder marker `P` inside the output array:
 
@@ -57,7 +57,7 @@ In-place backfilling decouples evaluation order from paint order: paths wait for
 
 ## Three-Step Rhythm for Nested Scopes
 
-When the path and nodes A, B live inside a nested Scope, an extra dependency enters: transforms anchored to the group's bounding box (such as rotating around the group center or self-anchor alignment) cannot finalize until every child has been laid out to form the Scope's envelope, yet pending paths inside that Scope must use the finalized transform to resolve endpoints accurately. <ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={399}>`visitScope`</ApiSourceLink> coordinates three steps (the dashed card marks the optional local namespace frame lifetime):
+When the path and nodes A, B live inside a nested Scope, an extra dependency enters: transforms anchored to the group's bounding box (such as rotating around the group center or self-anchor alignment) cannot finalize until every child has been laid out to form the Scope's envelope, yet pending paths inside that Scope must use the finalized transform to resolve endpoints accurately. <ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={400}>`visitScope`</ApiSourceLink> coordinates three steps (the dashed card marks the optional local namespace frame lifetime):
 
 <ComponentPreview files="scope-rhythm-flow" mode="simple" type="flow" />
 

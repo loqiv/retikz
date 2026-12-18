@@ -175,7 +175,7 @@ const svg = renderToSvg(compileToScene(input).scene);
 
 ## 运行时装配边界
 
-辅助框的解析、校验与最终叠加由 <ApiSourceLink label="resolveLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={56}>`resolveLayoutGuides`</ApiSourceLink>、<ApiSourceLink label="localLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={30}>`localLayoutGuides`</ApiSourceLink> 与 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={137}>`createLayoutScope`</ApiSourceLink> 协同完成。容器仅在 `context.shouldCaptureArtifacts` 开启或解析到有效辅助框绘制器时按需构造一次产物；核心装配逻辑如下：
+辅助框的解析、校验与最终叠加由 <ApiSourceLink label="resolveLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={56}>`resolveLayoutGuides`</ApiSourceLink>、<ApiSourceLink label="localLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={30}>`localLayoutGuides`</ApiSourceLink> 与 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={150}>`createLayoutScope`</ApiSourceLink> 协同完成。容器仅在 `context.shouldCaptureArtifacts` 开启或解析到有效辅助框绘制器时按需构造一次产物；核心装配逻辑如下：
 
 ```ts
 const guides = resolveLayoutGuides(context);

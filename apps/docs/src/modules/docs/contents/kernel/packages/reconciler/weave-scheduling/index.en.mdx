@@ -101,7 +101,7 @@ Once compilation finishes, <ApiSourceLink label="WeaveTracker.updateEntryReadDep
 
 ## Synchronous Task Queue & On-Demand Pull
 
-The scheduling unit is an **`(entry, phase)`** pair: leaf preparation runs in `compile` (setting `bindingsReady` once name bindings are readable), Scope envelope/transform reconciliation runs in `project`, and pushing primitives to the parent runs in `output`. Below is the contract connecting <ApiSourceLink label="WeaveTaskQueue" path="packages/kernel/reconciler/src/weave/schedule/queue.ts" startLine={8}>`WeaveTaskQueue`</ApiSourceLink>, <ApiSourceLink label="lookupWeaveReference" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={192}>`lookupWeaveReference`</ApiSourceLink>, and <ApiSourceLink label="notifyWeaveConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={138}>`notifyWeaveConsumers`</ApiSourceLink>:
+The scheduling unit is an **`(entry, phase)`** pair: leaf preparation runs in `compile` (setting `bindingsReady` once name bindings are readable), Scope envelope/transform reconciliation runs in `project`, and pushing primitives to the parent runs in `output`. Below is the contract connecting <ApiSourceLink label="WeaveTaskQueue" path="packages/kernel/reconciler/src/weave/schedule/queue.ts" startLine={8}>`WeaveTaskQueue`</ApiSourceLink>, <ApiSourceLink label="lookupWeaveReference" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={192}>`lookupWeaveReference`</ApiSourceLink>, and <ApiSourceLink label="notifyWeaveConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={137}>`notifyWeaveConsumers`</ApiSourceLink>:
 
 <ComponentPreview files="weave-schedule" mode="simple" type="code" />
 
@@ -118,7 +118,7 @@ If a consumer runs before its producer and looks up `a`, <ApiSourceLink label="l
 
 ## Granular Propagation & Early Cutoff
 
-When `A`'s `compile` stage completes (geometry and name bindings are ready), the queue calls <ApiSourceLink label="notifyWeaveConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={138}>`notifyWeaveConsumers`</ApiSourceLink>, pruning downstream work along three rules (dashed edges mark early cutoffs; solid edges mark targeted wakes):
+When `A`'s `compile` stage completes (geometry and name bindings are ready), the queue calls <ApiSourceLink label="notifyWeaveConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={137}>`notifyWeaveConsumers`</ApiSourceLink>, pruning downstream work along three rules (dashed edges mark early cutoffs; solid edges mark targeted wakes):
 
 <ComponentPreview files="cutoff-propagation-flow" mode="simple" type="flow" />
 
@@ -138,7 +138,7 @@ Using the two paths above, when node `A` keeps its center fixed while its minimu
 
 Two additional early-cutoff optimizations curb broad fan-out:
 
-- **Interior move inside a named Scope**: When a modified child belongs to a named Scope whose sole dependency on it is `'layout'`, <ApiSourceLink label="isInteriorContribution" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={14}>`isInteriorContribution`</ApiSourceLink> checks if both old and new child bounds stay strictly inside the Scope's prior rectangle envelope; if so, parent envelope recomputation is skipped and only assembly cache is invalidated for repainting.
+- **Interior move inside a named Scope**: When a modified child belongs to a named Scope whose sole dependency on it is `'layout'`, <ApiSourceLink label="isInteriorContribution" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={13}>`isInteriorContribution`</ApiSourceLink> checks if both old and new child bounds stay strictly inside the Scope's prior rectangle envelope; if so, parent envelope recomputation is skipped and only assembly cache is invalidated for repainting.
 - **Targeted Scope post-transform broadcast**: When a Scope's `project` stage produces changed `transforms`, Weave avoids recompiling all inner nodes and wakes only inner paths/composites sensitive to world coordinates plus external consumers outside that Scope.
 
 ## Contribution Reassembly, Root Blocks & Deferred Warmup

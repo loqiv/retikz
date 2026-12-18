@@ -3,7 +3,7 @@ title: 实现原理
 description: 理解测量、空间求解与最终放置的关系
 ---
 
-先阅读[使用指南](/library/layout/grid-layout/usage)。`GridLayout` 通过 <ApiSourceLink label="gridLayoutDefinition" path="packages/library/layout/src/grid/composite.ts" startLine={13}>`gridLayoutDefinition`</ApiSourceLink> 注册为布局感知复合组件，编译时进入 <ApiSourceLink label="layoutGrid" path="packages/library/layout/src/grid/pipeline.ts" startLine={544}>`layoutGrid`</ApiSourceLink> 完成占位、双轴求解与最终回放。本页解释布局结果为什么成立，日常使用时不需要直接调用这些内部步骤。
+先阅读[使用指南](/library/layout/grid-layout/usage)。`GridLayout` 通过 <ApiSourceLink label="gridLayoutDefinition" path="packages/library/layout/src/grid/composite.ts" startLine={14}>`gridLayoutDefinition`</ApiSourceLink> 注册为布局感知复合组件，编译时进入 <ApiSourceLink label="layoutGrid" path="packages/library/layout/src/grid/pipeline.ts" startLine={554}>`layoutGrid`</ApiSourceLink> 完成占位、双轴求解与最终回放。本页解释布局结果为什么成立，日常使用时不需要直接调用这些内部步骤。
 
 ## 先决定占位，再建立轨道
 

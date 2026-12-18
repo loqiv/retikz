@@ -3,7 +3,7 @@ title: 实现原理
 description: 理解多槽轨道的单向求解顺序、轨道宽度同步与产物投影
 ---
 
-先阅读[使用指南](/library/layout/track-layout/usage)。`TrackLayout` 通过 <ApiSourceLink label="trackLayoutDefinition" path="packages/library/layout/src/track/composite.ts" startLine={13}>`trackLayoutDefinition`</ApiSourceLink> 注册为布局感知复合组件，编译时进入 <ApiSourceLink label="layoutTrack" path="packages/library/layout/src/track/pipeline.ts" startLine={447}>`layoutTrack`</ApiSourceLink> 完成轨道补全、初测、分组与水平冻结、受约束纵轴重测以及最终回放。本页解释为什么这些布局结果成立，日常使用时不需要直接调用内部步骤。
+先阅读[使用指南](/library/layout/track-layout/usage)。`TrackLayout` 通过 <ApiSourceLink label="trackLayoutDefinition" path="packages/library/layout/src/track/composite.ts" startLine={14}>`trackLayoutDefinition`</ApiSourceLink> 注册为布局感知复合组件，编译时进入 <ApiSourceLink label="layoutTrack" path="packages/library/layout/src/track/pipeline.ts" startLine={455}>`layoutTrack`</ApiSourceLink> 完成轨道补全、初测、分组与水平冻结、受约束纵轴重测以及最终回放。本页解释为什么这些布局结果成立，日常使用时不需要直接调用内部步骤。
 
 ## 先补齐默认轨道，再统一消费共享求解器
 
