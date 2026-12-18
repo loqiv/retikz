@@ -48,10 +48,7 @@ export const materializeMarkerPrimitive = (
   return content;
 };
 
-/**
- * 把已物化的 arrow marker（局部 baseSize 坐标系，尖端 +x）按路径切线定向放到采样点
- * @description marker 局部系：viewBox `0 0 baseSize baseSize`，参考点 (refX, baseSize/2)，尖端朝 +x
- */
+/** 将已物化的局部 `baseSize` 坐标系箭头 marker（参考点 `(refX, baseSize / 2)`、尖端朝 `+x`）按路径切线定向放到采样点 */
 export const buildMarkerGroup = (
   spec: CompiledArrowEnd,
   placement: PathArrowPlacement,

@@ -1,6 +1,7 @@
 import type { Awaitable, JsonValue, ValueOf } from '@retikz/foundation';
 import type { output, ZodType } from 'zod';
 
+import type { DataRecord } from '../_shared';
 import type { FieldMeasurementType, FieldModel } from '../model';
 import type { AnyDataReducerDefinition, AnyDataReducerImplementation } from '../operators/reducer';
 import type {
@@ -10,7 +11,6 @@ import type {
 } from '../operators/regression';
 import type { AnyDataSelectorDefinition, AnyDataSelectorImplementation, RowSelection } from '../operators/selector';
 import type { DataLineageRecorder } from '../provenance';
-import type { DataRecord } from '../shared';
 import { createTransformSchema } from './factory';
 import type { DataTransformOperator } from './plan';
 import type { IRDataTransform } from './types';

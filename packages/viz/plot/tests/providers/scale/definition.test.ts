@@ -3,7 +3,7 @@ import { defineScale } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { number, strictObject } from 'zod';
 
-import { resolveScaleRegistry } from '../../../src/providers';
+import { resolvePlotScaleRegistry } from '../../../src/providers';
 import { assertBaselineScaleCompatible, resolvePositionScale } from '../../../src/resolve/scale';
 
 const channels = [
@@ -29,7 +29,7 @@ describe('Plot 直接扩展数学映射定义', () => {
     const definition = defineScale({
       ...mathematical,
     });
-    const registry = resolveScaleRegistry([definition]);
+    const registry = resolvePlotScaleRegistry([definition]);
     const position = resolvePositionScale({ type: 'scaled-unit', name: 'x', params: { maximum: 10 } }, [], [0, 100], {
       registry,
       channels,
@@ -42,7 +42,7 @@ describe('Plot 直接扩展数学映射定义', () => {
   });
 
   it('能映射零不等于允许零基线，策略由 Plot 明确声明', () => {
-    const registry = resolveScaleRegistry([
+    const registry = resolvePlotScaleRegistry([
       defineScale({
         ...mathematical,
       }),
@@ -56,14 +56,14 @@ describe('Plot 直接扩展数学映射定义', () => {
   });
 
   it('未声明位置策略的数值定义不能隐式成为坐标角色', () => {
-    const registry = resolveScaleRegistry([mathematical]);
+    const registry = resolvePlotScaleRegistry([mathematical]);
     expect(() =>
       resolvePositionScale({ type: 'scaled-unit', name: 'x', params: { maximum: 10 } }, [], [0, 100], { registry }),
     ).toThrow(/cannot drive a positional/);
   });
 
   it('位置策略只授权对应角色', () => {
-    const registry = resolveScaleRegistry([mathematical]);
+    const registry = resolvePlotScaleRegistry([mathematical]);
     expect(() =>
       resolvePositionScale({ type: 'scaled-unit', name: 'y', params: { maximum: 10 } }, [], [0, 100], {
         registry,
@@ -74,7 +74,7 @@ describe('Plot 直接扩展数学映射定义', () => {
   });
 
   it('只绘制位置不要求刻度，实际请求轴刻度时才诊断缺失能力', () => {
-    const registry = resolveScaleRegistry([
+    const registry = resolvePlotScaleRegistry([
       defineScale({
         ...mathematical,
         resolve: (context, params) => {
@@ -92,7 +92,7 @@ describe('Plot 直接扩展数学映射定义', () => {
   });
 
   it('缺值可跳过，实际产生非数值位置时明确报错', () => {
-    const registry = resolveScaleRegistry([
+    const registry = resolvePlotScaleRegistry([
       defineScale({
         ...mathematical,
         resolve: (context, params) => ({

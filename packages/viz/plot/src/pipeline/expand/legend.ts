@@ -20,10 +20,7 @@ import type { LegendEntry, LegendLoweringOptions } from '../guide';
 import { lowerLegend } from '../guide';
 import type { MarkDataView } from './types';
 
-/**
- * 收集所有 mark 在非位置通道（size / opacity / shape 等）上的字段描述符
- * @description 每个通道解析出的描述符按序注册；具名比例尺按名称消歧，未具名默认比例尺按通道、字段与类型签名区分
- */
+/** 收集所有 mark 在非位置通道上的字段描述符；具名比例尺按名称消歧，默认比例尺按通道、字段与类型签名区分 */
 export const collectChannelDescriptors = (
   node: IRPlot,
   channelCtx: ChannelResolveContext,
@@ -58,10 +55,7 @@ export const collectChannelDescriptors = (
 const isDescriptorValueEqual = (left: ReadonlyArray<JsonValue>, right: ReadonlyArray<JsonValue>): boolean =>
   left.length === right.length && left.every((value, index) => Object.is(value, right[index]));
 
-/**
- * 校验同一 size scale identity 的重复 descriptor 是否等价
- * @description 多个 mark 可共享同一 size scale；legend 只在它们完整描述同一映射时合并
- */
+/** 校验同一 size scale 标识的重复描述符是否等价；多个 mark 共享 size scale 时仅在映射完全一致时允许合并 */
 const assertEquivalentSizeDescriptors = (descriptors: ReadonlyArray<ScaleDescriptor>): void => {
   if (descriptors.length < 2) return;
 
@@ -193,10 +187,7 @@ type LegendLoweringBase = {
   style: LegendLoweringOptions['style'];
 };
 
-/**
- * 解析颜色图例：消费通道定义产出的颜色比例尺描述符并按图例形态生成色块、连续色带或分箱条目
- * @description `ramp`（sequential / diverging）生成线性渐变色带与刻度；带 `edges` 的 `swatch`（quantize / threshold / quantile）生成区间色块；无 `edges` 的 `swatch`（ordinal）生成逐类别色块
- */
+/** 消费通道颜色比例尺描述符并按图例形态（ramp、分箱 swatch 或离散 swatch）生成图例选项 */
 const buildColorLegendOptions = (
   descriptor: ScaleDescriptor,
   guide: IRPlotLegendGuide,
@@ -264,10 +255,7 @@ const LEGEND_BAND_EXTENT = 80;
 /** legend 与主体绘图区之间的间距（user units）；在预留带内让出，避免图例紧贴内容 */
 const LEGEND_CONTENT_GAP = 24;
 
-/**
- * 据 legend guide 估算各边 legend 预留带宽（同侧多个 legend 累加）
- * @description 喂 layoutPlotArea 在对应边收窄 plotArea；估算式占位、不测量
- */
+/** 据 legend guide 估算各边预留带宽供 plotArea 收窄，同侧多个图例累加 */
 export const legendReserveOf = (legendGuides: Array<IRPlotLegendGuide>): Partial<BoundsInsets> => {
   const reserve: BoundsInsets = {
     right: 0,
@@ -283,10 +271,7 @@ export const legendReserveOf = (legendGuides: Array<IRPlotLegendGuide>): Partial
   return reserve;
 };
 
-/**
- * 为每个 legend 计算预留带矩形（落在 plotArea 旁的预留 gutter 内；同侧按声明序堆叠）
- * @description gutter 由 layoutPlotArea 在对应边按 legendReserveOf 让出；此处把每个 legend 摆进其所在边的带
- */
+/** 为每个 legend 在 plotArea 旁的预留 gutter 内计算位置矩形，同侧按声明序堆叠 */
 export const reserveLegendBands = (
   legendGuides: Array<IRPlotLegendGuide>,
   width: number,
@@ -336,10 +321,7 @@ const legendLayerId = (plotId: string | undefined, channel: string, index: numbe
   return count > 1 ? `${owner}.${channel}.${index}` : `${owner}.${channel}`;
 };
 
-/**
- * 将所有图例声明解析为 Core 图例作用域，根据通道与绑定比例尺类型选择色块、色带、分箱或梯度符号形态
- * @description 颜色通道存在多个未消歧比例尺时直接报错；每个图例生成归属当前 Plot 的稳定 ID 作用域并落在对应预留带内
- */
+/** 将图例声明解析为 Core 图例作用域并落入预留带；颜色通道存在多个未消歧比例尺时抛出错误 */
 export const buildLegendLayers = (
   node: IRPlot,
   channelDescriptors: ReadonlyArray<ScaleDescriptor>,

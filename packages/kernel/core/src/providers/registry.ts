@@ -3,10 +3,7 @@ import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
 /** 按注册键索引的能力定义集合 */
 export type ProviderRegistry<TDefinition> = ReadonlyMap<string, TDefinition>;
 
-/**
- * 创建能力注册表所需的内置项、自定义项与键提取规则
- * @template TDefinition 内置项、自定义项和键提取回调共享的定义类型
- */
+/** 创建能力注册表所需的内置项、自定义项与键提取规则 */
 type ProviderRegistryOptions<TDefinition> = {
   /** 能力名称，用于错误信息 */
   capability: string;
@@ -24,11 +21,7 @@ type ProviderRegistryOptions<TDefinition> = {
   keyOf: (definition: TDefinition) => string;
 };
 
-/**
- * 按内置项、自定义项顺序创建新的能力注册表
- * @template TDefinition 注册项的完整类型，原样保留在返回的注册表中
- * @throws RetikzCoreError 注册键重复时抛出；自定义项不能覆盖内置项
- */
+/** 按内置项、自定义项顺序创建能力注册表；注册键重复或覆盖内置项时抛出 `RetikzCoreError` */
 export const buildProviderRegistry = <TDefinition>({
   capability,
   builtins = new Map(),
@@ -49,11 +42,7 @@ export const buildProviderRegistry = <TDefinition>({
   return registry;
 };
 
-/**
- * 按注册键查找能力定义
- * @template TDefinition 注册项及返回定义的类型
- * @throws RetikzCoreError 未找到定义时抛出，并提供已注册名称
- */
+/** 按注册键查找能力定义，未找到时抛出 `RetikzCoreError` 并附带已注册名称 */
 export const requireProviderDefinition = <TDefinition>(
   registry: ProviderRegistry<TDefinition>,
   key: string,

@@ -97,11 +97,7 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
   const idPrefix = toSafeSvgToken(options.idPrefix);
   const nextName = (kind: 'k' | 'c'): string => `retikz-${idPrefix}-${kind}${seq++}`;
 
-  /**
-   * 处理 transform 通道：每条 track 包一层 `<g>`（load→CSS class、交互→WAAPI data）
-   * @description wrapper `<g>` 没有 `data-retikz-id`，给它打 `data-retikz-animation-owner=<被包元素 id>`（id 存在时），
-   *   让 `context.animation` per-id 控制经此双查到承载真动画的 wrapper（否则带 transform 的节点 restart 失效）
-   */
+  // 为每条 transform 轨道包一层 <g>（load 走 CSS class，交互走 WAAPI data），并写入 data-retikz-animation-owner 供按 id 控制定位
   const wrapTransform = (
     current: SvgNode,
     expanded: ExpandedTrack,
@@ -212,7 +208,7 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
   // ── 静态截帧模式（snapshotAt）：烘焙各 track 在该时刻的值为静态属性 / transform，不 emit 动画 ──
   const snapshotAt = options.snapshotAt;
 
-  /** transform 通道单值 + 支点 → CSS transform inline style（与动画路径同口径：transform-box:view-box） */
+  // transform 通道单值 + 支点 → CSS transform inline style（与动画路径同口径：transform-box:view-box）
   const snapshotTransformStyle = (track: TransformAnimationTrack, value: number, prim: ScenePrimitive): SvgStyle => {
     const origin = calculateTransformOrigin(prim, track.origin);
     const style: SvgStyle = { transform: transformValue(track.property, value), 'transform-box': 'view-box' };

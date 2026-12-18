@@ -4,14 +4,14 @@ import type { CoreProviderContribution } from '@retikz/core';
 import type { PlotDataPreparationOptions, PlotsLoweringOptions } from '@retikz/plot';
 import type { InputPlotPanel } from '@retikz/plot-vanilla';
 import type { CompileResult } from '@retikz/reconciler';
-import type { ProcessOptions, RenderToStringOptions, AnyInputEmbed } from '@retikz/vanilla';
+import type { ProcessOptions, RenderToSvgOptions, AnyInputEmbed } from '@retikz/vanilla';
 import { renderToSvg, scene, compileToScene, embed } from '@retikz/vanilla';
 
 import { lowerChartInput } from '../_shared';
 import type { InputChartHostTheme } from '../_shared';
 
 /** Chart 服务端渲染选项 */
-export type ChartRenderOptions = RenderToStringOptions & Pick<ProcessOptions, 'compile'>;
+export type ChartRenderOptions = RenderToSvgOptions & Pick<ProcessOptions, 'compile'>;
 
 /** Chart 单次编译与服务端渲染结果 */
 export type ChartRenderResult = Readonly<{

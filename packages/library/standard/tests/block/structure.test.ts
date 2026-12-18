@@ -18,16 +18,16 @@ import { literal } from 'zod';
 import {
   blockFieldShape,
   blockDefinitions,
-  block,
-  blockContent,
-  blockFooter,
-  blockField,
-  blockHeader,
-  blockSection,
-  blockMethodSection,
-  blockConstructorSection,
-  blockTitle,
-  blockDescription,
+  createBlock,
+  createBlockContent,
+  createBlockFooter,
+  createBlockField,
+  createBlockHeader,
+  createBlockSection,
+  createBlockMethodSection,
+  createBlockConstructorSection,
+  createBlockTitle,
+  createBlockDescription,
 } from '../../src/block';
 import { createSurface, surfaceDefinition } from '../../src/presentation';
 import { fullScopeProps } from '../composites/presentation/scope-props';
@@ -135,7 +135,7 @@ describe('Block 内部结构编译', () => {
         return { kind: 'contribution', contribution };
       },
     });
-    const drawing = blockContent({ padding: 4, children: [{ namespace: 'test', type: 'measured' }] });
+    const drawing = createBlockContent({ padding: 4, children: [{ namespace: 'test', type: 'measured' }] });
     const measuring = defineComposite({
       namespace: 'test',
       type: 'measure',
@@ -160,14 +160,14 @@ describe('Block 内部结构编译', () => {
   });
 
   it('按内容确定尺寸，padding 只消费一次且没有旧最小宽度', () => {
-    const result = compile(block({ id: 'block', padding: 5, children: [node('child')] }));
+    const result = compile(createBlock({ id: 'block', padding: 5, children: [node('child')] }));
     expect(result.observed.slotSize).toEqual({ width: 30, height: 20 });
     expect(bounds(result, 'child')).toMatchObject({ x: 5, y: 5, width: 20, height: 10 });
   });
 
   it('固定尺寸包含 padding，根 transform 与 meta 仅落一次', () => {
     const result = compile(
-      block({
+      createBlock({
         id: 'block',
         padding: 5,
         size: { x: { kind: 'fixed', value: 100 }, y: { kind: 'fixed', value: 50 } },
@@ -184,7 +184,7 @@ describe('Block 内部结构编译', () => {
   });
 
   it('fill 使用父级有限尺寸，缺少有限 proposal 时保留下层失败', () => {
-    const child = blockContent({ padding: 5, size: { x: { kind: 'fill' } }, children: [node('child')] });
+    const child = createBlockContent({ padding: 5, size: { x: { kind: 'fill' } }, children: [node('child')] });
     expect(
       compile(child, { x: { kind: 'exact', value: 80 }, y: { kind: 'intrinsic', mode: 'natural' } }).observed.slotSize,
     ).toEqual({ width: 80, height: 20 });
@@ -193,11 +193,11 @@ describe('Block 内部结构编译', () => {
 
   it('开放树保留区域重复、嵌套及 authored 顺序', () => {
     const result = compile(
-      block({
+      createBlock({
         children: [
-          blockFooter({ padding: 0, children: [node('first')] }),
-          blockContent({ padding: 0, children: [blockSection({ children: [node('second')] })] }),
-          blockFooter({ padding: 0, children: [node('third')] }),
+          createBlockFooter({ padding: 0, children: [node('first')] }),
+          createBlockContent({ padding: 0, children: [createBlockSection({ children: [node('second')] })] }),
+          createBlockFooter({ padding: 0, children: [node('third')] }),
         ],
       }),
     );
@@ -230,7 +230,7 @@ describe('Block 内部结构编译', () => {
       },
       compose: (_, { outputInput }, ctx) => ({ children: [ctx.placeChild(outputInput)] }),
     });
-    const result = compile(blockContent({ children: [{ namespace: 'third', type: 'annotation' }] }), undefined, [
+    const result = compile(createBlockContent({ children: [{ namespace: 'third', type: 'annotation' }] }), undefined, [
       annotation,
     ]);
     expect(result.observed.slotSize).toEqual({ width: 49, height: 30 });
@@ -238,17 +238,17 @@ describe('Block 内部结构编译', () => {
   });
 
   it.each([
-    ['Header', blockHeader, 44, 28],
-    ['Content', blockContent, 44, 28],
-    ['Footer', blockFooter, 44, 34],
-    ['Section', blockSection, 20, 10],
+    ['Header', createBlockHeader, 44, 28],
+    ['Content', createBlockContent, 44, 28],
+    ['Footer', createBlockFooter, 44, 34],
+    ['Section', createBlockSection, 20, 10],
   ] as const)('%s 可独立组合并应用自身默认 padding', (_name, composeRegion, width, height) => {
     expect(compile(composeRegion({ children: [node('child')] })).observed.slotSize).toEqual({ width, height });
   });
 
   it('显式零间距/内边距/圆角和 none 边框覆盖默认', () => {
     const result = compile(
-      blockContent({
+      createBlockContent({
         padding: 0,
         gap: 0,
         cornerRadius: 0,
@@ -262,7 +262,7 @@ describe('Block 内部结构编译', () => {
 
   it('Header 主体增长，suffix 保持自然宽度', () => {
     const result = compile(
-      blockHeader({
+      createBlockHeader({
         padding: 0,
         size: { x: { kind: 'fixed', value: 100 } },
         children: [node('main')],
@@ -274,10 +274,10 @@ describe('Block 内部结构编译', () => {
   });
 
   it('Header 空槽不产生间距，主体 contentGap 只作用于主体', () => {
-    const suffixOnly = compile(blockHeader({ padding: 0, children: [], suffix: node('suffix') }));
+    const suffixOnly = compile(createBlockHeader({ padding: 0, children: [], suffix: node('suffix') }));
     expect(suffixOnly.observed.slotSize).toEqual({ width: 20, height: 10 });
     expect(bounds(suffixOnly, 'suffix').x).toBe(0);
-    const mainOnly = compile(blockHeader({ padding: 0, children: [node('a'), node('b')] }));
+    const mainOnly = compile(createBlockHeader({ padding: 0, children: [node('a'), node('b')] }));
     expect(mainOnly.observed.slotSize).toEqual({ width: 20, height: 24 });
     expect(bounds(mainOnly, 'b').y).toBe(14);
   });
@@ -286,31 +286,31 @@ describe('Block 内部结构编译', () => {
     const size = { x: { kind: 'fixed' as const, value: 248 } };
     const value = { id: 'value', text: 'v' };
     for (const label of ['', { text: 'Name', style: { font: { weight: 600 } } }]) {
-      expect(bounds(compile(blockField({ label, value, size })), 'value').x).toBeCloseTo(88);
+      expect(bounds(compile(createBlockField({ label, value, size })), 'value').x).toBeCloseTo(88);
     }
-    expect(bounds(compile(blockField({ value, size })), 'value').x).toBeCloseTo(0);
+    expect(bounds(compile(createBlockField({ value, size })), 'value').x).toBeCloseTo(0);
     const group = compile(
-      blockSection({
+      createBlockSection({
         size,
         columnRatio: [1, 1],
         children: [
-          blockField({ label: 'A', value }),
-          blockField({ label: 'B', value: { id: 'override', text: 'v' }, columnRatio: [3, 1] }),
-          blockSection({ children: [blockField({ label: 'C', value: { id: 'nested', text: 'v' } })] }),
+          createBlockField({ label: 'A', value }),
+          createBlockField({ label: 'B', value: { id: 'override', text: 'v' }, columnRatio: [3, 1] }),
+          createBlockSection({ children: [createBlockField({ label: 'C', value: { id: 'nested', text: 'v' } })] }),
         ],
       }),
     );
     expect(bounds(group, 'value').x).toBeCloseTo(128);
     expect(bounds(group, 'override').x).toBeCloseTo(188);
     expect(bounds(group, 'nested').x).toBeCloseTo(88);
-    expect(compile(blockField({ value })).observed.slotSize.width).toBeGreaterThan(0);
+    expect(compile(createBlockField({ value })).observed.slotSize.width).toBeGreaterThan(0);
   });
 
   it('Footer 使用 row/end，自然参与根布局而不贴底', () => {
     const result = compile(
-      block({
+      createBlock({
         size: { x: { kind: 'fixed', value: 100 }, y: { kind: 'fixed', value: 80 } },
-        children: [node('content'), blockFooter({ padding: 0, children: [node('left', 10), node('right', 10)] })],
+        children: [node('content'), createBlockFooter({ padding: 0, children: [node('left', 10), node('right', 10)] })],
       }),
     );
     expect(bounds(result, 'left')).toMatchObject({ x: 72, y: 10 });
@@ -318,14 +318,14 @@ describe('Block 内部结构编译', () => {
   });
 
   it('空区域保留确定尺寸、padding 和根身份', () => {
-    const result = compile(blockHeader({ id: 'empty', size: { x: { kind: 'fixed', value: 60 } }, children: [] }));
+    const result = compile(createBlockHeader({ id: 'empty', size: { x: { kind: 'fixed', value: 60 } }, children: [] }));
     expect(result.observed.slotSize).toEqual({ width: 60, height: 18 });
     expect(groups(result.output.scene.primitives).filter(group => group.id === 'empty')).toHaveLength(1);
   });
 
   it('完整 Scope 与手写 Surface/Flex 结果等价，保留公开下层产物', () => {
-    const children = [blockTitle({ id: 'title', text: 'Title', meta: { authored: true } })];
-    const result = compile(blockContent({ ...fullScopeProps, padding: 0, gap: 0, children }));
+    const children = [createBlockTitle({ id: 'title', text: 'Title', meta: { authored: true } })];
+    const result = compile(createBlockContent({ ...fullScopeProps, padding: 0, gap: 0, children }));
     const ordinary = compile(
       createSurface({
         ...fullScopeProps,
@@ -354,7 +354,7 @@ describe('Block 内部结构编译', () => {
 
   it('Surface 保持背景/内容/边框隔离与双层裁剪，不改变 allocation', () => {
     const result = compile(
-      block({
+      createBlock({
         id: 'clipped',
         size: { x: { kind: 'fixed', value: 40 }, y: { kind: 'fixed', value: 30 } },
         background: { fill: '#fff' },
@@ -383,11 +383,11 @@ describe('Block 内部结构编译', () => {
       primitives.flatMap(primitive =>
         primitive.type === 'group' ? pathsOf(primitive.children) : primitive.type === 'path' ? [primitive] : [],
       );
-    const defaults = pathsOf(compile(block({ children: [node('child')] })).output.scene.primitives);
+    const defaults = pathsOf(compile(createBlock({ children: [node('child')] })).output.scene.primitives);
     expect(defaults).toHaveLength(1);
     expect(defaults[0]).toMatchObject({ strokeOpacity: 0.2, strokeWidth: 1, fill: 'none' });
     const replacement = pathsOf(
-      compile(block({ border: { stroke: '#000' }, children: [node('child')] })).output.scene.primitives,
+      compile(createBlock({ border: { stroke: '#000' }, children: [node('child')] })).output.scene.primitives,
     );
     expect(replacement[0]).toMatchObject({ stroke: '#000' });
     expect(replacement[0]).not.toHaveProperty('strokeOpacity');
@@ -395,11 +395,11 @@ describe('Block 内部结构编译', () => {
 
   it('显式局部 namespace 隔离同名 child，不产生内部公共身份', () => {
     const result = compile(
-      block({
+      createBlock({
         id: 'root',
         children: [
-          blockContent({ id: 'a', localNamespace: true, children: [node('member')] }),
-          blockContent({ id: 'b', localNamespace: true, children: [node('member')] }),
+          createBlockContent({ id: 'a', localNamespace: true, children: [node('member')] }),
+          createBlockContent({ id: 'b', localNamespace: true, children: [node('member')] }),
         ],
       }),
     );
@@ -413,33 +413,35 @@ describe('Block 内部结构编译', () => {
 
   it('padding 无法容纳时保留下层失败，不改成 content fallback', () => {
     expect(() =>
-      compile(blockContent({ padding: 12, size: { x: { kind: 'fixed', value: 10 } }, children: [node('child')] })),
+      compile(
+        createBlockContent({ padding: 12, size: { x: { kind: 'fixed', value: 10 } }, children: [node('child')] }),
+      ),
     ).toThrow(/padding|minimum|fit/i);
   });
 
   it('省略与可选 undefined 等价，生成的下层 IR 可直接消费', () => {
-    const title = blockTitle({
+    const title = createBlockTitle({
       text: 'Title',
       id: undefined,
       style: { font: { size: undefined } },
       layout: { padding: undefined },
     });
-    expect(compile(blockContent({ padding: undefined, size: undefined, children: [title] })).output).toEqual(
-      compile(blockContent({ children: [blockTitle({ text: 'Title' })] })).output,
+    expect(compile(createBlockContent({ padding: undefined, size: undefined, children: [title] })).output).toEqual(
+      compile(createBlockContent({ children: [createBlockTitle({ text: 'Title' })] })).output,
     );
   });
 
   it('生成的合法 child JSON 往返等价，编译不修改输入', () => {
-    const options = { padding: 0, children: [blockTitle({ text: 'Title' })] };
+    const options = { padding: 0, children: [createBlockTitle({ text: 'Title' })] };
     const before = JSON.stringify(options);
-    const child = blockContent(options);
+    const child = createBlockContent(options);
     expect(compile(JSON.parse(JSON.stringify(child))).output).toEqual(compile(child).output);
     expect(JSON.stringify(options)).toBe(before);
   });
 
   it('普通 Node 承担标题/说明的测量，字体覆盖逐字段保留', () => {
-    const title = blockTitle({ id: 'title', text: 'Title', style: { font: { family: 'serif', size: 20 } } });
-    const description = blockDescription({ text: 'Description' });
+    const title = createBlockTitle({ id: 'title', text: 'Title', style: { font: { family: 'serif', size: 20 } } });
+    const description = createBlockDescription({ text: 'Description' });
     expect(title).toMatchObject({ type: 'blockTitle', style: { font: { family: 'serif', size: 20 } } });
     const ordinary: IRNode = {
       type: 'node',
@@ -460,21 +462,21 @@ describe('Block 内部结构编译', () => {
   });
 
   it('布局 refinement、缺失 child provider 和重复身份保持真实诊断', () => {
-    expect(() => compile(blockContent({ alignItems: 'first-baseline', children: [node('child')] }))).toThrow(
+    expect(() => compile(createBlockContent({ alignItems: 'first-baseline', children: [node('child')] }))).toThrow(
       /baseline/i,
     );
-    expect(() => compile(block({ children: [{ namespace: 'missing', type: 'child' }] }))).toThrow(/missing/i);
-    expect(compile(block({ children: [node('duplicate'), node('duplicate')] })).warnings).toEqual(
+    expect(() => compile(createBlock({ children: [{ namespace: 'missing', type: 'child' }] }))).toThrow(/missing/i);
+    expect(compile(createBlock({ children: [node('duplicate'), node('duplicate')] })).warnings).toEqual(
       expect.arrayContaining([expect.objectContaining({ code: 'DUPLICATE_NODE_ID' })]),
     );
   });
 
   it('Section footnote 在末尾渲染为 12px 灰色附注', () => {
-    const plain = compile(blockSection({ title: 'Body', children: [blockField({ value: 'step 1' })] }));
+    const plain = compile(createBlockSection({ title: 'Body', children: [createBlockField({ value: 'step 1' })] }));
     const withFootnote = compile(
-      blockSection({
+      createBlockSection({
         title: 'Body',
-        children: [blockField({ value: 'step 1' })],
+        children: [createBlockField({ value: 'step 1' })],
         footnote: 'Note: helper',
       }),
     );
@@ -494,17 +496,17 @@ describe('Block 内部结构编译', () => {
   it('BlockSection fieldDirection 与 BlockField direction 支持上下/左右布局，方法与构造预设默认上下', () => {
     const size = { x: { kind: 'fixed' as const, value: 248 } };
     const stacked = compile(
-      blockSection({
+      createBlockSection({
         size,
         fieldDirection: 'column',
         children: [
-          blockField({
+          createBlockField({
             label: { id: 'lbl', text: 'toLocal' },
             value: { id: 'val', text: '(world: IRPosition) => IRPosition' },
           }),
-          blockField({ label: 'row', value: { id: 'rowVal', text: 'v' }, direction: 'row' }),
-          blockSection({
-            children: [blockField({ label: 'nested', value: { id: 'nestedVal', text: 'v' } })],
+          createBlockField({ label: 'row', value: { id: 'rowVal', text: 'v' }, direction: 'row' }),
+          createBlockSection({
+            children: [createBlockField({ label: 'nested', value: { id: 'nestedVal', text: 'v' } })],
           }),
         ],
       }),
@@ -515,27 +517,27 @@ describe('Block 内部结构编译', () => {
     expect(bounds(stacked, 'nestedVal').x).toBeCloseTo(88);
 
     const method = compile(
-      blockMethodSection({
+      createBlockMethodSection({
         size,
-        children: [blockField({ label: { id: 'mLbl', text: 'fn' }, value: { id: 'mVal', text: '() => void' } })],
+        children: [createBlockField({ label: { id: 'mLbl', text: 'fn' }, value: { id: 'mVal', text: '() => void' } })],
       }),
     );
     expect(bounds(method, 'mVal').x).toBeCloseTo(bounds(method, 'mLbl').x);
     expect(bounds(method, 'mVal').y).toBeGreaterThan(bounds(method, 'mLbl').y);
 
     const ctor = compile(
-      blockConstructorSection({
+      createBlockConstructorSection({
         size,
-        children: [blockField({ label: { id: 'cLbl', text: 'constructor' }, value: { id: 'cVal', text: '()' } })],
+        children: [createBlockField({ label: { id: 'cLbl', text: 'constructor' }, value: { id: 'cVal', text: '()' } })],
       }),
     );
     expect(bounds(ctor, 'cVal').x).toBeCloseTo(bounds(ctor, 'cLbl').x);
     expect(bounds(ctor, 'cVal').y).toBeGreaterThan(bounds(ctor, 'cLbl').y);
 
-    const rowGapSection = compile(blockSection({ children: [node('a'), node('b')] }));
-    const colGapSection = compile(blockSection({ fieldDirection: 'column', children: [node('a'), node('b')] }));
+    const rowGapSection = compile(createBlockSection({ children: [node('a'), node('b')] }));
+    const colGapSection = compile(createBlockSection({ fieldDirection: 'column', children: [node('a'), node('b')] }));
     const customGapSection = compile(
-      blockSection({ fieldDirection: 'column', gap: 10, children: [node('a'), node('b')] }),
+      createBlockSection({ fieldDirection: 'column', gap: 10, children: [node('a'), node('b')] }),
     );
     expect(bounds(rowGapSection, 'b').y - (bounds(rowGapSection, 'a').y + bounds(rowGapSection, 'a').height)).toBe(4);
     expect(bounds(colGapSection, 'b').y - (bounds(colGapSection, 'a').y + bounds(colGapSection, 'a').height)).toBe(6);
@@ -550,14 +552,14 @@ describe('Block 内部结构编译', () => {
         primitive.type === 'text' ? [primitive] : primitive.type === 'group' ? texts(primitive.children) : [],
       );
     const result = compile(
-      block({
+      createBlock({
         size: { x: { kind: 'fixed', value: 180 } },
         note: 'extends VeryLongBaseClassName',
         children: [
-          blockHeader({
+          createBlockHeader({
             children: [
-              blockTitle({ id: 'title', text: 'VeryLongBlockTitleIdentifier' }),
-              blockDescription({
+              createBlockTitle({ id: 'title', text: 'VeryLongBlockTitleIdentifier' }),
+              createBlockDescription({
                 id: 'desc',
                 text: '补全默认值、折入缩放并绑定形状与连接面，并在固定宽度卡片中自动折行且保持首部对齐',
               }),
@@ -591,32 +593,32 @@ describe('Block 内部结构编译', () => {
         primitive.type === 'text' ? [primitive] : primitive.type === 'group' ? texts(primitive.children) : [],
       );
     const fixed = compile(
-      block({
+      createBlock({
         size: { x: { kind: 'fixed', value: 270 } },
         children: [
-          blockContent({
+          createBlockContent({
             children: [
-              blockSection({
+              createBlockSection({
                 title: 'Attributes',
                 children: [
-                  blockField({ label: { id: 'lbl1', text: 'mode' }, value: { id: 'val1', text: 'ThemeMode' } }),
-                  blockField({
+                  createBlockField({ label: { id: 'lbl1', text: 'mode' }, value: { id: 'val1', text: 'ThemeMode' } }),
+                  createBlockField({
                     label: { id: 'lbl2', text: 'boundaryRegistry' },
                     value: { id: 'val2', text: boundaryType },
                   }),
                 ],
               }),
-              blockSection({
+              createBlockSection({
                 title: 'Body',
                 children: [
-                  blockField({
+                  createBlockField({
                     value: { id: 'bodyVal', text: 'mergeNodeStyle resolve padding margin and bind boundary shape' },
                   }),
                 ],
               }),
-              blockMethodSection({
+              createBlockMethodSection({
                 children: [
-                  blockField({
+                  createBlockField({
                     label: { id: 'colLbl', text: 'resolveNodeWithLongName' },
                     value: {
                       id: 'colVal',
@@ -651,15 +653,15 @@ describe('Block 内部结构编译', () => {
 
     // 未指定固定宽度时，双列 row 字段按比例撑开且完整展示，不触发误截断
     const autoSized = compile(
-      block({
+      createBlock({
         children: [
-          blockContent({
+          createBlockContent({
             children: [
-              blockSection({
+              createBlockSection({
                 title: 'Attributes',
                 children: [
-                  blockField({ label: 'boundaryRegistry', value: 'id' }),
-                  blockField({ label: 'mode', value: boundaryType }),
+                  createBlockField({ label: 'boundaryRegistry', value: 'id' }),
+                  createBlockField({ label: 'mode', value: boundaryType }),
                 ],
               }),
             ],

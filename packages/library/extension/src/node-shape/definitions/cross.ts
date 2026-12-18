@@ -71,14 +71,7 @@ type CrossGeometry = {
   offset: Position;
 };
 
-/**
- * 解析十字单侧臂长，按方位覆写、所属轴向覆写、配置默认值与兜底值的顺序依次回退
- * @param value 参数中传入的臂长配置
- * @param side 目标方位
- * @param axis 目标方位所属轴向
- * @param fallback 未命中任何显式配置时使用的兜底臂长
- * @returns 解析后的单侧臂长
- */
+/** 按方位覆写、所属轴向覆写、配置默认值与兜底值的顺序解析十字单侧臂长 */
 const getCrossSideValue = (
   value: number | CrossHeight | undefined,
   side: 'top' | 'right' | 'bottom' | 'left',
@@ -112,13 +105,7 @@ const crossMetrics = (
   };
 };
 
-/**
- * 计算十字的局部 12 顶点轮廓、外接半轴以及非对称臂长产生的中心偏移
- * @param params 十字形状参数
- * @param fallbackHalfWidth 未显式指定水平臂长或纵向臂宽时的参考半宽
- * @param fallbackHalfHeight 未显式指定垂直臂长或横向臂宽时的参考半高
- * @returns 包含顶点、外接半轴与中心偏移的派生几何
- */
+/** 计算十字的局部 12 顶点轮廓、外接半轴以及非对称臂长产生的中心偏移 */
 const crossGeometry = (
   params: CrossShapeParams,
   fallbackHalfWidth: number,
@@ -153,23 +140,13 @@ const crossGeometry = (
   return { vertices, halfWidth, halfHeight, offset };
 };
 
-/**
- * 将十字轮廓顶点转换为相对外接矩形中心的局部坐标
- * @param bounds 节点的最终外接矩形
- * @param params 十字形状参数
- * @returns 相对外接矩形中心的局部顶点数组
- */
+/** 将十字轮廓顶点转换为相对外接矩形中心的局部坐标 */
 const crossLocalVertices = (bounds: CenteredBox, params: CrossShapeParams): Array<Position> => {
   const geometry = crossGeometry(params, bounds.width / 2, bounds.height / 2);
   return geometry.vertices.map(([x, y]) => [x - geometry.offset[0], y - geometry.offset[1]]);
 };
 
-/**
- * 将十字轮廓顶点映射到世界坐标系
- * @param bounds 节点的最终外接矩形与旋转变换信息
- * @param params 十字形状参数
- * @returns 世界坐标系下的闭合轮廓顶点数组
- */
+/** 将十字轮廓顶点映射到世界坐标系 */
 const crossVertices = (bounds: CenteredBox, params: CrossShapeParams): Array<Position> =>
   crossLocalVertices(bounds, params).map(point => localToWorld(bounds, point));
 

@@ -27,12 +27,7 @@ export const buildThemeRegistry = <TDefinition extends Readonly<{ name: string }
   return registry;
 };
 
-/**
- * 校验自定义 Lane 主题定义并构建按名称索引的注册表
- * @param custom 自定义 Lane 主题定义列表
- * @returns 按主题名称索引的只读映射
- * @throws {RetikzLaneError} 出现同名主题定义时抛出 `LANE_PROVIDER_DEFINITION_DUPLICATE`
- */
+/** 校验自定义 Lane 主题定义并构建按名称索引的注册表。出现同名定义时抛出 `RetikzLaneError` */
 export const resolveLaneThemeRegistry = (
   custom: ReadonlyArray<LaneThemeDefinition> | undefined = undefined,
 ): ReadonlyMap<string, LaneThemeDefinition> => buildThemeRegistry(custom, 'Lane', 'reject');
@@ -43,12 +38,7 @@ export type LaneDefinitionRegistries = Readonly<{
   laneThemeDefinitions: ReadonlyMap<string, LaneThemeDefinition>;
 }>;
 
-/**
- * 校验并构建 Lane 共享扩展定义的注册表集合
- * @param options Lane 扩展配置，默认为空对象
- * @returns 已校验的注册表集合
- * @throws {RetikzLaneError} 存在重名主题定义时抛出 `LANE_PROVIDER_DEFINITION_DUPLICATE`
- */
+/** 校验并构建 Lane 共享扩展定义的注册表集合。存在重名主题定义时抛出 `RetikzLaneError` */
 export const resolveLaneDefinitionOptions = (options: LaneDefinitionOptions = {}): LaneDefinitionRegistries => ({
   laneThemeDefinitions: resolveLaneThemeRegistry(options.laneThemeDefinitions),
 });

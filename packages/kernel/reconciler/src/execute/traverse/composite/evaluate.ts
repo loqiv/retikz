@@ -58,10 +58,7 @@ const wrapCompositeCallbackError = (
   });
 };
 
-/**
- * 检查并快照组件 `compose` 回调返回的输出结果
- * @description 校验输出契约、构建声明列表与重复 key 告警，并复制冻结显式布局信息及领域产物，供后续预检与物化消费
- */
+/** 校验并快照组件 `compose` 回调输出，构建声明列表与重复 key 告警，并复制冻结显式布局及领域产物供后续预检与物化消费 */
 const snapshotCompositeCompileResult = (
   callbackResult: CompositeOutput<JsonValue, object>,
   selected: CompositeLayout<unknown>,
@@ -103,7 +100,7 @@ const snapshotCompositeCompileResult = (
       );
     if (memoSlot) memoSlot.declarations = tree;
 
-    /** 领域产物快照：检查产物声明，复制并冻结 JSON 值，记录组件类型和来源位置 */
+    // 领域产物快照：检查产物声明，复制并冻结 JSON 值，记录组件类型和来源位置
     let compositeArtifact: CompositeArtifact | undefined;
     if (runtime.context.shouldCaptureArtifacts && artifact !== undefined) {
       if (definition.artifactSchema === undefined) {
@@ -127,7 +124,7 @@ const snapshotCompositeCompileResult = (
       });
     }
 
-    /** 汇总完整输出快照，交给后续输出预检和物化阶段消费 */
+    // 汇总完整输出快照，交给后续输出预检和物化阶段消费
     return {
       restore,
       verify,
@@ -174,7 +171,7 @@ export const resolveCompositeCallable = (
     return;
   }
 
-  /** 检查展开深度，并按定义的 schema 解析组件输入，交给同一定义的编译回调 */
+  // 检查展开深度，并按定义的 schema 解析组件输入，交给同一定义的编译回调
   if (compositeDepth >= runtime.context.limits.maxCompositeDepth) {
     throw new RetikzReconcilerError(
       RetikzReconcilerErrorCode.Compile,
@@ -182,7 +179,7 @@ export const resolveCompositeCallable = (
     );
   }
 
-  return resolveComposite(binding, occurrence.sourcePath);
+  return resolveComposite(binding, occurrence.sourcePath, runtime.state.composite);
 };
 
 type CompositeLayoutOptions = {

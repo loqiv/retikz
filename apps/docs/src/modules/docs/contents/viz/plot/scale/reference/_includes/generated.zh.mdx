@@ -4,7 +4,7 @@
 
 ## 声明输入
 
-#### <ApiSourceLink label={"PlotScale"} path={"packages/viz/plot-react/src/components/scales.tsx"} startLine={10}>PlotScale</ApiSourceLink> / <ApiSourceLink label={"PlotScaleProps"} path={"packages/viz/plot-react/src/components/scales.tsx"} startLine={7}>PlotScaleProps</ApiSourceLink>
+#### <ApiSourceLink label={"PlotScale"} path={"packages/viz/plot-react/src/components/PlotScale.tsx"} startLine={10}>PlotScale</ApiSourceLink> / <ApiSourceLink label={"PlotScaleProps"} path={"packages/viz/plot-react/src/components/PlotScale.tsx"} startLine={7}>PlotScaleProps</ApiSourceLink>
 
 **公共属性**
 
@@ -252,21 +252,21 @@ export type IRPlotScale = ZodInput<typeof ScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotScaleOperation"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={89}>IRPlotScaleOperation</ApiSourceLink> / <ApiSourceLink label={"ScaleOperationSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={465}>ScaleOperationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotScaleOperation"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={89}>IRPlotScaleOperation</ApiSourceLink> / <ApiSourceLink label={"PlotScaleOperationSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={465}>PlotScaleOperationSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRPlotScaleOperation = ZodInput<typeof ScaleOperationSchema>;
+export type IRPlotScaleOperation = ZodInput<typeof PlotScaleOperationSchema>;
 ```
 
 </DocTab>
 
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="ScaleOperationSchema" description="内置比例尺或运行时注册自定义比例尺的联合。" />
+<ZodSchema name="PlotScaleOperationSchema" description="内置比例尺或运行时注册自定义比例尺的联合。" />
 
 </DocTab>
 

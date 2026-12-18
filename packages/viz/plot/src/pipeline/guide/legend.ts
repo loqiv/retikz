@@ -7,10 +7,7 @@ import type { LegendChannelName, LegendOrient, LegendPosition } from '../../sche
 import { PlotLayerZIndex } from '../../schemas';
 import { guideTextSourceProps } from '../../shared';
 
-/**
- * 离散图例条目：包含符号视觉属性与格式化标签
- * @description 每个条目按对应通道提供填充色、形状、半径、透明度或复合符号之一，`label` 为已格式化文本
- */
+/** 离散图例条目，按通道携带填充色、形状、半径、透明度或复合符号及已格式化标签 */
 export type LegendEntry = {
   /** 按声明顺序叠加的分类图例符号 */
   symbols?: Array<{
@@ -46,10 +43,7 @@ export type LegendRamp = {
   }>;
 };
 
-/**
- * `lowerLegend` 入参：已解析的图例形态、条目或色带内容与摆放位置
- * @description 形态选择、颜色与代表值在 expand 阶段求值后传入，此处仅负责几何排版与 Core 节点下沉
- */
+/** `lowerLegend` 入参，承载 expand 阶段已求值的图例形态、条目或色带内容与摆放位置 */
 export type LegendLoweringOptions = {
   /** 图例形态：`swatch` 表示离散、分箱、尺寸或透明度条目，`ramp` 表示连续色带 */
   form: 'swatch' | 'ramp';

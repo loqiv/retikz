@@ -462,6 +462,6 @@ export const CustomScaleSchema = strictObject({
 );
 
 /** 校验内置或自定义比例尺操作 */
-export const ScaleOperationSchema = union([ScaleSchema, CustomScaleSchema]).describe(
+export const PlotScaleOperationSchema = union([ScaleSchema, CustomScaleSchema]).describe(
   'Scale operation union: built-in scale configs plus custom type open config operations validated by a runtime ScaleDefinition at lowering',
 );

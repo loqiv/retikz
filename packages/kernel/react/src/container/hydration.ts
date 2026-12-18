@@ -23,10 +23,7 @@ const readElementHandlers = (props: Record<string, unknown>): ElementHandlers | 
   return handlers;
 };
 
-/**
- * 将元素的 `id` 与事件回调合并进水合注册表
- * @description 带回调但缺少有效非空字符串 `id` 时在开发环境告警并跳过；重复 `id` 会在开发环境告警，合并不同事件并将同一事件交由后声明者覆盖；未绑定任何回调的元素不进入注册表
- */
+/** 将元素的 `id` 与事件回调合并进水合注册表；缺有效 `id` 时在开发环境告警并跳过，重复 `id` 合并不同事件且同事件后声明覆盖先声明 */
 export const collectElementHydrationHandlers = (
   registry: Map<string, ElementHandlers>,
   props: Record<string, unknown>,

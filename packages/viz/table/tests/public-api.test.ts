@@ -5,7 +5,7 @@ import * as StructurePublic from '../src/contract/structure/public';
 
 describe('@retikz/table 公共 API', () => {
   it('导出运行时贡献、编译、schema 和清单表面，无需管线阶段', () => {
-    expect(Table).toHaveProperty('createTableRuntimeContribution');
+    expect(Table).toHaveProperty('createTableProviderContribution');
     expect(Table).toHaveProperty('createTableProvider');
     expect(Table).not.toHaveProperty('makeTableRuntimeComposites');
     expect(Table).toHaveProperty('createTableCompositeDefinitions');

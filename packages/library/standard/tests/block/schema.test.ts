@@ -5,23 +5,23 @@ import {
   BlockPartSchema,
   FunctionBlockSchema,
   blockDefinitions,
-  block,
-  blockSection,
-  blockLogicSection,
-  blockField,
-  blockHeader,
-  blockTitle,
+  createBlock,
+  createBlockSection,
+  createBlockLogicSection,
+  createBlockField,
+  createBlockHeader,
+  createBlockTitle,
   createFunctionBlock,
 } from '../../src/block';
 
 it('仅持久化声明：角色、顺序、显式身份和普通绘图可往返', () => {
-  const title = blockTitle({ text: 'T' });
+  const title = createBlockTitle({ text: 'T' });
   const drawing = { type: 'node' as const, text: 'slot' };
-  const source = block({
+  const source = createBlock({
     color: 'teal',
     children: [
-      blockHeader({ prefix: drawing, children: [title] }),
-      blockLogicSection({ id: 'logic', children: [blockField({ value: 'run' })] }),
+      createBlockHeader({ prefix: drawing, children: [title] }),
+      createBlockLogicSection({ id: 'logic', children: [createBlockField({ value: 'run' })] }),
     ],
   });
   const saved = JSON.parse(JSON.stringify(source));
@@ -46,7 +46,7 @@ it('仅持久化声明：角色、顺序、显式身份和普通绘图可往返'
     ],
   });
   expect(BlockSchema.safeParse(saved).success).toBe(true);
-  expect(blockSection({ title: 'Logic' })).toEqual(blockLogicSection());
+  expect(createBlockSection({ title: 'Logic' })).toEqual(createBlockLogicSection());
 });
 it.each([
   { type: 'blockField' },
@@ -61,7 +61,7 @@ it.each([
 ])('拒绝独立或嵌套的非法组件 %o', props => {
   const child = { namespace: 'standard', ...props };
   expect(BlockPartSchema.safeParse(child).success).toBe(false);
-  expect(BlockSchema.safeParse(block({ children: [child] })).success).toBe(false);
+  expect(BlockSchema.safeParse(createBlock({ children: [child] })).success).toBe(false);
 });
 
 it.each(blockDefinitions)('按组件类型注册并校验 $type', definition => {

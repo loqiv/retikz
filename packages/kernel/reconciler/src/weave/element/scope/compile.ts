@@ -1,6 +1,6 @@
 import {
   calculateScopeEnvelopeBounds,
-  compileScopeRectangleEnvelope,
+  calculateScopeRectangleEnvelope,
   ScopeBoundingShape,
   compileScope,
   resolveScope,
@@ -142,7 +142,7 @@ export const executeWeaveScope = (
   const envelope =
     layout?.envelope ??
     steps.unusedEnvelope ??
-    (canon.envelope.kind === ScopeBoundingShape.Circle ? undefined : compileScopeRectangleEnvelope(envelopeBounds));
+    (canon.envelope.kind === ScopeBoundingShape.Circle ? undefined : calculateScopeRectangleEnvelope(envelopeBounds));
   const observation = createWeaveObservation(runtime);
   const local = observation.runtime;
   if (clip?.clipRef !== undefined && previousCompile) restoreWeaveResources(local, previousCompile.resources);

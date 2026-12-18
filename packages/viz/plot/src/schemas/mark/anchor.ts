@@ -50,12 +50,7 @@ export type IRPlotPathEndpoint = ZodInfer<typeof PathEndpointSchema>;
 /** 图元锚点标识规则配置 */
 export type IRPlotAnchorId = ZodInfer<typeof AnchorIdSchema>;
 
-/**
- * 校验图元锚点标识来源是否合法
- * @description 字段绑定、模板和运行时生成器三者互斥；全部省略时视为合法，否则必须恰好指定其中一项
- * @param mark 待校验的图元属性与编码片段
- * @returns 锚点来源配置合法时返回 `true`，否则返回 `false`
- */
+/** 校验图元锚点标识来源是否合法；字段绑定、模板与运行时生成器三者互斥，全省略或仅指定一项时返回 true */
 export const hasValidAnchorSource = (mark: {
   properties?: { anchorId?: { template?: string; generator?: string } };
   encodings?: { anchorId?: string };

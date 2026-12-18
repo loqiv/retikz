@@ -40,13 +40,7 @@ const directionOf = (params: ParallelogramShapeParams): 'left' | 'right' => para
 
 const angleOf = (params: ParallelogramShapeParams): number => params.slantAngle ?? 70;
 
-/**
- * 根据总高度与斜边倾角计算上下边之间的水平错位距离
- * @description 结果接近整数时会吸附为精确整数以消除三角函数浮点误差
- * @param halfHeight 外接矩形的半高
- * @param params 平行四边形参数
- * @returns 上下边相对彼此的水平错位长度，倾角为 `90` 度时返回 `0`
- */
+/** 根据高度与斜边倾角计算上下边水平错位距离。倾角为 `90` 度时返回 `0`，结果接近整数时吸附以消除浮点误差 */
 const slantOffset = (halfHeight: number, params: ParallelogramShapeParams): number => {
   const angle = angleOf(params);
   if (angle === 90) return 0;
@@ -57,11 +51,7 @@ const slantOffset = (halfHeight: number, params: ParallelogramShapeParams): numb
   return Math.abs(offset - integer) <= 1e-12 * Math.max(1, Math.abs(offset)) ? integer : offset;
 };
 
-/**
- * 构造根据最终外接矩形半轴生成平行四边形局部顶点的函数
- * @param params 平行四边形参数
- * @returns 接收最终半宽与半高并返回 4 个顺时针局部顶点的函数
- */
+/** 构造按最终外接半轴生成 4 个顺时针平行四边形局部顶点的函数 */
 const parallelogramVertices =
   (params: ParallelogramShapeParams) =>
   (halfWidth: number, halfHeight: number): Array<Position> => {

@@ -21,7 +21,7 @@ import type { CanonicalSurface } from './resolve';
 import { resolveSurface } from './resolve';
 import type { IRSurface } from './schema';
 
-type OutputInput = { content: LayoutChildHandle; frame: SurfaceFrame };
+type InputSurfaceOutput = { content: LayoutChildHandle; frame: SurfaceFrame };
 
 type Box = Omit<CanonicalSurface, 'namespace' | 'type' | 'child'>;
 
@@ -161,7 +161,7 @@ export const layoutSurface = (
   { surface, child }: SurfaceStructure,
   request: CompositeLayoutRequest,
   context: CompositeLayoutContext,
-): CompositeLayoutResult<OutputInput> => {
+): CompositeLayoutResult<InputSurfaceOutput> => {
   const { proposal } = request;
   if (request.kind === 'contribution')
     return surfaceContribution(surface, proposal, request.axis, (inner, axis) => {
@@ -192,6 +192,6 @@ export const layoutSurface = (
 /** 按已选定的外框与内容布局组装承托面板的最终 Scope 输出 */
 export const composeSurface = (
   { surface }: SurfaceStructure,
-  { outputInput: { content, frame } }: CompositeLayout<OutputInput>,
+  { outputInput: { content, frame } }: CompositeLayout<InputSurfaceOutput>,
   context: CompositeOutputContext,
 ) => buildSurfaceLayers(context.withScope(surface), surface, frame, [context.placeChild(content)]);

@@ -33,19 +33,11 @@ export type LayoutTrackMetrics = {
   between: number;
 };
 
-/**
- * 判断轨道是否按剩余空间份额参与增长分配
- * @param track 待判断的轨道定义
- * @returns 轨道本身为份额模式或 `minmax` 上限为份额模式时返回 `true`
- */
+/** 判断轨道本身或 `minmax` 上限是否为份额模式 */
 const isFractionGrowth = (track: IRLayoutTrackSize): boolean =>
   track.kind === 'fraction' || (track.kind === 'minmax' && track.max.kind === 'fraction');
 
-/**
- * 读取轨道的剩余空间分配权重
- * @param track 轨道定义
- * @returns 份额轨道对应的正权重系数；非份额轨道返回 `0`
- */
+/** 读取份额轨道的剩余空间分配权重，非份额轨道返回 `0` */
 const fractionFactor = (track: IRLayoutTrackSize): number =>
   track.kind === 'fraction'
     ? track.factor
@@ -53,21 +45,11 @@ const fractionFactor = (track: IRLayoutTrackSize): number =>
       ? track.max.factor
       : 0;
 
-/**
- * 读取 `minmax` 轨道的固定尺寸上限，并保证上限不低于轨道当前已分配尺寸
- * @param track 轨道定义
- * @param current 轨道当前已分配的尺寸
- * @returns 有效的固定上限值；轨道没有固定上限时返回 `undefined`
- */
+/** 读取 `minmax` 轨道的固定尺寸上限并保证不低于当前尺寸，无固定上限时返回 `undefined` */
 const hardMaximum = (track: IRLayoutTrackSize, current: number): number | undefined =>
   track.kind === 'minmax' && track.max.kind === 'fixed' ? Math.max(current, track.max.value) : undefined;
 
-/**
- * 合并起止范围相同的轨道约束，并按跨度从小到大、起点从小到大稳定排序
- * @description 合并时取各约束在最小尺寸与自然尺寸上的最大值，确保小跨度约束先于大跨度约束生效
- * @param constraints 原始轨道尺寸约束列表
- * @returns 去重合并并排序后的轨道约束列表
- */
+/** 合并起止范围相同的轨道约束（取最小与自然尺寸最大值），并按跨度升序、起点升序稳定排序 */
 const aggregateConstraints = (constraints: ReadonlyArray<LayoutTrackConstraint>): Array<LayoutTrackConstraint> => {
   const aggregated = new Map<string, LayoutTrackConstraint>();
 
@@ -97,14 +79,7 @@ type GrowSelectedOptions = Readonly<{
   ignoreHardMaximum?: boolean;
 }>;
 
-/**
- * 将跨度目标与当前轨道总尺寸之间的差额分配给指定的候选轨道集合
- * @param sizes 当前各轨道尺寸数组，会在函数内原地更新
- * @param tracks 完整轨道定义列表
- * @param constraint 当前处理的轨道区间约束
- * @param options 目标尺寸、候选索引、权重及硬上限策略
- * @returns 分配完成后仍未能满足的非负剩余差额
- */
+/** 将跨度目标与当前轨道总尺寸的差额分配给候选轨道并原地更新 `sizes`，返回未满足的非负剩余差额 */
 const growSelected = (
   sizes: Array<number>,
   tracks: ReadonlyArray<IRLayoutTrackSize>,
@@ -133,14 +108,7 @@ const growSelected = (
   return Math.max(0, target - after);
 };
 
-/**
- * 求解每条轨道的最小尺寸轮廓与自然尺寸轮廓
- * @description 先依据固定下限与各跨度约束计算最小尺寸，再在此基础上扩展自然尺寸；当不存在有限可用空间（`finite` 为 `false`）时，份额轨道也会在自然尺寸阶段吸收未能满足的内容差额
- * @param tracks 单轴上的完整轨道定义列表
- * @param constraints 轨道内容尺寸约束列表
- * @param finite 当前是否存在有限的容器可用尺寸
- * @returns 按轨道顺序排列的最小尺寸轮廓与自然尺寸轮廓
- */
+/** 求解每条轨道的最小与自然尺寸轮廓。无有限可用空间（`finite: false`）时份额轨道在自然阶段也会吸收未满足内容差额 */
 export const calculateLayoutTrackProfiles = (
   tracks: ReadonlyArray<IRLayoutTrackSize>,
   constraints: ReadonlyArray<LayoutTrackConstraint>,
@@ -233,13 +201,7 @@ export const calculateLayoutTrackProfiles = (
   return { minimum, natural };
 };
 
-/**
- * 在有限可用空间内按权重分配份额轨道尺寸，并原地更新轨道尺寸数组
- * @description 采用迭代冻结算法：若某条份额轨道当前尺寸已大于其按剩余空间算得的份额，则将其冻结并把剩余空间重新分配给其余活跃份额轨道
- * @param tracks 单轴上的完整轨道定义列表
- * @param sizes 当前各轨道尺寸数组，会在函数内原地更新
- * @param contentAvailable 扣除轨道固定间距后可供轨道使用的总尺寸
- */
+/** 在有限可用空间内采用迭代冻结算法按权重分配份额轨道尺寸，并原地更新 `sizes` */
 export const applyFractionTrackSizes = (
   tracks: ReadonlyArray<IRLayoutTrackSize>,
   sizes: Array<number>,
@@ -269,14 +231,7 @@ export const applyFractionTrackSizes = (
   }
 };
 
-/**
- * 求解单轴轨道的最小与自然尺寸轮廓，并在提供有限可用空间时计算最终轨道尺寸与分布间距
- * @description 当提供 `options.availableSize` 时，会依次执行份额轨道空间分配、拉伸分布余量填充以及首尾与轨道间留白计算；未提供时直接使用自然尺寸轮廓且仅保留固定间距
- * @param tracks 单轴上的完整轨道定义列表
- * @param constraints 来自子项测量的轨道内容尺寸约束列表
- * @param options 间距、可选可用空间与轨道组分布策略配置
- * @returns 包含最小轮廓、自然轮廓、最终轨道尺寸以及起始与轨道间间距的求解结果
- */
+/** 求解单轴轨道轮廓，提供 `availableSize` 时进一步执行份额分配、拉伸填充与分布留白计算，否则直接使用自然轮廓与固定间距 */
 export const calculateLayoutTracks = (
   tracks: ReadonlyArray<IRLayoutTrackSize>,
   constraints: ReadonlyArray<LayoutTrackConstraint>,

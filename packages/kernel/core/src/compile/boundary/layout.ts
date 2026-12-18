@@ -5,7 +5,7 @@ import { DEFAULT_EPSILON, DEG_TO_RAD, lerp, point } from '@retikz/math';
 
 import type { BoundaryDefinition, ConnectionEnvelope, ConnectionEnvelopeKind } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
-import { rectangle } from '../../providers';
+import { rectangleShape } from '../../providers';
 import type { CanonicalNodeBoundary } from '../../resolve';
 import {
   boundaryKey,
@@ -227,7 +227,7 @@ export const evaluateBoundaryPoint = (
 };
 
 /** 注册项允许由调用方持有；仅优化未被替换的内置求交实现 */
-const builtinRectanglePoint = rectangle.computeBoundaryPoint;
+const builtinRectanglePoint = rectangleShape.computeBoundaryPoint;
 
 const clipBisectionIterations = 48;
 const clipParameterSteps = 2 ** clipBisectionIterations;
@@ -302,7 +302,7 @@ export const clipBoundaryPolyline = (
     let inside = points[index - 1];
     let edge = outside;
     if (
-      definition === rectangle &&
+      definition === rectangleShape &&
       definition.computeBoundaryPoint === builtinRectanglePoint &&
       ('cornerRadius' in params ? params.cornerRadius === 0 : true)
     ) {

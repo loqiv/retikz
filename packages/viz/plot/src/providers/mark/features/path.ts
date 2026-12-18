@@ -49,12 +49,7 @@ import type { MarkDefinition } from '../types';
 import { pointsToCurveSteps } from './path-curve';
 import { lowerPathInstances } from './path-instances';
 
-/**
- * 读取路径图元单行数据的 `[x, y]` 位置通道原始值
- * @param mark 路径图元声明
- * @param row 当前数据行
- * @returns 由 `x` 与 `y` 原始值组成的二元组
- */
+/** 读取路径图元单行数据的 `[x, y]` 位置通道原始值 */
 export const readRolePosition = (mark: IRPlotPathMark, row: DataRecord): [unknown, unknown] => [
   roleValue(mark, 'x', row),
   roleValue(mark, 'y', row),
@@ -78,15 +73,7 @@ const getPathCurve = (curve: PathCurve | undefined, frame: CoordinateFrame): Pat
 export const orderRows = (rows: Array<DataRecord>, order: string | undefined): Array<DataRecord> =>
   order ? [...rows].sort((a, b) => compareRowsByFieldPath(a, b, order)) : rows;
 
-/**
- * 将有序数据行投影为路径上沿的屏幕坐标点序列
- * @description 极坐标连续插值模式下沿 `[theta, radius]` 段内采样成弧；其他模式直接投影各行顶点
- * @param mark 路径图元声明
- * @param ordered 已按连接顺序排列的数据行
- * @param frame 当前运行时坐标帧
- * @param closed 是否按闭合轨迹处理首尾衔接
- * @returns 有效投影后的屏幕坐标点列表
- */
+/** 将有序数据行投影为路径上沿的屏幕坐标点序列；极坐标连续插值模式下沿段内采样成弧，其余模式直接投影顶点 */
 export const buildOutlinePoints = (
   mark: IRPlotPathMark,
   ordered: Array<DataRecord>,
@@ -376,18 +363,7 @@ const pathMarkOptions = (mark: IRPlotPathMark): Partial<Pick<IRPath, 'marks' | '
   ...(mark.properties?.arrow === undefined ? {} : { arrow: mark.properties.arrow }),
 });
 
-/**
- * 按系列字段拆分数据行，并为每个非空系列构造独立的 Core Scope 容器
- * @param mark 路径图元声明
- * @param rows 完整数据行列表
- * @param seriesField 用于分组的系列字段路径
- * @param buildSteps 将单个系列的数据行构造成路径步骤分段列表的回调
- * @param paintOf 计算单个分段填充与描边样式的回调
- * @param channels 已解析的图元通道集合
- * @param markProvenance 可选的图元来源追踪上下文
- * @returns 按系列顺序排列的 Core Scope 列表
- * @throws {RetikzPlotError} 当两个不同系列值规整后碰撞到同一个系列锚点 `id` 时抛出
- */
+/** 按系列字段拆分数据行并为每个非空系列构造独立 Core Scope；不同系列值规整后碰撞同一系列锚点 id 时抛出错误 */
 export const buildSeriesPathScopes = (
   mark: IRPlotPathMark,
   rows: Array<DataRecord>,
@@ -461,15 +437,7 @@ export const buildSeriesPathScopes = (
   return scopes;
 };
 
-/**
- * 解析路径图元在当前通道与默认值下使用的填充或描边 paint
- * @param mark 图元声明
- * @param channels 已解析的图元通道集合
- * @param channel 需要解析的 paint 通道名（`'fill'` 或 `'stroke'`）
- * @param rows 当前分段数据行（取首行作为代表行求值）
- * @param fallback 未绑定通道且无默认值时的回退 paint
- * @returns 解析出的 paint 值或回退值
- */
+/** 以分段首行作为代表行解析路径图元的填充或描边 paint，未绑定且无默认值时返回回退值 */
 export const markPaintOf = (
   mark: IRPlotMark,
   channels: MarkChannels,
@@ -506,14 +474,7 @@ const assertColorConstantWithinSeries = (rows: Array<DataRecord>, seriesField: s
   }
 };
 
-/**
- * 解析路径图元的有效系列分组字段
- * @description 显式 `encodings.series` 优先；省略时若存在 `encodings.color` 则隐式按颜色字段拆系列
- * @param mark 图元声明；非路径图元返回 `undefined`
- * @param rows 用于校验 `series` 与 `color` 一致性的数据行
- * @returns 生效的系列分组字段路径；不分系列时返回 `undefined`
- * @throws {RetikzPlotError} 当显式 `series` 与 `color` 并存且颜色在同一系列内不恒定时抛出
- */
+/** 解析路径图元的有效系列分组字段（显式 series 优先，否则隐式按 color 分组）；显式 series 与 color 并存且组内颜色不恒定时抛出错误 */
 export const pathSeriesField = (mark: IRPlotMark, rows: Array<DataRecord>): string | undefined => {
   if (mark.type !== PlotMark.Path) return undefined;
 
@@ -693,16 +654,7 @@ const pathAnchorCoordinates = (
   return coordinates;
 };
 
-/**
- * 将路径图元与数据行下沉为 Core IR 图层 Scope
- * @param mark 图元声明
- * @param rows 当前图元的数据行
- * @param frame 当前运行时坐标帧
- * @param channels 已解析的图元通道集合
- * @param ctx 图元下沉上下文
- * @returns 下沉生成的图元图层 Scope；无可绘制路径时返回 `null`
- * @throws {RetikzPlotError} 当坐标系不支持当前路径配置（如自定义坐标系下声明闭合路径）时抛出
- */
+/** 将路径图元与数据行下沉为 Core IR 图层 Scope；无可绘制路径时返回 null，坐标系不支持当前路径配置时抛出错误 */
 export const lowerPathLayer = (
   mark: IRPlotMark,
   rows: Array<DataRecord>,

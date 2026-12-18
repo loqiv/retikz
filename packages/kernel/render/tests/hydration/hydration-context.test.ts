@@ -5,11 +5,11 @@ import { describe, expect, it, vi } from 'vitest';
 import type { HydrationContext, HydrationHandlers, Locate } from '../../src/hydration';
 import { createHydrationController } from '../../src/hydration';
 import {
+  calculateHydrationGeometry,
   createClockAnimationControls,
   createContextBuilder,
   createSvgAnimationControls,
-  geometryOf,
-  metaOf,
+  findSceneMeta,
 } from '../../src/hydration/context';
 
 const findSvgElement = (event: Event): Element | null => {
@@ -53,7 +53,7 @@ const fakeAnimation = (): {
   currentTime: 0,
 });
 
-describe('metaOf（按 id 取 provenance）', () => {
+describe('findSceneMeta（按 id 取 provenance）', () => {
   it('返回首个同 id 图元的 meta；嵌套 group 内也能找到', () => {
     const scene: Scene = {
       resources: { paints: [], clips: [] },
@@ -69,13 +69,13 @@ describe('metaOf（按 id 取 provenance）', () => {
       ],
     };
 
-    expect(metaOf(scene, 'm')).toEqual({ series: 'sales', i: 3 });
-    expect(metaOf(scene, 'inner')).toEqual({ tag: 'deep' });
-    expect(metaOf(scene, 'absent')).toBeUndefined();
+    expect(findSceneMeta(scene, 'm')).toEqual({ series: 'sales', i: 3 });
+    expect(findSceneMeta(scene, 'inner')).toEqual({ tag: 'deep' });
+    expect(findSceneMeta(scene, 'absent')).toBeUndefined();
   });
 });
 
-describe('geometryOf（同 id 全部图元并集 bbox）', () => {
+describe('calculateHydrationGeometry（同 id 全部图元并集 bbox）', () => {
   it.each([1, 2, 4])('%i 行 alphabetic 文本从首行基线向下展开', count => {
     const height = 10 + (count - 1) * 14;
     const scene: Scene = {
@@ -99,7 +99,7 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
       ],
     };
 
-    expect(geometryOf(scene, 'label')?.bounds).toEqual({ x: 28, y: 20, width: 12, height });
+    expect(calculateHydrationGeometry(scene, 'label')?.bounds).toEqual({ x: 28, y: 20, width: 12, height });
   });
 
   it('多平铺 shape 共享 id → 并集 bbox + 中心', () => {
@@ -112,7 +112,7 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
         { type: 'rect', id: 'm', x: 20, y: 5, width: 10, height: 5 },
       ],
     };
-    const geometry = geometryOf(scene, 'm');
+    const geometry = calculateHydrationGeometry(scene, 'm');
 
     expect(geometry?.bounds).toEqual({ x: 0, y: 0, width: 30, height: 10 });
     expect(geometry?.center).toEqual([15, 5]);
@@ -132,7 +132,7 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
         },
       ],
     };
-    const geometry = geometryOf(scene, 'g');
+    const geometry = calculateHydrationGeometry(scene, 'g');
 
     expect(geometry?.bounds).toEqual({ x: 100, y: 0, width: 10, height: 10 });
   });
@@ -161,7 +161,7 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
       ],
     };
 
-    const geometry = geometryOf(scene, 'nested');
+    const geometry = calculateHydrationGeometry(scene, 'nested');
 
     expect(geometry?.bounds.x).toBeCloseTo(4, 8);
     expect(geometry?.bounds.y).toBeCloseTo(23, 8);
@@ -178,7 +178,7 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [{ type: 'ellipse', id: 'e', cx: 50, cy: 50, rx: 20, ry: 10, rotate: 90 }],
     };
-    const geometry = geometryOf(scene, 'e');
+    const geometry = calculateHydrationGeometry(scene, 'e');
 
     // 旋转 90° 后，原本横向 rx=20 → 纵向，ry=10 → 横向：bbox 宽 20、高 40
     expect(geometry?.bounds.x).toBeCloseTo(40, 6);
@@ -211,7 +211,7 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
       ],
     };
 
-    const geometry = geometryOf(scene, 'arc');
+    const geometry = calculateHydrationGeometry(scene, 'arc');
 
     expect(geometry?.bounds.x).toBeCloseTo(-2, 8);
     expect(geometry?.bounds.y).toBeCloseTo(0, 8);
@@ -227,7 +227,7 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
       primitives: [],
     };
 
-    expect(geometryOf(scene, 'x')).toBeUndefined();
+    expect(calculateHydrationGeometry(scene, 'x')).toBeUndefined();
   });
 });
 

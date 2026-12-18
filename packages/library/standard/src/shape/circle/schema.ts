@@ -15,8 +15,7 @@ import {
 } from '../_shared';
 
 /**
- * 圆形按边界盒拟合时的适配策略 Schema
- * @description `'contain'` 取边界盒较短边作为直径使圆内切于盒内，`'cover'` 取较长边作为直径使圆的外接正方形覆盖边界盒
+ * 圆形按边界盒拟合时的适配策略 Schema（`'contain'` 取较短边内切，`'cover'` 取较长边覆盖）
  * @default 'contain'
  */
 export const CircleFitSchema = zodEnum(['contain', 'cover'])

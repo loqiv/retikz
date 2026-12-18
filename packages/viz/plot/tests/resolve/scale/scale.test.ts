@@ -2,12 +2,12 @@ import { coerceTimestamp, inferCategoryDomain } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import { RetikzPlotError } from '../../../src';
-import { DEFAULT_TICK_COUNT, resolveScaleRegistry } from '../../../src/providers';
+import { DEFAULT_TICK_COUNT, resolvePlotScaleRegistry } from '../../../src/providers';
 import { resolvePositionScale as resolvePositionScaleOp } from '../../../src/resolve/scale';
 import type { IRPlotScaleOperation } from '../../../src/schemas';
 
 // 内置 scale registry：position 分派经 registry，测试包一层省去逐处传参
-const scaleRegistry = resolveScaleRegistry();
+const scaleRegistry = resolvePlotScaleRegistry();
 
 const resolvePositionScale = (
   operation: IRPlotScaleOperation,

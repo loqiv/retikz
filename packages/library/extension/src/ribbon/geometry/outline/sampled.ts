@@ -48,13 +48,7 @@ type InputOutlineCommands = {
   round: (n: number) => number;
 };
 
-/**
- * 将按平滑区间分组的侧边采样点拟合为开放路径命令序列
- * @description 每个分段内部去除极近重复点后，两点之间用直线连接，三点及以上使用 Catmull-Rom 样条转换为三次贝塞尔曲线；
- * 相邻分段之间以直线直接衔接，避免曲线在折角或宽度跳变处产生平滑过冲
- * @param chunks 按平滑区间切分后的侧边轮廓点分组列表
- * @returns 沿该侧边从起点到终点的开放路径命令序列
- */
+/** 将按平滑区间分组的侧边采样点拟合为开放路径命令序列。组内去重后两点直连、三点及以上用 Catmull-Rom 转三次贝塞尔，相邻分段间以直线衔接防止过冲 */
 const sideCommands = (chunks: ReadonlyArray<ReadonlyArray<IRPosition>>): Array<PathCommand> => {
   const commands: Array<PathCommand> = [];
 
@@ -71,14 +65,7 @@ const sideCommands = (chunks: ReadonlyArray<ReadonlyArray<IRPosition>>): Array<P
   return commands;
 };
 
-/**
- * 对中心线进行弧长采样、分段拟合左右侧边并与起终点端帽拼接为闭合带状轮廓
- * @description 会合并均匀采样点、特征位置与中心线接缝，在切向折角或宽度阶跃处拆分平滑区间，
- * 分别用样条拟合左右侧边并与已解析的起终点端帽首尾相接，最后对输出坐标统一取整并提取包围点集
- * @param input 轮廓生成参数，包含中心线段、采样策略、宽度函数、端面轴向、对齐方式、端帽配置与取整函数
- * @returns 包含闭合轮廓命令 `commands`、控制包络点集 `points` 以及起终点端帽几何 `start`、`end` 的结果对象
- * @throws 当中心线接缝处发生 180 度反向折返、横截面或端帽几何非法时抛出 `RetikzExtensionError`
- */
+/** 沿中心线弧长采样、在切向折角与宽度阶跃处拆分区间拟合左右侧边，并与起终点端帽拼接为闭合带状轮廓及包络点集。中心线 180 度折返、横截面或端帽非法时抛出 `RetikzExtensionError` */
 export const outlineCommands = (
   input: InputOutlineCommands,
 ): {

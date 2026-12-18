@@ -53,11 +53,7 @@ export const flowDiagramProviderKey: CompositeCoreProviderKey = Object.freeze({
 const makeFlowDiagramDefinition: CoreDependencyProvider<FlowDiagramDefinitionOptions>['makeDefinition'] =
   contributions => createFlowDiagramDefinitionFromOptions(resolveFlowDiagramDefinitionOptions(contributions));
 
-/**
- * 创建携带指定 Flow 与 Link 扩展配置的 Flow 流程图依赖提供者
- * @param options 可选的布局与主题扩展配置，默认为空对象
- * @returns 声明了 GroupShell、Flex、Grid 与 Legend 依赖的提供者
- */
+/** 创建携带指定 Flow 与 Link 扩展配置的流程图依赖提供者（声明 GroupShell、Flex、Grid 与 Legend 依赖） */
 export const createFlowDiagramProvider = (
   options: FlowDiagramDefinitionOptions = {},
 ): CoreDependencyProvider<FlowDiagramDefinitionOptions> =>

@@ -26,13 +26,7 @@ const axisOf = (params: EllipticCapShapeParams): 'vertical' | 'horizontal' => pa
 
 const capDepthOf = (params: EllipticCapShapeParams): number => params.capDepth ?? 8;
 
-/**
- * 求从局部原点沿给定方向发射的射线与线段的最近正向交点参数
- * @param direction 射线方向向量
- * @param from 线段起点
- * @param to 线段终点
- * @returns 有效正向交点对应的射线比例参数，平行或无交点时返回 `undefined`
- */
+/** 求局部原点出发的射线与线段的最近正向交点参数，平行或无交点时返回 `undefined` */
 const rayLineParameter = (direction: Position, from: Position, to: Position): number | undefined => {
   const edge = vector2.sub(to, from);
   const determinant = vector2.cross(edge, direction);
@@ -44,14 +38,7 @@ const rayLineParameter = (direction: Position, from: Position, to: Position): nu
   return rayParameter > 1e-12 && edgeParameter >= -1e-9 && edgeParameter <= 1 + 1e-9 ? rayParameter : undefined;
 };
 
-/**
- * 求从局部原点沿给定方向发射的射线与轴对齐椭圆的所有正向交点参数
- * @param direction 射线方向向量
- * @param center 椭圆中心坐标
- * @param radiusX 椭圆水平半轴长度
- * @param radiusY 椭圆垂直半轴长度
- * @returns 所有大于容差的正向交点比例参数数组，无交点或半轴非正时返回空数组
- */
+/** 求局部原点出发的射线与轴对齐椭圆的所有正向交点参数，无交点或半轴非正时返回空数组 */
 const rayEllipseParameters = (
   direction: Position,
   center: Position,
@@ -72,14 +59,7 @@ const rayEllipseParameters = (
   return [(-b - root) / (2 * a), (-b + root) / (2 * a)].filter(value => value > 1e-12);
 };
 
-/**
- * 计算从中心指向目标方向的射线在半椭圆端外轮廓上的局部边界交点
- * @description 端盖有效深度为 `0` 时按矩形边界求解；目标点与中心重合时返回原点 `[0, 0]`
- * @param bounds 节点的最终外接矩形与旋转变换信息
- * @param toward 世界坐标系中的目标方向点
- * @param params 半椭圆端形状参数
- * @returns 局部坐标系下的外轮廓边界交点
- */
+/** 计算从中心指向目标方向的射线在半椭圆端外轮廓上的局部边界交点。端盖深度为 `0` 时按矩形边界求解，目标点与中心重合时返回 `[0, 0]` */
 export const ellipticCapLocalBoundary = (
   bounds: CenteredBox,
   toward: Position,
@@ -143,15 +123,7 @@ export const ellipticCapLocalBoundary = (
   return Number.isFinite(nearest) ? [direction[0] * nearest, direction[1] * nearest] : [0, 0];
 };
 
-/**
- * 生成轴向半椭圆端形状的闭合外轮廓路径命令，并按需追加近端端盖分隔弧
- * @description 当端盖有效深度为 `0` 时退化为闭合矩形路径，此时即便启用分隔弧也不会追加内部弧线
- * @param bounds 节点的最终外接矩形
- * @param params 半椭圆端形状参数
- * @param round 输出坐标与半径的数值舍入函数
- * @param includeDivider 是否在近端端盖（垂直主轴为顶端，水平主轴为左端）追加分隔弧
- * @returns 世界坐标系下的路径命令列表
- */
+/** 生成轴向半椭圆端形状的闭合外轮廓路径命令，并按需在近端端盖追加分隔弧。端盖深度为 `0` 时退化为闭合矩形且不追加分隔弧 */
 export const ellipticCapCommands = (
   bounds: CenteredBox,
   params: EllipticCapShapeParams,
@@ -265,14 +237,7 @@ export const ellipticCapCommands = (
   return commands;
 };
 
-/**
- * 计算可容纳指定内容矩形的轴向半椭圆端外接半轴
- * @description 沿主轴方向在内容半轴基础上增加单个端盖深度，使两端半椭圆端盖完整位于内容区域之外
- * @param innerHalfWidth 内容区域的半宽
- * @param innerHalfHeight 内容区域的半高
- * @param params 半椭圆端形状参数
- * @returns 外接矩形的半宽与半高
- */
+/** 计算可容纳指定内容矩形的轴向半椭圆端外接半轴，沿主轴增加单个端盖深度 */
 export const circumscribeEllipticCaps = (
   innerHalfWidth: number,
   innerHalfHeight: number,
@@ -282,14 +247,7 @@ export const circumscribeEllipticCaps = (
     ? { halfWidth: innerHalfWidth, halfHeight: innerHalfHeight + capDepthOf(params) }
     : { halfWidth: innerHalfWidth + capDepthOf(params), halfHeight: innerHalfHeight };
 
-/**
- * 按面积缩放比例调整显式提供的端盖深度
- * @description 未显式指定 `capDepth` 时保持缺省状态，交由默认深度生效
- * @param params 原始半椭圆端形状参数
- * @param scaleX 横向缩放比例
- * @param scaleY 纵向缩放比例
- * @returns 缩放后的参数对象
- */
+/** 按面积缩放比例调整显式提供的 `capDepth`，未指定时保持缺省状态 */
 export const scaleEllipticCapParams = (
   params: EllipticCapShapeParams,
   scaleX: number,

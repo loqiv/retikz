@@ -9,11 +9,11 @@ export const evaluatePositionTargetWorld = (
   target: IRAbsoluteTarget,
   context: PositionTargetEvaluateContext,
 ): PositionTargetWorldEvaluation => {
-  /** 在节点目标的世界坐标上叠加 offset */
+  // 在节点目标的世界坐标上叠加 offset
   const addNodeTargetOffset = (point: IRPosition, nodeTarget: IRNodeTarget): IRPosition =>
     nodeTarget.offset === undefined ? point : [point[0] + nodeTarget.offset[0], point[1] + nodeTarget.offset[1]];
 
-  /** 判断点的两个坐标是否均为有限数值 */
+  // 判断点的两个坐标是否均为有限数值
   const isFinitePoint = (point: IRPosition): boolean => Number.isFinite(point[0]) && Number.isFinite(point[1]);
 
   if (!Array.isArray(target) && 'id' in target) {

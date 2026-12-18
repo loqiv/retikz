@@ -7,7 +7,7 @@ description: Represent class declarations with visibility, static members, and c
 
 ## Using this topic
 
-After [installation and first render](/library/standard/get-start), import from `/block` (the preview below shows the output shared by all four forms). React and Vanilla collect dependencies automatically; direct IR compilation installs `@retikz/standard` and registers `codeEntityContribution.providers` (`IRScene` type annotation is optional from `@retikz/core`).
+After [installation and first render](/library/standard/get-start), import from `/block` (the preview below shows the output shared by all four forms). React and Vanilla collect dependencies automatically; direct IR compilation installs `@retikz/standard` and registers `codeEntityProviderContribution.providers` (`IRScene` type annotation is optional from `@retikz/core`).
 
 <ComponentPreview files="class-instance-entry" mode="simple" />
 
@@ -36,7 +36,7 @@ export const Example = () => (
 ```tsx
 import type { IRScene } from '@retikz/core';
 import { Layout } from '@retikz/react';
-import { codeEntityContribution, createClassBlock, createInstanceBlock } from '@retikz/standard/block';
+import { codeEntityProviderContribution, createClassBlock, createInstanceBlock } from '@retikz/standard/block';
 
 const ir: IRScene = {
   type: 'scene',
@@ -56,7 +56,7 @@ const ir: IRScene = {
   ],
 };
 
-export const Example = () => <Layout ir={ir} compile={{ providers: codeEntityContribution.providers }} />;
+export const Example = () => <Layout ir={ir} compile={{ providers: codeEntityProviderContribution.providers }} />;
 ```
 
 </DocTab>
@@ -91,7 +91,7 @@ console.log(svg);
 
 ```ts
 import type { IRScene } from '@retikz/core';
-import { codeEntityContribution, createClassBlock, createInstanceBlock } from '@retikz/standard/block';
+import { codeEntityProviderContribution, createClassBlock, createInstanceBlock } from '@retikz/standard/block';
 import { compileToScene, renderToSvg } from '@retikz/vanilla';
 
 const ir: IRScene = {
@@ -111,7 +111,7 @@ const ir: IRScene = {
     }),
   ],
 };
-const compileResult = compileToScene(ir, { compile: { providers: codeEntityContribution.providers } });
+const compileResult = compileToScene(ir, { compile: { providers: codeEntityProviderContribution.providers } });
 const svg = renderToSvg(compileResult.scene);
 console.log(svg);
 ```

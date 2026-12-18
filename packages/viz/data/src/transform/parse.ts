@@ -17,13 +17,7 @@ export type ParsedDataTransformDeclaration = Readonly<{
   declaration: IRDataTransformDeclaration;
 }>;
 
-/**
- * 使用变换注册表逐项校验变换声明参数，供后续模型推导与计算复用
- * @param declarations 待校验的变换声明列表
- * @param registry 变换语义定义注册表
- * @returns 绑定了定义与规范参数的解析结果列表
- * @throws {RetikzDataError} 变换类型未注册或参数 Schema 校验失败时抛出
- */
+/** 使用变换注册表逐项校验变换声明参数，供后续模型推导与计算复用；变换未注册或参数 Schema 校验失败时抛错 */
 export const parseDataTransformDeclarations = (
   declarations: ReadonlyArray<IRDataTransformDeclaration>,
   registry: ReadonlyMap<string, AnyDataTransformDefinition>,

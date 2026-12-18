@@ -4,7 +4,7 @@ import { inferCategoryDomain, readFieldPath } from '@retikz/data';
 import { DEFAULT_EPSILON, isFiniteNumber } from '@retikz/math';
 
 import type {
-  Cell,
+  CoordinateCell,
   CellGeometry,
   ChannelValueResolver,
   CoordinateFrame,
@@ -81,11 +81,7 @@ export const requireIntervalEndpoint = (
   return input;
 };
 
-/**
- * 建某 band role 的摆放上下文（每 mark 每 role 一次；lowering 与 locator 同源）
- * @description group 取自 bounds.<role> band 的 group 字段；据其切等分子带（dodge）。
- *   seriesRank / subWidth 走 inferCategoryDomain（按数据序去重），与旧 dodge 同算法
- */
+/** 为 band role 构建摆放上下文并按 group 切分等分子带，供 lowering 与 locator 共用 */
 const buildBandContext = (
   bandwidth: number,
   group: string | undefined,
@@ -278,11 +274,7 @@ const mapIntervalEndpoints = (
   return Number.isFinite(lo) && Number.isFinite(hi) ? [lo, hi] : null;
 };
 
-/**
- * 把某 role 的 IntervalBound 解析成 scale 输出空间区间 [lo,hi]（cartesian=像素、polar=角度度 / 半径 user units）
- * @description band：中心取位置通道、宽取 bandwidth（group 切子带，仅 primary）；span：baseline→值；
- *   extent：两字段（非有限 → fail-loud，保旧堆叠 / 扇形缺字段行为）；full：满铺该 role 坐标域。非有限 → null（跳过该行）
- */
+/** 将某 role 的 IntervalBound 解析为 scale 输出空间区间 [lo, hi]；非有限时返回 null，extent 缺端点时直接抛错 */
 const boundOutputInterval = (
   bound: IRPlotIntervalBound,
   axis: 'primary' | 'secondary',
@@ -342,7 +334,7 @@ export const intervalCell = (
   row: DataRecord | undefined,
   frame: CartesianCoordinateFrame | PolarCoordinateFrame,
   ctx: IntervalContext,
-): Cell | null => {
+): CoordinateCell | null => {
   const primary = boundOutputInterval(resolveIntervalBound(mark, 'x'), 'primary', frame.primary, mark, row, frame, ctx);
   if (primary === null) return null;
 
@@ -364,11 +356,7 @@ export const intervalCell = (
   return { intervals: { x: primary, y: secondary } };
 };
 
-/**
- * 通用坐标帧的 interval bound → role 输出空间区间
- * @description 自定义 frame 若要支持 interval，必须同时提供 projectCell 与 roleScales；
- *   mark 侧只负责把 encoding/bounds 解析成正交 cell，最终几何仍交给 frame.projectCell
- */
+/** 将通用坐标帧下的 IntervalBound 解析为 role 输出空间区间；缺少对应 roleScale 时抛出错误 */
 const genericBoundOutputInterval = (
   bound: IRPlotIntervalBound,
   role: DimensionRole,
@@ -436,8 +424,8 @@ const genericIntervalCell = (
   row: DataRecord | undefined,
   frame: CoordinateFrame,
   ctx?: IntervalContext,
-): Cell | null => {
-  const intervals: Cell['intervals'] = {};
+): CoordinateCell | null => {
+  const intervals: CoordinateCell['intervals'] = {};
 
   for (const role of frame.roles) {
     const interval = genericBoundOutputInterval(resolveIntervalBound(mark, role), role, mark, row, frame, ctx);
@@ -461,7 +449,7 @@ export const markCell = (
   row: DataRecord | undefined,
   frame: CoordinateFrame,
   ctx?: IntervalContext,
-): Cell | null => {
+): CoordinateCell | null => {
   if (mark.type !== PlotMark.Interval) return null;
   if (isCartesianCoordinateFrame(frame) || isPolarCoordinateFrame(frame))
     return ctx ? intervalCell(mark, row, frame, ctx) : null;
@@ -489,7 +477,7 @@ const readPolarCellPull = (mark: IRPlotIntervalMark, row: DataRecord | undefined
 };
 
 /** 把 padAngle 应用到 cell 的角向输出区间，不修改原 cell */
-const paddedPolarCell = (cell: Cell, mark: IRPlotIntervalMark): Cell => {
+const paddedPolarCell = (cell: CoordinateCell, mark: IRPlotIntervalMark): CoordinateCell => {
   const interval = cell.intervals.x;
   if (interval === undefined) return cell;
 
@@ -567,11 +555,7 @@ const moveSectorCornerRadiusToShapeParams = (node: IRNode): void => {
   delete node.cornerRadius;
 };
 
-/**
- * interval 单路径下沉：算 cell → frame.projectCell → CellGeometry → 装配 Node（坐标系无关）
- * @description 判断挪进坐标系（frame.projectCell 产 rect / sector / contour），mark 侧零分叉。装配样式按 geometry
- *   kind 选（rect → 矩形 barStyle、sector / contour → shapeStyle）。无可绘制图元返回 null
- */
+/** 经 frame.projectCell 将区间实例下沉为按几何类型装配样式的 Core 节点层；无可绘制图元时返回 null */
 const lowerCells = (
   mark: IRPlotIntervalMark,
   instances: InputMarkInstance,
@@ -658,16 +642,7 @@ const lowerCells = (
     : cellLayer(placed, kind, mark, colorOf, defaultFill, defaultStroke);
 };
 
-/**
- * 将区间图元下沉为 Core IR 图层 Scope
- * @param mark 待下沉的图元声明；非区间图元返回 `null`
- * @param instances 区间图元实例来源
- * @param frame 当前运行时坐标帧
- * @param channels 已解析的图元通道集合
- * @param ctx 图元下沉上下文
- * @returns 图元图层 Scope；无可绘制图元时返回 `null`
- * @throws {RetikzPlotError} 当坐标帧未提供 `projectCell` 能力时抛出
- */
+/** 将区间图元下沉为 Core IR 图层 Scope；非区间图元或无可绘制图元时返回 null，坐标帧缺少 projectCell 时抛出错误 */
 export const lowerIntervalLayer = (
   mark: IRPlotMark,
   instances: InputMarkInstance,

@@ -4,30 +4,37 @@ import { flexLayoutDefinition, gridLayoutDefinition } from '@retikz/layout';
 import { SceneReconciler, ReconcilerMode } from '@retikz/reconciler';
 import { expect, it } from 'vitest';
 
-import { blockField, blockFieldShape, blockDefinitions, block, blockContent, blockSection } from '../../src/block';
+import {
+  createBlockField,
+  blockFieldShape,
+  blockDefinitions,
+  createBlock,
+  createBlockContent,
+  createBlockSection,
+} from '../../src/block';
 import { surfaceDefinition } from '../../src/presentation';
 import { compileTestResult } from '../helpers/compilation';
 import { sceneCellBounds, sceneNodeBounds } from '../helpers/scene-geometry';
 
 it.each([false, true])('重排分区 %s：外部路径通过显式 id 连接 Section，不需要独立端口', reversed => {
   const warnings: Array<CompileWarning> = [];
-  const section = blockSection({
+  const section = createBlockSection({
     id: 'b',
     padding: 4,
     background: { fill: 'white' },
     border: { stroke: 'black' },
     children: [{ type: 'node', text: 'Section' }],
   });
-  const siblings = [section, blockSection({ children: [{ type: 'node', text: 'Other' }] })];
+  const siblings = [section, createBlockSection({ children: [{ type: 'node', text: 'Other' }] })];
   const { scene } = compileTestResult(
     {
       type: 'scene',
       version: 1,
       children: [
-        block({
+        createBlock({
           id: 'a',
           children: [
-            blockContent({
+            createBlockContent({
               children: reversed ? siblings.reverse() : siblings,
             }),
           ],
@@ -70,10 +77,10 @@ it('显式区名仍受现有命名空间隔离，不解析点分路径', () => {
       type: 'scene',
       version: 1,
       children: [
-        block({
+        createBlock({
           id: 'card',
           localNamespace: true,
-          children: [blockSection({ id: 'private', title: 'Hidden target' })],
+          children: [createBlockSection({ id: 'private', title: 'Hidden target' })],
         }),
         ...['private', 'card.private'].map(id => ({
           type: 'path' as const,
@@ -95,7 +102,7 @@ it('显式区名仍受现有命名空间隔离，不解析点分路径', () => {
 });
 
 it.each([true, false])('in/out 计入直属 Section 左右 padding 并对准实际首行中点（有标签：%s）', labeled => {
-  const field = blockField({
+  const field = createBlockField({
     id: 'field',
     padding: 9,
     size: { x: { kind: 'fixed', value: 280 } },
@@ -129,7 +136,7 @@ it.each([true, false])('in/out 计入直属 Section 左右 padding 并对准实�
             { kind: 'translate', x: 12, y: 25 },
             { kind: 'scale', x: 2, y: 2 },
           ],
-          children: [blockSection({ padding: { left: 7, right: 13 }, children: [field] })],
+          children: [createBlockSection({ padding: { left: 7, right: 13 }, children: [field] })],
         },
         ...paths,
       ],
@@ -164,7 +171,7 @@ it('同一作者行内的大号片段换行后不改变首行锚点', () => {
       type: 'scene',
       version: 1,
       children: [
-        blockField({
+        createBlockField({
           id: 'field',
           value: {
             id: 'body',
@@ -200,7 +207,7 @@ it('直属字段隔离文字 id 时，旋转文字的进出点仍能从外部引
       type: 'scene',
       version: 1,
       children: [
-        blockField({ id: 'field', localNamespace: true, value: { id: 'body', text: ['a', 'b'], rotate: 90 } }),
+        createBlockField({ id: 'field', localNamespace: true, value: { id: 'body', text: ['a', 'b'], rotate: 90 } }),
         {
           type: 'path',
           children: [
@@ -234,7 +241,7 @@ it('字段外框不变但首行移动时，增量路径与独立全量编译一�
   };
   const session = new SceneReconciler(options, { mode: ReconcilerMode.Incremental });
   const field = (lineHeight: number) =>
-    blockField({
+    createBlockField({
       id: 'field',
       size: { x: { kind: 'fixed', value: 180 }, y: { kind: 'fixed', value: 90 } },
       label: 'L',

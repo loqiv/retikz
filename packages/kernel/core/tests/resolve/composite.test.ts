@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject } from 'zod';
 
 import type { IRComposite } from '../../src';
-import { CompositeBaseSchema, defineComposite, resolveCompositeRegistry } from '../../src';
+import { ChildSchema, CompositeBaseSchema, defineComposite, resolveCompositeRegistry } from '../../src';
 import { bindComposite, resolveComposite } from '../../src/resolve';
 
 const source = (overrides: Record<string, unknown> = {}): IRComposite => ({
@@ -46,6 +46,52 @@ const layoutDefinition = defineComposite({
 });
 
 describe('resolveComposite', () => {
+  const panel = defineComposite({
+    ...expandDefinition,
+    schema: expandDefinition.schema.extend({ child: ChildSchema }),
+  });
+  const registry = resolveCompositeRegistry([panel]);
+  const parse = (data: unknown, compilation?: object) => {
+    const binding = bindComposite(source({ child: source({ data }) }), registry);
+    if (binding.kind === 'unregistered') throw new Error('expected registered binding');
+    const { ir } = resolveComposite(binding, ['children', 0], compilation);
+    return (ir as { child: { data: unknown } }).child.data;
+  };
+
+  it('只在单次编译内复用已验证的开放字段，不复用领域解析结果', () => {
+    const data = { array: [1, 2] };
+    const compilation = {};
+    expect(parse(data)).not.toBe(data);
+    expect(parse(data, compilation)).toBe(data);
+    expect(parse(data.array, compilation)).toBe(data.array);
+    expect(parse(data)).not.toBe(data);
+    data.array.push(Infinity);
+    expect(() => parse(data, {})).toThrow(/children\[0\]/u);
+    expect(() => parse({ nested: [undefined] }, compilation)).toThrow(/children\[0\]/u);
+  });
+
+  it('编译借用不重复读取访问器，错误路径与独立解析一致', () => {
+    let reads = 0;
+    const data = {
+      get x() {
+        return ++reads;
+      },
+      nested: [{ invalid: NaN }],
+    };
+    const message = (compilation?: object) => {
+      try {
+        parse(data, compilation);
+      } catch (error) {
+        return String(error);
+      }
+      throw new Error('expected invalid nested value');
+    };
+    const expected = message();
+    reads = 0;
+    expect(message({})).toBe(expected);
+    expect(reads).toBe(1);
+  });
+
   it('点号拼接相同但字段不同的组合仍视为未注册', () => {
     const definition = defineComposite({
       namespace: 'a.b',

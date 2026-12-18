@@ -28,7 +28,7 @@ export const emitStrokePath = (
   const registerPaint: RegisterPaint =
     context.options?.registerPaint ?? (paint => (typeof paint === 'string' || paint === undefined ? paint : undefined));
   const { canonicalPath: canon } = resolution;
-  /** 将已解析路径样式转换为 Scene 路径外观，并注册绘制资源 */
+  // 将已解析路径样式转换为 Scene 路径外观，并注册绘制资源
   let appearance: CompiledStrokeAppearance | undefined;
   const getOrCreateAppearance = (): CompiledStrokeAppearance =>
     (appearance ??= {

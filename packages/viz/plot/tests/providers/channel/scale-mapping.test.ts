@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { strictObject } from 'zod';
 
 import type { ChannelDefinitionResolveContext } from '../../../src/contract';
-import { BUILTIN_NODE_CHANNELS, resolveNumericChannel, resolveScaleRegistry } from '../../../src/providers';
+import { BUILTIN_NODE_CHANNELS, resolveNumericChannel, resolvePlotScaleRegistry } from '../../../src/providers';
 import { resolveAttributeMapping } from '../../../src/resolve/scale';
 import type { IRPlotScaleOperation } from '../../../src/schemas';
 
@@ -16,7 +16,7 @@ const contextOf = (
   rows: [{ value: 10 }, { value: 30 }, { value: 80 }],
   model: [{ name: 'value', type: 'continuous' }],
   resolveScaleMapping: (operation, context = {}) =>
-    resolveAttributeMapping(operation, context, { registry: resolveScaleRegistry(definitions) }),
+    resolveAttributeMapping(operation, context, { registry: resolvePlotScaleRegistry(definitions) }),
   resolveChannelScale: () => {
     throw new Error('unused color consumer');
   },

@@ -76,7 +76,7 @@ export const captureCompositeInputScope = (
   source: IRScene | IRChild,
   bindings: ReadonlyArray<CompositeInputBinding>,
 ): CompositeInputScope => {
-  /** 本次捕获中已绑定的精确路径，用序列化形式检测重复 */
+  // 本次捕获中已绑定的精确路径，用序列化形式检测重复
   const boundPaths = new Set<string>();
   for (const binding of bindings) {
     const key = encodePropertyPath(binding.path);

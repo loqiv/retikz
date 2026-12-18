@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ChannelDefinitionKind } from '../../../src/contract';
-import { resolveScaleRegistry } from '../../../src/providers';
+import { resolvePlotScaleRegistry } from '../../../src/providers';
 import {
   OPACITY_MIN,
   PLOT_SHAPE_PALETTE,
@@ -90,7 +90,7 @@ describe('节点通道注册表', () => {
         rows: [],
         model: [],
         resolveScaleMapping: (operation, context = {}) =>
-          resolveAttributeMapping(operation, context, { registry: resolveScaleRegistry() }),
+          resolveAttributeMapping(operation, context, { registry: resolvePlotScaleRegistry() }),
         resolveChannelScale: () => ({
           of: () => undefined,
           legendForm: 'swatch',

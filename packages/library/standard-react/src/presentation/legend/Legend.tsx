@@ -41,12 +41,7 @@ export type LegendRampFormProps = LegendSharedProps &
 /** 图例组件 `Legend` 的属性配置联合类型，按 `kind` 判别离散条目形态（`LegendItemsFormProps`）与连续色带形态（`LegendRampFormProps`） */
 export type LegendProps = LegendItemsFormProps | LegendRampFormProps;
 
-/**
- * 将离散条目形态的 `Legend` 属性与子标记组件转换为标准库图例输入结构
- * @param props 离散条目形态的图例属性
- * @param context 当前嵌入节点的场景收集上下文
- * @returns 标准 `InputLegend` 输入对象
- */
+/** 将离散条目形态的 `Legend` 属性与子标记组件转换为标准 `InputLegend` 输入 */
 const createItemsLegend = (props: LegendItemsFormProps, context: ReactInputEmbedContext) => {
   const { kind, children, direction, wrap, gap, sampleGap, sampleAlign, ...legend } = mapReactItemKey(props);
   const converted = convertLegendItemsChildren(children, context);
@@ -66,12 +61,7 @@ const createItemsLegend = (props: LegendItemsFormProps, context: ReactInputEmbed
   } satisfies InputLegend;
 };
 
-/**
- * 将连续色带形态的 `Legend` 属性与子标记组件转换为标准库图例输入结构
- * @param props 连续色带形态的图例属性
- * @param context 当前嵌入节点的场景收集上下文
- * @returns 标准 `InputLegend` 输入对象
- */
+/** 将连续色带形态的 `Legend` 属性与子标记组件转换为标准 `InputLegend` 输入 */
 const createRampLegend = (props: LegendRampFormProps, context: ReactInputEmbedContext) => {
   const { kind, children, direction, sampleGap, ...legend } = mapReactItemKey(props);
   const converted = convertLegendRampChildren(children, context);
@@ -89,12 +79,7 @@ const createRampLegend = (props: LegendRampFormProps, context: ReactInputEmbedCo
   } satisfies InputLegend;
 };
 
-/**
- * 按 `kind` 分发收集 `Legend` 的子标记组件并组装为标准库图例输入结构
- * @param props `Legend` 元素上声明的原始属性对象
- * @param context 当前嵌入节点的场景收集上下文
- * @returns 可交由 `legendInputEmbedAdapter` 降级的 `InputLegend` 数据
- */
+/** 按 `kind` 分发收集 `Legend` 子标记组件并组装为 `InputLegend` 数据 */
 const createLegendInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const legend = props as LegendProps;
   return legend.kind === LegendContentKind.Items

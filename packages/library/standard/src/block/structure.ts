@@ -53,14 +53,7 @@ const BLOCK_TEXT_STYLES = {
   description: { fill: 'none', stroke: 'none', opacity: 0.7, font: { size: 'xs' } },
 } satisfies Record<string, NonNullable<IRNode['style']>>;
 
-/**
- * 将 Block 文本配置与角色默认样式、默认布局按字段粒度合并为 Core `IRNode`
- * @description 当调用方显式将 `layout.textWrap` 设为 `'wrap'` 且未指定 `textOverflow` 时，自动切回不带单行省略的 `BLOCK_TEXT_LAYOUT` 以允许正常折行
- * @param options 调用方传入的文本节点配置
- * @param defaults 该文本角色对应的默认样式
- * @param layoutDefaults 该文本角色对应的默认布局配置，默认为 `BLOCK_TEXT_LAYOUT`
- * @returns 合并完成后的 Core `IRNode` 文本节点
- */
+/** 将 Block 文本配置与角色默认样式、布局合并为 Core `IRNode`；显式设 `textWrap: 'wrap'` 且未指定 `textOverflow` 时自动切回允许折行的默认布局 */
 export const composeText = (
   options: BlockTextOptions,
   defaults: NonNullable<IRNode['style']>,
@@ -82,18 +75,10 @@ export const composeText = (
   };
 };
 
-/**
- * 将主标题配置合并为 Core `IRNode`，默认使用 14px、字重 600、起始端对齐且单行省略的样式与布局
- * @param options 主标题文本配置
- * @returns 合并完成后的主标题 `IRNode`
- */
+/** 将主标题配置合并为 Core `IRNode`，默认使用 14px、字重 600、起始端对齐且单行省略的样式与布局 */
 export const composeBlockTitle = (options: BlockTextOptions): IRNode =>
   composeText(options, BLOCK_TEXT_STYLES.title, BLOCK_ELLIPSIS_TEXT_LAYOUT);
 
-/**
- * 将辅助说明配置合并为 Core `IRNode`，默认使用 `xs` 字号、0.7 透明度、起始端对齐且支持换行的样式与布局
- * @param options 辅助说明文本配置
- * @returns 合并完成后的辅助说明 `IRNode`
- */
+/** 将辅助说明配置合并为 Core `IRNode`，默认使用 `xs` 字号、0.7 透明度、起始端对齐且支持换行的样式与布局 */
 export const composeBlockDescription = (options: BlockTextOptions): IRNode =>
   composeText(options, BLOCK_TEXT_STYLES.description, BLOCK_TEXT_LAYOUT);

@@ -1,4 +1,4 @@
-import { CoordinateSchema, PlotSchema } from '@retikz/plot';
+import { PlotCoordinateSchema, PlotSchema } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
 
 import { normalizePlot, normalizePlotDeclarations, renderPlot } from '../../../src';
@@ -32,7 +32,7 @@ describe('normalizePlot', () => {
     });
 
     expect(source.coordinate).toEqual({ type: 'polar2D', angle: 'angle', radius: 'radius' });
-    expect(CoordinateSchema.parse(JSON.parse(JSON.stringify(source.coordinate)))).toEqual({
+    expect(PlotCoordinateSchema.parse(JSON.parse(JSON.stringify(source.coordinate)))).toEqual({
       ...source.coordinate,
       startAngle: 0,
       endAngle: 360,

@@ -294,13 +294,7 @@ const applyRule = (
   }
 };
 
-/**
- * 结合默认样式、视觉编码与根级规则解析全部规范单元格的最终计划、编码摘要与图例描述
- * @param model 规范语义表格模型
- * @param options 规则、视觉编码、自定义比例尺、样式调色板及已解析默认样式
- * @returns 已递归冻结的单元格计划、图例描述列表与视觉编码摘要
- * @throws {RetikzTableError} 当规则尝试覆盖直接内容单元格的格式化器或呈现器，或视觉比例尺解析失败时抛出
- */
+/** 结合默认样式、视觉编码与根级规则解析全部规范单元格的最终计划、编码摘要与图例描述；规则覆盖直接内容单元格的格式化器或呈现器、或比例尺解析失败时抛出错误 */
 export const resolveTableCellPlans = (
   model: SemanticTableModel,
   options: TableCellPlansResolveOptions,

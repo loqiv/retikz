@@ -25,7 +25,7 @@ type BuiltinPositionChannelDefinition = PositionChannelDefinition & {
 const markEncoding = (mark: unknown): Record<string, IRPlotPositionBinding | undefined> | undefined =>
   (mark as { encodings?: { position?: Record<string, IRPlotPositionBinding | undefined> } }).encodings?.position;
 
-const positionChannelDefinitionOf = (role: string): BuiltinPositionChannelDefinition => ({
+const buildPositionChannelDefinition = (role: string): BuiltinPositionChannelDefinition => ({
   channel: role,
   kind: ChannelDefinitionKind.Position,
   role,
@@ -34,19 +34,13 @@ const positionChannelDefinitionOf = (role: string): BuiltinPositionChannelDefini
   pickWithOptions: () => mark => positionField(markEncoding(mark)?.[role]),
 });
 
-/**
- * 为坐标系声明的各位置角色构造位置通道定义索引，并合并自定义位置通道覆盖
- * @param roles 坐标系声明的位置角色列表；同名角色保留最后一项
- * @param custom 可选自定义通道定义列表，仅合并其中 `kind === 'position'` 且命中已声明角色的定义
- * @returns 按角色名称索引的位置通道定义映射
- * @throws {RetikzPlotError} 当多个自定义位置通道重复绑定同一位置角色时抛出
- */
+/** 为坐标系位置角色构造通道定义索引并合并自定义覆盖；多个自定义通道绑定同一角色时抛出错误 */
 export const createPositionChannelDefinitions = (
   roles: ReadonlyArray<string>,
   custom: ReadonlyArray<AnyChannelDefinition> = [],
 ): ReadonlyMap<string, BuiltinPositionChannelDefinition> => {
   const out = new Map<string, BuiltinPositionChannelDefinition>();
-  for (const role of roles) out.set(role, positionChannelDefinitionOf(role));
+  for (const role of roles) out.set(role, buildPositionChannelDefinition(role));
   const customRoles = new Set<string>();
   for (const definition of custom) {
     if (definition.kind !== 'position' || !out.has(definition.role)) continue;

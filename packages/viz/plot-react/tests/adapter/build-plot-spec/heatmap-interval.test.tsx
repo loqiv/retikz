@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildPlotIR } from '../../../src/adapter';
 import { IntervalMark } from '../../../src/components/marks';
-import { PlotScale } from '../../../src/components/scales';
+import { PlotScale } from '../../../src/components/PlotScale';
 
 describe('buildPlotIR heatmap interval mark（ADR-02 双 band，显式 bounds）', () => {
   const bandBounds = { x: { kind: 'band' }, y: { kind: 'band' } } as const;

@@ -137,11 +137,7 @@ export type TableBorderGraph = Readonly<{
   edges: ReadonlyArray<TableBorderEdge>;
 }>;
 
-/**
- * 根据边框来源构造稳定的排序键
- * @param source 单元格、外边界或内部网格边框来源
- * @returns 与单元格 `id` 无关的规范来源排序键
- */
+/** 根据边框来源构造与单元格 `id` 无关的规范排序键 */
 export const tableBorderSourceOrderKey = (source: TableBorderSource): string => {
   if (source.kind === 'cell') return `cell:${source.row}:${source.column}:${source.side}`;
   if (source.scope === 'outer') return `default:outer:${source.side}`;

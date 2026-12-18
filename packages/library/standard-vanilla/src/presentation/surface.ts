@@ -34,13 +34,7 @@ export type InputSurface = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'id'
  */
 export const surfaceChild = (child: InputSurfaceChild): InputSurfaceChild => child;
 
-/**
- * 将已归一化的唯一子内容组装为承托面板的嵌入下沉结果
- * @param props 承托面板的原始输入配置
- * @param normalized 唯一子内容经场景归一化后的结果
- * @returns 包含承托面板复合节点、路径重映射后的运行时输入、依赖提供器与作者定位信息的下沉结果
- * @throws {RetikzStandardError} 归一化后的子节点数量不为 `1` 时抛出
- */
+/** 将已归一化的唯一子内容组装为承托面板嵌入下沉结果并重映射运行时输入路径；子节点数不为 `1` 时抛出 `AuthoringInvalid` 错误 */
 const createSurfaceContribution = (props: InputSurface, normalized: EmbedChildrenNormalizationResult) => {
   const { child, id, ...input } = props;
   void child;

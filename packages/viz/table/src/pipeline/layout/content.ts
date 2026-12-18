@@ -42,11 +42,7 @@ export type TableCellContentPlacement = Readonly<{
   replayContent: boolean;
 }>;
 
-/**
- * 计算单元格内容在缩放、对齐与溢出策略作用下的最终放置几何
- * @param input 内容原始边界、内容区边界、对齐方式、缩放策略与溢出策略
- * @returns 已冻结的缩放、平移、分配边界、可见边界与裁剪结果
- */
+/** 计算单元格内容在缩放、对齐与溢出策略作用下的最终放置几何、可见边界与裁剪结果 */
 export const placeTableCellContent = (input: InputTableCellContentPlacement): TableCellContentPlacement => {
   const scale = calculateTableCellFitScale(input.sourceAllocationBounds, input.contentBox, input.fit);
   const scaledAllocationBounds = projectTableCellBounds(input.sourceAllocationBounds, scale, { x: 0, y: 0 });

@@ -262,13 +262,7 @@ export type IRLayoutTrackSize = ZodInput<typeof LayoutTrackSizeSchema>;
 /** 布局编译产物中单条已求解轨道的几何信息 */
 export type LayoutTrackArtifact = ZodInfer<typeof LayoutTrackArtifactSchema>;
 
-/**
- * 在 Zod 校验阶段检查容器直属子项中显式声明的 `key` 是否重复
- * @description 发现重复键时向校验上下文追加指向对应子项 `key` 字段的自定义错误
- * @param children 容器的直属子项列表
- * @param context Zod 细化校验上下文，用于记录重复键错误
- * @param layoutName 所属布局容器名称，用于拼装错误提示信息
- */
+/** 在 Zod 校验阶段检查容器直属子项显式声明的 `key` 是否重复，冲突时向校验上下文追加自定义错误 */
 export const refineUniqueLayoutItemKeys = (
   children: ReadonlyArray<{ key?: string }>,
   context: RefinementCtx,

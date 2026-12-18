@@ -1,7 +1,7 @@
 import type { PropertyPath } from '@retikz/foundation';
 import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import {
-  codeEntityContribution,
+  codeEntityProviderContribution,
   createClassBlock,
   createFunctionBlock,
   createInstanceBlock,
@@ -40,48 +40,24 @@ export type LogicBlockOptions = Omit<CodeEntityOptions<'logicBlock'>, 'body'> & 
   body?: FunctionBody<InputChild>;
 };
 
-/**
- * 判断逻辑区行项是否为不含节点 `type` 与嵌入 `adapter` 标识的结构化键值字段
- * @param row 待判断的逻辑区行项
- * @returns 行项为 `FunctionBodyField` 时返回 `true`
- */
+/** 判断逻辑区行项是否为不含 `type` 与 `adapter` 标识的结构化键值字段 */
 const isFunctionBodyField = (row: FunctionBodyItem<InputChild>): row is FunctionBodyField =>
   typeof row === 'object' && !('type' in row) && !('adapter' in row);
 
-/**
- * 判断逻辑区行项是否为需要经由场景上下文归一化的 Vanilla 嵌入绘图节点
- * @param row 待判断的逻辑区行项
- * @returns 行项既非纯文本也非结构化字段时返回 `true`
- */
+/** 判断逻辑区行项是否为需要经场景上下文归一化的 Vanilla 嵌入绘图节点 */
 const isFunctionBodyDrawing = (row: FunctionBodyItem<InputChild>): row is InputChild =>
   typeof row !== 'string' && !isFunctionBodyField(row);
 
-/**
- * 为不含逻辑区嵌入子图元的代码实体构造直接下沉的 Vanilla 嵌入适配器
- * @template TProps 实体输入选项类型
- * @param kind 嵌入适配器的稳定类型标识
- * @param build 将实体选项构造为 `IRCodeEntity` 的工厂函数
- * @returns 下沉时生成对应 IR 节点并附带代码实体 provider 依赖的适配器
- */
+/** 为不含逻辑区嵌入子图元的代码实体构造直接下沉的 Vanilla 嵌入适配器 */
 const createEntityAdapter = <TProps>(
   kind: string,
   build: (props: TProps) => IRCodeEntity,
 ): InputEmbedAdapter<TProps> => ({
   kind,
-  lower: props => ({ node: build(props), providerDependencies: codeEntityContribution }),
+  lower: props => ({ node: build(props), providerDependencies: codeEntityProviderContribution }),
 });
 
-/**
- * 为支持在 `body` 内嵌入 Vanilla 子图元的代码实体（`functionBlock` 与 `logicBlock`）构造嵌入适配器
- * @description 若 `body` 为空、纯文本或不含嵌入绘图节点，会直接构建 IR 节点；若包含绘图节点（平铺行项或 `sections[].items` 内），
- * 则通过 `context.normalizeChildren` 统一归一化、回填原槽位、合并嵌套 provider 依赖并重映射运行时输入路径。
- * 当存在嵌入绘图节点但 `context.normalizeChildren` 缺失时，下沉过程会抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
- * @template TOptions 包含可选 `body` 字段的代码实体选项类型
- * @param kind 嵌入适配器的稳定类型标识
- * @param entityType 所属代码实体的类型判别值，用于错误详情诊断
- * @param build 将归一化后的选项构造为 `IRCodeEntity` 的工厂函数
- * @returns 支持逻辑区子图元归一化的 Vanilla 嵌入适配器
- */
+/** 为支持在 `body` 内嵌入 Vanilla 子图元的代码实体（`functionBlock`/`logicBlock`）构造嵌入适配器；存在嵌入绘图节点时经 `context.normalizeChildren` 归一化、合并依赖并重映射运行时输入路径，缺少 `normalizeChildren` 时抛出 `AuthoringInvalid` 错误 */
 const createBodyEntityAdapter = <TOptions extends { body?: FunctionBody<InputChild> }>(
   kind: string,
   entityType: 'functionBlock' | 'logicBlock',
@@ -92,7 +68,7 @@ const createBodyEntityAdapter = <TOptions extends { body?: FunctionBody<InputChi
     if (body === undefined || typeof body === 'string') {
       return {
         node: build({ ...rest, ...(body === undefined ? {} : { body }) }),
-        providerDependencies: codeEntityContribution,
+        providerDependencies: codeEntityProviderContribution,
       };
     }
 
@@ -113,7 +89,7 @@ const createBodyEntityAdapter = <TOptions extends { body?: FunctionBody<InputChi
     if (drawings.length === 0) {
       return {
         node: build({ ...rest, body: body as FunctionBody }),
-        providerDependencies: codeEntityContribution,
+        providerDependencies: codeEntityProviderContribution,
       };
     }
 
@@ -141,8 +117,8 @@ const createBodyEntityAdapter = <TOptions extends { body?: FunctionBody<InputChi
     return {
       node: build({ ...rest, body: normalizedBody }),
       providerDependencies: {
-        roots: [...codeEntityContribution.roots, ...nested.providerDependencies.roots],
-        providers: [...codeEntityContribution.providers, ...nested.providerDependencies.providers],
+        roots: [...codeEntityProviderContribution.roots, ...nested.providerDependencies.roots],
+        providers: [...codeEntityProviderContribution.providers, ...nested.providerDependencies.providers],
       },
       runtimeInputs: nested.runtimeInputs?.map(({ path, input }) => ({
         input,
@@ -154,34 +130,37 @@ const createBodyEntityAdapter = <TOptions extends { body?: FunctionBody<InputChi
 });
 
 /** 将具体对象结构块选项下沉为 `objectBlock` IR 节点并附带代码实体 provider 依赖的 Vanilla 嵌入适配器 */
-export const objectBlockAdapter = createEntityAdapter(
+export const objectBlockInputEmbedAdapter = createEntityAdapter(
   `${STANDARD_NAMESPACE}.${StandardType.ObjectBlock}`,
   createObjectBlock,
 );
 
 /** 将类型声明结构块选项下沉为 `typeBlock` IR 节点并附带代码实体 provider 依赖的 Vanilla 嵌入适配器 */
-export const typeBlockAdapter = createEntityAdapter(`${STANDARD_NAMESPACE}.${StandardType.TypeBlock}`, createTypeBlock);
+export const typeBlockInputEmbedAdapter = createEntityAdapter(
+  `${STANDARD_NAMESPACE}.${StandardType.TypeBlock}`,
+  createTypeBlock,
+);
 
 /** 将类定义结构块选项下沉为 `classBlock` IR 节点并附带代码实体 provider 依赖的 Vanilla 嵌入适配器 */
-export const classBlockAdapter = createEntityAdapter(
+export const classBlockInputEmbedAdapter = createEntityAdapter(
   `${STANDARD_NAMESPACE}.${StandardType.ClassBlock}`,
   createClassBlock,
 );
 
 /** 将类实例结构块选项下沉为 `instanceBlock` IR 节点并附带代码实体 provider 依赖的 Vanilla 嵌入适配器 */
-export const instanceBlockAdapter = createEntityAdapter(
+export const instanceBlockInputEmbedAdapter = createEntityAdapter(
   `${STANDARD_NAMESPACE}.${StandardType.InstanceBlock}`,
   createInstanceBlock,
 );
 
 /** 将分发包结构块选项下沉为 `packageBlock` IR 节点并附带代码实体 provider 依赖的 Vanilla 嵌入适配器 */
-export const packageBlockAdapter = createEntityAdapter(
+export const packageBlockInputEmbedAdapter = createEntityAdapter(
   `${STANDARD_NAMESPACE}.${StandardType.PackageBlock}`,
   createPackageBlock,
 );
 
 /** 将模块结构块选项下沉为 `moduleBlock` IR 节点并附带代码实体 provider 依赖的 Vanilla 嵌入适配器 */
-export const moduleBlockAdapter = createEntityAdapter(
+export const moduleBlockInputEmbedAdapter = createEntityAdapter(
   `${STANDARD_NAMESPACE}.${StandardType.ModuleBlock}`,
   createModuleBlock,
 );
@@ -191,7 +170,7 @@ export const moduleBlockAdapter = createEntityAdapter(
  * @description 当 `body` 中包含 Vanilla 嵌入式绘图节点时，会调用场景上下文的 `normalizeChildren` 统一归一化、回填原位置、
  * 合并嵌套 provider 依赖并重映射运行时输入路径；若此时缺少 `normalizeChildren`，将抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
  */
-export const functionBlockAdapter = createBodyEntityAdapter<FunctionBlockOptions>(
+export const functionBlockInputEmbedAdapter = createBodyEntityAdapter<FunctionBlockOptions>(
   `${STANDARD_NAMESPACE}.${StandardType.FunctionBlock}`,
   StandardType.FunctionBlock,
   createFunctionBlock,
@@ -202,7 +181,7 @@ export const functionBlockAdapter = createBodyEntityAdapter<FunctionBlockOptions
  * @description 当 `body` 中包含 Vanilla 嵌入式绘图节点时，会调用场景上下文的 `normalizeChildren` 统一归一化、回填原位置、
  * 合并嵌套 provider 依赖并重映射运行时输入路径；若此时缺少 `normalizeChildren`，将抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
  */
-export const logicBlockAdapter = createBodyEntityAdapter<LogicBlockOptions>(
+export const logicBlockInputEmbedAdapter = createBodyEntityAdapter<LogicBlockOptions>(
   `${STANDARD_NAMESPACE}.${StandardType.LogicBlock}`,
   StandardType.LogicBlock,
   createLogicBlock,
@@ -211,64 +190,65 @@ export const logicBlockAdapter = createBodyEntityAdapter<LogicBlockOptions>(
 /**
  * 创建具体对象结构块的 Vanilla 嵌入节点，用于展示实例属性、当前值以及可选的方法与泛型参数
  * @param props 对象结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识
- * @returns 绑定 `objectBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `objectBlock` IR
+ * @returns 绑定 `objectBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `objectBlock` IR
  */
 export const objectBlock = (props: CodeEntityOptions<'objectBlock'>): InputEmbed<CodeEntityOptions<'objectBlock'>> =>
-  embed({ adapter: objectBlockAdapter, props, id: props.id });
+  embed({ adapter: objectBlockInputEmbedAdapter, props, id: props.id });
 
 /**
  * 创建类型声明结构块的 Vanilla 嵌入节点，支持通过类型表达式或结构成员列表展示类型定义
  * @param props 类型结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识
- * @returns 绑定 `typeBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `typeBlock` IR
+ * @returns 绑定 `typeBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `typeBlock` IR
  */
 export const typeBlock = (props: CodeEntityOptions<'typeBlock'>): InputEmbed<CodeEntityOptions<'typeBlock'>> =>
-  embed({ adapter: typeBlockAdapter, props, id: props.id });
+  embed({ adapter: typeBlockInputEmbedAdapter, props, id: props.id });
 
 /**
  * 创建类定义结构块的 Vanilla 嵌入节点，用于展示实例与静态成员、访问修饰符、泛型参数及构造函数
  * @param props 类结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识
- * @returns 绑定 `classBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `classBlock` IR
+ * @returns 绑定 `classBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `classBlock` IR
  */
 export const classBlock = (props: CodeEntityOptions<'classBlock'>): InputEmbed<CodeEntityOptions<'classBlock'>> =>
-  embed({ adapter: classBlockAdapter, props, id: props.id });
+  embed({ adapter: classBlockInputEmbedAdapter, props, id: props.id });
 
 /**
  * 创建类实例结构块的 Vanilla 嵌入节点，用于展示运行时属性值、所属类名、构造调用及成员方法
  * @param props 实例结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识
- * @returns 绑定 `instanceBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `instanceBlock` IR
+ * @returns 绑定 `instanceBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `instanceBlock` IR
  */
 export const instanceBlock = (
   props: CodeEntityOptions<'instanceBlock'>,
-): InputEmbed<CodeEntityOptions<'instanceBlock'>> => embed({ adapter: instanceBlockAdapter, props, id: props.id });
+): InputEmbed<CodeEntityOptions<'instanceBlock'>> =>
+  embed({ adapter: instanceBlockInputEmbedAdapter, props, id: props.id });
 
 /**
  * 创建函数结构块的 Vanilla 嵌入节点，用于展示泛型参数、形参列表、返回值及可嵌入子图的逻辑区
  * @param props 函数结构块配置，其中 `body` 可混排纯文本、结构化字段与 Vanilla 子图元；指定 `id` 时同时作为嵌入与节点标识
- * @returns 绑定 `functionBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `functionBlock` IR 并归一化逻辑区内的子图元
+ * @returns 绑定 `functionBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `functionBlock` IR 并归一化逻辑区内的子图元
  */
 export const functionBlock = (props: FunctionBlockOptions): InputEmbed<FunctionBlockOptions> =>
-  embed({ adapter: functionBlockAdapter, props, id: props.id });
+  embed({ adapter: functionBlockInputEmbedAdapter, props, id: props.id });
 
 /**
  * 创建独立逻辑结构块的 Vanilla 嵌入节点，用于展示规则、阶段或状态流转并支持在逻辑区内嵌入子图元
  * @param props 逻辑结构块配置，其中 `body` 可混排纯文本、结构化字段与 Vanilla 子图元；指定 `id` 时同时作为嵌入与节点标识
- * @returns 绑定 `logicBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `logicBlock` IR 并归一化逻辑区内的子图元
+ * @returns 绑定 `logicBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `logicBlock` IR 并归一化逻辑区内的子图元
  */
 export const logicBlock = (props: LogicBlockOptions): InputEmbed<LogicBlockOptions> =>
-  embed({ adapter: logicBlockAdapter, props, id: props.id });
+  embed({ adapter: logicBlockInputEmbedAdapter, props, id: props.id });
 
 /**
  * 创建分发包结构块的 Vanilla 嵌入节点，用于展示上游依赖、子路径入口、内部子模块与包级公开导出
  * @param props 分发包结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识
- * @returns 绑定 `packageBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `packageBlock` IR
+ * @returns 绑定 `packageBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `packageBlock` IR
  */
 export const packageBlock = (props: CodeEntityOptions<'packageBlock'>): InputEmbed<CodeEntityOptions<'packageBlock'>> =>
-  embed({ adapter: packageBlockAdapter, props, id: props.id });
+  embed({ adapter: packageBlockInputEmbedAdapter, props, id: props.id });
 
 /**
  * 创建模块结构块的 Vanilla 嵌入节点，用于展示外部导入、子模块、公开导出与内部实现成员
  * @param props 模块结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识
- * @returns 绑定 `moduleBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `moduleBlock` IR
+ * @returns 绑定 `moduleBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `moduleBlock` IR
  */
 export const moduleBlock = (props: CodeEntityOptions<'moduleBlock'>): InputEmbed<CodeEntityOptions<'moduleBlock'>> =>
-  embed({ adapter: moduleBlockAdapter, props, id: props.id });
+  embed({ adapter: moduleBlockInputEmbedAdapter, props, id: props.id });

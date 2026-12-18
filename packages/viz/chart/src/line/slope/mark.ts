@@ -14,32 +14,17 @@ const DEFAULT_STROKE_WIDTH = SlopePathPropertiesSchema.shape.strokeWidth.unwrap(
 const DEFAULT_POINT = SlopeChartPropertiesSchema.shape.point.unwrap().parse(undefined);
 const DEFAULT_LABEL = SlopeChartPropertiesSchema.shape.label.unwrap().parse(undefined);
 
-/**
- * 从坡度图编码解析结果中读取指定槽位的直接字段名
- * @param encodings 经编码解析后的字段映射对象
- * @param slot 编码槽位名称
- * @returns 对应的字段名
- */
+/** 从坡度图编码解析结果中读取指定槽位的直接字段名 */
 const slopeFieldOf = (encodings: JsonObject, slot: string): string => {
   const mapping = encodings[slot];
   return typeof mapping === 'string' ? mapping : (mapping as CanonicalChartFieldMapping).field;
 };
 
-/**
- * 确定坡度图起点与终点的阶段名称元组，缺省时回退到 `start` 与 `end` 映射字段名
- * @param encodings 经编码解析后的字段映射对象
- * @param properties 坡度图属性配置
- * @returns `[起点阶段名, 终点阶段名]` 二元组
- */
+/** 确定坡度图起点与终点的阶段名称元组，缺省时回退到 `start` 与 `end` 映射字段名 */
 export const slopeStagesOf = (encodings: JsonObject, properties: IRSlopeChartProperties): [string, string] =>
   properties.stages ?? [slopeFieldOf(encodings, 'start'), slopeFieldOf(encodings, 'end')];
 
-/**
- * 将坡度图语义图元展开为连接线段及可选的两端观测点与标签 Plot mark 序列
- * @param encodings 经编码解析后的字段映射对象
- * @param properties 合并后的坡度图属性配置
- * @returns 包含连接路径及可选端点 Plot mark 的非空元组
- */
+/** 将坡度图语义图元展开为连接线段及可选的两端观测点与标签 Plot mark 序列 */
 export const resolveSlopeMarkGroup = (
   encodings: JsonObject,
   properties: IRSlopeChartProperties,

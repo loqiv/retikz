@@ -63,12 +63,7 @@ const positionScaleNameOf = (mapping: IRChartPositionEncoding): string | undefin
   return 'reference' in parsed.data ? parsed.data.reference : parsed.data.operation.name;
 };
 
-/**
- * 创建指定 chartType 的位置通道（`x` 或 `y`）字段映射 schema，支持字段名简写、直接映射与聚合映射
- * @param role 位置通道角色
- * @param chartType 用于错误提示与描述的图表名称
- * @returns 位置通道字段映射的联合 schema
- */
+/** 创建指定 chartType 的位置通道（`x` 或 `y`）字段映射 schema，支持字段名简写、直接映射与聚合映射 */
 export const createChartPositionEncodingSchema = (role: 'x' | 'y', chartType: string) =>
   union([
     NonBlankStringSchema,

@@ -133,10 +133,7 @@ const readSceneChildren = (
   return output;
 };
 
-/**
- * 单次遍历 React JSX 子树，同时生成 `InputScene` 与水合事件注册表
- * @description 供 `<Layout>` 内部复用，避免两次展开函数式包装组件
- */
+/** 单次遍历 React JSX 子树同时生成 `InputScene` 与水合事件注册表，供 `<Layout>` 复用以避免重复展开函数式包装组件 */
 export const convertReactToInputSceneWithHandlers = (
   children: ReactNode,
   options: InputSceneCreationOptions = {},

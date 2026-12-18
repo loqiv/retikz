@@ -43,11 +43,7 @@ export type CanonicalGridLayout = Pick<IRGridLayout, 'id' | 'key'> &
     children: Array<CanonicalGridLayoutItem>;
   };
 
-/**
- * 补齐单轴放置配置的默认跨度，省略起点时保持为空以交由自动放置
- * @param source 作者声明的单轴放置配置
- * @returns 跨度已确定的单轴放置配置
- */
+/** 补齐单轴网格放置配置的默认跨度，省略起点时保持为空以交由自动放置 */
 const resolveGridPlacement = (source: IRGridPlacement | undefined): CanonicalGridPlacement => ({
   ...source,
   span: source?.span ?? DEFAULT_GRID_PLACEMENT_SPAN,

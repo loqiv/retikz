@@ -103,14 +103,7 @@ const assertFiniteLayoutRect = (rect: BoundsRect, label: string): void => {
   assertFiniteNonNegative(rect.height, `${label} height`);
 };
 
-/**
- * 计算定位槽位自身参考支点在指定物理轴上相对槽位起点的偏移量
- * @description 命名锚点按 9 宫格比例乘以槽位尺寸，比例模式按 `[0, 1]` 分量乘以槽位尺寸，局部坐标模式直接返回坐标分量
- * @param self 槽位自身参考支点（命名锚点、比例或局部坐标）
- * @param axis 目标物理轴（`'x'` 或 `'y'`）
- * @param slotSize 当前物理轴上的槽位长度
- * @returns 支点相对槽位起点的物理偏移量
- */
+/** 计算定位槽位自身参考支点在指定物理轴上相对槽位起点的偏移量（支持 9 宫格命名锚点、比例与局部坐标） */
 export const calculateLayoutSelfAxisOffset = (self: IRLayoutSelfPoint, axis: 'x' | 'y', slotSize: number): number => {
   if (typeof self === 'string') {
     const fractions = NAMED_SELF_ANCHOR_FRACTIONS[self];
@@ -237,13 +230,7 @@ export const contentRectOf = (allocation: BoundsRect, padding: BoundsInsets): Bo
   return rect;
 };
 
-/**
- * 按四边外边距向外扩展矩形，得到包含外边距的完整占用区域
- * @param rect 原始槽位矩形
- * @param margin 应用于四边的外边距
- * @returns 向外扩展后的矩形
- * @throws {RetikzLayoutError} 当输入产生非有限坐标或无效尺寸时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
- */
+/** 按四边外边距向外扩展矩形得到完整占用区域，结果非有限或尺寸无效时抛出 `GeometryInvalid` 错误 */
 export const outsetLayoutRect = (rect: BoundsRect, margin: BoundsInsets): BoundsRect => {
   const outset: BoundsRect = {
     x: rect.x - margin.left,
@@ -255,15 +242,7 @@ export const outsetLayoutRect = (rect: BoundsRect, margin: BoundsInsets): Bounds
   return outset;
 };
 
-/**
- * 在给定轴区间内按对齐方式计算子槽位的起始坐标
- * @description `LayoutAlignment.End` 与 `LayoutAlignmentWithBaseline.LastBaseline` 靠结束边对齐，`LayoutAlignment.Center` 居中对齐，其余对齐方式均从 `start` 开始放置
- * @param start 可用区间的起始坐标
- * @param availableSize 可用区间的总长度
- * @param slotSize 子槽位自身的长度
- * @param alignment 沿该轴采用的对齐方式
- * @returns 对齐后的子槽位起始坐标
- */
+/** 在给定轴区间内按对齐方式计算子槽位起始坐标。`End`/`LastBaseline` 靠尾、`Center` 居中，其余靠 `start` */
 export const alignedSlotStart = (
   start: number,
   availableSize: number,
@@ -276,23 +255,11 @@ export const alignedSlotStart = (
       ? start + (availableSize - slotSize) / 2
       : start;
 
-/**
- * 提取矩形在指定物理轴上的起点坐标与长度
- * @param rect 目标矩形
- * @param axis 要读取的水平或垂直轴
- * @returns 该轴上的起点坐标与尺寸
- */
+/** 提取矩形在指定物理轴上的起点坐标与长度 */
 export const rectAxis = (rect: BoundsRect, axis: LayoutAlignmentGuideDimension): LayoutAxisSpan =>
   axis === 'x' ? { start: rect.x, size: rect.width } : { start: rect.y, size: rect.height };
 
-/**
- * 计算将子项实际分配边界按指定对齐方式放入父槽位所需的单轴平移量
- * @param slot 父布局分配的目标槽位矩形
- * @param allocation 子项自身的局部分配边界
- * @param axis 要对齐的物理轴
- * @param alignment 沿该轴采用的对齐方式
- * @returns 需要施加在子项上的单轴平移偏移量
- */
+/** 计算将子项实际分配边界按指定对齐方式放入父槽位所需的单轴平移偏移量 */
 export const alignAllocationInSlot = (
   slot: BoundsRect,
   allocation: BoundsRect,

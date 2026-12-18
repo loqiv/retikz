@@ -6,7 +6,7 @@ import {
   assertFieldOrders,
   resolveFieldOrderRegistry,
   assertDataTransformResult,
-  collectFormatFields,
+  resolveFieldFormats,
   collectDataTransformFields,
   createDataTransformExecutor,
   createDataView,
@@ -75,7 +75,7 @@ const tableRowsResult = (
     for (const column of (spec as IRDetailTable).structure.columns) required.add(column.field);
   if (spec.data?.model === undefined) for (const field of required) if (!derived.has(field)) fields.add(field);
   const types = resolveFieldTypes(spec.data?.model, rows, fields);
-  const formats = collectFormatFields(
+  const formats = resolveFieldFormats(
     spec.data?.model,
     types,
     fields,

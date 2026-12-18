@@ -1,11 +1,5 @@
 import { createDetailTableIR, createManualTableIR } from '@retikz/table';
-import type {
-  InputDetailTableConfig,
-  IRDetailTable,
-  IRManualTable,
-  IRTable,
-  InputManualTableConfig,
-} from '@retikz/table';
+import type { DetailTableOptions, IRDetailTable, IRManualTable, IRTable, ManualTableOptions } from '@retikz/table';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed } from '@retikz/vanilla';
 
@@ -14,17 +8,17 @@ import type { InputTableEmbed, InputTableData } from './normalize/table';
 
 /**
  * 根据明细表格配置构造独立的明细表格 IR
- * @param input 明细表格作者输入配置
+ * @param options 明细表格构造选项
  * @returns 独立的明细表格组合 IR
  */
-export const detailTable = (input: InputDetailTableConfig): IRDetailTable => createDetailTableIR(input);
+export const detailTable = (options: DetailTableOptions): IRDetailTable => createDetailTableIR(options);
 
 /**
  * 根据手工表格配置构造独立的手工表格 IR
- * @param input 手工表格作者输入配置
+ * @param options 手工表格构造选项
  * @returns 独立的手工表格组合 IR
  */
-export const manualTable = (input: InputManualTableConfig): IRManualTable => createManualTableIR(input);
+export const manualTable = (options: ManualTableOptions): IRManualTable => createManualTableIR(options);
 
 /**
  * 将表格 IR 与数据集、扩展选项包装为可嵌入 `@retikz/vanilla` 场景的嵌入式输入节点

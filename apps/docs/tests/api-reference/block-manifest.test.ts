@@ -23,7 +23,7 @@ describe('Block 公共 API 参考', () => {
         'createTypeBlock',
         'CodeBlockDefinition',
         'CodeBlockComposeContext',
-        'createCodeBlockContribution',
+        'createCodeBlockProviderContribution',
       ])
         for (const member of name.split(' / ')) expect(source).toContain(`>${member}</ApiSourceLink>`);
 

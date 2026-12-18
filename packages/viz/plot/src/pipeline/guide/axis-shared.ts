@@ -416,11 +416,7 @@ export const segmentsToPath = (segments: Array<Segment>, style?: GuideLineStyle)
   return { type: 'path', style: lineStyleProps(style), children: steps };
 };
 
-/**
- * 轴 / 网格 scope 的 id + meta props（provenance 开时按 guide owner 合成 plot-local id + layer 来源 meta）
- * @description provenance 关（context undefined）→ 仅在用户给 guide.id 时绑裸 id、无 meta。
- *   开 → 显式 guide.id 生成 axis owner 与 grid phase id；匿名 composition guide 由 coordinateView 消歧
- */
+/** 生成轴或网格作用域的 id、meta 与 zIndex；未启用溯源时仅在 axis 且显式提供 guide.id 时绑定裸 id */
 export const guideScopeProps = (
   guide: IRPlotAxisGuide,
   layer: 'axis' | 'grid',

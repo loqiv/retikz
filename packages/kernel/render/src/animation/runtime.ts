@@ -54,10 +54,7 @@ export type ClockOptions = {
   autoplay?: boolean;
 };
 
-/**
- * 读取当前运行时全局，避免在测试或嵌入宿主替换 `matchMedia` / rAF 后保留模块加载时的旧引用
- * @description 浏览器生产环境中 `globalThis` 恒定；延迟读取仅让 SSR 降级与测试 stub 保持同一语义
- */
+/** 延迟读取当前运行时全局，避免测试或嵌入宿主替换 `matchMedia` / rAF 后保留模块加载时的旧引用 */
 const environment = (): OptionalGlobals => globalThis;
 
 const now = (): number => environment().performance?.now?.() ?? 0;
@@ -90,7 +87,7 @@ export const createClock = (options: ClockOptions): AnimationControls => {
   const finiteEnd = options.durationMs != null && Number.isFinite(options.durationMs) ? options.durationMs : undefined;
   let running = false;
 
-  /** 当前待执行 frame 的注册所有权；id 发布前也可被同步 cleanup 关闭 gate */
+  // 当前待执行 frame 的注册所有权；id 发布前也可被同步 cleanup 关闭 gate
   let frameRegistration: ClockFrameRegistration | null = null;
   let stopping = false;
   let frameCancellationInProgress = false;
@@ -100,18 +97,18 @@ export const createClock = (options: ClockOptions): AnimationControls => {
   let baseTime = 0;
   let currentTime = 0;
 
-  /** 外部 frame callback 返回后重新读取 clock gate */
+  // 外部 frame callback 返回后重新读取 clock gate
   const isRunning = (): boolean => running && !cleanupStarted;
 
-  /** 外部 rAF 注册返回后重新读取当前 registration 的发布资格 */
+  // 外部 rAF 注册返回后重新读取当前 registration 的发布资格
   const canPublishFrame = (registration: ClockFrameRegistration): boolean =>
     running && !stopping && !cleanupStarted && frameRegistration === registration;
 
-  /** cancel 失败返回后判断同步消费的 frame 是否需要恢复推进链 */
+  // cancel 失败返回后判断同步消费的 frame 是否需要恢复推进链
   const shouldRestoreFrame = (registration: ClockFrameRegistration | null): boolean =>
     registration?.consumed === true && frameRegistration === null && running && !cleanupStarted;
 
-  /** 取消已发布 handle；失败时保留 registration 供后续 dispose 重试 */
+  // 取消已发布 handle；失败时保留 registration 供后续 dispose 重试
   const cancelFrameRegistration = (registration: ClockFrameRegistration | null): void => {
     const frame = registration?.id;
     if (frame === null || frame === undefined) return;
@@ -148,7 +145,7 @@ export const createClock = (options: ClockOptions): AnimationControls => {
     if (isRunning()) scheduleFrame();
   };
 
-  /** 注册下一帧，并在同步重入关闭 gate 后接管返回 handle 的清理 */
+  // 注册下一帧，并在同步重入关闭 gate 后接管返回 handle 的清理
   const scheduleFrame = (): void => {
     if (!raf || !running || stopping) return;
 

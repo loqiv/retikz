@@ -39,10 +39,7 @@ export const PointPositionDomainPaddingSchema = union([
   PointPositionDomainPaddingObjectSchema,
 ]).describe('Shared or per-role continuous position domain padding');
 
-/**
- * 点图作者侧图元可选的字段绑定覆盖 schema
- * @description 省略的通道自动继承当前配方的字段映射
- */
+/** 点图作者侧图元可选的字段绑定覆盖 schema，省略的通道自动继承当前配方的字段映射 */
 export const PointMarkEncodingSchema = strictObject({
   x: NonBlankStringSchema.optional().describe('Optional horizontal position field override'),
   y: NonBlankStringSchema.optional().describe('Optional vertical position field override'),
@@ -57,10 +54,7 @@ export const PointMarkEncodingWithoutSizeSchema = PointMarkEncodingSchema.omit({
   'Point Chart mark field-bound encodings without size',
 );
 
-/**
- * 点图常量视觉与布局属性 schema
- * @description 仅接收常量值，数据驱动的字段映射应配置在 `encodings` 中
- */
+/** 点图常量视觉与布局属性 schema，仅接收常量值（数据驱动字段映射配置在 `encodings` 中） */
 export const ChartPointPropertiesSchema = strictObject({
   autoPadding: PointAutoPaddingSchema.optional(),
   color: PointPropertiesSchema.shape.color.describe('Constant point color'),
@@ -104,16 +98,7 @@ export type IRChartPointProperties = ZodInfer<typeof ChartPointPropertiesSchema>
 /** 点图位置轴连续定义域留白配置类型 */
 export type IRPointPositionDomainPadding = ZodInfer<typeof PointPositionDomainPaddingSchema>;
 
-/**
- * 为具体点图 `chartType` 创建精确的作者侧图元校验 schema
- * @template TKind mark `kind` 判别字段的字面量类型
- * @template TEncodingsSchema 校验该 mark 字段映射覆盖的 schema 类型
- * @template TPropertiesSchema 校验该 mark 常量属性的 schema 类型
- * @param kind 图元 `kind` 字面量
- * @param encodingsSchema 图元字段映射覆盖 schema
- * @param propertiesSchema 图元常量属性 schema
- * @returns 严格对象形式的作者侧图元 schema
- */
+/** 为具体点图 `chartType` 创建严格对象形式的作者侧图元校验 schema */
 export const createPointChartMarkSchema = <
   TKind extends string,
   TEncodingsSchema extends ZodType,

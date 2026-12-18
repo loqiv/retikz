@@ -87,14 +87,7 @@ export const emitTextLine = (
   return [{ type: 'group', clipRef, children: primitives }];
 };
 
-/**
- * 使用已完成的物理行布局和当前文本外观绘制文本块
- * @param layout 已测算完成的文本块物理行布局
- * @param paint 文本块的行外观、主色、透明度与对齐方式
- * @param origin 文本块左上角基准坐标
- * @param context 坐标取整与裁剪路径注册上下文
- * @returns 绘制出的文本与分组图元列表
- */
+/** 根据已测算的物理行布局与当前文本外观生成文本与分组图元列表 */
 export const emitTextBlock = (
   layout: CompiledTextBlockLayout,
   paint: TextBlockPaint,

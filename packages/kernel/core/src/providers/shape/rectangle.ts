@@ -35,7 +35,7 @@ const rectVertices = (bounds: CenteredBox): Array<Position> => {
  * 内置矩形节点形状定义
  * @description 方位锚点与边取点使用矩形几何，`cornerRadius` 同时影响圆角渲染与射线边界求交；节点缩放时仅按几何均值缩放 `cornerRadius`
  */
-export const rectangle = defineShape<RectangleParams>({
+export const rectangleShape = defineShape<RectangleParams>({
   name: BuiltinShape.Rectangle,
   paramsSchema: rectangleParamsSchema,
   computeCircumscribedGeometry: (hw, hh) => ({ halfWidth: hw, halfHeight: hh }),

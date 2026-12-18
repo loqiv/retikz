@@ -116,7 +116,7 @@ export const emitTexPrimitive = (
   baselineY: number,
   round: (value: number) => number,
 ): GroupPrimitive => {
-  /** 把 TeX paint 三态解析为 Scene paint */
+  // 把 TeX paint 三态解析为 Scene paint
   const materializeTexPaint = (glyphPaint: LoweredTexPaint, hostColor: string | undefined): string | undefined => {
     switch (glyphPaint.kind) {
       case 'none':

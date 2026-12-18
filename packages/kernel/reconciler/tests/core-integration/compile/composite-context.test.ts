@@ -48,6 +48,41 @@ it('Scope 内的后代能读取绑定而兄弟不能', () => {
 const schema = <T extends string>(type: T) =>
   CompositeBaseSchema.extend({ namespace: literal('fixture'), type: literal(type) });
 const scene = (root: IRChild) => ({ type: 'scene' as const, version: 1 as const, children: [root] });
+
+it('动态子项借用已验证的开放字段，但仍执行自己的领域解析', () => {
+  const data = Object.freeze({ text: 'source' });
+  const leaf = { namespace: 'fixture', type: 'leaf', data };
+  const middle = { namespace: 'fixture', type: 'middle', child: leaf };
+  const received: Array<unknown> = [];
+  const container = (type: string) =>
+    defineComposite({
+      namespace: 'fixture',
+      type,
+      schema: schema(type).extend({ child: ChildSchema }),
+      prepare: source => {
+        if ('namespace' in source.child && source.child.type === 'leaf') received.push(source.child.data);
+        return source;
+      },
+      layout: emptyFixtureLayout,
+      compose: source => ({ children: [source.child] }),
+    });
+  const label = defineComposite({
+    namespace: 'fixture',
+    type: 'leaf',
+    schema: schema('leaf').extend({ data: string().transform(value => value.toUpperCase()) }),
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: source => ({ children: [{ type: 'node', text: source.data, position: [0, 0] }] }),
+  });
+  const options = { composites: [container('outer'), container('middle'), label] };
+  const root = { namespace: 'fixture', type: 'outer', child: middle };
+  expect(() => compileTestResult(scene(root), options)).toThrow(/fixture\.leaf/u);
+  expect(received[0]).toBe(data);
+  const valid = { ...root, child: { ...middle, child: { ...leaf, data: 'source' } } };
+  expect(JSON.stringify(compileTestResult(scene(valid), options).scene)).toContain('SOURCE');
+  expect(valid.child.child.data).toBe('source');
+});
+
 const probe = (ctx: CompositeLayoutContext, input: CompositeBoundChild) => {
   const measured = ctx.tryLayoutChild(
     ctx.getOrCreateChild('primary', () => input),

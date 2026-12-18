@@ -75,12 +75,7 @@ type SectorGeometry = {
 
 type InputSectorGeometry = Pick<SectorShapeParams, 'innerRadius' | 'outerRadius' | 'startAngle' | 'endAngle'>;
 
-/**
- * 计算扇区的归一化角度范围、轴对齐包围盒半轴以及圆心、质心与边界射线起点的局部偏移
- * @param params 扇区半径与起止角度参数
- * @returns 派生后的扇区几何信息
- * @throws {RetikzExtensionError} 当包围盒候选点集为空时抛出
- */
+/** 计算扇区的归一化角度范围、轴对齐包围盒半轴以及圆心、质心与边界射线起点的局部偏移，包围盒候选点为空时抛出 `GeometryInvalid` 错误 */
 const calculateSectorGeometry = (params: InputSectorGeometry): SectorGeometry => {
   const { innerRadius, outerRadius, startAngle, endAngle } = params;
   const range = normalizeAngleRange(startAngle, endAngle);
@@ -142,32 +137,15 @@ const calculateSectorGeometry = (params: InputSectorGeometry): SectorGeometry =>
   };
 };
 
-/**
- * 根据半径和角度计算相对扇区圆心的局部极坐标点
- * @param radius 极径长度
- * @param angleDegrees 屏幕极坐标系下的角度（角度制）
- * @returns 相对圆心的二维坐标点
- */
+/** 根据极径和屏幕极角（角度制）计算相对扇区圆心的局部极坐标点 */
 const sectorPolarPoint = (radius: number, angleDegrees: number): Position =>
   pointAtArcAngle([0, 0], radius, angleDegrees);
 
-/**
- * 将相对扇区圆心的局部坐标转换为世界坐标
- * @param rect 节点的中心包围盒与旋转变换信息
- * @param apexOffset 扇区圆心相对包围盒中心的偏移量
- * @param localFromApex 相对扇区圆心的局部坐标
- * @returns 世界坐标系下的点位
- */
+/** 将相对扇区圆心的局部坐标转换为世界坐标 */
 const toWorld = (rect: CenteredBox, apexOffset: Position, localFromApex: Position): Position =>
   localToWorld(rect, [localFromApex[0] + apexOffset[0], localFromApex[1] + apexOffset[1]]);
 
-/**
- * 构造有厚度扇区在世界坐标系下的闭合轮廓段列表
- * @description 内半径为 `0` 时由两条径向边与一条外圆弧组成；内半径大于 `0` 时额外包含反向内圆弧
- * @param rect 节点的中心包围盒与旋转变换信息
- * @param params 扇区形状参数
- * @returns 包含派生几何与闭合轮廓段列表的对象
- */
+/** 构造有厚度扇区在世界坐标系下的闭合轮廓段列表。内半径为 `0` 时仅含两条径向边与外圆弧，大于 `0` 时额外包含反向内圆弧 */
 const sectorSegments = (rect: CenteredBox, params: SectorShapeParams) => {
   const geometry = calculateSectorGeometry(params);
   const { innerRadius, outerRadius } = params;
@@ -223,14 +201,7 @@ const sectorSegments = (rect: CenteredBox, params: SectorShapeParams) => {
   };
 };
 
-/**
- * 计算零厚度开放圆弧上距离目标方向最近的投影边界点
- * @description 当目标方向超出圆弧角度范围时，吸附到角度距离更近的起始或终止端点
- * @param rect 节点的中心包围盒与旋转变换信息
- * @param toward 世界坐标系中的目标方向点
- * @param params 扇区形状参数
- * @returns 开放圆弧上对应的世界坐标点
- */
+/** 计算零厚度开放圆弧上距离目标方向最近的投影边界点，超出圆弧角度范围时吸附至更近的端点 */
 const openSectorBoundaryPoint = (rect: CenteredBox, toward: Position, params: SectorShapeParams): Position => {
   const geometry = calculateSectorGeometry(params);
   const radius = params.outerRadius;

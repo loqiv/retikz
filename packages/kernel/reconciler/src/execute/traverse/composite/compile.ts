@@ -157,9 +157,7 @@ const compileCompositeLayout = (
   const { owner, occurrence, compositeDepth } = context;
   const { children, explicitAllocation, explicitAlignmentGuides, compositeArtifact } = result;
 
-  /**
-   * 准备输出环境：清除作者输入绑定，隔离子项对齐线；有显式占位边界时跳过子项占位累加，避免重复计入
-   */
+  // 准备输出环境：清除作者输入绑定，隔离子项对齐线；有显式占位边界时跳过子项占位累加，避免重复计入
   const outputFrame: SubtreeCompileRuntime = {
     context: {
       ...frame.context,
@@ -168,7 +166,7 @@ const compileCompositeLayout = (
     },
     state: { ...frame.state, alignmentGuides: [] },
   };
-  /** 写入组件产物前，统一检查输出句柄和 replay 凭证的归属、重复使用及裁剪信息 */
+  // 写入组件产物前，统一检查输出句柄和 replay 凭证的归属、重复使用及裁剪信息
   if (compositeArtifact !== undefined) frame.state.artifacts.push(compositeArtifact);
   const compileChildren = (outputs: typeof children, target: CompositeOutputTarget, offset = 0) => {
     const prepared = preflightCompositeOutputs(context, outputs, owner);
@@ -193,7 +191,7 @@ const compileCompositeLayout = (
   }
 
   result.verify?.();
-  /** 子项输出完成后，将组件显式声明的占位边界和对齐线汇入父级布局 */
+  // 子项输出完成后，将组件显式声明的占位边界和对齐线汇入父级布局
   if (explicitAllocation !== undefined && frame.context.layout?.shouldSkipAllocation !== true) {
     frame.state.allocations.push({
       boundsPoints: allocationPointsOf(explicitAllocation),
@@ -227,14 +225,14 @@ export const compileComposite = (
   if (assembleLayout) return assembleLayout(execution, frame);
   const irPath = createCompileChildPath(frame.context.pathPrefix, index);
 
-  /** 未注册时普通编译已告警，当前组件到此结束；隔离试算的失败由解析阶段抛出 */
+  // 未注册时普通编译已告警，当前组件到此结束；隔离试算的失败由解析阶段抛出
   const input = frame.context.compositeInput;
   const instance = input && runtime.state.composite.layoutInstances.get(input);
   const callable =
     instance?.resolution ?? resolveCompositeCallable(ir, irPath, runtime, occurrence, compositeDepth, probe);
   if (callable === undefined) return;
 
-  /** 每次回调拥有独立身份，测量、布局试算和输出句柄共享这份归属上下文 */
+  // 每次回调拥有独立身份，测量、布局试算和输出句柄共享这份归属上下文
   const { key } = callable;
   const owner: CompositeCompileOwner = {
     label: `Composite '${key}' at ${formatCompileOccurrence(occurrence)}`,
@@ -249,7 +247,7 @@ export const compileComposite = (
     subtreeContext: frame.context.subtreeContext,
   };
 
-  /** 正式布局继续编译选中的子项 */
+  // 正式布局继续编译选中的子项
   const dispatcher = host.compositeDispatcher;
   const parentPublisher = dispatcher?.publishNestedIds;
   const slot = options.memoSlot ?? (parentPublisher ? {} : undefined);

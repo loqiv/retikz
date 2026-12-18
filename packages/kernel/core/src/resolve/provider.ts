@@ -1,6 +1,6 @@
 import { formatPropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
-import type { ZodType } from 'zod';
+import type { core, ZodType } from 'zod';
 import { ZodError } from 'zod';
 
 import type { IRElementParticipation } from '../schemas';
@@ -12,10 +12,7 @@ import {
   isFatalProbeError,
 } from './diagnostics';
 
-/**
- * 扩展定义的输入数据与校验、诊断配置
- * @template TOutput 扩展定义的 schema 解析后的输出类型
- */
+/** 扩展定义的输入数据与校验、诊断配置 */
 type InputProviderPayloadParsing<TOutput> = {
   /** 能力名称，用于错误诊断 */
   capability: string;
@@ -29,6 +26,8 @@ type InputProviderPayloadParsing<TOutput> = {
   schema: ZodType<TOutput>;
   /** 待解析的原始数据 */
   value: unknown;
+  /** 本次解析专用的上下文，不修改注册定义 */
+  parseContext?: core.ParseContext<core.$ZodIssue>;
 };
 
 /** 将首个 schema 问题定位到输入属性路径 */
@@ -45,10 +44,7 @@ const appendPathIssuePath = (
   ];
 };
 
-/**
- * 按扩展定义的 schema 解析输入；失败时包装为布局候选失败，并将原始异常保留为 cause
- * @template TOutput 扩展定义的 schema 解析后的输出类型
- */
+/** 按扩展定义的 schema 解析输入；失败时包装为布局候选失败并将原始异常保留为 cause */
 export const parseProviderPayload = <TOutput>({
   capability,
   providerName,
@@ -56,9 +52,10 @@ export const parseProviderPayload = <TOutput>({
   payloadName,
   schema,
   value,
+  parseContext,
 }: InputProviderPayloadParsing<TOutput>): TOutput => {
   try {
-    return schema.parse(value);
+    return schema.parse(value, parseContext);
   } catch (error) {
     const message = safeThrownDetail(error);
     const locator = appendPathIssuePath(capability, payloadName, irPath, error);

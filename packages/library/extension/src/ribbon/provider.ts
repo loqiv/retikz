@@ -17,12 +17,7 @@ export type RibbonProviderParams = Readonly<{
   caps: ReadonlyArray<RibbonCapDefinition>;
 }>;
 
-/**
- * 合并多个流带提供者贡献的宽度函数与端帽定义并生成最终路径定义
- * @description 先按对象引用去除重复项，再交由 `createRibbonPathDefinition` 执行名称合法性与冲突校验
- * @param contributions 来自不同来源的流带提供者参数列表
- * @returns 合并后的 `ribbon` 路径定义
- */
+/** 按引用去重合并多个流带提供者贡献的宽度函数与端帽定义，并交由 `createRibbonPathDefinition` 校验并生成路径定义 */
 const makeRibbonDefinition: CoreDependencyProvider<RibbonProviderParams>['makeDefinition'] = contributions => {
   const profiles = new Set<RibbonWidthProfileDefinition>();
   const caps = new Set<RibbonCapDefinition>();

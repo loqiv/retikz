@@ -7,7 +7,7 @@ import { buildPlotIR } from '../../../src/adapter';
 import { PlotFacet, PlotScaffold, PlotTrack } from '../../../src/components/composition';
 import { PlotAxis } from '../../../src/components/guides';
 import { IntervalMark, PathMark, PointMark } from '../../../src/components/marks';
-import { PlotScale } from '../../../src/components/scales';
+import { PlotScale } from '../../../src/components/PlotScale';
 import { compileTestResult } from '../../helpers/compilation';
 
 const compilePlot = (spec: IRPlot, datasets: Parameters<typeof createPlotCompositeDefinitions>[0]) =>

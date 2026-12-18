@@ -1,5 +1,5 @@
+import type { DataRecord } from '../_shared';
 import { RetikzDataError } from '../error';
-import type { DataRecord } from '../shared';
 import type { FieldModel, DataView } from './contract';
 import { prepareFieldReader } from './field';
 

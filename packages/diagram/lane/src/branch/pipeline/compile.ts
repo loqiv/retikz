@@ -46,10 +46,10 @@ export type BranchCompileDefinitionOptions = Readonly<{
   laneOptions: LaneDefinitionRegistries;
 }>;
 
-const DEFAULT_PATH_REGISTRY = resolvePathRegistry();
-const DEFAULT_ARROW_REGISTRY = resolveArrowRegistry();
-const DEFAULT_PATTERN_REGISTRY = resolvePatternRegistry();
-const DEFAULT_THEME_REGISTRY = resolveThemeRegistry();
+const BUILTIN_PATH_REGISTRY = resolvePathRegistry();
+const BUILTIN_ARROW_REGISTRY = resolveArrowRegistry();
+const BUILTIN_PATTERN_REGISTRY = resolvePatternRegistry();
+const BUILTIN_THEME_REGISTRY = resolveThemeRegistry();
 
 const translateBounds = (bounds: Readonly<BoundsRect>, position: Readonly<Position>): BoundsRect => ({
   ...bounds,
@@ -68,7 +68,7 @@ const comparablePaint = (paint: InputPaintResolution | undefined): JsonValue => 
   return paint.spec;
 };
 
-const resolveEffectiveSegmentAppearance = (
+const resolveMergedSegmentAppearance = (
   style: IRPathStyle | undefined,
   scopeDefaults: MergedScopeDefaults | undefined,
   mode: CompositeLayoutContext['theme']['mode'],
@@ -81,9 +81,9 @@ const resolveEffectiveSegmentAppearance = (
         isInlineMathEnabled: false,
         scopeDefaults,
         mode,
-        pathRegistry: DEFAULT_PATH_REGISTRY,
-        arrowRegistry: DEFAULT_ARROW_REGISTRY,
-        patternRegistry: DEFAULT_PATTERN_REGISTRY,
+        pathRegistry: BUILTIN_PATH_REGISTRY,
+        arrowRegistry: BUILTIN_ARROW_REGISTRY,
+        patternRegistry: BUILTIN_PATTERN_REGISTRY,
         round: value => value,
       },
     );
@@ -149,16 +149,7 @@ type BranchOutputData = {
 
 type BranchOutput = LaneFoundationOutput<BranchOutputData>;
 
-/**
- * 求解分支图布局：依次执行拓扑解析、节点尺寸测量、布局求解、路径物化与外框布局
- * @param source 分支图 IR
- * @param request 当前复合布局请求
- * @param context 当前复合组件布局上下文
- * @param definition 选定的 Branch 布局定义
- * @param options 合并后的 Lane 扩展选项（或预解析结果）
- * @returns 分支图的尺寸贡献或包含外框布局与输出数据的布局结果
- * @throws {RetikzLaneError} 测量失败、共享连接段样式冲突、布局输出违约或物化失败时抛出对应错误码
- */
+/** 求解分支图布局：依次执行拓扑解析、节点测量、布局求解、路径物化与外框布局。测量、共享段样式冲突、布局违约或物化失败时抛出 `RetikzLaneError` */
 export const layoutBranchDiagram = (
   source: IRBranchDiagram,
   request: CompositeLayoutRequest,
@@ -194,7 +185,7 @@ export const layoutBranchDiagram = (
   const scopeDefaults =
     source.defaults === undefined
       ? undefined
-      : resolveScopeInheritance({ defaults: source.defaults }, DEFAULT_THEME_REGISTRY).defaults;
+      : resolveScopeInheritance({ defaults: source.defaults }, BUILTIN_THEME_REGISTRY).defaults;
   const segmentStyles = new Map<string, { style: IRPathStyle; appearance: JsonObject }>();
 
   for (const [branchIndex, branch] of source.branches.entries())
@@ -202,7 +193,7 @@ export const layoutBranchDiagram = (
       const sourceId = branch.nodes[index - 1];
       const targetId = branch.nodes[index];
       const normalizedStyle = normalizeSegmentStyle(branch.style);
-      const appearance = resolveEffectiveSegmentAppearance(branch.style, scopeDefaults, context.theme.mode);
+      const appearance = resolveMergedSegmentAppearance(branch.style, scopeDefaults, context.theme.mode);
       const key = JSON.stringify([sourceId, targetId]);
       const previous = segmentStyles.get(key);
       if (previous === undefined) {

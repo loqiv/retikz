@@ -143,7 +143,8 @@ const ChainSkeletonInputSchema = ChainBaseSchema.extend({
 export const ChainSchema: ZodUnion<
   readonly [typeof ChainItemsSchema, typeof ChainDataSchema, typeof ChainSkeletonInputSchema]
 > = union([ChainItemsSchema, ChainDataSchema, ChainSkeletonInputSchema]).superRefine((value, ctx) => {
-  const fail = (path: Array<string | number>, message: string) => ctx.addIssue({ code: 'custom', path, message });
+  const addChainIssue = (path: Array<string | number>, message: string) =>
+    ctx.addIssue({ code: 'custom', path, message });
 
   const visit = (
     items: Array<input<typeof ChainItemSchema>>,
@@ -160,10 +161,10 @@ export const ChainSchema: ZodUnion<
       };
 
       if (!isCell(i - 1) || !isCell(i + 1))
-        fail([...path, i], 'Parallel blocks require adjacent cells before and after.');
+        addChainIssue([...path, i], 'Parallel blocks require adjacent cells before and after.');
       const selected = item.layout?.branchAlign ?? align;
       if (typeof selected === 'object' && selected.branch >= item.branches.length)
-        fail([...path, i, 'layout', 'branchAlign'], 'Main branch index is out of range.');
+        addChainIssue([...path, i, 'layout', 'branchAlign'], 'Main branch index is out of range.');
       item.branches.forEach((branch, j) =>
         visit(branch.items, [...path, i, 'branches', j, ...(skeletonMode ? [] : ['items'])], selected, skeletonMode),
       );

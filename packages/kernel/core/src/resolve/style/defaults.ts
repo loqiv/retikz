@@ -6,11 +6,7 @@ import { mergeNodeLabelDefaults, mergePathLabelDefaults } from './label';
 import { mergeFont, mergeGraphicStyle } from './merge';
 import type { MergedScopeDefaults } from './types';
 
-/**
- * 合并当前作用域与父级的默认配置，供子元素继续继承
- * @description 先按 reset 清除指定通道的继承值，再依次合入共同样式与节点、路径各自的配置；颜色保留到元素解析时确定
- * @returns 未提供 defaults 时返回 parent 原对象，否则返回合并后的配置
- */
+/** 按 `reset` 清除指定通道继承后合并当前作用域与父级默认配置；未提供 `defaults` 时原样返回 `parent`，颜色保留至元素解析期确定 */
 export const mergeScopeDefaults = (
   defaults: IRScope['defaults'],
   parent: MergedScopeDefaults = {},
@@ -18,7 +14,7 @@ export const mergeScopeDefaults = (
   if (defaults === undefined) return parent;
 
   const { style, reset, node: nodeDefaults, path: pathDefaults } = defaults;
-  /** 判断 reset 是否要求停止继承当前通道的父级默认配置 */
+  // 判断 reset 是否要求停止继承当前通道的父级默认配置
   const cutsStyleChannel = (channel: StyleChannel): boolean =>
     reset === undefined || reset === false ? false : reset === true || reset.includes(channel);
 

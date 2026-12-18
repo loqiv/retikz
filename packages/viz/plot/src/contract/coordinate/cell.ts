@@ -13,13 +13,13 @@ export const RETIKZ_POLAR_SEGMENT_SAMPLES = 16;
  *   secondary=y 像素 [base,value]；polar primary=角度带 [start°,end°]、secondary=半径 [inner,outer]。
  *   frame.projectCell 把它投影成 CellGeometry。区间端点不要求有序（投影方各自处理方向 / swap）
  */
-export type Cell = {
+export type CoordinateCell = {
   /** 按位置角色记录的输出区间；各坐标系只读取自己声明的 roles */
   intervals: Partial<Record<DimensionRole, [number, number]>>;
 };
 
 /**
- * 坐标帧投影正交单元（`Cell`）得到的几何形态
+ * 坐标帧投影正交单元（`CoordinateCell`）得到的几何形态
  * @description 笛卡尔坐标系产出轴对齐矩形 `rect`，极坐标系产出环形扇区 `sector`，曲线或自定义坐标系通过密采样产出闭合轮廓 `contour`
  */
 export type CellGeometry =
@@ -61,7 +61,7 @@ export type CellGeometry =
  * @returns 该角色对应的 `[start, end]` 输出区间
  * @throws {RetikzPlotError} 当 `cell.intervals` 缺少指定角色区间时抛出
  */
-export const requireCellInterval = (cell: Cell, role: DimensionRole): [number, number] => {
+export const requireCellInterval = (cell: CoordinateCell, role: DimensionRole): [number, number] => {
   const interval = cell.intervals[role];
   if (interval === undefined) throw new RetikzPlotError(`plot: cell is missing "${role}" interval`);
   return interval;
@@ -133,7 +133,7 @@ export type DensifyCellContourOptions = {
  * @returns 按边界顺序排列的闭合轮廓顶点列表
  */
 export const densifyCellContour = (
-  cell: Cell,
+  cell: CoordinateCell,
   projectFn: (primary: number, secondary: number) => Position | null,
   options?: DensifyCellContourOptions,
 ): Array<Position> => {

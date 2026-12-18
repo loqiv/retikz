@@ -1,6 +1,6 @@
+import type { DataRecord } from '../../_shared';
+import { buildImplementationRegistry } from '../../_shared';
 import { RetikzDataError } from '../../error';
-import type { DataRecord } from '../../shared';
-import { buildImplementationRegistry } from '../../shared';
 import type { DataTransformOperator, DataTransformContext } from '../../transform';
 import type { AnyDataSelectorDefinition, AnyDataSelectorImplementation, RowSelection } from './contract';
 import { BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS, BUILTIN_DATA_SELECTORS } from './definitions';

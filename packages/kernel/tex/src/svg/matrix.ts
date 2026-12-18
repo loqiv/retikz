@@ -11,10 +11,7 @@ const throwUnsupportedTransformError: (message: string) => never = message => {
   throw new RetikzTexError(RetikzTexErrorCode.SvgUnsupported, message);
 };
 
-/**
- * 解析 SVG `transform` 属性值为单一二维仿射矩阵（支持 `translate`、`scale`、`matrix`，按出现顺序累积）
- * @description 空值返回单位矩阵；遇到不支持的函数或格式错误时抛出 `RetikzTexError`，由上层转换为诊断结果
- */
+/** 按出现顺序将 SVG `transform`（支持 `translate`、`scale`、`matrix`）累积为二维仿射矩阵；空值返回单位矩阵，不支持的函数或格式错误时抛出 `RetikzTexError` */
 export const parseSvgTransform = (value: string | undefined): AffineMatrix => {
   const source = value?.trim();
   if (!source) return AFFINE_IDENTITY;

@@ -134,9 +134,9 @@ const emitPatternTile = (
 
 /** 创建 compile resource 注册表 */
 export const createPaintRegistry = (round: (n: number) => number): PaintRegistry => {
-  /** 当前编译内已发射的声明；导入内容不能代替本地 provider 的输出 */
+  // 当前编译内已发射的声明；导入内容不能代替本地 provider 的输出
   const resourceIdBySpecMap = new Map<string, string>();
-  /** 按最终内容身份保存资源，保持首次登记顺序 */
+  // 按最终内容身份保存资源，保持首次登记顺序
   const resources = createSceneResourceStore<PaintResource>();
 
   const importResource: PaintRegistry['importResource'] = resource => {

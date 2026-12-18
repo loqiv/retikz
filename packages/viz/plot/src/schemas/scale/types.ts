@@ -16,7 +16,7 @@ import type {
   QuantileColorScaleSchema,
   QuantizeColorScaleSchema,
   RadialScaleSchema,
-  ScaleOperationSchema,
+  PlotScaleOperationSchema,
   ScaleSchema,
   SequentialColorScaleSchema,
   SqrtScaleSchema,
@@ -86,7 +86,7 @@ export type IRPlotScale = ZodInput<typeof ScaleSchema>;
 export type IRPlotCustomScale = ZodInfer<typeof CustomScaleSchema>;
 
 /** 比例尺操作，包含内置比例尺配置或自定义比例尺配置 */
-export type IRPlotScaleOperation = ZodInput<typeof ScaleOperationSchema>;
+export type IRPlotScaleOperation = ZodInput<typeof PlotScaleOperationSchema>;
 
 /** 图元驱动的自动留白配置 */
 export type IRPlotMarkDomainPadding = Extract<IRPlotDomainPadding, { kind: 'mark' }>;

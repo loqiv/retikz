@@ -34,15 +34,7 @@ const widthFailure = (element: CanonicalFlowElement, reason: string): never => {
   });
 };
 
-/**
- * 求解设置了 `containerWidth: 'match-largest'` 的纵向线性容器，统一同级横向行或单行分组的宽度，并为启用 `itemWidth: 'fill'` 的行重新测量可拉伸实体
- * @param diagram 已解析的规范 Flow 流程图模型
- * @param input 初始测量得到的布局计算输入
- * @param context 当前复合组件编译上下文
- * @param remeasure 按分配宽度重新测量单个实体的回调
- * @returns 写入 `allocatedWidth` 与重测实体尺寸的新布局计算输入
- * @throws {RetikzLinkError} 容器方向、子项结构或 `fill` 使用位置不满足约束时抛出 `LINK_FLOW_CONSTRAINT_UNSATISFIABLE`
- */
+/** 求解设置了 `containerWidth: 'match-largest'` 的纵向线性容器，统一同级横向行或单行分组宽度，并为 `itemWidth: 'fill'` 行重测可拉伸实体。容器方向、子项结构或 `fill` 位置不满足约束时抛出 `RetikzLinkError` */
 export const allocateFlowContainerWidths = (
   diagram: CanonicalFlowDiagram,
   input: InputFlowLayoutComputation,

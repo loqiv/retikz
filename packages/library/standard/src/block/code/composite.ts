@@ -12,19 +12,12 @@ import { mergeDefinedProperties } from '@retikz/foundation';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared';
 import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
-import { block, blockPresentationProviders, blockProviders } from '../composite';
+import { blockPresentationProviders, blockProviders, createBlock } from '../composite';
 import { pickBlockSurface } from '../surface';
 import type { CodeBlockDefinition } from './contract';
 import type { IRCodeBlock } from './schema';
 
-/**
- * 将自定义代码块定义包装为 Core 复合组件定义
- * @description 编译时先依据节点上的 `theme` 解析当前作用域主题和视觉配置，再调用 `definition.compose` 生成内部子节点并用根 `block` 包裹。
- * 若组合过程抛出异常，统一包装为错误码为 `RetikzStandardErrorCode.AuthoringInvalid` 的 `RetikzStandardError`
- * @template TSource 代码块定义 `schema` 接受并展开的完整输入类型
- * @param definition 自定义代码块实体定义
- * @returns 可注册到 Core 编译器的复合组件定义
- */
+/** 将自定义代码块定义包装为 Core 复合组件定义，解析作用域主题后用根 `block` 包裹组合结果；组合抛错时统一包装为 `AuthoringInvalid` 错误 */
 const createCodeBlockDefinition = <TSource extends IRCodeBlock>(
   definition: CodeBlockDefinition<TSource>,
 ): CompositeDefinition<TSource, CompositeChildHandle, LayoutChildHandle> =>
@@ -45,7 +38,7 @@ const createCodeBlockDefinition = <TSource extends IRCodeBlock>(
           ...mergeDefinedProperties([definition.resolveTokens?.(theme)]),
         };
         return context.getOrCreateChild('code', () =>
-          block({
+          createBlock({
             ...pickBlockSurface(source),
             children: [...definition.compose(source, { theme, codeBlockTokens })],
           }),
@@ -76,7 +69,7 @@ const makers = new WeakMap<object, CoreDependencyProvider['makeDefinition']>();
  * @param definition 通过 `defineCodeBlock` 创建的代码块定义；重复传入同一对象实例可保持 provider 身份一致
  * @returns 可直接注册到 Core 编译器的能力贡献对象
  */
-export const createCodeBlockContribution = <TSource extends IRCodeBlock>(
+export const createCodeBlockProviderContribution = <TSource extends IRCodeBlock>(
   definition: CodeBlockDefinition<TSource>,
 ): CoreProviderContribution => {
   const key: CompositeCoreProviderKey = {
