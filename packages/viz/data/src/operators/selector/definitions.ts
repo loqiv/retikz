@@ -4,36 +4,39 @@ import { prepareFieldReader, readFieldPath } from '../../model';
 import { DataSortOrder, orderRows } from '../../order';
 import type { DataRecord } from '../../shared';
 import { calculateQuantileBandStats, rankedByNumericField, spreadFactorOf } from '../statistics';
-import type { AnyRowSelectorDefinition, AnySynchronousRowSelectorImplementation } from './contract';
+import type { AnyRowSelectorDefinition, AnySynchronousRowSelectorImplementation, RowSelection } from './contract';
 import { defineRowSelector, defineRowSelectorImplementation } from './contract';
 import { BUILTIN_SELECTOR_OPERATION_SCHEMAS, BuiltinSelectorOperationKind, RowSelectorTie } from './schema';
 
-/** 从已排名的行中截取前 N 行，并按 `first` / `last` / `all` 策略处理与第 N 名数值并列的边界行 */
+/** 按数值字段排名后截取前 N 行，按 `first` / `last` / `all` 策略处理边界并列行并附带一基排名 */
 const selectTopBottomRows = (
-  ranked: Array<DataRecord>,
+  rows: Array<DataRecord>,
   operation: { by: string; n: number; tie?: RowSelectorTie },
-): Array<DataRecord> => {
+  direction: DataSortOrder,
+): Array<RowSelection> => {
+  const ranked = rankedByNumericField(rows, operation.by, direction);
   const selected = ranked.slice(0, operation.n);
-  if (selected.length === 0 || ranked.length <= selected.length) return selected;
 
-  const threshold = readFieldPath(selected[selected.length - 1], operation.by);
-  if (operation.tie === RowSelectorTie.All) {
-    for (let index = operation.n; index < ranked.length; index++) {
-      const row = ranked[index];
-      if (readFieldPath(row, operation.by) !== threshold) break;
-      selected.push(row);
+  if (selected.length > 0 && ranked.length > selected.length) {
+    const read = prepareFieldReader(operation.by);
+    const threshold = read(selected[selected.length - 1]);
+
+    if (operation.tie === RowSelectorTie.All) {
+      for (let index = operation.n; index < ranked.length; index++) {
+        const row = ranked[index];
+        if (read(row) !== threshold) break;
+        selected.push(row);
+      }
+    } else if (operation.tie === RowSelectorTie.Last) {
+      for (let index = operation.n; index < ranked.length; index++) {
+        const row = ranked[index];
+        if (read(row) !== threshold) break;
+        selected[selected.length - 1] = row;
+      }
     }
   }
 
-  if (operation.tie === RowSelectorTie.Last) {
-    for (let index = operation.n; index < ranked.length; index++) {
-      const row = ranked[index];
-      if (readFieldPath(row, operation.by) !== threshold) break;
-      selected[selected.length - 1] = row;
-    }
-  }
-
-  return selected;
+  return selected.map((row, index) => ({ row, rank: index + 1 }));
 };
 
 /** 单遍扫描找出数值字段最小或最大的行，并按 `first` / `last` / `all` 处理并列极值 */
@@ -141,11 +144,7 @@ const topSelectorDefinition = defineRowSelector({
 /** `top` 选择器内置实现：降序排名后截取前 N 行并按策略处理边界并列 */
 const topSelectorImplementation = defineRowSelectorImplementation({
   definition: topSelectorDefinition,
-  select: (rows, operation) => {
-    const ranked = rankedByNumericField(rows, operation.by, DataSortOrder.Descending);
-    const selected = selectTopBottomRows(ranked, operation);
-    return selected.map((row, index) => ({ row, rank: index + 1 }));
-  },
+  select: (rows, operation) => selectTopBottomRows(rows, operation, DataSortOrder.Descending),
 });
 
 /** `bottom` 选择器语义定义：按数值字段升序选出前 N 行 */
@@ -158,11 +157,7 @@ const bottomSelectorDefinition = defineRowSelector({
 /** `bottom` 选择器内置实现：升序排名后截取前 N 行并按策略处理边界并列 */
 const bottomSelectorImplementation = defineRowSelectorImplementation({
   definition: bottomSelectorDefinition,
-  select: (rows, operation) => {
-    const ranked = rankedByNumericField(rows, operation.by, DataSortOrder.Ascending);
-    const selected = selectTopBottomRows(ranked, operation);
-    return selected.map((row, index) => ({ row, rank: index + 1 }));
-  },
+  select: (rows, operation) => selectTopBottomRows(rows, operation, DataSortOrder.Ascending),
 });
 
 /** `nth` 选择器语义定义：按稳定排序选出指定零基下标行 */
