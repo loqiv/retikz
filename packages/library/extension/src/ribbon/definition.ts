@@ -4,7 +4,9 @@ import { definePath } from '@retikz/core';
 import { extensionRibbonCapDefinitions } from './cap';
 import type { RibbonCapDefinition } from './cap-contract';
 import { resolveRibbonCapRegistry } from './cap-registry';
-import { compileRibbonPath } from './geometry';
+import type { RibbonLayoutOutput } from './geometry';
+import { layoutRibbonPath } from './geometry';
+import { styledPrimitiveFromOutline } from './geometry/outline';
 import { RibbonPathSchema } from './path-schema';
 import type { RibbonWidthProfileDefinition } from './profile-contract';
 import { BUILTIN_RIBBON_WIDTH_PROFILES, resolveRibbonWidthProfileRegistry } from './profile-registry';
@@ -19,29 +21,18 @@ import type { CanonicalRibbonPath } from './resolve';
 const createDefinition = (
   profiles: ReadonlyArray<RibbonWidthProfileDefinition>,
   caps: ReadonlyArray<RibbonCapDefinition>,
-): PathDefinition<CanonicalRibbonPath> => {
+): PathDefinition<CanonicalRibbonPath, RibbonLayoutOutput> => {
   const capRegistry = resolveRibbonCapRegistry(extensionRibbonCapDefinitions, caps);
   const profileRegistry = resolveRibbonWidthProfileRegistry(BUILTIN_RIBBON_WIDTH_PROFILES, profiles);
 
-  return definePath<CanonicalRibbonPath>({
+  return definePath<CanonicalRibbonPath, RibbonLayoutOutput>({
     name: 'ribbon',
     schema: RibbonPathSchema,
-    compile: context => {
-      const output = compileRibbonPath(
-        context.path,
-        {
-          appearance: context.appearance,
-          round: context.round,
-          materializePath: context.materializePath,
-          emitHostLabels: context.emitHostLabels,
-          resolveHostLabel: context.resolveHostLabel,
-          emitBoundaryLabels: context.emitBoundaryLabels,
-        },
-        profileRegistry,
-        capRegistry,
-      );
-      return output === null ? null : context.wrapOutput(output);
-    },
+    layout: context => layoutRibbonPath(context.path, context, profileRegistry, capRegistry),
+    emit: (context, { outline, labels }) => [
+      styledPrimitiveFromOutline(outline, context.appearance),
+      ...labels.flatMap(part => context.emitPart(part)),
+    ],
   });
 };
 
@@ -70,4 +61,5 @@ export const createRibbonPathDefinition = (
      */
     caps?: ReadonlyArray<RibbonCapDefinition>;
   }> = {},
-): PathDefinition<CanonicalRibbonPath> => createDefinition(options.profiles ?? [], options.caps ?? []);
+): PathDefinition<CanonicalRibbonPath, RibbonLayoutOutput> =>
+  createDefinition(options.profiles ?? [], options.caps ?? []);
