@@ -16,16 +16,43 @@ const compositeBaseShape = {
 /** 校验组合节点的公共字段并拒绝未声明字段 */
 export const CompositeBaseSchema = strictObject(compositeBaseShape);
 
+const verifiedJson = Symbol('verifiedJson');
+type CompositeParseContext = core.ParseContext<core.$ZodIssue> & { [verifiedJson]: WeakSet<object> };
+const compilations = new WeakMap<object, CompositeParseContext>();
+
+/** 仅在本轮组件解析中借用稳定输入。公开 parse 不携带此上下文。 */
+export const compositeParseContext = (compilation: object): CompositeParseContext => {
+  let context = compilations.get(compilation);
+  if (!context) {
+    context = { [verifiedJson]: new WeakSet() };
+    compilations.set(compilation, context);
+  }
+  return context;
+};
+
 /**
- * 按 JSON 值类型直接构造独立副本，避免每个后代逐个试探联合分支。
- * 特殊值保留给原解析器诊断；从已读快照诊断，不能再次触发访问器或代理。
+ * 公开解析按位置构造独立副本；编译时只记录完整验证成功的子树。
+ * 特殊值沿途恢复快照交给原解析器诊断，避免重新读取出错的属性。
  */
-const copyJson = (value: unknown, state: { needsValidation: boolean }): unknown => {
+const readJson = (value: unknown, state: { needsValidation: boolean; verified?: WeakSet<object> }): unknown => {
   if (value === null || typeof value === 'string' || typeof value === 'boolean' || Number.isFinite(value)) return value;
+  const verified = state.needsValidation ? undefined : state.verified;
+  if (typeof value === 'object' && verified?.has(value)) return value;
   if (Array.isArray(value)) {
-    const items = new Array<unknown>(value.length);
-    for (let i = 0; i < items.length; i++) items[i] = copyJson(value[i], state);
-    return items;
+    const length = value.length;
+    let items = verified ? undefined : new Array<unknown>(length);
+    for (let i = 0; i < length; i++) {
+      if (!items && Object.getOwnPropertyDescriptor(value, i)?.get) state.needsValidation = true;
+      const item = readJson(value[i], state);
+      if (!items && state.needsValidation) {
+        items = new Array<unknown>(length);
+        for (let j = 0; j < i; j++) items[j] = value[j];
+      }
+      if (items) items[i] = item;
+    }
+    if (items) return items;
+    verified?.add(value);
+    return value;
   }
   if (
     typeof value === 'object' &&
@@ -33,11 +60,25 @@ const copyJson = (value: unknown, state: { needsValidation: boolean }): unknown 
     !Object.getOwnPropertySymbols(value).length &&
     core.util.isPlainObject(value)
   ) {
-    const result: Record<string, unknown> = {};
-    for (const key of Object.keys(value)) {
-      if (key !== '__proto__') result[key] = copyJson(Reflect.get(value, key), state);
+    if (verified && Object.hasOwn(value, '__proto__')) state.needsValidation = true;
+    let result: Record<string, unknown> | undefined = verified && !state.needsValidation ? undefined : {};
+    const keys = Object.keys(value);
+    for (const key of keys) {
+      if (key === '__proto__') continue;
+      if (!result && Object.getOwnPropertyDescriptor(value, key)?.get) state.needsValidation = true;
+      const item = readJson(Reflect.get(value, key), state);
+      if (!result && state.needsValidation) {
+        result = {};
+        for (const previous of keys) {
+          if (previous === key) break;
+          result[previous] = Reflect.get(value, previous);
+        }
+      }
+      if (result) result[key] = item;
     }
-    return result;
+    if (result) return result;
+    verified?.add(value);
+    return value;
   }
   state.needsValidation = true;
   return value;
@@ -46,8 +87,11 @@ const copyJson = (value: unknown, state: { needsValidation: boolean }): unknown 
 // 只定制本地副本的执行入口，保留共享 JSON Schema 的递归声明、元数据和诊断。
 const CompositeValueSchema = JsonValueSchema.clone();
 CompositeValueSchema._zod.run = (payload, context) => {
-  const state = { needsValidation: false };
-  payload.value = copyJson(payload.value, state);
+  const verified = (context as Partial<CompositeParseContext>)[verifiedJson];
+  if (verified && payload.value !== null && typeof payload.value === 'object' && verified.has(payload.value))
+    return payload;
+  const state = { needsValidation: false, verified };
+  payload.value = readJson(payload.value, state);
   return state.needsValidation ? JsonValueSchema._zod.run(payload, context) : payload;
 };
 

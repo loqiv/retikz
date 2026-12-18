@@ -183,7 +183,7 @@ export const resolveCompositeCallable = (
     );
   }
 
-  return resolveComposite(binding, occurrence.sourcePath);
+  return resolveComposite(binding, occurrence.sourcePath, runtime.state.composite);
 };
 
 type CompositeLayoutOptions = {
