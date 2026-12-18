@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 
+import { SCHEMA_REGISTRY } from '../../src/modules/docs/components/mdx-content/zod-schema/schema-registry';
 import { pathLabelSchemaDescriptions, pathSchemaDescriptions, resolveStepLocalization } from '../schema-reference/path';
 import { translateDrawApiReference } from './draw.en';
 import { writeReferenceFile } from './merged-reference';
@@ -8,6 +9,10 @@ import type { ApiReferenceLanguage, ApiReferencePackageConfig } from './tex';
 import { createApiReferenceMdx } from './tex';
 
 const repositoryRoot = path.resolve(import.meta.dirname, '../../../..');
+
+const reachableRegistrySchemas = Object.fromEntries(
+  Object.entries(SCHEMA_REGISTRY).map(([name, entry]) => [name, entry.schema]),
+);
 
 /** 绘制参考按宿主入口、作者输入和扩展契约筛选真实公共导出 */
 export const drawApiReferenceConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
@@ -55,6 +60,7 @@ export const drawApiReferenceConfigs: ReadonlyArray<ApiReferencePackageConfig> =
       },
     ],
     translate: translateDrawApiReference,
+    reachableSchemas: reachableRegistrySchemas,
     resolveSchemaLocalization: resolveStepLocalization,
     schemaLocalizations: {
       PathLabelSchema: { descriptions: pathLabelSchemaDescriptions },
@@ -77,6 +83,7 @@ export const drawApiReferenceConfigs: ReadonlyArray<ApiReferencePackageConfig> =
       },
     ],
     translate: translateDrawApiReference,
+    reachableSchemas: reachableRegistrySchemas,
     schemaLocalizations: {
       PathLabelSchema: { descriptions: pathLabelSchemaDescriptions },
       PathSchema: { descriptions: pathSchemaDescriptions },
@@ -114,6 +121,7 @@ export const drawApiReferenceConfigs: ReadonlyArray<ApiReferencePackageConfig> =
       },
     ],
     translate: translateDrawApiReference,
+    reachableSchemas: reachableRegistrySchemas,
     schemaLocalizations: {
       PathLabelSchema: { descriptions: pathLabelSchemaDescriptions },
       PathSchema: { descriptions: pathSchemaDescriptions },

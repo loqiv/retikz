@@ -1,4 +1,3 @@
-export * from './arc-intersection';
 export * from './circle';
 export * from './contour';
 export { curve } from './curve';

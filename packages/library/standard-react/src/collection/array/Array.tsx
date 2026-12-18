@@ -17,13 +17,7 @@ import { ArrayItem } from './ArrayItem';
  */
 export type ArrayProps = LinearCollectionProps<InputArray, IRArrayCell['layout']>;
 
-/**
- * 将 `Array` 组件属性转换为 Vanilla `InputArray` 输入，透传 `skeleton` 与 `data` 入口，或收集 `items` 与 `ArrayItem` 子节点中的单元格内容
- * @param props 由 React 收集器提取的原始组件属性对象
- * @param context React 嵌入转换上下文
- * @returns 可交给 `arrayInputEmbedAdapter` 下沉的 `InputArray` 输入对象
- * @throws {RetikzStandardError} JSX 中存在非 `ArrayItem` 子节点，或某个单元格未生成恰好一个图形节点时抛出 `RetikzStandardErrorCode.AuthoringInvalid`
- */
+/** 将 `Array` 组件属性转换为 Vanilla `InputArray`（透传 `skeleton`/`data`，或收集 `items`/`ArrayItem` 子节点）；存在非法子节点或单元格图形数不为 1 时抛出 `AuthoringInvalid` 错误 */
 const createArrayInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const authored = mapReactItemKey(props as ArrayProps);
   if (authored.skeleton !== undefined || authored.data !== undefined) return authored satisfies InputArray;

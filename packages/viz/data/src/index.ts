@@ -1,3 +1,5 @@
+export { mergeDatasets } from './_shared';
+export type { Datasets, DataRecord } from './_shared';
 export { RetikzDataError, RetikzDataErrorCode } from './error';
 export {
   DEFAULT_DATA_TRANSFORM_CONTEXT,
@@ -31,7 +33,7 @@ export type {
   InputDataTransformStage,
   DataTransformStageSupport,
 } from './execution';
-export { BUILTIN_FORMATS, collectFormatFields, defineFieldFormat, resolveFormatRegistry } from './format';
+export { BUILTIN_FORMATS, defineFieldFormat, resolveFieldFormats, resolveFormatRegistry } from './format';
 export type { FieldFormatDefinition } from './format';
 export {
   BuiltinDataFieldFormat,
@@ -182,7 +184,6 @@ export type {
   DataSourceIdentityOptions,
   DataValueSampleOptions,
 } from './provenance';
-export { mergeDatasets } from './shared';
 export {
   BUILTIN_SCALES,
   BuiltinDataScale,
@@ -202,7 +203,6 @@ export type {
   ScaleRebuildOptions,
   ScaleValue,
 } from './scale';
-export type { Datasets, DataRecord } from './shared';
 export {
   AnnotateParamsSchema,
   AnnotateSelectorSchema,

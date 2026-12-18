@@ -2,9 +2,9 @@ import type { PathCommand } from '../../contract';
 
 /** 将路径命令编码为带类型标签的定长元组，仅用于资源摘要，外层数组由消费者组装 */
 export const encodePathCommandSequence = (pathCommands: ReadonlyArray<PathCommand>): string => {
-  /** 保持 JSON 数值语义，包括负零与非有限值 */
+  // 保持 JSON 数值语义，包括负零与非有限值
   const serializeNumber = (value: number): string => (Number.isFinite(value) ? String(value) : 'null');
-  /** 坐标元组只含数值，无需调用通用 JSON 遍历 */
+  // 坐标元组只含数值，无需调用通用 JSON 遍历
   const serializePoint = (point: readonly [number, number]): string =>
     `${serializeNumber(point[0])},${serializeNumber(point[1])}`;
   // ⚡用命令标签和固定位置代替重复字段名，减少序列化分配与 hash 字节数

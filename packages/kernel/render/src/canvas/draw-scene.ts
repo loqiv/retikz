@@ -54,10 +54,7 @@ const warnUnsupported = (options: SceneDrawOptions, feature: CanvasFeature, mess
   console.warn(`[retikz/canvas] ${message}`);
 };
 
-/**
- * 解析颜色串：`currentColor` → `DrawOptions.currentColor`（缺省保持原串）
- * @description canvas 不继承 CSS `color`，故主题色 `currentColor` 需显式解析；其余颜色原样返回
- */
+/** 解析颜色串：将 `currentColor` 显式映射为 `DrawOptions.currentColor`（缺省或其余颜色原样返回） */
 const resolveColor = (color: string | undefined, options: SceneDrawOptions): string | undefined =>
   color === 'currentColor' && options.currentColor !== undefined ? options.currentColor : color;
 
@@ -94,11 +91,7 @@ const applyStrokeStyle = (
   applyDash(ctx, dashPattern, dashOffset);
 };
 
-/**
- * 把 shadow 的 user-unit 口径映射到 Canvas shadow* 属性
- * @description Canvas shadowOffset / shadowBlur 不会稳定跟随当前变换；这里显式读取 CTM，让预览缩放 / camera
- *   下的投影尺寸继续贴近 SVG 的 user-space filter 口径。无 getTransform 的宿主保持旧行为
- */
+/** 读取当前 CTM 将 user-unit 阴影参数校准为 Canvas `shadowOffset` / `shadowBlur`（与 SVG user-space filter 对齐）；无 `getTransform` 时按原值返回 */
 const calculateCanvasShadowStyle = (ctx: CanvasRenderingContext2D, shadow: IRDropShadow): CanvasShadowStyle => {
   const offsetX = shadow.offsetX ?? 0;
   const offsetY = shadow.offsetY ?? 0;
@@ -145,11 +138,7 @@ const applyColorAlpha = (
   return `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, ${a * opacity})`;
 };
 
-/**
- * 用已解析 IRDropShadow 包裹一段绘制：set `ctx.shadow*`、draw、restore
- * @description `blur` / offset 按当前 Canvas transform 校准到 shadow*；`opacity`（若给）经 CSS 颜色归一后相乘到 color 有效 alpha。
- *   无 shadow → 直接 draw（逐字不变）
- */
+/** 用已解析 `IRDropShadow` 包裹绘制（按 CTM 校准偏移与模糊，并将 `opacity` 乘入颜色 alpha）；无 shadow 时直接执行 `draw` */
 const withShadow = (
   ctx: CanvasRenderingContext2D,
   shadow: IRDropShadow | undefined,
@@ -172,10 +161,7 @@ const withShadow = (
   ctx.restore();
 };
 
-/**
- * 用 blendMode 包裹一段绘制：set `globalCompositeOperation`、draw、restore（回 `source-over`）
- * @description `normal` / 省略 → 直接 draw（逐字不变）；其余 W3C 分离模式名直接是 canvas GCO 值
- */
+/** 用 `blendMode` 包裹绘制（设置并恢复 `globalCompositeOperation`）；`normal` 或省略时直接执行 `draw` */
 const withBlend = (ctx: CanvasRenderingContext2D, blendMode: BlendMode | undefined, draw: () => void): void => {
   if (blendMode === undefined || blendMode === 'normal') {
     draw();
@@ -235,11 +221,7 @@ const imageNaturalSize = (img: CanvasImageSource): { w: number; h: number } => {
   };
 };
 
-/**
- * image paint server 填充：clip 到当前形状路径，按 fit 把图片放进 bbox 后 drawImage
- * @description fill 拉伸铺满、contain 等比装入、cover（默认）等比覆盖；均居中。未提供 getImage → 降级告警；
- *   已提供但未就绪（返回 null）→ 本帧静默跳过（加载完由调用方重绘）
- */
+/** 按 `fit`（fill / contain / cover，默认 cover 居中）在当前路径裁剪区内绘制 image paint server；未提供 `getImage` 时降级告警，返回 `null` 时本帧静默跳过 */
 const fillImage = (
   ctx: CanvasRenderingContext2D,
   spec: ImagePaint,
@@ -453,12 +435,7 @@ const drawText = (ctx: CanvasRenderingContext2D, p: TextPrimitive, options: Scen
   });
 };
 
-/**
- * pattern paint server 填充：离屏渲染 motif tile → ctx.createPattern('repeat')
- * @description tile 已由 compile 解析（size / background / rotation / motif 几何）。motif 复用普通图元绘制
- *   画进 size×size 离屏 context；contextStroke / currentColor 走 options.currentColor（缺省黑）。rotation 经
- *   pattern.setTransform 旋转。缺 createOffscreen 工厂返回 undefined（caller 据此降级告警）
- */
+/** 在离屏画布渲染 motif tile 并构造重复 `CanvasPattern`（应用旋转变换，颜色上下文回退 `currentColor` 或 `#000`）；缺 `createOffscreen` 时返回 `undefined` 供上层告警 */
 const buildPattern = (
   ctx: CanvasRenderingContext2D,
   tile: CompiledPatternTile,
@@ -487,11 +464,7 @@ const buildPattern = (
   return pattern;
 };
 
-/**
- * 绘制端点箭头 marker：参考点 (refX, baseSize/2) 贴端点 V、沿切线旋转、按 markerUnits=strokeWidth 缩放
- * @description 复刻 SVG `<marker>` 物化：viewBox `0 0 baseSize baseSize` 经 preserveAspectRatio=none 拉伸到
- *   markerWidth×markerHeight，再乘 strokeWidth（markerUnits）。spec.opacity 叠加到 path opacity 上
- */
+/** 按 SVG `<marker>` 的 `markerUnits=strokeWidth` 与非等比拉伸语义在路径端点沿切线绘制箭头 marker，并叠加 `spec.opacity` */
 const drawArrowMarker = (
   ctx: CanvasRenderingContext2D,
   spec: CompiledArrowEnd,

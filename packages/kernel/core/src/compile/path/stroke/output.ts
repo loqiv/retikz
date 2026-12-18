@@ -46,10 +46,7 @@ export const projectPathHostTransforms = (
   return { transforms, boundsPoints: transforms.length ? applyPathTransforms(points, transforms) : points };
 };
 
-/**
- * 包装 path 最终输出
- * @description rotate / scale 与标记共用宿主分组；id/meta 和整体动画归属宿主，pathDraw 归属主线
- */
+/** 包装路径最终输出：`rotate`/`scale` 与标记共用宿主分组，`id`/`meta` 和整体动画归属宿主，`pathDraw` 归属主线 */
 export const wrapPathPrimitiveOutput = ({
   path,
   primitive,

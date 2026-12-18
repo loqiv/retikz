@@ -34,22 +34,11 @@ type InputGridPlacement<TResult extends ItemGeometry> = Readonly<{
   positionedRows: ReadonlyArray<LayoutAxisSpan>;
 }>;
 
-/**
- * 根据子项生效的对齐方式构造单轴尺寸建议
- * @description 拉伸对齐时要求子项采用精确尺寸，其余对齐方式仅限制最大可用尺寸
- * @param alignment 子项在当前轴上生效的对齐方式
- * @param size 槽位在当前轴上的可用尺寸
- * @returns 传递给子项试算的单轴尺寸建议
- */
+/** 根据子项生效对齐方式构造单轴尺寸建议，`stretch` 返回精确尺寸、其余返回最大可用上限 */
 export const itemAxisProposal = (alignment: LayoutAlignmentWithBaseline, size: number): LayoutAxisProposal =>
   alignment === LayoutAlignment.Stretch ? exactAxisProposal(size) : boundedAxisProposal(size);
 
-/**
- * 基于最终行列轨道完成所有网格子项的探测、行基线度量与坐标定位
- * @description 先按扣除子项外边距后的槽位尺寸发起最终布局探测，再汇总单行基线目标并逐项计算水平与垂直平移量
- * @param input 网格最终定位所需的上下文、容器配置、子项列表及已定位的行列轨道
- * @returns 按作者声明顺序排列的已定位网格子项列表
- */
+/** 基于最终行列轨道完成所有网格子项的探测、单行基线度量与坐标定位，按作者声明顺序返回 */
 export const placeGridItems = <TResult extends ItemGeometry>({
   context,
   node,

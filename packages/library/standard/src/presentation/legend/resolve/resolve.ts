@@ -15,12 +15,7 @@ const DEFAULT_ITEMS_SAMPLE_ALIGN = LegendItemsContentSchema.shape.sampleAlign.pa
 const DEFAULT_RAMP_DIRECTION = LegendRampContentSchema.shape.direction.parse(undefined);
 const DEFAULT_RAMP_SAMPLE_GAP = LegendRampContentSchema.shape.sampleGap.parse(undefined);
 
-/**
- * 补齐图例的默认布局属性，并将简写内边距与行列间距展开为标准结构
- * @description 对离散图例，会将单数值 `gap` 展开为行列相等的 `{ row, column }` 对象并补齐排列方向、换行策略、样本间距与对齐方式；对连续图例，会补齐排列方向与样本间距
- * @param source 原始图例 IR 配置
- * @returns 所有容器盒模型字段与内容布局字段均已确定的规范化图例配置
- */
+/** 补齐图例默认布局属性并将内边距与离散图例单数值 `gap` 展开为标准结构 */
 export const resolveLegend = (source: IRLegend): CanonicalLegend => {
   const content = source.content;
   return {

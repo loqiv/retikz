@@ -22,24 +22,9 @@ export class WeaveTaskQueue {
     private readonly completed?: (task: WeaveTaskAddress) => void,
   ) {}
 
-  /** 查询本批已登记的边界，不因探测而提前建立任务 */
-  has(address: WeaveTaskAddress): boolean {
-    return this.tasks.get(address.entry)?.has(address.phase) === true;
-  }
-
   /** 通知一个尚未完成的阶段，相同通知不产生第二份执行记录 */
   request(address: WeaveTaskAddress): void {
     this.getOrCreateTaskRecord(address);
-  }
-
-  /** 已完成阶段的输入确实再次改变时，重新加入检查队列 */
-  invalidate(address: WeaveTaskAddress): void {
-    const record = this.getOrCreateTaskRecord(address);
-    if (record.state === 'running') this.throwTaskQueueError('invalidated-running', address);
-    if (record.state === 'complete') {
-      record.state = 'pending';
-      this.ready.push(record);
-    }
   }
 
   /** 在读取点完成生产者；调用方负责判断该阶段是否能复用有效结果 */
@@ -92,7 +77,7 @@ export class WeaveTaskQueue {
     return record;
   }
 
-  private throwTaskQueueError(reason: 'cycle' | 'invalidated-running', address: WeaveTaskAddress): never {
+  private throwTaskQueueError(reason: 'cycle', address: WeaveTaskAddress): never {
     throw new RetikzReconcilerError({
       code: RetikzReconcilerErrorCode.Compile,
       message: `Weave stage ${reason}: ${address.entry.type}:${address.phase}`,

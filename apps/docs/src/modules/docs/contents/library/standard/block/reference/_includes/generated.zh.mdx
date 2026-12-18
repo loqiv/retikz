@@ -837,10 +837,10 @@ export declare const blockFooter: {
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                                    | 说明                                                                          |
-| ------ | ------- | ---------------------------------------------- | ----------------------------------------------------------------------------- |
-| 参数   | `props` | `CodeEntityOptions<'objectBlock'>`             | 对象结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识              |
-| 返回值 | —       | `InputEmbed<CodeEntityOptions<'objectBlock'>>` | 绑定 `objectBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `objectBlock` IR |
+| 类别   | 名称    | 类型 / 签名                                    | 说明                                                                                    |
+| ------ | ------- | ---------------------------------------------- | --------------------------------------------------------------------------------------- |
+| 参数   | `props` | `CodeEntityOptions<'objectBlock'>`             | 对象结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识                        |
+| 返回值 | —       | `InputEmbed<CodeEntityOptions<'objectBlock'>>` | 绑定 `objectBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `objectBlock` IR |
 
 </ApiTable>
 
@@ -866,10 +866,10 @@ export declare const objectBlock: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                                  | 说明                                                                      |
-| ------ | ------- | -------------------------------------------- | ------------------------------------------------------------------------- |
-| 参数   | `props` | `CodeEntityOptions<'typeBlock'>`             | 类型结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识          |
-| 返回值 | —       | `InputEmbed<CodeEntityOptions<'typeBlock'>>` | 绑定 `typeBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `typeBlock` IR |
+| 类别   | 名称    | 类型 / 签名                                  | 说明                                                                                |
+| ------ | ------- | -------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 参数   | `props` | `CodeEntityOptions<'typeBlock'>`             | 类型结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识                    |
+| 返回值 | —       | `InputEmbed<CodeEntityOptions<'typeBlock'>>` | 绑定 `typeBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `typeBlock` IR |
 
 </ApiTable>
 
@@ -893,10 +893,10 @@ export declare const typeBlock: (props: CodeEntityOptions<'typeBlock'>) => Input
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                                   | 说明                                                                        |
-| ------ | ------- | --------------------------------------------- | --------------------------------------------------------------------------- |
-| 参数   | `props` | `CodeEntityOptions<'classBlock'>`             | 类结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识              |
-| 返回值 | —       | `InputEmbed<CodeEntityOptions<'classBlock'>>` | 绑定 `classBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `classBlock` IR |
+| 类别   | 名称    | 类型 / 签名                                   | 说明                                                                                  |
+| ------ | ------- | --------------------------------------------- | ------------------------------------------------------------------------------------- |
+| 参数   | `props` | `CodeEntityOptions<'classBlock'>`             | 类结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识                        |
+| 返回值 | —       | `InputEmbed<CodeEntityOptions<'classBlock'>>` | 绑定 `classBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `classBlock` IR |
 
 </ApiTable>
 
@@ -922,10 +922,10 @@ export declare const classBlock: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                                      | 说明                                                                              |
-| ------ | ------- | ------------------------------------------------ | --------------------------------------------------------------------------------- |
-| 参数   | `props` | `CodeEntityOptions<'instanceBlock'>`             | 实例结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识                  |
-| 返回值 | —       | `InputEmbed<CodeEntityOptions<'instanceBlock'>>` | 绑定 `instanceBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `instanceBlock` IR |
+| 类别   | 名称    | 类型 / 签名                                      | 说明                                                                                        |
+| ------ | ------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| 参数   | `props` | `CodeEntityOptions<'instanceBlock'>`             | 实例结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识                            |
+| 返回值 | —       | `InputEmbed<CodeEntityOptions<'instanceBlock'>>` | 绑定 `instanceBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `instanceBlock` IR |
 
 </ApiTable>
 
@@ -951,10 +951,10 @@ export declare const instanceBlock: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                        | 说明                                                                                                       |
-| ------ | ------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| 参数   | `props` | `FunctionBlockOptions`             | 函数结构块配置，其中 `body` 可混排纯文本、结构化字段与 Vanilla 子图元；指定 `id` 时同时作为嵌入与节点标识  |
-| 返回值 | —       | `InputEmbed<FunctionBlockOptions>` | 绑定 `functionBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `functionBlock` IR 并归一化逻辑区内的子图元 |
+| 类别   | 名称    | 类型 / 签名                        | 说明                                                                                                                 |
+| ------ | ------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 参数   | `props` | `FunctionBlockOptions`             | 函数结构块配置，其中 `body` 可混排纯文本、结构化字段与 Vanilla 子图元；指定 `id` 时同时作为嵌入与节点标识            |
+| 返回值 | —       | `InputEmbed<FunctionBlockOptions>` | 绑定 `functionBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `functionBlock` IR 并归一化逻辑区内的子图元 |
 
 </ApiTable>
 
@@ -978,10 +978,10 @@ export declare const functionBlock: (props: FunctionBlockOptions) => InputEmbed<
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                                     | 说明                                                                            |
-| ------ | ------- | ----------------------------------------------- | ------------------------------------------------------------------------------- |
-| 参数   | `props` | `CodeEntityOptions<'packageBlock'>`             | 分发包结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识              |
-| 返回值 | —       | `InputEmbed<CodeEntityOptions<'packageBlock'>>` | 绑定 `packageBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `packageBlock` IR |
+| 类别   | 名称    | 类型 / 签名                                     | 说明                                                                                      |
+| ------ | ------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| 参数   | `props` | `CodeEntityOptions<'packageBlock'>`             | 分发包结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识                        |
+| 返回值 | —       | `InputEmbed<CodeEntityOptions<'packageBlock'>>` | 绑定 `packageBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `packageBlock` IR |
 
 </ApiTable>
 
@@ -1007,10 +1007,10 @@ export declare const packageBlock: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                                    | 说明                                                                          |
-| ------ | ------- | ---------------------------------------------- | ----------------------------------------------------------------------------- |
-| 参数   | `props` | `CodeEntityOptions<'moduleBlock'>`             | 模块结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识              |
-| 返回值 | —       | `InputEmbed<CodeEntityOptions<'moduleBlock'>>` | 绑定 `moduleBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `moduleBlock` IR |
+| 类别   | 名称    | 类型 / 签名                                    | 说明                                                                                    |
+| ------ | ------- | ---------------------------------------------- | --------------------------------------------------------------------------------------- |
+| 参数   | `props` | `CodeEntityOptions<'moduleBlock'>`             | 模块结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识                        |
+| 返回值 | —       | `InputEmbed<CodeEntityOptions<'moduleBlock'>>` | 绑定 `moduleBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `moduleBlock` IR |
 
 </ApiTable>
 
@@ -1628,13 +1628,13 @@ export declare const createModuleBlock: (options: CodeEntityOptions<typeof Stand
 
 </DocTabs>
 
-#### <ApiSourceLink label={"codeEntityContribution"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={426}>codeEntityContribution</ApiSourceLink>
+#### <ApiSourceLink label={"codeEntityProviderContribution"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={443}>codeEntityProviderContribution</ApiSourceLink>
 
 打包全部 8 种内置代码实体（对象、类型、类、实例、函数、逻辑、包、模块）的复合组件提供者，
 以及它们依赖的 Block 部件、网格布局、弹性布局、表面与路径裁剪提供者
 
 ```ts
-export declare const codeEntityContribution: CoreProviderContribution;
+export declare const codeEntityProviderContribution: CoreProviderContribution;
 ```
 
 #### <ApiSourceLink label={"CodeBlockDefinition"} path={"packages/library/standard/src/block/code/contract/types.ts"} startLine={33}>CodeBlockDefinition</ApiSourceLink>
@@ -1770,7 +1770,7 @@ export declare const defineCodeBlock: <TSource extends IRCodeBlock>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCodeBlockContribution"} path={"packages/library/standard/src/block/code/composite.ts"} startLine={77}>createCodeBlockContribution</ApiSourceLink>
+#### <ApiSourceLink label={"createCodeBlockProviderContribution"} path={"packages/library/standard/src/block/code/composite.ts"} startLine={72}>createCodeBlockProviderContribution</ApiSourceLink>
 
 返回的贡献中会一并声明该实体根组件以及其依赖的 Block 部件、表面、弹性布局、网格布局和路径裁剪提供者，
 供宿主装配管线按需注册并检测注册冲突
@@ -1794,7 +1794,7 @@ export declare const defineCodeBlock: <TSource extends IRCodeBlock>(
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createCodeBlockContribution: <TSource extends IRCodeBlock>(
+export declare const createCodeBlockProviderContribution: <TSource extends IRCodeBlock>(
   definition: CodeBlockDefinition<TSource>,
 ) => CoreProviderContribution;
 ```

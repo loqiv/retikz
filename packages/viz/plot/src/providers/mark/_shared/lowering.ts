@@ -436,21 +436,13 @@ export const attachMarkAnchor = <T extends IRNode | IRPath>(
   return { ...node, id: identity.id };
 };
 
-/**
- * 收集图元全部位置角色输入引用的数据字段
- * @param mark 位置类图元声明
- * @param fields 字段收集器
- */
+/** 收集图元全部位置角色输入引用的数据字段 */
 export const collectPositionRoleFields = (mark: PositionEncodedMark, fields: PlotFieldCollector): void => {
   for (const position of markPositionInputs(mark))
     for (const input of Object.values(position)) fields.addField(positionField(input));
 };
 
-/**
- * 收集图元编码中直接声明的视觉通道与丝带宽度字段
- * @param mark 位置类图元声明
- * @param fields 字段收集器
- */
+/** 收集图元编码中直接声明的视觉通道与丝带宽度字段 */
 export const collectEncodingChannelFields = (mark: PositionEncodedMark, fields: PlotFieldCollector): void => {
   for (const [target, binding] of Object.entries(mark.encodings ?? {})) {
     if (target === 'ribbon') {
@@ -465,11 +457,7 @@ export const collectEncodingChannelFields = (mark: PositionEncodedMark, fields: 
   }
 };
 
-/**
- * 收集标签内容及已声明叶子样式编码引用的数据字段
- * @param label 标签字段编码来源（字符串简写、单对象或数组）
- * @param fields 字段收集器
- */
+/** 收集标签内容及已声明叶子样式编码引用的数据字段 */
 export const collectMarkLabelFields = (label: MarkLabelFieldSource, fields: PlotFieldCollector): void => {
   for (const entry of labelEntries(label)) {
     fields.addField(entry.text);
@@ -477,20 +465,12 @@ export const collectMarkLabelFields = (label: MarkLabelFieldSource, fields: Plot
   }
 };
 
-/**
- * 收集图元附属数据项标签引用的数据字段
- * @param mark 位置类图元声明
- * @param fields 字段收集器
- */
+/** 收集图元附属数据项标签引用的数据字段 */
 export const collectDatumLabelFields = (mark: PositionEncodedMark, fields: PlotFieldCollector): void => {
   collectMarkLabelFields(mark.encodings?.label, fields);
 };
 
-/**
- * 收集锚点 `template` 中 `{field:...}` 占位符引用的源字段
- * @param anchorId 图元锚点标识配置
- * @param fields 字段收集器
- */
+/** 收集锚点 `template` 中 `{field:...}` 占位符引用的源字段 */
 export const collectAnchorIdFields = (anchorId: IRPlotAnchorId | undefined, fields: PlotFieldCollector): void => {
   if (anchorId === undefined) return;
 

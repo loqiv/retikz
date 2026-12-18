@@ -1,6 +1,8 @@
 import type { Awaitable } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 
+import type { DataComputation, DataRecord } from '../_shared';
+import { computeDataValue, runDataComputation } from '../_shared';
 import { RetikzDataError } from '../error';
 import { readFieldPath } from '../model';
 import type {
@@ -10,8 +12,6 @@ import type {
   IRDataRegressionMethod,
 } from '../operators/regression';
 import { BuiltinDataRegressionMethod, resolveDataRegression } from '../operators/regression';
-import type { DataComputation, DataRecord } from '../shared';
-import { computeDataValue, runDataComputation } from '../shared';
 import { isAutoSmoothMethod, resolveAutoSmoothSync } from './auto-regression';
 import type { DataTransformContext } from './contract';
 import { groupRowsByFields, linearSamplesOf, prepareSampleProvenance } from './shared';

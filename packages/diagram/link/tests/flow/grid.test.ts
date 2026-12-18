@@ -9,7 +9,7 @@ import {
   FlowDiagramArtifactSchema,
   FlowDiagramSchema,
   FlowLayoutSchema,
-  createFlowLayoutCatalog,
+  buildFlowLayoutCatalog,
   layeredFlowLayoutDefinition,
 } from '../../src/flow';
 import { compileTestResultWithArtifacts } from '../helpers/compilation';
@@ -146,7 +146,7 @@ describe('Flow 网格布局', () => {
   });
 
   it('在内置目录中声明两种放置类型，并在回调之前拒绝不支持的类型', () => {
-    expect(createFlowLayoutCatalog()[0].capabilities.placementKinds).toEqual(['linear', 'grid']);
+    expect(buildFlowLayoutCatalog()[0].capabilities.placementKinds).toEqual(['linear', 'grid']);
 
     let calls = 0;
     const linear = defineFlowLayout({
@@ -172,7 +172,7 @@ describe('Flow 网格布局', () => {
         capabilities: { ...layeredFlowLayoutDefinition.capabilities, placementKinds },
       });
 
-      expect(() => createFlowLayoutCatalog({ flowLayouts: [provider] })).toThrow();
+      expect(() => buildFlowLayoutCatalog({ flowLayouts: [provider] })).toThrow();
     },
   );
 

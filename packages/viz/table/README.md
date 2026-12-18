@@ -45,7 +45,7 @@ from the same layout transaction as the Scene.
 - Plot content may enter a Cell through Core composition, but this package does not depend on
   `@retikz/plot`.
 
-Adapter authors can use `createTableRuntimeContribution()` to produce a Core
+Adapter authors can use `createTableProviderContribution()` to produce a Core
 `CoreProviderContribution`. It carries the Table provider, runtime datasets,
 formatter/structure/presentation/visual-scale definitions, and nested composite providers through
 the same identity-based conflict rules as the built-in React and Vanilla adapters. The contribution

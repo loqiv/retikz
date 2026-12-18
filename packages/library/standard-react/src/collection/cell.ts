@@ -15,7 +15,7 @@ type CellWithLayout<TLayout extends CellLayoutSource> = Omit<IRCell, 'layout'> &
  * @description 需要在单元格内嵌入图形或嵌套组件时，改用对应集合的单元格标记组件并通过 `children` 传入
  * @template TLayout 单元格允许的布局覆盖类型，默认沿用 `IRCell['layout']`
  */
-export type CellProps<TLayout extends CellLayoutSource = IRCell['layout']> = Omit<
+export type CollectionCellItem<TLayout extends CellLayoutSource = IRCell['layout']> = Omit<
   CellWithLayout<TLayout>,
   'content'
 > & {
@@ -29,7 +29,10 @@ export type LinearCollectionProps<TInput, TLayout extends CellLayoutSource = IRC
 }
   ? Omit<TInput, 'items' | 'key'> &
       ReactItemKeyProps &
-      ({ items: Array<string | CellProps<TLayout>>; children?: never } | { items?: never; children?: ReactNode })
+      (
+        | { items: Array<string | CollectionCellItem<TLayout>>; children?: never }
+        | { items?: never; children?: ReactNode }
+      )
   : Omit<TInput, 'key'> & ReactItemKeyProps & { children?: never };
 
 /**
@@ -54,10 +57,7 @@ export type CellMarkerProps<TLayout extends CellLayoutSource = IRCell['layout']>
       }
   );
 
-/**
- * 从属性入口或 JSX 标记组件收集得到的中间单元格对象，保留待转换的纯文本或单个绘制子节点
- * @template TLayout 收集前后保持一致的单元格布局覆盖类型，默认沿用 `IRCell['layout']`
- */
+/** 从属性入口或 JSX 标记组件收集得到的中间单元格对象，保留待转换的纯文本或单个绘制子节点 */
 export type DrawableCell<TLayout extends CellLayoutSource = IRCell['layout']> = Omit<
   CellWithLayout<TLayout>,
   'content'
@@ -66,11 +66,7 @@ export type DrawableCell<TLayout extends CellLayoutSource = IRCell['layout']> = 
   content?: ReactNode;
 };
 
-/**
- * 抛出集合单元格作者态非法错误，用于拦截脱离直属容器的标记组件或不合法的 JSX 结构
- * @param message 描述具体违规原因的错误说明
- * @throws {RetikzStandardError} 始终抛出错误码为 `RetikzStandardErrorCode.AuthoringInvalid` 的异常
- */
+/** 抛出错误码为 `AuthoringInvalid` 的集合单元格作者态非法错误 */
 export const invalidCellAuthoring = (message: string): never => {
   throw new RetikzStandardError({
     code: RetikzStandardErrorCode.AuthoringInvalid,
@@ -79,15 +75,7 @@ export const invalidCellAuthoring = (message: string): never => {
   });
 };
 
-/**
- * 递归展开子节点中的数组与 `Fragment`，忽略 `null`、`undefined` 和布尔占位节点，并收集符合要求的直属子项标记组件属性
- * @template T 目标标记组件接受的属性类型
- * @param children 容器组件收到的 JSX 子节点
- * @param marker 允许作为直属子项的标记组件构造函数
- * @param label 当前容器组件的名称，用于拼装错误提示信息
- * @returns 按声明顺序提取的标记组件属性列表
- * @throws {RetikzStandardError} 遇到非 `Fragment` 且不属于 `marker` 的子节点时抛出 `RetikzStandardErrorCode.AuthoringInvalid`
- */
+/** 递归展开 `Fragment`（忽略空节点与布尔值）并收集直属标记组件属性；遇到非法子节点时抛出 `AuthoringInvalid` 错误 */
 export const collectCellMarkers = <T extends object>(children: ReactNode, marker: FC<T>, label: string): Array<T> => {
   const result: Array<T> = [];
   Children.forEach(children, child => {
@@ -104,12 +92,7 @@ export const collectCellMarkers = <T extends object>(children: ReactNode, marker
   return result;
 };
 
-/**
- * 将单元格标记组件的 `text` 或 `children` 统一映射到 `content` 字段，并保留其余单元格样式与布局覆盖
- * @template TLayout 单元格允许的布局覆盖类型
- * @param props 单元格标记组件的属性对象
- * @returns 可交给 `createCellsInput` 进一步转换的中间单元格对象
- */
+/** 将单元格标记组件的 `text` 或 `children` 统一映射到 `content` 字段，并保留其余样式与布局覆盖 */
 export const markerCell = <TLayout extends CellLayoutSource>(
   props: CellMarkerProps<TLayout>,
 ): DrawableCell<TLayout> => {
@@ -117,14 +100,7 @@ export const markerCell = <TLayout extends CellLayoutSource>(
   return { ...cell, content: text ?? children };
 };
 
-/**
- * 将单个中间单元格转换为 Vanilla 适配层所需的 `InputCell`
- * @template TLayout 内容转换前后保留的单元格布局覆盖类型
- * @param cell 待转换的中间单元格
- * @param index 当前单元格在批次中的序号，用于生成稳定嵌入前缀
- * @param context React 嵌入转换上下文
- * @returns 转换后的 Vanilla `InputCell`
- */
+/** 将单个中间单元格转换为 Vanilla `InputCell`；JSX 内容未生成恰好一个图形节点时抛出 `AuthoringInvalid` 错误 */
 export const convertDrawableCell = <TLayout extends CellLayoutSource>(
   cell: DrawableCell<TLayout>,
   index: number,
@@ -148,15 +124,7 @@ export const convertDrawableCell = <TLayout extends CellLayoutSource>(
   return { ...cell, content: children[0] };
 };
 
-/**
- * 将中间单元格列表转换为 Vanilla 适配层所需的 `InputCell` 列表
- * @description 空单元格会移除 `content` 字段，纯文本直接透传，JSX 子节点则通过 `convertReactToInputScene` 编译并校验其恰好生成一个图形输入节点
- * @template TLayout 内容转换前后保留的单元格布局覆盖类型
- * @param cells 待转换的中间单元格列表
- * @param context React 嵌入转换上下文，用于生成稳定的嵌套嵌入前缀标识
- * @returns 包含转换后 `cells` 数组的结果对象
- * @throws {RetikzStandardError} 单元格的 JSX 子节点未生成恰好一个图形节点时抛出 `RetikzStandardErrorCode.AuthoringInvalid`
- */
+/** 将中间单元格列表转换为 Vanilla `InputCell` 列表（空单元格移除 `content`，纯文本透传，JSX 编译并校验恰好生成一个图形节点）；数量非法时抛出 `AuthoringInvalid` 错误 */
 export const createCellsInput = <TLayout extends CellLayoutSource>(
   cells: Array<DrawableCell<TLayout>>,
   context: ReactInputEmbedContext,
@@ -164,20 +132,9 @@ export const createCellsInput = <TLayout extends CellLayoutSource>(
   cells: cells.map((cell, index) => convertDrawableCell(cell, index, context)),
 });
 
-/**
- * 收集一维集合（如 `Array`、`Queue`、`Stack`）的单元格输入，优先读取 `items` 属性，未提供时从直属标记组件 `children` 收集
- * @description 通过 `items` 传入的纯字符串项在转换后仍保持字符串简写形式，其余单元格对象则会完成图形子节点收集
- * @template TLayout 单元格允许的布局覆盖类型
- * @param items 通过属性传入的字符串或单元格对象列表
- * @param children 通过 JSX 传入的子节点，仅在 `items` 为 `undefined` 时解析
- * @param marker 当前集合允许的直属单元格标记组件
- * @param label 当前集合组件的名称，用于拼装错误提示信息
- * @param context React 嵌入转换上下文
- * @returns 包含转换后一维单元格列表 `cells` 的结果对象
- * @throws {RetikzStandardError} JSX 中存在非法直属子节点，或某个单元格未生成恰好一个图形节点时抛出 `RetikzStandardErrorCode.AuthoringInvalid`
- */
+/** 收集一维集合的单元格输入（优先读取 `items` 且保留纯字符串简写，否则从直属标记组件 `children` 收集）；遇到非法子节点或图形数不为 1 时抛出 `AuthoringInvalid` 错误 */
 export const createLinearCellsInput = <TLayout extends CellLayoutSource>(
-  items: Array<string | CellProps<TLayout>> | undefined,
+  items: Array<string | CollectionCellItem<TLayout>> | undefined,
   children: ReactNode,
   marker: FC<CellMarkerProps<TLayout>>,
   label: string,

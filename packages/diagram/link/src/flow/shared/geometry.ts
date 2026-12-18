@@ -6,37 +6,21 @@ const CURVE_TOLERANCE = 0.25;
 
 const MAX_DEPTH = 8;
 
-/**
- * 计算曲线段的精确轴对齐包围盒
- * @param segment 待求包络的曲线段
- * @returns 包含整条曲线段极值的包围矩形
- */
+/** 计算曲线段的精确轴对齐包围盒 */
 export const getFlowCurveBounds = (segment: CurveSegment): BoundsRect => {
   const x = curve.projectedRange(segment, [1, 0]);
   const y = curve.projectedRange(segment, [0, 1]);
   return { x: x.min, y: y.min, width: x.max - x.min, height: y.max - y.min };
 };
 
-/**
- * 判断两个矩形在包含相切与数值容差（`DEFAULT_EPSILON`）的前提下是否重叠
- * @param a 第一个矩形
- * @param b 第二个矩形
- * @returns 两矩形相交或相切时返回 `true`
- */
+/** 判断两个矩形在包含相切与数值容差（`DEFAULT_EPSILON`）的前提下是否重叠 */
 export const doFlowBoundsOverlap = (a: Readonly<BoundsRect>, b: Readonly<BoundsRect>): boolean =>
   a.x <= b.x + b.width + DEFAULT_EPSILON &&
   b.x <= a.x + a.width + DEFAULT_EPSILON &&
   a.y <= b.y + b.height + DEFAULT_EPSILON &&
   b.y <= a.y + a.height + DEFAULT_EPSILON;
 
-/**
- * 通过自适应二分细分查找曲线段与障碍矩形可能接触的连续参数区间
- * @param segment 待检测的曲线段
- * @param obstacle 障碍物包围盒
- * @param exemptStart 为 `true` 时忽略触及参数起点 `0` 的接触区间，默认 `false`
- * @param exemptEnd 为 `true` 时忽略触及参数终点 `1` 的接触区间，默认 `false`
- * @returns 按参数递增排列的 `[start, end]` 接触区间列表
- */
+/** 通过自适应二分细分查找曲线段与障碍矩形的递增接触参数区间，按需忽略触及起点 `0` 或终点 `1` 的区间 */
 export const findFlowCurveObstacleIntervals = (
   segment: CurveSegment,
   obstacle: Readonly<BoundsRect>,

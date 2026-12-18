@@ -22,12 +22,7 @@ export type FlexLayoutProps = Omit<FlexLayoutOptions, 'children' | 'key'> &
     children?: ReactNode;
   }>;
 
-/**
- * 将 `FlexLayout` 的 React 属性转换为 `flexLayoutInputEmbedAdapter` 所需的 `FlexLayoutOptions`
- * @param props React 元素上的原始属性对象
- * @param context React 嵌入收集上下文，用于为子项内的匿名嵌入分配稳定标识前缀
- * @returns 剥离 `authoring` 并将 `children` 收集为弹性布局子项列表后的 `FlexLayoutOptions`
- */
+/** 剥离 `authoring` 并将 `FlexLayout` 的 React 属性与子元素收集为 `FlexLayoutOptions` */
 const createFlexLayoutInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const { authoring: _authoring, children, ...input } = mapReactItemKey(props as FlexLayoutProps);
   void _authoring;

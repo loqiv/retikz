@@ -150,8 +150,5 @@ export type IRPaintValue = ZodInfer<typeof ContextualColorSchema> | IRPaint;
 /** 主体几何的主色、填充、描边、透明度与视觉效果 */
 export type IRGraphicStyle = ZodInfer<typeof GraphicStyleSchema>;
 
-/** 主体几何的描边绘制、线宽、虚线、端帽与连接样式 */
-export type IRGraphicStroke = ZodInfer<typeof GraphicStrokeSchema>;
-
 /** 描边 dash / gap 长度序列 */
 export type StrokeDashPattern = ZodInfer<typeof StrokeDashPatternSchema>;

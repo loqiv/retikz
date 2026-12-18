@@ -32,10 +32,7 @@ const findClose = (raw: string, from: number, display: boolean): number => {
   return -1;
 };
 
-/**
- * 将字符串中的 $...$ 和 $$...$$ 拆成文字与公式片段
- * @description 未开启公式解析时保留原文本；开启后将转义美元符还原为文字，未闭合分隔符及其后内容保留为文字并标记 warn
- */
+/** 将字符串中的 `$...$` 和 `$$...$$` 拆分为文字与公式片段；未开启公式解析时原样保留，开启后还原转义美元符并将未闭合分隔符保留为文字同时标记警告 */
 export const parseInlineSegments = (raw: string, isInlineMathEnabled: boolean): ParsedInlineSegments => {
   if (!isInlineMathEnabled) return { segments: [{ text: raw }], hasMath: false, hasUnbalancedDelimiter: false };
 

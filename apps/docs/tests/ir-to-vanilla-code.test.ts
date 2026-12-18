@@ -1,5 +1,5 @@
 import type { IRScene } from '@retikz/core';
-import { block, blockField, blockSection } from '@retikz/standard/block';
+import { createBlock, createBlockField, createBlockSection } from '@retikz/standard/block';
 import { parseWay } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
@@ -16,8 +16,10 @@ describe('irToVanillaCode', () => {
   it('从 Standard 子路径导入 Block，嵌套绘图保留作者顺序', () => {
     const code = irToVanillaCode(
       ir([
-        block({
-          children: [blockSection({ title: 'Fields', children: [blockField({ label: 'name', value: 'string' })] })],
+        createBlock({
+          children: [
+            createBlockSection({ title: 'Fields', children: [createBlockField({ label: 'name', value: 'string' })] }),
+          ],
         }),
       ]),
     );

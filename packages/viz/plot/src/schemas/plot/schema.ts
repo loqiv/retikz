@@ -10,10 +10,10 @@ import {
 import { array, boolean, discriminatedUnion, enum as zodEnum, literal, number, record, strictObject, union } from 'zod';
 import type { infer as ZodInfer, RefinementCtx, ZodArray, ZodObject, input as ZodInput } from 'zod';
 
-import { CoordinateOperationSchema } from '../coordinate';
+import { PlotCoordinateOperationSchema } from '../coordinate';
 import { GuideSchema, GuideTextStyleSchema } from '../guide';
 import { MarkSchema } from '../mark';
-import { ScaleOperationSchema } from '../scale';
+import { PlotScaleOperationSchema } from '../scale';
 import { PlotAxisRulesSchema, PlotDefaultsSchema } from '../theme';
 import {
   CompositionAxisResolve,
@@ -294,7 +294,7 @@ export const CoordinateViewPlacementSchema = discriminatedUnion('kind', [
 /** 校验组合内注册的坐标视图、放置方式与元数据 */
 export const CoordinateViewSchema = strictObject({
   id: NonBlankStringSchema.describe('Stable coordinate view id referenced by marks and axis guides'),
-  coordinate: CoordinateOperationSchema.describe('Coordinate operation owned by this view'),
+  coordinate: PlotCoordinateOperationSchema.describe('Coordinate operation owned by this view'),
   placement: CoordinateViewPlacementSchema.optional().describe(
     'Optional placement of this coordinate view in the plot composition; omit means root placement during normalization',
   ),
@@ -347,7 +347,7 @@ export const FacetArrangementSchema = strictObject({
   kind: literal(CoordinateArrangementKind.Facet).describe('Arrangement discriminator: data-driven facet panels'),
   ...PlotFacetConfigurationBaseSchema.shape,
   view: NonBlankStringSchema.describe('Template coordinate view used by generated facet panels'),
-  coordinate: CoordinateOperationSchema.optional().describe(
+  coordinate: PlotCoordinateOperationSchema.optional().describe(
     'Coordinate operation used by every generated panel; omit to inherit the template view coordinate',
   ),
   viewIdTemplate: NonBlankStringSchema.optional().describe(
@@ -369,7 +369,7 @@ export const TrackArrangementTrackSchema = strictObject({
   view: NonBlankStringSchema.optional().describe('Explicit coordinate view id for this track; omit to derive one'),
   band: ScaffoldTrackBandSchema.describe('Local role band assigned to this track'),
   order: number().optional().describe('Optional track ordering hint; omit to use declaration order'),
-  coordinate: CoordinateOperationSchema.optional().describe('Coordinate override for this track view'),
+  coordinate: PlotCoordinateOperationSchema.optional().describe('Coordinate override for this track view'),
   header: boolean().optional().describe('Whether this track label is visible'),
 }).describe('Track registered under a shared track arrangement');
 
@@ -381,7 +381,7 @@ const TrackHeaderSchema = strictObject({
 export const TrackArrangementSchema = strictObject({
   kind: literal(CoordinateArrangementKind.Tracks).describe('Arrangement discriminator: shared coordinate tracks'),
   id: NonBlankStringSchema.describe('Stable track arrangement id used to derive track view ids and provenance'),
-  coordinate: CoordinateOperationSchema.describe('Base coordinate operation owned by this track arrangement'),
+  coordinate: PlotCoordinateOperationSchema.describe('Base coordinate operation owned by this track arrangement'),
   sharedRoles: array(NonBlankStringSchema).describe(
     'Coordinate roles whose scale domain and range are shared across tracks',
   ),
@@ -461,7 +461,7 @@ const PlotBaseSchema = CompositeBaseSchema.extend({
     .describe(
       'Ordered data-transform operation pipeline applied to the bound dataset before scale inference and mark lowering; omit for no transform',
     ),
-  scales: array(ScaleOperationSchema).describe(
+  scales: array(PlotScaleOperationSchema).describe(
     'Named scale ops; built-ins are statically validated, custom types are validated at lowering against runtime scale definitions. Referenced by coordinate roles and non-positional channels by name',
   ),
   defaultPlot: PlotDefaultsSchema.optional().describe(
@@ -476,7 +476,7 @@ const PlotBaseSchema = CompositeBaseSchema.extend({
   height: PositiveNumberSchema.optional().describe(
     "The panel's intrinsic height in user units, used as the plot area sizing basis when this node is composed alongside others. Omit to fall back to the createPlotCompositeDefinitions global height, then the built-in default.",
   ),
-  coordinate: CoordinateOperationSchema.optional().describe(
+  coordinate: PlotCoordinateOperationSchema.optional().describe(
     'Single-coordinate shorthand; required when composition is omitted and forbidden when composition is present',
   ),
   composition: CoordinateCompositionSchema.optional().describe(

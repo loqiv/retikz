@@ -1,7 +1,7 @@
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
-import { isEmbeddableMarked, readInputEmbedAdapter } from '../../../src';
+import { readInputEmbedAdapter } from '../../../src/shared';
 
 const makeAdapter = (kind: string): InputEmbedAdapter => ({
   kind,
@@ -42,16 +42,5 @@ describe('readInputEmbedAdapter', () => {
 
   it('宿主元素 type→ 返回 null', () => {
     expect(readInputEmbedAdapter('div')).toBeNull();
-  });
-});
-
-describe('isEmbeddableMarked', () => {
-  it('标记组件 → true', () => {
-    expect(isEmbeddableMarked(markedComponent('dn', makeAdapter('demo.adapter')))).toBe(true);
-  });
-
-  it('普通组件与宿主标签 → false', () => {
-    expect(isEmbeddableMarked(() => null)).toBe(false);
-    expect(isEmbeddableMarked('div')).toBe(false);
   });
 });

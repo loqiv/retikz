@@ -163,10 +163,7 @@ export const snapshotProviderPosition = (owner: string | (() => string), value: 
   throw createContractViolationError(`${label} returned an invalid position; expected a finite [x, y] tuple.`);
 };
 
-/**
- * 复制已类型化的 provider JSON 输出，校验有限数并省略对象的可选 undefined 字段
- * @template T 提供者输出类型
- */
+/** 复制已类型化的 provider JSON 输出，校验有限数并省略对象的可选 undefined 字段 */
 export const snapshotProviderOutputJson = <T>(
   owner: string,
   value: T,
@@ -174,9 +171,9 @@ export const snapshotProviderOutputJson = <T>(
   allowedResourceIds?: ReadonlySet<string>,
   hostClips?: WeakMap<object, ScenePrimitive>,
 ): T => {
-  /** ⚡复用递归路径槽位，仅失败时组装完整诊断字符串，减少路径字符串分配 */
+  // ⚡复用递归路径槽位，仅失败时组装完整诊断字符串，减少路径字符串分配
   const pathSegments: Array<string | number> = [];
-  /** 将当前深度的路径槽位拼接为诊断路径 */
+  // 将当前深度的路径槽位拼接为诊断路径
   const formatCurrentPath = (depth: number): string => {
     let currentPath = path;
     for (let index = 0; index < depth; index++) {
@@ -186,7 +183,7 @@ export const snapshotProviderOutputJson = <T>(
     return currentPath;
   };
 
-  /** 递归复制 JSON 值并检查数值与资源引用，元数据不参与资源引用检查 */
+  // 递归复制 JSON 值并检查数值与资源引用，元数据不参与资源引用检查
   const snapshotValue = (
     input: unknown,
     depth: number,

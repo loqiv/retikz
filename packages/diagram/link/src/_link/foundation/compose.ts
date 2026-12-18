@@ -104,10 +104,7 @@ export type InputLinkFoundationLayout<TData> = {
   normalize?: Readonly<BoundsRect>;
 };
 
-/**
- * 求解 Diagram 外框各区域布局并生成背景、边框与区域定位信息
- * @template TData 随外框布局透传给输出阶段的领域数据
- */
+/** 求解 Diagram 外框各区域布局并生成背景、边框与区域定位信息，同时透传领域数据给输出阶段 */
 export const layoutLinkFoundation = <TData>({
   resolution,
   drawing,

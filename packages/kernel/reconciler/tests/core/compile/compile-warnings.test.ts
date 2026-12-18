@@ -5,7 +5,7 @@ import { strictObject } from 'zod';
 import type { CompileWarning, IRChild, IRScene } from '../../../../core/src';
 import { BuiltinCompileWarningCode, defineShape } from '../../../../core/src';
 import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
-import { formatCompileWarning } from '../../../src';
+import { formatCompileWarning } from '../../../src/execute';
 import { compileTestResult } from '../../helpers/compilation';
 
 const scene = (children: IRScene['children']): IRScene => ({

@@ -23,14 +23,7 @@ export type SurfaceFrame = Readonly<{
 export const axisPadding = (surface: CanonicalSurfaceFrame, axis: SurfaceAxis): number =>
   axis === 'x' ? surface.padding.left + surface.padding.right : surface.padding.top + surface.padding.bottom;
 
-/**
- * 从父级单轴布局提案中扣除面板内边距，换算为传给子内容的单轴布局提案
- * @param proposal 面板在该轴收到的布局提案
- * @param padding 该轴两侧内边距总和
- * @param axis 当前计算的物理坐标轴
- * @returns 扣除内边距后的子内容单轴布局提案
- * @throws `RetikzStandardError` 当精确提案值或范围提案上限小于面板内边距总和时抛出
- */
+/** 从父级单轴布局提案中扣除面板内边距换算为子内容提案；精确提案或范围上限小于内边距时抛出 `PipelineInvariant` 错误 */
 const childAxisProposal = (proposal: LayoutAxisProposal, padding: number, axis: SurfaceAxis): LayoutAxisProposal => {
   if (proposal.kind === LayoutAxisProposalKind.Intrinsic) return proposal;
 

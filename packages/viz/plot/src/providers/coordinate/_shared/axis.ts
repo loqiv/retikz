@@ -21,12 +21,7 @@ export type AxisRoleOf = (dimension: string) => string;
 export const defaultOriginAxisTickSideOf = (dimension: string): AxisCardinalSide =>
   dimension === 'x' ? AxisCardinalSide.Bottom : AxisCardinalSide.Left;
 
-/**
- * 计算坐标轴放置位置的归一化唯一键（`offset` 仅作几何位移，不参与唯一性判定）
- * @param guide 坐标轴引导组件配置
- * @param roleOf 将 `guide.dimension` 归一化为坐标角色的映射函数，默认原样返回
- * @returns 用于检测同位置重复坐标轴的归一化键
- */
+/** 计算坐标轴放置位置的归一化唯一键，用于检测同位置重复声明；offset 仅作几何位移，不参与唯一性判定 */
 export const axisPlacementKeyOf = (guide: IRPlotAxisGuide, roleOf: AxisRoleOf = dimension => dimension): string => {
   const role = roleOf(guide.dimension);
   const placement = guide.placement;

@@ -164,19 +164,6 @@ const CSS_NAMED_COLOR_HEX: Readonly<Record<string, number>> = {
   yellowgreen: 0x9acd32,
 };
 
-/**
- * 静态 CSS 命名颜色对应的小写十六进制映射表
- * @description 仅包含 `parseStaticCssColor` 支持的标准命名颜色，不包含 `transparent`
- */
-export const staticCssNamedColorHexByName: Readonly<Record<string, `#${string}`>> = Object.freeze(
-  Object.fromEntries(
-    Object.entries(CSS_NAMED_COLOR_HEX).map(([name, colorHex]): [string, `#${string}`] => [
-      name,
-      `#${colorHex.toString(16).padStart(6, '0')}`,
-    ]),
-  ),
-);
-
 const NUMBER_SOURCE = String.raw`[+-]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?`;
 
 const NUMBER_PATTERN = new RegExp(`^${NUMBER_SOURCE}$`);
@@ -385,7 +372,7 @@ export const parseStaticCssColor = (input: string): ParsedCssColor | null => {
  * @throws 颜色不支持、底色含透明度或权重越界时抛出 `RetikzFoundationError`
  */
 export const compositeOpaqueColor = (foreground: string, backdrop: string, weight: number): `#${string}` => {
-  /** 创建颜色原子输入错误 */
+  // 创建颜色原子输入错误
   const createColorError = (
     input: 'foreground' | 'backdrop' | 'weight',
     value: string | number,
@@ -397,7 +384,7 @@ export const compositeOpaqueColor = (foreground: string, backdrop: string, weigh
       details: { input, value },
     });
 
-  /** 把归一化 sRGB 通道格式化为两位小写十六进制 */
+  // 把归一化 sRGB 通道格式化为两位小写十六进制
   const formatChannel = (channel: number): string =>
     Math.round(channel * 255)
       .toString(16)

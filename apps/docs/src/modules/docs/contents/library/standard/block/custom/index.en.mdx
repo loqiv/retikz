@@ -1,6 +1,6 @@
 ---
 title: Custom usage
-description: Package domain-specific cards with a custom schema, defineCodeBlock, and createCodeBlockContribution across React, Vanilla, and IR.
+description: Package domain-specific cards with a custom schema, defineCodeBlock, and createCodeBlockProviderContribution across React, Vanilla, and IR.
 ---
 
 ## When to use custom blocks
@@ -43,11 +43,11 @@ Pass `namespace`, `type`, `schema`, optional `resolveTokens(theme)`, and `compos
 
 ```ts
 import {
-  blockDescription,
-  blockField,
-  blockHeader,
-  blockSection,
-  blockTitle,
+  createBlockDescription,
+  createBlockField,
+  createBlockHeader,
+  createBlockSection,
+  createBlockTitle,
   defineCodeBlock,
 } from '@retikz/standard/block';
 
@@ -60,17 +60,17 @@ export const serviceDefinition = defineCodeBlock({
     sectionBackground: { fill: theme.mode === 'dark' ? '#243047' : '#eaf0f8' },
   }),
   compose: (source, { codeBlockTokens: tokens }) => [
-    blockHeader({
+    createBlockHeader({
       children: [
-        blockTitle({ text: source.name, style: { textColor: tokens.textColor } }),
-        ...(source.description ? [blockDescription({ text: source.description })] : []),
+        createBlockTitle({ text: source.name, style: { textColor: tokens.textColor } }),
+        ...(source.description ? [createBlockDescription({ text: source.description })] : []),
       ],
     }),
-    blockSection({
+    createBlockSection({
       id: source.logic.id,
       title: source.logic.title,
       background: tokens.sectionBackground,
-      children: [blockField({ value: source.logic.body.kind === 'text' ? source.logic.body.text : '...' })],
+      children: [createBlockField({ value: source.logic.body.kind === 'text' ? source.logic.body.text : '...' })],
     }),
   ],
 });
@@ -79,12 +79,12 @@ export const serviceDefinition = defineCodeBlock({
 </DocStep>
 <DocStep title="Bundle the provider contribution">
 
-Call `createCodeBlockContribution(serviceDefinition)` to bundle your custom definition together with Block, Surface, Flex, Grid, and Clip dependencies into one `CoreProviderContribution`:
+Call `createCodeBlockProviderContribution(serviceDefinition)` to bundle your custom definition together with Block, Surface, Flex, Grid, and Clip dependencies into one `CoreProviderContribution`:
 
 ```ts
-import { createCodeBlockContribution } from '@retikz/standard/block';
+import { createCodeBlockProviderContribution } from '@retikz/standard/block';
 
-export const serviceContribution = createCodeBlockContribution(serviceDefinition);
+export const serviceContribution = createCodeBlockProviderContribution(serviceDefinition);
 ```
 
 </DocStep>
@@ -211,7 +211,7 @@ See the [Block API Reference](/library/standard/block/reference) for full declar
       description: 'Declare a custom code entity schema, theme token resolver, and child composer.',
     },
     {
-      name: 'createCodeBlockContribution',
+      name: 'createCodeBlockProviderContribution',
       kind: 'function',
       type: '(definition: CompositeDefinition) => CoreProviderContribution',
       description: 'Bundle a custom definition with all underlying Block dependencies.',

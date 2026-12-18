@@ -99,17 +99,14 @@ const resolveEndpointArrowProviders = (
   arrow: PathColorSource['arrow'],
   context: PathResolveContext,
 ): ReadonlyMap<IRArrowStyle, CanonicalPathArrow> => {
-  /** 按端点声明对象索引的箭头解析结果 */
+  // 按端点声明对象索引的箭头解析结果
   const resolutionMap = new Map<IRArrowStyle, CanonicalPathArrow>();
   for (const endpoint of [arrow?.start, arrow?.end])
     if (endpoint !== undefined) resolutionMap.set(endpoint, resolveArrowMark(endpoint, context));
   return resolutionMap;
 };
 
-/**
- * 为 Stroke 路径补齐缺省填充和描边，并绑定箭头与沿线标记定义
- * @description 不足以绘制的步骤序列返回空绑定表，单个矩形步骤除外
- */
+/** 为 Stroke 路径补齐缺省填充和描边并绑定箭头与沿线标记定义；不足以绘制的步骤序列（单个矩形步骤除外）返回空绑定表 */
 export const resolveStrokePathProviders = <TResolution extends PathResolution>(
   resolution: TResolution,
   context: PathResolveContext,
@@ -125,7 +122,7 @@ export const resolveStrokePathProviders = <TResolution extends PathResolution>(
     return { ...resolution, canonicalPath: path, stroke: { arrowMap: new Map(), markMap: new Map() } };
   }
 
-  /** 按标记声明对象索引的解析结果 */
+  // 按标记声明对象索引的解析结果
   const markMap = new Map<NonNullable<typeof path.marks>[number], CanonicalPathMark>();
   for (const [index, placement] of (path.marks ?? []).entries()) {
     const shape = placement.shape ?? DEFAULT_ARROW_SHAPE;

@@ -22,12 +22,7 @@ export type GridLayoutProps = Omit<GridLayoutOptions, 'children' | 'key'> &
     children?: ReactNode;
   }>;
 
-/**
- * 将 `GridLayout` 的 React 属性转换为 `gridLayoutInputEmbedAdapter` 所需的 `GridLayoutOptions`
- * @param props React 元素上的原始属性对象
- * @param context React 嵌入收集上下文，用于为子项内的匿名嵌入分配稳定标识前缀
- * @returns 剥离 `authoring` 并将 `children` 收集为网格布局子项列表后的 `GridLayoutOptions`
- */
+/** 剥离 `authoring` 并将 `GridLayout` 的 React 属性与子元素收集为 `GridLayoutOptions` */
 const createGridLayoutInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const { authoring: _authoring, children, ...input } = mapReactItemKey(props as GridLayoutProps);
   void _authoring;

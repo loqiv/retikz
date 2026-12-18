@@ -8,10 +8,7 @@ import type { IRPlot, IRPlotMark } from '../schemas';
 
 const markTransformOf = (mark: IRPlotMark): Array<IRDataTransformDeclaration> | undefined => mark.transforms;
 
-/**
- * 按执行顺序收集 transform 管线依赖的外部字段，并返回管线结束后的派生字段集合
- * @description 同一步先读取输入再登记输出，因此 `field === as` 的原位覆盖仍保留源字段；后续步骤读取既有派生字段则不会误入 data.model
- */
+/** 按执行顺序收集 transform 管线依赖的外部字段并返回派生字段集合；同一步先读输入再登记输出，确保原位覆盖保留源字段 */
 const collectTransformPipelineFields = (
   transforms: ReadonlyArray<IRDataTransformDeclaration>,
   initialDerived: ReadonlySet<string>,

@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { ZodType } from 'zod';
 import { toJSONSchema } from 'zod';
 
-import { BuiltinArrowShape, BuiltinShape, BuiltinPatternShape, PatternShapeNameSchema, ShapeNameSchema } from '../src';
+import { BuiltinArrowShape, BuiltinPatternShape, BuiltinShape, ShapeNameSchema } from '../src';
 import { ArrowShapeSchema } from '../src/schemas/path/arrow';
+import { PatternShapeNameSchema } from '../src/schemas/style/paint';
 
 const expectOpenStringSchema = (schema: ZodType, values: ReadonlyArray<string>): void => {
   expect(toJSONSchema(schema)).toMatchObject({

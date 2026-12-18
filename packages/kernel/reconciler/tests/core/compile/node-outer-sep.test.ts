@@ -1,7 +1,7 @@
 import { createBoundaryStore } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { CompiledBoundaryGeometry } from '../../../../core/src';
+import type { CompiledBoundaryGeometry } from '../../../../core/src/compile';
 import type { CompiledNodeLayout } from '../../../../core/src/compile/node';
 import type { ScenePrimitive, TextPrimitive } from '../../../../core/src/contract';
 import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';

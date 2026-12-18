@@ -1,6 +1,6 @@
 import type { IRDetailTable, IRManualTable, IRTableDetailColumn } from '../../schemas';
 import { TABLE_NAMESPACE, TableCellPayloadKind, TableStructureKind, TableType } from '../../schemas';
-import type { InputDetailTableConfig, InputManualTableConfig, InputTableDetailColumn } from './types';
+import type { DetailTableOptions, InputTableDetailColumn, ManualTableOptions } from './types';
 
 /** 将明细列的字符串列头规范化为标量值载荷 */
 const buildDetailColumn = (column: InputTableDetailColumn): IRTableDetailColumn => {
@@ -15,11 +15,11 @@ const buildDetailColumn = (column: InputTableDetailColumn): IRTableDetailColumn 
 
 /**
  * 根据明细表格配置构造独立的明细表格 IR
- * @param input 明细表格作者输入配置，包含外部数据引用与列定义
+ * @param options 明细表格构造选项，包含外部数据引用与列定义
  * @returns 深拷贝后的独立明细表格 IR
  */
-export const createDetailTableIR = (input: InputDetailTableConfig): IRDetailTable => {
-  const { dataReference, model, columns, header, ...root } = input;
+export const createDetailTableIR = (options: DetailTableOptions): IRDetailTable => {
+  const { dataReference, model, columns, header, ...root } = options;
   return {
     namespace: TABLE_NAMESPACE,
     type: TableType.Table,
@@ -38,11 +38,11 @@ export const createDetailTableIR = (input: InputDetailTableConfig): IRDetailTabl
 
 /**
  * 根据手工表格配置构造独立的手工表格 IR
- * @param input 手工表格作者输入配置，包含二维单元格矩阵与可选行类型
+ * @param options 手工表格构造选项，包含二维单元格矩阵与可选行类型
  * @returns 深拷贝后的独立手工表格 IR
  */
-export const createManualTableIR = (input: InputManualTableConfig): IRManualTable => {
-  const { rows, rowKinds, ...root } = input;
+export const createManualTableIR = (options: ManualTableOptions): IRManualTable => {
+  const { rows, rowKinds, ...root } = options;
   return {
     namespace: TABLE_NAMESPACE,
     type: TableType.Table,

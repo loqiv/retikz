@@ -4,12 +4,7 @@ import type { JsonValue } from '@retikz/foundation';
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
 import type { IRChartSource } from '../schemas';
 
-/**
- * 在 Chart Source 中定位导致回归拟合失败的参数路径，并保留底层 Data 错误原因
- * @param source 当前编译的 Chart Source IR
- * @param cause 底层抛出的原始异常
- * @returns 命中拟合参数路径时返回带定位信息的 `RetikzChartError`，否则原样返回 `cause`
- */
+/** 在 Chart Source 中定位导致回归拟合失败的参数路径并包装为 `RetikzChartError`；未命中时原样返回原始异常 */
 export const contextualizeChartFailure = (source: IRChartSource, cause: unknown): unknown => {
   let current = cause;
 

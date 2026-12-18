@@ -33,7 +33,7 @@ Node.displayName = KernelDisplayName.Node;
 
 /** 按普通换行拆 Node 文本，同时保留 display TeX 内部的换行 */
 const splitChildTextLines = (text: string): Array<string> => {
-  /** 判断字符串中的当前位置是否被反斜杠转义 */
+  // 判断字符串中的当前位置是否被反斜杠转义
   const isEscapedAt = (sourceText: string, index: number): boolean => {
     let slashCount = 0;
     for (let cursor = index - 1; cursor >= 0 && sourceText[cursor] === '\\'; cursor -= 1) slashCount += 1;

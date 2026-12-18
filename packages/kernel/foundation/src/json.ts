@@ -107,7 +107,7 @@ const inspectPlainData = (value: unknown, path: string, shouldCloneJson: boolean
   let ancestors: Set<object> | undefined;
   let pathSegments: Array<string | number> | undefined;
 
-  const fail = (reason: string, cause?: unknown): never => {
+  const throwPlainDataError = (reason: string, cause?: unknown): never => {
     const currentPath =
       pathSegments === undefined || pathSegments.length === 0 ? path : appendPropertyPath(path, pathSegments);
     throw new RetikzFoundationError({
@@ -122,13 +122,13 @@ const inspectPlainData = (value: unknown, path: string, shouldCloneJson: boolean
     if (!shouldCloneJson && (input === null || typeof input !== 'object')) return input;
     if (input === null || typeof input === 'string' || typeof input === 'boolean') return input;
     if (typeof input === 'number') {
-      return !Number.isFinite(input) ? fail('must contain only finite JSON numbers', input) : input;
+      return !Number.isFinite(input) ? throwPlainDataError('must contain only finite JSON numbers', input) : input;
     }
 
-    if (typeof input !== 'object') return fail('must be JSON-safe plain data', input);
-    if (ancestors?.has(input)) return fail('must not contain cyclic references', input);
+    if (typeof input !== 'object') return throwPlainDataError('must be JSON-safe plain data', input);
+    if (ancestors?.has(input)) return throwPlainDataError('must not contain cyclic references', input);
     if (Object.getOwnPropertySymbols(input).length > 0) {
-      return fail('must not contain symbol keys', input);
+      return throwPlainDataError('must not contain symbol keys', input);
     }
 
     // 只有继续进入子容器时，当前节点才需要参与后代的循环检测
@@ -137,12 +137,12 @@ const inspectPlainData = (value: unknown, path: string, shouldCloneJson: boolean
     try {
       if (Array.isArray(input)) {
         if (Object.getPrototypeOf(input) !== Array.prototype) {
-          return fail('must contain only plain objects and arrays', input);
+          return throwPlainDataError('must contain only plain objects and arrays', input);
         }
 
         const propertyNames = Object.getOwnPropertyNames(input);
         if (propertyNames.length !== input.length + 1) {
-          return fail('must not contain sparse items or extra array properties', input);
+          return throwPlainDataError('must not contain sparse items or extra array properties', input);
         }
 
         const output: Array<unknown> | undefined = shouldCloneJson ? new Array<unknown>(input.length) : undefined;
@@ -152,7 +152,7 @@ const inspectPlainData = (value: unknown, path: string, shouldCloneJson: boolean
           if (descriptor === undefined || !descriptor.enumerable || !('value' in descriptor)) {
             pathSegments ??= [];
             pathSegments.push(index);
-            return fail('must be an enumerable JSON data item', input);
+            return throwPlainDataError('must be an enumerable JSON data item', input);
           }
 
           let inspected: unknown = descriptor.value;
@@ -183,7 +183,7 @@ const inspectPlainData = (value: unknown, path: string, shouldCloneJson: boolean
 
       const prototype = Object.getPrototypeOf(input);
       if (prototype !== Object.prototype && prototype !== null) {
-        return fail('must contain only plain objects and arrays', input);
+        return throwPlainDataError('must contain only plain objects and arrays', input);
       }
 
       // 写入前移除原型，保留 null 原型语义，同时允许 V8 使用快速属性存储
@@ -194,7 +194,7 @@ const inspectPlainData = (value: unknown, path: string, shouldCloneJson: boolean
         if (descriptor === undefined || !descriptor.enumerable || !('value' in descriptor)) {
           pathSegments ??= [];
           pathSegments.push(key);
-          return fail('must be an enumerable JSON data property', input);
+          return throwPlainDataError('must be an enumerable JSON data property', input);
         }
 
         let inspected: unknown = descriptor.value;

@@ -34,12 +34,7 @@ const ContourShapeParamsSchema = strictObject({
  */
 export type ContourShapeParams = ZodInfer<typeof ContourShapeParamsSchema>;
 
-/**
- * 将输入顶点平移到以轴对齐包围盒中心为原点的局部坐标系
- * @param params 轮廓形状参数
- * @returns 居中后的局部顶点坐标数组
- * @throws {RetikzExtensionError} 当 `points` 为空而无法计算包围盒时抛出
- */
+/** 将输入顶点平移到以轴对齐包围盒中心为原点的局部坐标系，`points` 为空时抛出 `GeometryInvalid` 错误 */
 const centeredPoints = (params: ContourShapeParams): Array<Position> => {
   // 计算点集轴对齐包围盒的中心
   const aabbCenterOf = (points: Array<Position>): Position => {
@@ -59,12 +54,7 @@ const centeredPoints = (params: ContourShapeParams): Array<Position> => {
   return params.points.map(pointValue => vector2.sub(pointValue, center));
 };
 
-/**
- * 将居中后的轮廓顶点变换到节点所在的世界坐标系
- * @param rect 节点的中心包围盒与旋转变换信息
- * @param params 轮廓形状参数
- * @returns 世界坐标系下的闭合轮廓顶点数组
- */
+/** 将居中后的轮廓顶点变换到节点所在的世界坐标系 */
 const worldVertices = (rect: CenteredBox, params: ContourShapeParams): Array<Position> =>
   centeredPoints(params).map(vertex => localToWorld(rect, vertex));
 

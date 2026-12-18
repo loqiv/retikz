@@ -61,10 +61,7 @@ type RetikzLaneErrorOptions = RetikzErrorOptions<RetikzLaneErrorCode, RetikzLane
 
 /** `@retikz/lane` 抛出的统一结构化错误 */
 export class RetikzLaneError extends RetikzError<RetikzLaneErrorCode, RetikzLaneErrorDetails> {
-  /**
-   * 创建 Lane 结构化错误实例
-   * @param options 错误码、描述消息及可选诊断详情
-   */
+  /** 创建 Lane 结构化错误实例 */
   constructor(options: RetikzLaneErrorOptions) {
     super(options);
   }

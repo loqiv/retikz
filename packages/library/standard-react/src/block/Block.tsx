@@ -74,11 +74,7 @@ Part.createInputEmbedProps = (props, context: ReactInputEmbedContext) =>
 
 const builders = createBlockBuilders((part: BlockPart<ReactNode>) => <Part part={part} />);
 
-/**
- * 递归展开 React `Fragment` 并按声明顺序收集其中的有效 React 元素，忽略纯文本与空节点
- * @param children 区域组件传入的 React 子节点
- * @returns 扁平化后的有效 React 元素数组
- */
+/** 递归展开 React `Fragment` 并按声明顺序收集有效 React 元素，忽略纯文本与空节点 */
 const collectDrawings = (children: ReactNode): Array<ReactNode> => {
   const result: Array<ReactNode> = [];
   Children.forEach(children, child => {
@@ -90,12 +86,7 @@ const collectDrawings = (children: ReactNode): Array<ReactNode> => {
   return result;
 };
 
-/**
- * 将区域组件属性中的 React `children` 规范化为已展开 `Fragment` 的有序元素数组，供底层 Block 构建器消费
- * @template TProps 区域类组件的属性类型
- * @param props 区域组件接收到的原始属性对象
- * @returns 替换 `children` 为有序元素数组后的属性对象；未传入 `children` 时省略该字段
- */
+/** 将区域组件属性中的 React `children` 展开为有序元素数组，未传入 `children` 时省略该字段 */
 const convertRegionProps = <TProps extends BlockProps>(props: TProps) => {
   const { children, ...rest } = mapReactItemKey(props);
   return children === undefined ? rest : { ...rest, children: collectDrawings(children) };

@@ -46,15 +46,7 @@ type GridPlacementOptions = Readonly<{
   overlap: GridOverlap;
 }>;
 
-/**
- * 计算单轴放置区域的结束轨道索引，并在相加前校验不超出单轴轨道上限
- * @param start 零基起始轨道索引
- * @param span 正整数轨道跨度
- * @param axis 当前校验的轨道轴方向
- * @param key 子项标识，用于构造错误信息
- * @returns 结束轨道索引（不含）
- * @throws 当起始索引与跨度之和超出 `LAYOUT_MAX_TRACKS_PER_AXIS` 时抛出 `RetikzLayoutError`（错误码 `PlacementInvalid`）
- */
+/** 计算单轴放置区域的结束轨道索引（不含），超出 `LAYOUT_MAX_TRACKS_PER_AXIS` 时抛出 `PlacementInvalid` 错误 */
 const guardedEnd = (start: number, span: number, axis: 'column' | 'row', key: string): number => {
   if (start > LAYOUT_MAX_TRACKS_PER_AXIS - span) {
     throw new RetikzLayoutError({
@@ -67,14 +59,7 @@ const guardedEnd = (start: number, span: number, axis: 'column' | 'row', key: st
   return start + span;
 };
 
-/**
- * 求解网格子项的最终行列位置与跨度
- * @description 求解分三个阶段顺序执行：先登记行列起点均已显式指定的子项，再放置仅指定单轴起点的子项，最后按非紧凑游标沿自动流向放置完全自动定位的子项，并在需要时扩展隐式轨道数量
- * @param items 按作者顺序排列的待放置网格子项摘要
- * @param options 显式轨道数量、自动放置流向与显式重叠策略配置
- * @returns 包含最终列数、行数以及按作者顺序排列的子项放置结果
- * @throws 当显式定位子项在禁止重叠策略下发生冲突，或任意子项的轨道范围超出 `LAYOUT_MAX_TRACKS_PER_AXIS` 时抛出 `RetikzLayoutError`（错误码 `PlacementInvalid`）
- */
+/** 分三阶段（双显式、单显式、自动流游标）求解网格子项的行列位置与隐式轨道维度。禁止重叠时冲突或超轨道上限抛出 `PlacementInvalid` 错误 */
 export const assignGridCells = (
   items: ReadonlyArray<GridPlacementItem>,
   options: GridPlacementOptions,

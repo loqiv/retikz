@@ -145,13 +145,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
     return scope.scopeId;
   }
 
-  /**
-   * 在已挂载的作者树上准备一批更新，不提交或发布中间结果
-   * @description 先顺序编辑候选声明和索引，再统一调度编译；编辑或编译失败时回滚本批候选状态
-   * @param input 按顺序应用的增删改操作，后续操作基于前序操作形成的候选结构寻址
-   * @param forceFull 是否强制计算全部作者条目并禁用旧阶段产物复用，默认 false
-   * @returns 编译快照及事务控制；commit 切换状态但保留恢复依据，finish 最终确认，rollback 放弃或恢复
-   */
+  /** 在已挂载作者树上按序编辑候选声明并调度编译，不提交或发布中间结果；`forceFull` 可强制全量重算，失败时回滚候选状态，返回带 `commit` / `finish` / `rollback` 的事务控制 */
   prepareUpdate(input: WeaveBatch, forceFull = false, revision?: number): WeavePreparedUpdate<TComposite> {
     const persistent = this.state.persistent;
     const completed = persistent.completed;
@@ -160,7 +154,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
     if (this.state.batch !== undefined)
       throw new RetikzReconcilerError(RetikzReconcilerErrorCode.Contract, 'Weave tree already has a candidate');
 
-    /** 将本批输入、事务和强制全量策略保存到活动状态，供无参 execute 统一读取 */
+    // 将本批输入、事务和强制全量策略保存到活动状态，供无参 execute 统一读取
     const batch = createWeaveBatchState(persistent, true, forceFull);
     this.state.batch = batch;
     const { transaction, editor, tracker } = batch;
@@ -170,7 +164,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       let modified = false;
       const changedNames = new Set<string>();
 
-      /** 此处只编辑声明，不编译图元；每步同步候选输入和索引，保证后续操作看到最新结构 */
+      // 此处只编辑声明，不编译图元；每步同步候选输入和索引，保证后续操作看到最新结构
       for (const patch of input.patched) {
         const changes = editor.applyPatch(
           patch,
@@ -181,7 +175,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
         batch.indexesChanged ||= changes.indexesChanged;
         const addresses = batch.addresses!;
 
-        /** 名称或结构变化时刷新派生索引；路径移动也标记失效，避免复用旧声明位置相关的产物 */
+        // 名称或结构变化时刷新派生索引；路径移动也标记失效，避免复用旧声明位置相关的产物
         if (changes.indexesChanged)
           batch.addresses = new WeaveAddressIndex(
             persistent.root,
@@ -194,7 +188,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
           );
         if (changes.indexesChanged) editor.refreshIndexes(changes, batch.addresses!);
 
-        /** 登记新增身份和直接变化，暂不展开消费者依赖闭包，实际传播留给编译时的读取检查 */
+        // 登记新增身份和直接变化，暂不展开消费者依赖闭包，实际传播留给编译时的读取检查
         for (const name of changes.names) changedNames.add(name);
         for (const entry of changes.insertedEntries) tracker.registerEntryBinding(entry);
         for (const entry of [...changes.changedEntries, ...changes.insertedEntries, ...changes.removedEntries]) {
@@ -202,7 +196,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
           tracker.invalidateEntry(entry);
         }
 
-        /** 移除列表按父先子后排列，逆序断开依赖并剔除待提交项，保留旧树的结构回滚依据 */
+        // 移除列表按父先子后排列，逆序断开依赖并剔除待提交项，保留旧树的结构回滚依据
         for (let index = changes.removedEntries.length - 1; index >= 0; index--) {
           const entry = changes.removedEntries[index];
           tracker.detachEntryDependencies(entry);
@@ -211,7 +205,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
         modified = true;
       }
 
-      /** 全部编辑结束后比较最终名称绑定，连同旧的未命中订阅一起检查，忽略批次中的临时改名 */
+      // 全部编辑结束后比较最终名称绑定，连同旧的未命中订阅一起检查，忽略批次中的临时改名
       if (batch.indexesChanged)
         tracker.invalidateBindings(changedNames, entry => {
           if (entry.current === null || !batch.addresses!.paths.has(entry)) return false;
@@ -234,7 +228,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
           });
         });
 
-      /** 没有声明编辑且未强制全量时沿用已有快照，否则只在此统一启动一次编译调度 */
+      // 没有声明编辑且未强制全量时沿用已有快照，否则只在此统一启动一次编译调度
       let publication: PreparedWeaveSceneOutput | undefined;
       let prepared = { ...completed, visited: 0 };
       if (modified || forceFull) {
@@ -243,7 +237,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
         prepared = { visited: batch.visited, compilation: output.compilation };
       }
 
-      /** commit 后仍可恢复；只有发布成功后的 finish 才保存本批输入、索引和结果并释放候选 */
+      // commit 后仍可恢复；只有发布成功后的 finish 才保存本批输入、索引和结果并释放候选
       let closed = false;
       return {
         ...prepared,
@@ -274,11 +268,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
     }
   }
 
-  /**
-   * 组织当前候选批次的编译并返回尚未提交的 Scene 快照
-   * @description 从活动批次读取挂载或更新状态及 forceFull 策略，准备作者树、任务与复用资格，
-   * 委托调度器推进实际计算，并通过回调回写候选缓存、输出贡献和依赖；本方法不提交或发布结果
-   */
+  /** 组织当前活动候选批次的编译并委托调度器推进计算，通过回调回写候选缓存、输出贡献和依赖，返回尚未提交的 Scene 快照 */
   private execute(
     revision?: number,
     changedOutputs = new Set<WeaveEntry>(),
@@ -311,7 +301,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
         : { capture: items => output.bindContribution(items, outputTracker) };
     }
 
-    /** 建立作者条目、继承上下文与名称索引，不展开 Composite 生成树，也不执行图元计算 */
+    // 建立作者条目、继承上下文与名称索引，不展开 Composite 生成树，也不执行图元计算
     const visit = (
       children: ReadonlyArray<IRChild>,
       parent: WeaveRoot | WeaveScopeEntry,
@@ -348,7 +338,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       }
     };
 
-    /** 仅首轮挂载需要从输入建立作者树；更新直接沿用前序操作已经编辑好的候选树和索引 */
+    // 仅首轮挂载需要从输入建立作者树；更新直接沿用前序操作已经编辑好的候选树和索引
     if (!batch.updating)
       visit(
         batch.source.children,
@@ -361,7 +351,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
     batch.addresses ??= new WeaveAddressIndex(root, transaction);
     const { paths } = batch.addresses;
 
-    /** 将读取路径归属到最近的作者条目；别名和 Composite 生成内容不另建条目身份 */
+    // 将读取路径归属到最近的作者条目；别名和 Composite 生成内容不另建条目身份
     const findProducer = (path: PropertyPath): WeaveEntry | undefined => {
       // ⚡沿候选作者树读取直接子项，无需序列化路径或维护反向索引
       let parent: WeaveRoot | WeaveScopeEntry = root;
@@ -378,7 +368,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       return producer;
     };
 
-    /** 将现场名称读取投影为依赖记录；只有未携带生产者身份时才从声明路径定位 */
+    // 将现场名称读取投影为依赖记录；只有未携带生产者身份时才从声明路径定位
     const toCompileRead = ({ name, kind, entry }: WeaveReferenceRead): WeaveCompileRead => {
       if (entry === undefined) return { name, kind, state: 'missing', binding: undefined };
       return {
@@ -392,10 +382,10 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       };
     };
 
-    /** 按作者身份去重实际计算计数，避免同一条目的多个阶段重复增加 visited */
+    // 按作者身份去重实际计算计数，避免同一条目的多个阶段重复增加 visited
     const counted = new Set<WeaveEntry>();
 
-    /** 分别保存缓存和条目读取事实，再重建实际依赖；仅更新输出诊断时显式沿用旧读取数组 */
+    // 分别保存缓存和条目读取事实，再重建实际依赖；仅更新输出诊断时显式沿用旧读取数组
     const recordComputed: WeaveExecutionContext['recordComputed'] = (entry, metadata, reused, referenceReads) => {
       if (output) changedOutputs.add(entry);
       if (!reused && !counted.has(entry)) {
@@ -408,7 +398,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       tracker.updateEntryReadDependencies(entry, referenceReads.map(toCompileRead), metadata.diagnostics);
     };
 
-    /** 保存局部输出与独立的条目读取事实；Composite 在此补记分阶段依赖和计算计数 */
+    // 保存局部输出与独立的条目读取事实；Composite 在此补记分阶段依赖和计算计数
     const writeContribution = (
       entry: WeaveEntry,
       contribution: WeaveContribution,
@@ -430,12 +420,12 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       tracker.updateEntryReadDependencies(entry, referenceReads.map(toCompileRead), contribution.diagnostics);
     };
 
-    /** ⚡调度期间作者身份稳定，直接按条目寻址而不序列化声明路径 */
+    // ⚡调度期间作者身份稳定，直接按条目寻址而不序列化声明路径
     const retained = new Map<WeaveEntry, WeaveContribution>();
-    /** 待计算或待验证的声明，进入此集合不代表其全部阶段都需要重算 */
+    // 待计算或待验证的声明，进入此集合不代表其全部阶段都需要重算
     const pending = new Map<WeaveEntry, WeaveUpdateRequest>();
 
-    /** 首轮及 full 选择全部作者条目，auto 仅选择已登记变化 */
+    // 首轮及 full 选择全部作者条目，auto 仅选择已登记变化
     const requested = !batch.updating || batch.forceFull ? paths.keys() : tracker.requestedEntries;
     for (const entry of requested) {
       const state = transaction.readState(entry);
@@ -453,7 +443,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
         },
       };
 
-      /** Scope 需要等待子布局再确认包络；其他元素可保留清洁贡献或交由调度器进一步核对 */
+      // Scope 需要等待子布局再确认包络；其他元素可保留清洁贡献或交由调度器进一步核对
       if (entry.type === 'scope') {
         pending.set(entry, request);
       } else if (!affected && contribution !== undefined && contribution.diagnostics.length === 0)
@@ -461,7 +451,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       else pending.set(entry, request);
     }
 
-    /** 调度器通过这些能力读取候选状态并回写结果，不在此切换已提交状态槽 */
+    // 调度器通过这些能力读取候选状态并回写结果，不在此切换已提交状态槽
     const context: WeaveExecutionContext = {
       shouldCaptureProvenance: this.context.execution.shouldCaptureProvenance === true,
       capture:
@@ -498,7 +488,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       names: batch.addresses.names,
     };
 
-    /** 首轮、full 与 auto 共用调度器；仅 auto 可复用与当前声明位置兼容的阶段产物 */
+    // 首轮、full 与 auto 共用调度器；仅 auto 可复用与当前声明位置兼容的阶段产物
     const compilation = executeWeaveCompilation<TComposite>(context, {
       canReuse: entry => {
         if (
@@ -529,7 +519,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       pending,
     });
 
-    /** 挂载或声明索引变化后补齐 Scope 对子布局的聚合依赖，仅属性更新时沿用既有结构依赖 */
+    // 挂载或声明索引变化后补齐 Scope 对子布局的聚合依赖，仅属性更新时沿用既有结构依赖
     if (!batch.updating || batch.indexesChanged)
       for (const entry of batch.updating ? tracker.requestedEntries : transaction.readState(root).scopeIds.values()) {
         if (entry.type === 'scope') tracker.updateScopeLayoutDependencies(entry);

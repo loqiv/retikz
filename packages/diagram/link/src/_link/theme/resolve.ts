@@ -119,14 +119,7 @@ const resolveLinkThemeText = (slice: IRLinkDefaultsPresentationText | undefined)
   ...(slice?.layout?.maxTextWidth === undefined ? {} : { maxTextWidth: slice.layout.maxTextWidth }),
 });
 
-/**
- * 按内置 Neutral 基线、已注册命名主题与实例内联默认配置的顺序解析完整 Diagram 主题
- * @param theme 当前生效的完整 Core Theme
- * @param styles 按名称索引的 Diagram 主题定义注册表
- * @param inline 可选的实例级 `defaultLink` 覆盖
- * @returns 冻结的完整 Diagram 主题配置
- * @throws {RetikzLinkError} 命名主题未注册时抛出 `LINK_PROVIDER_DEFINITION_NOT_REGISTERED`；主题回调失败时抛出 `LINK_PROVIDER_DEFINITION_CALLBACK_FAILED`
- */
+/** 按内置 Neutral 基线、已注册命名主题与实例内联默认配置顺序解析冻结的完整 Diagram 主题。命名主题未注册或解析回调失败时抛出 `RetikzLinkError` */
 export const resolveLinkTheme = (
   theme: CanonicalTheme,
   styles: ReadonlyMap<string, LinkThemeDefinition>,
@@ -164,12 +157,7 @@ const mergePresentationTextOverride = (
   };
 };
 
-/**
- * 将单个标题或说明文本区的局部样式与排版覆盖合并到主题基线外观中
- * @param text 实例级标题或说明文本区配置
- * @param appearance 主题解析得到的基线文字外观
- * @returns 最终用于渲染该文本区的文字外观
- */
+/** 将单个标题或说明文本区的局部样式与排版覆盖合并到主题基线外观中 */
 export const mergeLinkPresentationTextAppearance = (
   text: IRLinkPresentationText,
   appearance: CanonicalLinkTextAppearance,

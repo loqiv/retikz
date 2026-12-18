@@ -117,11 +117,7 @@ const buildConicGradient = (spec: Extract<IRPaint, { kind: 'conicGradient' }>, i
   };
 };
 
-/**
- * 物化已解析 pattern tile（emit-in-compile 产物）成 `<pattern>` SvgNode
- * @description 宽高 = `tile.size`、`patternUnits=userSpaceOnUse`（tile 固定 user units）、可选整体旋转；
- *   `tile.motif`（`ScenePrimitive[]`）复用 `buildMarkerPrim` 物化（contextStroke → context-stroke）
- */
+/** 将已解析 pattern tile 物化为 `userSpaceOnUse` 的 `<pattern>` 节点（含尺寸与可选旋转），并复用 `buildPrimitive` 物化 `tile.motif` */
 const buildPatternTile = (tile: CompiledPatternTile, id: string, context: SvgPrimitiveBuildContext): SvgNode => ({
   tag: 'pattern',
   attrs: compact({

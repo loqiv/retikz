@@ -2,10 +2,10 @@ import type { AnyCompositeDefinition } from '@retikz/core';
 import type { Datasets } from '@retikz/data';
 import type { ValueOf } from '@retikz/foundation';
 import type {
+  DetailTableOptions,
   IRCustomTable,
   IRTable,
-  InputDetailTableConfig,
-  InputManualTableConfig,
+  ManualTableOptions,
   PreparedTableData,
   TablesLoweringOptions,
 } from '@retikz/table';
@@ -28,7 +28,7 @@ export type InputDetailTable = Readonly<{
   /** 标识明细表格作者输入 */
   kind: typeof InputTableKind.Detail;
   /** 明细表格结构与呈现配置 */
-  input: InputDetailTableConfig;
+  input: DetailTableOptions;
 }>;
 
 /** 手工表格的无框架作者输入 */
@@ -36,7 +36,7 @@ export type InputManualTable = Readonly<{
   /** 标识手工表格作者输入 */
   kind: typeof InputTableKind.Manual;
   /** 手工声明行列与单元格的配置 */
-  input: InputManualTableConfig;
+  input: ManualTableOptions;
 }>;
 
 /** 自定义结构表格的无框架作者输入 */

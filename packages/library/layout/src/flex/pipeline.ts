@@ -28,7 +28,7 @@ import {
   boundedAxisProposal,
   compensatedLayoutSum,
   contentRectOf,
-  createEffectiveLayoutItems,
+  createKeyedLayoutItems,
   createLayoutContributionResult,
   exactAxisProposal,
   finalizeLayoutResult,
@@ -188,7 +188,7 @@ const calculateFlexAllocation = <TResult extends ItemGeometry>(node: FlexGroup, 
       ]),
     ],
     () =>
-      createEffectiveLayoutItems(node.children).map((authored, sourceIndex): MeasuredFlexItem => {
+      createKeyedLayoutItems(node.children).map((authored, sourceIndex): MeasuredFlexItem => {
         const crossMargins = crossMarginsOf(authored.margin, axes.cross);
         const alignment = authored.alignSelf ?? node.alignItems;
         const stretchedCrossSize =

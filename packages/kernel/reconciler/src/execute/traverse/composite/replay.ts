@@ -36,10 +36,7 @@ const replayOccurrence = (
   ],
 });
 
-/**
- * 将选中试编译的全部贡献提交到当前输出帧
- * @description 消费已通过输出预检的重放事务，应用放置变换与裁剪，同步提交图元、引用几何、边界、资源、诊断及领域产物。继承默认值或主题变化时重新生成事务
- */
+/** 消费已预检的重放事务并应用放置变换与裁剪，同步提交图元、引用几何、边界、资源、诊断及领域产物；继承默认值或主题不匹配时抛出契约错误 */
 export const commitCompositeReplay = (
   { execution, prepared: preparedOutputs }: Pick<CompositeOutputContext, 'execution' | 'prepared'>,
   output: Extract<CompositeRuntimeOutputChild, { kind: 'replay' }>,
@@ -48,7 +45,7 @@ export const commitCompositeReplay = (
 ): void => {
   const { replay: token, wrapper } = output;
   const { frame, parentOccurrence: occurrence, semanticOwner, authoredPreliminaryTransforms } = target;
-  /** 读取输出预检已准备的事务与裁剪路径，缺失表示内部调用顺序错误 */
+  // 读取输出预检已准备的事务与裁剪路径，缺失表示内部调用顺序错误
   const prepared = preparedOutputs.replays.get(token);
   if (prepared === undefined) throw createExecutionInvariantError('internal: replay was not preflighted before commit');
 
@@ -76,7 +73,7 @@ export const commitCompositeReplay = (
       },
       transaction.nestedIds ?? new Map(),
     );
-  /** 导入试算资源并登记放置裁剪；重新生成事务时已应用的 Scope 变换不再重复计入 */
+  // 导入试算资源并登记放置裁剪；重新生成事务时已应用的 Scope 变换不再重复计入
   const transforms = wrapper?.transforms;
   const authoredPreliminary = transaction.scopeChainApplied ? undefined : authoredPreliminaryTransforms;
   if (transaction.resources.paints.length || transaction.resources.clips.length)
@@ -91,7 +88,7 @@ export const commitCompositeReplay = (
       ? undefined
       : execution.runtime.state.workspace.clipRegistry.registerPath(wrapperClipPath);
 
-  /** 启用来源追踪时，为重放图元建立当前输出位置的来源关联 */
+  // 启用来源追踪时，为重放图元建立当前输出位置的来源关联
   const hasWrapper = (transforms !== undefined && transforms.length > 0) || wrapperClipRef !== undefined;
   const rootPaintOnly = frame.context.paintOnly === true ? true : undefined;
   const rootPointerEvents = frame.context.pointerEvents;
@@ -111,7 +108,7 @@ export const commitCompositeReplay = (
     );
   }
 
-  /** 用 group 外壳应用放置变换和裁剪，复用内部图元并准备本次输出贡献 */
+  // 用 group 外壳应用放置变换和裁剪，复用内部图元并准备本次输出贡献
   const committedPrimitives = hasWrapper
     ? applyPrimitiveParticipation(
         replayedPrimitives.map((primitive): ScenePrimitive => {
@@ -143,7 +140,7 @@ export const commitCompositeReplay = (
     );
   }
 
-  /** 将警告与领域产物重定位到最终重放位置，保留试算子树内部的展开后缀 */
+  // 将警告与领域产物重定位到最终重放位置，保留试算子树内部的展开后缀
   for (const warning of transaction.warnings) {
     execution.runtime.state.workspace.diagnosticCollector.collect(
       replaceCompileWarningOccurrence(
@@ -153,9 +150,9 @@ export const commitCompositeReplay = (
     );
   }
 
-  /** 将内部引用几何同步到放置后的位置，保持几何查询与图元呈现一致 */
+  // 将内部引用几何同步到放置后的位置，保持几何查询与图元呈现一致
   if (!frame.context.skipGeometries && (!frame.context.paintOnly || frame.context.collectPaintGeometry)) {
-    // 收集端只读取这些数组；坐标系未变时直接交付局部结果。
+    // 收集端只读取这些数组；坐标系未变时直接交付局部结果
     if (!transforms?.length) contribution.geometries = transaction.geometries;
     else if (transaction.geometries.length) {
       const projection = execution.runtime.state.execution.scopeTransformComposer.compose(transforms);
@@ -169,7 +166,7 @@ export const commitCompositeReplay = (
     return;
   }
 
-  /** 将试算注册的名称投影到最终引用坐标系并提交，同一几何的多个名称共享投影结果 */
+  // 将试算注册的名称投影到最终引用坐标系并提交，同一几何的多个名称共享投影结果
   if (transaction.namespaceChanges.length) {
     const namespaceParentChain =
       authoredPreliminary === undefined
@@ -198,7 +195,7 @@ export const commitCompositeReplay = (
     }
   }
 
-  /** 无放置裁剪时直接变换已有视觉边界；有裁剪时从最终图元重新计算可见包络 */
+  // 无放置裁剪时直接变换已有视觉边界；有裁剪时从最终图元重新计算可见包络
   if (!frame.context.skipBounds) {
     if (wrapperClipRef === undefined) {
       if (!transforms?.length) contribution.bounds = transaction.bounds;
@@ -229,7 +226,7 @@ export const commitCompositeReplay = (
     }
   }
 
-  /** 布局占用只应用放置变换，不随视觉裁剪缩减，并跳过无需向父级传播的贡献 */
+  // 布局占用只应用放置变换，不随视觉裁剪缩减，并跳过无需向父级传播的贡献
   if (frame.context.layout?.shouldSkipAllocation !== true && transaction.allocations.length > 0) {
     // 子树收尾时已剔除不传播的占位。
     if (!transforms?.length) contribution.allocations = transaction.allocations;
@@ -254,6 +251,6 @@ export const commitCompositeReplay = (
     }
   }
 
-  /** 将整理后的图元、几何、边界和领域产物汇入当前输出帧 */
+  // 将整理后的图元、几何、边界和领域产物汇入当前输出帧
   execution.host.acceptContribution(frame, contribution);
 };

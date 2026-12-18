@@ -16,10 +16,8 @@ import {
 import type {
   GroupPrimitive,
   CanonicalScope,
-  CompiledBoundaryGeometry,
   CompiledNode,
   CanonicalNode,
-  CompileBounds,
   ScenePrimitive,
   SceneResources,
   CompiledPath,
@@ -28,12 +26,12 @@ import type {
   IRCoordinate,
   IRNode,
   IRPathBase,
-  InputScopeCompile,
   ScopePlacementPreparation,
   CanonicalScopeInheritance,
 } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 
+import type { CompileBounds, CompiledBoundaryGeometry, InputScopeCompile } from '../../../core/src/compile';
 import type { WeaveElementRuntime } from './atomic-runtime';
 
 /** 测试夹具将原子绘制结果与当前测试工作区的资源和排序值放在一起 */

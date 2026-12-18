@@ -3,7 +3,7 @@ import { pathClipProvider } from '@retikz/extension';
 import type { PropertyPath } from '@retikz/foundation';
 import { flexLayoutProvider, gridLayoutProvider } from '@retikz/layout';
 import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
-import { blockProviders, createBlock, createBlockBuilders, mapBlockChildren } from '@retikz/standard/block';
+import { blockProviders, createBlockPart, createBlockBuilders, mapBlockChildren } from '@retikz/standard/block';
 import type { BlockPart } from '@retikz/standard/block';
 import { RetikzStandardError, RetikzStandardErrorCode, surfaceProvider } from '@retikz/standard/presentation';
 import { embed } from '@retikz/vanilla';
@@ -24,13 +24,7 @@ const STATIC_BLOCK_PROVIDER_DEPENDENCIES = {
  */
 export const blockInputEmbedAdapter: InputEmbedAdapter<BlockPart<InputChild>> = {
   kind: `${STANDARD_NAMESPACE}.${StandardType.Block}`,
-  /**
-   * 将单个 Block 部件及其槽位内的 Vanilla 子图元下沉为 Standard Block 节点与依赖集合
-   * @param part 待下沉的 Block 结构部件，可包含嵌套的 Vanilla 子图元
-   * @param context 宿主场景归一化上下文，必须提供 `normalizeChildren` 用于递归转换槽位子内容
-   * @returns 包含持久化 Block 节点、合并后的 provider 依赖、重映射后的运行时输入绑定与作者位置的结果
-   * @throws 当 `context.normalizeChildren` 未提供时抛出 `RetikzStandardError`（错误码 `AuthoringInvalid`）
-   */
+  /** 将单个 Block 部件及其槽位内的 Vanilla 子图元下沉为 Standard Block 节点与依赖集合；缺少 `context.normalizeChildren` 时抛出 `AuthoringInvalid` 错误 */
   lower(part, context) {
     if (!context.normalizeChildren) {
       throw new RetikzStandardError({
@@ -48,7 +42,7 @@ export const blockInputEmbedAdapter: InputEmbedAdapter<BlockPart<InputChild>> = 
     });
 
     if (children.length === 0) {
-      const emptyNode = createBlock(
+      const emptyNode = createBlockPart(
         mapBlockChildren(slots, (): IRChild => {
           throw new RetikzStandardError({
             code: RetikzStandardErrorCode.AuthoringInvalid,
@@ -64,7 +58,7 @@ export const blockInputEmbedAdapter: InputEmbedAdapter<BlockPart<InputChild>> = 
     }
 
     const normalized = context.normalizeChildren(children);
-    const node = createBlock(mapBlockChildren(slots, index => normalized.children[index]));
+    const node = createBlockPart(mapBlockChildren(slots, index => normalized.children[index]));
     const childRoots = normalized.providerDependencies.roots;
     const childProviders = normalized.providerDependencies.providers;
 

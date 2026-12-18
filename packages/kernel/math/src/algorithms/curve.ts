@@ -129,21 +129,14 @@ export type CurveParameterAtDistanceOptions = CurveApproximationOptions & {
 
 type CurveArcSegment = Extract<CurveSegment, { kind: 'arc' | 'ellipseArc' }>;
 
-/**
- * 计算 centripetal Catmull-Rom 的相邻 knot 参数间距
- * @remarks 复杂度：时间 O(1)，空间 O(1)；重合 knot 回退到 epsilon，避免后续切线计算除零
- */
+/** 计算向心 Catmull-Rom 的相邻节点参数间距，重合节点回退到 `DEFAULT_EPSILON` 避免除零 */
 const centripetalKnotSpacing = (a: Position, b: Position): number => {
   const distance = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const spacing = Math.sqrt(distance);
   return spacing < DEFAULT_EPSILON ? DEFAULT_EPSILON : spacing;
 };
 
-/**
- * centripetal Catmull-Rom（α=0.5）穿过 knots → 三次贝塞尔段链
- * @description 输入不足 2 个 knot 时返回空数组；每段终点严格命中下一个 knot
- * @remarks 复杂度：时间 O(n)，空间 O(n)，n 为 knot 数
- */
+/** 将控制点序列转为向心 Catmull-Rom（α=0.5）三次贝塞尔段链，少于 2 点返回空数组且每段终点命中下一节点 */
 const catmullRomToCubic = (knots: Array<Position>, tension: number): Array<CubicSegment> => {
   const n = knots.length;
   if (n < 2) return [];

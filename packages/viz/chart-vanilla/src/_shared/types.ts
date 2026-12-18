@@ -4,10 +4,7 @@ import type { Datasets } from '@retikz/data';
 import type { PreparedPlotData, PlotsLoweringOptions } from '@retikz/plot';
 import type { InputPlotPanel } from '@retikz/plot-vanilla';
 
-/**
- * adapter 内部规范化后用于依赖组装的运行时输入
- * @template TSource 当前 chartType 的精确 Chart Source IR 类型
- */
+/** adapter 内部规范化后用于依赖组装的运行时输入 */
 export type InputChartRuntime<TSource extends IRChartSource = IRChartSource> = Readonly<{
   /** 已由精确 normalizer 组装的 Chart Source IR */
   source: TSource;

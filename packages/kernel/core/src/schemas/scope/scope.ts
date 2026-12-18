@@ -102,9 +102,6 @@ export const ScopeSchema = strictObject({
 /** Scope 锚点定位允许的闭合目标 */
 export type IRScopePositionTarget = ZodInput<typeof ScopePositionTargetSchema>;
 
-/** Scope 最终锚点对齐放置 */
-export type IRScopeAnchorPosition = ZodInput<typeof ScopeAnchorPositionSchema>;
-
 /** Scope 原点位置或最终锚点对齐 */
 export type IRScopePosition = ZodInput<typeof ScopePositionSchema>;
 

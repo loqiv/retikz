@@ -9,7 +9,7 @@ import type {
   TextLayoutContext,
 } from './types';
 
-/** 最终前缀的行槽只由实际可见的文字与公式决定。 */
+/** 最终前缀的行槽只由实际可见的文字与公式决定 */
 const measureVisiblePieces = (
   pieces: Array<InlinePiece>,
   width: number,
@@ -31,7 +31,7 @@ const measureVisiblePieces = (
   return { width, pieces: visible, ascent, descent };
 };
 
-/** 在字素与公式边界上寻找最终排版仍能容纳的最长前缀。 */
+/** 在字素与公式边界上寻找最终排版仍能容纳的最长前缀 */
 const fitPrefix = (
   layout: CompiledTextLineLayout,
   source: TextContentLine,
@@ -53,8 +53,8 @@ const fitPrefix = (
   };
   const markerWidth = marker ? resolveTextMetrics(context.measureText(marker, font)).width : 0;
   const text = layout.pieces.map(piece => (piece.kind === 'math' ? '\u0000' : piece.text)).join('');
-  // 从最长边界向前寻找：字距或宿主测量可能导致前缀宽度不单调。
-  // piece.x 是其完整前缀宽度；每个候选只需重新测量最后一个文字片段。
+  // 从最长边界向前寻找：字距或宿主测量可能导致前缀宽度不单调
+  // piece.x 是其完整前缀宽度；每个候选只需重新测量最后一个文字片段
   const ends = Array.from(segmenter.segment(text), entry => entry.index + entry.segment.length);
   let slot = layout.pieces.length - 1;
   let endOfPiece = text.length;
@@ -123,7 +123,7 @@ const fitPrefix = (
   return { width: 0, ascent: font.size * ASCENT_FACTOR, descent: font.size * DESCENT_FACTOR, pieces: [] };
 };
 
-/** 以可见行及其行槽重建文本块；隐藏行不改变可见包络。 */
+/** 以可见行及其行槽重建文本块；隐藏行不改变可见包络 */
 export const applyTextOverflow = (
   block: CompiledTextBlockLayout,
   source: ReadonlyArray<TextContentLine>,

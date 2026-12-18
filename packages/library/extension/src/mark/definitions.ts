@@ -18,14 +18,7 @@ import {
 const MARK_CENTER = 5;
 const OUTER_CIRCLE_RADIUS = 4.25;
 
-/**
- * 构造无填充的纯描边路径图元
- * @description 当上下文未指定 `lineJoin` 且调用方提供了备选拐角样式时，使用该备选值
- * @param context 标记绘制上下文
- * @param commands 构成标记轮廓的路径命令序列
- * @param lineJoin 上下文未指定拐角样式时的回退值
- * @returns 纯描边路径图元
- */
+/** 构造无填充的纯描边路径图元。上下文未指定 `lineJoin` 时回退使用传入的拐角样式 */
 const strokePath = (
   context: MarkEmitContext,
   commands: Array<PathCommand>,
@@ -39,13 +32,7 @@ const strokePath = (
   ...(lineJoin !== undefined && context.lineJoin === undefined ? { lineJoin } : {}),
 });
 
-/**
- * 构造带填充的路径图元
- * @param context 标记绘制上下文
- * @param commands 构成标记轮廓的路径命令序列
- * @param stroke 描边样式，默认沿用 `context.stroke`
- * @returns 带填充的路径图元
- */
+/** 构造带填充的路径图元，描边默认沿用上下文样式 */
 const filledPath = (
   context: MarkEmitContext,
   commands: Array<PathCommand>,
@@ -58,14 +45,7 @@ const filledPath = (
   fillRule: context.fillRule,
 });
 
-/**
- * 构造以标记局部坐标系中心 `(5, 5)` 为圆心的圆形图元
- * @param context 标记绘制上下文
- * @param radius 圆半径
- * @param fill 填充样式
- * @param stroke 描边样式
- * @returns 圆形场景图元
- */
+/** 构造以标记局部坐标系中心 `(5, 5)` 为圆心的圆形图元 */
 const centeredCircle = (
   context: MarkEmitContext,
   radius: number,
@@ -82,14 +62,7 @@ const centeredCircle = (
   stroke,
 });
 
-/**
- * 生成以标记中心为圆心的闭合正多边形路径命令
- * @param sides 正多边形边数
- * @param radius 外接圆半径
- * @param startAngle 首个顶点的起始弧度
- * @param round 坐标舍入函数
- * @returns 闭合的正多边形路径命令序列
- */
+/** 生成以标记中心为圆心的闭合正多边形路径命令序列 */
 const regularPolygonCommands = (
   sides: number,
   radius: number,
@@ -109,23 +82,13 @@ const regularPolygonCommands = (
   return commands;
 };
 
-/**
- * 解析空心默认标记在启用底色填充时的填充样式
- * @description 未启用填充时返回 `'none'`；启用后若上下文填充为 `'none'`，则回退使用描边色
- * @param context 标记绘制上下文
- * @param filled 是否启用圆形底色填充
- * @returns 实际应用的填充样式
- */
+/** 解析空心默认标记的底色填充样式。未启用填充时返回 `'none'`，启用且上下文填充为 `'none'` 时回退描边色 */
 const getBackdropFill = (context: MarkEmitContext, filled: boolean): PathPrimitive['fill'] => {
   if (!filled) return 'none';
   return context.fill === 'none' ? context.stroke : context.fill;
 };
 
-/**
- * 解析混合实心与描边标记的外环描边样式，当未显式指定描边时回退使用填充色
- * @param context 标记绘制上下文
- * @returns 实际应用的外环描边样式
- */
+/** 解析混合实心与描边标记的外环描边样式，未指定描边时回退使用填充色 */
 const getOutlineStroke = (context: MarkEmitContext): PathPrimitive['stroke'] =>
   context.stroke === 'none' ? context.fill : context.stroke;
 

@@ -90,7 +90,7 @@ const pathsOf = (frame: NamespaceFrame, id: string): ReadonlyArray<PropertyPath>
   return undefined;
 };
 
-/** 仅持久快照或全表几何替换需要展开基底；Map 覆盖保持原声明顺序。 */
+/** 仅持久快照或全表几何替换需要展开基底；Map 覆盖保持原声明顺序 */
 const snapshotFrame = (frame: NamespaceFrame): NamespaceFrame => {
   if (!frame.base)
     return { identity: frame.identity, entryMap: new Map(frame.entryMap), pathMap: new Map(frame.pathMap) };
@@ -102,7 +102,7 @@ const snapshotFrame = (frame: NamespaceFrame): NamespaceFrame => {
 
 const visibleEntries = (frame: NamespaceFrame) => (frame.base ? snapshotFrame(frame).entryMap : frame.entryMap);
 
-/** 新名称按首次发布追加，多个覆盖项才需要恢复原声明顺序。 */
+/** 新名称按首次发布追加，多个覆盖项才需要恢复原声明顺序 */
 const orderChanges = (
   frame: NamespaceFrame,
   overwritten: Map<string, NamespaceFrameChange>,
@@ -119,10 +119,7 @@ const orderChanges = (
   return [...ordered, ...added];
 };
 
-/**
- * 栈式 namespace frame
- * @description register 写入栈顶，lookup 按 inside-out 查找；同 frame 重名 last-wins 并触发诊断
- */
+/** 栈式 namespace frame，register 写入栈顶、lookup 按 inside-out 查找，同 frame 重名采用 last-wins 并触发诊断 */
 export class NamespaceStack {
   /** 当前捕获区间的 frame 写入观察器；fork 不继承，区间退出即移除 */
   private readonly frameObservers = new WeakMap<NamespaceFrame, Set<(id: string) => void>>();
@@ -218,7 +215,7 @@ export class NamespaceStack {
     }
   }
 
-  /** 默认创建独立快照。delivery 仅用于同步正式交付，必须在父栈继续写入前取出差分。 */
+  /** 默认创建独立快照；delivery 仅用于同步正式交付，必须在父栈继续写入前取出差分 */
   fork(options: NamespaceStackOptions = {}, mode: 'snapshot' | 'delivery' = 'snapshot'): NamespaceStack {
     const fork = new NamespaceStack(
       {
@@ -260,7 +257,7 @@ export class NamespaceStack {
   /** 捕获执行期间当前 frame 的绑定变化；子 frame 与未提交 fork 的写入不进入结果 */
   captureFrameChanges(execute: () => void): Array<NamespaceFrameChange> {
     const frame = this.frameStack[this.frameStack.length - 1];
-    /** ⚡仅在名称首次写入前保存旧绑定与声明长度，避免逐元素复制全部命名空间 */
+    // ⚡仅在名称首次写入前保存旧绑定与声明长度，避免逐元素复制全部命名空间
     const baselines = new Map<string, { entry: NamespaceEntry | undefined; pathCount: number }>();
     const observe = (id: string) => {
       if (!baselines.has(id)) {
@@ -278,7 +275,7 @@ export class NamespaceStack {
       if (this.frameStack[this.frameStack.length - 1] !== frame) {
         throw createExecutionInvariantError('NamespaceStack.captureFrameChanges: frame mismatch after compilation');
       }
-      /** 既有名称保持原 frame 顺序；新名称按首次发布顺序追加 */
+      // 既有名称保持原 frame 顺序；新名称按首次发布顺序追加
       const overwritten = new Map<string, NamespaceFrameChange>();
       const added: Array<NamespaceFrameChange> = [];
       for (const [id, baseline] of baselines) {

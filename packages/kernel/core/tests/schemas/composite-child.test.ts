@@ -2,7 +2,8 @@ import { JsonValueSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { object, toJSONSchema } from 'zod';
 
-import { ChildSchema, CompositeBaseSchema, CompositeNodeSchema } from '../../src';
+import { ChildSchema, CompositeBaseSchema } from '../../src';
+import { CompositeNodeSchema } from '../../src/schemas';
 
 const original = object(CompositeBaseSchema.shape).catchall(JsonValueSchema);
 const composite = (data: unknown) => ({ namespace: 'test', type: 'panel', data });

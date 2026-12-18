@@ -1,20 +1,7 @@
-export {
-  CompileProvenanceTracker,
-  SCENE_ROOT_IDENTITY,
-  createSceneIdentity,
-  createSharedCompileContext,
-  createWorkspaceCompileState,
-  formatCompileOccurrence,
-  formatCompileWarning,
-  resolveSceneTopology,
-  isSceneIdentityEqual,
-} from './execute';
+export * from './error';
+export { SCENE_ROOT_IDENTITY, createSceneIdentity, isSceneIdentityEqual, resolveSceneTopology } from './execute';
 export type {
   CompileCompositeOptions,
-  CompileContextHost,
-  CompileContextLayout,
-  CompileContextLimits,
-  CompileContextRegistries,
   CompileHostOptions,
   CompileLayoutOptions,
   CompileNamespaceKey,
@@ -30,11 +17,7 @@ export type {
   SceneCompilationSnapshot,
   SceneIdentity,
   SceneOccurrence,
-  SharedCompileContext,
-  SharedCompileContextOptions,
-  WorkspaceCompileState,
 } from './execute';
-export * from './error';
 export * from './reconcile';
 export { WeaveElementPatchKind } from './weave';
 export type {

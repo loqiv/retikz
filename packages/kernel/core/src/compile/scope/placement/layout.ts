@@ -92,10 +92,7 @@ export const lowerScopePlacementTransforms = (
   return [alignment, ...scopeTransforms];
 };
 
-/**
- * 在子树执行前解析不依赖自身包络的变换，冻结当前引用结果
- * @description 使用包络锚点作为旋转或缩放中心时，延后至子布局完成后计算
- */
+/** 在子树执行前解析不依赖自身包络的变换并冻结引用结果；使用包络锚点作枢轴时延后至子布局完成后计算 */
 const lowerPreliminaryScopeTransforms = (
   child: InputScopeCompile,
   context: Pick<ScopeCompileContext, 'positionContext' | 'irPath' | 'onWarn'>,

@@ -75,13 +75,7 @@ const buildBorderEdge = (atom: CompiledTableBorderAtom): TableBorderEdge => {
   };
 };
 
-/**
- * 将已解析的可见原子边段按拓扑模式确定性合并为供下沉使用的边框线段列表
- * @param atoms 已完成冲突解析的原子边段列表
- * @param mode 边框拓扑模式；`separate` 保留逐边独立线段，`collapse` 合并无垂直交点的共线实线
- * @returns 按稳定绘制顺序排列并递归冻结的可见边框线段列表
- * @throws {RetikzTableError} 当拓扑模式非法或可见原子边段缺少合法线条胜出项时抛出
- */
+/** 按拓扑模式确定性合并可见原子边段（`separate` 保留逐边线段，`collapse` 合并无垂直交点的共线实线）；模式或胜出项非法时抛出错误 */
 export const mergeTableBorderAtoms = (
   atoms: ReadonlyArray<CompiledTableBorderAtom>,
   mode: 'collapse' | 'separate',

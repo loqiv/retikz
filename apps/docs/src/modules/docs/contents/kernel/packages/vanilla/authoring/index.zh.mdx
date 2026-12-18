@@ -108,7 +108,7 @@ const input = scene([embed({ adapter: badgeAdapter, id: 'status', props: { label
 
 - **必须通过 `embed()` 构造**：`InputEmbed` 带有私有名义类型标记，防止外部用手写对象或对象展开把不匹配的 `adapter` 与 `props` 强行配对，且返回的输入对象会被冻结。
 - **`context` 身份字段**：`context.id` 始终为非空字符串（优先使用显式 `embed({ id })`，匿名时由 Vanilla 自动生成仅运行时可见的内部 ID）；`context.identityPath` 是从具名祖先 `Scope` 到当前 `context.id` 的路径数组。
-- **同步产出合法 `IRChild` 与依赖声明**：`lower(props, context)` 必须同步返回 `node`（必须是已归一的 Core `IRChild`；若要返回含 `way` 简写的路径，需先调用 `normalizePath()`）、`providerDependencies`（声明该嵌入所需的 Core Composite `roots` 根定义与 `providers` 依赖列表，无依赖时传 `{ roots: [], providers: [] }`），以及可选的 `runtimeInputs`（按相对路径挂载的实例运行时数据，不写入 JSON IR）和 `authoringSites`。
+- **同步产出合法 `IRChild` 与依赖声明**：`lower(props, context)` 必须同步返回 `node`（必须是已归一的 Core `IRChild`；若要展开含 `way` 等简写的输入图元，可通过 `context.normalizeChildren?.([path(...)])` 归一化）、`providerDependencies`（声明该嵌入所需的 Core Composite `roots` 根定义与 `providers` 依赖列表，无依赖时传 `{ roots: [], providers: [] }`），以及可选的 `runtimeInputs`（按相对路径挂载的实例运行时数据，不写入 JSON IR）和 `authoringSites`。
 - **外层参与策略自动透传**：`embed()` 可直接声明 `paintOnly?: true` 与 `pointerEvents?: 'none'`；归一化时由 Vanilla 自动合并到 `lower()` 产出的 IR 节点上，领域适配器无需在 `props` 中手动转发。
 - **递归归一化子插槽**：如果领域组件包含作者侧子图元（slot），通过 `context.normalizeChildren?.(children)` 在同一次 `normalizeScene()` 遍历中归一化，再把返回的 `children`、`providerDependencies`、`runtimeInputs` 与 `authoringSites` 汇总进当前贡献。正常经 `normalizeScene()` 调用时 Vanilla 始终会注入该函数；类型上标为可选仅方便单元测试构造最小 mock。
 - **错误透传**：`adapter.lower()` 抛出的 `RetikzError` 子类会原样传播；其他异常会被包装为 `RetikzVanillaError`（错误码 `VANILLA_NORMALIZE_ERROR`）并保留原始 `cause`。

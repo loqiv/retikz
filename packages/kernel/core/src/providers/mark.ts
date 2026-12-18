@@ -131,7 +131,7 @@ export const resolveMarkRegistry = (
   marks: ReadonlyArray<MarkDefinition> | undefined,
   arrows: ReadonlyMap<string, ArrowDefinition>,
 ): ReadonlyMap<string, MarkDefinition> => {
-  /** 箭头外观按尖端锚点加入标记注册表，不传递截断几何 */
+  // 箭头外观按尖端锚点加入标记注册表，不传递截断几何
   const arrowMarks = new Map<string, MarkDefinition>();
   for (const [name, arrow] of arrows) {
     const { backX, lineContactX, outerInset, tipX, ...visual } = arrow;

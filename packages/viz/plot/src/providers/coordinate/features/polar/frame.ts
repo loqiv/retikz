@@ -6,11 +6,7 @@ import type { CoordinateFrame, DimensionRole, PolarCoordinateFrame, PositionScal
 import { requireCellInterval, RETIKZ_POLAR_SEGMENT_SAMPLES } from '../../../../contract';
 import { BuiltinPlotCoordinate, PolarInterpolation } from '../../../../schemas';
 
-/**
- * 极坐标输出空间点 → 屏幕点
- * @description 角度约定由 `@retikz/math` 的 pointAtArcAngle 统一维护；plot 侧只保留坐标帧的 nullable 契约，
- *   让 mark lowering 可以跳过非有限输入点
- */
+/** 将极坐标输出空间点转为屏幕点；角度或半径非有限时返回 null 供 mark lowering 跳过 */
 const polarPoint = (center: Position, angleDeg: number, radius: number): Position | null =>
   isFiniteNumber(angleDeg) && isFiniteNumber(radius) ? pointAtArcAngle(center, radius, angleDeg) : null;
 
@@ -45,12 +41,7 @@ const polarSegmentAngles = (skeleton: ReadonlyArray<number>, start: number, end:
   return [start, ...middle, end];
 };
 
-/**
- * 判断两个角度（单位为度）在圆周上是否指向同一方向
- * @param left 第一个角度（度）
- * @param right 第二个角度（度）
- * @returns 余弦与正弦分量差均在 `DEFAULT_EPSILON` 内时返回 `true`
- */
+/** 判断两个角度（度）在圆周上是否指向同一方向（余弦与正弦分量差均在 DEFAULT_EPSILON 内） */
 export const isPolarDirectionEqual = (left: number, right: number): boolean => {
   const leftRadians = (left * Math.PI) / 180;
   const rightRadians = (right * Math.PI) / 180;

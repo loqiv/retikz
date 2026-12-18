@@ -16,16 +16,7 @@ type LinearCellLayoutOptions = {
   role: CellPlacement['role'];
 };
 
-/**
- * 测量一组规范化单元格并沿指定主轴方向依次线性排列
- * @description 主轴方向保留各单元格自身测量尺寸并按 `gap` 隔开，其中 `'up'` 与 `'left'` 方向会从末端反向排列。
- * 交叉轴方向上未指定固定数值尺寸的单元格会自动拉伸以对齐最大交叉轴尺寸，指定了固定数值尺寸的单元格则在交叉轴上居中放置
- * @param items 待排列的规范化单元格列表
- * @param options 排列方向、间距、外侧留白与单元格角色等布局参数
- * @param scope 供单元格内容测量继承的父级作用域配置
- * @param context 复合组件编译上下文
- * @returns 所有单元格的局部放置结果以及包含外侧留白的总宽高
- */
+/** 测量规范化单元格并沿主轴线性排列（`'up'`/`'left'` 反向）；交叉轴未设固定尺寸的单元格拉伸对齐最大尺寸，设固定尺寸的居中放置 */
 export const layoutLinearCells = (
   items: Array<CanonicalCell>,
   options: LinearCellLayoutOptions,

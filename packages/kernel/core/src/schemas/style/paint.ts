@@ -243,9 +243,6 @@ export type IRPatternPaint = ZodInfer<typeof PatternFieldsSchema> & {
   lineStyleCycle?: { period: number; overrides: Array<{ index: number; style: IRPatternLineStyle }> };
 };
 
-/** Pattern 相邻线条的稀疏周期样式 */
-export type IRPatternLineStyleCycle = ZodInfer<typeof PatternLineStyleCycleSchema>;
-
 /** Paint server 规格类型（渐变 / 图案 / 图片） */
 export type IRPaint =
   | ZodInfer<

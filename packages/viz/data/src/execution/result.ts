@@ -71,21 +71,12 @@ export const ingestDataTransformResult = (
   return createDataView(result.rows, result.model);
 };
 
-/**
- * 检查取消信号是否已触发，已中止时立即抛出取消错误
- * @param signal 可选请求取消信号
- * @throws {RetikzDataError} `signal.aborted` 为 `true` 时抛出
- */
+/** 检查取消信号是否已触发，`signal.aborted` 为 `true` 时立即抛出取消错误 */
 export const assertDataExecutionActive = (signal?: AbortSignal): void => {
   if (signal?.aborted) throw new RetikzDataError('data: execution cancelled', { cause: signal.reason });
 };
 
-/**
- * 检查实际输入是否已携带需要预检保障的行级或组级来源标记
- * @template TSource 原生数据源句柄类型
- * @param input 当前阶段的实际输入
- * @returns 输入为计算结果且任意行携带 `SOURCE_INDEX` 或 `SOURCE_INDICES` 时返回 `true`
- */
+/** 检查实际输入是否为计算结果且任意行携带 `SOURCE_INDEX` 或 `SOURCE_INDICES` 来源标记 */
 export const hasDataProvenance = <TSource>(input: InputDataTransformStage<TSource>): boolean =>
   input.kind === 'result' &&
   input.result.rows.some(row => readSourceIndex(row) !== undefined || readSourceIndices(row) !== undefined);

@@ -27,8 +27,7 @@ export type CellResolveContext = {
   /** 单元格在结构中承担特定角色（如 Map 键或值）时的布局覆写 */
   roleLayout?: IRCellLayout;
   /**
-   * 标记当前单元格是否为 Map 的键单元格
-   * @description 为 `true` 且未显式指定填充不透明度时，回退采用 `KeyCellDefaultsSchema` 的默认填充不透明度
+   * 标记当前单元格是否为 Map 键单元格；为 `true` 且未指定填充不透明度时回退采用 `KeyCellDefaultsSchema` 的默认值
    * @default false
    */
   isKey?: boolean;

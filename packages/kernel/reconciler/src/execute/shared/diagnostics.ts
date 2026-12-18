@@ -75,7 +75,7 @@ export const compileWarningOccurrenceOf = (warning: CompileWarning): CompileOccu
 
 /** 同一命名空间和 id 只保留最终声明快照，再按来源稳定排序 */
 export const orderCompileWarnings = (warnings: ReadonlyArray<CompileWarning>): Array<CompileWarning> => {
-  /** 最后一次重名报告的输入序号，保留与其它诊断的相对顺序 */
+  // 最后一次重名报告的输入序号，保留与其它诊断的相对顺序
   const grouped = new Map<CompileNamespaceKey, Map<string, number>>();
   warnings.forEach((warning, index) => {
     const duplicate = (warning as DuplicateCompileWarning)[duplicateWarningContext];

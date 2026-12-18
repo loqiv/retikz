@@ -47,10 +47,7 @@ export const resolvePositionScalePolicy = (
   return policy;
 };
 
-/**
- * 查找并校验 scale definition
- * @description 只负责 registry lookup；custom operation 的 schema 校验在实际调用 definition 前完成
- */
+/** 在注册表中查找 scale definition，未注册时抛出错误；custom operation 的 schema 校验由后续调用完成 */
 export const requireScaleDefinition = (
   operation: IRPlotScaleOperation,
   context: ScaleResolveContext,
@@ -65,10 +62,7 @@ export const requireScaleDefinition = (
   return def;
 };
 
-/**
- * 为内置 position scale 计算最终 domain
- * @description 默认值域、单值展开和 domain padding 都在 resolve 层完成；provider definition 只接收已确定的 operation 并构建运行时 scale。自定义 definition 保留原始 operation 与既有 contract
- */
+/** 为内置 position scale 计算默认定义域、单值展开与 domainPadding；自定义 definition 保持原 operation 不变 */
 export const resolveBuiltinPositionOperation = (
   operation: IRPlotScaleOperation,
   values: Array<unknown>,
@@ -194,10 +188,7 @@ export const resolveBuiltinPositionOperation = (
   }
 };
 
-/**
- * 根据 position scale operation 建立位置 scale
- * @description 统一处理 definition lookup、custom operation schema boundary 与 position/channel family 诊断
- */
+/** 根据 position scale operation 建立位置比例尺，统一执行 definition 查找与 position/channel family 校验 */
 export const resolvePositionScale = (
   operation: IRPlotScaleOperation,
   values: Array<unknown>,
@@ -261,10 +252,7 @@ export const resolvePositionScaleContinuity = (
   return policy.continuity;
 };
 
-/**
- * 根据 channel scale operation 建立颜色通道解析结果
- * @description position scale 绑定 color 通道与字段类型不兼容都会 fail-loud；legend 只解析外观时可关闭字段兼容诊断
- */
+/** 根据 channel scale operation 建立颜色通道解析结果；绑定非颜色比例尺或字段不兼容时报错（可按选项跳过字段兼容检查） */
 export const resolveChannelScale = (
   operation: IRPlotScaleOperation,
   values: Array<unknown>,
@@ -288,10 +276,7 @@ export const resolveChannelScale = (
   return resolveColorMapping(operation, values, context, scaleContext);
 };
 
-/**
- * 校验 position scale 与字段类型是否兼容
- * @description 只对 position family 生效，未知 type 与 channel family 交由对应 scale resolver 报错
- */
+/** 校验 position family 比例尺与字段测量类型是否兼容，未知类型与 channel family 交由对应解析器处理 */
 export const assertScaleFieldCompatible = (
   role: string,
   scaleType: string,
@@ -308,10 +293,7 @@ export const assertScaleFieldCompatible = (
   }
 };
 
-/**
- * 校验值轴 scale 是否允许 baseline mark
- * @description interval、baseline area 与 stack closure 需要值域包含 0；不允许的非线性 scale fail-loud
- */
+/** 校验值轴比例尺是否允许 interval、baseline 或 stack closure 等依赖 0 基线的图元，不兼容时抛出错误 */
 export const assertBaselineScaleCompatible = (
   valueScaleType: string,
   marks: ReadonlyArray<IRPlotMark>,
@@ -334,10 +316,7 @@ export const assertBaselineScaleCompatible = (
   }
 };
 
-/**
- * 按字段测量类型派生默认位置比例尺配置
- * @description `temporal` 派生为 `time`，`categorical` 派生为 `band`，其余类型或未定类型派生为 `linear`
- */
+/** 按字段测量类型派生默认位置比例尺配置（`temporal` 为 `time`，`categorical` 为 `band`，其余为 `linear`） */
 export const derivePositionScale = (fieldType: FieldMeasurementType | undefined, name: string): IRPlotScale => {
   switch (fieldType) {
     case FieldMeasurementType.Temporal:

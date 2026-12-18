@@ -6,15 +6,7 @@ import type { CanonicalRibbonEndpoint } from '../resolve';
 import type { RibbonEndpointGeometry } from './caps';
 import { commandsToCurves } from './centerline';
 
-/**
- * 根据端帽在端面外向上的最远突出位置生成端点边界标签的布局请求
- * @description 将端帽所有曲线段及起点投影到端面外向方向，找到最远边界位置作为标签锚点，确保标签紧贴端帽外缘而不会与端帽重叠
- * @param endpoint 当前处理的端点类型（`'start'` 或 `'end'`）
- * @param config 已补全默认值的端点配置
- * @param geometry 该端点已解析的端帽几何信息
- * @returns 边界标签请求数组；端点未配置标签时返回空数组
- * @throws 当无法从端帽几何计算出有限的外向边界投影时抛出 `RetikzExtensionError`
- */
+/** 将端帽曲线投影至端面外向以生成紧贴端帽外缘的端点边界标签请求，未配置标签返回空数组。无法求得有限投影时抛出 `GeometryInvalid` 错误 */
 export const endpointLabelInput = (
   endpoint: 'start' | 'end',
   config: CanonicalRibbonEndpoint,

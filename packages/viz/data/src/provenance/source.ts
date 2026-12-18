@@ -1,4 +1,4 @@
-import type { DataRecord } from '../shared';
+import type { DataRecord } from '../_shared';
 
 /**
  * 行级来源下标的 Symbol 键

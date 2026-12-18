@@ -16,13 +16,7 @@ import { StackItem } from './StackItem';
  */
 export type StackProps = LinearCollectionProps<InputStack>;
 
-/**
- * 将 `Stack` 组件属性转换为 Vanilla `InputStack` 输入，透传 `skeleton` 与 `data` 入口，或收集 `items` 与 `StackItem` 子节点中的单元格内容
- * @param props 由 React 收集器提取的原始组件属性对象
- * @param context React 嵌入转换上下文
- * @returns 可交给 `stackInputEmbedAdapter` 下沉的 `InputStack` 输入对象
- * @throws {RetikzStandardError} JSX 中存在非 `StackItem` 子节点，或某个单元格未生成恰好一个图形节点时抛出 `RetikzStandardErrorCode.AuthoringInvalid`
- */
+/** 将 `Stack` 组件属性转换为 Vanilla `InputStack`（透传 `skeleton`/`data`，或收集 `items`/`StackItem` 子节点）；存在非法子节点或单元格图形数不为 1 时抛出 `AuthoringInvalid` 错误 */
 const createStackInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const { data, items, children, skeleton, dataExpand, ...input } = mapReactItemKey(props as StackProps);
   if (skeleton !== undefined) return { ...input, skeleton } satisfies InputStack;

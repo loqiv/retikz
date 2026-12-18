@@ -1,5 +1,5 @@
 import type { CompositeInputBinding, CoreProviderContribution, IRScene, IRTheme, IRViewBox } from '@retikz/core';
-import { convertReactToInputScene, isEmbeddableMarked, Layout, Scope } from '@retikz/react';
+import { convertReactToInputScene, Layout, Scope } from '@retikz/react';
 import type { ScopeStyleProps } from '@retikz/react';
 import type { CompileOptions } from '@retikz/reconciler';
 import { normalizeScene } from '@retikz/vanilla';
@@ -10,7 +10,7 @@ import type { Lang } from '@/i18n';
 
 import type { ComponentPreviewDemoComponent } from '../types';
 import { buildPreviewSourceIR, collectPreviewChartSources } from './build-preview-source-ir';
-import { previewEmbedPropsOf, previewHostDimensionsOf } from './preview-embed';
+import { isPreviewEmbeddable, previewEmbedPropsOf, previewHostDimensionsOf } from './preview-embed';
 
 const COMPONENT_EXPANSION_LIMIT = 16;
 
@@ -34,7 +34,12 @@ const resolvePreviewRootElement = (
   if (!isValidElement(node)) return null;
 
   const element = node as ReactElement<FunctionComponentProps>;
-  if (element.type === Layout || isEmbeddableMarked(element.type) || typeof element.type !== 'function' || depth <= 0) {
+  if (
+    element.type === Layout ||
+    isPreviewEmbeddable(element.type) ||
+    typeof element.type !== 'function' ||
+    depth <= 0
+  ) {
     return element as ReactElement<PreviewRootProps>;
   }
 
@@ -62,7 +67,7 @@ export type PreviewIR = {
 export const buildPreviewIR = (Component: ComponentPreviewDemoComponent, lang: Lang = 'zh'): PreviewIR => {
   const rootElement = resolvePreviewRootElement(Component({ lang }));
   const props = (rootElement?.props ?? {}) as PreviewRootProps & Record<string, unknown>;
-  const isEmbeddableRoot = rootElement !== null && isEmbeddableMarked(rootElement.type);
+  const isEmbeddableRoot = rootElement !== null && isPreviewEmbeddable(rootElement.type);
   const EmbeddableRoot = rootElement?.type as FC<Record<string, unknown>> | undefined;
   let childNode =
     isEmbeddableRoot && EmbeddableRoot !== undefined

@@ -26,7 +26,6 @@ export const visualApiSymbols = {
     'BuiltinPatternShape',
     'IRPatternPaint',
     'IRPatternLineStyle',
-    'IRPatternLineStyleCycle',
     'definePattern',
     'PatternDefinition',
     'PatternEmitContext',

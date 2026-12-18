@@ -57,11 +57,7 @@ const baselineToDominant = (b: 'top' | 'middle' | 'bottom' | 'alphabetic'): Domi
   }
 };
 
-/**
- * PaintValue → SVG paint attribute / inline style 值
- * @description string 纯色：含 `var(` 走 style（attribute 不解析 CSS var）否则 attribute；`resourceRef` →
- *   `url(#...)`；`contextStroke` → `context-stroke`（继承 path 描边）
- */
+/** 将 `PaintValue` 映射为 SVG 属性或 inline style；含 `var(` 的颜色走 style，资源引用转为 `url(#...)`，`contextStroke` 转为 `context-stroke` */
 const paintToSvg = (
   paint: PaintValue | undefined,
   paintRefUrl: (id: string) => string,
@@ -76,11 +72,7 @@ const paintToSvg = (
   return { attr: 'context-stroke', stylePaint: undefined };
 };
 
-/**
- * SVG attribute 与 inline style 的双路 paint：含 `var(...)` 的颜色值改走 style（SVG attribute 不解析 CSS var）
- * @description SVG2 / CSS Color Module 规定 var() 只在 CSS 属性上下文解析，作为 SVG attribute 值时不展开；
- *   想用 `var(--background)` 这类主题感知颜色必须落 inline style
- */
+/** 过滤含 `var(` 的颜色值以保留可写入 SVG 属性的纯色；CSS 变量须改走 inline style */
 const paintAttr = (value: string | undefined): string | undefined =>
   value === undefined || value.includes('var(') ? undefined : value;
 
@@ -100,31 +92,18 @@ const fillOnlyStyle = (fill: string | undefined): SvgStyle | undefined =>
 /** 给 SvgNode 可选挂 style（仅在有值时写 style 字段，保持节点干净） */
 const withStyle = (node: SvgNode, style: SvgStyle | undefined): SvgNode => (style ? { ...node, style } : node);
 
-/**
- * 把可选 blendMode 合进（可能已含 fill/stroke 的）几何图元 style
- * @description `normal` / 省略不出 `mix-blend-mode`（逐字不变）；其余 emit CSS `mix-blend-mode`，与 var() 颜色共存
- */
+/** 将非 `normal` 的 `blendMode` 合并进几何图元 `style` 的 `mix-blend-mode`；省略或 `normal` 时原样返回 */
 const mergeBlendStyle = (style: SvgStyle | undefined, blendMode: BlendMode | undefined): SvgStyle | undefined =>
   blendMode === undefined || blendMode === 'normal' ? style : { ...(style ?? {}), 'mix-blend-mode': blendMode };
 
-/**
- * IRDropShadow → `filter="url(#id)"` 值
- * @description 缺省 `shadowIdFor`（粒度化调用 `buildPrimitive` 而非走整文档装配）时回退到「内容寻址」裸 id
- *   `retikz-shadow-<hash>`（同 paint / clip 回退口径：不带实例前缀的稳定 id）。这样独立调用方只要自行用同口径
- *   emit 对应 `<filter>` def，引用即生效；不同 shadow 得不同 hash（不会塌成一个 id）。整文档路径恒由
- *   `context.shadowIdFor` 注入带前缀 id 并配套 defs
- */
+/** 生成阴影的 `url(#...)` 滤镜引用；未提供 `shadowIdFor` 时回退到按内容哈希生成的不带前缀稳定 id `retikz-shadow-<hash>` */
 const shadowFilterRef = (
   shadow: IRDropShadow | undefined,
   shadowIdFor: ((shadow: IRDropShadow) => string) | undefined,
 ): string | undefined =>
   shadow ? `url(#${shadowIdFor ? shadowIdFor(shadow) : `retikz-shadow-${shadowHash(shadow)}`})` : undefined;
 
-/**
- * 将场景图元转换为 SVG 描述节点
- * @description 不读 IR，只读 Scene。属性名一律 SVG 真名（呈现属性 kebab、结构属性规范拼写）；含 `var()` 的
- *   颜色值落 `style`、其余落 `attrs`。group 递归并跳过 undefined 子槽位（防御非法 Scene）
- */
+/** 将场景图元转换为基础 `SvgNode`（不附加动画装饰）；含 `var(` 的颜色落 `style`，其余落规范 SVG `attrs`，group 递归并跳过空槽位 */
 const buildPrimRaw = (p: ScenePrimitive, context: SvgPrimitiveBuildContext): SvgNode => {
   const paintRefUrl = context.paintRefUrl ?? ((id: string) => `url(#${id})`);
   const bindPaint = (paint: PaintValue | undefined): PaintValue | undefined =>

@@ -30,7 +30,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
       ],
     }),
     canonicalValues: { inputShape: 'mixed' },
-    relatedApis: ['collectFormatFields', 'resolveDataRows', 'IRDataFieldDefinition.format'],
+    relatedApis: ['resolveFieldFormats', 'resolveDataRows', 'IRDataFieldDefinition.format'],
   } satisfies PreviewControlContract;
 };
 

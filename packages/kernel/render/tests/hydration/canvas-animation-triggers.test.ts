@@ -2,12 +2,23 @@
 import type { Scene } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
+import { visitSceneAnimations } from '../../src/_shared';
 import type { HydrationContext, HydrationHandlers } from '../../src/hydration';
 import {
   collectCanvasVisibleAnimationIds,
   isCanvasAnimationIdVisible,
-  withCanvasAnimationEventHandlers,
-} from '../../src/hydration';
+  mergeCanvasAnimationEventHandlers,
+} from '../../src/hydration/canvas-animation-triggers';
+
+const withCanvasAnimationEventHandlers = (
+  sceneValue: Scene,
+  handlers: HydrationHandlers | undefined,
+): HydrationHandlers =>
+  mergeCanvasAnimationEventHandlers(handlers, visit => {
+    visitSceneAnimations(sceneValue, (primitive, { hostId }) => {
+      if (primitive.animations !== undefined) visit(hostId, primitive.animations);
+    });
+  });
 
 const scene: Scene = {
   resources: { paints: [], clips: [] },

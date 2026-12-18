@@ -31,6 +31,6 @@ export type { PlotDslProps, PlotIRProps, PlotLineageProps, PlotProps } from './P
 export { Plot } from './Plot';
 export type { PlotAuthoringResolution, PlotAuthoringResolveOptions } from './plot-runtime';
 export { resolvePlotAuthoring, compilePlotLineageFromProps } from './plot-runtime';
+export type { PlotThemeProviderProps } from './PlotThemeProvider';
+export { PlotThemeProvider } from './PlotThemeProvider';
 export { usePlotThemeDefinitions } from './theme-context';
-export type { PlotThemeProviderProps } from './theme-provider';
-export { PlotThemeProvider } from './theme-provider';

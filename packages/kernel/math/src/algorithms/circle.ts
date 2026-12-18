@@ -11,19 +11,13 @@ export type Circle = {
   radius: number;
 };
 
-/**
- * 以两点连线为直径构造圆
- * @description 返回刚好经过 a / b 的最小圆；两点重合时半径为 0
- */
+/** 以两点连线为直径构造最小圆，两点重合时半径为 0 */
 const createCircleFromDiameterPoints = (a: Position, b: Position): Circle => ({
   center: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
   radius: vector2.length([a[0] - b[0], a[1] - b[1]]) / 2,
 });
 
-/**
- * 以三点构造候选最小圆
- * @description 非共线时返回三角形外接圆；共线或近似共线时退化为三组两点直径圆中半径最大的圆
- */
+/** 以三点构造候选最小圆，共线或近似共线时退化为三组两点直径圆中半径最大者 */
 const createCircleFromThreePoints = (a: Position, b: Position, c: Position): Circle => {
   const circumcircle = triangle.circumCircle(a, b, c);
   if (circumcircle) return circumcircle;
@@ -37,10 +31,7 @@ const createCircleFromThreePoints = (a: Position, b: Position, c: Position): Cir
   return largestCircle;
 };
 
-/**
- * 判断点是否落在圆内或圆边界上
- * @description 使用 epsilon 扩张半径，抵消浮点误差对边界点的影响
- */
+/** 判断点是否落在圆内或圆边界上，使用 epsilon 扩张半径抵消浮点误差 */
 const isPointWithinCircle = (circle: Circle, point: Position, epsilon: number): boolean =>
   Math.hypot(point[0] - circle.center[0], point[1] - circle.center[1]) <= circle.radius + epsilon;
 

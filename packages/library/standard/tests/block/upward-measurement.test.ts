@@ -10,11 +10,11 @@ import {
 import { expect, it } from 'vitest';
 import { literal } from 'zod';
 
-import { block, blockField, blockDefinitions, blockFieldShape } from '../../src/block';
+import { createBlock, createBlockField, blockDefinitions, blockFieldShape } from '../../src/block';
 import { createLegend, legendDefinition, createSurface, surfaceDefinition } from '../../src/presentation';
 import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
-const namedField = blockField({ id: 'field', label: 'Key', value: 'Value', padding: 4 });
+const namedField = createBlockField({ id: 'field', label: 'Key', value: 'Value', padding: 4 });
 const grid = createGridLayout({
   columns: [{ kind: 'fraction', factor: 1 }],
   size: { y: { kind: 'content', min: 24 } },
@@ -22,10 +22,10 @@ const grid = createGridLayout({
 });
 const cases: Array<[string, IRChild, boolean]> = [
   ['Surface', createSurface({ namespace: 'standard', type: 'surface', padding: 4, child: grid }), false],
-  ['单值字段', blockField({ value: 'Value' }), false],
+  ['单值字段', createBlockField({ value: 'Value' }), false],
   ['两列字段', namedField, true],
-  ['指定尺寸字段', blockField({ value: 'Value', size: { x: { kind: 'fixed', value: 80 } } }), false],
-  ['Block', block({ children: [namedField, blockField({ value: 'More' })] }), true],
+  ['指定尺寸字段', createBlockField({ value: 'Value', size: { x: { kind: 'fixed', value: 80 } } }), false],
+  ['Block', createBlock({ children: [namedField, createBlockField({ value: 'More' })] }), true],
   [
     '离散图例',
     createLegend({
@@ -192,7 +192,7 @@ it('面板不向双轴请求透传单轴下限，变换溢出也不改变自然�
 });
 
 it('两列字段不把宽槽行高外推到产生换行的比例窄槽', () => {
-  const field = blockField({
+  const field = createBlockField({
     id: 'entry',
     columnRatio: [3, 1],
     padding: 0,

@@ -91,7 +91,7 @@ export const emitCompiledNodeText = (
   const lineHeight = round(text.lineHeight);
   const baselineYs = nodeBaselineYsOf(layout, round);
 
-  /** 按物理行基线生成分组文本图元 */
+  // 按物理行基线生成分组文本图元
   const textPrimitive = (lines: Array<TextLine>, baselineY: number, measuredHeight: number): ScenePrimitive => ({
     type: 'text',
     x: round(layout.geometry.contentCenter[0] + xOffset),

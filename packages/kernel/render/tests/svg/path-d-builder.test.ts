@@ -1,7 +1,7 @@
 import type { PathCommand } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { buildPathD } from '../../src/svg';
+import { buildPathD } from '../../src/svg/path-d-builder';
 
 describe('buildPathD 圆弧编码', () => {
   it('将完整的逆时针圆弧分割为两个 SVG 圆弧命令', () => {

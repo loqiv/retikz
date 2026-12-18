@@ -27,14 +27,7 @@ const chartInputOf = <TOptions extends ChartOptions>(input: TOptions, reference:
   };
 };
 
-/**
- * 为具体图表配对精确的 Source 归一化入口与 provider，在场景处理时拆分领域与宿主输入
- * @template TOptions 当前图表的完整工厂选项
- * @param kind 嵌入类型标识
- * @param normalize 将当前图表的作者字段组装为 Source
- * @param createProvider 创建该配方的编译依赖
- * @returns 绑定当前图表选项类型的同步适配器
- */
+/** 为具体图表配对精确的 Source 归一化入口与 provider，在场景处理时拆分领域与宿主输入 */
 export const createChartInputEmbedAdapter = <TOptions extends ChartOptions>(
   kind: string,
   normalize: (input: ReturnType<typeof chartInputOf<TOptions>>) => IRChartSource,

@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CompiledBoundaryGeometry } from '../../src';
-import type { PositionReferenceState, PositionReferenceView, PositionTargetEvaluateContext } from '../../src/compile';
+import type {
+  CompiledBoundaryGeometry,
+  PositionReferenceState,
+  PositionReferenceView,
+  PositionTargetEvaluateContext,
+} from '../../src/compile';
 import { composeScopeTransform, createPositionEvaluateContext, evaluatePosition } from '../../src/compile';
 import { createBoundaryStore, projectLayoutWithTransform } from '../../src/compile/boundary';
 import type { CompiledNodeLayout } from '../../src/compile/node';

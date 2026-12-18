@@ -842,15 +842,7 @@ export const composeTable = (
   };
 };
 
-/**
- * 编排表格默认样式、结构解析、规则与视觉编码、格式化、呈现与两阶段布局事务
- * @param spec 顶层表格组合 IR
- * @param datasets 按数据集引用名索引的外部行数据集
- * @param options 表格扩展定义与数据选项
- * @param context Core 组合布局上下文，提供主题与子项探测能力
- * @param request 当前复合布局请求
- * @returns 表格的尺寸贡献或包含轨道、单元格与边框句柄的布局结果
- */
+/** 编排表格默认样式、结构解析、规则与视觉编码、格式化、呈现与两阶段布局事务 */
 export const layoutTableTransaction = (
   spec: IRTable,
   datasets: Datasets,

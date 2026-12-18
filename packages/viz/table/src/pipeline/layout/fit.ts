@@ -39,14 +39,7 @@ const assertScale = (scale: TableCellFitScale): void => {
 const ratioForPositiveSourceAxis = (targetSize: number, sourceSize: number): number | undefined =>
   sourceSize > 0 ? targetSize / sourceSize : undefined;
 
-/**
- * 根据内容分配边界、内容区边界与适配策略计算轴向缩放比例
- * @param sourceAllocationBounds 内容缩放前的分配边界
- * @param contentBox 单元格内容区边界
- * @param fit 内容缩放适配策略
- * @returns 已冻结的轴向缩放比例
- * @throws {RetikzTableError} 当计算出的缩放比例溢出为非有限值时抛出
- */
+/** 根据内容分配边界、内容区边界与适配策略计算轴向缩放比例；结果非有限时抛出错误 */
 export const calculateTableCellFitScale = (
   sourceAllocationBounds: BoundsRect,
   contentBox: BoundsRect,
@@ -83,14 +76,7 @@ export const calculateTableCellFitScale = (
   return scale;
 };
 
-/**
- * 将内容边界经轴向缩放与表格局部平移投影到目标坐标系
- * @param bounds 待投影的原始矩形边界
- * @param scale 相对重放根节点的轴向缩放比例
- * @param translation 表格局部坐标系平移量
- * @returns 已冻结的投影后矩形边界
- * @throws {RetikzTableError} 当投影结果溢出为非有限非负值时抛出
- */
+/** 将内容边界经轴向缩放与表格局部平移投影到目标坐标系；结果非有限或为负时抛出错误 */
 export const projectTableCellBounds = (
   bounds: BoundsRect,
   scale: TableCellFitScale,

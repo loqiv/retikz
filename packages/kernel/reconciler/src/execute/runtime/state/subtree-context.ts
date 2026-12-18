@@ -31,16 +31,3 @@ export const readBinding = (environment: ContextEnvironment | undefined, key: ob
   environment?.observe?.(key, binding);
   return binding?.values.get(key);
 };
-
-/** 核对缓存结果从入口环境读取的有效值，不比较未消费的上下文 */
-export const doContextReadsMatch = (
-  environment: ContextEnvironment | undefined,
-  reads?: ReadonlyMap<object, unknown>,
-): boolean => {
-  if (reads) {
-    for (const [key, expected] of reads) {
-      if (!Object.is(findBinding(environment, key)?.values.get(key), expected)) return false;
-    }
-  }
-  return true;
-};

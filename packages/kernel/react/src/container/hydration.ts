@@ -1,9 +1,7 @@
 import type { ElementHandlers, HydrationHandler, HydrationHandlers } from '@retikz/render/hydration';
-import type { ReactNode } from 'react';
-import { Children, Fragment, isValidElement } from 'react';
 
-import { KernelDisplayName, getDisplayName, readInputEmbedAdapter, EVENT_PROP_TO_NAME } from '../shared';
 import type { HydrationEventPropName } from '../shared';
+import { EVENT_PROP_TO_NAME } from '../shared';
 
 const EVENT_PROP_NAMES = Object.keys(EVENT_PROP_TO_NAME) as Array<HydrationEventPropName>;
 
@@ -25,11 +23,8 @@ const readElementHandlers = (props: Record<string, unknown>): ElementHandlers | 
   return handlers;
 };
 
-/**
- * 将元素的 `id` 与事件回调合并进水合注册表
- * @description 带回调但缺少有效非空字符串 `id` 时在开发环境告警并跳过；重复 `id` 会在开发环境告警，合并不同事件并将同一事件交由后声明者覆盖；未绑定任何回调的元素不进入注册表
- */
-const mergeElementHydrationHandlers = (
+/** 将元素的 `id` 与事件回调合并进水合注册表；缺有效 `id` 时在开发环境告警并跳过，重复 `id` 合并不同事件且同事件后声明覆盖先声明 */
+export const collectElementHydrationHandlers = (
   registry: Map<string, ElementHandlers>,
   props: Record<string, unknown>,
 ): void => {
@@ -57,66 +52,4 @@ const mergeElementHydrationHandlers = (
   }
 
   Object.assign(existing, handlers);
-};
-
-/**
- * 从 React DSL 子树收集元素事件回调
- * @description 带 `id` 且声明了 `on<Event>` 的元素会注册为水合事件挂点，`<Scope>` 与普通函数式简写组件会继续递归遍历子元素；带回调但缺少 `id` 时在开发环境告警并跳过，重复 `id` 合并不同事件且同一事件由后声明者覆盖
- */
-const visitHydrationChildren = (registry: Map<string, ElementHandlers>, children: ReactNode): void => {
-  Children.forEach(children, child => {
-    if (!isValidElement(child)) return;
-
-    const props = child.props as Record<string, unknown>;
-    if (child.type === Fragment) {
-      visitHydrationChildren(registry, props.children as ReactNode);
-      return;
-    }
-
-    mergeElementHydrationHandlers(registry, props);
-    const name = getDisplayName(child);
-
-    switch (name) {
-      case KernelDisplayName.Scope:
-        // Scope 容器递归收集子图元的事件
-        visitHydrationChildren(registry, props.children as ReactNode);
-        return;
-      case KernelDisplayName.Node:
-      case KernelDisplayName.Draw:
-      case KernelDisplayName.Path:
-      case KernelDisplayName.Coordinate:
-        // 叶子图元的子项为 Step / Text / Label，无事件挂点，不继续递归
-        return;
-    }
-
-    if (typeof child.type === 'function') {
-      // 可嵌入复合组件自身的 id 与事件回调已由上方 mergeElementHydrationHandlers 捕获，内部由复合下沉管线管理，不再展开递归
-      // 若组件已标记为可嵌入但缺少 InputEmbedAdapter，解析时会直接抛出异常
-      const adapter = readInputEmbedAdapter(child.type);
-      if (adapter) return;
-
-      // 其余函数式简写或自定义包装组件：同步展开后递归收集带 id 的内核图元
-      const expanded = (child.type as (props: unknown) => ReactNode)(props);
-      visitHydrationChildren(registry, expanded);
-    }
-  });
-};
-
-/**
- * 将元素的 `id` 与事件回调合并进水合注册表
- * @description 带回调但缺少有效非空字符串 `id` 时在开发环境告警并跳过；重复 `id` 会在开发环境告警，合并不同事件并将同一事件交由后声明者覆盖；未绑定任何回调的元素不进入注册表
- */
-export const collectElementHydrationHandlers = mergeElementHydrationHandlers;
-
-/**
- * 按元素 `id` 收集 React 子树中的水合事件回调
- * @description 返回 `{ [id]: { click, pointerEnter, ... } }` 映射表供 `<Layout>` 在渲染后绑定事件；带回调但缺少有效非空 `id` 时在开发环境告警并跳过，重复 `id` 会在开发环境告警，合并不同事件并将同一事件交由后声明者覆盖
- * @param children React 子节点树
- * @returns 以图元 `id` 为键的水合事件回调注册表
- * @throws {RetikzReactError} 遇到标记了可嵌入但缺少适配器的组件时抛出
- */
-export const collectHydrationHandlers = (children: ReactNode): HydrationHandlers => {
-  const registry = new Map<string, ElementHandlers>();
-  visitHydrationChildren(registry, children);
-  return registry.size === 0 ? EMPTY_HYDRATION_HANDLERS : Object.fromEntries(registry);
 };
