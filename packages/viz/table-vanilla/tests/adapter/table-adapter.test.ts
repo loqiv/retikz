@@ -1,3 +1,4 @@
+import type { CompositeLayout, LayoutChildHandle } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite } from '@retikz/core';
 import type { IRDetailTable } from '@retikz/table';
 import { createManualTableIR, TableSchema } from '@retikz/table';
@@ -132,7 +133,28 @@ describe('Table Vanilla 适配器', () => {
       namespace: 'fixture',
       type: 'badge',
       schema,
-      compile: node => ({ children: [{ type: 'node', position: [0, 0], text: node.label }] }),
+      prepare: (node, ctx) =>
+        ctx.getOrCreateChild('body', () => ({ type: 'node', position: [0, 0], text: node.label })),
+      layout: (handle, request, ctx) => {
+        if (request.kind === 'contribution') {
+          const size = ctx.tryMeasureChild(handle, request.proposal, request.axis);
+          if (size.kind === 'failed') return ctx.raise(size.failure);
+          return { kind: 'contribution', contribution: size.result };
+        }
+        const full = ctx.tryLayoutChild(handle, request.proposal);
+        if (full.kind === 'failed') return ctx.raise(full.failure);
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: ctx.getAllocationBounds(full.result),
+            placements: [{ layout: full.result }],
+            outputInput: full.result,
+          },
+        };
+      },
+      compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+        children: [ctx.placeChild(outputInput)],
+      }),
     });
     const spec = createManualTableIR({
       rows: [[{ content: { namespace: 'fixture', type: 'badge', label: 'Nested' } }]],
