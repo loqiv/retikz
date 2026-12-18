@@ -1,7 +1,6 @@
-import type { CompositeReplay } from '@retikz/core';
 import { createContractViolationError, guardProviderOutput, resolveClip } from '@retikz/core';
 
-import type { CompositeCompileOwner, CompositeReplayTransaction } from '../../runtime';
+import type { CompositeCompileOwner, CompositeReplay, SelectedPlacement } from '../../runtime';
 import { isCompositeOutputHandle } from './handle';
 import type {
   CompositeExecutionContext,
@@ -19,7 +18,7 @@ export const preflightCompositeOutputs = (
   const preparedOutputs = new Map<object, PreparedRuntimeOutput>();
   const preparedReplays = new Map<CompositeReplay, PreparedReplay>();
   const entriesToConsume: Array<{ used: boolean }> = [];
-  const transactionsToConsume: Array<CompositeReplayTransaction> = [];
+  const transactionsToConsume: Array<SelectedPlacement> = [];
 
   const placements = new Set<{ used: boolean }>();
   const place = (placement: { used: boolean }) => {
@@ -65,7 +64,7 @@ export const preflightCompositeOutputs = (
       const { props } = entry.child;
       const clip = guardProviderOutput(owner.label, () => props.clip);
       const scopeClipPath =
-        clip === undefined
+        clip === undefined || execution.runtime.context.layoutOnly !== undefined
           ? undefined
           : execution.runtime.state.workspace.clipRegistry.lower(
               resolveClip(clip, {

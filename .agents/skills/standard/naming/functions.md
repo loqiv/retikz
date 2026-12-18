@@ -29,6 +29,7 @@
 | `snapshotXxx` / `sealXxx`            | 分别表达脱离复制，或移除不允许语义并最终冻结                                                                       | 内部包含校验时仍按主要产物动作命名，并在 JSDoc 说明校验                     |
 | `tryXxx`                             | 尝试可能失败的动作，将预期失败编码进返回值                                                                         | 成功必然发生或失败仍抛错时不得添加 `try`                                    |
 | `lowerXxx` / `layoutXxx` / `emitXxx` | 分别表达语义下沉、布局计算和 Scene / primitive 输出                                                                | 不使用 `processXxx`、`handleXxx`、`completeXxx` 等泛化阶段词                |
+| `prepareXxx` / `layoutXxx` / `composeXxx` | 分别对应 `CompositeDefinition` 的 `prepare`、`layout`、`compose` 三阶段回调                                      | 简单透传或单行声明可直接内联；对外复用的纯数值布局求解器用 `calculateXxxLayout` |
 | `measureXxx`                         | 获取内容的宽高、基线等度量指标                                                                                     | 可调用内部排版，不决定对象在宿主中的最终位置                                |
 | `placeXxx`                           | 根据已有尺寸、锚点、方向与距离确定对象位置和朝向                                                                   | 不承担内容解析或完整排版                                                    |
 | `sampleXxx`                          | 按参数位置取得曲线或路径的点、切线等局部几何信息                                                                   | 不表示整体度量；随机采样或性能采样须在名称中明确对象                        |

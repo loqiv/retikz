@@ -7,6 +7,7 @@ import { literal, string } from 'zod';
 import { renderToSvg } from '../../src';
 import { mountSceneView } from '../../src/dom';
 import { compileTestResult } from '../helpers/compilation';
+import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 /*
  * @retikz/vanilla mount（无框架浏览器 DOM，jsdom 环境）
@@ -92,7 +93,12 @@ describe('@retikz/vanilla mount', () => {
       type: 'marker',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('marker'), label: string() }),
       artifactSchema: string(),
-      compile: input => ({ children: [{ type: 'node', id: input.label, position: [0, 0] }], artifact: input.label }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: input => ({
+        children: [{ type: 'node', id: input.label, position: [0, 0] }],
+        artifact: input.label,
+      }),
     });
     const ir: IRScene = {
       version: 1,

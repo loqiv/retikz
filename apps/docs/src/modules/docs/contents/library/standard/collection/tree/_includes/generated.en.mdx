@@ -86,14 +86,16 @@ export type IRTree = Omit<input<typeof TreeSchema>, keyof IRScopeProperties> & I
 
 **Extension definitions and registration**
 
-#### <ApiSourceLink label={"treeDefinition"} path={"packages/library/standard/src/collection/tree/composite.ts"} startLine={9}>treeDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"treeDefinition"} path={"packages/library/standard/src/collection/tree/composite.ts"} startLine={10}>treeDefinition</ApiSourceLink>
 
 ```ts
-export const treeDefinition: CompositeDefinition<IRTree, 'standard', 'tree'> = defineComposite({
-  namespace: 'standard',
-  type: 'tree',
+export const treeDefinition = defineComposite({
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.Tree,
   schema: TreeSchema,
-  compile: compileTree,
+  prepare: prepareTree,
+  layout: layoutTree,
+  compose: composeTree,
 });
 ```
 

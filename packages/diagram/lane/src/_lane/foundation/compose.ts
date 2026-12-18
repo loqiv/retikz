@@ -1,23 +1,22 @@
-import type { CompositeCompileContext, CompositeOutputChild } from '@retikz/core';
-import type { IRFlexLayout, LayoutArtifactItemBase } from '@retikz/layout';
-import { exactLayoutProposal, LayoutOverflow, requireLayoutProbe } from '@retikz/layout';
+import type {
+  CompositeLayoutContext,
+  CompositeLayoutRequest,
+  CompositeLayoutResult,
+  CompositeOutputChild,
+  CompositeOutputContext,
+  LayoutChildHandle,
+  IRScope,
+} from '@retikz/core';
 import type { BoundsRect, Position } from '@retikz/math';
 import { mergeBoundsRects } from '@retikz/math';
-import type { IRSurface } from '@retikz/standard/presentation';
-import { compileSurfaceContent, resolveSurface } from '@retikz/standard/presentation';
+import { calculateSurfaceContentProposal, layoutSurfaceFrame } from '@retikz/standard/presentation';
+import type { SurfaceFrame } from '@retikz/standard/presentation';
 
-import type { CompiledFlexSubtree, PrecompiledFoundationDrawing } from './flex';
-import {
-  compileFoundationFlex,
-  DRAWING_PLACEHOLDER,
-  foundationCompositionFailure,
-  isFlexLayout,
-  isScope,
-} from './flex';
+import { RetikzLaneError, RetikzLaneErrorCode } from '../../errors';
+import { layoutFoundationRegions, selectDiagramPart } from './flex';
+import type { FoundationRegion, FoundationRegionKey } from './flex';
 import { lowerLaneFoundation } from './lower';
 import type { LaneFoundationResolution } from './resolve';
-
-export type { PrecompiledFoundationDrawing } from './flex';
 
 /** Diagram 外框中单个具名区域的布局与可见几何范围 */
 type LaneFoundationRegionGeometry = Readonly<{
@@ -50,20 +49,10 @@ export type LaneFoundationComposition = Readonly<{
   }>;
 }>;
 
-type FoundationRegionKey = 'title' | 'description' | 'drawing' | 'legend';
-
 type FoundationPlacementState = {
   regions: Partial<Record<FoundationRegionKey, LaneFoundationRegionGeometry>>;
   drawingOffset?: Readonly<Position>;
 };
-
-type FrameVisualBoundsInput = Readonly<{
-  surface: IRSurface;
-  allocationBounds: BoundsRect;
-  contentVisualBounds: BoundsRect;
-  contentOffset: Readonly<Position>;
-  overflow: LayoutOverflow;
-}>;
 
 const translateRect = (rect: Readonly<BoundsRect>, offset: Readonly<Position>): BoundsRect => ({
   x: rect.x + offset[0],
@@ -80,228 +69,162 @@ const intersectRect = (left: Readonly<BoundsRect>, right: Readonly<BoundsRect>):
   return maxX < x || maxY < y ? undefined : { x, y, width: maxX - x, height: maxY - y };
 };
 
-/** 将容器局部坐标系下的布局项几何平移至 Diagram 外框坐标系 */
-const translateFoundationRegion = (
-  item: LayoutArtifactItemBase,
-  containerOffset: Readonly<Position>,
-): LaneFoundationRegionGeometry => ({
-  allocationBounds: translateRect(item.allocationBounds, containerOffset),
-  visualBounds: translateRect(item.visualBounds, containerOffset),
-});
-
-/** 从单次 Flex 编译产出的布局产物递归提取标题、说明、绘图区与图例的外框区域几何 */
-const collectFoundationRegionsFromTree = (
-  flex: IRFlexLayout,
-  tree: CompiledFlexSubtree,
-  containerOffset: Readonly<Position>,
-  resolution: LaneFoundationResolution,
-  state: FoundationPlacementState,
-): void => {
-  const items = tree.artifactItems;
-  if (items === undefined) return foundationCompositionFailure('FlexLayout returned no placement artifact.');
-
-  items.forEach(item => {
-    const authoredItem = flex.children?.[item.sourceIndex];
-    if (authoredItem === undefined) return foundationCompositionFailure('FlexLayout artifact has no authored child.');
-
-    const childOffset: Position = [containerOffset[0] + item.translation.x, containerOffset[1] + item.translation.y];
-    if (item.key === 'title' || item.key === 'description' || item.key === 'drawing' || item.key === 'legend') {
-      state.regions[item.key] = translateFoundationRegion(item, containerOffset);
-      if (item.key === 'drawing') state.drawingOffset = childOffset;
-      return;
-    }
-
-    if (item.key === 'heading') {
-      const title = resolution.presentation?.title;
-      const description = resolution.presentation?.description;
-      if (title === undefined || description === undefined) {
-        const regionKey = title === undefined ? 'description' : 'title';
-        state.regions[regionKey] = translateFoundationRegion(item, containerOffset);
-        return;
-      }
-
-      const headingChild = isScope(authoredItem.child) ? authoredItem.child.children[0] : authoredItem.child;
-      const nestedTree = tree.nestedBySourceIndex.get(item.sourceIndex);
-      if (!isFlexLayout(headingChild) || nestedTree === undefined) {
-        return foundationCompositionFailure('Heading with title and description did not lower to FlexLayout.');
-      }
-
-      collectFoundationRegionsFromTree(headingChild, nestedTree, childOffset, resolution, state);
-      return;
-    }
-
-    if (item.key === 'main') {
-      if (resolution.presentation?.legend === undefined) {
-        state.regions.drawing = translateFoundationRegion(item, containerOffset);
-        state.drawingOffset = childOffset;
-        return;
-      }
-
-      const nestedTree = tree.nestedBySourceIndex.get(item.sourceIndex);
-      if (!isFlexLayout(authoredItem.child) || nestedTree === undefined) {
-        return foundationCompositionFailure('Drawing and Legend did not lower to FlexLayout.');
-      }
-
-      collectFoundationRegionsFromTree(authoredItem.child, nestedTree, childOffset, resolution, state);
-    }
+/** 抛出外框组合阶段不变量错误 */
+export const foundationCompositionFailure = (reason: string): never => {
+  throw new RetikzLaneError({
+    code: RetikzLaneErrorCode.FoundationCompositionFailed,
+    message: `Diagram Foundation could not expose its canonical Layout placement: ${reason}`,
+    details: { stage: 'assemble', path: [], reason },
   });
 };
 
-/** 计算带背景/边框外框的视觉包围盒（仅探测空壳 Surface，避免重编绘图区） */
-const resolveFrameVisualBounds = (context: CompositeCompileContext, input: FrameVisualBoundsInput): BoundsRect => {
-  const { surface, allocationBounds, contentVisualBounds, contentOffset, overflow } = input;
-  const translatedContent = translateRect(contentVisualBounds, contentOffset);
-  const clippedContent =
-    overflow === LayoutOverflow.Clip ? intersectRect(translatedContent, allocationBounds) : translatedContent;
-  let merged: BoundsRect | undefined = clippedContent;
+/** Diagram 外框布局完成后的面板几何与区域句柄 */
+export type LaneFoundationPanel = {
+  frame: SurfaceFrame;
+  regions: Array<FoundationRegion>;
+  background?: LayoutChildHandle;
+  border?: LayoutChildHandle;
+  normalize?: Readonly<BoundsRect>;
+};
 
-  if (surface.background !== undefined || surface.border !== undefined) {
-    const chromeSurface: IRSurface = { ...surface, child: DRAWING_PLACEHOLDER };
-    const chromeProbe = requireLayoutProbe(context, chromeSurface, exactLayoutProposal(allocationBounds));
-    if (chromeProbe.visualBounds.width > 0 || chromeProbe.visualBounds.height > 0) {
-      merged = mergeBoundsRects(merged, chromeProbe.visualBounds);
-    }
-  }
+/** Diagram 外框 `layout` 透传给 `compose` 的面板与领域数据 */
+export type LaneFoundationOutput<TData> = {
+  panel: LaneFoundationPanel;
+  data: TData;
+};
 
-  return merged ?? allocationBounds;
+/** 求解 Lane 外框布局所需的输入参数 */
+export type InputLaneFoundationLayout<TData> = {
+  resolution: LaneFoundationResolution;
+  drawing: IRScope;
+  selected: LayoutChildHandle;
+  context: CompositeLayoutContext;
+  request: CompositeLayoutRequest;
+  data: TData;
+  normalize?: Readonly<BoundsRect>;
 };
 
 /**
- * 装配 Diagram 外框与已编译主绘图区，在单次编译中返回外框输出子节点、分配边界及按需采集的各具名区域几何
- * @param resolution 已解析的 Diagram 外框与展示区配置
- * @param drawing 已完成单次编译的主绘图区输入
- * @param context 当前复合组件编译上下文
- * @returns 外框输出子节点、边界、绘图区平移量及各区域几何
- * @throws {RetikzLaneError} 外框或 Flex 布局未能返回有效放置产物时抛出 `LANE_FOUNDATION_COMPOSITION_FAILED`
+ * 求解 Diagram 外框各区域布局并生成背景、边框与区域定位信息
+ * @template TData 随外框布局透传给输出阶段的领域数据
  */
-export const composeLaneFoundation = (
-  resolution: LaneFoundationResolution,
-  drawing: PrecompiledFoundationDrawing,
-  context: CompositeCompileContext,
-): LaneFoundationComposition => {
-  const surface = lowerLaneFoundation(resolution, DRAWING_PLACEHOLDER);
-  const resolvedSurface = resolveSurface(surface);
-  const isContribution = context.evaluation.kind === 'contribution';
-  const shouldCaptureArtifacts = !isContribution && context.shouldCaptureArtifacts;
-
-  if (shouldCaptureArtifacts && isFlexLayout(surface.child) && drawing.rawChild !== undefined) {
-    const frameProbe = requireLayoutProbe(context, lowerLaneFoundation(resolution, drawing.rawChild), context.proposal);
-    let contentAllocationBounds: BoundsRect = drawing.probe.allocationBounds;
-    let flexTree: CompiledFlexSubtree | undefined;
-    compileSurfaceContent(surface, context, (next, proposal) => {
-      const compiled = compileFoundationFlex(surface.child as IRFlexLayout, proposal, next, drawing, true);
-      flexTree = compiled;
-      contentAllocationBounds = compiled.allocationBounds;
-      return {
-        bounds: compiled.allocationBounds,
-        size: { width: compiled.allocationBounds.width, height: compiled.allocationBounds.height },
-        children: [],
-      };
-    });
-    const contentOffset: Position = [
-      frameProbe.allocationBounds.x + resolvedSurface.padding.left - contentAllocationBounds.x,
-      frameProbe.allocationBounds.y + resolvedSurface.padding.top - contentAllocationBounds.y,
-    ];
-    const state: FoundationPlacementState = { regions: {} };
-    if (flexTree === undefined) return foundationCompositionFailure('FlexLayout did not compile.');
-    collectFoundationRegionsFromTree(surface.child, flexTree, contentOffset, resolution, state);
-    if (state.regions.drawing === undefined || state.drawingOffset === undefined) {
-      return foundationCompositionFailure('Drawing placement is missing.');
-    }
-
-    return {
-      children: [context.replay(frameProbe)],
-      allocationBounds: frameProbe.allocationBounds,
-      visualBounds: frameProbe.visualBounds,
-      drawingOffset: state.drawingOffset,
-      regions: {
-        ...(state.regions.title === undefined ? {} : { title: state.regions.title }),
-        ...(state.regions.description === undefined ? {} : { description: state.regions.description }),
-        drawing: state.regions.drawing,
-        ...(state.regions.legend === undefined ? {} : { legend: state.regions.legend }),
-      },
-    };
-  }
-
-  let contentAllocationBounds: BoundsRect = drawing.probe.allocationBounds;
-  let contentVisualBounds: BoundsRect = drawing.probe.visualBounds;
-  let flexTree: CompiledFlexSubtree | undefined;
-
-  const surfaceResult = compileSurfaceContent(surface, context, (next, proposal) => {
-    if (isFlexLayout(surface.child)) {
-      const compiled = compileFoundationFlex(surface.child, proposal, next, drawing, shouldCaptureArtifacts);
-      flexTree = compiled;
-      contentAllocationBounds = compiled.allocationBounds;
-      contentVisualBounds = compiled.visualBounds;
-      return {
-        bounds: compiled.allocationBounds,
-        size: { width: compiled.allocationBounds.width, height: compiled.allocationBounds.height },
-        children: isContribution ? [] : compiled.children,
-      };
-    }
-
-    contentAllocationBounds = drawing.probe.allocationBounds;
-    contentVisualBounds = drawing.probe.visualBounds;
-    return {
-      bounds: drawing.probe.allocationBounds,
-      size: drawing.probe.slotSize,
-      children: isContribution
-        ? []
-        : [drawing.replayOutput === undefined ? next.replay(drawing.probe) : drawing.replayOutput(next)],
-    };
+export const layoutLaneFoundation = <TData>({
+  resolution,
+  drawing,
+  selected,
+  context,
+  request,
+  data,
+  normalize,
+}: InputLaneFoundationLayout<TData>): CompositeLayoutResult<LaneFoundationOutput<TData>> => {
+  const surface = lowerLaneFoundation(resolution, drawing);
+  const bounds = normalize ? { ...normalize, x: 0, y: 0 } : context.getAllocationBounds(selected);
+  const content = layoutFoundationRegions(context, {
+    root: surface.child,
+    proposal: calculateSurfaceContentProposal(surface, request.proposal),
+    drawing: selected,
+    bounds,
+    singleHeading: resolution.presentation?.title ? 'title' : 'description',
+    requestedAxis: request.kind === 'contribution' ? request.axis : undefined,
   });
-
-  const allocationBounds = surfaceResult.allocationBounds ?? { x: 0, y: 0, width: 0, height: 0 };
-  if (isContribution) {
-    return { children: [], allocationBounds };
-  }
-
-  if (!shouldCaptureArtifacts) {
+  const frame = layoutSurfaceFrame(
+    request.kind === 'contribution' ? { padding: surface.padding } : surface,
+    request.proposal,
+    content,
+  );
+  const { allocationBounds } = frame;
+  if (request.kind === 'contribution') {
+    const { width, height } = allocationBounds,
+      { axis } = request;
     return {
-      children: surfaceResult.children,
-      allocationBounds,
+      kind: 'contribution',
+      contribution: axis === 'x' ? { axis, width } : axis === 'y' ? { axis, height } : { axis, width, height },
     };
   }
-
-  const contentOffset: Position = [
-    allocationBounds.x + resolvedSurface.padding.left - contentAllocationBounds.x,
-    allocationBounds.y + resolvedSurface.padding.top - contentAllocationBounds.y,
-  ];
-  const state: FoundationPlacementState = { regions: {} };
-
-  if (isFlexLayout(surface.child)) {
-    if (flexTree === undefined) return foundationCompositionFailure('FlexLayout did not compile.');
-    collectFoundationRegionsFromTree(surface.child, flexTree, contentOffset, resolution, state);
-  } else {
-    state.regions.drawing = {
-      allocationBounds: translateRect(drawing.probe.allocationBounds, contentOffset),
-      visualBounds: translateRect(drawing.probe.visualBounds, contentOffset),
-    };
-    state.drawingOffset = contentOffset;
-  }
-
-  if (state.regions.drawing === undefined || state.drawingOffset === undefined) {
-    return foundationCompositionFailure('Drawing placement is missing.');
-  }
-
-  const visualBounds = resolveFrameVisualBounds(context, {
-    surface,
-    allocationBounds,
-    contentVisualBounds,
-    contentOffset,
-    overflow: resolvedSurface.overflow,
-  });
-
-  return {
-    children: surfaceResult.children,
-    allocationBounds,
-    visualBounds,
-    drawingOffset: state.drawingOffset,
-    regions: {
-      ...(state.regions.title === undefined ? {} : { title: state.regions.title }),
-      ...(state.regions.description === undefined ? {} : { description: state.regions.description }),
-      drawing: state.regions.drawing,
-      ...(state.regions.legend === undefined ? {} : { legend: state.regions.legend }),
+  const background =
+    frame.background &&
+    selectDiagramPart(context, 'frame:background:' + JSON.stringify(allocationBounds), frame.background);
+  const border =
+    frame.border && selectDiagramPart(context, 'frame:border:' + JSON.stringify(allocationBounds), frame.border);
+  const regions = content.regions;
+  const placements = regions.map(({ handle: layout, x, y, key }) => ({
+    layout,
+    environment: {
+      scopes: [
+        {
+          transforms: [
+            {
+              kind: 'translate' as const,
+              x: x + frame.translation.x - (key === 'drawing' ? (normalize?.x ?? 0) : 0),
+              y: y + frame.translation.y - (key === 'drawing' ? (normalize?.y ?? 0) : 0),
+            },
+          ],
+        },
+      ],
     },
+  }));
+  return {
+    kind: 'layout',
+    layout: {
+      allocationBounds,
+      placements: [
+        ...placements,
+        ...(background ? [{ layout: background }] : []),
+        ...(border ? [{ layout: border }] : []),
+      ],
+      outputInput: { panel: { frame, regions, background, border, normalize }, data },
+    },
+  };
+};
+
+/** 按外框布局结果组装最终作用域子树，并在开启产物收集时汇总各区域几何 */
+export const buildLaneFoundation = (
+  { frame, regions, background, border, normalize }: LaneFoundationPanel,
+  ctx: CompositeOutputContext,
+): LaneFoundationComposition => {
+  const { allocationBounds, clip, translation } = frame;
+  const state: FoundationPlacementState = { regions: {} };
+  let visual: BoundsRect | undefined;
+  const children = regions.map(({ key, x, y, handle, allocationBounds: bounds }) => {
+    const offset: Position = [x + translation.x, y + translation.y];
+    const origin = key === 'drawing' ? normalize : undefined;
+    if (ctx.shouldCaptureArtifacts) {
+      const local = ctx.measureVisualBounds(handle);
+      const translated: Position = [offset[0] - (origin?.x ?? 0), offset[1] - (origin?.y ?? 0)];
+      // 空区域保持公开数值格式，但不能充当真实的点参与整个外框的合并
+      const visualBounds = local ? translateRect(local, translated) : { x: 0, y: 0, width: 0, height: 0 };
+      state.regions[key] = { allocationBounds: translateRect(bounds, offset), visualBounds };
+      if (key === 'drawing') state.drawingOffset = offset;
+      if (local) visual = mergeBoundsRects(visual, visualBounds);
+    }
+    return ctx.createScope(
+      {
+        ...(key === 'title' || key === 'description' ? { defaults: { reset: ['node'] } } : {}),
+        transforms: [{ kind: 'translate', x: offset[0] - (origin?.x ?? 0), y: offset[1] - (origin?.y ?? 0) }],
+      },
+      [ctx.placeChild(handle)],
+    );
+  });
+  const output = [
+    ctx.createScope({}, [
+      ...(background ? [ctx.placeChild(background)] : []),
+      ctx.createScope({ zIndex: 0, ...(clip ? { clip } : {}) }, children),
+      ...(border ? [ctx.placeChild(border)] : []),
+    ]),
+  ];
+  if (!ctx.shouldCaptureArtifacts) return { allocationBounds, children: output };
+  if (clip && visual) visual = intersectRect(visual, allocationBounds);
+  for (const decoration of [background, border])
+    if (decoration) {
+      const actual = ctx.measureVisualBounds(decoration);
+      if (actual) visual = mergeBoundsRects(visual, actual);
+    }
+  if (!state.regions.drawing) return foundationCompositionFailure('Drawing placement is missing.');
+  return {
+    allocationBounds,
+    children: output,
+    visualBounds: visual ?? allocationBounds,
+    regions: { ...state.regions, drawing: state.regions.drawing },
+    drawingOffset: state.drawingOffset,
   };
 };

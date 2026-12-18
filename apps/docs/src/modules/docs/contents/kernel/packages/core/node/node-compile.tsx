@@ -95,7 +95,7 @@ const NodeCompile: FC<NodeCompileProps> = props => {
                 attributes={[
                   { name: 'shape', type: 'CanonicalNodeShape' },
                   { name: 'boundary', type: 'CanonicalNodeBoundary' },
-                  { name: 'layout', type: 'PreparedNodeLayout' },
+                  { name: 'layout', type: 'PreparedNodeLayout (overall + allocationPoints)' },
                   { name: 'emit', type: 'PreparedNodeEmit' },
                   { name: 'alignmentGuides?', type: 'LayoutAlignmentGuide[]' },
                 ]}

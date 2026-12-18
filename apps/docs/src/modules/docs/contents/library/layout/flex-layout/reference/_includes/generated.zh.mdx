@@ -194,7 +194,7 @@ export type InputFlexLayoutItem = InputLayoutItem<IRFlexLayoutItem>;
 export declare const flexLayoutInputEmbedAdapter: InputEmbedAdapter<FlexLayoutOptions>;
 ```
 
-#### <ApiSourceLink label={"createFlexLayout"} path={"packages/library/layout/src/flex/composite.ts"} startLine={34}>createFlexLayout</ApiSourceLink> / <ApiSourceLink label={"InputFlexLayoutConfig"} path={"packages/library/layout/src/flex/composite.ts"} startLine={10}>InputFlexLayoutConfig</ApiSourceLink>
+#### <ApiSourceLink label={"createFlexLayout"} path={"packages/library/layout/src/flex/composite.ts"} startLine={38}>createFlexLayout</ApiSourceLink> / <ApiSourceLink label={"InputFlexLayoutConfig"} path={"packages/library/layout/src/flex/composite.ts"} startLine={10}>InputFlexLayoutConfig</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -301,6 +301,48 @@ export const FlexLayoutWrap = {
 
 export type FlexLayoutWrap = ValueOf<typeof FlexLayoutWrap>;
 ```
+
+#### <ApiSourceLink label={"calculateFlexLayout"} path={"packages/library/layout/src/flex/pipeline.ts"} startLine={503}>calculateFlexLayout</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable variant="parameters">
+
+| 重载 | 类别   | 名称         | 类型 / 签名                                                 | 说明 |
+| ---- | ------ | ------------ | ----------------------------------------------------------- | ---- |
+| 1    | 泛型   | `TSelection` | —                                                           | —    |
+|      | 参数   | `context`    | `LayoutGroupContext`                                        | —    |
+|      |        | `box`        | `TBox`                                                      | —    |
+|      |        | `items`      | `ReadonlyArray<InputLayoutItem<TItem, TSelection>>`         | —    |
+|      |        | `request`    | `Extract<CompositeLayoutRequest, { kind: 'contribution' }>` | —    |
+|      | 返回值 | —            | `LayoutContribution`                                        | —    |
+| 2    | 泛型   | `TSelection` | —                                                           | —    |
+|      | 参数   | `context`    | `LayoutGroupContext`                                        | —    |
+|      |        | `box`        | `TBox`                                                      | —    |
+|      |        | `items`      | `ReadonlyArray<InputLayoutItem<TItem, TSelection>>`         | —    |
+|      |        | `request`    | `Extract<CompositeLayoutRequest, { kind: 'layout' }>`       | —    |
+|      | 返回值 | —            | `LayoutGroupResult<TSelection>`                             | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+<TSelection>(context: LayoutGroupContext, box: TBox, items: ReadonlyArray<InputLayoutItem<TItem, TSelection>>, request: Extract<CompositeLayoutRequest, {
+    kind: 'contribution';
+}>): LayoutContribution;
+<TSelection>(context: LayoutGroupContext, box: TBox, items: ReadonlyArray<InputLayoutItem<TItem, TSelection>>, request: Extract<CompositeLayoutRequest, {
+    kind: 'layout';
+}>): LayoutGroupResult<TSelection>;
+```
+
+</DocTab>
+
+</DocTabs>
 
 ## 持久化配置
 
@@ -412,6 +454,8 @@ export type IRFlexLayoutItem = ZodInput<typeof FlexLayoutItemSchema>;
 ```ts
 export const flexLayoutDefinition: CompositeDefinition<
   IRFlexLayout,
+  FlexStructure,
+  FlexLayoutOutput,
   typeof LAYOUT_NAMESPACE,
   typeof LayoutType.Flex,
   FlexLayoutArtifact
@@ -419,12 +463,14 @@ export const flexLayoutDefinition: CompositeDefinition<
   namespace: LAYOUT_NAMESPACE,
   type: LayoutType.Flex,
   schema: FlexLayoutSchema,
-  compile: compileFlexLayout,
+  prepare: prepareFlex,
+  layout: layoutFlex,
+  compose: composeFlex,
   artifactSchema: FlexLayoutArtifactSchema,
 });
 ```
 
-#### <ApiSourceLink label={"flexLayoutProvider"} path={"packages/library/layout/src/flex/composite.ts"} startLine={41}>flexLayoutProvider</ApiSourceLink>
+#### <ApiSourceLink label={"flexLayoutProvider"} path={"packages/library/layout/src/flex/composite.ts"} startLine={45}>flexLayoutProvider</ApiSourceLink>
 
 ```ts
 export const flexLayoutProvider: CoreDependencyProvider = createLayoutCompositeProvider(flexLayoutDefinition);

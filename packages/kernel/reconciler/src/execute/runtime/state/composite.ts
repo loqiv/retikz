@@ -3,43 +3,61 @@ import type {
   CompileOccurrenceLocator,
   CompileWarning,
   CompiledReferenceGeometry,
+  CompositeArtifact,
   CompositeBoundChild,
   CompositeCompileChild,
-  CompositeOutputChild,
-  IRComposite,
   CompositeCompileScopeProperties,
-  CompositeReplay,
-  CompositeReplayWrapper,
+  CompositeInputScope,
+  CompositeOutputChild,
   IRChild,
+  IRClip,
+  IRComposite,
+  IRPathBase,
   IRScopeProperties,
+  InputLayoutChildEnvironment,
+  InputPathCompilation,
   LayoutBoundsContribution,
   LayoutContribution,
   LayoutProposal,
   MergedScopeDefaults,
-  PathTargetQuery,
-  PathTargetQueryResult,
+  PathResolution,
+  PreparedNodeLayout,
+  PreparedPathCompilation,
   ScenePrimitive,
   SceneResources,
   Transform,
-  CompositeArtifact,
 } from '@retikz/core';
 
 import type { CompileProvenanceSnapshot } from '../../provenance';
+import type { ReferenceRead } from '../../shared';
+import type { LayoutInstance } from './layout-instance';
 import type { NamespaceFrameChange } from './namespace';
 import type { ProvidedInputs } from './subtree-context';
 
-/** 布局试算子项在最终作用域中重新物化所需的上下文 */
-export type CompositeReplayMaterializeContext = {
-  /** 重放子项在最终作用域中继承的有效默认配置 */
-  scopeDefaults: MergedScopeDefaults;
-  /** 重放子项在最终作用域中继承的主题 */
+/** 只由执行器持有的提交事务标识，不经过定义接口 */
+export type CompositeReplay = object;
+
+/** 放置已选局部布局时附带的最内层变换与父坐标系裁剪 */
+export type CompositeReplayWrapper = Readonly<{ transforms?: ReadonlyArray<Transform>; clip?: IRClip }>;
+
+/** 预检前只绑定声明和消费权，正式输出复用已求的局部布局 */
+export type SelectedPlacement = {
+  owner: CompositeCompileOwner;
+  used: boolean;
+  placement?: { used: boolean };
+  declaration: CompositeReplayDeclaration;
+  nestedIds?: ReadonlyMap<string, number>;
+  originOccurrence: CompileOccurrenceLocator;
+  layoutIdentity?: object;
+  defaults: MergedScopeDefaults;
   theme: CanonicalTheme;
-  /** 重放子项所处作用域的变换链 */
-  scopeChain: ReadonlyArray<Transform>;
+  emit: (chain: ReadonlyArray<Transform>) => CompositeReplayTransaction;
 };
 
 /** 可跨提交保存的重放声明；不含句柄、事务或运行时闭包 */
 export type CompositeReplayDeclaration = {
+  childKey: string;
+  environment?: InputLayoutChildEnvironment;
   child: IRChild;
   proposal: LayoutProposal;
   scopes: ReadonlyArray<Pick<IRScopeProperties, 'theme' | 'defaults'>>;
@@ -98,8 +116,6 @@ export type CompositeReplayTransaction = {
   theme: CanonicalTheme;
   /** replay transaction 是否已经在当前 Scope preliminary chain 中完成 layout publication 投影 */
   scopeChainApplied?: boolean;
-  /** 当最终作用域样式或主题变化时，重新执行探测通道的内部物化函数 */
-  materialize?: (context: CompositeReplayMaterializeContext) => CompositeReplayTransaction;
 };
 
 /** context output tree 中的递归节点 */
@@ -131,23 +147,13 @@ export type CompositeRuntimeOutputChild =
 
 /** 不透明输出句柄对应的回调内上下文条目 */
 type CompositeRuntimeOutputEntry = {
-  placement?: { used: boolean };
+  placement?: { used: boolean; source?: object };
   /** 创建该输出句柄的复合组件回调身份 */
   owner: CompositeCompileOwner;
   /** 句柄对应的实际输出子树 */
   child: CompositeRuntimeOutputChild;
   /** 输出句柄是否已经被消费，防止重复放置 */
   used: boolean;
-};
-
-/** `layoutChild` 返回对象对应的回调内重放条目 */
-type CompositeLayoutResultEntry = {
-  /** 创建布局结果的复合组件回调身份 */
-  owner: CompositeCompileOwner;
-  /** 与该布局结果绑定的重放凭证 */
-  replay: CompositeReplay;
-  /** 只读取本次布局快照，不重新执行子树编译 */
-  resolvePathTargets: (query: PathTargetQuery) => PathTargetQueryResult;
 };
 
 /** 编译内 WeakMap 保存的不透明布局失败快照 */
@@ -167,18 +173,31 @@ export type LayoutProbeFailureEntry = {
 };
 
 /** 尺寸贡献及从测量入口环境读取的值 */
-type CachedMeasurement = { result: LayoutContribution; reads?: ReadonlyMap<object, unknown> };
+type CachedMeasurement = {
+  result: LayoutContribution;
+  /** 直接节点的正文和外框，与贡献共享本轮淘汰上限 */
+  layout?: PreparedNodeLayout;
+  reads?: ReadonlyMap<object, unknown>;
+};
 
 /** 单次顶层编译共享的组件句柄和有界测量缓存，隔离试编译复用同一会话 */
 export class CompositeCompileState {
+  /** 仅保留可核对引用且无诊断的路径布局，不能把未选资源发布到外层 */
+  readonly pathLayouts = new WeakMap<
+    IRPathBase,
+    {
+      input: Pick<InputPathCompilation, 'irPath' | 'scopeChain' | 'scopeDefaults' | 'theme'>;
+      resolution: PathResolution;
+      reads: ReadonlyArray<ReferenceRead>;
+      prepared: PreparedPathCompilation;
+    }
+  >();
+  /** 子项声明拥有的本轮布局事实，不把运行时状态附着到作者输入 */
+  readonly scopeInputs = new WeakMap<object, Map<number, CompositeInputScope>>();
+  readonly layoutInstances = new WeakMap<object, LayoutInstance>();
+
   /** 有界的编译内成功贡献缓存 */
   private measurements: Map<string, CachedMeasurement> = new Map();
-
-  /** 稳定子项的内容编号，避免同一输入被反复序列化 */
-  private measurementChildMap: WeakMap<IRChild, number> = new WeakMap();
-
-  /** 子项与环境的 JSON 内容到编译内短编号，限制不同内容数量 */
-  private measurementContentMap: Map<string, number> = new Map();
 
   /** 对象依赖的编译内身份 */
   private measurementIdentities: WeakMap<object, number> = new WeakMap();
@@ -190,16 +209,18 @@ export class CompositeCompileState {
   private nextMeasurementIdentity = 0;
 
   /** 重放令牌到隔离探测事务的映射，不跨编译共享 */
-  readonly replayTransactions: WeakMap<object, CompositeReplayTransaction> = new WeakMap();
-
-  /** 布局结果对象身份到重放条目的映射，用于拒绝复制或伪造的结果 */
-  readonly layoutResults: WeakMap<object, CompositeLayoutResultEntry> = new WeakMap();
+  readonly replayTransactions: WeakMap<object, SelectedPlacement> = new WeakMap();
 
   /** 不透明输出句柄到上下文输出节点的映射，不跨编译共享 */
   readonly outputChildren: WeakMap<object, CompositeRuntimeOutputEntry> = new WeakMap();
 
   /** 以不透明布局失败标识索引当前回调或编译内的失败元数据 */
   readonly failures: WeakMap<object, LayoutProbeFailureEntry> = new WeakMap();
+
+  /** 未参与本轮测量的输入不需要创建查询键 */
+  hasMeasurementIdentity(child: IRChild): boolean {
+    return this.measurementIdentities.has(child);
+  }
 
   /** 为运行时依赖分配编译内身份，不将其写入作者输入 */
   getOrCreateIdentity(dependency: unknown): number {
@@ -218,30 +239,6 @@ export class CompositeCompileState {
     return identity;
   }
 
-  /** 为调用方保持稳定的测量子项复用内容编号 */
-  internMeasurementChild(child: IRChild): number {
-    const existing = this.measurementChildMap.get(child);
-    if (existing !== undefined) return existing;
-    // ⚡同一子项只序列化一次，相同内容的不同子项仍可共享编号
-    const identity = this.internMeasurementContent(JSON.stringify(child));
-    this.measurementChildMap.set(child, identity);
-    return identity;
-  }
-
-  /** 按 JSON 内容复用短编号，避免每个测量 key 重复保存完整子项和环境 */
-  internMeasurementContent(serialized: string): number {
-    const existing = this.measurementContentMap.get(serialized);
-    if (existing !== undefined) return existing;
-    const identity = this.nextMeasurementIdentity++;
-    this.measurementContentMap.set(serialized, identity);
-    if (this.measurementContentMap.size > 4096) {
-      const oldest = this.measurementContentMap.keys().next();
-      if (!oldest.done) this.measurementContentMap.delete(oldest.value);
-    }
-    return identity;
-  }
-
-  /** 读取成功测量并更新最近使用顺序 */
   getMeasurement(key: string): CachedMeasurement | undefined {
     const result = this.measurements.get(key);
     if (result !== undefined) {

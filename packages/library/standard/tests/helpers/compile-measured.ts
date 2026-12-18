@@ -1,5 +1,4 @@
-import type { AnyCompositeDefinition, CompositeCompileContext, CompositeEvaluationResult, IRChild } from '@retikz/core';
-import type { JsonValue } from '@retikz/foundation';
+import type { AnyCompositeDefinition, IRChild } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 import type { CompileOptions, ExecuteOptions } from '@retikz/reconciler';
 
@@ -14,28 +13,19 @@ export const compileMeasured = (child: IRChild, options: CompileOptions, executi
   if (definition === undefined) throw new Error('Missing test composite definition');
   let allocationBounds: Readonly<BoundsRect> | undefined;
   let depth = 0;
-  const wrap =
-    <T extends JsonValue>(
-      compile: (
-        node: never,
-        context: CompositeCompileContext,
-        memo?: undefined,
-      ) => CompositeEvaluationResult<T, object>,
-    ) =>
-    (node: never, context: CompositeCompileContext, memo?: undefined): CompositeEvaluationResult<T, object> => {
+  const measuredDefinition: AnyCompositeDefinition = {
+    ...definition,
+    layout: (...args) => {
       depth++;
       try {
-        const output = compile(node, context, memo);
-        if (depth === 1 && 'children' in output) allocationBounds = output.allocationBounds;
-        return output;
+        const result = definition.layout(...args);
+        if (depth === 1 && result.kind === 'layout') allocationBounds = result.layout.allocationBounds;
+        return result;
       } finally {
         depth--;
       }
-    };
-  const measuredDefinition: AnyCompositeDefinition =
-    definition.artifactSchema === undefined
-      ? { ...definition, compile: wrap(definition.compile) }
-      : { ...definition, compile: wrap(definition.compile) };
+    },
+  };
   const result = compileTestResult(
     { version: 1, type: 'scene', children: [child] },
     { ...options, composites: options.composites?.map(entry => (entry === definition ? measuredDefinition : entry)) },

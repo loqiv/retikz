@@ -16,9 +16,16 @@ export const layoutComponentApiReferenceConfigs = (
   const builder = name[0].toLowerCase() + name.slice(1);
   const extras =
     name === 'FlexLayout'
-      ? ['FlexLayoutDirection', 'FlexLayoutDirection', 'FlexLayoutWrap', 'FlexLayoutWrap', 'FlexMainDistribution']
+      ? [
+          'calculateFlexLayout',
+          'FlexLayoutDirection',
+          'FlexLayoutDirection',
+          'FlexLayoutWrap',
+          'FlexLayoutWrap',
+          'FlexMainDistribution',
+        ]
       : name === 'GridLayout'
-        ? ['GridAutoFlow', 'GridAutoFlow', 'GridOverlap', 'GridOverlap', 'IRGridPlacement']
+        ? ['calculateGridLayout', 'GridAutoFlow', 'GridAutoFlow', 'GridOverlap', 'GridOverlap', 'IRGridPlacement']
         : name === 'OverlayLayout'
           ? [
               'OverlayPlacementKind',
@@ -167,15 +174,15 @@ export const layoutSharedMechanicsApiReferenceConfig = (): ApiReferencePackageCo
           'positionedLayoutSlotOf',
           'InputPositionedLayoutSlot',
           'compensatedLayoutSum',
-          'LayoutProbeChild',
-          'MeasuredLayoutChild',
-          'PlacedLayoutChild',
+          'LayoutItemPlacement',
+          'layoutItemPlacementsKey',
+          'InputLayoutItem',
+          'LayoutGroupCalculator',
+          'LayoutGroupContext',
+          'LayoutGroupResult',
           'intrinsicLayoutProposal',
           'exactLayoutProposal',
-          'requireLayoutProbe',
-          'measureLayoutChild',
-          'placeLayoutChild',
-          'replayLayoutChildren',
+
           'LayoutArtifact',
           'LayoutArtifactContainer',
           'LayoutArtifactItemBase',
@@ -197,7 +204,7 @@ export const layoutSharedMechanicsApiReferenceConfig = (): ApiReferencePackageCo
           ['calculateLayoutAxisSize', 'InputLayoutAxisSizeResolution'],
           ['positionedLayoutSlotOf', 'InputPositionedLayoutSlot'],
         ],
-        declarationOnlySymbols: ['LayoutProbeChild', 'IRLayoutItem'],
+        declarationOnlySymbols: ['IRLayoutItem'],
       },
     ],
     translate: translateLayoutComponentApiReference,

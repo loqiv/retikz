@@ -12,7 +12,7 @@ All four basic elements (and generated leaves that fall back from composite bloc
 <ComponentPreview files="weave-reuse-flow" mode="simple" type="flow" />
 
 1. **Layer 1: Resolve short-circuit (`resolve`)**: Compares only the **narrow resolve context** actually consumed by this element kind (for example, Nodes inspect `nodeDefaults` and `theme.mode`, ignoring Path defaults) alongside `origin.own`. On a match, the cached `Canonical*` output is reused directly; on a miss, Core's `resolve*` runs and `retain*` helpers (`retainCanonicalNode`, `retainPathResolution`) preserve unchanged object references so downstream checks remain fast.
-2. **Layer 2: Full compile short-circuit (`compile`)**: Verifies canonical equality, compile context (`scopeChain` and `proposal`), and all recorded reference reads (`doWeaveReferencesMatch`). If everything matches, `restoreWeaveResources` re-imports cached paint/clip resources into the active workspace and returns `reused: true` with zero Core compile work.
+2. **Layer 2: Full compile short-circuit (`compile`)**: Verifies canonical equality, compile context (`scopeChain` and `proposal`), and all recorded reference reads (`doReferencesMatch`). If everything matches, `restoreWeaveResources` re-imports cached paint/clip resources into the active workspace and returns `reused: true` with zero Core compile work.
 3. **Layer 3: Partial reuse via prepare cache (`Prepared*`)**: When full reuse misses, Weave compares old and new `canon` along finer measurement, layout, and style axes, passes surviving slices into Core's `Prepared*` parameter, restores only resources referenced by reused primitives, and runs Core inside `observeReferences` to record fresh reads.
 
 <ComponentAlert
@@ -36,7 +36,7 @@ Without text measurement or primitive emission, Coordinate reuse follows a strai
 
 ## Node Stage Reuse
 
-Node compilation cost concentrates in text measurement, frame sizing, and label layout. <ApiSourceLink label="executeWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={90}>`executeWeaveNode`</ApiSourceLink> and <ApiSourceLink label="compileWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={24}>`compileWeaveNode`</ApiSourceLink> evaluate reuse progressively across the three-layer funnel. The table below summarizes every external factor affecting a Node's cached output:
+Node compilation cost concentrates in text measurement, frame sizing, and label layout. <ApiSourceLink label="executeWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={91}>`executeWeaveNode`</ApiSourceLink> and <ApiSourceLink label="compileWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={24}>`compileWeaveNode`</ApiSourceLink> evaluate reuse progressively across the three-layer funnel. The table below summarizes every external factor affecting a Node's cached output:
 
 | External Factor        | Concrete Input                                             | Affected Stage                           |
 | ---------------------- | ---------------------------------------------------------- | ---------------------------------------- |
@@ -68,7 +68,7 @@ Once `canon` is ready (reused or freshly resolved), `executeWeaveNode` checks fo
 
 1. **Diagnostic guard**: Zero prior diagnostics and no new diagnostics emitted during this pass's `resolve` (`!observation?.diagnostics.length`).
 2. **Compile context match (`canRetain`)**: Structurally equal `proposal`, plus structurally equal `scopeChain`—with transform tolerance for nodes using literal numeric coordinates and zero external reference reads (world projection is applied during assembly and publication).
-3. **Reference validity (`referencesValid`)**: `doWeaveReferencesMatch` confirms every previously recorded name read still resolves to equivalent geometry.
+3. **Reference validity (`referencesValid`)**: `doReferencesMatch` confirms every previously recorded name read still resolves to equivalent geometry.
 4. **Canonical equality (<ApiSourceLink label="isCanonicalNodeEqual" path="packages/kernel/reconciler/src/weave/element/node/compare.ts" startLine={38}>`isCanonicalNodeEqual`</ApiSourceLink>)**: Domain-aware comparison across shape, boundary, layout, style (`fill`/`stroke` via `isPaintResolutionEqual`), text, labels, and metadata.
 
 When all four hold, `restoreWeaveResources` re-imports cached paints and clips into the active workspace and returns the cached `CompiledNode` with `reused: true`, bypassing `compileNode` completely.
@@ -93,7 +93,7 @@ The table below summarizes each reusable slice in `PreparedNodeCompilation`:
 
 ## Path Stage Reuse
 
-Path executors <ApiSourceLink label="executeWeavePath" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={178}>`executeWeavePath`</ApiSourceLink> and <ApiSourceLink label="preparePathCompilation" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={71}>`preparePathCompilation`</ApiSourceLink> follow the same three-layer funnel, with evaluation deferred to the `output` phase after all named targets are ready. The flow diagram below traces Path's full reuse pipeline:
+Path executors <ApiSourceLink label="executeWeavePath" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={185}>`executeWeavePath`</ApiSourceLink> and <ApiSourceLink label="preparePathCompilation" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={70}>`preparePathCompilation`</ApiSourceLink> follow the same three-layer funnel, with evaluation deferred to the `output` phase after all named targets are ready. The flow diagram below traces Path's full reuse pipeline:
 
 <ComponentPreview files="path-reuse-flow" mode="simple" type="flow" />
 
@@ -101,7 +101,7 @@ Path executors <ApiSourceLink label="executeWeavePath" path="packages/kernel/rec
 
 1. **`resolve` short-circuit**: Compares only the path's own declaration, default path styles, and theme mode. When all three match, the prior resolution is reused directly; on a miss, `resolvePath` re-runs while keeping prior object references for unchanged sub-fields so downstream checks stay fast.
 2. **Full `compile` short-circuit**: When the normalized path, ancestor transform chain, and all historical target reads remain valid, Weave restores cached paint resources and reuses the entire compiled path.
-3. **Local polyline transform fast path**: For reference-free, decoration-free coordinate polylines (<ApiSourceLink label="isLocalPolyline" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={57}>`isLocalPolyline`</ApiSourceLink>), even if ancestor transforms change, rebinding targets and confirming identical inverse-projected local points allows reusing the entire stroke.
+3. **Local polyline transform fast path**: For reference-free, decoration-free coordinate polylines (<ApiSourceLink label="isLocalPolyline" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={56}>`isLocalPolyline`</ApiSourceLink>), even if ancestor transforms change, rebinding targets and confirming identical inverse-projected local points allows reusing the entire stroke.
 4. **Deferred literal targets on mount**: On initial incremental mount, untransformed literal paths skip synchronous target-table construction and warm it up asynchronously in 4 ms time slices after commit (as covered in [Weave / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling)).
 
 ### Partial Reuse via Prepare Cache

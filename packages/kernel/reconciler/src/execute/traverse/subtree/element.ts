@@ -3,7 +3,6 @@ import type {
   CompositeInputScope,
   IRChild,
   IRScope,
-  LayoutContribution,
   ScenePrimitive,
   MergedScopeDefaults,
   Transform,
@@ -73,9 +72,6 @@ export class CompileElementExecutor {
 
   /** 复用于所有叶节点访问的宿主视图，避免在遍历热路径重复分配 */
   private readonly leafHost: TreeExecutionHost;
-
-  /** 当前子树根组件在测量模式下返回的分配贡献 */
-  private rootContribution: LayoutContribution | undefined;
 
   // 仅普通生成 Scope 使用；每个外壳对应本轮自己的输出位置
   private scopeChildren?: WeakMap<IRScope, NonNullable<ScopeExecutionOptions['compileNested']>>;
@@ -167,9 +163,9 @@ export class CompileElementExecutor {
 
   /** 子树同时交付父布局测量与重放所需的几何和顺序 */
   finish(state: SubtreeCompileState): SubtreeCompilation {
-    // ⚡尺寸测量只需根贡献或占位边界，跳过排序、视觉边界、产物与对齐线组装
+    // ⚡到达此处的尺寸测量只需占位边界，跳过排序、视觉边界、产物与对齐线组装
     if (this.options.measurementAxis !== undefined) {
-      if (this.rootContribution === undefined && state.paths.length > 0) {
+      if (state.paths.length > 0) {
         flushPendingPathEmissions(this.runtime, this.output, state.paths);
       }
       return {
@@ -178,8 +174,10 @@ export class CompileElementExecutor {
         visualBounds: undefined,
         artifacts: [],
         layout: {
-          ...(this.rootContribution === undefined ? {} : { contribution: this.rootContribution }),
           allocations: state.allocations.filter(allocation => allocation.shouldSkipAllocation !== true),
+          alignmentGuides: state.alignmentGuides.length
+            ? filterUnambiguousAlignmentGuides(state.alignmentGuides)
+            : undefined,
         },
         geometries: [],
         bounds: [],
@@ -196,7 +194,6 @@ export class CompileElementExecutor {
         ? drawing.primitives.map(primitive => this.output.zIndexMap.get(primitive))
         : [],
       layout: {
-        ...(this.rootContribution === undefined ? {} : { contribution: this.rootContribution }),
         allocations: state.allocations.filter(allocation => allocation.shouldSkipAllocation !== true),
         ...(alignmentGuides === undefined ? {} : { alignmentGuides }),
       },
@@ -231,6 +228,20 @@ export class CompileElementExecutor {
   }
 
   /** 准备声明的来源与输入绑定并编译，不生成子节点计算任务 */
+  private selectScopeInput(source: CompositeInputScope, index: number) {
+    const scopes = this.runtime.state.composite.scopeInputs;
+    let children = scopes.get(source);
+    if (!children) {
+      children = new Map();
+      scopes.set(source, children);
+    }
+    let inputs = children.get(index);
+    if (!inputs) {
+      inputs = selectCompositeInputScope(source, ['children', index]);
+      children.set(index, inputs);
+    }
+    return inputs;
+  }
   compileChild(
     child: IRChild,
     index: number,
@@ -272,7 +283,7 @@ export class CompileElementExecutor {
         ? this.runtime.context.compositeInputs
         : runtime.context.compositeInput === undefined
           ? undefined
-          : selectCompositeInputScope(runtime.context.compositeInput, ['children', index]));
+          : this.selectScopeInput(runtime.context.compositeInput, index));
     this.compilePreparedChild(
       child,
       { context: { ...runtime.context, compositeInput: runtimeInputs }, state: runtime.state },
@@ -316,7 +327,7 @@ export class CompileElementExecutor {
     memoSlot?: CompositeMemoSlot,
   ): void {
     if ('namespace' in child) {
-      const contribution = compileComposite(
+      compileComposite(
         {
           runtime: this.runtime,
           host: {
@@ -349,10 +360,9 @@ export class CompileElementExecutor {
         {
           memoSlot,
           probe: this.options.probe,
-          measurementAxis: child === this.rootChildren[0] ? this.options.measurementAxis : undefined,
+          assembleLayout: site.occurrence === this.options.occurrence ? this.options.assembleLayout : undefined,
         },
       );
-      if (contribution !== undefined) this.rootContribution = contribution;
       return;
     }
     switch (child.type) {

@@ -55,22 +55,28 @@ describe('Path 全标的契约', () => {
     const custom = definePath({
       name: 'service-probe',
       schema: PathSchema,
-      compile: context => {
+      layout: context => {
         const commands = context.materializePath();
         observed =
           commands.length > 0 &&
           typeof context.materializePath === 'function' &&
-          typeof context.emitStroke === 'function' &&
-          typeof context.emitHostLabels === 'function' &&
-          typeof context.emitBoundaryLabels === 'function' &&
-          typeof context.wrapOutput === 'function' &&
-          typeof context.round === 'function' &&
+          typeof context.layoutStroke === 'function' &&
+          typeof context.layoutHostLabels === 'function' &&
+          typeof context.layoutBoundaryLabels === 'function' &&
+          !('appearance' in context) &&
+          typeof context.round === 'function';
+        return { boundsPoints: [], outputInput: undefined };
+      },
+      emit: context => {
+        observed =
+          observed &&
+          !('materializePath' in context) &&
           context.appearance.color === 'red' &&
           context.appearance.fill === 'blue' &&
           context.appearance.blendMode === 'multiply' &&
           context.appearance.dashPattern !== undefined;
 
-        return null;
+        return [];
       },
     });
 
@@ -116,7 +122,8 @@ describe('Path 全标的契约', () => {
     const definition = definePath({
       name: 'named-key',
       schema: PathSchema.extend({ kind: literal('custom') }),
-      compile: () => null,
+      layout: () => null,
+      emit: () => [],
     });
 
     expect(definition.name).toBe('named-key');

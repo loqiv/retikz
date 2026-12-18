@@ -1,23 +1,41 @@
 import { BuiltinLayoutAlignmentGuideName, naturalLayoutProposal, resolveBoxSpacing } from '@retikz/core';
 import type {
-  CompositeCompileContext,
-  CompositeEvaluationResult,
+  CompositeChildHandle,
+  CompositeStructureContext,
+  CompositeLayoutContext,
+  CompositeLayoutResult,
+  CompositeLayout,
+  CompositeOutputContext,
+  CompositeLayoutRequest,
+  LayoutChildHandle,
   CompositeSlotTransfer,
   IRChild,
   IRNode,
   IRTextBlock,
-  LayoutChildResult,
+  LayoutMeasurementAxis,
   LayoutProposal,
 } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
-import { compileGridLayout, createGridLayout, LAYOUT_NAMESPACE, LayoutType, requireLayoutProbe } from '@retikz/layout';
-import type { IRFlexLayout, IRFlexLayoutItem } from '@retikz/layout';
+import { calculateGridLayout, LAYOUT_NAMESPACE, LayoutType } from '@retikz/layout';
+import type {
+  IRFlexLayout,
+  IRFlexLayoutItem,
+  IRGridLayout,
+  IRGridLayoutItem,
+  LayoutGroupResult,
+  InputLayoutItem,
+} from '@retikz/layout';
 
 import { STANDARD_NAMESPACE, StandardType } from '../_shared';
-import { compileSurfaceContent, createSurface } from '../presentation';
+import { layoutSingleChild } from '../_shared/child';
+import { createSurface } from '../presentation';
 import type { IRSurface } from '../presentation';
-import { evaluateBlockChild } from './evaluate';
+import { positionSurfaceContent, childProposal } from '../presentation/surface/frame';
+import type { SurfaceFrame } from '../presentation/surface/frame';
+import { surfaceContribution, buildSurfaceLayers } from '../presentation/surface/pipeline';
+import { resolveSurfaceFrame } from '../presentation/surface/resolve';
+import type { CanonicalSurface } from '../presentation/surface/resolve';
 import { fieldReference } from './field-shape';
 import { BlockPartSchema, isBlockPart } from './schema';
 import type {
@@ -215,8 +233,9 @@ const blockSection = ({
   );
 };
 
-const firstBaseline = (result: LayoutChildResult): number | undefined =>
-  result.alignmentGuides?.find(guide => guide.name === BuiltinLayoutAlignmentGuideName.FirstBaseline)?.position;
+const firstBaseline = (context: CompositeLayoutContext, result: LayoutChildHandle): number | undefined =>
+  context.getAlignmentGuides(result).find(guide => guide.name === BuiltinLayoutAlignmentGuideName.FirstBaseline)
+    ?.position;
 
 const firstHardLine = (text: IRTextBlock): IRTextBlock => {
   const line = typeof text === 'string' ? text : text[0];
@@ -242,12 +261,23 @@ const firstHardLine = (text: IRTextBlock): IRTextBlock => {
  * @param context 当前复合组件编译上下文
  * @param cell 待测量的文本单元格节点
  * @param width 单元格分配到的槽位宽度
+ * @param selected 最终分配选中的单元格布局
  * @returns 首行文字视觉中心的纵坐标偏移值
  */
-const firstLineCenter = (context: CompositeCompileContext, cell: IRNode, width: number): number => {
+const firstLineCenter = (
+  context: CompositeLayoutContext,
+  index: number,
+  cell: IRNode,
+  width: number,
+  selected: LayoutChildHandle,
+): number => {
+  const sampleLayout = (role: string, node: IRNode, proposal: LayoutProposal) => {
+    const child = context.getOrCreateChild('sample:' + index + ':' + role, () => node);
+    const probe = context.tryLayoutChild(child, proposal);
+    return probe.kind === 'failed' ? context.raise(probe.failure) : probe.result;
+  };
   const proposal: LayoutProposal = { x: { kind: 'exact', value: width }, y: naturalLayoutProposal.y };
   const id = cell.id ?? 'cell';
-  const layout = requireLayoutProbe(context, { ...cell, id }, proposal);
 
   const sample: IRNode = {
     type: 'node',
@@ -259,7 +289,7 @@ const firstLineCenter = (context: CompositeCompileContext, cell: IRNode, width: 
     scale: cell.scale,
     layout: { padding: 0, margin: 0, minimumSize: 0, lineHeight: cell.layout?.lineHeight },
   };
-  const natural = requireLayoutProbe(context, sample, naturalLayoutProposal);
+  const natural = sampleLayout('initial', sample, naturalLayoutProposal);
   const padding = resolveBoxSpacing(cell.layout?.padding, 0);
   const margin = resolveBoxSpacing(cell.layout?.margin, 0);
   const sx = typeof cell.scale === 'number' ? cell.scale : (cell.scale?.x ?? cell.scale?.default ?? 1);
@@ -267,26 +297,27 @@ const firstLineCenter = (context: CompositeCompileContext, cell: IRNode, width: 
   const available = (cell.layout?.width ?? width / sx - margin.left - margin.right) - padding.left - padding.right;
   const budget = Math.min(available, cell.layout?.maxTextWidth ?? Infinity);
 
-  let bias = firstBaseline(natural) ?? 0;
-  if (cell.layout?.textWrap !== 'nowrap' && budget > 0 && natural.allocationBounds.width > budget * sx) {
+  let bias = firstBaseline(context, natural) ?? 0;
+  if (cell.layout?.textWrap !== 'nowrap' && budget > 0 && context.getAllocationBounds(natural).width > budget * sx) {
     // 以未折行样本的高度作为统一行槽，再在实际宽度下测量
     // 即使后面的字或公式更高，取到的也是第一条物理行的基线偏移
-    const slot = natural.allocationBounds.height;
-    const wrapped = requireLayoutProbe(
-      context,
+    const slot = context.getAllocationBounds(natural).height;
+    const wrapped = sampleLayout(
+      'wrapped:' + budget,
       {
         ...sample,
         layout: { ...sample.layout, lineHeight: slot / sy, maxTextWidth: budget },
       },
       naturalLayoutProposal,
     );
-    bias = (firstBaseline(wrapped) ?? 0) - wrapped.allocationBounds.y - slot / 2;
+    bias = (firstBaseline(context, wrapped) ?? 0) - context.getAllocationBounds(wrapped).y - slot / 2;
   }
 
-  const baseline = firstBaseline(layout);
+  const baseline = firstBaseline(context, selected);
   if (baseline !== undefined) return baseline - bias;
 
   // 旋转后的基线不是水平线；按实际边界查询文字中心，再投影局部首行高度
+  const layout = cell.id === undefined ? sampleLayout('anchor', { ...cell, id }, proposal) : selected;
   const target = (anchor: string) => ({ id, anchor, boundary: 'rectangle' as const });
   const {
     points: [left, right],
@@ -297,8 +328,8 @@ const firstLineCenter = (context: CompositeCompileContext, cell: IRNode, width: 
   const dx = right[0] - left[0];
   const dy = right[1] - left[1];
   const angle = Math.atan2(dy, dx);
-  const unrotated = requireLayoutProbe(
-    context,
+  const unrotated = sampleLayout(
+    'unrotated',
     { ...cell, position: [0, 0], rotate: 0 },
     {
       ...proposal,
@@ -308,19 +339,58 @@ const firstLineCenter = (context: CompositeCompileContext, cell: IRNode, width: 
 
   return (
     (left[1] + right[1]) / 2 +
-    ((firstBaseline(unrotated) ?? 0) - bias - ((padding.bottom - padding.top) * sy) / 2) * Math.cos(angle) -
+    ((firstBaseline(context, unrotated) ?? 0) - bias - ((padding.bottom - padding.top) * sy) / 2) * Math.cos(angle) -
     (((padding.right - padding.left) * sx) / 2) * Math.sin(angle)
   );
 };
 
-/**
- * 编译 `blockField` 节点为网格布局与表面容器的组合结果
- * @description 当字段带有 `id` 时，额外依据每列最终槽位与首行视觉中心生成透明的 `standard.blockField` 引用节点以发布 `in`/`out` 锚点
- * @param options 字段行配置项（不含 `namespace` 与 `type`）
- * @param context 当前复合组件编译上下文
- * @returns 对应评估阶段的尺寸贡献或布局回放结果
- */
-const compileField = (options: BlockFieldOptions, context: CompositeCompileContext): CompositeEvaluationResult => {
+const fieldItems = (
+  context: CompositeLayoutContext,
+  cells: ReadonlyArray<CompositeChildHandle>,
+): Array<InputLayoutItem<IRGridLayoutItem, LayoutChildHandle>> =>
+  cells.map(cell => ({
+    kind: 'grid',
+    measure: <TAxis extends LayoutMeasurementAxis>(proposal: LayoutProposal, axis: TAxis) => {
+      const probe = context.tryMeasureChild(cell, proposal, axis);
+      if (probe.kind === 'failed') return context.raise(probe.failure);
+      // 编译器已经核验返回轴与请求轴相同
+      return probe.result;
+    },
+    layout: proposal => {
+      const probe = context.tryLayoutChild(cell, proposal);
+      if (probe.kind === 'failed') return context.raise(probe.failure);
+      const selected = probe.result;
+      return {
+        allocationBounds: context.getAllocationBounds(selected),
+        alignmentGuides: context.getAlignmentGuides(selected),
+        selected,
+      };
+    },
+  }));
+
+type BlockSingleStructure = {
+  kind: 'single';
+  child: CompositeChildHandle;
+};
+
+type BlockFieldStructure = {
+  kind: 'field';
+  surface: Omit<CanonicalSurface, 'namespace' | 'type' | 'child'>;
+  cells: Array<IRNode>;
+  handles: Array<CompositeChildHandle>;
+  anchorOutset: BlockFieldOptions['anchorOutset'];
+  twoColumnRow: boolean;
+  columnRatio: readonly [number, number];
+  columnGap: number;
+  resolvedGap: NonNullable<BlockFieldOptions['gap']>;
+  justifyContent: BlockFieldOptions['justifyContent'];
+  alignItems: NonNullable<BlockFieldOptions['alignItems']>;
+};
+
+/** Block `prepare` 阶段产出的单子项或具名字段结构 */
+export type BlockStructure = BlockSingleStructure | BlockFieldStructure;
+
+const buildField = (options: BlockFieldOptions, context: CompositeStructureContext): BlockStructure => {
   const { size, ...row } = options;
   if (size !== undefined) {
     const child: Lowered = {
@@ -328,7 +398,7 @@ const compileField = (options: BlockFieldOptions, context: CompositeCompileConte
       slots: [],
     };
     const wrapper = host.flex({ direction: 'column', size, children: [{ kind: 'flex', grow: 1, child }] });
-    return evaluateBlockChild(context, wrapper.node);
+    return { kind: 'single' as const, child: context.getOrCreateChild('wrapper', () => wrapper.node) };
   }
 
   const {
@@ -359,32 +429,75 @@ const compileField = (options: BlockFieldOptions, context: CompositeCompileConte
     );
 
   const cells = label === undefined ? [createCell(value, false)] : [createCell(label, true), createCell(value, false)];
+  const surface = { ...appearance, ...resolveSurfaceFrame(appearance) };
+  const next = context.withScope(surface);
+  const handles = cells.map((cell, index) => next.getOrCreateChild('cell:' + index, () => cell));
   const resolvedGap = gap ?? (stacked ? 2 : 8);
   const columnGap = typeof resolvedGap === 'number' ? resolvedGap : resolvedGap.column;
+  return {
+    kind: 'field' as const,
+    surface,
+    cells,
+    handles,
+    anchorOutset,
+    twoColumnRow,
+    columnRatio,
+    columnGap,
+    resolvedGap,
+    justifyContent,
+    alignItems,
+  };
+};
 
+type FieldOutput = {
+  frame: SurfaceFrame;
+  items: LayoutGroupResult<LayoutChildHandle>['items'];
+  reference?: IRNode;
+};
+
+/** Block `layout` 选中后传给 `compose` 的布局输出载荷 */
+export type BlockLayoutOutput = FieldOutput | LayoutChildHandle;
+
+const layoutField = (
+  {
+    surface,
+    cells,
+    handles,
+    anchorOutset,
+    twoColumnRow,
+    columnRatio,
+    columnGap,
+    resolvedGap,
+    justifyContent,
+    alignItems,
+  }: BlockFieldStructure,
+  request: CompositeLayoutRequest,
+  base: CompositeLayoutContext,
+): CompositeLayoutResult<FieldOutput> => {
+  const context = base.withScope(surface);
   let naturalGridWidth: number | undefined;
   let fieldPadX = 0;
   if (
     twoColumnRow &&
-    ((context.proposal.x.kind === 'intrinsic' && context.proposal.x.mode === 'natural') ||
-      context.proposal.x.kind === 'range')
+    ((request.proposal.x.kind === 'intrinsic' && request.proposal.x.mode === 'natural') ||
+      request.proposal.x.kind === 'range')
   ) {
-    const padding = resolveBoxSpacing(appearance.padding, 0);
+    const padding = surface.padding;
     const padX = padding.left + padding.right;
     fieldPadX = padX;
-    if (context.proposal.x.kind !== 'range' || context.proposal.x.max === undefined || context.proposal.x.max >= padX) {
-      const widths = cells.map(node => {
-        const probe = context.measureChild(node, naturalLayoutProposal, 'x');
+    if (request.proposal.x.kind !== 'range' || request.proposal.x.max === undefined || request.proposal.x.max >= padX) {
+      const widths = handles.map(node => {
+        const probe = context.tryMeasureChild(node, naturalLayoutProposal, 'x');
         if (probe.kind === 'failed') return context.raise(probe.failure);
-        return probe.result.axis === 'x' ? probe.result.width : 0;
+        return probe.result.width;
       });
       const [labelRatio, valueRatio] = columnRatio;
       const proportional =
         Math.max(widths[0] / labelRatio, widths[1] / valueRatio) * (labelRatio + valueRatio) + columnGap;
 
-      if (context.proposal.x.kind === 'range') {
-        const innerMax = context.proposal.x.max === undefined ? Infinity : Math.max(0, context.proposal.x.max - padX);
-        const innerMin = Math.max(0, context.proposal.x.min - padX);
+      if (request.proposal.x.kind === 'range') {
+        const innerMax = request.proposal.x.max === undefined ? Infinity : Math.max(0, request.proposal.x.max - padX);
+        const innerMin = Math.max(0, request.proposal.x.min - padX);
         naturalGridWidth = Math.max(innerMin, Math.min(innerMax, proportional));
       } else {
         naturalGridWidth = proportional;
@@ -393,55 +506,61 @@ const compileField = (options: BlockFieldOptions, context: CompositeCompileConte
   }
 
   // ⚡x 轴尺寸贡献已由两列自然测量完全确定，直接返回避免再走一遍 Surface -> Grid -> cells
-  if (context.evaluation.kind === 'contribution' && context.evaluation.axis === 'x' && naturalGridWidth !== undefined) {
+  if (request.kind === 'contribution' && request.axis === 'x' && naturalGridWidth !== undefined) {
     return { kind: 'contribution', contribution: { axis: 'x', width: naturalGridWidth + fieldPadX } };
   }
 
-  const grid = createGridLayout({
-    columns: (label === undefined || stacked ? [1] : columnRatio).map(factor => ({ kind: 'fraction', factor })),
+  const grid: Omit<IRGridLayout, 'namespace' | 'type' | 'children'> = {
+    columns: (twoColumnRow ? columnRatio : [1]).map(factor => ({ kind: 'fraction', factor })),
     ...(naturalGridWidth === undefined ? {} : { size: { x: { kind: 'fixed', value: naturalGridWidth } } }),
     gap: resolvedGap,
     ...(justifyContent === undefined ? {} : { justifyContent }),
     alignItems,
-    children: cells.map(child => ({ kind: 'grid', child })),
-  });
-  const surface = createSurface({
-    namespace: STANDARD_NAMESPACE,
-    type: StandardType.Surface,
-    ...appearance,
-    child: grid,
-  });
-  if (context.evaluation.kind === 'contribution') return evaluateBlockChild(context, surface);
-
-  return compileSurfaceContent(surface, context, (next, proposal) => {
-    if (!appearance.id) {
-      const result = requireLayoutProbe(next, grid, proposal);
-      return { bounds: result.allocationBounds, size: result.slotSize, children: [next.replay(result)] };
-    }
-
-    // 借助网格布局产物获取每列的最终槽位与平移量，用于计算具名字段首行锚点
-    const handles = cells.map(node => next.bindChild(node, []));
-    const result = compileGridLayout(grid, {
-      ...next,
-      shouldCaptureArtifacts: true,
-      proposal,
-      evaluation: { kind: 'layout' },
-      selectSourceChild: path => handles[Number(path[1])],
-    });
-    const artifact = result.artifact!;
-    const bounds = artifact.container.allocationBounds;
-    const centers = artifact.items.map(
-      (item, index) => item.translation.y + firstLineCenter(next, cells[index], item.slotBounds.width),
+  };
+  const group = { getOrCreateLayoutFact: context.getOrCreateLayoutFact, groupKey: 'field', inputs: [] };
+  const inputs = fieldItems(context, handles);
+  if (request.kind === 'contribution')
+    return surfaceContribution(surface, request.proposal, request.axis, (proposal, axis) =>
+      calculateGridLayout(group, grid, inputs, { kind: 'contribution', axis, proposal }),
     );
-
-    return {
-      bounds,
-      size: bounds,
-      children: result.children,
-      reference: (id, width, height, top) =>
-        fieldReference(id, width, height, top + centers[0], top + centers[centers.length - 1], anchorOutset),
-    };
+  const result = calculateGridLayout(group, grid, inputs, {
+    kind: 'layout',
+    proposal: childProposal(surface, request.proposal),
   });
+  const frame = positionSurfaceContent(surface, request.proposal, result.allocationBounds, result.allocationBounds);
+  const { items } = result;
+  const centers = surface.id
+    ? items.map(
+        (item, index) =>
+          item.translation.y + firstLineCenter(context, index, cells[index], item.slotBounds.width, item.selected),
+      )
+    : undefined;
+  const { allocationBounds, translation } = frame;
+  const reference =
+    surface.id && centers
+      ? fieldReference(
+          surface.id,
+          allocationBounds.width,
+          allocationBounds.height,
+          translation.y + centers[0],
+          translation.y + centers[centers.length - 1],
+          anchorOutset,
+        )
+      : undefined;
+  return {
+    kind: 'layout',
+    layout: {
+      allocationBounds,
+      placements: items.map(item => ({
+        layout: item.selected,
+        environment: {
+          scopes: [{ transforms: [{ kind: 'translate', ...translation }] }],
+          transforms: [{ kind: 'translate', ...item.translation }],
+        },
+      })),
+      outputInput: { frame, items, reference },
+    },
+  };
 };
 
 const layoutPart = (part: BlockPart<Lowered>, color: string, note?: string): Lowered => {
@@ -582,22 +701,46 @@ const lowerBlock = (source: IRBlock, path: PropertyPath, inherited: string, note
   return layoutPart(mapped, color, note);
 };
 
-/**
- * 在当前复合组件编译上下文中编译任意 Standard Block 部件
- * @description `blockField` 会直接走网格与表面编译路径并在具名时发布首行 `in`/`out` 锚点；其余部件先展开为 Surface 与 Flex 布局树，
- * 再按当前评估阶段执行尺寸贡献查询或正式布局回放
- * @param source 待编译的 Block IR 节点
- * @param context 当前复合组件编译上下文
- * @returns 对应评估阶段的尺寸贡献或布局回放结果
- */
-export const compileBlock = (source: IRBlock, context: CompositeCompileContext): CompositeEvaluationResult => {
+/** 准备 Block 或 BlockField 复合组件的稳定子项结构 */
+export const prepareBlock = (source: IRBlock, context: CompositeStructureContext): BlockStructure => {
   if (source.type === StandardType.BlockField) {
     const { namespace: _namespace, type: _type, ...props } = source;
-    void _namespace;
-    void _type;
-    return compileField(props, context);
+    return buildField(props, context);
   }
-
   const { node, slots } = lowerBlock(source, [], DEFAULT_BLOCK_COLOR);
-  return evaluateBlockChild(context, context.transferChild(node, slots));
+  return { kind: 'single', child: context.getOrCreateChild('body', () => context.transferChild(node, slots)) };
+};
+
+/** 计算 Block 或 BlockField 的尺寸贡献与最终布局 */
+export const layoutBlock = (
+  structure: BlockStructure,
+  request: CompositeLayoutRequest,
+  context: CompositeLayoutContext,
+): CompositeLayoutResult<BlockLayoutOutput> =>
+  structure.kind === 'field'
+    ? layoutField(structure, request, context)
+    : layoutSingleChild(structure.child, request, context);
+
+/** 按选定布局组装 Block 或 BlockField 的最终输出节点 */
+export const composeBlock = (
+  structure: BlockStructure,
+  { outputInput }: CompositeLayout<BlockLayoutOutput>,
+  context: CompositeOutputContext,
+) => {
+  if (!('frame' in outputInput)) return { children: [context.placeChild(outputInput)] };
+  if (structure.kind !== 'field') throw new Error('Expected a field structure.');
+  const { frame, items, reference } = outputInput;
+  const next = context.withScope(structure.surface);
+  return buildSurfaceLayers(
+    next,
+    structure.surface,
+    frame,
+    [
+      next.createScope(
+        {},
+        items.map(item => context.placeChild(item.selected)),
+      ),
+    ],
+    reference,
+  );
 };

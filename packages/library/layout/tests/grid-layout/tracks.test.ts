@@ -1,9 +1,30 @@
 import { describe, expect, it } from 'vitest';
 
 import { LayoutDistribution } from '../../src';
-import { calculateLayoutTracks } from '../../src/_layout/tracks';
+import { calculateLayoutTracks, calculateLayoutTrackProfiles } from '../../src/_layout/tracks';
 
 describe('GridLayout 轨迹解算器', () => {
+  it('单槽轮廓与重复约束走通用分配时一致，含自然值小于下限和容差边界', () => {
+    for (const track of [
+      { kind: 'content', mode: 'natural' },
+      { kind: 'content', mode: 'minimum' },
+      { kind: 'fraction', factor: 1 },
+      { kind: 'fraction', factor: 2 },
+    ] as const)
+      for (const finite of [false, true])
+        for (const [minimum, natural] of [
+          [40, 20],
+          [0, 90],
+          [1, 1 + Number.EPSILON * 64],
+          [1, 1 + Number.EPSILON * 65],
+          [Number.EPSILON, 1],
+        ]) {
+          const slot = { start: 0, span: 1, minimum, natural };
+          expect(calculateLayoutTrackProfiles([track], [slot], finite)).toEqual(
+            calculateLayoutTrackProfiles([track], [slot, slot], finite),
+          );
+        }
+  });
   it('构建单独的最小和自然轮廓并解析有限分数', () => {
     const tracks = [
       { kind: 'fixed', value: 20 },

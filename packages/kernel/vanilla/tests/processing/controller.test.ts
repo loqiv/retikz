@@ -6,6 +6,7 @@ import { literal } from 'zod';
 
 import type { InputEmbedAdapter, InputScene } from '../../src';
 import { scene, node, normalizeScene, renderToSvg, embed, SceneRuntime, compileToScene } from '../../src';
+import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 describe('Vanilla 处理', () => {
   it('单图可替换为 IR；批次只接受当前版本，导出不再次编译或发布', () => {
@@ -76,7 +77,9 @@ describe('Vanilla 处理', () => {
         namespace: literal('fixture'),
         type: literal('box'),
       }),
-      compile,
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: compile,
     });
     const makeDefinition = vi.fn(() => definition);
     const adapter: InputEmbedAdapter<Record<string, never>> = {
@@ -190,7 +193,9 @@ describe('Vanilla 处理', () => {
         namespace: literal('fixture'),
         type: literal('box'),
       }),
-      compile: () => ({ children: [] }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [] }),
     });
     const adapter: InputEmbedAdapter<Record<string, never>> = {
       kind: 'fixture-box',
@@ -237,7 +242,9 @@ describe('Vanilla 处理', () => {
         namespace: literal('fixture'),
         type: literal('broken'),
       }),
-      compile: () => {
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => {
         throw failure;
       },
     });

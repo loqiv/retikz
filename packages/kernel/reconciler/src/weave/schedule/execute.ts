@@ -9,6 +9,7 @@ import {
   assemblePaths,
   CompileElementExecutor,
   createExecutionInvariantError,
+  doReferencesMatch,
   finalizeSceneCompilation,
   queuePathChild,
 } from '../../execute';
@@ -16,7 +17,6 @@ import type { CompositeMemoSlot, CompileNamespaceKey } from '../../execute';
 import { captureWeaveContribution, materializeWeaveContribution, materializeWeaveOutput } from '../contribution';
 import { executeWeaveCoordinate, executeWeaveNode, executeWeavePath } from '../element';
 import type { WeaveCompositeEntry, WeaveEntry, WeaveReferenceRead, WeaveRoot, WeaveScopeEntry } from '../shared';
-import { doWeaveReferencesMatch } from '../shared';
 import {
   doesContextMatch,
   getOrCreateNamespace,
@@ -102,6 +102,7 @@ const executeComposite = (
       frame.paintOnly || state.origin.own.paintOnly,
       frame.pointerEvents ?? state.origin.own.pointerEvents,
       frame.collectPaintGeometry,
+      slot.layoutSummary,
     ];
   };
   const warningCount = runtime.state.workspace.diagnosticCollector.warnings.length;
@@ -138,6 +139,7 @@ const executeComposite = (
       execution.sharedOutput = publication;
       return true;
     },
+    history: compatible ? previous.layoutHistory : undefined,
     memo: candidate.memo,
     declarations: candidate.declarations,
     checkOutputOwner: (id: string) => {
@@ -166,6 +168,7 @@ const executeComposite = (
   );
   if (slot.closedChildren && state.parent.type === 'root' && !shouldCaptureProvenance && !reads.length)
     next.closedContext = rootContext();
+  candidate.layoutHistory = slot.history;
   candidate.memo = slot.memo;
   candidate.declarations = slot.declarations;
 };
@@ -194,7 +197,7 @@ const executeOutputPhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): void
         .referenceReads.filter(read => read.readiness === 'output' && read.entry?.producer !== entry);
       const valid =
         doesContextMatch(run, entry, true) &&
-        doWeaveReferencesMatch(outputReads, {
+        doReferencesMatch(outputReads, {
           lookupReference: name => lookupWeaveReference(run, entry, name, true),
         });
       for (const field of Object.values(execution.frame.state)) field.length = 0;
@@ -363,7 +366,7 @@ const executePreparePhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): voi
     const prepareReads = transaction
       .readState(entry)
       .referenceReads.filter(read => read.readiness === 'prepare' && read.entry?.producer !== entry);
-    if (doWeaveReferencesMatch(prepareReads, namespace)) {
+    if (doReferencesMatch(prepareReads, namespace)) {
       execution.bindings = contribution.bindings;
       execution.bindingsReady = true;
       if (entry.type === 'composite') {
@@ -379,7 +382,7 @@ const executePreparePhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): voi
         .readState(entry)
         .referenceReads.filter(read => read.readiness === 'output' && read.entry?.producer !== entry);
       if (
-        !doWeaveReferencesMatch(outputReads, {
+        !doReferencesMatch(outputReads, {
           lookupReference: name => lookupWeaveReference(run, entry, name, true),
         })
       )

@@ -20,17 +20,33 @@ const benchmarkComposite: AnyCompositeDefinition = defineComposite({
     slot: number(),
   }),
   artifactSchema: strictObject({ slot: number() }),
-  compile: (node, context) => {
+  prepare: source => source,
+  layout: (node, request, context) => {
     const child: IRNode = {
       ...createBenchmarkNode(node.slot),
       text: 'cell',
       position: { of: 'anchor', direction: 'right', distance: node.slot * 100 },
     };
-    if (!node.replay) return { children: [child], artifact: { slot: node.slot } };
-    const probe = context.layoutChild(child, naturalLayoutProposal);
+    if (!node.replay)
+      return { kind: 'layout', layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: child } };
+    const probe = context.tryLayoutChild(
+      context.getOrCreateChild('child:0', () => child),
+      naturalLayoutProposal,
+    );
     if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-    return { children: [context.replay(probe.result)], artifact: { slot: node.slot } };
+    return {
+      kind: 'layout',
+      layout: {
+        allocationBounds: context.getAllocationBounds(probe.result),
+        placements: [{ layout: probe.result }],
+        outputInput: child,
+      },
+    };
   },
+  compose: (node, chosen, context) => ({
+    children: [chosen.placements ? context.placeChild(chosen.placements[0].layout) : chosen.outputInput],
+    artifact: { slot: node.slot },
+  }),
 });
 
 /** 固定注册定义与文字测量，实例扩容只改变作者与输出数量 */

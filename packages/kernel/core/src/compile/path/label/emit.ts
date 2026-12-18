@@ -1,11 +1,9 @@
-import type { CurveSegmentSample, Position } from '@retikz/math';
+import type { Position } from '@retikz/math';
 
 import type { GroupPrimitive, PathDefinitionLabel, ScenePrimitive, TextPrimitive } from '../../../contract';
 import { combineOpacity } from '../../../resolve';
-import type { IRPosition } from '../../../schemas';
 import { emitTextBlock } from '../../text';
 import type { CompiledTextBlockLayout } from '../../text';
-import { layoutPathLabel } from './layout';
 import type { CompiledPathLabelLayout, PathLabelContext } from './types';
 
 /** 尚未放置与舍入的标签局部内容 */
@@ -100,21 +98,4 @@ export const placePathLabelContent = (
       ? children[0]
       : { type: 'group', children }
     : { type: 'group', transforms, children };
-};
-
-/** 将路径标签布局转为图元，供路径与边界标签共同消费 */
-export const emitLabelPrimitive = (
-  canon: PathDefinitionLabel,
-  sample: CurveSegmentSample,
-  context: PathLabelContext,
-): { primitive: ScenePrimitive; boundsPoints: Array<IRPosition> } => {
-  const layout = layoutPathLabel(canon, sample, context);
-  return {
-    primitive: placePathLabelContent(
-      emitPathLabelContent(canon, layout.block, context.hostOpacity, context.registerClipPath, context.round),
-      layout,
-      context.round,
-    ),
-    boundsPoints: layout.boundsPoints,
-  };
 };

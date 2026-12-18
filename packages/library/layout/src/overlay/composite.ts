@@ -2,7 +2,8 @@ import type { CompositeArtifactOf, CompositeDefinition, CoreDependencyProvider }
 import { defineComposite } from '@retikz/core';
 
 import { LAYOUT_NAMESPACE, LayoutType, createLayoutCompositeProvider } from '../_layout';
-import { compileOverlayLayout } from './pipeline';
+import { prepareOverlay, layoutOverlay, composeOverlay } from './pipeline';
+import type { OverlayLayoutOutput, OverlayStructure } from './pipeline';
 import { OverlayLayoutArtifactSchema, OverlayLayoutSchema } from './schema';
 import type { IROverlayLayout, OverlayLayoutArtifact } from './schema';
 
@@ -12,6 +13,8 @@ export type InputOverlayLayoutConfig = Omit<IROverlayLayout, 'namespace' | 'type
 /** 叠放布局在核心编译管线中的复合节点定义，关联输入校验模式、编译函数与产物校验模式 */
 export const overlayLayoutDefinition: CompositeDefinition<
   IROverlayLayout,
+  OverlayStructure,
+  OverlayLayoutOutput,
   typeof LAYOUT_NAMESPACE,
   typeof LayoutType.Overlay,
   OverlayLayoutArtifact
@@ -19,7 +22,9 @@ export const overlayLayoutDefinition: CompositeDefinition<
   namespace: LAYOUT_NAMESPACE,
   type: LayoutType.Overlay,
   schema: OverlayLayoutSchema,
-  compile: compileOverlayLayout,
+  prepare: prepareOverlay,
+  layout: layoutOverlay,
+  compose: composeOverlay,
   artifactSchema: OverlayLayoutArtifactSchema,
 });
 

@@ -15,7 +15,7 @@ description: 理解测量、空间求解、事务回放与按需缓存如何协�
 
 图中内容宽 200、gap 为 12、两个 basis 都为 40。剩余 108 按 grow=1:3 分配，得到 67 与 121；虚线始终标记同一容器边界。真实子图形随后才接收这两个 slot，主轴分配与绘制结果因此不能混为一个尺寸。
 
-整个主线由 <ApiSourceLink label="compileFlexLayout" path="packages/library/layout/src/flex/pipeline.ts" startLine={109}>`compileFlexLayout`</ApiSourceLink> 驱动：先汇总子项的最小与自然主轴轮廓（参见 <ApiSourceLink label="calculateFlexLineMainProfile" path="packages/library/layout/src/flex/engine.ts" startLine={138}>`calculateFlexLineMainProfile`</ApiSourceLink>），再逐行锁定主轴槽位，最后在 <ApiSourceLink label="placeFlexItems" path="packages/library/layout/src/flex/placement.ts" startLine={53}>`placeFlexItems`</ApiSourceLink> 中以已定主轴槽位完成精确重测与交叉轴放置。
+整个主线由 <ApiSourceLink label="layoutFlex" path="packages/library/layout/src/flex/pipeline.ts" startLine={521}>`layoutFlex`</ApiSourceLink> 驱动：先汇总子项的最小与自然主轴轮廓（参见 <ApiSourceLink label="calculateFlexLineMainProfile" path="packages/library/layout/src/flex/engine.ts" startLine={138}>`calculateFlexLineMainProfile`</ApiSourceLink>），再逐行锁定主轴槽位，最后在 <ApiSourceLink label="placeFlexItems" path="packages/library/layout/src/flex/placement.ts" startLine={53}>`placeFlexItems`</ApiSourceLink> 中以已定主轴槽位完成精确重测与交叉轴放置。
 
 下面的流程强调冻结点：`exact` 精确重测使用已锁定的主轴槽位，把换行后的高度与基线交给后续交叉轴放置，没有任何回到主轴分配的反馈箭头。
 
@@ -41,7 +41,11 @@ description: 理解测量、空间求解、事务回放与按需缓存如何协�
 
 ## Flex 的按需跳过与共享事务衔接
 
-`FlexLayout` 通过 <ApiSourceLink label="flexLayoutDefinition" path="packages/library/layout/src/flex/composite.ts" startLine={13}>`flexLayoutDefinition`</ApiSourceLink> 注册到编译管线，并在 <ApiSourceLink label="resolveFlexLayout" path="packages/library/layout/src/flex/resolve.ts" startLine={41}>`resolveFlexLayout`</ApiSourceLink> 中完成 Flex 专属字段展开，最后发布 <ApiSourceLink label="FlexLayoutArtifact" path="packages/library/layout/src/flex/schema.ts" startLine={156}>`FlexLayoutArtifact`</ApiSourceLink>。在测量子项主轴轮廓时，如果子项显式给出了 `min` 或数值型 `basis`，`FlexLayout` 会跳过对应的 `minimum` 或 `natural` 内容查询，减少嵌套子树的重复测量。
+`FlexLayout` 通过 <ApiSourceLink label="flexLayoutDefinition" path="packages/library/layout/src/flex/composite.ts" startLine={13}>`flexLayoutDefinition`</ApiSourceLink> 注册到编译管线，并在 <ApiSourceLink label="resolveFlexLayout" path="packages/library/layout/src/flex/resolve.ts" startLine={70}>`resolveFlexLayout`</ApiSourceLink> 中完成 Flex 专属字段展开，最后发布 <ApiSourceLink label="FlexLayoutArtifact" path="packages/library/layout/src/flex/schema.ts" startLine={156}>`FlexLayoutArtifact`</ApiSourceLink>。在测量子项主轴轮廓时，如果子项显式给出了 `min` 或数值型 `basis`，`FlexLayout` 会跳过对应的 `minimum` 或 `natural` 内容查询，减少嵌套子树的重复测量。
+
+主轴同时需要自然值和自动下限时，按源顺序先查自然值，再按需查最低贡献。二者是不同提案。子项可复用断词和轨道事实，不能由一个数值推断另一个。
+
+这一查询次序同时改变了双失败场景的**失败优先级**：同一项同时需要自然值与自动下限时，若自然查询失败会立即提升，不再继续询问最小值——因此两者都会失败的子项现在优先报告自然查询的失败原因与位置，实际试算序号也可能变化。被按需跳过的分支不会为验证假想输出而额外执行，但实际执行到的提供者契约错误仍立即致命失败；最终槽位、对齐、换行、溢出与产物语义保持不变。
 
 其余跨容器共享的事务流程、入口短路、绑定子项、贡献缓存、基线汇聚、作用域回放与 occurrence 产物隔离，见[公共机制实现原理](/library/layout/mechanics/mechanism)。
 

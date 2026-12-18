@@ -1,24 +1,30 @@
-import type { CompositeCompileChild, IRPath, CompositeCompileContext, CompositeEvaluationResult } from '@retikz/core';
+import type { CompositeLayoutContext, CompositeLayoutRequest, IRPath } from '@retikz/core';
 
-import { compileCells, layoutLinearCells, createOperationArrow, linearDirectionVector } from '../_cell';
+import { layoutCells, createOperationArrow, layoutLinearCells, linearDirectionVector } from '../_cell';
+import type { CellAnswer, CellExtra, CellRun } from '../_cell';
+import type { CanonicalStack } from './resolve';
 import { resolveStack } from './resolve';
 import type { IRStack } from './schema';
 
-/**
- * 将栈声明编译为按栈底到栈顶堆叠的线性单元格布局，并生成可选的栈顶开放三边边框、栈顶折线入栈与出栈箭头及整体标签装饰
- * @param source 栈组件的声明对象
- * @param context 复合组件编译上下文，提供布局测量、结果回放与作用域创建能力
- * @returns 包含栈整体边界尺寸与编译后子图元的复合编译结果
- */
-export const compileStack = (source: IRStack, context: CompositeCompileContext): CompositeEvaluationResult => {
-  const { namespace, type, items, layout, defaultCell, label, arrow, border, padding, ...scope } = resolveStack(source);
+/** 规范化栈集合配置并生成稳定的布局结构输入 */
+export const prepareStack = (source: IRStack): CanonicalStack => resolveStack(source);
+
+/** 计算栈集合的尺寸贡献或单元格、三边开口边框与出入栈箭头布局 */
+export const layoutStack = (
+  structure: CanonicalStack,
+  request: CompositeLayoutRequest,
+  base: CompositeLayoutContext,
+): CellAnswer => {
+  const context: CellRun = { context: base, request, ordinal: 0 };
+
+  const { namespace, type, items, layout, defaultCell, label, arrow, border, padding, ...scope } = structure;
   const { input, output } = arrow;
   void namespace;
   void type;
   const { direction, reverseArrows } = layout;
   const { cells, width, height } = layoutLinearCells(items, { ...layout, padding, role: 'stack-cell' }, scope, context);
-  if (context.evaluation.kind === 'contribution') return compileCells([], { width, height, scope }, context);
-  const extra: Array<CompositeCompileChild> = [];
+  if (context.request.kind === 'contribution') return layoutCells([], { width, height, scope }, context);
+  const extra: Array<CellExtra> = [];
   if (border !== undefined) {
     // 从开放端一侧开始，连续经过封闭端两角，再到另一侧
     const corners: Record<typeof direction, Array<[number, number]>> = {
@@ -55,7 +61,7 @@ export const compileStack = (source: IRStack, context: CompositeCompileContext):
         index === 0 ? { type: 'step', kind: 'move', to: point } : { type: 'step', kind: 'line', to: point },
       ),
     };
-    extra.push(context.createScope({}, [path]));
+    extra.push({ type: 'scope', children: [path] });
   }
   if (cells.length > 0) {
     const [dx, dy] = linearDirectionVector(direction);
@@ -67,21 +73,19 @@ export const compileStack = (source: IRStack, context: CompositeCompileContext):
       height / 2 + dy * (half + outward) + dx * side * sideSign,
     ];
     if (input)
-      extra.push(
-        context.createScope({}, [
+      extra.push({
+        type: 'scope',
+        children: [
           createOperationArrow(input, [point(-separation - 24, 32), point(-separation, 32), point(-separation, 8)]),
-        ]),
-      );
+        ],
+      });
     if (output)
-      extra.push(
-        context.createScope({}, [
+      extra.push({
+        type: 'scope',
+        children: [
           createOperationArrow(output, [point(separation, 8), point(separation, 32), point(separation + 24, 32)]),
-        ]),
-      );
+        ],
+      });
   }
-  return compileCells(
-    cells,
-    { width, height, scope, extra, decoration: { label, style: defaultCell?.style } },
-    context,
-  );
+  return layoutCells(cells, { width, height, scope, extra, decoration: { label, style: defaultCell?.style } }, context);
 };

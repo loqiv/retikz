@@ -4,6 +4,7 @@ import { trackLayoutDefinition } from '@retikz/layout';
 import { it, expect } from 'vitest';
 import { literal } from 'zod';
 
+import { composeSingleChild, layoutSingleChild } from '../../src/_shared/child';
 import { createLegend, legendDefinition } from '../../src/presentation';
 import { compileTestResult } from '../helpers/compilation';
 
@@ -12,7 +13,9 @@ it('隔离图例自身的运行时输入，同一子图的两个槽位各自读�
     namespace: 'fixture',
     type: 'leaf',
     schema: CompositeBaseSchema.extend({ namespace: literal('fixture'), type: literal('leaf') }),
-    compile: (_source, ctx) => ({ children: [{ type: 'node', text: String(ctx.runtimeInput) }] }),
+    prepare: (_, ctx) => ctx.getOrCreateChild('content', () => ({ type: 'node', text: String(ctx.runtimeInput) })),
+    layout: layoutSingleChild,
+    compose: composeSingleChild,
   });
   const child = { namespace: 'fixture', type: 'leaf' };
   const source: IRScene = {

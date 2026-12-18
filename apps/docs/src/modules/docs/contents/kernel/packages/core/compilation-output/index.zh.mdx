@@ -76,7 +76,7 @@ const group: GroupPrimitive = {
 
 ### 编译期登记与子集读取
 
-编译期由 <ApiSourceLink label="createPaintRegistry" path="packages/kernel/core/src/compile/resource/paint.ts" startLine={135}>`createPaintRegistry`</ApiSourceLink> 与 <ApiSourceLink label="createClipRegistry" path="packages/kernel/core/src/compile/resource/clip.ts" startLine={142}>`createClipRegistry`</ApiSourceLink>（受 <ApiSourceLink label="DEFAULT_MAX_CLIP_DEPTH" path="packages/kernel/core/src/compile/resource/clip.ts" startLine={29}>`DEFAULT_MAX_CLIP_DEPTH`</ApiSourceLink> 约束嵌套深度）负责生成稳定 ID 并去重登记。编译过程中若已知若干资源 ID，可直接调用 `getResources(ids)` 按首次登记顺序读取子集（忽略未登记 ID），无参调用再导出完整列表。
+编译期由 <ApiSourceLink label="createPaintRegistry" path="packages/kernel/core/src/compile/resource/paint.ts" startLine={136}>`createPaintRegistry`</ApiSourceLink> 与 <ApiSourceLink label="createClipRegistry" path="packages/kernel/core/src/compile/resource/clip.ts" startLine={142}>`createClipRegistry`</ApiSourceLink>（受 <ApiSourceLink label="DEFAULT_MAX_CLIP_DEPTH" path="packages/kernel/core/src/compile/resource/clip.ts" startLine={29}>`DEFAULT_MAX_CLIP_DEPTH`</ApiSourceLink> 约束嵌套深度）负责生成稳定 ID 并去重登记。编译过程中若已知若干资源 ID，可直接调用 `getResources(ids)` 按首次登记顺序读取子集（忽略未登记 ID），无参调用再导出完整列表。
 
 ### 消费期统一遍历与完整性校验
 

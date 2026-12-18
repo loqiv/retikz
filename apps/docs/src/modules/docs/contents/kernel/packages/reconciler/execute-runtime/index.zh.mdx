@@ -7,7 +7,7 @@ description: 理解 CompileRuntime 如何把跨次共享配置、单次场景输
 
 ## 运行环境全景：CompileContext 与 CompileState
 
-收到根声明后，<ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={21}>`createCompileRuntime`</ApiSourceLink> 创建整份运行环境 `CompileRuntime`，顶层按读写职责分为只读的 <ApiSourceLink label="CompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={202}>`CompileContext`</ApiSourceLink> 与可变的 <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={23}>`CompileState`</ApiSourceLink> 两部分：
+收到根声明后，<ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={25}>`createCompileRuntime`</ApiSourceLink> 创建整份运行环境 `CompileRuntime`，顶层按读写职责分为只读的 <ApiSourceLink label="CompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={202}>`CompileContext`</ApiSourceLink> 与可变的 <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={23}>`CompileState`</ApiSourceLink> 两部分：
 
 <DocColumns cols={2}>
 <DocColumn title="CompileContext" description="编译期间保持只读的规则、宿主服务与单次场景输入">
@@ -31,7 +31,7 @@ CompileState
 </DocColumn>
 </DocColumns>
 
-这层划分主要服务于**跨次复用**与**复合试算隔离**：会话配置不变时直接复用共享上下文；一次编译内部做复合组件试算（如测量子项或尝试候选布局）时，试算可读取外层已有名称、共享本次测量缓存，同时把未采用候选的图元资源和警告隔离在独立工作区中。
+会话配置不变时直接复用共享上下文。复合组件求尺寸时可以读取外层名称，并在子项位置上保留局部结果，不会为每个提案建立完整绘制工作区。显式查询视觉或路径时才按需隔离输出，未采用的资源和警告不进入正式结果。
 
 <ComponentPreview files="runtime-storage" mode="simple" type="flow" />
 
@@ -99,8 +99,8 @@ state.workspace
 
 ```text showLineNumbers={false}
 state.composite
-├── measurementCache (4096 项 LRU 缓存)
-├── layoutResults / replayTransactions (凭证表)
+├── measurements (4096 项 LRU 缓存)
+├── replayTransactions (选中的放置)
 ├── outputChildren (输出句柄归属表)
 └── failures (可恢复试算失败记录)
 ```
@@ -303,7 +303,7 @@ type ExecutionCompileState = {
 
 ## 工作状态：独占缓存、资源表与诊断
 
-工作区工厂 <ApiSourceLink label="createWorkspaceCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/workspace.ts" startLine={28}>`createWorkspaceCompileState`</ApiSourceLink> 为单次全量、增量（Weave）单元素或复合试算建立独占的 <ApiSourceLink label="WorkspaceCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/workspace.ts" startLine={16}>`WorkspaceCompileState`</ApiSourceLink>：
+工作区工厂 <ApiSourceLink label="createWorkspaceCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/workspace.ts" startLine={28}>`createWorkspaceCompileState`</ApiSourceLink> 为单次全量、增量（Weave）单元素或需要隔离输出的复合试算建立独占的 <ApiSourceLink label="WorkspaceCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/workspace.ts" startLine={16}>`WorkspaceCompileState`</ApiSourceLink>：
 
 ```ts showLineNumbers={false}
 type WorkspaceCompileState = {
@@ -359,19 +359,18 @@ type BoundaryStore = {
 
 ## 复合状态：跨试算共享的会话状态
 
-与每次试算都新建的 `workspace` 不同，<ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={173}>`CompositeCompileState`</ApiSourceLink> 在同一次根编译及其所有子试算间共享，核心字段如下：
+复合状态 <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={178}>`CompositeCompileState`</ApiSourceLink> 在同一次根编译及其所有子试算间共享，核心字段如下：
 
 ```ts showLineNumbers={false}
 class CompositeCompileState {
-  private measurements: Map<string, LayoutContribution>;
-  readonly replayTransactions: WeakMap<object, CompositeReplayTransaction>;
-  readonly layoutResults: WeakMap<object, CompositeLayoutResultEntry>;
+  private measurements: Map<string, CachedMeasurement>;
+  readonly replayTransactions: WeakMap<object, SelectedPlacement>;
   readonly outputChildren: WeakMap<object, CompositeRuntimeOutputEntry>;
   readonly failures: WeakMap<object, LayoutProbeFailureEntry>;
 }
 ```
 
-它一方面以最多 4096 项的 LRU 缓存复用同条件下的子项测量结果，另一方面用四张 `WeakMap` 凭证表将试算返回的不透明句柄与底层事务、输出归属和可恢复失败绑定，防止跨回调误用或重复放置。具体测量、试算与原子重放机制将在[执行 / 复合求值](/kernel/packages/reconciler/execute-composite)中展开。
+最多 4096 项的测量缓存与局部结果分开管理。每个 `LayoutInstance` 用自己的 `variantsByHandle` 映射布局句柄与候选。会话的三张凭证表分别管理选中放置、输出归属和可恢复失败；预检通过后才交付。见[执行 / 复合求值](/kernel/packages/reconciler/execute-composite)。
 
 ## 延伸阅读
 

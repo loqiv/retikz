@@ -13,16 +13,15 @@ import type {
 } from '@retikz/core';
 import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/foundation';
 
-import { canDrawLiteralPath, createPathCompileContext, createPathResolveContext } from '../../../execute';
-import type { CompileRuntime, PendingPathEmission } from '../../../execute';
 import {
-  isPaintResolutionEqual,
-  isTextBlockEqual,
-  createWeaveObservation,
-  doWeaveReferencesMatch,
-  restoreWeaveResources,
-  retainWeaveReads,
-} from '../../shared';
+  canDrawLiteralPath,
+  createPathCompileContext,
+  createPathResolveContext,
+  doReferencesMatch,
+  measuredPath,
+} from '../../../execute';
+import type { CompileRuntime, PendingPathEmission } from '../../../execute';
+import { isTextBlockEqual, createWeaveObservation, restoreWeaveResources, retainWeaveReads } from '../../shared';
 import type { WeaveObservation, WeaveStages, WeavePathState, WeaveReferenceRead } from '../../shared';
 import {
   isPathResolutionEqual,
@@ -42,7 +41,7 @@ const withDeferredTargets = (
   compiled: CompiledPath,
   enqueue: (prepare: () => void) => void,
 ): CompiledPath => {
-  let targetMap: CompiledPath['targetMap'];
+  let targetMap: CompiledPath['targetMap'] | undefined;
   const prepare = () => (targetMap ??= bindPathTargets(canon, { targetResolver: literalResolver }).targetMap);
   enqueue(prepare);
   return {
@@ -77,10 +76,19 @@ export const preparePathCompilation = (
   const primitives: Array<ScenePrimitive> = [];
   const old = previous.canon;
   const cached = previous.compiled.stroke;
-  if (old.definition !== current.definition || cached === undefined) return { prepared, primitives };
+  if (old.definition !== current.definition) return { prepared, primitives };
   const targetsEqual =
     referencesValid && isPathStepGeometryEqual(old.canonicalPath.children, current.canonicalPath.children);
   if (targetsEqual) prepared.targetMap = previous.compiled.targetMap;
+  // 不调用标准描边的扩展也能保留目标与已求布局，描边启用、线宽和标记输入均为几何事实
+  if (
+    targetsEqual &&
+    isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, true, false) &&
+    isStrokeBindingsEqual(old.stroke, current.stroke)
+  ) {
+    prepared.layout = previous.compiled.layout;
+  }
+  if (!cached) return { prepared, primitives };
   const geometryEqual = targetsEqual && old.canonicalPath.cornerRadius === current.canonicalPath.cornerRadius;
   const layout = cached.layout;
   const emit = cached.emit;
@@ -145,8 +153,11 @@ export const preparePathCompilation = (
         isJsonStructurallyEqual(prior, mark) &&
         old.canonicalPath.strokeWidth === current.canonicalPath.strokeWidth &&
         isObjectPropertiesEqual(priorBinding?.geometry, binding?.geometry, { depth: 2 })
-        ? (layout?.marks?.[index] ?? {})
-        : {},
+        ? {
+            placement: layout?.marks?.[index]?.placement,
+            visual: contentEqual ? layout?.marks?.[index]?.visual : undefined,
+          }
+        : { visual: contentEqual ? layout?.marks?.[index]?.visual : undefined },
     );
     return { content };
   });
@@ -156,11 +167,7 @@ export const preparePathCompilation = (
     isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, false, false) &&
     isStrokeBindingsEqual(old.stroke, current.stroke, false);
   if (bodyLayoutEqual) nextLayout.body = layout?.body;
-  if (
-    bodyLayoutEqual &&
-    isPaintResolutionEqual(old.canonicalPath.stroke, current.canonicalPath.stroke) &&
-    isPaintResolutionEqual(old.canonicalPath.fill, current.canonicalPath.fill)
-  ) {
+  if (bodyLayoutEqual && isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, false)) {
     nextEmit.body = emit?.body;
     nextEmit.arrows = emit?.arrows;
     if (nextEmit.body !== undefined) primitives.push(nextEmit.body);
@@ -214,18 +221,23 @@ export const executeWeavePath = (
 
   // 2. 核对引用、编译上下文与解析结果，并要求新旧诊断均允许整体复用
   const referencesValid =
-    previousCompile !== undefined && doWeaveReferencesMatch(previousReads, runtime.state.execution.namespaceStack);
-  const canRetain =
+    previousCompile !== undefined && doReferencesMatch(previousReads, runtime.state.execution.namespaceStack);
+  const canPrepare =
     previousCompile?.diagnostics.length === 0 &&
+    priorResolve?.context.mode === resolveInputs.mode &&
     isJsonStructurallyEqual(previousCompile.context.scopeChain, compileInputs.scopeChain);
+  // 派生 Path 与手工标签可独立读取宿主默认值，外层显式颜色相同不能证明这些部件仍有效
+  const canRetain =
+    canPrepare &&
+    (canon.stroke !== undefined ||
+      isJsonStructurallyEqual(priorResolve.context.pathDefaults, resolveInputs.pathDefaults));
   // 刷新世界参考点；只有本轮反投影后的局部点仍相等，才复用已有描边
   let placed: CompiledPath | undefined;
   if (
-    !canRetain &&
+    !canPrepare &&
     before === canon &&
     previousCompile?.diagnostics.length === 0 &&
     !previousReads.length &&
-    previousCompile.value.targetMap &&
     isLocalPolyline(canon)
   ) {
     const { targetResolver } = createPathCompileContext(runtime, pending);
@@ -265,27 +277,31 @@ export const executeWeavePath = (
   observation ??= createWeaveObservation(runtime, 'output');
   // 3. 整体不能复用时，选择有效 prepared 槽位并恢复其使用的绘制资源
   const selected =
-    before != null && previousCompile?.value != null && canRetain
+    before != null && previousCompile?.value != null && canPrepare
       ? preparePathCompilation({ canon: before, compiled: previousCompile.value }, canon, referencesValid)
       : undefined;
+  if (selected && !canRetain) selected.prepared.layout = undefined;
   if (selected !== undefined)
     restoreWeaveResources(observation.runtime, previousCompile!.resources, selected.primitives);
   const enqueue = runtime.context.deferPathTargets;
-  const deferred = !previousCompile && enqueue && canDrawLiteralPath(canon, pending.scopeChain);
+  const current = runtime.state.execution.namespaceStack.observeReferences(observation.read, () =>
+    measuredPath(runtime, pending),
+  );
+  const deferred = !current && !previousCompile && enqueue && canDrawLiteralPath(canon, pending.scopeChain);
   const compiled = runtime.state.execution.namespaceStack.observeReferences(observation.read, () =>
     compilePath(
-      canon,
+      current?.resolution ?? canon,
       createPathCompileContext(observation.runtime, pending),
-      deferred ? { targetMap: new Map() } : selected?.prepared,
+      current?.prepared ?? (deferred ? { targetMap: new Map() } : selected?.prepared),
     ),
   );
   // 局部复用可能跳过原有读取，保留仍有效的依赖事实
-  if (referencesValid && selected !== undefined) retainWeaveReads(observation.reads, previousReads);
+  if (!current && referencesValid && selected !== undefined) retainWeaveReads(observation.reads, previousReads);
   return {
     resolve: {
       input: pending.path,
       context: { pathDefaults: resolveInputs.pathDefaults, mode: resolveInputs.mode },
-      value: canon,
+      value: current?.resolution ?? canon,
     },
     compile: {
       ...observation.facts(),

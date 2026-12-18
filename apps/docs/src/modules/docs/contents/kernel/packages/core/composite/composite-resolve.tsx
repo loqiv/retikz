@@ -81,7 +81,11 @@ const CompositeResolve: FC<CompositeResolveProps> = props => {
               { name: 'schema', type: 'ZodType' },
               { name: 'artifactSchema?', type: 'ZodType<JsonValue>' },
             ]}
-            methods={['compile(ir, context, memo?) => CompositeEvaluationResult']}
+            methods={[
+              'prepare(ir, context, memo?)',
+              'layout(structure, request, context)',
+              'compose(structure, selected, context, memo?)',
+            ]}
           />
         </FlexLayoutItem>
       </FlexLayout>

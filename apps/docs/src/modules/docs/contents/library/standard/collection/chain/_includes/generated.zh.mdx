@@ -497,14 +497,22 @@ export type IRChain = Omit<input<typeof ChainSchema>, keyof IRScopeProperties | 
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"chainDefinition"} path={"packages/library/standard/src/collection/chain/composite.ts"} startLine={10}>chainDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"chainDefinition"} path={"packages/library/standard/src/collection/chain/composite.ts"} startLine={12}>chainDefinition</ApiSourceLink>
 
 ```ts
-export const chainDefinition: CompositeDefinition<IRChain, 'standard', 'chain'> = defineComposite({
-  namespace: 'standard',
-  type: 'chain',
+export const chainDefinition: CompositeDefinition<
+  IRChain,
+  ChainStructure,
+  CellOutput,
+  typeof STANDARD_NAMESPACE,
+  typeof StandardType.Chain
+> = defineComposite({
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.Chain,
   schema: ChainSchema,
-  compile: compileChain,
+  prepare: prepareChain,
+  layout: layoutChain,
+  compose: composeCells,
 });
 ```
 

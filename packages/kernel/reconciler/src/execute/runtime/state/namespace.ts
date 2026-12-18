@@ -457,6 +457,15 @@ export class NamespaceStack {
     return entry;
   }
 
+  /** 分支局部注册的目标和祖先目标必须分开，只有后者读取世界映射 */
+  isExternalRead(id: string, entry: NamespaceEntry | undefined): boolean {
+    if (entry === undefined) return true;
+    const local = this.lookupEntry(id);
+    return (
+      local === entry || (local === undefined && this.lookupExternal !== undefined && entry.producer !== undefined)
+    );
+  }
+
   /** 在绑定或声明历史变更前通知该 frame 的所有嵌套捕获区间 */
   private recordFrameChange(frame: NamespaceFrame, id: string): void {
     const observers = this.frameObservers.get(frame);

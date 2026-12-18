@@ -27,7 +27,7 @@ type InputTableCellContentPlacement = Readonly<{
 }>;
 
 /** 单元格内容最终放置的纯数值几何结果 */
-type TableCellContentPlacement = Readonly<{
+export type TableCellContentPlacement = Readonly<{
   /** 相对重放根节点的轴向缩放比例 */
   scale: TableCellFitScale;
   /** 缩放后施加的表格局部平移量 */

@@ -1,3 +1,4 @@
+import type { CompositeOutputContext } from '@retikz/core';
 import {
   naturalLayoutProposal,
   ChildSchema,
@@ -5,19 +6,22 @@ import {
   createCompositeContextKey,
   defineComposite,
 } from '@retikz/core';
-import type { CompositeBoundChild, CompositeCompileContext, CompositeEvaluationResult, IRChild } from '@retikz/core';
+import type { CompositeBoundChild, CompositeLayoutContext, IRChild } from '@retikz/core';
 import { expect, it } from 'vitest';
 import { literal, string } from 'zod';
 
 import { WeaveManager } from '../../../src/weave';
 import { compileTestSnapshot, compileTestResult } from '../../helpers/compilation';
+import { emptyFixtureLayout } from '../../helpers/layout-fixture';
 
 const record = createCompositeContextKey<string>('record');
 const child = { namespace: 'fixture', type: 'reader' };
 const reader = defineComposite({
   ...child,
   schema: CompositeBaseSchema.extend({ namespace: literal('fixture'), type: literal('reader') }),
-  compile: (_ir, ctx) => ({
+  prepare: source => source,
+  layout: emptyFixtureLayout,
+  compose: (_ir, _layout, ctx) => ({
     children: [{ type: 'node', position: [0, 0], text: ctx.readContext(record) ?? 'absent' }],
   }),
 });
@@ -27,7 +31,9 @@ it('Scope 内的后代能读取绑定而兄弟不能', () => {
     namespace: 'fixture',
     type: 'parent',
     schema: CompositeBaseSchema.extend({ namespace: literal('fixture'), type: literal('parent') }),
-    compile: (_ir, ctx) => ({
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: (_ir, _layout, ctx) => ({
       children: [ctx.provideContext({ type: 'scope', children: [child] }, record, 'provided'), child],
     }),
   });
@@ -42,8 +48,11 @@ it('Scope 内的后代能读取绑定而兄弟不能', () => {
 const schema = <T extends string>(type: T) =>
   CompositeBaseSchema.extend({ namespace: literal('fixture'), type: literal(type) });
 const scene = (root: IRChild) => ({ type: 'scene' as const, version: 1 as const, children: [root] });
-const probe = (ctx: CompositeCompileContext, input: CompositeBoundChild) => {
-  const measured = ctx.layoutChild(input, naturalLayoutProposal);
+const probe = (ctx: CompositeLayoutContext, input: CompositeBoundChild) => {
+  const measured = ctx.tryLayoutChild(
+    ctx.getOrCreateChild('primary', () => input),
+    naturalLayoutProposal,
+  );
   if (measured.kind === 'failed') return ctx.raise(measured.failure);
   return measured.result;
 };
@@ -56,7 +65,8 @@ it('测量缓存按实际读取比较，区分正负零并复用 NaN', () => {
     namespace: 'fixture',
     type: 'meter',
     schema: schema('meter'),
-    compile: (_ir, ctx): CompositeEvaluationResult => {
+    prepare: source => source,
+    layout: (_ir, request, ctx) => {
       calls++;
       const value = ctx.readContext(size);
       return {
@@ -64,12 +74,14 @@ it('测量缓存按实际读取比较，区分正负零并复用 NaN', () => {
         contribution: { axis: 'x', width: Object.is(value, -0) ? 2 : Number.isNaN(value) ? 3 : 1 },
       };
     },
+    compose: () => ({ children: [] }),
   });
   const parent = defineComposite({
     namespace: 'fixture',
     type: 'measure',
     schema: schema('measure').extend({ child: ChildSchema }),
-    compile: (_ir, ctx) => {
+    prepare: source => source,
+    layout: (_ir, request, ctx) => {
       const source = ctx.selectSourceChild(['child']);
       for (const [value, width] of [
         [0, 1],
@@ -79,13 +91,23 @@ it('测量缓存按实际读取比较，区分正负零并复用 NaN', () => {
         [NaN, 3],
       ]) {
         const input = ctx.provideContext(ctx.provideContext(source, size, value), ignored, calls);
-        expect(ctx.measureChild(input, naturalLayoutProposal, 'x')).toEqual({
+        expect(
+          ctx.tryMeasureChild(
+            ctx.getOrCreateChild(Object.is(value, -0) ? '-0' : String(value), () => input),
+            naturalLayoutProposal,
+            'x',
+          ),
+        ).toEqual({
           kind: 'resolved',
           result: { axis: 'x', width },
         });
       }
-      return { children: [] };
+      return {
+        kind: 'layout',
+        layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+      };
     },
+    compose: (_ir, _chosen, _ctx) => ({ children: [] }),
   });
   compileTestResult(scene({ namespace: 'fixture', type: 'measure', child: { namespace: 'fixture', type: 'meter' } }), {
     composites: [meter, parent],
@@ -98,18 +120,32 @@ it.each(['siblings', 'base', 'replays', 'mixed', 'raw', 'single'])('同源候选
     namespace: 'fixture',
     type: 'placement',
     schema: schema('placement').extend({ child: ChildSchema }),
-    compile: (_ir, ctx) => {
+    prepare: source => source,
+    layout: (_ir, request, ctx) => {
       const source = mode === 'raw' ? child : ctx.selectSourceChild(['child']);
       const a = ctx.provideContext(source, record, 'candidate A');
       const b = ctx.withTheme({ mode: 'dark' }).provideContext(source, record, 'candidate B');
-      const measured = probe(ctx, a);
-      const replay = ctx.replay(measured);
-      if (mode === 'base') return { children: [source, a] };
-      if (mode === 'replays') return { children: [replay, ctx.replay(probe(ctx, b))] };
-      if (mode === 'mixed') return { children: [replay, b] };
-      if (mode === 'single')
-        return { children: [ctx.keyed('body', ctx.createScope({ theme: { mode: 'dark' } }, [replay]))] };
-      return { children: [a, b] };
+      const measured = probe(mode === 'single' ? ctx.withTheme({ mode: 'dark' }) : ctx, a);
+      const placements = [{ layout: measured }];
+      if (mode !== 'single') {
+        const secondary = ctx.tryLayoutChild(
+          ctx.getOrCreateChild('secondary', () => (mode === 'base' ? source : b)),
+          naturalLayoutProposal,
+        );
+        if (secondary.kind === 'failed') return ctx.raise(secondary.failure);
+        placements.push({ layout: secondary.result });
+      }
+      return {
+        kind: 'layout',
+        layout: { allocationBounds: ctx.getAllocationBounds(measured), placements, outputInput: undefined },
+      };
+    },
+    compose: (_ir, chosen, ctx) => {
+      const children = chosen.placements!.map(p => ctx.placeChild(p.layout));
+      return {
+        children:
+          mode === 'single' ? [ctx.keyed('body', ctx.createScope({ theme: { mode: 'dark' } }, children))] : children,
+      };
     },
   });
   const run = () =>
@@ -128,7 +164,9 @@ it('动态生成的纯绘制子项与显式 undefined 遮蔽', () => {
     namespace: 'fixture',
     type: 'generated',
     schema: schema('generated'),
-    compile: (_ir, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: (_ir, _layout, ctx) => {
       visited.push(ctx.readContext(selection));
       return { children: [] };
     },
@@ -137,7 +175,9 @@ it('动态生成的纯绘制子项与显式 undefined 遮蔽', () => {
     namespace: 'fixture',
     type: 'wrap',
     schema: schema('wrap'),
-    compile: (_ir, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: (_ir, _layout, ctx) => {
       const ir = { namespace: 'fixture', type: 'generated' };
       return { children: [ir, ctx.provideContext(ir, selection, undefined)] };
     },
@@ -146,7 +186,9 @@ it('动态生成的纯绘制子项与显式 undefined 遮蔽', () => {
     namespace: 'fixture',
     type: 'host',
     schema: schema('host'),
-    compile: (_ir, ctx) => ({
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: (_ir, _layout, ctx) => ({
       children: [ctx.provideContext({ namespace: 'fixture', type: 'wrap', paintOnly: true }, selection, 'outer')],
     }),
   });
@@ -159,7 +201,9 @@ it('非法键与输出句柄无法伪装为输入', () => {
     namespace: 'fixture',
     type: 'host',
     schema: schema('host'),
-    compile: (_ir, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: (_ir, _layout, ctx) => {
       expect(() => ctx.readContext({} as typeof record)).toThrow(
         expect.objectContaining({ code: 'CORE_CONTRACT_VIOLATION' }),
       );
@@ -177,7 +221,7 @@ it('非法键与输出句柄无法伪装为输入', () => {
 });
 
 it('增量更新及回滚对照独立完整编译', () => {
-  const body = (id: string, ctx: CompositeCompileContext) => {
+  const body = (id: string, ctx: CompositeOutputContext) => {
     const raw = { type: 'scope' as const, children: [child] };
     const target = id === 'none' ? raw : ctx.provideContext(raw, record, id);
     return ctx.keyed('body', ctx.createScope({}, [target]));
@@ -186,7 +230,9 @@ it('增量更新及回滚对照独立完整编译', () => {
     namespace: 'fixture',
     type: 'list',
     schema: schema('list').extend({ idValue: string(), tick: string() }),
-    compile: (ir, ctx, previous?: { idValue: string }) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: (ir, _layout, ctx, previous?: { idValue: string }) => {
       const memo = { idValue: ir.idValue };
       if (ctx.canPatch)
         return {
@@ -231,7 +277,9 @@ it('为裸 Scope 提供上下文不改变后代 patch 地址', () => {
     namespace: 'fixture',
     type: 'transparent',
     schema: schema('transparent').extend({ message: string() }),
-    compile: (ir, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: (ir, _layout, ctx) => {
       const label: IRChild = { type: 'node', id: 'title', key: 'label', text: ir.message };
       if (ctx.canPatch) return { patches: [{ kind: 'replace', id: 'title', content: label }] };
       return {
@@ -258,7 +306,9 @@ it('完整与增量入口对上下文 Scope 使用相同的后代身份检查', 
     namespace: 'fixture',
     type: 'duplicate',
     schema: schema('duplicate'),
-    compile: (_ir, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: (_ir, _layout, ctx) => {
       const group = { type: 'scope' as const, key: 'duplicate', children: [] };
       return { children: [ctx.provideContext({ type: 'scope', children: [group, group] }, record, 'A')] };
     },
@@ -269,52 +319,78 @@ it('完整与增量入口对上下文 Scope 使用相同的后代身份检查', 
   expect(() => new WeaveManager(source, options).mount()).toThrow(/duplicate/i);
 });
 
-it('未放置的内层测量仍决定外层缓存，包括未命中和命中缓存的读取', () => {
+it.each(['主尺寸', '独立最小值'])('未放置的内层测量仍决定外层缓存，包括未命中和命中缓存的读取：%s', field => {
   const width = createCompositeContextKey<number>('width');
+  let innerCalls = 0;
   const innerIR = { namespace: 'fixture', type: 'inner' };
   const outerIR = { namespace: 'fixture', type: 'outer', child: innerIR };
   const inner = defineComposite({
     namespace: 'fixture',
     type: 'inner',
     schema: schema('inner'),
-    compile: (_ir, ctx): CompositeEvaluationResult => ({
-      kind: 'contribution',
-      contribution: { axis: 'x', width: ctx.readContext(width) ?? 2 },
-    }),
+    prepare: source => source,
+    layout: (_ir, request, ctx) => {
+      innerCalls++;
+      const value = ctx.readContext(width) ?? 2;
+      return { kind: 'contribution', contribution: { axis: 'x', width: value } };
+    },
+    compose: () => ({ children: [] }),
   });
   let outerCalls = 0;
   const outer = defineComposite({
     namespace: 'fixture',
     type: 'outer',
     schema: schema('outer').extend({ child: ChildSchema }),
-    compile: (_ir, ctx): CompositeEvaluationResult => {
+    prepare: source => source,
+    layout: (_ir, request, ctx) => {
       outerCalls++;
       const input = ctx.selectSourceChild(['child']);
-      // 第二次命中子测量缓存；正文没有放置被测子项。
-      ctx.measureChild(input, naturalLayoutProposal, 'x');
-      const measured = ctx.measureChild(input, naturalLayoutProposal, 'x');
+      const measured = ctx.tryMeasureChild(
+        ctx.getOrCreateChild('child:0', () => input),
+        { x: request.proposal.x, y: naturalLayoutProposal.y },
+        'x',
+      );
       if (measured.kind === 'failed') return ctx.raise(measured.failure);
       return { kind: 'contribution', contribution: measured.result };
     },
+    compose: () => ({ children: [] }),
   });
   const parent = defineComposite({
     namespace: 'fixture',
     type: 'measure',
     schema: schema('measure').extend({ child: ChildSchema }),
-    compile: (_ir, ctx) => {
+    prepare: source => source,
+    layout: (_ir, request, ctx) => {
       const source = ctx.selectSourceChild(['child']);
+      // 换外层的交叉提案，保持内层提案不变。第二次外层求值只能从内层命中继承依赖。
+      const x = field === '主尺寸' ? naturalLayoutProposal.x : { kind: 'intrinsic' as const, mode: 'minimum' as const };
+      const warm = ctx.tryMeasureChild(
+        ctx.getOrCreateChild('default', () => source),
+        { x, y: { kind: 'exact', value: 10 } },
+        'x',
+      );
+      if (warm.kind === 'failed') return ctx.raise(warm.failure);
       for (const value of [undefined, 7, 7, undefined]) {
         const candidate = value === undefined ? source : ctx.provideContext(source, width, value);
-        const measured = ctx.measureChild(candidate, naturalLayoutProposal, 'x');
+        const measured = ctx.tryMeasureChild(
+          ctx.getOrCreateChild(value === undefined ? 'default' : 'provided', () => candidate),
+          { ...naturalLayoutProposal, x },
+          'x',
+        );
         expect(measured).toEqual({ kind: 'resolved', result: { axis: 'x', width: value ?? 2 } });
       }
-      return { children: [] };
+      return {
+        kind: 'layout',
+        layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+      };
     },
+    compose: (_ir, _chosen, _ctx) => ({ children: [] }),
   });
   compileTestResult(scene({ namespace: 'fixture', type: 'measure', child: outerIR }), {
     composites: [parent, outer, inner],
   });
   expect(outerCalls).toBe(3);
+  expect(innerCalls).toBe(2);
 });
 
 it('跨回调提供旧句柄按契约失败，不提交失败输出', () => {
@@ -323,7 +399,9 @@ it('跨回调提供旧句柄按契约失败，不提交失败输出', () => {
     namespace: 'fixture',
     type: 'owner',
     schema: schema('owner'),
-    compile: (_ir, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: (_ir, _layout, ctx) => {
       if (previous) ctx.provideContext(previous, record, 'wrong owner');
       previous = ctx.provideContext(child, record, 'original');
       return { children: [previous] };
@@ -341,7 +419,9 @@ it('同值换源、移动子树及停止读取后跟随新的祖先而非旧绑�
     namespace: 'fixture',
     type: 'switch',
     schema: schema('switch').extend({ step: string() }),
-    compile: (ir, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: (ir, _layout, ctx) => {
       const left = ir.step === 'initial' ? ctx.provideContext(child, record, 'A') : child;
       const row = { type: 'scope' as const, children: [child] };
       const children =
@@ -360,7 +440,9 @@ it('同值换源、移动子树及停止读取后跟随新的祖先而非旧绑�
     namespace: 'fixture',
     type: 'bridge',
     schema: schema('bridge').extend({ step: string(), outer: string() }),
-    compile: (ir, ctx) => ({
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: (ir, _layout, ctx) => ({
       children: [ctx.provideContext({ namespace: 'fixture', type: 'switch', step: ir.step }, record, ir.outer)],
     }),
   });
@@ -386,4 +468,74 @@ it('同值换源、移动子树及停止读取后跟随新的祖先而非旧绑�
     update.commit();
     update.finish();
   }
+});
+it('独立测量不借用其他变换环境，显式环境保持引用可达', () => {
+  const host = defineComposite({
+    namespace: 'fixture',
+    type: 'environment-meter',
+    schema: schema('environment-meter'),
+    prepare: (_, ctx) =>
+      ctx.getOrCreateChild('line', () => ({
+        type: 'path',
+        children: [
+          { type: 'step', kind: 'move', to: [0, 0] },
+          { type: 'step', kind: 'line', to: { id: 'target', anchor: 'center' } },
+        ],
+      })),
+    layout: (handle, _, ctx) => {
+      const translated = { transforms: [{ kind: 'translate', x: 20, y: 0 }] } as const;
+      expect(ctx.tryMeasureChild(handle, naturalLayoutProposal, 'x')).toStrictEqual({
+        kind: 'resolved',
+        result: { axis: 'x', width: 70 },
+      });
+      expect(ctx.tryMeasureChild(handle, naturalLayoutProposal, 'x', translated)).toStrictEqual({
+        kind: 'resolved',
+        result: { axis: 'x', width: 50 },
+      });
+      return emptyFixtureLayout();
+    },
+    compose: () => ({ children: [] }),
+  });
+  compileTestResult(
+    {
+      type: 'scene',
+      version: 1,
+      children: [
+        { type: 'coordinate', id: 'target', position: [70, 0] },
+        { namespace: 'fixture', type: 'environment-meter' },
+      ],
+    },
+    { composites: [host] },
+  );
+});
+
+it('仍在有效回调中的祖先句柄不是当前定义的直接子位置', () => {
+  let parentHandle: Parameters<CompositeLayoutContext['tryMeasureChild']>[0] | undefined;
+  const leaf = defineComposite({
+    namespace: 'fixture',
+    type: 'foreign-handle',
+    schema: schema('foreign-handle'),
+    prepare: source => source,
+    layout: (_, __, ctx) => {
+      expect(() => ctx.tryMeasureChild(parentHandle!, naturalLayoutProposal, 'x')).toThrow(
+        expect.objectContaining({ code: 'CORE_CONTRACT_VIOLATION' }),
+      );
+      return emptyFixtureLayout();
+    },
+    compose: () => ({ children: [] }),
+  });
+  const host = defineComposite({
+    namespace: 'fixture',
+    type: 'handle-owner',
+    schema: schema('handle-owner'),
+    prepare: (_, ctx) => ctx.getOrCreateChild('leaf', () => ({ namespace: 'fixture', type: 'foreign-handle' })),
+    layout: (handle, { proposal }, ctx) => {
+      parentHandle = handle;
+      const value = ctx.tryLayoutChild(handle, proposal);
+      if (value.kind === 'failed') return ctx.raise(value.failure);
+      return emptyFixtureLayout();
+    },
+    compose: () => ({ children: [] }),
+  });
+  compileTestResult(scene({ namespace: 'fixture', type: 'handle-owner' }), { composites: [host, leaf] });
 });

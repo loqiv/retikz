@@ -27,10 +27,10 @@ The `highlight` kind below reuses Core stroke emission and emits a wide underlay
 
 ## Define the capability
 
-Use `definePath` to declare an explicit registry key, a complete Path subject schema, and a `compile` function that owns the whole path. Compose the schema from the open `PathSchema` host plus the kind literal and `kindOptions`, so the definition owns the complete payload contract.
+Use `definePath` to pair a registration name and a complete path schema with layout and emission. This example solves one stroke and paints the same commands at two widths.
 
 ```tsx
-import type { ScenePrimitive } from '@retikz/core';
+import type { PathLayoutPart, ScenePrimitive } from '@retikz/core';
 import { definePath, PathSchema } from '@retikz/core';
 import { z } from 'zod';
 
@@ -43,41 +43,34 @@ const HighlightPathSchema = PathSchema.extend({
 });
 type HighlightPath = z.infer<typeof HighlightPathSchema>;
 
-const highlight = definePath<HighlightPath>({
+const highlight = definePath<HighlightPath, PathLayoutPart<'stroke'>>({
   name: 'highlight',
   schema: HighlightPathSchema,
-  compile: context => {
+  layout: context => {
+    const part = context.layoutStroke();
+    return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
+  },
+  emit: (context, part) => {
     const { kindOptions } = context.path;
-    const base = context.emitStroke();
-    if (base === null) return null;
-    return {
-      ...base,
-      primitives: Array.from(base.primitives).flatMap<ScenePrimitive>(primitive =>
-        primitive.type === 'path'
-          ? [
-              { ...primitive, stroke: '#facc15', strokeWidth: kindOptions.strokeWidth },
-              { ...primitive, stroke: '#0f766e', strokeWidth: 1.5 },
-            ]
-          : [primitive],
-      ),
-    };
+    return context.emitPart(part).flatMap<ScenePrimitive>(primitive =>
+      primitive.type === 'path'
+        ? [
+            { ...primitive, stroke: '#facc15', strokeWidth: kindOptions.strokeWidth },
+            { ...primitive, stroke: '#0f766e', strokeWidth: 1.5 },
+          ]
+        : [primitive],
+    );
   },
 });
 ```
 
-`name` is the registry key; it is not inferred from an internal Zod schema literal. `schema` is the complete source subject schema: Core's open `PathSchema` accepts shared host fields first, then the selected definition parses `kind`, `kindOptions`, and any cross-field constraints during resolution. The definition and compile function are runtime capability and never enter IR.
+`name` is the registry key; it is not inferred from an internal Zod schema literal. `schema` is the complete source subject schema: Core's open `PathSchema` accepts shared host fields first, then the selected definition parses `kind`, `kindOptions`, and any cross-field constraints during resolution. The definition and callbacks are runtime capability and never enter IR.
 
-`context.path` is a `PathDefinitionConfig` with defaults applied; custom fields retain their schema-inferred types and label positions are numeric, while drawing properties live on `context.appearance`. Both `primitives` and `boundsPoints` returned by `compile` accept `Iterable` and are materialized by Core; convert with `Array.from` before using `map` or `flatMap`. Call `context.emitStroke()` to reuse the current stroke; an argument represents new Source IR and must be constructed explicitly rather than spreading canonical config.
+Layout reads `context.path` and `strokeGeometry`. Call `layoutStroke()` for the current stroke, or pass a new source path. For custom geometry, `materializePath` returns local commands only. Include all local allocation points, including label bounds, in the `boundsPoints` array. Return `null` to skip emission.
 
-Label `text` in a definition is a `TextBlockContent` containing resolved fonts, line height, wrapping width, and line segments. Pass existing labels directly to `emitHostLabels`; resolve dynamically created source labels with `resolveHostLabel` before emitting them with geometry samples. `emitBoundaryLabels` accepts source boundary labels and support points using the same text rules. Do not convert canonical text back to strings or parse it again as Source.
+Pass resolved labels and samples to `layoutHostLabels`. Resolve new source labels with `resolveHostLabel` first. Pass boundary labels and support points to `layoutBoundaryLabels`. Store parts in `outputInput`, never the callback context.
 
-### Wrapping custom geometry output
-
-`context.appearance` provides the resolved host appearance, sharing `PathPrimitiveAppearance` with `PathPrimitive` (fill, stroke, opacity, effects, and fill rule, plus `color` on host appearance). Path commands, arrows, and primitive identity are outside this contract.
-
-`materializePath` directly returns path commands in local coordinates without generating primitives or labels. When using these commands to build Scene primitives yourself, supply `boundsPoints` for the final geometry, call `context.wrapOutput({ primitives, boundsPoints })` after all `emitHostLabels` / `emitBoundaryLabels` calls, and return that result directly. Core includes host-label layout bounds, applies Path `rotate` / `scale` around the complete bounds center, and handles the host `id`, `meta`, and animations.
-
-`emitStroke` already wraps its output; use its result without calling `wrapOutput` again. Custom primitive bounds must use the same local coordinates as the primitives; do not append untransformed primitives or bounds after wrapping. If a host label or stroke service returns a text clip group, return it unchanged without copying its `clipRef`, replacing its children, or reusing it across calls.
+Read the current `context.appearance` during emission. Only parts from the selected layout are valid for `emitPart`. Return local primitives from `emit`. Core rotates and scales around the complete allocation center and applies identity, metadata and animations once. Pass text clip groups through unchanged.
 
 ## Inject and use
 
@@ -130,11 +123,11 @@ const view = mountSceneView(document.getElementById('diagram')!, input, {
 
 ## Errors and limitations
 
-Output must not carry `resources` or `clipRef`. Resource references may only pass through this invocation's `appearance` or values produced by `emitStroke`. Select gradients or registered Patterns through input properties; Core registers the resources. Other handwritten resource IDs fail at the provider output boundary, including in nested primitives.
+Output must not carry `resources` or `clipRef`. Resource references may only pass through this invocation's `appearance` or values produced by `emitPart`. Select gradients or registered Patterns through input properties; Core registers the resources. Other handwritten resource IDs fail at the provider output boundary, including in nested primitives.
 
 | Case                                            | Result                                                    |
 | ----------------------------------------------- | --------------------------------------------------------- |
-| Empty or non-string definition `name`           | `definePath` rejects it immediately                       |
+| Empty or non-string definition `name`           | Rejected during registration                              |
 | Duplicate `stroke` or custom key                | Registry merge reports a duplicate registration           |
 | Path references an unknown kind                 | Compile lists available names and `options.paths`         |
 | The selected definition schema rejects the Path | Error includes kind name and the relevant IR path         |
@@ -152,14 +145,14 @@ These are the members most often used to define, inject, and reference a custom 
     {
       name: 'definePath',
       kind: 'function',
-      type: '<TPath>(definition: PathDefinition<TPath>) => PathDefinition<TPath>',
-      description: 'Create a registrable whole-Path provider and validate its name and basic schema contract.',
+      type: '<TPath extends IRPathBase, TOutputInput = undefined>(definition: PathDefinition<TPath, TOutputInput>) => PathDefinition<TPath, TOutputInput>',
+      description: 'Preserve the types shared by the path configuration and both stages.',
     },
     {
       name: 'PathDefinition',
       kind: 'type',
-      type: 'PathDefinition<TPath>',
-      description: 'Declare the kind name, complete Path schema, and compilation function that emits Scene primitives.',
+      type: 'PathDefinition<TPath, TOutputInput>',
+      description: 'Declare a name, full schema, layout and emission functions.',
     },
     {
       name: 'Layout.compile.paths',

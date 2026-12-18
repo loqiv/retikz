@@ -2,13 +2,14 @@ import type { BoundsRect } from '@retikz/math';
 
 import type { LayoutAxisSpan, LayoutSpacingArtifact } from '../_layout';
 import { appendAxisSpacingSegments, createLayoutArtifactItem, rectAxis, sortLayoutSpacing } from '../_layout';
+import type { SelectedItem } from '../_layout/layout-session';
 import type { FlexAxes, FlexLineState, MeasuredFlexItem, PlacedFlexItem } from './layout-state';
 import type { FlexLayoutArtifact } from './schema';
 
 /** 组装 Flex 布局编译产物所需的子项、行状态、容器边界与间距参数 */
 type FlexLayoutArtifactParams = Readonly<{
   /** 按原始输入顺序排列的已定位 Flex 子项列表 */
-  placedBySource: ReadonlyArray<PlacedFlexItem>;
+  placedBySource: ReadonlyArray<PlacedFlexItem<SelectedItem & { visualBounds: BoundsRect }>>;
   /** 容器最终分配边界矩形 */
   allocation: BoundsRect;
   /** 扣除内边距后的容器内容区域矩形 */

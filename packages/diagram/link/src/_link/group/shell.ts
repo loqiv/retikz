@@ -1,9 +1,11 @@
 import type {
   CanonicalTheme,
-  CompositeCompileContext,
+  CompositeLayoutContext,
   CompositeCoreProviderKey,
   CompositeDefinition,
-  CompositeEvaluationResult,
+  CompositeLayoutResult,
+  CompositeLayoutRequest,
+  LayoutChildHandle,
   CoreDependencyProvider,
   IRChild,
   IRNode,
@@ -19,7 +21,6 @@ import {
   intrinsicLayoutProposal,
   LayoutAlignment,
   LayoutOverflow,
-  requireLayoutProbe,
 } from '@retikz/layout';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 import type { IRSurface } from '@retikz/standard/presentation';
@@ -156,6 +157,7 @@ const captionContent = (source: IRLinkGroupShell): IRChild | undefined => {
   };
 };
 
+/** 将分组外框标题区下沉为弹性布局子节点及位置与间距配置 */
 export const lowerGroupCaptionComposition = (source: IRLinkGroupShell): GroupCaptionComposition | undefined => {
   const child = captionContent(source);
   if (child === undefined) return undefined;
@@ -222,17 +224,21 @@ const lowerGroupLabelHost = (source: IRLinkGroupShell, width: number, height: nu
 });
 
 /** 测量分组外框的最小尺寸与正文区域内缩 */
-export const measureGroupShell = (source: IRLinkGroupShell, context: CompositeCompileContext): GroupShellMetrics => {
+export const measureGroupShell = (source: IRLinkGroupShell, context: CompositeLayoutContext): GroupShellMetrics => {
   const scopedContext = context.withScope(source);
   const padding = resolveBoxSpacing(source.padding ?? DEFAULT_GROUP_PADDING, 0);
   const caption = lowerGroupCaptionComposition(source);
   let captionWidth = 0;
   let captionHeight = 0;
   if (caption !== undefined) {
-    const probe = scopedContext.measureChild(caption.child, intrinsicLayoutProposal('natural'), 'both');
+    const probe = scopedContext.tryMeasureChild(
+      scopedContext.getOrCreateChild('caption:' + JSON.stringify(caption.child), () => caption.child),
+      intrinsicLayoutProposal('natural'),
+      'both',
+    );
     if (probe.kind === 'failed') return scopedContext.raise(probe.failure);
-    captionWidth = probe.result.axis === 'y' ? 0 : probe.result.width;
-    captionHeight = probe.result.axis === 'x' ? 0 : probe.result.height;
+    captionWidth = probe.result.width;
+    captionHeight = probe.result.height;
   }
   const captionHeightWithGap = caption === undefined ? 0 : captionHeight + caption.bodyGap;
   const contentInsets = {
@@ -251,56 +257,78 @@ export const measureGroupShell = (source: IRLinkGroupShell, context: CompositeCo
   };
 };
 
-const compileGroupShell = (source: IRLinkGroupShell, context: CompositeCompileContext): CompositeEvaluationResult => {
+const layoutGroupShell = (
+  source: IRLinkGroupShell,
+  request: CompositeLayoutRequest,
+  context: CompositeLayoutContext,
+): CompositeLayoutResult<LayoutChildHandle> => {
   const scopedContext = context.withScope(source);
   const shellSurface = lowerGroupSurface(source, scopedContext.theme);
   const bodyPath =
     source.caption === undefined ? ['child'] : ['child', 'children', source.caption.side === 'bottom' ? 0 : 1, 'child'];
   const children = source.children ?? [];
-  const child = scopedContext.transferChild(
-    shellSurface,
-    children.map((_, index) => ({
-      from: ['children', index],
-      to: [...bodyPath, 'children', index],
-    })),
+  const child = scopedContext.getOrCreateChild('surface', () =>
+    scopedContext.transferChild(
+      shellSurface,
+      children.map((_, index) => ({
+        from: ['children', index],
+        to: [...bodyPath, 'children', index],
+      })),
+    ),
   );
-  if (scopedContext.evaluation.kind === 'contribution') {
-    const probe = scopedContext.measureChild(child, scopedContext.proposal, scopedContext.evaluation.axis);
+  if (request.kind === 'contribution') {
+    const probe = scopedContext.tryMeasureChild(child, request.proposal, request.axis);
     if (probe.kind === 'failed') return scopedContext.raise(probe.failure);
     return { kind: 'contribution', contribution: probe.result };
   }
-  const surface = requireLayoutProbe(scopedContext, child, scopedContext.proposal);
-  const { width, height } = surface.slotSize;
-  const host = lowerGroupLabelHost(source, width, height);
-
+  const selected = scopedContext.tryLayoutChild(child, request.proposal);
+  if (selected.kind === 'failed') return scopedContext.raise(selected.failure);
+  const surface = selected.result;
+  const { width, height } = scopedContext.getSlotSize(surface);
   return {
-    allocationBounds: { x: 0, y: 0, width, height },
-    children: [
-      scopedContext.createScope(groupScopeProps(source), [
-        scopedContext.replay(surface),
-        scopedContext.createScope({ defaults: { reset: ['node'] } }, [host]),
-      ]),
-    ],
+    kind: 'layout',
+    layout: {
+      allocationBounds: { x: 0, y: 0, width, height },
+      placements: [{ layout: surface }],
+      outputInput: surface,
+    },
   };
 };
 
+/** 分组外框的复合组件定义 */
 export const linkGroupShellDefinition: CompositeDefinition<
   IRLinkGroupShell,
+  IRLinkGroupShell,
+  LayoutChildHandle,
   typeof LINK_NAMESPACE,
   typeof LINK_GROUP_SHELL_TYPE
 > = defineComposite({
   namespace: LINK_NAMESPACE,
   type: LINK_GROUP_SHELL_TYPE,
   schema: LinkGroupShellSchema,
-  compile: compileGroupShell,
+  prepare: source => source,
+  layout: layoutGroupShell,
+  compose: (source, { allocationBounds: { width, height }, outputInput }, context) => {
+    const ctx = context.withScope(source);
+    return {
+      children: [
+        ctx.createScope(groupScopeProps(source), [
+          ctx.placeChild(outputInput),
+          ctx.createScope({ defaults: { reset: ['node'] } }, [lowerGroupLabelHost(source, width, height)]),
+        ]),
+      ],
+    };
+  },
 });
 
+/** 分组外框的 Core 复合组件提供者键 */
 export const linkGroupShellProviderKey: CompositeCoreProviderKey = Object.freeze({
   capability: 'composite',
   namespace: LINK_NAMESPACE,
   type: LINK_GROUP_SHELL_TYPE,
 });
 
+/** 分组外框的 Core 依赖提供者，声明对面板、弹性布局与正文分配的依赖 */
 export const linkGroupShellProvider: CoreDependencyProvider = Object.freeze({
   key: linkGroupShellProviderKey,
   dependencies: Object.freeze([surfaceProvider.key, flexLayoutProvider.key, groupBodyAllocationProviderKey]),

@@ -16,7 +16,7 @@ describe('扩大管线稳定面', () => {
 
     expect(
       resolveCoreProviderDependencies({ contributions: [first, shared] }).composites?.map(item => item.type),
-    ).toEqual(['legend', 'plot']);
+    ).toEqual(['track', 'legend', 'plot']);
     expect(() => resolveCoreProviderDependencies({ contributions: [first, conflict] })).toThrow(
       expect.objectContaining({
         code: RetikzCoreErrorCode.Provider,

@@ -8,9 +8,12 @@ export const compositeFlowI18n = {
     bind: ['bindComposite', '按 namespace/type 查表'],
     resolve: ['resolveComposite', '经 definition.schema 校验'],
     resolution: ['CompositeResolution', '绑定定义 + 解析后载荷'],
-    ctx: ['CompositeCompileContext', 'Reconciler 注入 · 试算与绑定'],
-    compile: ['definition.compile', '消费提案 · 试算 · 返回产出'],
-    result: ['CompositeEvaluationResult', 'children / patches / contribution'],
+    ctx: ['三阶段窄上下文', 'Reconciler 注入 · 逐段收窄'],
+    compileCaption: '三阶段回调',
+    prepare: ['prepare', '声明稳定子位置句柄'],
+    layout: ['layout', '按提案求贡献或局部布局'],
+    compose: ['compose', '仅选中时交付输出与产物'],
+    result: ['LayoutResult / Output', '布局答案与最终正式输出'],
   },
   en: {
     ir: ['IRComposite', 'Keys + JSON payload'],
@@ -19,9 +22,12 @@ export const compositeFlowI18n = {
     bind: ['bindComposite', 'Lookup namespace/type'],
     resolve: ['resolveComposite', 'Validate via schema'],
     resolution: ['CompositeResolution', 'Bound def + parsed IR'],
-    ctx: ['CompositeCompileContext', 'Reconciler host · probe & bind'],
-    compile: ['definition.compile', 'Inspect · probe · emit'],
-    result: ['CompositeEvaluationResult', 'children / patches / contribution'],
+    ctx: ['Staged contexts', 'Injected by Reconciler'],
+    compileCaption: 'Staged callbacks',
+    prepare: ['prepare', 'Declare stable child handles'],
+    layout: ['layout', 'Solve contribution or local layout'],
+    compose: ['compose', 'Emit output & artifact if selected'],
+    result: ['LayoutResult / Output', 'Layout answer & final output'],
   },
 } as const satisfies Record<
   Lang,
@@ -33,7 +39,10 @@ export const compositeFlowI18n = {
     resolve: readonly [string, string];
     resolution: readonly [string, string];
     ctx: readonly [string, string];
-    compile: readonly [string, string];
+    compileCaption: string;
+    prepare: readonly [string, string];
+    layout: readonly [string, string];
+    compose: readonly [string, string];
     result: readonly [string, string];
   }
 >;

@@ -1,0 +1,171 @@
+import type { CanonicalScopeInheritance, IRNode, LayoutProposal } from '@retikz/core';
+import { createContractViolationError, layoutNodeBody, measureNodeBody, resolveNode } from '@retikz/core';
+import { boundsOf, boundsToRect } from '@retikz/math';
+
+import type { CompileRuntime } from '../../runtime';
+import { createCompileChildPath } from '../../shared';
+import { createTreePositionContext } from '../_shared';
+
+/** 普通正文只消费有效宽度上限或内在宽度模式 */
+const widthConstraint = ({ x }: LayoutProposal) =>
+  x.kind === 'intrinsic' ? x.mode : x.kind === 'range' ? (x.max ?? 'natural') : x.value;
+
+/** 与通用贡献共享有界缓存；身份编号仅在本次编译有效 */
+const nodePrefix = (runtime: CompileRuntime, child: IRNode, inheritance: CanonicalScopeInheritance) => {
+  const state = runtime.state.composite;
+  return (
+    'node:' +
+    state.getOrCreateIdentity(child) +
+    ':' +
+    state.getOrCreateIdentity(inheritance.defaults.node) +
+    ':' +
+    inheritance.theme.mode +
+    ':'
+  );
+};
+
+/** 只读取本轮已经求得的无副作用主体；不传递发布权、来源或引用读取 */
+export const findNodeMeasurement = (
+  runtime: CompileRuntime,
+  child: IRNode,
+  inheritance: CanonicalScopeInheritance,
+  proposal?: LayoutProposal,
+) => {
+  if (
+    !runtime.state.composite.hasMeasurementIdentity(child) ||
+    (child.position !== undefined && !Array.isArray(child.position))
+  )
+    return;
+  const state = runtime.state.composite;
+  const prefix = nodePrefix(runtime, child, inheritance);
+  const width = proposal === undefined ? 'natural' : widthConstraint(proposal);
+  const entry = state.getMeasurement(prefix + width);
+  if (entry?.layout && entry.result.axis === 'both') return { layout: entry.layout, size: entry.result };
+  if (typeof width !== 'number') return;
+  // 居中主体的自然宽度未舍入，可容纳时求解器不会进入重排分支
+  const natural = state.getMeasurement(prefix + 'natural');
+  if (
+    natural?.layout &&
+    natural.layout.placement === undefined &&
+    natural.result.axis === 'both' &&
+    natural.result.width <= width
+  )
+    return { layout: natural.layout, size: natural.result };
+};
+
+/** 对无需访问名称空间的直接子节点，按本地坐标计算主体贡献 */
+const calculateLocalNodeLayout = (
+  runtime: CompileRuntime,
+  child: IRNode,
+  inheritance: CanonicalScopeInheritance,
+  proposal: LayoutProposal,
+  full: boolean,
+) => {
+  const cached = findNodeMeasurement(runtime, child, inheritance, proposal);
+  if (cached && !full) return { size: cached.size };
+  const irPath = createCompileChildPath([], 0);
+  const diagnostics = { warned: false };
+  const warn = () => {
+    diagnostics.warned = true;
+  };
+  const { registries, layout, host } = runtime.context;
+  const canon = resolveNode(child, {
+    ...registries,
+    ...layout,
+    isInlineMathEnabled: host.lowerTex !== undefined,
+    scopeDefaults: inheritance.defaults,
+    mode: inheritance.theme.mode,
+    irPath,
+    warn,
+  });
+  const context = {
+    irPath,
+    measureText: host.measureText,
+    texLowering: { lowerTex: host.lowerTex, warn },
+    allocationWidthProposal: proposal.x,
+  };
+
+  const body = cached?.layout.frame
+    ? { ...cached.layout, frame: cached.layout.frame }
+    : measureNodeBody(canon, context);
+  const { position, padding, margin, rotate } = canon.layout;
+  // 非零中心平移后的浮点减法与裸尺寸可能不同，必须与正式占位使用相同角点
+  const centered =
+    Array.isArray(position) &&
+    position[0] === 0 &&
+    position[1] === 0 &&
+    rotate === 0 &&
+    body.frame.offset === undefined &&
+    padding.left === padding.right &&
+    padding.top === padding.bottom &&
+    margin.left === margin.right &&
+    margin.top === margin.bottom;
+  const local =
+    centered && !full
+      ? undefined
+      : layoutNodeBody(
+          canon,
+          { ...context, positionContext: createTreePositionContext(runtime, []), round: layout.round },
+          body,
+        );
+  const measured = local?.layout ?? body;
+  const size =
+    local === undefined
+      ? {
+          width: measured.frame.size.width + margin.left + margin.right,
+          height: measured.frame.size.height + margin.top + margin.bottom,
+        }
+      : boundsToRect(boundsOf(local.layout.allocationPoints)!);
+  if (
+    !Number.isFinite(size.width) ||
+    !Number.isFinite(size.height) ||
+    size.width < 0 ||
+    size.height < 0 ||
+    ('x' in size && (!Number.isFinite(size.x + size.width) || !Number.isFinite(size.y + size.height)))
+  ) {
+    throw createContractViolationError('Node produced invalid allocationBounds.');
+  }
+  if (!diagnostics.warned) {
+    const key = nodePrefix(runtime, child, inheritance);
+    const width = widthConstraint(proposal);
+    const entry = { result: { axis: 'both' as const, width: size.width, height: size.height }, layout: measured };
+    const state = runtime.state.composite;
+    state.setMeasurement(key + width, entry);
+    // minimum 已保留每条完整原文且无截断时，放宽预算不会改变正文；反向不成立
+    if (
+      width === 'minimum' &&
+      !canon.text?.textOverflow &&
+      measured.frame.contentWidthBudget === undefined &&
+      (!canon.text ||
+        (measured.content?.lines?.length === canon.text.lines.length &&
+          measured.content.lines.every(
+            (line, i) => line.sourceLineIndex === i && line.text === canon.text!.lines[i].plainText,
+          )))
+    ) {
+      state.setMeasurement(key + 'natural', entry);
+    }
+  }
+  return { size, local };
+};
+
+/** 测量无需访问名称空间的直接子节点主体尺寸 */
+export const measureLocalNode = (
+  runtime: CompileRuntime,
+  child: IRNode,
+  inheritance: CanonicalScopeInheritance,
+  proposal: LayoutProposal,
+) => calculateLocalNodeLayout(runtime, child, inheritance, proposal, false).size;
+
+/** 仅补齐位置与对齐线，不产生标签、图元和资源 */
+export const layoutLocalNode = (
+  runtime: CompileRuntime,
+  child: IRNode,
+  inheritance: CanonicalScopeInheritance,
+  proposal: LayoutProposal,
+) => {
+  const { local } = calculateLocalNodeLayout(runtime, child, inheritance, proposal, true);
+  return {
+    allocationBounds: Object.freeze(boundsToRect(boundsOf(local!.layout.allocationPoints)!)),
+    alignmentGuides: local!.alignmentGuides,
+  };
+};

@@ -125,8 +125,29 @@ const badge = defineComposite({
     position: z.tuple([z.number(), z.number()]),
     label: z.string(),
   }),
-  compile: input => ({
-    children: [{ type: 'node', id: input.id, position: input.position, text: input.label }],
+  prepare: (input, ctx) =>
+    ctx.getOrCreateChild('badge', () => ({ type: 'node', id: input.id, position: input.position, text: input.label })),
+  layout: (child, request, context) => {
+    if (request.kind === 'contribution') {
+      const size = context.tryMeasureChild(child, request.proposal, request.axis);
+      if (size.kind === 'failed') return context.raise(size.failure);
+      return { kind: 'contribution', contribution: size.result };
+    }
+    const answer = context.tryLayoutChild(child, request.proposal);
+    if (answer.kind === 'failed') return context.raise(answer.failure);
+    const selected = answer.result;
+    return {
+      kind: 'layout',
+      layout: {
+        allocationBounds: context.getAllocationBounds(selected),
+        alignmentGuides: context.getAlignmentGuides(selected),
+        placements: [{ layout: selected }],
+        outputInput: selected,
+      },
+    };
+  },
+  compose: (_, { outputInput }, context) => ({
+    children: [context.placeChild(outputInput)],
   }),
 });
 
@@ -139,19 +160,43 @@ const linkPair = defineComposite({
     type: z.literal('linkPair'),
     gap: z.number().positive().default(180),
   }),
-  compile: input => ({
-    children: [
-      { namespace: 'example', type: 'badge', id: 'src', position: [0, 0], label: 'Source' },
-      { namespace: 'example', type: 'badge', id: 'dst', position: [input.gap, 0], label: 'Target' },
-      {
-        type: 'path',
-        arrow: { end: { shape: 'diamond' } },
-        children: [
-          { type: 'step', kind: 'move', to: { id: 'src' } },
-          { type: 'step', kind: 'line', to: { id: 'dst' } },
-        ],
+  prepare: (input, ctx) =>
+    ctx.getOrCreateChild('pair', () => ({
+      type: 'scope',
+      children: [
+        { namespace: 'example', type: 'badge', id: 'src', position: [0, 0], label: 'Source' },
+        { namespace: 'example', type: 'badge', id: 'dst', position: [input.gap, 0], label: 'Target' },
+        {
+          type: 'path',
+          arrow: { end: { shape: 'diamond' } },
+          children: [
+            { type: 'step', kind: 'move', to: { id: 'src' } },
+            { type: 'step', kind: 'line', to: { id: 'dst' } },
+          ],
+        },
+      ],
+    })),
+  layout: (child, request, context) => {
+    if (request.kind === 'contribution') {
+      const size = context.tryMeasureChild(child, request.proposal, request.axis);
+      if (size.kind === 'failed') return context.raise(size.failure);
+      return { kind: 'contribution', contribution: size.result };
+    }
+    const answer = context.tryLayoutChild(child, request.proposal);
+    if (answer.kind === 'failed') return context.raise(answer.failure);
+    const selected = answer.result;
+    return {
+      kind: 'layout',
+      layout: {
+        allocationBounds: context.getAllocationBounds(selected),
+        alignmentGuides: context.getAlignmentGuides(selected),
+        placements: [{ layout: selected }],
+        outputInput: selected,
       },
-    ],
+    };
+  },
+  compose: (_, { outputInput }, context) => ({
+    children: [context.placeChild(outputInput)],
   }),
 });
 
@@ -229,7 +274,14 @@ const definitions = resolveCoreProviderDependencies({
 });
 
 // 2. Pass the frozen result directly into compileToScene
-const { scene } = compileToScene(irScene, { compile: definitions });
+const { scene } = compileToScene(
+  {
+    version: 1,
+    type: 'scene',
+    children: [{ namespace: 'standard', type: 'surface', padding: 8, child: { type: 'node', text: 'OK' } }],
+  },
+  { compile: definitions },
+);
 ```
 
 Multi-component domain packages (such as `@retikz/link` and `@retikz/standard`) also export a provider contribution factory (for example `createFlowDiagramProviderContribution()`) bundling every Composite, layout, shape, and clip provider required by that domain.

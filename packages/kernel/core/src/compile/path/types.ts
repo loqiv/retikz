@@ -139,8 +139,22 @@ export type BoundPathResolution = PathResolution & {
   targetMap: ReadonlyMap<string, TargetResolution>;
 };
 
+declare const pathLayoutBrand: unique symbol;
+
+/** 当前定义和目标绑定下的局部几何，包含宿主变换后的全部占位点 */
+export type PreparedPathLayout = Readonly<{
+  [pathLayoutBrand]: never;
+  /** 已应用宿主变换后的全部占位点 */
+  boundsPoints: ReadonlyArray<IRPosition>;
+}>;
+
+/** 路径布局上下文，不接收正式绘制与裁剪资源服务 */
+export type PathLayoutContext = Omit<PathCompileContext, 'registerPaint' | 'registerClipPath' | 'resources'>;
+
 /** 调用方确认有效的 Path 原子阶段产物，Core 不判断跨次有效性 */
 export type PreparedPathCompilation = {
+  /** 已完成的路径布局产物，undefined 表示未计算，null 表示合法空结果 */
+  layout?: PreparedPathLayout | null;
   /** 与当前步骤及字段路径对应的目标绑定，空 Map 也是有效结果 */
   targetMap?: ReadonlyMap<string, TargetResolution>;
   /** 完整 Definition 输出，undefined 为未计算，null 为合法空结果；调用方恢复配套资源 */
@@ -150,7 +164,7 @@ export type PreparedPathCompilation = {
 };
 
 /** Path 宿主阶段产物，自定义路径不要求具有单一中心线 */
-export type CompiledPath = Pick<PreparedPathCompilation, 'targetMap'> & {
+export type CompiledPath = Required<Pick<PreparedPathCompilation, 'targetMap' | 'layout'>> & {
   /** 完整 Definition 输出；null 表示合法空结果 */
   emit: PathEmitOutput | null;
   /** 本次 Definition 实际使用的当前源路径标准描边产物 */

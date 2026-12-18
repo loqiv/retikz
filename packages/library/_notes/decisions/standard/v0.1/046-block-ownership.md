@@ -1,4 +1,9 @@
-﻿# ADR-046：由 Standard 统一持有 Block
+﻿---
+description: Standard 统一持有 Block、可寻址字段与代码卡片，保留输入绑定、尺寸贡献和具名字段的物理连线位置。
+keywords: Block、BlockField、Standard、Graph、代码卡片、尺寸贡献、字段锚点
+---
+
+# ADR-046：由 Standard 统一持有 Block
 
 - 状态：Accepted
 - 替代 [ADR-045](./045-headless-block.md) 中有关高层代码卡片归属的限制。

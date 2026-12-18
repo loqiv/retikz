@@ -1,8 +1,8 @@
-import type { CompositeCompileContext, IRNode } from '@retikz/core';
+import type { CompositeLayoutContext, IRNode } from '@retikz/core';
 import { resolveBoxSpacing } from '@retikz/core';
-import { intrinsicLayoutProposal, requireLayoutProbe } from '@retikz/layout';
 
 import { measureGroupShell } from '../../_link';
+import { selectDiagramPart, visualOf } from '../../_link/foundation/flex';
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
 import type {
   CanonicalFlowLayoutOptions,
@@ -20,7 +20,7 @@ import { allocateFlowContainerWidths } from './container-width';
 import type { FlowElementMeasurement, FlowMeasurement } from './types';
 
 type MeasurementState = {
-  nodeContexts: Map<string, CompositeCompileContext>;
+  nodeContexts: Map<string, CompositeLayoutContext>;
   elementMeasurements: Map<string, FlowElementMeasurement>;
   resolvedLayoutMap: Map<string, CanonicalFlowLayoutOptions>;
   scopePaths: Map<string, ReadonlyArray<string>>;
@@ -30,11 +30,12 @@ type MeasurementState = {
 const measureNode = (
   element: CanonicalFlowNode,
   node: IRNode,
-  context: CompositeCompileContext,
+  context: CompositeLayoutContext,
   state: MeasurementState,
 ): InputFlowLayoutLeaf => {
   const child: IRNode = { ...node, position: [0, 0] };
-  const probe = requireLayoutProbe(context, child, intrinsicLayoutProposal('natural'));
+  const selected = selectDiagramPart(context, JSON.stringify(['node', element.id, node.layout?.width]), child);
+  const probe = { allocationBounds: context.getAllocationBounds(selected), visualBounds: visualOf(context, selected) };
   const margin = resolveBoxSpacing(node.layout?.margin, 0);
   state.elementMeasurements.set(element.id, { node, probe });
   state.nodeContexts.set(element.id, context);
@@ -53,7 +54,7 @@ const applyLayoutItemWidth = (
   source: IRFlowLayout,
   elements: ReadonlyArray<CanonicalFlowElement>,
   measuredElements: ReadonlyArray<InputFlowLayoutElement>,
-  context: CompositeCompileContext,
+  context: CompositeLayoutContext,
   state: MeasurementState,
 ): ReadonlyArray<InputFlowLayoutElement> => {
   const itemWidth = source.itemWidth;
@@ -99,7 +100,7 @@ const measureFailure = (element: CanonicalFlowElement | CanonicalFlowEdge, cause
 
 const measureEdgeLabel = (
   edge: CanonicalFlowEdge,
-  context: CompositeCompileContext,
+  context: CompositeLayoutContext,
 ): Readonly<{ width: number; height: number }> | undefined => {
   if (edge.source.label === undefined) return undefined;
 
@@ -136,7 +137,7 @@ const measureEdgeLabel = (
       },
     };
 
-    return requireLayoutProbe(context, labelNode, intrinsicLayoutProposal('natural')).slotSize;
+    return context.getSlotSize(selectDiagramPart(context, 'label:' + JSON.stringify(edge.path), labelNode));
   } catch (cause) {
     return measureFailure(edge, cause);
   }
@@ -144,7 +145,7 @@ const measureEdgeLabel = (
 
 const measureElements = (
   elements: ReadonlyArray<CanonicalFlowElement>,
-  context: CompositeCompileContext,
+  context: CompositeLayoutContext,
   definition: FlowLayoutDefinition,
   inheritedLayout: CanonicalFlowLayoutOptions,
   inheritedLayoutIntent: IRFlowLayoutIntent,
@@ -233,7 +234,7 @@ const measureElements = (
 
 const edgeInputs = (
   diagram: CanonicalFlowDiagram,
-  context: CompositeCompileContext,
+  context: CompositeLayoutContext,
   definition: FlowLayoutDefinition,
   rootLayout: CanonicalFlowLayoutOptions,
   state: MeasurementState,
@@ -271,7 +272,7 @@ const edgeInputs = (
  */
 export const measureFlowDiagram = (
   diagram: CanonicalFlowDiagram,
-  context: CompositeCompileContext,
+  context: CompositeLayoutContext,
   definition: FlowLayoutDefinition,
 ): FlowMeasurement => {
   const rootLayout = resolveFlowLayout(definition, diagram.layout, undefined, diagram.routing);

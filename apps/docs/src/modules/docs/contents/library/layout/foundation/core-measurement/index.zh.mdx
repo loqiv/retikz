@@ -16,65 +16,27 @@ Layout 容器本身不包含文本排版引擎，也不直接绘制图元，而�
 | `kind: 'range'`<br />`min: number`<br />`max?: number` | 给出允许的尺寸区间（`max` 省略表示无上限）                       | 已知主轴或容器上限时重测折行高度、非 `stretch` 槽位放置                 |
 | `kind: 'exact'`<br />`value: number`                   | 要求子项在固定槽位尺寸下布局                                     | 冻结轨道/主轴后的精确重测、`stretch` 对齐放置                           |
 
-Core 在调用布局复合组件的编译回调时，会传入编译上下文 `CompositeCompileContext`；除了 `context.proposal`，它还通过 `context.evaluation` 告知本次调用的目的：
-
-- **`evaluation.kind === 'contribution'`**：外层只需要该容器在 `axis`（`'x'`、`'y'` 或 `'both'`）上的布局占用尺寸，不需要生成最终图元或产物。容器算出对应轴的尺寸后，直接返回 `{ kind: 'contribution', contribution }` 即可提前结束。
-- **`evaluation.kind === 'layout'`**：需要完成真实排版、重放选中的子项，并输出最终的 `children`、容器 `allocationBounds`、对外 `alignmentGuides` 与领域 `artifact`。
-
-对比下图上下两条分支：上方 `contribution` 路径只查尺寸并提前返回；下方 `layout` 路径才进入隔离试算（`layoutChild`）与最终重放（`replay`），未选中的候选在此被直接丢弃（具体接口在下两节展开）：
+1. **声明位置**。`prepare(input, context, memo?)` 按角色或作者键调用 `getOrCreateChild`，只在缺失时执行工厂。一次声明可服务多个提案。不同分支的输入不同就用不同的键，不能用同一键覆盖来源。
+2. **求局部布局**。`layout(structure, request, context)` 按 `request.kind` 分支。`contribution` 只返回被请求轴的尺寸；`layout` 返回 `allocationBounds`、可选对齐线和 `placements`，并将私有的 `outputInput` 随结果保留。两条分支都不构造正式输出。
+3. **交付选择**。`compose(structure, selected, context, memo?)` 生成 `children` 或局部 `patches`。选中项用 `placeChild` 放置一次；不重新声明、不修改占位。只有此阶段能读取 `canPatch` 和 `shouldCaptureArtifacts`。
 
 <ComponentPreview files={['protocol-flow', 'protocol-flow.i18n.ts']} mode="simple" type="flow" />
 
-把“只问尺寸”和“正式产出图形”拆开后，多层嵌套布局在试算阶段就不必反复构建整棵子树的最终图元。需要注意，实际进入 `layout` 模式时，容器在正式调用 `layoutChild` 前仍可以先用 `measureChild` 做轻量的单轴探索，最后只对确定槽位执行完整试算。
+## 贡献与局部布局
 
-## 贡献查询与完整试算
+`request.proposal` 分别指定 x、y 轴：`intrinsic` 取 `natural` 或 `minimum`，`range` 给出下限与可选上限，`exact` 指定槽尺寸。未指定根提案时两轴均为自然尺寸。
 
-为了配合上述两种模式，Core 在编译上下文 `CompositeCompileContext` 上提供了两类子项测量接口：
+例如，实际宽度 80 的内容分到 50 的固定槽。`tryMeasureChild(child, proposal, 'x')` 返回投影后的宽度 50，不含高度；`tryLayoutChild` 成功后，`getSlotSize` 仍给出 50，`getAllocationBounds` 则保留实际宽度 80 和可能为负的原点。是否裁剪由容器决定。对齐线从 `getAlignmentGuides` 读取，缺省为空数组。
 
-### 按需贡献查询：`measureChild`
+改变放置环境时，若后代引用了外部锚点，需传入最终 `environment` 再求解。普通平移不改变独立子项的正文。`tryMeasureVisualBounds` 和 `resolvePathTargets` 是显式查询，可能首次触发隔离绘制。无可见内容的成功结果是 `undefined`，不是零尺寸矩形。
 
-当容器只需要知道子项在某条轴上“多宽”或“多高”（例如 Flex 收集主轴最小/自然宽度，或 Grid 先算列宽）时，调用 `context.measureChild(child, proposal, axis)`。
+可恢复失败返回 `failed`，可换候选或在同一回调中 `raise`。错轴、伪造句柄、过期上下文和重复放置是契约错误，不能按零尺寸继续。
 
-- 返回 `LayoutMeasurementProbe`：成功时给出单轴或双轴纯数值 `LayoutContribution`（不含图元，也不可重放）；失败时返回不透明的 `LayoutChildFailure` 句柄。
-- **同次编译内共享缓存**：相同输入、提案和有效环境（主题、默认样式、上下文）下的成功贡献会在同一次编译内复用，减少嵌套布局重复遍历同一子树的开销。
+## 复用数值分配
 
-### 完整布局试算：`layoutChild`
+需要轨道而不需要额外的组件层时，使用 `calculateFlexLayout` 或 `calculateGridLayout`。按来源序传入子项、测量和布局操作。尺寸请求读取已投影的贡献；完整请求按实际占位求槽和位移，保留每项选择。读取 `layoutItemPlacementsKey` 的父级不依赖调试产物开关。
 
-当容器需要基线参考线、真实边界，或准备拿到最终可提交的子图形时，调用 `context.layoutChild(child, proposal)`。
-
-成功时返回的 `LayoutChildResult` 包含五个核心字段：
-
-| 字段               | 作用                                                                 |
-| ------------------ | -------------------------------------------------------------------- |
-| `slotSize`         | 本次提案求值后不含原点的槽位宽高                                     |
-| `allocationBounds` | 子项在自身局部坐标中的真实布局占用矩形                               |
-| `visualBounds`     | 含描边、阴影与装饰的保守局部视觉包络                                 |
-| `alignmentGuides?` | 子项发布的对齐参考线列表（内置 `first-baseline` 与 `last-baseline`） |
-| `replay`           | 仅在当前编译回调内有效、最多消费一次的不透明重放令牌                 |
-
-试算本身完全**隔离**：即便容器对同一个子项连续以 `minimum`、`natural`、`exact` 调用多次 `layoutChild`，未被选中的试算结果既不会写入 Scene，也不会泄漏内部命名空间、资源或复合产物。
-
-如果某次试算返回 `{ kind: 'failed', failure }`，容器可以视策略舍弃该试算分支，或调用 `context.raise(failure)` 将原始错误原样上报并中止编译。
-
-## 选中重放与作用域包装
-
-确定每个子项的最终候选与平移量后，容器通过 `context.replay(result, wrapper)` 把不透明的 `LayoutChildResult` 转成可输出的子项句柄：
-
-- `wrapper.transforms` 负责施加最终平移（例如 `{ kind: 'translate', x, y }`），将子项局部 `allocationBounds` 对齐到目标槽位。
-- `wrapper.clip` 可在放置变换之后附加局部裁剪。
-- 每个 `result` 的重放令牌只能在创建它的同一次回调中提交一次，未调用 `replay` 的候选在回调结束后自动丢弃。
-
-容器还可以用 `context.createScope(props, children)` 把重放后的子项包进作用域：例如设置 `clip` 实现 `overflow: 'clip'`，或为调试辅助线创建 `{ paintOnly: true, pointerEvents: 'none', zIndex: -1 }` 的非布局底层作用域。标注了 `paintOnly: true` 的图元只参与绘制，不会扩大容器布局占用，也不会向外部发布命名目标或拦截指针事件。
-
-## 绑定子项、分支上下文与 occurrence 隔离
-
-当布局容器中嵌套了其他复合组件（包括内层 `FlexLayout`、`GridLayout` 或自定义组件）时，Core 提供了三项关键协作能力：
-
-1. **绑定作者槽位**（`selectSourceChild`）：直接把原始 IR 传给 `measureChild` / `layoutChild` 时，内层组件看不到挂在作者输入槽位上的运行时输入（例如[调试辅助框 `guides`](/library/layout/mechanics/artifacts-guides)）。先用 `context.selectSourceChild(['children', index, 'child'])` 选出绑定句柄 `CompositeBoundChild`，再交给探测接口，运行时输入才能沿嵌套链路完整透传。
-2. **分支级上下文**（`provideContext` / `readContext`）：父容器可以通过类型化的 `CompositeContextKey` 为某个绑定子项附加仅在该分支内生效的上下文，后代容器通过 `readContext` 读取。`guides` 的 `scope: 'subtree'` 透传正是建立在这一能力之上。
-3. **按 occurrence 隔离产物**：每次复合组件在编译期展开，都会获得一个独立的展开实例标识（`occurrence`）。即使两个内层布局都使用了相同的局部子项键（例如 `key: 'item'`），各自发布的 `artifact` 也按 occurrence 互不干扰，调用方无需为每个嵌套实例维护全局唯一 id。
-
-此外，当布局需要在试算阶段临时应用局部主题或默认样式时，Core 还提供 `withTheme` 与 `withScope` 派生上下文；最终输出端同步声明相同的作用域边界，即可保证测量结果与最终绘制完全一致。
+以两列网格为例，列分配依赖横向贡献，行高依赖各项分到的列宽。当文字变化仅影响行高，保留仍成立的列分配，重算行与基线。`getOrCreateLayoutFact` 用稳定键和逐项 `Object.is` 参数表达这些独立事实，不能把整个求解器或当前回调存进去。
 
 ## 延伸阅读
 

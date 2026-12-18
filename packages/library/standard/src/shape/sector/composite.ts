@@ -2,6 +2,7 @@ import { defineComposite } from '@retikz/core';
 import type { CoreDependencyProvider } from '@retikz/core';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
 import type { ShapeProperties } from '../_shared';
 import { lowerSector } from './pipeline';
 import { SectorSchema } from './schema';
@@ -12,7 +13,9 @@ export const sectorDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardType.Sector,
   schema: SectorSchema,
-  compile: (source: IRSector) => ({ children: [lowerSector(source)] }),
+  prepare: (source: IRSector, context) => context.getOrCreateChild('body', () => lowerSector(source)),
+  layout: layoutSingleChild,
+  compose: composeSingleChild,
 });
 
 /**

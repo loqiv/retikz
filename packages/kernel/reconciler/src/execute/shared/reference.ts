@@ -2,18 +2,16 @@ import { referencePositionOf, evaluateAnchorReference } from '@retikz/core';
 import type { CompiledReferenceGeometry, ReferenceReadKind } from '@retikz/core';
 import { isObjectPropertiesEqual, isPropertyPathEqual, isJsonStructurallyEqual } from '@retikz/foundation';
 
-import type { NamespaceEntry, NamespaceStack } from '../../execute';
+import type { NamespaceEntry, NamespaceStack } from '../runtime/state/namespace';
 
-/** Weave 计算实际消费的名称绑定与几何粒度 */
-export type WeaveReferenceRead = Readonly<{
+/** 求值时实际消费的名称绑定与几何粒度 */
+export type ReferenceRead = Readonly<{
   /** 请求的名称 */
   name: string;
   /** 当时查询到的绑定；未命中时省略 */
   entry?: NamespaceEntry;
   /** 实际读取的几何粒度 */
   kind: ReferenceReadKind;
-  /** 准备读取与延迟输出读取分别在对应就绪阶段校验 */
-  readiness: 'prepare' | 'output';
 }>;
 
 /** 按实际引用能力比较结果；Definition 使用绑定身份，正文及绘制属性不参与连接比较 */
@@ -54,8 +52,8 @@ export const isReferenceGeometryEqual = (
 };
 
 /** 在当前查询环境核对已消费的绑定与结果，不把生产者外观变化当作几何失效 */
-export const doWeaveReferencesMatch = (
-  reads: ReadonlyArray<WeaveReferenceRead>,
+export const doReferencesMatch = (
+  reads: ReadonlyArray<ReferenceRead>,
   namespace: Pick<NamespaceStack, 'lookupReference'>,
 ): boolean =>
   reads.every(read => {

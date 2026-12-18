@@ -1,5 +1,6 @@
-import type { IRChild, Scene, LayoutChildResult, LayoutProposal, ScenePrimitive } from '@retikz/core';
-import { ChildSchema, CompositeBaseSchema, defineComposite, LayoutChildProbeKind } from '@retikz/core';
+import type { CompositeLayout, CompositeLayoutResult, LayoutChildHandle } from '@retikz/core';
+import type { IRChild, Scene, LayoutProposal, ScenePrimitive } from '@retikz/core';
+import { ChildSchema, CompositeBaseSchema, defineComposite } from '@retikz/core';
 import { pathClipDefinition } from '@retikz/extension';
 import type { BoundsRect } from '@retikz/math';
 import { expect, it } from 'vitest';
@@ -29,7 +30,11 @@ const bounds = (result: { scene: Scene; allocationBounds?: BoundsRect }, role: s
 
 it('父布局额外空间不拉伸单元或开放边框，过小的proposal失败', () => {
   const probe = (proposal: LayoutProposal) => {
-    let observed: LayoutChildResult | undefined;
+    let observed:
+      | (Pick<CompositeLayout<undefined>, 'allocationBounds' | 'alignmentGuides'> & {
+          slotSize: { width: number; height: number };
+        })
+      | undefined;
     const harness = defineComposite({
       namespace: 'stack-test',
       type: 'harness',
@@ -38,12 +43,25 @@ it('父布局额外空间不拉伸单元或开放边框，过小的proposal失�
         type: literal('harness'),
         child: ChildSchema,
       }),
-      compile: (node, context) => {
-        const result = context.layoutChild(node.child, proposal);
-        if (result.kind === LayoutChildProbeKind.Failed) return context.raise(result.failure);
-        observed = result.result;
-        return { children: [context.replay(result.result)] };
+      prepare: (_, ctx) => ctx.getOrCreateChild('subject', () => ctx.selectSourceChild(['child'])),
+      layout: (handle, _, ctx): CompositeLayoutResult<LayoutChildHandle> => {
+        const answer = ctx.tryLayoutChild(handle, proposal);
+        if (answer.kind === 'failed') return ctx.raise(answer.failure);
+        const selected = answer.result;
+        const allocationBounds = ctx.getAllocationBounds(selected);
+        observed = {
+          allocationBounds,
+          slotSize: ctx.getSlotSize(selected),
+          alignmentGuides: ctx.getAlignmentGuides(selected),
+        };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds, placements: [{ layout: selected }], outputInput: selected },
+        };
       },
+      compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+        children: [ctx.placeChild(outputInput)],
+      }),
     });
     const result = compileTestResult(
       {

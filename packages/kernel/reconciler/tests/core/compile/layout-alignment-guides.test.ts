@@ -6,7 +6,7 @@ import type {
   IRChild,
   IRScene,
   LayoutAlignmentGuide,
-  CompositeCompileContext,
+  CompositeLayoutContext,
 } from '../../../../core/src';
 import {
   CompositeBaseSchema,
@@ -15,6 +15,7 @@ import {
   naturalLayoutProposal,
 } from '../../../../core/src';
 import { compileTestResult } from '../../helpers/compilation';
+import { emptyFixtureLayout } from '../../helpers/layout-fixture';
 
 type MutableGuide = {
   name: string;
@@ -36,13 +37,21 @@ const explicitGuideDefinition = (guides: ReadonlyArray<LayoutAlignmentGuide>) =>
       namespace: literal('test'),
       type: literal('explicitGuides'),
     }),
-    compile: () => ({ children: [], alignmentGuides: guides }),
+    prepare: source => source,
+    layout: () => ({ kind: 'layout', layout: { ...emptyFixtureLayout().layout, alignmentGuides: guides } }),
+    compose: () => ({ children: [] }),
   });
 
-const resolvedGuides = (context: CompositeCompileContext, child: IRChild) => {
-  const probe = context.layoutChild(child, naturalLayoutProposal);
+const resolvedGuides = (context: CompositeLayoutContext, child: IRChild) => {
+  const probe = context.tryLayoutChild(
+    context.getOrCreateChild('guides', () => child),
+    naturalLayoutProposal,
+  );
   if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-  return probe.result.alignmentGuides;
+  const guides = context.getAlignmentGuides(probe.result);
+  const visual = context.tryMeasureVisualBounds(probe.result);
+  if (visual.kind === 'failed') return context.raise(visual.failure);
+  return guides.length ? guides : undefined;
 };
 
 const probeGuidesOf = (
@@ -57,9 +66,11 @@ const probeGuidesOf = (
       namespace: literal('test'),
       type: literal('guideInspector'),
     }),
-    compile: (_node, context) => {
+    prepare: source => source,
+    compose: () => ({ children: [] }),
+    layout: (_node, _req, context) => {
       guides = resolvedGuides(context, child);
-      return { children: [] };
+      return emptyFixtureLayout();
     },
   });
 
@@ -284,7 +295,8 @@ describe('布局对齐辅助线所有权', () => {
         namespace: literal('test'),
         type: literal('explicitContainer'),
       }),
-      compile: (_node, context) => {
+      prepare: source => source,
+      layout: (_node, request, context) => {
         const child = resolvedGuides(context, {
           type: 'node',
           position: [0, 0],
@@ -293,22 +305,28 @@ describe('布局对齐辅助线所有权', () => {
         });
         if (child === undefined) throw new Error('expected child baseline guides');
 
-        const laid = context.layoutChild(
-          {
+        const laid = context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({
             type: 'node',
             position: [0, 0],
             text: 'A',
             layout: { padding: 0, margin: 0 },
-          },
+          })),
           naturalLayoutProposal,
         );
         if (laid.kind === LayoutChildProbeKind.Failed) return context.raise(laid.failure);
 
         return {
-          children: [context.replay(laid.result)],
-          alignmentGuides: [{ name: 'container', dimension: 'x', position: 12 }],
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid.result),
+            alignmentGuides: [{ name: 'container', dimension: 'x', position: 12 }],
+            placements: [{ layout: laid.result }],
+            outputInput: undefined,
+          },
         };
       },
+      compose: (_node, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
     const inferred = defineComposite({
       namespace: 'test',
@@ -317,20 +335,29 @@ describe('布局对齐辅助线所有权', () => {
         namespace: literal('test'),
         type: literal('implicitContainer'),
       }),
-      compile: (_node, context) => {
-        const laid = context.layoutChild(
-          {
+      prepare: source => source,
+      layout: (_node, request, context) => {
+        const laid = context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({
             type: 'node',
             position: [0, 0],
             text: 'A',
             layout: { padding: 0, margin: 0 },
-          },
+          })),
           naturalLayoutProposal,
         );
         if (laid.kind === LayoutChildProbeKind.Failed) return context.raise(laid.failure);
 
-        return { children: [context.replay(laid.result)] };
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(laid.result),
+            placements: [{ layout: laid.result }],
+            outputInput: undefined,
+          },
+        };
       },
+      compose: (_node, chosen, context) => ({ children: [context.placeChild(chosen.placements![0].layout)] }),
     });
 
     expect(probeGuidesOf({ namespace: 'test', type: 'explicitContainer' }, [explicit])).toEqual([
@@ -384,7 +411,9 @@ describe('布局对齐辅助线所有权', () => {
       namespace: 'test',
       type: 'mutateGuides',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('mutateGuides') }),
-      compile: () => {
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => {
         sourceGuides[0].position = 99;
         sourceGuides.push({ name: 'late', dimension: 'y', position: 8 });
         return { children: [] };
@@ -394,9 +423,10 @@ describe('布局对齐辅助线所有权', () => {
       namespace: 'test',
       type: 'explicitGuides',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('explicitGuides') }),
-      compile: () => ({
+      prepare: source => source,
+      layout: () => ({ kind: 'layout', layout: { ...emptyFixtureLayout().layout, alignmentGuides: sourceGuides } }),
+      compose: () => ({
         children: [{ namespace: 'test', type: 'mutateGuides' }],
-        alignmentGuides: sourceGuides,
       }),
     });
 
@@ -416,7 +446,7 @@ describe('布局对齐辅助线所有权', () => {
     const explicit = explicitGuideDefinition(sourceGuides);
     let first: ReadonlyArray<LayoutAlignmentGuide> | undefined;
     let second: ReadonlyArray<LayoutAlignmentGuide> | undefined;
-    let firstResult: ReturnType<CompositeCompileContext['layoutChild']> | undefined;
+    let firstResult: ReturnType<CompositeLayoutContext['tryLayoutChild']> | undefined;
     const inspector = defineComposite({
       namespace: 'test',
       type: 'doubleInspector',
@@ -424,15 +454,23 @@ describe('布局对齐辅助线所有权', () => {
         namespace: literal('test'),
         type: literal('doubleInspector'),
       }),
-      compile: (_node, context) => {
-        firstResult = context.layoutChild(explicitGuideChild, naturalLayoutProposal);
+      prepare: source => source,
+      layout: (_node, request, context) => {
+        firstResult = context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => explicitGuideChild),
+          naturalLayoutProposal,
+        );
         if (firstResult.kind === LayoutChildProbeKind.Failed) return context.raise(firstResult.failure);
 
-        first = firstResult.result.alignmentGuides;
+        first = context.getAlignmentGuides(firstResult.result);
         second = resolvedGuides(context, explicitGuideChild);
 
-        return { children: [] };
+        return {
+          kind: 'layout',
+          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+        };
       },
+      compose: (_node, _chosen, _context) => ({ children: [] }),
     });
 
     compileTestResult(sceneOf({ namespace: 'test', type: 'doubleInspector' }), {

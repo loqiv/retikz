@@ -46,7 +46,7 @@ describe('@retikz/link 封装外壳', () => {
     expect(flowExports).not.toHaveProperty('FLOW_TYPE');
     expect(flowExports).not.toHaveProperty('LINK_NAMESPACE');
     expect(flowExports).not.toHaveProperty('FlowType');
-    expect(flowExports).not.toHaveProperty('createCompileFlowDiagram');
+    expect(flowExports).not.toHaveProperty('createLayoutFlowDiagram');
     expect(flowExports).not.toHaveProperty('resolveFlowDiagram');
   });
 

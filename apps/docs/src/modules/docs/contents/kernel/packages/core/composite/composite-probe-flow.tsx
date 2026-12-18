@@ -19,7 +19,7 @@ const lines = (pair: readonly [string, string]) => [
   { text: pair[1], font: { size: 11 }, fill: 'gray' },
 ];
 
-/** 展示 Composite 的 measureChild/layoutChild 隔离试算、resolvePathTargets 查询与 replay/createScope 落地 */
+/** 展示 Composite 的 tryMeasureChild/tryLayoutChild 隔离试算、resolvePathTargets 查询与 placeChild/createScope 落地 */
 const CompositeProbeFlow: FC<CompositeProbeFlowProps> = props => {
   const { lang = 'zh' } = props;
   const t = compositeProbeFlowI18n[lang];

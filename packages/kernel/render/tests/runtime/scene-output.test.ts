@@ -8,6 +8,7 @@ import { literal, string } from 'zod';
 import { createBuiltinRenderer, createRenderTarget } from '../../src/runtime';
 import { getRendererExecutor } from '../../src/runtime/renderer';
 import { RenderSceneFrame } from '../../src/runtime/scene-frame';
+import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 it('分页组件局部替换、重排和失败后的重试保持完整编译画面与未变身份', () => {
   const cell = (key: string, color: string) => ({ type: 'node' as const, key, id: key, style: { fill: color } });
@@ -15,7 +16,9 @@ it('分页组件局部替换、重排和失败后的重试保持完整编译画�
     namespace: 'frame',
     type: 'cells',
     schema: CompositeBaseSchema.extend({ namespace: literal('frame'), type: literal('cells'), color: string() }),
-    compile: ({ color }, ctx) => {
+    prepare: source => source,
+    layout: emptyFixtureLayout,
+    compose: ({ color }, _layout, ctx) => {
       if (ctx.canPatch)
         return {
           patches: [

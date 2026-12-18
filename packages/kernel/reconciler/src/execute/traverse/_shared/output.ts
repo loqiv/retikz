@@ -1,7 +1,6 @@
 import type {
   CanonicalScope,
   LayoutProposal,
-  LayoutChildResult,
   Transform,
   IRChild,
   CompileOccurrenceLocator,
@@ -17,6 +16,7 @@ import type {
   ScenePrimitiveBase,
 } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
+import type { BoundsRect } from '@retikz/math';
 
 import type { CompileOwnerKey } from '../../provenance';
 import type { CompositeReplayTransaction, CompileRuntime } from '../../runtime';
@@ -41,8 +41,8 @@ export type RetainedProbeOutput = {
   targetChain: ReadonlyArray<Transform>;
   /** 重放时只需重新放置已有局部产物 */
   localPlacement: boolean;
-  layout: Omit<LayoutChildResult, 'replay'>;
-  contribution: Omit<CompositeReplayTransaction, 'owner' | 'originOccurrence' | 'used' | 'materialize'>;
+  visualBounds: Readonly<BoundsRect> | undefined;
+  contribution: Omit<CompositeReplayTransaction, 'owner' | 'originOccurrence' | 'used'>;
 };
 
 /** 增量驱动按生成位置选择基础阶段；遍历器仍负责发布、命名与排序 */

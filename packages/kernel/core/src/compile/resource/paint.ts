@@ -17,6 +17,7 @@ import type { InputPaintResolution, PaintResolution, PatternLineResolution } fro
 import { materializeScenePrimitives } from '../_shared';
 import { formatResourceId, serializeResourceContent, createSceneResourceStore } from './identity';
 import { encodePathCommandSequence } from './path';
+import { recordCanonicalRegistrar } from './registration';
 
 /** 路径图元复用命令专用序列化，其余字段保留完整 JSON 内容语义 */
 const serializePatternPrimitive = (primitive: ScenePrimitive): string => {
@@ -183,5 +184,6 @@ export const createPaintRegistry = (round: (n: number) => number): PaintRegistry
     return reference;
   };
 
+  recordCanonicalRegistrar(register, round, importResource);
   return { register, importResource, getResources: resources.getResources };
 };

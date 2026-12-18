@@ -1,11 +1,7 @@
-import type {
-  LayoutAlignmentGuideDimension,
-  LayoutAxisProposal,
-  LayoutChildResult,
-  LayoutProposal,
-} from '@retikz/core';
+import type { LayoutAlignmentGuideDimension, LayoutAxisProposal, LayoutProposal } from '@retikz/core';
 import type { BoundsInsets } from '@retikz/math';
 
+import type { ItemGeometry } from '../_layout/group';
 import { FlexLayoutDirection } from './schema';
 
 /**
@@ -14,7 +10,7 @@ import { FlexLayoutDirection } from './schema';
  * @param axis 要读取的物理坐标轴
  * @returns 当 `axis` 为 `'x'` 时返回槽位宽度，否则返回槽位高度
  */
-export const slotSizeOn = (result: LayoutChildResult, axis: LayoutAlignmentGuideDimension): number =>
+export const slotSizeOn = (result: ItemGeometry, axis: LayoutAlignmentGuideDimension): number =>
   axis === 'x' ? result.slotSize.width : result.slotSize.height;
 
 /**

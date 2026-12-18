@@ -11,7 +11,13 @@ import type { NodeCompileContext, PreparedNodeLayout } from './types';
 /** 自定义形状反馈的最大重排次数 */
 const MAX_ALLOCATION_REFLOW_ATTEMPTS = 32;
 
-/** 求得正文与形状的最终尺寸 */
+/**
+ * 求得正文与形状的最终尺寸，不定位、不排版附属标签
+ * @param canon 已解析的节点
+ * @param context 正文度量、公式降级、水平约束与诊断路径
+ * @param prepared 调用方已核实对当前宽度及内容仍有效的正文或外框
+ * @returns 可供主体布局与完整编译继续使用的正文和外框
+ */
 export const measureNodeBody = (
   canon: CanonicalNode,
   context: Pick<NodeCompileContext, 'measureText' | 'texLowering' | 'allocationWidthProposal' | 'irPath'>,
@@ -110,7 +116,7 @@ export const measureNodeBody = (
     )
       return selectedCandidate;
     if (canon.text.textOverflow) {
-      // 外框必然容纳带 padding（及容器分配下的 margin）的正文；先验证最宽候选，矩形可直接精确命中。
+      // 外框必然容纳带 padding（及容器分配下的 margin）的正文，先验证最宽候选，矩形可直接精确命中
       const cos = Math.abs(Math.cos(rotateDeg * DEG_TO_RAD));
       const hostBudget =
         fixedVisualWidth !== undefined
@@ -131,7 +137,7 @@ export const measureNodeBody = (
       };
       const atUpper = track(upper === explicitMaxTextWidth ? selectedCandidate : evaluateContentCandidate(upper));
       if (upper === 0 || candidateWidth(atUpper) <= widthConstraint) return atUpper;
-      // 排版行数改变会改变外接高度；沿候选行宽探测，不能把零宽失败当作无解。
+      // 排版行数改变会改变外接高度，沿候选行宽探测，不能把零宽失败当作无解
       let previous = upper;
       let previousHeight = atUpper.contentLayout.textHeight;
       const heightJumpIntervals: Array<[number, number]> = [];
@@ -157,7 +163,7 @@ export const measureNodeBody = (
         previous = width;
         previousHeight = candidate.contentLayout.textHeight;
       }
-      // 黑盒外接形状可能仅在排版断点处可行；优先在高度跳变区间内按有界次数补查。
+      // 黑盒外接形状可能仅在排版断点处可行，优先在高度跳变区间内按有界次数补查
       if (breakpoints.size > 0) {
         const prioritized: Array<number> = [];
         const fallback: Array<number> = [];

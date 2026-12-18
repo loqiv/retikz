@@ -6,7 +6,7 @@ Vanilla normalizes `way` into steps. `arrow` and `marks` share the same structur
 
 ## Component declarations
 
-#### <ApiSourceLink label={"Path"} path={"packages/kernel/react/src/components/path/Path.tsx"} startLine={31}>Path</ApiSourceLink> / <ApiSourceLink label={"PathProps"} path={"packages/kernel/react/src/components/path/Path.tsx"} startLine={15}>PathProps</ApiSourceLink>
+#### <ApiSourceLink label={"Path"} path={"packages/kernel/react/src/components/path/Path.tsx"} startLine={32}>Path</ApiSourceLink> / <ApiSourceLink label={"PathProps"} path={"packages/kernel/react/src/components/path/Path.tsx"} startLine={15}>PathProps</ApiSourceLink>
 
 Describes a path with child steps, or uses geometry supplied by a custom path definition
 
@@ -14,31 +14,32 @@ Describes a path with child steps, or uses geometry supplied by a custom path de
 
 <ApiTable>
 
-| Member            | Type                                  | Default | Description                                                                                                                                                  |
-| ----------------- | ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `animations?`     | `PathOptions['animations']`           | —       | Passed to emitted primitives without affecting layout or bounds. Not inherited across scopes.                                                                |
-| `authoring?`      | `unknown`                             | —       | Authoring metadata retained during normalization; excluded from Core IR                                                                                      |
-| `cornerRadius?`   | `number`                              | —       | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints.        |
-| `id?`             | `string`                              | —       | Stable reference ID for the emitted primitive.                                                                                                               |
-| `kindOptions?`    | `Record<string, JsonValue>`           | —       | JSON-safe option object consumed by the selected path provider.                                                                                              |
-| `label?`          | `PathOptions['label']`                | —       | Host label attached to this path-like relation.                                                                                                              |
-| `marks?`          | `PathOptions['marks']`                | —       | Marks placed by step parameters or cumulative length on original or rounded geometry; direction follows the path tangent.                                    |
-| `meta?`           | `Record<string, JsonValue>`           | —       | Copied unchanged to Scene primitives without affecting compilation.                                                                                          |
-| `onClick?`        | `HydrationHandler`                    | —       | Click on this element (DOM `click`)                                                                                                                          |
-| `onDoubleClick?`  | `HydrationHandler`                    | —       | Double-click on this element (DOM `dblclick`)                                                                                                                |
-| `onPointerDown?`  | `HydrationHandler`                    | —       | Pointer pressed on this element (DOM `pointerdown`)                                                                                                          |
-| `onPointerEnter?` | `HydrationHandler`                    | —       | Pointer enters this element, synthesized from `pointermove` and hit-ID state; moving between children does not trigger it again                              |
-| `onPointerLeave?` | `HydrationHandler`                    | —       | Pointer leaves this element, synthesized from `pointermove` and hit-ID state                                                                                 |
-| `onPointerMove?`  | `HydrationHandler`                    | —       | Pointer moves over this element (DOM `pointermove`)                                                                                                          |
-| `onPointerUp?`    | `HydrationHandler`                    | —       | Pointer released on this element (DOM `pointerup`)                                                                                                           |
-| `onRightClick?`   | `HydrationHandler`                    | —       | Context menu on this element (DOM `contextmenu`); the browser menu is not suppressed by default, so call `event.preventDefault()` in the handler when needed |
-| `onWheel?`        | `HydrationHandler`                    | —       | Wheel input over this element (DOM `wheel`)                                                                                                                  |
-| `paintOnly?`      | `true`                                | —       | Draw without publishing names or layout contributions.                                                                                                       |
-| `pointerEvents?`  | `"none"`                              | —       | Disable pointer targeting without changing layout.                                                                                                           |
-| `rotate?`         | `number`                              | —       | Rotate the whole path around its bounding-box center. Endpoints resolve before rotation wraps the resulting geometry.                                        |
-| `scale?`          | `number \| { x: number; y: number; }` | —       | Scale the whole path around its bounding-box center. Applied with rotate around the same center.                                                             |
-| `style?`          | `PathOptions['style']`                | —       | Path visual overrides; fields independently override inherited defaults.                                                                                     |
-| `zIndex?`         | `number`                              | —       | Sibling stacking order. Higher draws on top; ties keep source order. Defaults to 0.                                                                          |
+| Member              | Type                                  | Default | Description                                                                                                                                                  |
+| ------------------- | ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `animations?`       | `PathOptions['animations']`           | —       | Passed to emitted primitives without affecting layout or bounds. Not inherited across scopes.                                                                |
+| `authoring?`        | `unknown`                             | —       | Authoring metadata retained during normalization; excluded from Core IR                                                                                      |
+| `cornerRadius?`     | `number`                              | —       | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints.        |
+| `id?`               | `string`                              | —       | Stable reference ID for the emitted primitive.                                                                                                               |
+| `readonly itemKey?` | `string`                              | —       | Stable sibling identity mapped to the IR `key` field, independent of React’s reserved `key` prop                                                             |
+| `kindOptions?`      | `Record<string, JsonValue>`           | —       | JSON-safe option object consumed by the selected path provider.                                                                                              |
+| `label?`            | `PathOptions['label']`                | —       | Host label attached to this path-like relation.                                                                                                              |
+| `marks?`            | `PathOptions['marks']`                | —       | Marks placed by step parameters or cumulative length on original or rounded geometry; direction follows the path tangent.                                    |
+| `meta?`             | `Record<string, JsonValue>`           | —       | Copied unchanged to Scene primitives without affecting compilation.                                                                                          |
+| `onClick?`          | `HydrationHandler`                    | —       | Click on this element (DOM `click`)                                                                                                                          |
+| `onDoubleClick?`    | `HydrationHandler`                    | —       | Double-click on this element (DOM `dblclick`)                                                                                                                |
+| `onPointerDown?`    | `HydrationHandler`                    | —       | Pointer pressed on this element (DOM `pointerdown`)                                                                                                          |
+| `onPointerEnter?`   | `HydrationHandler`                    | —       | Pointer enters this element, synthesized from `pointermove` and hit-ID state; moving between children does not trigger it again                              |
+| `onPointerLeave?`   | `HydrationHandler`                    | —       | Pointer leaves this element, synthesized from `pointermove` and hit-ID state                                                                                 |
+| `onPointerMove?`    | `HydrationHandler`                    | —       | Pointer moves over this element (DOM `pointermove`)                                                                                                          |
+| `onPointerUp?`      | `HydrationHandler`                    | —       | Pointer released on this element (DOM `pointerup`)                                                                                                           |
+| `onRightClick?`     | `HydrationHandler`                    | —       | Context menu on this element (DOM `contextmenu`); the browser menu is not suppressed by default, so call `event.preventDefault()` in the handler when needed |
+| `onWheel?`          | `HydrationHandler`                    | —       | Wheel input over this element (DOM `wheel`)                                                                                                                  |
+| `paintOnly?`        | `true`                                | —       | Draw without publishing names or layout contributions.                                                                                                       |
+| `pointerEvents?`    | `"none"`                              | —       | Disable pointer targeting without changing layout.                                                                                                           |
+| `rotate?`           | `number`                              | —       | Rotate the whole path around its bounding-box center. Endpoints resolve before rotation wraps the resulting geometry.                                        |
+| `scale?`            | `number \| { x: number; y: number; }` | —       | Scale the whole path around its bounding-box center. Applied with rotate around the same center.                                                             |
+| `style?`            | `PathOptions['style']`                | —       | Path visual overrides; fields independently override inherited defaults.                                                                                     |
+| `zIndex?`           | `number`                              | —       | Sibling stacking order. Higher draws on top; ties keep source order. Defaults to 0.                                                                          |
 
 </ApiTable>
 
@@ -50,11 +51,11 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member     | Type                                   | Default | Description                                                                                    |
-| ---------- | -------------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
-| `arrow?`   | `IRPathArrow \| '->' \| '<-' \| '<->'` | —       | Endpoint arrow configuration, or a direction shorthand enabling the start, end, or both arrows |
-| `children` | `Exclude<ReactNode, undefined>`        | —       | —                                                                                              |
-| `kind?`    | `string & {} \| "stroke"`              | —       | Path provider name. Omitted means built-in `stroke`.                                           |
+| Member     | Type                            | Default | Description                                                                                    |
+| ---------- | ------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
+| `arrow?`   | `InputPathArrow`                | —       | Endpoint arrow configuration, or a direction shorthand enabling the start, end, or both arrows |
+| `children` | `Exclude<ReactNode, undefined>` | —       | —                                                                                              |
+| `kind?`    | `string & {} \| "stroke"`       | —       | Path provider name. Omitted means built-in `stroke`.                                           |
 
 </ApiTable>
 
@@ -80,6 +81,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 export declare const Path: FC<PathProps>;
 
 export type PathProps = Omit<PathOptions, 'way' | 'children' | 'key'> &
+  ReactItemKeyProps &
   HydrationEventProps &
   (
     | {
@@ -115,6 +117,7 @@ Declares a complete path using way
 | `readonly children?`       | `ReactElement \| ReadonlyArray<ReactElement>` | —       | Additional whole-path labels; extra steps are not accepted                                                                                                   |
 | `readonly cornerRadius?`   | `number`                                      | —       | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints.        |
 | `readonly id?`             | `string`                                      | —       | Stable reference ID for the emitted primitive.                                                                                                               |
+| `readonly itemKey?`        | `string`                                      | —       | Stable sibling identity mapped to the IR `key` field, independent of React’s reserved `key` prop                                                             |
 | `readonly kind?`           | `string \| string & {}`                       | —       | Path provider name. Omitted means built-in `stroke`.                                                                                                         |
 | `readonly kindOptions?`    | `Record<string, JsonValue>`                   | —       | JSON-safe option object consumed by the selected path provider.                                                                                              |
 | `readonly label?`          | `PathProps['label']`                          | —       | Host label attached to this path-like relation.                                                                                                              |
@@ -198,7 +201,7 @@ Declares a segment label as a Step child; an explicit label takes precedence
 | `children`   | `string`                                                                                                             | —       | Label text; must be a string                                                                                                                      |
 | `interrupt?` | `false \| true`                                                                                                      | —       | Whether this label requests a gap in a compatible host stroke. Omitted values use the host policy.                                                |
 | `position?`  | `number \| "at-start" \| "very-near-start" \| "near-start" \| "midway" \| "near-end" \| "very-near-end" \| "at-end"` | —       | Normalized position within the host path or step: keyword or number. Interpreted using positionMode and positionGeometry.                         |
-| `side?`      | `"center" \| "top" \| "right" \| "bottom" \| "left"`                                                                 | —       | Side relative to the label anchor; center places text on the path independently of sloped. Omitted values use top, or center when sloped is true. |
+| `side?`      | `"top" \| "right" \| "bottom" \| "left" \| "center"`                                                                 | —       | Side relative to the label anchor; center places text on the path independently of sloped. Omitted values use top, or center when sloped is true. |
 | `sloped?`    | `false \| true`                                                                                                      | —       | Rotate along the sampled tangent.                                                                                                                 |
 
 </ApiTable>
@@ -761,7 +764,7 @@ export const PathPositionGeometry = {
 export type PathPositionGeometry = ValueOf<typeof PathPositionGeometry>;
 ```
 
-#### <ApiSourceLink label={"InputPathBoundaryLabel"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={127}>InputPathBoundaryLabel</ApiSourceLink>
+#### <ApiSourceLink label={"InputPathBoundaryLabel"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={113}>InputPathBoundaryLabel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -795,9 +798,7 @@ export type InputPathBoundaryLabel = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinitionCompileContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={143}>PathDefinitionCompileContext</ApiSourceLink>
-
-A custom kind can take over output completely or reuse standard stroke logic through callbacks
+#### <ApiSourceLink label={"PathDefinitionLayoutContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={137}>PathDefinitionLayoutContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -805,18 +806,17 @@ A custom kind can take over output completely or reuse standard stroke logic thr
 
 <ApiTable>
 
-| Member                   | Type                                                                                                    | Default | Description                                                                                                                                                                                                                                                   |
-| ------------------------ | ------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TPath` (Type parameter) | `extends IRPathBase = IRPathBase`                                                                       | —       | Path type parsed by the current path definition schema; determines the structure of the path field and defaults to IRPathBase                                                                                                                                 |
-| `appearance`             | `CompiledPathAppearance`                                                                                | —       | Resolved renderer-agnostic host appearance                                                                                                                                                                                                                    |
-| `emitBoundaryLabels`     | `(input: ReadonlyArray<InputPathBoundaryLabel>) => ReadonlyArray<ScenePrimitive>`                       | —       | Compiles positioned boundary labels through shared Kernel layout                                                                                                                                                                                              |
-| `emitHostLabels`         | `(input: InputPathLabel) => ReadonlyArray<ScenePrimitive>`                                              | —       | Compile shared host labels with optional side offsets supplied by the kind                                                                                                                                                                                    |
-| `emitStroke`             | `StrokeEmitter`                                                                                         | —       | Reuse Core's standard stroke compiler; omission uses the current `path`                                                                                                                                                                                       |
-| `materializePath`        | `(input?: Readonly<{`<br />`children?: ReadonlyArray<IRStep>;`<br />`}>) => ReadonlyArray<PathCommand>` | —       | Materialize selected steps without applying markers, dashes, fill, or custom path geometry                                                                                                                                                                    |
-| `path`                   | `PathDefinitionConfig<TPath>`                                                                           | —       | Configuration resolved from the schema, inheritance, and defaults, without Source shorthands                                                                                                                                                                  |
-| `resolveHostLabel`       | `(label: IRPathLabel) => PathDefinitionLabel`                                                           | —       | Merge host label defaults before the path samples label positions                                                                                                                                                                                             |
-| `round`                  | `(value: number) => number`                                                                             | —       | Precision rounding helper matching the current compilation                                                                                                                                                                                                    |
-| `wrapOutput`             | `(output: PathCompileResult) => PathCompileResult`                                                      | —       | Wraps complete custom geometry output, includes host-label bounds, and applies Path rotate / scale and metadata<br />Call once after emitting all labels and return the result directly; emitStroke results are already wrapped and must not be wrapped again |
+| Member                          | Type                                                                                                    | Default | Description                                                              |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------ |
+| `TPath` (Type parameter)        | `extends IRPathBase = IRPathBase`                                                                       | —       | —                                                                        |
+| `readonly layoutBoundaryLabels` | `(input: ReadonlyArray<InputPathBoundaryLabel>) => PathLayoutPart<'labels'>`                            | —       | Lay out labels at boundary support points                                |
+| `readonly layoutHostLabels`     | `(input: InputPathLabel) => PathLayoutPart<'labels'>`                                                   | —       | Lay out host labels at the supplied samples                              |
+| `readonly layoutStroke`         | `(source?: IRPathBase) => PathLayoutPart<'stroke'> \| null`                                             | —       | Lay out the current stroke or a separate source path; null for no output |
+| `readonly materializePath`      | `(input?: Readonly<{`<br />`children?: ReadonlyArray<IRStep>;`<br />`}>) => ReadonlyArray<PathCommand>` | —       | Resolve steps to local path commands without painting                    |
+| `readonly path`                 | `PathDefinitionConfig<TPath>`                                                                           | —       | Resolved path configuration                                              |
+| `readonly resolveHostLabel`     | `(label: IRPathLabel) => PathDefinitionLabel`                                                           | —       | Resolve a new source label using host defaults                           |
+| `readonly round`                | `(value: number) => number`                                                                             | —       | Round at host precision                                                  |
+| `readonly strokeGeometry`       | `PathStrokeGeometry`                                                                                    | —       | Current stroke geometry parameters                                       |
 
 </ApiTable>
 
@@ -825,30 +825,27 @@ A custom kind can take over output completely or reuse standard stroke logic thr
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type PathDefinitionCompileContext<TPath extends IRPathBase = IRPathBase> = {
+export type PathDefinitionLayoutContext<TPath extends IRPathBase = IRPathBase> = Readonly<{
   path: PathDefinitionConfig<TPath>;
+  round: (value: number) => number;
+  strokeGeometry: PathStrokeGeometry;
   materializePath: (
     input?: Readonly<{
       children?: ReadonlyArray<IRStep>;
     }>,
   ) => ReadonlyArray<PathCommand>;
-  emitStroke: StrokeEmitter;
   resolveHostLabel: (label: IRPathLabel) => PathDefinitionLabel;
-  emitHostLabels: (input: InputPathLabel) => ReadonlyArray<ScenePrimitive>;
-  emitBoundaryLabels: (input: ReadonlyArray<InputPathBoundaryLabel>) => ReadonlyArray<ScenePrimitive>;
-  wrapOutput: (output: PathCompileResult) => PathCompileResult;
-  appearance: CompiledPathAppearance;
-  round: (value: number) => number;
-};
+  layoutStroke: (source?: IRPathBase) => PathLayoutPart<'stroke'> | null;
+  layoutHostLabels: (input: InputPathLabel) => PathLayoutPart<'labels'>;
+  layoutBoundaryLabels: (input: ReadonlyArray<InputPathBoundaryLabel>) => PathLayoutPart<'labels'>;
+}>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathCompileResult"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={21}>PathCompileResult</ApiSourceLink>
-
-A path definition compiles a high-level path into Scene primitives in the current Path's local coordinates and returns points in that same space for bounds and transform calculations
+#### <ApiSourceLink label={"PathDefinitionEmitContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={156}>PathDefinitionEmitContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -856,10 +853,13 @@ A path definition compiles a high-level path into Scene primitives in the curren
 
 <ApiTable>
 
-| Member         | Type                       | Default | Description                                                                                  |
-| -------------- | -------------------------- | ------- | -------------------------------------------------------------------------------------------- |
-| `boundsPoints` | `Iterable<IRPosition>`     | —       | Geometry used for layout and path-level rotate/scale in the current Path's local coordinates |
-| `primitives`   | `Iterable<ScenePrimitive>` | —       | Actual rendering output in the current Path's local coordinates                              |
+| Member                   | Type                                                                            | Default | Description                       |
+| ------------------------ | ------------------------------------------------------------------------------- | ------- | --------------------------------- |
+| `TPath` (Type parameter) | `extends IRPathBase = IRPathBase`                                               | —       | —                                 |
+| `readonly appearance`    | `CompiledPathAppearance`                                                        | —       | Current host appearance           |
+| `readonly emitPart`      | `(part: PathLayoutPart<'stroke' \| 'labels'>) => ReadonlyArray<ScenePrimitive>` | —       | Emit a part from this layout only |
+| `readonly path`          | `PathDefinitionConfig<TPath>`                                                   | —       | Resolved path configuration       |
+| `readonly round`         | `(value: number) => number`                                                     | —       | Round at host precision           |
 
 </ApiTable>
 
@@ -868,17 +868,114 @@ A path definition compiles a high-level path into Scene primitives in the curren
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type PathCompileResult = {
-  primitives: Iterable<ScenePrimitive>;
-  boundsPoints: Iterable<IRPosition>;
-};
+export type PathDefinitionEmitContext<TPath extends IRPathBase = IRPathBase> = Readonly<{
+  path: PathDefinitionConfig<TPath>;
+  round: (value: number) => number;
+  appearance: CompiledPathAppearance;
+  emitPart: (part: PathLayoutPart<'stroke' | 'labels'>) => ReadonlyArray<ScenePrimitive>;
+}>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"WayDSL"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={189}>WayDSL</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinitionLayout"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={167}>PathDefinitionLayout</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable>
+
+| Member                          | Type                        | Default | Description                                     |
+| ------------------------------- | --------------------------- | ------- | ----------------------------------------------- |
+| `TOutputInput` (Type parameter) | `—`                         | —       | —                                               |
+| `readonly boundsPoints`         | `ReadonlyArray<IRPosition>` | —       | Complete allocation points in local coordinates |
+| `readonly outputInput`          | `TOutputInput`              | —       | Private read-only input to the emit stage       |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type PathDefinitionLayout<TOutputInput> = Readonly<{
+  boundsPoints: ReadonlyArray<IRPosition>;
+  outputInput: TOutputInput;
+}>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"PathLayoutPart"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={126}>PathLayoutPart</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable>
+
+| Member                    | Type                           | Default | Description                                     |
+| ------------------------- | ------------------------------ | ------- | ----------------------------------------------- |
+| `TKind` (Type parameter)  | `extends 'stroke' \| 'labels'` | —       | —                                               |
+| `__@pathPartBrand@106749` | `TKind`                        | —       | —                                               |
+| `readonly boundsPoints`   | `ReadonlyArray<IRPosition>`    | —       | Complete allocation points in local coordinates |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type PathLayoutPart<TKind extends 'stroke' | 'labels'> = Readonly<{
+  [pathPartBrand]: TKind;
+  boundsPoints: ReadonlyArray<IRPosition>;
+}>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"PathStrokeGeometry"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={133}>PathStrokeGeometry</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable>
+
+| Member                     | Type                            | Default | Description                                                            |
+| -------------------------- | ------------------------------- | ------- | ---------------------------------------------------------------------- |
+| `readonly dashOffset`      | `number`                        | —       | —                                                                      |
+| `readonly dashPattern`     | `Array<number>`                 | —       | —                                                                      |
+| `readonly isStrokeEnabled` | `boolean`                       | —       | Whether the host requests a stroke before the default width is applied |
+| `readonly lineCap`         | `"round" \| "butt" \| "square"` | —       | —                                                                      |
+| `readonly lineJoin`        | `"round" \| "miter" \| "bevel"` | —       | —                                                                      |
+| `readonly strokeWidth`     | `number`                        | —       | Stroke width with defaults applied                                     |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type PathStrokeGeometry = Readonly<
+  Pick<CanonicalPath, 'strokeWidth' | 'isStrokeEnabled' | 'lineCap' | 'lineJoin' | 'dashPattern' | 'dashOffset'>
+>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"WayDSL"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={193}>WayDSL</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -908,7 +1005,7 @@ export type WayDSL<TTarget = IRTarget, TControl = IRPosition, TAxisTarget = IRAx
 
 </DocTabs>
 
-#### <ApiSourceLink label={"WayItem"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={166}>WayItem</ApiSourceLink>
+#### <ApiSourceLink label={"WayItem"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={170}>WayItem</ApiSourceLink>
 
 Coordinates, polar positions, and node reference strings expand to `line` (or `move` for the first item); `WayRelativeItem` expands to a relative offset; `horizontalTo`/`verticalTo` expand to axis lines; fold, Bézier, and bend operators combine with the next item; arc, circle, and ellipse operators center on the previous item; `DrawWay.Cycle` closes the current subpath
 
@@ -952,7 +1049,7 @@ export type WayItem<TTarget = IRTarget, TControl = IRPosition, TAxisTarget = IRA
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DrawWay"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={28}>DrawWay</ApiSourceLink>
+#### <ApiSourceLink label={"DrawWay"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={29}>DrawWay</ApiSourceLink>
 
 `Cycle` closes back to the start; `Hv`, `Vh`, `Hvh`, and `Vhv` represent two- or three-segment orthogonal bends; `Relative` and `Accumulate` distinguish non-accumulating and accumulating relative offsets (always reference via `DrawWay.*` rather than hardcoding strings)
 
@@ -966,6 +1063,8 @@ export const DrawWay = {
   Relative: 'retikz-keyword_relative',
   Accumulate: 'retikz-keyword_accumulate',
 } as const;
+
+export type DrawWay = ValueOf<typeof DrawWay>;
 ```
 
 #### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={145}>resolvePathLabelPlacement</ApiSourceLink>
@@ -1036,32 +1135,32 @@ export declare const samplePathRoute: (
 
 ## Direct calls
 
-#### <ApiSourceLink label={"path"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={38}>path</ApiSourceLink> / <ApiSourceLink label={"InputPath"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={115}>InputPath</ApiSourceLink>
+#### <ApiSourceLink label={"path"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={38}>path</ApiSourceLink> / <ApiSourceLink label={"InputPath"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={118}>InputPath</ApiSourceLink>
 
 **Common members**
 
 <ApiTable>
 
-| Member           | Type                                   | Default | Description                                                                                                                                           |
-| ---------------- | -------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animations?`    | `PathOptions['animations']`            | —       | Passed to emitted primitives without affecting layout or bounds. Not inherited across scopes.                                                         |
-| `arrow?`         | `IRPathArrow \| '->' \| '<-' \| '<->'` | —       | Endpoint arrow configuration, or a direction shorthand enabling the start, end, or both arrows                                                        |
-| `authoring?`     | `unknown`                              | —       | Authoring metadata retained during normalization; excluded from Core IR                                                                               |
-| `cornerRadius?`  | `number`                               | —       | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints. |
-| `id?`            | `string`                               | —       | Stable reference ID for the emitted primitive.                                                                                                        |
-| `key?`           | `string`                               | —       | Sibling identity for reconciliation, defaulting to the string index.                                                                                  |
-| `kind?`          | `string & {} \| "stroke"`              | —       | Path provider name. Omitted means built-in `stroke`.                                                                                                  |
-| `kindOptions?`   | `Record<string, JsonValue>`            | —       | JSON-safe option object consumed by the selected path provider.                                                                                       |
-| `label?`         | `PathOptions['label']`                 | —       | Host label attached to this path-like relation.                                                                                                       |
-| `marks?`         | `PathOptions['marks']`                 | —       | Marks placed by step parameters or cumulative length on original or rounded geometry; direction follows the path tangent.                             |
-| `meta?`          | `Record<string, JsonValue>`            | —       | Copied unchanged to Scene primitives without affecting compilation.                                                                                   |
-| `paintOnly?`     | `true`                                 | —       | Draw without publishing names or layout contributions.                                                                                                |
-| `pointerEvents?` | `"none"`                               | —       | Disable pointer targeting without changing layout.                                                                                                    |
-| `rotate?`        | `number`                               | —       | Rotate the whole path around its bounding-box center. Endpoints resolve before rotation wraps the resulting geometry.                                 |
-| `scale?`         | `number \| { x: number; y: number; }`  | —       | Scale the whole path around its bounding-box center. Applied with rotate around the same center.                                                      |
-| `style?`         | `PathOptions['style']`                 | —       | Path visual overrides; fields independently override inherited defaults.                                                                              |
-| `type`           | `"path"`                               | —       | Discriminator marking this child as a path.                                                                                                           |
-| `zIndex?`        | `number`                               | —       | Sibling stacking order. Higher draws on top; ties keep source order. Defaults to 0.                                                                   |
+| Member           | Type                                  | Default | Description                                                                                                                                           |
+| ---------------- | ------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `animations?`    | `PathOptions['animations']`           | —       | Passed to emitted primitives without affecting layout or bounds. Not inherited across scopes.                                                         |
+| `arrow?`         | `InputPathArrow`                      | —       | Endpoint arrow configuration, or a direction shorthand enabling the start, end, or both arrows                                                        |
+| `authoring?`     | `unknown`                             | —       | Authoring metadata retained during normalization; excluded from Core IR                                                                               |
+| `cornerRadius?`  | `number`                              | —       | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints. |
+| `id?`            | `string`                              | —       | Stable reference ID for the emitted primitive.                                                                                                        |
+| `key?`           | `string`                              | —       | Sibling identity for reconciliation, defaulting to the string index.                                                                                  |
+| `kind?`          | `string & {} \| "stroke"`             | —       | Path provider name. Omitted means built-in `stroke`.                                                                                                  |
+| `kindOptions?`   | `Record<string, JsonValue>`           | —       | JSON-safe option object consumed by the selected path provider.                                                                                       |
+| `label?`         | `PathOptions['label']`                | —       | Host label attached to this path-like relation.                                                                                                       |
+| `marks?`         | `PathOptions['marks']`                | —       | Marks placed by step parameters or cumulative length on original or rounded geometry; direction follows the path tangent.                             |
+| `meta?`          | `Record<string, JsonValue>`           | —       | Copied unchanged to Scene primitives without affecting compilation.                                                                                   |
+| `paintOnly?`     | `true`                                | —       | Draw without publishing names or layout contributions.                                                                                                |
+| `pointerEvents?` | `"none"`                              | —       | Disable pointer targeting without changing layout.                                                                                                    |
+| `rotate?`        | `number`                              | —       | Rotate the whole path around its bounding-box center. Endpoints resolve before rotation wraps the resulting geometry.                                 |
+| `scale?`         | `number \| { x: number; y: number; }` | —       | Scale the whole path around its bounding-box center. Applied with rotate around the same center.                                                      |
+| `style?`         | `PathOptions['style']`                | —       | Path visual overrides; fields independently override inherited defaults.                                                                              |
+| `type`           | `"path"`                              | —       | Discriminator marking this child as a path.                                                                                                           |
+| `zIndex?`        | `number`                              | —       | Sibling stacking order. Higher draws on top; ties keep source order. Defaults to 0.                                                                   |
 
 </ApiTable>
 
@@ -1107,11 +1206,11 @@ export type InputPath = Pick<IRPath, 'type'> & PathOptions;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathOptions"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={102}>PathOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PathOptions"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={105}>PathOptions</ApiSourceLink>
 
 ```ts
 export type PathOptions = Omit<IRPath, 'type' | 'children' | 'arrow'> & {
-  arrow?: IRPathArrow | '->' | '<-' | '<->';
+  arrow?: InputPathArrow;
   authoring?: unknown;
 } & RequireExactlyOne<{
     children: ReadonlyArray<InputStep>;
@@ -1277,7 +1376,7 @@ export type MarkEmitContext = Pick<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinition"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={173}>PathDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinition"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={174}>PathDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1285,12 +1384,14 @@ export type MarkEmitContext = Pick<
 
 <ApiTable>
 
-| Member                   | Type                                                                          | Default | Description                                                                                                                |
-| ------------------------ | ----------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `TPath` (Type parameter) | `extends IRPathBase = IRPathBase`                                             | —       | Parsed output type of the path schema, determining the `path` field shape in the compile context; defaults to `IRPathBase` |
-| `compile`                | `(context: PathDefinitionCompileContext<TPath>) => PathCompileResult \| null` | —       | Compiles the path into scene primitives; returns `null` to emit nothing                                                    |
-| `name`                   | `string`                                                                      | —       | Non-empty path registration name                                                                                           |
-| `schema`                 | `ZodType<TPath>`                                                              | —       | Complete input schema for this path                                                                                        |
+| Member                          | Type                                                                                           | Default | Description                                                           |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------- |
+| `TPath` (Type parameter)        | `extends IRPathBase = IRPathBase`                                                              | —       | —                                                                     |
+| `TOutputInput` (Type parameter) | `= undefined`                                                                                  | —       | —                                                                     |
+| `emit`                          | `(context: PathDefinitionEmitContext<TPath>, input: TOutputInput) => Iterable<ScenePrimitive>` | —       | Emit local primitives from the selection; the host applies transforms |
+| `layout`                        | `(context: PathDefinitionLayoutContext<TPath>) => PathDefinitionLayout<TOutputInput> \| null`  | —       | Compute local bounds; null skips emission                             |
+| `name`                          | `string`                                                                                       | —       | Non-empty path registration name                                      |
+| `schema`                        | `ZodType<TPath>`                                                                               | —       | Complete input schema for this path                                   |
 
 </ApiTable>
 
@@ -1299,10 +1400,11 @@ export type MarkEmitContext = Pick<
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type PathDefinition<TPath extends IRPathBase = IRPathBase> = {
+export type PathDefinition<TPath extends IRPathBase = IRPathBase, TOutputInput = undefined> = {
   name: string;
   schema: ZodType<TPath>;
-  compile: (context: PathDefinitionCompileContext<TPath>) => PathCompileResult | null;
+  layout: (context: PathDefinitionLayoutContext<TPath>) => PathDefinitionLayout<TOutputInput> | null;
+  emit: (context: PathDefinitionEmitContext<TPath>, input: TOutputInput) => Iterable<ScenePrimitive>;
 };
 ```
 
@@ -1310,7 +1412,7 @@ export type PathDefinition<TPath extends IRPathBase = IRPathBase> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"definePath"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={198}>definePath</ApiSourceLink>
+#### <ApiSourceLink label={"definePath"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={202}>definePath</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1318,11 +1420,12 @@ export type PathDefinition<TPath extends IRPathBase = IRPathBase> = {
 
 <ApiTable variant="parameters">
 
-| Category        | Name         | Type / signature                  | Description                                                            |
-| --------------- | ------------ | --------------------------------- | ---------------------------------------------------------------------- |
-| Type parameters | `TPath`      | `extends IRPathBase = IRPathBase` | Path configuration type after schema parsing; defaults to `IRPathBase` |
-| Parameters      | `definition` | `PathDefinition<TPath>`           | Path name, schema, and compile callback                                |
-| Returns         | —            | `PathDefinition<TPath>`           | Returns the path definition unchanged                                  |
+| Category        | Name           | Type / signature                      | Description                                  |
+| --------------- | -------------- | ------------------------------------- | -------------------------------------------- |
+| Type parameters | `TPath`        | `extends IRPathBase`                  | Path type parsed by the schema               |
+|                 | `TOutputInput` | `= undefined`                         | Private input passed from layout to emit     |
+| Parameters      | `definition`   | `PathDefinition<TPath, TOutputInput>` | Path name, schema, layout and emit callbacks |
+| Returns         | —              | `PathDefinition<TPath, TOutputInput>` | Returns the path definition unchanged        |
 
 </ApiTable>
 
@@ -1331,9 +1434,9 @@ export type PathDefinition<TPath extends IRPathBase = IRPathBase> = {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const definePath: <TPath extends IRPathBase = IRPathBase>(
-  definition: PathDefinition<TPath>,
-) => PathDefinition<TPath>;
+export declare const definePath: <TPath extends IRPathBase, TOutputInput = undefined>(
+  definition: PathDefinition<TPath, TOutputInput>,
+) => PathDefinition<TPath, TOutputInput>;
 ```
 
 </DocTab>
@@ -1402,61 +1505,61 @@ A paint-only path can draw from existing anchors without publishing a name or af
 
 <ZodSchema shallow name="PathSchema" />
 
-#### <ApiSourceLink label={"StepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={310}>StepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"StepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={311}>StepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="StepSchema" />
 
-#### <ApiSourceLink label={"MoveStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={58}>MoveStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MoveStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={82}>MoveStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="MoveStepSchema" />
 
-#### <ApiSourceLink label={"LineStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={65}>LineStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LineStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={89}>LineStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="LineStepSchema" />
 
-#### <ApiSourceLink label={"AxisLineStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={76}>AxisLineStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisLineStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={100}>AxisLineStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="AxisLineStepSchema" />
 
-#### <ApiSourceLink label={"FoldStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={114}>FoldStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FoldStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={138}>FoldStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="FoldStepSchema" />
 
-#### <ApiSourceLink label={"CycleStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={119}>CycleStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CycleStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={143}>CycleStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="CycleStepSchema" />
 
-#### <ApiSourceLink label={"CurveStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={125}>CurveStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CurveStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={149}>CurveStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="CurveStepSchema" />
 
-#### <ApiSourceLink label={"CubicStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={134}>CubicStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CubicStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={158}>CubicStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="CubicStepSchema" />
 
 Either tangent angle selects tangent mode; the omitted outgoing/incoming angle defaults to 0/180. Angles are absolute screen angles (0 right, 90 down). Looseness defaults to 1 and affects only tangent mode.
 
-#### <ApiSourceLink label={"BendStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={170}>BendStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BendStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={194}>BendStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="BendStepSchema" />
 
-#### <ApiSourceLink label={"ArcStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={214}>ArcStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ArcStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={215}>ArcStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="ArcStepSchema" />
 
-#### <ApiSourceLink label={"CirclePathStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={250}>CirclePathStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CirclePathStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={251}>CirclePathStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="CirclePathStepSchema" />
 
-#### <ApiSourceLink label={"EllipsePathStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={276}>EllipsePathStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"EllipsePathStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={277}>EllipsePathStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="EllipsePathStepSchema" />
 
-#### <ApiSourceLink label={"RectangleStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={279}>RectangleStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RectangleStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={280}>RectangleStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="RectangleStepSchema" />
 
-#### <ApiSourceLink label={"SmoothStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={295}>SmoothStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"SmoothStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={296}>SmoothStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="SmoothStepSchema" />
 
@@ -1464,7 +1567,7 @@ Either tangent angle selects tangent mode; the omitted outgoing/incoming angle d
 
 <ZodSchema shallow name="PathLabelSchema" />
 
-#### <ApiSourceLink label={"PathArrowSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={45}>PathArrowSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathArrowSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={48}>PathArrowSchema</ApiSourceLink>
 
 <ZodSchema shallow name="PathArrowSchema" />
 
@@ -1476,10 +1579,10 @@ Either tangent angle selects tangent mode; the omitted outgoing/incoming angle d
 
 <ZodSchema shallow name="PathMarkPlacementSchema" />
 
-#### <ApiSourceLink label={"ArrowDetailSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={51}>ArrowDetailSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ArrowDetailSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={54}>ArrowDetailSchema</ApiSourceLink>
 
 <ZodSchema shallow name="ArrowDetailSchema" />
 
-#### <ApiSourceLink label={"ArrowStyleSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={35}>ArrowStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ArrowStyleSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={38}>ArrowStyleSchema</ApiSourceLink>
 
 <ZodSchema shallow name="ArrowStyleSchema" />

@@ -18,7 +18,7 @@ export {
   FlexLayoutSchema,
   FlexLayoutWrap,
   FlexMainDistributionSchema,
-  compileFlexLayout,
+  calculateFlexLayout,
   createFlexLayout,
   flexLayoutDefinition,
   flexLayoutProvider,
@@ -52,11 +52,8 @@ export type {
   LayoutArtifactItemBase,
   LayoutArtifactRect,
   LayoutAxisSizeResolution,
-  LayoutProbeChild,
   LayoutSpacingArtifact,
   LayoutTrackArtifact,
-  MeasuredLayoutChild,
-  PlacedLayoutChild,
 } from './_layout';
 export {
   LAYOUT_MAX_TRACKS_PER_AXIS,
@@ -92,11 +89,16 @@ export {
   contentRectOf,
   exactLayoutProposal,
   intrinsicLayoutProposal,
-  measureLayoutChild,
-  placeLayoutChild,
   positionedLayoutSlotOf,
-  replayLayoutChildren,
-  requireLayoutProbe,
   calculateLayoutAxisSize,
   resolveLayoutContainerBox,
 } from './_layout';
+
+export type {
+  LayoutItemPlacement,
+  InputLayoutItem,
+  LayoutGroupResult,
+  LayoutGroupContext,
+  LayoutGroupCalculator,
+} from './_layout/group';
+export { layoutItemPlacementsKey } from './_layout/group';

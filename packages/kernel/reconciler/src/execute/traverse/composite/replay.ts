@@ -1,5 +1,6 @@
 import type { CompileOccurrenceLocator, CompiledReferenceGeometry, ScenePrimitive } from '@retikz/core';
 import {
+  createContractViolationError,
   CompileExpansionKind,
   allocationPointsOf,
   calculateBoundsOfPrimitives,
@@ -51,18 +52,21 @@ export const commitCompositeReplay = (
   const prepared = preparedOutputs.replays.get(token);
   if (prepared === undefined) throw createExecutionInvariantError('internal: replay was not preflighted before commit');
 
-  /** 优先复用试算产物；继承默认值或主题改变时，在当前环境中重新编译子树 */
   const { wrapperClipPath, transaction: preparedTransaction } = prepared;
-  const transaction =
-    preparedTransaction.materialize !== undefined &&
-    (!isJsonStructurallyEqual(preparedTransaction.defaults, frame.context.inheritance.defaults) ||
-      !isJsonStructurallyEqual(preparedTransaction.theme, frame.context.inheritance.theme))
-      ? preparedTransaction.materialize({
-          scopeChain: frame.context.transformChains,
-          scopeDefaults: frame.context.inheritance.defaults,
-          theme: frame.context.inheritance.theme,
-        })
-      : preparedTransaction;
+  const { inheritance } = frame.context;
+  if (
+    !isJsonStructurallyEqual(preparedTransaction.defaults, inheritance.defaults) ||
+    !isJsonStructurallyEqual(preparedTransaction.theme, inheritance.theme)
+  )
+    throw createContractViolationError(
+      preparedTransaction.owner.label + ' selected a child under a different scope environment',
+    );
+  const chain = frame.context.transformChains;
+  const transaction = preparedTransaction.emit(
+    wrapper?.transforms?.length
+      ? execution.runtime.state.execution.scopeTransformComposer.append(chain, wrapper.transforms)
+      : chain,
+  );
 
   if (transaction.nestedIds || preparedTransaction.nestedIds)
     execution.host.compositeDispatcher?.publishNestedIds?.(
@@ -75,11 +79,12 @@ export const commitCompositeReplay = (
   /** 导入试算资源并登记放置裁剪；重新生成事务时已应用的 Scope 变换不再重复计入 */
   const transforms = wrapper?.transforms;
   const authoredPreliminary = transaction.scopeChainApplied ? undefined : authoredPreliminaryTransforms;
-  importSceneResources(
-    transaction.resources,
-    execution.runtime.state.workspace.paintRegistry,
-    execution.runtime.state.workspace.clipRegistry,
-  );
+  if (transaction.resources.paints.length || transaction.resources.clips.length)
+    importSceneResources(
+      transaction.resources,
+      execution.runtime.state.workspace.paintRegistry,
+      execution.runtime.state.workspace.clipRegistry,
+    );
 
   const wrapperClipRef =
     wrapperClipPath === undefined
@@ -171,7 +176,9 @@ export const commitCompositeReplay = (
     authoredPreliminary === undefined
       ? frame.context.transformChains
       : frame.context.transformChains.slice(0, frame.context.transformChains.length - authoredPreliminary.length);
-  const namespaceTransforms = [...(authoredPreliminary ?? []), ...(transforms ?? [])];
+  const namespaceTransforms = transaction.scopeChainApplied
+    ? []
+    : [...(authoredPreliminary ?? []), ...(transforms ?? [])];
   const publishedLayouts = new Map<CompiledReferenceGeometry, CompiledReferenceGeometry>();
 
   for (const [changeIndex, change] of transaction.namespaceChanges.entries()) {

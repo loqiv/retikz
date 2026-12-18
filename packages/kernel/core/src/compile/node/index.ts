@@ -1,6 +1,7 @@
 export * from './compile';
 export type { NodeContentLayout } from './content';
-export { projectNodeGeometry } from './layout';
+export { measureNodeBody } from './measure';
+export { layoutNodeBody, projectNodeGeometry } from './layout';
 export type {
   CompiledNode,
   CompiledNodeLabelPlacement,
@@ -10,6 +11,7 @@ export type {
   NodeCompileContext,
   NodeEmitOutput,
   NodeFrameLayout,
+  NodeBodyLayoutResult,
   NodePlacement,
   PreparedNodeCompilation,
   PreparedNodeEmit,

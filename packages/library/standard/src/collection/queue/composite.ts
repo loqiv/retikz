@@ -1,23 +1,21 @@
 import { defineComposite } from '@retikz/core';
-import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
+import type { CoreDependencyProvider } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
-import type { output as ZodOutput } from 'zod';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
-import { compileQueue } from './pipeline';
+import { composeCells } from '../_cell';
+import { prepareQueue, layoutQueue } from './pipeline';
 import { QueueSchema } from './schema';
 import type { IRQueue } from './schema';
 
 /** 队列（Queue）复合组件的注册定义，关联 `QueueSchema` 输入校验与线性队列布局编译流程 */
-export const queueDefinition: CompositeDefinition<
-  ZodOutput<typeof QueueSchema>,
-  typeof STANDARD_NAMESPACE,
-  typeof StandardType.Queue
-> = defineComposite<typeof STANDARD_NAMESPACE, typeof StandardType.Queue, ZodOutput<typeof QueueSchema>>({
+export const queueDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardType.Queue,
   schema: QueueSchema,
-  compile: compileQueue,
+  prepare: prepareQueue,
+  layout: layoutQueue,
+  compose: composeCells,
 });
 
 /**

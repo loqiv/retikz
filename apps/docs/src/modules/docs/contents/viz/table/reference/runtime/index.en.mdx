@@ -46,10 +46,10 @@ Standalone `theme` writes the root Core Scene Theme. An embedded Table does not 
 </div>
 
 1. **Canonical model**: Table schema validation runs first and a Structure definition normalizes one semantic model. Each Cell starts from the Table owner-local default preset selected by the host `theme.mode`; an explicit `theme.name` then applies the injected sparse Table defaults with the same name. Source `defaultTable`, `defaultCellStyle`, `defaultVisual`, explicit `layout.borders`, Cell configuration, encodings, and ordered rules complete the final plan. Value Cells then run the winning formatter/Presentation; content Cells bypass both and apply their resolved content style.
-2. **Natural proposal probes**: every Cell calls `layoutChild` with `naturalLayoutProposal` to obtain allocation and visual bounds. These probes measure content but do not commit output.
+2. **Content requests**: declare each Cell once. Query natural size only when needed. Wrapped content with fixed column widths can use the known width directly. Use `tryLayoutChild` for local allocation, and query visual bounds separately for overflow.
 3. **Columns and wrap**: natural width, spans, gaps, track configuration, and the parent x-axis `exact.value` or finite `range.max` feed the column solver. Only wrapping Cells issue another `x: range(0, contentWidth)` probe.
 4. **Rows and placement**: final probe heights feed the row solver. The transaction then computes Cell boxes, padding-reduced content boxes, fit / align / overflow placement, and the border conflict graph.
-5. **Replay and publish**: the runtime replays only each Cell's final probe and the final border Scope to build Scene children. The same composite occurrence publishes a detached, recursively frozen `TableLayoutManifest`.
+5. **Placement and output**: call `placeChild` for selected visible content and borders. Request any remaining visual bounds for artifacts only when capture is enabled.
 
 ### Three runtime invariants
 
