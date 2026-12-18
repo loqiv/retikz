@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataTransform } from '@retikz/data';
 
 import { operatorSamplesOf } from '../operator-samples.data';
@@ -25,4 +25,4 @@ export const selectorEndsRowsOf = (_values: SelectorEndsValues): Array<DataRecor
 
 /** 执行选择变换，返回原始记录与排名字段 */
 export const selectorEndsResultOf = (values: SelectorEndsValues): Array<DataRecord> =>
-  applyTransforms(selectorEndsRowsOf(values), [selectorEndsOperationOf(values)]).rows;
+  applyDataTransforms(selectorEndsRowsOf(values), [selectorEndsOperationOf(values)]).rows;

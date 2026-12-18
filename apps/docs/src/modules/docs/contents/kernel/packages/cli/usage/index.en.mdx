@@ -35,8 +35,10 @@ retikz schema core
 # 3. Inspect top-level author fields of a component (default --depth 1)
 retikz schema core node
 
-# 4. Drill into nested author fields or increase property depth
+# 4. Drill into nested fields, batch-query fields, or query multiple components at once
 retikz schema core node --path style.font
+retikz schema core node --path style.font --path layout
+retikz schema core node path
 retikz schema core node --path style --depth 2
 
 # 5. Request the full self-contained contract (with $defs) only when needed
@@ -98,6 +100,8 @@ Run `render` directly, without a separate `validate` step. Each call validates a
 ```sh
 retikz render scene.json -o figure.svg --json
 retikz render scene.json -o figure-dark.svg --theme dark --json
+# Compile once and emit both SVG and a PNG preview
+retikz render scene.json -o figure.svg -o preview.png --bg "#ffffff" --json
 ```
 
 </DocTab>

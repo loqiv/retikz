@@ -1,4 +1,4 @@
-import { resolveRowSelectorImplementationRegistry } from '@retikz/data';
+import { resolveDataSelectorImplementationRegistry } from '@retikz/data';
 import { expect } from 'vitest';
 
 import { rowCounts, dataBench, makeRows } from '../_workloads';
@@ -6,7 +6,7 @@ import { rowCounts, dataBench, makeRows } from '../_workloads';
 for (const count of rowCounts) {
   dataBench('operators', 'selector/top-5', 'rows=' + count, () => {
     const rows = makeRows(count);
-    const selector = resolveRowSelectorImplementationRegistry().get('top')!;
+    const selector = resolveDataSelectorImplementationRegistry().get('top')!;
     const operation = selector.definition.schema.parse({ kind: 'top', by: 'x', n: 5 });
     return {
       run: () => selector.select(rows, operation as never),

@@ -36,11 +36,8 @@ export const BuiltinSelectorOperationKind = {
 /** 内置 row selector operation kind 取值 */
 export type BuiltinSelectorOperationKind = ValueOf<typeof BuiltinSelectorOperationKind>;
 
-/** row selector operation 保留 kind 集合；供 external 开放配置排除内置判别串 */
-const RESERVED_SELECTOR_OPERATION_KINDS: ReadonlySet<string> = new Set(Object.values(BuiltinSelectorOperationKind));
-
 /** row selector 平局处理策略 */
-export const RowSelectorTie = {
+export const DataSelectorTie = {
   /** 平局时只保留第一行 */
   First: 'first',
   /** 平局时只保留最后一行 */
@@ -50,33 +47,36 @@ export const RowSelectorTie = {
 } as const;
 
 /** row selector 平局处理策略值 */
-export type RowSelectorTie = ValueOf<typeof RowSelectorTie>;
+export type DataSelectorTie = ValueOf<typeof DataSelectorTie>;
 
-/** 创建一个按数值字段选极值行的 selector operation schema */
+/** 内置行选择器保留 `kind` 集合，用于拦截自定义选择器占用内置名称 */
+const RESERVED_SELECTOR_OPERATION_KINDS: ReadonlySet<string> = new Set(Object.values(BuiltinSelectorOperationKind));
+
+/** 生成按数值字段取极值行（`min` / `max`）的参数校验 Schema */
 const createMinMaxSelectorOperationSchema = <TKind extends string>(kind: TKind) =>
   strictObject({
     kind: literal(kind).describe('Discriminator: min/max row selector'),
     by: NonBlankStringSchema.describe('Numeric ranking field'),
-    tie: zodEnum(RowSelectorTie).optional().describe('Tie-breaking strategy; default first'),
+    tie: zodEnum(DataSelectorTie).optional().describe('Tie-breaking strategy; default first'),
   }).describe('Min/max row selector operation');
 
-/** 创建一个按输入顺序或显式 orderBy 取首尾行的 selector operation schema */
+/** 生成按当前顺序或显式 `orderBy` 取首尾行（`first` / `last`）的参数校验 Schema */
 const createFirstLastSelectorOperationSchema = <TKind extends string>(kind: TKind) =>
   strictObject({
     kind: literal(kind).describe('Discriminator: first/last row selector'),
     orderBy: array(OrderBySchema).min(1).optional().describe('Ordering before selection; omitted keeps current order'),
   }).describe('First/last row selector operation');
 
-/** 创建一个按数值字段排名并选择 N 行的 selector operation schema */
+/** 生成按数值字段排名并取前 N / 后 N 行（`top` / `bottom`）的参数校验 Schema */
 const createTopBottomSelectorOperationSchema = <TKind extends string>(kind: TKind) =>
   strictObject({
     kind: literal(kind).describe('Discriminator: top/bottom row selector'),
     by: NonBlankStringSchema.describe('Numeric ranking field'),
     n: PositiveIntegerSchema.describe('Selected row count'),
-    tie: zodEnum(RowSelectorTie).optional().describe('Tie-breaking strategy; default first'),
+    tie: zodEnum(DataSelectorTie).optional().describe('Tie-breaking strategy; default first'),
   }).describe('Top/bottom row selector operation');
 
-/** nth selector operation schema；按显式 orderBy 选择零基下标行 */
+/** 校验 `nth` 选择器参数：按显式 `orderBy` 排序后取零基下标行 */
 const NthSelectorOperationSchema = strictObject({
   kind: literal(BuiltinSelectorOperationKind.Nth).describe('Discriminator: nth row selector'),
   orderBy: array(OrderBySchema).min(1).describe('Ordering before selection'),
@@ -108,7 +108,7 @@ export const OutsideQuantileBandSelectorOperationSchema = strictObject({
   })
   .describe('Outside quantile-band row selector operation');
 
-/** 内置 selector operation 的 schema 单一真源；aggregate schema 与 provider definition 共用这些实例 */
+/** 内置行选择器 Schema 单一真源，供联合 Schema 与内置语义定义共用 */
 export const BUILTIN_SELECTOR_OPERATION_SCHEMAS = Object.freeze({
   Min: createMinMaxSelectorOperationSchema(BuiltinSelectorOperationKind.Min),
   Max: createMinMaxSelectorOperationSchema(BuiltinSelectorOperationKind.Max),
@@ -120,7 +120,7 @@ export const BUILTIN_SELECTOR_OPERATION_SCHEMAS = Object.freeze({
   OutsideQuantileBand: OutsideQuantileBandSelectorOperationSchema,
 });
 
-/** 自定义 row selector operation schema；只校验 JSON 形态和非内置 kind，具体契约由运行时 definition 提供 */
+/** 自定义行选择器基础对象 Schema：要求 `kind` 不与内置名称冲突，具体字段由运行时定义校验 */
 const CustomSelectorOperationObjectSchema = looseObject({
   kind: createOpenStringSchema(BuiltinSelectorOperationKind)
     .refine(operationKind => !RESERVED_SELECTOR_OPERATION_KINDS.has(operationKind), {
@@ -134,7 +134,7 @@ const CustomSelectorOperationSchema = CustomSelectorOperationObjectSchema.catcha
   'Custom selector operation with JSON config',
 );
 
-/** 内置 row selector operation schema */
+/** 全部内置行选择器操作 Schema 的联合 */
 const BuiltinSelectorOperationSchema = union([
   BUILTIN_SELECTOR_OPERATION_SCHEMAS.Min,
   BUILTIN_SELECTOR_OPERATION_SCHEMAS.Max,

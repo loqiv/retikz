@@ -18,7 +18,7 @@ description: 深入 Weave 如何围绕 Composite 实例状态、整块贡献重�
 
 ## 实例级状态复用与整块贡献重放
 
-在条目状态中，<ApiSourceLink label="WeaveCompositeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={328}>`WeaveCompositeState`</ApiSourceLink> 跨轮保存四类实例数据：领域私有缓存 `memo`、上次输出声明 `declarations`、生成树阶段缓存 `stage` 以及整块输出 `contribution`。当复合组件被唤醒时，Weave 先尝试两段式整块重放，未命中再回落重算并尽量沿用旧实例状态（虚线表示命中短路或状态沿用，实线表示失效重算）：
+在条目状态中，<ApiSourceLink label="WeaveCompositeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={335}>`WeaveCompositeState`</ApiSourceLink> 跨轮保存四类实例数据：领域私有缓存 `memo`、上次输出声明 `declarations`、生成树阶段缓存 `stage` 以及整块输出 `contribution`。当复合组件被唤醒时，Weave 先尝试两段式整块重放，未命中再回落重算并尽量沿用旧实例状态（虚线表示命中短路或状态沿用，实线表示失效重算）：
 
 <ComponentPreview files="composite-instance-flow" mode="simple" type="flow" />
 
@@ -31,13 +31,13 @@ description: 深入 Weave 如何围绕 Composite 实例状态、整块贡献重�
 
 ## 生成树分派：SlotCursor 与三层复用
 
-回顾[执行 / 复合求值](/kernel/packages/reconciler/execute-composite)，复合组件除了常规展开外，还会把大型输出切分成多页（`pages`），并在布局期间执行隔离试算（`probe`）及环境漂移后的重新物化（`replay`）。当实例无法整块重放时，Weave 通过 <ApiSourceLink label="createCompositeElementDispatcher" path="packages/kernel/reconciler/src/weave/schedule/dispatcher.ts" startLine={33}>`createCompositeElementDispatcher`</ApiSourceLink> 在 <ApiSourceLink label="WeaveCompositeStage" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={320}>`WeaveCompositeStage`</ApiSourceLink> 上搭建了三层生成树复用（实线为常规逐元素分派，虚线为块/页级整块短路）：
+回顾[执行 / 复合求值](/kernel/packages/reconciler/execute-composite)，复合组件除了常规展开外，还会把大型输出切分成多页（`pages`），并在布局期间执行隔离试算（`probe`）及环境漂移后的重新物化（`replay`）。当实例无法整块重放时，Weave 通过 <ApiSourceLink label="createCompositeElementDispatcher" path="packages/kernel/reconciler/src/weave/schedule/dispatcher.ts" startLine={33}>`createCompositeElementDispatcher`</ApiSourceLink> 在 <ApiSourceLink label="WeaveCompositeStage" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={327}>`WeaveCompositeStage`</ApiSourceLink> 上搭建了三层生成树复用（实线为常规逐元素分派，虚线为块/页级整块短路）：
 
 <ComponentPreview files="composite-dispatcher-flow" mode="simple" type="flow" />
 
 ### 临时 SlotCursor 树对齐
 
-每轮分派根据生成元素的 `CompileOccurrenceLocator`（`sourcePath` + `expansionPath`）与可选显式 `key`，在临时 `SlotCursor` 树中同时对齐上一轮的 `current` 槽位与本轮新建的 `next` <ApiSourceLink label="WeaveCompositeSlot" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={308}>`WeaveCompositeSlot`</ApiSourceLink>：
+每轮分派根据生成元素的 `CompileOccurrenceLocator`（`sourcePath` + `expansionPath`）与可选显式 `key`，在临时 `SlotCursor` 树中同时对齐上一轮的 `current` 槽位与本轮新建的 `next` <ApiSourceLink label="WeaveCompositeSlot" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={315}>`WeaveCompositeSlot`</ApiSourceLink>：
 
 - **显式 `key` 与下标定位**：同一 `expansionPath` 环节按 `kind`（`output` / `probe` / `replay`）分桶；末段存在显式 `key` 时按 `key` 对齐跨轮槽位（`key === null` 表示显式禁用复用），无 `key` 时回退到物理下标 `String(index)`。
 - **来源路径缓存与零泄漏**：同一展开树下连续子项共享 `sourcePath`，分派器只在来源路径切换时编码一次根游标；事务提交后只保留 `next` 阶段树，临时游标对象随本轮释放。

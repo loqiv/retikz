@@ -1,41 +1,41 @@
 import type { FieldModel } from '../model';
-import type { AnyStatisticsReducerDefinition, IRDataReducerOperation } from '../operators/reducer';
-import type { RegressionDependency } from '../operators/regression';
-import type { AnyRowSelectorDefinition, IRDataSelectorOperation } from '../operators/selector';
-import type { AnyTransformDefinition } from './contract';
+import type { AnyDataReducerDefinition, IRDataReducerOperation } from '../operators/reducer';
+import type { DataRegressionOperator } from '../operators/regression';
+import type { AnyDataSelectorDefinition, IRDataSelectorOperation } from '../operators/selector';
+import type { AnyDataTransformDefinition } from './contract';
 import type { IRDataExecution } from './declaration';
 import type { IRDataTransform } from './types';
 
-/** 变换的精确统计依赖及本次请求的语义身份 */
-export type DataTransformDependency =
+/** 变换阶段解析出的子算子及本次请求的语义身份 */
+export type DataTransformOperator =
   | Readonly<{
-      /** 区分归约、行选择与拟合依赖 */
+      /** 区分归约、行选择与拟合算子 */
       type: 'reducer';
-      /** 该依赖的精确操作声明 */
+      /** 该算子的精确操作声明 */
       operation: IRDataReducerOperation;
       /** 与操作匹配的语义定义 */
-      definition: AnyStatisticsReducerDefinition;
+      definition: AnyDataReducerDefinition;
     }>
   | Readonly<{
-      /** 区分归约、行选择与拟合依赖 */
+      /** 区分归约、行选择与拟合算子 */
       type: 'selector';
-      /** 该依赖的精确操作声明 */
+      /** 该算子的精确操作声明 */
       operation: IRDataSelectorOperation;
       /** 与操作匹配的语义定义 */
-      definition: AnyRowSelectorDefinition;
+      definition: AnyDataSelectorDefinition;
     }>
-  | RegressionDependency;
+  | DataRegressionOperator;
 
 /** 按声明顺序解析的单个变换阶段 */
 export type DataTransformStage = Readonly<{
   /** 当前阶段的唯一语义身份 */
-  definition: AnyTransformDefinition;
+  definition: AnyDataTransformDefinition;
   /** 精确 schema 解析后的参数 */
   operation: IRDataTransform;
   /** 此声明的稀疏配置 */
   dataExecution?: IRDataExecution;
-  /** 全部间接计算依赖 */
-  dependencies: Array<DataTransformDependency>;
+  /** 当前阶段声明的全部解析后子算子 */
+  operators: Array<DataTransformOperator>;
   /** 当前阶段的完整预期输出模型 */
   outputModel: FieldModel;
 }>;

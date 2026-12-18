@@ -2,12 +2,15 @@ export { isRetikzCliError, RetikzCliError, RetikzCliErrorCode } from './error.js
 export type { Diagnostic, RetikzCliErrorDetails, RetikzCliErrorOptions } from './error.js';
 export { describeSchema } from './registry.js';
 export type {
+  SchemaBatchDetailResult,
+  SchemaBatchEntry,
   SchemaCatalogEntry,
   SchemaCatalogResult,
   SchemaDescriptionResult,
   SchemaDetailResult,
   SchemaPackageSummary,
   SchemaPackagesResult,
+  SchemaPathsDetailResult,
 } from './registry.js';
 export { prepareDiagram } from './prepare.js';
 export type { PreparedDiagram } from './prepare.js';

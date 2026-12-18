@@ -9,38 +9,40 @@ When built-in transforms or operators cannot express your computation, extend `@
 
 First check whether combining [Built-in Transforms](/viz/data/transforms) covers your case. When extending:
 
-- **Custom transform** (`defineTransform`): add a full row-processing stage with custom row/field effects.
-- **Custom operator**: reuse host grouping and output assembly while plugging in custom row selection (`defineRowSelector`), aggregation (`defineStatisticsReducer`), or curve fitting (`defineRegression`).
+- **Custom transform** (`defineDataTransform`): add a full row-processing stage with custom row/field effects.
+- **Custom operator**: reuse host grouping and output assembly while plugging in custom row selection (`defineDataSelector`), aggregation (`defineDataReducer`), or curve fitting (`defineDataRegression`).
 
 To run an existing built-in transform on another compute engine, reuse its Definition and register a Provider as described in [Computation Contract](/viz/data/transform/computation). Custom `kind` names cannot collide with built-in or duplicate registrations.
 
 ## Custom transform
 
-Below, `scale-field` multiplies `x` by `factor` and writes `scaledX`. Adjusting `factor` moves the blue derived points while gray raw points stay fixed:
+Below, `scale-field` multiplies `x` by `factor` and writes `scaledX`. Adjusting `factor` updates the derived `scaledX` column on the right while raw source rows stay unchanged:
 
 <ComponentPreview
-  files={['extension-transform', 'extension-transform-preview.tsx', 'extension-transform.data.ts']}
-  defaultSourceFile="extension-transform-preview.tsx"
-  size="lg"
-  caption="Gray points read x, blue points read scaledX; fixed x extent highlights factor changes."
+  files={['extension-transform', 'extension-transform.data.ts', 'extension-transform.preview.tsx']}
+  defaultSourceFile="extension-transform.data.ts"
+  mode="showcase"
+  size="md"
+  previewClassName="h-58 sm:h-58 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="Orange highlights the input x column on the left and blue highlights the derived scaledX column on the right."
 />
 
 <DocSteps>
 <DocStep title="Declare parameters and field effects">
 
-`defineTransform` wraps `kind` and `paramsSchema` into a complete operation schema alongside `inputFields`, `outputModel` (`preserve` or `replace`), and optional `schedule`, `assert`, and `dependencies`:
+`defineDataTransform` wraps `kind` and `paramsSchema` into a complete operation schema alongside `inputFields`, `outputModel` (`preserve` or `replace`), and optional `schedule`, `assert`, and `operators`:
 
 ```ts
 import {
   DataTransformBindingClass,
   DataTransformFieldEffect,
   DataTransformPhase,
-  defineTransform,
+  defineDataTransform,
   FieldMeasurementType,
 } from '@retikz/data';
 import { z } from 'zod';
 
-const scaleField = defineTransform({
+const scaleField = defineDataTransform({
   kind: 'scale-field',
   paramsSchema: z.strictObject({
     field: z.string().min(1).describe('Input field read from each row'),
@@ -63,12 +65,12 @@ const scaleField = defineTransform({
 </DocStep>
 <DocStep title="Provide the computation implementation">
 
-Bind the Definition via `defineTransformImplementation`; shallow-copying rows automatically preserves row provenance markers:
+Bind the Definition via `defineDataTransformImplementation`; shallow-copying rows automatically preserves row provenance markers:
 
 ```ts
-import { defineTransformImplementation } from '@retikz/data';
+import { defineDataTransformImplementation } from '@retikz/data';
 
-const scaleFieldImplementation = defineTransformImplementation({
+const scaleFieldImplementation = defineDataTransformImplementation({
   definition: scaleField,
   apply: (rows, operation) =>
     rows.map(row => ({
@@ -81,7 +83,7 @@ const scaleFieldImplementation = defineTransformImplementation({
 </DocStep>
 <DocStep title="Register and invoke">
 
-Pass `resolveTransformRegistry([scaleField])` and `transformImplementations: [scaleFieldImplementation]` to `applyTransforms`, or register them via Plot's `definitions` and `implementations` props:
+Pass `resolveDataTransformRegistry([scaleField])` and `dataTransformImplementations: [scaleFieldImplementation]` to `applyDataTransforms`, or register them via Plot's `definitions` and `implementations` props:
 
 ```tsx
 import type { IRDataModel } from '@retikz/data';
@@ -105,8 +107,8 @@ export const CustomTransformExample: FC = () => (
     model={model}
     width={420}
     height={260}
-    definitions={{ transforms: [scaleField] }}
-    implementations={{ transforms: [scaleFieldImplementation] }}
+    definitions={{ dataTransforms: [scaleField] }}
+    implementations={{ dataTransforms: [scaleFieldImplementation] }}
   >
     <PlotTransform operation={{ kind: 'scale-field', params: { field: 'x', as: 'scaledX', factor: 2 } }} />
     <PointMark x="scaledX" y="y" />
@@ -119,13 +121,15 @@ export const CustomTransformExample: FC = () => (
 
 ## Custom operators
 
-Below, the same grouped dataset compares a custom reducer (`midpoint`) on the left with a custom selector (`closest-to-mean`) on the right:
+Below, switch between a custom reducer (`midpoint`) and a custom selector (`closest-to-mean`) on the same grouped dataset:
 
 <ComponentPreview
-  files={['extension-statistics', 'extension-statistics-preview.tsx', 'extension-statistics.data.ts']}
-  defaultSourceFile="extension-statistics-preview.tsx"
+  files={['extension-statistics', 'extension-statistics.data.ts', 'extension-statistics.preview.tsx']}
+  defaultSourceFile="extension-statistics.data.ts"
+  mode="showcase"
   size="lg"
-  caption="Selectors keep original rows; reducers output newly computed fields."
+  previewClassName="h-84 sm:h-84 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="Switch between reducer and selector: reducers emit newly computed midpoint fields, while selectors preserve selected source rows."
 />
 
 <DocTabs defaultValue="selector">
@@ -134,10 +138,10 @@ Below, the same grouped dataset compares a custom reducer (`midpoint`) on the le
 <DocStep title="Define the selector">
 
 ```ts
-import { defineRowSelector } from '@retikz/data';
+import { defineDataSelector } from '@retikz/data';
 import { z } from 'zod';
 
-const closestToMean = defineRowSelector({
+const closestToMean = defineDataSelector({
   kind: 'closest-to-mean',
   schema: z.strictObject({
     kind: z.literal('closest-to-mean'),
@@ -151,9 +155,9 @@ const closestToMean = defineRowSelector({
 <DocStep title="Implement selection">
 
 ```ts
-import { defineRowSelectorImplementation } from '@retikz/data';
+import { defineDataSelectorImplementation } from '@retikz/data';
 
-const closestToMeanImplementation = defineRowSelectorImplementation({
+const closestToMeanImplementation = defineDataSelectorImplementation({
   definition: closestToMean,
   select: (rows, operation) => {
     const candidates = rows
@@ -196,8 +200,8 @@ export const CustomSelectorExample: FC = () => (
     model={model}
     width={420}
     height={260}
-    definitions={{ rowSelectors: [closestToMean] }}
-    implementations={{ rowSelectors: [closestToMeanImplementation] }}
+    definitions={{ dataSelectors: [closestToMean] }}
+    implementations={{ dataSelectors: [closestToMeanImplementation] }}
   >
     <PlotTransform
       operation={{
@@ -224,10 +228,10 @@ Custom selectors work with `select` and hosts that explicitly support them; `ann
 <DocStep title="Define the reducer and outputs">
 
 ```ts
-import { defineStatisticsReducer, FieldMeasurementType } from '@retikz/data';
+import { defineDataReducer, FieldMeasurementType } from '@retikz/data';
 import { z } from 'zod';
 
-const midpoint = defineStatisticsReducer({
+const midpoint = defineDataReducer({
   kind: 'midpoint',
   schema: z.strictObject({
     kind: z.literal('midpoint'),
@@ -243,9 +247,9 @@ const midpoint = defineStatisticsReducer({
 <DocStep title="Implement reduction">
 
 ```ts
-import { defineStatisticsReducerImplementation } from '@retikz/data';
+import { defineDataReducerImplementation } from '@retikz/data';
 
-const midpointImplementation = defineStatisticsReducerImplementation({
+const midpointImplementation = defineDataReducerImplementation({
   definition: midpoint,
   reduce: (rows, operation) => {
     const values = rows.map(row => Number(row[operation.field])).filter(Number.isFinite);
@@ -280,8 +284,8 @@ export const CustomReducerExample: FC = () => (
     model={model}
     width={420}
     height={260}
-    definitions={{ statisticsReducers: [midpoint] }}
-    implementations={{ statisticsReducers: [midpointImplementation] }}
+    definitions={{ dataReducers: [midpoint] }}
+    implementations={{ dataReducers: [midpointImplementation] }}
   >
     <PlotTransform
       operation={{
@@ -303,28 +307,30 @@ export const CustomReducerExample: FC = () => (
 
 <DocTab value="regression" label="regression">
 
-Below, a custom `through-origin` regression fits $y = bx$; gray points are observations and the blue line is sampled by `smooth`:
+Below, a custom `through-origin` regression fits $y = bx$; raw observations sit on the left and `smooth` samples predictions across `[0, 6]` on the right:
 
 <ComponentPreview
   files={[
     'extension-regression',
-    'extension-regression.preview.tsx',
     'extension-regression.definition.ts',
     'extension-regression.data.ts',
+    'extension-regression.preview.tsx',
   ]}
   defaultSourceFile="extension-regression.definition.ts"
-  size="lg"
-  caption="Adjusting the offset updates the slope while the line always passes through the origin."
+  mode="showcase"
+  size="md"
+  previewClassName="h-70 sm:h-70 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="Adjusting the offset updates the predicted slope while the first row at trendX = 0 always stays at trendY = 0."
 />
 
 <DocSteps>
 <DocStep title="Define the regression method">
 
 ```ts
-import { defineRegression } from '@retikz/data';
+import { defineDataRegression } from '@retikz/data';
 import { z } from 'zod';
 
-const throughOrigin = defineRegression({
+const throughOrigin = defineDataRegression({
   kind: 'through-origin',
   schema: z.strictObject({ kind: z.literal('through-origin') }),
 });
@@ -334,9 +340,9 @@ const throughOrigin = defineRegression({
 <DocStep title="Implement fitting and prediction">
 
 ```ts
-import { defineRegressionImplementation, RetikzDataError } from '@retikz/data';
+import { defineDataRegressionImplementation, RetikzDataError } from '@retikz/data';
 
-const throughOriginImplementation = defineRegressionImplementation({
+const throughOriginImplementation = defineDataRegressionImplementation({
   definition: throughOrigin,
   fit: pairs => {
     const sumXX = pairs.reduce((sum, pair) => sum + pair.x * pair.x, 0);
@@ -353,7 +359,7 @@ const throughOriginImplementation = defineRegressionImplementation({
 <DocStep title="Register and invoke via smooth">
 
 ```ts
-import { applyTransforms, resolveRegressionRegistry } from '@retikz/data';
+import { applyDataTransforms, resolveDataRegressionRegistry } from '@retikz/data';
 
 const rows = [
   { x: 1, y: 3 },
@@ -364,7 +370,7 @@ const rows = [
   { x: 6, y: 13 },
 ];
 
-const trend = applyTransforms(
+const trend = applyDataTransforms(
   rows,
   [
     {
@@ -381,13 +387,13 @@ const trend = applyTransforms(
     },
   ],
   {
-    context: { regressionRegistry: resolveRegressionRegistry([throughOrigin]) },
-    regressionImplementations: [throughOriginImplementation],
+    context: { dataRegressionRegistry: resolveDataRegressionRegistry([throughOrigin]) },
+    dataRegressionImplementations: [throughOriginImplementation],
   },
 ).rows;
 ```
 
-Regression implementations must supply at least one of synchronous `fit` or asynchronous `fitAsync`. Composite methods declare sub-dependencies via `dependencies` and invoke them with `context.fitRegression(index, pairs)`.
+Regression implementations supply a single `fit` callback returning a `DataRegressionModel` (or `Promise<DataRegressionModel>` for async executors). Registered custom atomic methods can also be included in `smooth`'s `{ kind: 'auto', candidates }` selection.
 
 </DocStep>
 </DocSteps>
@@ -398,7 +404,7 @@ Regression implementations must supply at least one of synchronous `fit` or asyn
 
 - Duplicate `kind` names (including overriding built-ins) or duplicate implementations throw when building registries.
 - Every implementation's `definition` must be the exact same object reference registered in the definition registry.
-- Synchronous entries such as `applyTransforms` reject Promise-returning implementations; use `createDataTransformExecutor` for async computation.
+- Synchronous entries such as `applyDataTransforms` reject Promise-returning implementations; use `createDataTransformExecutor` for async computation.
 
 ## Related props
 
@@ -407,52 +413,52 @@ See [Transform API Reference](/viz/data/transform/reference) for full signatures
 <ComponentProps
   items={[
     {
-      name: 'defineTransform',
+      name: 'defineDataTransform',
       kind: 'function',
-      type: '(definition: InputTransformDefinition<TKind, TParamsSchema>) => TransformDefinition<...>',
+      type: '(definition: InputDataTransformDefinition<TKind, TParamsSchema>) => DataTransformDefinition<...>',
       description: 'Assembles a transform semantic definition with `{ kind, params }` schema.',
     },
     {
-      name: 'defineTransformImplementation',
+      name: 'defineDataTransformImplementation',
       kind: 'function',
-      type: '(implementation: TransformImplementation<TTransform, TResult>) => TransformImplementation<TTransform, TResult>',
+      type: '(implementation: DataTransformImplementation<TTransform, TResult>) => DataTransformImplementation<TTransform, TResult>',
       description: 'Pairs a transform Definition with its `apply` computation function.',
     },
     {
-      name: 'defineRowSelector',
+      name: 'defineDataSelector',
       kind: 'function',
-      type: '(definition: RowSelectorDefinition<TSource, TOperation>) => RowSelectorDefinition<TSource, TOperation>',
+      type: '(definition: DataSelectorDefinition<TOperation, TKind>) => DataSelectorDefinition<TOperation, TKind>',
       description: 'Defines selector parameter schema and input fields.',
     },
     {
-      name: 'defineRowSelectorImplementation',
+      name: 'defineDataSelectorImplementation',
       kind: 'function',
-      type: '(implementation: RowSelectorImplementation<TSource, TOperation, TResult>) => RowSelectorImplementation<...>',
+      type: '(implementation: DataSelectorImplementation<TOperation, TResult>) => DataSelectorImplementation<...>',
       description: 'Pairs a selector Definition with its `select` callback.',
     },
     {
-      name: 'defineStatisticsReducer',
+      name: 'defineDataReducer',
       kind: 'function',
-      type: '(definition: StatisticsReducerDefinition<TSource, TOperation>) => StatisticsReducerDefinition<...>',
+      type: '(definition: DataReducerDefinition<TOperation, TKind>) => DataReducerDefinition<...>',
       description: 'Defines reducer schema, input fields, and output descriptors.',
     },
     {
-      name: 'defineStatisticsReducerImplementation',
+      name: 'defineDataReducerImplementation',
       kind: 'function',
-      type: '(implementation: StatisticsReducerImplementation<TSource, TOperation, TResult>) => StatisticsReducerImplementation<...>',
+      type: '(implementation: DataReducerImplementation<TOperation, TResult>) => DataReducerImplementation<...>',
       description: 'Pairs a reducer Definition with its `reduce` callback.',
     },
     {
-      name: 'defineRegression',
+      name: 'defineDataRegression',
       kind: 'function',
-      type: '(definition: RegressionDefinition<TSource, TOperation>) => RegressionDefinition<TSource, TOperation>',
-      description: 'Defines regression method schema, dependencies, and extent validation.',
+      type: '(definition: DataRegressionDefinition<TOperation, TKind>) => DataRegressionDefinition<TOperation, TKind>',
+      description: 'Defines regression method schema and extent validation.',
     },
     {
-      name: 'defineRegressionImplementation',
+      name: 'defineDataRegressionImplementation',
       kind: 'function',
-      type: '(implementation: RegressionImplementation<TSource, TOperation>) => RegressionImplementation<...>',
-      description: 'Pairs a regression Definition with sync `fit` and/or async `fitAsync`.',
+      type: '(implementation: DataRegressionImplementation<TOperation, TResult>) => DataRegressionImplementation<...>',
+      description: 'Pairs a regression Definition with its `fit` callback.',
     },
   ]}
 />

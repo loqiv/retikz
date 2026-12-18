@@ -4,16 +4,16 @@ import { literal, object } from 'zod';
 
 import type { DataLineageEvent, DataLineageRun, DataRecord } from '../../src';
 import {
-  applyTransforms,
-  defineStatisticsReducer,
-  defineStatisticsReducerImplementation,
-  defineTransform,
-  defineTransformImplementation,
+  applyDataTransforms,
+  defineDataReducer,
+  defineDataReducerImplementation,
+  defineDataTransform,
+  defineDataTransformImplementation,
   readSourceIndex,
   readSourceIndices,
-  resolveStatisticsReducerImplementationRegistry,
-  resolveStatisticsReducerRegistry,
-  resolveTransformRegistry,
+  resolveDataReducerImplementationRegistry,
+  resolveDataReducerRegistry,
+  resolveDataTransformRegistry,
   SOURCE_INDICES,
   tagSourceIndex,
 } from '../../src';
@@ -50,8 +50,8 @@ describe('数据血缘运行时', () => {
     expect(flattened?.at(-1)).toBe(999_999);
   });
 
-  it('applyTransforms 不包含血缘，默认仅记录受数量限制的源数据及步骤', () => {
-    const plain = applyTransforms(tagSourceIndex(SALES), [
+  it('applyDataTransforms 不包含血缘，默认仅记录受数量限制的源数据及步骤', () => {
+    const plain = applyDataTransforms(tagSourceIndex(SALES), [
       {
         kind: 'summarize',
         params: {
@@ -63,7 +63,7 @@ describe('数据血缘运行时', () => {
 
     expect(readSourceIndices(plain[0])).toEqual([0, 1]);
 
-    const { rows, lineage } = applyTransforms(
+    const { rows, lineage } = applyDataTransforms(
       SALES,
       [
         {
@@ -98,7 +98,7 @@ describe('数据血缘运行时', () => {
   });
 
   it('仅在其开关启用时记录现场流量和减速机操作', () => {
-    const { lineage } = applyTransforms(
+    const { lineage } = applyDataTransforms(
       SALES,
       [
         {
@@ -138,7 +138,7 @@ describe('数据血缘运行时', () => {
   });
 
   it('保持选择器操作独立于归约器操作', () => {
-    const selectorOnly = applyTransforms(
+    const selectorOnly = applyDataTransforms(
       SALES,
       [{ kind: 'select', params: { groupBy: ['month'], selector: { kind: 'top', by: 'revenue', n: 1 } } }],
       { provenance: true, lineage: { selectorOperations: true } },
@@ -160,7 +160,7 @@ describe('数据血缘运行时', () => {
     ]);
     expect(eventsOf(lineageEventsOf(selectorOnly.lineage), 'reducerOperation')).toHaveLength(0);
 
-    const reducerOnly = applyTransforms(
+    const reducerOnly = applyDataTransforms(
       SALES,
       [
         {
@@ -179,7 +179,7 @@ describe('数据血缘运行时', () => {
   });
 
   it('限制行样本并拒绝无界样本选项', () => {
-    const { lineage } = applyTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
+    const { lineage } = applyDataTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
       provenance: true,
       lineage: { rowSamples: { maxRows: 1, fields: ['month', 'revenue'] } },
     });
@@ -198,13 +198,13 @@ describe('数据血缘运行时', () => {
     ]);
 
     expect(() =>
-      applyTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
+      applyDataTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
         provenance: true,
         lineage: { rowSamples: { maxRows: 0, fields: ['month'] } },
       }),
     ).toThrow(/rowSamples.maxRows/);
     expect(() =>
-      applyTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
+      applyDataTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
         provenance: true,
         lineage: { rowSamples: { maxRows: 1, fields: [] } },
       }),
@@ -213,7 +213,7 @@ describe('数据血缘运行时', () => {
 
   it.each([0.5, 1.5, NaN, Infinity])('拒绝 rowSamples.maxRows=%s', maxRows => {
     expect(() =>
-      applyTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
+      applyDataTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
         provenance: true,
         lineage: { rowSamples: { maxRows, fields: ['month'] } },
       }),
@@ -222,7 +222,7 @@ describe('数据血缘运行时', () => {
 
   it('拒绝小数 calculationDetails.maxRows', () => {
     expect(() =>
-      applyTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
+      applyDataTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
         provenance: true,
         lineage: { calculationDetails: { maxRows: 1.5, fields: ['month'] } },
       }),
@@ -231,7 +231,7 @@ describe('数据血缘运行时', () => {
 
   it.each([0.5, 1.5, NaN, Infinity])('拒绝 sourceIdentity.maxIndices=%s', maxIndices => {
     expect(() =>
-      applyTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
+      applyDataTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
         provenance: true,
         lineage: { sourceIdentity: { maxIndices } },
       }),
@@ -244,13 +244,13 @@ describe('数据血缘运行时', () => {
       const option = path.startsWith('rowSamples') ? 'rowSamples' : 'calculationDetails';
 
       expect(() =>
-        Reflect.apply(applyTransforms, undefined, [SALES, [], { lineage: { [option]: { maxRows: 1, fields } } }]),
+        Reflect.apply(applyDataTransforms, undefined, [SALES, [], { lineage: { [option]: { maxRows: 1, fields } } }]),
       ).toThrow(`data lineage: ${path} must be a non-empty string`);
     },
   );
 
   it('通过共享注册表记录自定义转换步骤', () => {
-    const doubleRevenue = defineTransform({
+    const doubleRevenue = defineDataTransform({
       kind: 'double-revenue',
       paramsSchema: object({ field: NonBlankStringSchema, as: NonBlankStringSchema }),
       inputFields: operation => [operation.params.field],
@@ -259,19 +259,19 @@ describe('数据血缘运行时', () => {
         outputs: [{ field: operation.params.as }],
       }),
     });
-    const doubleRevenueImplementation = defineTransformImplementation({
+    const doubleRevenueImplementation = defineDataTransformImplementation({
       definition: doubleRevenue,
       apply: (rows, operation) =>
         rows.map(row => ({ ...row, [operation.params.as]: Number(row[operation.params.field]) * 2 })),
     });
 
-    const { rows, lineage } = applyTransforms(
+    const { rows, lineage } = applyDataTransforms(
       [{ revenue: 3 }],
       [{ kind: 'double-revenue', params: { field: 'revenue', as: 'doubleRevenue' } }],
       {
         provenance: true,
-        registry: resolveTransformRegistry([doubleRevenue]),
-        transformImplementations: [doubleRevenueImplementation],
+        registry: resolveDataTransformRegistry([doubleRevenue]),
+        dataTransformImplementations: [doubleRevenueImplementation],
         lineage: { fieldFlow: true },
       },
     );
@@ -288,7 +288,7 @@ describe('数据血缘运行时', () => {
   });
 
   it('使用输出模型作为血缘字段流权限（如果可用）', () => {
-    const derive = defineTransform({
+    const derive = defineDataTransform({
       kind: 'derive',
       paramsSchema: object({ as: NonBlankStringSchema }),
       outputModel: operation => ({
@@ -296,15 +296,15 @@ describe('数据血缘运行时', () => {
         outputs: [{ field: operation.params.as, type: 'continuous' }],
       }),
     });
-    const deriveImplementation = defineTransformImplementation({
+    const deriveImplementation = defineDataTransformImplementation({
       definition: derive,
       apply: (rows, operation) => rows.map(row => ({ ...row, [operation.params.as]: 1 })),
     });
 
-    const { lineage } = applyTransforms([{ source: 1 }], [{ kind: 'derive', params: { as: 'derived' } }], {
+    const { lineage } = applyDataTransforms([{ source: 1 }], [{ kind: 'derive', params: { as: 'derived' } }], {
       provenance: true,
-      registry: resolveTransformRegistry([derive]),
-      transformImplementations: [deriveImplementation],
+      registry: resolveDataTransformRegistry([derive]),
+      dataTransformImplementations: [deriveImplementation],
       lineage: { fieldFlow: true },
     });
 
@@ -322,11 +322,11 @@ describe('数据血缘运行时', () => {
       },
     ];
 
-    const summary = applyTransforms(SALES, operations, {
+    const summary = applyDataTransforms(SALES, operations, {
       provenance: true,
       lineage: { sourceIdentity: { maxIndices: 2 } },
     });
-    const full = applyTransforms(SALES, operations, {
+    const full = applyDataTransforms(SALES, operations, {
       provenance: true,
       lineage: { sourceIdentity: { mode: 'full' } },
     });
@@ -346,7 +346,7 @@ describe('数据血缘运行时', () => {
   });
 
   it('通过链式分组变换保持源身份', () => {
-    const { rows, lineage } = applyTransforms(
+    const { rows, lineage } = applyDataTransforms(
       SALES,
       [
         {
@@ -377,9 +377,9 @@ describe('数据血缘运行时', () => {
 
   it('当转换后的视图进入另一个血缘运行时，保留原始行标识', () => {
     const tagged = tagSourceIndex([{ value: 30 }, { value: 10 }, { value: 20 }]);
-    const sorted = applyTransforms(tagged, [{ kind: 'sort', params: { field: 'value' } }]).rows;
+    const sorted = applyDataTransforms(tagged, [{ kind: 'sort', params: { field: 'value' } }]).rows;
 
-    const { rows, lineage } = applyTransforms(sorted, [], { provenance: true, lineage: {} });
+    const { rows, lineage } = applyDataTransforms(sorted, [], { provenance: true, lineage: {} });
 
     expect(rows.map(readSourceIndex)).toEqual([1, 2, 0]);
     expect(eventsOf(lineageEventsOf(lineage), 'source')[0]?.sourceIdentity).toEqual({
@@ -394,7 +394,7 @@ describe('数据血缘运行时', () => {
     const tagged = tagSourceIndex([{ value: 10 }, { value: 20 }]);
     const grouped = withGroupProvenance({ total: 30 }, tagged);
 
-    const { rows } = applyTransforms([grouped], [], { provenance: true, lineage: {} });
+    const { rows } = applyDataTransforms([grouped], [], { provenance: true, lineage: {} });
 
     expect(readSourceIndex(rows[0])).toBeUndefined();
     expect(readSourceIndices(rows[0])).toEqual([0, 1]);
@@ -403,11 +403,11 @@ describe('数据血缘运行时', () => {
   it('流式传输接收器事件，除非有要求，否则不保留它们', () => {
     const streamed: Array<DataLineageEvent> = [];
 
-    const { lineage } = applyTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
+    const { lineage } = applyDataTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
       provenance: true,
       lineage: { sink: event => streamed.push(event) },
     });
-    const retained = applyTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
+    const retained = applyDataTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
       provenance: true,
       lineage: { sink: event => streamed.push(event), retainEvents: true },
     });
@@ -418,7 +418,7 @@ describe('数据血缘运行时', () => {
   });
 
   it('仅在明确启用时才使用计算细节采样', () => {
-    const range = defineStatisticsReducer({
+    const range = defineDataReducer({
       kind: 'range',
       schema: object({
         kind: literal('range'),
@@ -428,7 +428,7 @@ describe('数据血缘运行时', () => {
       inputFields: operation => [operation.field],
       outputs: operation => [{ field: operation.as }],
     });
-    const rangeImplementation = defineStatisticsReducerImplementation({
+    const rangeImplementation = defineDataReducerImplementation({
       definition: range,
       reduce: (rows, operation) => {
         const values = rows.map(row => Number(row[operation.field]));
@@ -436,7 +436,7 @@ describe('数据血缘运行时', () => {
       },
     });
 
-    const { lineage } = applyTransforms(
+    const { lineage } = applyDataTransforms(
       SALES,
       [
         {
@@ -450,9 +450,9 @@ describe('数据血缘运行时', () => {
       {
         provenance: true,
         context: {
-          statisticsReducerRegistry: resolveStatisticsReducerRegistry([range]),
-          statisticsReducerImplementationRegistry: resolveStatisticsReducerImplementationRegistry(
-            resolveStatisticsReducerRegistry([range]),
+          dataReducerRegistry: resolveDataReducerRegistry([range]),
+          dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(
+            resolveDataReducerRegistry([range]),
             [rangeImplementation],
           ),
         },
@@ -470,7 +470,10 @@ describe('数据血缘运行时', () => {
 
   it('当转换查找失败时，不会产生成功的步骤事件', () => {
     expect(() =>
-      applyTransforms([{ value: 1 }], [{ kind: 'missing', params: { value: 1 } }], { provenance: true, lineage: {} }),
+      applyDataTransforms([{ value: 1 }], [{ kind: 'missing', params: { value: 1 } }], {
+        provenance: true,
+        lineage: {},
+      }),
     ).toThrow(/not registered/);
   });
 });

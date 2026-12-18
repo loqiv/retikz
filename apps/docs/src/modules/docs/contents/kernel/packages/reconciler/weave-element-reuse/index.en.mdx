@@ -36,7 +36,7 @@ Without text measurement or primitive emission, Coordinate reuse follows a strai
 
 ## Node Stage Reuse
 
-Node compilation cost concentrates in text measurement, frame sizing, and label layout. <ApiSourceLink label="executeWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={91}>`executeWeaveNode`</ApiSourceLink> and <ApiSourceLink label="compileWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={24}>`compileWeaveNode`</ApiSourceLink> evaluate reuse progressively across the three-layer funnel. The table below summarizes every external factor affecting a Node's cached output:
+Node compilation cost concentrates in text measurement, frame sizing, and label layout. <ApiSourceLink label="executeWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={90}>`executeWeaveNode`</ApiSourceLink> and <ApiSourceLink label="compileWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={23}>`compileWeaveNode`</ApiSourceLink> evaluate reuse progressively across the three-layer funnel. The table below summarizes every external factor affecting a Node's cached output:
 
 | External Factor        | Concrete Input                                             | Affected Stage                           |
 | ---------------------- | ---------------------------------------------------------- | ---------------------------------------- |
@@ -125,8 +125,8 @@ Scope computation naturally splits into two phases—before visiting children (m
 
 ### Pre-Child Resolve & Post-Child Compile / Prepare Reuse
 
-1. **Pre-child `resolve` reuse**: Before traversing descendants, <ApiSourceLink label="resolveWeaveScope" path="packages/kernel/reconciler/src/weave/element/scope/compile.ts" startLine={26}>`resolveWeaveScope`</ApiSourceLink> checks the Scope's own configuration and parent inherited styles, reusing the cached resolution when unchanged (and retaining unchanged sub-object references on recompute) so descendants receive stable inheritance context.
-2. **Post-child `compile` & partial slice reuse**: After children finish, <ApiSourceLink label="executeWeaveScope" path="packages/kernel/reconciler/src/weave/element/scope/compile.ts" startLine={65}>`executeWeaveScope`</ApiSourceLink> first checks whether own settings, child geometries, outer transforms, clipping, and external reads all match for a full short-circuit; on a miss, it independently checks two partial slices:
+1. **Pre-child `resolve` reuse**: Before traversing descendants, <ApiSourceLink label="resolveWeaveScope" path="packages/kernel/reconciler/src/weave/element/scope/compile.ts" startLine={27}>`resolveWeaveScope`</ApiSourceLink> checks the Scope's own configuration and parent inherited styles, reusing the cached resolution when unchanged (and retaining unchanged sub-object references on recompute) so descendants receive stable inheritance context.
+2. **Post-child `compile` & partial slice reuse**: After children finish, <ApiSourceLink label="executeWeaveScope" path="packages/kernel/reconciler/src/weave/element/scope/compile.ts" startLine={66}>`executeWeaveScope`</ApiSourceLink> first checks whether own settings, child geometries, outer transforms, clipping, and external reads all match for a full short-circuit; on a miss, it independently checks two partial slices:
    - **Envelope geometry reuse (`layout`)**: When no external reference reads are involved and envelope shape, transform, identity settings, and child geometries are unchanged, the cached container envelope and placement are reused directly.
    - **Clip primitive reuse (`emit.clip`)**: When clip settings and the pre-resolved clip path are unchanged, the cached clip output is reused and its clip resources are restored on demand.
 

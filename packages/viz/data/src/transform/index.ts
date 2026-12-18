@@ -1,4 +1,5 @@
 export * from '../shared';
+export * from './auto-regression';
 export * from './constants';
 export * from './contract';
 export * from './declaration';

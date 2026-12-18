@@ -45,14 +45,16 @@ const packages = await describeSchema();
 // 2. 列出 core 包的可查询组件
 const catalog = await describeSchema('core');
 
-// 3. 按作者字段路径与深度获取组件 Schema 视图
+// 3. 按作者字段路径与深度获取组件 Schema 视图（也支持 paths 批量路径或组件名数组批查）
 const fontView = await describeSchema('core', 'node', { path: 'style.font', depth: 1 });
+const nodePaths = await describeSchema('core', 'node', { paths: ['style.font', 'layout'], depth: 1 });
+const batch = await describeSchema('core', ['node', 'path'], { depth: 1 });
 
 // 4. 获取带可达 $defs 的自包含完整契约
 const fullScene = await describeSchema('core', 'scene', { depth: 0 });
 ```
 
-与命令行规则一致：`path` 和 `depth` 仅在同时传入 `packageId` 与 `name` 时有效；`depth` 省略时默认为 `1`，必须为非负安全整数。
+与命令行规则一致：`path` / `paths` 仅在传入单个 `packageId` 与 `name` 时有效且二者互斥；`depth` 省略时默认为 `1`，必须为非负安全整数。
 
 即使只查一层，重复结构也可能通过 `$ref` 共享。以本次返回的 `schema` 为根解析完整指针，包括 `$defs` 内的子路径。沿当前路径记录已访问的目标，避免递归展开；读取 `allOf` 引用的公共字段时，保留所在分支的说明。
 

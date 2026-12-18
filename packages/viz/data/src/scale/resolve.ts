@@ -21,9 +21,10 @@ export const resolveScaleRegistry = (
   return registry;
 };
 
+/** 默认内置标量映射注册表缓存 */
 const builtinRegistry = resolveScaleRegistry();
 
-/** 将第三方延迟回调异常归入 Data 边界，同时保留动态数学结果 */
+/** 包装映射结果的 `map`、`ticks`、`invert`、`rebuild` 与属性访问，将第三方异常统一转为 `RetikzDataError` */
 const protectScaleResolution = (resolution: ScaleResolution, type: string): ScaleResolution => {
   const invoke = <TResult>(callback: () => TResult): TResult => {
     try {

@@ -1,6 +1,6 @@
 import type { IRScope } from '@retikz/core';
-import { defineTransformImplementation } from '@retikz/data';
-import { defineTransform, resolveTransformRegistry } from '@retikz/data';
+import { defineDataTransformImplementation } from '@retikz/data';
+import { defineDataTransform, resolveDataTransformRegistry } from '@retikz/data';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { object } from 'zod';
@@ -51,14 +51,14 @@ const groupPointSpec = (): IRPlot =>
     ],
   });
 
-const doubleTransform = defineTransform({
+const doubleTransform = defineDataTransform({
   kind: 'double-local',
   paramsSchema: object({ field: NonBlankStringSchema, as: NonBlankStringSchema }),
   inputFields: operation => [operation.params.field],
   outputModel: operation => ({ kind: 'preserve', outputs: [{ field: operation.params.as }] }),
 });
 
-const doubleTransformImplementation = defineTransformImplementation({
+const doubleTransformImplementation = defineDataTransformImplementation({
   definition: doubleTransform,
   apply: (rows, operation) =>
     rows.map(row => ({
@@ -104,8 +104,8 @@ describe('标记局部变换', () => {
       spec,
       { rows: [] },
       {
-        definitions: { transforms: [doubleTransform] },
-        implementations: { transforms: [doubleTransformImplementation] },
+        definitions: { dataTransforms: [doubleTransform] },
+        implementations: { dataTransforms: [doubleTransformImplementation] },
         textMeasurer: measureLabel,
       },
     );
@@ -236,8 +236,8 @@ describe('标记局部变换', () => {
         ],
       },
       {
-        definitions: { transforms: [doubleTransform] },
-        implementations: { transforms: [doubleTransformImplementation] },
+        definitions: { dataTransforms: [doubleTransform] },
+        implementations: { dataTransforms: [doubleTransformImplementation] },
         ...opts,
       },
     );
@@ -264,7 +264,7 @@ describe('标记局部变换', () => {
       ],
     });
 
-    const fields = collectSourceFields(spec, resolveTransformRegistry([doubleTransform]));
+    const fields = collectSourceFields(spec, resolveDataTransformRegistry([doubleTransform]));
 
     expect([...fields].sort()).toEqual(['value', 'x']);
   });

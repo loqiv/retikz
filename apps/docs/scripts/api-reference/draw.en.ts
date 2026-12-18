@@ -5,6 +5,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '是否存在宿主描边意图，补默认线宽前确定': 'Whether the host requests a stroke before the default width is applied',
   已补齐缺省值的描边宽度: 'Stroke width with defaults applied',
   '宿主布局部件，只能交还给同一布局对应的绘制阶段': 'Host part for the matching emit stage only',
+  '宿主布局部件句柄，只能交还给同一布局对应的绘制阶段': 'Host layout part handle for the matching emit stage only',
+  "部件类别（`'stroke'` 或 `'labels'`）": "Part kind (`'stroke'` or `'labels'`)",
   局部坐标中的完整占位点集: 'Complete allocation points in local coordinates',
   '影响路径布局的描边参数，不含绘制资源': 'Stroke parameters used by layout, excluding paint resources',
   '路径布局服务，只在本次布局回调内有效': 'Path layout services valid only during this layout callback',
@@ -22,6 +24,7 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '绘制所选布局中的部件，不能混用其它布局的部件': 'Emit a part from this layout only',
   '路径布局答案，尚未应用宿主变换': 'Path layout before host transforms',
   传给绘制阶段的只读私有数据: 'Private read-only input to the emit stage',
+  传给绘制阶段的只读私有数据类型: 'Type of the private read-only input to the emit stage',
   配对的路径布局与绘制定义: 'Paired path layout and emit definition',
   '计算局部边界，返回 null 时不调用绘制阶段': 'Compute local bounds; null skips emission',
   '按所选布局生成局部图元，宿主负责整体变换': 'Emit local primitives from the selection; the host applies transforms',
@@ -29,7 +32,12 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '定义一对类型关联的布局与绘制回调，原样保留定义身份':
     'Pair layout and emit callbacks without changing definition identity',
   '经 schema 解析的路径类型': 'Path type parsed by the schema',
+  '经 schema 解析的路径类型，默认为 `IRPathBase`': 'Path type parsed by the schema; defaults to `IRPathBase`',
+  '经路径定义 schema 解析后的路径类型，默认为 `IRPathBase`':
+    'Path type parsed by the path definition schema; defaults to `IRPathBase`',
   所选布局传给绘制阶段的私有数据类型: 'Private input passed from layout to emit',
+  '所选布局传给绘制阶段的私有数据类型，默认为 `undefined`':
+    'Type of the private input passed from the selected layout to emit; defaults to `undefined`',
   '路径名称、schema、布局与绘制回调': 'Path name, schema, layout and emit callbacks',
   '混合模式：解析后值；undefined / normal = 普通 source-over':
     'Resolved blend mode; omitted or normal uses source-over',

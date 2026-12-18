@@ -1,60 +1,37 @@
-import { DEFAULT_TRANSFORM_CONTEXT, resolveRowSelectorRegistry, resolveStatisticsReducerRegistry } from '@retikz/data';
-
-import type { PreviewControlContract } from '@/modules/docs/preview';
+import type { Lang } from '@/i18n';
 import { definePreviewControls } from '@/modules/docs/preview';
-import { createTransformResultView } from '@/modules/docs/preview';
+import type { PreviewControlContract } from '@/modules/docs/preview';
 
-import {
-  closestToMean,
-  closestToMeanImplementation,
-  closestToMeanSelectOperationOf,
-  midpoint,
-  midpointImplementation,
-  midpointSummaryOperationOf,
-} from './extension-statistics-preview';
-import { scoreRows } from './extension-statistics.data';
+import { extensionStatisticsI18n } from './extension-statistics.i18n';
 
-const reducerContext = {
-  ...DEFAULT_TRANSFORM_CONTEXT,
-  statisticsReducerRegistry: resolveStatisticsReducerRegistry([midpoint]),
-};
-
-const selectorContext = {
-  ...DEFAULT_TRANSFORM_CONTEXT,
-  rowSelectorRegistry: resolveRowSelectorRegistry([closestToMean]),
-};
-
-/** 自定义统计子算子示例的中文控件 */
-export const extensionStatisticsControls = definePreviewControls({
-  presentation: 'panel',
-  title: '统计扩展输入',
-  sections: [
-    {
-      controls: [
+/** 自定义算子示例的双语控件与重置基线 */
+export const createPreviewControlContract = (lang: Lang = 'zh') => {
+  const i18n = extensionStatisticsI18n[lang];
+  return {
+    controls: definePreviewControls({
+      presentation: 'panel',
+      title: i18n.title,
+      sections: [
         {
-          kind: 'table',
-          id: 'rows',
-          label: '分组分数',
-          views: [
-            { id: 'source', label: '原始', rows: scoreRows },
-            createTransformResultView('reducer-result', 'Reducer 输出', scoreRows, midpointSummaryOperationOf, {
-              context: reducerContext,
-              statisticsReducerImplementations: [midpointImplementation],
-            }),
-            createTransformResultView('selector-result', 'Selector 输出', scoreRows, closestToMeanSelectOperationOf, {
-              context: selectorContext,
-              rowSelectorImplementations: [closestToMeanImplementation],
-            }),
+          controls: [
+            {
+              kind: 'select',
+              id: 'operator',
+              label: i18n.operator,
+              defaultValue: 'reducer',
+              options: [
+                { value: 'reducer', label: i18n.reducer },
+                { value: 'selector', label: i18n.selector },
+              ],
+            },
           ],
         },
       ],
-    },
-  ],
-});
+    }),
+    canonicalValues: { operator: 'reducer' },
+    relatedApis: ['defineDataReducer', 'defineDataSelector'],
+  } satisfies PreviewControlContract;
+};
 
-/** 自定义统计子算子示例的稳定文档契约 */
-export const previewControlContract = {
-  controls: extensionStatisticsControls,
-  canonicalValues: {},
-  relatedApis: ['defineStatisticsReducer', 'defineRowSelector'],
-} satisfies PreviewControlContract;
+/** 缺少语言上下文时采用中文基线 */
+export const previewControlContract = createPreviewControlContract();

@@ -1,12 +1,12 @@
 import { RetikzDataError } from '../error';
 import type { DataView } from '../model';
 import { createDataView } from '../model';
-import type { AnySynchronousStatisticsReducerImplementation } from '../operators/reducer';
-import { resolveStatisticsReducerImplementationRegistry } from '../operators/reducer';
-import type { AnySynchronousRegressionImplementation } from '../operators/regression';
-import { resolveRegressionImplementationRegistry, hasRegressionImplementations } from '../operators/regression';
-import type { AnySynchronousRowSelectorImplementation } from '../operators/selector';
-import { resolveRowSelectorImplementationRegistry } from '../operators/selector';
+import type { AnyDataReducerImplementation } from '../operators/reducer';
+import { resolveDataReducerImplementationRegistry } from '../operators/reducer';
+import type { AnyDataRegressionImplementation, DataRegressionModel } from '../operators/regression';
+import { resolveDataRegressionImplementationRegistry } from '../operators/regression';
+import type { AnyDataSelectorImplementation, RowSelection } from '../operators/selector';
+import { resolveDataSelectorImplementationRegistry } from '../operators/selector';
 import type { DataLineageOptions, DataLineageRun } from '../provenance';
 import {
   createDataLineageRecorder,
@@ -18,30 +18,30 @@ import {
 } from '../provenance';
 import type { DataRecord } from '../shared';
 import type {
-  AnySynchronousTransformImplementation,
-  AnyTransformDefinition,
+  AnyDataTransformDefinition,
+  AnyDataTransformImplementation,
   IRDataTransform,
   ParsedDataTransformDeclaration,
-  TransformContext,
-  TransformSemanticContext,
+  DataTransformContext,
+  DataTransformSemanticContext,
 } from '../transform';
 import {
   parseDataTransformDeclarations,
   resolveParsedDataTransforms,
-  resolveTransformImplementationRegistry,
-  resolveTransformRegistry,
+  resolveDataTransformImplementationRegistry,
+  resolveDataTransformRegistry,
 } from '../transform';
 import { ingestDataTransformResult } from './result';
 
 /** 内置默认变换上下文，提供行来源读取与分组溯源工具 */
-export const DEFAULT_TRANSFORM_CONTEXT: Readonly<TransformContext> = Object.freeze({
+export const DEFAULT_DATA_TRANSFORM_CONTEXT: Readonly<DataTransformContext> = Object.freeze({
   readSourceIndex,
   readSourceIndices,
   groupProvenance: withGroupProvenance,
 });
 
 /** 同步执行数据变换时传入的选项，仅接受同步计算实现 */
-export type ApplyTransformsOptions = Readonly<{
+export type ApplyDataTransformsOptions = Readonly<{
   /**
    * 为尚未带来源标记的输入行建立零基索引；已有来源标记始终保留
    * @default false
@@ -53,21 +53,21 @@ export type ApplyTransformsOptions = Readonly<{
    */
   lineage?: boolean | DataLineageOptions;
   /** 本次变换使用的语义注册表 */
-  registry?: ReadonlyMap<string, AnyTransformDefinition>;
+  registry?: ReadonlyMap<string, AnyDataTransformDefinition>;
   /** 显式注册的同步变换实现列表 */
-  transformImplementations?: ReadonlyArray<AnySynchronousTransformImplementation>;
+  dataTransformImplementations?: ReadonlyArray<AnyDataTransformImplementation<Array<DataRecord>>>;
   /** 显式注册的同步统计归约实现列表 */
-  statisticsReducerImplementations?: ReadonlyArray<AnySynchronousStatisticsReducerImplementation>;
+  dataReducerImplementations?: ReadonlyArray<AnyDataReducerImplementation<DataRecord>>;
   /** 显式注册的同步行选择实现列表 */
-  rowSelectorImplementations?: ReadonlyArray<AnySynchronousRowSelectorImplementation>;
+  dataSelectorImplementations?: ReadonlyArray<AnyDataSelectorImplementation<Array<RowSelection>>>;
   /** 显式注册的同步回归拟合实现列表 */
-  regressionImplementations?: ReadonlyArray<AnySynchronousRegressionImplementation>;
+  dataRegressionImplementations?: ReadonlyArray<AnyDataRegressionImplementation<DataRegressionModel>>;
   /** 额外的溯源、统计注册表与计算上下文覆盖项 */
-  context?: Partial<TransformContext>;
+  context?: Partial<DataTransformContext>;
 }>;
 
 /** 同步行变换结果，数据行上保留来源标记，血缘事件单独返回 */
-export type ApplyTransformsResult = Readonly<{
+export type ApplyDataTransformsResult = Readonly<{
   /** 完成全部变换后的数据行数组 */
   rows: Array<DataRecord>;
   /** 显式启用 `lineage` 时记录的本次运行事件 */
@@ -75,36 +75,36 @@ export type ApplyTransformsResult = Readonly<{
 }>;
 
 /** 同步数据视图变换结果 */
-export type ApplyTransformsToDataViewResult = Readonly<{
+export type ApplyDataTransformsToDataViewResult = Readonly<{
   /** 完成全部变换后的完整数据视图 */
   dataView: DataView;
   /** 显式启用 `lineage` 时记录的本次运行事件 */
   lineage?: DataLineageRun;
 }>;
 
-/** 构建同步变换上下文并解析所有依赖的同步计算实现 */
+/** 构建同步变换上下文并解析全部算子的同步计算实现 */
 const createSyncContext = (
-  registry: ReadonlyMap<string, AnyTransformDefinition>,
-  options: ApplyTransformsOptions,
-): TransformContext => {
-  const context = { ...DEFAULT_TRANSFORM_CONTEXT, ...options.context };
+  registry: ReadonlyMap<string, AnyDataTransformDefinition>,
+  options: ApplyDataTransformsOptions,
+): DataTransformContext => {
+  const context = { ...DEFAULT_DATA_TRANSFORM_CONTEXT, ...options.context };
   return {
     ...context,
-    transformImplementationRegistry:
-      context.transformImplementationRegistry ??
-      resolveTransformImplementationRegistry(registry, options.transformImplementations),
-    statisticsReducerImplementationRegistry:
-      context.statisticsReducerImplementationRegistry ??
-      resolveStatisticsReducerImplementationRegistry(
-        context.statisticsReducerRegistry,
-        options.statisticsReducerImplementations,
+    dataTransformImplementationRegistry:
+      context.dataTransformImplementationRegistry ??
+      resolveDataTransformImplementationRegistry(registry, options.dataTransformImplementations),
+    dataReducerImplementationRegistry:
+      context.dataReducerImplementationRegistry ??
+      resolveDataReducerImplementationRegistry(context.dataReducerRegistry, options.dataReducerImplementations),
+    dataSelectorImplementationRegistry:
+      context.dataSelectorImplementationRegistry ??
+      resolveDataSelectorImplementationRegistry(context.dataSelectorRegistry, options.dataSelectorImplementations),
+    dataRegressionImplementationRegistry:
+      context.dataRegressionImplementationRegistry ??
+      resolveDataRegressionImplementationRegistry(
+        context.dataRegressionRegistry,
+        options.dataRegressionImplementations,
       ),
-    rowSelectorImplementationRegistry:
-      context.rowSelectorImplementationRegistry ??
-      resolveRowSelectorImplementationRegistry(context.rowSelectorRegistry, options.rowSelectorImplementations),
-    regressionImplementationRegistry:
-      context.regressionImplementationRegistry ??
-      resolveRegressionImplementationRegistry(context.regressionRegistry, options.regressionImplementations),
   };
 };
 
@@ -112,10 +112,10 @@ const createSyncContext = (
 const applyToView = (
   view: DataView,
   operations: Array<IRDataTransform>,
-  options: ApplyTransformsOptions,
+  options: ApplyDataTransformsOptions,
   parsedDeclarations?: ReadonlyArray<ParsedDataTransformDeclaration>,
-): ApplyTransformsToDataViewResult => {
-  const registry = options.registry ?? resolveTransformRegistry();
+): ApplyDataTransformsToDataViewResult => {
+  const registry = options.registry ?? resolveDataTransformRegistry();
   const context = createSyncContext(registry, options);
   const inputModel = view.model;
   const resolution = resolveParsedDataTransforms(
@@ -125,29 +125,24 @@ const applyToView = (
         registry,
       ),
     inputModel,
-    { ...context, transformRegistry: registry },
+    { ...context, dataTransformRegistry: registry },
   );
 
   const implementations = resolution.stages.map(stage => {
-    const implementation = context.transformImplementationRegistry?.get(stage.operation.kind);
+    const implementation = context.dataTransformImplementationRegistry?.get(stage.operation.kind);
     if (implementation === undefined || implementation.definition !== stage.definition)
       throw new RetikzDataError(`data: "${stage.operation.kind}" has no matching synchronous implementation`);
 
-    for (const dependency of stage.dependencies) {
-      if (
-        dependency.type === 'regression' &&
-        !hasRegressionImplementations(dependency, context.regressionImplementationRegistry ?? new Map(), 'sync')
-      )
-        throw new RetikzDataError('data: regression dependency has no matching synchronous implementation');
+    for (const operator of stage.operators) {
       const matched =
-        dependency.type === 'reducer'
-          ? context.statisticsReducerImplementationRegistry?.get(dependency.operation.kind)
-          : dependency.type === 'selector'
-            ? context.rowSelectorImplementationRegistry?.get(dependency.operation.kind)
-            : context.regressionImplementationRegistry?.get(dependency.operation.kind);
-      if (matched === undefined || matched.definition !== dependency.definition)
+        operator.type === 'reducer'
+          ? context.dataReducerImplementationRegistry?.get(operator.operation.kind)
+          : operator.type === 'selector'
+            ? context.dataSelectorImplementationRegistry?.get(operator.operation.kind)
+            : context.dataRegressionImplementationRegistry?.get(operator.operation.kind);
+      if (matched === undefined || matched.definition !== operator.definition)
         throw new RetikzDataError(
-          `data: ${dependency.type} "${dependency.operation.kind}" has no matching synchronous implementation`,
+          `data: ${operator.type} "${operator.operation.kind}" has no matching synchronous implementation`,
         );
     }
 
@@ -164,10 +159,7 @@ const applyToView = (
     const previous = rows;
 
     try {
-      rows = implementations[operationIndex].apply(rows, stage.operation as never, {
-        ...context,
-        regressionDependencies: stage.dependencies.filter(dependency => dependency.type === 'regression'),
-      });
+      rows = implementations[operationIndex].apply(rows, stage.operation as never, context);
     } catch (cause) {
       throw new RetikzDataError(
         `data: transform at index ${operationIndex} failed${cause instanceof RetikzDataError ? `: ${cause.message}` : ''}`,
@@ -176,12 +168,12 @@ const applyToView = (
     }
 
     const model = stage.outputModel;
-    // ⚡无事件回调的末阶段由返回边界接入一次；中间阶段仍在消费前校验
+    // ⚡未开启血缘时，最后一个阶段由返回处的 ingestDataTransformResult 统一校验；中间阶段仍在下一阶段消费前校验
     if (operationIndex < resolution.stages.length - 1 || lineage !== undefined)
       ingestDataTransformResult({ inputModel: model, stages: [] }, { rows, model });
     if (lineage === undefined) continue;
 
-    const semantic: TransformSemanticContext = {
+    const semantic: DataTransformSemanticContext = {
       ...context,
       model: operationIndex === 0 ? inputModel : resolution.stages[operationIndex - 1].outputModel,
     };
@@ -220,11 +212,11 @@ const applyToView = (
  * @returns 完整数据视图及可选执行事件
  * @throws {RetikzDataError} 语义解析、计算或结果校验失败
  */
-export const applyTransformsToDataView = (
+export const applyDataTransformsToDataView = (
   view: DataView,
   transforms: Array<IRDataTransform> = [],
-  options: ApplyTransformsOptions = {},
-): ApplyTransformsToDataViewResult =>
+  options: ApplyDataTransformsOptions = {},
+): ApplyDataTransformsToDataViewResult =>
   transforms.length === 0 && options.provenance !== true && !options.lineage
     ? { dataView: view }
     : applyToView(view, transforms, options);
@@ -239,9 +231,9 @@ export const applyTransformsToDataView = (
  * @throws {RetikzDataError} 语义解析、缺少同步实现、计算失败或结果校验不通过
  * @example
  * ```ts
- * import { applyTransforms } from '@retikz/data';
+ * import { applyDataTransforms } from '@retikz/data';
  *
- * const { rows } = applyTransforms(
+ * const { rows } = applyDataTransforms(
  *   [
  *     { city: '杭州', sales: 120 },
  *     { city: '上海', sales: 260 },
@@ -250,11 +242,11 @@ export const applyTransformsToDataView = (
  * );
  * ```
  */
-export const applyTransforms = (
+export const applyDataTransforms = (
   rows: Array<DataRecord>,
   operations: Array<IRDataTransform> = [],
-  options: ApplyTransformsOptions = {},
-): ApplyTransformsResult => {
+  options: ApplyDataTransformsOptions = {},
+): ApplyDataTransformsResult => {
   // 无元数据的裸行输入仅依据实际标量值推断字段模型
   const describeRows = (inputRows: Array<DataRecord>, fields: ReadonlyArray<string> = []): DataView => {
     const names = new Set(fields);
@@ -265,12 +257,12 @@ export const applyTransforms = (
     );
   };
 
-  // 为裸行调用收集变换显式引用的输入字段，补齐未知类型槽位
+  // 收集变换显式引用的输入字段，确保空行或缺失列也能出现在初始字段模型中
   const collectRowInputFields = (
     declarations: ReadonlyArray<ParsedDataTransformDeclaration>,
-    transformOptions: ApplyTransformsOptions,
+    transformOptions: ApplyDataTransformsOptions,
   ): Array<string> => {
-    const context: TransformSemanticContext = { ...transformOptions.context, model: [] };
+    const context: DataTransformSemanticContext = { ...transformOptions.context, model: [] };
     const fields = new Set<string>();
 
     for (const { declaration, definition } of declarations) {
@@ -284,7 +276,7 @@ export const applyTransforms = (
 
   const parsed = parseDataTransformDeclarations(
     operations.map(operation => ({ operation })),
-    options.registry ?? resolveTransformRegistry(),
+    options.registry ?? resolveDataTransformRegistry(),
   );
   const fields = collectRowInputFields(parsed, options);
 

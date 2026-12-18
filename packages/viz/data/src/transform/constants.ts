@@ -31,9 +31,6 @@ export const BuiltinDataTransform = {
   Smooth: 'smooth',
 } as const;
 
-/** 内置数据变换保留类型集合，用于外部开放配置排除内置判别值 */
-export const RESERVED_TRANSFORM_KINDS: ReadonlySet<string> = new Set(Object.values(BuiltinDataTransform));
-
 /** 堆叠变换的基线偏移策略 */
 export const StackOffset = {
   /** 从 0 开始按系列顺序累加各段，生成标准堆叠区间 */

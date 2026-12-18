@@ -1,5 +1,5 @@
 import { ShapeNameSchema } from '@retikz/core';
-import { BuiltinDataTransform, CustomTransformSchema } from '@retikz/data';
+import { BuiltinDataTransform, CustomDataTransformSchema } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { toJSONSchema } from 'zod';
 
@@ -31,7 +31,7 @@ describe('Plot 注册表支持的开放字符串 schema', () => {
   });
 
   it.each([
-    ['transform', CustomTransformSchema.shape.kind, Object.values(BuiltinDataTransform)],
+    ['transform', CustomDataTransformSchema.shape.kind, Object.values(BuiltinDataTransform)],
     ['scale', PlotScaleTypeSchema, Object.values(BuiltinPlotScale)],
   ])('保持 %s 提供者键打开，同时保留内置提示', (_label, schema, builtins) => {
     expect(toJSONSchema(schema)).toMatchObject({

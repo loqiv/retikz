@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { AxisLineStepSchema, ContextualColorSchema, CoordinateSchema, MoveStepSchema, SceneSchema } from '@retikz/core';
-import { TransformSchema } from '@retikz/data';
+import { DataTransformSchema } from '@retikz/data';
 import { BranchDiagramSchema } from '@retikz/lane/branch';
 import { FlowDiagramSchema, FlowEdgeSchema, FlowNodeSchema } from '@retikz/link/flow';
 import {
@@ -38,7 +38,7 @@ describe('SCHEMA_REGISTRY', () => {
       TableSchema: { schema: TableSchema },
       PlotSchema: { schema: PlotSchema },
       VisualEncodingSchema: { schema: VisualEncodingSchema },
-      DataTransformSchema: { schema: TransformSchema },
+      DataTransformSchema: { schema: DataTransformSchema },
       MarkSchema: { schema: MarkSchema },
       ScaleSchema: { schema: ScaleSchema },
       PlotCoordinateSchema: { schema: PlotCoordinateSchema },

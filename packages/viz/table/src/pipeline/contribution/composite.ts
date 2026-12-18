@@ -164,51 +164,51 @@ const mergeLowerOptions = (optionSets: ReadonlyArray<TablesLoweringOptions>): Ta
       definition => definition.name,
       'field format',
     ),
-    transformDefinitions: mergeByIdentity(
+    dataTransformDefinitions: mergeByIdentity(
       optionSets,
-      options => options.transformDefinitions,
+      options => options.dataTransformDefinitions,
       definition => definition.kind,
       'transform definition',
     ),
-    statisticsReducerDefinitions: mergeByIdentity(
+    dataReducerDefinitions: mergeByIdentity(
       optionSets,
-      options => options.statisticsReducerDefinitions,
+      options => options.dataReducerDefinitions,
       definition => definition.kind,
       'reducer definition',
     ),
-    rowSelectorDefinitions: mergeByIdentity(
+    dataSelectorDefinitions: mergeByIdentity(
       optionSets,
-      options => options.rowSelectorDefinitions,
+      options => options.dataSelectorDefinitions,
       definition => definition.kind,
       'selector definition',
     ),
-    regressionDefinitions: mergeByIdentity(
+    dataRegressionDefinitions: mergeByIdentity(
       optionSets,
-      options => options.regressionDefinitions,
+      options => options.dataRegressionDefinitions,
       definition => definition.kind,
       'regression definition',
     ),
-    transformImplementations: mergeByIdentity(
+    dataTransformImplementations: mergeByIdentity(
       optionSets,
-      options => options.transformImplementations,
+      options => options.dataTransformImplementations,
       implementation => implementation.definition.kind,
       'transform implementation',
     ),
-    statisticsReducerImplementations: mergeByIdentity(
+    dataReducerImplementations: mergeByIdentity(
       optionSets,
-      options => options.statisticsReducerImplementations,
+      options => options.dataReducerImplementations,
       implementation => implementation.definition.kind,
       'reducer implementation',
     ),
-    rowSelectorImplementations: mergeByIdentity(
+    dataSelectorImplementations: mergeByIdentity(
       optionSets,
-      options => options.rowSelectorImplementations,
+      options => options.dataSelectorImplementations,
       implementation => implementation.definition.kind,
       'selector implementation',
     ),
-    regressionImplementations: mergeByIdentity(
+    dataRegressionImplementations: mergeByIdentity(
       optionSets,
-      options => options.regressionImplementations,
+      options => options.dataRegressionImplementations,
       implementation => implementation.definition.kind,
       'regression implementation',
     ),

@@ -1,5 +1,5 @@
 import type { DataLineageOptions, IRDataTransform } from '@retikz/data';
-import { applyTransforms, readSourceIndex, readSourceIndices } from '@retikz/data';
+import { applyDataTransforms, readSourceIndex, readSourceIndices } from '@retikz/data';
 
 /** 本页共用的原始观测，索引由输入顺序建立 */
 export const sourceRows = [
@@ -46,7 +46,7 @@ export const provenanceOperationsOf = (kind: string): Array<IRDataTransform> => 
 
 /** 把 Symbol 来源投影为展示列，不改写计算结果 */
 export const provenanceDisplayOf = (kind: string, provenance = true) =>
-  applyTransforms(sourceRows, provenanceOperationsOf(kind), { provenance }).rows.map(row => ({
+  applyDataTransforms(sourceRows, provenanceOperationsOf(kind), { provenance }).rows.map(row => ({
     ...row,
     sourceIndex: readSourceIndex(row) ?? '-',
     sourceIndices: JSON.stringify(readSourceIndices(row) ?? []),

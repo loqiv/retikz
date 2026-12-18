@@ -24,8 +24,8 @@ import type { RefinementCtx } from 'zod';
 
 import type { IRDataReducerMetrics } from '../operators/reducer';
 import { ReducerMetricsSchema, reducerOutputFieldsOf } from '../operators/reducer';
-import { RegressionMethodSchema } from '../operators/regression';
-import { BUILTIN_SELECTOR_OPERATION_SCHEMAS, RowSelectorTie, SelectorOperationSchema } from '../operators/selector';
+import { DataRegressionMethodSchema } from '../operators/regression';
+import { BUILTIN_SELECTOR_OPERATION_SCHEMAS, DataSelectorTie, SelectorOperationSchema } from '../operators/selector';
 import { DataSortOrder } from '../order';
 import {
   BuiltinDataTransform,
@@ -33,7 +33,6 @@ import {
   JitterAxis,
   NormalizeBasis,
   PairMeasureOperationKind,
-  RESERVED_TRANSFORM_KINDS,
   StackOffset,
 } from './constants';
 import { createTransformSchema } from './factory';
@@ -139,10 +138,12 @@ export const SelectTransformSchema = createTransformSchema(BuiltinDataTransform.
   'Keep only representative rows. groupBy defines independent selections; without it the selector runs once across the entire dataset.',
 );
 
-const AnnotateSelectorTieSchema = union([literal(RowSelectorTie.First), literal(RowSelectorTie.Last)])
+/** `annotate` 单行选择器允许的平局策略（仅 `first` / `last`，禁用会返回多行的 `all`） */
+const AnnotateSelectorTieSchema = union([literal(DataSelectorTie.First), literal(DataSelectorTie.Last)])
   .optional()
   .describe('Single-row tie-breaking strategy; default first');
 
+/** 校验 `annotate` 允许使用的内置单行选择器子集（保证至多选中一行） */
 const AnnotateSelectorOperationSchema = discriminatedUnion('kind', [
   BUILTIN_SELECTOR_OPERATION_SCHEMAS.Min.extend({ tie: AnnotateSelectorTieSchema }),
   BUILTIN_SELECTOR_OPERATION_SCHEMAS.Max.extend({ tie: AnnotateSelectorTieSchema }),
@@ -471,7 +472,9 @@ export const SmoothParamsSchema = strictObject({
   x: NonBlankStringSchema.describe('Continuous source field used as the independent x value'),
   y: NonBlankStringSchema.describe('Continuous source field used as the dependent y value'),
   groupBy: GroupBySchema,
-  method: RegressionMethodSchema.optional().describe('Smooth method; default ordinary least-squares linear regression'),
+  method: DataRegressionMethodSchema.optional().describe(
+    'Smooth method; default ordinary least-squares linear regression',
+  ),
   sampleCount: number()
     .int()
     .min(2)
@@ -507,17 +510,20 @@ export const BuiltinTransformSchema = discriminatedUnion('kind', [
   SmoothTransformSchema,
 ]).describe('Built-in data transform operation');
 
+/** 内置变换保留 `kind` 集合，用于拦截自定义变换占用内置名称 */
+const BUILTIN_TRANSFORM_KINDS: ReadonlySet<string> = new Set(Object.values(BuiltinDataTransform));
+
 /** 校验带 JSON 参数的自定义数据变换操作 */
-export const CustomTransformSchema = strictObject({
+export const CustomDataTransformSchema = strictObject({
   kind: createOpenStringSchema(BuiltinDataTransform)
-    .refine(kind => !RESERVED_TRANSFORM_KINDS.has(kind), {
-      message: 'custom transform kind must not collide with a built-in or removed transform kind',
+    .refine(kind => !BUILTIN_TRANSFORM_KINDS.has(kind), {
+      message: 'custom transform kind must not collide with a built-in transform kind',
     })
     .describe('Discriminator: custom transform kind'),
   params: record(string(), JsonValueSchema).describe('JSON object containing custom transform parameters'),
 }).describe('Custom transform operation with JSON parameters');
 
 /** 校验内置或自定义的数据变换声明 */
-export const TransformSchema = union([BuiltinTransformSchema, CustomTransformSchema]).describe(
+export const DataTransformSchema = union([BuiltinTransformSchema, CustomDataTransformSchema]).describe(
   'One row transformation. In summarize, select and annotate, groupBy names the independent group keys. Summarize emits metric rows; select keeps only chosen rows; annotate keeps every row, including unselected ones, and broadcasts metrics or a representative’s value or rank through selectors. Use select.params.selector for a custom row selector; its kind is not a transform kind.',
 );

@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataDeriveIntervalTransform } from '@retikz/data';
 
 import { numericRowsOf } from './numeric-derivation.data';
@@ -19,4 +19,4 @@ export const numericIntervalOperationOf = (values: NumericIntervalValues): IRDat
 });
 /** 执行当前控件对应的真实变换 */
 export const numericIntervalResultOf = (values: NumericIntervalValues): Array<DataRecord> =>
-  applyTransforms(numericIntervalRowsOf(), [numericIntervalOperationOf(values)]).rows;
+  applyDataTransforms(numericIntervalRowsOf(), [numericIntervalOperationOf(values)]).rows;

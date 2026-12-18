@@ -1,13 +1,13 @@
 import {
-  DEFAULT_TRANSFORM_CONTEXT,
-  resolveTransformRegistry,
-  resolveTransformImplementationRegistry,
-  resolveStatisticsReducerImplementationRegistry,
-  resolveRowSelectorImplementationRegistry,
-  resolveRegressionImplementationRegistry,
-  resolveStatisticsReducerRegistry,
-  resolveRowSelectorRegistry,
-  resolveRegressionRegistry,
+  DEFAULT_DATA_TRANSFORM_CONTEXT,
+  resolveDataTransformRegistry,
+  resolveDataTransformImplementationRegistry,
+  resolveDataReducerImplementationRegistry,
+  resolveDataSelectorImplementationRegistry,
+  resolveDataRegressionImplementationRegistry,
+  resolveDataReducerRegistry,
+  resolveDataSelectorRegistry,
+  resolveDataRegressionRegistry,
 } from '@retikz/data';
 import type { FieldModel, IRDataTransform } from '@retikz/data';
 
@@ -54,18 +54,18 @@ export const model: FieldModel = [
 
 /** 在 setup 中准备宿主可复用的语义和实现注册表 */
 export const prepareOptions = () => {
-  const registry = resolveTransformRegistry();
+  const registry = resolveDataTransformRegistry();
   return {
     registry,
     context: {
-      ...DEFAULT_TRANSFORM_CONTEXT,
-      transformImplementationRegistry: resolveTransformImplementationRegistry(registry),
-      statisticsReducerRegistry: resolveStatisticsReducerRegistry(),
-      statisticsReducerImplementationRegistry: resolveStatisticsReducerImplementationRegistry(),
-      rowSelectorRegistry: resolveRowSelectorRegistry(),
-      rowSelectorImplementationRegistry: resolveRowSelectorImplementationRegistry(),
-      regressionRegistry: resolveRegressionRegistry(),
-      regressionImplementationRegistry: resolveRegressionImplementationRegistry(),
+      ...DEFAULT_DATA_TRANSFORM_CONTEXT,
+      dataTransformImplementationRegistry: resolveDataTransformImplementationRegistry(registry),
+      dataReducerRegistry: resolveDataReducerRegistry(),
+      dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(),
+      dataSelectorRegistry: resolveDataSelectorRegistry(),
+      dataSelectorImplementationRegistry: resolveDataSelectorImplementationRegistry(),
+      dataRegressionRegistry: resolveDataRegressionRegistry(),
+      dataRegressionImplementationRegistry: resolveDataRegressionImplementationRegistry(),
     },
   };
 };
@@ -73,7 +73,7 @@ export const prepareOptions = () => {
 /** 操作声明经同一 definition 解析后才交给其异构计算回调，计时不含注册和解析 */
 export const prepareTransform = (operation: IRDataTransform) => {
   const { context } = prepareOptions();
-  const implementation = context.transformImplementationRegistry.get(operation.kind);
+  const implementation = context.dataTransformImplementationRegistry.get(operation.kind);
   if (!implementation) throw new Error('Missing benchmark transform: ' + operation.kind);
   const parsed = implementation.definition.schema.parse(operation);
   return (rows: Parameters<typeof implementation.apply>[0]) => implementation.apply(rows, parsed as never, context);

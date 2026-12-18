@@ -60,7 +60,7 @@ export const sortRowsByField = (
   return entries.sort((a, b) => compareValues(a.value, b.value, order)).map(entry => entry.row);
 };
 
-/** 按 orderBy 稳定排序 rows；未传排序规则时返回浅拷贝 */
+/** 按多字段 `orderBy` 规则稳定排序数据行；未提供规则或行数不足 2 时返回浅拷贝 */
 export const orderRows = (rows: Array<DataRecord>, orderBy?: Array<IRDataOrderBy>): Array<DataRecord> => {
   if (rows.length <= 1 || orderBy === undefined || orderBy.length === 0) return [...rows];
 

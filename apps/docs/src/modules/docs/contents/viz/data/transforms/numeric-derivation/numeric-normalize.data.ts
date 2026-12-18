@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataNormalizeTransform } from '@retikz/data';
 
 import { numericRowsOf, groupFieldsOf } from './numeric-derivation.data';
@@ -19,4 +19,4 @@ export const numericNormalizeOperationOf = (values: NumericNormalizeValues): IRD
 });
 /** 执行当前控件对应的真实变换 */
 export const numericNormalizeResultOf = (values: NumericNormalizeValues): Array<DataRecord> =>
-  applyTransforms(numericNormalizeRowsOf(), [numericNormalizeOperationOf(values)]).rows;
+  applyDataTransforms(numericNormalizeRowsOf(), [numericNormalizeOperationOf(values)]).rows;

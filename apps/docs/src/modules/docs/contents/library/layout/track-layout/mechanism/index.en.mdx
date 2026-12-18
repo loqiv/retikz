@@ -3,7 +3,7 @@ title: Implementation
 description: Understand one-way track solving, width synchronization, and artifact projection
 ---
 
-Read [Usage](/library/layout/track-layout/usage) first. `TrackLayout` registers as a layout-aware composite through <ApiSourceLink label="trackLayoutDefinition" path="packages/library/layout/src/track/composite.ts" startLine={13}>`trackLayoutDefinition`</ApiSourceLink> and runs <ApiSourceLink label="layoutTrack" path="packages/library/layout/src/track/pipeline.ts" startLine={447}>`layoutTrack`</ApiSourceLink> to materialize tracks, probe intrinsic sizes, group lines, freeze horizontal widths, remeasure vertical heights, and replay selected candidates.
+Read [Usage](/library/layout/track-layout/usage) first. `TrackLayout` registers as a layout-aware composite through <ApiSourceLink label="trackLayoutDefinition" path="packages/library/layout/src/track/composite.ts" startLine={14}>`trackLayoutDefinition`</ApiSourceLink> and runs <ApiSourceLink label="layoutTrack" path="packages/library/layout/src/track/pipeline.ts" startLine={455}>`layoutTrack`</ApiSourceLink> to materialize tracks, probe intrinsic sizes, group lines, freeze horizontal widths, remeasure vertical heights, and replay selected candidates.
 
 ## Materializing defaults and sharing the track solver
 

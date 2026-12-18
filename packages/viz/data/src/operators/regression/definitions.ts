@@ -1,68 +1,72 @@
 import { RetikzDataError, RetikzDataErrorCode } from '../../error';
-import { autoRegressionDefinition, autoRegressionImplementation } from './auto';
-import type { AnyRegressionDefinition, AnySynchronousRegressionImplementation, RegressionPair } from './contract';
-import { defineRegression, defineRegressionImplementation } from './contract';
+import type {
+  AnyDataRegressionDefinition,
+  AnyDataRegressionImplementation,
+  DataRegressionModel,
+  DataRegressionPair,
+} from './contract';
+import { defineDataRegression, defineDataRegressionImplementation } from './contract';
 import { assertPositiveDomain, fitPolynomial, linearModel } from './models';
-import type { IRRegressionMethod } from './schema';
-import { BUILTIN_REGRESSION_METHOD_SCHEMAS, BuiltinRegressionMethod } from './schema';
+import type { IRDataRegressionMethod } from './schema';
+import { BUILTIN_REGRESSION_METHOD_SCHEMAS, BuiltinDataRegressionMethod } from './schema';
 
-/** 正自变量方法共用的预测域约束 */
-const assertPositiveExtent = (_operation: IRRegressionMethod, extent: readonly [number, number]): void => {
+/** 要求采样预测区间左端点严格大于 0，供对数回归与幂函数回归共用 */
+const assertPositiveExtent = (_operation: IRDataRegressionMethod, extent: readonly [number, number]): void => {
   if (extent[0] <= 0)
     throw new RetikzDataError('data: regression sampling extent requires positive x values', {
       code: RetikzDataErrorCode.RegressionNotApplicable,
     });
 };
 
-/** 对观测作对数变换；模型预测仍处于原数据空间 */
-const logarithmicPairs = (pairs: ReadonlyArray<RegressionPair>) =>
+/** 对观测点的自变量 `x` 取自然对数以复用线性拟合；模型预测函数仍在原始 `x` 空间求值 */
+const logarithmicPairs = (pairs: ReadonlyArray<DataRegressionPair>) =>
   pairs.map(pair => ({ x: Math.log(pair.x), y: pair.y }));
 
-/** Linear 拟合的纯语义定义 */
-const linearRegressionDefinition = defineRegression({
-  kind: BuiltinRegressionMethod.Linear,
+/** 线性回归（`linear`）语义定义 */
+const linearRegressionDefinition = defineDataRegression({
+  kind: BuiltinDataRegressionMethod.Linear,
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Linear,
 });
 
-/** Linear 的内置计算 */
-const linearRegressionImplementation = defineRegressionImplementation({
+/** 线性回归内置实现：拟合 `y = a + b·x` */
+const linearRegressionImplementation = defineDataRegressionImplementation({
   definition: linearRegressionDefinition,
   fit: (pairs, method) => linearModel(pairs, method, ({ intercept, slope }, x) => intercept + slope * x),
 });
 
-/** Quadratic 拟合的纯语义定义 */
-const quadraticRegressionDefinition = defineRegression({
-  kind: BuiltinRegressionMethod.Quadratic,
+/** 二次多项式回归（`quadratic`）语义定义 */
+const quadraticRegressionDefinition = defineDataRegression({
+  kind: BuiltinDataRegressionMethod.Quadratic,
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Quadratic,
 });
 
-/** Quadratic 的内置计算 */
-const quadraticRegressionImplementation = defineRegressionImplementation({
+/** 二次多项式回归内置实现：按 2 阶多项式最小二乘拟合 */
+const quadraticRegressionImplementation = defineDataRegressionImplementation({
   definition: quadraticRegressionDefinition,
   fit: (pairs, method) => fitPolynomial(pairs, 2, method),
 });
 
-/** Polynomial 拟合的纯语义定义 */
-const polynomialRegressionDefinition = defineRegression({
-  kind: BuiltinRegressionMethod.Polynomial,
+/** 任意阶多项式回归（`polynomial`）语义定义 */
+const polynomialRegressionDefinition = defineDataRegression({
+  kind: BuiltinDataRegressionMethod.Polynomial,
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Polynomial,
 });
 
-/** Polynomial 的内置计算 */
-const polynomialRegressionImplementation = defineRegressionImplementation({
+/** 多项式回归内置实现：按 `method.order` 阶数执行最小二乘拟合 */
+const polynomialRegressionImplementation = defineDataRegressionImplementation({
   definition: polynomialRegressionDefinition,
   fit: (pairs, method) => fitPolynomial(pairs, method.order, method),
 });
 
-/** Logarithmic 拟合的纯语义定义 */
-const logarithmicRegressionDefinition = defineRegression({
-  kind: BuiltinRegressionMethod.Logarithmic,
+/** 对数回归（`logarithmic`）语义定义，要求预测区间 `x > 0` */
+const logarithmicRegressionDefinition = defineDataRegression({
+  kind: BuiltinDataRegressionMethod.Logarithmic,
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Logarithmic,
   assertExtent: assertPositiveExtent,
 });
 
-/** Logarithmic 的内置计算 */
-const logarithmicRegressionImplementation = defineRegressionImplementation({
+/** 对数回归内置实现：校验 `x > 0` 后拟合 `y = a + b·ln(x)` */
+const logarithmicRegressionImplementation = defineDataRegressionImplementation({
   definition: logarithmicRegressionDefinition,
   fit: (pairs, method) => {
     assertPositiveDomain(pairs, method, 'x');
@@ -70,14 +74,14 @@ const logarithmicRegressionImplementation = defineRegressionImplementation({
   },
 });
 
-/** Exponential 拟合的纯语义定义 */
-const exponentialRegressionDefinition = defineRegression({
-  kind: BuiltinRegressionMethod.Exponential,
+/** 指数回归（`exponential`）语义定义 */
+const exponentialRegressionDefinition = defineDataRegression({
+  kind: BuiltinDataRegressionMethod.Exponential,
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Exponential,
 });
 
-/** Exponential 的内置计算 */
-const exponentialRegressionImplementation = defineRegressionImplementation({
+/** 指数回归内置实现：校验 `y > 0` 后对 `ln(y)` 做线性拟合，预测时再取指数还原 */
+const exponentialRegressionImplementation = defineDataRegressionImplementation({
   definition: exponentialRegressionDefinition,
   fit: (pairs, method) => {
     assertPositiveDomain(pairs, method, 'y');
@@ -89,15 +93,15 @@ const exponentialRegressionImplementation = defineRegressionImplementation({
   },
 });
 
-/** Power 拟合的纯语义定义 */
-const powerRegressionDefinition = defineRegression({
-  kind: BuiltinRegressionMethod.Power,
+/** 幂函数回归（`power`）语义定义，要求预测区间 `x > 0` */
+const powerRegressionDefinition = defineDataRegression({
+  kind: BuiltinDataRegressionMethod.Power,
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Power,
   assertExtent: assertPositiveExtent,
 });
 
-/** Power 的内置计算 */
-const powerRegressionImplementation = defineRegressionImplementation({
+/** 幂函数回归内置实现：校验 `x > 0` 且 `y > 0` 后对 `ln(x)` 与 `ln(y)` 做线性拟合，预测时取指数还原 */
+const powerRegressionImplementation = defineDataRegressionImplementation({
   definition: powerRegressionDefinition,
   fit: (pairs, method) => {
     assertPositiveDomain(pairs, method, 'x/y');
@@ -110,8 +114,7 @@ const powerRegressionImplementation = defineRegressionImplementation({
 });
 
 /** 内置回归拟合语义定义列表 */
-export const BUILTIN_REGRESSIONS: ReadonlyArray<AnyRegressionDefinition> = [
-  autoRegressionDefinition,
+export const BUILTIN_DATA_REGRESSIONS: ReadonlyArray<AnyDataRegressionDefinition> = [
   linearRegressionDefinition,
   quadraticRegressionDefinition,
   polynomialRegressionDefinition,
@@ -121,8 +124,9 @@ export const BUILTIN_REGRESSIONS: ReadonlyArray<AnyRegressionDefinition> = [
 ];
 
 /** 内置回归拟合同步计算实现列表 */
-export const BUILTIN_REGRESSION_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousRegressionImplementation> = [
-  autoRegressionImplementation,
+export const BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS: ReadonlyArray<
+  AnyDataRegressionImplementation<DataRegressionModel>
+> = [
   linearRegressionImplementation,
   quadraticRegressionImplementation,
   polynomialRegressionImplementation,

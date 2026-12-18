@@ -4,7 +4,7 @@
 
 ## 范围与真源
 
-- 从 `package.json` `exports` 的根入口、子路径与公开 barrel 建立清单，追到物理声明真源（含嵌套配置、回调、重载与继承契约），不把内部 `export` 当公共 API。
+- 从 `package.json` `exports` 的根入口、子路径与公开 barrel 建立清单，追到物理声明真源（含嵌套配置、回调、重载与继承契约），不把内部 `export` 当公共 API；纯包内使用的符号（未从包公开入口导出）不套本规范的完整 `@template` / `@param` / `@returns` / `@throws` 标签要求，仅按[通用声明注释规范](../../standard/organization/declarations.md#注释与-jsdoc)作简短说明。
 - 先核对签名、实际消费者、默认值应用处与测试，再写语义说明；纯 `ValueOf` / `z.infer` 别名与收窄 re-export 可按[通用声明注释规范](../../standard/organization/declarations.md#注释与-jsdoc)豁免；纯 barrel 不写文件头简介或导出分组注释。
 
 ## 从调用者写起

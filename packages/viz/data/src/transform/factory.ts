@@ -3,12 +3,12 @@ import type { ZodType } from 'zod';
 import { literal, strictObject } from 'zod';
 
 /**
- * 组合变换判别字段与参数契约，内置及扩展共享同一严格外壳
+ * 组合变换的 `kind` 判别字段与参数 Schema，供内置及自定义变换共用同一严格对象外壳
  * @template TKind 变换操作的固定注册名称
  * @template TParamsSchema 参数对象的输入与解析契约
- * @param kind 完整操作的固定名称
- * @param paramsSchema 参数对象的 schema，保留其默认值与校验约束
- * @returns 包含 kind 和必填 params 的严格对象 schema
+ * @param kind 变换操作的固定名称
+ * @param paramsSchema 参数对象的 Schema，保留其默认值与校验约束
+ * @returns 包含 `kind` 和必填 `params` 的严格对象 Schema
  */
 export const createTransformSchema = <
   const TKind extends string,

@@ -7,7 +7,7 @@ description: 使用 @retikz/foundation 的编译期类型工具、内置基础 Z
 
 ## 编译期类型工具
 
-模块 <ApiSourceLink label="src/types.ts" path="packages/kernel/foundation/src/types.ts" startLine={1}>`types.ts`</ApiSourceLink> 全部为纯 TypeScript 编译期类型工具，零运行时开销，共导出 10 个类型：
+模块 <ApiSourceLink label="src/types.ts" path="packages/kernel/foundation/src/types.ts" startLine={1}>`types.ts`</ApiSourceLink> 全部为纯 TypeScript 编译期类型工具，零运行时开销，共导出 11 个类型：
 
 | 类型                                                                                                                                                          | 解决的问题                                                                                                                   |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -21,6 +21,7 @@ description: 使用 @retikz/foundation 的编译期类型工具、内置基础 Z
 | <ApiSourceLink label="RequireExactlyOne" path="packages/kernel/foundation/src/types.ts" startLine={52}>`RequireExactlyOne<T>`</ApiSourceLink>                 | 候选字段中必须且只能传一个，其余自动置为 `never`（公共字段用交叉类型叠加）                                                   |
 | <ApiSourceLink label="NonEmptyReadonlyArray" path="packages/kernel/foundation/src/types.ts" startLine={60}>`NonEmptyReadonlyArray<T>`</ApiSourceLink>         | 至少含一个元素的只读元组 `readonly [T, ...Array<T>]`                                                                         |
 | <ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={63}>`PropertyPath`</ApiSourceLink>                              | 相对根对象的路径 `ReadonlyArray<string \| number>`（配合[属性路径工具](/kernel/packages/foundation/utilities#属性路径工具)） |
+| <ApiSourceLink label="Awaitable" path="packages/kernel/foundation/src/types.ts" startLine={69}>`Awaitable<T>`</ApiSourceLink>                                 | 表示直接返回的值或解析为该值的 Promise：`T \| Promise<T>`                                                                    |
 
 ### 常见用法示例
 
@@ -191,6 +192,12 @@ Foundation 只定义这两份数据结构；具体的阶段名词汇、何时发
       kind: 'type',
       type: 'ReadonlyArray<string \| number>',
       description: '相对根对象的属性路径类型；字符串表示对象键，数字表示数组下标。',
+    },
+    {
+      name: 'Awaitable',
+      kind: 'type',
+      type: 'T | Promise<T>',
+      description: '表示直接返回的值或解析为该值的 Promise。',
     },
     {
       name: 'JsonValueSchema',

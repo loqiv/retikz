@@ -14,33 +14,33 @@ import type {
   IRDataStackTransform,
 } from './types';
 
-/** sort transform 实现：组按字段层级及每层首次出现顺序输出，组内稳定排序，等键保持原序 */
+/** `sort` 变换实现：按分组字段逐层分组，每组内按目标字段稳定排序，等值行保持原输入顺序 */
 export const applySort = (rows: Array<DataRecord>, operation: IRDataSortTransform): Array<DataRecord> =>
   groupRowsByFields(rows, operation.params.groupBy).flatMap(group =>
     sortRowsByField(group.rows, operation.params.field, operation.params.order),
   );
 
-/** 默认堆叠下界 / 上界输出字段名 */
+/** `stack` 变换默认下界输出字段名 */
 export const DEFAULT_START_FIELD = 'y0';
 
-/** stack transform 默认上界输出字段名 */
+/** `stack` 变换默认上界输出字段名 */
 export const DEFAULT_END_FIELD = 'y1';
 
-/** derive-interval 默认输出字段名 */
+/** `derive-interval` 变换默认起点输出字段名 */
 export const DEFAULT_DERIVE_START_FIELD = 'y0';
 
-/** derive-interval transform 默认终点输出字段名 */
+/** `derive-interval` 变换默认终点输出字段名 */
 export const DEFAULT_DERIVE_END_FIELD = 'y1';
 
-/** jitter 默认被扰动字段名：连续数值位置字段 */
+/** `jitter` 变换默认被扰动的 `x` 字段名 */
 export const DEFAULT_JITTER_X_FIELD = 'x';
 
-/** jitter transform 默认 y 轴输出字段名 */
+/** `jitter` 变换默认被扰动的 `y` 字段名 */
 export const DEFAULT_JITTER_Y_FIELD = 'y';
 
 /**
- * 堆叠：每个 x 分组内按系列顺序累加 y，给每行派生 [y0, y1]
- * @description 系列顺序取 groupBy 值的全局出现序；缺 y / 非有限值按 0 计入；normalize offset 拒绝有限负值
+ * `stack` 变换实现：在每个 `x` 分组内按系列顺序累加 `y`，为每行派生起止区间 `[startField, endField]`
+ * @description 系列顺序取 `groupBy` 值的全局首次出现顺序；缺失或非有限值按 `0` 计入；`normalize` 偏移模式遇到有限负值时报错
  */
 export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransform): Array<DataRecord> => {
   const startField = operation.params.startField ?? DEFAULT_START_FIELD;
@@ -134,8 +134,8 @@ export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransf
 };
 
 /**
- * normalize：同组内各行 field / 组总和 -> 组内占比，保持行数
- * @description groupBy 缺省时全行单组；有限负值会报错，缺失 / 非有限值按 0；basis percent 输出 0..100，组和为 0 时输出 0
+ * `normalize` 变换实现：将每行数值除以所在分组总和得到组内占比，保持行数不变
+ * @description 省略 `groupBy` 时以全表为一组；遇到有限负值直接报错，缺失或非有限值按 `0` 计入；组总和为 `0` 时输出 `0`
  */
 export const applyNormalize = (rows: Array<DataRecord>, operation: IRDataNormalizeTransform): Array<DataRecord> => {
   const outField = operation.params.as ?? operation.params.field;
@@ -190,8 +190,8 @@ export const applyNormalize = (rows: Array<DataRecord>, operation: IRDataNormali
 };
 
 /**
- * derive-interval：每行独立算 [start, end]，保持行数
- * @description 两字段模式 startFrom + endFrom 优先；否则 from 模式派生 [baseline, fromValue]
+ * `derive-interval` 变换实现：逐行派生 `[startField, endField]` 区间，保持行数不变
+ * @description 同时提供 `startFrom` 和 `endFrom` 时优先按双端点模式读取；否则按单值模式生成 `[baseline, from]`
  */
 export const applyDeriveInterval = (
   rows: Array<DataRecord>,
@@ -222,9 +222,7 @@ export const applyDeriveInterval = (
   });
 };
 
-/**
- * 确定性 PRNG：mulberry32。seed 相同则输出序列相同，保证 SSR / locator parity
- */
+/** 确定性伪随机数生成器（Mulberry32）：相同 `seed` 产出一致的 `[0, 1)` 序列，保证服务端渲染与客户端结果一致 */
 const mulberry32 = (seed: number): (() => number) => {
   let state = seed | 0;
   return () => {
@@ -237,8 +235,8 @@ const mulberry32 = (seed: number): (() => number) => {
 };
 
 /**
- * jitter：给连续数值位置字段加确定性伪随机偏移，保持行数
- * @description 偏移发生在数据空间 pre-scale；非有限值保留原值，但仍消耗一次随机数保持行序确定性
+ * `jitter` 变换实现：在原始数据空间中为连续数值字段添加确定性伪随机偏移，保持行数不变
+ * @description 非有限值会保留原值，但仍会消耗一次随机数以保证后续各行的偏移确定性
  */
 export const applyJitter = (rows: Array<DataRecord>, operation: IRDataJitterTransform): Array<DataRecord> => {
   const axis = operation.params.axis ?? JitterAxis.X;

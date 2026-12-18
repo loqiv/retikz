@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataTransform } from '@retikz/data';
 
 import { operatorSamplesOf } from '../operator-samples.data';
@@ -34,4 +34,4 @@ export const selectorOutsideRowsOf = (values: SelectorOutsideValues): Array<Data
 
 /** 执行选择变换，返回原始记录与排名字段 */
 export const selectorOutsideResultOf = (values: SelectorOutsideValues): Array<DataRecord> =>
-  applyTransforms(selectorOutsideRowsOf(values), [selectorOutsideOperationOf(values)]).rows;
+  applyDataTransforms(selectorOutsideRowsOf(values), [selectorOutsideOperationOf(values)]).rows;

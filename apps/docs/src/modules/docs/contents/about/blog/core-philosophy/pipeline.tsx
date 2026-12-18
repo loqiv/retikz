@@ -37,7 +37,7 @@ const Demo: FC<PipelineProps> = props => {
         }),
       }}
       frame={{ legendPosition: 'bottom', legendAlign: 'center' }}
-      defaultFlow={{ node: { style: { fill: 'none', stroke: 'none' } } }}
+      defaultFlow={{ node: { style: { fill: 'none', stroke: 'none', textColor: 'currentColor' } } }}
       layout={{ direction: 'right' }}
       routing={{ kind: 'straight' }}
     >

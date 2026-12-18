@@ -1,6 +1,6 @@
 import type { IRNode, IRScope } from '@retikz/core';
-import { defineTransformImplementation } from '@retikz/data';
-import { FieldMeasurementType, defineTransform } from '@retikz/data';
+import { defineDataTransformImplementation } from '@retikz/data';
+import { FieldMeasurementType, defineDataTransform } from '@retikz/data';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { number, strictObject, string, union } from 'zod';
@@ -22,7 +22,7 @@ const SizeChannelTestTransform = {
 } as const;
 
 /** 为每行写入指定派生值，用于验证 transform 输出字段的最终类型推断 */
-const deriveSizeValueTransform = defineTransform({
+const deriveSizeValueTransform = defineDataTransform({
   kind: SizeChannelTestTransform.DeriveValue,
   paramsSchema: strictObject({
     as: NonBlankStringSchema.describe('Output field receiving the derived value'),
@@ -31,7 +31,7 @@ const deriveSizeValueTransform = defineTransform({
   outputModel: operation => ({ kind: 'preserve', outputs: [{ field: operation.params.as }] }),
 });
 
-const deriveSizeValueTransformImplementation = defineTransformImplementation({
+const deriveSizeValueTransformImplementation = defineDataTransformImplementation({
   definition: deriveSizeValueTransform,
   apply: (rows, operation) => rows.map(row => ({ ...row, [operation.params.as]: operation.params.value })),
 });
@@ -412,8 +412,8 @@ describe('size channel 错误输入', () => {
         derivedSizePointSpec(value),
         { d: [{ x: 0, y: 0 }] },
         {
-          definitions: { transforms: [deriveSizeValueTransform] },
-          implementations: { transforms: [deriveSizeValueTransformImplementation] },
+          definitions: { dataTransforms: [deriveSizeValueTransform] },
+          implementations: { dataTransforms: [deriveSizeValueTransformImplementation] },
           ...cartOpts,
         },
       ),

@@ -798,7 +798,7 @@ export type InputPathBoundaryLabel = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinitionLayoutContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={137}>PathDefinitionLayoutContext</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinitionLayoutContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={145}>PathDefinitionLayoutContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -806,17 +806,17 @@ export type InputPathBoundaryLabel = Readonly<{
 
 <ApiTable>
 
-| 成员                            | 类型                                                                                                    | 默认值 | 说明                                            |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------- |
-| `TPath` (泛型)                  | `extends IRPathBase = IRPathBase`                                                                       | —      | —                                               |
-| `readonly layoutBoundaryLabels` | `(input: ReadonlyArray<InputPathBoundaryLabel>) => PathLayoutPart<'labels'>`                            | —      | 在边界支撑点布局标签                            |
-| `readonly layoutHostLabels`     | `(input: InputPathLabel) => PathLayoutPart<'labels'>`                                                   | —      | 按给定采样位置布局宿主标签                      |
-| `readonly layoutStroke`         | `(source?: IRPathBase) => PathLayoutPart<'stroke'> \| null`                                             | —      | 求解当前描边或另一份原始路径，无输出时返回 null |
-| `readonly materializePath`      | `(input?: Readonly<{`<br />`children?: ReadonlyArray<IRStep>;`<br />`}>) => ReadonlyArray<PathCommand>` | —      | 将步骤求解为局部路径命令，不绘制图元            |
-| `readonly path`                 | `PathDefinitionConfig<TPath>`                                                                           | —      | 已解析的路径配置                                |
-| `readonly resolveHostLabel`     | `(label: IRPathLabel) => PathDefinitionLabel`                                                           | —      | 按宿主默认值解析新建的原始标签                  |
-| `readonly round`                | `(value: number) => number`                                                                             | —      | 按宿主精度舍入                                  |
-| `readonly strokeGeometry`       | `PathStrokeGeometry`                                                                                    | —      | 当前描边几何参数                                |
+| 成员                            | 类型                                                                                                    | 默认值 | 说明                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------- |
+| `TPath` (泛型)                  | `extends IRPathBase = IRPathBase`                                                                       | —      | 经路径定义 schema 解析后的路径类型，默认为 `IRPathBase` |
+| `readonly layoutBoundaryLabels` | `(input: ReadonlyArray<InputPathBoundaryLabel>) => PathLayoutPart<'labels'>`                            | —      | 在边界支撑点布局标签                                    |
+| `readonly layoutHostLabels`     | `(input: InputPathLabel) => PathLayoutPart<'labels'>`                                                   | —      | 按给定采样位置布局宿主标签                              |
+| `readonly layoutStroke`         | `(source?: IRPathBase) => PathLayoutPart<'stroke'> \| null`                                             | —      | 求解当前描边或另一份原始路径，无输出时返回 null         |
+| `readonly materializePath`      | `(input?: Readonly<{`<br />`children?: ReadonlyArray<IRStep>;`<br />`}>) => ReadonlyArray<PathCommand>` | —      | 将步骤求解为局部路径命令，不绘制图元                    |
+| `readonly path`                 | `PathDefinitionConfig<TPath>`                                                                           | —      | 已解析的路径配置                                        |
+| `readonly resolveHostLabel`     | `(label: IRPathLabel) => PathDefinitionLabel`                                                           | —      | 按宿主默认值解析新建的原始标签                          |
+| `readonly round`                | `(value: number) => number`                                                                             | —      | 按宿主精度舍入                                          |
+| `readonly strokeGeometry`       | `PathStrokeGeometry`                                                                                    | —      | 当前描边几何参数                                        |
 
 </ApiTable>
 
@@ -845,7 +845,7 @@ export type PathDefinitionLayoutContext<TPath extends IRPathBase = IRPathBase> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinitionEmitContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={156}>PathDefinitionEmitContext</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinitionEmitContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={168}>PathDefinitionEmitContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -853,13 +853,13 @@ export type PathDefinitionLayoutContext<TPath extends IRPathBase = IRPathBase> =
 
 <ApiTable>
 
-| 成员                  | 类型                                                                            | 默认值 | 说明                                         |
-| --------------------- | ------------------------------------------------------------------------------- | ------ | -------------------------------------------- |
-| `TPath` (泛型)        | `extends IRPathBase = IRPathBase`                                               | —      | —                                            |
-| `readonly appearance` | `CompiledPathAppearance`                                                        | —      | 当前宿主绘制外观                             |
-| `readonly emitPart`   | `(part: PathLayoutPart<'stroke' \| 'labels'>) => ReadonlyArray<ScenePrimitive>` | —      | 绘制所选布局中的部件，不能混用其它布局的部件 |
-| `readonly path`       | `PathDefinitionConfig<TPath>`                                                   | —      | 已解析的路径配置                             |
-| `readonly round`      | `(value: number) => number`                                                     | —      | 按宿主精度舍入                               |
+| 成员                  | 类型                                                                            | 默认值 | 说明                                                    |
+| --------------------- | ------------------------------------------------------------------------------- | ------ | ------------------------------------------------------- |
+| `TPath` (泛型)        | `extends IRPathBase = IRPathBase`                                               | —      | 经路径定义 schema 解析后的路径类型，默认为 `IRPathBase` |
+| `readonly appearance` | `CompiledPathAppearance`                                                        | —      | 当前宿主绘制外观                                        |
+| `readonly emitPart`   | `(part: PathLayoutPart<'stroke' \| 'labels'>) => ReadonlyArray<ScenePrimitive>` | —      | 绘制所选布局中的部件，不能混用其它布局的部件            |
+| `readonly path`       | `PathDefinitionConfig<TPath>`                                                   | —      | 已解析的路径配置                                        |
+| `readonly round`      | `(value: number) => number`                                                     | —      | 按宿主精度舍入                                          |
 
 </ApiTable>
 
@@ -880,7 +880,7 @@ export type PathDefinitionEmitContext<TPath extends IRPathBase = IRPathBase> = R
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinitionLayout"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={167}>PathDefinitionLayout</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinitionLayout"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={183}>PathDefinitionLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -888,11 +888,11 @@ export type PathDefinitionEmitContext<TPath extends IRPathBase = IRPathBase> = R
 
 <ApiTable>
 
-| 成员                    | 类型                        | 默认值 | 说明                       |
-| ----------------------- | --------------------------- | ------ | -------------------------- |
-| `TOutputInput` (泛型)   | `—`                         | —      | —                          |
-| `readonly boundsPoints` | `ReadonlyArray<IRPosition>` | —      | 局部坐标中的完整占位点集   |
-| `readonly outputInput`  | `TOutputInput`              | —      | 传给绘制阶段的只读私有数据 |
+| 成员                    | 类型                        | 默认值 | 说明                           |
+| ----------------------- | --------------------------- | ------ | ------------------------------ |
+| `TOutputInput` (泛型)   | `—`                         | —      | 传给绘制阶段的只读私有数据类型 |
+| `readonly boundsPoints` | `ReadonlyArray<IRPosition>` | —      | 局部坐标中的完整占位点集       |
+| `readonly outputInput`  | `TOutputInput`              | —      | 传给绘制阶段的只读私有数据     |
 
 </ApiTable>
 
@@ -911,7 +911,7 @@ export type PathDefinitionLayout<TOutputInput> = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathLayoutPart"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={126}>PathLayoutPart</ApiSourceLink>
+#### <ApiSourceLink label={"PathLayoutPart"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={130}>PathLayoutPart</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -919,11 +919,11 @@ export type PathDefinitionLayout<TOutputInput> = Readonly<{
 
 <ApiTable>
 
-| 成员                     | 类型                           | 默认值 | 说明                     |
-| ------------------------ | ------------------------------ | ------ | ------------------------ |
-| `TKind` (泛型)           | `extends 'stroke' \| 'labels'` | —      | —                        |
-| `__@pathPartBrand@49570` | `TKind`                        | —      | —                        |
-| `readonly boundsPoints`  | `ReadonlyArray<IRPosition>`    | —      | 局部坐标中的完整占位点集 |
+| 成员                     | 类型                           | 默认值 | 说明                                 |
+| ------------------------ | ------------------------------ | ------ | ------------------------------------ |
+| `TKind` (泛型)           | `extends 'stroke' \| 'labels'` | —      | 部件类别（`'stroke'` 或 `'labels'`） |
+| `__@pathPartBrand@49687` | `TKind`                        | —      | —                                    |
+| `readonly boundsPoints`  | `ReadonlyArray<IRPosition>`    | —      | 局部坐标中的完整占位点集             |
 
 </ApiTable>
 
@@ -942,7 +942,7 @@ export type PathLayoutPart<TKind extends 'stroke' | 'labels'> = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathStrokeGeometry"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={133}>PathStrokeGeometry</ApiSourceLink>
+#### <ApiSourceLink label={"PathStrokeGeometry"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={137}>PathStrokeGeometry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1376,7 +1376,7 @@ export type MarkEmitContext = Pick<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinition"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={174}>PathDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinition"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={195}>PathDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1384,14 +1384,14 @@ export type MarkEmitContext = Pick<
 
 <ApiTable>
 
-| 成员                  | 类型                                                                                           | 默认值 | 说明                                     |
-| --------------------- | ---------------------------------------------------------------------------------------------- | ------ | ---------------------------------------- |
-| `TPath` (泛型)        | `extends IRPathBase = IRPathBase`                                                              | —      | —                                        |
-| `TOutputInput` (泛型) | `= undefined`                                                                                  | —      | —                                        |
-| `emit`                | `(context: PathDefinitionEmitContext<TPath>, input: TOutputInput) => Iterable<ScenePrimitive>` | —      | 按所选布局生成局部图元，宿主负责整体变换 |
-| `layout`              | `(context: PathDefinitionLayoutContext<TPath>) => PathDefinitionLayout<TOutputInput> \| null`  | —      | 计算局部边界，返回 null 时不调用绘制阶段 |
-| `name`                | `string`                                                                                       | —      | 非空路径注册名称                         |
-| `schema`              | `ZodType<TPath>`                                                                               | —      | 该路径的完整输入 schema                  |
+| 成员                  | 类型                                                                                           | 默认值 | 说明                                                   |
+| --------------------- | ---------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------ |
+| `TPath` (泛型)        | `extends IRPathBase = IRPathBase`                                                              | —      | 经 schema 解析的路径类型，默认为 `IRPathBase`          |
+| `TOutputInput` (泛型) | `= undefined`                                                                                  | —      | 所选布局传给绘制阶段的私有数据类型，默认为 `undefined` |
+| `emit`                | `(context: PathDefinitionEmitContext<TPath>, input: TOutputInput) => Iterable<ScenePrimitive>` | —      | 按所选布局生成局部图元，宿主负责整体变换               |
+| `layout`              | `(context: PathDefinitionLayoutContext<TPath>) => PathDefinitionLayout<TOutputInput> \| null`  | —      | 计算局部边界，返回 null 时不调用绘制阶段               |
+| `name`                | `string`                                                                                       | —      | 非空路径注册名称                                       |
+| `schema`              | `ZodType<TPath>`                                                                               | —      | 该路径的完整输入 schema                                |
 
 </ApiTable>
 
@@ -1412,7 +1412,7 @@ export type PathDefinition<TPath extends IRPathBase = IRPathBase, TOutputInput =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"definePath"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={202}>definePath</ApiSourceLink>
+#### <ApiSourceLink label={"definePath"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={225}>definePath</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

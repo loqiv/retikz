@@ -1,42 +1,43 @@
 ---
 title: regression · Fitting
-description: Fit prediction models with seven built-in regression methods, including automatic candidate selection and in-sample evaluation.
+description: Fit prediction models with six built-in atomic regression methods, plus automatic candidate selection in smooth and in-sample evaluation.
 ---
 
-**Regression operators** fit finite `(x, y)` pairs into a callable runtime `RegressionModel` with `predict(x)`. Call them directly via `resolveRegression(method).fit(pairs)` or inside the [`smooth`](/viz/data/transforms/trend-sampling) transform via `params.method`.
+**Regression operators** fit finite `(x, y)` pairs into a callable runtime `DataRegressionModel` with `predict(x)`. Atomic methods can be called directly via `resolveDataRegression(method).fit(pairs)` or inside the [`smooth`](/viz/data/transforms/trend-sampling) transform via `params.method` (`smooth` additionally supports `auto` multi-candidate selection).
 
 Each demo plots raw observations in gray and the fitted curve in blue; switch to table mode to compare raw `y` against `fittedY`.
 
-## auto · Automatic selection
+## auto · Automatic selection (`smooth` transform)
 
-When you are unsure which functional form best fits the data, use `auto`. It tries `candidates` in declared order, skips candidates inapplicable to the current observations or prediction extent (for example `logarithmic` when $x \le 0$), scores each fitted model with `evaluateRegression()`, and returns the model with the lowest mean squared error (breaking ties by candidate order).
+When you are unsure which functional form best fits the data, set `method` to `auto` inside the `smooth` transform. It fits atomic `candidates` (concurrently under async executors), skips candidates inapplicable to the current observations or prediction extent (for example `logarithmic` when $x \le 0$), scores each fitted model with `evaluateDataRegression()`, and deterministically selects the lowest-MSE model (breaking ties by candidate declaration order).
 
-| Property     | Type                                  | Description                                                                                               |
-| ------------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `kind`       | `'auto'`                              | Fitting method                                                                                            |
-| `candidates` | `Array<string \| IRRegressionMethod>` | Optional ordered candidates; defaults to `['linear', 'quadratic', 'logarithmic', 'exponential', 'power']` |
+| Property     | Type                                      | Description                                                                                               |
+| ------------ | ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `kind`       | `'auto'`                                  | Fitting method                                                                                            |
+| `candidates` | `Array<string \| IRDataRegressionMethod>` | Optional ordered candidates; defaults to `['linear', 'quadratic', 'logarithmic', 'exponential', 'power']` |
 
 ```ts
-import { resolveRegression } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 
-const pairs = [
+const rows = [
   { x: 1, y: 2.1 },
   { x: 2, y: 4.5 },
   { x: 3, y: 9.2 },
   { x: 4, y: 16.1 },
 ];
 
-const model = resolveRegression({ kind: 'auto' }).fit(pairs);
-model.predict(5); // Predicts using the lowest-MSE applicable candidate
+const { rows: sampled } = applyDataTransforms(rows, [
+  { kind: 'smooth', params: { x: 'x', y: 'y', xAs: 'tx', yAs: 'ty', method: { kind: 'auto' } } },
+]);
 ```
 
-If no candidate is applicable, `auto` throws `RetikzDataError`. Custom registered methods can also be included in `candidates`.
+If no candidate is applicable, `auto` throws `RetikzDataError`. Custom registered atomic methods can also be listed in `candidates` (nested `'auto'` is rejected).
 
 ## linear · Linear
 
 `linear` fits $y = a + bx$ by least squares and requires at least two valid observations with distinct $x$ values.
 
-#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Linear"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={29}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Linear</ApiSourceLink>
+#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Linear"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={33}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Linear</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -76,7 +77,7 @@ Built-in `linear` parameter schema
 
 `quadratic` fits $y=a+bx+cx^2$ by least squares. It can describe curvature or a single turning point. It requires at least three distinct $x$ values. Switch between the tabs below to inspect the parameters and schema constraints.
 
-#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Quadratic"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={29}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Quadratic</ApiSourceLink>
+#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Quadratic"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={33}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Quadratic</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -116,7 +117,7 @@ Built-in `quadratic` parameter schema
 
 `polynomial` fits $y=a_0+a_1x+\cdots+a_dx^d$ by least squares. `order` sets the degree $d$; the observations determine the coefficients. A degree-$d$ fit requires at least $d+1$ distinct $x$ values. Higher degrees can increase fluctuations between observations or outside their range and are not necessarily a better choice. Switch between the tabs below to inspect the parameters and schema constraints.
 
-#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Polynomial"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={29}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Polynomial</ApiSourceLink>
+#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Polynomial"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={33}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Polynomial</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -157,7 +158,7 @@ Built-in `polynomial` parameter schema
 
 `logarithmic` fits $y=a+b\ln x$, which can describe a gradually slowing change. It applies linear least squares after taking the logarithm of $x$ and predicts $y$ in the original space. It requires at least two valid observations with varying $x$. Observed and predicted $x$ values must be positive. Switch between the tabs below to inspect the parameters and schema constraints.
 
-#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Logarithmic"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={29}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Logarithmic</ApiSourceLink>
+#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Logarithmic"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={33}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Logarithmic</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -197,7 +198,7 @@ Built-in `logarithmic` parameter schema
 
 `exponential` fits $y=ae^{bx}$, which can describe proportional growth or decay. It applies linear least squares to the logarithm of $y$, then converts predictions back to the original space. It minimizes error in logarithmic space. It requires at least two valid observations with varying $x$ and positive observed $y$. Switch between the tabs below to inspect the parameters and schema constraints.
 
-#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Exponential"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={29}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Exponential</ApiSourceLink>
+#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Exponential"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={33}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Exponential</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -237,7 +238,7 @@ Built-in `exponential` parameter schema
 
 `power` fits $y=ax^b$ to describe power-law relationships. It applies linear least squares after taking the logarithm of both $x$ and $y$, then converts predictions back to the original space. It minimizes error in logarithmic space. It requires at least two valid observations with varying $x$, positive observed $x$ and $y$, and positive prediction positions. Switch between the tabs below to inspect the parameters and schema constraints.
 
-#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Power"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={29}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Power</ApiSourceLink>
+#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Power"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={33}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Power</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -273,19 +274,19 @@ Built-in `power` parameter schema
   caption="Switch between graph and table to compare the same model’s curve and fittedY; changing the last observation refits the model"
 />
 
-## Model evaluation (`evaluateRegression`)
+## Model evaluation (`evaluateDataRegression`)
 
-Call `evaluateRegression(pairs, model)` to measure in-sample fit directly on the original observations, returning `rSquared` (`null` when all $y$ values are constant) and `meanSquaredError`:
+Call `evaluateDataRegression(pairs, model)` to measure in-sample fit directly on the original observations, returning `rSquared` (`null` when all $y$ values are constant) and `meanSquaredError`:
 
 ```ts
-import { evaluateRegression, resolveRegression } from '@retikz/data';
+import { evaluateDataRegression, resolveDataRegression } from '@retikz/data';
 
 const pairs = [
   { x: 1, y: 2 },
   { x: 2, y: 4.1 },
   { x: 3, y: 5.9 },
 ];
-const model = resolveRegression({ kind: 'linear' }).fit(pairs);
-const score = evaluateRegression(pairs, model);
+const model = resolveDataRegression({ kind: 'linear' }).fit(pairs);
+const score = evaluateDataRegression(pairs, model);
 // { rSquared: 0.999..., meanSquaredError: 0.006... }
 ```

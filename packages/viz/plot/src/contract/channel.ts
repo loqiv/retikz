@@ -1,6 +1,5 @@
 import type { IRNode, IRPath, IRScope, IRShapeValue, IRNodeLabel, IRPathLabel } from '@retikz/core';
 import type {
-  FieldCollector,
   FieldModel,
   FieldMeasurementType,
   DataRecord,
@@ -199,10 +198,12 @@ export const channelField = (channel: IRPlotChannel): string => (typeof channel 
 export const channelScale = (channel: IRPlotChannel): string | undefined =>
   typeof channel === 'string' ? undefined : channel.scale;
 
-/** 字段收集器：把 mark / transform 声明中引用外部数据源的字段加入集合 */
-export type PlotFieldCollector = Pick<FieldCollector, 'addFields'> & {
+/** 字段收集器：把 mark 声明中引用外部数据源的字段加入集合 */
+export type PlotFieldCollector = {
   /** 加入一个字段名；undefined 表示该位置没有字段引用 */
   addField: (field?: string) => void;
+  /** 批量加入多个字段名；其中的 `undefined` 会被自动忽略 */
+  addFields: (...fields: Array<string | undefined>) => void;
   /** 加入编码引用的字段路径，固定属性不经过字段收集器 */
   addChannel: (channel?: IRPlotChannel) => void;
 };
@@ -474,7 +475,7 @@ export const defineScopeChannel = <T extends JsonValue>(
 ): ScopeChannelDefinition<T> => ({ ...definition, kind: ChannelDefinitionKind.Scope });
 
 /**
- * 定义一个 Node 通道（对齐 defineScale / defineCoordinate / defineTransform；保留 resolve / deliver 的输出强类型）
+ * 定义一个 Node 通道（对齐 defineScale / defineCoordinate / defineDataTransform；保留 resolve / deliver 的输出强类型）
  * @template T 通道解析、传递或整层共享的视觉值类型
  * @param definition 通道定义；kind 可省略，返回时固定为对应种类
  * @returns 补充种类判别后的新定义对象；回调保持原引用

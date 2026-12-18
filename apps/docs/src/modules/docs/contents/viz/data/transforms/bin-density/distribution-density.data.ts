@@ -1,4 +1,4 @@
-import { applyTransforms } from '@retikz/data';
+import { applyDataTransforms } from '@retikz/data';
 import type { DataRecord, IRDataDensityTransform } from '@retikz/data';
 
 import { distributionRowsOf } from './bin-density.data';
@@ -22,4 +22,4 @@ export const distributionDensityOperationOf = (values: DistributionDensityValues
 });
 /** 执行当前控件对应的真实变换 */
 export const distributionDensityResultOf = (values: DistributionDensityValues): Array<DataRecord> =>
-  applyTransforms(distributionDensityRowsOf(), [distributionDensityOperationOf(values)]).rows;
+  applyDataTransforms(distributionDensityRowsOf(), [distributionDensityOperationOf(values)]).rows;

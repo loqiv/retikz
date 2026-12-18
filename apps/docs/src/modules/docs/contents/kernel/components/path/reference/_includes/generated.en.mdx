@@ -798,7 +798,7 @@ export type InputPathBoundaryLabel = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinitionLayoutContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={137}>PathDefinitionLayoutContext</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinitionLayoutContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={145}>PathDefinitionLayoutContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -808,7 +808,7 @@ export type InputPathBoundaryLabel = Readonly<{
 
 | Member                          | Type                                                                                                    | Default | Description                                                              |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------ |
-| `TPath` (Type parameter)        | `extends IRPathBase = IRPathBase`                                                                       | —       | —                                                                        |
+| `TPath` (Type parameter)        | `extends IRPathBase = IRPathBase`                                                                       | —       | Path type parsed by the path definition schema; defaults to `IRPathBase` |
 | `readonly layoutBoundaryLabels` | `(input: ReadonlyArray<InputPathBoundaryLabel>) => PathLayoutPart<'labels'>`                            | —       | Lay out labels at boundary support points                                |
 | `readonly layoutHostLabels`     | `(input: InputPathLabel) => PathLayoutPart<'labels'>`                                                   | —       | Lay out host labels at the supplied samples                              |
 | `readonly layoutStroke`         | `(source?: IRPathBase) => PathLayoutPart<'stroke'> \| null`                                             | —       | Lay out the current stroke or a separate source path; null for no output |
@@ -845,7 +845,7 @@ export type PathDefinitionLayoutContext<TPath extends IRPathBase = IRPathBase> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinitionEmitContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={156}>PathDefinitionEmitContext</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinitionEmitContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={168}>PathDefinitionEmitContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -853,13 +853,13 @@ export type PathDefinitionLayoutContext<TPath extends IRPathBase = IRPathBase> =
 
 <ApiTable>
 
-| Member                   | Type                                                                            | Default | Description                       |
-| ------------------------ | ------------------------------------------------------------------------------- | ------- | --------------------------------- |
-| `TPath` (Type parameter) | `extends IRPathBase = IRPathBase`                                               | —       | —                                 |
-| `readonly appearance`    | `CompiledPathAppearance`                                                        | —       | Current host appearance           |
-| `readonly emitPart`      | `(part: PathLayoutPart<'stroke' \| 'labels'>) => ReadonlyArray<ScenePrimitive>` | —       | Emit a part from this layout only |
-| `readonly path`          | `PathDefinitionConfig<TPath>`                                                   | —       | Resolved path configuration       |
-| `readonly round`         | `(value: number) => number`                                                     | —       | Round at host precision           |
+| Member                   | Type                                                                            | Default | Description                                                              |
+| ------------------------ | ------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------ |
+| `TPath` (Type parameter) | `extends IRPathBase = IRPathBase`                                               | —       | Path type parsed by the path definition schema; defaults to `IRPathBase` |
+| `readonly appearance`    | `CompiledPathAppearance`                                                        | —       | Current host appearance                                                  |
+| `readonly emitPart`      | `(part: PathLayoutPart<'stroke' \| 'labels'>) => ReadonlyArray<ScenePrimitive>` | —       | Emit a part from this layout only                                        |
+| `readonly path`          | `PathDefinitionConfig<TPath>`                                                   | —       | Resolved path configuration                                              |
+| `readonly round`         | `(value: number) => number`                                                     | —       | Round at host precision                                                  |
 
 </ApiTable>
 
@@ -880,7 +880,7 @@ export type PathDefinitionEmitContext<TPath extends IRPathBase = IRPathBase> = R
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinitionLayout"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={167}>PathDefinitionLayout</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinitionLayout"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={183}>PathDefinitionLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -888,11 +888,11 @@ export type PathDefinitionEmitContext<TPath extends IRPathBase = IRPathBase> = R
 
 <ApiTable>
 
-| Member                          | Type                        | Default | Description                                     |
-| ------------------------------- | --------------------------- | ------- | ----------------------------------------------- |
-| `TOutputInput` (Type parameter) | `—`                         | —       | —                                               |
-| `readonly boundsPoints`         | `ReadonlyArray<IRPosition>` | —       | Complete allocation points in local coordinates |
-| `readonly outputInput`          | `TOutputInput`              | —       | Private read-only input to the emit stage       |
+| Member                          | Type                        | Default | Description                                           |
+| ------------------------------- | --------------------------- | ------- | ----------------------------------------------------- |
+| `TOutputInput` (Type parameter) | `—`                         | —       | Type of the private read-only input to the emit stage |
+| `readonly boundsPoints`         | `ReadonlyArray<IRPosition>` | —       | Complete allocation points in local coordinates       |
+| `readonly outputInput`          | `TOutputInput`              | —       | Private read-only input to the emit stage             |
 
 </ApiTable>
 
@@ -911,7 +911,7 @@ export type PathDefinitionLayout<TOutputInput> = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathLayoutPart"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={126}>PathLayoutPart</ApiSourceLink>
+#### <ApiSourceLink label={"PathLayoutPart"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={130}>PathLayoutPart</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -921,8 +921,8 @@ export type PathDefinitionLayout<TOutputInput> = Readonly<{
 
 | Member                    | Type                           | Default | Description                                     |
 | ------------------------- | ------------------------------ | ------- | ----------------------------------------------- |
-| `TKind` (Type parameter)  | `extends 'stroke' \| 'labels'` | —       | —                                               |
-| `__@pathPartBrand@106749` | `TKind`                        | —       | —                                               |
+| `TKind` (Type parameter)  | `extends 'stroke' \| 'labels'` | —       | Part kind (`'stroke'` or `'labels'`)            |
+| `__@pathPartBrand@107004` | `TKind`                        | —       | —                                               |
 | `readonly boundsPoints`   | `ReadonlyArray<IRPosition>`    | —       | Complete allocation points in local coordinates |
 
 </ApiTable>
@@ -942,7 +942,7 @@ export type PathLayoutPart<TKind extends 'stroke' | 'labels'> = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathStrokeGeometry"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={133}>PathStrokeGeometry</ApiSourceLink>
+#### <ApiSourceLink label={"PathStrokeGeometry"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={137}>PathStrokeGeometry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1376,7 +1376,7 @@ export type MarkEmitContext = Pick<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinition"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={174}>PathDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinition"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={195}>PathDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1384,14 +1384,14 @@ export type MarkEmitContext = Pick<
 
 <ApiTable>
 
-| Member                          | Type                                                                                           | Default | Description                                                           |
-| ------------------------------- | ---------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------- |
-| `TPath` (Type parameter)        | `extends IRPathBase = IRPathBase`                                                              | —       | —                                                                     |
-| `TOutputInput` (Type parameter) | `= undefined`                                                                                  | —       | —                                                                     |
-| `emit`                          | `(context: PathDefinitionEmitContext<TPath>, input: TOutputInput) => Iterable<ScenePrimitive>` | —       | Emit local primitives from the selection; the host applies transforms |
-| `layout`                        | `(context: PathDefinitionLayoutContext<TPath>) => PathDefinitionLayout<TOutputInput> \| null`  | —       | Compute local bounds; null skips emission                             |
-| `name`                          | `string`                                                                                       | —       | Non-empty path registration name                                      |
-| `schema`                        | `ZodType<TPath>`                                                                               | —       | Complete input schema for this path                                   |
+| Member                          | Type                                                                                           | Default | Description                                                                                |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------ |
+| `TPath` (Type parameter)        | `extends IRPathBase = IRPathBase`                                                              | —       | Path type parsed by the schema; defaults to `IRPathBase`                                   |
+| `TOutputInput` (Type parameter) | `= undefined`                                                                                  | —       | Type of the private input passed from the selected layout to emit; defaults to `undefined` |
+| `emit`                          | `(context: PathDefinitionEmitContext<TPath>, input: TOutputInput) => Iterable<ScenePrimitive>` | —       | Emit local primitives from the selection; the host applies transforms                      |
+| `layout`                        | `(context: PathDefinitionLayoutContext<TPath>) => PathDefinitionLayout<TOutputInput> \| null`  | —       | Compute local bounds; null skips emission                                                  |
+| `name`                          | `string`                                                                                       | —       | Non-empty path registration name                                                           |
+| `schema`                        | `ZodType<TPath>`                                                                               | —       | Complete input schema for this path                                                        |
 
 </ApiTable>
 
@@ -1412,7 +1412,7 @@ export type PathDefinition<TPath extends IRPathBase = IRPathBase, TOutputInput =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"definePath"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={202}>definePath</ApiSourceLink>
+#### <ApiSourceLink label={"definePath"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={225}>definePath</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
