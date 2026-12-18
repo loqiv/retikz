@@ -7,7 +7,7 @@ Across a multi-package codebase, the same generic constraints appear everywhere:
 
 ## Compile-time type utilities
 
-The <ApiSourceLink label="src/types.ts" path="packages/kernel/foundation/src/types.ts" startLine={1}>`types.ts`</ApiSourceLink> module contains zero runtime code and exports 10 pure TypeScript helpers:
+The <ApiSourceLink label="src/types.ts" path="packages/kernel/foundation/src/types.ts" startLine={1}>`types.ts`</ApiSourceLink> module contains zero runtime code and exports 11 pure TypeScript helpers:
 
 | Type                                                                                                                                                          | Problem it solves                                                                                                                                           |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -21,6 +21,7 @@ The <ApiSourceLink label="src/types.ts" path="packages/kernel/foundation/src/typ
 | <ApiSourceLink label="RequireExactlyOne" path="packages/kernel/foundation/src/types.ts" startLine={52}>`RequireExactlyOne<T>`</ApiSourceLink>                 | Requires exactly one candidate key and sets the others to `never` (combine shared fields via `&`)                                                           |
 | <ApiSourceLink label="NonEmptyReadonlyArray" path="packages/kernel/foundation/src/types.ts" startLine={60}>`NonEmptyReadonlyArray<T>`</ApiSourceLink>         | Readonly tuple guaranteed to contain at least one element: `readonly [T, ...Array<T>]`                                                                      |
 | <ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={63}>`PropertyPath`</ApiSourceLink>                              | Root-relative path `ReadonlyArray<string \| number>` (paired with [Property path utilities](/kernel/packages/foundation/utilities#property-path-utilities)) |
+| <ApiSourceLink label="Awaitable" path="packages/kernel/foundation/src/types.ts" startLine={69}>`Awaitable<T>`</ApiSourceLink>                                 | Represents a direct value or a Promise resolving to it: `T \| Promise<T>`                                                                                   |
 
 ### Common patterns
 
@@ -191,6 +192,12 @@ This section summarizes the public type and schema contracts covered on this pag
       kind: 'type',
       type: 'ReadonlyArray<string \| number>',
       description: 'Root-relative path type where strings index objects and numbers index arrays.',
+    },
+    {
+      name: 'Awaitable',
+      kind: 'type',
+      type: 'T | Promise<T>',
+      description: 'Represents a direct value or a Promise resolving to that value.',
     },
     {
       name: 'JsonValueSchema',
