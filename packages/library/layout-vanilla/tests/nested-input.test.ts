@@ -36,13 +36,17 @@ describe('Layout 子项归一化', () => {
   });
 
   it('将嵌套准备好的复合绑定重新定位到 Layout 项 Source 字段', () => {
-    const leafDefinition = {
+    const leafDefinition: typeof gridLayoutDefinition = {
       ...gridLayoutDefinition,
-      compile: (
-        _node: Parameters<typeof gridLayoutDefinition.compile>[0],
-        context: Parameters<typeof gridLayoutDefinition.compile>[1],
-      ) => ({
-        children: [{ type: 'node' as const, position: [0, 0] as [number, number], text: String(context.runtimeInput) }],
+      compose: (_structure, _layout, context) => ({
+        children: [
+          {
+            type: 'node' as const,
+            position: [0, 0] as [number, number],
+            layout: { textWrap: 'nowrap' as const },
+            text: String(context.runtimeInput),
+          },
+        ],
       }),
     };
     const adapter: InputEmbedAdapter<unknown> = {

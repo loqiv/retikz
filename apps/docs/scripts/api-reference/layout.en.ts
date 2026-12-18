@@ -67,7 +67,10 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   动画缓动函数注册表: 'Animation easing registry',
   可动画属性注册表: 'Animatable property registry',
   请求生成的编译附加产物: 'Requested compilation artifacts',
-  编译附加产物成功提交后的通知: 'Notification after compilation artifacts are committed successfully',
+  '编译附加产物成功提交后的通知；需通过 `reconciler={{ shouldCaptureArtifacts: true }}` 显式开启，未开启时不触发':
+    'Fires after artifacts have been committed, only when explicitly enabled with `reconciler={{ shouldCaptureArtifacts: true }}`.',
+  '分层排序值；相同值保持声明顺序，未指定时 `background` 默认为 `0`、`overlay` 默认为 `100`、其余默认为 `10`':
+    'Layer order; ties follow declaration order. Defaults to `0` for `background`, `100` for `overlay` and `10` otherwise.',
   '是否播放动画；由动画模式上下文优先决定，未指定时遵循系统减少动态效果偏好':
     'Whether to play animations; the animation-mode context takes precedence, otherwise an unspecified value follows the system reduced-motion preference',
   'SVG 资源 id 前缀；省略时由 React useId 生成': 'SVG resource ID prefix; generated from React useId when omitted',

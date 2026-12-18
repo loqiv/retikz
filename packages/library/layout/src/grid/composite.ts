@@ -2,7 +2,8 @@ import type { CompositeArtifactOf, CompositeDefinition, CoreDependencyProvider }
 import { defineComposite } from '@retikz/core';
 
 import { LAYOUT_NAMESPACE, LayoutType, createLayoutCompositeProvider } from '../_layout';
-import { compileGridLayout } from './pipeline';
+import { prepareGrid, layoutGrid, composeGrid } from './pipeline';
+import type { GridLayoutOutput, GridStructure } from './pipeline';
 import { GridLayoutArtifactSchema, GridLayoutSchema } from './schema';
 import type { GridLayoutArtifact, IRGridLayout } from './schema';
 
@@ -12,6 +13,8 @@ export type InputGridLayoutConfig = Omit<IRGridLayout, 'namespace' | 'type'>;
 /** 网格布局在核心编译管线中的复合节点定义，关联输入校验模式、编译函数与产物校验模式 */
 export const gridLayoutDefinition: CompositeDefinition<
   IRGridLayout,
+  GridStructure,
+  GridLayoutOutput,
   typeof LAYOUT_NAMESPACE,
   typeof LayoutType.Grid,
   GridLayoutArtifact
@@ -19,7 +22,9 @@ export const gridLayoutDefinition: CompositeDefinition<
   namespace: LAYOUT_NAMESPACE,
   type: LayoutType.Grid,
   schema: GridLayoutSchema,
-  compile: compileGridLayout,
+  prepare: prepareGrid,
+  layout: layoutGrid,
+  compose: composeGrid,
   artifactSchema: GridLayoutArtifactSchema,
 });
 

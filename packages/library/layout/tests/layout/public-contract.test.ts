@@ -4,22 +4,20 @@ import { describe, expect, it } from 'vitest';
 import * as layoutExports from '../../src';
 import {
   LAYOUT_MAX_TRACKS_PER_AXIS,
-  compileFlexLayout,
-  compileTrackLayout,
+  calculateFlexLayout,
+  calculateGridLayout,
   contentRectOf,
-  placeLayoutChild,
-  replayLayoutChildren,
   calculateLayoutAxisSize,
 } from '../../src';
 
 describe('Layout 公共布局组合契约', () => {
   it('公开规范编译器与原子布局助手，不再导出独立流式定位 API', () => {
-    expect(compileFlexLayout).toBeTypeOf('function');
-    expect(compileTrackLayout).toBeTypeOf('function');
+    expect(calculateFlexLayout).toBeTypeOf('function');
+    expect(calculateGridLayout).toBeTypeOf('function');
     expect(contentRectOf).toBeTypeOf('function');
     expect(calculateLayoutAxisSize).toBeTypeOf('function');
-    expect(placeLayoutChild).toBeTypeOf('function');
-    expect(replayLayoutChildren).toBeTypeOf('function');
+    expect(layoutExports).not.toHaveProperty('placeLayoutChild');
+    expect(layoutExports).not.toHaveProperty('replayLayoutChildren');
     expect(LAYOUT_MAX_TRACKS_PER_AXIS).toBe(10_000);
 
     const exportNames = Object.keys(layoutExports);

@@ -1,4 +1,3 @@
-import type { LayoutChildResult } from '@retikz/core';
 import { LayoutAlignmentGuideDimension } from '@retikz/core';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
@@ -6,6 +5,7 @@ import type { LayoutAlignment, LayoutAlignmentWithBaseline } from './constants';
 import { LayoutSpacingKind } from './constants';
 import type { LayoutAxisSpan } from './geometry';
 import { alignedSlotStart, outsetLayoutRect } from './geometry';
+import type { ItemGeometry } from './group';
 import type { LayoutArtifactItemBase, LayoutArtifactRect, LayoutSpacingArtifact } from './schema';
 
 /** 间距计算共享的轴向与交叉轴范围 */
@@ -64,7 +64,7 @@ type LayoutArtifactItemInput = Readonly<{
   /** 父容器为子项分配的最终槽位矩形 */
   slotBounds: BoundsRect;
   /** 子项在最终定位阶段的布局结果 */
-  result: LayoutChildResult;
+  result: ItemGeometry & { visualBounds: BoundsRect };
   /** 将子项内容放置到最终位置的二维平移量 */
   translation: Readonly<{ x: number; y: number }>;
 }>;
@@ -215,7 +215,7 @@ export const translateLayoutRect = (rect: BoundsRect, translation: { x: number; 
  */
 export const alignResolvedLayoutSlot = (
   available: BoundsRect,
-  result: LayoutChildResult,
+  result: Pick<ItemGeometry, 'slotSize'>,
   horizontal: LayoutAlignment,
   vertical: LayoutAlignmentWithBaseline,
 ): BoundsRect => ({

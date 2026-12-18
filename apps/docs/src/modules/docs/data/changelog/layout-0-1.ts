@@ -13,13 +13,10 @@ export const layoutV01: Release = {
       },
       highlights: [
         {
-          label: {
-            zh: '待发布：嵌套测量按依赖裁剪与 Flex 自然值优先查询',
-            en: 'Unreleased: dependency-pruned nested measurement and natural-first Flex queries',
-          },
+          label: { zh: 'BREAKING：分组求解与逐项放置投影', en: 'BREAKING: group solvers and placement projections' },
           content: {
-            zh: 'Flex、Grid 与包装层按实际尺寸依赖裁剪无关探测，避免嵌套布局重复进入子树；同时需要内容基准与自动下限时，Flex 按源顺序改为先查 `intrinsic.natural`，直接消费返回的 `intrinsicMinimum`（`0` 为有效值，缺省时再补查 `intrinsic.minimum`）。诊断兼容性变化：同一项在自然与最小查询下都会失败时，现在优先报告自然查询的失败且试算序号可能变化；最终布局、对齐、IR 与默认值保持不变。',
-            en: 'Flex, Grid, and layout wrappers prune measurements that cannot affect the requested result to avoid redundant nested subtree traversal. When an item needs both a content basis and an automatic minimum, Flex now queries `intrinsic.natural` first in source order and consumes returned `intrinsicMinimum` directly (`0` is valid; absence falls back to `intrinsic.minimum`). Diagnostic compatibility note: when both queries would fail on the same item, the natural failure now surfaces first and probe indices may shift; final layout, alignment, IR, and defaults are unchanged.',
+            zh: '使用 calculateFlexLayout、calculateGridLayout 直接进行数值分配。通过 layoutItemPlacementsKey 读取逐项槽位、实际占位和平移。独立容器改用对应 IR，选中后用 placeChild 放置。移除 compileFlexLayout、compileGridLayout、compileOverlayLayout、compileTrackLayout、LayoutProbeChild、MeasuredLayoutChild、PlacedLayoutChild、requireLayoutProbe、measureLayoutChild、placeLayoutChild 和 replayLayoutChildren；Flex 先查自然值，再按需查询最低值。',
+            en: 'Use calculateFlexLayout and calculateGridLayout for numeric grouping. Read slots, allocations and translations via layoutItemPlacementsKey. Use container IR for standalone layouts and place the selected results with placeChild. Removed compileFlexLayout, compileGridLayout, compileOverlayLayout, compileTrackLayout, LayoutProbeChild, MeasuredLayoutChild, PlacedLayoutChild, requireLayoutProbe, measureLayoutChild, placeLayoutChild and replayLayoutChildren. Flex queries natural size before any necessary minimum.',
           },
         },
         {
@@ -86,8 +83,8 @@ export const layoutV01: Release = {
         {
           label: { zh: '独立能力边界', en: 'Independent capability boundary' },
           content: {
-            zh: 'Layout 只拥有容器排版、约束求解、placement 与 artifact；Core 继续拥有 proposal / probe / replay 和 Scene，算法布局仍在本包边界之外。',
-            en: 'Layout owns container arrangement, constraint solving, placement and artifacts. Core retains proposal, probe, replay, and Scene contracts, while algorithmic graph layout remains out of scope.',
+            zh: 'Layout 只拥有容器排版、约束求解、placement 与 artifact；Core 继续拥有 提案、子布局查询、放置 和 Scene，算法布局仍在本包边界之外。',
+            en: 'Layout owns container arrangement, constraint solving, placement and artifacts. Core retains proposal, child layout, placement, and Scene contracts, while algorithmic graph layout remains out of scope.',
           },
         },
         {
