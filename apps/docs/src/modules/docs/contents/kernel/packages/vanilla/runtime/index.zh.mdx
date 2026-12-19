@@ -93,7 +93,7 @@ try {
 
 ### 核心语义
 
-- **只发布成功帧**：只读属性 `runtime.current` 指向最近一次成功提交的 `ReconcilerResult` 快照，`subscribe()` 回调收到的也是同一个对象，读取编译产物使用 `snapshot.compilation.result`。订阅回调内不要同步再次调用 `replace()` 或 `update()`（同步重入会立即覆写 `current` 并穿插通知其余监听者，导致帧顺序错乱），应把后续提交排到本轮通知结束后。
+- **只发布成功帧**。`runtime.current` 始终指向最近成功提交的快照。订阅回调中同步调用 `replace()` 或 `update()` 会立即更新 `current`，新帧的通知会等当前帧通知完毕后再按提交顺序送达。请用回调参数 `snapshot.compilation.result` 读取正在通知的帧。提交后新增或重新注册的订阅者从下一次提交开始接收通知。取消订阅会跳过尚未交付的通知。
 - **单次生效的配置与绑定**：`replace(source, compile?)` 默认使用构造时的基础编译配置，**不会沿用上一帧的作者嵌入绑定**；显式传入第二个参数 `compile` 也只对本次替换生效。
 - **自定义提交目标**：构造时传入 `createTarget` 后，会话会在首次提交时延迟创建并复用该 `ReconcilerCommitTarget`。仅宿主侧事件处理器或动画状态变化时，调用 `runtime.updateTarget()` 刷新目标并发布新版本，不重新编译场景。
 - **诊断读取**：`runtime.diagnostics()` 返回并清空当前会话累积的 `ReadonlyArray<ReconcilerDiagnostic>`，包括 Vanilla 自身在 `normalize` / `publish` / `subscribe` 阶段捕获的异常与底层协调器诊断。
@@ -145,6 +145,8 @@ try {
   stack.dispose();
 }
 ```
+
+层栈订阅也按提交顺序通知。若借出的图层会话正在准备或提交更新，整栈替换或释放会在移除任何旧图层前失败。等更新结束后再重试。
 
 使用 `LayerStack` 时需要注意三条生命周期约束：
 

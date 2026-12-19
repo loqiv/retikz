@@ -27,6 +27,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
   private weave: WeaveManager<TComposite> | undefined;
   private deferred?: DeferredPreparation;
   private status: ReconcilerStatus = ReconcilerStatus.Idle;
+  private disposing = false;
   /** 输出目标清理是否已成功完成；无清理回调也视为完成，失败时保持 false 以允许重试 */
   private targetDisposed = false;
   /** 已挂载会话等待成功清理的观测记录，清理失败时保留以供重试 */
@@ -222,16 +223,17 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
    * @throws 在准备或提交进行期间调用时抛出 `RetikzReconcilerError`
    */
   dispose(): void {
-    if (this.targetDisposed) return;
+    if (this.disposing || this.targetDisposed) return;
     if (this.status === ReconcilerStatus.Preparing || this.status === ReconcilerStatus.Committing)
       throw this.contractError('Cannot dispose an active update');
+    this.disposing = true;
     this.status = ReconcilerStatus.Disposed;
     this.pendingUnmount ||= this.current !== undefined;
     this.current = undefined;
     this.weave = undefined;
-    this.deferred?.cancel();
-    this.deferred = undefined;
     try {
+      this.deferred?.cancel();
+      this.deferred = undefined;
       this.execution.target?.dispose?.();
       this.targetDisposed = true;
       if (this.pendingUnmount) {
@@ -246,6 +248,8 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
         message: 'Failed to dispose the output target',
         cause,
       });
+    } finally {
+      this.disposing = false;
     }
   }
 
