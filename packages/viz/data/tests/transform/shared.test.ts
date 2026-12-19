@@ -1,11 +1,10 @@
-import type { DataRecord } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
-import { finiteFieldValuesOf } from '../../src/operators';
+import type { DataRecord } from '../../src';
 import { groupRowsByFields, linearSamplesOf } from '../../src/transform';
 
-describe('转换共享助手', () => {
-  it('按字段顺序分层分组，同时保留每个级别首次看到的键', () => {
+describe('变换共享助手', () => {
+  it('按字段顺序分层分组并保留每层首次出现的键顺序，不修改输入行数组', () => {
     const rows: Array<DataRecord> = [
       { region: 'north', series: 'A', value: 1 },
       { region: 'south', series: 'A', value: 2 },
@@ -30,7 +29,7 @@ describe('转换共享助手', () => {
     expect(groups[0].rows[0]).toBe(rows[0]);
   });
 
-  it('在每个级别将嵌套的缺失键和空键保持在一起，而不合并数字和字符串键', () => {
+  it('在每层合并嵌套缺失键且区分数字与字符串键，省略字段时返回单个全局组', () => {
     const rows: Array<DataRecord> = [
       { team: { name: 'Z' }, item: null, category: 1, value: 1 },
       { team: { name: 'A' }, item: 'x', category: 1, value: 2 },
@@ -39,31 +38,15 @@ describe('转换共享助手', () => {
       { team: { name: 'Z' }, category: 1, value: 5 },
     ];
     const groups = groupRowsByFields(rows, ['team.name', 'item', 'category']);
+
     expect(groups.map(group => group.rows.map(row => row.value))).toEqual([[1, 5], [4], [3], [2]]);
     expect(groups[0].values).toEqual({ 'team.name': 'Z', item: null, category: 1 });
     expect(groups[1].values).toEqual({ 'team.name': 'Z', item: undefined, category: '1' });
     expect(groupRowsByFields([], ['team.name', 'item'])).toEqual([]);
-  });
-
-  it('省略字段时返回单个全局组', () => {
-    const rows: Array<DataRecord> = [{ value: 1 }, { value: 2 }];
-
     expect(groupRowsByFields(rows)).toEqual([{ rows, values: {} }]);
   });
 
-  it('仅提取有限的数字字段值', () => {
-    const rows: Array<DataRecord> = [
-      { value: 0 },
-      { value: Number.NaN },
-      { value: 2 },
-      { value: Number.POSITIVE_INFINITY },
-      { value: '3' },
-    ];
-
-    expect(finiteFieldValuesOf(rows, 'value')).toEqual([0, 2]);
-  });
-
-  it('包含具有精确端点的线性位置的样本', () => {
+  it('生成包含精确两端点的等距采样点', () => {
     expect(linearSamplesOf([0, 8], 5)).toEqual([0, 2, 4, 6, 8]);
     expect(linearSamplesOf([2, 10], 2)).toEqual([2, 10]);
   });

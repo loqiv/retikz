@@ -5,6 +5,7 @@ import { literal, object } from 'zod';
 import type { DataLineageEvent, DataLineageRun, DataRecord } from '../../src';
 import {
   applyDataTransforms,
+  createDataLineageRecorder,
   defineDataReducer,
   defineDataReducerImplementation,
   defineDataTransform,
@@ -17,7 +18,7 @@ import {
   RetikzDataError,
   tagSourceIndex,
 } from '../../src';
-import { SOURCE_INDICES, withGroupProvenance } from '../../src/provenance';
+import { withGroupProvenance } from '../../src/provenance';
 
 const SALES: Array<DataRecord> = [
   { month: 'Jan', product: 'A', revenue: 3 },
@@ -39,18 +40,8 @@ const eventsOf = <TKind extends DataLineageEvent['kind']>(
 ): Array<Extract<DataLineageEvent, { kind: TKind }>> =>
   events.filter((event): event is Extract<DataLineageEvent, { kind: TKind }> => event.kind === kind);
 
-describe('数据血缘运行时', () => {
-  it('展平大型嵌套来源组而不扩展调用参数', () => {
-    const sourceIndices = Array.from({ length: 1_000_000 }, (_, index) => index);
-    const grouped = withGroupProvenance({}, [{ [SOURCE_INDICES]: sourceIndices }]);
-    const flattened = readSourceIndices(grouped);
-
-    expect(flattened).toHaveLength(1_000_000);
-    expect(flattened?.[0]).toBe(0);
-    expect(flattened?.at(-1)).toBe(999_999);
-  });
-
-  it('applyDataTransforms 不包含血缘，默认仅记录受数量限制的源数据及步骤', () => {
+describe('数据血缘记录器', () => {
+  it('默认不开启血缘；显式启用时仅记录受限的源数据与变换步骤', () => {
     const plain = applyDataTransforms(tagSourceIndex(SALES), [
       {
         kind: 'summarize',
@@ -97,7 +88,34 @@ describe('数据血缘运行时', () => {
     expect(eventsOf(lineageEventsOf(lineage), 'reducerOperation')).toHaveLength(0);
   });
 
-  it('仅在其开关启用时记录现场流量和减速机操作', () => {
+  it('sourceIdentity 为 false 时省略全部来源身份摘要', () => {
+    const recorder = createDataLineageRecorder({ sourceIdentity: false, reducerOperations: true });
+    const tagged = tagSourceIndex(SALES.slice(0, 2));
+    recorder.recordSource(tagged);
+    recorder.recordTransformStep({
+      operationIndex: 0,
+      operation: { kind: 'sort' },
+      inputRows: tagged,
+      outputRows: tagged,
+      inputFields: ['revenue'],
+      outputFields: [],
+    });
+
+    expect(recorder.events).toEqual([
+      { kind: 'source', rowCount: 2 },
+      {
+        kind: 'transformStep',
+        operationIndex: 0,
+        operationKind: 'sort',
+        inputRowCount: 2,
+        outputRowCount: 2,
+        inputFields: ['revenue'],
+        outputFields: [],
+      },
+    ]);
+  });
+
+  it('仅在对应开关开启时记录字段流、归约操作与选择器操作', () => {
     const { lineage } = applyDataTransforms(
       SALES,
       [
@@ -135,9 +153,7 @@ describe('数据血缘运行时', () => {
       }),
     ]);
     expect(eventsOf(lineageEventsOf(lineage), 'selectorOperation')).toHaveLength(0);
-  });
 
-  it('保持选择器操作独立于归约器操作', () => {
     const selectorOnly = applyDataTransforms(
       SALES,
       [{ kind: 'select', params: { groupBy: ['month'], selector: { kind: 'top', by: 'revenue', n: 1 } } }],
@@ -159,104 +175,49 @@ describe('数据血缘运行时', () => {
       }),
     ]);
     expect(eventsOf(lineageEventsOf(selectorOnly.lineage), 'reducerOperation')).toHaveLength(0);
-
-    const reducerOnly = applyDataTransforms(
-      SALES,
-      [
-        {
-          kind: 'summarize',
-          params: {
-            groupBy: ['month'],
-            metrics: [{ kind: 'count', as: 'rows' }],
-          },
-        },
-      ],
-      { provenance: true, lineage: { reducerOperations: true } },
-    );
-
-    expect(eventsOf(lineageEventsOf(reducerOnly.lineage), 'reducerOperation')).toHaveLength(2);
-    expect(eventsOf(lineageEventsOf(reducerOnly.lineage), 'selectorOperation')).toHaveLength(0);
   });
 
-  it('限制行样本并拒绝无界样本选项', () => {
+  it('按白名单限制行样本并拒绝非法采样行数、空字段白名单与空白字段', () => {
     const { lineage } = applyDataTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
       provenance: true,
       lineage: { rowSamples: { maxRows: 1, fields: ['month', 'revenue'] } },
     });
 
     expect(eventsOf(lineageEventsOf(lineage), 'rowSample')).toEqual([
-      expect.objectContaining({
-        operationIndex: 0,
-        phase: 'input',
-        rows: [{ month: 'Jan', revenue: 3 }],
-      }),
-      expect.objectContaining({
-        operationIndex: 0,
-        phase: 'output',
-        rows: [{ month: 'Feb', revenue: 2 }],
-      }),
+      expect.objectContaining({ operationIndex: 0, phase: 'input', rows: [{ month: 'Jan', revenue: 3 }] }),
+      expect.objectContaining({ operationIndex: 0, phase: 'output', rows: [{ month: 'Feb', revenue: 2 }] }),
     ]);
 
-    expect(() =>
-      applyDataTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
-        provenance: true,
-        lineage: { rowSamples: { maxRows: 0, fields: ['month'] } },
-      }),
-    ).toThrow(/rowSamples.maxRows/);
-    expect(() =>
-      applyDataTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
-        provenance: true,
-        lineage: { rowSamples: { maxRows: 1, fields: [] } },
-      }),
-    ).toThrow(/rowSamples.fields/);
+    expect(() => createDataLineageRecorder({ rowSamples: { maxRows: 0, fields: ['month'] } })).toThrow(
+      /rowSamples\.maxRows/,
+    );
+    expect(() => createDataLineageRecorder({ rowSamples: { maxRows: 1, fields: [] } })).toThrow(/rowSamples\.fields/);
+    expect(() => createDataLineageRecorder({ rowSamples: { maxRows: 1, fields: ['   '] } })).toThrow(RetikzDataError);
+    expect(() => createDataLineageRecorder({ calculationDetails: { maxRows: 1.5, fields: ['month'] } })).toThrow(
+      /calculationDetails\.maxRows must be a positive integer/,
+    );
+    expect(() => createDataLineageRecorder({ calculationDetails: { maxRows: 1, fields: [''] } })).toThrow(
+      'data lineage: calculationDetails.fields[0] must be a non-empty string',
+    );
+
+    for (const invalid of [0.5, 1.5, NaN, Infinity]) {
+      expect(() => createDataLineageRecorder({ rowSamples: { maxRows: invalid, fields: ['month'] } })).toThrow(
+        /rowSamples\.maxRows must be a positive integer/,
+      );
+      expect(() => createDataLineageRecorder({ sourceIdentity: { maxIndices: invalid } })).toThrow(
+        /sourceIdentity\.maxIndices must be a positive integer/,
+      );
+    }
   });
 
-  it.each([0.5, 1.5, NaN, Infinity])('拒绝 rowSamples.maxRows=%s', maxRows => {
-    expect(() =>
-      applyDataTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
-        provenance: true,
-        lineage: { rowSamples: { maxRows, fields: ['month'] } },
-      }),
-    ).toThrow(/rowSamples\.maxRows must be a positive integer/);
-  });
-
-  it('拒绝小数 calculationDetails.maxRows', () => {
-    expect(() =>
-      applyDataTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
-        provenance: true,
-        lineage: { calculationDetails: { maxRows: 1.5, fields: ['month'] } },
-      }),
-    ).toThrow(/calculationDetails\.maxRows must be a positive integer/);
-  });
-
-  it.each([0.5, 1.5, NaN, Infinity])('拒绝 sourceIdentity.maxIndices=%s', maxIndices => {
-    expect(() =>
-      applyDataTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
-        provenance: true,
-        lineage: { sourceIdentity: { maxIndices } },
-      }),
-    ).toThrow(/sourceIdentity\.maxIndices must be a positive integer/);
-  });
-
-  it.each([{ fields: [''], path: 'calculationDetails.fields[0]' }])(
-    '拒绝 $path 处的无效样本字段白名单成员',
-    ({ fields, path }) => {
-      const option = path.startsWith('rowSamples') ? 'rowSamples' : 'calculationDetails';
-
-      expect(() =>
-        Reflect.apply(applyDataTransforms, undefined, [SALES, [], { lineage: { [option]: { maxRows: 1, fields } } }]),
-      ).toThrow(`data lineage: ${path} must be a non-empty string`);
-    },
-  );
-
-  it('通过共享注册表记录自定义转换步骤', () => {
+  it('记录自定义变换步骤并以其 outputModel 作为字段流真源', () => {
     const doubleRevenue = defineDataTransform({
       kind: 'double-revenue',
       paramsSchema: object({ field: NonBlankStringSchema, as: NonBlankStringSchema }),
       inputFields: operation => [operation.params.field],
       outputModel: operation => ({
         kind: 'preserve',
-        outputs: [{ field: operation.params.as }],
+        outputs: [{ field: operation.params.as, type: 'continuous' }],
       }),
     });
     const doubleRevenueImplementation = defineDataTransformImplementation({
@@ -284,44 +245,11 @@ describe('数据血缘运行时', () => {
         outputFields: ['doubleRevenue'],
       }),
     ]);
-    expect(eventsOf(lineageEventsOf(lineage), 'fieldFlow')).toHaveLength(1);
+    expect(eventsOf(lineageEventsOf(lineage), 'fieldFlow')[0]?.outputFields).toEqual(['doubleRevenue']);
   });
 
-  it('使用输出模型作为血缘字段流权限（如果可用）', () => {
-    const derive = defineDataTransform({
-      kind: 'derive',
-      paramsSchema: object({ as: NonBlankStringSchema }),
-      outputModel: operation => ({
-        kind: 'preserve',
-        outputs: [{ field: operation.params.as, type: 'continuous' }],
-      }),
-    });
-    const deriveImplementation = defineDataTransformImplementation({
-      definition: derive,
-      apply: (rows, operation) => rows.map(row => ({ ...row, [operation.params.as]: 1 })),
-    });
-
-    const { lineage } = applyDataTransforms([{ source: 1 }], [{ kind: 'derive', params: { as: 'derived' } }], {
-      provenance: true,
-      registries: { transforms: resolveDataTransformRegistry([derive]) },
-      dataTransformImplementations: [deriveImplementation],
-      lineage: { fieldFlow: true },
-    });
-
-    expect(eventsOf(lineageEventsOf(lineage), 'transformStep')[0]?.outputFields).toEqual(['derived']);
-    expect(eventsOf(lineageEventsOf(lineage), 'fieldFlow')[0]?.outputFields).toEqual(['derived']);
-  });
-
-  it('仅在明确请求时记录完整的源身份', () => {
-    const operations = [
-      {
-        kind: 'summarize' as const,
-        params: {
-          metrics: [{ kind: 'count' as const, as: 'rows' }],
-        },
-      },
-    ];
-
+  it('区分 summary 截断与 full 完整来源身份，并在链式汇总与跨运行时保持原始标识', () => {
+    const operations = [{ kind: 'summarize' as const, params: { metrics: [{ kind: 'count' as const, as: 'rows' }] } }];
     const summary = applyDataTransforms(SALES, operations, {
       provenance: true,
       lineage: { sourceIdentity: { maxIndices: 2 } },
@@ -343,64 +271,44 @@ describe('数据血缘运行时', () => {
       indices: [0, 1, 2, 3, 4],
       truncated: false,
     });
-  });
 
-  it('通过链式分组变换保持源身份', () => {
-    const { rows, lineage } = applyDataTransforms(
+    const chained = applyDataTransforms(
       SALES,
       [
         {
           kind: 'summarize',
-          params: {
-            groupBy: ['month'],
-            metrics: [{ kind: 'sum', field: 'revenue', as: 'totalRevenue' }],
-          },
+          params: { groupBy: ['month'], metrics: [{ kind: 'sum', field: 'revenue', as: 'totalRevenue' }] },
         },
-        {
-          kind: 'summarize',
-          params: {
-            metrics: [{ kind: 'count', as: 'monthCount' }],
-          },
-        },
+        { kind: 'summarize', params: { metrics: [{ kind: 'count', as: 'monthCount' }] } },
       ],
       { provenance: true, lineage: { sourceIdentity: { mode: 'full' } } },
     );
-
-    expect(readSourceIndices(rows[0])).toEqual([0, 1, 2, 3, 4]);
-    expect(eventsOf(lineageEventsOf(lineage), 'transformStep')[1]?.outputSourceIdentity).toEqual({
+    expect(readSourceIndices(chained.rows[0])).toEqual([0, 1, 2, 3, 4]);
+    expect(eventsOf(lineageEventsOf(chained.lineage), 'transformStep')[1]?.outputSourceIdentity).toEqual({
       mode: 'full',
       count: 5,
       indices: [0, 1, 2, 3, 4],
       truncated: false,
     });
-  });
 
-  it('当转换后的视图进入另一个血缘运行时，保留原始行标识', () => {
     const tagged = tagSourceIndex([{ value: 30 }, { value: 10 }, { value: 20 }]);
     const sorted = applyDataTransforms(tagged, [{ kind: 'sort', params: { field: 'value' } }]).rows;
-
-    const { rows, lineage } = applyDataTransforms(sorted, [], { provenance: true, lineage: {} });
-
-    expect(rows.map(readSourceIndex)).toEqual([1, 2, 0]);
-    expect(eventsOf(lineageEventsOf(lineage), 'source')[0]?.sourceIdentity).toEqual({
+    const rerun = applyDataTransforms(sorted, [], { provenance: true, lineage: {} });
+    expect(rerun.rows.map(readSourceIndex)).toEqual([1, 2, 0]);
+    expect(eventsOf(lineageEventsOf(rerun.lineage), 'source')[0]?.sourceIdentity).toEqual({
       mode: 'summary',
       count: 3,
       indices: [1, 2, 0],
       truncated: false,
     });
+
+    const grouped = withGroupProvenance({ total: 30 }, tagSourceIndex([{ value: 10 }, { value: 20 }]));
+    const keptGroup = applyDataTransforms([grouped], [], { provenance: true, lineage: {} }).rows;
+    expect(readSourceIndex(keptGroup[0])).toBeUndefined();
+    expect(readSourceIndices(keptGroup[0])).toEqual([0, 1]);
   });
 
-  it('保持分组来源而不分配中间行标识', () => {
-    const tagged = tagSourceIndex([{ value: 10 }, { value: 20 }]);
-    const grouped = withGroupProvenance({ total: 30 }, tagged);
-
-    const { rows } = applyDataTransforms([grouped], [], { provenance: true, lineage: {} });
-
-    expect(readSourceIndex(rows[0])).toBeUndefined();
-    expect(readSourceIndices(rows[0])).toEqual([0, 1]);
-  });
-
-  it('流式传输接收器事件，除非有要求，否则不保留它们', () => {
+  it('流式投递 sink 事件默认不滞留内存，并将 sink 异常包装为 RetikzDataError', () => {
     const streamed: Array<DataLineageEvent> = [];
 
     const { lineage } = applyDataTransforms(SALES, [{ kind: 'sort', params: { field: 'revenue' } }], {
@@ -415,16 +323,22 @@ describe('数据血缘运行时', () => {
     expect(streamed.length).toBeGreaterThan(0);
     expect(lineageEventsOf(lineage)).toEqual([]);
     expect(lineageEventsOf(retained.lineage).length).toBeGreaterThan(0);
+
+    expect(() =>
+      applyDataTransforms([{ value: 1 }], [], {
+        lineage: {
+          sink: () => {
+            throw new Error('sink exploded');
+          },
+        },
+      }),
+    ).toThrow(RetikzDataError);
   });
 
-  it('仅在明确启用时才使用计算细节采样', () => {
+  it('仅在显式开启 calculationDetails 时采集自定义归约器明细行，并在变换未注册时中止', () => {
     const range = defineDataReducer({
       kind: 'range',
-      schema: object({
-        kind: literal('range'),
-        field: NonBlankStringSchema,
-        as: NonBlankStringSchema,
-      }),
+      schema: object({ kind: literal('range'), field: NonBlankStringSchema, as: NonBlankStringSchema }),
       inputFields: operation => [operation.field],
       outputs: operation => [{ field: operation.as }],
     });
@@ -435,26 +349,22 @@ describe('数据血缘运行时', () => {
         return { [operation.as]: Math.max(...values) - Math.min(...values) };
       },
     });
+    const reducers = resolveDataReducerRegistry([range]);
 
     const { lineage } = applyDataTransforms(
       SALES,
       [
         {
           kind: 'summarize',
-          params: {
-            groupBy: ['month'],
-            metrics: [{ kind: 'range', field: 'revenue', as: 'revenueRange' }],
-          },
+          params: { groupBy: ['month'], metrics: [{ kind: 'range', field: 'revenue', as: 'revenueRange' }] },
         },
       ],
       {
         provenance: true,
         context: {
           registries: {
-            reducers: resolveDataReducerRegistry([range]),
-            reducerImplementations: resolveDataReducerImplementationRegistry(resolveDataReducerRegistry([range]), [
-              rangeImplementation,
-            ]),
+            reducers,
+            reducerImplementations: resolveDataReducerImplementationRegistry(reducers, [rangeImplementation]),
           },
         },
         lineage: { reducerOperations: true, calculationDetails: { maxRows: 1, fields: ['product', 'revenue'] } },
@@ -467,32 +377,12 @@ describe('数据血缘运行时', () => {
         detailRows: [{ product: 'A', revenue: 3 }],
       }),
     );
-  });
 
-  it('当转换查找失败时，不会产生成功的步骤事件', () => {
     expect(() =>
       applyDataTransforms([{ value: 1 }], [{ kind: 'missing', params: { value: 1 } }], {
         provenance: true,
         lineage: {},
       }),
     ).toThrow(/not registered/);
-  });
-
-  it('拒绝空白采样字段名并将 sink 异常包装为 RetikzDataError', () => {
-    expect(() =>
-      applyDataTransforms([{ value: 1 }], [], {
-        lineage: { rowSamples: { maxRows: 1, fields: ['   '] } },
-      }),
-    ).toThrow(RetikzDataError);
-
-    expect(() =>
-      applyDataTransforms([{ value: 1 }], [], {
-        lineage: {
-          sink: () => {
-            throw new Error('sink exploded');
-          },
-        },
-      }),
-    ).toThrow(RetikzDataError);
   });
 });

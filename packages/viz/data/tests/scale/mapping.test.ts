@@ -339,4 +339,26 @@ describe('宿主无关的值映射', () => {
     expect(rebuiltBand?.domain).toEqual(['x', 'y', 'z', 'w']);
     expect(rebuiltBand?.bandwidth).toBe(25);
   });
+
+  it('支持 ordinal 步长索引并拒绝发散非单调域与非法颜色范围', () => {
+    const stepped = resolveScale({
+      type: 'ordinal',
+      domain: ['a', 'b', 'c'],
+      range: [10, 20, 30, 40],
+      params: { step: 2, offset: 1 },
+    });
+    expect([stepped.map('a'), stepped.map('b'), stepped.map('c')]).toEqual([20, 40, 20]);
+
+    expect(() => resolveScale({ type: 'diverging', domain: [10, 5, 0], range: ['#000', '#888', '#fff'] })).toThrow(
+      RetikzDataError,
+    );
+    expect(() =>
+      resolveScale({
+        type: 'linear',
+        domain: [0, 1],
+        range: ['#000', '#888', '#fff'],
+        params: { interpolation: 'color' },
+      }),
+    ).toThrow(RetikzDataError);
+  });
 });
