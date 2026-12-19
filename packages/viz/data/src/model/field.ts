@@ -10,12 +10,12 @@ import type { IRDataModel } from './schema';
 export const physicalFieldPathOf = (field: string, mapping?: FieldSourcePathMap): string =>
   mapping !== undefined && Object.hasOwn(mapping, field) ? mapping[field] : field;
 
-/** 按拆分后的属性名数组逐层读取嵌套对象字段，任一层缺失或非对象时返回 `undefined` */
+/** 按拆分后的属性名数组逐层读取嵌套对象自有字段，任一层缺失或非对象时返回 `undefined` */
 const readPathSegments = (row: DataRecord, segments: Array<string>): unknown => {
   let current: unknown = row;
 
   for (const key of segments) {
-    if (current === null || typeof current !== 'object') return undefined;
+    if (current === null || typeof current !== 'object' || !Object.hasOwn(current, key)) return undefined;
     current = (current as Record<string, unknown>)[key];
   }
 
@@ -24,17 +24,17 @@ const readPathSegments = (row: DataRecord, segments: Array<string>): unknown => 
 
 /**
  * 按点分路径从数据行中读取字段值
- * @description 优先匹配行顶层的精确同名键（兼容已扁平化写入的 `user.age` 字段），未命中时再按 `.` 分段逐层下钻
+ * @description 优先匹配行顶层的精确同名自有键（兼容已扁平化写入的 `user.age` 字段），未命中时再按 `.` 分段逐层下钻
  * @param row 目标数据行
  * @param path 字段名或点分路径（如 `'customer.city'`）
  * @returns 读取到的字段值；路径中任意一级缺失时返回 `undefined`
  */
 export const readFieldPath = (row: DataRecord, path: string): unknown =>
-  Object.prototype.hasOwnProperty.call(row, path) ? row[path] : readPathSegments(row, path.split('.'));
+  Object.hasOwn(row, path) ? row[path] : readPathSegments(row, path.split('.'));
 
-/** ⚡为同一批行准备读取函数，保留带点字面键优先的路径语义 */
+/** ⚡为同一批行准备读取函数，保留带点字面键优先且仅读自有属性的路径语义 */
 export const prepareFieldReader = (path: string): ((row: DataRecord) => unknown) => {
-  if (!path.includes('.')) return row => row[path];
+  if (!path.includes('.')) return row => (Object.hasOwn(row, path) ? row[path] : undefined);
   const segments = path.split('.');
   return row => (Object.hasOwn(row, path) ? row[path] : readPathSegments(row, segments));
 };
@@ -97,10 +97,11 @@ const classifyFieldType = (value: unknown): FieldMeasurementType | undefined => 
 export const inferFieldType = (rows: Array<DataRecord>, path: string): FieldMeasurementType => {
   const observedTypes = new Set<FieldMeasurementType>();
   let sampleCount = 0;
+  const read = prepareFieldReader(path);
   const scanLimit = Math.min(rows.length, MAX_SCAN_ROWS);
 
   for (let index = 0; index < scanLimit && sampleCount < MAX_SAMPLE_VALUES; index++) {
-    const value = readFieldPath(rows[index], path);
+    const value = read(rows[index]);
     if (value === null || value === undefined) continue;
 
     const type = classifyFieldType(value);

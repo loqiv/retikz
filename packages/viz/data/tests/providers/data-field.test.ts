@@ -13,11 +13,13 @@ import {
 } from '../../src';
 
 describe('数据字段运行时', () => {
-  it('在嵌套路径之前解析精确的点键', () => {
+  it('在嵌套路径之前解析精确的点键且不命中原型链属性', () => {
     const row: DataRecord = { 'user.age': 42, user: { age: 12 } };
 
     expect(readFieldPath(row, 'user.age')).toBe(42);
     expect(readFieldPath({ user: { age: 12 } }, 'user.age')).toBe(12);
+    expect(readFieldPath({ user: {} }, 'toString')).toBeUndefined();
+    expect(readFieldPath({ user: {} }, 'user.constructor')).toBeUndefined();
   });
 
   it('将逻辑字段映射到物理路径，同时规范化行', () => {

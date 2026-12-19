@@ -1,4 +1,3 @@
-export * from '../_shared';
 export * from './aggregation';
 export * from './constants';
 export * from './contract';

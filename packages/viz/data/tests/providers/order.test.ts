@@ -38,6 +38,7 @@ describe('类别顺序', () => {
     expect(resolveCategoryDomain([2, '2'], 'descending')).toEqual(['2', 2]);
     expect(resolveCategoryDomain(['B', 'A', 'B'], undefined)).toEqual(['B', 'A']);
     expect(resolveCategoryDomain(['B', 'A'], ['C', 'A'])).toEqual(['C', 'A', 'B']);
+    expect(resolveCategoryDomain(['C', 'A'], ['A', 'B', 'A'])).toEqual(['A', 'B', 'C']);
     expect(resolveCategoryDomain([], ['C'])).toEqual(['C']);
   });
 

@@ -172,6 +172,28 @@ describe('宿主无关的值映射', () => {
     expect(diverging.map(6)).toBe('1');
   });
 
+  it('显式 scheme 优先于 defaultRange，且未注册 scheme 明确抛错', () => {
+    const interpolators = new Map([['custom', (fraction: number) => `interp:${fraction}`]]);
+    const withDefaultRange = resolveScale(
+      { type: 'sequential', domain: [0, 10], params: { scheme: 'custom' } },
+      { values: [], defaultRange: ['#000', '#fff'], interpolators },
+    );
+    expect(withDefaultRange.map(5)).toBe('interp:0.5');
+
+    const withExplicitRange = resolveScale(
+      { type: 'sequential', domain: [0, 10], range: ['#000000', '#ffffff'], params: { scheme: 'custom' } },
+      { values: [], interpolators },
+    );
+    expect(withExplicitRange.map(0)).toBe('rgb(0, 0, 0)');
+
+    expect(() =>
+      resolveScale(
+        { type: 'sequential', domain: [0, 10], params: { scheme: 'missing' } },
+        { values: [], defaultRange: ['#000', '#fff'], interpolators },
+      ),
+    ).toThrow(RetikzDataError);
+  });
+
   it('数学合法域与空样本默认保持明确', () => {
     expect(resolveScale({ type: 'linear' }, { values: [] }).domain).toEqual([0, 1]);
     expect(resolveScale({ type: 'log' }, { values: [-1, 0] }).domain).toEqual([1, 10]);

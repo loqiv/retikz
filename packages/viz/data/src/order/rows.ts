@@ -1,7 +1,7 @@
 import { isFiniteNumber } from '@retikz/math';
 
 import type { DataRecord } from '../_shared';
-import { readFieldPath } from '../model';
+import { prepareFieldReader, readFieldPath } from '../model';
 import type { IRDataOrderBy } from './schema';
 import { DataSortOrder } from './schema';
 
@@ -64,15 +64,17 @@ export const sortRowsByField = (
 export const orderRows = (rows: Array<DataRecord>, orderBy?: Array<IRDataOrderBy>): Array<DataRecord> => {
   if (rows.length <= 1 || orderBy === undefined || orderBy.length === 0) return [...rows];
 
-  return rows
-    .map((row, index) => ({ row, index }))
-    .sort((left, right) => {
-      for (const order of orderBy) {
-        const compared = compareRowsByFieldPath(left.row, right.row, order.field, order.order);
-        if (compared !== 0) return compared;
-      }
+  const comparators = orderBy.map(item => ({
+    read: prepareFieldReader(item.field),
+    order: item.order ?? DataSortOrder.Ascending,
+  }));
 
-      return left.index - right.index;
-    })
-    .map(entry => entry.row);
+  return [...rows].sort((left, right) => {
+    for (const { read, order } of comparators) {
+      const compared = compareValues(read(left), read(right), order);
+      if (compared !== 0) return compared;
+    }
+
+    return 0;
+  });
 };

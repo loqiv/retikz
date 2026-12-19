@@ -14,6 +14,7 @@ import {
   resolveDataReducerImplementationRegistry,
   resolveDataReducerRegistry,
   resolveDataTransformRegistry,
+  RetikzDataError,
   SOURCE_INDICES,
   tagSourceIndex,
 } from '../../src';
@@ -476,5 +477,23 @@ describe('数据血缘运行时', () => {
         lineage: {},
       }),
     ).toThrow(/not registered/);
+  });
+
+  it('拒绝空白采样字段名并将 sink 异常包装为 RetikzDataError', () => {
+    expect(() =>
+      applyDataTransforms([{ value: 1 }], [], {
+        lineage: { rowSamples: { maxRows: 1, fields: ['   '] } },
+      }),
+    ).toThrow(RetikzDataError);
+
+    expect(() =>
+      applyDataTransforms([{ value: 1 }], [], {
+        lineage: {
+          sink: () => {
+            throw new Error('sink exploded');
+          },
+        },
+      }),
+    ).toThrow(RetikzDataError);
   });
 });

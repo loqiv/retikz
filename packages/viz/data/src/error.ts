@@ -31,13 +31,20 @@ type RetikzDataErrorOptions = Readonly<{
   path?: string;
 }>;
 
+/** 空错误详情单例，无附加定位字段时复用以避免重复分配 */
+const EMPTY_DETAILS: Readonly<{
+  regressionMethod?: IRDataRegressionMethod;
+  operationIndex?: number;
+  path?: string;
+}> = Object.freeze({});
+
 /**
  * `@retikz/data` 统一抛出的结构化错误
  * @description 通过 `code`、`details` 与 `cause` 携带失败原因和定位信息，供调用方按错误码分支处理
  */
 export class RetikzDataError extends RetikzError<
   RetikzDataErrorCode,
-  Readonly<{ message: string; regressionMethod?: IRDataRegressionMethod; operationIndex?: number; path?: string }>
+  Readonly<{ regressionMethod?: IRDataRegressionMethod; operationIndex?: number; path?: string }>
 > {
   /**
    * 创建数据层错误实例
@@ -45,15 +52,19 @@ export class RetikzDataError extends RetikzError<
    * @param options 可选错误码、原始异常与定位字段
    */
   constructor(message: string, options?: RetikzDataErrorOptions) {
+    const details =
+      options !== undefined &&
+      (options.regressionMethod !== undefined || options.operationIndex !== undefined || options.path !== undefined)
+        ? {
+            ...(options.regressionMethod === undefined ? {} : { regressionMethod: options.regressionMethod }),
+            ...(options.operationIndex === undefined ? {} : { operationIndex: options.operationIndex }),
+            ...(options.path === undefined ? {} : { path: options.path }),
+          }
+        : EMPTY_DETAILS;
     super({
       code: options?.code ?? RetikzDataErrorCode.Default,
       message,
-      details: {
-        message,
-        ...(options?.regressionMethod === undefined ? {} : { regressionMethod: options.regressionMethod }),
-        ...(options?.operationIndex === undefined ? {} : { operationIndex: options.operationIndex }),
-        ...(options?.path === undefined ? {} : { path: options.path }),
-      },
+      details,
       cause: options?.cause,
     });
   }

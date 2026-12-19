@@ -147,7 +147,18 @@ export const resolveParsedDataTransforms = (
     } catch (cause) {
       throw new RetikzDataError(
         `data: transform at index ${operationIndex} could not be resolved${cause instanceof RetikzDataError ? `: ${cause.message}` : ''}`,
-        { cause, operationIndex },
+        {
+          cause,
+          operationIndex,
+          ...(cause instanceof RetikzDataError
+            ? {
+                code: cause.code,
+                ...(cause.details.regressionMethod === undefined
+                  ? {}
+                  : { regressionMethod: cause.details.regressionMethod }),
+              }
+            : {}),
+        },
       );
     }
   });

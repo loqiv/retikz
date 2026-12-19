@@ -2,7 +2,7 @@ import { isFiniteNumber } from '@retikz/math';
 
 import type { DataRecord } from '../../_shared';
 import { RetikzDataError } from '../../error';
-import { inferCategoryDomain, readFieldPath } from '../../model';
+import { inferCategoryDomain, prepareFieldReader, readFieldPath } from '../../model';
 import type {
   IRDataDeriveIntervalTransform,
   IRDataJitterTransform,
@@ -147,12 +147,15 @@ export const applyNormalize = (rows: Array<DataRecord>, operation: IRDataNormali
     }));
   }
 
-  const sums = new Map<string, number>();
-  const keys = new Array<string>(rows.length);
+  type GroupSumTrie = { children: Map<unknown, GroupSumTrie>; sum: number };
+  const root: GroupSumTrie = { children: new Map(), sum: 0 };
+  const leaves = new Array<GroupSumTrie>(rows.length);
+  const groupReaders = groupBy.map(prepareFieldReader);
+  const readValue = prepareFieldReader(operation.params.field);
 
   for (let index = 0; index < rows.length; index++) {
     const row = rows[index];
-    const value = readFieldPath(row, operation.params.field);
+    const value = readValue(row);
     if (isFiniteNumber(value) && value < 0) {
       throw new RetikzDataError(
         `data: normalize transform does not support negative values in field "${operation.params.field}"; handle signed data before normalization`,
@@ -160,14 +163,24 @@ export const applyNormalize = (rows: Array<DataRecord>, operation: IRDataNormali
     }
 
     const segment = isFiniteNumber(value) ? value : 0;
-    const key = JSON.stringify(groupBy.map(field => readFieldPath(row, field) ?? null));
+    let node = root;
+    for (const readGroup of groupReaders) {
+      const key = readGroup(row) ?? null;
+      let next = node.children.get(key);
+      if (next === undefined) {
+        next = { children: new Map(), sum: 0 };
+        node.children.set(key, next);
+      }
+      node = next;
+    }
+
     segments[index] = segment;
-    keys[index] = key;
-    sums.set(key, (sums.get(key) ?? 0) + segment);
+    leaves[index] = node;
+    node.sum += segment;
   }
 
   return rows.map((row, index) => {
-    const sum = sums.get(keys[index]) ?? 0;
+    const sum = leaves[index].sum;
     const share = sum === 0 ? 0 : (segments[index] / sum) * scale;
 
     return { ...row, [outField]: share };
