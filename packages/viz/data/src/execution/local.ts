@@ -1,20 +1,12 @@
 import { RetikzDataError } from '../error';
 import type { AnyDataReducerImplementation, IRDataReducerOperation } from '../operators/reducer';
 import { BUILTIN_DATA_REDUCER_IMPLEMENTATIONS, resolveDataReducerRegistry } from '../operators/reducer';
-import type {
-  AnyDataRegressionImplementation,
-  DataRegressionFitOptions,
-  DataRegressionPair,
-} from '../operators/regression';
-import {
-  BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS,
-  fitRegressionOperatorAsync,
-  resolveDataRegressionRegistry,
-} from '../operators/regression';
+import type { AnyDataRegressionImplementation } from '../operators/regression';
+import { BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS, resolveDataRegressionRegistry } from '../operators/regression';
 import type { AnyDataSelectorImplementation, IRDataSelectorOperation } from '../operators/selector';
 import { BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS, resolveDataSelectorRegistry } from '../operators/selector';
 import type { AnyDataTransformImplementation, DataTransformStage, DataTransformContext } from '../transform';
-import { createAsyncBuiltinTransformImplementations, fitBestRegressionAsync, isAutoSmoothMethod } from '../transform';
+import { createAsyncBuiltinTransformImplementations, resolveAsyncSmoothRegression } from '../transform';
 import type { DataTransformExecutionOptions } from './contract';
 
 /** 按 `kind` 合并内置与自定义计算实现，拒绝重复注册 */
@@ -159,27 +151,7 @@ export const createLocalTransformPreparation = <TSource>(
         },
       };
 
-      const smoothMethod =
-        stage.operation.kind === 'smooth' && 'method' in stage.operation.params
-          ? stage.operation.params.method
-          : undefined;
-      const useAutoSelection =
-        typeof smoothMethod === 'object' &&
-        smoothMethod !== null &&
-        !Array.isArray(smoothMethod) &&
-        'kind' in smoothMethod &&
-        typeof smoothMethod.kind === 'string' &&
-        isAutoSmoothMethod({ kind: smoothMethod.kind });
-      const regression = {
-        fit: async (pairs: ReadonlyArray<DataRegressionPair>, fitOptions?: DataRegressionFitOptions) => {
-          if (regressionOperators.length === 0) throw new RetikzDataError('data: undeclared regression operator');
-          if (useAutoSelection) return fitBestRegressionAsync(regressionOperators, regressions, pairs, fitOptions);
-          const operator = regressionOperators[0];
-          const implementation = regressions.get(operator.operation.kind);
-          if (implementation === undefined) throw new RetikzDataError('data: missing prepared regression');
-          return fitRegressionOperatorAsync(operator, implementation, pairs, fitOptions);
-        },
-      };
+      const regression = resolveAsyncSmoothRegression(stage.operation, regressionOperators, regressions);
 
       const asyncTransforms = indexImplementations<AnyDataTransformImplementation>(
         createAsyncBuiltinTransformImplementations(computation, regression),

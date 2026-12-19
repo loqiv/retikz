@@ -1,11 +1,9 @@
-import type { Awaitable } from '@retikz/foundation';
-
 import type { DataRecord } from '../_shared';
 import { buildImplementationRegistry, runDataComputationAsync } from '../_shared';
 import { RetikzDataError } from '../error';
 import { FieldMeasurementType } from '../model';
-import type { DataRegressionFitOptions, DataRegressionModel, DataRegressionPair } from '../operators/regression';
 import { BuiltinDataRegressionMethod, resolveRegressionOperator } from '../operators/regression';
+import type { SmoothRegressionFitter } from './auto-regression';
 import { expandSmoothRegressionMethods } from './auto-regression';
 import { JitterAxis } from './constants';
 import type {
@@ -512,9 +510,7 @@ export const BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS: ReadonlyArray<AnyDataTransf
 /** 基于给定的异步分组算子与回归拟合器构造内置变换的异步计算实现列表 */
 export const createAsyncBuiltinTransformImplementations = (
   computation: GroupComputation,
-  regression: {
-    fit: (pairs: Array<DataRegressionPair>, options?: DataRegressionFitOptions) => Awaitable<DataRegressionModel>;
-  },
+  regression: SmoothRegressionFitter,
 ): ReadonlyArray<AnyDataTransformImplementation> => [
   sortTransformImplementation,
   defineDataTransformImplementation({
