@@ -10,20 +10,30 @@ const opacityFactors = (value: IRGraphicStyle['opacity']) => (typeof value === '
 export const mergeFont = (...fonts: Array<IRFont | undefined>): IRFont | undefined =>
   fonts.every(font => font === undefined) ? undefined : mergeDefinedProperties(fonts);
 
+type NormalizedGraphicOpacity = Exclude<IRGraphicStyle['opacity'], number | undefined>;
+
+type MergedGraphicStyle<T extends Pick<IRGraphicStyle, 'opacity'>> = string extends keyof T
+  ? {
+      [K in keyof T]?: K extends 'opacity' ? NormalizedGraphicOpacity : T[K] | NormalizedGraphicOpacity;
+    } & {
+      opacity?: NormalizedGraphicOpacity;
+    }
+  : Omit<Partial<T>, 'opacity'> & { opacity?: NormalizedGraphicOpacity };
+
 /**
  * 按参数顺序合并图形样式，靠后的非 `undefined` 字段优先
- * @description `opacity` 的 `overall`、`fill`、`stroke` 分别独立继承；数值简写仅覆盖 `overall`
- * @template T 参与合并的图形样式类型，结果保留该类型的可选字段
+ * @description `opacity` 的 `overall`、`fill`、`stroke` 分别独立继承；数值简写会被归一化为 `{ overall }` 对象
+ * @template T 参与合并的图形样式类型，结果保留除 `opacity` 外的可选字段，并将 `opacity` 收窄为分通道对象
  * @param styles 按优先级从低到高排列的样式对象
  * @returns 合并后的图形样式对象
  */
 export const mergeGraphicStyle = <T extends Pick<IRGraphicStyle, 'opacity'>>(
   ...styles: Array<T | undefined>
-): Partial<T> => {
+): MergedGraphicStyle<T> => {
   const merged = mergeDefinedProperties<T>(styles);
   const factors = mergeDefinedProperties(styles.map(style => opacityFactors(style?.opacity)));
   if (Object.keys(factors).length > 0) merged.opacity = factors;
-  return merged;
+  return merged as MergedGraphicStyle<T>;
 };
 
 /**
