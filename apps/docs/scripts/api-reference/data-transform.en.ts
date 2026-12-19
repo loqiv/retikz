@@ -643,7 +643,11 @@ const translations: Partial<Record<string, string>> = {
   变换阶段解析出的子算子及本次请求的语义身份:
     'Resolved child operator of a transform stage and its semantic identity for this request',
   命中的回归方法语义定义: 'Matched regression method semantic definition',
+  命中的统计归约语义定义: 'Matched statistical reducer semantic definition',
+  命中的行选择语义定义: 'Matched row selector semantic definition',
   '经 Schema 精确解析后的回归方法声明': 'Regression method declaration precisely parsed by its schema',
+  '经 Schema 精确解析后的归约操作声明': 'Reducer operation declaration precisely parsed by its schema',
+  '经 Schema 精确解析后的行选择操作声明': 'Row selector operation declaration precisely parsed by its schema',
   按声明顺序排列的子回归算子列表: 'Child regression operators ordered by declaration',
   数据变换算子类别: 'Data transform operator category',
   该算子的精确操作声明: 'Exact operation declaration of this operator',
@@ -1004,6 +1008,10 @@ const translations: Partial<Record<string, string>> = {
   对单组有限数值观测点执行拟合并返回预测模型:
     'Fits a single group of finite numeric observations and returns a prediction model',
   经语义解析并绑定定义的单个回归算子: 'Single regression operator resolved semantically and bound to its definition',
+  经语义解析并绑定定义的单个统计归约算子:
+    'Single statistical reducer operator resolved semantically and bound to its definition',
+  经语义解析并绑定定义的单个行选择算子:
+    'Single row selector operator resolved semantically and bound to its definition',
   '声明回归计算实现，保留语义定义与 `fit` 参数的类型关联':
     'Declares a regression computation implementation while preserving type correlation between the definition and `fit` parameters',
   '回归计算实现；不会自动注册': 'Regression computation implementation; does not register automatically',

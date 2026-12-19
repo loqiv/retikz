@@ -1,8 +1,8 @@
 import type { DataRecord } from '../../_shared';
 import { buildImplementationRegistry } from '../../_shared';
 import { RetikzDataError } from '../../error';
-import type { DataTransformContext, DataTransformOperator } from '../../transform';
-import type { AnyDataReducerDefinition, AnyDataReducerImplementation } from './contract';
+import type { DataTransformContext } from '../../transform';
+import type { AnyDataReducerDefinition, AnyDataReducerImplementation, DataReducerOperator } from './contract';
 import { BUILTIN_DATA_REDUCER_IMPLEMENTATIONS, BUILTIN_DATA_REDUCERS } from './definitions';
 import type { IRDataReducerOperation } from './schema';
 
@@ -65,7 +65,7 @@ export const resolveDataReducerImplementationRegistry = <
 export const resolveReducerOperator = (
   operation: IRDataReducerOperation,
   registry: ReadonlyMap<string, AnyDataReducerDefinition> = resolveDataReducerRegistry(),
-): Extract<DataTransformOperator, { type: 'reducer' }> => {
+): DataReducerOperator => {
   const definition = requireReducerDefinition(operation, registry);
   return { type: 'reducer', operation: definition.schema.parse(operation) as IRDataReducerOperation, definition };
 };

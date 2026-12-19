@@ -1,8 +1,13 @@
 import type { DataRecord } from '../../_shared';
 import { buildImplementationRegistry } from '../../_shared';
 import { RetikzDataError } from '../../error';
-import type { DataTransformOperator, DataTransformContext } from '../../transform';
-import type { AnyDataSelectorDefinition, AnyDataSelectorImplementation, RowSelection } from './contract';
+import type { DataTransformContext } from '../../transform';
+import type {
+  AnyDataSelectorDefinition,
+  AnyDataSelectorImplementation,
+  DataSelectorOperator,
+  RowSelection,
+} from './contract';
 import { BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS, BUILTIN_DATA_SELECTORS } from './definitions';
 import type { IRDataSelectorOperation } from './schema';
 
@@ -65,7 +70,7 @@ export const resolveDataSelectorImplementationRegistry = <
 export const resolveSelectorOperator = (
   operation: IRDataSelectorOperation,
   registry: ReadonlyMap<string, AnyDataSelectorDefinition> = resolveDataSelectorRegistry(),
-): Extract<DataTransformOperator, { type: 'selector' }> => {
+): DataSelectorOperator => {
   const definition = requireSelectorDefinition(operation, registry);
   return { type: 'selector', operation: definition.schema.parse(operation) as IRDataSelectorOperation, definition };
 };

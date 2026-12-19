@@ -40,6 +40,16 @@ export type AnyDataSelectorDefinition = {
   inputFields?: (operation: never) => Array<string>;
 };
 
+/** 经语义解析并绑定定义的单个行选择算子 */
+export type DataSelectorOperator = Readonly<{
+  /** 数据变换算子类别 */
+  type: 'selector';
+  /** 经 Schema 精确解析后的行选择操作声明 */
+  operation: IRDataSelectorOperation;
+  /** 命中的行选择语义定义 */
+  definition: AnyDataSelectorDefinition;
+}>;
+
 /**
  * 行选择器的计算实现
  * @template TOperation schema 解析后传给 `select` 的参数类型

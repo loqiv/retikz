@@ -1831,6 +1831,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [
         'IRDataSelectorOperation',
         'RowSelection',
+        'DataSelectorOperator',
         'DataSelectorDefinition',
         'AnyDataSelectorDefinition',
         'DataSelectorImplementation',
@@ -1850,6 +1851,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [
         'IRDataReducerOperation',
         'IRDataReducerMetrics',
+        'DataReducerOperator',
         'DataReducerDefinition',
         'AnyDataReducerDefinition',
         'DataReducerImplementation',

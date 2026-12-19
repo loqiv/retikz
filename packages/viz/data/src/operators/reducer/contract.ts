@@ -37,6 +37,16 @@ export type AnyDataReducerDefinition = {
   outputs: (operation: never) => Array<DataTransformOutputDescriptor>;
 };
 
+/** 经语义解析并绑定定义的单个统计归约算子 */
+export type DataReducerOperator = Readonly<{
+  /** 数据变换算子类别 */
+  type: 'reducer';
+  /** 经 Schema 精确解析后的归约操作声明 */
+  operation: IRDataReducerOperation;
+  /** 命中的统计归约语义定义 */
+  definition: AnyDataReducerDefinition;
+}>;
+
 /**
  * 统计归约算子的计算实现
  * @template TOperation schema 解析后传给 `reduce` 的参数类型

@@ -2,7 +2,7 @@
 
 ## 变换声明
 
-#### <ApiSourceLink label={"IRDataTransform"} path={"packages/viz/data/src/transform/types.ts"} startLine={41}>IRDataTransform</ApiSourceLink> / <ApiSourceLink label={"DataTransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={527}>DataTransformSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataTransform"} path={"packages/viz/data/src/transform/schema.ts"} startLine={39}>IRDataTransform</ApiSourceLink> / <ApiSourceLink label={"DataTransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={22}>DataTransformSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -31,7 +31,7 @@ export type IRDataTransform = ZodInfer<typeof DataTransformSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataTransformDeclaration"} path={"packages/viz/data/src/transform/types.ts"} startLine={47}>IRDataTransformDeclaration</ApiSourceLink> / <ApiSourceLink label={"DataTransformDeclarationSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={538}>DataTransformDeclarationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataTransformDeclaration"} path={"packages/viz/data/src/transform/schema.ts"} startLine={45}>IRDataTransformDeclaration</ApiSourceLink> / <ApiSourceLink label={"DataTransformDeclarationSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={33}>DataTransformDeclarationSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -71,7 +71,7 @@ export type IRDataTransformDeclaration = ZodInfer<typeof DataTransformDeclaratio
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CustomDataTransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={517}>CustomDataTransformSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CustomDataTransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={12}>CustomDataTransformSchema</ApiSourceLink>
 
 这里检查 JSON 形态。注册的 Definition 还会用自己的 paramsSchema 校验精确参数。
 
@@ -86,7 +86,7 @@ export type IRDataTransformDeclaration = ZodInfer<typeof DataTransformDeclaratio
 
 ## 变换定义与实现
 
-#### <ApiSourceLink label={"DataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={106}>DataTransformDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={114}>DataTransformDefinition</ApiSourceLink>
 
 描述参数校验、输入输出字段与子算子声明；定义对象仅在运行时注册使用，JSON IR 只保存 `{ kind, params }` 形态的 `IRDataTransform`
 
@@ -127,7 +127,7 @@ export type DataTransformDefinition<TTransform extends IRDataTransform = IRDataT
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputDataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={127}>InputDataTransformDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"InputDataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={135}>InputDataTransformDefinition</ApiSourceLink>
 
 只需提供 `kind` 与参数 `paramsSchema`，完整 `{ kind, params }` schema 会由统一工厂自动组装
 
@@ -174,7 +174,7 @@ export type InputDataTransformDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyDataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={173}>AnyDataTransformDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyDataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={194}>AnyDataTransformDefinition</ApiSourceLink>
 
 调用语义回调前必须先用对应 `schema` 解析操作参数
 
@@ -214,7 +214,7 @@ export type AnyDataTransformDefinition = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataOperatorRegistries"} path={"packages/viz/data/src/transform/contract.ts"} startLine={47}>DataOperatorRegistries</ApiSourceLink>
+#### <ApiSourceLink label={"DataOperatorRegistries"} path={"packages/viz/data/src/transform/contract.ts"} startLine={52}>DataOperatorRegistries</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -246,7 +246,7 @@ export type DataOperatorRegistries = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformDefinitionRegistries"} path={"packages/viz/data/src/transform/contract.ts"} startLine={57}>DataTransformDefinitionRegistries</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformDefinitionRegistries"} path={"packages/viz/data/src/transform/contract.ts"} startLine={62}>DataTransformDefinitionRegistries</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -278,7 +278,7 @@ export type DataTransformDefinitionRegistries = DataOperatorRegistries &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformRegistries"} path={"packages/viz/data/src/transform/contract.ts"} startLine={64}>DataTransformRegistries</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformRegistries"} path={"packages/viz/data/src/transform/contract.ts"} startLine={69}>DataTransformRegistries</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -316,7 +316,7 @@ export type DataTransformRegistries = DataOperatorRegistries &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformSemanticContext"} path={"packages/viz/data/src/transform/contract.ts"} startLine={94}>DataTransformSemanticContext</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformSemanticContext"} path={"packages/viz/data/src/transform/contract.ts"} startLine={99}>DataTransformSemanticContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -346,7 +346,7 @@ export type DataTransformSemanticContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={193}>DataTransformImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={214}>DataTransformImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -381,7 +381,7 @@ export type DataTransformImplementation<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyDataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={221}>AnyDataTransformImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"AnyDataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={242}>AnyDataTransformImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -414,7 +414,7 @@ export type AnyDataTransformImplementation<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformContext"} path={"packages/viz/data/src/transform/contract.ts"} startLine={80}>DataTransformContext</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformContext"} path={"packages/viz/data/src/transform/contract.ts"} startLine={85}>DataTransformContext</ApiSourceLink>
 
 提供行级/组级来源标记的读写方法，以及本次运行的算子注册表与血缘记录器。保行数变换通常浅拷贝行对象即可保留 `SOURCE_INDEX`；改行数变换若一条输出行对应多条源行，应通过 `groupProvenance` 挂载组级来源
 
@@ -462,7 +462,7 @@ export const DEFAULT_DATA_TRANSFORM_CONTEXT: Readonly<DataTransformContext> = Ob
 });
 ```
 
-#### <ApiSourceLink label={"defineDataTransform"} path={"packages/viz/data/src/transform/contract.ts"} startLine={159}>defineDataTransform</ApiSourceLink>
+#### <ApiSourceLink label={"defineDataTransform"} path={"packages/viz/data/src/transform/contract.ts"} startLine={180}>defineDataTransform</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -533,7 +533,7 @@ export declare const defineDataTransform: <
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineDataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={210}>defineDataTransformImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"defineDataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={231}>defineDataTransformImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -567,7 +567,7 @@ export declare const defineDataTransformImplementation: <
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataTransformRegistry"} path={"packages/viz/data/src/transform/definitions.ts"} startLine={440}>resolveDataTransformRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataTransformRegistry"} path={"packages/viz/data/src/transform/registry.ts"} startLine={13}>resolveDataTransformRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -597,7 +597,7 @@ export declare const resolveDataTransformRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataTransformImplementationRegistry"} path={"packages/viz/data/src/transform/definitions.ts"} startLine={521}>resolveDataTransformImplementationRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataTransformImplementationRegistry"} path={"packages/viz/data/src/transform/registry.ts"} startLine={38}>resolveDataTransformImplementationRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -701,6 +701,38 @@ export type RowSelection = {
 
 </DocTabs>
 
+#### <ApiSourceLink label={"DataSelectorOperator"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={44}>DataSelectorOperator</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员                  | 类型                        | 默认值 | 说明                                 |
+| --------------------- | --------------------------- | ------ | ------------------------------------ |
+| `readonly definition` | `AnyDataSelectorDefinition` | —      | 命中的行选择语义定义                 |
+| `readonly operation`  | `IRDataSelectorOperation`   | —      | 经 Schema 精确解析后的行选择操作声明 |
+| `readonly type`       | `'selector'`                | —      | 数据变换算子类别                     |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type DataSelectorOperator = Readonly<{
+  type: 'selector';
+  operation: IRDataSelectorOperation;
+  definition: AnyDataSelectorDefinition;
+}>;
+```
+
+</DocTab>
+
+</DocTabs>
+
 #### <ApiSourceLink label={"DataSelectorDefinition"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={21}>DataSelectorDefinition</ApiSourceLink>
 
 可用于 `select` 变换及显式支持的宿主变换；`annotate` 变换仅支持内置单行选择器子集。定义对象仅在运行时注册，不进入 JSON IR
@@ -776,7 +808,7 @@ export type AnyDataSelectorDefinition = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataSelectorImplementation"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={48}>DataSelectorImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"DataSelectorImplementation"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={58}>DataSelectorImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -811,7 +843,7 @@ export type DataSelectorImplementation<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyDataSelectorImplementation"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={62}>AnyDataSelectorImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"AnyDataSelectorImplementation"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={72}>AnyDataSelectorImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -844,7 +876,7 @@ export type AnyDataSelectorImplementation<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineDataSelector"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={78}>defineDataSelector</ApiSourceLink>
+#### <ApiSourceLink label={"defineDataSelector"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={88}>defineDataSelector</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -875,7 +907,7 @@ export declare const defineDataSelector: <const TKind extends string, TOperation
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineDataSelectorImplementation"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={89}>defineDataSelectorImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"defineDataSelectorImplementation"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={99}>defineDataSelectorImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -906,7 +938,7 @@ export declare const defineDataSelectorImplementation: <TOperation, TResult exte
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataSelectorRegistry"} path={"packages/viz/data/src/operators/selector/registry.ts"} startLine={34}>resolveDataSelectorRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataSelectorRegistry"} path={"packages/viz/data/src/operators/selector/registry.ts"} startLine={39}>resolveDataSelectorRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -936,7 +968,7 @@ export declare const resolveDataSelectorRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataSelectorImplementationRegistry"} path={"packages/viz/data/src/operators/selector/registry.ts"} startLine={56}>resolveDataSelectorImplementationRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataSelectorImplementationRegistry"} path={"packages/viz/data/src/operators/selector/registry.ts"} startLine={61}>resolveDataSelectorImplementationRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1028,6 +1060,38 @@ export type IRDataReducerMetrics = ZodInfer<typeof ReducerMetricsSchema>;
 
 </DocTabs>
 
+#### <ApiSourceLink label={"DataReducerOperator"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={41}>DataReducerOperator</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员                  | 类型                       | 默认值 | 说明                               |
+| --------------------- | -------------------------- | ------ | ---------------------------------- |
+| `readonly definition` | `AnyDataReducerDefinition` | —      | 命中的统计归约语义定义             |
+| `readonly operation`  | `IRDataReducerOperation`   | —      | 经 Schema 精确解析后的归约操作声明 |
+| `readonly type`       | `'reducer'`                | —      | 数据变换算子类别                   |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type DataReducerOperator = Readonly<{
+  type: 'reducer';
+  operation: IRDataReducerOperation;
+  definition: AnyDataReducerDefinition;
+}>;
+```
+
+</DocTab>
+
+</DocTabs>
+
 #### <ApiSourceLink label={"DataReducerDefinition"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={14}>DataReducerDefinition</ApiSourceLink>
 
 声明归约参数校验、依赖的输入字段与输出字段模型；定义对象仅在运行时注册使用，JSON IR 中只保存 `IRDataReducerOperation`
@@ -1107,7 +1171,7 @@ export type AnyDataReducerDefinition = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataReducerImplementation"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={45}>DataReducerImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"DataReducerImplementation"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={55}>DataReducerImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1142,7 +1206,7 @@ export type DataReducerImplementation<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyDataReducerImplementation"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={59}>AnyDataReducerImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"AnyDataReducerImplementation"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={69}>AnyDataReducerImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1173,7 +1237,7 @@ export type AnyDataReducerImplementation<TResult extends Awaitable<DataRecord> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineDataReducer"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={73}>defineDataReducer</ApiSourceLink>
+#### <ApiSourceLink label={"defineDataReducer"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={83}>defineDataReducer</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1204,7 +1268,7 @@ export declare const defineDataReducer: <const TKind extends string, TOperation>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineDataReducerImplementation"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={84}>defineDataReducerImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"defineDataReducerImplementation"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={94}>defineDataReducerImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1913,7 +1977,7 @@ export type DataTransformInputDescriptor<TSource> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformOutputDescriptor"} path={"packages/viz/data/src/transform/contract.ts"} startLine={19}>DataTransformOutputDescriptor</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformOutputDescriptor"} path={"packages/viz/data/src/transform/contract.ts"} startLine={24}>DataTransformOutputDescriptor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1947,7 +2011,7 @@ export type DataTransformOutputDescriptor = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformOutputModel"} path={"packages/viz/data/src/transform/contract.ts"} startLine={32}>DataTransformOutputModel</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformOutputModel"} path={"packages/viz/data/src/transform/contract.ts"} startLine={37}>DataTransformOutputModel</ApiSourceLink>
 
 <DocTabs defaultValue="preserve">
 
@@ -1995,7 +2059,7 @@ export type DataTransformOutputModel =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformOperator"} path={"packages/viz/data/src/transform/plan.ts"} startLine={9}>DataTransformOperator</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformOperator"} path={"packages/viz/data/src/transform/contract.ts"} startLine={107}>DataTransformOperator</ApiSourceLink>
 
 <DocTabs defaultValue="reducer">
 
@@ -2003,11 +2067,11 @@ export type DataTransformOutputModel =
 
 <ApiTable>
 
-| 成员                  | 类型                       | 默认值 | 说明                       |
-| --------------------- | -------------------------- | ------ | -------------------------- |
-| `readonly definition` | `AnyDataReducerDefinition` | —      | 与操作匹配的语义定义       |
-| `readonly operation`  | `IRDataReducerOperation`   | —      | 该算子的精确操作声明       |
-| `readonly type`       | `'reducer'`                | —      | 区分归约、行选择与拟合算子 |
+| 成员                  | 类型                       | 默认值 | 说明                               |
+| --------------------- | -------------------------- | ------ | ---------------------------------- |
+| `readonly definition` | `AnyDataReducerDefinition` | —      | 命中的统计归约语义定义             |
+| `readonly operation`  | `IRDataReducerOperation`   | —      | 经 Schema 精确解析后的归约操作声明 |
+| `readonly type`       | `'reducer'`                | —      | 数据变换算子类别                   |
 
 </ApiTable>
 
@@ -2017,11 +2081,11 @@ export type DataTransformOutputModel =
 
 <ApiTable>
 
-| 成员                  | 类型                        | 默认值 | 说明                       |
-| --------------------- | --------------------------- | ------ | -------------------------- |
-| `readonly definition` | `AnyDataSelectorDefinition` | —      | 与操作匹配的语义定义       |
-| `readonly operation`  | `IRDataSelectorOperation`   | —      | 该算子的精确操作声明       |
-| `readonly type`       | `'selector'`                | —      | 区分归约、行选择与拟合算子 |
+| 成员                  | 类型                        | 默认值 | 说明                                 |
+| --------------------- | --------------------------- | ------ | ------------------------------------ |
+| `readonly definition` | `AnyDataSelectorDefinition` | —      | 命中的行选择语义定义                 |
+| `readonly operation`  | `IRDataSelectorOperation`   | —      | 经 Schema 精确解析后的行选择操作声明 |
+| `readonly type`       | `'selector'`                | —      | 数据变换算子类别                     |
 
 </ApiTable>
 
@@ -2044,25 +2108,14 @@ export type DataTransformOutputModel =
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type DataTransformOperator =
-  | Readonly<{
-      type: 'reducer';
-      operation: IRDataReducerOperation;
-      definition: AnyDataReducerDefinition;
-    }>
-  | Readonly<{
-      type: 'selector';
-      operation: IRDataSelectorOperation;
-      definition: AnyDataSelectorDefinition;
-    }>
-  | DataRegressionOperator;
+export type DataTransformOperator = DataReducerOperator | DataSelectorOperator | DataRegressionOperator;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformStage"} path={"packages/viz/data/src/transform/plan.ts"} startLine={29}>DataTransformStage</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformStage"} path={"packages/viz/data/src/transform/parse.ts"} startLine={49}>DataTransformStage</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2098,7 +2151,7 @@ export type DataTransformStage = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformResolution"} path={"packages/viz/data/src/transform/plan.ts"} startLine={43}>DataTransformResolution</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformResolution"} path={"packages/viz/data/src/transform/parse.ts"} startLine={63}>DataTransformResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2128,7 +2181,7 @@ export type DataTransformResolution = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformResolveOptions"} path={"packages/viz/data/src/transform/parse.ts"} startLine={48}>DataTransformResolveOptions</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformResolveOptions"} path={"packages/viz/data/src/transform/parse.ts"} startLine={71}>DataTransformResolveOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2156,7 +2209,7 @@ export type DataTransformResolveOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"collectDataTransformFields"} path={"packages/viz/data/src/transform/fields.ts"} startLine={15}>collectDataTransformFields</ApiSourceLink>
+#### <ApiSourceLink label={"collectDataTransformFields"} path={"packages/viz/data/src/transform/parse.ts"} startLine={185}>collectDataTransformFields</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2223,7 +2276,7 @@ export declare const describeDataTransformInput: <TSource>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataTransforms"} path={"packages/viz/data/src/transform/parse.ts"} startLine={143}>resolveDataTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataTransforms"} path={"packages/viz/data/src/transform/parse.ts"} startLine={166}>resolveDataTransforms</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2257,7 +2310,7 @@ export declare const resolveDataTransforms: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataTransformOutputModel"} path={"packages/viz/data/src/transform/parse.ts"} startLine={60}>resolveDataTransformOutputModel</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataTransformOutputModel"} path={"packages/viz/data/src/transform/parse.ts"} startLine={83}>resolveDataTransformOutputModel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2291,7 +2344,7 @@ export declare const resolveDataTransformOutputModel: (
 
 ## 执行与调度
 
-#### <ApiSourceLink label={"IRDataExecution"} path={"packages/viz/data/src/transform/types.ts"} startLine={44}>IRDataExecution</ApiSourceLink> / <ApiSourceLink label={"DataExecutionSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={532}>DataExecutionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataExecution"} path={"packages/viz/data/src/transform/schema.ts"} startLine={42}>IRDataExecution</ApiSourceLink> / <ApiSourceLink label={"DataExecutionSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={27}>DataExecutionSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
