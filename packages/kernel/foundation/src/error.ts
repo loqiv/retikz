@@ -79,10 +79,17 @@ export class RetikzFoundationError<
   TDetails extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>,
 > extends RetikzError<TCode, TDetails> {
   /**
-   * 使用默认错误码创建 Foundation 错误
-   * @param message 面向调用方的错误消息
+   * 使用默认错误码与空详情创建 Foundation 错误
+   * @description 仅当 `TCode` 接受默认错误码且 `TDetails` 允许空对象时可用；否则必须传入完整结构化参数
+   * @param args 面向调用方的错误消息，或完整结构化构造参数
    */
-  constructor(message: string);
+  constructor(
+    ...args: typeof RetikzFoundationErrorCode.Default extends TCode
+      ? Record<never, never> extends TDetails
+        ? [message: string]
+        : [options: RetikzErrorOptions<TCode, TDetails>]
+      : [options: RetikzErrorOptions<TCode, TDetails>]
+  );
   /**
    * 使用结构化参数创建 Foundation 错误
    * @param options 错误码、消息、详情与可选的原始原因
