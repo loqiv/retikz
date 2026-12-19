@@ -37,7 +37,7 @@ import {
   tryCalculateKnownLayoutContribution,
 } from '../_layout';
 import type { SelectedItem } from '../_layout/layout-session';
-import { itemPlacements, placeItems } from '../_layout/layout-session';
+import { itemPlacements, placeItems, resolveItemHandleKeys } from '../_layout/layout-session';
 import type { TrackWidths } from './flow';
 import { lastNonNullSlotIndex, maxOf, solveTrackWidths, sumWithGap } from './flow';
 import { captureTrackLayout } from './placement';
@@ -302,14 +302,15 @@ export type TrackLayoutOutput = PlacedTrackLayout & {
   content: BoundsRect;
 };
 
-/** 规范化 Track 容器配置并按行列槽位声明稳定的直接子项句柄 */
+/** 规范化 Track 容器配置并按稳定条目键与槽位索引声明直接子项句柄 */
 export const prepareTrack = (source: IRTrackLayout, context: CompositeStructureContext): TrackStructure => {
   const node = resolveTrackLayout(source);
+  const itemKeys = resolveItemHandleKeys(node.children, 'row');
   const children = node.children.map((item, i) =>
     item.slots.map((slot, j) =>
       slot === null
         ? null
-        : context.getOrCreateChild('row:' + i + ':slot:' + j, () =>
+        : context.getOrCreateChild(itemKeys[i] + ':slot:' + j, () =>
             selectLayoutChild(
               context,
               slot.wrapped ? ['children', i, 'slots', j, 'child'] : ['children', i, 'slots', j],
