@@ -32,6 +32,7 @@ import {
   finiteAxisContentLimitOf,
   intrinsicAxisProposal,
   intrinsicLayoutProposal,
+  isBaselineAlignment,
   selectItem,
   tryCalculateKnownLayoutAxisSize,
   tryCalculateKnownLayoutContribution,
@@ -40,9 +41,8 @@ import type { SelectedItem } from '../_layout/layout-session';
 import { itemPlacements, placeItems, resolveItemHandleKeys } from '../_layout/layout-session';
 import type { TrackWidths } from './flow';
 import { lastNonNullSlotIndex, maxOf, solveTrackWidths, sumWithGap } from './flow';
-import { captureTrackLayout } from './placement';
+import { captureTrackLayout, placeTrackLayout, realSlotBaselineOffset } from './placement';
 import type { PlacedTrackLayout, TrackBoundItem, TrackBoundSlot, TrackItemRowMetrics } from './placement';
-import { isBaselineAlignment, placeTrackLayout, realSlotBaselineOffset } from './placement';
 import type { CanonicalTrackLayout, CanonicalTrackLayoutTrack } from './resolve';
 import { materializeTrackLayoutTracks, resolveTrackLayout } from './resolve';
 import type { IRTrackLayout, TrackLayoutArtifact } from './schema';

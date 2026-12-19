@@ -144,7 +144,7 @@ export const intrinsicLayoutProposal = (mode: LayoutIntrinsicMode): LayoutPropos
     : naturalLayoutProposal;
 
 /** 为布局容器创建输出作用域并按需应用溢出裁剪。同时提供产物与辅助线时将辅助线置于 `zIndex: -1` 仅绘制层、内容置于 `zIndex: 0` 层，共用同一裁剪 */
-export const createLayoutScope = (
+const createLayoutScope = (
   context: CompositeOutputContext,
   children: ReadonlyArray<CompositeCompileChild>,
   allocation: BoundsRect,

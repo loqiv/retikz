@@ -120,13 +120,7 @@ const hypotheticalMainSlotOf = (item: FlexMainItem): number =>
 const hypotheticalOuterMainSizeOf = (item: FlexMainItem): number =>
   compensatedLayoutSum([item.marginStart, hypotheticalMainSlotOf(item), item.marginEnd]);
 
-/**
- * 计算单条 Flex 行在主轴上的最小尺寸与自然尺寸
- * @param items 容器内所有 Flex 子项的主轴参数列表
- * @param itemIndexes 当前行包含的子项索引列表
- * @param gap 同一行相邻子项之间的固定间距
- * @returns 包含子项外边距与行内间距的最小及自然主轴尺寸
- */
+/** 计算单条 Flex 行包含子项外边距与行内固定间距的最小及自然主轴尺寸 */
 export const calculateFlexLineMainProfile = (
   items: ReadonlyArray<FlexMainItem>,
   itemIndexes: ReadonlyArray<number>,
@@ -146,25 +140,6 @@ export const calculateFlexLineMainProfile = (
   ]);
 
   return { minimum, natural };
-};
-
-/** 汇总多条 Flex 行的主轴尺寸，取各行最小尺寸与自然尺寸的最大值（空列表均为 `0`） */
-export const calculateFlexLinesMainProfile = (lines: ReadonlyArray<FlexLineMainProfile>): FlexLineMainProfile => ({
-  minimum: lines.length === 0 ? 0 : Math.max(...lines.map(line => line.minimum)),
-  natural: lines.length === 0 ? 0 : Math.max(...lines.map(line => line.natural)),
-});
-
-/** 沿交叉轴累加多条 Flex 行的最小尺寸、自然尺寸及行间固定间距 */
-export const calculateFlexLinesCrossProfile = (
-  lines: ReadonlyArray<FlexLineMainProfile>,
-  gap: number,
-): FlexLineMainProfile => {
-  const gapTotal = gap * Math.max(0, lines.length - 1);
-
-  return {
-    minimum: compensatedLayoutSum([...lines.map(line => line.minimum), gapTotal]),
-    natural: compensatedLayoutSum([...lines.map(line => line.natural), gapTotal]),
-  };
 };
 
 /** 按原始输入顺序将子项划分为 Flex 行（反向排列仅在定位阶段处理）。`nowrap` 或未提供有限主轴空间时归为单行，输入为空返回空数组 */
@@ -232,12 +207,7 @@ export const calculateFlexLineMainSizes = (
   };
 };
 
-/**
- * 计算单条 Flex 行的交叉轴需求尺寸与基线对齐位置
- * @description 综合所有子项的外框尺寸、首基线对齐组与末基线对齐组所需的上下延展量，取最大值作为行交叉轴尺寸
- * @param items 当前行内各子项的交叉轴尺寸、外边距与对齐参数列表
- * @returns 行交叉轴需求尺寸及按需计算的首、末基线对齐偏移
- */
+/** 综合子项外框尺寸与首末基线对齐组所需的上下延展量，计算单条 Flex 行的交叉轴需求尺寸与基线目标偏移 */
 export const calculateFlexLineCrossMetrics = (items: ReadonlyArray<FlexCrossItem>): FlexLineCrossMetrics => {
   let ordinary = 0;
   let firstAscent = 0;
@@ -274,7 +244,7 @@ export const calculateFlexLineCrossMetrics = (items: ReadonlyArray<FlexCrossItem
 };
 
 /** 将交叉轴剩余空间按 `alignContent` 拆解为起始偏移、行间附加间距与行拉伸量。仅 `stretch` 且有正剩余空间时均分拉伸量 */
-export const calculateFlexLineDistribution = (
+const calculateFlexLineDistribution = (
   distribution: LayoutDistribution,
   remaining: number,
   lineCount: number,

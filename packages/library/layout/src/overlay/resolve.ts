@@ -19,7 +19,7 @@ type DefinedOverlayPlacement = NonNullable<IROverlayPlacement>;
 type PositionedPlacement = Extract<DefinedOverlayPlacement, { kind: 'positioned' }>;
 
 /** 已补齐默认自身参考支点的叠放子项放置配置 */
-export type CanonicalOverlayPlacement =
+type CanonicalOverlayPlacement =
   | Exclude<DefinedOverlayPlacement, PositionedPlacement>
   | (Omit<PositionedPlacement, 'self'> & {
       /** 坐标定位时用于对准目标位置的子项槽位参考支点 */

@@ -3,14 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { FlexLayoutWrap, LayoutAlignment, LayoutAlignmentWithBaseline, LayoutDistribution } from '../../src';
 import { calculateSpaceDistribution } from '../../src/_layout/distribution';
 import {
-  formFlexLines,
   calculateFlexItemCrossSlotStart,
   calculateFlexLineCrossMetrics,
-  calculateFlexLineDistribution,
   calculateFlexLineMainProfile,
   calculateFlexLineMainSizes,
-  calculateFlexLinesCrossProfile,
-  calculateFlexLinesMainProfile,
+  formFlexLines,
+  positionFlexLines,
 } from '../../src/flex/engine';
 
 const mainItem = (
@@ -44,16 +42,6 @@ describe('共享 Flex 引擎', () => {
     ] as const;
 
     expect(calculateFlexLineMainProfile(items, [0, 1], 5)).toEqual({ minimum: 38, natural: 48 });
-  });
-
-  it('聚合具有最大主线和间隙交叉范围的缠绕线型材', () => {
-    const lines = [
-      { minimum: 10, natural: 20 },
-      { minimum: 30, natural: 25 },
-    ] as const;
-
-    expect(calculateFlexLinesMainProfile(lines)).toEqual({ minimum: 30, natural: 25 });
-    expect(calculateFlexLinesCrossProfile(lines, 5)).toEqual({ minimum: 45, natural: 50 });
   });
 
   it('按显式顺序形成行且不创建超大的空行', () => {
@@ -152,16 +140,37 @@ describe('共享 Flex 引擎', () => {
     ).toBe(36);
   });
 
-  it('以拉伸方式分布交叉线并保持起始顺序稳定', () => {
-    expect(calculateFlexLineDistribution(LayoutDistribution.Stretch, 10, 2)).toEqual({
-      leading: 0,
-      between: 0,
-      stretch: 5,
+  it('以拉伸和 space-around 分布多条交叉行并保持起始顺序稳定', () => {
+    const stretchLines = [
+      { initialCrossSize: 10, finalCrossSize: 10, crossStart: 0 },
+      { initialCrossSize: 10, finalCrossSize: 10, crossStart: 0 },
+    ];
+    positionFlexLines(stretchLines, {
+      alignContent: LayoutDistribution.Stretch,
+      wrap: FlexLayoutWrap.Wrap,
+      crossContent: { start: 0, size: 30 },
+      crossGap: 0,
+      initialLineCrossTotal: 20,
     });
-    expect(calculateFlexLineDistribution(LayoutDistribution.SpaceAround, 10, 2)).toEqual({
-      leading: 2.5,
-      between: 5,
-      stretch: 0,
+    expect(stretchLines).toEqual([
+      { initialCrossSize: 10, finalCrossSize: 15, crossStart: 0 },
+      { initialCrossSize: 10, finalCrossSize: 15, crossStart: 15 },
+    ]);
+
+    const spaceAroundLines = [
+      { initialCrossSize: 10, finalCrossSize: 10, crossStart: 0 },
+      { initialCrossSize: 10, finalCrossSize: 10, crossStart: 0 },
+    ];
+    positionFlexLines(spaceAroundLines, {
+      alignContent: LayoutDistribution.SpaceAround,
+      wrap: FlexLayoutWrap.Wrap,
+      crossContent: { start: 0, size: 30 },
+      crossGap: 0,
+      initialLineCrossTotal: 20,
     });
+    expect(spaceAroundLines).toEqual([
+      { initialCrossSize: 10, finalCrossSize: 10, crossStart: 2.5 },
+      { initialCrossSize: 10, finalCrossSize: 10, crossStart: 17.5 },
+    ]);
   });
 });
