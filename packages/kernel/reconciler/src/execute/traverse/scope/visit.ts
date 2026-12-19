@@ -220,7 +220,7 @@ export const prepareScopeExecution = (
         : scopeTransforms.slice(0, scopeTransforms.length - preliminaryTransforms.length);
 
     if (postTransforms.length === 0) {
-      if (state.publications.length > 0) frameState.publications.push(...state.publications);
+      for (const publication of state.publications) frameState.publications.push(publication);
     } else if (state.publications.length === 1) {
       const layout = state.publications[0];
       const projected = projectPublishedReference(layout, transformChains, postTransforms);
@@ -236,7 +236,7 @@ export const prepareScopeExecution = (
       runtime.state.execution.namespaceStack.replacePublishedGeometries(replacements);
     }
 
-    frameState.artifacts.push(...state.artifacts);
+    for (const artifact of state.artifacts) frameState.artifacts.push(artifact);
 
     if (postTransforms.length > 0) {
       for (const pendingPath of state.paths) {
@@ -249,11 +249,12 @@ export const prepareScopeExecution = (
     }
 
     if ((!paintOnly && !frame.context.skipGeometries) || frame.context.collectPaintGeometry) {
-      if (ir.id === undefined && scopeTransforms.length === 0) frameState.geometries.push(...state.geometries);
-      else if (ir.id !== undefined || state.geometries.length > 0)
-        frameState.geometries.push(
-          ...projectScopeCompileLayouts(ir, intrinsicLayout, state.geometries, scopeTransforms),
-        );
+      if (ir.id === undefined && scopeTransforms.length === 0) {
+        for (const geometry of state.geometries) frameState.geometries.push(geometry);
+      } else if (ir.id !== undefined || state.geometries.length > 0) {
+        for (const geometry of projectScopeCompileLayouts(ir, intrinsicLayout, state.geometries, scopeTransforms))
+          frameState.geometries.push(geometry);
+      }
     }
     if (!paintOnly && ir.id !== undefined) {
       const finalEnvelope =
@@ -301,7 +302,9 @@ export const prepareScopeExecution = (
       const transformedGuides = transformAlignmentGuides(structuralGuides, scopeTransforms, chain =>
         runtime.state.execution.scopeTransformComposer.compose(chain),
       );
-      if (transformedGuides !== undefined) frameState.alignmentGuides.push(...transformedGuides);
+      if (transformedGuides !== undefined) {
+        for (const guide of transformedGuides) frameState.alignmentGuides.push(guide);
+      }
     }
   };
 
@@ -335,16 +338,16 @@ export const prepareScopeExecution = (
 
     if (paintOnly || frame.context.skipBounds || state.bounds.length === 0) return;
     if (clipRef === undefined && scopeTransforms.length === 0 && !state.bounds.some(item => item.isDecoration)) {
-      frameState.bounds.push(...state.bounds);
+      for (const item of state.bounds) frameState.bounds.push(item);
       return;
     }
-    frameState.bounds.push(
-      ...projectScopeOutputBounds(
-        state.bounds,
-        { type: 'group', transforms: scopeTransforms, ...(clipRef === undefined ? {} : { clipRef }) },
-        { paints: [], clips: clipRef === undefined ? [] : runtime.state.workspace.clipRegistry.getResources() },
-      ),
-    );
+    for (const item of projectScopeOutputBounds(
+      state.bounds,
+      { type: 'group', transforms: scopeTransforms, ...(clipRef === undefined ? {} : { clipRef }) },
+      { paints: [], clips: clipRef === undefined ? [] : runtime.state.workspace.clipRegistry.getResources() },
+    )) {
+      frameState.bounds.push(item);
+    }
   };
 
   return {

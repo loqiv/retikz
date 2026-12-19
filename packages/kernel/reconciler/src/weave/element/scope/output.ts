@@ -33,10 +33,12 @@ export const assembleWeaveScopeOutput = (
   });
   const composer = runtime.state.execution.scopeTransformComposer;
   const intrinsic = { shape: compiled.shape, boundary: compiled.boundary, geometry: compiled.layout.overall.geometry };
-  if ((!paintOnly && !frame.context.skipGeometries) || frame.context.collectPaintGeometry)
-    frame.state.geometries.push(...projectScopeCompileLayouts(own, intrinsic, children.geometries, transforms));
+  if ((!paintOnly && !frame.context.skipGeometries) || frame.context.collectPaintGeometry) {
+    for (const geometry of projectScopeCompileLayouts(own, intrinsic, children.geometries, transforms))
+      frame.state.geometries.push(geometry);
+  }
   if (paintOnly) return;
-  frame.state.artifacts.push(...children.artifacts);
+  for (const artifact of children.artifacts) frame.state.artifacts.push(artifact);
   if (frame.context.layout?.shouldSkipAllocation !== true && children.allocations.length > 0) {
     const hasTransforms = transforms.length > 0;
     for (const allocation of children.allocations) {
@@ -55,18 +57,20 @@ export const assembleWeaveScopeOutput = (
       transforms,
       chain => composer.compose(chain),
     );
-    if (guides !== undefined) frame.state.alignmentGuides.push(...guides);
+    if (guides !== undefined) {
+      for (const guide of guides) frame.state.alignmentGuides.push(guide);
+    }
   }
   if (frame.context.skipBounds || children.bounds.length === 0) return;
   if (clipRef === undefined && transforms.length === 0 && !children.bounds.some(item => item.isDecoration)) {
-    frame.state.bounds.push(...children.bounds);
+    for (const item of children.bounds) frame.state.bounds.push(item);
     return;
   }
-  frame.state.bounds.push(
-    ...projectScopeOutputBounds(
-      children.bounds,
-      { type: 'group', transforms, ...(clipRef === undefined ? {} : { clipRef }) },
-      { paints: [], clips: clipRef === undefined ? [] : runtime.state.workspace.clipRegistry.getResources() },
-    ),
-  );
+  for (const item of projectScopeOutputBounds(
+    children.bounds,
+    { type: 'group', transforms, ...(clipRef === undefined ? {} : { clipRef }) },
+    { paints: [], clips: clipRef === undefined ? [] : runtime.state.workspace.clipRegistry.getResources() },
+  )) {
+    frame.state.bounds.push(item);
+  }
 };

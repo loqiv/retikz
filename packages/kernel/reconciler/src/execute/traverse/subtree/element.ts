@@ -402,7 +402,9 @@ export class CompileElementExecutor {
       if (primitive.type === PATH_PLACEHOLDER) {
         locators.push(`${prefix}[${index}]`);
       } else if (primitive.type === 'group') {
-        locators.push(...this.collectPlaceholderLocators(primitive.children, `${prefix}[${index}].children`));
+        for (const locator of this.collectPlaceholderLocators(primitive.children, `${prefix}[${index}].children`)) {
+          locators.push(locator);
+        }
       }
     });
 
@@ -419,9 +421,13 @@ export class CompileElementExecutor {
         if (zIndex !== undefined) recordPrimitiveZIndex(this.output, primitive, zIndex);
       }
     }
-    if (!runtime.context.skipGeometries) runtime.state.geometries.push(...contribution.geometries);
-    runtime.state.publications.push(...contribution.publications);
-    if (!runtime.context.skipBounds) runtime.state.bounds.push(...contribution.bounds);
+    if (!runtime.context.skipGeometries) {
+      for (const geometry of contribution.geometries) runtime.state.geometries.push(geometry);
+    }
+    for (const publication of contribution.publications) runtime.state.publications.push(publication);
+    if (!runtime.context.skipBounds) {
+      for (const bound of contribution.bounds) runtime.state.bounds.push(bound);
+    }
     if (runtime.context.layout?.shouldSkipAllocation !== true) {
       for (const allocation of contribution.allocations) {
         runtime.state.allocations.push({
@@ -430,6 +436,6 @@ export class CompileElementExecutor {
         });
       }
     }
-    runtime.state.artifacts.push(...contribution.artifacts);
+    for (const artifact of contribution.artifacts) runtime.state.artifacts.push(artifact);
   }
 }

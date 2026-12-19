@@ -373,10 +373,10 @@ const executePreparePhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): voi
       if (entry.type === 'composite') {
         execution.retained = contribution;
         // 包络只消费准备阶段的局部几何，未核对的旧绘制不进入最终输出
-        frame.state.geometries.push(...contribution.output.geometries);
-        frame.state.publications.push(...contribution.output.publications);
-        frame.state.primitives.push(...contribution.output.primitives);
-        frame.state.artifacts.push(...contribution.output.artifacts);
+        for (const geometry of contribution.output.geometries) frame.state.geometries.push(geometry);
+        for (const publication of contribution.output.publications) frame.state.publications.push(publication);
+        for (const primitive of contribution.output.primitives) frame.state.primitives.push(primitive);
+        for (const artifact of contribution.output.artifacts) frame.state.artifacts.push(artifact);
         return;
       }
       const outputReads = transaction

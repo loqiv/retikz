@@ -2,7 +2,7 @@ import { referencePositionOf, evaluateAnchorReference } from '@retikz/core';
 import type { CompiledReferenceGeometry, ReferenceReadKind } from '@retikz/core';
 import { isObjectPropertiesEqual, isPropertyPathEqual, isJsonStructurallyEqual } from '@retikz/foundation';
 
-import type { NamespaceEntry, NamespaceStack } from '../runtime/state/namespace';
+import type { NamespaceEntry, NamespaceStack } from '../runtime';
 
 /** 求值时实际消费的名称绑定与几何粒度 */
 export type ReferenceRead = Readonly<{

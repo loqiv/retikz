@@ -31,8 +31,7 @@ import { cloneAndFreezeJson, formatPropertyPath } from '@retikz/foundation';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../../error';
 import type { CompileRuntime, CompositeReplayDeclaration, CompositeReplayWrapper } from '../../runtime';
-import { sameProposal } from '../../runtime/state/layout-history';
-import { LayoutInstance } from '../../runtime/state/layout-instance';
+import { LayoutInstance, sameProposal } from '../../runtime';
 import { createCompileChildPath, formatCompileOccurrence, freezeCompileArtifact } from '../../shared';
 import type { SubtreeCompileRuntime } from '../subtree';
 import { createCompositeCallbackContext } from './context';
