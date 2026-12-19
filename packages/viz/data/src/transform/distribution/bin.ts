@@ -1,15 +1,12 @@
 import { DEFAULT_EPSILON, isFiniteNumber } from '@retikz/math';
 import { scaleLinear as d3ScaleLinear } from 'd3-scale';
 
-import type { DataComputation, DataRecord } from '../../_shared';
-import { computeDataValue, runDataComputation } from '../../_shared';
+import type { DataRecord } from '../../_shared';
 import { RetikzDataError } from '../../error';
 import { readFieldPath } from '../../model';
-import type { IRDataReducerOperation } from '../../operators/reducer';
-import { BuiltinReducerOperationKind } from '../../operators/reducer';
+import { BuiltinReducerOperationKind, resolveReducerComputation } from '../../operators/reducer';
 import type { DataTransformContext } from '../contract';
-import type { GroupComputation } from '../shared';
-import { groupRowsByFields, synchronousGroupComputation } from '../shared';
+import { groupRowsByFields } from '../shared';
 import type { IRDataBinTransform } from './schema';
 
 /** `bin` 变换默认的区间下界输出字段名 */
@@ -97,30 +94,16 @@ const binEdges = (operation: IRDataBinTransform, rows: ReadonlyArray<DataRecord>
   return edges;
 };
 
-/** 对单个分箱内的成员行依次执行归约指标并合并输出字段 */
-function* computeBinMetrics(
-  rows: Array<DataRecord>,
-  metrics: ReadonlyArray<IRDataReducerOperation>,
-  computation: GroupComputation,
-): DataComputation<DataRecord> {
-  const out: DataRecord = {};
-
-  for (const metric of metrics) Object.assign(out, yield* computeDataValue(() => computation.reduce(rows, metric)));
-
-  return out;
-}
-
-/** 同步与异步共用的 `bin` 生成器：按组对连续字段分箱，每箱输出一行（含空箱）。区间采用左闭右开 `[edge_i, edge_{i+1})` 且最后一箱含右端点；未传 `metrics` 时默认输出 `binCount` */
-export function* computeBin(
+/** 同步按指定策略分箱并计算每个箱的统计指标；区间采用左闭右开 `[edge_i, edge_{i+1})` 且最后一箱含右端点，未传 `metrics` 时默认输出 `binCount` */
+export const applyBin = (
   rows: Array<DataRecord>,
   operation: IRDataBinTransform,
   context: DataTransformContext,
-  computation: GroupComputation,
-): DataComputation<Array<DataRecord>> {
+): Array<DataRecord> => {
   if (rows.length === 0) return [];
 
   const { startField, endField } = binOutputFields(operation);
-  const metrics = binMetricOperations(operation);
+  const reducers = binMetricOperations(operation).map(metric => resolveReducerComputation(metric, context));
   const output: Array<DataRecord> = [];
 
   for (const group of groupRowsByFields(rows, operation.params.groupBy)) {
@@ -154,18 +137,11 @@ export function* computeBin(
         [startField]: start,
         [endField]: end,
         [operation.params.field]: (start + end) / 2,
-        ...(yield* computeBinMetrics(members, metrics, computation)),
       };
+      for (const reduce of reducers) Object.assign(out, reduce(members));
       output.push(context.groupProvenance(out, members));
     }
   }
 
   return output;
-}
-
-/** 同步按指定策略分箱并计算每个箱的统计指标 */
-export const applyBin = (
-  rows: Array<DataRecord>,
-  operation: IRDataBinTransform,
-  context: DataTransformContext,
-): Array<DataRecord> => runDataComputation(computeBin(rows, operation, context, synchronousGroupComputation(context)));
+};

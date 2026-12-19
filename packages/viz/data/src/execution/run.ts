@@ -1,5 +1,3 @@
-import { isJsonStructurallyEqual } from '@retikz/foundation';
-
 import { RetikzDataError } from '../error';
 import type { DataTransformResult } from '../model';
 import type { DataLineageEvent } from '../provenance';
@@ -8,11 +6,27 @@ import type { DataTransformExecution, InputDataTransformStage } from './contract
 import type { PreparedTransformPlan } from './prepared-plan';
 import { assertDataExecutionActive, assertDataTransformResult } from './result';
 
-/** 按 JSON 结构比较两条血缘事件是否等价，用于剔除外部提供者原样回传的历史事件前缀 */
+/** 深度结构比较血缘事件中的常规值（纯对象、数组、原始值），避免热路径 `JSON.parse(JSON.stringify(...))` */
+const isLineageValueEqual = (left: unknown, right: unknown): boolean => {
+  if (Object.is(left, right)) return true;
+  if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object') return false;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+    return left.every((value, index) => isLineageValueEqual(value, right[index]));
+  }
+  const leftKeys = Object.keys(left).filter(key => (left as Record<string, unknown>)[key] !== undefined);
+  const rightKeys = Object.keys(right).filter(key => (right as Record<string, unknown>)[key] !== undefined);
+  if (leftKeys.length !== rightKeys.length) return false;
+  return leftKeys.every(
+    key =>
+      Object.hasOwn(right, key) &&
+      isLineageValueEqual((left as Record<string, unknown>)[key], (right as Record<string, unknown>)[key]),
+  );
+};
+
+/** 比较两条血缘事件是否结构等价，用于剔除外部提供者原样回传的历史事件前缀 */
 const isLineageEventEqual = (left: DataLineageEvent, right: DataLineageEvent): boolean =>
-  left === right ||
-  (left.kind === right.kind &&
-    isJsonStructurallyEqual(JSON.parse(JSON.stringify(left)), JSON.parse(JSON.stringify(right))));
+  left === right || (left.kind === right.kind && isLineageValueEqual(left, right));
 
 /** 绑定到具体输入的单次执行实例，调用 `execute()` 即消费执行权，禁止重复运行 */
 export class TransformExecution<TSource> implements DataTransformExecution {
@@ -39,8 +53,10 @@ export class TransformExecution<TSource> implements DataTransformExecution {
     const input = this.input;
     const { resolution, selected, localStages, requirements, signal } = this.plan;
     const lineageOptions = requirements.lineage;
+    const retainPriorEvents =
+      lineageOptions === undefined || lineageOptions.sink === undefined || lineageOptions.retainEvents === true;
     let current = input;
-    const events = input.kind === 'result' ? [...(input.result.lineage?.events ?? [])] : [];
+    const events = input.kind === 'result' && retainPriorEvents ? [...(input.result.lineage?.events ?? [])] : [];
     if (lineageOptions !== undefined && input.kind === 'result') {
       const source = createDataLineageRecorder({ ...lineageOptions, sink: undefined, retainEvents: true });
       source.recordSource(input.result.rows);
@@ -71,16 +87,21 @@ export class TransformExecution<TSource> implements DataTransformExecution {
       }
       const previousEvents = current.kind === 'result' ? (current.result.lineage?.events ?? []) : [];
       const returnedEvents = result.lineage?.events ?? [];
-      let prefix = 0;
+      let added: ReadonlyArray<DataLineageEvent>;
+      if (localStages.has(operationIndex) || previousEvents.length === 0) {
+        added = returnedEvents;
+      } else {
+        let prefix = 0;
+        while (
+          prefix < previousEvents.length &&
+          prefix < returnedEvents.length &&
+          isLineageEventEqual(previousEvents[prefix], returnedEvents[prefix])
+        )
+          prefix++;
 
-      while (
-        prefix < previousEvents.length &&
-        prefix < returnedEvents.length &&
-        isLineageEventEqual(previousEvents[prefix], returnedEvents[prefix])
-      )
-        prefix++;
-
-      const added = returnedEvents.slice(prefix).filter(event => !previousEvents.includes(event));
+        const previousSet = new Set(previousEvents);
+        added = returnedEvents.slice(prefix).filter(event => !previousSet.has(event));
+      }
       const recorded =
         lineageOptions === undefined
           ? current.kind === 'source' && localStages.has(operationIndex)

@@ -11,9 +11,15 @@ import type {
 import { BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS, BUILTIN_DATA_SELECTORS } from './definitions';
 import type { IRDataSelectorOperation } from './schema';
 
-/** 使用命中的选择器定义 Schema 精确解析并收窄参数 */
-const parseSelectorOperation = (definition: AnyDataSelectorDefinition, operation: IRDataSelectorOperation): never =>
-  definition.schema.parse(operation) as never;
+/** 使用命中的选择器定义 Schema 精确解析并收窄参数，失败时统一包装为 `RetikzDataError` */
+const parseSelectorOperation = (definition: AnyDataSelectorDefinition, operation: IRDataSelectorOperation): never => {
+  try {
+    return definition.schema.parse(operation) as never;
+  } catch (cause) {
+    if (cause instanceof RetikzDataError) throw cause;
+    throw new RetikzDataError(`data: selector "${operation.kind}" could not be parsed`, { cause });
+  }
+};
 
 /** 从注册表查询行选择器定义，未注册时抛出带注册入口提示的错误 */
 const requireSelectorDefinition = (
@@ -51,19 +57,16 @@ export const resolveDataSelectorRegistry = (
 };
 
 /**
- * 构建行选择器计算实现注册表，校验每个实现与已注册语义定义一一对应
- * @template TImplementation 自定义行选择器实现类型，默认限定为同步实现
+ * 构建行选择器同步计算实现注册表，校验每个实现与已注册语义定义一一对应
  * @param definitions 已注册的行选择器语义定义映射；省略时使用 `resolveDataSelectorRegistry()`
  * @param custom 自定义行选择器计算实现列表；省略时仅包含内置实现
- * @returns 名称到计算实现的映射，保留同步或异步结果类型
+ * @returns 名称到同步计算实现的映射
  * @throws {RetikzDataError} 实现重复注册、对应定义未注册，或关联的语义定义对象不一致
  */
-export const resolveDataSelectorImplementationRegistry = <
-  TImplementation extends AnyDataSelectorImplementation = AnyDataSelectorImplementation<Array<RowSelection>>,
->(
+export const resolveDataSelectorImplementationRegistry = (
   definitions: ReadonlyMap<string, AnyDataSelectorDefinition> = resolveDataSelectorRegistry(),
-  custom: ReadonlyArray<TImplementation> = [],
-): Map<string, TImplementation | AnyDataSelectorImplementation<Array<RowSelection>>> =>
+  custom: ReadonlyArray<AnyDataSelectorImplementation> = [],
+): Map<string, AnyDataSelectorImplementation> =>
   buildImplementationRegistry(definitions, [...BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS, ...custom]);
 
 /** 解析并校验行选择器算子声明，绑定对应语义定义与规范参数 */
@@ -72,7 +75,11 @@ export const resolveSelectorOperator = (
   registry: ReadonlyMap<string, AnyDataSelectorDefinition> = resolveDataSelectorRegistry(),
 ): DataSelectorOperator => {
   const definition = requireSelectorDefinition(operation, registry);
-  return { type: 'selector', operation: definition.schema.parse(operation) as IRDataSelectorOperation, definition };
+  return {
+    type: 'selector',
+    operation: parseSelectorOperation(definition, operation),
+    definition,
+  };
 };
 
 /** 解析行选择器操作并绑定同步计算实现，返回可供多个分组复用的执行函数 */
@@ -84,8 +91,7 @@ export const resolveSelectorComputation = (
   const definition = requireSelectorDefinition(operation, registry);
   const parsed = parseSelectorOperation(definition, operation);
   const implementation = (
-    context.registries?.selectorImplementations ??
-    resolveDataSelectorImplementationRegistry<AnyDataSelectorImplementation<Array<RowSelection>>>(registry)
+    context.registries?.selectorImplementations ?? resolveDataSelectorImplementationRegistry(registry)
   ).get(operation.kind);
   if (implementation === undefined)
     throw new RetikzDataError(`data: selector "${operation.kind}" has no local implementation`);
@@ -96,15 +102,18 @@ export const resolveSelectorComputation = (
     try {
       out = implementation.select(rows, parsed);
     } catch (cause) {
+      if (cause instanceof RetikzDataError) throw cause;
       throw new RetikzDataError(`data: selector "${operation.kind}" failed`, { cause });
     }
 
-    context.lineage?.recordSelectorOperation({
-      operation,
-      rows,
-      selectedRows: out.map(selection => selection.row),
-      inputFields: definition.inputFields?.(parsed) ?? [],
-    });
+    if (context.lineage !== undefined) {
+      context.lineage.recordSelectorOperation({
+        operation,
+        rows,
+        selectedRows: out.map(selection => selection.row),
+        inputFields: definition.inputFields?.(parsed) ?? [],
+      });
+    }
 
     return out;
   };

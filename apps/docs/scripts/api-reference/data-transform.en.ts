@@ -1039,6 +1039,32 @@ const translations: Partial<Record<string, string>> = {
     'Additional provenance, `registries`, and computation context overrides',
   '请求级语义解析选项，通过 `registries` 注入自定义定义注册表；省略时使用内置定义':
     'Request-level semantic resolution options injecting custom definition registries via `registries`; defaults to built-in definitions when omitted',
+  对已解析参数执行同步归约计算: 'Executes synchronous reduction with parsed parameters',
+  对已解析参数执行同步回归拟合: 'Executes synchronous regression fitting with parsed parameters',
+  对已解析参数执行同步行选择: 'Executes synchronous row selection with parsed parameters',
+  统计归约算子的同步计算实现: 'Synchronous computation implementation of a statistical reducer operator',
+  '对当前分组的数据行执行同步归约，返回包含声明输出字段的记录':
+    'Synchronously reduces the current group rows and returns a record containing the declared output fields',
+  绑定指定回归语义定义的同步计算实现:
+    'Synchronous computation implementation bound to a regression semantic definition',
+  对单组有限数值观测点执行同步拟合并返回预测模型:
+    'Synchronously fits a single group of finite numeric observations and returns a prediction model',
+  行选择器的同步计算实现: 'Synchronous computation implementation of a row selector',
+  从当前分组候选行中同步筛选出目标行及可选一基排名:
+    'Synchronously selects target rows and optional 1-based ranks from the candidate rows of the current group',
+  '定义统计归约的同步计算实现，保留语义定义与 `reduce` 参数的类型关联':
+    'Defines a synchronous statistical reducer implementation while preserving type correlation between the definition and `reduce` parameters',
+  '声明回归同步计算实现，保留语义定义与 `fit` 参数的类型关联':
+    'Declares a synchronous regression computation implementation while preserving type correlation between the definition and `fit` parameters',
+  '定义行选择器的同步计算实现，保留语义定义与 `select` 参数的类型关联':
+    'Defines a synchronous row selector implementation while preserving type correlation between the definition and `select` parameters',
+  '构建统计归约同步计算实现注册表，校验每个实现与已注册语义定义一一对应':
+    'Builds a synchronous statistical reducer implementation registry and verifies a 1-to-1 match with registered semantic definitions',
+  名称到同步计算实现的映射: 'Map from kind to synchronous computation implementation',
+  '构建回归方法同步计算实现注册表，校验每个实现与已注册语义定义一一对应':
+    'Builds a synchronous regression implementation registry and verifies a 1-to-1 match with registered semantic definitions',
+  '构建行选择器同步计算实现注册表，校验每个实现与已注册语义定义一一对应':
+    'Builds a synchronous row selector implementation registry and verifies a 1-to-1 match with registered semantic definitions',
 };
 const missing = new Set<string>();
 

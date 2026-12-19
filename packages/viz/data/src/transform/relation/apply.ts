@@ -1,9 +1,10 @@
-import type { DataComputation, DataRecord } from '../../_shared';
-import { computeDataValue, runDataComputation } from '../../_shared';
+import { isFiniteNumber } from '@retikz/math';
+
+import type { DataRecord } from '../../_shared';
 import { readFieldPath } from '../../model';
+import { resolveSelectorComputation } from '../../operators/selector';
 import type { DataTransformContext } from '../contract';
-import type { GroupComputation } from '../shared';
-import { groupRowsByFields, synchronousGroupComputation } from '../shared';
+import { groupRowsByFields } from '../shared';
 import type { IRDataRelateTransform } from './schema';
 
 /** 将字段后缀首字母大写，用于拼接 `sourceX` / `targetX` 形式的端点输出字段名 */
@@ -33,8 +34,10 @@ const pairMeasureFieldsOf = (operation: IRDataRelateTransform, source: DataRecor
   const out: DataRecord = {};
 
   for (const measure of operation.params.measures ?? []) {
-    const sourceValue = Number(readFieldPath(source, measure.field));
-    const targetValue = Number(readFieldPath(target, measure.field));
+    const rawSource = readFieldPath(source, measure.field);
+    const rawTarget = readFieldPath(target, measure.field);
+    const sourceValue = isFiniteNumber(rawSource) ? rawSource : Number.NaN;
+    const targetValue = isFiniteNumber(rawTarget) ? rawTarget : Number.NaN;
     const delta = targetValue - sourceValue;
     out[measure.as] = delta;
     if (measure.labelAs !== undefined) {
@@ -46,18 +49,22 @@ const pairMeasureFieldsOf = (operation: IRDataRelateTransform, source: DataRecor
   return out;
 };
 
-/** 同步与异步共用的 `relate` 生成器：按组选出源行与目标行，映射端点字段并派生配对差值 */
-export function* computeRelate(
+/** 同步选取每组的首个源、目标结果，生成带端点字段、差值及来源的关系行 */
+export const applyRelate = (
   rows: Array<DataRecord>,
   operation: IRDataRelateTransform,
   context: DataTransformContext,
-  computation: GroupComputation,
-): DataComputation<Array<DataRecord>> {
+): Array<DataRecord> => {
+  const groups = groupRowsByFields(rows, operation.params.groupBy);
+  if (groups.length === 0) return [];
+
+  const selectSource = resolveSelectorComputation(operation.params.source.selector, context);
+  const selectTarget = resolveSelectorComputation(operation.params.target.selector, context);
   const output: Array<DataRecord> = [];
 
-  for (const group of groupRowsByFields(rows, operation.params.groupBy)) {
-    const sources = yield* computeDataValue(() => computation.select(group.rows, operation.params.source.selector));
-    const targets = yield* computeDataValue(() => computation.select(group.rows, operation.params.target.selector));
+  for (const group of groups) {
+    const sources = selectSource(group.rows);
+    const targets = selectTarget(group.rows);
     if (sources.length === 0 || targets.length === 0) continue;
 
     const source = sources[0].row;
@@ -76,12 +83,4 @@ export function* computeRelate(
   }
 
   return output;
-}
-
-/** 同步选取每组的首个源、目标结果，生成带端点字段、差值及来源的关系行 */
-export const applyRelate = (
-  rows: Array<DataRecord>,
-  operation: IRDataRelateTransform,
-  context: DataTransformContext,
-): Array<DataRecord> =>
-  runDataComputation(computeRelate(rows, operation, context, synchronousGroupComputation(context)));
+};

@@ -1,7 +1,6 @@
 import { RetikzDataError } from '../error';
 import type { DataTransformResult } from '../model';
-import type { AnyDataTransformImplementation, DataTransformResolution } from '../transform';
-import { BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS } from '../transform';
+import type { DataTransformResolution } from '../transform';
 import type {
   DataTransformExecutionOptions,
   DataTransformExecutor,
@@ -13,9 +12,10 @@ import type {
   DataTransformStageSupport,
   DataTransformImplementationProvider,
 } from './contract';
-import { createLocalTransformPreparation } from './local';
+import type { LocalImplementationIndex } from './local';
+import { createLocalImplementationIndex, prepareLocalTransformStage } from './local';
 import { mergeDataExecution } from './policy';
-import { PreparedTransformPlan } from './prepared-plan';
+import { bindLocalTransformStage, createExecutionRequirements, PreparedTransformPlan } from './prepared-plan';
 import { assertDataTransformModel, assertDataExecutionActive, hasDataProvenance } from './result';
 
 /**
@@ -32,7 +32,7 @@ export const describeDataTransformInput = <TSource>(
 /** 数据变换执行器内部实现，持有已注册的外部提供者与本地变换实现；每次 `prepare` 独立生成请求级计划 */
 class TransformExecutor<TSource> implements DataTransformExecutor<TSource> {
   private readonly providers = new Map<string, DataTransformImplementationProvider<TSource>>();
-  private readonly implementations = new Map<string, AnyDataTransformImplementation>();
+  private readonly localIndex: LocalImplementationIndex;
 
   constructor(private readonly options: DataTransformExecutionOptions<TSource>) {
     this.prepare = this.prepare.bind(this);
@@ -42,15 +42,7 @@ class TransformExecutor<TSource> implements DataTransformExecutor<TSource> {
       this.providers.set(registration.name, registration.provider);
     }
 
-    for (const implementation of [
-      ...BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS,
-      ...(options.dataTransformImplementations ?? []),
-    ]) {
-      const { kind } = implementation.definition;
-      if (this.implementations.has(kind))
-        throw new RetikzDataError(`data: duplicate implementation registration: "${kind}"`);
-      this.implementations.set(kind, implementation);
-    }
+    this.localIndex = createLocalImplementationIndex(options);
   }
 
   /** 对全部变换阶段执行能力预检并固定每阶段的路由实现（外部提供者或本地实现），预检期间不计算行数据 */
@@ -64,16 +56,7 @@ class TransformExecutor<TSource> implements DataTransformExecutor<TSource> {
     const options = this.options;
     const selected: Array<DataTransformStageImplementation<TSource>> = [];
     const localStages = new Set<number>();
-    const plan = new PreparedTransformPlan(
-      descriptor,
-      resolution,
-      request,
-      options.materializeSource,
-      selected,
-      localStages,
-    );
-    const requirements = plan.requirements;
-    let prepareLocal: ReturnType<typeof createLocalTransformPreparation<TSource>> | undefined;
+    const requirements = createExecutionRequirements(request);
     let inputDescriptor = descriptor;
     for (const [operationIndex, stage] of resolution.stages.entries()) {
       assertDataExecutionActive(request.signal);
@@ -107,7 +90,7 @@ class TransformExecutor<TSource> implements DataTransformExecutor<TSource> {
       }
 
       if (support === undefined || support.kind === 'unsupported') {
-        const implementation = this.implementations.get(stage.operation.kind);
+        const implementation = this.localIndex.transforms.get(stage.operation.kind);
         if (implementation === undefined)
           return {
             kind: 'unsupported',
@@ -126,7 +109,7 @@ class TransformExecutor<TSource> implements DataTransformExecutor<TSource> {
             { operationIndex },
           );
 
-        const local = (prepareLocal ??= createLocalTransformPreparation(options, this.implementations))(stage);
+        const local = prepareLocalTransformStage(stage, this.localIndex);
         if (local === undefined)
           return {
             kind: 'unsupported',
@@ -154,7 +137,12 @@ class TransformExecutor<TSource> implements DataTransformExecutor<TSource> {
         localStages.add(operationIndex);
         support = {
           kind: 'supported',
-          implementation: plan.bindLocalStage(stage, operationIndex, local),
+          implementation: bindLocalTransformStage(stage, operationIndex, {
+            local,
+            materializeSource: options.materializeSource,
+            requirements,
+            signal: request.signal,
+          }),
         };
       }
 
@@ -172,7 +160,15 @@ class TransformExecutor<TSource> implements DataTransformExecutor<TSource> {
           { code: 'NO_MATERIALIZER', message: 'data: empty native source plan requires materializeSource' },
         ],
       };
-    return plan;
+    return new PreparedTransformPlan({
+      descriptor,
+      resolution,
+      request,
+      requirements,
+      materializeSource: options.materializeSource,
+      selected,
+      localStages,
+    });
   }
 }
 

@@ -1,10 +1,5 @@
 import { RetikzDataError, RetikzDataErrorCode } from '../../error';
-import type {
-  AnyDataRegressionDefinition,
-  AnyDataRegressionImplementation,
-  DataRegressionModel,
-  DataRegressionPair,
-} from './contract';
+import type { AnyDataRegressionDefinition, AnyDataRegressionImplementation, DataRegressionPair } from './contract';
 import { defineDataRegression, defineDataRegressionImplementation } from './contract';
 import { assertPositiveDomain, fitPolynomial, linearModel } from './models';
 import type { IRDataRegressionMethod } from './schema';
@@ -124,9 +119,7 @@ export const BUILTIN_DATA_REGRESSIONS: ReadonlyArray<AnyDataRegressionDefinition
 ];
 
 /** 内置回归拟合同步计算实现列表 */
-export const BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS: ReadonlyArray<
-  AnyDataRegressionImplementation<DataRegressionModel>
-> = [
+export const BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS: ReadonlyArray<AnyDataRegressionImplementation> = [
   linearRegressionImplementation,
   quadraticRegressionImplementation,
   polynomialRegressionImplementation,

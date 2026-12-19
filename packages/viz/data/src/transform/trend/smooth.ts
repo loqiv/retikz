@@ -1,14 +1,12 @@
 import { isFiniteNumber } from '@retikz/math';
 
-import type { DataComputation, DataRecord } from '../../_shared';
-import { computeDataValue, runDataComputation } from '../../_shared';
+import type { DataRecord } from '../../_shared';
 import { RetikzDataError } from '../../error';
 import { readFieldPath } from '../../model';
 import type { IRDataRegressionMethod } from '../../operators/regression';
 import { BuiltinDataRegressionMethod } from '../../operators/regression';
 import type { DataTransformContext } from '../contract';
 import { groupRowsByFields, linearSamplesOf, prepareSampleProvenance } from '../shared';
-import type { SmoothRegressionFitter } from './auto-regression';
 import { resolveSmoothRegression } from './auto-regression';
 import type { IRDataSmoothTransform } from './schema';
 
@@ -70,54 +68,54 @@ export const smoothInputFields = (operation: IRDataSmoothTransform): Array<strin
   ...(operation.params.groupBy ?? []),
 ];
 
-/** 同步与异步共用的 `smooth` 生成器：按组拟合回归模型并在采样区间内等距输出 `sampleCount` 个预测点 */
-export function* computeSmooth(
+/** 同步执行 `smooth` 回归平滑变换：按组拟合回归模型并在采样区间内等距输出 `sampleCount` 个预测点 */
+export const applySmooth = (
   rows: Array<DataRecord>,
   operation: IRDataSmoothTransform,
   context: DataTransformContext,
-  regression: SmoothRegressionFitter,
-): DataComputation<Array<DataRecord>> {
+): Array<DataRecord> => {
   const method = smoothMethodOf(operation);
+  const regression = resolveSmoothRegression(
+    method,
+    context.registries?.regressions,
+    context.registries?.regressionImplementations,
+  );
   const output: Array<DataRecord> = [];
 
   for (const group of groupRowsByFields(rows, operation.params.groupBy)) {
     try {
       const pairs = finitePairsOf(group.rows, operation.params.x, operation.params.y);
       const extent = calculateSampleExtent(operation, pairs);
-      const model = yield* computeDataValue(() => regression.fit(pairs, { extent }));
+      const model = regression.fit(pairs, { extent });
       const sampleCount = operation.params.sampleCount ?? DEFAULT_SMOOTH_SAMPLE_COUNT;
       const attachSource = prepareSampleProvenance(group.rows, context);
-      const predictions = linearSamplesOf(extent, sampleCount).map(x =>
-        attachSource({
-          ...group.values,
-          [operation.params.xAs]: x,
-          [operation.params.yAs]: model.predict(x),
-        }),
-      );
-      output.push(...predictions);
+      for (const x of linearSamplesOf(extent, sampleCount)) {
+        output.push(
+          attachSource({
+            ...group.values,
+            [operation.params.xAs]: x,
+            [operation.params.yAs]: model.predict(x),
+          }),
+        );
+      }
     } catch (cause) {
       const reason = cause instanceof RetikzDataError ? `: ${cause.message}` : '';
       throw new RetikzDataError(
         `data: smooth transform ${method.kind} regression failed for group ${groupSummaryOf(operation, group.values)}${reason}`,
-        { cause },
+        {
+          cause,
+          ...(cause instanceof RetikzDataError
+            ? {
+                code: cause.code,
+                ...(cause.details.regressionMethod === undefined
+                  ? {}
+                  : { regressionMethod: cause.details.regressionMethod }),
+              }
+            : {}),
+        },
       );
     }
   }
 
   return output;
-}
-
-/** 同步执行 `smooth` 回归平滑变换，复用 `computeSmooth` 的分组与采样流程 */
-export const applySmooth = (
-  rows: Array<DataRecord>,
-  operation: IRDataSmoothTransform,
-  context: DataTransformContext,
-): Array<DataRecord> => {
-  const regression = resolveSmoothRegression(
-    smoothMethodOf(operation),
-    context.registries?.regressions,
-    context.registries?.regressionImplementations,
-  );
-
-  return runDataComputation(computeSmooth(rows, operation, context, regression));
 };

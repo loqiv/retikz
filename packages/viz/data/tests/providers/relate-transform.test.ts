@@ -105,4 +105,28 @@ describe('关联变换', () => {
 
     expect(rows).toEqual([expect.objectContaining({ group: 'A', sourceId: 'last', targetId: 'first' })]);
   });
+
+  it('配对度量将非有限值视为 NaN，不将 null/空串/布尔值强制转为 0', () => {
+    const rows = applyDataTransforms(
+      [
+        { group: 'A', step: 1, value: null },
+        { group: 'A', step: 2, value: 10 },
+      ],
+      [
+        {
+          kind: 'relate',
+          params: {
+            groupBy: ['group'],
+            source: { selector: { kind: 'min', by: 'step' }, fields: { step: 'step' } },
+            target: { selector: { kind: 'max', by: 'step' }, fields: { step: 'step' } },
+            measures: [{ kind: 'difference', field: 'value', as: 'delta' }],
+          },
+        },
+      ],
+      { registry: resolveDataTransformRegistry() },
+    ).rows;
+
+    expect(rows).toHaveLength(1);
+    expect(Number.isNaN(rows[0].delta)).toBe(true);
+  });
 });

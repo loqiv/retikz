@@ -475,48 +475,66 @@ it('同阶段统计依赖和输出模型消费同一次精确解析，不把结�
   }
 });
 
-it('在前进之前等待本地归约器、选择器和回归依赖项', async () => {
+it('在异步执行器中按阶段顺序运行自定义异步变换与同步自定义算子，并向自定义变换暴露算子实现注册表', async () => {
   const calls: Array<string> = [];
   const reducer = defineDataReducer({
-    kind: 'async-sum',
-    schema: strictObject({ kind: literal('async-sum'), as: string() }),
+    kind: 'custom-sum',
+    schema: strictObject({ kind: literal('custom-sum'), as: string() }),
     outputs: operation => [{ field: operation.as, type: 'continuous' }],
   });
   const reducerImplementation = defineDataReducerImplementation({
     definition: reducer,
-    reduce: async (rows, operation) => {
-      await Promise.resolve();
+    reduce: (rows, operation) => {
       calls.push('reduce');
       return { [operation.as]: rows.reduce((sum, row) => sum + Number(row.value), 0) };
     },
   });
-  const selector = defineDataSelector({ kind: 'async-first', schema: strictObject({ kind: literal('async-first') }) });
+  const selector = defineDataSelector({
+    kind: 'custom-first',
+    schema: strictObject({ kind: literal('custom-first') }),
+  });
   const selectorImplementation = defineDataSelectorImplementation({
     definition: selector,
-    select: async rows => {
-      await Promise.resolve();
+    select: rows => {
       calls.push('select');
       return [{ row: rows[0] }];
     },
   });
-  const regression = defineDataRegression({ kind: 'async-fit', schema: strictObject({ kind: literal('async-fit') }) });
+  const regression = defineDataRegression({
+    kind: 'custom-fit',
+    schema: strictObject({ kind: literal('custom-fit') }),
+  });
   const regressionImplementation = defineDataRegressionImplementation({
     definition: regression,
-    fit: async () => {
-      await Promise.resolve();
+    fit: () => {
       calls.push('fit');
       return { predict: (x: number) => x * 2 };
     },
   });
+  const asyncStage = defineDataTransform({
+    kind: 'async-scale',
+    paramsSchema: strictObject({ factor: number() }),
+    outputModel: () => ({ kind: 'preserve', outputs: [] }),
+  });
+  const asyncStageImplementation = defineDataTransformImplementation({
+    definition: asyncStage,
+    apply: async (rows, operation, context) => {
+      await Promise.resolve();
+      expect(context.registries?.reducerImplementations?.get('custom-sum')).toBe(reducerImplementation);
+      calls.push('async-stage');
+      return rows.map(row => ({ ...row, y: Number(row.y) * operation.params.factor }));
+    },
+  });
   const executor = createDataTransformExecutor({
+    dataTransformImplementations: [asyncStageImplementation],
     dataReducerImplementations: [reducerImplementation],
     dataSelectorImplementations: [selectorImplementation],
     dataRegressionImplementations: [regressionImplementation],
   });
   const resolution = resolveDataTransforms(
     [
-      { operation: { kind: 'annotate', params: { metrics: [{ kind: 'async-sum', as: 'total' }] } } },
-      { operation: { kind: 'select', params: { selector: { kind: 'async-first' } } } },
+      { operation: { kind: 'annotate', params: { metrics: [{ kind: 'custom-sum', as: 'total' }] } } },
+      { operation: { kind: 'select', params: { selector: { kind: 'custom-first' } } } },
       {
         operation: {
           kind: 'smooth',
@@ -527,14 +545,16 @@ it('在前进之前等待本地归约器、选择器和回归依赖项', async (
             yAs: 'y',
             extent: [0, 2],
             sampleCount: 2,
-            method: { kind: 'async-fit' },
+            method: { kind: 'custom-fit' },
           },
         },
       },
+      { operation: { kind: 'async-scale', params: { factor: 3 } } },
     ],
     model,
     {
       registries: {
+        transforms: resolveDataTransformRegistry([asyncStage]),
         reducers: resolveDataReducerRegistry([reducer]),
         selectors: resolveDataSelectorRegistry([selector]),
         regressions: resolveDataRegressionRegistry([regression]),
@@ -544,12 +564,12 @@ it('在前进之前等待本地归约器、选择器和回归依赖项', async (
 
   expect((await executeDataTransforms(input([1, 2]), resolution, executor)).rows).toEqual([
     { x: 0, y: 0 },
-    { x: 2, y: 4 },
+    { x: 2, y: 12 },
   ]);
-  expect(calls).toEqual(['reduce', 'select', 'fit']);
+  expect(calls).toEqual(['reduce', 'select', 'fit', 'async-stage']);
 });
 
-it('跨一个计划的绑定隔离异步运算符游标和血缘', async () => {
+it('跨一个计划的并发绑定隔离本地算子计算结果与血缘事件', async () => {
   const sum = defineDataReducer({
     kind: 'partition-sum',
     schema: strictObject({ kind: literal('partition-sum') }),
@@ -565,17 +585,11 @@ it('跨一个计划的绑定隔离异步运算符游标和血缘', async () => {
     dataReducerImplementations: [
       defineDataReducerImplementation({
         definition: sum,
-        reduce: async rows => {
-          await Promise.resolve();
-          return { total: rows.reduce((total, row) => total + Number(row.value), 0) };
-        },
+        reduce: rows => ({ total: rows.reduce((total, row) => total + Number(row.value), 0) }),
       }),
       defineDataReducerImplementation({
         definition: count,
-        reduce: async rows => {
-          await Promise.resolve();
-          return { size: rows.length };
-        },
+        reduce: rows => ({ size: rows.length }),
       }),
     ],
   });
@@ -971,7 +985,7 @@ it('外部执行器返回键序不同的历史副本时不向 sink 重发', asyn
   expect(received).not.toContainEqual(expect.objectContaining({ kind: 'source', rowCount: 7 }));
 });
 
-it('使用异步自定义指标和存储聚合入口本地来源执行分层排序和分类', async () => {
+it('使用自定义指标和存储聚合入口本地来源执行分层排序和分类', async () => {
   const rows = tagSourceIndex([
     { team: 'B', item: 'x', value: 10 },
     { team: 'A', item: 'x', value: 2 },
@@ -994,10 +1008,9 @@ it('使用异步自定义指标和存储聚合入口本地来源执行分层排�
     reduce: members => ({ size: members.length }),
   });
   const calls: Array<Array<number>> = [];
-  const asynchronous = defineDataReducerImplementation({
+  const tracked = defineDataReducerImplementation({
     definition: metric,
-    reduce: async members => {
-      await Promise.resolve();
+    reduce: members => {
       calls.push(members.map(row => Number(row.value)));
       return { size: members.length };
     },
@@ -1025,7 +1038,7 @@ it('使用异步自定义指标和存储聚合入口本地来源执行分层排�
   const actual = await executeDataTransforms(
     { kind: 'result', result: { rows, model: view.model } },
     resolveDataTransforms(declarations, view.model, { registries: { reducers: registry } }),
-    createDataTransformExecutor({ dataReducerImplementations: [asynchronous] }),
+    createDataTransformExecutor({ dataReducerImplementations: [tracked] }),
   );
   expect(actual.rows).toEqual(expected.rows);
   expect(actual.model).toEqual(expected.model);
@@ -1041,19 +1054,16 @@ it('使用异步自定义指标和存储聚合入口本地来源执行分层排�
   expect(calls).toEqual([[0], [10], [1], [], [2], []]);
 });
 
-it('自动拟合在异步执行中并发拟合扁平候选、保留候选顺序并支持完整外部预检', async () => {
+it('自动拟合在执行器中保留候选顺序、支持完整外部预检并校验缺失实现', async () => {
   const started: Array<number> = [];
-  const finished: Array<number> = [];
-  const delayed = defineDataRegression({
-    kind: 'delayed-fit',
-    schema: strictObject({ kind: literal('delayed-fit'), offset: number(), ticks: number() }),
+  const candidate = defineDataRegression({
+    kind: 'offset-fit',
+    schema: strictObject({ kind: literal('offset-fit'), offset: number() }),
   });
-  const delayedImplementation = defineDataRegressionImplementation({
-    definition: delayed,
-    fit: async (_pairs, operation) => {
+  const candidateImplementation = defineDataRegressionImplementation({
+    definition: candidate,
+    fit: (_pairs, operation) => {
       started.push(operation.offset);
-      for (let tick = 0; tick < operation.ticks; tick++) await Promise.resolve();
-      finished.push(operation.offset);
       return { predict: (x: number) => (x === 0 || x === 1 ? 2 : operation.offset) };
     },
   });
@@ -1061,7 +1071,7 @@ it('自动拟合在异步执行中并发拟合扁平候选、保留候选顺序�
     kind: 'missing-candidate',
     schema: strictObject({ kind: literal('missing-candidate') }),
   });
-  const dataRegressionRegistry = resolveDataRegressionRegistry([delayed, missingCandidate]);
+  const dataRegressionRegistry = resolveDataRegressionRegistry([candidate, missingCandidate]);
   const observationModel: FieldModel = [
     { name: 'x', type: 'continuous' },
     { name: 'y', type: 'continuous' },
@@ -1081,8 +1091,8 @@ it('自动拟合在异步执行中并发拟合扁平候选、保留候选顺序�
             method: {
               kind: 'auto',
               candidates: [
-                { kind: 'delayed-fit', offset: 7, ticks: 3 },
-                { kind: 'delayed-fit', offset: 9, ticks: 1 },
+                { kind: 'offset-fit', offset: 7 },
+                { kind: 'offset-fit', offset: 9 },
               ],
             },
           },
@@ -1093,10 +1103,7 @@ it('自动拟合在异步执行中并发拟合扁平候选、保留候选顺序�
     { registries: { regressions: dataRegressionRegistry } },
   );
   expect(resolution.stages[0].operators).toHaveLength(2);
-  expect(resolution.stages[0].operators.map(operator => operator.operation.kind)).toEqual([
-    'delayed-fit',
-    'delayed-fit',
-  ]);
+  expect(resolution.stages[0].operators.map(operator => operator.operation.kind)).toEqual(['offset-fit', 'offset-fit']);
   const current: InputDataTransformStage<never> = {
     kind: 'result',
     result: {
@@ -1108,14 +1115,13 @@ it('自动拟合在异步执行中并发拟合扁平候选、保留候选顺序�
     },
   };
   const executor = createDataTransformExecutor({
-    dataRegressionImplementations: [delayedImplementation],
+    dataRegressionImplementations: [candidateImplementation],
   });
   expect((await executeDataTransforms(current, resolution, executor)).rows).toEqual([
     { tx: 0, ty: 2 },
     { tx: 3, ty: 7 },
   ]);
   expect(started).toEqual([7, 9]);
-  expect(finished).toEqual([9, 7]);
 
   started.length = 0;
   const missingResolution = resolveDataTransforms(
@@ -1132,7 +1138,7 @@ it('自动拟合在异步执行中并发拟合扁平候选、保留候选顺序�
             sampleCount: 2,
             method: {
               kind: 'auto',
-              candidates: [{ kind: 'delayed-fit', offset: 7, ticks: 1 }, 'missing-candidate'],
+              candidates: [{ kind: 'offset-fit', offset: 7 }, 'missing-candidate'],
             },
           },
         },
@@ -1143,14 +1149,14 @@ it('自动拟合在异步执行中并发拟合扁平候选、保留候选顺序�
   );
   const external = createDataTransformExecutor({
     dataExecution: { mode: 'hybrid', external: 'incomplete' },
-    dataRegressionImplementations: [delayedImplementation],
+    dataRegressionImplementations: [candidateImplementation],
     externalProviders: [
       {
         name: 'incomplete',
         provider: {
           resolve: stage => {
             expect(stage.operators.map(operator => operator.operation.kind)).toEqual([
-              'delayed-fit',
+              'offset-fit',
               'missing-candidate',
             ]);
             return {
@@ -1166,16 +1172,15 @@ it('自动拟合在异步执行中并发拟合扁平候选、保留候选顺序�
   expect(started).toEqual([]);
 });
 
-it('异步执行器支持在 auto 中混用同步与异步原子回归实现', async () => {
+it('执行器支持在 auto 中混用内置与自定义原子回归实现', async () => {
   let calls = 0;
-  const asyncFit = defineDataRegression({
-    kind: 'async-perfect',
-    schema: strictObject({ kind: literal('async-perfect') }),
+  const customFit = defineDataRegression({
+    kind: 'custom-perfect',
+    schema: strictObject({ kind: literal('custom-perfect') }),
   });
-  const asyncFitImplementation = defineDataRegressionImplementation({
-    definition: asyncFit,
-    fit: async () => {
-      await Promise.resolve();
+  const customFitImplementation = defineDataRegressionImplementation({
+    definition: customFit,
+    fit: () => {
       calls += 1;
       return { predict: (x: number) => x * x };
     },
@@ -1196,13 +1201,13 @@ it('异步执行器支持在 auto 中混用同步与异步原子回归实现', a
             yAs: 'ty',
             extent: [0, 2],
             sampleCount: 2,
-            method: { kind: 'auto', candidates: ['linear', 'async-perfect'] },
+            method: { kind: 'auto', candidates: ['linear', 'custom-perfect'] },
           },
         },
       },
     ],
     observationModel,
-    { registries: { regressions: resolveDataRegressionRegistry([asyncFit]) } },
+    { registries: { regressions: resolveDataRegressionRegistry([customFit]) } },
   );
   const current: InputDataTransformStage<never> = {
     kind: 'result',
@@ -1216,7 +1221,7 @@ it('异步执行器支持在 auto 中混用同步与异步原子回归实现', a
     },
   };
   const executor = createDataTransformExecutor({
-    dataRegressionImplementations: [asyncFitImplementation],
+    dataRegressionImplementations: [customFitImplementation],
   });
   expect((await executeDataTransforms(current, resolution, executor)).rows).toEqual([
     { tx: 0, ty: 0 },
@@ -1225,7 +1230,7 @@ it('异步执行器支持在 auto 中混用同步与异步原子回归实现', a
   expect(calls).toBe(1);
 });
 
-it('异步 auto 严格按声明顺序仲裁多路失败、支持不适用排除与单候选及默认方法', async () => {
+it('执行器中 auto 严格按声明顺序仲裁多路失败、支持不适用排除与单候选及默认方法', async () => {
   const observationModel: FieldModel = [
     { name: 'x', type: 'continuous' },
     { name: 'y', type: 'continuous' },
@@ -1236,18 +1241,16 @@ it('异步 auto 严格按声明顺序仲裁多路失败、支持不适用排除�
   });
 
   const fault = defineDataRegression({
-    kind: 'async-fault',
+    kind: 'custom-fault',
     schema: strictObject({
-      kind: literal('async-fault'),
+      kind: literal('custom-fault'),
       mode: string(),
       label: string(),
-      ticks: number(),
     }),
   });
   const faultImplementation = defineDataRegressionImplementation({
     definition: fault,
-    fit: async (_pairs, operation) => {
-      for (let tick = 0; tick < operation.ticks; tick++) await Promise.resolve();
+    fit: (_pairs, operation) => {
       if (operation.mode === 'not-applicable') {
         throw new RetikzDataError(operation.label, { code: RetikzDataErrorCode.RegressionNotApplicable });
       }
@@ -1303,51 +1306,43 @@ it('异步 auto 严格按声明顺序仲裁多路失败、支持不适用排除�
     throw new Error('expected promise to reject');
   };
 
-  // 候选 1 先失败、候选 0 后失败：按声明顺序优先抛出候选 0 错误，且无未处理拒绝
   const fatalAError = await expectStageError(
     runSmooth({
       kind: 'auto',
       candidates: [
-        { kind: 'async-fault', mode: 'fatal', label: 'fatal-A', ticks: 3 },
-        { kind: 'async-fault', mode: 'fatal', label: 'fatal-B', ticks: 1 },
+        { kind: 'custom-fault', mode: 'fatal', label: 'fatal-A' },
+        { kind: 'custom-fault', mode: 'fatal', label: 'fatal-B' },
       ],
     }).promise,
   );
   expect(fatalAError.message).toMatch(/fatal-A/);
 
-  // 候选 0 慢速返回不适用、候选 1 快速致命失败：排除候选 0 后抛出候选 1 的致命错误
   const fatalBError = await expectStageError(
     runSmooth({
       kind: 'auto',
       candidates: [
-        { kind: 'async-fault', mode: 'not-applicable', label: 'skip-0', ticks: 3 },
-        { kind: 'async-fault', mode: 'fatal', label: 'fatal-B', ticks: 1 },
+        { kind: 'custom-fault', mode: 'not-applicable', label: 'skip-0' },
+        { kind: 'custom-fault', mode: 'fatal', label: 'fatal-B' },
       ],
     }).promise,
   );
   expect(fatalBError.message).toMatch(/fatal-B/);
 
-  // 候选 0 拟合成功但评估非有限值、候选 1 快速致命失败：与同步顺序一致，先抛出候选 0 评估错误
   const badEvalError = await expectStageError(
     runSmooth({
       kind: 'auto',
       candidates: [
-        { kind: 'async-fault', mode: 'bad-eval', label: 'eval-0', ticks: 3 },
-        { kind: 'async-fault', mode: 'fatal', label: 'fatal-B', ticks: 1 },
+        { kind: 'custom-fault', mode: 'bad-eval', label: 'eval-0' },
+        { kind: 'custom-fault', mode: 'fatal', label: 'fatal-B' },
       ],
     }).promise,
   );
   expect(badEvalError.message).toMatch(/non-finite/);
 
-  // 异步 auto 自动跳过预测域不适用的 logarithmic 与异步抛出的 RegressionNotApplicable
   const skippedResult = await runSmooth(
     {
       kind: 'auto',
-      candidates: [
-        'logarithmic',
-        { kind: 'async-fault', mode: 'not-applicable', label: 'skip-async', ticks: 1 },
-        'linear',
-      ],
+      candidates: ['logarithmic', { kind: 'custom-fault', mode: 'not-applicable', label: 'skip-custom' }, 'linear'],
     },
     [-1, 4],
   ).promise;
@@ -1356,34 +1351,32 @@ it('异步 auto 严格按声明顺序仲裁多路失败、支持不适用排除�
     { tx: 4, ty: 8 },
   ]);
 
-  // 全部不适用时返回带 RegressionNotApplicable 错误码与全部排除原因的错误（含单候选 auto）
   const allExcludedCause = await expectStageError(
     runSmooth(
       {
         kind: 'auto',
-        candidates: ['logarithmic', { kind: 'async-fault', mode: 'not-applicable', label: 'skip-async', ticks: 1 }],
+        candidates: ['logarithmic', { kind: 'custom-fault', mode: 'not-applicable', label: 'skip-custom' }],
       },
       [-1, 4],
     ).promise,
   );
-  expect(allExcludedCause.message).toMatch(/\[0\] logarithmic.*\[1\] async-fault/);
+  expect(allExcludedCause.message).toMatch(/\[0\] logarithmic.*\[1\] custom-fault/);
   expect(allExcludedCause.cause).toEqual(
     expect.objectContaining({ code: RetikzDataErrorCode.RegressionNotApplicable }),
   );
 
   const singleExcludedCause = await expectStageError(
     runSmooth(
-      { kind: 'auto', candidates: [{ kind: 'async-fault', mode: 'not-applicable', label: 'only-one', ticks: 1 }] },
+      { kind: 'auto', candidates: [{ kind: 'custom-fault', mode: 'not-applicable', label: 'only-one' }] },
       [1, 4],
     ).promise,
   );
-  expect(singleExcludedCause.message).toMatch(/auto regression has no applicable candidates.*\[0\] async-fault/);
+  expect(singleExcludedCause.message).toMatch(/auto regression has no applicable candidates.*\[0\] custom-fault/);
 
-  // 单方法异步执行在 assertExtent 失败前不调用 implementation.fit
   let extentFitCalls = 0;
   const positiveOnly = defineDataRegression({
-    kind: 'positive-only-async',
-    schema: strictObject({ kind: literal('positive-only-async') }),
+    kind: 'positive-only-custom',
+    schema: strictObject({ kind: literal('positive-only-custom') }),
     assertExtent: (_operation, extent) => {
       if (extent[0] <= 0)
         throw new RetikzDataError('extent must be positive', { code: RetikzDataErrorCode.RegressionNotApplicable });
@@ -1391,8 +1384,7 @@ it('异步 auto 严格按声明顺序仲裁多路失败、支持不适用排除�
   });
   const positiveOnlyImpl = defineDataRegressionImplementation({
     definition: positiveOnly,
-    fit: async () => {
-      await Promise.resolve();
+    fit: () => {
       extentFitCalls += 1;
       return { predict: x => x };
     },
@@ -1409,7 +1401,7 @@ it('异步 auto 严格按声明顺序仲裁多路失败、支持不适用排除�
             yAs: 'ty',
             extent: [-1, 4],
             sampleCount: 2,
-            method: { kind: 'positive-only-async' },
+            method: { kind: 'positive-only-custom' },
           },
         },
       },
@@ -1447,4 +1439,34 @@ it('异步 auto 严格按声明顺序仲裁多路失败、支持不适用排除�
     { tx: 1, ty: 2 },
     { tx: 4, ty: 8 },
   ]);
+});
+
+it('retainEvents 为 false 时不将输入携带的历史事件保留在返回结果的 lineage.events 中', async () => {
+  const valueModel: FieldModel = [{ name: 'value', type: 'continuous' }];
+  const resolution = resolveDataTransforms([{ operation: { kind: 'sort', params: { field: 'value' } } }], valueModel);
+  const streamed: Array<unknown> = [];
+  const result = await executeDataTransforms(
+    {
+      kind: 'result',
+      result: {
+        rows: [{ value: 2 }, { value: 1 }],
+        model: valueModel,
+        lineage: { events: [{ kind: 'source', rowCount: 2 }] },
+      },
+    },
+    resolution,
+    createDataTransformExecutor(),
+    {
+      lineage: {
+        sink: event => {
+          streamed.push(event);
+        },
+        retainEvents: false,
+      },
+    },
+  );
+
+  expect(result.rows).toEqual([{ value: 1 }, { value: 2 }]);
+  expect(streamed.length).toBeGreaterThan(0);
+  expect(result.lineage?.events).toEqual([]);
 });

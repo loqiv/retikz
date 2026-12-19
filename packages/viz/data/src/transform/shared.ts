@@ -1,4 +1,3 @@
-import type { Awaitable } from '@retikz/foundation';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import type { RefinementCtx } from 'zod';
 import { array } from 'zod';
@@ -7,9 +6,7 @@ import type { DataRecord } from '../_shared';
 import { RetikzDataError } from '../error';
 import { readFieldPath } from '../model';
 import type { IRDataReducerMetrics, IRDataReducerOperation } from '../operators/reducer';
-import { reducerOutputFieldsOf, resolveReducerComputation } from '../operators/reducer';
-import type { IRDataSelectorOperation, RowSelection } from '../operators/selector';
-import { resolveSelectorComputation } from '../operators/selector';
+import { reducerOutputFieldsOf } from '../operators/reducer';
 import { readSourceIndicesOf, SOURCE_INDICES, withGroupProvenance } from '../provenance';
 import type { DataTransformContext, DataTransformSemanticContext } from './contract';
 import { plannedReducerOutputs } from './operators';
@@ -165,38 +162,6 @@ export const prepareSampleProvenance = (
   if (context.groupProvenance !== withGroupProvenance) return row => context.groupProvenance(row, members);
   const indices = readSourceIndicesOf(members);
   return indices.length === 0 ? row => row : row => ({ ...row, [SOURCE_INDICES]: [...indices] });
-};
-
-/** 分组变换共用的算子调度接口，解耦算法编排与底层同步/异步实现 */
-export type GroupComputation = Readonly<{
-  /** 对当前分组执行统计归约，允许同步或异步结果 */
-  reduce: (rows: Array<DataRecord>, operation: IRDataReducerOperation) => Awaitable<DataRecord>;
-  /** 对当前分组执行行选择，允许同步或异步结果 */
-  select: (rows: Array<DataRecord>, operation: IRDataSelectorOperation) => Awaitable<Array<RowSelection>>;
-}>;
-
-/** 为单次同步分组变换构建带缓存的算子调度器，同一 `operation` 对象只解析一次 */
-export const synchronousGroupComputation = (context: DataTransformContext): GroupComputation => {
-  const reducers = new Map<IRDataReducerOperation, ReturnType<typeof resolveReducerComputation>>();
-  const selectors = new Map<IRDataSelectorOperation, ReturnType<typeof resolveSelectorComputation>>();
-  return {
-    reduce: (rows, operation) => {
-      let reduce = reducers.get(operation);
-      if (reduce === undefined) {
-        reduce = resolveReducerComputation(operation, context);
-        reducers.set(operation, reduce);
-      }
-      return reduce(rows);
-    },
-    select: (rows, operation) => {
-      let select = selectors.get(operation);
-      if (select === undefined) {
-        select = resolveSelectorComputation(operation, context);
-        selectors.set(operation, select);
-      }
-      return select(rows);
-    },
-  };
 };
 
 /** 统计归约动态输出字段的冲突校验约束 */

@@ -6,6 +6,8 @@ import {
   applyDataTransforms,
   defineDataTransform,
   readSourceIndices,
+  RetikzDataError,
+  RetikzDataErrorCode,
   tagSourceIndex,
   resolveDataTransformRegistry,
   DataTransformSchema,
@@ -589,5 +591,27 @@ it('自动拟合逐组选择，采样密度不改变模型且保留来源', () =
       expect(row.trendY).toBeCloseTo(row.series === 'line' ? 2 * x - 5 : x * x - 5);
       expect(readSourceIndices(row)).toHaveLength(5);
     }
+  }
+});
+
+it('smooth 包装回归不适用错误时透传 RetikzDataErrorCode 与 regressionMethod', () => {
+  try {
+    applyDataTransforms(
+      [
+        { x: 0, y: 1 },
+        { x: 1, y: 2 },
+      ],
+      [
+        smoothOperation({
+          kind: 'smooth',
+          params: { x: 'x', y: 'y', method: { kind: 'logarithmic' }, xAs: 'tx', yAs: 'ty' },
+        }),
+      ],
+    );
+    expect.unreachable();
+  } catch (error) {
+    expect(error).toBeInstanceOf(RetikzDataError);
+    expect((error as RetikzDataError).code).toBe(RetikzDataErrorCode.RegressionNotApplicable);
+    expect((error as RetikzDataError).details.regressionMethod).toEqual({ kind: 'logarithmic' });
   }
 });

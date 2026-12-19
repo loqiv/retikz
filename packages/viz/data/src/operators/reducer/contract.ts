@@ -1,4 +1,3 @@
-import type { Awaitable } from '@retikz/foundation';
 import type { ZodType } from 'zod';
 
 import type { DataRecord } from '../../_shared';
@@ -48,29 +47,22 @@ export type DataReducerOperator = Readonly<{
 }>;
 
 /**
- * 统计归约算子的计算实现
+ * 统计归约算子的同步计算实现
  * @template TOperation schema 解析后传给 `reduce` 的参数类型
- * @template TResult 归约结果记录或其 Promise 类型
  */
-export type DataReducerImplementation<
-  TOperation = IRDataReducerOperation,
-  TResult extends Awaitable<DataRecord> = Awaitable<DataRecord>,
-> = Readonly<{
+export type DataReducerImplementation<TOperation = IRDataReducerOperation> = Readonly<{
   /** 关联的统计归约语义定义 */
   definition: DataReducerDefinition<TOperation>;
-  /** 对当前分组的数据行执行归约，返回包含声明输出字段的记录 */
-  reduce: (rows: Array<DataRecord>, operation: TOperation, context: DataTransformContext) => TResult;
+  /** 对当前分组的数据行执行同步归约，返回包含声明输出字段的记录 */
+  reduce: (rows: Array<DataRecord>, operation: TOperation, context: DataTransformContext) => DataRecord;
 }>;
 
-/**
- * 注册表存放异构统计归约实现时使用的类型
- * @template TResult `reduce` 回调的返回类型，默认允许同步或异步
- */
-export type AnyDataReducerImplementation<TResult extends Awaitable<DataRecord> = Awaitable<DataRecord>> = Readonly<{
+/** 注册表存放异构统计归约实现时使用的类型 */
+export type AnyDataReducerImplementation = Readonly<{
   /** 关联的统计归约语义定义 */
   definition: AnyDataReducerDefinition;
-  /** 对已解析参数执行归约计算 */
-  reduce: (rows: Array<DataRecord>, operation: never, context: DataTransformContext) => TResult;
+  /** 对已解析参数执行同步归约计算 */
+  reduce: (rows: Array<DataRecord>, operation: never, context: DataTransformContext) => DataRecord;
 }>;
 
 /**
@@ -85,12 +77,11 @@ export const defineDataReducer = <const TKind extends string, TOperation>(
 ): DataReducerDefinition<TOperation, TKind> => definition;
 
 /**
- * 定义统计归约的计算实现，保留语义定义与 `reduce` 参数的类型关联
+ * 定义统计归约的同步计算实现，保留语义定义与 `reduce` 参数的类型关联
  * @template TOperation schema 解析后传给 `reduce` 的参数类型
- * @template TResult 归约结果记录或其 Promise 类型
  * @param implementation 归约计算实现；不会自动注册
  * @returns 原样返回传入的实现对象
  */
-export const defineDataReducerImplementation = <TOperation, TResult extends Awaitable<DataRecord>>(
-  implementation: DataReducerImplementation<TOperation, TResult>,
-): DataReducerImplementation<TOperation, TResult> => implementation;
+export const defineDataReducerImplementation = <TOperation>(
+  implementation: DataReducerImplementation<TOperation>,
+): DataReducerImplementation<TOperation> => implementation;

@@ -4,9 +4,9 @@ import type { DataView } from '../model';
 import { createDataView } from '../model';
 import type { AnyDataReducerImplementation } from '../operators/reducer';
 import { resolveDataReducerImplementationRegistry } from '../operators/reducer';
-import type { AnyDataRegressionImplementation, DataRegressionModel } from '../operators/regression';
+import type { AnyDataRegressionImplementation } from '../operators/regression';
 import { resolveDataRegressionImplementationRegistry } from '../operators/regression';
-import type { AnyDataSelectorImplementation, RowSelection } from '../operators/selector';
+import type { AnyDataSelectorImplementation } from '../operators/selector';
 import { resolveDataSelectorImplementationRegistry } from '../operators/selector';
 import type { DataLineageOptions, DataLineageRun } from '../provenance';
 import {
@@ -31,7 +31,7 @@ import {
   resolveDataTransformImplementationRegistry,
   resolveDataTransformRegistry,
 } from '../transform';
-import { ingestDataTransformResult } from './result';
+import { assertDataTransformResult, ingestDataTransformResult } from './result';
 
 /** 内置默认变换上下文，提供行来源读取与分组溯源工具 */
 export const DEFAULT_DATA_TRANSFORM_CONTEXT: Readonly<DataTransformContext> = Object.freeze({
@@ -57,11 +57,11 @@ export type ApplyDataTransformsOptions = Readonly<{
   /** 显式注册的同步变换实现列表 */
   dataTransformImplementations?: ReadonlyArray<AnyDataTransformImplementation<Array<DataRecord>>>;
   /** 显式注册的同步统计归约实现列表 */
-  dataReducerImplementations?: ReadonlyArray<AnyDataReducerImplementation<DataRecord>>;
+  dataReducerImplementations?: ReadonlyArray<AnyDataReducerImplementation>;
   /** 显式注册的同步行选择实现列表 */
-  dataSelectorImplementations?: ReadonlyArray<AnyDataSelectorImplementation<Array<RowSelection>>>;
+  dataSelectorImplementations?: ReadonlyArray<AnyDataSelectorImplementation>;
   /** 显式注册的同步回归拟合实现列表 */
-  dataRegressionImplementations?: ReadonlyArray<AnyDataRegressionImplementation<DataRegressionModel>>;
+  dataRegressionImplementations?: ReadonlyArray<AnyDataRegressionImplementation>;
   /** 额外的溯源、`registries` 注册表与计算上下文覆盖项 */
   context?: Partial<DataTransformContext>;
 }>;
@@ -171,9 +171,11 @@ const applyToView = (
 
   const lineageOptions = toDataLineageOptions(options.lineage);
   const lineage = lineageOptions === undefined ? undefined : createDataLineageRecorder(lineageOptions);
-  context.lineage = lineage;
+  if (options.lineage === false) context.lineage = undefined;
+  else if (lineage !== undefined) context.lineage = lineage;
+  const activeLineage = context.lineage;
   let rows = options.provenance === true ? tagSourceIndex(view.rows) : view.rows;
-  lineage?.recordSource(rows);
+  activeLineage?.recordSource(rows);
 
   for (const [operationIndex, stage] of resolution.stages.entries()) {
     const previous = rows;
@@ -183,22 +185,33 @@ const applyToView = (
     } catch (cause) {
       throw new RetikzDataError(
         `data: transform at index ${operationIndex} failed${cause instanceof RetikzDataError ? `: ${cause.message}` : ''}`,
-        { cause, operationIndex },
+        {
+          cause,
+          operationIndex,
+          ...(cause instanceof RetikzDataError
+            ? {
+                code: cause.code,
+                ...(cause.details.regressionMethod === undefined
+                  ? {}
+                  : { regressionMethod: cause.details.regressionMethod }),
+              }
+            : {}),
+        },
       );
     }
 
     const model = stage.outputModel;
     // ⚡未开启血缘时，最后一个阶段由返回处的 ingestDataTransformResult 统一校验；中间阶段仍在下一阶段消费前校验
-    if (operationIndex < resolution.stages.length - 1 || lineage !== undefined)
-      ingestDataTransformResult({ inputModel: model, stages: [] }, { rows, model });
-    if (lineage === undefined) continue;
+    if (operationIndex < resolution.stages.length - 1 || activeLineage !== undefined)
+      assertDataTransformResult(model, { rows, model });
+    if (activeLineage === undefined) continue;
 
     const semantic: DataTransformSemanticContext = {
       registries: operatorRegistriesOf(context.registries),
       model: operationIndex === 0 ? inputModel : resolution.stages[operationIndex - 1].outputModel,
     };
     const output = stage.definition.outputModel(stage.operation as never, semantic);
-    lineage.recordTransformStep({
+    activeLineage.recordTransformStep({
       operationIndex,
       operation: stage.operation,
       inputRows: previous,
@@ -216,10 +229,11 @@ const applyToView = (
     });
   }
 
-  const dataView = ingestDataTransformResult(resolution, {
-    rows,
-    model: resolution.stages.at(-1)?.outputModel ?? inputModel,
-  });
+  const finalModel = resolution.stages.at(-1)?.outputModel ?? inputModel;
+  const dataView =
+    activeLineage !== undefined && resolution.stages.length > 0
+      ? createDataView(rows, finalModel)
+      : ingestDataTransformResult(resolution, { rows, model: finalModel });
 
   return { dataView, ...(lineage === undefined ? {} : { lineage }) };
 };

@@ -416,6 +416,40 @@ describe('数据转换运行时', () => {
         { kind: 'select', params: { selector: { kind: 'bottom', by: 'score', n: 2, tie: 'all' } } },
       ]).rows.map(row => row.id),
     ).toEqual(['A', 'B', 'C']);
+
+    const multiTieRows: Array<DataRecord> = [
+      { id: 'A', score: 10 },
+      { id: 'B', score: 10 },
+      { id: 'C', score: 10 },
+    ];
+    expect(
+      applyDataTransforms(multiTieRows, [
+        { kind: 'select', params: { selector: { kind: 'top', by: 'score', n: 2, tie: 'last' } } },
+      ]).rows.map(row => row.id),
+    ).toEqual(['B', 'C']);
+
+    const mixedTieRows: Array<DataRecord> = [
+      { id: 'A', score: 20 },
+      { id: 'B', score: 10 },
+      { id: 'C', score: 10 },
+      { id: 'D', score: 10 },
+      { id: 'E', score: 5 },
+    ];
+    expect(
+      applyDataTransforms(mixedTieRows, [
+        { kind: 'select', params: { selector: { kind: 'top', by: 'score', n: 3, tie: 'last' } } },
+      ]).rows.map(row => row.id),
+    ).toEqual(['A', 'C', 'D']);
+  });
+
+  it('大数据集 annotate 不触发参数展开栈溢出', () => {
+    const largeRows: Array<DataRecord> = Array.from({ length: 150_000 }, (_, index) => ({ value: index % 10 }));
+    const result = applyDataTransforms(largeRows, [
+      { kind: 'annotate', params: { metrics: [{ kind: 'count', as: 'total' }] } },
+    ]);
+
+    expect(result.rows).toHaveLength(150_000);
+    expect(result.rows[0].total).toBe(150_000);
   });
 
   it('将升序和降序选择器的缺失顺序值保留在最后', () => {

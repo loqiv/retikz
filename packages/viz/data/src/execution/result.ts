@@ -7,6 +7,13 @@ import { readSourceIndex, readSourceIndices } from '../provenance';
 import type { DataTransformResolution } from '../transform';
 import type { InputDataTransformStage } from './contract';
 
+/** 比较两个字段的分类顺序声明是否等价，避免热路径 `JSON.stringify` */
+const isFieldOrderEqual = (left: FieldModel[number]['order'], right: FieldModel[number]['order']): boolean => {
+  if (left === right) return true;
+  if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+  return left.every((value, index) => value === right[index]);
+};
+
 /**
  * 校验实际输出字段模型是否与预期模型完全一致
  * @description 核对字段集合、已确定的测量类型及分类顺序，不重复执行原始值解析
@@ -24,7 +31,7 @@ export const assertDataTransformModel = (expected: FieldModel, actual: FieldMode
     if (
       found === undefined ||
       (field.type !== undefined && found.type !== field.type) ||
-      JSON.stringify(found.order) !== JSON.stringify(field.order)
+      !isFieldOrderEqual(found.order, field.order)
     ) {
       throw new RetikzDataError(`data: result model does not match field "${field.name}"`);
     }

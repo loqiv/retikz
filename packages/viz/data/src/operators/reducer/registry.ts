@@ -6,9 +6,15 @@ import type { AnyDataReducerDefinition, AnyDataReducerImplementation, DataReduce
 import { BUILTIN_DATA_REDUCER_IMPLEMENTATIONS, BUILTIN_DATA_REDUCERS } from './definitions';
 import type { IRDataReducerOperation } from './schema';
 
-/** 使用命中的归约定义 Schema 精确解析并收窄参数 */
-const parseReducerOperation = (definition: AnyDataReducerDefinition, operation: IRDataReducerOperation): never =>
-  definition.schema.parse(operation) as never;
+/** 使用命中的归约定义 Schema 精确解析并收窄参数，失败时统一包装为 `RetikzDataError` */
+const parseReducerOperation = (definition: AnyDataReducerDefinition, operation: IRDataReducerOperation): never => {
+  try {
+    return definition.schema.parse(operation) as never;
+  } catch (cause) {
+    if (cause instanceof RetikzDataError) throw cause;
+    throw new RetikzDataError(`data: reducer "${operation.kind}" could not be parsed`, { cause });
+  }
+};
 
 /** 从注册表查询统计归约定义，未注册时抛出带注册入口提示的错误 */
 const requireReducerDefinition = (
@@ -46,19 +52,16 @@ export const resolveDataReducerRegistry = (
 };
 
 /**
- * 构建统计归约计算实现注册表，校验每个实现与已注册语义定义一一对应
- * @template TImplementation 自定义归约实现类型，默认限定为同步实现
+ * 构建统计归约同步计算实现注册表，校验每个实现与已注册语义定义一一对应
  * @param definitions 已注册的统计归约语义定义映射；省略时使用 `resolveDataReducerRegistry()`
  * @param custom 自定义归约计算实现列表；省略时仅包含内置实现
- * @returns 名称到计算实现的映射，保留同步或异步结果类型
+ * @returns 名称到同步计算实现的映射
  * @throws {RetikzDataError} 实现重复注册、对应定义未注册，或关联的语义定义对象不一致
  */
-export const resolveDataReducerImplementationRegistry = <
-  TImplementation extends AnyDataReducerImplementation = AnyDataReducerImplementation<DataRecord>,
->(
+export const resolveDataReducerImplementationRegistry = (
   definitions: ReadonlyMap<string, AnyDataReducerDefinition> = resolveDataReducerRegistry(),
-  custom: ReadonlyArray<TImplementation> = [],
-): Map<string, TImplementation | AnyDataReducerImplementation<DataRecord>> =>
+  custom: ReadonlyArray<AnyDataReducerImplementation> = [],
+): Map<string, AnyDataReducerImplementation> =>
   buildImplementationRegistry(definitions, [...BUILTIN_DATA_REDUCER_IMPLEMENTATIONS, ...custom]);
 
 /** 解析并校验统计归约算子声明，绑定对应语义定义与规范参数 */
@@ -67,7 +70,11 @@ export const resolveReducerOperator = (
   registry: ReadonlyMap<string, AnyDataReducerDefinition> = resolveDataReducerRegistry(),
 ): DataReducerOperator => {
   const definition = requireReducerDefinition(operation, registry);
-  return { type: 'reducer', operation: definition.schema.parse(operation) as IRDataReducerOperation, definition };
+  return {
+    type: 'reducer',
+    operation: parseReducerOperation(definition, operation),
+    definition,
+  };
 };
 
 /** 解析统计归约操作并绑定同步计算实现，返回可供多个分组复用的执行函数 */
@@ -79,8 +86,7 @@ export const resolveReducerComputation = (
   const definition = requireReducerDefinition(operation, registry);
   const parsed = parseReducerOperation(definition, operation);
   const implementation = (
-    context.registries?.reducerImplementations ??
-    resolveDataReducerImplementationRegistry<AnyDataReducerImplementation<DataRecord>>(registry)
+    context.registries?.reducerImplementations ?? resolveDataReducerImplementationRegistry(registry)
   ).get(operation.kind);
   if (implementation === undefined)
     throw new RetikzDataError(`data: reducer "${operation.kind}" has no local implementation`);
@@ -91,16 +97,18 @@ export const resolveReducerComputation = (
     try {
       out = implementation.reduce(rows, parsed, context);
     } catch (cause) {
+      if (cause instanceof RetikzDataError) throw cause;
       throw new RetikzDataError(`data: reducer "${operation.kind}" failed`, { cause });
     }
 
-    const outputFields = definition.outputs(parsed).map(descriptor => descriptor.field);
-    context.lineage?.recordReducerOperation({
-      operation,
-      rows,
-      inputFields: definition.inputFields?.(parsed) ?? [],
-      outputFields,
-    });
+    if (context.lineage !== undefined) {
+      context.lineage.recordReducerOperation({
+        operation,
+        rows,
+        inputFields: definition.inputFields?.(parsed) ?? [],
+        outputFields: definition.outputs(parsed).map(descriptor => descriptor.field),
+      });
+    }
 
     return out;
   };

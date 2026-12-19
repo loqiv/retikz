@@ -8,14 +8,12 @@ import type { AnyDataReducerDefinition, AnyDataReducerImplementation, DataReduce
 import type {
   AnyDataRegressionDefinition,
   AnyDataRegressionImplementation,
-  DataRegressionModel,
   DataRegressionOperator,
 } from '../operators/regression';
 import type {
   AnyDataSelectorDefinition,
   AnyDataSelectorImplementation,
   DataSelectorOperator,
-  RowSelection,
 } from '../operators/selector';
 import type { DataLineageRecorder } from '../provenance';
 import type { IRDataTransform } from './schema';
@@ -71,11 +69,11 @@ export type DataTransformRegistries = DataOperatorRegistries &
     /** 本次运行的同步变换计算实现注册表 */
     transformImplementations?: ReadonlyMap<string, AnyDataTransformImplementation<Array<DataRecord>>>;
     /** 本次运行的同步统计归约实现注册表 */
-    reducerImplementations?: ReadonlyMap<string, AnyDataReducerImplementation<DataRecord>>;
+    reducerImplementations?: ReadonlyMap<string, AnyDataReducerImplementation>;
     /** 本次运行的同步行选择器实现注册表 */
-    selectorImplementations?: ReadonlyMap<string, AnyDataSelectorImplementation<Array<RowSelection>>>;
+    selectorImplementations?: ReadonlyMap<string, AnyDataSelectorImplementation>;
     /** 本次运行的同步回归实现注册表 */
-    regressionImplementations?: ReadonlyMap<string, AnyDataRegressionImplementation<DataRegressionModel>>;
+    regressionImplementations?: ReadonlyMap<string, AnyDataRegressionImplementation>;
   }>;
 
 /**

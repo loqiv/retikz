@@ -65,7 +65,7 @@ This schema checks the JSON shape. The registered Definition validates exact par
 
 ## Transform definitions and implementations
 
-#### <ApiSourceLink label={"DataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={114}>DataTransformDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={112}>DataTransformDefinition</ApiSourceLink>
 
 Describes parameter validation, input/output fields, and child operators; registered at runtime only, while JSON IR stores `{ kind, params }` `IRDataTransform` values
 
@@ -106,7 +106,7 @@ export type DataTransformDefinition<TTransform extends IRDataTransform = IRDataT
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputDataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={135}>InputDataTransformDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"InputDataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={133}>InputDataTransformDefinition</ApiSourceLink>
 
 Provide only `kind` and `paramsSchema`; the complete `{ kind, params }` schema is assembled automatically by the shared factory
 
@@ -153,7 +153,7 @@ export type InputDataTransformDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyDataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={194}>AnyDataTransformDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyDataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={192}>AnyDataTransformDefinition</ApiSourceLink>
 
 Operation parameters must be parsed with the matching `schema` before calling semantic callbacks
 
@@ -193,7 +193,7 @@ export type AnyDataTransformDefinition = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataOperatorRegistries"} path={"packages/viz/data/src/transform/contract.ts"} startLine={52}>DataOperatorRegistries</ApiSourceLink>
+#### <ApiSourceLink label={"DataOperatorRegistries"} path={"packages/viz/data/src/transform/contract.ts"} startLine={50}>DataOperatorRegistries</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -225,7 +225,7 @@ export type DataOperatorRegistries = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformDefinitionRegistries"} path={"packages/viz/data/src/transform/contract.ts"} startLine={62}>DataTransformDefinitionRegistries</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformDefinitionRegistries"} path={"packages/viz/data/src/transform/contract.ts"} startLine={60}>DataTransformDefinitionRegistries</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -257,7 +257,7 @@ export type DataTransformDefinitionRegistries = DataOperatorRegistries &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformRegistries"} path={"packages/viz/data/src/transform/contract.ts"} startLine={69}>DataTransformRegistries</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformRegistries"} path={"packages/viz/data/src/transform/contract.ts"} startLine={67}>DataTransformRegistries</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -265,15 +265,15 @@ export type DataTransformDefinitionRegistries = DataOperatorRegistries &
 
 <ApiTable>
 
-| Member                                | Type                                                                        | Default | Description                                                                                  |
-| ------------------------------------- | --------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
-| `readonly reducerImplementations?`    | `ReadonlyMap<string, AnyDataReducerImplementation<DataRecord>>`             | —       | Synchronous statistics reducer implementation registry for this run                          |
-| `readonly reducers?`                  | `ReadonlyMap<string, AnyDataReducerDefinition>`                             | —       | Statistical reducer semantic definition registry; built-in definitions are used when omitted |
-| `readonly regressionImplementations?` | `ReadonlyMap<string, AnyDataRegressionImplementation<DataRegressionModel>>` | —       | Synchronous regression implementation registry for this run                                  |
-| `readonly regressions?`               | `ReadonlyMap<string, AnyDataRegressionDefinition>`                          | —       | Regression method semantic definition registry; built-in definitions are used when omitted   |
-| `readonly selectorImplementations?`   | `ReadonlyMap<string, AnyDataSelectorImplementation<Array<RowSelection>>>`   | —       | Synchronous row selector implementation registry for this run                                |
-| `readonly selectors?`                 | `ReadonlyMap<string, AnyDataSelectorDefinition>`                            | —       | Row selector semantic definition registry; built-in definitions are used when omitted        |
-| `readonly transformImplementations?`  | `ReadonlyMap<string, AnyDataTransformImplementation<Array<DataRecord>>>`    | —       | Synchronous transform implementation registry for this run                                   |
+| Member                                | Type                                                                     | Default | Description                                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------ | ------- | -------------------------------------------------------------------------------------------- |
+| `readonly reducerImplementations?`    | `ReadonlyMap<string, AnyDataReducerImplementation>`                      | —       | Synchronous statistics reducer implementation registry for this run                          |
+| `readonly reducers?`                  | `ReadonlyMap<string, AnyDataReducerDefinition>`                          | —       | Statistical reducer semantic definition registry; built-in definitions are used when omitted |
+| `readonly regressionImplementations?` | `ReadonlyMap<string, AnyDataRegressionImplementation>`                   | —       | Synchronous regression implementation registry for this run                                  |
+| `readonly regressions?`               | `ReadonlyMap<string, AnyDataRegressionDefinition>`                       | —       | Regression method semantic definition registry; built-in definitions are used when omitted   |
+| `readonly selectorImplementations?`   | `ReadonlyMap<string, AnyDataSelectorImplementation>`                     | —       | Synchronous row selector implementation registry for this run                                |
+| `readonly selectors?`                 | `ReadonlyMap<string, AnyDataSelectorDefinition>`                         | —       | Row selector semantic definition registry; built-in definitions are used when omitted        |
+| `readonly transformImplementations?`  | `ReadonlyMap<string, AnyDataTransformImplementation<Array<DataRecord>>>` | —       | Synchronous transform implementation registry for this run                                   |
 
 </ApiTable>
 
@@ -285,9 +285,9 @@ export type DataTransformDefinitionRegistries = DataOperatorRegistries &
 export type DataTransformRegistries = DataOperatorRegistries &
   Readonly<{
     transformImplementations?: ReadonlyMap<string, AnyDataTransformImplementation<Array<DataRecord>>>;
-    reducerImplementations?: ReadonlyMap<string, AnyDataReducerImplementation<DataRecord>>;
-    selectorImplementations?: ReadonlyMap<string, AnyDataSelectorImplementation<Array<RowSelection>>>;
-    regressionImplementations?: ReadonlyMap<string, AnyDataRegressionImplementation<DataRegressionModel>>;
+    reducerImplementations?: ReadonlyMap<string, AnyDataReducerImplementation>;
+    selectorImplementations?: ReadonlyMap<string, AnyDataSelectorImplementation>;
+    regressionImplementations?: ReadonlyMap<string, AnyDataRegressionImplementation>;
   }>;
 ```
 
@@ -295,7 +295,7 @@ export type DataTransformRegistries = DataOperatorRegistries &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformSemanticContext"} path={"packages/viz/data/src/transform/contract.ts"} startLine={99}>DataTransformSemanticContext</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformSemanticContext"} path={"packages/viz/data/src/transform/contract.ts"} startLine={97}>DataTransformSemanticContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -325,7 +325,7 @@ export type DataTransformSemanticContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={214}>DataTransformImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={212}>DataTransformImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -360,7 +360,7 @@ export type DataTransformImplementation<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyDataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={242}>AnyDataTransformImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"AnyDataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={240}>AnyDataTransformImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -393,7 +393,7 @@ export type AnyDataTransformImplementation<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformContext"} path={"packages/viz/data/src/transform/contract.ts"} startLine={85}>DataTransformContext</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformContext"} path={"packages/viz/data/src/transform/contract.ts"} startLine={83}>DataTransformContext</ApiSourceLink>
 
 Provides row/group provenance helpers alongside operator registries and the lineage recorder for this run. Row-preserving transforms typically shallow-copy rows to preserve `SOURCE_INDEX`; row-changing transforms should attach group provenance via `groupProvenance` when an output row aggregates multiple source rows
 
@@ -441,7 +441,7 @@ export const DEFAULT_DATA_TRANSFORM_CONTEXT: Readonly<DataTransformContext> = Ob
 });
 ```
 
-#### <ApiSourceLink label={"defineDataTransform"} path={"packages/viz/data/src/transform/contract.ts"} startLine={180}>defineDataTransform</ApiSourceLink>
+#### <ApiSourceLink label={"defineDataTransform"} path={"packages/viz/data/src/transform/contract.ts"} startLine={178}>defineDataTransform</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -512,7 +512,7 @@ export declare const defineDataTransform: <
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineDataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={231}>defineDataTransformImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"defineDataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={229}>defineDataTransformImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -546,7 +546,7 @@ export declare const defineDataTransformImplementation: <
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataTransformRegistry"} path={"packages/viz/data/src/transform/registry.ts"} startLine={122}>resolveDataTransformRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataTransformRegistry"} path={"packages/viz/data/src/transform/registry.ts"} startLine={75}>resolveDataTransformRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -576,7 +576,7 @@ export declare const resolveDataTransformRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataTransformImplementationRegistry"} path={"packages/viz/data/src/transform/registry.ts"} startLine={147}>resolveDataTransformImplementationRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataTransformImplementationRegistry"} path={"packages/viz/data/src/transform/registry.ts"} startLine={100}>resolveDataTransformImplementationRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -635,7 +635,7 @@ Each branch accepts its own parameters. Additional custom selector fields must b
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RowSelection"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={8}>RowSelection</ApiSourceLink>
+#### <ApiSourceLink label={"RowSelection"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={7}>RowSelection</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -665,7 +665,7 @@ export type RowSelection = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataSelectorOperator"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={44}>DataSelectorOperator</ApiSourceLink>
+#### <ApiSourceLink label={"DataSelectorOperator"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={43}>DataSelectorOperator</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -697,7 +697,7 @@ export type DataSelectorOperator = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataSelectorDefinition"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={21}>DataSelectorDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"DataSelectorDefinition"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={20}>DataSelectorDefinition</ApiSourceLink>
 
 Usable in `select` and explicitly supported host transforms; `annotate` supports only the built-in single-row selector subset. Definitions are registered at runtime only and do not enter JSON IR
 
@@ -738,7 +738,7 @@ export type DataSelectorDefinition<TOperation = IRDataSelectorOperation, TKind e
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyDataSelectorDefinition"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={34}>AnyDataSelectorDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyDataSelectorDefinition"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={33}>AnyDataSelectorDefinition</ApiSourceLink>
 
 Parameters must be parsed with the matching `schema` before calling `inputFields`
 
@@ -772,7 +772,7 @@ export type AnyDataSelectorDefinition = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataSelectorImplementation"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={58}>DataSelectorImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"DataSelectorImplementation"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={56}>DataSelectorImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -780,12 +780,11 @@ export type AnyDataSelectorDefinition = {
 
 <ApiTable>
 
-| Member                        | Type                                                                      | Default | Description                                                                               |
-| ----------------------------- | ------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------- |
-| `TOperation` (Type parameter) | `= IRDataSelectorOperation`                                               | —       | Schema-parsed parameter type passed to `select`                                           |
-| `TResult` (Type parameter)    | `extends Awaitable<Array<RowSelection>> = Awaitable<Array<RowSelection>>` | —       | Array of selected results or a Promise resolving to it                                    |
-| `readonly definition`         | `DataSelectorDefinition<TOperation>`                                      | —       | Associated row selector semantic definition                                               |
-| `readonly select`             | `(rows: Array<DataRecord>, operation: TOperation) => TResult`             | —       | Selects target rows and optional one-based ranks from candidate rows in the current group |
+| Member                        | Type                                                                      | Default | Description                                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------- |
+| `TOperation` (Type parameter) | `= IRDataSelectorOperation`                                               | —       | Schema-parsed parameter type passed to `select`                                                           |
+| `readonly definition`         | `DataSelectorDefinition<TOperation>`                                      | —       | Associated row selector semantic definition                                                               |
+| `readonly select`             | `(rows: Array<DataRecord>, operation: TOperation) => Array<RowSelection>` | —       | Synchronously selects target rows and optional 1-based ranks from the candidate rows of the current group |
 
 </ApiTable>
 
@@ -794,12 +793,9 @@ export type AnyDataSelectorDefinition = {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type DataSelectorImplementation<
-  TOperation = IRDataSelectorOperation,
-  TResult extends Awaitable<Array<RowSelection>> = Awaitable<Array<RowSelection>>,
-> = Readonly<{
+export type DataSelectorImplementation<TOperation = IRDataSelectorOperation> = Readonly<{
   definition: DataSelectorDefinition<TOperation>;
-  select: (rows: Array<DataRecord>, operation: TOperation) => TResult;
+  select: (rows: Array<DataRecord>, operation: TOperation) => Array<RowSelection>;
 }>;
 ```
 
@@ -807,7 +803,7 @@ export type DataSelectorImplementation<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyDataSelectorImplementation"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={72}>AnyDataSelectorImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"AnyDataSelectorImplementation"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={64}>AnyDataSelectorImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -815,11 +811,10 @@ export type DataSelectorImplementation<
 
 <ApiTable>
 
-| Member                     | Type                                                                      | Default | Description                                                                                 |
-| -------------------------- | ------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------- |
-| `TResult` (Type parameter) | `extends Awaitable<Array<RowSelection>> = Awaitable<Array<RowSelection>>` | —       | Return type of the `select` callback; allows synchronous or asynchronous results by default |
-| `readonly definition`      | `AnyDataSelectorDefinition`                                               | —       | Associated row selector semantic definition                                                 |
-| `readonly select`          | `(rows: Array<DataRecord>, operation: never) => TResult`                  | —       | Executes row selection with parsed parameters                                               |
+| Member                | Type                                                                 | Default | Description                                               |
+| --------------------- | -------------------------------------------------------------------- | ------- | --------------------------------------------------------- |
+| `readonly definition` | `AnyDataSelectorDefinition`                                          | —       | Associated row selector semantic definition               |
+| `readonly select`     | `(rows: Array<DataRecord>, operation: never) => Array<RowSelection>` | —       | Executes synchronous row selection with parsed parameters |
 
 </ApiTable>
 
@@ -828,11 +823,9 @@ export type DataSelectorImplementation<
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type AnyDataSelectorImplementation<
-  TResult extends Awaitable<Array<RowSelection>> = Awaitable<Array<RowSelection>>,
-> = Readonly<{
+export type AnyDataSelectorImplementation = Readonly<{
   definition: AnyDataSelectorDefinition;
-  select: (rows: Array<DataRecord>, operation: never) => TResult;
+  select: (rows: Array<DataRecord>, operation: never) => Array<RowSelection>;
 }>;
 ```
 
@@ -840,7 +833,7 @@ export type AnyDataSelectorImplementation<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineDataSelector"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={88}>defineDataSelector</ApiSourceLink>
+#### <ApiSourceLink label={"defineDataSelector"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={78}>defineDataSelector</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -871,7 +864,7 @@ export declare const defineDataSelector: <const TKind extends string, TOperation
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineDataSelectorImplementation"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={99}>defineDataSelectorImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"defineDataSelectorImplementation"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={88}>defineDataSelectorImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -879,12 +872,11 @@ export declare const defineDataSelector: <const TKind extends string, TOperation
 
 <ApiTable variant="parameters">
 
-| Category        | Name             | Type / signature                                  | Description                                              |
-| --------------- | ---------------- | ------------------------------------------------- | -------------------------------------------------------- |
-| Type parameters | `TOperation`     | —                                                 | Schema-parsed parameter type passed to `select`          |
-|                 | `TResult`        | `extends Awaitable<Array<RowSelection>>`          | Array of selected results or a Promise resolving to it   |
-| Parameters      | `implementation` | `DataSelectorImplementation<TOperation, TResult>` | Selector implementation; does not register automatically |
-| Returns         | —                | `DataSelectorImplementation<TOperation, TResult>` | Returns the given implementation unchanged               |
+| Category        | Name             | Type / signature                         | Description                                              |
+| --------------- | ---------------- | ---------------------------------------- | -------------------------------------------------------- |
+| Type parameters | `TOperation`     | —                                        | Schema-parsed parameter type passed to `select`          |
+| Parameters      | `implementation` | `DataSelectorImplementation<TOperation>` | Selector implementation; does not register automatically |
+| Returns         | —                | `DataSelectorImplementation<TOperation>` | Returns the given implementation unchanged               |
 
 </ApiTable>
 
@@ -893,16 +885,16 @@ export declare const defineDataSelector: <const TKind extends string, TOperation
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const defineDataSelectorImplementation: <TOperation, TResult extends Awaitable<Array<RowSelection>>>(
-  implementation: DataSelectorImplementation<TOperation, TResult>,
-) => DataSelectorImplementation<TOperation, TResult>;
+export declare const defineDataSelectorImplementation: <TOperation>(
+  implementation: DataSelectorImplementation<TOperation>,
+) => DataSelectorImplementation<TOperation>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataSelectorRegistry"} path={"packages/viz/data/src/operators/selector/registry.ts"} startLine={39}>resolveDataSelectorRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataSelectorRegistry"} path={"packages/viz/data/src/operators/selector/registry.ts"} startLine={45}>resolveDataSelectorRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -932,7 +924,7 @@ export declare const resolveDataSelectorRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataSelectorImplementationRegistry"} path={"packages/viz/data/src/operators/selector/registry.ts"} startLine={61}>resolveDataSelectorImplementationRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataSelectorImplementationRegistry"} path={"packages/viz/data/src/operators/selector/registry.ts"} startLine={66}>resolveDataSelectorImplementationRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -940,13 +932,12 @@ export declare const resolveDataSelectorRegistry: (
 
 <ApiTable variant="parameters">
 
-| Category        | Name              | Type / signature                                                                             | Description                                                                                              |
-| --------------- | ----------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Type parameters | `TImplementation` | `extends AnyDataSelectorImplementation = AnyDataSelectorImplementation<Array<RowSelection>>` | Custom row selector implementation type; restricted to synchronous implementations by default            |
-| Parameters      | `definitions?`    | `ReadonlyMap<string, AnyDataSelectorDefinition>`                                             | Registered row selector definition map; defaults to `resolveDataSelectorRegistry()` when omitted         |
-|                 | `custom?`         | `ReadonlyArray<TImplementation>`                                                             | Custom row selector implementations; includes built-in implementations only when omitted                 |
-| Returns         | —                 | `Map<string, TImplementation \| AnyDataSelectorImplementation<Array<RowSelection>>>`         | Map from kind to implementation, preserving synchronous or asynchronous result types                     |
-| Throws          | —                 | —                                                                                            | An implementation is duplicated, its definition is unregistered, or the linked definition object differs |
+| Category   | Name           | Type / signature                                 | Description                                                                                              |
+| ---------- | -------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Parameters | `definitions?` | `ReadonlyMap<string, AnyDataSelectorDefinition>` | Registered row selector definition map; defaults to `resolveDataSelectorRegistry()` when omitted         |
+|            | `custom?`      | `ReadonlyArray<AnyDataSelectorImplementation>`   | Custom row selector implementations; includes built-in implementations only when omitted                 |
+| Returns    | —              | `Map<string, AnyDataSelectorImplementation>`     | Map from kind to synchronous computation implementation                                                  |
+| Throws     | —              | —                                                | An implementation is duplicated, its definition is unregistered, or the linked definition object differs |
 
 </ApiTable>
 
@@ -955,12 +946,10 @@ export declare const resolveDataSelectorRegistry: (
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const resolveDataSelectorImplementationRegistry: <
-  TImplementation extends AnyDataSelectorImplementation = AnyDataSelectorImplementation<Array<RowSelection>>,
->(
+export declare const resolveDataSelectorImplementationRegistry: (
   definitions?: ReadonlyMap<string, AnyDataSelectorDefinition>,
-  custom?: ReadonlyArray<TImplementation>,
-) => Map<string, TImplementation | AnyDataSelectorImplementation<Array<RowSelection>>>;
+  custom?: ReadonlyArray<AnyDataSelectorImplementation>,
+) => Map<string, AnyDataSelectorImplementation>;
 ```
 
 </DocTab>
@@ -1011,7 +1000,7 @@ export type IRDataReducerMetrics = ZodInfer<typeof ReducerMetricsSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataReducerOperator"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={41}>DataReducerOperator</ApiSourceLink>
+#### <ApiSourceLink label={"DataReducerOperator"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={40}>DataReducerOperator</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1043,7 +1032,7 @@ export type DataReducerOperator = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataReducerDefinition"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={14}>DataReducerDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"DataReducerDefinition"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={13}>DataReducerDefinition</ApiSourceLink>
 
 Declares reducer parameter validation, input fields, and output field models; registered at runtime only, while JSON IR stores `IRDataReducerOperation`
 
@@ -1086,7 +1075,7 @@ export type DataReducerDefinition<TOperation = IRDataReducerOperation, TKind ext
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyDataReducerDefinition"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={29}>AnyDataReducerDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyDataReducerDefinition"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={28}>AnyDataReducerDefinition</ApiSourceLink>
 
 Parameters must be parsed with the matching `schema` before calling `inputFields` or `outputs`
 
@@ -1122,7 +1111,7 @@ export type AnyDataReducerDefinition = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataReducerImplementation"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={55}>DataReducerImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"DataReducerImplementation"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={53}>DataReducerImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1130,12 +1119,11 @@ export type AnyDataReducerDefinition = {
 
 <ApiTable>
 
-| Member                        | Type                                                                                         | Default | Description                                                                                  |
-| ----------------------------- | -------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
-| `TOperation` (Type parameter) | `= IRDataReducerOperation`                                                                   | —       | Schema-parsed parameter type passed to `reduce`                                              |
-| `TResult` (Type parameter)    | `extends Awaitable<DataRecord> = Awaitable<DataRecord>`                                      | —       | Reduced record or a Promise resolving to it                                                  |
-| `readonly definition`         | `DataReducerDefinition<TOperation>`                                                          | —       | Associated statistics reducer semantic definition                                            |
-| `readonly reduce`             | `(rows: Array<DataRecord>, operation: TOperation, context: DataTransformContext) => TResult` | —       | Reduces rows of the current group and returns a record containing the declared output fields |
+| Member                        | Type                                                                                            | Default | Description                                                                                             |
+| ----------------------------- | ----------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| `TOperation` (Type parameter) | `= IRDataReducerOperation`                                                                      | —       | Schema-parsed parameter type passed to `reduce`                                                         |
+| `readonly definition`         | `DataReducerDefinition<TOperation>`                                                             | —       | Associated statistics reducer semantic definition                                                       |
+| `readonly reduce`             | `(rows: Array<DataRecord>, operation: TOperation, context: DataTransformContext) => DataRecord` | —       | Synchronously reduces the current group rows and returns a record containing the declared output fields |
 
 </ApiTable>
 
@@ -1144,12 +1132,9 @@ export type AnyDataReducerDefinition = {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type DataReducerImplementation<
-  TOperation = IRDataReducerOperation,
-  TResult extends Awaitable<DataRecord> = Awaitable<DataRecord>,
-> = Readonly<{
+export type DataReducerImplementation<TOperation = IRDataReducerOperation> = Readonly<{
   definition: DataReducerDefinition<TOperation>;
-  reduce: (rows: Array<DataRecord>, operation: TOperation, context: DataTransformContext) => TResult;
+  reduce: (rows: Array<DataRecord>, operation: TOperation, context: DataTransformContext) => DataRecord;
 }>;
 ```
 
@@ -1157,7 +1142,7 @@ export type DataReducerImplementation<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyDataReducerImplementation"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={69}>AnyDataReducerImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"AnyDataReducerImplementation"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={61}>AnyDataReducerImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1165,11 +1150,10 @@ export type DataReducerImplementation<
 
 <ApiTable>
 
-| Member                     | Type                                                                                    | Default | Description                                                                                 |
-| -------------------------- | --------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------- |
-| `TResult` (Type parameter) | `extends Awaitable<DataRecord> = Awaitable<DataRecord>`                                 | —       | Return type of the `reduce` callback; allows synchronous or asynchronous results by default |
-| `readonly definition`      | `AnyDataReducerDefinition`                                                              | —       | Associated statistics reducer semantic definition                                           |
-| `readonly reduce`          | `(rows: Array<DataRecord>, operation: never, context: DataTransformContext) => TResult` | —       | Executes reduction computation with parsed parameters                                       |
+| Member                | Type                                                                                       | Default | Description                                           |
+| --------------------- | ------------------------------------------------------------------------------------------ | ------- | ----------------------------------------------------- |
+| `readonly definition` | `AnyDataReducerDefinition`                                                                 | —       | Associated statistics reducer semantic definition     |
+| `readonly reduce`     | `(rows: Array<DataRecord>, operation: never, context: DataTransformContext) => DataRecord` | —       | Executes synchronous reduction with parsed parameters |
 
 </ApiTable>
 
@@ -1178,9 +1162,9 @@ export type DataReducerImplementation<
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type AnyDataReducerImplementation<TResult extends Awaitable<DataRecord> = Awaitable<DataRecord>> = Readonly<{
+export type AnyDataReducerImplementation = Readonly<{
   definition: AnyDataReducerDefinition;
-  reduce: (rows: Array<DataRecord>, operation: never, context: DataTransformContext) => TResult;
+  reduce: (rows: Array<DataRecord>, operation: never, context: DataTransformContext) => DataRecord;
 }>;
 ```
 
@@ -1188,7 +1172,7 @@ export type AnyDataReducerImplementation<TResult extends Awaitable<DataRecord> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineDataReducer"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={83}>defineDataReducer</ApiSourceLink>
+#### <ApiSourceLink label={"defineDataReducer"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={75}>defineDataReducer</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1219,7 +1203,7 @@ export declare const defineDataReducer: <const TKind extends string, TOperation>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineDataReducerImplementation"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={94}>defineDataReducerImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"defineDataReducerImplementation"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={85}>defineDataReducerImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1227,12 +1211,11 @@ export declare const defineDataReducer: <const TKind extends string, TOperation>
 
 <ApiTable variant="parameters">
 
-| Category        | Name             | Type / signature                                 | Description                                             |
-| --------------- | ---------------- | ------------------------------------------------ | ------------------------------------------------------- |
-| Type parameters | `TOperation`     | —                                                | Schema-parsed parameter type passed to `reduce`         |
-|                 | `TResult`        | `extends Awaitable<DataRecord>`                  | Reduced record or a Promise resolving to it             |
-| Parameters      | `implementation` | `DataReducerImplementation<TOperation, TResult>` | Reducer implementation; does not register automatically |
-| Returns         | —                | `DataReducerImplementation<TOperation, TResult>` | Returns the given implementation unchanged              |
+| Category        | Name             | Type / signature                        | Description                                             |
+| --------------- | ---------------- | --------------------------------------- | ------------------------------------------------------- |
+| Type parameters | `TOperation`     | —                                       | Schema-parsed parameter type passed to `reduce`         |
+| Parameters      | `implementation` | `DataReducerImplementation<TOperation>` | Reducer implementation; does not register automatically |
+| Returns         | —                | `DataReducerImplementation<TOperation>` | Returns the given implementation unchanged              |
 
 </ApiTable>
 
@@ -1241,16 +1224,16 @@ export declare const defineDataReducer: <const TKind extends string, TOperation>
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const defineDataReducerImplementation: <TOperation, TResult extends Awaitable<DataRecord>>(
-  implementation: DataReducerImplementation<TOperation, TResult>,
-) => DataReducerImplementation<TOperation, TResult>;
+export declare const defineDataReducerImplementation: <TOperation>(
+  implementation: DataReducerImplementation<TOperation>,
+) => DataReducerImplementation<TOperation>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataReducerRegistry"} path={"packages/viz/data/src/operators/reducer/registry.ts"} startLine={34}>resolveDataReducerRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataReducerRegistry"} path={"packages/viz/data/src/operators/reducer/registry.ts"} startLine={40}>resolveDataReducerRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1280,7 +1263,7 @@ export declare const resolveDataReducerRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataReducerImplementationRegistry"} path={"packages/viz/data/src/operators/reducer/registry.ts"} startLine={56}>resolveDataReducerImplementationRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataReducerImplementationRegistry"} path={"packages/viz/data/src/operators/reducer/registry.ts"} startLine={61}>resolveDataReducerImplementationRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1288,13 +1271,12 @@ export declare const resolveDataReducerRegistry: (
 
 <ApiTable variant="parameters">
 
-| Category        | Name              | Type / signature                                                                  | Description                                                                                              |
-| --------------- | ----------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Type parameters | `TImplementation` | `extends AnyDataReducerImplementation = AnyDataReducerImplementation<DataRecord>` | Custom reducer implementation type; restricted to synchronous implementations by default                 |
-| Parameters      | `definitions?`    | `ReadonlyMap<string, AnyDataReducerDefinition>`                                   | Registered statistics reducer definition map; defaults to `resolveDataReducerRegistry()` when omitted    |
-|                 | `custom?`         | `ReadonlyArray<TImplementation>`                                                  | Custom reducer implementations; includes built-in implementations only when omitted                      |
-| Returns         | —                 | `Map<string, TImplementation \| AnyDataReducerImplementation<DataRecord>>`        | Map from kind to implementation, preserving synchronous or asynchronous result types                     |
-| Throws          | —                 | —                                                                                 | An implementation is duplicated, its definition is unregistered, or the linked definition object differs |
+| Category   | Name           | Type / signature                                | Description                                                                                              |
+| ---------- | -------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Parameters | `definitions?` | `ReadonlyMap<string, AnyDataReducerDefinition>` | Registered statistics reducer definition map; defaults to `resolveDataReducerRegistry()` when omitted    |
+|            | `custom?`      | `ReadonlyArray<AnyDataReducerImplementation>`   | Custom reducer implementations; includes built-in implementations only when omitted                      |
+| Returns    | —              | `Map<string, AnyDataReducerImplementation>`     | Map from kind to synchronous computation implementation                                                  |
+| Throws     | —              | —                                               | An implementation is duplicated, its definition is unregistered, or the linked definition object differs |
 
 </ApiTable>
 
@@ -1303,12 +1285,10 @@ export declare const resolveDataReducerRegistry: (
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const resolveDataReducerImplementationRegistry: <
-  TImplementation extends AnyDataReducerImplementation = AnyDataReducerImplementation<DataRecord>,
->(
+export declare const resolveDataReducerImplementationRegistry: (
   definitions?: ReadonlyMap<string, AnyDataReducerDefinition>,
-  custom?: ReadonlyArray<TImplementation>,
-) => Map<string, TImplementation | AnyDataReducerImplementation<DataRecord>>;
+  custom?: ReadonlyArray<AnyDataReducerImplementation>,
+) => Map<string, AnyDataReducerImplementation>;
 ```
 
 </DocTab>
@@ -1352,7 +1332,7 @@ The selected Definition validates method-specific parameters; see [Regression op
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataRegressionPair"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={7}>DataRegressionPair</ApiSourceLink>
+#### <ApiSourceLink label={"DataRegressionPair"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={6}>DataRegressionPair</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1444,7 +1424,7 @@ export declare const evaluateDataRegression: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataRegressionFitOptions"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={25}>DataRegressionFitOptions</ApiSourceLink>
+#### <ApiSourceLink label={"DataRegressionFitOptions"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={24}>DataRegressionFitOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1472,7 +1452,7 @@ export type DataRegressionFitOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataRegressionOperator"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={55}>DataRegressionOperator</ApiSourceLink>
+#### <ApiSourceLink label={"DataRegressionOperator"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={54}>DataRegressionOperator</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1504,7 +1484,7 @@ export type DataRegressionOperator = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataRegressionModel"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={15}>DataRegressionModel</ApiSourceLink>
+#### <ApiSourceLink label={"DataRegressionModel"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={14}>DataRegressionModel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1532,7 +1512,7 @@ export type DataRegressionModel = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataRegressionResolution"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={93}>DataRegressionResolution</ApiSourceLink>
+#### <ApiSourceLink label={"DataRegressionResolution"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={83}>DataRegressionResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1562,7 +1542,7 @@ export type DataRegressionResolution = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataRegressionDefinition"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={35}>DataRegressionDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"DataRegressionDefinition"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={34}>DataRegressionDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1601,7 +1581,7 @@ export type DataRegressionDefinition<TOperation = IRDataRegressionMethod, TKind 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyDataRegressionDefinition"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={45}>AnyDataRegressionDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyDataRegressionDefinition"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={44}>AnyDataRegressionDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1633,7 +1613,7 @@ export type AnyDataRegressionDefinition = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataRegressionImplementation"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={69}>DataRegressionImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"DataRegressionImplementation"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={67}>DataRegressionImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1641,12 +1621,11 @@ export type AnyDataRegressionDefinition = {
 
 <ApiTable>
 
-| Member                        | Type                                                                           | Default | Description                                                                       |
-| ----------------------------- | ------------------------------------------------------------------------------ | ------- | --------------------------------------------------------------------------------- |
-| `TOperation` (Type parameter) | `= IRDataRegressionMethod`                                                     | —       | Schema-parsed parameter type passed to `fit`                                      |
-| `TResult` (Type parameter)    | `extends Awaitable<DataRegressionModel> = Awaitable<DataRegressionModel>`      | —       | Fitted regression model or a Promise resolving to it                              |
-| `readonly definition`         | `DataRegressionDefinition<TOperation>`                                         | —       | Corresponding regression semantic definition identity                             |
-| `readonly fit`                | `(pairs: ReadonlyArray<DataRegressionPair>, operation: TOperation) => TResult` | —       | Fits a single group of finite numeric observations and returns a prediction model |
+| Member                        | Type                                                                                       | Default | Description                                                                                     |
+| ----------------------------- | ------------------------------------------------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------- |
+| `TOperation` (Type parameter) | `= IRDataRegressionMethod`                                                                 | —       | Schema-parsed parameter type passed to `fit`                                                    |
+| `readonly definition`         | `DataRegressionDefinition<TOperation>`                                                     | —       | Corresponding regression semantic definition identity                                           |
+| `readonly fit`                | `(pairs: ReadonlyArray<DataRegressionPair>, operation: TOperation) => DataRegressionModel` | —       | Synchronously fits a single group of finite numeric observations and returns a prediction model |
 
 </ApiTable>
 
@@ -1655,12 +1634,9 @@ export type AnyDataRegressionDefinition = {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type DataRegressionImplementation<
-  TOperation = IRDataRegressionMethod,
-  TResult extends Awaitable<DataRegressionModel> = Awaitable<DataRegressionModel>,
-> = Readonly<{
+export type DataRegressionImplementation<TOperation = IRDataRegressionMethod> = Readonly<{
   definition: DataRegressionDefinition<TOperation>;
-  fit: (pairs: ReadonlyArray<DataRegressionPair>, operation: TOperation) => TResult;
+  fit: (pairs: ReadonlyArray<DataRegressionPair>, operation: TOperation) => DataRegressionModel;
 }>;
 ```
 
@@ -1668,7 +1644,7 @@ export type DataRegressionImplementation<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyDataRegressionImplementation"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={83}>AnyDataRegressionImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"AnyDataRegressionImplementation"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={75}>AnyDataRegressionImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1676,11 +1652,10 @@ export type DataRegressionImplementation<
 
 <ApiTable>
 
-| Member                     | Type                                                                      | Default | Description                                                                              |
-| -------------------------- | ------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------- |
-| `TResult` (Type parameter) | `extends Awaitable<DataRegressionModel> = Awaitable<DataRegressionModel>` | —       | Return type of the `fit` callback; allows synchronous or asynchronous results by default |
-| `readonly definition`      | `AnyDataRegressionDefinition`                                             | —       | Corresponding regression semantic definition identity                                    |
-| `readonly fit`             | `(pairs: ReadonlyArray<DataRegressionPair>, operation: never) => TResult` | —       | Executes regression fitting with parsed parameters                                       |
+| Member                | Type                                                                                  | Default | Description                                                    |
+| --------------------- | ------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------- |
+| `readonly definition` | `AnyDataRegressionDefinition`                                                         | —       | Corresponding regression semantic definition identity          |
+| `readonly fit`        | `(pairs: ReadonlyArray<DataRegressionPair>, operation: never) => DataRegressionModel` | —       | Executes synchronous regression fitting with parsed parameters |
 
 </ApiTable>
 
@@ -1689,11 +1664,9 @@ export type DataRegressionImplementation<
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type AnyDataRegressionImplementation<
-  TResult extends Awaitable<DataRegressionModel> = Awaitable<DataRegressionModel>,
-> = Readonly<{
+export type AnyDataRegressionImplementation = Readonly<{
   definition: AnyDataRegressionDefinition;
-  fit: (pairs: ReadonlyArray<DataRegressionPair>, operation: never) => TResult;
+  fit: (pairs: ReadonlyArray<DataRegressionPair>, operation: never) => DataRegressionModel;
 }>;
 ```
 
@@ -1701,7 +1674,7 @@ export type AnyDataRegressionImplementation<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineDataRegression"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={107}>defineDataRegression</ApiSourceLink>
+#### <ApiSourceLink label={"defineDataRegression"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={97}>defineDataRegression</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1732,7 +1705,7 @@ export declare const defineDataRegression: <const TKind extends string, TOperati
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineDataRegressionImplementation"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={118}>defineDataRegressionImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"defineDataRegressionImplementation"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={107}>defineDataRegressionImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1740,12 +1713,11 @@ export declare const defineDataRegression: <const TKind extends string, TOperati
 
 <ApiTable variant="parameters">
 
-| Category        | Name             | Type / signature                                    | Description                                                            |
-| --------------- | ---------------- | --------------------------------------------------- | ---------------------------------------------------------------------- |
-| Type parameters | `TOperation`     | —                                                   | Schema-parsed parameter type passed to `fit`                           |
-|                 | `TResult`        | `extends Awaitable<DataRegressionModel>`            | Fitted regression model or a Promise resolving to it                   |
-| Parameters      | `implementation` | `DataRegressionImplementation<TOperation, TResult>` | Regression computation implementation; does not register automatically |
-| Returns         | —                | `DataRegressionImplementation<TOperation, TResult>` | Returns the given implementation unchanged                             |
+| Category        | Name             | Type / signature                           | Description                                                            |
+| --------------- | ---------------- | ------------------------------------------ | ---------------------------------------------------------------------- |
+| Type parameters | `TOperation`     | —                                          | Schema-parsed parameter type passed to `fit`                           |
+| Parameters      | `implementation` | `DataRegressionImplementation<TOperation>` | Regression computation implementation; does not register automatically |
+| Returns         | —                | `DataRegressionImplementation<TOperation>` | Returns the given implementation unchanged                             |
 
 </ApiTable>
 
@@ -1754,16 +1726,16 @@ export declare const defineDataRegression: <const TKind extends string, TOperati
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const defineDataRegressionImplementation: <TOperation, TResult extends Awaitable<DataRegressionModel>>(
-  implementation: DataRegressionImplementation<TOperation, TResult>,
-) => DataRegressionImplementation<TOperation, TResult>;
+export declare const defineDataRegressionImplementation: <TOperation>(
+  implementation: DataRegressionImplementation<TOperation>,
+) => DataRegressionImplementation<TOperation>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataRegression"} path={"packages/viz/data/src/operators/regression/registry.ts"} startLine={126}>resolveDataRegression</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataRegression"} path={"packages/viz/data/src/operators/regression/registry.ts"} startLine={110}>resolveDataRegression</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1771,13 +1743,13 @@ export declare const defineDataRegressionImplementation: <TOperation, TResult ex
 
 <ApiTable variant="parameters">
 
-| Category   | Name               | Type / signature                                                            | Description                                                                                                                                                  |
-| ---------- | ------------------ | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Parameters | `method`           | `IRDataRegressionMethod`                                                    | Regression method and parameters                                                                                                                             |
-|            | `registry?`        | `ReadonlyMap<string, AnyDataRegressionDefinition>`                          | Regression Definition registry; omitted uses built-in Definitions                                                                                            |
-|            | `implementations?` | `ReadonlyMap<string, AnyDataRegressionImplementation<DataRegressionModel>>` | Synchronous regression implementations; omitted creates the built-in map using the Definition registry                                                       |
-| Returns    | —                  | `DataRegressionResolution`                                                  | Regression entry with parameters parsed once, reusable across groups                                                                                         |
-| Throws     | —                  | —                                                                           | The method is unregistered, parameter parsing fails, or a local synchronous implementation is missing; the returned entry also throws on computation failure |
+| Category   | Name               | Type / signature                                       | Description                                                                                                                                                  |
+| ---------- | ------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Parameters | `method`           | `IRDataRegressionMethod`                               | Regression method and parameters                                                                                                                             |
+|            | `registry?`        | `ReadonlyMap<string, AnyDataRegressionDefinition>`     | Regression Definition registry; omitted uses built-in Definitions                                                                                            |
+|            | `implementations?` | `ReadonlyMap<string, AnyDataRegressionImplementation>` | Synchronous regression implementations; omitted creates the built-in map using the Definition registry                                                       |
+| Returns    | —                  | `DataRegressionResolution`                             | Regression entry with parameters parsed once, reusable across groups                                                                                         |
+| Throws     | —                  | —                                                      | The method is unregistered, parameter parsing fails, or a local synchronous implementation is missing; the returned entry also throws on computation failure |
 
 </ApiTable>
 
@@ -1789,7 +1761,7 @@ export declare const defineDataRegressionImplementation: <TOperation, TResult ex
 export declare const resolveDataRegression: (
   method: IRDataRegressionMethod,
   registry?: ReadonlyMap<string, AnyDataRegressionDefinition>,
-  implementations?: ReadonlyMap<string, AnyDataRegressionImplementation<DataRegressionModel>>,
+  implementations?: ReadonlyMap<string, AnyDataRegressionImplementation>,
 ) => DataRegressionResolution;
 ```
 
@@ -1797,7 +1769,7 @@ export declare const resolveDataRegression: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataRegressionRegistry"} path={"packages/viz/data/src/operators/regression/registry.ts"} startLine={45}>resolveDataRegressionRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataRegressionRegistry"} path={"packages/viz/data/src/operators/regression/registry.ts"} startLine={50}>resolveDataRegressionRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1827,7 +1799,7 @@ export declare const resolveDataRegressionRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataRegressionImplementationRegistry"} path={"packages/viz/data/src/operators/regression/registry.ts"} startLine={67}>resolveDataRegressionImplementationRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataRegressionImplementationRegistry"} path={"packages/viz/data/src/operators/regression/registry.ts"} startLine={71}>resolveDataRegressionImplementationRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1835,13 +1807,12 @@ export declare const resolveDataRegressionRegistry: (
 
 <ApiTable variant="parameters">
 
-| Category        | Name              | Type / signature                                                                                 | Description                                                                                              |
-| --------------- | ----------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| Type parameters | `TImplementation` | `extends AnyDataRegressionImplementation = AnyDataRegressionImplementation<DataRegressionModel>` | Custom regression implementation type; restricted to synchronous implementations by default              |
-| Parameters      | `definitions?`    | `ReadonlyMap<string, AnyDataRegressionDefinition>`                                               | Registered regression definition map; defaults to `resolveDataRegressionRegistry()` when omitted         |
-|                 | `custom?`         | `ReadonlyArray<TImplementation>`                                                                 | Custom regression implementations; includes built-in implementations only when omitted                   |
-| Returns         | —                 | `Map<string, TImplementation \| AnyDataRegressionImplementation<DataRegressionModel>>`           | Map from kind to implementation, preserving synchronous or asynchronous result types                     |
-| Throws          | —                 | —                                                                                                | An implementation is duplicated, its definition is unregistered, or the linked definition object differs |
+| Category   | Name           | Type / signature                                   | Description                                                                                              |
+| ---------- | -------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Parameters | `definitions?` | `ReadonlyMap<string, AnyDataRegressionDefinition>` | Registered regression definition map; defaults to `resolveDataRegressionRegistry()` when omitted         |
+|            | `custom?`      | `ReadonlyArray<AnyDataRegressionImplementation>`   | Custom regression implementations; includes built-in implementations only when omitted                   |
+| Returns    | —              | `Map<string, AnyDataRegressionImplementation>`     | Map from kind to synchronous computation implementation                                                  |
+| Throws     | —              | —                                                  | An implementation is duplicated, its definition is unregistered, or the linked definition object differs |
 
 </ApiTable>
 
@@ -1850,12 +1821,10 @@ export declare const resolveDataRegressionRegistry: (
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const resolveDataRegressionImplementationRegistry: <
-  TImplementation extends AnyDataRegressionImplementation = AnyDataRegressionImplementation<DataRegressionModel>,
->(
+export declare const resolveDataRegressionImplementationRegistry: (
   definitions?: ReadonlyMap<string, AnyDataRegressionDefinition>,
-  custom?: ReadonlyArray<TImplementation>,
-) => Map<string, TImplementation | AnyDataRegressionImplementation<DataRegressionModel>>;
+  custom?: ReadonlyArray<AnyDataRegressionImplementation>,
+) => Map<string, AnyDataRegressionImplementation>;
 ```
 
 </DocTab>
@@ -1922,7 +1891,7 @@ export type DataTransformInputDescriptor<TSource> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformOutputDescriptor"} path={"packages/viz/data/src/transform/contract.ts"} startLine={24}>DataTransformOutputDescriptor</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformOutputDescriptor"} path={"packages/viz/data/src/transform/contract.ts"} startLine={22}>DataTransformOutputDescriptor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1956,7 +1925,7 @@ export type DataTransformOutputDescriptor = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformOutputModel"} path={"packages/viz/data/src/transform/contract.ts"} startLine={37}>DataTransformOutputModel</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformOutputModel"} path={"packages/viz/data/src/transform/contract.ts"} startLine={35}>DataTransformOutputModel</ApiSourceLink>
 
 <DocTabs defaultValue="preserve">
 
@@ -2004,7 +1973,7 @@ export type DataTransformOutputModel =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformOperator"} path={"packages/viz/data/src/transform/contract.ts"} startLine={107}>DataTransformOperator</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformOperator"} path={"packages/viz/data/src/transform/contract.ts"} startLine={105}>DataTransformOperator</ApiSourceLink>
 
 <DocTabs defaultValue="reducer">
 
@@ -2154,7 +2123,7 @@ export type DataTransformResolveOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"collectDataTransformFields"} path={"packages/viz/data/src/transform/parse.ts"} startLine={185}>collectDataTransformFields</ApiSourceLink>
+#### <ApiSourceLink label={"collectDataTransformFields"} path={"packages/viz/data/src/transform/parse.ts"} startLine={196}>collectDataTransformFields</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2221,7 +2190,7 @@ export declare const describeDataTransformInput: <TSource>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataTransforms"} path={"packages/viz/data/src/transform/parse.ts"} startLine={166}>resolveDataTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataTransforms"} path={"packages/viz/data/src/transform/parse.ts"} startLine={177}>resolveDataTransforms</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2952,7 +2921,7 @@ export declare const mergeDataExecution: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createDataTransformExecutor"} path={"packages/viz/data/src/execution/executor.ts"} startLine={202}>createDataTransformExecutor</ApiSourceLink>
+#### <ApiSourceLink label={"createDataTransformExecutor"} path={"packages/viz/data/src/execution/executor.ts"} startLine={198}>createDataTransformExecutor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3001,7 +2970,7 @@ export declare const createDataTransformExecutor: <TSource = never>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"executeDataTransforms"} path={"packages/viz/data/src/execution/executor.ts"} startLine={216}>executeDataTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"executeDataTransforms"} path={"packages/viz/data/src/execution/executor.ts"} startLine={212}>executeDataTransforms</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3038,7 +3007,7 @@ export declare const executeDataTransforms: <TSource>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ingestDataTransformResult"} path={"packages/viz/data/src/execution/result.ts"} startLine={65}>ingestDataTransformResult</ApiSourceLink>
+#### <ApiSourceLink label={"ingestDataTransformResult"} path={"packages/viz/data/src/execution/result.ts"} startLine={72}>ingestDataTransformResult</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3072,7 +3041,7 @@ export declare const ingestDataTransformResult: (
 
 ## Synchronous calls
 
-#### <ApiSourceLink label={"applyDataTransforms"} path={"packages/viz/data/src/execution/apply.ts"} startLine={265}>applyDataTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"applyDataTransforms"} path={"packages/viz/data/src/execution/apply.ts"} startLine={279}>applyDataTransforms</ApiSourceLink>
 
 Runs full semantic preflight for all transforms before any computation starts, then executes each stage once in order
 
@@ -3130,16 +3099,16 @@ export declare const applyDataTransforms: (
 
 <ApiTable>
 
-| Member                                    | Type                                                                  | Default | Description                                                                                                                   |
-| ----------------------------------------- | --------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `readonly context?`                       | `Partial<DataTransformContext>`                                       | —       | Additional provenance, `registries`, and computation context overrides                                                        |
-| `readonly dataReducerImplementations?`    | `ReadonlyArray<AnyDataReducerImplementation<DataRecord>>`             | —       | Explicitly registered synchronous statistics reducer implementations                                                          |
-| `readonly dataRegressionImplementations?` | `ReadonlyArray<AnyDataRegressionImplementation<DataRegressionModel>>` | —       | Explicitly registered synchronous regression implementations                                                                  |
-| `readonly dataSelectorImplementations?`   | `ReadonlyArray<AnyDataSelectorImplementation<Array<RowSelection>>>`   | —       | Explicitly registered synchronous row selector implementations                                                                |
-| `readonly dataTransformImplementations?`  | `ReadonlyArray<AnyDataTransformImplementation<Array<DataRecord>>>`    | —       | Explicitly registered synchronous transform implementations                                                                   |
-| `readonly lineage?`                       | `boolean \| DataLineageOptions`                                       | `false` | Uses default lineage options when `true`, custom options when an object, and disables event recording when `false` or omitted |
-| `readonly provenance?`                    | `boolean`                                                             | `false` | Assigns zero-based indices to input rows without provenance; existing provenance is always preserved                          |
-| `readonly registry?`                      | `ReadonlyMap<string, AnyDataTransformDefinition>`                     | —       | Semantic definition registry used for this transform run                                                                      |
+| Member                                    | Type                                                               | Default | Description                                                                                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `readonly context?`                       | `Partial<DataTransformContext>`                                    | —       | Additional provenance, `registries`, and computation context overrides                                                        |
+| `readonly dataReducerImplementations?`    | `ReadonlyArray<AnyDataReducerImplementation>`                      | —       | Explicitly registered synchronous statistics reducer implementations                                                          |
+| `readonly dataRegressionImplementations?` | `ReadonlyArray<AnyDataRegressionImplementation>`                   | —       | Explicitly registered synchronous regression implementations                                                                  |
+| `readonly dataSelectorImplementations?`   | `ReadonlyArray<AnyDataSelectorImplementation>`                     | —       | Explicitly registered synchronous row selector implementations                                                                |
+| `readonly dataTransformImplementations?`  | `ReadonlyArray<AnyDataTransformImplementation<Array<DataRecord>>>` | —       | Explicitly registered synchronous transform implementations                                                                   |
+| `readonly lineage?`                       | `boolean \| DataLineageOptions`                                    | `false` | Uses default lineage options when `true`, custom options when an object, and disables event recording when `false` or omitted |
+| `readonly provenance?`                    | `boolean`                                                          | `false` | Assigns zero-based indices to input rows without provenance; existing provenance is always preserved                          |
+| `readonly registry?`                      | `ReadonlyMap<string, AnyDataTransformDefinition>`                  | —       | Semantic definition registry used for this transform run                                                                      |
 
 </ApiTable>
 
@@ -3153,9 +3122,9 @@ export type ApplyDataTransformsOptions = Readonly<{
   lineage?: boolean | DataLineageOptions;
   registry?: ReadonlyMap<string, AnyDataTransformDefinition>;
   dataTransformImplementations?: ReadonlyArray<AnyDataTransformImplementation<Array<DataRecord>>>;
-  dataReducerImplementations?: ReadonlyArray<AnyDataReducerImplementation<DataRecord>>;
-  dataSelectorImplementations?: ReadonlyArray<AnyDataSelectorImplementation<Array<RowSelection>>>;
-  dataRegressionImplementations?: ReadonlyArray<AnyDataRegressionImplementation<DataRegressionModel>>;
+  dataReducerImplementations?: ReadonlyArray<AnyDataReducerImplementation>;
+  dataSelectorImplementations?: ReadonlyArray<AnyDataSelectorImplementation>;
+  dataRegressionImplementations?: ReadonlyArray<AnyDataRegressionImplementation>;
   context?: Partial<DataTransformContext>;
 }>;
 ```
@@ -3194,7 +3163,7 @@ export type ApplyDataTransformsResult = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"applyDataTransformsToDataView"} path={"packages/viz/data/src/execution/apply.ts"} startLine={235}>applyDataTransformsToDataView</ApiSourceLink>
+#### <ApiSourceLink label={"applyDataTransformsToDataView"} path={"packages/viz/data/src/execution/apply.ts"} startLine={249}>applyDataTransformsToDataView</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

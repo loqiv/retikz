@@ -230,7 +230,7 @@ export const BUILTIN_DATA_REDUCERS: ReadonlyArray<AnyDataReducerDefinition> = [
 ];
 
 /** 内置统计归约同步计算实现列表 */
-export const BUILTIN_DATA_REDUCER_IMPLEMENTATIONS: ReadonlyArray<AnyDataReducerImplementation<DataRecord>> = [
+export const BUILTIN_DATA_REDUCER_IMPLEMENTATIONS: ReadonlyArray<AnyDataReducerImplementation> = [
   countReducerImplementation,
   sumReducerImplementation,
   meanReducerImplementation,
