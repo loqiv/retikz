@@ -1936,6 +1936,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'createDataTransformExecutor',
         'executeDataTransforms',
         'ingestDataTransformResult',
+        'resolveCanonicalDataInput',
       ],
       schemas: ['DataExecutionSchema'],
     },

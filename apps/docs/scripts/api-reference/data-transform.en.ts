@@ -918,13 +918,12 @@ const translations: Partial<Record<string, string>> = {
   包含规范数据行与字段模型的计算结果: 'Computation result containing normalized rows and field model',
   '校验通过后构造的 `DataView`': '`DataView` constructed after validation succeeds',
   结果字段模型或值域与预期不符时抛出: 'Thrown when the result field model or value domains do not match expectations',
-  '按优先级合并执行策略中的 `mode` 与 `external` 字段，全部继承后再补默认 `builtin` 模式':
-    'Merges `mode` and `external` by precedence and applies the default `builtin` mode after inheritance',
-  '优先级从高到低为：单条声明配置 > 宿主根配置 > 执行器默认配置':
-    'Precedence from highest to lowest: per-declaration config > host root config > executor defaults',
-  '执行器默认配置；省略时无该层覆盖': 'Executor default configuration; no override at this level when omitted',
-  '宿主根级执行配置，优先于 `defaults`': 'Host root-level execution config; overrides `defaults`',
-  '单条变换声明的执行配置，优先于 `root`': 'Per-declaration execution config; overrides `root`',
+  '按从低到高的优先级依次合并执行策略中的 `mode` 与 `external` 字段，全部继承后再补默认 `builtin` 模式':
+    'Merges `mode` and `external` from lowest to highest precedence and applies the default `builtin` mode after inheritance',
+  '后传入的配置覆盖先传入的配置，常见顺序如执行器默认配置 → 宿主根配置 → 单条声明配置':
+    'Later configs override earlier ones, typically ordered from executor defaults to host root config to per-declaration config',
+  '按优先级从低到高排列的执行配置列表；`undefined` 项将被跳过':
+    'Execution configs ordered from lowest to highest precedence; `undefined` entries are skipped',
   "合并后的执行配置，`mode` 最终缺省为 `'builtin'`": "Merged execution config where `mode` defaults to `'builtin'`",
   '根据单阶段的 `outputModel` 语义声明推进完整字段模型':
     'Advances the complete field model according to a single stage `outputModel` declaration',
@@ -1031,6 +1030,8 @@ const translations: Partial<Record<string, string>> = {
     'Semantic definition and synchronous implementation registries accessible during transform execution',
   本次运行使用的语义定义与同步计算实现注册表集合:
     'Semantic definition and synchronous implementation registries used for the current run',
+  '本次变换使用的语义定义注册表集合（变换与三类算子）':
+    'Semantic definition registries used for this transform run (transforms and all three operator kinds)',
   '统计归约、行选择与回归语义定义注册表集合': 'Reducer, row selector, and regression semantic definition registries',
   语义解析阶段使用的选项: 'Options used during semantic resolution',
   '算子语义定义注册表与可选输入模型；省略时使用内置定义与空模型':
@@ -1065,6 +1066,15 @@ const translations: Partial<Record<string, string>> = {
     'Builds a synchronous regression implementation registry and verifies a 1-to-1 match with registered semantic definitions',
   '构建行选择器同步计算实现注册表，校验每个实现与已注册语义定义一一对应':
     'Builds a synchronous row selector implementation registry and verifies a 1-to-1 match with registered semantic definitions',
+  '将规范结果或原生数据源绑定解析为变换阶段输入，统一校验模型约束、值域并清除上游行来源标记':
+    'Resolves a canonical result or native source binding into a transform stage input, validating model constraints and value domains while stripping upstream row source markers',
+  '规范结果（`result`）或原生数据源（`source`）输入绑定': 'Canonical `result` or native `source` input binding',
+  '可选声明数据模型；`source` 绑定必须提供完整模型，两者均禁止声明字段 `format`':
+    'Optional declared data model; required as a complete model for `source` bindings, and field `format` is disallowed for both',
+  '可直接传给 `describeDataTransformInput` / `executeDataTransforms` 的阶段输入':
+    'Stage input ready to pass to `describeDataTransformInput` or `executeDataTransforms`',
+  '模型含源 `format`、`source` 缺少显式模型，或 `result` 与模型/值域不符时抛出':
+    'The model declares source `format`, a `source` binding lacks an explicit model, or a `result` binding does not match its model or value domain',
 };
 const missing = new Set<string>();
 

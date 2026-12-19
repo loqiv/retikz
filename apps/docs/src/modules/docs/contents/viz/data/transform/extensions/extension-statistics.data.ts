@@ -1,6 +1,5 @@
 import {
   applyDataTransforms,
-  DEFAULT_DATA_TRANSFORM_CONTEXT,
   defineDataSelector,
   defineDataSelectorImplementation,
   defineDataReducer,
@@ -98,27 +97,21 @@ export const closestToMeanSelectOperationOf = () =>
     },
   }) as const;
 
-const reducerContext = {
-  ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-  registries: { reducers: resolveDataReducerRegistry([midpoint]) },
-};
+const reducerRegistries = { reducers: resolveDataReducerRegistry([midpoint]) };
 
-const selectorContext = {
-  ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-  registries: { selectors: resolveDataSelectorRegistry([closestToMean]) },
-};
+const selectorRegistries = { selectors: resolveDataSelectorRegistry([closestToMean]) };
 
 /** 执行自定义归约器或选择器，返回实际结果行 */
 export const extensionStatisticsResultOf = (values: ExtensionStatisticsValues): Array<DataRecord> => {
   if (values.operator === 'selector') {
     return applyDataTransforms(scoreRows, [closestToMeanSelectOperationOf()], {
-      context: selectorContext,
+      registries: selectorRegistries,
       dataSelectorImplementations: [closestToMeanImplementation],
     }).rows;
   }
 
   return applyDataTransforms(scoreRows, [midpointSummaryOperationOf()], {
-    context: reducerContext,
+    registries: reducerRegistries,
     dataReducerImplementations: [midpointImplementation],
   }).rows;
 };

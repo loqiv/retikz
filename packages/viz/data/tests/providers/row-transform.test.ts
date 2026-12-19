@@ -38,7 +38,7 @@ describe('applyDataTransforms（契约）', () => {
     const stacked = applyDataTransformsToDataView(
       baseView,
       [{ kind: 'stack', params: { x: 'month', y: 'revenue', groupBy: 'product' } }],
-      { registry: TRANSFORM_REGISTRY },
+      { registries: { transforms: TRANSFORM_REGISTRY } },
     ).dataView;
 
     expect(stacked.model).toEqual([
@@ -50,7 +50,7 @@ describe('applyDataTransforms（契约）', () => {
     ]);
 
     const binned = applyDataTransformsToDataView(baseView, [{ kind: 'bin', params: { field: 'revenue' } }], {
-      registry: TRANSFORM_REGISTRY,
+      registries: { transforms: TRANSFORM_REGISTRY },
     }).dataView;
 
     expect(binned.model).toEqual([

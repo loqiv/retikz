@@ -180,7 +180,7 @@ export type DataTransformExecutionOptions<TSource> = Readonly<{
 /** 绑定到具体输入的单次执行句柄 */
 export type DataTransformExecution = Readonly<{
   /** 触发实际计算；单次执行句柄在首次调用即消耗，重复调用将同步抛错 */
-  execute: () => Awaitable<DataTransformResult>;
+  execute: () => Promise<DataTransformResult>;
 }>;
 
 /**
@@ -211,7 +211,7 @@ export type DataTransformExecutor<TSource> = Readonly<{
     input: DataTransformInputDescriptor<TSource>,
     resolution: DataTransformResolution,
     options?: DataTransformRequestOptions,
-  ) => Awaitable<DataTransformPreparation<TSource>>;
+  ) => Promise<DataTransformPreparation<TSource>>;
 }>;
 
 /**

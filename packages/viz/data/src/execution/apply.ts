@@ -20,6 +20,7 @@ import {
 import type {
   AnyDataTransformDefinition,
   AnyDataTransformImplementation,
+  DataTransformDefinitionRegistries,
   IRDataTransform,
   ParsedDataTransformDeclaration,
   DataTransformContext,
@@ -52,8 +53,8 @@ export type ApplyDataTransformsOptions = Readonly<{
    * @default false
    */
   lineage?: boolean | DataLineageOptions;
-  /** 本次变换使用的语义注册表 */
-  registry?: ReadonlyMap<string, AnyDataTransformDefinition>;
+  /** 本次变换使用的语义定义注册表集合（变换与三类算子） */
+  registries?: DataTransformDefinitionRegistries;
   /** 显式注册的同步变换实现列表 */
   dataTransformImplementations?: ReadonlyArray<AnyDataTransformImplementation<Array<DataRecord>>>;
   /** 显式注册的同步统计归约实现列表 */
@@ -94,32 +95,80 @@ const operatorRegistriesOf = (
         regressions: registries.regressions,
       };
 
-/** 构建同步变换上下文并解析全部算子的同步计算实现 */
+/** 合并顶层与上下文中的算子语义定义注册表，供纯语义回调消费 */
+const resolveOperatorDefinitions = (
+  options: ApplyDataTransformsOptions,
+): DataTransformSemanticContext['registries'] => {
+  const top = options.registries;
+  const ctx = options.context?.registries;
+  if (top === undefined && ctx === undefined) return undefined;
+  return {
+    reducers: top?.reducers ?? ctx?.reducers,
+    selectors: top?.selectors ?? ctx?.selectors,
+    regressions: top?.regressions ?? ctx?.regressions,
+  };
+};
+
+/** 构建同步变换上下文并解析全部算子的同步计算实现；同一类实现同时在顶层与 `context.registries` 传入时显式报错 */
 const createSyncContext = (
   registry: ReadonlyMap<string, AnyDataTransformDefinition>,
   options: ApplyDataTransformsOptions,
 ): DataTransformContext => {
-  const registries = options.context?.registries;
+  const ctxRegistries = options.context?.registries;
+  const assertNoDuplicateChannel = (channel: string, inContext: unknown, atTopLevel: unknown): void => {
+    if (inContext !== undefined && atTopLevel !== undefined)
+      throw new RetikzDataError(`data: pass ${channel} either via options or options.context.registries, not both`);
+  };
+
+  assertNoDuplicateChannel(
+    'transformImplementations',
+    ctxRegistries?.transformImplementations,
+    options.dataTransformImplementations,
+  );
+  assertNoDuplicateChannel(
+    'reducerImplementations',
+    ctxRegistries?.reducerImplementations,
+    options.dataReducerImplementations,
+  );
+  assertNoDuplicateChannel(
+    'selectorImplementations',
+    ctxRegistries?.selectorImplementations,
+    options.dataSelectorImplementations,
+  );
+  assertNoDuplicateChannel(
+    'regressionImplementations',
+    ctxRegistries?.regressionImplementations,
+    options.dataRegressionImplementations,
+  );
+
+  const reducers = options.registries?.reducers ?? ctxRegistries?.reducers;
+  const selectors = options.registries?.selectors ?? ctxRegistries?.selectors;
+  const regressions = options.registries?.regressions ?? ctxRegistries?.regressions;
+
   const resolvedRegistries =
-    registries?.transformImplementations !== undefined &&
-    registries.reducerImplementations !== undefined &&
-    registries.selectorImplementations !== undefined &&
-    registries.regressionImplementations !== undefined
-      ? registries
+    options.registries === undefined &&
+    ctxRegistries?.transformImplementations !== undefined &&
+    ctxRegistries.reducerImplementations !== undefined &&
+    ctxRegistries.selectorImplementations !== undefined &&
+    ctxRegistries.regressionImplementations !== undefined
+      ? ctxRegistries
       : {
-          ...registries,
+          ...ctxRegistries,
+          ...(reducers === undefined ? {} : { reducers }),
+          ...(selectors === undefined ? {} : { selectors }),
+          ...(regressions === undefined ? {} : { regressions }),
           transformImplementations:
-            registries?.transformImplementations ??
+            ctxRegistries?.transformImplementations ??
             resolveDataTransformImplementationRegistry(registry, options.dataTransformImplementations),
           reducerImplementations:
-            registries?.reducerImplementations ??
-            resolveDataReducerImplementationRegistry(registries?.reducers, options.dataReducerImplementations),
+            ctxRegistries?.reducerImplementations ??
+            resolveDataReducerImplementationRegistry(reducers, options.dataReducerImplementations),
           selectorImplementations:
-            registries?.selectorImplementations ??
-            resolveDataSelectorImplementationRegistry(registries?.selectors, options.dataSelectorImplementations),
+            ctxRegistries?.selectorImplementations ??
+            resolveDataSelectorImplementationRegistry(selectors, options.dataSelectorImplementations),
           regressionImplementations:
-            registries?.regressionImplementations ??
-            resolveDataRegressionImplementationRegistry(registries?.regressions, options.dataRegressionImplementations),
+            ctxRegistries?.regressionImplementations ??
+            resolveDataRegressionImplementationRegistry(regressions, options.dataRegressionImplementations),
         };
   return {
     ...DEFAULT_DATA_TRANSFORM_CONTEXT,
@@ -135,7 +184,7 @@ const applyToView = (
   options: ApplyDataTransformsOptions,
   parsedDeclarations?: ReadonlyArray<ParsedDataTransformDeclaration>,
 ): ApplyDataTransformsToDataViewResult => {
-  const registry = options.registry ?? resolveDataTransformRegistry();
+  const registry = options.registries?.transforms ?? resolveDataTransformRegistry();
   const context = createSyncContext(registry, options);
   const inputModel = view.model;
   const resolution = resolveParsedDataTransforms(
@@ -297,7 +346,7 @@ export const applyDataTransforms = (
     transformOptions: ApplyDataTransformsOptions,
   ): Array<string> => {
     const context: DataTransformSemanticContext = {
-      registries: operatorRegistriesOf(transformOptions.context?.registries),
+      registries: resolveOperatorDefinitions(transformOptions),
       model: [],
     };
     const fields = new Set<string>();
@@ -313,7 +362,7 @@ export const applyDataTransforms = (
 
   const parsed = parseDataTransformDeclarations(
     operations.map(operation => ({ operation })),
-    options.registry ?? resolveDataTransformRegistry(),
+    options.registries?.transforms ?? resolveDataTransformRegistry(),
   );
   const fields = collectRowInputFields(parsed, options);
 

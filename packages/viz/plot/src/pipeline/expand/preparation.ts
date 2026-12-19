@@ -9,15 +9,13 @@ import type {
 import {
   assertAllValuesValid,
   assertFieldOrders,
-  assertDataTransformModel,
-  assertDataTransformResult,
   createDataTransformExecutor,
   createDataView,
   describeDataTransformInput,
   readSourceIndex,
   readSourceIndices,
+  resolveCanonicalDataInput,
   resolveDataTransforms,
-  copyRowWithoutSourceIndices,
   tagSourceIndex,
   assertBoundData,
 } from '@retikz/data';
@@ -70,26 +68,19 @@ export const preparePlotData = async <TSource = never>(
 
     input = { kind: 'result', result: { rows: prepared.dataView.rows, model: prepared.dataView.model } };
   } else {
-    if (
-      spec.data.model?.some(field => field.format !== undefined) ||
-      options.datasetFieldMaps !== undefined ||
-      options.resolveField !== undefined
-    )
+    if (options.datasetFieldMaps !== undefined || options.resolveField !== undefined)
       throw new RetikzPlotError(
         'Plot canonical result/source bindings cannot use source format, datasetFieldMaps or parsers',
       );
 
-    if (binding.kind === 'source') {
-      if (spec.data.model === undefined)
-        throw new RetikzPlotError('Plot native source requires an explicit complete data.model');
-      input = { kind: 'source', source: binding.source, model: spec.data.model };
+    const canonical = resolveCanonicalDataInput(binding, spec.data.model);
+    if (canonical.kind === 'source') {
+      input = canonical;
     } else {
-      if (spec.data.model !== undefined) assertDataTransformModel(spec.data.model, binding.result.model);
-      assertDataTransformResult(binding.result.model, binding.result);
-
-      // 新结果引用的局部来源只能指向该结果，不能沿用上游的 Symbol 下标
-      const rows = binding.result.rows.map(copyRowWithoutSourceIndices);
-      const view = createDataView(provenance ? tagSourceIndex(rows) : rows, binding.result.model);
+      const view = createDataView(
+        provenance ? tagSourceIndex(canonical.result.rows) : canonical.result.rows,
+        canonical.result.model,
+      );
       if (options.invalid === 'error' || options.validateData) {
         const fieldTypeMap: FieldMeasurementTypeMap = new Map();
 
@@ -106,7 +97,7 @@ export const preparePlotData = async <TSource = never>(
           );
       }
 
-      input = { kind: 'result', result: { ...binding.result, rows: view.rows, model: view.model } };
+      input = { kind: 'result', result: { ...canonical.result, rows: view.rows, model: view.model } };
     }
   }
 

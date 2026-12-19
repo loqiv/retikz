@@ -3,7 +3,7 @@ import type { DataTransformResult } from '../model';
 import type { DataLineageEvent } from '../provenance';
 import { createDataLineageRecorder, importDataLineageEvents } from '../provenance';
 import type { DataTransformExecution, InputDataTransformStage } from './contract';
-import type { PreparedTransformPlan } from './prepared-plan';
+import type { PreparedTransformPlan } from './plan';
 import { assertDataExecutionActive, assertDataTransformResult } from './result';
 
 /** 深度结构比较血缘事件中的常规值（纯对象、数组、原始值），避免热路径 `JSON.parse(JSON.stringify(...))` */

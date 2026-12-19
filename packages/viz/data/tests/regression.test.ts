@@ -427,9 +427,8 @@ describe('自动拟合适用边界', () => {
           },
         ],
         {
-          registry: dataTransformRegistry,
+          registries: { transforms: dataTransformRegistry, regressions: dataRegressionRegistry },
           dataTransformImplementations: [spyTransformImplementation],
-          context: { registries: { regressions: dataRegressionRegistry } },
         },
       ),
     ).toThrow(/no matching synchronous implementation/);

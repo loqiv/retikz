@@ -1,11 +1,11 @@
 import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzDataError } from '../error';
-import type { FieldModel, DataTransformResult, DataView } from '../model';
+import type { FieldModel, DataTransformResult, DataView, IRDataModel } from '../model';
 import { createDataView, prepareFieldReader } from '../model';
-import { readSourceIndex, readSourceIndices } from '../provenance';
+import { copyRowWithoutSourceIndices, readSourceIndex, readSourceIndices } from '../provenance';
 import type { DataTransformResolution } from '../transform';
-import type { InputDataTransformStage } from './contract';
+import type { DataInputBinding, InputDataTransformStage } from './contract';
 
 /** 比较两个字段的分类顺序声明是否等价，避免热路径 `JSON.stringify` */
 const isFieldOrderEqual = (left: FieldModel[number]['order'], right: FieldModel[number]['order']): boolean => {
@@ -76,6 +76,42 @@ export const ingestDataTransformResult = (
   const expected = resolution.stages.at(-1)?.outputModel ?? resolution.inputModel;
   assertDataTransformResult(expected, result);
   return createDataView(result.rows, result.model);
+};
+
+/**
+ * 将规范结果或原生数据源绑定解析为变换阶段输入，统一校验模型约束、值域并清除上游行来源标记
+ * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源
+ * @param binding 规范结果（`result`）或原生数据源（`source`）输入绑定
+ * @param model 可选声明数据模型；`source` 绑定必须提供完整模型，两者均禁止声明字段 `format`
+ * @returns 可直接传给 `describeDataTransformInput` / `executeDataTransforms` 的阶段输入
+ * @throws {RetikzDataError} 模型含源 `format`、`source` 缺少显式模型，或 `result` 与模型/值域不符时抛出
+ */
+export const resolveCanonicalDataInput = <TSource>(
+  binding: Exclude<DataInputBinding<TSource>, { kind: 'rows' }>,
+  model?: IRDataModel,
+): InputDataTransformStage<TSource> => {
+  if (model?.some(field => field.format !== undefined))
+    throw new RetikzDataError('data: canonical result/source bindings cannot use source formats');
+
+  if (binding.kind === 'source') {
+    if (model === undefined)
+      throw new RetikzDataError('data: native source binding requires an explicit complete data.model');
+    return { kind: 'source', source: binding.source, model };
+  }
+
+  if (model !== undefined) assertDataTransformModel(model, binding.result.model);
+  assertDataTransformResult(binding.result.model, binding.result);
+
+  // 新结果引用的局部来源只能指向该结果，不能沿用上游的 Symbol 下标
+  const rows = binding.result.rows.map(copyRowWithoutSourceIndices);
+  return {
+    kind: 'result',
+    result: {
+      rows,
+      model: binding.result.model,
+      ...(binding.result.lineage === undefined ? {} : { lineage: binding.result.lineage }),
+    },
+  };
 };
 
 /** 检查取消信号是否已触发，`signal.aborted` 为 `true` 时立即抛出取消错误 */

@@ -62,6 +62,6 @@ export const scaleFieldOperationOf = (values: ExtensionTransformValues) =>
 /** 通过 applyDataTransforms 执行自定义变换并返回输出行 */
 export const scaleFieldResultOf = (values: ExtensionTransformValues): Array<DataRecord> =>
   applyDataTransforms(customTransformRows, [scaleFieldOperationOf(values)], {
-    registry: customTransformRegistry,
+    registries: { transforms: customTransformRegistry },
     dataTransformImplementations: [scaleFieldImplementation],
   }).rows;

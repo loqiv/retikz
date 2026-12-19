@@ -376,13 +376,13 @@ const trend = applyDataTransforms(
     },
   ],
   {
-    context: { registries: { regressions: resolveDataRegressionRegistry([throughOrigin]) } },
+    registries: { regressions: resolveDataRegressionRegistry([throughOrigin]) },
     dataRegressionImplementations: [throughOriginImplementation],
   },
 ).rows;
 ```
 
-回归实现提供单个 `fit` 回调（可同步返回 `DataRegressionModel`，或在异步执行器中返回 `Promise<DataRegressionModel>`）；注册后的自定义原子方法可直接列入 `smooth` 变换 `{ kind: 'auto', candidates }` 参与自动择优。
+回归实现提供单个同步 `fit` 回调（返回 `DataRegressionModel`）；注册后的自定义原子方法可直接列入 `smooth` 变换 `{ kind: 'auto', candidates }` 参与自动择优。
 
 </DocStep>
 </DocSteps>

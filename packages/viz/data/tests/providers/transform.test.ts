@@ -62,7 +62,7 @@ describe('数据转换运行时', () => {
       [{ revenue: 3 }],
       [{ kind: 'double-revenue', params: { field: 'revenue', as: 'doubleRevenue' } }],
       {
-        registry: resolveDataTransformRegistry([doubleRevenue]),
+        registries: { transforms: resolveDataTransformRegistry([doubleRevenue]) },
         dataTransformImplementations: [doubleRevenueImplementation],
       },
     ).rows;

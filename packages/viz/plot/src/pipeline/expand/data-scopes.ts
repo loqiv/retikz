@@ -42,7 +42,7 @@ export const preparePlotDataScopes = (
       const declarations = scope === 'root' ? (node.transform ?? []) : node.marks.flatMap(plotMarkTransformsOf);
       const execution = getPlotDataExecution(node.dataExecution, scope);
       for (const declaration of declarations) {
-        if (mergeDataExecution(undefined, execution, declaration.dataExecution).mode !== 'builtin')
+        if (mergeDataExecution(execution, declaration.dataExecution).mode !== 'builtin')
           throw new RetikzPlotError('Plot external/hybrid transforms require the async preparation entry');
       }
     }
@@ -115,7 +115,7 @@ export const preparePlotDataScopes = (
           node.transform?.map(declaration => declaration.operation),
           {
             provenance: lineageOptions !== undefined,
-            registry: dataTransformRegistry,
+            registries: { transforms: dataTransformRegistry },
             context: transformContext,
             lineage: lineageOptions,
           },
@@ -148,7 +148,7 @@ export const preparePlotDataScopes = (
           markIndex,
           mark,
           dataView: applyMarkTransforms(mark, inputDataView, {
-            registry: dataTransformRegistry,
+            registries: { transforms: dataTransformRegistry },
             context: transformContext,
           }),
         },
@@ -158,7 +158,7 @@ export const preparePlotDataScopes = (
 
     const result = applyDataTransformsToDataView(inputDataView, transform, {
       provenance: true,
-      registry: dataTransformRegistry,
+      registries: { transforms: dataTransformRegistry },
       context: transformContext,
       lineage: lineageOptions,
     });

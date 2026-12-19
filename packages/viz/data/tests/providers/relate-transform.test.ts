@@ -48,7 +48,7 @@ describe('关联变换', () => {
         { id: 'c', x: 2, value: 21 },
       ],
       [operation],
-      { registry: resolveDataTransformRegistry() },
+      { registries: { transforms: resolveDataTransformRegistry() } },
     ).rows;
 
     expect(rows).toEqual([
@@ -74,7 +74,7 @@ describe('关联变换', () => {
         { group: 'B', id: 'b2', x: 1, value: 15 },
       ],
       [{ ...operation, params: { ...operation.params, groupBy: ['group'] } }],
-      { registry: resolveDataTransformRegistry() },
+      { registries: { transforms: resolveDataTransformRegistry() } },
     ).rows;
 
     expect(rows).toEqual([
@@ -100,7 +100,7 @@ describe('关联变换', () => {
           },
         },
       ],
-      { registry: resolveDataTransformRegistry() },
+      { registries: { transforms: resolveDataTransformRegistry() } },
     ).rows;
 
     expect(rows).toEqual([expect.objectContaining({ group: 'A', sourceId: 'last', targetId: 'first' })]);
@@ -123,7 +123,7 @@ describe('关联变换', () => {
           },
         },
       ],
-      { registry: resolveDataTransformRegistry() },
+      { registries: { transforms: resolveDataTransformRegistry() } },
     ).rows;
 
     expect(rows).toHaveLength(1);

@@ -376,13 +376,13 @@ const trend = applyDataTransforms(
     },
   ],
   {
-    context: { registries: { regressions: resolveDataRegressionRegistry([throughOrigin]) } },
+    registries: { regressions: resolveDataRegressionRegistry([throughOrigin]) },
     dataRegressionImplementations: [throughOriginImplementation],
   },
 ).rows;
 ```
 
-Regression implementations supply a single `fit` callback returning a `DataRegressionModel` (or `Promise<DataRegressionModel>` for async executors). Registered custom atomic methods can also be included in `smooth`'s `{ kind: 'auto', candidates }` selection.
+Regression implementations supply a single synchronous `fit` callback returning a `DataRegressionModel`. Registered custom atomic methods can also be included in `smooth`'s `{ kind: 'auto', candidates }` selection.
 
 </DocStep>
 </DocSteps>

@@ -52,7 +52,7 @@ describe('变换参数契约', () => {
     });
     expect(
       applyDataTransforms([{ value: 3 }], [{ kind: 'multiply', params: {} }], {
-        registry: resolveDataTransformRegistry([definition]),
+        registries: { transforms: resolveDataTransformRegistry([definition]) },
         dataTransformImplementations: [implementation],
       }).rows,
     ).toEqual([{ value: 6 }]);

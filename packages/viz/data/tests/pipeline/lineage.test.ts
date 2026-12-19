@@ -271,7 +271,7 @@ describe('数据血缘运行时', () => {
       [{ kind: 'double-revenue', params: { field: 'revenue', as: 'doubleRevenue' } }],
       {
         provenance: true,
-        registry: resolveDataTransformRegistry([doubleRevenue]),
+        registries: { transforms: resolveDataTransformRegistry([doubleRevenue]) },
         dataTransformImplementations: [doubleRevenueImplementation],
         lineage: { fieldFlow: true },
       },
@@ -304,7 +304,7 @@ describe('数据血缘运行时', () => {
 
     const { lineage } = applyDataTransforms([{ source: 1 }], [{ kind: 'derive', params: { as: 'derived' } }], {
       provenance: true,
-      registry: resolveDataTransformRegistry([derive]),
+      registries: { transforms: resolveDataTransformRegistry([derive]) },
       dataTransformImplementations: [deriveImplementation],
       lineage: { fieldFlow: true },
     });

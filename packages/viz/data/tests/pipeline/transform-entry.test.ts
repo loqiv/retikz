@@ -10,10 +10,13 @@ import {
   defineDataTransformImplementation,
   readSourceIndex,
   readSourceIndices,
+  resolveCanonicalDataInput,
+  resolveDataTransformImplementationRegistry,
   resolveDataTransformRegistry,
   RetikzDataError,
   SOURCE_INDEX,
   SOURCE_INDICES,
+  tagSourceIndex,
 } from '../../src';
 
 const input: Array<DataRecord> = [{ value: 3 }, { value: 1 }];
@@ -115,12 +118,49 @@ describe('同步变换入口', () => {
     const delivered: Array<string> = [];
     expect(() =>
       applyDataTransforms(input, [{ kind: 'failingTransform', params: {} }], {
-        registry: resolveDataTransformRegistry([definition]),
+        registries: { transforms: resolveDataTransformRegistry([definition]) },
         dataTransformImplementations: [implementation],
         provenance: true,
         lineage: { sink: event => delivered.push(event.kind) },
       }),
     ).toThrow(RetikzDataError);
     expect(delivered).toEqual(['source']);
+  });
+
+  it('同时在 options 与 context.registries 传入同类实现时显式报错', () => {
+    expect(() =>
+      applyDataTransforms(input, [sort], {
+        dataTransformImplementations: [],
+        context: {
+          registries: {
+            transformImplementations: resolveDataTransformImplementationRegistry(resolveDataTransformRegistry(), []),
+          },
+        },
+      }),
+    ).toThrow(RetikzDataError);
+  });
+
+  it('resolveCanonicalDataInput 统一校验 source/result 绑定并清除上游行来源标记', () => {
+    const model = [{ name: 'value', type: 'continuous' as const }];
+    expect(() => resolveCanonicalDataInput({ kind: 'source', source: { id: 1 } })).toThrow(/explicit complete/);
+    expect(() =>
+      resolveCanonicalDataInput({ kind: 'source', source: { id: 1 } }, [
+        { name: 'value', type: 'continuous', format: 'numberString' },
+      ]),
+    ).toThrow(/source formats/);
+
+    const sourceStage = resolveCanonicalDataInput({ kind: 'source', source: { id: 1 } }, model);
+    expect(sourceStage).toEqual({ kind: 'source', source: { id: 1 }, model });
+
+    const taggedRows = tagSourceIndex([{ value: 1 }]);
+    const resultStage = resolveCanonicalDataInput(
+      { kind: 'result', result: { rows: taggedRows, model, lineage: { events: [{ kind: 'source', rowCount: 1 }] } } },
+      model,
+    );
+    expect(resultStage.kind).toBe('result');
+    if (resultStage.kind === 'result') {
+      expect(readSourceIndex(resultStage.result.rows[0])).toBeUndefined();
+      expect(resultStage.result.lineage?.events).toHaveLength(1);
+    }
   });
 });

@@ -452,7 +452,7 @@ export type DataTransformContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DEFAULT_DATA_TRANSFORM_CONTEXT"} path={"packages/viz/data/src/execution/apply.ts"} startLine={37}>DEFAULT_DATA_TRANSFORM_CONTEXT</ApiSourceLink>
+#### <ApiSourceLink label={"DEFAULT_DATA_TRANSFORM_CONTEXT"} path={"packages/viz/data/src/execution/apply.ts"} startLine={38}>DEFAULT_DATA_TRANSFORM_CONTEXT</ApiSourceLink>
 
 ```ts
 export const DEFAULT_DATA_TRANSFORM_CONTEXT: Readonly<DataTransformContext> = Object.freeze({
@@ -2215,7 +2215,7 @@ export declare const collectDataTransformFields: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"describeDataTransformInput"} path={"packages/viz/data/src/execution/executor.ts"} startLine={27}>describeDataTransformInput</ApiSourceLink>
+#### <ApiSourceLink label={"describeDataTransformInput"} path={"packages/viz/data/src/execution/executor.ts"} startLine={46}>describeDataTransformInput</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2829,9 +2829,9 @@ export type DataTransformPreparation<TSource> =
 
 <ApiTable>
 
-| 成员               | 类型                                   | 默认值 | 说明                                                           |
-| ------------------ | -------------------------------------- | ------ | -------------------------------------------------------------- |
-| `readonly execute` | `() => Awaitable<DataTransformResult>` | —      | 触发实际计算；单次执行句柄在首次调用即消耗，重复调用将同步抛错 |
+| 成员               | 类型                                 | 默认值 | 说明                                                           |
+| ------------------ | ------------------------------------ | ------ | -------------------------------------------------------------- |
+| `readonly execute` | `() => Promise<DataTransformResult>` | —      | 触发实际计算；单次执行句柄在首次调用即消耗，重复调用将同步抛错 |
 
 </ApiTable>
 
@@ -2841,7 +2841,7 @@ export type DataTransformPreparation<TSource> =
 
 ```ts
 export type DataTransformExecution = Readonly<{
-  execute: () => Awaitable<DataTransformResult>;
+  execute: () => Promise<DataTransformResult>;
 }>;
 ```
 
@@ -2857,10 +2857,10 @@ export type DataTransformExecution = Readonly<{
 
 <ApiTable>
 
-| 成员               | 类型                                                                                                                                                                         | 默认值 | 说明                                                                        |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------- |
-| `TSource` (泛型)   | `—`                                                                                                                                                                          | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源                            |
-| `readonly prepare` | `(input: DataTransformInputDescriptor<TSource>, resolution: DataTransformResolution, options?: DataTransformRequestOptions) => Awaitable<DataTransformPreparation<TSource>>` | —      | 完成各阶段能力预检并固定实现路由；后续 `bind` 与 `execute` 严格按该计划运行 |
+| 成员               | 类型                                                                                                                                                                       | 默认值 | 说明                                                                        |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------- |
+| `TSource` (泛型)   | `—`                                                                                                                                                                        | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源                            |
+| `readonly prepare` | `(input: DataTransformInputDescriptor<TSource>, resolution: DataTransformResolution, options?: DataTransformRequestOptions) => Promise<DataTransformPreparation<TSource>>` | —      | 完成各阶段能力预检并固定实现路由；后续 `bind` 与 `execute` 严格按该计划运行 |
 
 </ApiTable>
 
@@ -2874,7 +2874,7 @@ export type DataTransformExecutor<TSource> = Readonly<{
     input: DataTransformInputDescriptor<TSource>,
     resolution: DataTransformResolution,
     options?: DataTransformRequestOptions,
-  ) => Awaitable<DataTransformPreparation<TSource>>;
+  ) => Promise<DataTransformPreparation<TSource>>;
 }>;
 ```
 
@@ -2948,9 +2948,9 @@ export type DataTransformDiagnostic = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"mergeDataExecution"} path={"packages/viz/data/src/execution/policy.ts"} startLine={11}>mergeDataExecution</ApiSourceLink>
+#### <ApiSourceLink label={"mergeDataExecution"} path={"packages/viz/data/src/execution/executor.ts"} startLine={26}>mergeDataExecution</ApiSourceLink>
 
-优先级从高到低为：单条声明配置 > 宿主根配置 > 执行器默认配置
+后传入的配置覆盖先传入的配置，常见顺序如执行器默认配置 → 宿主根配置 → 单条声明配置
 
 <DocTabs defaultValue="members">
 
@@ -2958,12 +2958,10 @@ export type DataTransformDiagnostic = Readonly<{
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称           | 类型 / 签名                                                                   | 说明                                            |
-| ------ | -------------- | ----------------------------------------------------------------------------- | ----------------------------------------------- |
-| 参数   | `defaults?`    | `IRDataExecution`                                                             | 执行器默认配置；省略时无该层覆盖                |
-|        | `root?`        | `IRDataExecution`                                                             | 宿主根级执行配置，优先于 `defaults`             |
-|        | `declaration?` | `IRDataExecution`                                                             | 单条变换声明的执行配置，优先于 `root`           |
-| 返回值 | —              | `Required<Pick<IRDataExecution, 'mode'>> & Pick<IRDataExecution, 'external'>` | 合并后的执行配置，`mode` 最终缺省为 `'builtin'` |
+| 类别   | 名称         | 类型 / 签名                                                                   | 说明                                                       |
+| ------ | ------------ | ----------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| 参数   | `...configs` | `ReadonlyArray<IRDataExecution \| undefined>`                                 | 按优先级从低到高排列的执行配置列表；`undefined` 项将被跳过 |
+| 返回值 | —            | `Required<Pick<IRDataExecution, 'mode'>> & Pick<IRDataExecution, 'external'>` | 合并后的执行配置，`mode` 最终缺省为 `'builtin'`            |
 
 </ApiTable>
 
@@ -2973,9 +2971,7 @@ export type DataTransformDiagnostic = Readonly<{
 
 ```ts
 export declare const mergeDataExecution: (
-  defaults?: IRDataExecution,
-  root?: IRDataExecution,
-  declaration?: IRDataExecution,
+  ...configs: ReadonlyArray<IRDataExecution | undefined>
 ) => Required<Pick<IRDataExecution, 'mode'>> & Pick<IRDataExecution, 'external'>;
 ```
 
@@ -2983,7 +2979,7 @@ export declare const mergeDataExecution: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createDataTransformExecutor"} path={"packages/viz/data/src/execution/executor.ts"} startLine={198}>createDataTransformExecutor</ApiSourceLink>
+#### <ApiSourceLink label={"createDataTransformExecutor"} path={"packages/viz/data/src/execution/executor.ts"} startLine={217}>createDataTransformExecutor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3032,7 +3028,7 @@ export declare const createDataTransformExecutor: <TSource = never>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"executeDataTransforms"} path={"packages/viz/data/src/execution/executor.ts"} startLine={212}>executeDataTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"executeDataTransforms"} path={"packages/viz/data/src/execution/executor.ts"} startLine={231}>executeDataTransforms</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3101,9 +3097,47 @@ export declare const ingestDataTransformResult: (
 
 </DocTabs>
 
+#### <ApiSourceLink label={"resolveCanonicalDataInput"} path={"packages/viz/data/src/execution/result.ts"} startLine={89}>resolveCanonicalDataInput</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable variant="parameters">
+
+| 类别   | 名称      | 类型 / 签名                                                           | 说明                                                                         |
+| ------ | --------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 泛型   | `TSource` | —                                                                     | 原生数据源句柄类型，关联数据绑定与执行器支持的源                             |
+| 参数   | `binding` | `Exclude<DataInputBinding<TSource>, {`<br />`kind: 'rows';`<br />`}>` | 规范结果（`result`）或原生数据源（`source`）输入绑定                         |
+|        | `model?`  | `IRDataModel`                                                         | 可选声明数据模型；`source` 绑定必须提供完整模型，两者均禁止声明字段 `format` |
+| 返回值 | —         | `InputDataTransformStage<TSource>`                                    | 可直接传给 `describeDataTransformInput` / `executeDataTransforms` 的阶段输入 |
+| 错误   | —         | —                                                                     | 模型含源 `format`、`source` 缺少显式模型，或 `result` 与模型/值域不符时抛出  |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export declare const resolveCanonicalDataInput: <TSource>(
+  binding: Exclude<
+    DataInputBinding<TSource>,
+    {
+      kind: 'rows';
+    }
+  >,
+  model?: IRDataModel,
+) => InputDataTransformStage<TSource>;
+```
+
+</DocTab>
+
+</DocTabs>
+
 ## 同步调用
 
-#### <ApiSourceLink label={"applyDataTransforms"} path={"packages/viz/data/src/execution/apply.ts"} startLine={279}>applyDataTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"applyDataTransforms"} path={"packages/viz/data/src/execution/apply.ts"} startLine={328}>applyDataTransforms</ApiSourceLink>
 
 所有变换会在首个计算前完成完整语义预检，确认通过后按顺序执行一次
 
@@ -3153,7 +3187,7 @@ export declare const applyDataTransforms: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ApplyDataTransformsOptions"} path={"packages/viz/data/src/execution/apply.ts"} startLine={44}>ApplyDataTransformsOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ApplyDataTransformsOptions"} path={"packages/viz/data/src/execution/apply.ts"} startLine={45}>ApplyDataTransformsOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3170,7 +3204,7 @@ export declare const applyDataTransforms: (
 | `readonly dataTransformImplementations?`  | `ReadonlyArray<AnyDataTransformImplementation<Array<DataRecord>>>` | —       | 显式注册的同步变换实现列表                                                          |
 | `readonly lineage?`                       | `boolean \| DataLineageOptions`                                    | `false` | 为 `true` 时使用默认血缘配置，传对象时自定义配置；为 `false` 或省略时不记录执行事件 |
 | `readonly provenance?`                    | `boolean`                                                          | `false` | 为尚未带来源标记的输入行建立零基索引；已有来源标记始终保留                          |
-| `readonly registry?`                      | `ReadonlyMap<string, AnyDataTransformDefinition>`                  | —       | 本次变换使用的语义注册表                                                            |
+| `readonly registries?`                    | `DataTransformDefinitionRegistries`                                | —       | 本次变换使用的语义定义注册表集合（变换与三类算子）                                  |
 
 </ApiTable>
 
@@ -3182,7 +3216,7 @@ export declare const applyDataTransforms: (
 export type ApplyDataTransformsOptions = Readonly<{
   provenance?: boolean;
   lineage?: boolean | DataLineageOptions;
-  registry?: ReadonlyMap<string, AnyDataTransformDefinition>;
+  registries?: DataTransformDefinitionRegistries;
   dataTransformImplementations?: ReadonlyArray<AnyDataTransformImplementation<Array<DataRecord>>>;
   dataReducerImplementations?: ReadonlyArray<AnyDataReducerImplementation>;
   dataSelectorImplementations?: ReadonlyArray<AnyDataSelectorImplementation>;
@@ -3195,7 +3229,7 @@ export type ApplyDataTransformsOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ApplyDataTransformsResult"} path={"packages/viz/data/src/execution/apply.ts"} startLine={70}>ApplyDataTransformsResult</ApiSourceLink>
+#### <ApiSourceLink label={"ApplyDataTransformsResult"} path={"packages/viz/data/src/execution/apply.ts"} startLine={71}>ApplyDataTransformsResult</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3225,7 +3259,7 @@ export type ApplyDataTransformsResult = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"applyDataTransformsToDataView"} path={"packages/viz/data/src/execution/apply.ts"} startLine={249}>applyDataTransformsToDataView</ApiSourceLink>
+#### <ApiSourceLink label={"applyDataTransformsToDataView"} path={"packages/viz/data/src/execution/apply.ts"} startLine={298}>applyDataTransformsToDataView</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3259,7 +3293,7 @@ export declare const applyDataTransformsToDataView: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ApplyDataTransformsToDataViewResult"} path={"packages/viz/data/src/execution/apply.ts"} startLine={78}>ApplyDataTransformsToDataViewResult</ApiSourceLink>
+#### <ApiSourceLink label={"ApplyDataTransformsToDataViewResult"} path={"packages/viz/data/src/execution/apply.ts"} startLine={79}>ApplyDataTransformsToDataViewResult</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

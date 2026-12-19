@@ -1,6 +1,6 @@
 import { RetikzDataError } from '../error';
 import type { DataTransformResult } from '../model';
-import type { DataTransformResolution } from '../transform';
+import type { DataTransformResolution, IRDataExecution } from '../transform';
 import type {
   DataTransformExecutionOptions,
   DataTransformExecutor,
@@ -14,9 +14,28 @@ import type {
 } from './contract';
 import type { LocalImplementationIndex } from './local';
 import { createLocalImplementationIndex, prepareLocalTransformStage } from './local';
-import { mergeDataExecution } from './policy';
-import { bindLocalTransformStage, createExecutionRequirements, PreparedTransformPlan } from './prepared-plan';
+import { bindLocalTransformStage, createExecutionRequirements, PreparedTransformPlan } from './plan';
 import { assertDataTransformModel, assertDataExecutionActive, hasDataProvenance } from './result';
+
+/**
+ * 按从低到高的优先级依次合并执行策略中的 `mode` 与 `external` 字段，全部继承后再补默认 `builtin` 模式
+ * @description 后传入的配置覆盖先传入的配置，常见顺序如执行器默认配置 → 宿主根配置 → 单条声明配置
+ * @param configs 按优先级从低到高排列的执行配置列表；`undefined` 项将被跳过
+ * @returns 合并后的执行配置，`mode` 最终缺省为 `'builtin'`
+ */
+export const mergeDataExecution = (
+  ...configs: ReadonlyArray<IRDataExecution | undefined>
+): Required<Pick<IRDataExecution, 'mode'>> & Pick<IRDataExecution, 'external'> => {
+  let mode: IRDataExecution['mode'];
+  let external: IRDataExecution['external'];
+
+  for (const config of configs) {
+    if (config?.mode !== undefined) mode = config.mode;
+    if (config?.external !== undefined) external = config.external;
+  }
+
+  return { mode: mode ?? 'builtin', external };
+};
 
 /**
  * 将实际阶段输入投影为仅含源句柄或字段模型的预检描述

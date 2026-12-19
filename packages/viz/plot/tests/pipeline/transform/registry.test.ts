@@ -141,7 +141,7 @@ describe('转换注册表（契约）', () => {
   it('自定义转换应用使用相同的注册表管线', () => {
     const registry = resolveDataTransformRegistry([doubleDefinition]);
     const rows = applyDataTransforms([{ x: 2, y: 5 }], [{ kind: 'double', params: { field: 'x', as: 'x2' } }], {
-      registry,
+      registries: { transforms: registry },
       dataTransformImplementations: [doubleDefinitionImplementation],
     }).rows;
 
@@ -193,7 +193,7 @@ describe('转换注册表（契约）', () => {
         { group: 'B', value: 5 },
       ]),
       [{ kind: 'group-sum', params: { groupBy: 'group', field: 'value', as: 'total' } }],
-      { registry, dataTransformImplementations: [groupSumDefinitionImplementation] },
+      { registries: { transforms: registry }, dataTransformImplementations: [groupSumDefinitionImplementation] },
     ).rows;
 
     expect(rows).toEqual([
@@ -212,7 +212,7 @@ describe('转换注册表（契约）', () => {
         { kind: 'double', params: { field: 'x', as: 'x2' } },
         { kind: 'sort', params: { field: 'x2', order: 'descending' } },
       ],
-      { registry, dataTransformImplementations: [doubleDefinitionImplementation] },
+      { registries: { transforms: registry }, dataTransformImplementations: [doubleDefinitionImplementation] },
     ).rows;
 
     expect(rows.map(row => row.x2)).toEqual([4, 2]);

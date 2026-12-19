@@ -127,6 +127,7 @@ export const dataTransformApiReferenceConfig: ApiReferencePackageConfig = {
         'resolveDataTransformOutputModel',
         'mergeDataExecution',
         'ingestDataTransformResult',
+        'resolveCanonicalDataInput',
         'describeDataTransformInput',
         'createDataTransformExecutor',
         'executeDataTransforms',

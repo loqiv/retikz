@@ -51,7 +51,7 @@ describe('解决了数据视图转换', () => {
       sourceView(),
       [{ kind: 'copy-field', params: { field: 'source', as: 'copy' } }],
       {
-        registry: resolveDataTransformRegistry([copyField]),
+        registries: { transforms: resolveDataTransformRegistry([copyField]) },
         dataTransformImplementations: [copyFieldImplementation],
       },
     ).dataView;
@@ -79,7 +79,7 @@ describe('解决了数据视图转换', () => {
     });
 
     const result = applyDataTransformsToDataView(sourceView(), [{ kind: 'replace-rows', params: { as: 'value' } }], {
-      registry: resolveDataTransformRegistry([replaceRows]),
+      registries: { transforms: resolveDataTransformRegistry([replaceRows]) },
       dataTransformImplementations: [replaceRowsImplementation],
     }).dataView;
 
@@ -108,7 +108,7 @@ describe('解决了数据视图转换', () => {
     expect(
       () =>
         applyDataTransformsToDataView(sourceView(), [{ kind: 'invalid-output', params: { as: 'value' } }], {
-          registry: resolveDataTransformRegistry([invalidOutput]),
+          registries: { transforms: resolveDataTransformRegistry([invalidOutput]) },
           dataTransformImplementations: [invalidOutputImplementation],
         }).dataView,
     ).toThrow('data: output references unknown field "missing"');
@@ -130,7 +130,7 @@ describe('解决了数据视图转换', () => {
     });
 
     const result = applyDataTransformsToDataView(sourceView(), [{ kind: 'untyped-replace', params: {} }], {
-      registry: resolveDataTransformRegistry([untypedReplace]),
+      registries: { transforms: resolveDataTransformRegistry([untypedReplace]) },
       dataTransformImplementations: [untypedReplaceImplementation],
     }).dataView;
 

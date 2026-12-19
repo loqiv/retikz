@@ -12,6 +12,7 @@ export {
   executeDataTransforms,
   ingestDataTransformResult,
   mergeDataExecution,
+  resolveCanonicalDataInput,
 } from './execution';
 export type {
   ApplyDataTransformsOptions,

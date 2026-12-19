@@ -14,6 +14,7 @@ import {
   createDataView,
   DataTransformDeclarationSchema,
   executeDataTransforms,
+  mergeDataExecution,
   resolveDataTransforms,
   defineDataReducer,
   defineDataReducerImplementation,
@@ -1469,4 +1470,16 @@ it('retainEvents 为 false 时不将输入携带的历史事件保留在返回�
   expect(result.rows).toEqual([{ value: 1 }, { value: 2 }]);
   expect(streamed.length).toBeGreaterThan(0);
   expect(result.lineage?.events).toEqual([]);
+});
+
+it('mergeDataExecution 按从低到高优先级合并任意层级的稀疏执行策略', () => {
+  expect(mergeDataExecution()).toEqual({ mode: 'builtin', external: undefined });
+  expect(mergeDataExecution(undefined, { external: 'worker' }, { mode: 'hybrid' })).toEqual({
+    mode: 'hybrid',
+    external: 'worker',
+  });
+  expect(mergeDataExecution({ mode: 'external', external: 'a' }, { external: 'b' }, { mode: 'builtin' })).toEqual({
+    mode: 'builtin',
+    external: 'b',
+  });
 });

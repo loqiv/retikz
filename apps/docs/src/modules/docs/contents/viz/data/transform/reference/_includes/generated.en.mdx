@@ -431,7 +431,7 @@ export type DataTransformContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DEFAULT_DATA_TRANSFORM_CONTEXT"} path={"packages/viz/data/src/execution/apply.ts"} startLine={37}>DEFAULT_DATA_TRANSFORM_CONTEXT</ApiSourceLink>
+#### <ApiSourceLink label={"DEFAULT_DATA_TRANSFORM_CONTEXT"} path={"packages/viz/data/src/execution/apply.ts"} startLine={38}>DEFAULT_DATA_TRANSFORM_CONTEXT</ApiSourceLink>
 
 ```ts
 export const DEFAULT_DATA_TRANSFORM_CONTEXT: Readonly<DataTransformContext> = Object.freeze({
@@ -2160,7 +2160,7 @@ export declare const collectDataTransformFields: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"describeDataTransformInput"} path={"packages/viz/data/src/execution/executor.ts"} startLine={27}>describeDataTransformInput</ApiSourceLink>
+#### <ApiSourceLink label={"describeDataTransformInput"} path={"packages/viz/data/src/execution/executor.ts"} startLine={46}>describeDataTransformInput</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2767,9 +2767,9 @@ export type DataTransformPreparation<TSource> =
 
 <ApiTable>
 
-| Member             | Type                                   | Default | Description                                                                                       |
-| ------------------ | -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------- |
-| `readonly execute` | `() => Awaitable<DataTransformResult>` | —       | Triggers actual computation; consumed on the first call, and subsequent calls throw synchronously |
+| Member             | Type                                 | Default | Description                                                                                       |
+| ------------------ | ------------------------------------ | ------- | ------------------------------------------------------------------------------------------------- |
+| `readonly execute` | `() => Promise<DataTransformResult>` | —       | Triggers actual computation; consumed on the first call, and subsequent calls throw synchronously |
 
 </ApiTable>
 
@@ -2779,7 +2779,7 @@ export type DataTransformPreparation<TSource> =
 
 ```ts
 export type DataTransformExecution = Readonly<{
-  execute: () => Awaitable<DataTransformResult>;
+  execute: () => Promise<DataTransformResult>;
 }>;
 ```
 
@@ -2795,10 +2795,10 @@ export type DataTransformExecution = Readonly<{
 
 <ApiTable>
 
-| Member                     | Type                                                                                                                                                                         | Default | Description                                                                                                                               |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `TSource` (Type parameter) | `—`                                                                                                                                                                          | —       | Native source-handle type shared by bindings and the executor                                                                             |
-| `readonly prepare`         | `(input: DataTransformInputDescriptor<TSource>, resolution: DataTransformResolution, options?: DataTransformRequestOptions) => Awaitable<DataTransformPreparation<TSource>>` | —       | Completes capability preflight for all stages and fixes implementation routing; subsequent `bind` and `execute` follow this plan strictly |
+| Member                     | Type                                                                                                                                                                       | Default | Description                                                                                                                               |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `TSource` (Type parameter) | `—`                                                                                                                                                                        | —       | Native source-handle type shared by bindings and the executor                                                                             |
+| `readonly prepare`         | `(input: DataTransformInputDescriptor<TSource>, resolution: DataTransformResolution, options?: DataTransformRequestOptions) => Promise<DataTransformPreparation<TSource>>` | —       | Completes capability preflight for all stages and fixes implementation routing; subsequent `bind` and `execute` follow this plan strictly |
 
 </ApiTable>
 
@@ -2812,7 +2812,7 @@ export type DataTransformExecutor<TSource> = Readonly<{
     input: DataTransformInputDescriptor<TSource>,
     resolution: DataTransformResolution,
     options?: DataTransformRequestOptions,
-  ) => Awaitable<DataTransformPreparation<TSource>>;
+  ) => Promise<DataTransformPreparation<TSource>>;
 }>;
 ```
 
@@ -2886,9 +2886,9 @@ export type DataTransformDiagnostic = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"mergeDataExecution"} path={"packages/viz/data/src/execution/policy.ts"} startLine={11}>mergeDataExecution</ApiSourceLink>
+#### <ApiSourceLink label={"mergeDataExecution"} path={"packages/viz/data/src/execution/executor.ts"} startLine={26}>mergeDataExecution</ApiSourceLink>
 
-Precedence from highest to lowest: per-declaration config > host root config > executor defaults
+Later configs override earlier ones, typically ordered from executor defaults to host root config to per-declaration config
 
 <DocTabs defaultValue="members">
 
@@ -2896,12 +2896,10 @@ Precedence from highest to lowest: per-declaration config > host root config > e
 
 <ApiTable variant="parameters">
 
-| Category   | Name           | Type / signature                                                              | Description                                                            |
-| ---------- | -------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Parameters | `defaults?`    | `IRDataExecution`                                                             | Executor default configuration; no override at this level when omitted |
-|            | `root?`        | `IRDataExecution`                                                             | Host root-level execution config; overrides `defaults`                 |
-|            | `declaration?` | `IRDataExecution`                                                             | Per-declaration execution config; overrides `root`                     |
-| Returns    | —              | `Required<Pick<IRDataExecution, 'mode'>> & Pick<IRDataExecution, 'external'>` | Merged execution config where `mode` defaults to `'builtin'`           |
+| Category   | Name         | Type / signature                                                              | Description                                                                                  |
+| ---------- | ------------ | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Parameters | `...configs` | `ReadonlyArray<IRDataExecution \| undefined>`                                 | Execution configs ordered from lowest to highest precedence; `undefined` entries are skipped |
+| Returns    | —            | `Required<Pick<IRDataExecution, 'mode'>> & Pick<IRDataExecution, 'external'>` | Merged execution config where `mode` defaults to `'builtin'`                                 |
 
 </ApiTable>
 
@@ -2911,9 +2909,7 @@ Precedence from highest to lowest: per-declaration config > host root config > e
 
 ```ts
 export declare const mergeDataExecution: (
-  defaults?: IRDataExecution,
-  root?: IRDataExecution,
-  declaration?: IRDataExecution,
+  ...configs: ReadonlyArray<IRDataExecution | undefined>
 ) => Required<Pick<IRDataExecution, 'mode'>> & Pick<IRDataExecution, 'external'>;
 ```
 
@@ -2921,7 +2917,7 @@ export declare const mergeDataExecution: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createDataTransformExecutor"} path={"packages/viz/data/src/execution/executor.ts"} startLine={198}>createDataTransformExecutor</ApiSourceLink>
+#### <ApiSourceLink label={"createDataTransformExecutor"} path={"packages/viz/data/src/execution/executor.ts"} startLine={217}>createDataTransformExecutor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2970,7 +2966,7 @@ export declare const createDataTransformExecutor: <TSource = never>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"executeDataTransforms"} path={"packages/viz/data/src/execution/executor.ts"} startLine={212}>executeDataTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"executeDataTransforms"} path={"packages/viz/data/src/execution/executor.ts"} startLine={231}>executeDataTransforms</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3039,9 +3035,47 @@ export declare const ingestDataTransformResult: (
 
 </DocTabs>
 
+#### <ApiSourceLink label={"resolveCanonicalDataInput"} path={"packages/viz/data/src/execution/result.ts"} startLine={89}>resolveCanonicalDataInput</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category        | Name      | Type / signature                                                      | Description                                                                                                                                    |
+| --------------- | --------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type parameters | `TSource` | —                                                                     | Native source-handle type shared by bindings and the executor                                                                                  |
+| Parameters      | `binding` | `Exclude<DataInputBinding<TSource>, {`<br />`kind: 'rows';`<br />`}>` | Canonical `result` or native `source` input binding                                                                                            |
+|                 | `model?`  | `IRDataModel`                                                         | Optional declared data model; required as a complete model for `source` bindings, and field `format` is disallowed for both                    |
+| Returns         | —         | `InputDataTransformStage<TSource>`                                    | Stage input ready to pass to `describeDataTransformInput` or `executeDataTransforms`                                                           |
+| Throws          | —         | —                                                                     | The model declares source `format`, a `source` binding lacks an explicit model, or a `result` binding does not match its model or value domain |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const resolveCanonicalDataInput: <TSource>(
+  binding: Exclude<
+    DataInputBinding<TSource>,
+    {
+      kind: 'rows';
+    }
+  >,
+  model?: IRDataModel,
+) => InputDataTransformStage<TSource>;
+```
+
+</DocTab>
+
+</DocTabs>
+
 ## Synchronous calls
 
-#### <ApiSourceLink label={"applyDataTransforms"} path={"packages/viz/data/src/execution/apply.ts"} startLine={279}>applyDataTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"applyDataTransforms"} path={"packages/viz/data/src/execution/apply.ts"} startLine={328}>applyDataTransforms</ApiSourceLink>
 
 Runs full semantic preflight for all transforms before any computation starts, then executes each stage once in order
 
@@ -3091,7 +3125,7 @@ export declare const applyDataTransforms: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ApplyDataTransformsOptions"} path={"packages/viz/data/src/execution/apply.ts"} startLine={44}>ApplyDataTransformsOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ApplyDataTransformsOptions"} path={"packages/viz/data/src/execution/apply.ts"} startLine={45}>ApplyDataTransformsOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3108,7 +3142,7 @@ export declare const applyDataTransforms: (
 | `readonly dataTransformImplementations?`  | `ReadonlyArray<AnyDataTransformImplementation<Array<DataRecord>>>` | —       | Explicitly registered synchronous transform implementations                                                                   |
 | `readonly lineage?`                       | `boolean \| DataLineageOptions`                                    | `false` | Uses default lineage options when `true`, custom options when an object, and disables event recording when `false` or omitted |
 | `readonly provenance?`                    | `boolean`                                                          | `false` | Assigns zero-based indices to input rows without provenance; existing provenance is always preserved                          |
-| `readonly registry?`                      | `ReadonlyMap<string, AnyDataTransformDefinition>`                  | —       | Semantic definition registry used for this transform run                                                                      |
+| `readonly registries?`                    | `DataTransformDefinitionRegistries`                                | —       | Semantic definition registries used for this transform run (transforms and all three operator kinds)                          |
 
 </ApiTable>
 
@@ -3120,7 +3154,7 @@ export declare const applyDataTransforms: (
 export type ApplyDataTransformsOptions = Readonly<{
   provenance?: boolean;
   lineage?: boolean | DataLineageOptions;
-  registry?: ReadonlyMap<string, AnyDataTransformDefinition>;
+  registries?: DataTransformDefinitionRegistries;
   dataTransformImplementations?: ReadonlyArray<AnyDataTransformImplementation<Array<DataRecord>>>;
   dataReducerImplementations?: ReadonlyArray<AnyDataReducerImplementation>;
   dataSelectorImplementations?: ReadonlyArray<AnyDataSelectorImplementation>;
@@ -3133,7 +3167,7 @@ export type ApplyDataTransformsOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ApplyDataTransformsResult"} path={"packages/viz/data/src/execution/apply.ts"} startLine={70}>ApplyDataTransformsResult</ApiSourceLink>
+#### <ApiSourceLink label={"ApplyDataTransformsResult"} path={"packages/viz/data/src/execution/apply.ts"} startLine={71}>ApplyDataTransformsResult</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3163,7 +3197,7 @@ export type ApplyDataTransformsResult = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"applyDataTransformsToDataView"} path={"packages/viz/data/src/execution/apply.ts"} startLine={249}>applyDataTransformsToDataView</ApiSourceLink>
+#### <ApiSourceLink label={"applyDataTransformsToDataView"} path={"packages/viz/data/src/execution/apply.ts"} startLine={298}>applyDataTransformsToDataView</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3197,7 +3231,7 @@ export declare const applyDataTransformsToDataView: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ApplyDataTransformsToDataViewResult"} path={"packages/viz/data/src/execution/apply.ts"} startLine={78}>ApplyDataTransformsToDataViewResult</ApiSourceLink>
+#### <ApiSourceLink label={"ApplyDataTransformsToDataViewResult"} path={"packages/viz/data/src/execution/apply.ts"} startLine={79}>ApplyDataTransformsToDataViewResult</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
