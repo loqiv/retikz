@@ -125,4 +125,41 @@ describe('节点回答的确定性判分', () => {
     const answer = { type: 'node', style: { opacity: { fill: 0 }, lineJoin: 'miter' } };
     expect(gradeNodeAnswer(fillCase, JSON.stringify(answer)).success).toBe(false);
   });
+
+  it('K58：NF022 校验 dots 图案 radius=2，拒绝仅填 strokeWidth 或遗漏 radius', () => {
+    const nf022 = nodeEvalCases.find(candidate => candidate.id === 'NF022')!;
+    expect(
+      gradeNodeAnswer(
+        nf022,
+        JSON.stringify({ type: 'node', style: { fill: { kind: 'pattern', shape: 'dots', size: 15, radius: 2 } } }),
+      ).success,
+    ).toBe(true);
+    expect(
+      gradeNodeAnswer(
+        nf022,
+        JSON.stringify({
+          type: 'node',
+          style: { fill: { kind: 'pattern', shape: 'dots', size: 15, strokeWidth: 2 } },
+        }),
+      ).success,
+    ).toBe(false);
+    expect(
+      gradeNodeAnswer(
+        nf022,
+        JSON.stringify({ type: 'node', style: { fill: { kind: 'pattern', shape: 'dots', size: 15 } } }),
+      ).success,
+    ).toBe(false);
+  });
+
+  it('K59：NI017 要求显式保留 iterations/trigger/direction/fill/origin，删去任一字段均判字段选择失败', () => {
+    const ni017 = nodeEvalCases.find(candidate => candidate.id === 'NI017')!;
+    expect(gradeNodeAnswer(ni017, JSON.stringify(ni017.expected)).success).toBe(true);
+    for (const omitted of ['iterations', 'trigger', 'direction', 'fill', 'origin'] as const) {
+      const cloned = structuredClone(ni017.expected) as { animations: Array<Record<string, unknown>> };
+      delete cloned.animations[0][omitted];
+      const score = gradeNodeAnswer(ni017, JSON.stringify(cloned));
+      expect(score.fieldSelectionCorrect, `omitting ${omitted}`).toBe(false);
+      expect(score.success, `omitting ${omitted}`).toBe(false);
+    }
+  });
 });

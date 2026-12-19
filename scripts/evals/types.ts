@@ -10,6 +10,8 @@ export type SchemaEvalCase<TExpected> = {
   expected: TExpected;
   /** 原始回答必须省略的点路径 */
   mustOmit?: Array<string>;
+  /** 原始回答必须显式保留的点路径（避免投影默认补值掩盖遗漏） */
+  mustInclude?: Array<string>;
   /** 只作契约诊断的原因；存在时跳过模型调用与计分 */
   diagnostic?: string;
   /** 通过 schema 但不满足题意的已知反例 */
