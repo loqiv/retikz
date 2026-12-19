@@ -217,12 +217,18 @@ export const Layout: FC<LayoutProps> = props => {
     [animate, snapshotAt, resolvedHandlers, renderer, canvasWidth, canvasHeight],
   );
   const [frame, setFrame] = useState<{ result: CompileResult; hasCommitted: boolean; animation?: AnimationControls }>(
-    () => ({
-      result: compileToScene(prepared.scene, {
-        compile: prepared.isInput ? options.compile : rebindRootCompositeInputs(ir, prepared.scene, options.compile),
-      }),
-      hasCommitted: false,
-    }),
+    () => {
+      const previewCompile = prepared.isInput
+        ? options.compile
+        : rebindRootCompositeInputs(ir, prepared.scene, options.compile);
+      // 首帧预览仅用于同步计算宿主尺寸，避免在 render/SSR 期间提前派发用户 onWarn 或开发环境重复告警
+      return {
+        result: compileToScene(prepared.scene, {
+          compile: { ...previewCompile, onWarn: () => {} },
+        }),
+        hasCommitted: false,
+      };
+    },
   );
   const activeSessionRef = useRef<{
     runtime: SceneRuntime;

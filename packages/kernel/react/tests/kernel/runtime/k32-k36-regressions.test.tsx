@@ -7,6 +7,7 @@ import type { AnyInputEmbedAdapter } from '@retikz/vanilla';
 import { Component } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { act } from 'react-dom/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -193,6 +194,35 @@ describe('K32–K36 React 适配与运行时回归测试', () => {
       expect(nanToNan?.patched).toHaveLength(0);
     } finally {
       runtime.dispose();
+    }
+  });
+
+  it('W11：SSR render 期间不触发 compile.onWarn，客户端首次挂载仅触发一次', () => {
+    (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const warningIr: IRScene = {
+      version: 1,
+      type: 'scene',
+      children: [{ namespace: 'missing', type: 'widget' }],
+    };
+
+    const ssrWarn = vi.fn();
+    renderToStaticMarkup(<Layout ir={warningIr} compile={{ onWarn: ssrWarn }} />);
+    expect(ssrWarn).not.toHaveBeenCalled();
+
+    const mountWarn = vi.fn();
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+      act(() => {
+        root.render(<Layout ir={warningIr} compile={{ onWarn: mountWarn }} />);
+      });
+      expect(mountWarn).toHaveBeenCalledTimes(1);
+    } finally {
+      act(() => {
+        root.unmount();
+      });
+      container.remove();
     }
   });
 });
