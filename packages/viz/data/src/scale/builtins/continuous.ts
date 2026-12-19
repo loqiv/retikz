@@ -205,12 +205,17 @@ export const timeDefinition = defineScale({
     if (context.domain !== undefined) {
       domain = parseTimeDomain(context.domain, 'time scale');
     } else {
-      const values: Array<number> = [];
+      // ⚡单遍流式求时间戳极值，避免为全量输入构造临时 number[] 再二次扫描
+      let min = Infinity;
+      let max = -Infinity;
       for (const value of context.values) {
         const stamp = coerceTimestamp(value);
-        if (stamp !== undefined) values.push(stamp);
+        if (stamp !== undefined) {
+          if (stamp < min) min = stamp;
+          if (stamp > max) max = stamp;
+        }
       }
-      domain = numericDomain({ ...context, values });
+      domain = min === Infinity ? [0, 1] : [min, max];
     }
     const scale = d3ScaleUtc().domain(domain).range(numericRange(context)).clamp(params.clamp);
     if (params.nice) scale.nice();

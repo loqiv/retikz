@@ -1,8 +1,6 @@
-import { isFiniteNumber } from '@retikz/math';
-
 import type { DataRecord } from '../../_shared';
 import { RetikzDataError } from '../../error';
-import { inferCategoryDomain, prepareFieldReader, readFieldPath } from '../../model';
+import { inferCategoryDomain, prepareFieldReader } from '../../model';
 import type {
   IRDataDeriveIntervalTransform,
   IRDataJitterTransform,
@@ -29,23 +27,25 @@ export const DEFAULT_JITTER_X_FIELD = 'x';
 /** `jitter` 变换默认被扰动的 `y` 字段名 */
 export const DEFAULT_JITTER_Y_FIELD = 'y';
 
-/** `stack` 变换实现：在每个 `x` 分组内按 `groupBy` 全局首次出现顺序累加 `y` 派生 `[startField, endField]`。缺失或非有限值按 `0` 计入；`normalize` 偏移模式遇到有限负值时报错 */
+/** ⚡`stack` 变换实现：预编译字段 reader 并内联有限数判定，免循环内路径解析与跨模块 getter 开销 */
 export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransform): Array<DataRecord> => {
   const startField = operation.params.startField ?? DEFAULT_START_FIELD;
   const endField = operation.params.endField ?? DEFAULT_END_FIELD;
   const offset: StackOffset = operation.params.offset ?? StackOffset.Zero;
+  const readY = prepareFieldReader(operation.params.y);
 
   if (offset === StackOffset.Overlap) {
     return rows.map(row => {
-      const value = readFieldPath(row, operation.params.y);
-      return { ...row, [startField]: 0, [endField]: isFiniteNumber(value) ? value : 0 };
+      const value = readY(row);
+      return { ...row, [startField]: 0, [endField]: typeof value === 'number' && Number.isFinite(value) ? value : 0 };
     });
   }
 
   const groupByField = operation.params.groupBy;
   let ranks: Array<number> | undefined;
   if (groupByField !== undefined) {
-    const seriesValues = rows.map(row => readFieldPath(row, groupByField));
+    const readGroup = prepareFieldReader(groupByField);
+    const seriesValues = rows.map(readGroup);
     const seriesOrder = inferCategoryDomain(seriesValues);
     const seriesRank = new Map(seriesOrder.map((series, index) => [series, index] as const));
     ranks = seriesValues.map(series =>
@@ -55,12 +55,12 @@ export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransf
     );
   }
 
+  const readX = operation.params.x === undefined ? undefined : prepareFieldReader(operation.params.x);
   const groups = new Map<unknown, Array<number>>();
   const SINGLE_CHAIN_KEY = Symbol('single-chain');
 
   for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
-    const row = rows[rowIndex];
-    const key = operation.params.x === undefined ? SINGLE_CHAIN_KEY : readFieldPath(row, operation.params.x);
+    const key = readX === undefined ? SINGLE_CHAIN_KEY : readX(rows[rowIndex]);
     const bucket = groups.get(key);
     if (bucket) bucket.push(rowIndex);
     else groups.set(key, [rowIndex]);
@@ -73,8 +73,8 @@ export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransf
       positions.sort((a, b) => rankTable[a] - rankTable[b]);
     }
     const values = positions.map(index => {
-      const value = readFieldPath(rows[index], operation.params.y);
-      return isFiniteNumber(value) ? value : 0;
+      const value = readY(rows[index]);
+      return typeof value === 'number' && Number.isFinite(value) ? value : 0;
     });
     const writeBounds = (position: number, start: number, end: number): void => {
       output[position] = { ...rows[position], [startField]: start, [endField]: end };
@@ -129,15 +129,17 @@ export const applyNormalize = (rows: Array<DataRecord>, operation: IRDataNormali
   const segments = new Array<number>(rows.length);
 
   if (groupBy === undefined) {
+    const readField = prepareFieldReader(operation.params.field);
     let sum = 0;
     for (let index = 0; index < rows.length; index++) {
-      const value = readFieldPath(rows[index], operation.params.field);
-      if (isFiniteNumber(value) && value < 0) {
+      const value = readField(rows[index]);
+      const finite = typeof value === 'number' && Number.isFinite(value);
+      if (finite && value < 0) {
         throw new RetikzDataError(
           `data: normalize transform does not support negative values in field "${operation.params.field}"; handle signed data before normalization`,
         );
       }
-      const segment = isFiniteNumber(value) ? value : 0;
+      const segment = finite ? value : 0;
       segments[index] = segment;
       sum += segment;
     }
@@ -156,13 +158,14 @@ export const applyNormalize = (rows: Array<DataRecord>, operation: IRDataNormali
   for (let index = 0; index < rows.length; index++) {
     const row = rows[index];
     const value = readValue(row);
-    if (isFiniteNumber(value) && value < 0) {
+    const finite = typeof value === 'number' && Number.isFinite(value);
+    if (finite && value < 0) {
       throw new RetikzDataError(
         `data: normalize transform does not support negative values in field "${operation.params.field}"; handle signed data before normalization`,
       );
     }
 
-    const segment = isFiniteNumber(value) ? value : 0;
+    const segment = finite ? value : 0;
     let node = root;
     for (const readGroup of groupReaders) {
       const key = readGroup(row) ?? null;
@@ -202,19 +205,25 @@ export const applyDeriveInterval = (
     );
   }
 
-  const finiteOr = (value: unknown, fallback: number): number => (isFiniteNumber(value) ? value : fallback);
+  const finiteOr = (value: unknown, fallback: number): number =>
+    typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 
-  return rows.map(row => {
-    if (twoField) {
-      const start = finiteOr(readFieldPath(row, operation.params.startFrom as string), baseline);
-      const end = finiteOr(readFieldPath(row, operation.params.endFrom as string), baseline);
-      return { ...row, [startField]: start, [endField]: end };
-    }
+  if (twoField) {
+    const readStart = prepareFieldReader(operation.params.startFrom as string);
+    const readEnd = prepareFieldReader(operation.params.endFrom as string);
+    return rows.map(row => ({
+      ...row,
+      [startField]: finiteOr(readStart(row), baseline),
+      [endField]: finiteOr(readEnd(row), baseline),
+    }));
+  }
 
-    const end = finiteOr(readFieldPath(row, operation.params.from as string), baseline);
-
-    return { ...row, [startField]: baseline, [endField]: end };
-  });
+  const readFrom = prepareFieldReader(operation.params.from as string);
+  return rows.map(row => ({
+    ...row,
+    [startField]: baseline,
+    [endField]: finiteOr(readFrom(row), baseline),
+  }));
 };
 
 /** 确定性伪随机数生成器（Mulberry32）：相同 `seed` 产出一致的 `[0, 1)` 序列，保证服务端渲染与客户端结果一致 */
@@ -240,17 +249,19 @@ export const applyJitter = (rows: Array<DataRecord>, operation: IRDataJitterTran
   const jitterY = axis === JitterAxis.Y || axis === JitterAxis.Both;
   const rng = mulberry32(seed);
   const offset = (): number => (rng() * 2 - 1) * amount;
+  const readX = jitterX ? prepareFieldReader(xField) : undefined;
+  const readY = jitterY ? prepareFieldReader(yField) : undefined;
 
-  const perturb = (row: DataRecord, field: string): unknown => {
+  const perturb = (row: DataRecord, read: (r: DataRecord) => unknown): unknown => {
     const delta = offset();
-    const value = readFieldPath(row, field);
-    return isFiniteNumber(value) ? value + delta : value;
+    const value = read(row);
+    return typeof value === 'number' && Number.isFinite(value) ? value + delta : value;
   };
 
   return rows.map(row => {
     const next: DataRecord = { ...row };
-    if (jitterX) next[xField] = perturb(row, xField);
-    if (jitterY) next[yField] = perturb(row, yField);
+    if (readX !== undefined) next[xField] = perturb(row, readX);
+    if (readY !== undefined) next[yField] = perturb(row, readY);
 
     return next;
   });

@@ -1,41 +1,82 @@
-import { isFiniteNumber } from '@retikz/math';
-
 import type { DataRecord } from '../../_shared';
 import { prepareFieldReader } from '../../model';
-import { DataSortOrder, orderRows } from '../../order';
-import { calculateQuantileBandStats, rankedByNumericField, spreadFactorOf } from '../statistics';
+import { DataSortOrder, selectNthOrderedRow } from '../../order';
+import {
+  calculateQuantileBandStats,
+  finiteFieldValuesOf,
+  quickselectInPlace,
+  rankedByNumericField,
+  spreadFactorOf,
+} from '../statistics';
 import type { AnyDataSelectorDefinition, AnyDataSelectorImplementation, RowSelection } from './contract';
 import { defineDataSelector, defineDataSelectorImplementation } from './contract';
 import { BUILTIN_SELECTOR_OPERATION_SCHEMAS, BuiltinSelectorOperationKind, DataSelectorTie } from './schema';
 
-/** 按数值字段排名后截取前 N 行，按 `first` / `last` / `all` 策略处理边界并列行并附带一基排名 */
+/** ⚡按数值字段排名截取前 N 行：小 N 场景用 O(n) 数值 Quickselect 找阈值再单遍收集，保留 `first`/`last`/`all` 稳定并列语义 */
 const selectTopBottomRows = (
   rows: Array<DataRecord>,
   operation: { by: string; n: number; tie?: DataSelectorTie },
   direction: DataSortOrder,
 ): Array<RowSelection> => {
+  const k = operation.n;
+  if (k * 4 < rows.length) {
+    const values = finiteFieldValuesOf(rows, operation.by);
+    const validCount = values.length;
+    if (validCount === 0) return [];
+    if (k < validCount) {
+      const descending = direction === DataSortOrder.Descending;
+      const targetIndex = descending ? validCount - k : k - 1;
+      const threshold = quickselectInPlace(values, targetIndex, 0, validCount - 1);
+      const read = prepareFieldReader(operation.by);
+      const strictlyBetter: Array<{ row: DataRecord; value: number }> = [];
+      const atThreshold: Array<DataRecord> = [];
+
+      for (const row of rows) {
+        const value = read(row);
+        if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+        if (descending ? value > threshold : value < threshold) strictlyBetter.push({ row, value });
+        else if (value === threshold) atThreshold.push(row);
+      }
+
+      const sign = descending ? -1 : 1;
+      strictlyBetter.sort((a, b) => sign * (a.value - b.value));
+      const needed = k - strictlyBetter.length;
+      const selected: Array<DataRecord> = strictlyBetter.map(entry => entry.row);
+      if (operation.tie === DataSelectorTie.All) {
+        for (const row of atThreshold) selected.push(row);
+      } else if (operation.tie === DataSelectorTie.Last) {
+        const start = Math.max(0, atThreshold.length - needed);
+        for (let i = start; i < atThreshold.length; i++) selected.push(atThreshold[i]);
+      } else {
+        const end = Math.min(needed, atThreshold.length);
+        for (let i = 0; i < end; i++) selected.push(atThreshold[i]);
+      }
+      return selected.map((row, index) => ({ row, rank: index + 1 }));
+    }
+  }
+
   const ranked = rankedByNumericField(rows, operation.by, direction);
-  const selected = ranked.slice(0, operation.n);
+  const selected = ranked.slice(0, k);
 
   if (selected.length > 0 && ranked.length > selected.length) {
     const read = prepareFieldReader(operation.by);
     const threshold = read(selected[selected.length - 1]);
 
     if (operation.tie === DataSelectorTie.All) {
-      for (let index = operation.n; index < ranked.length; index++) {
+      for (let index = k; index < ranked.length; index++) {
         const row = ranked[index];
         if (read(row) !== threshold) break;
         selected.push(row);
       }
     } else if (operation.tie === DataSelectorTie.Last) {
-      let tieEnd = operation.n;
+      let tieEnd = k;
       while (tieEnd < ranked.length && read(ranked[tieEnd]) === threshold) tieEnd++;
 
-      if (tieEnd > operation.n) {
+      if (tieEnd > k) {
         let tieStart = selected.length - 1;
         while (tieStart > 0 && read(selected[tieStart - 1]) === threshold) tieStart--;
 
-        const needed = operation.n - tieStart;
+        const needed = k - tieStart;
         for (let offset = 0; offset < needed; offset++) {
           selected[tieStart + offset] = ranked[tieEnd - needed + offset];
         }
@@ -60,7 +101,7 @@ const selectNumericExtremum = (
 
   for (const row of rows) {
     const value = read(row);
-    if (!isFiniteNumber(value)) continue;
+    if (typeof value !== 'number' || !Number.isFinite(value)) continue;
 
     if (bestRow === undefined || (findMax ? value > bestValue : value < bestValue)) {
       bestValue = value;
@@ -112,14 +153,14 @@ const firstSelectorDefinition = defineDataSelector({
   inputFields: operation => operation.orderBy?.map(order => order.field) ?? [],
 });
 
-/** `first` 选择器内置实现：空输入返回空数组，未传 `orderBy` 时直接取第一行 */
+/** ⚡`first` 选择器内置实现：空输入返回空数组，显式排序时走 O(n) 稳定最小值扫描 */
 const firstSelectorImplementation = defineDataSelectorImplementation({
   definition: firstSelectorDefinition,
   select: (rows, operation) => {
     if (rows.length === 0) return [];
     if (operation.orderBy === undefined || operation.orderBy.length === 0) return [{ row: rows[0], rank: 1 }];
-    const ordered = orderRows(rows, operation.orderBy);
-    return [{ row: ordered[0], rank: 1 }];
+    const row = selectNthOrderedRow(rows, operation.orderBy, 0);
+    return row === undefined ? [] : [{ row, rank: 1 }];
   },
 });
 
@@ -130,15 +171,15 @@ const lastSelectorDefinition = defineDataSelector({
   inputFields: operation => operation.orderBy?.map(order => order.field) ?? [],
 });
 
-/** `last` 选择器内置实现：空输入返回空数组，未传 `orderBy` 时直接取最后一行 */
+/** ⚡`last` 选择器内置实现：空输入返回空数组，显式排序时走 O(n) 稳定最大值扫描 */
 const lastSelectorImplementation = defineDataSelectorImplementation({
   definition: lastSelectorDefinition,
   select: (rows, operation) => {
     if (rows.length === 0) return [];
     if (operation.orderBy === undefined || operation.orderBy.length === 0)
       return [{ row: rows[rows.length - 1], rank: 1 }];
-    const ordered = orderRows(rows, operation.orderBy);
-    return [{ row: ordered[ordered.length - 1], rank: 1 }];
+    const row = selectNthOrderedRow(rows, operation.orderBy, rows.length - 1);
+    return row === undefined ? [] : [{ row, rank: 1 }];
   },
 });
 
@@ -175,13 +216,13 @@ const nthSelectorDefinition = defineDataSelector({
   inputFields: operation => operation.orderBy.map(order => order.field),
 });
 
-/** `nth` 选择器内置实现：下标越界时返回空数组，否则稳定排序后取对应行 */
+/** ⚡`nth` 选择器内置实现：通过 O(n) 稳定选择直接定位目标下标，免去 O(n log n) 全量排序 */
 const nthSelectorImplementation = defineDataSelectorImplementation({
   definition: nthSelectorDefinition,
   select: (rows, operation) => {
     if (operation.index >= rows.length) return [];
-    const ordered = orderRows(rows, operation.orderBy);
-    return [{ row: ordered[operation.index], rank: operation.index + 1 }];
+    const row = selectNthOrderedRow(rows, operation.orderBy, operation.index);
+    return row === undefined ? [] : [{ row, rank: operation.index + 1 }];
   },
 });
 
@@ -208,7 +249,7 @@ const outsideQuantileBandSelectorImplementation = defineDataSelectorImplementati
 
     for (const row of rows) {
       const value = read(row);
-      if (isFiniteNumber(value) && (value < lower || value > upper)) {
+      if (typeof value === 'number' && Number.isFinite(value) && (value < lower || value > upper)) {
         selected.push({ row, rank: selected.length + 1 });
       }
     }
