@@ -16,19 +16,11 @@ description: 理解本地与外接计算如何遵守同一变换语义，并通�
 
 <ComponentPreview files="computation-overview" type="flow" mode="simple" />
 
-## 变换链与调度元信息
+## 变换链顺序与整链校验
 
-当消费方直接传入 `transform` 数组时，执行器严格按数组顺序执行。如果上层宿主需要从分散的声明自动拼装变换链，可读取 Definition 上可选的 `schedule` 元信息：
-
-| 字段           | 含义                                                                  |
-| -------------- | --------------------------------------------------------------------- |
-| `phase`        | 所属调度阶段（如字段派生、行排序、累计派生、字段微调）                |
-| `bindingClass` | 结构类别：`field` 表示产出或覆盖字段，`order` 表示有序消费            |
-| `fieldEffect`  | 对行与字段的影响：`preserve` 保留扩展、`replace` 重建、`reorder` 重排 |
+执行器严格按 `transform` 数组的声明顺序逐阶段解析并执行，不会自动重排阶段。在运行任何计算前，语义解析会结合各阶段 Definition 的 `inputFields`、`outputModel` 和 `assert` 逐级推进字段模型，提前拦截缺失字段或冲突声明：
 
 <ComponentPreview files="computation-chain" type="flow" mode="simple" />
-
-宿主可结合 `schedule`、`inputFields` 和 `outputModel` 在组链时提前拦截字段冲突；Data 执行器本身不会重排显式传入的变换链。
 
 ## 外接计算接入
 

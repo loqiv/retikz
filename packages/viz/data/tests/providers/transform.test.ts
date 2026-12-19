@@ -8,9 +8,6 @@ import {
   defineDataReducerImplementation,
   resolveDataReducerImplementationRegistry,
   applyDataTransforms,
-  DataTransformBindingClass,
-  DataTransformFieldEffect,
-  DataTransformPhase,
   DEFAULT_DATA_TRANSFORM_CONTEXT,
   defineDataReducer,
   defineDataTransform,
@@ -28,27 +25,6 @@ const SALES: Array<DataRecord> = [
 ];
 
 describe('数据转换运行时', () => {
-  it('通过共享注册表发布封闭的转换计划', () => {
-    expect(resolveDataTransformRegistry().get('sort')?.schedule).toEqual({
-      phase: DataTransformPhase.RowOrder,
-      bindingClass: DataTransformBindingClass.Order,
-      fieldEffect: DataTransformFieldEffect.Reorder,
-    });
-
-    const custom = defineDataTransform({
-      kind: 'custom-derive',
-      paramsSchema: strictObject({}),
-      schedule: {
-        phase: DataTransformPhase.FieldDerive,
-        bindingClass: DataTransformBindingClass.Field,
-        fieldEffect: DataTransformFieldEffect.Preserve,
-      },
-      outputModel: () => ({ kind: 'preserve', outputs: [] }),
-    });
-
-    expect(resolveDataTransformRegistry([custom]).get('custom-derive')?.schedule).toEqual(custom.schedule);
-  });
-
   it('通过默认的数据注册表执行稳定的排序和累积间隔', () => {
     const sorted = applyDataTransforms([{ m: 3 }, { m: 1 }, { m: 2 }], [{ kind: 'sort', params: { field: 'm' } }]).rows;
 

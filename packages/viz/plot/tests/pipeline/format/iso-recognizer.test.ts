@@ -1,4 +1,4 @@
-import { coerceTimestamp, inferFieldType, isIsoDateString } from '@retikz/data';
+import { coerceTimestamp, inferFieldType } from '@retikz/data';
 import { FieldMeasurementType } from '@retikz/data';
 import { tagSourceIndex } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
@@ -60,19 +60,16 @@ describe('ISO 识别器扩宽（contract）— happy path', () => {
 describe('ISO 识别器扩宽（contract）— 边界', () => {
   it('仅日期未更改', () => {
     // 纯日期正则不动，仍 temporal
-    expect(isIsoDateString('2024-01-01')).toBe(true);
     expect(inferOne(['2024-01-01', '2024-12-31'])).toBe(FieldMeasurementType.Temporal);
   });
 
   it('严格的 T 日期时间不变', () => {
     // 既有 T 分隔带时区行为不变
-    expect(isIsoDateString('2024-01-01T12:00:00Z')).toBe(true);
     expect(coerceTimestamp('2024-01-01T12:00:00Z')).toBe(Date.UTC(2024, 0, 1, 12, 0, 0));
   });
 
   it('小数秒空间', () => {
     // 空格 + 小数秒 + Z → 正确解析
-    expect(isIsoDateString('2024-01-01 12:00:00.123Z')).toBe(true);
     expect(coerceTimestamp('2024-01-01 12:00:00.123Z')).toBe(Date.UTC(2024, 0, 1, 12, 0, 0, 123));
   });
 });
@@ -80,20 +77,17 @@ describe('ISO 识别器扩宽（contract）— 边界', () => {
 describe('ISO 识别器扩宽（contract）— 错误路径（歧义形态仍拒）', () => {
   it('没有拒绝时区空间', () => {
     // 无时区（本地歧义）→ 非 temporal、不解析
-    expect(isIsoDateString('2024-01-01 12:00:00')).toBe(false);
     expect(coerceTimestamp('2024-01-01 12:00:00')).toBeUndefined();
     expect(inferOne(['2024-01-01 12:00:00'])).toBe(FieldMeasurementType.Categorical);
   });
 
   it('斜杠仍然不是临时的', () => {
     // 斜杠日期仍走声明、非自动 temporal
-    expect(isIsoDateString('2024/01/01')).toBe(false);
     expect(inferOne(['2024/01/01', '2024/02/01'])).toBe(FieldMeasurementType.Categorical);
   });
 
   it('紧凑数值不推断为时间类型', () => {
     // 紧凑数字串与裸数字歧义，不收
-    expect(isIsoDateString('20240101')).toBe(false);
     expect(inferOne(['20240101', '20240102'])).toBe(FieldMeasurementType.Categorical);
   });
 });

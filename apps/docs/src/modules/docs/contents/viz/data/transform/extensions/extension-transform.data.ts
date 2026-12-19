@@ -1,8 +1,5 @@
 import {
   applyDataTransforms,
-  DataTransformBindingClass,
-  DataTransformFieldEffect,
-  DataTransformPhase,
   defineDataTransform,
   defineDataTransformImplementation,
   FieldMeasurementType,
@@ -36,11 +33,6 @@ export const scaleField = defineDataTransform({
     kind: 'preserve',
     outputs: [{ field: operation.params.as, type: FieldMeasurementType.Continuous }],
   }),
-  schedule: {
-    phase: DataTransformPhase.FieldDerive,
-    bindingClass: DataTransformBindingClass.Field,
-    fieldEffect: DataTransformFieldEffect.Preserve,
-  },
 });
 
 /** scale-field 的本地计算实现 */

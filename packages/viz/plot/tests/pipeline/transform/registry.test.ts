@@ -4,9 +4,6 @@ import {
   applyDataTransforms,
   defineDataTransform,
   BuiltinDataTransform,
-  DataTransformBindingClass,
-  DataTransformFieldEffect,
-  DataTransformPhase,
   readSourceIndices,
   tagSourceIndex,
   resolveDataTransformRegistry,
@@ -114,37 +111,6 @@ describe('转换注册表（契约）', () => {
     const registry = resolveDataTransformRegistry();
 
     expect([...registry.keys()].sort()).toEqual(Object.values(BuiltinDataTransform).sort());
-  });
-
-  it('发布可现场绑定绘图转换的时间表', () => {
-    const registry = resolveDataTransformRegistry();
-
-    expect(registry.get(BuiltinDataTransform.Stack)?.schedule).toEqual({
-      phase: DataTransformPhase.CumulativeDerive,
-      bindingClass: DataTransformBindingClass.Field,
-      fieldEffect: DataTransformFieldEffect.Preserve,
-    });
-    expect(registry.get(BuiltinDataTransform.Bin)?.schedule).toEqual({
-      phase: DataTransformPhase.RowShape,
-      bindingClass: DataTransformBindingClass.Field,
-      fieldEffect: DataTransformFieldEffect.Replace,
-    });
-    expect(registry.get(BuiltinDataTransform.Normalize)?.schedule).toEqual({
-      phase: DataTransformPhase.FieldDerive,
-      bindingClass: DataTransformBindingClass.Field,
-      fieldEffect: DataTransformFieldEffect.Preserve,
-    });
-    expect(registry.get(BuiltinDataTransform.DeriveInterval)?.schedule).toEqual({
-      phase: DataTransformPhase.CumulativeDerive,
-      bindingClass: DataTransformBindingClass.Field,
-      fieldEffect: DataTransformFieldEffect.Preserve,
-    });
-    expect(registry.get(BuiltinDataTransform.Jitter)?.schedule).toEqual({
-      phase: DataTransformPhase.FieldAdjust,
-      bindingClass: DataTransformBindingClass.Field,
-      fieldEffect: DataTransformFieldEffect.Preserve,
-    });
-    expect(registry.get(BuiltinDataTransform.Density)?.schedule).toBeUndefined();
   });
 
   it('定义变换时保留 kind 与 schema', () => {

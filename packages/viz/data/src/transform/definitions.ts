@@ -12,13 +12,7 @@ import type {
   DataTransformOutputDescriptor,
   DataTransformSemanticContext,
 } from './contract';
-import {
-  DataTransformBindingClass,
-  DataTransformFieldEffect,
-  DataTransformPhase,
-  defineDataTransform,
-  defineDataTransformImplementation,
-} from './contract';
+import { defineDataTransform, defineDataTransformImplementation } from './contract';
 import { applyDensity, densityInputFields } from './density';
 import type { GroupComputation } from './group';
 import {
@@ -80,11 +74,6 @@ const sortTransformDefinition = defineDataTransform({
   paramsSchema: SortParamsSchema,
   inputFields: operation => [operation.params.field, ...(operation.params.groupBy ?? [])],
   outputModel: () => ({ kind: 'preserve', outputs: [] }),
-  schedule: {
-    phase: DataTransformPhase.RowOrder,
-    bindingClass: DataTransformBindingClass.Order,
-    fieldEffect: DataTransformFieldEffect.Reorder,
-  },
 });
 
 /** `sort` 变换内置实现：在各分组内按目标字段稳定排序 */
@@ -204,11 +193,6 @@ const stackTransformDefinition = defineDataTransform({
       { field: operation.params.endField ?? DEFAULT_END_FIELD, type: FieldMeasurementType.Continuous },
     ],
   }),
-  schedule: {
-    phase: DataTransformPhase.CumulativeDerive,
-    bindingClass: DataTransformBindingClass.Field,
-    fieldEffect: DataTransformFieldEffect.Preserve,
-  },
 });
 
 /** `stack` 变换内置实现：按分组与系列顺序累加数值，派生每行堆叠区间 */
@@ -254,11 +238,6 @@ const binTransformDefinition = defineDataTransform({
     ...binMetricOperations(operation).flatMap(metric => plannedReducerFields(metric, context)),
   ],
   outputModel: binOutputModel,
-  schedule: {
-    phase: DataTransformPhase.RowShape,
-    bindingClass: DataTransformBindingClass.Field,
-    fieldEffect: DataTransformFieldEffect.Replace,
-  },
 });
 
 /** `bin` 变换内置实现：按组对连续字段分箱并汇总各箱指标 */
@@ -276,11 +255,6 @@ const normalizeTransformDefinition = defineDataTransform({
     kind: 'preserve',
     outputs: [{ field: operation.params.as ?? operation.params.field, type: FieldMeasurementType.Continuous }],
   }),
-  schedule: {
-    phase: DataTransformPhase.FieldDerive,
-    bindingClass: DataTransformBindingClass.Field,
-    fieldEffect: DataTransformFieldEffect.Preserve,
-  },
 });
 
 /** `normalize` 变换内置实现：将各行数值除以分组总和得到比例或百分比 */
@@ -304,11 +278,6 @@ const deriveIntervalTransformDefinition = defineDataTransform({
       { field: operation.params.endField ?? DEFAULT_DERIVE_END_FIELD, type: FieldMeasurementType.Continuous },
     ],
   }),
-  schedule: {
-    phase: DataTransformPhase.CumulativeDerive,
-    bindingClass: DataTransformBindingClass.Field,
-    fieldEffect: DataTransformFieldEffect.Preserve,
-  },
 });
 
 /** `derive-interval` 变换内置实现：基于单值与基线或双端点字段逐行生成区间 */
@@ -391,11 +360,6 @@ const jitterTransformDefinition = defineDataTransform({
       kind: 'preserve',
       outputs: fields.map(field => ({ field, type: { from: field } })),
     };
-  },
-  schedule: {
-    phase: DataTransformPhase.FieldAdjust,
-    bindingClass: DataTransformBindingClass.Field,
-    fieldEffect: DataTransformFieldEffect.Preserve,
   },
 });
 

@@ -13,8 +13,8 @@ import {
   resolveDataReducerRegistry,
   DataSelectorTie,
 } from '../../src';
-import { reducerInputFields, reducerOutputFields, resolveReducerComputation } from '../../src/operators/reducer';
-import { resolveSelectorComputation, selectorInputFields } from '../../src/operators/selector';
+import { resolveReducerComputation, resolveReducerOperator } from '../../src/operators/reducer';
+import { resolveSelectorComputation, resolveSelectorOperator } from '../../src/operators/selector';
 
 describe('统计提供者运行时', () => {
   it('根据有限字段值计算标量缩减器和范围端点', () => {
@@ -249,10 +249,17 @@ describe('统计提供者运行时', () => {
       upperP: 0.75,
       outputs: { lower: 'q1', upper: 'q3', points: [{ p: 0.5, as: 'median' }], count: 'count' },
     };
+    const countOperator = resolveReducerOperator({ kind: BuiltinReducerOperationKind.Count, as: 'rows' });
+    const bandOperator = resolveReducerOperator(quantileBand);
 
-    expect(reducerInputFields({ kind: BuiltinReducerOperationKind.Count, as: 'rows' })).toEqual([]);
-    expect(reducerInputFields(quantileBand)).toEqual(['value']);
-    expect(reducerOutputFields(quantileBand)).toEqual(['q1', 'q3', 'median', 'count']);
+    expect(countOperator.definition.inputFields?.(countOperator.operation as never) ?? []).toEqual([]);
+    expect(bandOperator.definition.inputFields?.(bandOperator.operation as never) ?? []).toEqual(['value']);
+    expect(bandOperator.definition.outputs(bandOperator.operation as never).map(item => item.field)).toEqual([
+      'q1',
+      'q3',
+      'median',
+      'count',
+    ]);
   });
 
   it('使用第一个、最后一个和所有关系策略选择最小和最大行', () => {
@@ -378,13 +385,13 @@ describe('统计提供者运行时', () => {
   });
 
   it('报告选择器字段并拒绝重复或未知的注册', () => {
-    expect(
-      selectorInputFields({
-        kind: BuiltinSelectorOperationKind.Nth,
-        orderBy: [{ field: 'group' }, { field: 'value', order: DataSortOrder.Descending }],
-        index: 0,
-      }),
-    ).toEqual(['group', 'value']);
+    const nthOperator = resolveSelectorOperator({
+      kind: BuiltinSelectorOperationKind.Nth,
+      orderBy: [{ field: 'group' }, { field: 'value', order: DataSortOrder.Descending }],
+      index: 0,
+    });
+
+    expect(nthOperator.definition.inputFields?.(nthOperator.operation as never) ?? []).toEqual(['group', 'value']);
 
     const reducer = defineDataReducer({
       kind: 'custom-total',
@@ -400,10 +407,10 @@ describe('统计提供者运行时', () => {
     expect(() => resolveDataSelectorRegistry([selector, selector])).toThrow(
       'data: duplicate row selector registration: "custom-row"',
     );
-    expect(() => reducerInputFields({ kind: 'unknown-reducer' })).toThrow(
+    expect(() => resolveReducerOperator({ kind: 'unknown-reducer' })).toThrow(
       'data: reducer kind "unknown-reducer" is not registered',
     );
-    expect(() => selectorInputFields({ kind: 'unknown-selector' })).toThrow(
+    expect(() => resolveSelectorOperator({ kind: 'unknown-selector' })).toThrow(
       'data: selector kind "unknown-selector" is not registered',
     );
   });

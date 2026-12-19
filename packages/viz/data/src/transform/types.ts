@@ -4,7 +4,6 @@ import type {
   AnnotateSelectorSchema,
   AnnotateTransformSchema,
   BinTransformSchema,
-  BuiltinTransformSchema,
   DensityBandwidthSchema,
   DensityTransformSchema,
   DeriveIntervalTransformSchema,
@@ -35,9 +34,6 @@ export type IRDataAnnotateSelector = ZodInfer<typeof AnnotateSelectorSchema>;
 
 /** 标注变换（统计回填，保行数） */
 export type IRDataAnnotateTransform = ZodInfer<typeof AnnotateTransformSchema>;
-
-/** 内置 transform operation（排序、汇总、选行、标注、堆叠、分箱、归一化、区间派生、关系、抖动、密度与拟合） */
-export type IRDataBuiltinTransform = ZodInfer<typeof BuiltinTransformSchema>;
 
 /** 数据变换操作声明 IR，包含内置变换与自定义注册变换 */
 export type IRDataTransform = ZodInfer<typeof DataTransformSchema>;

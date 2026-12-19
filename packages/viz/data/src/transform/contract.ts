@@ -1,4 +1,4 @@
-import type { Awaitable, JsonValue, ValueOf } from '@retikz/foundation';
+import type { Awaitable, JsonValue } from '@retikz/foundation';
 import type { output, ZodType } from 'zod';
 
 import type { DataRecord } from '../_shared';
@@ -14,57 +14,6 @@ import type { DataLineageRecorder } from '../provenance';
 import { createTransformSchema } from './factory';
 import type { DataTransformOperator } from './plan';
 import type { IRDataTransform } from './types';
-
-/** 数据变换的闭合调度阶段 */
-export const DataTransformPhase = {
-  /** 改变行数或数据粒度（如汇总、分箱、筛选） */
-  RowShape: 'row-shape',
-  /** 基于现有字段派生新字段 */
-  FieldDerive: 'field-derive',
-  /** 仅重排行顺序，不改变字段结构 */
-  RowOrder: 'row-order',
-  /** 依赖前序行或分组累计状态派生字段（如堆叠） */
-  CumulativeDerive: 'cumulative-derive',
-  /** 对已绑定位置字段做最终微调（如抖动） */
-  FieldAdjust: 'field-adjust',
-} as const;
-
-/** 数据变换调度阶段取值 */
-export type DataTransformPhase = ValueOf<typeof DataTransformPhase>;
-
-/** 数据变换在调度时允许绑定的结构类别 */
-export const DataTransformBindingClass = {
-  /** 产出或覆盖一个逻辑字段 */
-  Field: 'field',
-  /** 仅表达有序消费关系，不产出新字段 */
-  Order: 'order',
-} as const;
-
-/** 数据变换调度结构类别取值 */
-export type DataTransformBindingClass = ValueOf<typeof DataTransformBindingClass>;
-
-/** 数据变换对行结构与字段集合的影响类别 */
-export const DataTransformFieldEffect = {
-  /** 保留现有行与字段，仅新增或覆盖输出字段 */
-  Preserve: 'preserve',
-  /** 替换原有行结构与字段集合 */
-  Replace: 'replace',
-  /** 仅重排行顺序，保留全部字段 */
-  Reorder: 'reorder',
-} as const;
-
-/** 数据变换字段影响取值 */
-export type DataTransformFieldEffect = ValueOf<typeof DataTransformFieldEffect>;
-
-/** 变换定义声明的固定调度元信息，供上层宿主自动编排顺序 */
-export type DataTransformSchedule = Readonly<{
-  /** 所属调度阶段 */
-  phase: DataTransformPhase;
-  /** 允许的绑定类别 */
-  bindingClass: DataTransformBindingClass;
-  /** 对行结构与字段集合的影响类别 */
-  fieldEffect: DataTransformFieldEffect;
-}>;
 
 /** 单个变换输出字段的运行时类型描述 */
 export type DataTransformOutputDescriptor = Readonly<{
@@ -153,8 +102,6 @@ export type DataTransformDefinition<TTransform extends IRDataTransform = IRDataT
   assert?: (operation: TTransform, context: DataTransformSemanticContext) => void;
   /** 声明当前操作使用的归约、行选择或回归算子 */
   operators?: (operation: TTransform, context: DataTransformSemanticContext) => Array<DataTransformOperator>;
-  /** 可选调度元信息，供上层宿主自动排序变换阶段 */
-  schedule?: DataTransformSchedule;
 };
 
 /**
@@ -209,7 +156,7 @@ export const defineDataTransform = <
  * 注册表存放异构变换定义时使用的擦除类型
  * @description 调用语义回调前必须先用对应 `schema` 解析操作参数
  */
-export type AnyDataTransformDefinition = Pick<DataTransformDefinition, 'schedule'> & {
+export type AnyDataTransformDefinition = {
   /** 变换操作的唯一注册名称 */
   kind: string;
   /** 用于解析变换参数的完整 schema */

@@ -70,15 +70,6 @@ export const resolveSelectorOperator = (
   return { type: 'selector', operation: definition.schema.parse(operation) as IRDataSelectorOperation, definition };
 };
 
-/** 收集行选择器读取的输入字段列表 */
-export const selectorInputFields = (
-  operation: IRDataSelectorOperation,
-  registry: ReadonlyMap<string, AnyDataSelectorDefinition> = resolveDataSelectorRegistry(),
-): Array<string> => {
-  const definition = requireSelectorDefinition(operation, registry);
-  return definition.inputFields?.(parseSelectorOperation(definition, operation)) ?? [];
-};
-
 /** 解析行选择器操作并绑定同步计算实现，返回可供多个分组复用的执行函数 */
 export const resolveSelectorComputation = (
   operation: IRDataSelectorOperation,

@@ -2,7 +2,7 @@
 
 ## Transform declarations
 
-#### <ApiSourceLink label={"IRDataTransform"} path={"packages/viz/data/src/transform/types.ts"} startLine={43}>IRDataTransform</ApiSourceLink> / <ApiSourceLink label={"DataTransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={527}>DataTransformSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataTransform"} path={"packages/viz/data/src/transform/types.ts"} startLine={39}>IRDataTransform</ApiSourceLink> / <ApiSourceLink label={"DataTransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={527}>DataTransformSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -65,7 +65,7 @@ This schema checks the JSON shape. The registered Definition validates exact par
 
 ## Transform definitions and implementations
 
-#### <ApiSourceLink label={"DataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={143}>DataTransformDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={92}>DataTransformDefinition</ApiSourceLink>
 
 Describes parameter validation, input/output fields, and child operators; registered at runtime only, while JSON IR stores `{ kind, params }` `IRDataTransform` values
 
@@ -83,7 +83,6 @@ Describes parameter validation, input/output fields, and child operators; regist
 | `kind`                        | `TTransform['kind']`                                                                             | —       | Unique registration name of the transform operation                                                          |
 | `operators?`                  | `(operation: TTransform, context: DataTransformSemanticContext) => Array<DataTransformOperator>` | —       | Declares reducer, selector, or regression operators used by the current operation                            |
 | `outputModel`                 | `(operation: TTransform, context: DataTransformSemanticContext) => DataTransformOutputModel`     | —       | Declares the complete effect on the field model; output fields without type evidence may omit `type`         |
-| `schedule?`                   | `DataTransformSchedule`                                                                          | —       | Optional scheduling metadata used by upstream hosts to order transform stages automatically                  |
 | `schema`                      | `ZodType<TTransform>`                                                                            | —       | Complete transform operation schema assembled by `defineDataTransform` from `kind` and `paramsSchema`        |
 
 </ApiTable>
@@ -100,7 +99,6 @@ export type DataTransformDefinition<TTransform extends IRDataTransform = IRDataT
   outputModel: (operation: TTransform, context: DataTransformSemanticContext) => DataTransformOutputModel;
   assert?: (operation: TTransform, context: DataTransformSemanticContext) => void;
   operators?: (operation: TTransform, context: DataTransformSemanticContext) => Array<DataTransformOperator>;
-  schedule?: DataTransformSchedule;
 };
 ```
 
@@ -108,27 +106,26 @@ export type DataTransformDefinition<TTransform extends IRDataTransform = IRDataT
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputDataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={166}>InputDataTransformDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"InputDataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={113}>InputDataTransformDefinition</ApiSourceLink>
 
 Provide only `kind` and `paramsSchema`; the complete `{ kind, params }` schema is assembled automatically by the shared factory
 
 <DocTabs defaultValue="members">
 
-<DocTab value="members" label="Direct members">
-
-The remaining members are inherited from `DataTransformDefinition<{
-    kind: TKind;
-    params: output<TParamsSchema>;
-}>`, with `'kind'`, `'schema'` removed. See “Type definition” for the complete composition.
+<DocTab value="members" label="Members">
 
 <ApiTable>
 
-| Member                           | Type                                                                    | Default | Description                                                                                          |
-| -------------------------------- | ----------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
-| `TKind` (Type parameter)         | `extends string`                                                        | —       | Fixed registered transform kind                                                                      |
-| `TParamsSchema` (Type parameter) | `extends ZodType<Record<string, JsonValue>, Record<string, JsonValue>>` | —       | Input and parsed contract of the parameter object, determining the type of `params` in callbacks     |
-| `kind`                           | `TKind`                                                                 | —       | Registered transform kind                                                                            |
-| `paramsSchema`                   | `TParamsSchema`                                                         | —       | Serializable schema for transform parameters, which may include defaults and cross-field constraints |
+| Member                           | Type                                                                    | Default | Description                                                                                                  |
+| -------------------------------- | ----------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
+| `TKind` (Type parameter)         | `extends string`                                                        | —       | Fixed registered transform kind                                                                              |
+| `TParamsSchema` (Type parameter) | `extends ZodType<Record<string, JsonValue>, Record<string, JsonValue>>` | —       | Input and parsed contract of the parameter object, determining the type of `params` in callbacks             |
+| `assert?`                        | `InputDataTransformDefinition["assert"]`                                | —       | Validates domain constraints between the field model and parameters, throwing `RetikzDataError` on violation |
+| `inputFields?`                   | `InputDataTransformDefinition["inputFields"]`                           | —       | Declares input field names read by this transform for strict model validation                                |
+| `kind`                           | `TKind`                                                                 | —       | Registered transform kind                                                                                    |
+| `operators?`                     | `InputDataTransformDefinition["operators"]`                             | —       | Declares reducer, selector, or regression operators used by the current operation                            |
+| `outputModel`                    | `InputDataTransformDefinition["outputModel"]`                           | —       | Declares the complete effect on the field model; output fields without type evidence may omit `type`         |
+| `paramsSchema`                   | `TParamsSchema`                                                         | —       | Serializable schema for transform parameters, which may include defaults and cross-field constraints         |
 
 </ApiTable>
 
@@ -156,7 +153,7 @@ export type InputDataTransformDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyDataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={212}>AnyDataTransformDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyDataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={159}>AnyDataTransformDefinition</ApiSourceLink>
 
 Operation parameters must be parsed with the matching `schema` before calling semantic callbacks
 
@@ -166,15 +163,14 @@ Operation parameters must be parsed with the matching `schema` before calling se
 
 <ApiTable>
 
-| Member         | Type                                                                                                                       | Default | Description                                                                                                        |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
-| `assert?`      | `(operation: never, context: DataTransformSemanticContext) => void`                                                        | —       | Validates domain constraints between the field model and parameters; parse parameters with `schema` before calling |
-| `inputFields?` | `(operation: never, context: DataTransformSemanticContext) => Array<string>`                                               | —       | Declares input fields read by the transform; parse parameters with `schema` before calling                         |
-| `kind`         | `string`                                                                                                                   | —       | Unique registration name of the transform operation                                                                |
-| `operators?`   | `(operation: never, context: DataTransformSemanticContext) => Array<DataTransformOperator>`                                | —       | Declares child operators used by the transform; parse parameters with `schema` before calling                      |
-| `outputModel`  | `(operation: never, context: DataTransformSemanticContext) => DataTransformOutputModel`                                    | —       | Declares the complete effect on the field model; parse parameters with `schema` before calling                     |
-| `schedule?`    | `Readonly<{ phase: DataTransformPhase; bindingClass: DataTransformBindingClass; fieldEffect: DataTransformFieldEffect; }>` | —       | Optional scheduling metadata used by upstream hosts to order transform stages automatically                        |
-| `schema`       | `ZodType<IRDataTransform>`                                                                                                 | —       | Complete schema used to parse transform parameters                                                                 |
+| Member         | Type                                                                                        | Default | Description                                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
+| `assert?`      | `(operation: never, context: DataTransformSemanticContext) => void`                         | —       | Validates domain constraints between the field model and parameters; parse parameters with `schema` before calling |
+| `inputFields?` | `(operation: never, context: DataTransformSemanticContext) => Array<string>`                | —       | Declares input fields read by the transform; parse parameters with `schema` before calling                         |
+| `kind`         | `string`                                                                                    | —       | Unique registration name of the transform operation                                                                |
+| `operators?`   | `(operation: never, context: DataTransformSemanticContext) => Array<DataTransformOperator>` | —       | Declares child operators used by the transform; parse parameters with `schema` before calling                      |
+| `outputModel`  | `(operation: never, context: DataTransformSemanticContext) => DataTransformOutputModel`     | —       | Declares the complete effect on the field model; parse parameters with `schema` before calling                     |
+| `schema`       | `ZodType<IRDataTransform>`                                                                  | —       | Complete schema used to parse transform parameters                                                                 |
 
 </ApiTable>
 
@@ -183,7 +179,7 @@ Operation parameters must be parsed with the matching `schema` before calling se
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type AnyDataTransformDefinition = Pick<DataTransformDefinition, 'schedule'> & {
+export type AnyDataTransformDefinition = {
   kind: string;
   schema: ZodType<IRDataTransform>;
   inputFields?: (operation: never, context: DataTransformSemanticContext) => Array<string>;
@@ -197,7 +193,7 @@ export type AnyDataTransformDefinition = Pick<DataTransformDefinition, 'schedule
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformSemanticContext"} path={"packages/viz/data/src/transform/contract.ts"} startLine={127}>DataTransformSemanticContext</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformSemanticContext"} path={"packages/viz/data/src/transform/contract.ts"} startLine={76}>DataTransformSemanticContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -231,7 +227,7 @@ export type DataTransformSemanticContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={232}>DataTransformImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={179}>DataTransformImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -266,7 +262,7 @@ export type DataTransformImplementation<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyDataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={260}>AnyDataTransformImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"AnyDataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={207}>AnyDataTransformImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -299,7 +295,7 @@ export type AnyDataTransformImplementation<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformContext"} path={"packages/viz/data/src/transform/contract.ts"} startLine={101}>DataTransformContext</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformContext"} path={"packages/viz/data/src/transform/contract.ts"} startLine={50}>DataTransformContext</ApiSourceLink>
 
 Provides row/group provenance helpers alongside operator registries and the lineage recorder for this run. Row-preserving transforms typically shallow-copy rows to preserve `SOURCE_INDEX`; row-changing transforms should attach group provenance via `groupProvenance` when an output row aggregates multiple source rows
 
@@ -359,7 +355,7 @@ export const DEFAULT_DATA_TRANSFORM_CONTEXT: Readonly<DataTransformContext> = Ob
 });
 ```
 
-#### <ApiSourceLink label={"defineDataTransform"} path={"packages/viz/data/src/transform/contract.ts"} startLine={198}>defineDataTransform</ApiSourceLink>
+#### <ApiSourceLink label={"defineDataTransform"} path={"packages/viz/data/src/transform/contract.ts"} startLine={145}>defineDataTransform</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -367,12 +363,12 @@ export const DEFAULT_DATA_TRANSFORM_CONTEXT: Readonly<DataTransformContext> = Ob
 
 <ApiTable variant="parameters">
 
-| Category        | Name            | Type / signature                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Description                                                                                      |
-| --------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| Type parameters | `TKind`         | `extends string`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Fixed registered transform kind                                                                  |
-|                 | `TParamsSchema` | `extends ZodType<Record<string, JsonValue>, Record<string, JsonValue>>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Input and parsed contract of the parameter object, determining the type of `params` in callbacks |
-| Parameters      | `definition`    | `InputDataTransformDefinition<TKind, TParamsSchema>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Name, parameter schema, and field-semantics callbacks; does not register automatically           |
-| Returns         | —               | `{ assert?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: DataTransformSemanticContext) => void; inputFields?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: DataTransformSemanticContext) => Array<string>; kind: TKind; operators?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: DataTransformSemanticContext) => Array<DataTransformOperator>; outputModel: (operation: { kind: TKind; params: output<TParamsSchema> }, context: DataTransformSemanticContext) => DataTransformOutputModel; schedule?: Readonly<{ bindingClass: DataTransformBindingClass; fieldEffect: DataTransformFieldEffect; phase: DataTransformPhase }>; schema: ZodObject<{ kind: ZodLiteral<TKind>; params: TParamsSchema }, $strict> }` | `DataTransformDefinition` with the assembled complete operation schema                           |
+| Category        | Name            | Type / signature                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Description                                                                                      |
+| --------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Type parameters | `TKind`         | `extends string`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Fixed registered transform kind                                                                  |
+|                 | `TParamsSchema` | `extends ZodType<Record<string, JsonValue>, Record<string, JsonValue>>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Input and parsed contract of the parameter object, determining the type of `params` in callbacks |
+| Parameters      | `definition`    | `InputDataTransformDefinition<TKind, TParamsSchema>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Name, parameter schema, and field-semantics callbacks; does not register automatically           |
+| Returns         | —               | `{ assert?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: DataTransformSemanticContext) => void; inputFields?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: DataTransformSemanticContext) => Array<string>; kind: TKind; operators?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: DataTransformSemanticContext) => Array<DataTransformOperator>; outputModel: (operation: { kind: TKind; params: output<TParamsSchema> }, context: DataTransformSemanticContext) => DataTransformOutputModel; schema: ZodObject<{ kind: ZodLiteral<TKind>; params: TParamsSchema }, $strict> }` | `DataTransformDefinition` with the assembled complete operation schema                           |
 
 </ApiTable>
 
@@ -422,11 +418,6 @@ export declare const defineDataTransform: <
     operation: { kind: TKind; params: output<TParamsSchema> },
     context: DataTransformSemanticContext,
   ) => DataTransformOutputModel;
-  schedule?: Readonly<{
-    bindingClass: DataTransformBindingClass;
-    fieldEffect: DataTransformFieldEffect;
-    phase: DataTransformPhase;
-  }>;
   schema: ZodObject<{ kind: ZodLiteral<TKind>; params: TParamsSchema }, $strict>;
 };
 ```
@@ -435,7 +426,7 @@ export declare const defineDataTransform: <
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineDataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={249}>defineDataTransformImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"defineDataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={196}>defineDataTransformImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -469,7 +460,7 @@ export declare const defineDataTransformImplementation: <
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataTransformRegistry"} path={"packages/viz/data/src/transform/definitions.ts"} startLine={478}>resolveDataTransformRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataTransformRegistry"} path={"packages/viz/data/src/transform/definitions.ts"} startLine={440}>resolveDataTransformRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -499,7 +490,7 @@ export declare const resolveDataTransformRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataTransformImplementationRegistry"} path={"packages/viz/data/src/transform/definitions.ts"} startLine={562}>resolveDataTransformImplementationRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataTransformImplementationRegistry"} path={"packages/viz/data/src/transform/definitions.ts"} startLine={521}>resolveDataTransformImplementationRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -793,7 +784,7 @@ export declare const defineDataSelectorImplementation: <TOperation, TResult exte
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataSelectorRegistry"} path={"packages/viz/data/src/operators/selector/registry.ts"} startLine={15}>resolveDataSelectorRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataSelectorRegistry"} path={"packages/viz/data/src/operators/selector/registry.ts"} startLine={34}>resolveDataSelectorRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -823,7 +814,7 @@ export declare const resolveDataSelectorRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataSelectorImplementationRegistry"} path={"packages/viz/data/src/operators/selector/registry.ts"} startLine={37}>resolveDataSelectorImplementationRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataSelectorImplementationRegistry"} path={"packages/viz/data/src/operators/selector/registry.ts"} startLine={56}>resolveDataSelectorImplementationRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1109,7 +1100,7 @@ export declare const defineDataReducerImplementation: <TOperation, TResult exten
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataReducerRegistry"} path={"packages/viz/data/src/operators/reducer/registry.ts"} startLine={15}>resolveDataReducerRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataReducerRegistry"} path={"packages/viz/data/src/operators/reducer/registry.ts"} startLine={34}>resolveDataReducerRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1139,7 +1130,7 @@ export declare const resolveDataReducerRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataReducerImplementationRegistry"} path={"packages/viz/data/src/operators/reducer/registry.ts"} startLine={37}>resolveDataReducerImplementationRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataReducerImplementationRegistry"} path={"packages/viz/data/src/operators/reducer/registry.ts"} startLine={56}>resolveDataReducerImplementationRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1176,7 +1167,7 @@ export declare const resolveDataReducerImplementationRegistry: <
 
 ## Regression fitting
 
-#### <ApiSourceLink label={"IRDataRegressionMethod"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={46}>IRDataRegressionMethod</ApiSourceLink> / <ApiSourceLink label={"DataRegressionMethodSchema"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={26}>DataRegressionMethodSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataRegressionMethod"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={46}>IRDataRegressionMethod</ApiSourceLink> / <ApiSourceLink label={"DataRegressionMethodSchema"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={39}>DataRegressionMethodSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1196,7 +1187,7 @@ export declare const resolveDataReducerImplementationRegistry: <
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRDataRegressionMethod = input<typeof DataRegressionMethodSchema>;
+export type IRDataRegressionMethod = ZodInput<typeof DataRegressionMethodSchema>;
 ```
 
 </DocTab>
@@ -1656,7 +1647,7 @@ export declare const resolveDataRegression: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataRegressionRegistry"} path={"packages/viz/data/src/operators/regression/registry.ts"} startLine={21}>resolveDataRegressionRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataRegressionRegistry"} path={"packages/viz/data/src/operators/regression/registry.ts"} startLine={45}>resolveDataRegressionRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1686,7 +1677,7 @@ export declare const resolveDataRegressionRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataRegressionImplementationRegistry"} path={"packages/viz/data/src/operators/regression/registry.ts"} startLine={43}>resolveDataRegressionImplementationRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataRegressionImplementationRegistry"} path={"packages/viz/data/src/operators/regression/registry.ts"} startLine={67}>resolveDataRegressionImplementationRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1781,7 +1772,7 @@ export type DataTransformInputDescriptor<TSource> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformOutputDescriptor"} path={"packages/viz/data/src/transform/contract.ts"} startLine={70}>DataTransformOutputDescriptor</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformOutputDescriptor"} path={"packages/viz/data/src/transform/contract.ts"} startLine={19}>DataTransformOutputDescriptor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1815,7 +1806,7 @@ export type DataTransformOutputDescriptor = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformOutputModel"} path={"packages/viz/data/src/transform/contract.ts"} startLine={83}>DataTransformOutputModel</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformOutputModel"} path={"packages/viz/data/src/transform/contract.ts"} startLine={32}>DataTransformOutputModel</ApiSourceLink>
 
 <DocTabs defaultValue="preserve">
 
@@ -1862,43 +1853,6 @@ export type DataTransformOutputModel =
 </DocTab>
 
 </DocTabs>
-
-#### <ApiSourceLink label={"DataTransformFieldEffect"} path={"packages/viz/data/src/transform/contract.ts"} startLine={47}>DataTransformFieldEffect</ApiSourceLink>
-
-```ts
-export const DataTransformFieldEffect = {
-  Preserve: 'preserve',
-  Replace: 'replace',
-  Reorder: 'reorder',
-} as const;
-
-export type DataTransformFieldEffect = ValueOf<typeof DataTransformFieldEffect>;
-```
-
-#### <ApiSourceLink label={"DataTransformBindingClass"} path={"packages/viz/data/src/transform/contract.ts"} startLine={36}>DataTransformBindingClass</ApiSourceLink>
-
-```ts
-export const DataTransformBindingClass = {
-  Field: 'field',
-  Order: 'order',
-} as const;
-
-export type DataTransformBindingClass = ValueOf<typeof DataTransformBindingClass>;
-```
-
-#### <ApiSourceLink label={"DataTransformPhase"} path={"packages/viz/data/src/transform/contract.ts"} startLine={19}>DataTransformPhase</ApiSourceLink>
-
-```ts
-export const DataTransformPhase = {
-  RowShape: 'row-shape',
-  FieldDerive: 'field-derive',
-  RowOrder: 'row-order',
-  CumulativeDerive: 'cumulative-derive',
-  FieldAdjust: 'field-adjust',
-} as const;
-
-export type DataTransformPhase = ValueOf<typeof DataTransformPhase>;
-```
 
 #### <ApiSourceLink label={"DataTransformOperator"} path={"packages/viz/data/src/transform/plan.ts"} startLine={10}>DataTransformOperator</ApiSourceLink>
 
@@ -2033,7 +1987,7 @@ export type DataTransformResolution = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformResolveOptions"} path={"packages/viz/data/src/transform/parse.ts"} startLine={49}>DataTransformResolveOptions</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformResolveOptions"} path={"packages/viz/data/src/transform/parse.ts"} startLine={43}>DataTransformResolveOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2132,7 +2086,7 @@ export declare const describeDataTransformInput: <TSource>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataTransforms"} path={"packages/viz/data/src/transform/parse.ts"} startLine={145}>resolveDataTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataTransforms"} path={"packages/viz/data/src/transform/parse.ts"} startLine={139}>resolveDataTransforms</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2166,7 +2120,7 @@ export declare const resolveDataTransforms: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataTransformOutputModel"} path={"packages/viz/data/src/transform/parse.ts"} startLine={62}>resolveDataTransformOutputModel</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataTransformOutputModel"} path={"packages/viz/data/src/transform/parse.ts"} startLine={56}>resolveDataTransformOutputModel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2695,38 +2649,6 @@ export type DataTransformPreparation<TSource> =
       kind: 'unsupported';
       diagnostics: Array<DataTransformDiagnostic>;
     }>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"DataTransformSchedule"} path={"packages/viz/data/src/transform/contract.ts"} startLine={60}>DataTransformSchedule</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable>
-
-| Member                  | Type                        | Default | Description                                    |
-| ----------------------- | --------------------------- | ------- | ---------------------------------------------- |
-| `readonly bindingClass` | `DataTransformBindingClass` | —       | Allowed binding class                          |
-| `readonly fieldEffect`  | `DataTransformFieldEffect`  | —       | Effect category on row structure and field set |
-| `readonly phase`        | `DataTransformPhase`        | —       | Scheduling phase                               |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type DataTransformSchedule = Readonly<{
-  phase: DataTransformPhase;
-  bindingClass: DataTransformBindingClass;
-  fieldEffect: DataTransformFieldEffect;
-}>;
 ```
 
 </DocTab>

@@ -12,13 +12,13 @@ export const computationChainI18n: Record<
 > = {
   zh: {
     groupCaption: '候选变换声明',
-    check: ['消费方检查整条链', '阶段 · 绑定类别 · 字段依赖'],
+    check: ['整链语义预检', '声明顺序 · 输入字段 · 输出模型'],
     pass: ['校验通过', '无冲突 · 可执行'],
     error: ['抛出错误', '存在冲突 · 提前拦截'],
   },
   en: {
     groupCaption: 'Transform stages',
-    check: ['Consumer checks chain', 'phases · bindings · field deps'],
+    check: ['Chain semantic preflight', 'declared order · inputs · output model'],
     pass: ['Validation passes', 'no conflict · ready to run'],
     error: ['Throw an error', 'conflict found · fail fast'],
   },

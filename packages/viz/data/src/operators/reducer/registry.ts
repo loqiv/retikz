@@ -1,7 +1,7 @@
 import type { DataRecord } from '../../_shared';
 import { buildImplementationRegistry } from '../../_shared';
 import { RetikzDataError } from '../../error';
-import type { DataTransformOperator, DataTransformOutputDescriptor, DataTransformContext } from '../../transform';
+import type { DataTransformContext, DataTransformOperator } from '../../transform';
 import type { AnyDataReducerDefinition, AnyDataReducerImplementation } from './contract';
 import { BUILTIN_DATA_REDUCER_IMPLEMENTATIONS, BUILTIN_DATA_REDUCERS } from './definitions';
 import type { IRDataReducerOperation } from './schema';
@@ -68,34 +68,6 @@ export const resolveReducerOperator = (
 ): Extract<DataTransformOperator, { type: 'reducer' }> => {
   const definition = requireReducerDefinition(operation, registry);
   return { type: 'reducer', operation: definition.schema.parse(operation) as IRDataReducerOperation, definition };
-};
-
-/** 收集统计归约操作读取的输入字段列表 */
-export const reducerInputFields = (
-  operation: IRDataReducerOperation,
-  registry: ReadonlyMap<string, AnyDataReducerDefinition> = resolveDataReducerRegistry(),
-): Array<string> => {
-  const definition = requireReducerDefinition(operation, registry);
-  return definition.inputFields?.(parseReducerOperation(definition, operation)) ?? [];
-};
-
-/** 收集统计归约操作产出的派生字段名列表 */
-export const reducerOutputFields = (
-  operation: IRDataReducerOperation,
-  registry: ReadonlyMap<string, AnyDataReducerDefinition> = resolveDataReducerRegistry(),
-): Array<string> => {
-  const definition = requireReducerDefinition(operation, registry);
-  const parsed = parseReducerOperation(definition, operation);
-  return definition.outputs(parsed).map(descriptor => descriptor.field);
-};
-
-/** 解析统计归约定义声明的带类型标量输出字段描述 */
-export const reducerOutputDescriptors = (
-  operation: IRDataReducerOperation,
-  registry: ReadonlyMap<string, AnyDataReducerDefinition> = resolveDataReducerRegistry(),
-): Array<DataTransformOutputDescriptor> => {
-  const definition = requireReducerDefinition(operation, registry);
-  return definition.outputs(parseReducerOperation(definition, operation));
 };
 
 /** 解析统计归约操作并绑定同步计算实现，返回可供多个分组复用的执行函数 */

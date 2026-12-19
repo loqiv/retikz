@@ -1,4 +1,4 @@
-import type { IRDataScalarReducerOperation } from '../../../src';
+import type { IRDataScalarReducerOperation } from '../../../src/operators/reducer';
 import type { DataEvalCase } from '../../create-suite';
 import { metricsCases } from '../../reducer-operation/cases/metrics.eval';
 

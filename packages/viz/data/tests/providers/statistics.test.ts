@@ -19,9 +19,8 @@ import {
 } from '../../src';
 import {
   BUILTIN_REDUCER_OPERATION_SCHEMAS,
-  reducerOutputDescriptors,
-  reducerOutputFields,
   resolveReducerComputation,
+  resolveReducerOperator,
 } from '../../src/operators/reducer';
 import { BUILTIN_SELECTOR_OPERATION_SCHEMAS, resolveSelectorComputation } from '../../src/operators/selector';
 
@@ -67,22 +66,26 @@ describe('统计提供者 schema 边界', () => {
   });
 
   it('公开标量缩减器和两个扩展端点的连续输出描述符', () => {
-    expect(reducerOutputDescriptors({ kind: 'count', as: 'rows' })).toEqual([
+    const outputsOf = (
+      operation: Parameters<typeof resolveReducerOperator>[0],
+      registry?: ReturnType<typeof resolveDataReducerRegistry>,
+    ) => {
+      const resolved = resolveReducerOperator(operation, registry);
+      return resolved.definition.outputs(resolved.operation as never);
+    };
+
+    expect(outputsOf({ kind: 'count', as: 'rows' })).toEqual([
       { field: 'rows', type: FieldMeasurementType.Continuous },
     ]);
-    expect(reducerOutputDescriptors({ kind: 'mean', field: 'value', as: 'average' })).toEqual([
+    expect(outputsOf({ kind: 'mean', field: 'value', as: 'average' })).toEqual([
       { field: 'average', type: FieldMeasurementType.Continuous },
     ]);
-    expect(reducerOutputDescriptors({ kind: 'quantile', field: 'value', p: 0.5, as: 'median' })).toEqual([
+    expect(outputsOf({ kind: 'quantile', field: 'value', p: 0.5, as: 'median' })).toEqual([
       { field: 'median', type: FieldMeasurementType.Continuous },
     ]);
-    expect(reducerOutputDescriptors({ kind: 'extent', field: 'value', as: { min: 'low', max: 'high' } })).toEqual([
+    expect(outputsOf({ kind: 'extent', field: 'value', as: { min: 'low', max: 'high' } })).toEqual([
       { field: 'low', type: FieldMeasurementType.Continuous },
       { field: 'high', type: FieldMeasurementType.Continuous },
-    ]);
-    expect(reducerOutputFields({ kind: 'extent', field: 'value', as: { min: 'low', max: 'high' } })).toEqual([
-      'low',
-      'high',
     ]);
   });
 
@@ -93,11 +96,11 @@ describe('统计提供者 schema 边界', () => {
       outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
     });
     const registry = resolveDataReducerRegistry([definition]);
+    const resolved = resolveReducerOperator({ kind: 'custom-scalar', as: 'metric' }, registry);
 
-    expect(reducerOutputDescriptors({ kind: 'custom-scalar', as: 'metric' }, registry)).toEqual([
+    expect(resolved.definition.outputs(resolved.operation as never)).toEqual([
       { field: 'metric', type: FieldMeasurementType.Continuous },
     ]);
-    expect(reducerOutputFields({ kind: 'custom-scalar', as: 'metric' }, registry)).toEqual(['metric']);
   });
 
   it('将自定义归约器 schema 转换输出直接传递到其定义', () => {

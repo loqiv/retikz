@@ -24,6 +24,17 @@ describe('数据公开 API', () => {
     'resolveReducerOperator',
     'applyReducerOperation',
     'selectorInputFields',
+    'isIsoDateString',
+    'DataTransformPhase',
+    'DataTransformBindingClass',
+    'DataTransformFieldEffect',
+    'BUILTIN_DATA_TRANSFORMS',
+    'BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS',
+    'BUILTIN_DATA_REDUCERS',
+    'BUILTIN_DATA_REDUCER_IMPLEMENTATIONS',
+    'BUILTIN_DATA_SELECTORS',
+    'BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS',
+    'BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS',
   ])('将 %s 保留在其实现所属模块内', name => {
     expect(DataApi).not.toHaveProperty(name);
   });
