@@ -11,8 +11,7 @@ import { BuiltinReducerOperationKind, resolveReducerComputation } from '../../op
 import type { IRDataSelectorOperation, RowSelection } from '../../operators/selector';
 import { resolveSelectorComputation } from '../../operators/selector';
 import type { DataTransformContext, DataTransformSemanticContext } from '../contract';
-import { plannedReducerOutputs } from '../statistic-plan';
-import { groupRowsByFields } from './shared';
+import { plannedReducerOutputs } from '../operators';
 import type {
   IRDataAnnotateSelector,
   IRDataAnnotateTransform,
@@ -20,7 +19,8 @@ import type {
   IRDataRelateTransform,
   IRDataSelectTransform,
   IRDataSummarizeTransform,
-} from './types';
+} from './schema';
+import { groupRowsByFields } from './shared';
 
 /** 分组变换共用的算子调度接口，解耦算法编排与底层同步/异步实现 */
 export type GroupComputation = Readonly<{

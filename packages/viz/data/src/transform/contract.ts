@@ -1,19 +1,24 @@
 import type { Awaitable, JsonValue } from '@retikz/foundation';
 import type { output, ZodType } from 'zod';
+import { literal, strictObject } from 'zod';
 
 import type { DataRecord } from '../_shared';
 import type { FieldMeasurementType, FieldModel } from '../model';
-import type { AnyDataReducerDefinition, AnyDataReducerImplementation } from '../operators/reducer';
+import type { AnyDataReducerDefinition, AnyDataReducerImplementation, DataReducerOperator } from '../operators/reducer';
 import type {
   AnyDataRegressionDefinition,
   AnyDataRegressionImplementation,
   DataRegressionModel,
+  DataRegressionOperator,
 } from '../operators/regression';
-import type { AnyDataSelectorDefinition, AnyDataSelectorImplementation, RowSelection } from '../operators/selector';
+import type {
+  AnyDataSelectorDefinition,
+  AnyDataSelectorImplementation,
+  DataSelectorOperator,
+  RowSelection,
+} from '../operators/selector';
 import type { DataLineageRecorder } from '../provenance';
-import { createTransformSchema } from './factory';
-import type { DataTransformOperator } from './plan';
-import type { IRDataTransform } from './types';
+import type { IRDataTransform } from './schema';
 
 /** 单个变换输出字段的运行时类型描述 */
 export type DataTransformOutputDescriptor = Readonly<{
@@ -98,6 +103,9 @@ export type DataTransformSemanticContext = Readonly<{
   registries?: DataOperatorRegistries;
 }>;
 
+/** 变换阶段解析出的子算子及本次请求的语义身份 */
+export type DataTransformOperator = DataReducerOperator | DataSelectorOperator | DataRegressionOperator;
+
 /**
  * 数据变换的运行时语义定义
  * @description 描述参数校验、输入输出字段与子算子声明；定义对象仅在运行时注册使用，JSON IR 只保存 `{ kind, params }` 形态的 `IRDataTransform`
@@ -133,6 +141,19 @@ export type InputDataTransformDefinition<
   /** 变换参数的持久化 schema，可包含默认值及跨字段约束 */
   paramsSchema: TParamsSchema;
 };
+
+/** 组合变换的 `kind` 判别字段与必填参数 Schema，供内置及自定义变换共用同一严格对象外壳 */
+export const createTransformSchema = <
+  const TKind extends string,
+  TParamsSchema extends ZodType<Record<string, JsonValue>, Record<string, JsonValue>>,
+>(
+  kind: TKind,
+  paramsSchema: TParamsSchema,
+) =>
+  strictObject({
+    kind: literal(kind).describe('Transform operation discriminator'),
+    params: paramsSchema,
+  });
 
 /**
  * 组装数据变换语义定义，自动构建 `{ kind, params }` schema 并保留参数类型关联

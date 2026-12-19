@@ -7,12 +7,13 @@ import type {
   AnyDataTransformDefinition,
   DataOperatorRegistries,
   DataTransformDefinitionRegistries,
+  DataTransformOperator,
   DataTransformOutputModel,
+  DataTransformSemanticContext,
 } from './contract';
-import type { DataTransformResolution } from './plan';
+import { createOperatorPlanContext } from './operators';
 import { resolveDataTransformRegistry } from './registry';
-import { createStatisticPlanContext } from './statistic-plan';
-import type { IRDataTransformDeclaration } from './types';
+import type { IRDataExecution, IRDataTransform, IRDataTransformDeclaration } from './schema';
 
 /** 经对应语义定义 Schema 校验后的变换声明 */
 export type ParsedDataTransformDeclaration = Readonly<{
@@ -43,6 +44,28 @@ export const parseDataTransformDeclarations = (
       });
     }
   });
+
+/** 按声明顺序解析的单个变换阶段 */
+export type DataTransformStage = Readonly<{
+  /** 当前阶段的唯一语义身份 */
+  definition: AnyDataTransformDefinition;
+  /** 精确 schema 解析后的参数 */
+  operation: IRDataTransform;
+  /** 此声明的稀疏配置 */
+  dataExecution?: IRDataExecution;
+  /** 当前阶段声明的全部解析后子算子 */
+  operators: Array<DataTransformOperator>;
+  /** 当前阶段的完整预期输出模型 */
+  outputModel: FieldModel;
+}>;
+
+/** 不依赖行数据的语义解析结果 */
+export type DataTransformResolution = Readonly<{
+  /** 第一阶段输入模型 */
+  inputModel: FieldModel;
+  /** 固定声明顺序的阶段 */
+  stages: Array<DataTransformStage>;
+}>;
 
 /** 语义解析阶段使用的选项 */
 export type DataTransformResolveOptions = Readonly<{
@@ -103,7 +126,7 @@ export const resolveParsedDataTransforms = (
   const stages = declarations.map(({ definition, declaration }, operationIndex) => {
     try {
       const operation = declaration.operation;
-      const context = createStatisticPlanContext({ model, registries });
+      const context = createOperatorPlanContext({ model, registries });
 
       for (const field of definition.inputFields?.(operation as never, context) ?? []) {
         if (!model.some(candidate => candidate.name === field))
@@ -150,3 +173,43 @@ export const resolveDataTransforms = (
     inputModel,
     options,
   );
+
+/**
+ * 收集单个数据变换读取的输入字段与新产出的派生字段，供宿主执行严格字段校验
+ * @param transform 待分析的变换操作
+ * @param registry 变换定义注册表；省略时使用内置定义
+ * @param semantic 算子语义定义注册表与可选输入模型；省略时使用内置定义与空模型
+ * @returns 该变换读取的输入字段集合与新产出的派生字段集合
+ * @throws {RetikzDataError} 变换未注册、参数解析或字段语义回调失败
+ */
+export const collectDataTransformFields = (
+  transform: IRDataTransform,
+  registry: ReadonlyMap<string, AnyDataTransformDefinition> = resolveDataTransformRegistry(),
+  semantic: Partial<DataTransformSemanticContext> = {},
+): { inputFields: Set<string>; derivedOutputs: Set<string> } => {
+  const definition = registry.get(transform.kind);
+  if (definition === undefined) throw new RetikzDataError(`data: transform "${transform.kind}" is not registered`);
+
+  try {
+    const operation = definition.schema.parse(transform) as never;
+    const context = createOperatorPlanContext({ registries: semantic.registries, model: semantic.model ?? [] });
+    const inputFields = new Set(definition.inputFields?.(operation, context) ?? []);
+    const derivedOutputs = new Set<string>();
+    const output = definition.outputModel(operation, context);
+
+    for (const descriptor of output.kind === 'preserve' ? output.outputs : output.fields) {
+      if (
+        output.kind === 'preserve' ||
+        descriptor.type === undefined ||
+        typeof descriptor.type === 'string' ||
+        descriptor.type.from !== descriptor.field
+      )
+        derivedOutputs.add(descriptor.field);
+    }
+
+    return { inputFields, derivedOutputs };
+  } catch (cause) {
+    if (cause instanceof RetikzDataError) throw cause;
+    throw new RetikzDataError(`data: could not resolve fields for transform "${transform.kind}"`, { cause });
+  }
+};

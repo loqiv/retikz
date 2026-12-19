@@ -12,14 +12,14 @@ import {
   union,
   enum as zodEnum,
 } from 'zod';
-import type { RefinementCtx } from 'zod';
+import type { infer as ZodInfer, RefinementCtx } from 'zod';
 
 import type { IRDataReducerMetrics } from '../../operators/reducer';
 import { ReducerMetricsSchema, reducerOutputFieldsOf } from '../../operators/reducer';
 import { DataRegressionMethodSchema } from '../../operators/regression';
 import { BUILTIN_SELECTOR_OPERATION_SCHEMAS, DataSelectorTie, SelectorOperationSchema } from '../../operators/selector';
 import { DataSortOrder } from '../../order';
-import { createTransformSchema } from '../factory';
+import { createTransformSchema } from '../contract';
 import { BuiltinDataTransform, DensityBandwidthKind, PairMeasureOperationKind } from './constants';
 import {
   DeriveIntervalTransformSchema,
@@ -385,3 +385,42 @@ export const BuiltinTransformSchema = discriminatedUnion('kind', [
   DensityTransformSchema,
   SmoothTransformSchema,
 ]).describe('Built-in data transform operation');
+
+/** 排序变换（稳定排序，保行数） */
+export type IRDataSortTransform = ZodInfer<typeof SortTransformSchema>;
+
+/** 汇总变换（分组统计，改行数） */
+export type IRDataSummarizeTransform = ZodInfer<typeof SummarizeTransformSchema>;
+
+/** 选择变换（选择代表原始行，可能改行数） */
+export type IRDataSelectTransform = ZodInfer<typeof SelectTransformSchema>;
+
+/** annotate 单行 selector 配置（至多一个代表行的回填规则） */
+export type IRDataAnnotateSelector = ZodInfer<typeof AnnotateSelectorSchema>;
+
+/** 标注变换（统计回填，保行数） */
+export type IRDataAnnotateTransform = ZodInfer<typeof AnnotateTransformSchema>;
+
+/** 分箱变换（连续分箱，改行数） */
+export type IRDataBinTransform = ZodInfer<typeof BinTransformSchema>;
+
+/** relate 端点投影（每组选择 source / target 行并映射字段） */
+export type IRDataEndpointProjection = ZodInfer<typeof EndpointProjectionSchema>;
+
+/** 配对度量（从 source / target 行派生差值等字段） */
+export type IRDataPairMeasureOperation = ZodInfer<typeof PairMeasureOperationSchema>;
+
+/** 关系变换（从数据动态派生 relation rows） */
+export type IRDataRelateTransform = ZodInfer<typeof RelateTransformSchema>;
+
+/** density 带宽策略（Silverman 默认或显式正数带宽） */
+export type IRDataDensityBandwidth = ZodInfer<typeof DensityBandwidthSchema>;
+
+/** density 变换（一维 KDE 采样，改行数） */
+export type IRDataDensityTransform = ZodInfer<typeof DensityTransformSchema>;
+
+/** smooth 变换（回归趋势线采样，改行数） */
+export type IRDataSmoothTransform = ZodInfer<typeof SmoothTransformSchema>;
+
+/** 内置数据变换操作联合 IR */
+export type IRDataBuiltinTransform = ZodInfer<typeof BuiltinTransformSchema>;

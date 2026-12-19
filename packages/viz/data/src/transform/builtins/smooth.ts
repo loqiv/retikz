@@ -9,8 +9,8 @@ import { BuiltinDataRegressionMethod } from '../../operators/regression';
 import type { DataTransformContext } from '../contract';
 import type { SmoothRegressionFitter } from './auto-regression';
 import { resolveSmoothRegression } from './auto-regression';
+import type { IRDataSmoothTransform } from './schema';
 import { groupRowsByFields, linearSamplesOf, prepareSampleProvenance } from './shared';
-import type { IRDataSmoothTransform } from './types';
 
 /** 回归平滑的默认等距采样点数 */
 const DEFAULT_SMOOTH_SAMPLE_COUNT = 64;

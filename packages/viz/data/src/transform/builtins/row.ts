@@ -5,14 +5,14 @@ import { RetikzDataError } from '../../error';
 import { inferCategoryDomain, readFieldPath } from '../../model';
 import { sortRowsByField } from '../../order';
 import { JitterAxis, NormalizeBasis, StackOffset } from './constants';
-import { groupRowsByFields } from './shared';
 import type {
   IRDataDeriveIntervalTransform,
   IRDataJitterTransform,
   IRDataNormalizeTransform,
-  IRDataSortTransform,
   IRDataStackTransform,
-} from './types';
+} from './row-schema';
+import type { IRDataSortTransform } from './schema';
+import { groupRowsByFields } from './shared';
 
 /** `sort` 变换实现：按分组字段逐层分组，每组内按目标字段稳定排序，等值行保持原输入顺序 */
 export const applySort = (rows: Array<DataRecord>, operation: IRDataSortTransform): Array<DataRecord> =>

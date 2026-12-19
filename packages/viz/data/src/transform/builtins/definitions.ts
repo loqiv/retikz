@@ -16,7 +16,7 @@ import {
   plannedSelectorFields,
   resolvePlannedReducer,
   resolvePlannedSelector,
-} from '../statistic-plan';
+} from '../operators';
 import type { SmoothRegressionFitter } from './auto-regression';
 import { expandSmoothRegressionMethods } from './auto-regression';
 import { JitterAxis } from './constants';
@@ -52,6 +52,7 @@ import {
   applyStack,
 } from './row';
 import { DeriveIntervalParamsSchema, JitterParamsSchema, NormalizeParamsSchema, StackParamsSchema } from './row-schema';
+import type { IRDataBinTransform } from './schema';
 import {
   AnnotateParamsSchema,
   BinParamsSchema,
@@ -63,7 +64,6 @@ import {
   SummarizeParamsSchema,
 } from './schema';
 import { applySmooth, computeSmooth, smoothInputFields } from './smooth';
-import type { IRDataBinTransform } from './types';
 
 /** `sort` 变换语义定义：读取排序与可选分组字段，仅重排行顺序而不改变字段模型 */
 const sortTransformDefinition = defineDataTransform({

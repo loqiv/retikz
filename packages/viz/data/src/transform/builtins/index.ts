@@ -8,4 +8,3 @@ export * from './row-schema';
 export * from './schema';
 export * from './shared';
 export * from './smooth';
-export * from './types';

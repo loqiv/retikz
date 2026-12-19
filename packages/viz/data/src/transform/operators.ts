@@ -5,7 +5,7 @@ import { resolveSelectorOperator } from '../operators/selector';
 import type { DataTransformSemanticContext } from './contract';
 
 /** 挂载在单阶段语义上下文上的内部解析缓存键 */
-const planKey = Symbol('statistics plan');
+const planKey = Symbol('operator plan');
 
 /** 语义规划阶段所需的算子注册表上下文片段 */
 type PlanRegistries = Pick<DataTransformSemanticContext, 'registries'>;
@@ -19,7 +19,7 @@ type ScopedRegistries = PlanRegistries & {
 };
 
 /** 为单个变换阶段创建带缓存的语义上下文，避免同阶段的字段分析与算子解析重复校验同一算子 */
-export const createStatisticPlanContext = (
+export const createOperatorPlanContext = (
   context: DataTransformSemanticContext,
 ): DataTransformSemanticContext & ScopedRegistries => ({
   ...context,

@@ -1,7 +1,8 @@
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
+import type { infer as ZodInfer } from 'zod';
 import { array, number, object, enum as zodEnum } from 'zod';
 
-import { createTransformSchema } from '../factory';
+import { createTransformSchema } from '../contract';
 import { BuiltinDataTransform, JitterAxis, NormalizeBasis, StackOffset } from './constants';
 
 /** 按分组累计数值并生成每行起止字段的变换配置 */
@@ -118,3 +119,15 @@ export const JitterParamsSchema = object({
 export const JitterTransformSchema = createTransformSchema(BuiltinDataTransform.Jitter, JitterParamsSchema).describe(
   'JitterTransform operation',
 );
+
+/** 堆叠变换（跨行累积区间，保行数） */
+export type IRDataStackTransform = ZodInfer<typeof StackTransformSchema>;
+
+/** 归一化变换（组内百分比归一化，保行数） */
+export type IRDataNormalizeTransform = ZodInfer<typeof NormalizeTransformSchema>;
+
+/** 区间派生变换（单行派生区间，保行数） */
+export type IRDataDeriveIntervalTransform = ZodInfer<typeof DeriveIntervalTransformSchema>;
+
+/** 抖点变换（确定性位置抖动，保行数） */
+export type IRDataJitterTransform = ZodInfer<typeof JitterTransformSchema>;

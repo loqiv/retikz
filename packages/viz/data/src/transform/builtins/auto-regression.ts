@@ -22,7 +22,7 @@ import {
   resolveDataRegressionRegistry,
   resolveRegressionOperator,
 } from '../../operators/regression';
-import type { IRDataTransform } from '../types';
+import type { IRDataTransform } from '../schema';
 
 /** `smooth` 变换中触发多候选择优的保留方法标识 */
 const AUTO_SMOOTH_METHOD_KIND = 'auto';
