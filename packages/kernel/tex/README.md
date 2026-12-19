@@ -13,7 +13,7 @@ This package is ESM-only and requires Node.js 24 or newer.
 
 `mathjax-full` is an optional peer dependency. Install it when you call `createMathJaxEngine()` or `useLowerTex()`. If you already have a compatible TeX-to-SVG runtime, inject your own `MathJaxSvgEngine` instead.
 
-React users also need `react >= 18` for the `@retikz/tex/react` subpath.
+React users also need `react >= 18` and `@retikz/react` for the React integration example below; Vanilla users need `@retikz/vanilla` and `@retikz/render`.
 
 ## React
 
@@ -57,7 +57,7 @@ The default `base` profile keeps MathJax minimal. `math` adds `ams`, `newcommand
 | `createMathJaxLowerTex` | `(options?: MathJaxLowerTexOptions) => Promise<TexLowerer>`              | Creates the built-in engine and lowerer in one step.                                                          |
 | `MathJaxEngineOptions`  | `{ profile?: 'base' \| 'math'; extensions?: Array<MathJaxExtension> }`   | Selects a built-in profile and optional extensions.                                                           |
 | `MathJaxSvgEngine`      | `{ convert(tex, options): string }`                                      | Minimal engine contract consumed by this package. Custom engines can implement it directly.                   |
-| `createLowerTex`        | `(engine: MathJaxSvgEngine, options?: TexLoweringOptions) => TexLowerer` | Adapts an engine and caches deterministic results by source, display mode, font size, and host color.         |
+| `createLowerTex`        | `(engine: MathJaxSvgEngine, options?: TexLoweringOptions) => TexLowerer` | Adapts an engine and caches deterministic results by source, display mode, and font size.                     |
 | `useLowerTex`           | `(options?: MathJaxLowerTexOptions) => MathJaxLowerTexState`             | React hook from `@retikz/tex/react`; shares engines by effective extensions and reports initialization state. |
 | `MathJaxLowerTexState`  | `loading` \| `ready` \| `error`                                          | `ready` provides `lowerTex`; `error` provides the startup diagnostic.                                         |
 
