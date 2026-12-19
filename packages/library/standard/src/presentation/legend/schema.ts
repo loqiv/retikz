@@ -66,7 +66,7 @@ const refineLegendAuthoredArtifactEntries = (
 };
 
 /** 离散图例项校验 schema，包含稳定标识、视觉样本与可选说明标签 */
-export const LegendItemSchema = strictObject({
+const LegendItemSchema = strictObject({
   /** 图例项在当前图例容器内的非空唯一标识 */
   key: NonBlankStringSchema.describe('Container-local stable identity for this discrete legend item.'),
   /** 用于直观展示该条目样式的可序列化核心子元素 */
@@ -117,7 +117,7 @@ export const LegendItemsContentSchema = strictObject({
 }).describe('Canonical discrete-items content for a Standard Legend.');
 
 /** 连续图例刻度校验 schema，定义刻度标识、沿样本主轴的归一化位置与可选标签 */
-export const LegendTickSchema = strictObject({
+const LegendTickSchema = strictObject({
   /** 刻度在当前图例容器内的非空唯一标识 */
   key: NonBlankStringSchema.describe('Container-local stable identity for this continuous legend tick.'),
   /** 刻度沿连续样本主轴的归一化位置，范围在 `0` 到 `1` 之间 */

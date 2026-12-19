@@ -14,12 +14,12 @@ This package is ESM-only and requires Node.js 24 or newer.
 本包仅发布 ES modules，要求 Node.js 24 或更高版本。
 
 ```ts
-import { surface, surfaceChild } from '@retikz/standard-vanilla/presentation';
+import { surface } from '@retikz/standard-vanilla/presentation';
 
 const panel = surface({
   padding: 12,
   border: { stroke: 'currentColor' },
-  child: surfaceChild({ type: 'node', position: [0, 0], text: 'defineXxx()' }),
+  child: { type: 'node', position: [0, 0], text: 'defineXxx()' },
 });
 ```
 

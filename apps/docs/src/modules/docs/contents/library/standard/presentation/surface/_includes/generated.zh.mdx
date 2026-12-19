@@ -55,10 +55,10 @@ export type SurfaceProps = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'key
 
 <ApiTable>
 
-| 成员    | 类型                | 默认值 | 说明                                                                                 |
-| ------- | ------------------- | ------ | ------------------------------------------------------------------------------------ |
-| `child` | `InputSurfaceChild` | —      | 承托面板包裹的唯一子内容，在场景归一化阶段展开并自动收集其编译依赖与运行时输入       |
-| `id?`   | `string`            | —      | 可选的显式标识，既用作嵌入对象标识，也会持久化到生成的承托面板复合节点与底层作用域上 |
+| 成员    | 类型         | 默认值 | 说明                                                                                 |
+| ------- | ------------ | ------ | ------------------------------------------------------------------------------------ |
+| `child` | `InputChild` | —      | 承托面板包裹的唯一子内容，在场景归一化阶段展开并自动收集其编译依赖与运行时输入       |
+| `id?`   | `string`     | —      | 可选的显式标识，既用作嵌入对象标识，也会持久化到生成的承托面板复合节点与底层作用域上 |
 
 </ApiTable>
 
@@ -69,7 +69,7 @@ export type SurfaceProps = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'key
 ```ts
 export type InputSurface = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'id'> & {
   id?: string;
-  child: InputSurfaceChild;
+  child: InputChild;
 };
 ```
 
@@ -77,13 +77,7 @@ export type InputSurface = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'id'
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputSurfaceChild"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={16}>InputSurfaceChild</ApiSourceLink>
-
-```ts
-export type InputSurfaceChild = InputChild;
-```
-
-#### <ApiSourceLink label={"surfaceInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={78}>surfaceInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"surfaceInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={58}>surfaceInputEmbedAdapter</ApiSourceLink>
 
 在 `normalizeScene` 阶段归一化唯一子内容，生成承托面板复合节点，并自动附带承托面板、路径裁剪及子内容所需的编译依赖提供器、重映射路径后的运行时输入绑定与作者定位信息。若未通过 `normalizeScene` 提供 `normalizeChildren`，或子内容未能归一化为恰好一个子节点，下沉时会抛出 `RetikzStandardError`
 
@@ -93,7 +87,7 @@ export declare const surfaceInputEmbedAdapter: InputEmbedAdapter<InputSurface>;
 
 **执行与辅助契约**
 
-#### <ApiSourceLink label={"surface"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={103}>surface</ApiSourceLink>
+#### <ApiSourceLink label={"surface"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={83}>surface</ApiSourceLink>
 
 返回的嵌入对象在场景归一化阶段通过 `surfaceInputEmbedAdapter` 下沉为承托面板复合节点；若 `input.id` 已指定，会同步作为该嵌入对象的标识
 
@@ -116,35 +110,6 @@ export declare const surfaceInputEmbedAdapter: InputEmbedAdapter<InputSurface>;
 
 ```ts
 export declare const surface: (input: InputSurface) => InputEmbed<InputSurface>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"surfaceChild"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={35}>surfaceChild</ApiSourceLink>
-
-该函数在运行时直接透传传入的子节点，便于在配置对象外独立声明并借助类型检查约束承托面板的唯一子内容
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable variant="parameters">
-
-| 类别   | 名称    | 类型 / 签名         | 说明                              |
-| ------ | ------- | ------------------- | --------------------------------- |
-| 参数   | `child` | `InputSurfaceChild` | 将由承托面板包裹的 Vanilla 子内容 |
-| 返回值 | —       | `InputSurfaceChild` | 与参数相同的子内容引用            |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export declare const surfaceChild: (child: InputSurfaceChild) => InputSurfaceChild;
 ```
 
 </DocTab>

@@ -1,4 +1,4 @@
-import { axes, grid, legend, surface, surfaceChild } from '@retikz/standard-vanilla/presentation';
+import { axes, grid, legend, surface } from '@retikz/standard-vanilla/presentation';
 import { createGrid, gridDefinition, LegendContentKind } from '@retikz/standard/presentation';
 import { compileToScene, normalizeScene, renderToSvg, scene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
@@ -7,7 +7,7 @@ const input = scene({
   children: [
     grid({ bounds: { start: [0, 0], end: [20, 20] }, line: { spacing: 10 } }),
     axes({ x: { extent: 20 }, y: { extent: 20 } }),
-    surface({ child: surfaceChild({ type: 'node', position: [0, 0], text: 'Surface' }) }),
+    surface({ child: { type: 'node', position: [0, 0], text: 'Surface' } }),
     legend({
       content: {
         kind: LegendContentKind.Items,

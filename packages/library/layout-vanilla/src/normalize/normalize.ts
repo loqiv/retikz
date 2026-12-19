@@ -62,7 +62,7 @@ export const lowerLayout = <TItem extends SingleChildLayoutItem>(
       providerDependencies: { roots: [provider.key], providers: [provider] },
     };
   }
-  // 先完成所有子树归一化，保持子树错误先于布局槽位数量错误。
+  // 先完成所有子树归一化，保持子树错误先于布局槽位数量错误
   const normalizedChildren = inputs.map(entry => normalizeChildren([entry.child]));
   const items = new Array<TItem>(inputs.length);
   const roots: Array<CoreProviderContribution['roots'][number]> = [provider.key];

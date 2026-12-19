@@ -18,9 +18,11 @@ import {
   createFlexLayout,
   createGridLayout,
   createOverlayLayout,
+  createTrackLayout,
   flexLayoutDefinition,
   gridLayoutDefinition,
   overlayLayoutDefinition,
+  trackLayoutDefinition,
   LayoutItemKind,
   layoutGuides,
 } from '../src';
@@ -171,7 +173,7 @@ describe('Layout 准备子输入', () => {
 
   it('保留每个 Layout 系列探测的实例输入', () => {
     const child = { namespace: 'fixture', type: 'prepared' };
-    const containers = [
+    const singleContainers = [
       createFlexLayout({ children: [{ kind: LayoutItemKind.Flex, child }] }),
       createGridLayout({
         columns: [{ kind: 'content', mode: 'natural' }],
@@ -180,7 +182,7 @@ describe('Layout 准备子输入', () => {
       createOverlayLayout({ children: [{ kind: LayoutItemKind.Overlay, child }] }),
     ];
 
-    for (const container of containers) {
+    for (const container of singleContainers) {
       const source: IRScene = { type: 'scene', version: 1, children: [container] };
       const output = compileTestResult(source, {
         composites: [leaf, flexLayoutDefinition, gridLayoutDefinition, overlayLayoutDefinition],
@@ -191,6 +193,151 @@ describe('Layout 准备子输入', () => {
 
       expect(JSON.stringify(output.scene)).toContain('prepared-layout-child');
       expect(JSON.stringify(output.scene)).not.toContain('undefined');
+    }
+
+    const trackSource: IRScene = {
+      type: 'scene',
+      version: 1,
+      children: [
+        createTrackLayout({
+          children: [
+            {
+              kind: LayoutItemKind.Track,
+              key: 'row-mixed',
+              slots: [child, null, { child, justify: 'end' }],
+            },
+          ],
+        }),
+      ],
+    };
+    const trackOutput = compileTestResult(trackSource, {
+      composites: [leaf, trackLayoutDefinition],
+      compositeInputs: createCompositeInputBindings(trackSource, [
+        { path: ['children', 0, 'children', 0, 'slots', 0], input: 'prepared-track-bare' },
+        { path: ['children', 0, 'children', 0, 'slots', 2, 'child'], input: 'prepared-track-wrapped' },
+      ]),
+    });
+    const trackJson = JSON.stringify(trackOutput.scene);
+    expect(trackJson).toContain('prepared-track-bare');
+    expect(trackJson).toContain('prepared-track-wrapped');
+    expect(trackJson).not.toContain('undefined');
+  });
+
+  it('TrackLayout 同一源切换运行时绑定（裸槽、包装槽与空槽），失败不改变已提交帧', () => {
+    const track = createTrackLayout({
+      children: [
+        {
+          kind: LayoutItemKind.Track,
+          key: 'first',
+          slots: [
+            createOverlayLayout({ size: { x: { kind: 'fixed', value: 20 }, y: { kind: 'fixed', value: 10 } } }),
+            null,
+            {
+              child: createFlexLayout({ size: { x: { kind: 'fixed', value: 16 }, y: { kind: 'fixed', value: 10 } } }),
+              justify: 'end',
+            },
+          ],
+        },
+      ],
+    });
+    const source: IRScene = { type: 'scene', version: 1, children: [track] };
+    const options = { composites: [trackLayoutDefinition, overlayLayoutDefinition, flexLayoutDefinition] };
+    const inc = new SceneReconciler(options, { mode: 'incremental' });
+    const update = (input: unknown) =>
+      inc.update({
+        patched: [
+          {
+            kind: 'update',
+            target: { kind: 'child', scopeId: inc.getScopeId(), index: 0 },
+            input: track,
+            bindings: [{ path: [], input }],
+          },
+        ],
+      }).compilation.result;
+
+    try {
+      const baseline = inc.mount(source).compilation.result;
+      const local = update({ guides: layoutGuides });
+      expect(JSON.stringify(local.scene.primitives).match(/"paintOnly":true/g)).toHaveLength(1);
+      const subtree = update({ guides: { draw: layoutGuides, scope: 'subtree' } });
+      expect(JSON.stringify(subtree.scene.primitives).match(/"paintOnly":true/g)).toHaveLength(3);
+      expect(subtree).toEqual(
+        compileTestResult(source, {
+          ...options,
+          compositeInputs: createCompositeInputBindings(source, [
+            { path: ['children', 0], input: { guides: { draw: layoutGuides, scope: 'subtree' } } },
+          ]),
+        }),
+      );
+
+      const committed = inc.read();
+      expect(() => update({ guides: { scope: 'invalid' } })).toThrow();
+      expect(() => update({ guides: true })).toThrowError(
+        expect.objectContaining({ code: RetikzCoreErrorCode.ContractViolation }),
+      );
+      expect(inc.read()).toBe(committed);
+      expect(update({})).toEqual(baseline);
+    } finally {
+      inc.dispose();
+    }
+  });
+
+  it('TrackLayout 带显式 key 重排与前插时按稳定键绑定子项句柄且与首帧等价', () => {
+    const observedKeys: Array<string> = [];
+    const spyingTrack = {
+      ...trackLayoutDefinition,
+      prepare: (
+        source: Parameters<typeof trackLayoutDefinition.prepare>[0],
+        ctx: Parameters<typeof trackLayoutDefinition.prepare>[1],
+      ) =>
+        trackLayoutDefinition.prepare(source, {
+          ...ctx,
+          getOrCreateChild: (childKey, factory) => {
+            observedKeys.push(childKey);
+            return ctx.getOrCreateChild(childKey, factory);
+          },
+        }),
+    };
+    const makeTrack = (order: ReadonlyArray<string>) =>
+      createTrackLayout({
+        children: order.map(key => ({
+          kind: LayoutItemKind.Track,
+          key,
+          slots: [
+            { type: 'node' as const, position: [0, 0] as const, text: key },
+            { child: { type: 'node' as const, position: [0, 0] as const, text: key + ':v' }, justify: 'end' as const },
+          ],
+        })),
+      });
+    const makeScene = (order: ReadonlyArray<string>): IRScene => ({
+      type: 'scene',
+      version: 1,
+      children: [makeTrack(order)],
+    });
+    const options = { composites: [spyingTrack] };
+    const inc = new SceneReconciler(options, { mode: 'incremental' });
+    try {
+      inc.mount(makeScene(['alpha', 'beta']));
+      expect(observedKeys).toEqual(['key:alpha:slot:0', 'key:alpha:slot:1', 'key:beta:slot:0', 'key:beta:slot:1']);
+
+      observedKeys.length = 0;
+      const reordered = inc.replace(makeScene(['beta', 'alpha'])).compilation.result;
+      expect(observedKeys).toEqual(['key:beta:slot:0', 'key:beta:slot:1', 'key:alpha:slot:0', 'key:alpha:slot:1']);
+      expect(reordered).toEqual(compileTestResult(makeScene(['beta', 'alpha']), options));
+
+      observedKeys.length = 0;
+      const prepended = inc.replace(makeScene(['gamma', 'beta', 'alpha'])).compilation.result;
+      expect(observedKeys).toEqual([
+        'key:gamma:slot:0',
+        'key:gamma:slot:1',
+        'key:beta:slot:0',
+        'key:beta:slot:1',
+        'key:alpha:slot:0',
+        'key:alpha:slot:1',
+      ]);
+      expect(prepended).toEqual(compileTestResult(makeScene(['gamma', 'beta', 'alpha']), options));
+    } finally {
+      inc.dispose();
     }
   });
 

@@ -43,7 +43,7 @@ const pages = {
   },
   Surface: {
     react: ['Surface', 'SurfaceProps'],
-    vanilla: ['surface', 'InputSurface', 'surfaceChild', 'InputSurfaceChild', 'surfaceInputEmbedAdapter'],
+    vanilla: ['surface', 'InputSurface', 'surfaceInputEmbedAdapter'],
     core: [
       'IRSurface',
       'InputSurfaceFrame',

@@ -1089,7 +1089,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '执行与辅助契约',
         en: 'Execution and supporting contracts',
       },
-      members: ['RibbonCapContext', 'RibbonCapGeometry', 'RibbonWidthProfileContext', 'RibbonProviderParams'],
+      members: ['RibbonCapContext', 'RibbonCapGeometry', 'RibbonWidthProfileContext'],
       schemas: [],
     },
     {
@@ -2398,7 +2398,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '直接调用',
         en: 'Direct calls',
       },
-      members: ['InputSurface', 'InputSurfaceChild', 'surfaceInputEmbedAdapter'],
+      members: ['InputSurface', 'surfaceInputEmbedAdapter'],
       schemas: [],
     },
     {
@@ -2406,7 +2406,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '执行与辅助契约',
         en: 'Execution and supporting contracts',
       },
-      members: ['surface', 'surfaceChild', 'createSurface'],
+      members: ['surface', 'createSurface'],
       schemas: [],
     },
     {

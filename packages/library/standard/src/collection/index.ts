@@ -1,5 +1,3 @@
-export { RetikzStandardError, RetikzStandardErrorCode } from '../_shared';
-export type { RetikzStandardErrorOptions } from '../_shared';
 export type { IRCell } from './_cell/schema';
 export * from './array';
 export * from './chain';

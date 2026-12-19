@@ -1,13 +1,7 @@
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../errors';
 import type { RibbonCapDefinition } from './cap-contract';
 
-/**
- * 合并内置与自定义流带端帽定义并生成按名称索引的只读注册表
- * @param builtins 内置端帽定义列表
- * @param custom 追加的自定义端帽定义列表，默认为空数组
- * @returns 以端帽 `name` 为键的只读端帽注册表
- * @throws 当存在重复端帽名称时抛出 `RetikzExtensionError`（错误码 `RegistryConflict`）
- */
+/** 合并内置与自定义流带端帽定义并生成按名称索引的只读注册表；存在重复端帽名称时抛出 `RetikzExtensionError`（`RegistryConflict`） */
 export const resolveRibbonCapRegistry = (
   builtins: ReadonlyArray<RibbonCapDefinition>,
   custom: ReadonlyArray<RibbonCapDefinition> = [],

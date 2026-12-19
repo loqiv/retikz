@@ -900,4 +900,48 @@ describe('布局编译产物', () => {
     compileTestResultWithArtifacts(scene, options);
     expect(seen).toEqual([false, true]);
   });
+
+  it('paintOnly 祖先 Scope 下开启产物收集时，四类 Layout 容器均不产出 artifact', () => {
+    const cases = [
+      {
+        definition: flexLayoutDefinition,
+        ir: createFlexLayout({
+          children: [{ kind: LayoutItemKind.Flex, key: 'a', child: leaf('a', 20, 10) }],
+        }),
+      },
+      {
+        definition: gridLayoutDefinition,
+        ir: createGridLayout({
+          columns: [{ kind: 'fixed', value: 24 }],
+          children: [{ kind: LayoutItemKind.Grid, key: 'a', child: leaf('a', 20, 10) }],
+        }),
+      },
+      {
+        definition: overlayLayoutDefinition,
+        ir: createOverlayLayout({
+          size: { x: { kind: 'fixed', value: 30 }, y: { kind: 'fixed', value: 20 } },
+          children: [{ kind: LayoutItemKind.Overlay, key: 'a', child: leaf('a', 20, 10) }],
+        }),
+      },
+      {
+        definition: trackLayoutDefinition,
+        ir: createTrackLayout({
+          tracks: [{ size: { kind: 'content', mode: 'natural' } }],
+          children: [{ kind: LayoutItemKind.Track, key: 'a', slots: [leaf('a', 20, 10)] }],
+        }),
+      },
+    ] as const;
+
+    for (const entry of cases) {
+      const scene: IRScene = {
+        type: 'scene',
+        version: 1,
+        children: [{ type: 'scope', paintOnly: true, children: [entry.ir] }],
+      };
+      const result = compileTestResultWithArtifacts(scene, {
+        composites: [ArtifactLeafDefinition, entry.definition],
+      });
+      expect(result.artifacts).toEqual([]);
+    }
+  });
 });

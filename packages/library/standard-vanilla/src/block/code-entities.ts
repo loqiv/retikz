@@ -1,5 +1,5 @@
 import type { PropertyPath } from '@retikz/foundation';
-import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
+import { RetikzStandardError, RetikzStandardErrorCode, STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import {
   codeEntityProviderContribution,
   createClassBlock,
@@ -18,7 +18,6 @@ import type {
   FunctionBodyItem,
   IRCodeEntity,
 } from '@retikz/standard/block';
-import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard/presentation';
 import { embed } from '@retikz/vanilla';
 import type { InputChild, InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 

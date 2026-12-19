@@ -11,7 +11,7 @@ import { StandardPathBorderStyleSchema, StandardPathStrokeStyleSchema } from '..
 import { calculateGridBounds } from './bounds';
 
 /** 网格线未显式指定间距时采用的默认相邻线距 */
-export const DEFAULT_GRID_LINE_SPACING = 10;
+const DEFAULT_GRID_LINE_SPACING = 10;
 
 /** 网格外框相对网格线的同级绘制顺序 */
 export const GridBorderOrder = {
@@ -63,7 +63,7 @@ const GridLineMajorSchema = strictObject({
 
 /**
  * 校验单个方向网格线的间距、对齐基准、边界线策略、描边样式与主网格线覆盖规则
- * @description `spacing` 默认使用 `DEFAULT_GRID_LINE_SPACING`，`includeBoundary` 默认为 `false`；
+ * @description `spacing` 默认为 `10`，`includeBoundary` 默认为 `false`；
  * 省略 `origin` 时会在规范化阶段自动对齐到对应方向的网格下界
  */
 export const GridLineDirectionSchema = strictObject({
@@ -81,11 +81,8 @@ const GridLinePairSchema = strictObject({
   horizontal: GridLineDirectionSchema.describe('Configuration for horizontal grid lines.'),
 });
 
-/**
- * 校验网格线的整体配置形式，支持布尔开关、双方向共用配置或分别配置竖直与水平方向
- * @description 省略或传入 `true` 时使用默认间距启用两个方向的网格线，传入 `false` 时隐藏全部网格线
- */
-export const GridLineSchema = union([boolean(), GridLineDirectionSchema, GridLinePairSchema])
+/** 校验网格线的整体配置形式（布尔开关、双方向共用或分别配置）；省略或 `true` 启用默认双方向网格线，`false` 隐藏全部网格线 */
+const GridLineSchema = union([boolean(), GridLineDirectionSchema, GridLinePairSchema])
   .default(true)
   .describe('Disabled, shared, or direction-specific grid-line configuration.');
 

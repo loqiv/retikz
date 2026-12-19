@@ -1,39 +1,29 @@
 import type { ReactInputEmbedContext } from '@retikz/react';
 import { convertReactToInputScene } from '@retikz/react';
-import type { InputLegend } from '@retikz/standard-vanilla/presentation';
-import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard/presentation';
+import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard';
+import type { InputChild } from '@retikz/vanilla';
 import type { ReactElement, ReactNode } from 'react';
-import { Children, Fragment, isValidElement } from 'react';
+import { isValidElement } from 'react';
 
+import { visitReactChildren } from '../../react-children';
 import type { LegendItemProps, LegendRampProps, LegendTickProps, LegendTitleProps } from './LegendMarkers';
 import { LegendItem, LegendRamp, LegendTick, LegendTitle } from './LegendMarkers';
 
-type LegendChild = NonNullable<InputLegend['title']>;
-
 type LegendItemsChildren = Readonly<{
-  title?: LegendChild;
-  items: Array<Readonly<{ key: string; sample: LegendChild; label?: LegendChild }>>;
+  title?: InputChild;
+  items: Array<Readonly<{ key: string; sample: InputChild; label?: InputChild }>>;
 }>;
 
 type LegendRampChildren = Readonly<{
-  title?: LegendChild;
-  sample: LegendChild;
-  ticks: Array<Readonly<{ key: string; offset: number; label?: LegendChild }>>;
+  title?: InputChild;
+  sample: InputChild;
+  ticks: Array<Readonly<{ key: string; offset: number; label?: InputChild }>>;
 }>;
 
 /** 递归展开数组与 React `Fragment`，忽略 `null`、`undefined` 与布尔占位节点 */
 const flattenLegendNodes = (children: ReactNode): Array<ReactNode> => {
   const flattened: Array<ReactNode> = [];
-  Children.forEach(children, child => {
-    if (child === null || child === undefined || typeof child === 'boolean') return;
-    if (isValidElement(child) && child.type === Fragment) {
-      flattened.push(...flattenLegendNodes((child as ReactElement<{ children?: ReactNode }>).props.children));
-      return;
-    }
-
-    flattened.push(child);
-  });
-
+  visitReactChildren(children, child => flattened.push(child));
   return flattened;
 };
 
@@ -42,7 +32,7 @@ const isConvertibleElement = (node: ReactNode): node is ReactElement =>
   isValidElement(node) && typeof node.type === 'function';
 
 /** 收集必填插槽中的单个 React 绘图元素并转换为标准图例子节点；插槽为空、含多元素或转换结果非单个绘图子节点时抛出 `AuthoringInvalid` 错误 */
-const collectRequiredSlot = (children: ReactNode, label: string, embedIdPrefix: string): LegendChild => {
+const collectRequiredSlot = (children: ReactNode, label: string, embedIdPrefix: string): InputChild => {
   const nodes = flattenLegendNodes(children);
   if (nodes.length !== 1 || !isConvertibleElement(nodes[0])) {
     throw new RetikzStandardError({
@@ -66,7 +56,7 @@ const collectRequiredSlot = (children: ReactNode, label: string, embedIdPrefix: 
 };
 
 /** 收集可选插槽中的零个或一个 React 绘图元素并转换为标准图例子节点，空插槽返回 `undefined`；元素非法或数量超限时抛出 `AuthoringInvalid` 错误 */
-const collectOptionalSlot = (children: ReactNode, label: string, embedIdPrefix: string): LegendChild | undefined => {
+const collectOptionalSlot = (children: ReactNode, label: string, embedIdPrefix: string): InputChild | undefined => {
   const nodes = flattenLegendNodes(children);
   if (nodes.length === 0) return undefined;
   if (nodes.length !== 1 || !isConvertibleElement(nodes[0])) {
@@ -95,7 +85,7 @@ export const convertLegendItemsChildren = (
   children: ReactNode,
   context: ReactInputEmbedContext,
 ): LegendItemsChildren => {
-  let title: LegendChild | undefined;
+  let title: InputChild | undefined;
   const items: LegendItemsChildren['items'] = [];
 
   for (const [index, child] of flattenLegendNodes(children).entries()) {
@@ -142,8 +132,8 @@ export const convertLegendItemsChildren = (
 
 /** 解析连续色带形态 `Legend` 的直接子元素，提取可选标题、唯一连续样本与刻度列表；缺少或重复 `LegendRamp`、重复 `LegendTitle` 或存在非法子元素/插槽时抛出 `AuthoringInvalid` 错误 */
 export const convertLegendRampChildren = (children: ReactNode, context: ReactInputEmbedContext): LegendRampChildren => {
-  let title: LegendChild | undefined;
-  let sample: LegendChild | undefined;
+  let title: InputChild | undefined;
+  let sample: InputChild | undefined;
   const ticks: LegendRampChildren['ticks'] = [];
 
   for (const [index, child] of flattenLegendNodes(children).entries()) {

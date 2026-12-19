@@ -1,10 +1,6 @@
-import {
-  RibbonPathSchema,
-  BUILTIN_RIBBON_WIDTH_PROFILES,
-  extensionRibbonCapDefinitions,
-  resolveRibbonWidthProfileRegistry,
-  resolveRibbonCapRegistry,
-} from '../src';
+import { RibbonPathSchema, extensionRibbonCapDefinitions } from '../src';
+import { resolveRibbonCapRegistry } from '../src/ribbon/cap-registry';
+import { BUILTIN_RIBBON_WIDTH_PROFILES, resolveRibbonWidthProfileRegistry } from '../src/ribbon/profile-registry';
 import { boundarySuites } from './boundary/cases/parameters.eval';
 import { clipSuites } from './clips.eval';
 import { markSuites } from './mark/cases/parameters.eval';

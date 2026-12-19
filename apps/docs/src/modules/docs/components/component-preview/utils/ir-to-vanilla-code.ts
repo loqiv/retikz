@@ -347,7 +347,6 @@ const STANDARD_HELPER_ORDER: ReadonlyArray<string> = [
   'grid',
   'axes',
   'surface',
-  'surfaceChild',
   ...BLOCK_HELPERS,
   'queue',
   'tree',
@@ -719,11 +718,10 @@ const standardCompositeCode = (child: IRChild, indent: number, ctx: Ctx): string
 
   if (record.type === 'surface') {
     const surface = record as typeof record & { child: IRChild };
-    ctx.standardHelpers.add('surfaceChild');
     const input = stripKeys(record, ['namespace', 'type', 'child']);
     const surfaceChildCode = childCode(surface.child, indent + 1, ctx);
 
-    return `surface(${formatObject({ ...input, child: '__SURFACE_CHILD__' }, indent).replace("'__SURFACE_CHILD__'", `surfaceChild(${surfaceChildCode})`)})`;
+    return `surface(${formatObject({ ...input, child: '__SURFACE_CHILD__' }, indent).replace("'__SURFACE_CHILD__'", surfaceChildCode)})`;
   }
 
   if (STANDARD_SHAPE_KINDS.includes(record.type)) {

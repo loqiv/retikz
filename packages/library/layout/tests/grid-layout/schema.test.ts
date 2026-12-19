@@ -19,7 +19,7 @@ import {
   LayoutDistribution,
   LayoutItemKind,
 } from '../../src';
-import { resolveGridLayout } from '../../src/grid/resolve';
+import { resolveGridGroup } from '../../src/grid/resolve';
 
 const child: IRChild = { type: 'node', position: [0, 0], text: 'Revenue' };
 
@@ -34,14 +34,15 @@ describe('GridLayout schema 和工厂', () => {
     const source = createGridLayout(input);
 
     expect(source).toEqual({ namespace: 'layout', type: 'grid', ...input });
-    expect(parseGridLayout(input)).toMatchObject({ gap: 0, rows: [], overlap: 'reject' });
-    expect(resolveGridLayout(parseGridLayout(input))).toEqual(resolveGridLayout(source));
+    const parsedSource = parseGridLayout(input);
+    expect(parsedSource).toMatchObject({ gap: 0, rows: [], overlap: 'reject' });
+    expect(resolveGridGroup(parsedSource, parsedSource.children)).toEqual(
+      resolveGridGroup(source, source.children ?? []),
+    );
 
-    const parsed = resolveGridLayout(source);
+    const parsed = resolveGridGroup(source, source.children ?? []);
 
     expect(parsed).toEqual({
-      namespace: 'layout',
-      type: 'grid',
       size: { x: { kind: 'content' }, y: { kind: 'content' } },
       padding: { top: 0, right: 0, bottom: 0, left: 0 },
       overflow: 'visible',
@@ -60,14 +61,13 @@ describe('GridLayout schema 和工厂', () => {
         {
           kind: 'grid',
           key: 'label',
-          child,
           margin: { top: 0, right: 0, bottom: 0, left: 0 },
           column: { span: 1 },
           row: { span: 1 },
         },
       ],
     });
-    expect(ChildSchema.safeParse(parsed.children[0]?.child).success).toBe(true);
+    expect(ChildSchema.safeParse(source.children?.[0]?.child).success).toBe(true);
   });
 
   it('保持跟踪、放置和项目输入与解析的 schema 输出保持一致', () => {
@@ -164,8 +164,8 @@ describe('GridLayout schema 和工厂', () => {
     expect(() => parseGridLayout({ ...base, gap: { row: 4, column: -1 } })).toThrow();
     expect(() => parseGridLayout({ ...base, gap: { row: 4, column: 8, extra: true } })).toThrow();
     expect(() => GridLayoutSchema.parse({ namespace: 'layout', type: 'grid', ...base, unknown: true })).toThrow();
-    expect(resolveGridLayout(createGridLayout({ ...base, gap: 6 })).gap).toEqual({ column: 6, row: 6 });
-    expect(resolveGridLayout(createGridLayout({ ...base, gap: { row: 4, column: 8 } })).gap).toEqual({
+    expect(resolveGridGroup(createGridLayout({ ...base, gap: 6 }), []).gap).toEqual({ column: 6, row: 6 });
+    expect(resolveGridGroup(createGridLayout({ ...base, gap: { row: 4, column: 8 } }), []).gap).toEqual({
       column: 8,
       row: 4,
     });

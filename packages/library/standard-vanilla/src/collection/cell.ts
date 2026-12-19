@@ -1,7 +1,8 @@
 import type { AnyCoreDependencyProvider, CoreProviderKey, IRChild, CompositeInputBinding } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
+import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard';
 import type { IRArray, IRCell } from '@retikz/standard/collection';
-import { arrayProvider, mapProvider, RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard/collection';
+import { arrayProvider, mapProvider } from '@retikz/standard/collection';
 import type { InputChild, InputEmbedAuthoringSite, InputEmbedContext } from '@retikz/vanilla';
 
 /**
@@ -17,12 +18,6 @@ export type InputCell<
 > = Omit<TCell, 'content'> & {
   /** 单元格显示的纯文本或单个 Vanilla 绘制节点 */
   content?: string | InputChild;
-};
-
-/** 数据展开模式共用的基础 provider 依赖集合（装配 `arrayProvider`、`mapProvider` 与 `pathClipProvider` 以支持数组与键值表交替嵌套） */
-export const dataCellDependencies = {
-  roots: [arrayProvider.key, mapProvider.key],
-  providers: [arrayProvider, mapProvider, pathClipProvider],
 };
 
 /** 按当前集合 provider 与 `dataExpand` 策略（省略默认 `true`）装配去重后的最小数据展开 provider 依赖集合 */
