@@ -1,9 +1,35 @@
 import { createOpenStringSchema, JsonValueSchema, NonBlankStringSchema } from '@retikz/foundation';
 import type { infer as ZodInfer } from 'zod';
-import { record, strictObject, string, union, enum as zodEnum } from 'zod';
+import { discriminatedUnion, record, strictObject, string, union, enum as zodEnum } from 'zod';
 
-import { BuiltinDataTransform } from './builtins/constants';
-import { BuiltinTransformSchema } from './builtins/schema';
+import { AnnotateTransformSchema, SummarizeTransformSchema } from './aggregation/schema';
+import { BuiltinDataTransform } from './constants';
+import {
+  DeriveIntervalTransformSchema,
+  JitterTransformSchema,
+  NormalizeTransformSchema,
+  StackTransformSchema,
+} from './derivation/schema';
+import { BinTransformSchema, DensityTransformSchema } from './distribution/schema';
+import { RelateTransformSchema } from './relation/schema';
+import { SelectTransformSchema, SortTransformSchema } from './row/schema';
+import { SmoothTransformSchema } from './trend/schema';
+
+/** 校验按 kind 区分的内置数据变换操作 */
+export const BuiltinTransformSchema = discriminatedUnion('kind', [
+  SortTransformSchema,
+  SummarizeTransformSchema,
+  SelectTransformSchema,
+  AnnotateTransformSchema,
+  StackTransformSchema,
+  BinTransformSchema,
+  NormalizeTransformSchema,
+  DeriveIntervalTransformSchema,
+  RelateTransformSchema,
+  JitterTransformSchema,
+  DensityTransformSchema,
+  SmoothTransformSchema,
+]).describe('Built-in data transform operation');
 
 /** 内置变换保留 `kind` 集合，用于拦截自定义变换占用内置名称 */
 const BUILTIN_TRANSFORM_KINDS: ReadonlySet<string> = new Set(Object.values(BuiltinDataTransform));
@@ -34,6 +60,9 @@ export const DataTransformDeclarationSchema = strictObject({
   operation: DataTransformSchema.describe('Data operation independent of execution policy'),
   dataExecution: DataExecutionSchema.optional().describe('Execution overrides for this declaration'),
 }).describe('Data transform declaration with optional execution policy');
+
+/** 内置数据变换操作联合 IR */
+export type IRDataBuiltinTransform = ZodInfer<typeof BuiltinTransformSchema>;
 
 /** 数据变换操作声明 IR，包含内置变换与自定义注册变换 */
 export type IRDataTransform = ZodInfer<typeof DataTransformSchema>;

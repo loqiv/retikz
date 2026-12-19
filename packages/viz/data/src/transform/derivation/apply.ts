@@ -3,22 +3,13 @@ import { isFiniteNumber } from '@retikz/math';
 import type { DataRecord } from '../../_shared';
 import { RetikzDataError } from '../../error';
 import { inferCategoryDomain, readFieldPath } from '../../model';
-import { sortRowsByField } from '../../order';
-import { JitterAxis, NormalizeBasis, StackOffset } from './constants';
 import type {
   IRDataDeriveIntervalTransform,
   IRDataJitterTransform,
   IRDataNormalizeTransform,
   IRDataStackTransform,
-} from './row-schema';
-import type { IRDataSortTransform } from './schema';
-import { groupRowsByFields } from './shared';
-
-/** `sort` 变换实现：按分组字段逐层分组，每组内按目标字段稳定排序，等值行保持原输入顺序 */
-export const applySort = (rows: Array<DataRecord>, operation: IRDataSortTransform): Array<DataRecord> =>
-  groupRowsByFields(rows, operation.params.groupBy).flatMap(group =>
-    sortRowsByField(group.rows, operation.params.field, operation.params.order),
-  );
+} from './schema';
+import { JitterAxis, NormalizeBasis, StackOffset } from './schema';
 
 /** `stack` 变换默认下界输出字段名 */
 export const DEFAULT_START_FIELD = 'y0';

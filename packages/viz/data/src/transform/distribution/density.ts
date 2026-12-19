@@ -4,9 +4,9 @@ import type { DataRecord } from '../../_shared';
 import { RetikzDataError } from '../../error';
 import { finiteFieldValuesOf, calculateSortedQuantile } from '../../operators';
 import type { DataTransformContext } from '../contract';
-import { DensityBandwidthKind } from './constants';
+import { groupRowsByFields, linearSamplesOf, prepareSampleProvenance } from '../shared';
 import type { IRDataDensityTransform } from './schema';
-import { groupRowsByFields, linearSamplesOf, prepareSampleProvenance } from './shared';
+import { DensityBandwidthKind } from './schema';
 
 /** 核密度估计的默认等距采样点数 */
 const DEFAULT_DENSITY_SAMPLE_COUNT = 64;

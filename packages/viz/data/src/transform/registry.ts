@@ -1,8 +1,117 @@
 import type { DataRecord } from '../_shared';
-import { buildImplementationRegistry } from '../_shared';
+import { buildImplementationRegistry, runDataComputationAsync } from '../_shared';
 import { RetikzDataError } from '../error';
-import { BUILTIN_DATA_TRANSFORMS, BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS } from './builtins/definitions';
+import { computeAnnotate, computeSummarize } from './aggregation/apply';
+import {
+  annotateTransformDefinition,
+  annotateTransformImplementation,
+  summarizeTransformDefinition,
+  summarizeTransformImplementation,
+} from './aggregation/definitions';
 import type { AnyDataTransformDefinition, AnyDataTransformImplementation } from './contract';
+import { defineDataTransformImplementation } from './contract';
+import {
+  deriveIntervalTransformDefinition,
+  deriveIntervalTransformImplementation,
+  jitterTransformDefinition,
+  jitterTransformImplementation,
+  normalizeTransformDefinition,
+  normalizeTransformImplementation,
+  stackTransformDefinition,
+  stackTransformImplementation,
+} from './derivation/definitions';
+import { computeBin } from './distribution/bin';
+import {
+  binTransformDefinition,
+  binTransformImplementation,
+  densityTransformDefinition,
+  densityTransformImplementation,
+} from './distribution/definitions';
+import { computeRelate } from './relation/apply';
+import { relateTransformDefinition, relateTransformImplementation } from './relation/definitions';
+import { computeSelect } from './row/apply';
+import {
+  selectTransformDefinition,
+  selectTransformImplementation,
+  sortTransformDefinition,
+  sortTransformImplementation,
+} from './row/definitions';
+import type { GroupComputation } from './shared';
+import type { SmoothRegressionFitter } from './trend/auto-regression';
+import { smoothTransformDefinition, smoothTransformImplementation } from './trend/definitions';
+import { computeSmooth } from './trend/smooth';
+
+/** 内置数据变换语义定义列表，与自定义变换共用同一套注册与分派流程 */
+export const BUILTIN_DATA_TRANSFORMS: ReadonlyArray<AnyDataTransformDefinition> = [
+  sortTransformDefinition,
+  summarizeTransformDefinition,
+  selectTransformDefinition,
+  annotateTransformDefinition,
+  stackTransformDefinition,
+  binTransformDefinition,
+  normalizeTransformDefinition,
+  deriveIntervalTransformDefinition,
+  relateTransformDefinition,
+  jitterTransformDefinition,
+  densityTransformDefinition,
+  smoothTransformDefinition,
+];
+
+/** 内置同步变换计算实现列表，与 `BUILTIN_DATA_TRANSFORMS` 语义定义一一对应 */
+export const BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS: ReadonlyArray<AnyDataTransformImplementation<Array<DataRecord>>> =
+  [
+    sortTransformImplementation,
+    summarizeTransformImplementation,
+    selectTransformImplementation,
+    annotateTransformImplementation,
+    stackTransformImplementation,
+    binTransformImplementation,
+    normalizeTransformImplementation,
+    deriveIntervalTransformImplementation,
+    relateTransformImplementation,
+    jitterTransformImplementation,
+    densityTransformImplementation,
+    smoothTransformImplementation,
+  ];
+
+/** 基于给定的异步分组算子与回归拟合器构造内置变换的异步计算实现列表 */
+export const createAsyncBuiltinTransformImplementations = (
+  computation: GroupComputation,
+  regression: SmoothRegressionFitter,
+): ReadonlyArray<AnyDataTransformImplementation> => [
+  sortTransformImplementation,
+  defineDataTransformImplementation({
+    definition: summarizeTransformDefinition,
+    apply: (rows, operation, context) =>
+      runDataComputationAsync(computeSummarize(rows, operation, context, computation)),
+  }),
+  defineDataTransformImplementation({
+    definition: selectTransformDefinition,
+    apply: (rows, operation, context) => runDataComputationAsync(computeSelect(rows, operation, context, computation)),
+  }),
+  defineDataTransformImplementation({
+    definition: annotateTransformDefinition,
+    apply: (rows, operation, context) =>
+      runDataComputationAsync(computeAnnotate(rows, operation, context, computation)),
+  }),
+  stackTransformImplementation,
+  defineDataTransformImplementation({
+    definition: binTransformDefinition,
+    apply: (rows, operation, context) => runDataComputationAsync(computeBin(rows, operation, context, computation)),
+  }),
+  normalizeTransformImplementation,
+  deriveIntervalTransformImplementation,
+  defineDataTransformImplementation({
+    definition: relateTransformDefinition,
+    apply: (rows, operation, context) => runDataComputationAsync(computeRelate(rows, operation, context, computation)),
+  }),
+  jitterTransformImplementation,
+  densityTransformImplementation,
+  defineDataTransformImplementation({
+    definition: smoothTransformDefinition,
+    apply: (rows, operation, context) => runDataComputationAsync(computeSmooth(rows, operation, context, regression)),
+  }),
+];
 
 /**
  * 构建数据变换定义注册表，合并内置与自定义定义并校验名称冲突
