@@ -2088,7 +2088,7 @@ export type CubicSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CurveApproximationOptions"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={112}>CurveApproximationOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CurveApproximationOptions"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={111}>CurveApproximationOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2096,9 +2096,9 @@ export type CubicSegment = {
 
 <ApiTable>
 
-| 成员           | 类型     | 默认值 | 说明                                     |
-| -------------- | -------- | ------ | ---------------------------------------- |
-| `sampleCount?` | `number` | `32`   | 贝塞尔曲线与椭圆弧使用的等参数折线采样数 |
+| 成员           | 类型     | 默认值 | 说明                                                                                                    |
+| -------------- | -------- | ------ | ------------------------------------------------------------------------------------------------------- |
+| `sampleCount?` | `number` | `32`   | 贝塞尔曲线与椭圆弧的等参数折线采样数。向下取整后至少为 1，非安全整数使用默认值，每次折线测量至少分 4 段 |
 
 </ApiTable>
 
@@ -2195,7 +2195,7 @@ export const curveMetrics = { prepare, distanceAt, parameterAt };
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CurveParameterAtDistanceOptions"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={121}>CurveParameterAtDistanceOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CurveParameterAtDistanceOptions"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={120}>CurveParameterAtDistanceOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2203,11 +2203,11 @@ export const curveMetrics = { prepare, distanceAt, parameterAt };
 
 <ApiTable>
 
-| 成员              | 类型     | 默认值 | 说明                                                        |
-| ----------------- | -------- | ------ | ----------------------------------------------------------- |
-| `bisectionSteps?` | `number` | `32`   | 二分反解的最大迭代次数                                      |
-| `sampleCount?`    | `number` | `32`   | 贝塞尔曲线与椭圆弧使用的等参数折线采样数                    |
-| `totalLength?`    | `number` | —      | 已按相同 `sampleCount` 计算好的完整曲线长度；省略时即时计算 |
+| 成员              | 类型     | 默认值 | 说明                                                                                                    |
+| ----------------- | -------- | ------ | ------------------------------------------------------------------------------------------------------- |
+| `bisectionSteps?` | `number` | `32`   | 二分反解的最大迭代次数。向下取整后至少为 1，非安全整数使用默认值                                        |
+| `sampleCount?`    | `number` | `32`   | 贝塞尔曲线与椭圆弧的等参数折线采样数。向下取整后至少为 1，非安全整数使用默认值，每次折线测量至少分 4 段 |
+| `totalLength?`    | `number` | —      | 已按相同 `sampleCount` 计算好的完整曲线长度；省略时即时计算                                             |
 
 </ApiTable>
 

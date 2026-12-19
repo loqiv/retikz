@@ -1,6 +1,6 @@
 import { DEFAULT_EPSILON } from '../constants';
 import type { Position, Vector2 } from '../primitives';
-import { alignAngleSweep, DEG_TO_RAD, lerp, point, RAD_TO_DEG, vector2 } from '../primitives';
+import { alignAngleSweep, DEG_TO_RAD, lerp, normalizeDegrees, point, RAD_TO_DEG, vector2 } from '../primitives';
 
 const DEFAULT_CURVE_SAMPLE_COUNT = 32;
 
@@ -110,7 +110,7 @@ export type CurveSegmentSample = {
 /** 曲线长度近似配置 */
 export type CurveApproximationOptions = {
   /**
-   * 贝塞尔曲线与椭圆弧使用的等参数折线采样数
+   * 贝塞尔曲线与椭圆弧的等参数折线采样数。向下取整后至少为 1，非安全整数使用默认值，每次折线测量至少分 4 段
    * @default 32
    */
   sampleCount?: number;
@@ -121,7 +121,7 @@ export type CurveParameterAtDistanceOptions = CurveApproximationOptions & {
   /** 已按相同 `sampleCount` 计算好的完整曲线长度；省略时即时计算 */
   totalLength?: number;
   /**
-   * 二分反解的最大迭代次数
+   * 二分反解的最大迭代次数。向下取整后至少为 1，非安全整数使用默认值
    * @default 32
    */
   bisectionSteps?: number;
@@ -189,8 +189,10 @@ const clampUnit = (value: number): number => Math.max(0, Math.min(1, value));
 
 const copyPoint = (pointValue: Position): Position => [pointValue[0], pointValue[1]];
 
-const clampSampleCount = (sampleCount: number | undefined): number =>
-  Math.max(1, Math.floor(sampleCount ?? DEFAULT_CURVE_SAMPLE_COUNT));
+const normalizeIterationCount = (value: number | undefined, defaultCount: number): number => {
+  const count = Math.floor(value ?? defaultCount);
+  return Number.isSafeInteger(count) ? Math.max(1, count) : defaultCount;
+};
 
 /** 根据已归一化的角度计算弧上位置，复用圆弧与椭圆弧的旋转公式 */
 const evaluateArcPoint = (
@@ -502,7 +504,8 @@ const projectedCurveRange = (segment: CurveSegment, axis: Vector2): { min: numbe
   let evaluatePoint = (t: number): Position => evaluateCurvePoint(segment, t);
   let arcParameters:
     | {
-        sweep: ArcSweep;
+        startDeg: number;
+        length: number;
         radiusX: number;
         radiusY: number;
         cosRotation: number;
@@ -511,19 +514,25 @@ const projectedCurveRange = (segment: CurveSegment, axis: Vector2): { min: numbe
     | undefined;
   if (segment.kind === 'arc' || segment.kind === 'ellipseArc') {
     // 一次投影中的候选点共享扫角和半轴，避免每个极值点重复准备
-    const sweep = calculateArcSweep(segment);
+    const { startAngleDeg, endAngleDeg, counterClockwise } = segment;
+    // 先按原始角差确定整圈，再平移到局部坐标，避免小数端点分别取余引入误差
+    const startDeg = startAngleDeg % 360;
+    const delta = endAngleDeg - startAngleDeg;
+    const remainder = (endAngleDeg % 360) - startDeg;
+    const span = Number.isFinite(delta) ? delta : remainder === 0 ? 360 : remainder;
+    const length = alignAngleSweep(0, span, counterClockwise ?? endAngleDeg < startAngleDeg).end;
     const radiusX = segment.kind === 'arc' ? segment.radius : segment.radiusX;
     const radiusY = segment.kind === 'arc' ? segment.radius : segment.radiusY;
     const rotationRad = segment.kind === 'ellipseArc' ? (segment.rotationDeg ?? 0) * DEG_TO_RAD : 0;
     const cosRotation = Math.cos(rotationRad);
     const sinRotation = Math.sin(rotationRad);
-    arcParameters = { sweep, radiusX, radiusY, cosRotation, sinRotation };
+    arcParameters = { startDeg, length, radiusX, radiusY, cosRotation, sinRotation };
     evaluatePoint = t =>
       evaluateArcPoint(
         segment.center,
         radiusX,
         radiusY,
-        (sweep.start + (sweep.end - sweep.start) * t) * DEG_TO_RAD,
+        (startDeg + length * t) * DEG_TO_RAD,
         cosRotation,
         sinRotation,
       );
@@ -576,19 +585,14 @@ const projectedCurveRange = (segment: CurveSegment, axis: Vector2): { min: numbe
       }
     }
   } else if (arcParameters !== undefined) {
-    const { sweep, radiusX, radiusY, cosRotation, sinRotation } = arcParameters;
-    const length = sweep.end - sweep.start;
+    const { startDeg, length, radiusX, radiusY, cosRotation, sinRotation } = arcParameters;
     if (length !== 0) {
       const x = radiusX * (axis[0] * cosRotation + axis[1] * sinRotation);
       const y = radiusY * (-axis[0] * sinRotation + axis[1] * cosRotation);
       const extreme = Math.atan2(y, x) * RAD_TO_DEG;
-      const low = Math.min(sweep.start, sweep.end);
-      const high = Math.max(sweep.start, sweep.end);
-
+      const direction = Math.sign(length);
       for (const angle of [extreme, extreme + 180]) {
-        const first = Math.ceil((low - angle) / 360);
-        const last = Math.floor((high - angle) / 360);
-        for (let turn = first; turn <= last; turn++) add((angle + turn * 360 - sweep.start) / length);
+        add(normalizeDegrees(direction * (angle - startDeg)) / Math.abs(length));
       }
     }
   }
@@ -649,7 +653,7 @@ export const curve = {
    * @remarks 复杂度：时间 O(n)，空间 O(1)，n 为有效采样数量
    */
   approximateLength: (segment: CurveSegment, options: CurveApproximationOptions = {}): number =>
-    createLengthMeasure(segment, clampSampleCount(options.sampleCount))(1),
+    createLengthMeasure(segment, normalizeIterationCount(options.sampleCount, DEFAULT_CURVE_SAMPLE_COUNT))(1),
   /**
    * 将沿曲线的距离反解为归一化参数 `t`
    * @description 与 `approximateLength` 使用一致的离散长度模型；传入 `totalLength` 时须与相同 `sampleCount` 匹配。当二分中点长度与目标距离之差不超过 `DEFAULT_EPSILON` 时提前返回
@@ -666,7 +670,7 @@ export const curve = {
   ): number => {
     if (distance <= DEFAULT_EPSILON) return 0;
 
-    const sampleCount = clampSampleCount(options.sampleCount);
+    const sampleCount = normalizeIterationCount(options.sampleCount, DEFAULT_CURVE_SAMPLE_COUNT);
     let measureLength: ((parameter: number) => number) | undefined;
     let totalLength = options.totalLength;
     if (totalLength === undefined) {
@@ -685,9 +689,10 @@ export const curve = {
     let lowerParameter = 0;
     let upperParameter = 1;
 
-    const bisectionSteps = Math.max(1, Math.floor(options.bisectionSteps ?? DEFAULT_CURVE_BISECTION_STEPS));
+    const bisectionSteps = normalizeIterationCount(options.bisectionSteps, DEFAULT_CURVE_BISECTION_STEPS);
     for (let index = 0; index < bisectionSteps; index += 1) {
       const middleParameter = (lowerParameter + upperParameter) / 2;
+      if (middleParameter === lowerParameter || middleParameter === upperParameter) return middleParameter;
       const middleLength = measureLength(middleParameter);
       if (Math.abs(middleLength - clampedDistance) <= DEFAULT_EPSILON) return middleParameter;
       if (middleLength < clampedDistance) {

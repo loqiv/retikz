@@ -2071,7 +2071,7 @@ export type CubicSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CurveApproximationOptions"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={110}>CurveApproximationOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CurveApproximationOptions"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={111}>CurveApproximationOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2079,9 +2079,9 @@ export type CubicSegment = {
 
 <ApiTable>
 
-| Member         | Type     | Default | Description                                                               |
-| -------------- | -------- | ------- | ------------------------------------------------------------------------- |
-| `sampleCount?` | `number` | `32`    | Number of uniform parameter samples for Bézier curves and elliptical arcs |
+| Member         | Type     | Default | Description                                                                                                                                                                                                                                                         |
+| -------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sampleCount?` | `number` | `32`    | Uniform parameter samples for Bézier curves and elliptical arcs. The count is rounded down and clamped to at least 1. If the rounded value is outside the safe integer range or nonfinite, the default applies. Each polyline measurement uses at least 4 segments. |
 
 </ApiTable>
 
@@ -2163,7 +2163,7 @@ export const curveMetrics = { prepare, distanceAt, parameterAt };
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CurveParameterAtDistanceOptions"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={118}>CurveParameterAtDistanceOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CurveParameterAtDistanceOptions"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={120}>CurveParameterAtDistanceOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2171,11 +2171,11 @@ export const curveMetrics = { prepare, distanceAt, parameterAt };
 
 <ApiTable>
 
-| Member            | Type     | Default | Description                                                                                 |
-| ----------------- | -------- | ------- | ------------------------------------------------------------------------------------------- |
-| `bisectionSteps?` | `number` | `32`    | Maximum number of bisection iterations for inverse evaluation                               |
-| `sampleCount?`    | `number` | `32`    | Number of uniform parameter samples for Bézier curves and elliptical arcs                   |
-| `totalLength?`    | `number` | —       | Full curve length computed with the same sampling budget; calculated on demand when omitted |
+| Member            | Type     | Default | Description                                                                                                                                                                                                                                                         |
+| ----------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bisectionSteps?` | `number` | `32`    | Maximum bisection iterations for inverse evaluation. The count is rounded down and clamped to at least 1. If the rounded value is outside the safe integer range or nonfinite, the default applies.                                                                 |
+| `sampleCount?`    | `number` | `32`    | Uniform parameter samples for Bézier curves and elliptical arcs. The count is rounded down and clamped to at least 1. If the rounded value is outside the safe integer range or nonfinite, the default applies. Each polyline measurement uses at least 4 segments. |
+| `totalLength?`    | `number` | —       | Full curve length computed with the same `sampleCount`. Calculated on demand when omitted.                                                                                                                                                                          |
 
 </ApiTable>
 

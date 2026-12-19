@@ -137,9 +137,10 @@ const translations: Readonly<Record<string, string>> = {
   '向量减法：`a - b`': 'Vector subtraction: `a - b`',
   矩形盒高度: 'Height of the rectangular bounds',
   矩形盒宽度: 'Width of the rectangular bounds',
-  二分反解最多执行次数: 'Maximum number of bisection iterations for inverse evaluation',
-  '已按同一采样预算计算的完整曲线长度，省略时即时计算':
-    'Full curve length computed with the same sampling budget; calculated on demand when omitted',
+  '二分反解的最大迭代次数。向下取整后至少为 1，非安全整数使用默认值':
+    'Maximum bisection iterations for inverse evaluation. The count is rounded down and clamped to at least 1. If the rounded value is outside the safe integer range or nonfinite, the default applies.',
+  '已按相同 `sampleCount` 计算好的完整曲线长度；省略时即时计算':
+    'Full curve length computed with the same `sampleCount`. Calculated on demand when omitted.',
   '沿本地 +x 的半轴长度': 'Semi-axis length along local +x',
   '沿本地 +y 的半轴长度': 'Semi-axis length along local +y',
   '射线方向，不要求单位化': 'Ray direction; normalization is not required',
@@ -182,7 +183,8 @@ const translations: Readonly<Record<string, string>> = {
   第二个控制点: 'Second control point',
   起点: 'Start point',
   终点: 'End point',
-  'Bezier 与椭圆弧使用的等参数采样数量': 'Number of uniform parameter samples for Bézier curves and elliptical arcs',
+  '贝塞尔曲线与椭圆弧的等参数折线采样数。向下取整后至少为 1，非安全整数使用默认值，每次折线测量至少分 4 段':
+    'Uniform parameter samples for Bézier curves and elliptical arcs. The count is rounded down and clamped to at least 1. If the rounded value is outside the safe integer range or nonfinite, the default applies. Each polyline measurement uses at least 4 segments.',
   参数位置对应的点: 'Point at the parameter position',
   '沿曲线前进方向的单位切线；零导数回退为 `[1, 0]`':
     'Unit tangent in the direction of travel; falls back to `[1, 0]` for a zero derivative',
@@ -219,7 +221,7 @@ const translations: Readonly<Record<string, string>> = {
   '一段三次贝塞尔：两控制点 + 终点（起点为上一段终点 / 首段为第一个 knot）':
     'One cubic Bézier segment: two control points and an endpoint (the start is the prior segment endpoint or the first knot)',
   曲线长度近似配置: 'Curve-length approximation configuration',
-  曲线距离到参数反解配置: 'Configuration for inverting curve distance to a parameter',
+  曲线距离到参数反解的配置: 'Configuration for inverting curve distance to a parameter',
   '可参数化、可切片的零依赖曲线段': 'Zero-dependency curve segment that can be parameterized and sliced',
   曲线参数采样结果: 'Curve parameter sampling result',
   '椭圆：中心 + 半轴 + 可选旋转': 'Ellipse: center, half-axes, and optional rotation',

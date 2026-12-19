@@ -324,6 +324,26 @@ describe('curve.slice', () => {
 });
 
 describe('curve.approximateLength 的等参数折线契约', () => {
+  it.each([
+    [0, 1],
+    [7.9, 7],
+  ])('计数 %s 在测长和距离反解中使用相同取整规则', (value, expected) => {
+    const segment: CurveSegment = { kind: 'quadraticBezier', from: [0, 0], control: [3, 9], to: [10, 0] };
+    expect(curve.approximateLength(segment, { sampleCount: value })).toBe(
+      curve.approximateLength(segment, { sampleCount: expected }),
+    );
+    expect(curve.parameterAtDistance(segment, 3, { bisectionSteps: value })).toBe(
+      curve.parameterAtDistance(segment, 3, { bisectionSteps: expected }),
+    );
+  });
+
+  it.each([NaN, Infinity, 2 ** 53])('不可安全递增的计数 %s 使用默认精度', count => {
+    const segment: CurveSegment = { kind: 'quadraticBezier', from: [0, 0], control: [3, 9], to: [10, 0] };
+    expect(curve.approximateLength(segment, { sampleCount: count })).toBe(curve.approximateLength(segment));
+    expect(curve.parameterAtDistance(segment, 3, { bisectionSteps: count })).toBe(
+      curve.parameterAtDistance(segment, 3),
+    );
+  });
   const segments: Array<CurveSegment> = [
     { kind: 'quadraticBezier', from: [-2, 1], control: [7, -5], to: [3, 9] },
     { kind: 'cubicBezier', from: [1, 2], control1: [-8, 3], control2: [6, -7], to: [12, 4] },
