@@ -16,7 +16,7 @@ export default defineConfig({
     reporters: [
       'verbose',
       new BenchmarkReporter({
-        title: 'Data 同步性能基准（工作区源码）',
+        title: 'Data 性能基准（工作区源码）',
         artifact: 'vite-source',
         dimensionLabels: ['模块', '操作与输入条件', '规模'],
         sourceDirectory: 'src',
@@ -25,6 +25,7 @@ export default defineConfig({
           'vitest.bench.config.ts',
           'package.json',
           '../../../config/vite/dev-plugin.ts',
+          '../../../scripts/benchmarks/scenario.ts',
           '../../../pnpm-lock.yaml',
         ],
         budgets: resolveDataBudget,

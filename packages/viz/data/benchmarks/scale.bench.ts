@@ -47,4 +47,21 @@ for (const count of rowCounts) {
       },
     };
   });
+
+  dataBench('scale', 'time/resolve/ISO字符串', 'rows=' + count, () => {
+    const base = Date.UTC(2026, 0, 1);
+    const values = Array.from({ length: count }, (_, i) =>
+      new Date(base + ((i * 7919) % count) * 60_000).toISOString(),
+    );
+    const context = { values };
+    const operation: IRDataScaleOperation = { type: 'time', range: [0, 100] };
+    return {
+      run: () => resolveScale(operation, context),
+      verify: scale => {
+        expect(scale.domain).toEqual([base, base + (count - 1) * 60_000]);
+        expect(scale.map(values[0])).toBeCloseTo(0, 6);
+        expect(scale.map(new Date(base + (count - 1) * 60_000).toISOString())).toBeCloseTo(100, 6);
+      },
+    };
+  });
 }
