@@ -1,6 +1,6 @@
 import { createGrid, gridDefinition } from '@retikz/standard/presentation';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
-import { embed, compileToScene, scene, renderToSvg } from '@retikz/vanilla';
+import { embed, compileToScene, normalizeScene, scene, renderToSvg } from '@retikz/vanilla';
 import { expect, it } from 'vitest';
 
 import {
@@ -8,10 +8,14 @@ import {
   blockHeader,
   blockSection,
   blockField,
+  classBlock,
   functionBlock,
+  instanceBlock,
   logicBlock,
   moduleBlock,
+  objectBlock,
   packageBlock,
+  typeBlock,
 } from '../src/block';
 
 it('从源槽位向展开后的不同路径转交运行时输入', () => {
@@ -233,4 +237,43 @@ it('packageBlock 与 moduleBlock 支持跨卡字段连线并渲染紫色后缀',
     expect(svg).toContain(text);
   }
   expect(compiled.primitives.at(-1)).toMatchObject({ type: 'path', commands: [{ kind: 'move' }, { kind: 'line' }] });
+});
+
+it('objectBlock / typeBlock / classBlock / instanceBlock 正常归一化、自动收集依赖并渲染默认颜色', () => {
+  const cases = [
+    {
+      input: objectBlock({ name: 'config', attributes: [{ name: 'debug', value: true }] }),
+      label: 'Object',
+      color: '#2563eb',
+      content: 'true',
+    },
+    {
+      input: typeBlock({ name: 'Result', definition: 'Ok | Err' }),
+      label: 'Type',
+      color: '#2563eb',
+      content: 'Ok | Err',
+    },
+    {
+      input: classBlock({ name: 'Store', templates: ['T'], attributes: [{ name: 'size', type: 'number' }] }),
+      label: 'Class',
+      color: '#15803d',
+      content: 'size',
+    },
+    {
+      input: instanceBlock({ name: 'store', className: 'Store', constructors: [{ params: ['cap'] }] }),
+      label: 'Instance',
+      color: '#15803d',
+      content: '(cap)',
+    },
+  ] as const;
+
+  for (const entry of cases) {
+    const source = scene({ children: [entry.input] });
+    const normalized = normalizeScene(source);
+    expect(normalized.ir.children).toHaveLength(1);
+    const svg = renderToSvg(compileToScene(source).scene);
+    expect(svg).toContain(entry.label);
+    expect(svg).toContain(entry.content);
+    expect(svg).toContain(entry.color);
+  }
 });
