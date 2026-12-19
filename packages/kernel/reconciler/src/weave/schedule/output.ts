@@ -172,13 +172,17 @@ export const assembleWeaveOutput = (run: WeaveExecutionRuntime, entry: WeaveEntr
   }
   for (const warning of outputDiagnostics) runtime.state.workspace.diagnosticCollector.collect(warning);
   assembleWeaveScopeOutput(
-    runtime,
-    rootExecutor.output,
-    scope.origin.own,
-    compiled,
-    childState,
-    { context: buildParentContext(run, scope.parent), state: result },
-    getOrCreateOwner(run, entry),
+    {
+      runtime,
+      output: rootExecutor.output,
+      frame: { context: buildParentContext(run, scope.parent), state: result },
+    },
+    {
+      own: scope.origin.own,
+      compiled,
+      children: childState,
+      owner: getOrCreateOwner(run, entry),
+    },
   );
   assembled.set(entry, result);
   return result;

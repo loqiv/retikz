@@ -12,14 +12,16 @@ import type {
 
 /** 只组装已完成 Scope 的绘制、边界和布局贡献，不解析、比较或执行其后代 */
 export const assembleWeaveScopeOutput = (
-  runtime: CompileRuntime,
-  output: TreeOutputState,
-  own: Omit<IRScope, 'children'>,
-  compiled: CompiledScope,
-  children: SubtreeCompileState,
-  frame: SubtreeCompileRuntime,
-  owner?: CompileOwnerKey,
+  env: { runtime: CompileRuntime; output: TreeOutputState; frame: SubtreeCompileRuntime },
+  scope: {
+    own: Omit<IRScope, 'children'>;
+    compiled: CompiledScope;
+    children: SubtreeCompileState;
+    owner?: CompileOwnerKey;
+  },
 ): void => {
+  const { runtime, output, frame } = env;
+  const { own, compiled, children, owner } = scope;
   const transforms = compiled.layout.overall.transforms;
   const paintOnly = frame.context.paintOnly || own.paintOnly;
   const clipRef = emitScopeGroup(runtime, output, compiled, {

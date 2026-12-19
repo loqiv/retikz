@@ -334,11 +334,12 @@ export class CompileElementExecutor {
               this.compilePreparedChild(preparedChild, preparedFrame, preparedSite),
             compileScopeChild: (ir, scopeIndex, scopeFrame, options) =>
               visitScope(
-                this.runtime,
-                this.output,
-                { compileChildren: this.compileChildren.bind(this) },
-                ir,
-                scopeIndex,
+                {
+                  runtime: this.runtime,
+                  output: this.output,
+                  host: { compileChildren: this.compileChildren.bind(this) },
+                },
+                { ir, index: scopeIndex },
                 scopeFrame,
                 {
                   ...options,
@@ -368,13 +369,14 @@ export class CompileElementExecutor {
         break;
       case 'scope':
         visitScope(
-          this.runtime,
-          this.output,
           {
-            compileChildren: this.compileChildren.bind(this),
+            runtime: this.runtime,
+            output: this.output,
+            host: {
+              compileChildren: this.compileChildren.bind(this),
+            },
           },
-          child,
-          site.index,
+          { ir: child, index: site.index },
           frame,
           {
             captureScopeTargets: this.options.captureScopeTargets,

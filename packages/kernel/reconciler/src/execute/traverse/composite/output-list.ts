@@ -216,11 +216,14 @@ type Placement = Extract<CompositeOutputPatch, { kind: 'move' }>['to'];
 export const applyOutputPatches = (
   previous: CompositeOutputList,
   patches: ReadonlyArray<CompositeOutputPatch>,
-  capture: (child: CompositeOutputChild) => Declaration,
-  fail: Fail,
-  checkOwner: (id: string) => void,
-  guardNested: (item: Declaration, id: string) => void,
+  handlers: {
+    capture: (child: CompositeOutputChild) => Declaration;
+    fail: Fail;
+    checkOwner: (id: string) => void;
+    guardNested: (item: Declaration, id: string) => void;
+  },
 ): CompositeOutputList => {
+  const { capture, fail, checkOwner, guardNested } = handlers;
   let root = previous;
   const owned = new WeakSet<object>();
   const writable = <T>(array: Array<T>): Array<T> => {

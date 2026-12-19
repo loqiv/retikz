@@ -100,13 +100,11 @@ export const commitCompositeReplay = (
     execution.runtime.state.execution.provenanceTracker?.materializePrimitives(drawing) ?? drawing;
   if (semanticOwner !== undefined && execution.runtime.state.execution.provenanceTracker !== undefined) {
     if (transaction.provenance === undefined) throw createExecutionInvariantError('Missing replay provenance');
-    execution.runtime.state.execution.provenanceTracker.importProvenance(
-      transaction.provenance,
-      replayedPrimitives,
-      semanticOwner,
-      outputIndex,
-      execution.runtime.state.execution.namespaceStack.identity,
-    );
+    execution.runtime.state.execution.provenanceTracker.importProvenance(transaction.provenance, replayedPrimitives, {
+      parent: semanticOwner,
+      index: outputIndex,
+      targetNamespace: execution.runtime.state.execution.namespaceStack.identity,
+    });
   }
 
   // 用 group 外壳应用放置变换和裁剪，复用内部图元并准备本次输出贡献

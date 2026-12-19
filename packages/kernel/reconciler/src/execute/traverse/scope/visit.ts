@@ -76,14 +76,13 @@ const registerScopeLayoutPlaceholder = (
 
 /** 编排单个 scope 子树，处理命名空间、局部输出容器、延迟 path 和 scope group 输出 */
 export const prepareScopeExecution = (
-  runtime: CompileRuntime,
-  output: TreeOutputState,
-  host: ScopeVisitHost,
-  ir: IRScope,
-  index: number,
+  env: { runtime: CompileRuntime; output: TreeOutputState; host: ScopeVisitHost },
+  target: { ir: IRScope; index: number },
   frame: SubtreeCompileRuntime,
   options: ScopeExecutionOptions = {},
 ): ScopeExecutionSteps => {
+  const { runtime, output, host } = env;
+  const { ir, index } = target;
   const {
     captureScopeTargets,
     compositeDepth = 0,
@@ -116,7 +115,12 @@ export const prepareScopeExecution = (
   const canon =
     resolvedScope ??
     (generatedOccurrence &&
-      output.compositeDispatcher?.resolveScope(runtime, generatedOccurrence, ir, irPath, frame.context, themePath)) ??
+      output.compositeDispatcher?.resolveScope(
+        runtime,
+        { occurrence: generatedOccurrence, ir, path: irPath },
+        frame.context,
+        themePath,
+      )) ??
     resolveScope(ir, {
       nodeDistance: runtime.context.layout.nodeDistance,
       parent: inheritedStyle,
@@ -365,25 +369,27 @@ export const prepareScopeExecution = (
 
 /** 完整构建按语义顺序执行 Scope，增量更新将实际阶段操作交给驱动 */
 const compileScopeTree = (
-  runtime: CompileRuntime,
-  output: TreeOutputState,
-  host: ScopeVisitHost,
-  ir: IRScope,
-  index: number,
+  env: { runtime: CompileRuntime; output: TreeOutputState; host: ScopeVisitHost },
+  target: { ir: IRScope; index: number },
   frame: SubtreeCompileRuntime,
   options: ScopeExecutionOptions = {},
 ): void => {
+  const { runtime, output } = env;
+  const { ir } = target;
   const occurrence = options.generatedOccurrence;
   const warnings = runtime.state.workspace.diagnosticCollector.warnings;
   const start = warnings.length;
-  const steps = prepareScopeExecution(runtime, output, host, ir, index, frame, options);
+  const steps = prepareScopeExecution(env, target, frame, options);
   try {
     steps.children();
     const layoutOnly = runtime.context.layoutOnly !== undefined;
     // 子项已处理，此处复用的是 Scope 自身的编译阶段，而非整块输出
     const compiled =
       (!layoutOnly && occurrence
-        ? output.compositeDispatcher?.compileScope(runtime, occurrence, ir, frame.context, steps, warnings.slice(start))
+        ? output.compositeDispatcher?.compileScope(runtime, { occurrence, ir }, frame.context, {
+            steps,
+            diagnostics: warnings.slice(start),
+          })
         : undefined) ??
       compileScope(steps.canon, steps.compileContext, {
         layout: { preparation: steps.preparation, envelope: steps.unusedEnvelope },
@@ -399,14 +405,13 @@ const compileScopeTree = (
 
 /** 仅对输出阶段独立、已闭合的基础子树尝试整块复用 */
 export const visitScope = (
-  runtime: CompileRuntime,
-  output: TreeOutputState,
-  host: ScopeVisitHost,
-  ir: IRScope,
-  index: number,
+  env: { runtime: CompileRuntime; output: TreeOutputState; host: ScopeVisitHost },
+  target: { ir: IRScope; index: number },
   frame: SubtreeCompileRuntime,
   options: ScopeExecutionOptions = {},
 ): void => {
+  const { runtime, output } = env;
+  const { ir } = target;
   const occurrence = options.generatedOccurrence;
   const dispatcher = output.compositeDispatcher;
   const tracker = runtime.state.execution.provenanceTracker;
@@ -417,7 +422,7 @@ export const visitScope = (
     options.captureScopeTargets ||
     (tracker !== undefined && !tracker[sceneOutputCapture]?.capture)
   ) {
-    compileScopeTree(runtime, output, host, ir, index, frame, options);
+    compileScopeTree(env, target, frame, options);
     return;
   }
   const blockStage =
@@ -426,10 +431,16 @@ export const visitScope = (
       ? { input: [ir], layouts: [] }
       : undefined);
   if (!blockStage) {
-    compileScopeTree(runtime, output, host, ir, index, frame, options);
+    compileScopeTree(env, target, frame, options);
     return;
   }
-  dispatcher.block(runtime, output, frame, occurrence, blockStage.input, blockStage.layouts, local =>
-    compileScopeTree(runtime, output, host, ir, index, local, options),
-  );
+  dispatcher.block({
+    runtime,
+    output,
+    frame,
+    occurrence,
+    input: blockStage.input,
+    layouts: blockStage.layouts,
+    compile: local => compileScopeTree(env, target, local, options),
+  });
 };

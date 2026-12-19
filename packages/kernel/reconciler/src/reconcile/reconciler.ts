@@ -112,7 +112,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
         revision: this.nextRevision(),
         compilation,
       };
-      const published = this.publish(candidate, weave, undefined, options, message, deferred);
+      const published = this.publish(candidate, weave, { options, output: message, deferred });
       this.options = options;
       this.reportTrace(phase, 'full', traceUnit, visited);
       return published;
@@ -147,11 +147,9 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
         this.execution.updateStrategy === ReconcilerUpdateStrategy.Full,
         this.execution.target ? this.nextRevision() : undefined,
       );
-      const published = this.publish(
-        { revision: this.nextRevision(), compilation: prepared.compilation },
-        this.weave,
+      const published = this.publish({ revision: this.nextRevision(), compilation: prepared.compilation }, this.weave, {
         prepared,
-      );
+      });
       this.reportTrace(
         ReconcilerLifecyclePhase.Update,
         this.execution.updateStrategy === ReconcilerUpdateStrategy.Full ? 'full' : 'incremental',
@@ -257,11 +255,14 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
   private publish(
     candidate: ReconcilerResult<TComposite>,
     weave: WeaveManager<TComposite> | undefined,
-    prepared?: WeavePreparedUpdate<TComposite>,
-    options = this.options,
-    output = prepared?.message,
-    deferred?: DeferredPreparation,
+    commitOptions: {
+      prepared?: WeavePreparedUpdate<TComposite>;
+      options?: CompileOptions<TComposite>;
+      output?: SceneCommit;
+      deferred?: DeferredPreparation;
+    } = {},
   ): ReconcilerResult<TComposite> {
+    const { prepared, options = this.options, output = prepared?.message, deferred } = commitOptions;
     let target: ReconcilerPreparedCommit | undefined;
     try {
       if (this.execution.target !== undefined) {

@@ -369,12 +369,8 @@ export const createCompositeCallbackContext = (
         getOrCreateLayoutFact: (key, inputs, create) => {
           check();
           return instance.getOrCreateFact(
-            key,
-            inputs,
-            create,
-            inheritance,
-            queries!.getEvidence(),
-            probeContext.checkWarning,
+            { key, inputs, create },
+            { inheritance, evidence: queries!.getEvidence(), warn: probeContext.checkWarning },
           );
         },
         raise: failure => {

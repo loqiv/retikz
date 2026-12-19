@@ -288,19 +288,20 @@ const executeOutputPhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): void
     writeContribution(
       entry,
       captureWeaveContribution(
-        execution.runtime,
-        execution.executor.output,
-        execution.frame.state,
-        execution.bindings,
-        entry.type === 'composite'
-          ? {
-              paints: runtime.state.workspace.paintRegistry.getResources(),
-              clips: runtime.state.workspace.clipRegistry.getResources(),
-            }
-          : (transaction.readState(entry).compile?.resources ?? { paints: [], clips: [] }),
-        { sourcePath: path, expansionPath: [] },
-        entry.type !== 'composite',
-        execution.semanticOwner,
+        { runtime: execution.runtime, output: execution.executor.output, state: execution.frame.state },
+        {
+          bindings: execution.bindings,
+          resources:
+            entry.type === 'composite'
+              ? {
+                  paints: runtime.state.workspace.paintRegistry.getResources(),
+                  clips: runtime.state.workspace.clipRegistry.getResources(),
+                }
+              : (transaction.readState(entry).compile?.resources ?? { paints: [], clips: [] }),
+          occurrence: { sourcePath: path, expansionPath: [] },
+          isLeaf: entry.type !== 'composite',
+          semanticOwner: execution.semanticOwner,
+        },
       ),
       execution.reads ?? transaction.readState(entry).referenceReads,
     );
