@@ -12,7 +12,7 @@ import {
 } from '../../../../resolve';
 import { snapshotScenePrimitives } from '../../../_shared';
 import type { PaintRegistry, RegisterPaint } from '../../../resource';
-import { findCanonicalImporter } from '../../../resource/registration';
+import { findCanonicalImporter } from '../../../resource';
 import { materializeMarkerPrimitive } from '../../../scene';
 import type { MarkerPlacementContext } from '../../../scene';
 
