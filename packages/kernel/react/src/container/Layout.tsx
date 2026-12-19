@@ -325,7 +325,7 @@ export const Layout: FC<LayoutProps> = props => {
       } else {
         const priorConfig = previous.config.current;
         previous.config.current = renderConfig;
-        let preflightFailure: { cause: unknown } | undefined;
+        let enteredRuntime = false;
         try {
           const normalized =
             previous.preparedScene === prepared.scene
@@ -333,15 +333,11 @@ export const Layout: FC<LayoutProps> = props => {
               : prepared.isInput
                 ? normalizeScene(prepared.scene)
                 : { ir: prepared.scene, contributions: [] };
-          if (sameInput) previous.runtime.updateTarget();
-          else {
-            let boundCompile: ProcessOptions['compile'];
-            try {
-              boundCompile = rebindRootCompositeInputs(ir, normalized.ir, options.compile);
-            } catch (cause) {
-              preflightFailure = { cause };
-              throw cause;
-            }
+          if (sameInput) {
+            enteredRuntime = true;
+            previous.runtime.updateTarget();
+          } else {
+            const boundCompile = rebindRootCompositeInputs(ir, normalized.ir, options.compile);
             const batch =
               options.reconciler?.mode === 'incremental' &&
               !options.compile?.compositeInputs &&
@@ -356,13 +352,21 @@ export const Layout: FC<LayoutProps> = props => {
                     normalized.runtimeInputs,
                   )
                 : undefined;
-            if (batch === undefined)
-              previous.runtime.replace(
+            if (batch === undefined) {
+              const boundOptions = bindInputCompileOptions(
                 normalized.ir,
-                bindInputCompileOptions(normalized.ir, prepared.isInput ? normalized : undefined, boundCompile),
+                prepared.isInput ? normalized : undefined,
+                boundCompile,
               );
-            else if (batch.patched.length) previous.runtime.update(batch);
-            else if (priorConfig !== renderConfig) previous.runtime.updateTarget();
+              enteredRuntime = true;
+              previous.runtime.replace(normalized.ir, boundOptions);
+            } else if (batch.patched.length) {
+              enteredRuntime = true;
+              previous.runtime.update(batch);
+            } else if (priorConfig !== renderConfig) {
+              enteredRuntime = true;
+              previous.runtime.updateTarget();
+            }
           }
           activeSessionRef.current = {
             ...previous,
@@ -371,11 +375,10 @@ export const Layout: FC<LayoutProps> = props => {
             options,
             failedInput: undefined,
           };
-        } catch {
+        } catch (cause) {
           previous.config.current = priorConfig;
           previous.failedInput = { ir, preparedScene: prepared.scene, compile: options.compile };
-          if (preflightFailure !== undefined && onDiagnostic)
-            deliverDiagnostic(onDiagnostic, toReactDiagnostic(preflightFailure.cause));
+          if (!enteredRuntime && onDiagnostic) deliverDiagnostic(onDiagnostic, toReactDiagnostic(cause));
           // Vanilla 保留最后一次成功结果，失败不发布新帧
         }
       }

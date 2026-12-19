@@ -38,14 +38,14 @@ Switch the backend with one prop — same JSX, same IR:
 <Layout renderer="canvas">{/* ... */}</Layout>
 ```
 
-`ThemeProvider` supplies an ambient sparse Core Theme and optional `themeDefinitions` definitions to
-descendant Layouts. Omitting `style` selects the package baseline; applications inject named
-style names through `defineTheme` and the matching owner-local definitions they consume.
+`ThemeProvider` supplies an ambient sparse Core Theme and optional `themeDefinitions` to
+descendant Layouts. Omitting `theme` (or `theme.name`) selects the package baseline; applications inject named
+themes through `defineTheme` and consume their semantic / categorical tokens in styles or domain components.
 
 ## Exports
 
 - Kernel: `Layout` / `ThemeProvider` / `Node` / `Path` / `Step` / `Text` / `Coordinate` / `Scope`
-- Sugar: `Draw` and the shape components (`Circle` / `Rectangle` / …)
+- Sugar: `Draw` (for shapes such as circles or rectangles, use `<Node shape="circle" />` / `<Node shape="rectangle" />`)
 - Render an existing IR scene directly with `<Layout ir={ir} />`.
 - Core grammar vocabulary and extension definitions stay owned by `@retikz/core`; import them from that package when needed
 
