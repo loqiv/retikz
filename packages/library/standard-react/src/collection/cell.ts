@@ -1,10 +1,12 @@
 import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { convertReactToInputScene } from '@retikz/react';
+import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard';
 import type { InputCell } from '@retikz/standard-vanilla/collection';
 import type { IRCell, IRArrayCell } from '@retikz/standard/collection';
-import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard/collection';
 import type { FC, ReactElement, ReactNode } from 'react';
-import { Children, Fragment, isValidElement } from 'react';
+import { isValidElement } from 'react';
+
+import { visitReactChildren } from '../react-children';
 
 type CellLayoutSource = IRArrayCell['layout'];
 
@@ -23,15 +25,28 @@ export type CollectionCellItem<TLayout extends CellLayoutSource = IRCell['layout
   content?: string;
 };
 
-/** 只替换线性集合的 items 分支，数据与骨架分支沿用 Vanilla 的互斥字段，并将底层 `key` 统一映射为 `itemKey` */
+/**
+ * 线性集合组件（`Array`、`Queue`、`Stack`）共用的属性配置类型
+ * @description 支持通过 `items`、`children` 标记组件、`data` 或 `skeleton` 声明单元格内容，并将底层 `key` 统一映射为 `itemKey`
+ * @template TInput 对应的 Vanilla 线性集合输入类型
+ * @template TLayout 单元格允许的布局覆盖类型，默认沿用 `IRCell['layout']`
+ */
 export type LinearCollectionProps<TInput, TLayout extends CellLayoutSource = IRCell['layout']> = TInput extends {
   items: Array<unknown>;
 }
   ? Omit<TInput, 'items' | 'key'> &
       ReactItemKeyProps &
       (
-        | { items: Array<string | CollectionCellItem<TLayout>>; children?: never }
-        | { items?: never; children?: ReactNode }
+        | {
+            /** 按顺序声明的单元格内容数组，与 `children`、`data`、`skeleton` 互斥 */
+            items: Array<string | CollectionCellItem<TLayout>>;
+            children?: never;
+          }
+        | {
+            items?: never;
+            /** 由对应集合单元格标记组件构成的 JSX 子节点，与 `items`、`data`、`skeleton` 互斥 */
+            children?: ReactNode;
+          }
       )
   : Omit<TInput, 'key'> & ReactItemKeyProps & { children?: never };
 
@@ -78,11 +93,8 @@ export const invalidCellAuthoring = (message: string): never => {
 /** 递归展开 `Fragment`（忽略空节点与布尔值）并收集直属标记组件属性；遇到非法子节点时抛出 `AuthoringInvalid` 错误 */
 export const collectCellMarkers = <T extends object>(children: ReactNode, marker: FC<T>, label: string): Array<T> => {
   const result: Array<T> = [];
-  Children.forEach(children, child => {
-    if (child === null || child === undefined || typeof child === 'boolean') return;
-    if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) {
-      result.push(...collectCellMarkers(child.props.children, marker, label));
-    } else if (isValidElement(child) && child.type === marker) {
+  visitReactChildren(children, child => {
+    if (isValidElement(child) && child.type === marker) {
       result.push((child as ReactElement<T>).props);
     } else {
       invalidCellAuthoring(`${label} accepts only its direct marker children.`);

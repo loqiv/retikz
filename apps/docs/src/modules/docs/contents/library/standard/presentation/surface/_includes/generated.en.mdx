@@ -55,10 +55,10 @@ The remaining members are inherited from `IRSurface`, with `'namespace'`, `'type
 
 <ApiTable>
 
-| Member  | Type                | Default | Description                                                                                              |
-| ------- | ------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
-| `child` | `InputSurfaceChild` | —       | The only child. Scene normalization expands it and collects its compile dependencies and runtime inputs. |
-| `id?`   | `string`            | —       | Optional embed ID, persisted on the generated panel and underlying scope                                 |
+| Member  | Type         | Default | Description                                                                                              |
+| ------- | ------------ | ------- | -------------------------------------------------------------------------------------------------------- |
+| `child` | `InputChild` | —       | The only child. Scene normalization expands it and collects its compile dependencies and runtime inputs. |
+| `id?`   | `string`     | —       | Optional embed ID, persisted on the generated panel and underlying scope                                 |
 
 </ApiTable>
 
@@ -69,7 +69,7 @@ The remaining members are inherited from `IRSurface`, with `'namespace'`, `'type
 ```ts
 export type InputSurface = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'id'> & {
   id?: string;
-  child: InputSurfaceChild;
+  child: InputChild;
 };
 ```
 
@@ -77,13 +77,7 @@ export type InputSurface = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'id'
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputSurfaceChild"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={16}>InputSurfaceChild</ApiSourceLink>
-
-```ts
-export type InputSurfaceChild = InputChild;
-```
-
-#### <ApiSourceLink label={"surfaceInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={78}>surfaceInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"surfaceInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={58}>surfaceInputEmbedAdapter</ApiSourceLink>
 
 Normalizes the single child during normalizeScene, generates the composite and collects dependencies and runtime inputs.
 
@@ -93,7 +87,7 @@ export declare const surfaceInputEmbedAdapter: InputEmbedAdapter<InputSurface>;
 
 **Execution and supporting contracts**
 
-#### <ApiSourceLink label={"surface"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={103}>surface</ApiSourceLink>
+#### <ApiSourceLink label={"surface"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={83}>surface</ApiSourceLink>
 
 The embed is expanded by surfaceInputEmbedAdapter during scene normalization.
 
@@ -116,35 +110,6 @@ The embed is expanded by surfaceInputEmbedAdapter during scene normalization.
 
 ```ts
 export declare const surface: (input: InputSurface) => InputEmbed<InputSurface>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"surfaceChild"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={35}>surfaceChild</ApiSourceLink>
-
-Use this identity function to type-check the child separately from the panel configuration.
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable variant="parameters">
-
-| Category   | Name    | Type / signature    | Description                  |
-| ---------- | ------- | ------------------- | ---------------------------- |
-| Parameters | `child` | `InputSurfaceChild` | Vanilla content to wrap      |
-| Returns    | —       | `InputSurfaceChild` | The original child reference |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export declare const surfaceChild: (child: InputSurfaceChild) => InputSurfaceChild;
 ```
 
 </DocTab>

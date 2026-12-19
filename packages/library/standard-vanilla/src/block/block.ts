@@ -2,10 +2,10 @@ import type { IRChild } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 import type { PropertyPath } from '@retikz/foundation';
 import { flexLayoutProvider, gridLayoutProvider } from '@retikz/layout';
-import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
+import { RetikzStandardError, RetikzStandardErrorCode, STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import { blockProviders, createBlockPart, createBlockBuilders, mapBlockChildren } from '@retikz/standard/block';
 import type { BlockPart } from '@retikz/standard/block';
-import { RetikzStandardError, RetikzStandardErrorCode, surfaceProvider } from '@retikz/standard/presentation';
+import { surfaceProvider } from '@retikz/standard/presentation';
 import { embed } from '@retikz/vanilla';
 import type { InputChild, InputEmbedAdapter } from '@retikz/vanilla';
 

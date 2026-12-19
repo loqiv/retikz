@@ -1,19 +1,11 @@
 import { pathClipProvider } from '@retikz/extension';
-import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
+import { RetikzStandardError, RetikzStandardErrorCode, STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRSurface } from '@retikz/standard/presentation';
-import {
-  createSurface,
-  RetikzStandardError,
-  RetikzStandardErrorCode,
-  surfaceProvider,
-} from '@retikz/standard/presentation';
+import { createSurface, surfaceProvider } from '@retikz/standard/presentation';
 import { embed } from '@retikz/vanilla';
 import type { InputChild, InputEmbed, InputEmbedAdapter, EmbedChildrenNormalizationResult } from '@retikz/vanilla';
 
 import { STANDARD_SURFACE_EMBED_KIND } from '../constants';
-
-/** 承托面板唯一子内容的输入类型，接受任意可参与 Vanilla 场景归一化的子节点 */
-export type InputSurfaceChild = InputChild;
 
 /**
  * 在 Vanilla 场景中创建承托面板的输入配置
@@ -23,16 +15,8 @@ export type InputSurface = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'id'
   /** 可选的显式标识，既用作嵌入对象标识，也会持久化到生成的承托面板复合节点与底层作用域上 */
   id?: string;
   /** 承托面板包裹的唯一子内容，在场景归一化阶段展开并自动收集其编译依赖与运行时输入 */
-  child: InputSurfaceChild;
+  child: InputChild;
 };
-
-/**
- * 标注并原样返回承托面板的唯一子内容输入
- * @description 该函数在运行时直接透传传入的子节点，便于在配置对象外独立声明并借助类型检查约束承托面板的唯一子内容
- * @param child 将由承托面板包裹的 Vanilla 子内容
- * @returns 与参数相同的子内容引用
- */
-export const surfaceChild = (child: InputSurfaceChild): InputSurfaceChild => child;
 
 /** 将已归一化的唯一子内容组装为承托面板嵌入下沉结果并重映射运行时输入路径；子节点数不为 `1` 时抛出 `AuthoringInvalid` 错误 */
 const createSurfaceContribution = (props: InputSurface, normalized: EmbedChildrenNormalizationResult) => {

@@ -11,7 +11,7 @@ import { CellSchema, CellDefaultSchema } from '../_cell/schema';
 import type { IRCell } from '../_cell/schema';
 
 /** 键值映射全局单元格默认配置的校验 schema，支持设置所有单元格共享的默认样式与布局，并分别针对键列与值列覆盖默认值 */
-export const MapCellDefaultSchema = CellDefaultSchema.extend({
+const MapCellDefaultSchema = CellDefaultSchema.extend({
   key: CellDefaultSchema.optional().describe('Key cell defaults overriding shared cell fields.'),
   value: CellDefaultSchema.optional().describe('Value cell defaults overriding shared cell fields.'),
 }).describe('Shared cell defaults with key and value role overrides.');
@@ -22,13 +22,13 @@ export const MapLayoutSchema = strictObject({
 }).describe('Map two-column spacing.');
 
 /** 键值映射单条展示记录的校验 schema，由键单元格与值单元格组成，允许不同条目使用相同的展示键文本 */
-export const MapEntrySchema = strictObject({
+const MapEntrySchema = strictObject({
   key: union([string(), CellSchema]).describe('Text or drawable content for the key cell.'),
   value: union([string(), CellSchema]).describe('Text or drawable content for the value cell.'),
 }).describe('One key/value display pair; displayed keys may repeat.');
 
 /** 键值映射示意骨架的校验 schema，仅按顺序声明键侧纯文本标签，对应的值单元格保持空内容 */
-export const MapSkeletonSchema = strictObject({
+const MapSkeletonSchema = strictObject({
   keys: array(string()).describe(
     'Ordered plain-text keys; repeated and empty keys are allowed. Values have no content.',
   ),

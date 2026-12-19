@@ -1,3 +1,3 @@
 export * from './composite';
-export * from './pipeline';
+export { lowerGrid } from './pipeline';
 export * from './schema';

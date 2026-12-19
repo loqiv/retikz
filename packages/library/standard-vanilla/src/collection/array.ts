@@ -10,7 +10,10 @@ import type { InputCell } from './cell';
 import { createCellCollector, resolveDataCellDependencies } from './cell';
 
 type InputArrayFrom<TSource> = TSource extends { items: Array<unknown> }
-  ? Omit<TSource, 'namespace' | 'type' | 'items'> & { items: Array<string | InputCell<IRArrayCell>> }
+  ? Omit<TSource, 'namespace' | 'type' | 'items'> & {
+      /** 显式单元格序列，支持纯文本或嵌入 Vanilla 绘制节点的单元格配置 */
+      items: Array<string | InputCell<IRArrayCell>>;
+    }
   : Omit<TSource, 'namespace' | 'type'>;
 
 /**

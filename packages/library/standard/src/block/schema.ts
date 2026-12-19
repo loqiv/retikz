@@ -16,7 +16,7 @@ import {
   union,
   enum as zodEnum,
 } from 'zod';
-import type { ZodType, infer as ZodInfer, input as ZodInput } from 'zod';
+import type { ZodType, input as ZodInput } from 'zod';
 
 import { STANDARD_NAMESPACE, StandardType } from '../_shared';
 import { SurfaceSchema } from '../presentation';
@@ -161,9 +161,6 @@ type FlexOptions = Omit<IRFlexLayout, 'type' | 'namespace' | 'children'>;
 
 /** Block 主标题、辅助说明及字段单元格共用的文本节点配置，继承 Core `IRNode`（不含 `type`）并要求提供 `text` */
 export type BlockTextOptions = WithRequiredProperties<Omit<IRNode, 'type'>, 'text'>;
-
-/** `blockField` 中标签与值的排版方向：`'row'` 表示左右双列，`'column'` 表示上下堆叠 */
-export type BlockFieldDirection = NonNullable<ZodInfer<typeof BlockFieldDirectionSchema>>;
 
 /**
  * Block 各结构容器共用的表面外观、弹性布局与子项配置
