@@ -22,6 +22,8 @@ description: 配置 @retikz/react 的 Layout 宿主容器、Theme / Renderer / A
 | `onCompileResult` | `(result: CompileResult) => void`                       | 客户端成功提交后触发，交付 `CompileResult`（含 `scene`，仅开启 `shouldCaptureArtifacts` 时含 `artifacts`），不在 SSR 期间调用 |
 | `onDiagnostic`    | `(diagnostic: ReconcilerDiagnostic) => void`            | 客户端挂载或每次更新后，读出并清空本次新产生的结构化诊断并逐条交付（不会跨次重复上报）                                        |
 
+传入 `ir` 和 `compile.compositeInputs` 时，用原始 `ir` 创建绑定。`<Layout>` 会在叠加主题、视框或动画后保留各复合组件的输入路径。切换到另一份结构不同的 `ir` 时，请为新场景重新创建绑定。根配置覆盖时，绑定与原场景不匹配会使首帧编译抛错。若发生在同一宿主的后续更新中，组件会保留旧帧，并通过 `onDiagnostic` 报告错误。
+
 ### 资源前缀 `idPrefix`
 
 SVG 渲染会为渐变、图案、阴影、箭头与裁剪生成 `<defs>` 引用 ID。`<Layout>` 默认基于 React `useId()` 去掉非字母数字字符作为 `idPrefix`，因此同页并排渲染多个 `<Layout>` 不会发生 ID 冲突；需要稳定可预测的前缀（例如配合 SSR 或自动化快照）时，直接传显式 `idPrefix`。

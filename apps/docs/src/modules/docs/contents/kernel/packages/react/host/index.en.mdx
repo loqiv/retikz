@@ -22,6 +22,8 @@ While [JSX Authoring](/kernel/packages/react/authoring) covers how to declare pr
 | `onCompileResult` | `(result: CompileResult) => void`                       | Fires after a client commit with `CompileResult` (`scene`, plus `artifacts` only when `shouldCaptureArtifacts: true`); never called during SSR |
 | `onDiagnostic`    | `(diagnostic: ReconcilerDiagnostic) => void`            | Drains and forwards each newly recorded structured diagnostic after client mount or update without repeating earlier ones                      |
 
+When passing `ir` and `compile.compositeInputs`, create the bindings from the original `ir`. `<Layout>` preserves each composite input path when applying a theme, view box, or animations. Create new bindings when switching to a structurally different `ir`. With root overrides, a binding that does not match the original scene throws during initial compilation. On later updates to the same host, the component keeps the previous frame and reports the error through `onDiagnostic`.
+
 ### Resource prefix (`idPrefix`)
 
 SVG rendering emits `<defs>` IDs for gradients, patterns, shadows, arrows, and clip paths. By default, `<Layout>` strips non-alphanumeric characters from React's `useId()` to generate `idPrefix`, preventing collisions across multiple `<Layout>` instances on the same page. Pass an explicit `idPrefix` when you need deterministic IDs (for example in snapshot tests or SSR pairing).

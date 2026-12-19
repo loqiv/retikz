@@ -1,5 +1,6 @@
+import { createCompositeInputBindings, resolveCompositeInputScope, safeThrownDetail } from '@retikz/core';
 import type { IRScene, CompositeArtifact } from '@retikz/core';
-import { isObjectPropertiesEqual } from '@retikz/foundation';
+import { isObjectPropertiesEqual, RetikzError } from '@retikz/foundation';
 import type { CompileResult, ReconcilerDiagnostic } from '@retikz/reconciler';
 import type { AnimationControls } from '@retikz/render/animation';
 import type { InputRendererFactory, InputRenderRuntimeConfig, RenderTarget } from '@retikz/render/runtime';
@@ -12,13 +13,14 @@ import type {
   SceneOptions,
   SceneViewOptions,
 } from '@retikz/vanilla';
-import { bindInputCompileOptions, isInputScene, normalizeScene, SceneRuntime, compileToScene } from '@retikz/vanilla';
+import { bindInputCompileOptions, normalizeScene, SceneRuntime, compileToScene } from '@retikz/vanilla';
 import { createDomRenderTarget } from '@retikz/vanilla/dom';
 import type { CSSProperties, FC, ReactNode, Ref } from 'react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import type { ScopeStyleProps } from '../components';
 import { Scope } from '../components';
+import { RetikzReactErrorCode } from '../error';
 import { KernelDisplayName } from '../shared';
 import {
   mergeThemeDefinitions,
@@ -32,6 +34,42 @@ import { convertReactToInputSceneWithHandlers } from './convert';
 import { buildElementBatch } from './element-batch';
 import { EMPTY_HYDRATION_HANDLERS } from './hydration';
 import { LayoutOutput } from './render/LayoutOutput';
+
+const deliverDiagnostic = (report: NonNullable<LayoutProps['onDiagnostic']>, diagnostic: ReconcilerDiagnostic) => {
+  try {
+    report(diagnostic);
+  } catch (cause) {
+    if (__DEV__) console.warn('[retikz] <Layout> onDiagnostic callback failed', cause);
+  }
+};
+
+const toReactDiagnostic = (cause: unknown): ReconcilerDiagnostic => {
+  let code: string = RetikzReactErrorCode.Kernel;
+  try {
+    if (cause instanceof RetikzError) code = cause.code;
+  } catch {
+    // 异常对象可能拒绝读取原型或错误码
+  }
+  return {
+    code,
+    phase: 'normalize',
+    owner: 'kernel/react',
+    severity: 'error',
+    message: safeThrownDetail(cause),
+    cause,
+  };
+};
+
+/** 根覆盖不改变子路径，先校验作者输入来源，再将相同路径绑定到本帧 IR */
+const rebindRootCompositeInputs = (
+  source: IRScene | undefined,
+  target: IRScene,
+  compile: ProcessOptions['compile'],
+): ProcessOptions['compile'] => {
+  if (!source || source === target || !compile?.compositeInputs) return compile;
+  const { bindings } = resolveCompositeInputScope(source, compile.compositeInputs);
+  return { ...compile, compositeInputs: createCompositeInputBindings(target, bindings) };
+};
 
 /** 规范化可省略的布尔执行开关，避免 `undefined` 与 `false` 互相切换时重建会话 */
 const canonicalizeReconcilerOptions = (reconciler: LayerReconcilerOptions | undefined) => ({
@@ -115,27 +153,27 @@ export const Layout: FC<LayoutProps> = props => {
     );
   }, [children, ir, rootScope]);
 
-  const preparedScene = useMemo<InputScene | IRScene>(() => {
-    let scene: InputScene | IRScene;
-    if (ir !== undefined) {
-      scene = ir;
-    } else {
-      const input = jsxConversion!.scene;
-      scene = authoring === undefined ? input : { ...input, authoring };
-    }
+  const prepared = useMemo<
+    { readonly isInput: false; readonly scene: IRScene } | { readonly isInput: true; readonly scene: InputScene }
+  >(() => {
+    const applyOverrides = <TScene extends InputScene | IRScene>(scene: TScene): TScene => {
+      const mergedTheme = mergeThemeOverlays(ambientTheme, scene.theme, theme);
+      const themed =
+        mergedTheme === undefined || (scene.theme?.name === mergedTheme.name && scene.theme?.mode === mergedTheme.mode)
+          ? scene
+          : { ...scene, theme: mergedTheme };
+      const viewed = viewBox === undefined ? themed : { ...themed, viewBox };
+      if (animations === undefined) return viewed;
 
-    const mergedTheme = mergeThemeOverlays(ambientTheme, scene.theme, theme);
-    const themed =
-      mergedTheme === undefined || (scene.theme?.name === mergedTheme.name && scene.theme?.mode === mergedTheme.mode)
-        ? scene
-        : { ...scene, theme: mergedTheme };
-    const viewed = viewBox === undefined ? themed : { ...themed, viewBox };
-    if (animations === undefined) return viewed;
-
-    return {
-      ...viewed,
-      animations: viewed.animations === undefined ? animations : [...viewed.animations, ...animations],
+      return {
+        ...viewed,
+        animations: viewed.animations === undefined ? animations : [...viewed.animations, ...animations],
+      };
     };
+
+    if (ir !== undefined) return { isInput: false, scene: applyOverrides(ir) };
+    const input = jsxConversion!.scene;
+    return { isInput: true, scene: applyOverrides(authoring === undefined ? input : { ...input, authoring }) };
   }, [ambientTheme, animations, authoring, ir, jsxConversion, theme, viewBox]);
 
   const options = useMemo<ProcessOptions>(
@@ -180,7 +218,9 @@ export const Layout: FC<LayoutProps> = props => {
   );
   const [frame, setFrame] = useState<{ result: CompileResult; hasCommitted: boolean; animation?: AnimationControls }>(
     () => ({
-      result: compileToScene(preparedScene, { compile: options.compile }),
+      result: compileToScene(prepared.scene, {
+        compile: prepared.isInput ? options.compile : rebindRootCompositeInputs(ir, prepared.scene, options.compile),
+      }),
       hasCommitted: false,
     }),
   );
@@ -191,6 +231,11 @@ export const Layout: FC<LayoutProps> = props => {
     options: ProcessOptions;
     host: HTMLCanvasElement | SVGSVGElement;
     config: { current: InputRenderRuntimeConfig };
+    failedInput?: {
+      ir: IRScene | undefined;
+      preparedScene: InputScene | IRScene;
+      compile: ProcessOptions['compile'];
+    };
   }>();
 
   useEffect(
@@ -215,7 +260,6 @@ export const Layout: FC<LayoutProps> = props => {
       rendererInput = { backend: 'canvas', host, immutableOptions: { backend: 'canvas', idPrefix: resolvedIdPrefix } };
     }
     const { host } = rendererInput;
-    const isInput = isInputScene(preparedScene);
     if (
       !previous ||
       previous.host !== host ||
@@ -226,9 +270,10 @@ export const Layout: FC<LayoutProps> = props => {
     ) {
       const config = { current: renderConfig };
       let target: RenderTarget;
-      const normalized = isInput ? normalizeScene(preparedScene) : { ir: preparedScene, contributions: [] };
+      const normalized = prepared.isInput ? normalizeScene(prepared.scene) : { ir: prepared.scene, contributions: [] };
       const runtimeOptions = {
         ...options,
+        compile: rebindRootCompositeInputs(ir, normalized.ir, options.compile),
         createTarget: () => {
           target = createDomRenderTarget(rendererInput, () => config.current);
           return target.target;
@@ -236,10 +281,10 @@ export const Layout: FC<LayoutProps> = props => {
       };
       const runtime = new SceneRuntime(normalized.ir, {
         ...runtimeOptions,
-        bindings: isInput ? normalized : undefined,
+        bindings: prepared.isInput ? normalized : undefined,
       });
       previous?.runtime.dispose();
-      activeSessionRef.current = { runtime, preparedScene, normalized, options, host, config };
+      activeSessionRef.current = { runtime, preparedScene: prepared.scene, normalized, options, host, config };
       const publish = () =>
         setFrame({
           result: runtime.current.compilation.result,
@@ -253,59 +298,92 @@ export const Layout: FC<LayoutProps> = props => {
       // 扩展数组按定义引用比较；Composite 输入是与 Source 配对的不透明句柄，按身份比较
       session = previous.runtime;
       const sameInput =
-        previous.preparedScene === preparedScene &&
+        previous.preparedScene === prepared.scene &&
         previous.options.compile?.compositeInputs === options.compile?.compositeInputs &&
         isObjectPropertiesEqual(previous.options.compile, options.compile, { depth: 2 });
-      if (sameInput && previous.config.current === renderConfig) return;
-      const priorConfig = previous.config.current;
-      previous.config.current = renderConfig;
-      try {
-        const normalized =
-          previous.preparedScene === preparedScene
-            ? previous.normalized
-            : isInput
-              ? normalizeScene(preparedScene)
-              : { ir: preparedScene, contributions: [] };
-        if (sameInput) previous.runtime.updateTarget();
-        else {
-          const batch =
-            options.reconciler?.mode === 'incremental' &&
-            !options.compile?.compositeInputs &&
-            !previous.options.compile?.compositeInputs &&
-            isObjectPropertiesEqual(previous.options.compile, options.compile, { depth: 2 }) &&
-            isObjectPropertiesEqual(previous.normalized.contributions, normalized.contributions, { depth: 2 })
-              ? buildElementBatch(
-                  previous.runtime,
-                  previous.normalized.ir,
-                  normalized.ir,
-                  previous.normalized.runtimeInputs,
-                  normalized.runtimeInputs,
-                )
-              : undefined;
-          if (batch === undefined)
-            previous.runtime.replace(
-              normalized.ir,
-              bindInputCompileOptions(normalized.ir, isInput ? normalized : undefined, options.compile),
-            );
-          else if (batch.patched.length) previous.runtime.update(batch);
-          else if (priorConfig !== renderConfig) previous.runtime.updateTarget();
+      if (sameInput && previous.config.current === renderConfig) {
+        previous.failedInput = undefined;
+        return;
+      }
+      const sameFailedInput =
+        !sameInput &&
+        previous.failedInput !== undefined &&
+        previous.failedInput.ir === ir &&
+        isObjectPropertiesEqual(previous.failedInput.preparedScene, prepared.scene, { depth: 2 }) &&
+        previous.failedInput.compile?.compositeInputs === options.compile?.compositeInputs &&
+        isObjectPropertiesEqual(previous.failedInput.compile, options.compile, { depth: 2 });
+      if (sameFailedInput) {
+        if (previous.config.current !== renderConfig) {
+          const priorConfig = previous.config.current;
+          previous.config.current = renderConfig;
+          try {
+            previous.runtime.updateTarget();
+          } catch {
+            previous.config.current = priorConfig;
+          }
         }
-        activeSessionRef.current = { ...previous, normalized, preparedScene, options };
-      } catch {
-        previous.config.current = priorConfig;
-        // Vanilla 保留最后一次成功结果，失败不发布新帧
+      } else {
+        const priorConfig = previous.config.current;
+        previous.config.current = renderConfig;
+        let preflightFailure: { cause: unknown } | undefined;
+        try {
+          const normalized =
+            previous.preparedScene === prepared.scene
+              ? previous.normalized
+              : prepared.isInput
+                ? normalizeScene(prepared.scene)
+                : { ir: prepared.scene, contributions: [] };
+          if (sameInput) previous.runtime.updateTarget();
+          else {
+            let boundCompile: ProcessOptions['compile'];
+            try {
+              boundCompile = rebindRootCompositeInputs(ir, normalized.ir, options.compile);
+            } catch (cause) {
+              preflightFailure = { cause };
+              throw cause;
+            }
+            const batch =
+              options.reconciler?.mode === 'incremental' &&
+              !options.compile?.compositeInputs &&
+              !previous.options.compile?.compositeInputs &&
+              isObjectPropertiesEqual(previous.options.compile, options.compile, { depth: 2 }) &&
+              isObjectPropertiesEqual(previous.normalized.contributions, normalized.contributions, { depth: 2 })
+                ? buildElementBatch(
+                    previous.runtime,
+                    previous.normalized.ir,
+                    normalized.ir,
+                    previous.normalized.runtimeInputs,
+                    normalized.runtimeInputs,
+                  )
+                : undefined;
+            if (batch === undefined)
+              previous.runtime.replace(
+                normalized.ir,
+                bindInputCompileOptions(normalized.ir, prepared.isInput ? normalized : undefined, boundCompile),
+              );
+            else if (batch.patched.length) previous.runtime.update(batch);
+            else if (priorConfig !== renderConfig) previous.runtime.updateTarget();
+          }
+          activeSessionRef.current = {
+            ...previous,
+            normalized,
+            preparedScene: prepared.scene,
+            options,
+            failedInput: undefined,
+          };
+        } catch {
+          previous.config.current = priorConfig;
+          previous.failedInput = { ir, preparedScene: prepared.scene, compile: options.compile };
+          if (preflightFailure !== undefined && onDiagnostic)
+            deliverDiagnostic(onDiagnostic, toReactDiagnostic(preflightFailure.cause));
+          // Vanilla 保留最后一次成功结果，失败不发布新帧
+        }
       }
     }
 
     if (!onDiagnostic) return;
-    for (const diagnostic of session.diagnostics()) {
-      try {
-        onDiagnostic(diagnostic);
-      } catch (cause) {
-        if (__DEV__) console.warn('[retikz] <Layout> onDiagnostic callback failed', cause);
-      }
-    }
-  }, [preparedScene, options, onDiagnostic, renderConfig, renderer, resolvedIdPrefix]);
+    for (const diagnostic of session.diagnostics()) deliverDiagnostic(onDiagnostic, diagnostic);
+  }, [ir, prepared, options, onDiagnostic, renderConfig, renderer, resolvedIdPrefix]);
 
   return (
     <LayoutOutput
