@@ -113,11 +113,10 @@ describe('功能区标签 schema', () => {
       font: { size: 10, weight: 'bold' },
     };
 
-    const resolvedLabel = { ...label, positionMode: 'step' };
-    expect(RibbonLabelSchema.parse(label)).toEqual(resolvedLabel);
+    expect(RibbonLabelSchema.parse(label)).toEqual(label);
     expect(PathLabelSchema.safeParse(label).success).toBe(false);
     expect(RibbonSchema.parse(JSON.parse(JSON.stringify(ribbon({ label }))))).toMatchObject({
-      kindOptions: { label: resolvedLabel },
+      kindOptions: { label },
     });
   });
 
