@@ -31,13 +31,11 @@ export const extensionResolverModel: IRDataModel = [
 export const extensionResolverResultOf = (): Array<DataRecord> => {
   const fields = new Set(['quarter', 'revenue']);
   const baseTypes = resolveFieldTypes(extensionResolverModel, quarterlyRows, fields);
-  const { fieldTypeMap, parsers } = applyFieldResolver(
-    baseTypes,
-    fields,
-    extensionResolverModel,
-    'quarterly',
-    undefined,
-    resolveQuarterField,
-  );
+  const { fieldTypeMap, parsers } = applyFieldResolver(baseTypes, {
+    userSourceFields: fields,
+    model: extensionResolverModel,
+    dataReference: 'quarterly',
+    resolveField: resolveQuarterField,
+  });
   return resolveDataRows(quarterlyRows, fieldTypeMap, undefined, parsers);
 };

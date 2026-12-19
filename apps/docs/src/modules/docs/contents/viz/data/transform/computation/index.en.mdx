@@ -48,13 +48,8 @@ The demo below wires a Promise-based provider for built-in `sort`. All three exe
 External implementations must reference the exact same Definition object—not merely a matching `kind` string:
 
 ```ts
-import {
-  applyDataTransforms,
-  BuiltinDataTransform,
-  resolveDataTransformRegistry,
-  SortTransformSchema,
-} from '@retikz/data';
-import type { DataTransformImplementationProvider } from '@retikz/data';
+import { applyDataTransforms, BuiltinDataTransform, resolveDataTransformRegistry } from '@retikz/data';
+import type { DataTransformImplementationProvider, IRDataSortTransform } from '@retikz/data';
 
 const sortDefinition = resolveDataTransformRegistry().get(BuiltinDataTransform.Sort);
 ```
@@ -75,7 +70,7 @@ const provider: DataTransformImplementationProvider<never> = {
       };
     }
 
-    const operation = SortTransformSchema.parse(stage.operation);
+    const operation = stage.operation as IRDataSortTransform;
     return {
       kind: 'supported',
       implementation: {

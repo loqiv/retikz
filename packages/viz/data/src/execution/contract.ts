@@ -1,11 +1,11 @@
 import type { Awaitable } from '@retikz/foundation';
 
 import type { DataRecord } from '../_shared';
-import type { FieldModel, DataTransformResult } from '../model';
+import type { FieldModel } from '../model';
 import type { AnyDataReducerImplementation } from '../operators/reducer';
 import type { AnyDataRegressionImplementation } from '../operators/regression';
 import type { AnyDataSelectorImplementation } from '../operators/selector';
-import type { DataLineageOptions } from '../provenance';
+import type { DataLineageOptions, DataLineageRun } from '../provenance';
 import type {
   AnyDataTransformDefinition,
   AnyDataTransformImplementation,
@@ -13,6 +13,16 @@ import type {
   DataTransformStage,
   IRDataExecution,
 } from '../transform';
+
+/** 一次数据变换执行的输出结果 */
+export type DataTransformResult = Readonly<{
+  /** 规范化后的数据行，可携带运行时来源标记 */
+  rows: Array<DataRecord>;
+  /** 输出数据对应的字段模型与类型信息 */
+  model: FieldModel;
+  /** 开启血缘记录时附带的执行事件历史 */
+  lineage?: DataLineageRun;
+}>;
 
 /** 能力预检失败时的结构化诊断条目 */
 export type DataTransformDiagnostic = Readonly<{

@@ -789,8 +789,8 @@ const translations: Partial<Record<string, string>> = {
   '对当前分组的数据行执行归约，返回包含声明输出字段的记录':
     'Reduces rows of the current group and returns a record containing the declared output fields',
   变换计算函数可访问的运行时上下文: 'Runtime context accessible to transform computation functions',
-  '提供行级/组级来源标记的读写方法，以及本次运行的算子注册表与血缘记录器。保行数变换通常浅拷贝行对象即可保留 `SOURCE_INDEX`；改行数变换若一条输出行对应多条源行，应通过 `groupProvenance` 挂载组级来源':
-    'Provides row/group provenance helpers alongside operator registries and the lineage recorder for this run. Row-preserving transforms typically shallow-copy rows to preserve `SOURCE_INDEX`; row-changing transforms should attach group provenance via `groupProvenance` when an output row aggregates multiple source rows',
+  '提供行级/组级来源标记的读写方法，以及本次运行的算子注册表与血缘记录器。保行数变换通常浅拷贝行对象即可保留内部行级来源标记；改行数变换若一条输出行对应多条源行，应通过 `groupProvenance` 挂载组级来源':
+    'Provides row/group provenance helpers alongside operator registries and the lineage recorder for this run. Row-preserving transforms typically shallow-copy rows to preserve internal row-level provenance markers; row-changing transforms should attach group provenance via `groupProvenance` when an output row aggregates multiple source rows',
   '为改行数变换的输出行挂载组级来源下标；成员行均无标记时原样返回':
     'Attaches group-level provenance indices to an output row of a row-changing transform; returns unchanged if no member row is tagged',
   '数据血缘记录器；省略时不记录变换、归约或选择事件':
@@ -1075,6 +1075,18 @@ const translations: Partial<Record<string, string>> = {
     'Stage input ready to pass to `describeDataTransformInput` or `executeDataTransforms`',
   '模型含源 `format`、`source` 缺少显式模型，或 `result` 与模型/值域不符时抛出':
     'The model declares source `format`, a `source` binding lacks an explicit model, or a `result` binding does not match its model or value domain',
+  '自定义统计归约定义列表；省略时复用只读内置定义注册表':
+    'Custom statistical reducer definitions; omits to reuse the cached readonly built-in registry',
+  只读的名称到定义映射: 'Readonly map from kind to definition',
+  '自定义回归方法定义列表；省略时复用只读内置定义注册表':
+    'Custom regression definitions; omits to reuse the cached readonly built-in registry',
+  '自定义行选择器定义列表；省略时复用只读内置定义注册表':
+    'Custom row selector definitions; omits to reuse the cached readonly built-in registry',
+  '自定义变换定义列表；省略时复用只读内置定义注册表':
+    'Custom transform definitions; omits to reuse the cached readonly built-in registry',
+  只读的名称到同步计算实现映射: 'Readonly map from kind to synchronous computation implementation',
+  '只读的名称到计算实现映射，保留同步或异步结果类型':
+    'Readonly map from kind to computation implementation preserving sync or async result type',
 };
 const missing = new Set<string>();
 

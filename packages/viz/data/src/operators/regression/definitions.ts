@@ -47,10 +47,10 @@ const polynomialRegressionDefinition = defineDataRegression({
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Polynomial,
 });
 
-/** 多项式回归内置实现：按 `method.order` 阶数执行最小二乘拟合 */
+/** 多项式回归内置实现：按 `method.order` 阶数执行最小二乘拟合（默认 3 阶） */
 const polynomialRegressionImplementation = defineDataRegressionImplementation({
   definition: polynomialRegressionDefinition,
-  fit: (pairs, method) => fitPolynomial(pairs, method.order, method),
+  fit: (pairs, method) => fitPolynomial(pairs, method.order ?? 3, method),
 });
 
 /** 对数回归（`logarithmic`）语义定义，要求预测区间 `x > 0` */

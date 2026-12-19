@@ -1,7 +1,7 @@
 import type { ValueOf } from '@retikz/foundation';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import type { infer as ZodInfer } from 'zod';
-import { array, number, object, enum as zodEnum } from 'zod';
+import { array, number, strictObject, enum as zodEnum } from 'zod';
 
 import { BuiltinDataTransform } from '../constants';
 import { createTransformSchema } from '../contract';
@@ -48,7 +48,7 @@ export const JitterAxis = {
 export type JitterAxis = ValueOf<typeof JitterAxis>;
 
 /** 按分组累计数值并生成每行起止字段的变换配置 */
-export const StackParamsSchema = object({
+export const StackParamsSchema = strictObject({
   x: NonBlankStringSchema.optional().describe(
     'Grouping key field: rows sharing this value stack together (the categorical axis field); omit to accumulate all rows into a single cumulative chain (e.g. pie wedges)',
   ),
@@ -73,7 +73,7 @@ export const StackTransformSchema = createTransformSchema(BuiltinDataTransform.S
 );
 
 /** 将非负数值转换为组内占比的变换配置 */
-export const NormalizeParamsSchema = object({
+export const NormalizeParamsSchema = strictObject({
   field: NonBlankStringSchema.describe(
     'Non-negative numeric field whose within-group share is computed; finite negative values are rejected and non-finite values count as zero',
   ),
@@ -100,7 +100,7 @@ export const NormalizeTransformSchema = createTransformSchema(
 ).describe('NormalizeTransform operation');
 
 /** 从单值与基线或双端点字段逐行派生区间的变换配置 */
-export const DeriveIntervalParamsSchema = object({
+export const DeriveIntervalParamsSchema = strictObject({
   from: NonBlankStringSchema.optional().describe(
     'Value field driving a baseline-to-value interval (start = baseline, end = field value); omit only when using explicit startFrom / endFrom',
   ),
@@ -108,10 +108,10 @@ export const DeriveIntervalParamsSchema = object({
     .optional()
     .describe('Baseline the from-value interval starts at; default 0. Finite-only to keep the IR JSON round-trippable'),
   startFrom: NonBlankStringSchema.optional().describe(
-    'Explicit two-field mode: field giving the interval start (pairs with endFrom; takes precedence over from / baseline)',
+    'Explicit two-field mode: field giving the interval start (pairs with endFrom; mutually exclusive with from / baseline)',
   ),
   endFrom: NonBlankStringSchema.optional().describe(
-    'Explicit two-field mode: field giving the interval end (pairs with startFrom)',
+    'Explicit two-field mode: field giving the interval end (pairs with startFrom; mutually exclusive with from / baseline)',
   ),
   startField: NonBlankStringSchema.optional().describe(
     'Output column receiving the start value; startFrom names its source. Omit for "y0".',
@@ -119,9 +119,49 @@ export const DeriveIntervalParamsSchema = object({
   endField: NonBlankStringSchema.optional().describe(
     'Output column receiving the end value; endFrom names its source. Omit for "y1".',
   ),
-}).describe(
-  'Derive-interval transform: per-row [start, end] from one value field (baseline-to-value) or two explicit fields; row-preserving. Distinct from stack (which accumulates across rows into a cumulative chain)',
-);
+})
+  .superRefine((params, ctx) => {
+    const hasFrom = params.from !== undefined;
+    const hasStart = params.startFrom !== undefined;
+    const hasEnd = params.endFrom !== undefined;
+
+    if (hasStart !== hasEnd) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [hasStart ? 'endFrom' : 'startFrom'],
+        message: 'derive-interval requires both startFrom and endFrom when using two-field mode',
+      });
+      return;
+    }
+
+    if (!hasFrom && !hasStart) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['from'],
+        message: 'derive-interval requires either from or both startFrom and endFrom',
+      });
+      return;
+    }
+
+    if (hasFrom && hasStart) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['from'],
+        message: 'derive-interval cannot combine from with startFrom / endFrom',
+      });
+    }
+
+    if (params.baseline !== undefined && !hasFrom) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['baseline'],
+        message: 'derive-interval baseline is only valid when using from',
+      });
+    }
+  })
+  .describe(
+    'Derive-interval transform: per-row [start, end] from one value field (baseline-to-value) or two explicit fields; row-preserving. Distinct from stack (which accumulates across rows into a cumulative chain)',
+  );
 
 /** DeriveIntervalTransformSchema 的完整变换操作契约 */
 export const DeriveIntervalTransformSchema = createTransformSchema(
@@ -132,7 +172,7 @@ export const DeriveIntervalTransformSchema = createTransformSchema(
 );
 
 /** 在数据单位中对数值字段施加确定性扰动的变换配置 */
-export const JitterParamsSchema = object({
+export const JitterParamsSchema = strictObject({
   axis: zodEnum(JitterAxis)
     .optional()
     .describe(

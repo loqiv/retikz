@@ -41,6 +41,7 @@ export const dataTransformApiReferenceConfig: ApiReferencePackageConfig = {
     {
       source: path.join(root, 'packages/viz/data/src/index.ts'),
       title: { zh: '`@retikz/data`', en: '`@retikz/data`' },
+      declarationOnlySymbols: ['IRDataRegressionMethod'],
       symbols: [
         'IRDataSelectorOperation',
         'IRDataReducerOperation',
@@ -124,14 +125,11 @@ export const dataTransformApiReferenceConfig: ApiReferencePackageConfig = {
         'resolveDataRegression',
         'DataTransformResolveOptions',
         'resolveDataTransforms',
-        'resolveDataTransformOutputModel',
         'mergeDataExecution',
-        'ingestDataTransformResult',
         'resolveCanonicalDataInput',
         'describeDataTransformInput',
         'createDataTransformExecutor',
         'executeDataTransforms',
-        'DEFAULT_DATA_TRANSFORM_CONTEXT',
         'ApplyDataTransformsOptions',
         'applyDataTransformsToDataView',
         'applyDataTransforms',

@@ -2,25 +2,31 @@ import { describe, expect, it } from 'vitest';
 import type { ZodType } from 'zod';
 
 import {
-  AnnotateSelectorSchema,
-  AnnotateTransformSchema,
   DataScalarReducerOperationSchema,
   CustomDataTransformSchema,
   OrderBySchema,
-  OutsideQuantileBandBoundarySchema,
-  OutsideQuantileBandSelectorOperationSchema,
+  ReducerMetricsSchema,
+  ReducerOperationSchema,
+  SelectorOperationSchema,
+  DataTransformSchema,
+} from '../../src';
+import {
+  BUILTIN_REDUCER_OPERATION_SCHEMAS,
   QuantileBandOutputsSchema,
   QuantileBandPointOutputSchema,
   QuantileBandReducerOperationSchema,
   QuantileBandWhiskerSchema,
-  ReducerMetricsSchema,
-  ReducerOperationSchema,
-  SelectorOperationSchema,
+} from '../../src/operators/reducer';
+import {
+  OutsideQuantileBandBoundarySchema,
+  OutsideQuantileBandSelectorOperationSchema,
+} from '../../src/operators/selector';
+import {
+  AnnotateSelectorSchema,
+  AnnotateTransformSchema,
   SelectTransformSchema,
   SummarizeTransformSchema,
-  DataTransformSchema,
-} from '../../src';
-import { BUILTIN_REDUCER_OPERATION_SCHEMAS } from '../../src/operators/reducer';
+} from '../../src/transform';
 
 const closedObjectSchemaCases: Array<{
   name: string;

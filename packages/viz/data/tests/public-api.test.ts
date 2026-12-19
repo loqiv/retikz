@@ -7,6 +7,8 @@ describe('数据公开 API', () => {
     expect(DataApi.defineDataTransform).toBeTypeOf('function');
     expect(DataApi.defineDataTransformImplementation).toBeTypeOf('function');
     expect(DataApi.createDataTransformExecutor).toBeTypeOf('function');
+    expect(DataApi.attachSourceIndex).toBeTypeOf('function');
+    expect(DataApi.attachSourceIndices).toBeTypeOf('function');
     expect(DataApi.DataTransformSchema.safeParse({ kind: 'sort', params: { field: 'value' } }).success).toBe(true);
   });
 
@@ -34,7 +36,21 @@ describe('数据公开 API', () => {
     'BUILTIN_DATA_REDUCER_IMPLEMENTATIONS',
     'BUILTIN_DATA_SELECTORS',
     'BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS',
+    'BUILTIN_DATA_REGRESSIONS',
     'BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS',
+    'BUILTIN_FORMATS',
+    'BUILTIN_FIELD_ORDERS',
+    'BUILTIN_SCALES',
+    'DEFAULT_DATA_TRANSFORM_CONTEXT',
+    'resolveDataTransformOutputModel',
+    'ScaleRangeSchema',
+    'ingestDataTransformResult',
+    'SOURCE_INDEX',
+    'SOURCE_INDICES',
+    'SortTransformSchema',
+    'StackParamsSchema',
+    'QuantileBandReducerOperationSchema',
+    'OutsideQuantileBandSelectorOperationSchema',
   ])('将 %s 保留在其实现所属模块内', name => {
     expect(DataApi).not.toHaveProperty(name);
   });

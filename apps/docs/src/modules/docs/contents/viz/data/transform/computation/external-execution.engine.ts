@@ -1,10 +1,5 @@
-import {
-  applyDataTransforms,
-  BuiltinDataTransform,
-  resolveDataTransformRegistry,
-  SortTransformSchema,
-} from '@retikz/data';
-import type { DataTransformImplementationProvider } from '@retikz/data';
+import { applyDataTransforms, BuiltinDataTransform, resolveDataTransformRegistry } from '@retikz/data';
+import type { DataTransformImplementationProvider, IRDataSortTransform } from '@retikz/data';
 
 const sortDefinition = resolveDataTransformRegistry().get(BuiltinDataTransform.Sort);
 
@@ -17,7 +12,7 @@ export const createSortProvider = (onComplete: () => void): DataTransformImpleme
         diagnostics: [{ code: 'UNSUPPORTED', message: 'This provider supports built-in sort on canonical rows only' }],
       };
 
-    const operation = SortTransformSchema.parse(stage.operation);
+    const operation = stage.operation as IRDataSortTransform;
     return {
       kind: 'supported',
       implementation: {

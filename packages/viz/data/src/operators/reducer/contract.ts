@@ -1,7 +1,7 @@
 import type { ZodType } from 'zod';
 
 import type { DataRecord } from '../../_shared';
-import type { DataTransformOutputDescriptor, DataTransformContext } from '../../transform';
+import type { DataTransformOutputDescriptor } from '../../model';
 import type { IRDataReducerOperation } from './schema';
 
 /**
@@ -46,15 +46,14 @@ export type DataReducerOperator = Readonly<{
   definition: AnyDataReducerDefinition;
 }>;
 
-/**
- * 统计归约算子的同步计算实现
+/** 统计归约算子的同步计算实现
  * @template TOperation schema 解析后传给 `reduce` 的参数类型
  */
 export type DataReducerImplementation<TOperation = IRDataReducerOperation> = Readonly<{
   /** 关联的统计归约语义定义 */
   definition: DataReducerDefinition<TOperation>;
   /** 对当前分组的数据行执行同步归约，返回包含声明输出字段的记录 */
-  reduce: (rows: Array<DataRecord>, operation: TOperation, context: DataTransformContext) => DataRecord;
+  reduce: (rows: Array<DataRecord>, operation: TOperation) => DataRecord;
 }>;
 
 /** 注册表存放异构统计归约实现时使用的类型 */
@@ -62,7 +61,27 @@ export type AnyDataReducerImplementation = Readonly<{
   /** 关联的统计归约语义定义 */
   definition: AnyDataReducerDefinition;
   /** 对已解析参数执行同步归约计算 */
-  reduce: (rows: Array<DataRecord>, operation: never, context: DataTransformContext) => DataRecord;
+  reduce: (rows: Array<DataRecord>, operation: never) => DataRecord;
+}>;
+
+/** 执行单个归约算子时所需的最小运行时上下文（解耦上层变换与血缘子域） */
+export type DataReducerExecutionContext = Readonly<{
+  /** 可选归约语义与同步实现注册表 */
+  registries?: Readonly<{
+    reducers?: ReadonlyMap<string, AnyDataReducerDefinition>;
+    reducerImplementations?: ReadonlyMap<string, AnyDataReducerImplementation>;
+  }>;
+  /** 可选血缘记录回调 */
+  lineage?: Readonly<{
+    recordReducerOperation: (
+      input: Readonly<{
+        operation: IRDataReducerOperation;
+        rows: Array<DataRecord>;
+        inputFields: Array<string>;
+        outputFields: Array<string>;
+      }>,
+    ) => void;
+  }>;
 }>;
 
 /**

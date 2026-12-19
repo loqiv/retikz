@@ -1,5 +1,4 @@
 import { RetikzDataError } from '../error';
-import type { DataTransformResult } from '../model';
 import { createDataLineageRecorder, toDataLineageOptions } from '../provenance';
 import type {
   AnyDataTransformImplementation,
@@ -8,7 +7,7 @@ import type {
   DataTransformSemanticContext,
   DataTransformStage,
 } from '../transform';
-import { resolveDataTransformOutputModel } from '../transform';
+import { collectDerivedOutputFields, resolveDataTransformOutputModel } from '../transform';
 import { DEFAULT_DATA_TRANSFORM_CONTEXT } from './apply';
 import type {
   DataTransformExecution,
@@ -17,6 +16,7 @@ import type {
   DataTransformInputDescriptor,
   DataTransformPreparation,
   DataTransformRequestOptions,
+  DataTransformResult,
   DataTransformStageImplementation,
   InputDataTransformStage,
 } from './contract';
@@ -112,15 +112,7 @@ export const bindLocalTransformStage = <TSource>(
         inputRows: result.rows,
         outputRows: rows,
         inputFields: stage.definition.inputFields?.(stage.operation as never, semantic) ?? [],
-        outputFields: (output.kind === 'preserve' ? output.outputs : output.fields)
-          .filter(
-            field =>
-              output.kind === 'preserve' ||
-              field.type === undefined ||
-              typeof field.type === 'string' ||
-              field.type.from !== field.field,
-          )
-          .map(field => field.field),
+        outputFields: collectDerivedOutputFields(output),
       });
     }
 

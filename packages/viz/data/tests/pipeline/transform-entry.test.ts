@@ -5,6 +5,8 @@ import type { DataRecord, IRDataTransform } from '../../src';
 import {
   applyDataTransforms,
   applyDataTransformsToDataView,
+  attachSourceIndex,
+  attachSourceIndices,
   createDataView,
   defineDataTransform,
   defineDataTransformImplementation,
@@ -14,10 +16,9 @@ import {
   resolveDataTransformImplementationRegistry,
   resolveDataTransformRegistry,
   RetikzDataError,
-  SOURCE_INDEX,
-  SOURCE_INDICES,
   tagSourceIndex,
 } from '../../src';
+import { SOURCE_INDEX, SOURCE_INDICES } from '../../src/provenance';
 
 const input: Array<DataRecord> = [{ value: 3 }, { value: 1 }];
 const sort: IRDataTransform = { kind: 'sort', params: { field: 'value' } };
@@ -162,5 +163,25 @@ describe('同步变换入口', () => {
       expect(readSourceIndex(resultStage.result.rows[0])).toBeUndefined();
       expect(resultStage.result.lineage?.events).toHaveLength(1);
     }
+  });
+
+  it('attachSourceIndex 与 attachSourceIndices 受控写入溯源标记且不污染原行', () => {
+    const raw: DataRecord = { value: 1 };
+    const indexed = attachSourceIndex(raw, 3);
+    expect(readSourceIndex(raw)).toBeUndefined();
+    expect(readSourceIndex(indexed)).toBe(3);
+    expect(readSourceIndices(indexed)).toBeUndefined();
+
+    const grouped = attachSourceIndices(indexed, [1, 4]);
+    expect(readSourceIndices(grouped)).toEqual([1, 4]);
+    expect(readSourceIndex(grouped)).toBeUndefined();
+
+    const reverted = attachSourceIndex(grouped, 0);
+    expect(readSourceIndex(reverted)).toBe(0);
+    expect(readSourceIndices(reverted)).toBeUndefined();
+
+    expect(() => attachSourceIndex(raw, -1)).toThrow(RetikzDataError);
+    expect(() => attachSourceIndex(raw, 1.5)).toThrow(RetikzDataError);
+    expect(() => attachSourceIndices(raw, [0, -2])).toThrow(RetikzDataError);
   });
 });

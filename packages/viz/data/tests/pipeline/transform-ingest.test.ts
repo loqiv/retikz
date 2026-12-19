@@ -7,10 +7,10 @@ import {
   createDataView,
   defineDataReducer,
   defineDataReducerImplementation,
-  ingestDataTransformResult,
   resolveDataTransforms,
   resolveDataReducerRegistry,
 } from '../../src';
+import { ingestDataTransformResult } from '../../src/execution';
 
 const valuesReducer = defineDataReducer({
   kind: 'custom-values',

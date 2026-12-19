@@ -5,7 +5,6 @@ import {
   BuiltinReducerOperationKind,
   BuiltinSelectorOperationKind,
   FieldMeasurementType,
-  DEFAULT_DATA_TRANSFORM_CONTEXT,
   defineDataSelector,
   defineDataSelectorImplementation,
   defineDataReducer,
@@ -17,6 +16,7 @@ import {
   resolveDataReducerRegistry,
   SelectorOperationSchema,
 } from '../../src';
+import { DEFAULT_DATA_TRANSFORM_CONTEXT } from '../../src/execution';
 import {
   BUILTIN_REDUCER_OPERATION_SCHEMAS,
   resolveReducerComputation,

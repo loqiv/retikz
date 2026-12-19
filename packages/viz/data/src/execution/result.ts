@@ -1,11 +1,11 @@
 import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzDataError } from '../error';
-import type { FieldModel, DataTransformResult, DataView, IRDataModel } from '../model';
+import type { FieldModel, DataView, IRDataModel } from '../model';
 import { createDataView, prepareFieldReader } from '../model';
 import { copyRowWithoutSourceIndices, readSourceIndex, readSourceIndices } from '../provenance';
 import type { DataTransformResolution } from '../transform';
-import type { DataInputBinding, InputDataTransformStage } from './contract';
+import type { DataInputBinding, DataTransformResult, InputDataTransformStage } from './contract';
 
 /** 比较两个字段的分类顺序声明是否等价，避免热路径 `JSON.stringify` */
 const isFieldOrderEqual = (left: FieldModel[number]['order'], right: FieldModel[number]['order']): boolean => {

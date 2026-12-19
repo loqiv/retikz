@@ -1,7 +1,7 @@
 import type { IRNode, IRScope } from '@retikz/core';
 import { defineDataTransformImplementation } from '@retikz/data';
 import { defineDataTransform } from '@retikz/data';
-import { SOURCE_INDEX } from '@retikz/data';
+import { readSourceIndex } from '@retikz/data';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { object } from 'zod';
@@ -500,9 +500,10 @@ describe('基准定位器 — 错误', () => {
     locator.series('whatever');
     locator.resolve('sales.datum.1');
 
-    // 输入行未被打 SOURCE_INDEX symbol（locator 不污染调用方数据）
+    // 输入行未被打来源标记（locator 不污染调用方数据）
     for (const row of rows) {
-      expect(Object.getOwnPropertySymbols(row)).not.toContain(SOURCE_INDEX);
+      expect(readSourceIndex(row)).toBeUndefined();
+      expect(Object.getOwnPropertySymbols(row)).toHaveLength(0);
     }
 
     // spec 未被改写
@@ -664,7 +665,8 @@ describe('数据定位器 - bug 猎人回归', () => {
     locator.series('x'); // 触发各路径
 
     for (const row of rows) {
-      expect(Object.getOwnPropertySymbols(row)).not.toContain(SOURCE_INDEX);
+      expect(readSourceIndex(row)).toBeUndefined();
+      expect(Object.getOwnPropertySymbols(row)).toHaveLength(0);
     }
   });
 });

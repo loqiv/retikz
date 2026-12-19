@@ -1,6 +1,6 @@
 import { isFiniteNumber } from '@retikz/math';
 
-import { RetikzDataError } from '../error';
+import { createDefinitionRegistryResolver } from '../_shared';
 import { BuiltinDataFieldFormat, coerceValue, FieldMeasurementType } from '../model';
 import type { FieldFormatDefinition } from './contract';
 import { defineFieldFormat } from './contract';
@@ -132,22 +132,12 @@ export const BUILTIN_FORMATS: ReadonlyArray<FieldFormatDefinition> = [
 /**
  * 构建字段解析格式注册表
  * @description 默认包含全部内置格式；自定义格式不能覆盖内置名称，也不能彼此重名
- * @param custom 自定义格式列表；省略时仅包含内置格式
- * @returns 每次调用独立创建的名称到格式定义映射
+ * @param custom 自定义格式列表；省略时复用只读内置格式注册表
+ * @returns 只读的名称到格式定义映射
  * @throws {RetikzDataError} 自定义格式名称与内置或其他自定义格式重复
  */
-export const resolveFormatRegistry = (
-  custom?: ReadonlyArray<FieldFormatDefinition>,
-): Map<string, FieldFormatDefinition> => {
-  const registry = new Map<string, FieldFormatDefinition>(BUILTIN_FORMATS.map(def => [def.name, def]));
-
-  for (const def of custom ?? []) {
-    if (registry.has(def.name)) {
-      throw new RetikzDataError(`data: duplicate field format registration: "${def.name}"`);
-    }
-
-    registry.set(def.name, def);
-  }
-
-  return registry;
-};
+export const resolveFormatRegistry = createDefinitionRegistryResolver<FieldFormatDefinition>({
+  builtins: BUILTIN_FORMATS,
+  getKey: definition => definition.name,
+  formatDuplicateError: name => `data: duplicate field format registration: "${name}"`,
+});

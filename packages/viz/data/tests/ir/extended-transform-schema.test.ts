@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import { CustomDataTransformSchema, resolveDataRegression, DataTransformSchema } from '../../src';
 import {
   BinTransformSchema,
-  CustomDataTransformSchema,
-  resolveDataRegression,
+  BuiltinTransformSchema,
   SmoothTransformSchema,
   SortTransformSchema,
-  DataTransformSchema,
-} from '../../src';
-import { BuiltinTransformSchema } from '../../src/transform';
+} from '../../src/transform';
 
 describe('DataTransformSchema 排序/堆叠', () => {
   // Happy path
@@ -691,5 +689,67 @@ describe('转换分组 schema', () => {
         },
       }),
     ).toThrow(/groupBy/);
+  });
+
+  it('拒绝推导/分箱/分位带与回归方法的非法键、互斥策略与幽灵输出字段', () => {
+    expect(DataTransformSchema.safeParse({ kind: 'stack', params: { y: 'v', typo: 1 } }).success).toBe(false);
+    expect(DataTransformSchema.safeParse({ kind: 'normalize', params: { field: 'v', typo: 1 } }).success).toBe(false);
+    expect(DataTransformSchema.safeParse({ kind: 'jitter', params: { axis: 'x', typo: 1 } }).success).toBe(false);
+    expect(DataTransformSchema.safeParse({ kind: 'derive-interval', params: { from: 'v', typo: 1 } }).success).toBe(
+      false,
+    );
+    expect(DataTransformSchema.safeParse({ kind: 'derive-interval', params: {} }).success).toBe(false);
+    expect(DataTransformSchema.safeParse({ kind: 'derive-interval', params: { startFrom: 'a' } }).success).toBe(false);
+    expect(
+      DataTransformSchema.safeParse({ kind: 'derive-interval', params: { from: 'v', startFrom: 'a', endFrom: 'b' } })
+        .success,
+    ).toBe(false);
+    expect(
+      DataTransformSchema.safeParse({ kind: 'derive-interval', params: { startFrom: 'a', endFrom: 'b', baseline: 0 } })
+        .success,
+    ).toBe(false);
+    expect(DataTransformSchema.safeParse({ kind: 'bin', params: { field: 'v', count: 5, step: 2 } }).success).toBe(
+      false,
+    );
+    expect(DataTransformSchema.safeParse({ kind: 'bin', params: { field: 'v', extent: [10, 5] } }).success).toBe(false);
+    expect(
+      DataTransformSchema.safeParse({
+        kind: 'summarize',
+        params: {
+          metrics: [
+            {
+              kind: 'quantile-band',
+              field: 'v',
+              lowerP: 0.25,
+              upperP: 0.75,
+              outputs: { lower: 'q1', upper: 'q3', whiskerMin: 'wMin' },
+            },
+          ],
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      DataTransformSchema.safeParse({
+        kind: 'summarize',
+        params: {
+          metrics: [
+            {
+              kind: 'quantile-band',
+              field: 'v',
+              lowerP: 0.25,
+              upperP: 0.75,
+              whisker: { kind: 'minMax' },
+              outputs: { lower: 'q1', upper: 'q3', lowerFence: 'fLow' },
+            },
+          ],
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      DataTransformSchema.safeParse({
+        kind: 'smooth',
+        params: { x: 'x', y: 'y', xAs: 'sx', yAs: 'sy', method: { kind: 'linear', extra: 1 } },
+      }).success,
+    ).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import { buildImplementationRegistry } from '../../_shared';
+import { buildImplementationRegistry, createDefinitionRegistryResolver } from '../../_shared';
 import { RetikzDataError } from '../../error';
 import type {
   AnyDataRegressionDefinition,
@@ -43,35 +43,27 @@ const wrapRegressionModel = (method: IRDataRegressionMethod, model: DataRegressi
 
 /**
  * 构建回归方法定义注册表，合并内置与自定义定义并校验名称冲突
- * @param custom 自定义回归方法定义列表；省略时仅包含内置定义
- * @returns 每次调用独立创建的名称到定义映射
+ * @param custom 自定义回归方法定义列表；省略时复用只读内置定义注册表
+ * @returns 只读的名称到定义映射
  * @throws {RetikzDataError} 方法名称重复时抛出
  */
-export const resolveDataRegressionRegistry = (
-  custom?: ReadonlyArray<AnyDataRegressionDefinition>,
-): Map<string, AnyDataRegressionDefinition> => {
-  const registry = new Map(BUILTIN_DATA_REGRESSIONS.map(def => [def.kind, def] as const));
-
-  for (const definition of custom ?? []) {
-    const { kind } = definition;
-    if (registry.has(kind)) throw new RetikzDataError(`data: duplicate regression registration: "${kind}"`);
-    registry.set(kind, definition);
-  }
-
-  return registry;
-};
+export const resolveDataRegressionRegistry = createDefinitionRegistryResolver<AnyDataRegressionDefinition>({
+  builtins: BUILTIN_DATA_REGRESSIONS,
+  getKey: definition => definition.kind,
+  formatDuplicateError: kind => `data: duplicate regression registration: "${kind}"`,
+});
 
 /**
  * 构建回归方法同步计算实现注册表，校验每个实现与已注册语义定义一一对应
  * @param definitions 已注册的回归语义定义映射；省略时使用 `resolveDataRegressionRegistry()`
  * @param custom 自定义回归计算实现列表；省略时仅包含内置实现
- * @returns 名称到同步计算实现的映射
+ * @returns 只读的名称到同步计算实现映射
  * @throws {RetikzDataError} 实现重复注册、对应定义未注册，或关联的语义定义对象不一致
  */
 export const resolveDataRegressionImplementationRegistry = (
   definitions: ReadonlyMap<string, AnyDataRegressionDefinition> = resolveDataRegressionRegistry(),
   custom: ReadonlyArray<AnyDataRegressionImplementation> = [],
-): Map<string, AnyDataRegressionImplementation> =>
+): ReadonlyMap<string, AnyDataRegressionImplementation> =>
   buildImplementationRegistry(definitions, [...BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS, ...custom]);
 
 /** 解析单个原子回归方法并校验参数，绑定命中的语义定义 */

@@ -12,6 +12,7 @@ import {
   applyNormalize,
   applyStack,
 } from './apply';
+import type { IRDataJitterTransform } from './schema';
 import {
   DeriveIntervalParamsSchema,
   JitterAxis,
@@ -19,6 +20,15 @@ import {
   NormalizeParamsSchema,
   StackParamsSchema,
 } from './schema';
+
+/** 计算 `jitter` 变换按 `axis` 配置实际读写的数值字段列表 */
+const jitterFields = (operation: IRDataJitterTransform): Array<string> => {
+  const axis = operation.params.axis ?? JitterAxis.X;
+  const fields: Array<string> = [];
+  if (axis === JitterAxis.X || axis === JitterAxis.Both) fields.push(operation.params.xField ?? DEFAULT_JITTER_X_FIELD);
+  if (axis === JitterAxis.Y || axis === JitterAxis.Both) fields.push(operation.params.yField ?? DEFAULT_JITTER_Y_FIELD);
+  return fields;
+};
 
 /** `stack` 变换语义定义：在当前模型上追加堆叠起止区间字段（默认 `y0`、`y1`） */
 export const stackTransformDefinition = defineDataTransform({
@@ -88,33 +98,11 @@ export const deriveIntervalTransformImplementation = defineDataTransformImplemen
 export const jitterTransformDefinition = defineDataTransform({
   kind: 'jitter',
   paramsSchema: JitterParamsSchema,
-  inputFields: operation => {
-    const axis = operation.params.axis ?? JitterAxis.X;
-    return [
-      axis === JitterAxis.X || axis === JitterAxis.Both
-        ? (operation.params.xField ?? DEFAULT_JITTER_X_FIELD)
-        : undefined,
-      axis === JitterAxis.Y || axis === JitterAxis.Both
-        ? (operation.params.yField ?? DEFAULT_JITTER_Y_FIELD)
-        : undefined,
-    ].filter((field): field is string => field !== undefined);
-  },
-  outputModel: operation => {
-    const axis = operation.params.axis ?? JitterAxis.X;
-    const fields = [
-      axis === JitterAxis.X || axis === JitterAxis.Both
-        ? (operation.params.xField ?? DEFAULT_JITTER_X_FIELD)
-        : undefined,
-      axis === JitterAxis.Y || axis === JitterAxis.Both
-        ? (operation.params.yField ?? DEFAULT_JITTER_Y_FIELD)
-        : undefined,
-    ].filter((field): field is string => field !== undefined);
-
-    return {
-      kind: 'preserve',
-      outputs: fields.map(field => ({ field, type: { from: field } })),
-    };
-  },
+  inputFields: operation => jitterFields(operation),
+  outputModel: operation => ({
+    kind: 'preserve',
+    outputs: jitterFields(operation).map(field => ({ field, type: { from: field } })),
+  }),
 });
 
 /** `jitter` 变换内置实现：基于确定性随机种子在数据空间中扰动坐标值 */

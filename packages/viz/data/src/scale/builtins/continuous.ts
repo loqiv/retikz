@@ -42,11 +42,27 @@ const powParamsSchema = continuousParamsSchema.extend({ exponent: number().defau
 
 const symlogParamsSchema = continuousParamsSchema.extend({ constant: number().positive().default(1) });
 
-const DEFAULT_CONTINUOUS = continuousParamsSchema.parse({});
-const DEFAULT_INTERPOLATION = linearParamsSchema.shape.interpolation.parse(undefined);
-const DEFAULT_LOG_BASE = logParamsSchema.shape.base.parse(undefined);
-const DEFAULT_EXPONENT = powParamsSchema.shape.exponent.parse(undefined);
-const DEFAULT_SYMLOG_CONSTANT = symlogParamsSchema.shape.constant.parse(undefined);
+/** 校验并提取连续比例尺重建时的二元有限数值域 */
+const parseNumericRebuildDomain = (
+  domain: ReadonlyArray<string | number | boolean>,
+  valid: (value: number) => boolean,
+): [number, number] => {
+  if (domain.length !== 2 || !isFiniteNumber(domain[0]) || !isFiniteNumber(domain[1]))
+    throw new RetikzDataError('rebuilt domain must be a two-element finite numeric range');
+  if (!valid(domain[0]) || !valid(domain[1]))
+    throw new RetikzDataError('rebuilt domain must satisfy the scale input constraints');
+  return [domain[0], domain[1]];
+};
+
+/** 校验并提取时间比例尺的二元时间戳域（支持毫秒时间戳与 ISO 时间字符串） */
+const parseTimeDomain = (domain: ReadonlyArray<IRDataScalarValue>, label: string): [number, number] => {
+  if (domain.length !== 2) throw new RetikzDataError(`${label} requires two temporal domain endpoints`);
+  const start = coerceTimestamp(domain[0]);
+  const end = coerceTimestamp(domain[1]);
+  if (start === undefined || end === undefined)
+    throw new RetikzDataError(`${label} requires valid timestamps or ISO date strings (got [${domain.join(', ')}])`);
+  return [start, end];
+};
 
 /** 将 D3 连续比例尺封装为 `ScaleResolution`，提供前置合法性过滤与基于独立副本的 `rebuild` */
 const continuousResolution = (
@@ -72,11 +88,7 @@ const continuousResolution = (
     },
     rebuild: changes => {
       const copy = scale.copy();
-      if (changes.domain !== undefined) {
-        if (changes.domain.some(value => !isFiniteNumber(value) || !valid(value)))
-          throw new RetikzDataError('rebuilt domain must satisfy the scale input constraints');
-        copy.domain([...changes.domain]);
-      }
+      if (changes.domain !== undefined) copy.domain(parseNumericRebuildDomain(changes.domain, valid));
       if (changes.range !== undefined) copy.range([...changes.range]);
       if (changes.clamp !== undefined) copy.clamp(changes.clamp);
       return continuousResolution(copy, options);
@@ -90,15 +102,12 @@ export const linearDefinition = defineScale({
   isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
     const domain = numericDomain(context);
-    if ((params.interpolation ?? DEFAULT_INTERPOLATION) === 'color') {
+    if (params.interpolation === 'color') {
       const range = outputRange(context);
       if (range.length !== 2 || typeof range[0] !== 'string' || typeof range[1] !== 'string')
         throw new RetikzDataError('color interpolation requires two string endpoints');
-      const scale = d3ScaleLinear<string>()
-        .domain(domain)
-        .range([range[0], range[1]])
-        .clamp(params.clamp ?? DEFAULT_CONTINUOUS.clamp);
-      if (params.nice ?? DEFAULT_CONTINUOUS.nice) scale.nice();
+      const scale = d3ScaleLinear<string>().domain(domain).range([range[0], range[1]]).clamp(params.clamp);
+      if (params.nice) scale.nice();
       const finalDomain = scale.domain();
       const map = (value: IRDataScalarValue): string | undefined => (isFiniteNumber(value) ? scale(value) : undefined);
       return {
@@ -107,11 +116,8 @@ export const linearDefinition = defineScale({
         range,
       };
     }
-    const scale = d3ScaleLinear()
-      .domain(domain)
-      .range(numericRange(context))
-      .clamp(params.clamp ?? DEFAULT_CONTINUOUS.clamp);
-    if (params.nice ?? DEFAULT_CONTINUOUS.nice) scale.nice();
+    const scale = d3ScaleLinear().domain(domain).range(numericRange(context)).clamp(params.clamp);
+    if (params.nice) scale.nice();
     return continuousResolution(scale);
   },
 });
@@ -123,12 +129,8 @@ export const logDefinition = defineScale({
   resolve: (context, params) => {
     const domain = numericDomain(context, value => value > 0, [1, 10]);
     if (domain.some(value => value <= 0)) throw new RetikzDataError('log domain must be strictly positive');
-    const scale = d3ScaleLog()
-      .base(params.base ?? DEFAULT_LOG_BASE)
-      .domain(domain)
-      .range(numericRange(context))
-      .clamp(params.clamp ?? DEFAULT_CONTINUOUS.clamp);
-    if (params.nice ?? DEFAULT_CONTINUOUS.nice) scale.nice();
+    const scale = d3ScaleLog().base(params.base).domain(domain).range(numericRange(context)).clamp(params.clamp);
+    if (params.nice) scale.nice();
     return continuousResolution(scale, { valid: value => value > 0 });
   },
 });
@@ -138,18 +140,17 @@ export const powDefinition = defineScale({
   paramsSchema: powParamsSchema,
   isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
-    const exponent = params.exponent ?? DEFAULT_EXPONENT;
     const domain = numericDomain(context);
-    if (!Number.isInteger(exponent) && domain.some(value => value < 0))
+    if (!Number.isInteger(params.exponent) && domain.some(value => value < 0))
       throw new RetikzDataError('non-integer power requires a non-negative domain');
     const scale = d3ScalePow()
-      .exponent(exponent)
+      .exponent(params.exponent)
       .domain(domain)
       .range(numericRange(context))
-      .clamp(params.clamp ?? DEFAULT_CONTINUOUS.clamp);
-    if (params.nice ?? DEFAULT_CONTINUOUS.nice) scale.nice();
+      .clamp(params.clamp);
+    if (params.nice) scale.nice();
     return continuousResolution(scale, {
-      valid: value => Number.isInteger(exponent) || value >= 0,
+      valid: value => Number.isInteger(params.exponent) || value >= 0,
     });
   },
 });
@@ -161,12 +162,8 @@ export const sqrtDefinition = defineScale({
   resolve: (context, params) => {
     const domain = numericDomain(context, value => value >= 0);
     if (domain.some(value => value < 0)) throw new RetikzDataError('sqrt domain must be non-negative');
-    const scale = d3ScalePow()
-      .exponent(0.5)
-      .domain(domain)
-      .range(numericRange(context))
-      .clamp(params.clamp ?? DEFAULT_CONTINUOUS.clamp);
-    if (params.nice ?? DEFAULT_CONTINUOUS.nice) scale.nice();
+    const scale = d3ScalePow().exponent(0.5).domain(domain).range(numericRange(context)).clamp(params.clamp);
+    if (params.nice) scale.nice();
     return continuousResolution(scale, { valid: value => value >= 0 });
   },
 });
@@ -177,11 +174,11 @@ export const symlogDefinition = defineScale({
   isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
     const scale = d3ScaleSymlog()
-      .constant(params.constant ?? DEFAULT_SYMLOG_CONSTANT)
+      .constant(params.constant)
       .domain(numericDomain(context))
       .range(numericRange(context))
-      .clamp(params.clamp ?? DEFAULT_CONTINUOUS.clamp);
-    if (params.nice ?? DEFAULT_CONTINUOUS.nice) scale.nice();
+      .clamp(params.clamp);
+    if (params.nice) scale.nice();
     return continuousResolution(scale);
   },
 });
@@ -191,12 +188,11 @@ export const radialDefinition = defineScale({
   paramsSchema: continuousParamsSchema,
   isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
-    const scale = d3ScaleRadial()
-      .domain(numericDomain(context, value => value >= 0))
-      .range(numericRange(context))
-      .clamp(params.clamp ?? DEFAULT_CONTINUOUS.clamp);
-    if (params.nice ?? DEFAULT_CONTINUOUS.nice) scale.nice();
-    return continuousResolution(scale);
+    const domain = numericDomain(context, value => value >= 0);
+    if (domain.some(value => value < 0)) throw new RetikzDataError('radial domain must be non-negative');
+    const scale = d3ScaleRadial().domain(domain).range(numericRange(context)).clamp(params.clamp);
+    if (params.nice) scale.nice();
+    return continuousResolution(scale, { valid: value => value >= 0 });
   },
 });
 
@@ -207,7 +203,7 @@ export const timeDefinition = defineScale({
   resolve: (context, params) => {
     let domain: [number, number];
     if (context.domain !== undefined) {
-      domain = numericDomain(context);
+      domain = parseTimeDomain(context.domain, 'time scale');
     } else {
       const values: Array<number> = [];
       for (const value of context.values) {
@@ -216,12 +212,8 @@ export const timeDefinition = defineScale({
       }
       domain = numericDomain({ ...context, values });
     }
-    const nice = params.nice ?? DEFAULT_CONTINUOUS.nice;
-    const scale = d3ScaleUtc()
-      .domain(domain)
-      .range(numericRange(context))
-      .clamp(params.clamp ?? DEFAULT_CONTINUOUS.clamp);
-    if (nice) scale.nice();
+    const scale = d3ScaleUtc().domain(domain).range(numericRange(context)).clamp(params.clamp);
+    if (params.nice) scale.nice();
     const createResolution = (current: typeof scale, finalDomain = current.domain().map(Number)): ScaleResolution => {
       const numeric = d3ScaleLinear().domain(finalDomain).range(current.range()).clamp(current.clamp());
       return {
@@ -232,16 +224,21 @@ export const timeDefinition = defineScale({
         domain: finalDomain,
         range: current.range(),
         ticks: (count = 5) => current.ticks(count).map(Number),
-        invert: value => numeric.invert(value),
+        invert: value => {
+          const input = numeric.invert(value);
+          return Number.isFinite(input) ? input : undefined;
+        },
         rebuild: changes => {
           const copy = current.copy();
-          if (changes.domain !== undefined) copy.domain([...changes.domain]);
+          const rebuiltDomain =
+            changes.domain === undefined ? undefined : parseTimeDomain(changes.domain, 'time scale rebuild');
+          if (rebuiltDomain !== undefined) copy.domain(rebuiltDomain);
           if (changes.range !== undefined) copy.range([...changes.range]);
           if (changes.clamp !== undefined) copy.clamp(changes.clamp);
-          return createResolution(copy, changes.domain === undefined ? finalDomain : [...changes.domain]);
+          return createResolution(copy, rebuiltDomain ?? finalDomain);
         },
       };
     };
-    return createResolution(scale, nice ? undefined : domain);
+    return createResolution(scale, params.nice ? undefined : domain);
   },
 });

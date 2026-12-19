@@ -155,14 +155,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
   'viz/data/scale': [
     {
       title: { zh: '定义与注册', en: 'Definitions and registration' },
-      members: [
-        'BuiltinDataScale',
-        'BUILTIN_SCALES',
-        'InputScaleDefinition',
-        'ScaleDefinition',
-        'defineScale',
-        'resolveScaleRegistry',
-      ],
+      members: ['BuiltinDataScale', 'InputScaleDefinition', 'ScaleDefinition', 'defineScale', 'resolveScaleRegistry'],
     },
     {
       title: { zh: '解析与求值', en: 'Resolution and evaluation' },
@@ -360,7 +353,14 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
   'viz/data/provenance': [
     {
       title: { zh: '行来源', en: 'Row provenance' },
-      members: ['SOURCE_INDEX', 'SOURCE_INDICES', 'tagSourceIndex', 'readSourceIndex', 'readSourceIndices'],
+      members: [
+        'tagSourceIndex',
+        'attachSourceIndex',
+        'attachSourceIndices',
+        'copyRowWithoutSourceIndices',
+        'readSourceIndex',
+        'readSourceIndices',
+      ],
     },
     {
       title: { zh: '记录配置', en: 'Recording options' },
@@ -1758,7 +1758,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [
         'FieldFormat',
         'FieldFormatDefinition',
-        'BUILTIN_FORMATS',
         'BuiltinDataFieldFormat',
         'defineFieldFormat',
         'resolveFormatRegistry',
@@ -1773,7 +1772,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [
         'FieldOrderContext',
         'FieldOrderDefinition',
-        'BUILTIN_FIELD_ORDERS',
         'BuiltinCategoryOrderMode',
         'defineFieldOrder',
         'resolveCategoryDomain',
@@ -1815,7 +1813,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'DataTransformImplementation',
         'AnyDataTransformImplementation',
         'DataTransformContext',
-        'DEFAULT_DATA_TRANSFORM_CONTEXT',
         'defineDataTransform',
         'defineDataTransformImplementation',
         'resolveDataTransformRegistry',
@@ -1906,7 +1903,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'collectDataTransformFields',
         'describeDataTransformInput',
         'resolveDataTransforms',
-        'resolveDataTransformOutputModel',
       ],
       schemas: [],
     },
@@ -1935,7 +1931,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'mergeDataExecution',
         'createDataTransformExecutor',
         'executeDataTransforms',
-        'ingestDataTransformResult',
         'resolveCanonicalDataInput',
       ],
       schemas: ['DataExecutionSchema'],

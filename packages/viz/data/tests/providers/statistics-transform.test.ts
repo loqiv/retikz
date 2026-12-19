@@ -9,7 +9,6 @@ import {
   resolveDataReducerImplementationRegistry,
   resolveDataSelectorImplementationRegistry,
   applyDataTransforms,
-  DEFAULT_DATA_TRANSFORM_CONTEXT,
   defineDataSelector,
   defineDataReducer,
   resolveDataSelectorRegistry,
@@ -18,6 +17,7 @@ import {
   readSourceIndices,
   tagSourceIndex,
 } from '../../src';
+import { DEFAULT_DATA_TRANSFORM_CONTEXT } from '../../src/execution';
 
 const ORDERS: Array<DataRecord> = [
   { region: 'N', product: 'A', revenue: 3 },

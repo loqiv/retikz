@@ -154,7 +154,7 @@ export type PreparedPlotRegistries = {
   /** 数据变换语义定义注册表 */
   dataTransforms: ReadonlyMap<string, AnyDataTransformDefinition>;
   /** 数据变换运行时上下文（含算子定义与同步实现注册表） */
-  transformContext: DataTransformContext;
+  transformContext: Partial<DataTransformContext>;
   /** Plot 比例尺定义注册表 */
   scales: ReadonlyMap<string, ScaleDefinition>;
   /** 内置图元行为定义注册表 */

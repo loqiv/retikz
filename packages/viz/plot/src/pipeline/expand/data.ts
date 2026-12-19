@@ -14,7 +14,6 @@ import {
   applyDataTransformsToDataView,
   resolveFieldFormats,
   createDataView,
-  DEFAULT_DATA_TRANSFORM_CONTEXT,
   resolveDataRows,
   readFieldPath,
   resolveFieldTypes,
@@ -91,8 +90,7 @@ export const preparePlotRegistries = (options: PlotsLoweringOptions): PreparedPl
   const regressions = resolveDataRegressionRegistry(options.definitions?.dataRegressions);
   const reducers = resolveDataReducerRegistry(options.definitions?.dataReducers);
   const selectors = resolveDataSelectorRegistry(options.definitions?.dataSelectors);
-  const transformContext: DataTransformContext = {
-    ...DEFAULT_DATA_TRANSFORM_CONTEXT,
+  const transformContext: Partial<DataTransformContext> = {
     registries: {
       regressions,
       reducers,
@@ -179,14 +177,13 @@ export const prepareRows = (
           if (resolution?.type !== undefined) fieldTypeEvidence.add(field);
           return resolution;
         };
-  const { fieldTypeMap, parsers: resolverParsers } = applyFieldResolver(
-    formatTypes,
+  const { fieldTypeMap, parsers: resolverParsers } = applyFieldResolver(formatTypes, {
     userSourceFields,
-    spec.data.model,
-    spec.data.reference,
+    model: spec.data.model,
+    dataReference: spec.data.reference,
     fieldMap,
-    trackedResolveField,
-  );
+    resolveField: trackedResolveField,
+  });
 
   const parsers = new Map([...formatParsers, ...resolverParsers]);
   const normalized = resolveDataRows(ingested, fieldTypeMap, fieldMap, parsers);

@@ -2,9 +2,7 @@ import type { IRChild, IRPath } from '@retikz/core';
 import {
   defineDataRegression,
   defineDataRegressionImplementation,
-  DEFAULT_DATA_TRANSFORM_CONTEXT,
   resolveDataRegressionRegistry,
-  resolveDataRegressionImplementationRegistry,
   applyDataTransforms,
 } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
@@ -132,13 +130,8 @@ it('拒绝无效的中间预测', () => {
           },
         ],
         {
-          context: {
-            ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-            registries: {
-              regressions: registry,
-              regressionImplementations: resolveDataRegressionImplementationRegistry(registry, [brokenImplementation]),
-            },
-          },
+          registries: { regressions: registry },
+          dataRegressionImplementations: [brokenImplementation],
         },
       ).rows,
   ).toThrow(/non-finite/);
@@ -154,16 +147,8 @@ it('即使自定义拟合程序接受观察结果，也会拒绝退化的推断�
         ],
         [{ kind: 'smooth', params: { x: 'x', y: 'y', xAs: 'tx', yAs: 'ty', method: { kind: 'degree-fit' } } }],
         {
-          context: {
-            ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-            registries: {
-              regressions: resolveDataRegressionRegistry([definition]),
-              regressionImplementations: resolveDataRegressionImplementationRegistry(
-                resolveDataRegressionRegistry([definition]),
-                [implementation],
-              ),
-            },
-          },
+          registries: { regressions: resolveDataRegressionRegistry([definition]) },
+          dataRegressionImplementations: [implementation],
         },
       ).rows,
   ).toThrow(/extent/);

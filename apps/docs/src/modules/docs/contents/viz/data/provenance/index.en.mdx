@@ -72,7 +72,7 @@ Switch transforms below to compare single-row `index` and group-level `indices` 
   caption="index and indices show row-level and group-level provenance; - and [] mean no marker is present."
 />
 
-Markers are stored under enumerable Symbol keys (`SOURCE_INDEX` and `SOURCE_INDICES`): path lookup and `JSON.stringify` ignore them, while object spread (`{ ...row }`) preserves them. When rebinding output rows as a brand-new dataset, strip old markers with `copyRowWithoutSourceIndices(row)`; to tag rows manually, call `tagSourceIndex(rows)`.
+Markers are stored under internal enumerable Symbol keys: path lookup and `JSON.stringify` ignore them, while object spread (`{ ...row }`) preserves them. When rebinding output rows as a brand-new dataset, strip old markers with `copyRowWithoutSourceIndices(row)`; to attach provenance manually, call `tagSourceIndex(rows)`, `attachSourceIndex(row, index)`, or `attachSourceIndices(row, indices)`.
 
 ## Event scope and safe allowlists
 

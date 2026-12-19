@@ -15,10 +15,9 @@ import {
   resolveDataReducerRegistry,
   resolveDataTransformRegistry,
   RetikzDataError,
-  SOURCE_INDICES,
   tagSourceIndex,
 } from '../../src';
-import { withGroupProvenance } from '../../src/provenance';
+import { SOURCE_INDICES, withGroupProvenance } from '../../src/provenance';
 
 const SALES: Array<DataRecord> = [
   { month: 'Jan', product: 'A', revenue: 3 },

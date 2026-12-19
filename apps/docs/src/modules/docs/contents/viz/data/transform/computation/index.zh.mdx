@@ -50,13 +50,8 @@ description: 理解本地与外接计算如何遵守同一变换语义，并通�
 外接实现必须引用与解析阶段完全相同的 Definition 对象，而不仅是同名的 `kind` 字符串：
 
 ```ts
-import {
-  applyDataTransforms,
-  BuiltinDataTransform,
-  resolveDataTransformRegistry,
-  SortTransformSchema,
-} from '@retikz/data';
-import type { DataTransformImplementationProvider } from '@retikz/data';
+import { applyDataTransforms, BuiltinDataTransform, resolveDataTransformRegistry } from '@retikz/data';
+import type { DataTransformImplementationProvider, IRDataSortTransform } from '@retikz/data';
 
 const sortDefinition = resolveDataTransformRegistry().get(BuiltinDataTransform.Sort);
 ```
@@ -77,7 +72,7 @@ const provider: DataTransformImplementationProvider<never> = {
       };
     }
 
-    const operation = SortTransformSchema.parse(stage.operation);
+    const operation = stage.operation as IRDataSortTransform;
     return {
       kind: 'supported',
       implementation: {

@@ -1,3 +1,4 @@
+import { indexImplementations } from '../_shared';
 import { RetikzDataError } from '../error';
 import type { AnyDataReducerDefinition, AnyDataReducerImplementation } from '../operators/reducer';
 import { BUILTIN_DATA_REDUCER_IMPLEMENTATIONS, resolveDataReducerRegistry } from '../operators/reducer';
@@ -13,22 +14,6 @@ import type {
 } from '../transform';
 import { BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS } from '../transform';
 import type { DataTransformExecutionOptions } from './contract';
-
-/** 按 `kind` 合并内置与自定义计算实现，拒绝重复注册 */
-const indexImplementations = <T extends { definition: { kind: string } }>(
-  builtin: ReadonlyArray<T>,
-  custom: ReadonlyArray<T>,
-): Map<string, T> => {
-  const registry = new Map<string, T>();
-
-  for (const implementation of [...builtin, ...custom]) {
-    const { kind } = implementation.definition;
-    if (registry.has(kind)) throw new RetikzDataError(`data: duplicate implementation registration: "${kind}"`);
-    registry.set(kind, implementation);
-  }
-
-  return registry;
-};
 
 /** 收集阶段声明中非内置的自定义算子语义定义（按引用去重） */
 const customDefinitionsOf = <TDefinition>(

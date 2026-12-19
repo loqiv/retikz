@@ -313,4 +313,30 @@ describe('宿主无关的值映射', () => {
       expect(error).toHaveProperty('cause', cause);
     }
   });
+
+  it('resolveScale 校验缺失或非法专有参数，并支持 time ISO 域、radial 非负域与分类 rebuild', () => {
+    expect(() => resolveScale({ type: 'threshold', range: [1, 2] })).toThrow(RetikzDataError);
+    expect(() => resolveScale({ type: 'log', domain: [1, 10], params: { base: -2 } })).toThrow(RetikzDataError);
+
+    const time = resolveScale({
+      type: 'time',
+      domain: ['2025-01-01T00:00:00Z', '2025-01-03T00:00:00Z'],
+      range: [0, 100],
+    });
+    expect(time.map('2025-01-02T00:00:00Z')).toBe(50);
+    expect(() => time.rebuild?.({ domain: [Number.NaN, 10] })).toThrow(RetikzDataError);
+    expect(
+      time.rebuild?.({ domain: ['2025-01-01T00:00:00Z', '2025-01-05T00:00:00Z'] }).map('2025-01-03T00:00:00Z'),
+    ).toBe(50);
+
+    expect(() => resolveScale({ type: 'radial', domain: [-1, 10], range: [0, 10] })).toThrow(RetikzDataError);
+    const radial = resolveScale({ type: 'radial', domain: [0, 100], range: [0, 10] });
+    expect(radial.map(-1)).toBeUndefined();
+    expect(() => radial.rebuild?.({ domain: [-5, 100] })).toThrow(RetikzDataError);
+
+    const band = resolveScale({ type: 'band', domain: ['a', 'b'], range: [0, 100] });
+    const rebuiltBand = band.rebuild?.({ domain: ['x', 'y', 'z', 'w'] });
+    expect(rebuiltBand?.domain).toEqual(['x', 'y', 'z', 'w']);
+    expect(rebuiltBand?.bandwidth).toBe(25);
+  });
 });

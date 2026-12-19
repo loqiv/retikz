@@ -37,7 +37,7 @@ const { rows: sampled } = applyDataTransforms(rows, [
 
 `linear` 用最小二乘法拟合直线 $y = a + bx$，至少需要两对不同 $x$ 的有效观测。
 
-#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Linear"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={26}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Linear</ApiSourceLink>
+#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Linear"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={29}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Linear</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -78,7 +78,7 @@ const { rows: sampled } = applyDataTransforms(rows, [
 
 `quadratic` 用最小二乘法拟合二次曲线 $y = a + bx + cx^2$，至少需要 3 个不同的 $x$。
 
-#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Quadratic"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={26}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Quadratic</ApiSourceLink>
+#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Quadratic"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={29}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Quadratic</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -119,7 +119,7 @@ const { rows: sampled } = applyDataTransforms(rows, [
 
 `polynomial` 拟合 $y = a_0 + a_1 x + \cdots + a_d x^d$，`order` 指定最高阶数 $d$（2–6，默认 3），至少需要 $d + 1$ 个不同的 $x$。
 
-#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Polynomial"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={26}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Polynomial</ApiSourceLink>
+#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Polynomial"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={29}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Polynomial</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -162,7 +162,7 @@ const { rows: sampled } = applyDataTransforms(rows, [
 
 `logarithmic` 拟合 $y = a + b \ln x$，适合变化逐渐放缓的趋势；观测与预测位置均要求 $x > 0$。
 
-#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Logarithmic"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={26}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Logarithmic</ApiSourceLink>
+#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Logarithmic"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={29}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Logarithmic</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -203,7 +203,7 @@ const { rows: sampled } = applyDataTransforms(rows, [
 
 `exponential` 拟合 $y = a e^{bx}$，在对数空间最小化误差并还原到原空间预测；观测要求 $y > 0$。
 
-#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Exponential"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={26}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Exponential</ApiSourceLink>
+#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Exponential"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={29}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Exponential</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -244,7 +244,7 @@ const { rows: sampled } = applyDataTransforms(rows, [
 
 `power` 拟合 $y = a x^b$，对 $x$、$y$ 取对数拟合后还原预测；观测要求 $x, y > 0$，预测位置要求 $x > 0$。
 
-#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Power"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={26}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Power</ApiSourceLink>
+#### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Power"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={29}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Power</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

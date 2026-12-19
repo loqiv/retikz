@@ -38,7 +38,8 @@ describe('数据提供者运行时边界', () => {
     const types = new Map([['value', FieldMeasurementType.Continuous]]);
     for (const run of [
       () => resolveDataRows([{ value: 1 }], types, undefined, new Map([['value', fail]])),
-      () => applyFieldResolver(types, new Set(['value']), undefined, 'data', undefined, fail),
+      () =>
+        applyFieldResolver(types, { userSourceFields: new Set(['value']), dataReference: 'data', resolveField: fail }),
     ]) {
       expect(run).toThrow(expect.objectContaining({ name: 'RetikzDataError', cause }));
     }
@@ -107,19 +108,18 @@ describe('数据提供者运行时边界', () => {
       ['group', FieldMeasurementType.Categorical],
     ]);
     const seen: Array<{ field: string; physicalPath: string; declaredType: string | undefined }> = [];
-    const result = applyFieldResolver(
-      baseTypes,
-      new Set(['amount', 'group']),
-      [{ name: 'amount' }, { name: 'group', type: FieldMeasurementType.Categorical }],
-      'sales',
-      { amount: 'raw.amount' },
-      (field, context) => {
+    const result = applyFieldResolver(baseTypes, {
+      userSourceFields: new Set(['amount', 'group']),
+      model: [{ name: 'amount' }, { name: 'group', type: FieldMeasurementType.Categorical }],
+      dataReference: 'sales',
+      fieldMap: { amount: 'raw.amount' },
+      resolveField: (field, context) => {
         seen.push({ field, physicalPath: context.physicalPath, declaredType: context.declaredType });
         return field === 'amount'
           ? { type: FieldMeasurementType.Continuous, parse: raw => Number(String(raw).replace('$', '')) }
           : undefined;
       },
-    );
+    });
 
     expect(seen).toEqual([
       { field: 'amount', physicalPath: 'raw.amount', declaredType: undefined },
@@ -133,14 +133,11 @@ describe('数据提供者运行时边界', () => {
 
   it('当解析器添加无类型解析器时需要测量类型', () => {
     expect(() =>
-      applyFieldResolver(
-        new Map([['value', FieldMeasurementType.Categorical]]),
-        new Set(['value']),
-        undefined,
-        'source',
-        undefined,
-        () => ({ parse: raw => String(raw) }),
-      ),
+      applyFieldResolver(new Map([['value', FieldMeasurementType.Categorical]]), {
+        userSourceFields: new Set(['value']),
+        dataReference: 'source',
+        resolveField: () => ({ parse: raw => String(raw) }),
+      }),
     ).toThrow('data: resolveField parse for "value" needs a type');
   });
 

@@ -3,7 +3,7 @@ import type { output, ZodType } from 'zod';
 import { literal, strictObject } from 'zod';
 
 import type { DataRecord } from '../_shared';
-import type { FieldMeasurementType, FieldModel } from '../model';
+import type { DataTransformOutputDescriptor, FieldModel } from '../model';
 import type { AnyDataReducerDefinition, AnyDataReducerImplementation, DataReducerOperator } from '../operators/reducer';
 import type {
   AnyDataRegressionDefinition,
@@ -17,19 +17,6 @@ import type {
 } from '../operators/selector';
 import type { DataLineageRecorder } from '../provenance';
 import type { IRDataTransform } from './schema';
-
-/** 单个变换输出字段的运行时类型描述 */
-export type DataTransformOutputDescriptor = Readonly<{
-  /** 产出的逻辑字段名 */
-  field: string;
-  /** 固定测量类型，或声明继承当前视图中另一个已有字段的类型 */
-  type?:
-    | FieldMeasurementType
-    | Readonly<{
-        /** 继承其测量类型的已有输入字段名 */
-        from: string;
-      }>;
-}>;
 
 /** 变换操作对当前字段模型的完整影响 */
 export type DataTransformOutputModel =
@@ -78,7 +65,7 @@ export type DataTransformRegistries = DataOperatorRegistries &
 
 /**
  * 变换计算函数可访问的运行时上下文
- * @description 提供行级/组级来源标记的读写方法，以及本次运行的算子注册表与血缘记录器。保行数变换通常浅拷贝行对象即可保留 `SOURCE_INDEX`；改行数变换若一条输出行对应多条源行，应通过 `groupProvenance` 挂载组级来源
+ * @description 提供行级/组级来源标记的读写方法，以及本次运行的算子注册表与血缘记录器。保行数变换通常浅拷贝行对象即可保留内部行级来源标记；改行数变换若一条输出行对应多条源行，应通过 `groupProvenance` 挂载组级来源
  */
 export type DataTransformContext = {
   /** 读取单行来源下标；未开启来源追踪或该行未打标记时返回 `undefined` */

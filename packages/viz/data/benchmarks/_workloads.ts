@@ -1,5 +1,4 @@
 import {
-  DEFAULT_DATA_TRANSFORM_CONTEXT,
   resolveDataTransformRegistry,
   resolveDataTransformImplementationRegistry,
   resolveDataReducerImplementationRegistry,
@@ -13,6 +12,7 @@ import type { FieldModel, IRDataTransform } from '@retikz/data';
 
 import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
 import type { BenchmarkExecution } from '../../../../scripts/benchmarks/scenario';
+import { DEFAULT_DATA_TRANSFORM_CONTEXT } from '../src/execution';
 import { dataDimensions } from './_dimensions';
 
 /** 同一按行计算场景保持输入条件不变，依次对比三个行数档 */

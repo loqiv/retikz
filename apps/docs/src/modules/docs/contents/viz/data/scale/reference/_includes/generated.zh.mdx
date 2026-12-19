@@ -26,28 +26,6 @@ export const BuiltinDataScale = {
 export type BuiltinDataScale = ValueOf<typeof BuiltinDataScale>;
 ```
 
-#### <ApiSourceLink label={"BUILTIN_SCALES"} path={"packages/viz/data/src/scale/builtins.ts"} startLine={503}>BUILTIN_SCALES</ApiSourceLink>
-
-```ts
-export const BUILTIN_SCALES: ReadonlyArray<ScaleDefinition> = [
-  linearDefinition,
-  logDefinition,
-  powDefinition,
-  sqrtDefinition,
-  symlogDefinition,
-  radialDefinition,
-  timeDefinition,
-  ordinalDefinition,
-  bandDefinition,
-  pointDefinition,
-  quantizeDefinition,
-  quantileDefinition,
-  thresholdDefinition,
-  sequentialDefinition,
-  divergingDefinition,
-];
-```
-
 #### <ApiSourceLink label={"InputScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={60}>InputScaleDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
@@ -56,13 +34,13 @@ export const BUILTIN_SCALES: ReadonlyArray<ScaleDefinition> = [
 
 <ApiTable>
 
-| 成员                | 类型                                                                 | 默认值 | 说明                               |
-| ------------------- | -------------------------------------------------------------------- | ------ | ---------------------------------- |
-| `TParams` (泛型)    | `extends JsonObject`                                                 | —      | 实例参数的 JSON 对象类型           |
-| `isFieldCompatible` | `(fieldType: FieldMeasurementType \| undefined) => boolean`          | —      | 判断声明的字段语义是否兼容         |
-| `paramsSchema`      | `ZodType<TParams, TParams>`                                          | —      | 专有参数的外部解析契约             |
-| `resolve`           | `(context: ScaleResolveContext, params: TParams) => ScaleResolution` | —      | 根据公共输入和实例参数构建独立映射 |
-| `type`              | `string`                                                             | —      | 映射唯一注册类型                   |
+| 成员                | 类型                                                                 | 默认值 | 说明                                                 |
+| ------------------- | -------------------------------------------------------------------- | ------ | ---------------------------------------------------- |
+| `TParams` (泛型)    | `extends JsonObject`                                                 | —      | 实例参数的 JSON 对象类型                             |
+| `isFieldCompatible` | `(fieldType: FieldMeasurementType \| undefined) => boolean`          | —      | 判断声明的字段语义是否兼容                           |
+| `paramsSchema`      | `ZodType<TParams, JsonObject>`                                       | —      | 专有参数的外部解析契约（允许输入省略带默认值的字段） |
+| `resolve`           | `(context: ScaleResolveContext, params: TParams) => ScaleResolution` | —      | 根据公共输入和实例参数构建独立映射                   |
+| `type`              | `string`                                                             | —      | 映射唯一注册类型                                     |
 
 </ApiTable>
 
@@ -73,7 +51,7 @@ export const BUILTIN_SCALES: ReadonlyArray<ScaleDefinition> = [
 ```ts
 export type InputScaleDefinition<TParams extends JsonObject> = {
   type: string;
-  paramsSchema: ZodType<TParams, TParams>;
+  paramsSchema: ZodType<TParams, JsonObject>;
   isFieldCompatible: (fieldType: FieldMeasurementType | undefined) => boolean;
   resolve: (context: ScaleResolveContext, params: TParams) => ScaleResolution;
 };
@@ -91,12 +69,12 @@ export type InputScaleDefinition<TParams extends JsonObject> = {
 
 <ApiTable>
 
-| 成员                | 类型                                                                                   | 默认值 | 说明                               |
-| ------------------- | -------------------------------------------------------------------------------------- | ------ | ---------------------------------- |
-| `isFieldCompatible` | `(fieldType: FieldMeasurementType \| undefined) => boolean`                            | —      | 判断声明的字段语义是否兼容         |
-| `paramsSchema`      | `ScaleDefinition["paramsSchema"]`                                                      | —      | 专有参数的外部解析契约             |
-| `resolve`           | `(context: ScaleResolveContext, params: Record<string, JsonValue>) => ScaleResolution` | —      | 根据公共输入和实例参数构建独立映射 |
-| `type`              | `string`                                                                               | —      | 映射唯一注册类型                   |
+| 成员                | 类型                                                                                   | 默认值 | 说明                                                 |
+| ------------------- | -------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------- |
+| `isFieldCompatible` | `(fieldType: FieldMeasurementType \| undefined) => boolean`                            | —      | 判断声明的字段语义是否兼容                           |
+| `paramsSchema`      | `ScaleDefinition["paramsSchema"]`                                                      | —      | 专有参数的外部解析契约（允许输入省略带默认值的字段） |
+| `resolve`           | `(context: ScaleResolveContext, params: Record<string, JsonValue>) => ScaleResolution` | —      | 根据公共输入和实例参数构建独立映射                   |
+| `type`              | `string`                                                                               | —      | 映射唯一注册类型                                     |
 
 </ApiTable>
 
@@ -112,7 +90,7 @@ export type ScaleDefinition = InputScaleDefinition<JsonObject>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineScale"} path={"packages/viz/data/src/scale/contract.ts"} startLine={78}>defineScale</ApiSourceLink>
+#### <ApiSourceLink label={"defineScale"} path={"packages/viz/data/src/scale/contract.ts"} startLine={80}>defineScale</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -120,11 +98,11 @@ export type ScaleDefinition = InputScaleDefinition<JsonObject>;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称         | 类型 / 签名                     | 说明                     |
-| ------ | ------------ | ------------------------------- | ------------------------ |
-| 泛型   | `TParams`    | `extends JsonObject`            | 实例参数的 JSON 对象类型 |
-| 参数   | `definition` | `InputScaleDefinition<TParams>` | —                        |
-| 返回值 | —            | `ScaleDefinition`               | —                        |
+| 类别   | 名称         | 类型 / 签名                     | 说明                                                        |
+| ------ | ------------ | ------------------------------- | ----------------------------------------------------------- |
+| 泛型   | `TParams`    | `extends JsonObject`            | 映射实例参数的 JSON 对象类型                                |
+| 参数   | `definition` | `InputScaleDefinition<TParams>` | 映射类型名、参数 schema、字段兼容性与解析函数；不会自动注册 |
+| 返回值 | —            | `ScaleDefinition`               | 可传入 `resolveScaleRegistry` 注册的映射定义                |
 
 </ApiTable>
 
@@ -142,7 +120,7 @@ export declare const defineScale: <TParams extends JsonObject>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveScaleRegistry"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={8}>resolveScaleRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveScaleRegistry"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={14}>resolveScaleRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -150,10 +128,11 @@ export declare const defineScale: <TParams extends JsonObject>(
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称           | 类型 / 签名                            | 说明 |
-| ------ | -------------- | -------------------------------------- | ---- |
-| 参数   | `definitions?` | `ReadonlyArray<ScaleDefinition>`       | —    |
-| 返回值 | —              | `ReadonlyMap<string, ScaleDefinition>` | —    |
+| 类别   | 名称      | 类型 / 签名                        | 说明                                             |
+| ------ | --------- | ---------------------------------- | ------------------------------------------------ |
+| 参数   | `custom?` | `readonly Array<ScaleDefinition>`  | 自定义映射定义列表；省略时复用只读内置映射注册表 |
+| 返回值 | —         | `ReadonlyMap<string, TDefinition>` | 只读的映射类型名到定义映射                       |
+| 错误   | —         | —                                  | 自定义映射类型名与内置或其他自定义名称重复       |
 
 </ApiTable>
 
@@ -162,9 +141,9 @@ export declare const defineScale: <TParams extends JsonObject>(
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const resolveScaleRegistry: (
-  definitions?: ReadonlyArray<ScaleDefinition>,
-) => ReadonlyMap<string, ScaleDefinition>;
+export declare const resolveScaleRegistry: {
+  (custom?: ReadonlyArray<ScaleDefinition> | undefined): ReadonlyMap<string, ScaleDefinition>;
+};
 ```
 
 </DocTab>
@@ -173,7 +152,7 @@ export declare const resolveScaleRegistry: (
 
 ## 解析与求值
 
-#### <ApiSourceLink label={"parseScaleOperation"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={59}>parseScaleOperation</ApiSourceLink>
+#### <ApiSourceLink label={"parseScaleOperation"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={74}>parseScaleOperation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -181,11 +160,12 @@ export declare const resolveScaleRegistry: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称        | 类型 / 签名                            | 说明 |
-| ------ | ----------- | -------------------------------------- | ---- |
-| 参数   | `input`     | `unknown`                              | —    |
-|        | `registry?` | `ReadonlyMap<string, ScaleDefinition>` | —    |
-| 返回值 | —           | `IRDataScaleOperation`                 | —    |
+| 类别   | 名称        | 类型 / 签名                            | 说明                                                       |
+| ------ | ----------- | -------------------------------------- | ---------------------------------------------------------- |
+| 参数   | `input`     | `unknown`                              | 待校验的原始输入对象                                       |
+|        | `registry?` | `ReadonlyMap<string, ScaleDefinition>` | 映射定义注册表；省略时使用内置映射注册表                   |
+| 返回值 | —           | `IRDataScaleOperation`                 | 经过公共 schema 与对应映射 `paramsSchema` 解析后的映射声明 |
+| 错误   | —           | —                                      | 输入结构非法、映射类型未注册或专有参数校验失败             |
 
 </ApiTable>
 
@@ -204,7 +184,9 @@ export declare const parseScaleOperation: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveScale"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={81}>resolveScale</ApiSourceLink>
+#### <ApiSourceLink label={"resolveScale"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={107}>resolveScale</ApiSourceLink>
+
+`operation` 中显式提供的 `domain` / `range` 优先于 `context` 中的对应字段；返回的映射方法会把第三方异常统一包装为 `RetikzDataError`
 
 <DocTabs defaultValue="members">
 
@@ -212,14 +194,24 @@ export declare const parseScaleOperation: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称        | 类型 / 签名                            | 说明                                                         |
-| ------ | ----------- | -------------------------------------- | ------------------------------------------------------------ |
-| 参数   | `operation` | `IRDataScaleOperation`                 | 映射声明                                                     |
-|        | `context?`  | `Partial<ScaleResolveContext>`         | 可选运行时输入；省略 values 等同空样本，定义回调始终收到数组 |
-|        | `registry?` | `ReadonlyMap<string, ScaleDefinition>` | 映射定义注册表，省略时使用内置定义                           |
-| 返回值 | —           | `ScaleResolution`                      | 独立的数学映射与算法结果                                     |
+| 类别   | 名称        | 类型 / 签名                            | 说明                                                                       |
+| ------ | ----------- | -------------------------------------- | -------------------------------------------------------------------------- |
+| 参数   | `operation` | `IRDataScaleOperation`                 | 已类型化的映射声明                                                         |
+|        | `context?`  | `Partial<ScaleResolveContext>`         | 可选运行时上下文（样本值、默认范围与插值器）；省略 `values` 时按空数组处理 |
+|        | `registry?` | `ReadonlyMap<string, ScaleDefinition>` | 映射定义注册表；省略时使用内置映射注册表                                   |
+| 返回值 | —           | `ScaleResolution`                      | 独立的标量映射结果对象                                                     |
+| 错误   | —           | —                                      | 映射类型未注册，或映射解析过程失败                                         |
 
 </ApiTable>
+
+**用法**
+
+```ts
+import { BuiltinDataScale, resolveScale } from '@retikz/data';
+
+const scale = resolveScale({ type: BuiltinDataScale.Linear, domain: [0, 100], range: [0, 400] });
+const px = scale.map(25); // 100
+```
 
 </DocTab>
 
@@ -331,11 +323,11 @@ export type ScaleValue = number | string;
 
 <ApiTable>
 
-| 成员      | 类型                                               | 默认值 | 说明                             |
-| --------- | -------------------------------------------------- | ------ | -------------------------------- |
-| `clamp?`  | `boolean`                                          | —      | 替换钳位设置，省略时保留当前设置 |
-| `domain?` | `readonly [`<br />`number,`<br />`number`<br />`]` | —      | 替换输入域，省略时保留当前域     |
-| `range?`  | `readonly [`<br />`number,`<br />`number`<br />`]` | —      | 替换输出范围，省略时保留当前范围 |
+| 成员      | 类型                                                                                             | 默认值 | 说明                                                                       |
+| --------- | ------------------------------------------------------------------------------------------------ | ------ | -------------------------------------------------------------------------- |
+| `clamp?`  | `boolean`                                                                                        | —      | 替换钳位设置，省略时保留当前设置                                           |
+| `domain?` | `readonly [`<br />`number,`<br />`number`<br />`] \| ReadonlyArray<string \| number \| boolean>` | —      | 替换输入域（连续映射为二元数值范围，分类映射为类别数组），省略时保留当前域 |
+| `range?`  | `readonly [`<br />`number,`<br />`number`<br />`]`                                               | —      | 替换输出范围，省略时保留当前范围                                           |
 
 </ApiTable>
 
@@ -345,7 +337,7 @@ export type ScaleValue = number | string;
 
 ```ts
 export type ScaleRebuildOptions = {
-  domain?: readonly [number, number];
+  domain?: readonly [number, number] | ReadonlyArray<string | number | boolean>;
   range?: readonly [number, number];
   clamp?: boolean;
 };

@@ -1,7 +1,8 @@
-import type { ValueOf } from '@retikz/foundation';
+import type { JsonValue, ValueOf } from '@retikz/foundation';
 import { RetikzError } from '@retikz/foundation';
 
-import type { IRDataRegressionMethod } from './operators/regression';
+/** 错误详情中附带的回归方法可序列化快照，避免基础错误层反向依赖回归算子子域 */
+type DataRegressionMethodDetail = Readonly<Record<string, JsonValue>> & Readonly<{ kind: string }>;
 
 /** `@retikz/data` 对外抛出的稳定错误码 */
 export const RetikzDataErrorCode = {
@@ -24,7 +25,7 @@ type RetikzDataErrorOptions = Readonly<{
   /** 触发当前错误的底层异常或原始原因 */
   cause?: unknown;
   /** 导致回归拟合失败的方法配置，便于宿主补充定位信息 */
-  regressionMethod?: IRDataRegressionMethod;
+  regressionMethod?: DataRegressionMethodDetail;
   /** 失败变换阶段在声明数组中的零基下标 */
   operationIndex?: number;
   /** 出错的参数路径或字段名 */
@@ -33,7 +34,7 @@ type RetikzDataErrorOptions = Readonly<{
 
 /** 空错误详情单例，无附加定位字段时复用以避免重复分配 */
 const EMPTY_DETAILS: Readonly<{
-  regressionMethod?: IRDataRegressionMethod;
+  regressionMethod?: DataRegressionMethodDetail;
   operationIndex?: number;
   path?: string;
 }> = Object.freeze({});
@@ -44,7 +45,7 @@ const EMPTY_DETAILS: Readonly<{
  */
 export class RetikzDataError extends RetikzError<
   RetikzDataErrorCode,
-  Readonly<{ regressionMethod?: IRDataRegressionMethod; operationIndex?: number; path?: string }>
+  Readonly<{ regressionMethod?: DataRegressionMethodDetail; operationIndex?: number; path?: string }>
 > {
   /**
    * 创建数据层错误实例

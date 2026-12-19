@@ -1,6 +1,7 @@
 import { RetikzDataError } from '../../error';
+import type { DataTransformOutputDescriptor } from '../../model';
 import { FieldMeasurementType } from '../../model';
-import type { DataTransformOutputDescriptor, DataTransformSemanticContext } from '../contract';
+import type { DataTransformSemanticContext } from '../contract';
 import { defineDataTransform, defineDataTransformImplementation } from '../contract';
 import { plannedReducerFields, plannedReducerOutputs, resolvePlannedReducer } from '../operators';
 import { applyBin, binMetricOperations, binOutputFields } from './bin';

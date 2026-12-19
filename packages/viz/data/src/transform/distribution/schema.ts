@@ -52,6 +52,25 @@ export const BinParamsSchema = strictObject({
   ),
 })
   .superRefine((params, ctx) => {
+    const strategies = [
+      ['count', params.count],
+      ['step', params.step],
+      ['thresholds', params.thresholds],
+    ].filter(([, value]) => value !== undefined);
+    if (strategies.length > 1) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [strategies[1][0] as string],
+        message: 'bin strategies count / step / thresholds are mutually exclusive; set at most one',
+      });
+    }
+    if (params.extent !== undefined && params.extent[0] >= params.extent[1]) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['extent'],
+        message: 'bin extent lower bound must be less than upper bound',
+      });
+    }
     const groupFields = new Set(params.groupBy ?? []);
     for (const [path, field] of [
       ['field', params.field],

@@ -8,7 +8,6 @@ import {
   defineDataReducerImplementation,
   resolveDataReducerImplementationRegistry,
   applyDataTransforms,
-  DEFAULT_DATA_TRANSFORM_CONTEXT,
   defineDataReducer,
   defineDataTransform,
   readSourceIndices,
@@ -16,6 +15,7 @@ import {
   resolveDataTransformRegistry,
   tagSourceIndex,
 } from '../../src';
+import { DEFAULT_DATA_TRANSFORM_CONTEXT } from '../../src/execution';
 
 const SALES: Array<DataRecord> = [
   { month: 'Jan', product: 'A', revenue: 3 },

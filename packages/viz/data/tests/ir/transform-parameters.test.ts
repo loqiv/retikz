@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { number, strictObject } from 'zod';
 
 import {
@@ -6,10 +6,9 @@ import {
   defineDataTransform,
   defineDataTransformImplementation,
   resolveDataTransformRegistry,
-  SortTransformSchema,
-  SummarizeTransformSchema,
   DataTransformSchema,
 } from '../../src';
+import { SortTransformSchema, SummarizeTransformSchema } from '../../src/transform';
 
 describe('变换参数契约', () => {
   it('通过 JSON 往返保留操作包络', () => {

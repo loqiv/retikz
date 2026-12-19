@@ -2,7 +2,6 @@ export { mergeDatasets } from './_shared';
 export type { Datasets, DataRecord } from './_shared';
 export { RetikzDataError, RetikzDataErrorCode } from './error';
 export {
-  DEFAULT_DATA_TRANSFORM_CONTEXT,
   applyDataTransforms,
   applyDataTransformsToDataView,
   assertDataTransformModel,
@@ -10,7 +9,6 @@ export {
   createDataTransformExecutor,
   describeDataTransformInput,
   executeDataTransforms,
-  ingestDataTransformResult,
   mergeDataExecution,
   resolveCanonicalDataInput,
 } from './execution';
@@ -30,11 +28,12 @@ export type {
   DataTransformPreparation,
   DataTransformProviderRegistration,
   DataTransformRequestOptions,
+  DataTransformResult,
   DataTransformStageImplementation,
   InputDataTransformStage,
   DataTransformStageSupport,
 } from './execution';
-export { BUILTIN_FORMATS, defineFieldFormat, resolveFieldFormats, resolveFormatRegistry } from './format';
+export { defineFieldFormat, resolveFieldFormats, resolveFormatRegistry } from './format';
 export type { FieldFormatDefinition } from './format';
 export {
   BuiltinDataFieldFormat,
@@ -57,10 +56,11 @@ export {
   assertBoundData,
 } from './model';
 export type {
+  ApplyFieldResolverOptions,
   FieldSourcePathMap,
   FieldMeasurementTypeMap,
   FieldModel,
-  DataTransformResult,
+  DataTransformOutputDescriptor,
   DataView,
   FieldFormat,
   FieldResolution,
@@ -74,10 +74,6 @@ export type {
 export {
   BuiltinReducerOperationKind,
   DataScalarReducerOperationSchema,
-  QuantileBandOutputsSchema,
-  QuantileBandPointOutputSchema,
-  QuantileBandReducerOperationSchema,
-  QuantileBandWhiskerSchema,
   ReducerMetricsSchema,
   ReducerOperationSchema,
   defineDataReducer,
@@ -96,7 +92,6 @@ export type {
   IRDataReducerOperation,
 } from './operators/reducer';
 export {
-  BUILTIN_DATA_REGRESSIONS,
   BuiltinDataRegressionMethod,
   DataRegressionMethodSchema,
   defineDataRegression,
@@ -122,8 +117,6 @@ export type {
 export {
   BuiltinSelectorOperationKind,
   DataSelectorTie,
-  OutsideQuantileBandBoundarySchema,
-  OutsideQuantileBandSelectorOperationSchema,
   SelectorOperationSchema,
   defineDataSelector,
   defineDataSelectorImplementation,
@@ -141,7 +134,6 @@ export type {
   RowSelection,
 } from './operators/selector';
 export {
-  BUILTIN_FIELD_ORDERS,
   DataSortOrder,
   OrderBySchema,
   assertFieldOrders,
@@ -153,9 +145,9 @@ export {
 export type { FieldOrderContext, FieldOrderDefinition, IRDataOrderBy } from './order';
 export {
   DataSourceIdentityMode,
+  attachSourceIndex,
+  attachSourceIndices,
   copyRowWithoutSourceIndices,
-  SOURCE_INDEX,
-  SOURCE_INDICES,
   createDataLineageRecorder,
   readSourceIndex,
   readSourceIndices,
@@ -181,14 +173,12 @@ export type {
   DataValueSampleOptions,
 } from './provenance';
 export {
-  BUILTIN_SCALES,
   BuiltinDataScale,
   defineScale,
   parseScaleOperation,
   resolveScale,
   resolveScaleRegistry,
   ScaleOperationSchema,
-  ScaleRangeSchema,
 } from './scale';
 export type {
   InputScaleDefinition,
@@ -200,49 +190,21 @@ export type {
   ScaleValue,
 } from './scale';
 export {
-  AnnotateParamsSchema,
-  AnnotateSelectorSchema,
-  AnnotateTransformSchema,
-  BinParamsSchema,
-  BinTransformSchema,
   BuiltinDataTransform,
   CustomDataTransformSchema,
   DataExecutionSchema,
   DataTransformDeclarationSchema,
   DataTransformSchema,
   DensityBandwidthKind,
-  DensityBandwidthSchema,
-  DensityParamsSchema,
-  DensityTransformSchema,
-  DeriveIntervalParamsSchema,
-  DeriveIntervalTransformSchema,
-  EndpointProjectionSchema,
   JitterAxis,
-  JitterParamsSchema,
-  JitterTransformSchema,
   NormalizeBasis,
-  NormalizeParamsSchema,
-  NormalizeTransformSchema,
   PairMeasureOperationKind,
-  PairMeasureOperationSchema,
-  RelateParamsSchema,
-  RelateTransformSchema,
-  SelectParamsSchema,
-  SelectTransformSchema,
   SmoothParamsSchema,
-  SmoothTransformSchema,
-  SortParamsSchema,
-  SortTransformSchema,
   StackOffset,
-  StackParamsSchema,
-  StackTransformSchema,
-  SummarizeParamsSchema,
-  SummarizeTransformSchema,
   collectDataTransformFields,
   defineDataTransform,
   defineDataTransformImplementation,
   resolveDataTransformImplementationRegistry,
-  resolveDataTransformOutputModel,
   resolveDataTransformRegistry,
   resolveDataTransforms,
 } from './transform';
@@ -255,7 +217,6 @@ export type {
   DataTransformDefinitionRegistries,
   DataTransformImplementation,
   DataTransformOperator,
-  DataTransformOutputDescriptor,
   DataTransformOutputModel,
   DataTransformRegistries,
   DataTransformResolution,

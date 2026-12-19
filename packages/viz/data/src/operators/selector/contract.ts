@@ -68,6 +68,26 @@ export type AnyDataSelectorImplementation = Readonly<{
   select: (rows: Array<DataRecord>, operation: never) => Array<RowSelection>;
 }>;
 
+/** 执行单个行选择器时所需的最小运行时上下文（解耦上层变换与血缘子域） */
+export type DataSelectorExecutionContext = Readonly<{
+  /** 可选行选择器语义与同步实现注册表 */
+  registries?: Readonly<{
+    selectors?: ReadonlyMap<string, AnyDataSelectorDefinition>;
+    selectorImplementations?: ReadonlyMap<string, AnyDataSelectorImplementation>;
+  }>;
+  /** 可选血缘记录回调 */
+  lineage?: Readonly<{
+    recordSelectorOperation: (
+      input: Readonly<{
+        operation: IRDataSelectorOperation;
+        rows: Array<DataRecord>;
+        selectedRows: Array<DataRecord>;
+        inputFields: Array<string>;
+      }>,
+    ) => void;
+  }>;
+}>;
+
 /**
  * 定义一个行选择器，保留 `kind`、schema 与输入字段声明之间的类型关联
  * @template TKind 行选择器的唯一注册名称

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_DATA_TRANSFORM_CONTEXT } from '../../src';
+import { DEFAULT_DATA_TRANSFORM_CONTEXT } from '../../src/execution';
 
 describe('数据公共默认状态', () => {
   it('保持默认转换上下文在运行时不可变', () => {

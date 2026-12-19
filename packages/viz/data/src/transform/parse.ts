@@ -1,3 +1,5 @@
+import { ZodError } from 'zod';
+
 import { RetikzDataError } from '../error';
 import type { FieldModel } from '../model';
 import { resolveDataReducerRegistry } from '../operators/reducer';
@@ -38,10 +40,19 @@ export const parseDataTransformDeclarations = (
     try {
       return { definition, declaration: { ...declaration, operation: definition.schema.parse(declaration.operation) } };
     } catch (cause) {
-      throw new RetikzDataError(`data: transform at index ${operationIndex} could not be parsed`, {
-        cause,
-        operationIndex,
-      });
+      const detail =
+        cause instanceof ZodError
+          ? cause.issues[0]?.message
+          : cause instanceof RetikzDataError
+            ? cause.message
+            : undefined;
+      throw new RetikzDataError(
+        `data: transform at index ${operationIndex} could not be parsed${detail === undefined ? '' : `: ${detail}`}`,
+        {
+          cause,
+          operationIndex,
+        },
+      );
     }
   });
 
@@ -72,6 +83,24 @@ export type DataTransformResolveOptions = Readonly<{
   /** 数据变换与算子语义定义注册表集合 */
   registries?: DataTransformDefinitionRegistries;
 }>;
+
+/** 收集单阶段输出模型中属于新增或重写的派生字段名（排除 `replace` 中原样透传的同名源字段） */
+export const collectDerivedOutputFields = (output: DataTransformOutputModel): Array<string> => {
+  const fields: Array<string> = [];
+
+  for (const descriptor of output.kind === 'preserve' ? output.outputs : output.fields) {
+    if (
+      output.kind === 'preserve' ||
+      descriptor.type === undefined ||
+      typeof descriptor.type === 'string' ||
+      descriptor.type.from !== descriptor.field
+    ) {
+      fields.push(descriptor.field);
+    }
+  }
+
+  return fields;
+};
 
 /**
  * 根据单阶段的 `outputModel` 语义声明推进完整字段模型
@@ -205,18 +234,7 @@ export const collectDataTransformFields = (
     const operation = definition.schema.parse(transform) as never;
     const context = createOperatorPlanContext({ registries: semantic.registries, model: semantic.model ?? [] });
     const inputFields = new Set(definition.inputFields?.(operation, context) ?? []);
-    const derivedOutputs = new Set<string>();
-    const output = definition.outputModel(operation, context);
-
-    for (const descriptor of output.kind === 'preserve' ? output.outputs : output.fields) {
-      if (
-        output.kind === 'preserve' ||
-        descriptor.type === undefined ||
-        typeof descriptor.type === 'string' ||
-        descriptor.type.from !== descriptor.field
-      )
-        derivedOutputs.add(descriptor.field);
-    }
+    const derivedOutputs = new Set(collectDerivedOutputFields(definition.outputModel(operation, context)));
 
     return { inputFields, derivedOutputs };
   } catch (cause) {

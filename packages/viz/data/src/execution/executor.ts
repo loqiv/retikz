@@ -1,5 +1,4 @@
 import { RetikzDataError } from '../error';
-import type { DataTransformResult } from '../model';
 import type { DataTransformResolution, IRDataExecution } from '../transform';
 import type {
   DataTransformExecutionOptions,
@@ -7,6 +6,7 @@ import type {
   DataTransformInputDescriptor,
   DataTransformPreparation,
   DataTransformRequestOptions,
+  DataTransformResult,
   DataTransformStageImplementation,
   InputDataTransformStage,
   DataTransformStageSupport,

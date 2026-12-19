@@ -222,7 +222,7 @@ describe('IRDataFieldDefinition.format 自定义格式', () => {
     expect(typeof DataPublic.resolveFormatRegistry).toBe('function');
     expect(typeof DataPublic.resolveFieldFormats).toBe('function');
     expect(DataPublic.BuiltinDataFieldFormat.Percent).toBe('percent');
-    expect(DataPublic.BUILTIN_FORMATS.length).toBe(6);
+    expect(DataPublic.resolveFormatRegistry().size).toBe(6);
     expect(DataPublic.resolveFormatRegistry().get('iso')?.type).toBe('temporal');
   });
 });

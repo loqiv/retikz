@@ -9,7 +9,7 @@ description: 将连续观测转换为分桶统计行或高斯核密度采样行�
 
 `bin` 对数值字段划分区间并按箱汇总，每箱输出一行（含组键、以原字段名写出的箱中点、上下界及归约指标，空箱也保留）。`count`、`step`、`thresholds` 三种分箱策略互斥，全部省略时默认分 10 箱；区间左闭右开，最后一箱包含上界。
 
-#### <ApiSourceLink label={"IRDataBinTransform"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={122}>IRDataBinTransform</ApiSourceLink> / <ApiSourceLink label={"BinTransformSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={76}>BinTransformSchema</ApiSourceLink> / <ApiSourceLink label={"BinParamsSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={23}>BinParamsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataBinTransform"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={141}>IRDataBinTransform</ApiSourceLink> / <ApiSourceLink label={"BinTransformSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={95}>BinTransformSchema</ApiSourceLink> / <ApiSourceLink label={"BinParamsSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={23}>BinParamsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -88,7 +88,7 @@ export type IRDataBinTransform = ZodInfer<typeof BinTransformSchema>;
 
 `density` 使用一维高斯核密度估计（KDE）在等间距位置输出每组 `sampleCount` 条密度采样行：带宽越小越保留局部起伏，越大越平滑。自动带宽（`silverman`）要求每组至少有两个不同且有限的样本；单点或全等样本需显式指定正带宽。
 
-#### <ApiSourceLink label={"IRDataDensityTransform"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={128}>IRDataDensityTransform</ApiSourceLink> / <ApiSourceLink label={"IRDataDensityBandwidth"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={125}>IRDataDensityBandwidth</ApiSourceLink> / <ApiSourceLink label={"DensityTransformSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={117}>DensityTransformSchema</ApiSourceLink> / <ApiSourceLink label={"DensityParamsSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={96}>DensityParamsSchema</ApiSourceLink> / <ApiSourceLink label={"DensityBandwidthSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={81}>DensityBandwidthSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataDensityTransform"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={147}>IRDataDensityTransform</ApiSourceLink> / <ApiSourceLink label={"IRDataDensityBandwidth"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={144}>IRDataDensityBandwidth</ApiSourceLink> / <ApiSourceLink label={"DensityTransformSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={136}>DensityTransformSchema</ApiSourceLink> / <ApiSourceLink label={"DensityParamsSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={115}>DensityParamsSchema</ApiSourceLink> / <ApiSourceLink label={"DensityBandwidthSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={100}>DensityBandwidthSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

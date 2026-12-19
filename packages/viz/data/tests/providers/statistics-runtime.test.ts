@@ -6,13 +6,13 @@ import {
   BuiltinReducerOperationKind,
   BuiltinSelectorOperationKind,
   DataSortOrder,
-  DEFAULT_DATA_TRANSFORM_CONTEXT,
   defineDataSelector,
   defineDataReducer,
   resolveDataSelectorRegistry,
   resolveDataReducerRegistry,
   DataSelectorTie,
 } from '../../src';
+import { DEFAULT_DATA_TRANSFORM_CONTEXT } from '../../src/execution';
 import { resolveReducerComputation, resolveReducerOperator } from '../../src/operators/reducer';
 import { resolveSelectorComputation, resolveSelectorOperator } from '../../src/operators/selector';
 

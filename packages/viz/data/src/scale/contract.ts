@@ -7,10 +7,10 @@ import type { IRDataScaleOperation } from './schema';
 /** 通用映射的输出标量 */
 export type ScaleValue = number | string;
 
-/** 独立重建数值映射时替换的数学配置 */
+/** 独立重建映射时替换的数学配置 */
 export type ScaleRebuildOptions = {
-  /** 替换输入域，省略时保留当前域 */
-  domain?: readonly [number, number];
+  /** 替换输入域（连续映射为二元数值范围，分类映射为类别数组），省略时保留当前域 */
+  domain?: readonly [number, number] | ReadonlyArray<string | number | boolean>;
   /** 替换输出范围，省略时保留当前范围 */
   range?: readonly [number, number];
   /** 替换钳位设置，省略时保留当前设置 */
@@ -60,8 +60,8 @@ export type ScaleResolveContext = {
 export type InputScaleDefinition<TParams extends JsonObject> = {
   /** 映射唯一注册类型 */
   type: string;
-  /** 专有参数的外部解析契约 */
-  paramsSchema: ZodType<TParams, TParams>;
+  /** 专有参数的外部解析契约（允许输入省略带默认值的字段） */
+  paramsSchema: ZodType<TParams, JsonObject>;
   /** 判断声明的字段语义是否兼容 */
   isFieldCompatible: (fieldType: FieldMeasurementType | undefined) => boolean;
   /** 根据公共输入和实例参数构建独立映射 */

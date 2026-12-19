@@ -46,10 +46,6 @@ const binsParamsSchema = strictObject({ count: number().int().positive().optiona
 
 const thresholdParamsSchema = strictObject({ breakpoints: array(number()) });
 
-const DEFAULT_ORDINAL = ordinalParamsSchema.parse({});
-const DEFAULT_BAND = bandParamsSchema.parse({});
-const DEFAULT_POINT = pointParamsSchema.parse({});
-
 /** 按首次出现顺序去重构建分类输入域，跳过 `null` 缺失值 */
 const categoryDomain = (context: ScaleResolveContext): Array<string | number | boolean> => {
   const domain = new Set<string | number | boolean>();
@@ -106,13 +102,11 @@ export const ordinalDefinition = defineScale({
   resolve: (context, params) => {
     const domain = categoryDomain(context);
     const range = outputRange(context);
-    const step = params.step ?? DEFAULT_ORDINAL.step;
-    const offset = params.offset ?? DEFAULT_ORDINAL.offset;
+    const { step, offset } = params;
     const indexedRange =
       step === 1 && offset === 0 ? range : range.map((_value, index) => range[(index * step + offset) % range.length]);
     const scale = d3ScaleOrdinal<string | number | boolean, ScaleValue, undefined>().domain(domain).range(indexedRange);
-    const extend = (params.unknown ?? DEFAULT_ORDINAL.unknown) === 'extend';
-    if (!extend) scale.unknown(undefined);
+    if (params.unknown !== 'extend') scale.unknown(undefined);
     return {
       map: value => (value === null ? undefined : scale(value)),
       get domain() {
@@ -132,9 +126,9 @@ export const bandDefinition = defineScale({
       d3ScaleBand<string | number | boolean>()
         .domain(categoryDomain(context))
         .range(numericRange(context))
-        .paddingInner(params.paddingInner ?? DEFAULT_BAND.paddingInner)
-        .paddingOuter(params.paddingOuter ?? DEFAULT_BAND.paddingOuter)
-        .align(params.align ?? DEFAULT_BAND.align),
+        .paddingInner(params.paddingInner)
+        .paddingOuter(params.paddingOuter)
+        .align(params.align),
       true,
     ),
 });
@@ -148,8 +142,8 @@ export const pointDefinition = defineScale({
       d3ScalePoint<string | number | boolean>()
         .domain(categoryDomain(context))
         .range(numericRange(context))
-        .padding(params.padding ?? DEFAULT_POINT.padding)
-        .align(params.align ?? DEFAULT_POINT.align),
+        .padding(params.padding)
+        .align(params.align),
       false,
     ),
 });

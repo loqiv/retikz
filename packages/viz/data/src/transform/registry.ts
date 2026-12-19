@@ -1,6 +1,5 @@
 import type { DataRecord } from '../_shared';
-import { buildImplementationRegistry } from '../_shared';
-import { RetikzDataError } from '../error';
+import { buildImplementationRegistry, createDefinitionRegistryResolver } from '../_shared';
 import {
   annotateTransformDefinition,
   annotateTransformImplementation,
@@ -68,33 +67,22 @@ export const BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS: ReadonlyArray<AnyDataTransf
 
 /**
  * 构建数据变换定义注册表，合并内置与自定义定义并校验名称冲突
- * @param custom 自定义变换定义列表；省略时仅包含内置定义
- * @returns 每次调用独立创建的名称到定义映射
+ * @param custom 自定义变换定义列表；省略时复用只读内置定义注册表
+ * @returns 只读的名称到定义映射
  * @throws {RetikzDataError} 变换名称重复时抛出
  */
-export const resolveDataTransformRegistry = (
-  custom?: ReadonlyArray<AnyDataTransformDefinition>,
-): Map<string, AnyDataTransformDefinition> => {
-  const registry = new Map(BUILTIN_DATA_TRANSFORMS.map(def => [def.kind, def] as const));
-
-  for (const def of custom ?? []) {
-    const { kind } = def;
-    if (registry.has(kind)) {
-      throw new RetikzDataError(`data: duplicate transform registration: "${kind}"`);
-    }
-
-    registry.set(kind, def);
-  }
-
-  return registry;
-};
+export const resolveDataTransformRegistry = createDefinitionRegistryResolver<AnyDataTransformDefinition>({
+  builtins: BUILTIN_DATA_TRANSFORMS,
+  getKey: definition => definition.kind,
+  formatDuplicateError: kind => `data: duplicate transform registration: "${kind}"`,
+});
 
 /**
  * 构建数据变换计算实现注册表，校验每个实现与已注册语义定义一一对应
  * @template TImplementation 自定义变换实现类型，默认限定为同步实现
  * @param definitions 已注册的变换语义定义映射；省略时使用 `resolveDataTransformRegistry()`
  * @param custom 自定义变换计算实现列表；省略时仅包含内置实现
- * @returns 名称到计算实现的映射，保留同步或异步结果类型
+ * @returns 只读的名称到计算实现映射，保留同步或异步结果类型
  * @throws {RetikzDataError} 实现重复注册、对应定义未注册，或关联的语义定义对象不一致
  */
 export const resolveDataTransformImplementationRegistry = <
@@ -102,5 +90,5 @@ export const resolveDataTransformImplementationRegistry = <
 >(
   definitions: ReadonlyMap<string, AnyDataTransformDefinition> = resolveDataTransformRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
-): Map<string, TImplementation | AnyDataTransformImplementation<Array<DataRecord>>> =>
+): ReadonlyMap<string, TImplementation | AnyDataTransformImplementation<Array<DataRecord>>> =>
   buildImplementationRegistry(definitions, [...BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS, ...custom]);

@@ -27,6 +27,7 @@ import type {
   DataTransformSemanticContext,
 } from '../transform';
 import {
+  collectDerivedOutputFields,
   parseDataTransformDeclarations,
   resolveParsedDataTransforms,
   resolveDataTransformImplementationRegistry,
@@ -266,15 +267,7 @@ const applyToView = (
       inputRows: previous,
       outputRows: rows,
       inputFields: stage.definition.inputFields?.(stage.operation as never, semantic) ?? [],
-      outputFields: (output.kind === 'preserve' ? output.outputs : output.fields)
-        .filter(
-          field =>
-            output.kind === 'preserve' ||
-            field.type === undefined ||
-            typeof field.type === 'string' ||
-            field.type.from !== field.field,
-        )
-        .map(field => field.field),
+      outputFields: collectDerivedOutputFields(output),
     });
   }
 

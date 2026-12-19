@@ -1,10 +1,25 @@
 import { RetikzDataError } from '../error';
-import type { DataTransformResult } from '../model';
 import type { DataLineageEvent } from '../provenance';
 import { createDataLineageRecorder, importDataLineageEvents } from '../provenance';
-import type { DataTransformExecution, InputDataTransformStage } from './contract';
-import type { PreparedTransformPlan } from './plan';
+import type { DataTransformResolution } from '../transform';
+import type {
+  DataTransformExecution,
+  DataTransformExecutionRequirements,
+  DataTransformResult,
+  DataTransformStageImplementation,
+  InputDataTransformStage,
+} from './contract';
 import { assertDataExecutionActive, assertDataTransformResult } from './result';
+
+/** `TransformExecution` 运行期所需的只读计划视图（由 `PreparedTransformPlan` 实现，避免 `plan <-> run` 环依赖） */
+export type TransformExecutionPlan<TSource> = Readonly<{
+  resolution: DataTransformResolution;
+  selected: ReadonlyArray<DataTransformStageImplementation<TSource>>;
+  localStages: ReadonlySet<number>;
+  requirements: DataTransformExecutionRequirements;
+  signal?: AbortSignal;
+  materialize: (input: Extract<InputDataTransformStage<TSource>, { kind: 'source' }>) => Promise<DataTransformResult>;
+}>;
 
 /** 深度结构比较血缘事件中的常规值（纯对象、数组、原始值），避免热路径 `JSON.parse(JSON.stringify(...))` */
 const isLineageValueEqual = (left: unknown, right: unknown): boolean => {
@@ -33,7 +48,7 @@ export class TransformExecution<TSource> implements DataTransformExecution {
   private consumed = false;
 
   constructor(
-    private readonly plan: PreparedTransformPlan<TSource>,
+    private readonly plan: TransformExecutionPlan<TSource>,
     private readonly input: InputDataTransformStage<TSource>,
   ) {
     this.execute = this.execute.bind(this);
