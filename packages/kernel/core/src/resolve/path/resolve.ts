@@ -495,6 +495,7 @@ export const resolvePath = (path: IRPathBase, context: PathResolveContext): Path
 
   const result: PathResolution = {
     irPath,
+    ...(Array.isArray(providerColorsResolved.label) ? { isHostLabelArray: true } : {}),
     canonicalPath: {
       ...canonicalPath,
       kind: pathDefinition.kind,

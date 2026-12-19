@@ -165,9 +165,9 @@ export const lowerStrokePathGeometry = (
       originalCommands = [...commands];
       originalStepIndexes = [...stepIndexes];
       commands.length = 0;
-      commands.push(...next.commands);
+      for (const command of next.commands) commands.push(command);
       stepIndexes.length = 0;
-      stepIndexes.push(...next.sourceStepIndexes);
+      for (const stepIndex of next.sourceStepIndexes) stepIndexes.push(stepIndex);
       hasRoundedCommands = true;
     }
   }

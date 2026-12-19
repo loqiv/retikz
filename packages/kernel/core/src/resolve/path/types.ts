@@ -332,6 +332,8 @@ export type PathResolution = {
   stroke?: StrokeProviderBindings;
   /** 当前路径的 IR 路径，用于扩展定义与输出的错误定位 */
   irPath: PropertyPath;
+  /** 宿主 label 在规范化前是否以数组形式声明（区分 `label: [x]` 与 `label: x` 的诊断路径） */
+  isHostLabelArray?: boolean;
   /** 已补齐默认值并解析绘制资源、供后续编译使用的路径 */
   canonicalPath: CanonicalPath;
   /** 仅含扩展配置与规范化步骤/标签、不含视觉外观投影的回调配置视图 */

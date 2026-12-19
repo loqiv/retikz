@@ -79,11 +79,13 @@ export const layoutStrokePath = (
   }
   const boundsPoints = [...geometry.boundsPoints];
   visitStrokeLabels(resolution, labels, (_, slot) => {
-    if (slot?.placement) boundsPoints.push(...slot.placement.boundsPoints);
+    if (slot?.placement) {
+      for (const point of slot.placement.boundsPoints) boundsPoints.push(point);
+    }
   });
   if (marks.length) {
     const bounds = measureStrokeMarkBounds(resolution, marks, context, prepared?.marks);
-    boundsPoints.push(...marks.map(mark => mark.placement.point));
+    for (const mark of marks) boundsPoints.push(mark.placement.point);
     if (bounds) boundsPoints.push([bounds.x, bounds.y], [bounds.x + bounds.width, bounds.y + bounds.height]);
   }
   const overall: StrokePathLayout = { geometry, metrics, positions, labels, marks, body, boundsPoints };
