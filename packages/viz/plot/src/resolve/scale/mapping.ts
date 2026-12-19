@@ -196,12 +196,14 @@ export const createDomainPaddingScale = (
             invert?.(parameter(1 + padding.upper * span)) ?? Number(mapping.domain[mapping.domain.length - 1]),
           ];
       const build = (next: readonly [number, number]): ScaleResolution => {
+        const start = padding.lower + (discrete ? 0 : normalize(domain[0])) / span;
+        const end = padding.lower + (discrete ? 1 : normalize(domain[1])) / span;
         const nextRange: [number, number] = radial
-          ? [...next]
-          : [
-              next[0] + (next[1] - next[0]) * (padding.lower + (discrete ? 0 : normalize(domain[0])) / span),
-              next[0] + (next[1] - next[0]) * (padding.lower + (discrete ? 1 : normalize(domain[1])) / span),
-            ];
+          ? [
+              parameter(square(next[0]) + (square(next[1]) - square(next[0])) * start),
+              parameter(square(next[0]) + (square(next[1]) - square(next[0])) * end),
+            ]
+          : [next[0] + (next[1] - next[0]) * start, next[0] + (next[1] - next[0]) * end];
         const padded = rebuild({ domain: discrete ? undefined : domain, range: nextRange });
         return { ...padded, range: [...next], rebuild: changes => build(changes.range ?? next) };
       };
@@ -242,13 +244,19 @@ export const resolveColorMapping = (
         (operation.type === 'diverging'
           ? (context.defaultDivergingScheme ?? 'rdbu')
           : (context.defaultSequentialScheme ?? 'viridis'));
-      if (operation.type === 'sequential' || operation.type === 'diverging')
-        mathematical.params = { ...mathematical.params, scheme };
-      if (mathematical.range === undefined) {
-        if (operation.type === 'quantize' || operation.type === 'quantile' || operation.type === 'threshold') {
-          const count = operation.type === 'threshold' ? operation.breakpoints.length + 1 : (operation.count ?? 5);
-          mathematical.range = sampleSchemeColors(scheme, count, context.resolveColorScheme);
-        } else interpolators.set(scheme, context.resolveColorScheme(scheme));
+      if (operation.type === 'sequential' || operation.type === 'diverging') {
+        if (mathematical.range === undefined) {
+          mathematical.params = { ...mathematical.params, scheme };
+          interpolators.set(scheme, context.resolveColorScheme(scheme));
+        } else if ('scheme' in operation && operation.scheme !== undefined) {
+          interpolators.set(operation.scheme, context.resolveColorScheme(operation.scheme));
+        }
+      } else if (
+        mathematical.range === undefined &&
+        (operation.type === 'quantize' || operation.type === 'quantile' || operation.type === 'threshold')
+      ) {
+        const count = operation.type === 'threshold' ? operation.breakpoints.length + 1 : (operation.count ?? 5);
+        mathematical.range = sampleSchemeColors(scheme, count, context.resolveColorScheme);
       }
     }
   }
