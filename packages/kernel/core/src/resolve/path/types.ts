@@ -5,6 +5,7 @@ import type {
   ArrowDefinition,
   CanonicalDropShadow,
   MarkDefinition,
+  PathDefinitionConfig,
   PatternDefinition,
 } from '../../contract';
 import type { ProviderRegistry } from '../../providers';
@@ -333,6 +334,8 @@ export type PathResolution = {
   irPath: PropertyPath;
   /** 已补齐默认值并解析绘制资源、供后续编译使用的路径 */
   canonicalPath: CanonicalPath;
+  /** 仅含扩展配置与规范化步骤/标签、不含视觉外观投影的回调配置视图 */
+  definitionPath?: PathDefinitionConfig;
   /** 与当前路径匹配的定义 */
   definition: AnyPathDefinition;
 };

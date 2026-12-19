@@ -46,10 +46,19 @@ const resolvePattern = (
       context,
       activePatternSet,
     );
+  const size = context.round(rawSize);
+  if (!Number.isFinite(size) || size <= 0) {
+    throw new RetikzCoreError(
+      RetikzCoreErrorCode.Resolve,
+      !Number.isFinite(size)
+        ? `Pattern '${spec.shape}' resolved to a non-finite number (${String(size)}) for size after rounding.`
+        : `Pattern '${spec.shape}' resolved to an invalid size (${String(size)}) after rounding; it must be a finite number greater than 0.`,
+    );
+  }
   return {
     definition,
     mode: context.mode ?? ThemeMode.Light,
-    size: context.round(rawSize),
+    size,
     fill: bindPaint(spec.fill, spec.color ?? DEFAULT_MOTIF_COLOR),
     style: resolvePatternStyle(spec, DEFAULT_MOTIF_COLOR, bindPaint),
   };

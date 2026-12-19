@@ -42,9 +42,9 @@ export const PathLabelSchema = strictObject({
     .describe(
       'Normalized position within the host path or step: keyword or number. Interpreted using positionMode and positionGeometry.',
     ),
-  positionMode: PathPositionModeSchema.default('step')
-    .optional()
-    .describe('Normalized position interpretation. Defaults to step after label defaults are merged.'),
+  positionMode: PathPositionModeSchema.optional().describe(
+    'Normalized position interpretation. Defaults to step after label defaults are merged.',
+  ),
   positionGeometry: PathPositionGeometrySchema.optional().describe(
     'Geometry before or after corner rounding. When omitted after inheritance, step uses original and length uses rounded.',
   ),

@@ -68,14 +68,14 @@ export const layoutStrokePath = (
         start: Math.max(last.logicalStart, last.logicalEnd - contact.shrinkEnd * strokeWidth - strokeWidth / 2),
         end: last.logicalEnd,
       });
-    body = lowerStrokeBody(
-      geometry.commands,
+    body = lowerStrokeBody({
+      commands: geometry.commands,
       metrics,
-      createStrokeInterruptionIntervals(interruptions, strokeWidth, protectedRanges),
+      intervals: createStrokeInterruptionIntervals(interruptions, strokeWidth, protectedRanges),
       contact,
       strokeWidth,
-      context.round,
-    );
+      round: context.round,
+    });
   }
   const boundsPoints = [...geometry.boundsPoints];
   visitStrokeLabels(resolution, labels, (_, slot) => {

@@ -113,15 +113,34 @@ const emitPatternTile = (
     if ('resources' in emitted) {
       throw createContractViolationError(`Pattern '${spec.shape}' output: provider cannot declare resources.`);
     }
-    // 携带单个同名元数据字段的 iterable 仍是普通 motif。
-    if (!('tileSize' in emitted && 'motif' in emitted)) return { size, motif: emitted };
+    // 携带单个同名元数据字段的 iterable 仍是普通 motif
+    if (!('tileSize' in emitted && 'motif' in emitted)) {
+      if (!Number.isFinite(size) || size <= 0) {
+        throw createContractViolationError(
+          !Number.isFinite(size)
+            ? `Pattern '${spec.shape}' resolved to a non-finite number (${String(size)}) for tileSize.`
+            : `Pattern '${spec.shape}' resolved to an invalid tileSize (${String(size)}); it must be a finite number greater than 0.`,
+        );
+      }
+      return { size, motif: emitted };
+    }
     const { tileSize, motif } = emitted;
     if (!Number.isFinite(tileSize) || tileSize <= 0) {
       throw createContractViolationError(
-        `Pattern '${spec.shape}' emit returned an invalid tileSize (${String(tileSize)}); it must be a finite number greater than 0.`,
+        !Number.isFinite(tileSize)
+          ? `Pattern '${spec.shape}' emit returned a non-finite number (${String(tileSize)}) for tileSize.`
+          : `Pattern '${spec.shape}' emit returned an invalid tileSize (${String(tileSize)}); it must be a finite number greater than 0.`,
       );
     }
-    return { size: round(tileSize), motif };
+    const roundedSize = round(tileSize);
+    if (!Number.isFinite(roundedSize) || roundedSize <= 0) {
+      throw createContractViolationError(
+        !Number.isFinite(roundedSize)
+          ? `Pattern '${spec.shape}' emit rounded tileSize to a non-finite number (${String(roundedSize)}).`
+          : `Pattern '${spec.shape}' emit rounded tileSize (${String(roundedSize)}) must be a finite number greater than 0.`,
+      );
+    }
+    return { size: roundedSize, motif };
   });
 
   const motif = materializeScenePrimitives(`Pattern '${spec.shape}' motif`, output.motif, allowed);

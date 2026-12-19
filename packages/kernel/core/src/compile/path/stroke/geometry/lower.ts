@@ -69,9 +69,10 @@ export const lowerStrokePathGeometry = (
     step = evaluateStrokeStep(step, originalStep, i, { cursor, targetView, scopeChain });
 
     // move 自身不绘制；其 to 仅供下个绘制段的 findPrev 引用
-    // 显式 move 开启新游标，必须切断 arc/circle/ellipse/rectangle 留给下一绘制段的 penOverride
+    // 显式 move 开启新游标，必须切断 penOverride 并保留子路径边界
     if (step.kind === 'move') {
       cursor.clearPenOverride();
+      commandEmitter.requestNewSubPath();
       continue;
     }
 
@@ -84,19 +85,14 @@ export const lowerStrokePathGeometry = (
         cursor,
       });
       if (!lowered) return null;
-      if (
-        cursor.relativeBaseline &&
-        step.kind === 'arc' &&
-        step.center === undefined &&
-        typeof step.radius === 'number'
-      ) {
-        cursor.relativeBaseline = cursor.getPenOverride() ?? cursor.relativeBaseline;
-      }
+      const pen = cursor.getPenOverride();
+      if (pen !== null) cursor.relativeBaseline = pen;
       continue;
     }
 
     const prev = cursor.previous();
-    if (!prev) {
+    const currentPen = cursor.getPenOverride();
+    if (!prev && currentPen === null) {
       warn(
         BuiltinCompileWarningCode.PathTooShort,
         `Step '${step.kind}' requires a previous position; the entire path is skipped`,
@@ -109,7 +105,7 @@ export const lowerStrokePathGeometry = (
       const targetReference = targetView.pointOfTarget(originalStep.to, scopeChain);
       if (!targetReference) return null;
 
-      const currentReference = cursor.getPenOverride() ?? prev.anchor;
+      const currentReference = currentPen ?? prev!.anchor;
       const projected: IRPosition =
         step.axis === 'horizontal'
           ? [targetReference[0], currentReference[1]]

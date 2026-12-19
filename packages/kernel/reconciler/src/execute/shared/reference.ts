@@ -40,12 +40,28 @@ export const isReferenceGeometryEqual = (
       return false;
     }
   }
+  const prevProjected = previous.geometry.projected;
+  const currProjected = current.geometry.projected;
+  const projectedEqual =
+    prevProjected === currProjected ||
+    (prevProjected !== undefined &&
+      currProjected !== undefined &&
+      isJsonStructurallyEqual(prevProjected.rect, currProjected.rect) &&
+      isJsonStructurallyEqual(prevProjected.margin, currProjected.margin) &&
+      prevProjected.transform.forward[0] === currProjected.transform.forward[0] &&
+      prevProjected.transform.forward[1] === currProjected.transform.forward[1] &&
+      prevProjected.transform.forward[2] === currProjected.transform.forward[2] &&
+      prevProjected.transform.forward[3] === currProjected.transform.forward[3] &&
+      prevProjected.transform.forward[4] === currProjected.transform.forward[4] &&
+      prevProjected.transform.forward[5] === currProjected.transform.forward[5]);
+
   return (
     previous.shape.definition === current.shape.definition &&
     previous.boundary.definition === current.boundary.definition &&
     previous.boundary.isShape === current.boundary.isShape &&
     isJsonStructurallyEqual(previous.geometry.rect, current.geometry.rect) &&
     isJsonStructurallyEqual(previous.geometry.margin, current.geometry.margin) &&
+    projectedEqual &&
     isJsonStructurallyEqual(previous.shape.params, current.shape.params) &&
     isJsonStructurallyEqual(previous.boundary.params, current.boundary.params)
   );

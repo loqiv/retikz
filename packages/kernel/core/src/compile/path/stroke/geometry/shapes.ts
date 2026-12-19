@@ -70,8 +70,20 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
     });
     if (!fromClip || !toClip) return false;
 
+    if (commandEmitter.hasPendingSubPath()) {
+      commandEmitter.startSegment(
+        fromClip,
+        usedOverride === null && previous !== null && isAutoBoundaryTarget(previous.step.to),
+      );
+      if (isSamePoint(fromClip, toClip)) commandEmitter.emitClose();
+      else commandEmitter.emitLine(toClip, isAutoBoundaryTarget(moveTo));
+      cursor.setPenOverride(commandEmitter.getLastEnd());
+      return true;
+    }
+
     if (isSamePoint(fromClip, commandEmitter.getLastEnd()) && isSamePoint(toClip, commandEmitter.getSubPathStart())) {
       commandEmitter.emitClose();
+      cursor.setPenOverride(commandEmitter.getLastEnd());
       return true;
     }
 
@@ -80,6 +92,7 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
       usedOverride === null && previous !== null && isAutoBoundaryTarget(previous.step.to),
     );
     commandEmitter.emitLine(toClip, isAutoBoundaryTarget(moveTo));
+    cursor.setPenOverride(commandEmitter.getLastEnd());
 
     return true;
   }
@@ -149,15 +162,7 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
   }
 
   const previous = cursor.previous();
-  if (!previous) {
-    warn(
-      BuiltinCompileWarningCode.PathTooShort,
-      `Step '${step.kind}' requires a previous position; the entire path is skipped`,
-      ['children', index],
-    );
-    return false;
-  }
-
+  const currentPen = cursor.getPenOverride();
   if (step.kind === 'arc') {
     let center: IRPosition;
     if (step.center !== undefined) {
@@ -177,7 +182,16 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
 
       center = resolved;
     } else {
-      center = previous.anchor;
+      const cursorOrigin = currentPen ?? previous?.anchor;
+      if (!cursorOrigin) {
+        warn(
+          BuiltinCompileWarningCode.PathTooShort,
+          `Step '${step.kind}' requires a previous position; the entire path is skipped`,
+          ['children', index],
+        );
+        return false;
+      }
+      center = cursorOrigin;
     }
 
     if (typeof step.radius === 'object') {
@@ -224,7 +238,15 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
   }
 
   if (step.kind === 'circlePath' || step.kind === 'ellipsePath') {
-    const center = previous.anchor;
+    const center = currentPen ?? previous?.anchor;
+    if (!center) {
+      warn(
+        BuiltinCompileWarningCode.PathTooShort,
+        `Step '${step.kind}' requires a previous position; the entire path is skipped`,
+        ['children', index],
+      );
+      return false;
+    }
     const radiusX = step.kind === 'circlePath' ? step.radius : step.radius.x;
     const radiusY = step.kind === 'circlePath' ? step.radius : step.radius.y;
     if (step.startAngle !== undefined && step.endAngle !== undefined) {
@@ -285,7 +307,15 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
     return true;
   }
 
-  const usedOverride = cursor.getPenOverride();
+  const usedOverride = currentPen;
+  if (usedOverride === null && !previous) {
+    warn(
+      BuiltinCompileWarningCode.PathTooShort,
+      `Step '${step.kind}' requires a previous position; the entire path is skipped`,
+      ['children', index],
+    );
+    return false;
+  }
   const resolvedPoints: Array<IRPosition> = [];
 
   for (let pointIndex = 0; pointIndex < step.points.length; pointIndex++) {
@@ -307,7 +337,7 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
     resolvedPoints.push(resolved);
   }
 
-  const fromClip = usedOverride ?? clipTarget(previous.step.to, resolvedPoints[0], { targetView, scopeChain });
+  const fromClip = usedOverride ?? clipTarget(previous!.step.to, resolvedPoints[0], { targetView, scopeChain });
   if (!fromClip) return false;
 
   const segments = curve.catmullRomToCubic([fromClip, ...resolvedPoints], step.tension);
@@ -339,7 +369,10 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
     segments[finalIndex] = { ...finalSegment, control2, to };
   }
 
-  commandEmitter.startSegment(fromClip, usedOverride === null && isAutoBoundaryTarget(previous.step.to));
+  commandEmitter.startSegment(
+    fromClip,
+    usedOverride === null && previous !== null && isAutoBoundaryTarget(previous.step.to),
+  );
 
   for (const [segmentIndex, segment] of segments.entries()) {
     commandEmitter.emitCubic({

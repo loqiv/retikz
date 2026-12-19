@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createContractViolationError, isContractViolationError } from '../../../../../core/src';
 import type {
@@ -168,7 +168,7 @@ describe('ADV — JSON 往返', () => {
 // 攻击面 3：合法尺寸经过计算后溢出
 // ─────────────────────────────────────────────────────────────────────────────
 describe('ADV — 极端尺寸计算溢出', () => {
-  it('size_huge_overflow：size=1e308 + emit 做 size×1e10 溢出 Infinity 坐标 → finite 栅栏抛', () => {
+  it('size_huge_overflow：size=1e300 + emit 做 size×1e10 溢出 Infinity 坐标 → finite 栅栏抛', () => {
     const overflowPattern: PatternDefinition = {
       name: 'overflowPattern',
       emit: ({ size }): Array<ScenePrimitive> => [{ type: 'rect', x: 0, y: 0, width: size * 1e10, height: size }],
@@ -176,12 +176,37 @@ describe('ADV — 极端尺寸计算溢出', () => {
 
     expect(() =>
       compilePattern(
-        { kind: 'pattern', shape: 'huge', size: 1e308 },
+        { kind: 'pattern', shape: 'huge', size: 1e300 },
         {
           patterns: [{ ...overflowPattern, name: 'huge' }],
         },
       ),
     ).toThrow(/non-finite number/i);
+  });
+
+  it('size_round_degenerate：size 舍入后退化为 0 或溢出 Infinity（即使 motif 为空）也在编译期拒绝', () => {
+    const emptyEmit = vi.fn((): Array<ScenePrimitive> => []);
+    const emptyPattern: PatternDefinition = { name: 'empty', emit: emptyEmit };
+
+    expect(() =>
+      compilePattern({ kind: 'pattern', shape: 'empty', size: 1e308 }, { patterns: [emptyPattern] }),
+    ).toThrow(/non-finite number/i);
+    expect(() => compilePattern({ kind: 'pattern', shape: 'empty', size: 1e-6 }, { patterns: [emptyPattern] })).toThrow(
+      /greater than 0/i,
+    );
+    expect(emptyEmit).not.toHaveBeenCalled();
+  });
+
+  it('tile_size_round_degenerate：emit 返回舍入后退化为 0 或溢出 Infinity 的 tileSize（含空 motif）拒绝', () => {
+    const zeroTile: PatternDefinition = { name: 'zeroTile', emit: () => ({ tileSize: 1e-6, motif: [] }) };
+    const infTile: PatternDefinition = { name: 'infTile', emit: () => ({ tileSize: 1e308, motif: [] }) };
+
+    expect(() => compilePattern({ kind: 'pattern', shape: 'zeroTile', size: 10 }, { patterns: [zeroTile] })).toThrow(
+      /greater than 0/i,
+    );
+    expect(() => compilePattern({ kind: 'pattern', shape: 'infTile', size: 10 }, { patterns: [infTile] })).toThrow(
+      /non-finite number/i,
+    );
   });
 });
 
