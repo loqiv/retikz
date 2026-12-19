@@ -1,0 +1,149 @@
+---
+title: Field normalization
+description: Trace how raw input rows move through safe path reading, four-level type precedence, scalar coercion, and DataView construction
+---
+
+Incoming application rows rarely arrive uniform: fields may sit inside nested objects, numbers may arrive as `"50%"` or `"$12"`, dates may be formatted as `"2026/01/01"`, and values may be missing or malformed. **Field normalization** converts heterogeneous raw rows into a canonical `DataView` before any transform or scale runs—placing valid `CanonicalFieldValue` scalars under top-level logical keys alongside a resolved `FieldModel`.
+
+Before reading further, familiarize yourself with user-facing configuration in [Field Types](/viz/data/model/field-types) and [Data Intake](/viz/data/model/intake). The walkthrough below follows one compact record from raw input to `DataView`:
+
+```ts
+// Raw row (nested path + percent string + slash date + currency string)
+const rawRow = { customer: { city: 'Hangzhou' }, rate: '50%', date: '2026/01/01', rawAmt: '$12' };
+const fieldMap = { city: 'customer.city', amount: 'rawAmt' };
+// Declared model: city omits type, rate uses percent, date uses slashDate, amount is overridden by resolveField
+```
+
+## Data structures and conversion chain
+
+Normalization never mutates raw input rows. It separates "type and parser decision" from "per-row value coercion": the first three stages build two `Map`s keyed by logical field name, the fourth stage coerces rows in a single pass, and the final stage wraps the result in a readonly `DataView`.
+
+<DocColumns cols={2}>
+
+```text
+Raw input (Raw)
+├─ rows: Array<DataRecord>
+│  └─ { customer: { city: 'Hangzhou' }, rate: '50%', ... }
+├─ model?: IRDataModel
+│  └─ [{ name, type?, format?, order? }]
+└─ fieldMap?: Record<logical, physicalPath>
+```
+
+```text
+Canonical view (DataView)
+├─ rows: Array<DataRecord>
+│  └─ { ...raw, city: 'Hangzhou', rate: 0.5, date: 1767225600000, amount: 12 }
+└─ model: FieldModel
+   └─ [{ name, type?, order? }]  // format consumed and dropped
+```
+
+</DocColumns>
+
+| Group              | Fields            | Role                                                                                                |
+| ------------------ | ----------------- | --------------------------------------------------------------------------------------------------- |
+| **Raw lookup**     | `fieldMap`        | Maps logical field names to physical paths; normalized outputs are always written to top-level keys |
+| **Type evidence**  | `type` / `format` | Model declarations and format definitions determine measurement types; `format` is consumed here    |
+| **Runtime output** | `rows` / `model`  | Shallow-copied rows retain extra properties; `FieldModel` carries `order` downstream                |
+
+<ComponentPreview files={['normalization-pipeline', 'normalization-pipeline.i18n.ts']} mode="simple" type="flow" />
+
+## Path reading and prototype isolation
+
+Reading a logical field happens in two steps: **resolve the physical path first, then read safely from each row**. Beyond avoiding repeated string splits in hot loops, this layer guards against two classic JavaScript object pitfalls: dotted keys being shadowed by stale nested objects, and missing fields accidentally resolving methods on `Object.prototype`.
+
+### Path mapping and pre-compilation
+
+1. **Logical name to physical path (<ApiSourceLink label="physicalFieldPathOf" path="packages/viz/data/src/model/field.ts" startLine={10}>physicalFieldPathOf</ApiSourceLink>)**: Reads only own properties of `fieldMap`—`'city'` maps to `'customer.city'`, while unmapped `'rate'` stays `'rate'`.
+2. **Pre-compiled reader closure (<ApiSourceLink label="prepareFieldReader" path="packages/viz/data/src/model/field.ts" startLine={36}>prepareFieldReader</ApiSourceLink>)**: Splitting `'customer.city'` inside a 10,000-row loop would allocate 10,000 temporary arrays. Pre-compilation inspects `path` once up front:
+   - No `.` in `path` (e.g. `'rate'`): returns a single-step own-property lookup closure without splitting.
+   - Contains `.` (e.g. `'customer.city'`): calls `split('.')` once and caches `['customer', 'city']` inside the closure for every row (single-shot <ApiSourceLink label="readFieldPath" path="packages/viz/data/src/model/field.ts" startLine={32}>readFieldPath</ApiSourceLink> follows the same lookup rules).
+
+### Flat-key-first lookup
+
+When a path contains `.`, the reader does not jump straight to `row.customer.city`. It **checks `Object.hasOwn(row, 'customer.city')` at the top level first**, and only falls back to <ApiSourceLink label="readPathSegments" path="packages/viz/data/src/model/field.ts" startLine={14}>readPathSegments</ApiSourceLink> if absent. This handles two cases at once:
+
+- CSV or JSON inputs that literally have top-level keys containing dots (such as `{ 'customer.city': 'Hangzhou' }`).
+- Fields kept under dotted logical names without `fieldMap` renaming. Because `resolveDataRows` shallow-copies each row and writes normalized outputs to top-level keys, both the untouched nested object and the new top-level key coexist:
+
+```ts
+const normalizedRow = {
+  customer: { city: '  Hangzhou  ' }, // Original nested object kept by shallow copy
+  'customer.city': 'Hangzhou', // Normalized value written to the top level
+};
+// Flat key first → downstream stages read 'Hangzhou', not stale '  Hangzhou  '
+```
+
+### Prototype isolation
+
+Plain `row[key]` walks up `Object.prototype` when a key is missing. If a row omits a field named `'toString'` or `'constructor'`, `row['toString']` returns a `Function` instead of `undefined`, polluting type inference and sorting. Checking `Object.hasOwn` on `fieldMap`, top-level rows, and every nested segment blocks inherited properties completely:
+
+| Sample `row`                                                          | Path              | Plain `row[key]` / naive drill-down           | `prepareFieldReader` result      |
+| --------------------------------------------------------------------- | ----------------- | --------------------------------------------- | -------------------------------- |
+| `{ score: 10 }`                                                       | `'toString'`      | Returns `Function: toString` (corrupt)        | `undefined` (missing)            |
+| `{ customer: { city: '  Hangzhou  ' }, 'customer.city': 'Hangzhou' }` | `'customer.city'` | Naive drill-down reads stale `'  Hangzhou  '` | `'Hangzhou'` (flat key wins)     |
+| `{ customer: null }`                                                  | `'customer.city'` | Accessing `null.city` throws `TypeError`      | `undefined` (safe short-circuit) |
+
+## Four-level type precedence and parser merging
+
+A logical field's final measurement type and value parser follow four precedence tiers: **sampled inference < declared `model.type` / format-implied type (explicit conflicts throw) < dynamic `resolveField` override**. Three pure stages apply these tiers in ascending order, each returning a fresh `Map` without mutating the previous one:
+
+1. **Base types (<ApiSourceLink label="resolveFieldTypes" path="packages/viz/data/src/model/field.ts" startLine={148}>resolveFieldTypes</ApiSourceLink>)**: When `model` is supplied, strict mode activates—duplicate declarations or references to undeclared source fields throw immediately. Declared `type` values are kept directly; omitted `type` fields (like `city` and format-only `rate`) fall back to <ApiSourceLink label="inferFieldType" path="packages/viz/data/src/model/field.ts" startLine={111}>inferFieldType</ApiSourceLink> using `fieldMap` (so `'50%'` initially infers as `categorical`).
+2. **Format overlay (<ApiSourceLink label="resolveFieldFormats" path="packages/viz/data/src/format/parse.ts" startLine={16}>resolveFieldFormats</ApiSourceLink>)**: Only inspects `userSourceFields`—the source fields actually referenced by the caller or transform chain. Formats such as `percent` (`rate`) and `slashDate` (`date`) contribute their `parse` function and implied measurement type, upgrading inferred `categorical` entries to `continuous` and `temporal`; if a field explicitly declares a conflicting `type`, `RetikzDataError` is thrown immediately.
+3. **Dynamic resolver overlay (<ApiSourceLink label="applyFieldResolver" path="packages/viz/data/src/model/resolve.ts" startLine={34}>applyFieldResolver</ApiSourceLink>)**: Highest precedence. When `resolveField` is omitted it returns the incoming type map untouched with zero allocation; when matched (like parsing `$12 → 12` for `amount`), `resolution.type` overrides the type and `resolution.parse` enters the parser map. Returning `parse` without either returning `type` or declaring `type` in `model` throws immediately.
+
+### Sampling bounds for type inference
+
+To avoid full-table scans on large datasets, <ApiSourceLink label="inferFieldType" path="packages/viz/data/src/model/field.ts" startLine={111}>inferFieldType</ApiSourceLink> caps sampling at **1,000 scanned rows** and **100 non-null samples** (skipping `null` and `undefined`):
+
+- `Date` instances and strict ISO date / timezone-aware datetime strings classify as `temporal`; `bigint` and finite numbers classify as `continuous`; booleans and other strings classify as `categorical`.
+- Whenever more than one measurement type is observed—or no valid sample is found—inference falls back conservatively to `categorical`. Declare `type` explicitly in `model` for sparse columns.
+
+## Columnar coercion and canonical value domains
+
+With `fieldTypeMap` and `parsers` merged, <ApiSourceLink label="resolveDataRows" path="packages/viz/data/src/model/rows.ts" startLine={34}>resolveDataRows</ApiSourceLink> pre-builds each column's `read` and `convert` closures once, then shallow-copies each row in a single pass and writes canonical values to top-level logical keys:
+
+<ComponentPreview files={['coercion-boundary', 'coercion-boundary.i18n.ts']} mode="simple" type="code" />
+
+Built-in scalar conversion rules cover each measurement type:
+
+- **Continuous (<ApiSourceLink label="coerceNumber" path="packages/viz/data/src/model/coerce.ts" startLine={118}>coerceNumber</ApiSourceLink>)**: Accepts finite `number`, safe-integer `bigint`, and strict decimal/scientific strings (rejecting `'0x10'`, `'12px'`, empty strings, and `Infinity`).
+- **Temporal (<ApiSourceLink label="coerceTimestamp" path="packages/viz/data/src/model/coerce.ts" startLine={158}>coerceTimestamp</ApiSourceLink>)**: Accepts `Date`, finite timestamps, and ISO strings verified by <ApiSourceLink label="isValidIsoCalendarDate" path="packages/viz/data/src/model/coerce.ts" startLine={27}>isValidIsoCalendarDate</ApiSourceLink>, preventing impossible dates like `'2023-02-29'` from silently rolling over to March 1.
+- **Categorical (<ApiSourceLink label="coerceCategory" path="packages/viz/data/src/model/coerce.ts" startLine={139}>coerceCategory</ApiSourceLink>)**: Preserves strings and finite numbers, stringifies booleans (`'true'` / `'false'`), and rejects `NaN`, objects, and `null`.
+- **Custom parser guard**: Output from custom `format` or `resolveField.parse` still passes through `asParsedValue` to verify domain compliance against the target measurement type; third-party exceptions are wrapped in `RetikzDataError` with `path` and `cause`.
+
+## View packaging and two-tier validation
+
+The view constructor <ApiSourceLink label="createDataView" path="packages/viz/data/src/model/view.ts" startLine={39}>createDataView</ApiSourceLink> pairs `rows` with `FieldModel`. It serves both as the final step of the normalization pipeline above and as a lightweight entry for callers passing bare, un-coerced rows directly (such as calling `applyDataTransforms` without running `resolveFieldTypes` and `resolveDataRows`), so it enforces two invariants:
+
+1. **Fast observation for untyped fields (<ApiSourceLink label="observeFieldType" path="packages/viz/data/src/model/view.ts" startLine={8}>observeFieldType</ApiSourceLink>)**: When bare rows enter `createDataView` with a field omitting `type`, observation scans the incoming `rows` to check whether values are purely finite numbers or purely strings. **Encountering `null` intentionally aborts inference to leave `type` undefined**—because `CanonicalFieldValue` excludes `null`, forcing a concrete type on un-coerced rows containing `null` would cause downstream validation to reject them falsely.
+2. **Category order validation**: Declaring `order` on a field that resolves to `continuous` or `temporal` throws immediately; valid continuous/temporal entries strip `order` from `FieldModel`.
+
+Hosts can also run two validation helpers before entering transforms:
+
+| Entry                                                                                                                                       | Target input    | Scan scope         | Failure condition                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ------------------ | --------------------------------------------------------------- |
+| <ApiSourceLink label="assertBoundData" path="packages/viz/data/src/model/rows.ts" startLine={212}>assertBoundData</ApiSourceLink>           | Raw input rows  | First `sampleRows` | A field has zero valid values in the sample (reports counts)    |
+| <ApiSourceLink label="assertAllValuesValid" path="packages/viz/data/src/model/rows.ts" startLine={250}>assertAllValuesValid</ApiSourceLink> | Normalized rows | All rows           | Any row contains a missing value or value outside target domain |
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Ordering mechanics',
+      href: '/viz/data/foundation/ordering',
+      description: 'See how FieldModel.order drives category domain deduplication and stable multi-field row sorting.',
+    },
+    {
+      title: 'Registries and errors',
+      href: '/viz/data/foundation/registry',
+      description: 'Inspect cached readonly format registries and RetikzDataError exception wrapping.',
+    },
+    {
+      title: 'Data Intake',
+      href: '/viz/data/model/intake',
+      description:
+        'Return to the user guide for interactive demos of field maps, built-in formats, and validation policies.',
+    },
+  ]}
+/>

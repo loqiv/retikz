@@ -259,6 +259,52 @@ export const vizSection: Array<Section> = [
           },
         ],
       },
+      {
+        id: 'foundation',
+        label: 'viz.dataFoundation',
+        sidebarGroup: 'common.internals',
+        meta: {
+          pageType: 'group',
+          audience: 'maintainer',
+          capability: 'data.foundation',
+          sourceOfTruth: 'runtime',
+        },
+        children: [
+          {
+            id: 'normalization',
+            label: 'viz.dataNormalization',
+            difficulty: DocDifficulty.Internals,
+            meta: {
+              pageType: 'architecture',
+              audience: 'maintainer',
+              capability: 'data.foundation.normalization',
+              sourceOfTruth: 'runtime',
+            },
+          },
+          {
+            id: 'ordering',
+            label: 'viz.dataOrdering',
+            difficulty: DocDifficulty.Internals,
+            meta: {
+              pageType: 'architecture',
+              audience: 'maintainer',
+              capability: 'data.foundation.ordering',
+              sourceOfTruth: 'runtime',
+            },
+          },
+          {
+            id: 'registry',
+            label: 'viz.dataRegistry',
+            difficulty: DocDifficulty.Internals,
+            meta: {
+              pageType: 'architecture',
+              audience: 'maintainer',
+              capability: 'data.foundation.registry',
+              sourceOfTruth: 'runtime',
+            },
+          },
+        ],
+      },
     ],
   },
   {
