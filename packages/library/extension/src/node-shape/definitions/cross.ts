@@ -59,18 +59,6 @@ type CrossDimension = NonNullable<CrossShapeParams['width']>;
 
 type CrossHeight = NonNullable<CrossShapeParams['height']>;
 
-/** 十字形状的派生局部几何 */
-type CrossGeometry = {
-  /** 相对十字中心排列的 12 个闭合轮廓顶点 */
-  vertices: Array<Position>;
-  /** 外接矩形的半宽 */
-  halfWidth: number;
-  /** 外接矩形的半高 */
-  halfHeight: number;
-  /** 因四向臂长不对称导致的外接矩形中心相对十字中心的偏移量 */
-  offset: Position;
-};
-
 /** 按方位覆写、所属轴向覆写、配置默认值与兜底值的顺序解析十字单侧臂长 */
 const getCrossSideValue = (
   value: number | CrossHeight | undefined,
@@ -105,12 +93,10 @@ const crossMetrics = (
   };
 };
 
-/** 计算十字的局部 12 顶点轮廓、外接半轴以及非对称臂长产生的中心偏移 */
-const crossGeometry = (
-  params: CrossShapeParams,
-  fallbackHalfWidth: number,
-  fallbackHalfHeight: number,
-): CrossGeometry => {
+/** 计算十字轮廓相对外接矩形中心的 12 个局部顶点 */
+const crossLocalVertices = (bounds: CenteredBox, params: CrossShapeParams): Array<Position> => {
+  const fallbackHalfWidth = bounds.width / 2;
+  const fallbackHalfHeight = bounds.height / 2;
   const horizontalWidth = getCrossAxisValue(params.width, 'horizontal', (fallbackHalfHeight * 2) / 3);
   const verticalWidth = getCrossAxisValue(params.width, 'vertical', (fallbackHalfWidth * 2) / 3);
   const topHeight = getCrossSideValue(params.height, 'top', 'vertical', fallbackHalfHeight);
@@ -119,9 +105,8 @@ const crossGeometry = (
   const leftHeight = getCrossSideValue(params.height, 'left', 'horizontal', fallbackHalfWidth);
   const halfHorizontalWidth = horizontalWidth / 2;
   const halfVerticalWidth = verticalWidth / 2;
-  const halfWidth = Math.max((leftHeight + rightHeight) / 2, halfVerticalWidth);
-  const halfHeight = Math.max((topHeight + bottomHeight) / 2, halfHorizontalWidth);
-  const offset: Position = [(rightHeight - leftHeight) / 2, (bottomHeight - topHeight) / 2];
+  const offsetX = (rightHeight - leftHeight) / 2;
+  const offsetY = (bottomHeight - topHeight) / 2;
   const vertices: Array<Position> = [
     [-halfVerticalWidth, -topHeight],
     [halfVerticalWidth, -topHeight],
@@ -137,13 +122,7 @@ const crossGeometry = (
     [-halfVerticalWidth, -halfHorizontalWidth],
   ];
 
-  return { vertices, halfWidth, halfHeight, offset };
-};
-
-/** 将十字轮廓顶点转换为相对外接矩形中心的局部坐标 */
-const crossLocalVertices = (bounds: CenteredBox, params: CrossShapeParams): Array<Position> => {
-  const geometry = crossGeometry(params, bounds.width / 2, bounds.height / 2);
-  return geometry.vertices.map(([x, y]) => [x - geometry.offset[0], y - geometry.offset[1]]);
+  return vertices.map(([x, y]) => [x - offsetX, y - offsetY]);
 };
 
 /** 将十字轮廓顶点映射到世界坐标系 */

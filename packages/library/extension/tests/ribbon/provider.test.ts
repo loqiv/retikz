@@ -3,11 +3,8 @@ import { CURRENT_IR_VERSION, resolveCoreProviderDependencies } from '@retikz/cor
 import { describe, expect, it } from 'vitest';
 
 import type { RibbonWidthProfileDefinition } from '../../src/ribbon';
-import {
-  BUILTIN_RIBBON_WIDTH_PROFILES,
-  createRibbonProviderContribution,
-  defineRibbonWidthProfile,
-} from '../../src/ribbon';
+import { createRibbonProviderContribution, defineRibbonWidthProfile } from '../../src/ribbon';
+import { BUILTIN_RIBBON_WIDTH_PROFILES } from '../../src/ribbon/profile-registry';
 import { compileTestResult } from '../helpers/compilation';
 
 const profile = (name: string, width: number): RibbonWidthProfileDefinition =>

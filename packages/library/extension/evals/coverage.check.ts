@@ -5,6 +5,7 @@ import { ZodType, toJSONSchema } from 'zod';
 import type { SchemaCoverageReport } from '../../../../scripts/evals';
 import { inspectSchemaEvalCoverage, isJsonObject } from '../../../../scripts/evals';
 import * as extension from '../src';
+import { BUILTIN_RIBBON_WIDTH_PROFILES } from '../src/ribbon/profile-registry';
 import { inheritedEvidence } from './inherited-evidence';
 import { markSuites } from './mark/cases/parameters.eval';
 import { ribbon, suites } from './suites';
@@ -95,7 +96,7 @@ it('matches public schemas and registered parameter contracts to executable evid
     ...extension.extensionPatternDefinitions,
     ...extension.extensionMarkDefinitions,
     ...extension.extensionRibbonCapDefinitions,
-    ...extension.BUILTIN_RIBBON_WIDTH_PROFILES,
+    ...BUILTIN_RIBBON_WIDTH_PROFILES,
     extension.ribbonPathDefinition,
   ]);
   for (const [name, definition] of Object.entries(extension)) {
@@ -105,7 +106,8 @@ it('matches public schemas and registered parameter contracts to executable evid
   for (const d of [...extension.extensionBoundaryDefinitions, ...extension.extensionShapeDefinitions])
     expect(direct.has(d.paramsSchema), d.name).toBe(true);
   for (const d of extension.extensionClipDefinitions) expect(direct.has(d.schema), d.kind).toBe(true);
-  for (const d of extension.BUILTIN_RIBBON_WIDTH_PROFILES) expect(direct.has(d.paramsSchema!), d.name).toBe(true);
+  for (const d of BUILTIN_RIBBON_WIDTH_PROFILES)
+    expect(d.paramsSchema !== undefined && direct.has(d.paramsSchema), d.name).toBe(true);
   for (const cap of extension.extensionRibbonCapDefinitions) {
     const refs = ribbon.cases
       .flatMap(c => ['kindOptions.start.cap', 'kindOptions.end.cap'].flatMap(p => select(c.expected, p.split('.'))))

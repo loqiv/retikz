@@ -104,36 +104,6 @@ export type RibbonWidthProfileContext<TParams extends JsonObject = JsonObject> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RibbonProviderParams"} path={"packages/library/extension/src/ribbon/provider.ts"} startLine={14}>RibbonProviderParams</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable>
-
-| Member              | Type                                          | Default | Description               |
-| ------------------- | --------------------------------------------- | ------- | ------------------------- |
-| `readonly caps`     | `ReadonlyArray<RibbonCapDefinition>`          | —       | Custom cap definitions    |
-| `readonly profiles` | `ReadonlyArray<RibbonWidthProfileDefinition>` | —       | Width profile definitions |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type RibbonProviderParams = Readonly<{
-  profiles: ReadonlyArray<RibbonWidthProfileDefinition>;
-  caps: ReadonlyArray<RibbonCapDefinition>;
-}>;
-```
-
-</DocTab>
-
-</DocTabs>
-
 ## Extension definitions and registration
 
 #### <ApiSourceLink label={"RibbonCapDefinition"} path={"packages/library/extension/src/ribbon/cap-types.ts"} startLine={40}>RibbonCapDefinition</ApiSourceLink>

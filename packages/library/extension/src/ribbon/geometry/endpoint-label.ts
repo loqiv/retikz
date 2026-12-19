@@ -15,7 +15,7 @@ export const endpointLabelInput = (
   if (config.label === undefined) return [];
 
   const { center, outward, commands } = geometry;
-  // 零宽端帽也可用起点的投影定位标签。
+  // 零宽端帽也可用起点的投影定位标签
   const first = commands[0];
   let support = first.kind === 'move' ? vector2.dot(first.to, outward) : -Infinity;
   for (const segment of commandsToCurves(commands, `${endpoint}.cap`)) {

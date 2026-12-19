@@ -4,13 +4,14 @@ import { extensionRibbonCapDefinitions } from './cap';
 import type { RibbonCapDefinition } from './cap-contract';
 import { resolveRibbonCapRegistry } from './cap-registry';
 import { createRibbonPathDefinition } from './definition';
+import type { RibbonExtensionOptions } from './definition';
 import type { RibbonWidthProfileDefinition } from './profile-contract';
 import { BUILTIN_RIBBON_WIDTH_PROFILES, resolveRibbonWidthProfileRegistry } from './profile-registry';
 
 const ribbonKey: CoreProviderKey = { capability: 'path', name: 'ribbon' };
 
 /** 流带依赖提供者在合并多个贡献项时传递的扩展参数 */
-export type RibbonProviderParams = Readonly<{
+type RibbonProviderParams = Readonly<{
   /** 参与合并的宽度函数定义列表（包含内置与追加定义） */
   profiles: ReadonlyArray<RibbonWidthProfileDefinition>;
   /** 参与合并的自定义端帽定义列表 */
@@ -35,20 +36,7 @@ const makeRibbonDefinition: CoreDependencyProvider<RibbonProviderParams>['makeDe
  * @returns 包含 `ribbon` 根依赖与提供者的贡献项对象
  * @throws 当不同宽度函数定义同名或端帽名称重复时抛出 `RetikzExtensionError`（错误码 `RegistryConflict`）
  */
-export const createRibbonProviderContribution = (
-  options: Readonly<{
-    /**
-     * 追加的自定义宽度函数定义列表，不得以不同定义覆盖内置或已注册的同名函数
-     * @default []
-     */
-    profiles?: ReadonlyArray<RibbonWidthProfileDefinition>;
-    /**
-     * 追加的自定义端帽定义列表，名称不得与内置端帽或其他自定义端帽重复
-     * @default []
-     */
-    caps?: ReadonlyArray<RibbonCapDefinition>;
-  }> = {},
-): CoreProviderContribution => {
+export const createRibbonProviderContribution = (options: RibbonExtensionOptions = {}): CoreProviderContribution => {
   const profiles = options.profiles ?? [];
   const caps = options.caps ?? [];
   resolveRibbonWidthProfileRegistry(BUILTIN_RIBBON_WIDTH_PROFILES, profiles);

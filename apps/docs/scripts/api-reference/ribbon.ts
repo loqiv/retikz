@@ -32,7 +32,6 @@ export const writeRibbonApiReferenceMdx = async (outputDirectory: string): Promi
               'RibbonCapContext',
               'RibbonCapGeometry',
               'createRibbonProviderContribution',
-              'RibbonProviderParams',
               'InputRibbonWidthProfileDefinition',
               'RibbonWidthProfileDefinition',
               'RibbonWidthProfileContext',
