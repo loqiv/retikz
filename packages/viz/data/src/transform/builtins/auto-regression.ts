@@ -15,8 +15,8 @@ import {
   BuiltinDataRegressionMethod,
   DataRegressionMethodSchema,
   evaluateDataRegression,
+  fitRegressionOperator,
   fitRegressionOperatorAsync,
-  fitRegressionOperatorSync,
   resolveDataRegression,
   resolveDataRegressionImplementationRegistry,
   resolveDataRegressionRegistry,
@@ -151,7 +151,7 @@ const fitAutoRegression = (
     const { operator, implementation } = candidates[index];
     let outcome: CandidateFitOutcome;
     try {
-      outcome = { ok: true, model: fitRegressionOperatorSync(operator, implementation, pairs, options) };
+      outcome = { ok: true, model: fitRegressionOperator(operator, implementation, pairs, options) };
     } catch (cause) {
       outcome = { ok: false, cause };
     }

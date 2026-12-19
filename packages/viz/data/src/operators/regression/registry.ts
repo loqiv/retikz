@@ -85,7 +85,7 @@ export const resolveRegressionOperator = (
   });
 
 /** 在单个已解析回归算子上执行同步拟合，应用预测域校验与非有限预测保护 */
-export const fitRegressionOperatorSync = (
+export const fitRegressionOperator = (
   operator: DataRegressionOperator,
   implementation: AnyDataRegressionImplementation<DataRegressionModel>,
   pairs: ReadonlyArray<DataRegressionPair>,
@@ -138,7 +138,7 @@ export const resolveDataRegression = (
     throw new RetikzDataError(`data: regression "${operator.operation.kind}" references a different Definition`);
 
   return {
-    fit: (pairs, options = {}) => fitRegressionOperatorSync(operator, implementation, pairs, options),
+    fit: (pairs, options = {}) => fitRegressionOperator(operator, implementation, pairs, options),
     assertExtent: extent =>
       regressionBoundary(operator.operation, () =>
         operator.definition.assertExtent?.(operator.operation as never, extent),
