@@ -10,11 +10,11 @@ Cross-package primitives for retikz: type utilities, Zod scalar and generic JSON
 pnpm add @retikz/foundation
 ```
 
-This package is ESM-only and requires Node.js 24 or newer.
+This package is ESM-only and requires Node.js 22.12.0 or newer.
 
 ## Root imports
 
-Foundation exposes twenty runtime exports and generic JSON type contracts from its root. Its only production dependency is Zod:
+Foundation exposes its runtime helpers, scalar/JSON schemas, and generic JSON type contracts from the package root (selected highlights below; see the full API reference for the complete export list). Its only production dependency is Zod:
 
 ```ts
 import {

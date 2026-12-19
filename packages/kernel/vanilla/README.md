@@ -1,6 +1,6 @@
 # @retikz/vanilla
 
-Framework-neutral authoring, processing, and SSR APIs for [retikz](https://pionpill.github.io/retikz/). The root entry is DOM-free; browser mounting is available only from `@retikz/vanilla/dom`.
+Framework-neutral authoring, processing, and SSR APIs for [retikz](https://pionpill.github.io/retikz/). The root entry is safe to import and run in SSR/Node without DOM globals (in browser environments, omitting a custom `measureText` lazily probes Canvas and body font metrics); browser mounting is available only from `@retikz/vanilla/dom`.
 
 `InputScene` and `normalizeScene()` are the framework-neutral authoring path. They produce one Core Source IR and ordered Tier 2 contributions; processing resolves those contributions and compiles the Scene. `@retikz/vanilla` does not define Core IR, lowering semantics, or renderer algorithms.
 
@@ -10,7 +10,7 @@ Framework-neutral authoring, processing, and SSR APIs for [retikz](https://pionp
 pnpm add @retikz/vanilla @retikz/core @retikz/render
 ```
 
-This package is ESM-only and requires Node.js 24 or newer.
+This package is ESM-only and requires Node.js 22.12.0 or newer.
 
 ## Authoring and SSR
 

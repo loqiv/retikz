@@ -3,7 +3,7 @@ title: Runtime & Layers
 description: Use compileToScene, SceneRuntime, LayerStack, and renderToSvg from @retikz/vanilla for one-shot compilation, incremental sessions, multi-layer stacks, and SSR
 ---
 
-Once you have an `InputScene` (or a persisted Core `IRScene`), the `@retikz/vanilla` root entry provides one-shot synchronous compilation, long-lived sessions, multi-layer stacks, and SSR SVG serialization without touching browser DOM globals.
+Once you have an `InputScene` (or a persisted Core `IRScene`), the `@retikz/vanilla` root entry provides one-shot synchronous compilation, long-lived sessions, multi-layer stacks, and SSR SVG serialization that run safely in Node/SSR without DOM globals (in browser environments, omitting a custom `measureText` lazily probes Canvas and `document.body` font metrics).
 
 ## Choosing an entry point
 

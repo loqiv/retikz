@@ -3,7 +3,7 @@ title: 编译与会话
 description: 在无框架环境中使用 compileToScene、SceneRuntime、LayerStack 与 renderToSvg 驱动编译、增量更新、多图层管理与 SSR 导出
 ---
 
-构造好 `InputScene`（或拿到持久化 Core `IRScene`）后，`@retikz/vanilla` 根入口提供从一次性同步编译、持续会话、多图层栈到 SSR SVG 字符串序列化的全套运行时能力，且不依赖浏览器 DOM。
+构造好 `InputScene`（或拿到持久化 Core `IRScene`）后，`@retikz/vanilla` 根入口提供从一次性同步编译、持续会话、多图层栈到 SSR SVG 字符串序列化的全套运行时能力：可在无 DOM 的 Node/SSR 环境中安全导入与运行（在浏览器环境下未显式提供 `measureText` 时，默认文字测量会惰性探测 Canvas 与 `document.body` 字体）。
 
 ## 按场景选择入口
 

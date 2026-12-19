@@ -11,8 +11,8 @@ pnpm add @retikz/react @retikz/core @retikz/render
 # peer: react >= 18, react-dom >= 18
 ```
 
-This package is ESM-only and requires Node.js 24 or newer.
-本包仅发布 ES modules，要求 Node.js 24 或更高版本。
+This package is ESM-only and requires Node.js 22.12.0 or newer.
+本包仅发布 ES modules，要求 Node.js 22.12.0 或更高版本。
 
 ## Usage
 

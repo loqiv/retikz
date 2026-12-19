@@ -38,5 +38,8 @@ describe('属性路径', () => {
     expect(hasPropertyPathPrefix(['children', 20], ['children', 2])).toBe(false);
     expect(comparePropertyPaths(['children', 2], ['children', 10])).toBeLessThan(0);
     expect(comparePropertyPaths(['children', 2], ['children', 2, 'id'])).toBeLessThan(0);
+    // 字符串段按 UTF-16 码元顺序比较（U+10000 代理首码元 0xD800 < U+E000）
+    expect(comparePropertyPaths(['\u{10000}'], ['\uE000'])).toBeLessThan(0);
+    expect(comparePropertyPaths(['children', 0], ['children', '0'])).toBeLessThan(0);
   });
 });
