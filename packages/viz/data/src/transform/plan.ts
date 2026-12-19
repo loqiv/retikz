@@ -3,8 +3,7 @@ import type { AnyDataReducerDefinition, IRDataReducerOperation } from '../operat
 import type { DataRegressionOperator } from '../operators/regression';
 import type { AnyDataSelectorDefinition, IRDataSelectorOperation } from '../operators/selector';
 import type { AnyDataTransformDefinition } from './contract';
-import type { IRDataExecution } from './declaration';
-import type { IRDataTransform } from './types';
+import type { IRDataExecution, IRDataTransform } from './types';
 
 /** 变换阶段解析出的子算子及本次请求的语义身份 */
 export type DataTransformOperator =

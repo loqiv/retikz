@@ -1,14 +1,14 @@
 import { isFiniteNumber } from '@retikz/math';
 
-import type { DataComputation, DataRecord } from '../_shared';
-import { computeDataValue, runDataComputation } from '../_shared';
-import { RetikzDataError } from '../error';
-import { readFieldPath } from '../model';
-import type { IRDataRegressionMethod } from '../operators/regression';
-import { BuiltinDataRegressionMethod } from '../operators/regression';
+import type { DataComputation, DataRecord } from '../../_shared';
+import { computeDataValue, runDataComputation } from '../../_shared';
+import { RetikzDataError } from '../../error';
+import { readFieldPath } from '../../model';
+import type { IRDataRegressionMethod } from '../../operators/regression';
+import { BuiltinDataRegressionMethod } from '../../operators/regression';
+import type { DataTransformContext } from '../contract';
 import type { SmoothRegressionFitter } from './auto-regression';
 import { resolveSmoothRegression } from './auto-regression';
-import type { DataTransformContext } from './contract';
 import { groupRowsByFields, linearSamplesOf, prepareSampleProvenance } from './shared';
 import type { IRDataSmoothTransform } from './types';
 

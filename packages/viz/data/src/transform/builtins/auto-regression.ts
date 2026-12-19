@@ -1,7 +1,7 @@
 import type { Awaitable } from '@retikz/foundation';
 import { array, literal, strictObject, string, union } from 'zod';
 
-import { RetikzDataError, RetikzDataErrorCode } from '../error';
+import { RetikzDataError, RetikzDataErrorCode } from '../../error';
 import type {
   AnyDataRegressionDefinition,
   AnyDataRegressionImplementation,
@@ -10,7 +10,7 @@ import type {
   DataRegressionOperator,
   DataRegressionPair,
   IRDataRegressionMethod,
-} from '../operators/regression';
+} from '../../operators/regression';
 import {
   BuiltinDataRegressionMethod,
   DataRegressionMethodSchema,
@@ -21,8 +21,8 @@ import {
   resolveDataRegressionImplementationRegistry,
   resolveDataRegressionRegistry,
   resolveRegressionOperator,
-} from '../operators/regression';
-import type { IRDataTransform } from './types';
+} from '../../operators/regression';
+import type { IRDataTransform } from '../types';
 
 /** `smooth` 变换中触发多候选择优的保留方法标识 */
 const AUTO_SMOOTH_METHOD_KIND = 'auto';

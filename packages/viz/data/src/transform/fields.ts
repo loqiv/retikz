@@ -1,6 +1,6 @@
 import { RetikzDataError } from '../error';
 import type { AnyDataTransformDefinition, DataTransformSemanticContext } from './contract';
-import { resolveDataTransformRegistry } from './definitions';
+import { resolveDataTransformRegistry } from './registry';
 import { createStatisticPlanContext } from './statistic-plan';
 import type { IRDataTransform } from './types';
 

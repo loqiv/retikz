@@ -1,7 +1,7 @@
-import type { DataRecord } from '../_shared';
-import { readFieldPath } from '../model';
-import { readSourceIndicesOf, SOURCE_INDICES, withGroupProvenance } from '../provenance';
-import type { DataTransformContext } from './contract';
+import type { DataRecord } from '../../_shared';
+import { readFieldPath } from '../../model';
+import { readSourceIndicesOf, SOURCE_INDICES, withGroupProvenance } from '../../provenance';
+import type { DataTransformContext } from '../contract';
 
 /** 单次分组的结果单元，包含保持原输入顺序的成员行与回写到输出行的分组键值 */
 type TransformRowGroup = {

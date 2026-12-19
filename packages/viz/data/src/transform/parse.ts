@@ -9,10 +9,10 @@ import type {
   DataTransformDefinitionRegistries,
   DataTransformOutputModel,
 } from './contract';
-import type { IRDataTransformDeclaration } from './declaration';
-import { resolveDataTransformRegistry } from './definitions';
 import type { DataTransformResolution } from './plan';
+import { resolveDataTransformRegistry } from './registry';
 import { createStatisticPlanContext } from './statistic-plan';
+import type { IRDataTransformDeclaration } from './types';
 
 /** 经对应语义定义 Schema 校验后的变换声明 */
 export type ParsedDataTransformDeclaration = Readonly<{

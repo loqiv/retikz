@@ -1,10 +1,10 @@
 import { isFiniteNumber } from '@retikz/math';
 
-import type { DataRecord } from '../_shared';
-import { RetikzDataError } from '../error';
-import { finiteFieldValuesOf, calculateSortedQuantile } from '../operators';
+import type { DataRecord } from '../../_shared';
+import { RetikzDataError } from '../../error';
+import { finiteFieldValuesOf, calculateSortedQuantile } from '../../operators';
+import type { DataTransformContext } from '../contract';
 import { DensityBandwidthKind } from './constants';
-import type { DataTransformContext } from './contract';
 import { groupRowsByFields, linearSamplesOf, prepareSampleProvenance } from './shared';
 import type { IRDataDensityTransform } from './types';
 

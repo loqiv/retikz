@@ -1,9 +1,9 @@
 import { isFiniteNumber } from '@retikz/math';
 
-import type { DataRecord } from '../_shared';
-import { RetikzDataError } from '../error';
-import { inferCategoryDomain, readFieldPath } from '../model';
-import { sortRowsByField } from '../order';
+import type { DataRecord } from '../../_shared';
+import { RetikzDataError } from '../../error';
+import { inferCategoryDomain, readFieldPath } from '../../model';
+import { sortRowsByField } from '../../order';
 import { JitterAxis, NormalizeBasis, StackOffset } from './constants';
 import { groupRowsByFields } from './shared';
 import type {
