@@ -22,11 +22,15 @@ import {
 } from '@retikz/core';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
 
-import type { CompositeReplayDeclaration, CompositeReplayWrapper, ContextEnvironment } from '../../runtime';
-import { enterContext } from '../../runtime';
-import type { ChildSlot, ChildVariant, LayoutEvidence } from '../../runtime/state/layout-history';
-import { sameProposal } from '../../runtime/state/layout-history';
-import { LayoutInstance } from '../../runtime/state/layout-instance';
+import type {
+  ChildSlot,
+  ChildVariant,
+  CompositeReplayDeclaration,
+  CompositeReplayWrapper,
+  ContextEnvironment,
+  LayoutEvidence,
+} from '../../runtime';
+import { enterContext, LayoutInstance, sameProposal } from '../../runtime';
 import { doReferencesMatch, freezeOccurrence, wrapLayoutProbeError } from '../../shared';
 import { createTreePositionContext } from '../_shared';
 import { measureLocalNode, layoutLocalNode, findNodeMeasurement } from '../leaf/measurement';
@@ -507,22 +511,30 @@ export const createChildQueries = (
     const transforms = (placement.environment ?? item.environment)?.transforms;
     return createCompositeReplayChild(session, owner, replay, { transforms, clip: placement.clip });
   };
+  let placementsByChildKey: Map<string, LayoutChildPlacement> | undefined;
   const restore = (previous: CompositeReplayDeclaration, wrapper?: CompositeReplayWrapper) => {
-    for (const placement of placements ?? []) {
-      const item = get(placement.layout);
-      if (item.slot.key !== previous.childKey) continue;
-      if (!sameProposal(item.proposal, previous.proposal))
-        return throwLayoutContractViolation('retained placement requires matching proposal');
-      if (
-        !isJsonStructurallyEqual(previous.environment, placement.environment ?? item.environment) ||
-        !isJsonStructurallyEqual(wrapper?.clip, placement.clip) ||
-        !isJsonStructurallyEqual(wrapper?.transforms, (placement.environment ?? item.environment)?.transforms) ||
-        !isJsonStructurallyEqual(previous.scopes, item.slot.scopes)
-      )
-        return throwLayoutContractViolation('retained placement requires matching environment');
-      return placeChild(placement.layout);
+    if (placementsByChildKey === undefined) {
+      placementsByChildKey = new Map();
+      for (const placement of placements ?? []) {
+        const item = get(placement.layout);
+        if (!placementsByChildKey.has(item.slot.key)) {
+          placementsByChildKey.set(item.slot.key, placement);
+        }
+      }
     }
-    return throwLayoutContractViolation('missing retained placement');
+    const placement = placementsByChildKey.get(previous.childKey);
+    if (placement === undefined) return throwLayoutContractViolation('missing retained placement');
+    const item = get(placement.layout);
+    if (!sameProposal(item.proposal, previous.proposal))
+      return throwLayoutContractViolation('retained placement requires matching proposal');
+    if (
+      !isJsonStructurallyEqual(previous.environment, placement.environment ?? item.environment) ||
+      !isJsonStructurallyEqual(wrapper?.clip, placement.clip) ||
+      !isJsonStructurallyEqual(wrapper?.transforms, (placement.environment ?? item.environment)?.transforms) ||
+      !isJsonStructurallyEqual(previous.scopes, item.slot.scopes)
+    )
+      return throwLayoutContractViolation('retained placement requires matching environment');
+    return placeChild(placement.layout);
   };
   const verify = () => {
     for (const placement of placements ?? [])

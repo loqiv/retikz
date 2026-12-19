@@ -62,6 +62,25 @@ export type NamespaceFrameChange = {
   irPaths: ReadonlyArray<PropertyPath>;
 };
 
+/** 单向不可变声明位置历史节点，保证每次 register 仅 O(1) 追加且 fork 快照互不污染 */
+type PathHistoryNode = {
+  readonly path: PropertyPath;
+  readonly previous?: PathHistoryNode;
+  readonly length: number;
+};
+
+const materializePathHistory = (head: PathHistoryNode, start = 0): Array<PropertyPath> => {
+  const count = head.length - start;
+  if (count <= 0) return [];
+  const result = new Array<PropertyPath>(count);
+  let cursor: PathHistoryNode | undefined = head;
+  for (let index = count - 1; index >= 0 && cursor !== undefined; index--) {
+    result[index] = cursor.path;
+    cursor = cursor.previous;
+  }
+  return result;
+};
+
 /** 单层命名空间的身份、有效绑定与声明记录 */
 type NamespaceFrame = {
   /** 同步交付时只读借用，父帧在子树返回前保持稳定 */
@@ -70,8 +89,8 @@ type NamespaceFrame = {
   identity: CompileNamespaceKey;
   /** 各 id 当前生效的绑定 */
   entryMap: Map<string, NamespaceEntry>;
-  /** 各 id 按声明顺序记录的完整 IR 位置，覆盖绑定时仍保留 */
-  pathMap: Map<string, ReadonlyArray<PropertyPath>>;
+  /** 各 id 按声明顺序记录的不可变位置历史链，覆盖绑定时仍保留 */
+  pathMap: Map<string, PathHistoryNode>;
 };
 
 const entryOf = (frame: NamespaceFrame, id: string): NamespaceEntry | undefined => {
@@ -82,7 +101,7 @@ const entryOf = (frame: NamespaceFrame, id: string): NamespaceEntry | undefined 
   return undefined;
 };
 
-const pathsOf = (frame: NamespaceFrame, id: string): ReadonlyArray<PropertyPath> | undefined => {
+const pathsOf = (frame: NamespaceFrame, id: string): PathHistoryNode | undefined => {
   for (let current: NamespaceFrame | undefined = frame; current; current = current.base) {
     const paths = current.pathMap.get(id);
     if (paths) return paths;
@@ -239,7 +258,7 @@ export class NamespaceStack {
           : {
               identity: frame.identity,
               entryMap: new Map<string, NamespaceEntry>(),
-              pathMap: new Map<string, ReadonlyArray<PropertyPath>>(),
+              pathMap: new Map<string, PathHistoryNode>(),
             };
       const base = frame.entryMap.size ? frame : frame.base;
       if (base) local.base = base;
@@ -281,7 +300,7 @@ export class NamespaceStack {
       for (const [id, baseline] of baselines) {
         const entry = frame.entryMap.get(id)!;
         if (entry === baseline.entry) continue;
-        const change = { id, entry, irPaths: pathsOf(frame, id)!.slice(baseline.pathCount) };
+        const change = { id, entry, irPaths: materializePathHistory(pathsOf(frame, id)!, baseline.pathCount) };
         if (baseline.entry === undefined) added.push(change);
         else overwritten.set(id, change);
       }
@@ -307,7 +326,11 @@ export class NamespaceStack {
     for (const [id, entry] of current.entryMap) {
       const previous = entryOf(baseline, id);
       if (previous === entry) continue;
-      const change = { id, entry, irPaths: pathsOf(current, id)!.slice(pathsOf(baseline, id)?.length ?? 0) };
+      const change = {
+        id,
+        entry,
+        irPaths: materializePathHistory(pathsOf(current, id)!, pathsOf(baseline, id)?.length ?? 0),
+      };
       if (current.base && previous) overwritten.set(id, change);
       else added.push(change);
     }
@@ -368,14 +391,23 @@ export class NamespaceStack {
     const paths = frame.pathMap;
     this.recordFrameChange(frame, id);
     const isOverwrite = entryOf(frame, id) !== undefined;
-    const duplicateIrPaths = [...(pathsOf(frame, id) ?? []), irPath];
-    paths.set(id, duplicateIrPaths);
+    const previousPaths = pathsOf(frame, id);
+    const nextHistory: PathHistoryNode = {
+      path: irPath,
+      previous: previousPaths,
+      length: (previousPaths?.length ?? 0) + 1,
+    };
+    paths.set(id, nextHistory);
     if (isOverwrite) {
+      let materializedPaths: ReadonlyArray<PropertyPath> | undefined;
       this.onDuplicate?.({
         id,
         frameDepth: this.frameStack.length - 1,
         namespace: this.identity,
-        duplicateIrPaths,
+        irPath,
+        get duplicateIrPaths() {
+          return (materializedPaths ??= materializePathHistory(nextHistory));
+        },
       });
     }
 

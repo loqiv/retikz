@@ -287,9 +287,7 @@ export const initializeWeaveExecution = (run: WeaveExecutionRuntime, entry: Weav
         const outerDepth = ancestorsOf(run, entry).filter(
           scope => transaction.readState(scope).origin.own.localNamespace,
         ).length;
-        runtime.state.workspace.diagnosticCollector.collect(
-          createDuplicateWarning({ ...info, frameDepth: info.frameDepth + outerDepth }),
-        );
+        runtime.state.workspace.diagnosticCollector.collect(createDuplicateWarning(info, outerDepth));
       },
     },
     scopeIds,
