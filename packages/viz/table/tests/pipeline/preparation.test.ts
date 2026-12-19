@@ -2,7 +2,7 @@ import { createDataTransformExecutor } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject } from 'zod';
 
-import { defineTableStructure, TableSchema, prepareTableData, prepareTableDataSync } from '../../src';
+import { defineTableStructure, TableSchema, prepareTableData, resolveTableData } from '../../src';
 import { resolveTableStructure } from '../../src/pipeline/structure';
 
 const detail = (transform = true) =>
@@ -20,7 +20,7 @@ describe('Table 数据准备', () => {
   it('在结构解析之前进行转换并保留同步/异步值和模型', async () => {
     const spec = detail();
     const rows = [{ value: 2 }, { value: 6 }];
-    const synchronous = prepareTableDataSync(spec, { rows });
+    const synchronous = resolveTableData(spec, { rows });
     const preparation = await prepareTableData(spec, { dataBindings: { rows: { kind: 'rows', rows } } });
     const preparedData = await preparation.execute();
 
@@ -80,9 +80,7 @@ describe('Table 数据准备', () => {
     for (const source of [spec, TableSchema.parse({ ...spec, transform: [] })]) {
       const prepared = await prepareTableData(source, { dataBindings: { rows: { kind: 'rows', rows } } });
       expect((await prepared.execute())?.rows).toEqual([{ value: Date.UTC(2026, 9, 3), raw: '2026-10-03' }]);
-      expect(prepareTableDataSync(source, { rows })?.rows).toEqual([
-        { value: Date.UTC(2026, 9, 3), raw: '2026-10-03' },
-      ]);
+      expect(resolveTableData(source, { rows })?.rows).toEqual([{ value: Date.UTC(2026, 9, 3), raw: '2026-10-03' }]);
     }
   });
 
@@ -180,7 +178,7 @@ describe('Table 数据准备', () => {
     expect(result?.rows.map(row => row.ratio)).toEqual([0.25, 0.75]);
     expect(result?.model.map(field => field.name)).toEqual(['value', 'ratio']);
     expect(calls).toBe(1);
-    expect(() => prepareTableDataSync(spec, { rows: [{ value: 2 }] })).toThrow(/async processing/);
+    expect(() => resolveTableData(spec, { rows: [{ value: 2 }] })).toThrow(/async processing/);
   });
 
   it('拒绝规范绑定上的本机模型省略和源解析器', async () => {
@@ -236,7 +234,7 @@ describe('Table 类别顺序接入', () => {
     });
   it('验证同步和异步摄入中的名称，无需重新排序行', async () => {
     const rows = [{ value: '10.18' }, { value: '10.2' }];
-    expect(() => prepareTableDataSync(specOf('missing'), { rows: [] })).toThrow(/unknown order/);
+    expect(() => resolveTableData(specOf('missing'), { rows: [] })).toThrow(/unknown order/);
     await expect(
       prepareTableData(specOf('missing'), { dataBindings: { rows: { kind: 'rows', rows } } }),
     ).rejects.toThrow(/unknown order/);
@@ -245,7 +243,7 @@ describe('Table 类别顺序接入', () => {
     });
     expect((await prepared.execute())?.rows).toEqual(rows);
     const fieldOrderDefinitions = [{ name: 'business', compare: () => 0 }];
-    expect(() => prepareTableDataSync(specOf('business'), { rows }, { fieldOrderDefinitions })).not.toThrow();
+    expect(() => resolveTableData(specOf('business'), { rows }, { fieldOrderDefinitions })).not.toThrow();
     const custom = await prepareTableData(
       specOf('business'),
       {
@@ -285,5 +283,5 @@ it('拒绝推断的数字 Table 字段上的顺序，而不进行转换', () => 
     ...detail(false),
     data: { reference: 'rows', model: [{ name: 'value', order: 'naturalAscending' }] },
   });
-  expect(() => prepareTableDataSync(spec, { rows: [{ value: 12 }] })).toThrow(/order.*categorical/);
+  expect(() => resolveTableData(spec, { rows: [{ value: 12 }] })).toThrow(/order.*categorical/);
 });

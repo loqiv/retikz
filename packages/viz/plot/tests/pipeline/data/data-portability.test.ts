@@ -200,7 +200,7 @@ describe('coerce-before-transform 关键回归', () => {
       new Map([['v', FieldMeasurementType.Continuous]]),
     );
     const stacked = applyDataTransforms(normalized, [{ kind: 'stack', params: { x: 'm', y: 'v' } }], {
-      registry: resolveDataTransformRegistry(),
+      registries: { transforms: resolveDataTransformRegistry() },
     }).rows;
 
     expect(stacked[1]).toMatchObject({ y0: 3, y1: 8 });

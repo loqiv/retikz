@@ -1,7 +1,74 @@
+import { NonBlankStringSchema } from '@retikz/foundation';
+import type { RefinementCtx } from 'zod';
+import { array } from 'zod';
+
 import type { DataRecord } from '../_shared';
+import { RetikzDataError } from '../error';
 import { readFieldPath } from '../model';
+import type { IRDataReducerMetrics, IRDataReducerOperation } from '../operators/reducer';
+import { reducerOutputFieldsOf } from '../operators/reducer';
 import { readSourceIndicesOf, SOURCE_INDICES, withGroupProvenance } from '../provenance';
-import type { DataTransformContext } from './contract';
+import type { DataTransformContext, DataTransformSemanticContext } from './contract';
+import { plannedReducerOutputs } from './operators';
+
+/** 校验分组字段列表，按字段顺序逐层分组，每层保留首次出现顺序；省略或空列表表示所有行属于同一组 */
+export const GroupBySchema = array(NonBlankStringSchema)
+  .optional()
+  .describe(
+    'Fields defining independent groups, in hierarchy order. Groups retain first-seen order at each level; absent or empty runs once over all rows.',
+  );
+
+/** 按指标声明顺序报告输出字段与分组字段的冲突 */
+export const refineMetricGroupFields = (
+  metrics: IRDataReducerMetrics,
+  groupFields: ReadonlySet<string>,
+  ctx: RefinementCtx,
+): void => {
+  metrics.forEach((metric, metricIndex) => {
+    for (const { field, path } of reducerOutputFieldsOf(metric)) {
+      if (!groupFields.has(field)) continue;
+
+      ctx.addIssue({
+        code: 'custom',
+        path: ['metrics', metricIndex, ...path],
+        message: `reducer output field "${field}" must not collide with a groupBy field`,
+      });
+    }
+  });
+};
+
+/** 密度与回归采样共享区间顺序、输出重名与分组字段冲突规则 */
+export const refineSampleOutputs = (
+  operation: { extent?: [number, number]; groupBy?: Array<string>; xAs: string } & (
+    | { densityAs: string }
+    | { yAs: string }
+  ),
+  ctx: RefinementCtx,
+): void => {
+  const density = 'densityAs' in operation;
+  const name = density ? 'density' : 'smooth';
+  const key = density ? 'densityAs' : 'yAs';
+  const output = density ? operation.densityAs : operation.yAs;
+  if (operation.extent !== undefined && operation.extent[0] >= operation.extent[1]) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['extent'],
+      message: `${name} extent lower bound must be less than upper bound`,
+    });
+  }
+  if (operation.xAs === output) {
+    ctx.addIssue({ code: 'custom', path: [key], message: `${name} output fields xAs and ${key} must be different` });
+  }
+  operation.groupBy?.forEach((field, index) => {
+    if (field === operation.xAs || field === output) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['groupBy', index],
+        message: `${name} output field must not overwrite groupBy field "${field}"`,
+      });
+    }
+  });
+};
 
 /** 单次分组的结果单元，包含保持原输入顺序的成员行与回写到输出行的分组键值 */
 type TransformRowGroup = {
@@ -95,4 +162,35 @@ export const prepareSampleProvenance = (
   if (context.groupProvenance !== withGroupProvenance) return row => context.groupProvenance(row, members);
   const indices = readSourceIndicesOf(members);
   return indices.length === 0 ? row => row : row => ({ ...row, [SOURCE_INDICES]: [...indices] });
+};
+
+/** 统计归约动态输出字段的冲突校验约束 */
+type ReducerOutputConstraints = {
+  /** 不得被归约输出覆盖的既有字段集合 */
+  reservedFields?: ReadonlySet<string>;
+  /** 报错信息中用于描述既有字段来源的文案 */
+  reservedLabel?: string;
+};
+
+/** 在执行归约前校验所有指标声明的输出字段，禁止与保留字段重名或彼此重复 */
+export const assertReducerMetrics = (
+  metrics: ReadonlyArray<IRDataReducerOperation>,
+  context: Pick<DataTransformSemanticContext, 'registries'>,
+  constraints: ReducerOutputConstraints,
+): void => {
+  const seen = new Set<string>();
+
+  for (const metric of metrics) {
+    for (const { field } of plannedReducerOutputs(metric, context)) {
+      if (constraints.reservedFields?.has(field) === true) {
+        throw new RetikzDataError(
+          `data: reducer output field "${field}" must not collide with ${constraints.reservedLabel ?? 'a reserved output field'}`,
+        );
+      }
+
+      if (seen.has(field)) throw new RetikzDataError(`data: duplicate reducer output field "${field}"`);
+
+      seen.add(field);
+    }
+  }
 };

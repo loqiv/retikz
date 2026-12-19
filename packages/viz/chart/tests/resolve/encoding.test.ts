@@ -1,13 +1,5 @@
 import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
-import {
-  FieldMeasurementType,
-  DataTransformBindingClass,
-  DataTransformFieldEffect,
-  DataTransformPhase,
-  defineScale,
-  defineDataReducer,
-  defineDataTransform,
-} from '@retikz/data';
+import { FieldMeasurementType, defineScale, defineDataReducer, defineDataTransform } from '@retikz/data';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject } from 'zod';
@@ -353,11 +345,6 @@ describe('分散 Chart 编码解析结果', () => {
         kind: 'preserve',
         outputs: [{ field: operation.params.as, type: { from: operation.params.field } }],
       }),
-      schedule: {
-        phase: DataTransformPhase.FieldDerive,
-        bindingClass: DataTransformBindingClass.Field,
-        fieldEffect: DataTransformFieldEffect.Preserve,
-      },
     });
     const range = defineDataReducer({
       kind: 'range-chart-value',

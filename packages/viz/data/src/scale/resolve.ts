@@ -1,3 +1,4 @@
+import { createDefinitionRegistryResolver } from '../_shared';
 import { RetikzDataError } from '../error';
 import { BUILTIN_SCALES } from './builtins';
 import type { ScaleDefinition, ScaleResolution, ScaleResolveContext } from './contract';
@@ -6,20 +7,15 @@ import type { IRDataScaleOperation } from './schema';
 
 /**
  * 构建通用标量映射注册表，合并内置映射与自定义映射
- * @param definitions 自定义映射定义列表；省略时仅包含内置映射
+ * @param custom 自定义映射定义列表；省略时复用只读内置映射注册表
  * @returns 只读的映射类型名到定义映射
  * @throws {RetikzDataError} 自定义映射类型名与内置或其他自定义名称重复
  */
-export const resolveScaleRegistry = (
-  definitions: ReadonlyArray<ScaleDefinition> = [],
-): ReadonlyMap<string, ScaleDefinition> => {
-  const registry = new Map<string, ScaleDefinition>();
-  for (const definition of [...BUILTIN_SCALES, ...definitions]) {
-    if (registry.has(definition.type)) throw new RetikzDataError(`duplicate scale type: ${definition.type}`);
-    registry.set(definition.type, definition);
-  }
-  return registry;
-};
+export const resolveScaleRegistry = createDefinitionRegistryResolver<ScaleDefinition>({
+  builtins: BUILTIN_SCALES,
+  getKey: definition => definition.type,
+  formatDuplicateError: type => `duplicate scale type: ${type}`,
+});
 
 /** 默认内置标量映射注册表缓存 */
 const builtinRegistry = resolveScaleRegistry();
@@ -116,6 +112,7 @@ export const resolveScale = (
   const definition = registry.get(operation.type);
   if (definition === undefined) throw new RetikzDataError(`unregistered scale type: ${operation.type}`);
   try {
+    const params = definition.paramsSchema.parse(operation.params ?? {});
     return protectScaleResolution(
       definition.resolve(
         {
@@ -124,7 +121,7 @@ export const resolveScale = (
           domain: operation.domain ?? context.domain,
           range: operation.range ?? context.range,
         },
-        operation.params ?? {},
+        params,
       ),
       operation.type,
     );

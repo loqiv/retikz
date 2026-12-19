@@ -172,6 +172,28 @@ describe('宿主无关的值映射', () => {
     expect(diverging.map(6)).toBe('1');
   });
 
+  it('显式 scheme 优先于 defaultRange，且未注册 scheme 明确抛错', () => {
+    const interpolators = new Map([['custom', (fraction: number) => `interp:${fraction}`]]);
+    const withDefaultRange = resolveScale(
+      { type: 'sequential', domain: [0, 10], params: { scheme: 'custom' } },
+      { values: [], defaultRange: ['#000', '#fff'], interpolators },
+    );
+    expect(withDefaultRange.map(5)).toBe('interp:0.5');
+
+    const withExplicitRange = resolveScale(
+      { type: 'sequential', domain: [0, 10], range: ['#000000', '#ffffff'], params: { scheme: 'custom' } },
+      { values: [], interpolators },
+    );
+    expect(withExplicitRange.map(0)).toBe('rgb(0, 0, 0)');
+
+    expect(() =>
+      resolveScale(
+        { type: 'sequential', domain: [0, 10], params: { scheme: 'missing' } },
+        { values: [], defaultRange: ['#000', '#fff'], interpolators },
+      ),
+    ).toThrow(RetikzDataError);
+  });
+
   it('数学合法域与空样本默认保持明确', () => {
     expect(resolveScale({ type: 'linear' }, { values: [] }).domain).toEqual([0, 1]);
     expect(resolveScale({ type: 'log' }, { values: [-1, 0] }).domain).toEqual([1, 10]);
@@ -290,5 +312,53 @@ describe('宿主无关的值映射', () => {
       expect(error).toBeInstanceOf(RetikzDataError);
       expect(error).toHaveProperty('cause', cause);
     }
+  });
+
+  it('resolveScale 校验缺失或非法专有参数，并支持 time ISO 域、radial 非负域与分类 rebuild', () => {
+    expect(() => resolveScale({ type: 'threshold', range: [1, 2] })).toThrow(RetikzDataError);
+    expect(() => resolveScale({ type: 'log', domain: [1, 10], params: { base: -2 } })).toThrow(RetikzDataError);
+
+    const time = resolveScale({
+      type: 'time',
+      domain: ['2025-01-01T00:00:00Z', '2025-01-03T00:00:00Z'],
+      range: [0, 100],
+    });
+    expect(time.map('2025-01-02T00:00:00Z')).toBe(50);
+    expect(() => time.rebuild?.({ domain: [Number.NaN, 10] })).toThrow(RetikzDataError);
+    expect(
+      time.rebuild?.({ domain: ['2025-01-01T00:00:00Z', '2025-01-05T00:00:00Z'] }).map('2025-01-03T00:00:00Z'),
+    ).toBe(50);
+
+    expect(() => resolveScale({ type: 'radial', domain: [-1, 10], range: [0, 10] })).toThrow(RetikzDataError);
+    const radial = resolveScale({ type: 'radial', domain: [0, 100], range: [0, 10] });
+    expect(radial.map(-1)).toBeUndefined();
+    expect(() => radial.rebuild?.({ domain: [-5, 100] })).toThrow(RetikzDataError);
+
+    const band = resolveScale({ type: 'band', domain: ['a', 'b'], range: [0, 100] });
+    const rebuiltBand = band.rebuild?.({ domain: ['x', 'y', 'z', 'w'] });
+    expect(rebuiltBand?.domain).toEqual(['x', 'y', 'z', 'w']);
+    expect(rebuiltBand?.bandwidth).toBe(25);
+  });
+
+  it('支持 ordinal 步长索引并拒绝发散非单调域与非法颜色范围', () => {
+    const stepped = resolveScale({
+      type: 'ordinal',
+      domain: ['a', 'b', 'c'],
+      range: [10, 20, 30, 40],
+      params: { step: 2, offset: 1 },
+    });
+    expect([stepped.map('a'), stepped.map('b'), stepped.map('c')]).toEqual([20, 40, 20]);
+
+    expect(() => resolveScale({ type: 'diverging', domain: [10, 5, 0], range: ['#000', '#888', '#fff'] })).toThrow(
+      RetikzDataError,
+    );
+    expect(() =>
+      resolveScale({
+        type: 'linear',
+        domain: [0, 1],
+        range: ['#000', '#888', '#fff'],
+        params: { interpolation: 'color' },
+      }),
+    ).toThrow(RetikzDataError);
   });
 });

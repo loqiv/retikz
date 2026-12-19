@@ -108,15 +108,13 @@ const coefficientInfinityNorm = (matrix: Array<Array<number>>): number =>
     0,
   );
 
-/** 用带行缩放部分主元的高斯消元法求解正规方程组，矩阵秩亏或出现非有限数时抛错 */
+/** 用带行缩放部分主元的高斯消元法原地求解正规方程组，矩阵秩亏或出现非有限数时抛错 */
 const solveNormalEquations = (
-  coefficientMatrix: Array<Array<number>>,
-  resultColumn: Array<number>,
+  matrix: Array<Array<number>>,
+  result: Array<number>,
   method: IRDataRegressionMethod,
 ): Array<number> => {
-  const dimension = coefficientMatrix.length;
-  const matrix = coefficientMatrix.map(row => [...row]);
-  const result = [...resultColumn];
+  const dimension = matrix.length;
   const matrixNorm = coefficientInfinityNorm(matrix);
   const tolerance = Number.EPSILON * dimension * Math.max(1, matrixNorm);
   const rowScales = matrix.map(row => Math.max(...row.map(value => Math.abs(value))));

@@ -21,7 +21,7 @@ import type {
   TickSet,
 } from '../../contract';
 import type { AnyMarkDefinition } from '../../providers';
-import type { IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotMark } from '../../schemas';
+import type { IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotMark, PlotMark } from '../../schemas';
 import type { PlotLabelMeasure } from '../../shared';
 import type { MarkPaddingContext } from '../scale';
 
@@ -43,14 +43,24 @@ type CoordinateAxisLowerer = (
   provenance?: ProvenanceContext,
 ) => LoweredGuide;
 
+/** 坐标帧解析所需的只读注册表集合 */
+export type CoordinateResolveRegistries = Readonly<{
+  /** 已合并的坐标系定义注册表 */
+  coordinates: ReadonlyMap<string, AnyCoordinateDefinition>;
+  /** 已合并的 scale 定义注册表 */
+  scales: ReadonlyMap<string, ScaleDefinition>;
+  /** 当前请求的图元定义，供实例来源解析 */
+  marks: Readonly<Record<PlotMark, AnyMarkDefinition>>;
+  /** 当前请求的分类顺序定义 */
+  fieldOrders?: ReadonlyMap<string, FieldOrderDefinition>;
+}>;
+
 /** 坐标帧解析所需的窄运行时上下文，携带数据、registry、布局输入与 pipeline 注入的下沉回调 */
 export type CoordinateResolveContext = {
   /** 位置通道对自定义数学映射的消费策略 */
   channels?: ReadonlyArray<AnyChannelDefinition>;
   /** 当前 Core 编译环境的标签测量 */
   textMeasurer: PlotLabelMeasure;
-  /** 当前请求的分类顺序定义 */
-  fieldOrderRegistry?: ReadonlyMap<string, FieldOrderDefinition>;
   /** 当前 lowering 共享的逐点留白求解状态 */
   markPadding?: MarkPaddingContext;
   /** 面板或坐标 scope 的稳定身份 */
@@ -85,12 +95,8 @@ export type CoordinateResolveContext = {
   guideRoleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>;
   /** provenance 上下文 */
   provenance?: ProvenanceContext;
-  /** 当前请求的图元定义，供实例来源解析 */
-  markRegistry: Readonly<Record<IRPlotMark['type'], AnyMarkDefinition>>;
-  /** 已合并的坐标系定义注册表 */
-  coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>;
-  /** 已合并的 scale definitions */
-  scaleRegistry: ReadonlyMap<string, ScaleDefinition>;
+  /** 坐标帧解析使用的定义注册表集合 */
+  registries: CoordinateResolveRegistries;
   /** 按 mark 切分的数据视图 */
   markDataViews?: Array<MarkDataView>;
   /** 某 role 的共享数据视图覆盖 */

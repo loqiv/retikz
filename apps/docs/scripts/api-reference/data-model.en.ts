@@ -87,6 +87,69 @@ const translations: Partial<Record<string, string>> = {
   '自定义格式列表；省略时仅包含内置格式': 'Custom format definitions; omitting this includes only built-in formats',
   每次调用独立创建的名称到定义映射: 'A fresh name-to-definition map created for each call',
   '格式名称为空或与内置、自定义名称重复': 'A format name is empty or duplicates a built-in or custom name',
+  '自定义排序列表；省略时复用只读内置排序注册表':
+    'Custom order definitions; omits to reuse the cached readonly built-in order registry',
+  '自定义格式列表；省略时复用只读内置格式注册表':
+    'Custom format definitions; omits to reuse the cached readonly built-in format registry',
+  只读的名称到格式定义映射: 'Readonly map from format name to definition',
+  构建字段解析格式注册表: 'Builds a field-format registry',
+  '默认包含全部内置格式；自定义格式不能覆盖内置名称，也不能彼此重名':
+    'Includes all built-in formats by default; custom formats cannot override built-in names or duplicate each other',
+  自定义格式名称与内置或其他自定义格式重复: 'A custom format name duplicates a built-in or another custom format',
+  名称与内置或已有自定义名称重复时抛出: 'Thrown when a name duplicates a built-in or another custom name',
+  '运行时字段规范值，是 `coerceValue` 与自定义 `parse` 的输出值域（不含 `boolean` 与 `null`）':
+    'Canonical runtime field value produced by `coerceValue` and custom `parse` (excludes `boolean` and `null`)',
+  单条数据记录: 'Single data record',
+  '输入行与变换输出行共用该结构；原始记录允许嵌套对象，归一化后的字段会以规范值挂在顶层逻辑字段名下':
+    'Shared shape for input and transformed rows; raw records may nest objects while normalized fields are stored as canonical values under top-level logical names',
+  具名数据集映射表: 'Named dataset map',
+  '键为数据集名称，值为对应的数据行数组；供 `IRDataReference.reference` 按名称查找':
+    'Maps dataset names to their row arrays for lookup by `IRDataReference.reference`',
+  '字段解析格式名，可以是内置格式名或自定义注册的格式名':
+    'Field parsing format name, either a built-in format name or a custom registered format name',
+  字段值解析格式的运行时定义: 'Runtime definition of a field value parsing format',
+  '用于把原始字符串或数值解析成规范字段值；定义对象仅在运行时注册使用，JSON IR 中只需在 `IRDataFieldDefinition.format` 写格式名':
+    'Parses raw strings or numbers into canonical field values; registered at runtime only while JSON IR references the format name in `IRDataFieldDefinition.format`',
+  '格式注册名，对应 `IRDataFieldDefinition.format`；必须非空且不能与内置格式重名':
+    'Registered format name matching `IRDataFieldDefinition.format`; must be non-empty and must not collide with a built-in format',
+  '把原始值解析为运行时规范值；返回 `undefined` 表示该值无法解析':
+    'Parses a raw value into a canonical runtime value; return `undefined` when the value cannot be parsed',
+  '该格式对应的字段测量类型；当字段声明省略 `type` 时由它决定最终类型':
+    'Measurement type associated with this format; determines the final field type when `type` is omitted in the declaration',
+  分类顺序比较器可读取的当前类别集合: 'Current category set readable by a category-order comparator',
+  '去重后的有效类别列表，按首次出现顺序排列': 'Deduplicated valid categories in first-appearance order',
+  '运行时分类排序定义，仅在运行时注册使用，不写入 JSON IR':
+    'Runtime category-order definition; registered at runtime only and excluded from JSON IR',
+  '比较两个类别的顺序；返回负数表示 `a` 在前、正数表示 `b` 在前、`0` 表示顺序等价（不会合并类别）':
+    'Compares two categories; negative puts `a` first, positive puts `b` first, and `0` keeps equal rank without merging categories',
+  '排序规则的唯一名称，对应字段声明中的 `order`': 'Unique order name matching `order` in a field declaration',
+  单个字段的运行时解析覆盖配置: 'Runtime parsing override configuration for a single field',
+  '`type` 用于覆盖最终字段类型；`parse` 用于替代内置值转换，返回 `undefined` 表示该值无效':
+    '`type` overrides the final field type; `parse` replaces built-in coercion and returning `undefined` marks the value invalid',
+  '替代内置值转换，把原始值解析为规范值；返回 `undefined` 表示跳过该值':
+    'Replaces built-in coercion to parse raw values into canonical values; returning `undefined` skips the value',
+  '覆盖最终字段测量类型；省略时沿用模型声明或自动推断结果':
+    'Overrides the final field measurement type; omitting keeps the declared or inferred type',
+  '返回 `undefined` 时保留已有的模型声明、格式定义或自动推断结果':
+    'Returning `undefined` preserves the declared model, format definition, or inferred result',
+  '数据集名称、映射后的物理路径及模型中显式声明的类型':
+    'Dataset name, mapped physical path, and the type explicitly declared in the model',
+  '该字段的解析覆盖，或 `undefined` 表示不覆盖；若提供 `parse`，必须同时返回 `type` 或已在模型中显式声明 `type`':
+    'Parsing override for the field, or `undefined` to leave unchanged; providing `parse` requires either returning `type` or declaring `type` in the model',
+  '单个字段的 IR 声明，包含逻辑字段名及可选的测量类型、解析格式与分类顺序':
+    'IR declaration of a single field including its logical name and optional measurement type, parsing format, and category order',
+  '数据模型声明，以字段定义数组描述外部数据集结构，用于严格字段校验与类型推断':
+    'Data model declaration describing external dataset structure as field definitions for strict validation and type inference',
+  'IR 中的外部数据集引用，仅保存数据集名称与可选字段模型，实际行数据在运行时注入':
+    'External dataset reference in IR storing only the dataset name and optional field model; rows are injected at runtime',
+  内置分类字段排序策略: 'Built-in categorical field ordering strategies',
+  字段测量类型: 'Field measurement type',
+  定义一个字段值解析格式: 'Defines a field value parsing format',
+  '格式名称、字段测量类型与解析函数；注册时校验名称冲突':
+    'Format name, field measurement type, and parse function; checked for name collisions on registration',
+  '原样返回传入的定义对象，不会自动注册': 'Returns the definition object unchanged without auto-registering it',
+  定义一条可注册的分类排序规则: 'Defines a registerable category ordering rule',
+  '具名分类比较器，须保持纯计算并返回有限数值': 'Named category comparator; must be pure and return finite numbers',
 };
 const missing = new Set<string>();
 

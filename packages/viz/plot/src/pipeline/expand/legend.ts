@@ -429,7 +429,7 @@ export const buildLegendLayers = (
       );
     }
 
-    const channelDefinition = findChannelDefinition(guide.channel, { channelRegistry });
+    const channelDefinition = findChannelDefinition(guide.channel, { registry: channelRegistry });
     const legendForm =
       channelDefinition !== undefined && 'legend' in channelDefinition ? channelDefinition.legend : undefined;
     const channelOutput =

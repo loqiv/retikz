@@ -11,11 +11,9 @@ import type {
   AnyDataRegressionImplementation,
   DataInputBindings,
   DataRecord,
-  DataRegressionModel,
   DataTransformExecutor,
   DataTransformResult,
   DataLineageOptions,
-  RowSelection,
 } from '@retikz/data';
 
 /** 表格编译复用的数据语义定义与同步计算实现选项 */
@@ -35,11 +33,11 @@ export type TableDataOptions = Readonly<{
   /** 同步数据变换计算实现 */
   dataTransformImplementations?: ReadonlyArray<AnyDataTransformImplementation<Array<DataRecord>>>;
   /** 同步统计归约计算实现 */
-  dataReducerImplementations?: ReadonlyArray<AnyDataReducerImplementation<DataRecord>>;
+  dataReducerImplementations?: ReadonlyArray<AnyDataReducerImplementation>;
   /** 同步选行计算实现 */
-  dataSelectorImplementations?: ReadonlyArray<AnyDataSelectorImplementation<Array<RowSelection>>>;
+  dataSelectorImplementations?: ReadonlyArray<AnyDataSelectorImplementation>;
   /** 同步回归拟合计算实现 */
-  dataRegressionImplementations?: ReadonlyArray<AnyDataRegressionImplementation<DataRegressionModel>>;
+  dataRegressionImplementations?: ReadonlyArray<AnyDataRegressionImplementation>;
 }>;
 
 /**

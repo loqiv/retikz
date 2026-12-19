@@ -53,7 +53,7 @@ const parseDataSampleOptions = (
   }
 
   value.fields.forEach((field, index) => {
-    if (field.length === 0) {
+    if (field.trim().length === 0) {
       throw new RetikzDataError(`data lineage: ${label}.fields[${index}] must be a non-empty string`);
     }
   });
@@ -123,6 +123,23 @@ const sourceIdentityOf = (
 export const toDataLineageOptions = (options?: boolean | DataLineageOptions): DataLineageOptions | undefined =>
   options === true ? {} : options === false ? undefined : options;
 
+/** 安全调用流式血缘回调，将用户回调抛出的非 `RetikzDataError` 异常统一包装 */
+const emitLineageEvent = (
+  resolved: CanonicalDataLineageOptions,
+  events: Array<DataLineageEvent>,
+  event: DataLineageEvent,
+): void => {
+  if (resolved.retainEvents) events.push(event);
+  if (resolved.sink === undefined) return;
+
+  try {
+    resolved.sink(event);
+  } catch (cause) {
+    if (cause instanceof RetikzDataError) throw cause;
+    throw new RetikzDataError('data lineage: sink callback failed', { cause });
+  }
+};
+
 /**
  * 创建数据血缘记录器，同时返回收集到的 `events` 数组引用
  * @param options 血缘开关、采样白名单与流式回调配置；省略时按默认开关记录
@@ -134,8 +151,7 @@ export const createDataLineageRecorder = (options: DataLineageOptions = {}): Dat
   const events: Array<DataLineageEvent> = [];
 
   const record = (event: DataLineageEvent): void => {
-    if (resolved.retainEvents) events.push(event);
-    resolved.sink?.(event);
+    emitLineageEvent(resolved, events, event);
   };
 
   return {
@@ -252,79 +268,102 @@ export const importDataLineageEvents = (
   const identity = (value?: DataSourceIdentity): DataSourceIdentity | undefined => {
     if (value === undefined || resolved.sourceIdentity === false) return undefined;
 
-    const full = resolved.sourceIdentity.mode === 'full';
+    const full = resolved.sourceIdentity.mode === DataSourceIdentityMode.Full;
     const indices = full ? [...value.indices] : value.indices.slice(0, resolved.sourceIdentity.maxIndices);
+    const truncated = value.truncated || indices.length < value.count;
 
     return {
-      mode: resolved.sourceIdentity.mode,
+      mode: truncated && full ? value.mode : resolved.sourceIdentity.mode,
       count: value.count,
       indices,
-      truncated: value.truncated || indices.length < value.count,
+      truncated,
     };
   };
 
   for (const event of events) {
-    if (
-      (event.kind === 'transformStep' && !resolved.transformSteps) ||
-      (event.kind === 'fieldFlow' && !resolved.fieldFlow) ||
-      (event.kind === 'reducerOperation' && !resolved.reducerOperations) ||
-      (event.kind === 'selectorOperation' && !resolved.selectorOperations) ||
-      (event.kind === 'rowSample' && resolved.rowSamples === false)
-    )
-      continue;
-
     let safe: DataLineageEvent;
 
     switch (event.kind) {
-      case 'source':
-        safe = { ...event, sourceIdentity: identity(event.sourceIdentity) };
-        break;
-      case 'transformStep':
+      case 'source': {
+        const sourceIdentity = identity(event.sourceIdentity);
         safe = {
-          ...event,
-          operationIndex: operationIndex ?? event.operationIndex,
-          inputSourceIdentity: identity(event.inputSourceIdentity),
-          outputSourceIdentity: identity(event.outputSourceIdentity),
+          kind: event.kind,
+          rowCount: event.rowCount,
+          ...(sourceIdentity === undefined ? {} : { sourceIdentity }),
         };
         break;
+      }
+      case 'transformStep': {
+        if (!resolved.transformSteps) continue;
+        const inputSourceIdentity = identity(event.inputSourceIdentity);
+        const outputSourceIdentity = identity(event.outputSourceIdentity);
+        safe = {
+          kind: event.kind,
+          operationIndex: operationIndex ?? event.operationIndex,
+          operationKind: event.operationKind,
+          inputRowCount: event.inputRowCount,
+          outputRowCount: event.outputRowCount,
+          inputFields: [...event.inputFields],
+          outputFields: [...event.outputFields],
+          ...(inputSourceIdentity === undefined ? {} : { inputSourceIdentity }),
+          ...(outputSourceIdentity === undefined ? {} : { outputSourceIdentity }),
+        };
+        break;
+      }
       case 'fieldFlow':
+        if (!resolved.fieldFlow) continue;
         safe = { ...event, operationIndex: operationIndex ?? event.operationIndex };
         break;
-      case 'rowSample': {
+      case 'rowSample':
         if (resolved.rowSamples === false) continue;
-
         safe = {
           ...event,
           operationIndex: operationIndex ?? event.operationIndex,
           rows: sampleRows(event.rows, resolved.rowSamples),
         };
         break;
+      case 'reducerOperation': {
+        if (!resolved.reducerOperations) continue;
+        const sourceIdentity = identity(event.sourceIdentity);
+        const detailRows =
+          resolved.calculationDetails === false || event.detailRows === undefined
+            ? undefined
+            : sampleRows(event.detailRows, resolved.calculationDetails);
+        safe = {
+          kind: event.kind,
+          operationKind: event.operationKind,
+          operation: event.operation,
+          inputFields: [...event.inputFields],
+          outputFields: [...event.outputFields],
+          rowCount: event.rowCount,
+          ...(sourceIdentity === undefined ? {} : { sourceIdentity }),
+          ...(detailRows === undefined ? {} : { detailRows }),
+        };
+        break;
       }
-      case 'reducerOperation':
+      case 'selectorOperation': {
+        if (!resolved.selectorOperations) continue;
+        const sourceIdentity = identity(event.sourceIdentity);
+        const selectedSourceIdentity = identity(event.selectedSourceIdentity);
+        const detailRows =
+          resolved.calculationDetails === false || event.detailRows === undefined
+            ? undefined
+            : sampleRows(event.detailRows, resolved.calculationDetails);
         safe = {
-          ...event,
-          sourceIdentity: identity(event.sourceIdentity),
-          detailRows:
-            resolved.calculationDetails === false || event.detailRows === undefined
-              ? undefined
-              : sampleRows(event.detailRows, resolved.calculationDetails),
+          kind: event.kind,
+          operationKind: event.operationKind,
+          operation: event.operation,
+          inputFields: [...event.inputFields],
+          rowCount: event.rowCount,
+          ...(sourceIdentity === undefined ? {} : { sourceIdentity }),
+          ...(selectedSourceIdentity === undefined ? {} : { selectedSourceIdentity }),
+          ...(detailRows === undefined ? {} : { detailRows }),
         };
         break;
-      case 'selectorOperation':
-        safe = {
-          ...event,
-          sourceIdentity: identity(event.sourceIdentity),
-          selectedSourceIdentity: identity(event.selectedSourceIdentity),
-          detailRows:
-            resolved.calculationDetails === false || event.detailRows === undefined
-              ? undefined
-              : sampleRows(event.detailRows, resolved.calculationDetails),
-        };
-        break;
+      }
     }
 
-    resolved.sink?.(safe);
-    if (resolved.retainEvents) retained.push(safe);
+    emitLineageEvent(resolved, retained, safe);
   }
 
   return retained;

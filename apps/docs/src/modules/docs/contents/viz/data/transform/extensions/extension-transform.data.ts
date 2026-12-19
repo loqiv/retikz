@@ -1,8 +1,5 @@
 import {
   applyDataTransforms,
-  DataTransformBindingClass,
-  DataTransformFieldEffect,
-  DataTransformPhase,
   defineDataTransform,
   defineDataTransformImplementation,
   FieldMeasurementType,
@@ -36,11 +33,6 @@ export const scaleField = defineDataTransform({
     kind: 'preserve',
     outputs: [{ field: operation.params.as, type: FieldMeasurementType.Continuous }],
   }),
-  schedule: {
-    phase: DataTransformPhase.FieldDerive,
-    bindingClass: DataTransformBindingClass.Field,
-    fieldEffect: DataTransformFieldEffect.Preserve,
-  },
 });
 
 /** scale-field 的本地计算实现 */
@@ -70,6 +62,6 @@ export const scaleFieldOperationOf = (values: ExtensionTransformValues) =>
 /** 通过 applyDataTransforms 执行自定义变换并返回输出行 */
 export const scaleFieldResultOf = (values: ExtensionTransformValues): Array<DataRecord> =>
   applyDataTransforms(customTransformRows, [scaleFieldOperationOf(values)], {
-    registry: customTransformRegistry,
+    registries: { transforms: customTransformRegistry },
     dataTransformImplementations: [scaleFieldImplementation],
   }).rows;

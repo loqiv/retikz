@@ -2,9 +2,6 @@ import type { CoreProviderContribution, IRChild, IRScene } from '@retikz/core';
 import { ThemeMode, resolveCoreProviderDependencies, getDefaultCoreThemeColors } from '@retikz/core';
 import type { Datasets } from '@retikz/data';
 import {
-  DataTransformBindingClass,
-  DataTransformFieldEffect,
-  DataTransformPhase,
   defineDataRegression,
   defineDataRegressionImplementation,
   defineDataTransform,
@@ -972,11 +969,6 @@ describe('Chart 提供者通过 Core 编译', () => {
         kind: 'preserve',
         outputs: [{ field: operation.params.as, type: { from: operation.params.field } }],
       }),
-      schedule: {
-        phase: DataTransformPhase.FieldDerive,
-        bindingClass: DataTransformBindingClass.Field,
-        fieldEffect: DataTransformFieldEffect.Preserve,
-      },
     });
     const copyFieldImplementation = defineDataTransformImplementation({
       definition: copyField,

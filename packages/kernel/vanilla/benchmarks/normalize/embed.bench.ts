@@ -1,5 +1,4 @@
 import { ChildSchema, CompositeBaseSchema, createCompositeInputBindings, defineComposite } from '@retikz/core';
-import type { IRChild } from '@retikz/core';
 import { compileToScene, embed, normalizeScene, scene, node } from '@retikz/vanilla';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { expect } from 'vitest';

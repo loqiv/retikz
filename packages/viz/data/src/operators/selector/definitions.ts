@@ -1,7 +1,7 @@
 import { isFiniteNumber } from '@retikz/math';
 
 import type { DataRecord } from '../../_shared';
-import { prepareFieldReader, readFieldPath } from '../../model';
+import { prepareFieldReader } from '../../model';
 import { DataSortOrder, orderRows } from '../../order';
 import { calculateQuantileBandStats, rankedByNumericField, spreadFactorOf } from '../statistics';
 import type { AnyDataSelectorDefinition, AnyDataSelectorImplementation, RowSelection } from './contract';
@@ -28,10 +28,17 @@ const selectTopBottomRows = (
         selected.push(row);
       }
     } else if (operation.tie === DataSelectorTie.Last) {
-      for (let index = operation.n; index < ranked.length; index++) {
-        const row = ranked[index];
-        if (read(row) !== threshold) break;
-        selected[selected.length - 1] = row;
+      let tieEnd = operation.n;
+      while (tieEnd < ranked.length && read(ranked[tieEnd]) === threshold) tieEnd++;
+
+      if (tieEnd > operation.n) {
+        let tieStart = selected.length - 1;
+        while (tieStart > 0 && read(selected[tieStart - 1]) === threshold) tieStart--;
+
+        const needed = operation.n - tieStart;
+        for (let offset = 0; offset < needed; offset++) {
+          selected[tieStart + offset] = ranked[tieEnd - needed + offset];
+        }
       }
     }
   }
@@ -46,12 +53,13 @@ const selectNumericExtremum = (
   tie: DataSelectorTie | undefined,
   findMax: boolean,
 ): Array<{ row: DataRecord; rank: number }> => {
+  const read = prepareFieldReader(by);
   let bestValue = findMax ? -Infinity : Infinity;
   let bestRow: DataRecord | undefined;
   let allBest: Array<DataRecord> | undefined;
 
   for (const row of rows) {
-    const value = readFieldPath(row, by);
+    const value = read(row);
     if (!isFiniteNumber(value)) continue;
 
     if (bestRow === undefined || (findMax ? value > bestValue : value < bestValue)) {
@@ -222,14 +230,13 @@ export const BUILTIN_DATA_SELECTORS: ReadonlyArray<AnyDataSelectorDefinition> = 
 ];
 
 /** 内置行选择器同步计算实现列表 */
-export const BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS: ReadonlyArray<AnyDataSelectorImplementation<Array<RowSelection>>> =
-  [
-    minSelectorImplementation,
-    maxSelectorImplementation,
-    firstSelectorImplementation,
-    lastSelectorImplementation,
-    topSelectorImplementation,
-    bottomSelectorImplementation,
-    nthSelectorImplementation,
-    outsideQuantileBandSelectorImplementation,
-  ];
+export const BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS: ReadonlyArray<AnyDataSelectorImplementation> = [
+  minSelectorImplementation,
+  maxSelectorImplementation,
+  firstSelectorImplementation,
+  lastSelectorImplementation,
+  topSelectorImplementation,
+  bottomSelectorImplementation,
+  nthSelectorImplementation,
+  outsideQuantileBandSelectorImplementation,
+];

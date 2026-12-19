@@ -11,7 +11,7 @@ description: 使用内置 selector 选择极值行、首末行、排名记录、
 
 `min` 和 `max` 按指定数值字段选出最小或最大的原始行（跳过缺失与非有限值）。并列时 `tie` 控制取舍：`first` 取最先出现的行、`last` 取最后出现的行、`all` 全部保留。
 
-#### <ApiSourceLink label={"IRDataSelectorOperation"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={156}>IRDataSelectorOperation</ApiSourceLink> / <ApiSourceLink label={"SelectorOperationSchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={150}>SelectorOperationSchema.min</ApiSourceLink> / <ApiSourceLink label={"SelectorOperationSchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={150}>SelectorOperationSchema.max</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataSelectorOperation"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={155}>IRDataSelectorOperation</ApiSourceLink> / <ApiSourceLink label={"SelectorOperationSchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={150}>SelectorOperationSchema.min</ApiSourceLink> / <ApiSourceLink label={"SelectorOperationSchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={150}>SelectorOperationSchema.max</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -81,7 +81,7 @@ export type IRDataSelectorOperation = ZodInfer<typeof SelectorOperationSchema>;
 
 `first` 和 `last` 选择组内首行或末行。省略 `orderBy` 时沿用当前顺序；提供 `orderBy` 时先稳定排序，相同排序键保留原有先后，返回排名均为 `1`。
 
-#### <ApiSourceLink label={"IRDataSelectorOperation"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={156}>IRDataSelectorOperation</ApiSourceLink> / <ApiSourceLink label={"IRDataOrderBy"} path={"packages/viz/data/src/order/schema.ts"} startLine={24}>IRDataOrderBy</ApiSourceLink> / <ApiSourceLink label={"SelectorOperationSchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={150}>SelectorOperationSchema.first</ApiSourceLink> / <ApiSourceLink label={"SelectorOperationSchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={150}>SelectorOperationSchema.last</ApiSourceLink> / <ApiSourceLink label={"OrderBySchema"} path={"packages/viz/data/src/order/schema.ts"} startLine={18}>OrderBySchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataSelectorOperation"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={155}>IRDataSelectorOperation</ApiSourceLink> / <ApiSourceLink label={"IRDataOrderBy"} path={"packages/viz/data/src/order/schema.ts"} startLine={24}>IRDataOrderBy</ApiSourceLink> / <ApiSourceLink label={"SelectorOperationSchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={150}>SelectorOperationSchema.first</ApiSourceLink> / <ApiSourceLink label={"SelectorOperationSchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={150}>SelectorOperationSchema.last</ApiSourceLink> / <ApiSourceLink label={"OrderBySchema"} path={"packages/viz/data/src/order/schema.ts"} startLine={18}>OrderBySchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -163,7 +163,7 @@ export type IRDataOrderBy = ZodInfer<typeof OrderBySchema>;
 
 `top` 按数值降序取前 $N$ 行，`bottom` 按数值升序取前 $N$ 行（跳过缺失与非有限值），排名从 `1` 连续编号。`tie` 作用于第 $N$ 行的截断边界：`first` 截断为恰好 $N$ 行，`all` 纳入边界上全部同值行，`last` 将第 $N$ 个位置替换为边界并列中的末条。
 
-#### <ApiSourceLink label={"IRDataSelectorOperation"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={156}>IRDataSelectorOperation</ApiSourceLink> / <ApiSourceLink label={"SelectorOperationSchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={150}>SelectorOperationSchema.top</ApiSourceLink> / <ApiSourceLink label={"SelectorOperationSchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={150}>SelectorOperationSchema.bottom</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataSelectorOperation"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={155}>IRDataSelectorOperation</ApiSourceLink> / <ApiSourceLink label={"SelectorOperationSchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={150}>SelectorOperationSchema.top</ApiSourceLink> / <ApiSourceLink label={"SelectorOperationSchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={150}>SelectorOperationSchema.bottom</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -236,7 +236,7 @@ export type IRDataSelectorOperation = ZodInfer<typeof SelectorOperationSchema>;
 
 `nth` 按必填的 `orderBy` 稳定排序后，取出零基下标 `index` 对应的原始行（排名为 `index + 1`）；下标越界时该组无输出。
 
-#### <ApiSourceLink label={"IRDataSelectorOperation"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={156}>IRDataSelectorOperation</ApiSourceLink> / <ApiSourceLink label={"IRDataOrderBy"} path={"packages/viz/data/src/order/schema.ts"} startLine={24}>IRDataOrderBy</ApiSourceLink> / <ApiSourceLink label={"SelectorOperationSchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={150}>SelectorOperationSchema.nth</ApiSourceLink> / <ApiSourceLink label={"OrderBySchema"} path={"packages/viz/data/src/order/schema.ts"} startLine={18}>OrderBySchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataSelectorOperation"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={155}>IRDataSelectorOperation</ApiSourceLink> / <ApiSourceLink label={"IRDataOrderBy"} path={"packages/viz/data/src/order/schema.ts"} startLine={24}>IRDataOrderBy</ApiSourceLink> / <ApiSourceLink label={"SelectorOperationSchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={150}>SelectorOperationSchema.nth</ApiSourceLink> / <ApiSourceLink label={"OrderBySchema"} path={"packages/viz/data/src/order/schema.ts"} startLine={18}>OrderBySchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -309,7 +309,7 @@ export type IRDataOrderBy = ZodInfer<typeof OrderBySchema>;
 
 `outside-quantile-band` 选出严格落在分位区间或扩展围栏之外的异常记录（跳过缺失与非有限值）。设上下分位点为 $L$、$U$：`band` 使用 $[L, U]$，`spread` 使用 $[L - f(U - L), U + f(U - L)]$；等于边界的值保留在区间内，输出维持原输入顺序。
 
-#### <ApiSourceLink label={"IRDataOutsideQuantileBandSelectorOperation"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={159}>IRDataOutsideQuantileBandSelectorOperation</ApiSourceLink> / <ApiSourceLink label={"OutsideQuantileBandSelectorOperationSchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={98}>OutsideQuantileBandSelectorOperationSchema</ApiSourceLink> / <ApiSourceLink label={"OutsideQuantileBandBoundarySchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={87}>OutsideQuantileBandBoundarySchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataOutsideQuantileBandSelectorOperation"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={158}>IRDataOutsideQuantileBandSelectorOperation</ApiSourceLink> / <ApiSourceLink label={"OutsideQuantileBandSelectorOperationSchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={98}>OutsideQuantileBandSelectorOperationSchema</ApiSourceLink> / <ApiSourceLink label={"OutsideQuantileBandBoundarySchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={87}>OutsideQuantileBandBoundarySchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
