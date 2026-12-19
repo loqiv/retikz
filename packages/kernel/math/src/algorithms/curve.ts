@@ -213,22 +213,27 @@ const evaluateArcPoint = (
 
 const sampleArcAt = (segment: CurveArcSegment, parameter: number): CurveSegmentSample => {
   const sweep = calculateArcSweep(segment);
-  const angleDeg = sweep.start + (sweep.end - sweep.start) * parameter;
+  const deltaDeg = sweep.end - sweep.start;
+  const angleDeg = sweep.start + deltaDeg * parameter;
   const angleRad = angleDeg * DEG_TO_RAD;
-  const direction = sweep.end >= sweep.start ? 1 : -1;
   const radiusX = segment.kind === 'arc' ? segment.radius : segment.radiusX;
   const radiusY = segment.kind === 'arc' ? segment.radius : segment.radiusY;
   const rotationRad = segment.kind === 'ellipseArc' ? (segment.rotationDeg ?? 0) * DEG_TO_RAD : 0;
   const cosRotation = Math.cos(rotationRad);
   const sinRotation = Math.sin(rotationRad);
   const localPoint: Position = [radiusX * Math.cos(angleRad), radiusY * Math.sin(angleRad)];
+  const sampledPoint: Position = [
+    segment.center[0] + localPoint[0] * cosRotation - localPoint[1] * sinRotation,
+    segment.center[1] + localPoint[0] * sinRotation + localPoint[1] * cosRotation,
+  ];
+  if (deltaDeg === 0) {
+    return { point: sampledPoint, tangent: [1, 0] };
+  }
+  const direction = deltaDeg > 0 ? 1 : -1;
   const localTangent: Vector2 = [-radiusX * Math.sin(angleRad) * direction, radiusY * Math.cos(angleRad) * direction];
 
   return {
-    point: [
-      segment.center[0] + localPoint[0] * cosRotation - localPoint[1] * sinRotation,
-      segment.center[1] + localPoint[0] * sinRotation + localPoint[1] * cosRotation,
-    ],
+    point: sampledPoint,
     tangent: vector2.normalize([
       localTangent[0] * cosRotation - localTangent[1] * sinRotation,
       localTangent[0] * sinRotation + localTangent[1] * cosRotation,

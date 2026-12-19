@@ -167,17 +167,21 @@ describe('solveContourFillets 逐角夹紧（窄角 / 短边）', () => {
     expect(commands.at(-1)?.kind).toBe('close');
   });
 
-  it('短边自动缩 r：长方形 4x40 上短边 r 受限', () => {
+  it('短边自动缩 r：长方形 4x40 上短边 r 受限至 2 且四角切点落于边上', () => {
     const rectSeg: Array<ContourSegment> = [
       { kind: 'line', from: [-20, -2], to: [20, -2] },
       { kind: 'line', from: [20, -2], to: [20, 2] },
       { kind: 'line', from: [20, 2], to: [-20, 2] },
       { kind: 'line', from: [-20, 2], to: [-20, -2] },
     ];
-    const fillets = solveContourFillets(rectSeg, 10)!; // 高仅 4 → r 夹到 ≤2
+    const fillets = solveContourFillets(rectSeg, 10)!; // 高仅 4 → r 夹到 2
 
+    expect(fillets).toHaveLength(4);
     for (const f of fillets) {
-      if (!f.isClampedToZero) expect(f.radius).toBeLessThanOrEqual(2 + 1e-6);
+      expect(f.isClampedToZero).toBe(false);
+      expect(f.radius).toBeCloseTo(2, 6);
+      expect(Math.hypot(f.tangentInPoint[0] - f.center[0], f.tangentInPoint[1] - f.center[1])).toBeCloseTo(2, 6);
+      expect(Math.hypot(f.tangentOutPoint[0] - f.center[0], f.tangentOutPoint[1] - f.center[1])).toBeCloseTo(2, 6);
     }
   });
 
@@ -352,18 +356,24 @@ describe('intersectContourRay', () => {
     expect(hit![1]).toBeCloseTo(-10, 6);
   });
 
-  it('巨大弧角度不会在 sweep 对齐时挂死', () => {
+  it('大角度但可表示的整圈跨度不会挂死且返回有限命中坐标', () => {
+    const start = 1e12;
+    const end = start + 720;
     const hit = intersectContourRay(
-      [{ kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 1e308, endAngleDeg: 1e308 + 720 }],
+      [{ kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: start, endAngleDeg: end }],
       [0, 0],
       [20, 0],
       solveContourFillets(
-        [{ kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 1e308, endAngleDeg: 1e308 + 720 }],
+        [{ kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: start, endAngleDeg: end }],
         undefined,
       ),
     );
 
-    expect(hit === undefined || Number.isFinite(hit[0])).toBe(true);
+    expect(hit).toBeDefined();
+    expect(Number.isFinite(hit![0])).toBe(true);
+    expect(Number.isFinite(hit![1])).toBe(true);
+    expect(hit![0]).toBeCloseTo(10, 4);
+    expect(hit![1]).toBeCloseTo(0, 4);
   });
 
   it('rayOrigin = 中心，朝边中点命中原边（r=0）', () => {

@@ -379,4 +379,39 @@ describe('curve.approximateLength 的等参数折线契约', () => {
       expect(segment).toEqual(original);
     });
   }
+
+  it('W09：零跨度圆弧与椭圆弧采样切线回退为 [1, 0]，非零跨度保持实际前进切线', () => {
+    const zeroCircle = curve.sampleAt(
+      { kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 0, endAngleDeg: 0 },
+      0.5,
+    );
+    expect(zeroCircle.point).toEqual([10, 0]);
+    expect(zeroCircle.tangent).toEqual([1, 0]);
+
+    const zeroEllipse = curve.sampleAt(
+      {
+        kind: 'ellipseArc',
+        center: [2, 3],
+        radiusX: 8,
+        radiusY: 4,
+        rotationDeg: 45,
+        startAngleDeg: 30,
+        endAngleDeg: 30,
+      },
+      0.5,
+    );
+    expect(zeroEllipse.tangent).toEqual([1, 0]);
+
+    const nonZeroCw = curve.sampleAt({ kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 0, endAngleDeg: 90 }, 0);
+    expect(nonZeroCw.tangent[0]).toBeCloseTo(0, 10);
+    expect(nonZeroCw.tangent[1]).toBeCloseTo(1, 10);
+
+    // 极大半径配极小非零扫角（弧长 ~8.73）必须保留真实前进切线 [0, 1]，不能误回退到 [1, 0]
+    const hugeTinyArc = curve.sampleAt(
+      { kind: 'arc', center: [0, 0], radius: 1e12, startAngleDeg: 0, endAngleDeg: 5e-10 },
+      0,
+    );
+    expect(hugeTinyArc.tangent[0]).toBeCloseTo(0, 10);
+    expect(hugeTinyArc.tangent[1]).toBeCloseTo(1, 10);
+  });
 });
