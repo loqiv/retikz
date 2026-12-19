@@ -32,6 +32,54 @@ const scene: IRScene = {
 };
 
 describe('Weave 编译构建', () => {
+  it('绘制路径的作者 id 可寻址但不遮蔽外层坐标', () => {
+    const path: IRPathBase = {
+      type: 'path',
+      id: 'A',
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [5, 0] },
+      ],
+    };
+    const edge: IRPathBase = {
+      type: 'path',
+      children: [
+        { type: 'step', kind: 'move', to: { id: 'A' } },
+        { type: 'step', kind: 'line', to: [100, 20] },
+      ],
+    };
+    const source = (drawing: IRPathBase): IRScene => ({
+      type: 'scene',
+      version: 1,
+      children: [
+        { type: 'coordinate', id: 'A', position: [10, 20] },
+        { type: 'scope', localNamespace: true, children: [drawing, edge] },
+      ],
+    });
+    const manager = new WeaveManager(source(path), {});
+    expect(manager.mount().compilation.result).toEqual(compileTestResult(source(path)));
+    const renamed = { ...path, id: 'B' };
+    const update = manager.prepareUpdate({
+      patched: [{ kind: 'update', target: { kind: 'id', scopeId: manager.getScopeId([1]), id: 'A' }, input: renamed }],
+    });
+    expect(update.compilation.result).toEqual(compileTestResult(source(renamed)));
+    update.commit();
+    update.finish();
+  });
+
+  it('纯绘制 Scope 和后代不产生几何重名诊断', () => {
+    const source: IRScene = {
+      type: 'scene',
+      version: 1,
+      children: [
+        { type: 'node', id: 'A' },
+        { type: 'scope', id: 'A', paintOnly: true, children: [{ type: 'scope', id: 'A', children: [] }] },
+      ],
+    };
+    const actual = new WeaveManager(source).mount().compilation;
+    expect(actual.diagnostics).toEqual(compileTestSnapshot(source).diagnostics);
+  });
+
   it.each([0, 7])('外层 Scene 留白 %s 与全量编译一致', padding => {
     const prepared = new WeaveManager(scene, { padding }).mount();
     expect(prepared.compilation.result).toEqual(compileTestResult(scene, { padding }));

@@ -574,6 +574,10 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
     source,
     runtime,
     blocks ?? rootExecutor.finishDrawing(rootFrame.state),
-    executionContext.capture,
+    executionContext.capture?.(entry => {
+      const state = run.executions.get(entry)?.frame.state ?? run.assembled.get(entry);
+      const primitive = state?.primitives[0];
+      return primitive?.type === 'group' ? primitive : undefined;
+    }),
   );
 };

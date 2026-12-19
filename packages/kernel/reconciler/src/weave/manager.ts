@@ -456,12 +456,12 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       shouldCaptureProvenance: this.context.execution.shouldCaptureProvenance === true,
       capture:
         output && revision !== undefined
-          ? (scene, provenance) => {
+          ? readScopeGroup => (scene, provenance) => {
               const previous = this.state.persistent.completed?.compilation.result.scene;
               const direct =
                 !batch.indexesChanged &&
                 previous &&
-                this.publication?.prepareRetained(changedOutputs, previous, scene, revision);
+                this.publication?.prepareRetained(changedOutputs, previous, scene, revision, readScopeGroup);
               if (direct) {
                 publication = direct;
                 return this.context.execution.shouldCaptureProvenance

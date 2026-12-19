@@ -63,6 +63,7 @@ export const commitCompositeReplay = (
     wrapper?.transforms?.length
       ? execution.runtime.state.execution.scopeTransformComposer.append(chain, wrapper.transforms)
       : chain,
+    execution.runtime.context.shouldCaptureArtifacts && !frame.context.paintOnly,
   );
 
   if (transaction.nestedIds || preparedTransaction.nestedIds)

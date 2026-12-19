@@ -257,7 +257,7 @@ export const collectDeclarationsIfChanged = (run: WeaveExecutionRuntime): void =
       runtime.state.workspace.diagnosticCollector.collect(createDuplicateWarning(info));
     },
   });
-  const collectDeclarations = (container: WeaveRoot | WeaveScopeEntry) => {
+  const collectDeclarations = (container: WeaveRoot | WeaveScopeEntry, paintOnly = false) => {
     const children = transaction.readState(container).children;
     visitDuplicateSiblingKeys(
       children,
@@ -274,15 +274,16 @@ export const collectDeclarationsIfChanged = (run: WeaveExecutionRuntime): void =
     for (const entry of children) {
       if (entry.type === 'scope') {
         const own = transaction.readState(entry).origin.own;
-        if (own.id !== undefined)
+        const drawingOnly = paintOnly || own.paintOnly === true;
+        if (!drawingOnly && own.id !== undefined)
           diagnosticNamespace.register(own.id, {
             geometry: { position: [0, 0] },
             irPath: [...paths.get(entry)!, 'id'],
           });
         if (own.localNamespace) diagnosticNamespace.pushFrame();
-        collectDeclarations(entry);
+        collectDeclarations(entry, drawingOnly);
         if (own.localNamespace) diagnosticNamespace.popFrame();
-      } else
+      } else if (!paintOnly)
         for (const binding of executions.get(entry)?.bindings ?? entry.current?.contribution?.bindings ?? [])
           diagnosticNamespace.commitForkChange(binding);
     }

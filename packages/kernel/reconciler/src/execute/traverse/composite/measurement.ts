@@ -358,10 +358,8 @@ export const createChildQueries = (
     if (invalidEnvironment(environment)) return throwLayoutContractViolation('invalid layout environment');
     return select(slotOfHandle(handle), cloneLayoutProposal(proposal, key, occurrence), environment);
   };
-  const materialize = (handle: LayoutChildHandle, actual?: ReadonlyArray<Transform>) => {
+  const materialize = (handle: LayoutChildHandle, actual?: ReadonlyArray<Transform>, capture = false) => {
     const item = get(handle);
-    const committing = actual !== undefined;
-    const capture = committing && runtime.context.shouldCaptureArtifacts;
     // 查询态没有产物权，若曾发布名称，只有世界链相同时才可直接采用该事务
     if (
       item.visual &&
@@ -370,20 +368,16 @@ export const createChildQueries = (
     )
       return item.visual;
     const { childContext, target, environment } = prepare(item);
+    const effectiveContext =
+      !capture && runtime.context.shouldCaptureArtifacts
+        ? { ...childContext, runtime: { ...runtime, context: { ...runtime.context, shouldCaptureArtifacts: false } } }
+        : childContext;
     if (actual) {
       environment.scopeChain = actual;
       environment.scopeChainApplied = true;
-      return probeCompositeLayout(childContext, target, environment, true);
+      return probeCompositeLayout(effectiveContext, target, environment, true);
     }
-    const result = observeWorld(item, () =>
-      probeCompositeLayout(
-        runtime.context.shouldCaptureArtifacts
-          ? { ...childContext, runtime: { ...runtime, context: { ...runtime.context, shouldCaptureArtifacts: false } } }
-          : childContext,
-        target,
-        environment,
-      ),
-    );
+    const result = observeWorld(item, () => probeCompositeLayout(effectiveContext, target, environment));
     item.visual = result;
     return result;
   };
@@ -489,7 +483,7 @@ export const createChildQueries = (
       nestedIds: opaqueDescendantIds(child),
       defaults: inheritance.defaults,
       theme: inheritance.theme,
-      emit: (actual: ReadonlyArray<Transform>) => {
+      emit: (actual: ReadonlyArray<Transform>, shouldCaptureArtifacts: boolean) => {
         if (item.references) {
           const namespace = runtime.state.execution.namespaceStack;
           if (!doReferencesMatch(item.references, namespace))
@@ -505,7 +499,7 @@ export const createChildQueries = (
           )
             throwLayoutContractViolation('placement environment differs from the measured reference frame');
         }
-        return materialize(handle, actual).transaction;
+        return materialize(handle, actual, shouldCaptureArtifacts).transaction;
       },
     };
     slot.transaction = transaction;
