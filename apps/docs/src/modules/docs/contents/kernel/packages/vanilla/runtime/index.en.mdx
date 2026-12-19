@@ -81,7 +81,7 @@ try {
   // Incremental batch update anchored to the current snapshot ([] addresses the root scope)
   const expected = runtime.current;
   const rootScopeId = runtime.getScopeId([], expected);
-  runtime.update({ edits: [{ kind: 'remove', target: { kind: 'id', id: 'b', scopeId: rootScopeId } }] }, expected);
+  runtime.update({ patched: [{ kind: 'remove', target: { kind: 'id', id: 'b', scopeId: rootScopeId } }] }, expected);
 
   // Export the last successfully committed frame (accepts RenderToSvgOptions)
   const svg = runtime.toSvgString({ output: { idPrefix: 'session-1' } });

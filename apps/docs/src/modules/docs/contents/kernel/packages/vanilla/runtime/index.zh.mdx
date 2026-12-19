@@ -81,7 +81,7 @@ try {
   // 增量批次更新：以当前快照作为 expected 版本，[] 表示根作用域路径
   const expected = runtime.current;
   const rootScopeId = runtime.getScopeId([], expected);
-  runtime.update({ edits: [{ kind: 'remove', target: { kind: 'id', id: 'b', scopeId: rootScopeId } }] }, expected);
+  runtime.update({ patched: [{ kind: 'remove', target: { kind: 'id', id: 'b', scopeId: rootScopeId } }] }, expected);
 
   // 直接导出最近一次成功提交的帧（接收 RenderToSvgOptions）
   const svg = runtime.toSvgString({ output: { idPrefix: 'session-1' } });
