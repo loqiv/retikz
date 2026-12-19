@@ -294,7 +294,7 @@ const tableDataError = (spec: IRTable, cause: unknown): RetikzTableError =>
  * @returns 已规范化的数据结果；表格未绑定数据，或仅使用原始数据且无需格式解析与变换时返回 `undefined`
  * @throws {RetikzTableError} 当数据集缺失、未绑定数据却声明变换、包含需异步执行的外部/混合变换或数据校验失败时抛出
  */
-export const prepareTableDataSync = (
+export const resolveTableData = (
   spec: IRTable,
   datasets: Datasets,
   options: TableDataOptions = {},
