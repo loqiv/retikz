@@ -15,12 +15,12 @@ export const contextualReferencePages = [
   'viz/data/operators/selector',
   'viz/data/operators/reducer',
   'viz/data/operators/regression',
-  'viz/data/transforms/row-organization',
-  'viz/data/transforms/aggregation-annotation',
-  'viz/data/transforms/numeric-derivation',
-  'viz/data/transforms/relation-generation',
-  'viz/data/transforms/bin-density',
-  'viz/data/transforms/trend-sampling',
+  'viz/data/transforms/row',
+  'viz/data/transforms/aggregation',
+  'viz/data/transforms/derivation',
+  'viz/data/transforms/relation',
+  'viz/data/transforms/distribution',
+  'viz/data/transforms/trend',
 ] as const;
 
 /** registry 的分支视图直接链接实际声明，不虚构独立 Schema */

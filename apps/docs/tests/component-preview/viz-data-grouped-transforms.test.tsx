@@ -9,26 +9,26 @@ import type { PreviewControlContract, PreviewControlValues } from '../../src/mod
 import { PreviewControlStateContext } from '../../src/modules/docs/components/component-preview/context';
 import { getPreviewControlFields } from '../../src/modules/docs/components/component-preview/controls';
 import { PreviewThemeProvider } from '../../src/modules/docs/components/component-preview/theme';
-import AnnotateDemo from '../../src/modules/docs/contents/viz/data/transforms/aggregation-annotation/group-annotate';
-import { createPreviewControlContract as createAnnotateContract } from '../../src/modules/docs/contents/viz/data/transforms/aggregation-annotation/group-annotate.controls';
-import SummarizeDemo from '../../src/modules/docs/contents/viz/data/transforms/aggregation-annotation/group-summarize';
-import { createPreviewControlContract as createSummarizeContract } from '../../src/modules/docs/contents/viz/data/transforms/aggregation-annotation/group-summarize.controls';
-import BinDemo from '../../src/modules/docs/contents/viz/data/transforms/bin-density/distribution-bin';
-import { createPreviewControlContract as createBinContract } from '../../src/modules/docs/contents/viz/data/transforms/bin-density/distribution-bin.controls';
-import DensityDemo from '../../src/modules/docs/contents/viz/data/transforms/bin-density/distribution-density';
-import { createPreviewControlContract as createDensityContract } from '../../src/modules/docs/contents/viz/data/transforms/bin-density/distribution-density.controls';
-import IntervalDemo from '../../src/modules/docs/contents/viz/data/transforms/numeric-derivation/numeric-interval';
-import { createPreviewControlContract as createIntervalContract } from '../../src/modules/docs/contents/viz/data/transforms/numeric-derivation/numeric-interval.controls';
-import JitterDemo from '../../src/modules/docs/contents/viz/data/transforms/numeric-derivation/numeric-jitter';
-import { createPreviewControlContract as createJitterContract } from '../../src/modules/docs/contents/viz/data/transforms/numeric-derivation/numeric-jitter.controls';
-import NormalizeDemo from '../../src/modules/docs/contents/viz/data/transforms/numeric-derivation/numeric-normalize';
-import { createPreviewControlContract as createNormalizeContract } from '../../src/modules/docs/contents/viz/data/transforms/numeric-derivation/numeric-normalize.controls';
-import StackDemo from '../../src/modules/docs/contents/viz/data/transforms/numeric-derivation/numeric-stack';
-import { createPreviewControlContract as createStackContract } from '../../src/modules/docs/contents/viz/data/transforms/numeric-derivation/numeric-stack.controls';
-import RelateDemo from '../../src/modules/docs/contents/viz/data/transforms/relation-generation/relation-relate';
-import { createPreviewControlContract as createRelateContract } from '../../src/modules/docs/contents/viz/data/transforms/relation-generation/relation-relate.controls';
-import SmoothDemo from '../../src/modules/docs/contents/viz/data/transforms/trend-sampling/trend-smooth';
-import { createPreviewControlContract as createSmoothContract } from '../../src/modules/docs/contents/viz/data/transforms/trend-sampling/trend-smooth.controls';
+import AnnotateDemo from '../../src/modules/docs/contents/viz/data/transforms/aggregation/group-annotate';
+import { createPreviewControlContract as createAnnotateContract } from '../../src/modules/docs/contents/viz/data/transforms/aggregation/group-annotate.controls';
+import SummarizeDemo from '../../src/modules/docs/contents/viz/data/transforms/aggregation/group-summarize';
+import { createPreviewControlContract as createSummarizeContract } from '../../src/modules/docs/contents/viz/data/transforms/aggregation/group-summarize.controls';
+import IntervalDemo from '../../src/modules/docs/contents/viz/data/transforms/derivation/numeric-interval';
+import { createPreviewControlContract as createIntervalContract } from '../../src/modules/docs/contents/viz/data/transforms/derivation/numeric-interval.controls';
+import JitterDemo from '../../src/modules/docs/contents/viz/data/transforms/derivation/numeric-jitter';
+import { createPreviewControlContract as createJitterContract } from '../../src/modules/docs/contents/viz/data/transforms/derivation/numeric-jitter.controls';
+import NormalizeDemo from '../../src/modules/docs/contents/viz/data/transforms/derivation/numeric-normalize';
+import { createPreviewControlContract as createNormalizeContract } from '../../src/modules/docs/contents/viz/data/transforms/derivation/numeric-normalize.controls';
+import StackDemo from '../../src/modules/docs/contents/viz/data/transforms/derivation/numeric-stack';
+import { createPreviewControlContract as createStackContract } from '../../src/modules/docs/contents/viz/data/transforms/derivation/numeric-stack.controls';
+import BinDemo from '../../src/modules/docs/contents/viz/data/transforms/distribution/distribution-bin';
+import { createPreviewControlContract as createBinContract } from '../../src/modules/docs/contents/viz/data/transforms/distribution/distribution-bin.controls';
+import DensityDemo from '../../src/modules/docs/contents/viz/data/transforms/distribution/distribution-density';
+import { createPreviewControlContract as createDensityContract } from '../../src/modules/docs/contents/viz/data/transforms/distribution/distribution-density.controls';
+import RelateDemo from '../../src/modules/docs/contents/viz/data/transforms/relation/relation-relate';
+import { createPreviewControlContract as createRelateContract } from '../../src/modules/docs/contents/viz/data/transforms/relation/relation-relate.controls';
+import SmoothDemo from '../../src/modules/docs/contents/viz/data/transforms/trend/trend-smooth';
+import { createPreviewControlContract as createSmoothContract } from '../../src/modules/docs/contents/viz/data/transforms/trend/trend-smooth.controls';
 
 /** 比较语言无关的控件状态，不锁定本地化文案 */
 const comparableContract = (contract: PreviewControlContract): string =>

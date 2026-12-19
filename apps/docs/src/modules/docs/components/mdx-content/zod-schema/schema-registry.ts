@@ -1893,82 +1893,82 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   SortParamsSchema: {
     schema: DataIR.SortParamsSchema,
     label: 'SortParams',
-    url: '/viz/data/transforms/row-organization',
+    url: '/viz/data/transforms/row',
   },
   SummarizeParamsSchema: {
     schema: DataIR.SummarizeParamsSchema,
     label: 'SummarizeParams',
-    url: '/viz/data/transforms/aggregation-annotation',
+    url: '/viz/data/transforms/aggregation',
   },
   SelectParamsSchema: {
     schema: DataIR.SelectParamsSchema,
     label: 'SelectParams',
-    url: '/viz/data/transforms/row-organization',
+    url: '/viz/data/transforms/row',
   },
   AnnotateParamsSchema: {
     schema: DataIR.AnnotateParamsSchema,
     label: 'AnnotateParams',
-    url: '/viz/data/transforms/aggregation-annotation',
+    url: '/viz/data/transforms/aggregation',
   },
   StackParamsSchema: {
     schema: DataIR.StackParamsSchema,
     label: 'StackParams',
-    url: '/viz/data/transforms/numeric-derivation',
+    url: '/viz/data/transforms/derivation',
   },
   BinParamsSchema: {
     schema: DataIR.BinParamsSchema,
     label: 'BinParams',
-    url: '/viz/data/transforms/bin-density',
+    url: '/viz/data/transforms/distribution',
   },
   NormalizeParamsSchema: {
     schema: DataIR.NormalizeParamsSchema,
     label: 'NormalizeParams',
-    url: '/viz/data/transforms/numeric-derivation',
+    url: '/viz/data/transforms/derivation',
   },
   DeriveIntervalParamsSchema: {
     schema: DataIR.DeriveIntervalParamsSchema,
     label: 'DeriveIntervalParams',
-    url: '/viz/data/transforms/numeric-derivation',
+    url: '/viz/data/transforms/derivation',
   },
   RelateParamsSchema: {
     schema: DataIR.RelateParamsSchema,
     label: 'RelateParams',
-    url: '/viz/data/transforms/relation-generation',
+    url: '/viz/data/transforms/relation',
   },
   JitterParamsSchema: {
     schema: DataIR.JitterParamsSchema,
     label: 'JitterParams',
-    url: '/viz/data/transforms/numeric-derivation',
+    url: '/viz/data/transforms/derivation',
   },
   DensityParamsSchema: {
     schema: DataIR.DensityParamsSchema,
     label: 'DensityParams',
-    url: '/viz/data/transforms/bin-density',
+    url: '/viz/data/transforms/distribution',
   },
   SmoothParamsSchema: {
     schema: DataIR.SmoothParamsSchema,
     label: 'SmoothParams',
-    url: '/viz/data/transforms/trend-sampling',
+    url: '/viz/data/transforms/trend',
   },
   SortTransformSchema: {
     schema: DataIR.SortTransformSchema,
     label: 'SortTransform',
-    url: '/viz/data/transforms/row-organization',
+    url: '/viz/data/transforms/row',
   },
   SummarizeTransformSchema: {
     schema: DataIR.SummarizeTransformSchema,
     label: 'SummarizeTransform',
-    url: '/viz/data/transforms/aggregation-annotation',
+    url: '/viz/data/transforms/aggregation',
   },
   SelectTransformSchema: {
     schema: DataIR.SelectTransformSchema,
     label: 'SelectTransform',
-    url: '/viz/data/transforms/row-organization',
+    url: '/viz/data/transforms/row',
   },
   AnnotateTransformSchema: {
     schema: DataIR.AnnotateTransformSchema,
     label: 'AnnotateTransform',
-    url: '/viz/data/transforms/aggregation-annotation',
+    url: '/viz/data/transforms/aggregation',
   },
   ReducerMetricsSchema: {
     schema: DataIR.ReducerMetricsSchema,
@@ -2093,7 +2093,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   AnnotateSelectorSchema: {
     schema: DataIR.AnnotateSelectorSchema,
     label: 'AnnotateSelector',
-    url: '/viz/data/transforms/aggregation-annotation',
+    url: '/viz/data/transforms/aggregation',
   },
 
   PlotSchema: {
@@ -2226,57 +2226,57 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   StackTransformSchema: {
     schema: DataIR.StackTransformSchema,
     label: 'StackTransform',
-    url: '/viz/data/transforms/numeric-derivation',
+    url: '/viz/data/transforms/derivation',
   },
   BinTransformSchema: {
     schema: DataIR.BinTransformSchema,
     label: 'BinTransform',
-    url: '/viz/data/transforms/bin-density',
+    url: '/viz/data/transforms/distribution',
   },
   RelateTransformSchema: {
     schema: DataIR.RelateTransformSchema,
     label: 'RelateTransform',
-    url: '/viz/data/transforms/relation-generation',
+    url: '/viz/data/transforms/relation',
   },
   EndpointProjectionSchema: {
     schema: DataIR.EndpointProjectionSchema,
     label: 'EndpointProjection',
-    url: '/viz/data/transforms/relation-generation',
+    url: '/viz/data/transforms/relation',
   },
   PairMeasureOperationSchema: {
     schema: DataIR.PairMeasureOperationSchema,
     label: 'PairMeasureOperation',
-    url: '/viz/data/transforms/relation-generation',
+    url: '/viz/data/transforms/relation',
   },
   NormalizeTransformSchema: {
     schema: DataIR.NormalizeTransformSchema,
     label: 'NormalizeTransform',
-    url: '/viz/data/transforms/numeric-derivation',
+    url: '/viz/data/transforms/derivation',
   },
   DeriveIntervalTransformSchema: {
     schema: DataIR.DeriveIntervalTransformSchema,
     label: 'DeriveIntervalTransform',
-    url: '/viz/data/transforms/numeric-derivation',
+    url: '/viz/data/transforms/derivation',
   },
   JitterTransformSchema: {
     schema: DataIR.JitterTransformSchema,
     label: 'JitterTransform',
-    url: '/viz/data/transforms/numeric-derivation',
+    url: '/viz/data/transforms/derivation',
   },
   DensityTransformSchema: {
     schema: DataIR.DensityTransformSchema,
     label: 'DensityTransform',
-    url: '/viz/data/transforms/bin-density',
+    url: '/viz/data/transforms/distribution',
   },
   DensityBandwidthSchema: {
     schema: DataIR.DensityBandwidthSchema,
     label: 'DensityBandwidth',
-    url: '/viz/data/transforms/bin-density',
+    url: '/viz/data/transforms/distribution',
   },
   SmoothTransformSchema: {
     schema: DataIR.SmoothTransformSchema,
     label: 'SmoothTransform',
-    url: '/viz/data/transforms/trend-sampling',
+    url: '/viz/data/transforms/trend',
   },
   DataRegressionMethodSchema: {
     schema: DataIR.DataRegressionMethodSchema,
