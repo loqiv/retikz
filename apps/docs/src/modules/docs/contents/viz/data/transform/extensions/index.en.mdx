@@ -376,7 +376,7 @@ const trend = applyDataTransforms(
     },
   ],
   {
-    context: { dataRegressionRegistry: resolveDataRegressionRegistry([throughOrigin]) },
+    context: { registries: { regressions: resolveDataRegressionRegistry([throughOrigin]) } },
     dataRegressionImplementations: [throughOriginImplementation],
   },
 ).rows;

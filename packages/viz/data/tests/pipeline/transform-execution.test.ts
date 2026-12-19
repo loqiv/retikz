@@ -151,7 +151,7 @@ it.each(['preserve', 'inherit'] as const)('通过空的本地 %s 结果保留精
       },
     ],
     unknownModel,
-    { dataTransformRegistry: resolveDataTransformRegistry([definition]) },
+    { registries: { transforms: resolveDataTransformRegistry([definition]) } },
   );
   const executor = createDataTransformExecutor({
     dataTransformImplementations: [implementation],
@@ -201,7 +201,7 @@ it('无需计算即可解析自定义语义，并拒绝不匹配的本地或外�
       { operation: { kind: 'sort', params: { field: 'derived' } } },
     ],
     model,
-    { dataTransformRegistry: resolveDataTransformRegistry([definition]) },
+    { registries: { transforms: resolveDataTransformRegistry([definition]) } },
   );
 
   expect(resolution.stages[0].operation).toEqual({ kind: 'derive-value', params: { field: 'value' } });
@@ -466,7 +466,7 @@ it('同阶段统计依赖和输出模型消费同一次精确解析，不把结�
     resolveDataTransforms(
       [{ operation: { kind: 'summarize', params: { metrics: [{ kind: 'named-output', as: 'total' }] } } }],
       model,
-      { dataReducerRegistry },
+      { registries: { reducers: dataReducerRegistry } },
     );
   for (const suffix of [1, 2]) {
     const stage = plan().stages[0];
@@ -534,9 +534,11 @@ it('在前进之前等待本地归约器、选择器和回归依赖项', async (
     ],
     model,
     {
-      dataReducerRegistry: resolveDataReducerRegistry([reducer]),
-      dataSelectorRegistry: resolveDataSelectorRegistry([selector]),
-      dataRegressionRegistry: resolveDataRegressionRegistry([regression]),
+      registries: {
+        reducers: resolveDataReducerRegistry([reducer]),
+        selectors: resolveDataSelectorRegistry([selector]),
+        regressions: resolveDataRegressionRegistry([regression]),
+      },
     },
   );
 
@@ -584,7 +586,7 @@ it('跨一个计划的绑定隔离异步运算符游标和血缘', async () => {
       },
     ],
     model,
-    { dataReducerRegistry: resolveDataReducerRegistry([sum, count]) },
+    { registries: { reducers: resolveDataReducerRegistry([sum, count]) } },
   );
   const ready = await executor.prepare({ kind: 'result', model }, resolution, { lineage: { reducerOperations: true } });
   if (ready.kind !== 'ready') throw new Error('expected supported plan');
@@ -1018,11 +1020,11 @@ it('使用异步自定义指标和存储聚合入口本地来源执行分层排�
   const expected = applyDataTransformsToDataView(
     view,
     declarations.map(declaration => declaration.operation),
-    { context: { dataReducerRegistry: registry }, dataReducerImplementations: [sync] },
+    { context: { registries: { reducers: registry } }, dataReducerImplementations: [sync] },
   ).dataView;
   const actual = await executeDataTransforms(
     { kind: 'result', result: { rows, model: view.model } },
-    resolveDataTransforms(declarations, view.model, { dataReducerRegistry: registry }),
+    resolveDataTransforms(declarations, view.model, { registries: { reducers: registry } }),
     createDataTransformExecutor({ dataReducerImplementations: [asynchronous] }),
   );
   expect(actual.rows).toEqual(expected.rows);
@@ -1088,7 +1090,7 @@ it('自动拟合在异步执行中并发拟合扁平候选、保留候选顺序�
       },
     ],
     observationModel,
-    { dataRegressionRegistry },
+    { registries: { regressions: dataRegressionRegistry } },
   );
   expect(resolution.stages[0].operators).toHaveLength(2);
   expect(resolution.stages[0].operators.map(operator => operator.operation.kind)).toEqual([
@@ -1137,7 +1139,7 @@ it('自动拟合在异步执行中并发拟合扁平候选、保留候选顺序�
       },
     ],
     observationModel,
-    { dataRegressionRegistry },
+    { registries: { regressions: dataRegressionRegistry } },
   );
   const external = createDataTransformExecutor({
     dataExecution: { mode: 'hybrid', external: 'incomplete' },
@@ -1200,7 +1202,7 @@ it('异步执行器支持在 auto 中混用同步与异步原子回归实现', a
       },
     ],
     observationModel,
-    { dataRegressionRegistry: resolveDataRegressionRegistry([asyncFit]) },
+    { registries: { regressions: resolveDataRegressionRegistry([asyncFit]) } },
   );
   const current: InputDataTransformStage<never> = {
     kind: 'result',
@@ -1284,7 +1286,7 @@ it('异步 auto 严格按声明顺序仲裁多路失败、支持不适用排除�
         },
       ],
       observationModel,
-      { dataRegressionRegistry },
+      { registries: { regressions: dataRegressionRegistry } },
     );
     return { resolution, promise: executeDataTransforms(baseRows, resolution, executor) };
   };
@@ -1413,7 +1415,7 @@ it('异步 auto 严格按声明顺序仲裁多路失败、支持不适用排除�
       },
     ],
     observationModel,
-    { dataRegressionRegistry: resolveDataRegressionRegistry([positiveOnly]) },
+    { registries: { regressions: resolveDataRegressionRegistry([positiveOnly]) } },
   );
   const extentError = await expectStageError(
     executeDataTransforms(

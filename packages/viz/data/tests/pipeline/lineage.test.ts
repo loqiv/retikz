@@ -450,11 +450,12 @@ describe('数据血缘运行时', () => {
       {
         provenance: true,
         context: {
-          dataReducerRegistry: resolveDataReducerRegistry([range]),
-          dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(
-            resolveDataReducerRegistry([range]),
-            [rangeImplementation],
-          ),
+          registries: {
+            reducers: resolveDataReducerRegistry([range]),
+            reducerImplementations: resolveDataReducerImplementationRegistry(resolveDataReducerRegistry([range]), [
+              rangeImplementation,
+            ]),
+          },
         },
         lineage: { reducerOperations: true, calculationDetails: { maxRows: 1, fields: ['product', 'revenue'] } },
       },

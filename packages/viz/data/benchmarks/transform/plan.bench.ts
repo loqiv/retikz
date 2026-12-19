@@ -7,7 +7,8 @@ import { dataBench, model, prepareOptions } from '../_workloads';
 for (const count of [1, 8]) {
   dataBench('transform', 'resolveDataTransforms/连续派生字段', 'stages=' + count, () => {
     const { registry, context } = prepareOptions();
-    const options = { ...context, dataTransformRegistry: registry };
+    const { reducers, selectors, regressions } = context.registries;
+    const options = { registries: { transforms: registry, reducers, selectors, regressions } };
     const declarations: Array<IRDataTransformDeclaration> = Array.from({ length: count }, (_, index) => ({
       operation: {
         kind: 'derive-interval',

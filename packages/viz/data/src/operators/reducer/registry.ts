@@ -75,11 +75,11 @@ export const resolveReducerComputation = (
   operation: IRDataReducerOperation,
   context: DataTransformContext,
 ): ((rows: Array<DataRecord>) => DataRecord) => {
-  const registry = context.dataReducerRegistry ?? resolveDataReducerRegistry();
+  const registry = context.registries?.reducers ?? resolveDataReducerRegistry();
   const definition = requireReducerDefinition(operation, registry);
   const parsed = parseReducerOperation(definition, operation);
   const implementation = (
-    context.dataReducerImplementationRegistry ??
+    context.registries?.reducerImplementations ??
     resolveDataReducerImplementationRegistry<AnyDataReducerImplementation<DataRecord>>(registry)
   ).get(operation.kind);
   if (implementation === undefined)

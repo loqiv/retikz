@@ -7,8 +7,8 @@ import type { DataTransformSemanticContext } from './contract';
 /** 挂载在单阶段语义上下文上的内部解析缓存键 */
 const planKey = Symbol('statistics plan');
 
-/** 语义规划阶段所需的归约与行选择器注册表子集 */
-type PlanRegistries = Pick<DataTransformSemanticContext, 'dataReducerRegistry' | 'dataSelectorRegistry'>;
+/** 语义规划阶段所需的算子注册表上下文片段 */
+type PlanRegistries = Pick<DataTransformSemanticContext, 'registries'>;
 
 /** 附带单阶段解析缓存的注册表上下文，避免同一阶段内重复校验同一算子对象 */
 type ScopedRegistries = PlanRegistries & {
@@ -32,7 +32,7 @@ export const resolvePlannedReducer = (operation: IRDataReducerOperation, context
   const cache = scope && (scope.reducers ??= new Map());
   const prior = cache?.get(operation);
   if (prior !== undefined) return prior;
-  const resolved = resolveReducerOperator(operation, context.dataReducerRegistry);
+  const resolved = resolveReducerOperator(operation, context.registries?.reducers);
   cache?.set(operation, resolved);
   return resolved;
 };
@@ -43,7 +43,7 @@ export const resolvePlannedSelector = (operation: IRDataSelectorOperation, conte
   const cache = scope && (scope.selectors ??= new Map());
   const prior = cache?.get(operation);
   if (prior !== undefined) return prior;
-  const resolved = resolveSelectorOperator(operation, context.dataSelectorRegistry);
+  const resolved = resolveSelectorOperator(operation, context.registries?.selectors);
   cache?.set(operation, resolved);
   return resolved;
 };

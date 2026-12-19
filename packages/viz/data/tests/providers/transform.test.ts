@@ -131,8 +131,10 @@ describe('数据转换运行时', () => {
         {
           context: {
             ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-            dataReducerRegistry: registry,
-            dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(registry, [implementation]),
+            registries: {
+              reducers: registry,
+              reducerImplementations: resolveDataReducerImplementationRegistry(registry, [implementation]),
+            },
           },
         },
       ).rows;
@@ -180,11 +182,12 @@ describe('数据转换运行时', () => {
       {
         context: {
           ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-          dataReducerRegistry: resolveDataReducerRegistry([range]),
-          dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(
-            resolveDataReducerRegistry([range]),
-            [rangeImplementation],
-          ),
+          registries: {
+            reducers: resolveDataReducerRegistry([range]),
+            reducerImplementations: resolveDataReducerImplementationRegistry(resolveDataReducerRegistry([range]), [
+              rangeImplementation,
+            ]),
+          },
         },
       },
     ).rows;
@@ -244,11 +247,13 @@ describe('数据转换运行时', () => {
           {
             context: {
               ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-              dataReducerRegistry: resolveDataReducerRegistry([groupWriter]),
-              dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(
-                resolveDataReducerRegistry([groupWriter]),
-                [groupWriterImplementation],
-              ),
+              registries: {
+                reducers: resolveDataReducerRegistry([groupWriter]),
+                reducerImplementations: resolveDataReducerImplementationRegistry(
+                  resolveDataReducerRegistry([groupWriter]),
+                  [groupWriterImplementation],
+                ),
+              },
             },
           },
         ).rows,
@@ -263,11 +268,13 @@ describe('数据转换运行时', () => {
           {
             context: {
               ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-              dataReducerRegistry: resolveDataReducerRegistry([firstStat, secondStat]),
-              dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(
-                resolveDataReducerRegistry([firstStat, secondStat]),
-                [firstStatImplementation, secondStatImplementation],
-              ),
+              registries: {
+                reducers: resolveDataReducerRegistry([firstStat, secondStat]),
+                reducerImplementations: resolveDataReducerImplementationRegistry(
+                  resolveDataReducerRegistry([firstStat, secondStat]),
+                  [firstStatImplementation, secondStatImplementation],
+                ),
+              },
             },
           },
         ).rows,
@@ -307,11 +314,13 @@ describe('数据转换运行时', () => {
           {
             context: {
               ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-              dataReducerRegistry: resolveDataReducerRegistry([statWriter]),
-              dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(
-                resolveDataReducerRegistry([statWriter]),
-                [statWriterImplementation],
-              ),
+              registries: {
+                reducers: resolveDataReducerRegistry([statWriter]),
+                reducerImplementations: resolveDataReducerImplementationRegistry(
+                  resolveDataReducerRegistry([statWriter]),
+                  [statWriterImplementation],
+                ),
+              },
             },
           },
         ).rows,
@@ -345,11 +354,13 @@ describe('数据转换运行时', () => {
         {
           context: {
             ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-            dataReducerRegistry: resolveDataReducerRegistry([meanWriter]),
-            dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(
-              resolveDataReducerRegistry([meanWriter]),
-              [meanWriterImplementation],
-            ),
+            registries: {
+              reducers: resolveDataReducerRegistry([meanWriter]),
+              reducerImplementations: resolveDataReducerImplementationRegistry(
+                resolveDataReducerRegistry([meanWriter]),
+                [meanWriterImplementation],
+              ),
+            },
           },
         },
       ).rows,

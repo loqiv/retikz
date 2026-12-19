@@ -62,7 +62,7 @@ export type ApplyDataTransformsOptions = Readonly<{
   dataSelectorImplementations?: ReadonlyArray<AnyDataSelectorImplementation<Array<RowSelection>>>;
   /** 显式注册的同步回归拟合实现列表 */
   dataRegressionImplementations?: ReadonlyArray<AnyDataRegressionImplementation<DataRegressionModel>>;
-  /** 额外的溯源、统计注册表与计算上下文覆盖项 */
+  /** 额外的溯源、`registries` 注册表与计算上下文覆盖项 */
   context?: Partial<DataTransformContext>;
 }>;
 
@@ -82,29 +82,49 @@ export type ApplyDataTransformsToDataViewResult = Readonly<{
   lineage?: DataLineageRun;
 }>;
 
+/** 仅保留算子语义定义注册表子集，避免向纯语义回调透传同步实现映射 */
+const operatorRegistriesOf = (
+  registries: DataTransformContext['registries'],
+): DataTransformSemanticContext['registries'] =>
+  registries === undefined
+    ? undefined
+    : {
+        reducers: registries.reducers,
+        selectors: registries.selectors,
+        regressions: registries.regressions,
+      };
+
 /** 构建同步变换上下文并解析全部算子的同步计算实现 */
 const createSyncContext = (
   registry: ReadonlyMap<string, AnyDataTransformDefinition>,
   options: ApplyDataTransformsOptions,
 ): DataTransformContext => {
-  const context = { ...DEFAULT_DATA_TRANSFORM_CONTEXT, ...options.context };
+  const registries = options.context?.registries;
+  const resolvedRegistries =
+    registries?.transformImplementations !== undefined &&
+    registries.reducerImplementations !== undefined &&
+    registries.selectorImplementations !== undefined &&
+    registries.regressionImplementations !== undefined
+      ? registries
+      : {
+          ...registries,
+          transformImplementations:
+            registries?.transformImplementations ??
+            resolveDataTransformImplementationRegistry(registry, options.dataTransformImplementations),
+          reducerImplementations:
+            registries?.reducerImplementations ??
+            resolveDataReducerImplementationRegistry(registries?.reducers, options.dataReducerImplementations),
+          selectorImplementations:
+            registries?.selectorImplementations ??
+            resolveDataSelectorImplementationRegistry(registries?.selectors, options.dataSelectorImplementations),
+          regressionImplementations:
+            registries?.regressionImplementations ??
+            resolveDataRegressionImplementationRegistry(registries?.regressions, options.dataRegressionImplementations),
+        };
   return {
-    ...context,
-    dataTransformImplementationRegistry:
-      context.dataTransformImplementationRegistry ??
-      resolveDataTransformImplementationRegistry(registry, options.dataTransformImplementations),
-    dataReducerImplementationRegistry:
-      context.dataReducerImplementationRegistry ??
-      resolveDataReducerImplementationRegistry(context.dataReducerRegistry, options.dataReducerImplementations),
-    dataSelectorImplementationRegistry:
-      context.dataSelectorImplementationRegistry ??
-      resolveDataSelectorImplementationRegistry(context.dataSelectorRegistry, options.dataSelectorImplementations),
-    dataRegressionImplementationRegistry:
-      context.dataRegressionImplementationRegistry ??
-      resolveDataRegressionImplementationRegistry(
-        context.dataRegressionRegistry,
-        options.dataRegressionImplementations,
-      ),
+    ...DEFAULT_DATA_TRANSFORM_CONTEXT,
+    ...options.context,
+    registries: resolvedRegistries,
   };
 };
 
@@ -125,21 +145,21 @@ const applyToView = (
         registry,
       ),
     inputModel,
-    { ...context, dataTransformRegistry: registry },
+    { registries: context.registries },
   );
 
   const implementations = resolution.stages.map(stage => {
-    const implementation = context.dataTransformImplementationRegistry?.get(stage.operation.kind);
+    const implementation = context.registries?.transformImplementations?.get(stage.operation.kind);
     if (implementation === undefined || implementation.definition !== stage.definition)
       throw new RetikzDataError(`data: "${stage.operation.kind}" has no matching synchronous implementation`);
 
     for (const operator of stage.operators) {
       const matched =
         operator.type === 'reducer'
-          ? context.dataReducerImplementationRegistry?.get(operator.operation.kind)
+          ? context.registries?.reducerImplementations?.get(operator.operation.kind)
           : operator.type === 'selector'
-            ? context.dataSelectorImplementationRegistry?.get(operator.operation.kind)
-            : context.dataRegressionImplementationRegistry?.get(operator.operation.kind);
+            ? context.registries?.selectorImplementations?.get(operator.operation.kind)
+            : context.registries?.regressionImplementations?.get(operator.operation.kind);
       if (matched === undefined || matched.definition !== operator.definition)
         throw new RetikzDataError(
           `data: ${operator.type} "${operator.operation.kind}" has no matching synchronous implementation`,
@@ -174,7 +194,7 @@ const applyToView = (
     if (lineage === undefined) continue;
 
     const semantic: DataTransformSemanticContext = {
-      ...context,
+      registries: operatorRegistriesOf(context.registries),
       model: operationIndex === 0 ? inputModel : resolution.stages[operationIndex - 1].outputModel,
     };
     const output = stage.definition.outputModel(stage.operation as never, semantic);
@@ -262,7 +282,10 @@ export const applyDataTransforms = (
     declarations: ReadonlyArray<ParsedDataTransformDeclaration>,
     transformOptions: ApplyDataTransformsOptions,
   ): Array<string> => {
-    const context: DataTransformSemanticContext = { ...transformOptions.context, model: [] };
+    const context: DataTransformSemanticContext = {
+      registries: operatorRegistriesOf(transformOptions.context?.registries),
+      model: [],
+    };
     const fields = new Set<string>();
 
     for (const { declaration, definition } of declarations) {

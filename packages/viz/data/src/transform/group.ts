@@ -77,7 +77,7 @@ type ReducerOutputConstraints = {
 /** 在执行归约前校验所有指标声明的输出字段，禁止与保留字段重名或彼此重复 */
 export const assertReducerMetrics = (
   metrics: ReadonlyArray<IRDataReducerOperation>,
-  context: Pick<DataTransformSemanticContext, 'dataReducerRegistry'>,
+  context: Pick<DataTransformSemanticContext, 'registries'>,
   constraints: ReducerOutputConstraints,
 ): void => {
   const seen = new Set<string>();

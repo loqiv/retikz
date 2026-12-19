@@ -55,17 +55,22 @@ export const model: FieldModel = [
 /** 在 setup 中准备宿主可复用的语义和实现注册表 */
 export const prepareOptions = () => {
   const registry = resolveDataTransformRegistry();
+  const reducers = resolveDataReducerRegistry();
+  const selectors = resolveDataSelectorRegistry();
+  const regressions = resolveDataRegressionRegistry();
   return {
     registry,
     context: {
       ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-      dataTransformImplementationRegistry: resolveDataTransformImplementationRegistry(registry),
-      dataReducerRegistry: resolveDataReducerRegistry(),
-      dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(),
-      dataSelectorRegistry: resolveDataSelectorRegistry(),
-      dataSelectorImplementationRegistry: resolveDataSelectorImplementationRegistry(),
-      dataRegressionRegistry: resolveDataRegressionRegistry(),
-      dataRegressionImplementationRegistry: resolveDataRegressionImplementationRegistry(),
+      registries: {
+        transformImplementations: resolveDataTransformImplementationRegistry(registry),
+        reducers,
+        reducerImplementations: resolveDataReducerImplementationRegistry(reducers),
+        selectors,
+        selectorImplementations: resolveDataSelectorImplementationRegistry(selectors),
+        regressions,
+        regressionImplementations: resolveDataRegressionImplementationRegistry(regressions),
+      },
     },
   };
 };
@@ -73,7 +78,7 @@ export const prepareOptions = () => {
 /** 操作声明经同一 definition 解析后才交给其异构计算回调，计时不含注册和解析 */
 export const prepareTransform = (operation: IRDataTransform) => {
   const { context } = prepareOptions();
-  const implementation = context.dataTransformImplementationRegistry.get(operation.kind);
+  const implementation = context.registries.transformImplementations.get(operation.kind);
   if (!implementation) throw new Error('Missing benchmark transform: ' + operation.kind);
   const parsed = implementation.definition.schema.parse(operation);
   return (rows: Parameters<typeof implementation.apply>[0]) => implementation.apply(rows, parsed as never, context);

@@ -57,7 +57,14 @@ const smoothAutoRows = (
         },
       },
     ],
-    { context: { dataRegressionRegistry, dataRegressionImplementationRegistry } },
+    {
+      context: {
+        registries: {
+          regressions: dataRegressionRegistry,
+          regressionImplementations: dataRegressionImplementationRegistry,
+        },
+      },
+    },
   ).rows;
 };
 
@@ -423,7 +430,7 @@ describe('自动拟合适用边界', () => {
         {
           registry: dataTransformRegistry,
           dataTransformImplementations: [spyTransformImplementation],
-          context: { dataRegressionRegistry },
+          context: { registries: { regressions: dataRegressionRegistry } },
         },
       ),
     ).toThrow(/no matching synchronous implementation/);

@@ -53,6 +53,9 @@ export const dataTransformApiReferenceConfig: ApiReferencePackageConfig = {
 
         'DataTransformOutputDescriptor',
         'DataTransformOutputModel',
+        'DataOperatorRegistries',
+        'DataTransformDefinitionRegistries',
+        'DataTransformRegistries',
         'DataTransformContext',
         'DataTransformSemanticContext',
         'DataTransformDefinition',

@@ -43,6 +43,36 @@ export type DataTransformOutputModel =
       fields: Array<DataTransformOutputDescriptor>;
     }>;
 
+/** 算子语义定义注册表集合 */
+export type DataOperatorRegistries = Readonly<{
+  /** 统计归约语义定义注册表；省略时使用内置归约定义 */
+  reducers?: ReadonlyMap<string, AnyDataReducerDefinition>;
+  /** 行选择器语义定义注册表；省略时使用内置选择器定义 */
+  selectors?: ReadonlyMap<string, AnyDataSelectorDefinition>;
+  /** 回归方法语义定义注册表；省略时使用内置回归定义 */
+  regressions?: ReadonlyMap<string, AnyDataRegressionDefinition>;
+}>;
+
+/** 数据变换与算子语义定义注册表集合 */
+export type DataTransformDefinitionRegistries = DataOperatorRegistries &
+  Readonly<{
+    /** 数据变换语义定义注册表；省略时使用内置变换定义 */
+    transforms?: ReadonlyMap<string, AnyDataTransformDefinition>;
+  }>;
+
+/** 数据变换运行时可访问的语义定义与同步计算实现注册表集合 */
+export type DataTransformRegistries = DataOperatorRegistries &
+  Readonly<{
+    /** 本次运行的同步变换计算实现注册表 */
+    transformImplementations?: ReadonlyMap<string, AnyDataTransformImplementation<Array<DataRecord>>>;
+    /** 本次运行的同步统计归约实现注册表 */
+    reducerImplementations?: ReadonlyMap<string, AnyDataReducerImplementation<DataRecord>>;
+    /** 本次运行的同步行选择器实现注册表 */
+    selectorImplementations?: ReadonlyMap<string, AnyDataSelectorImplementation<Array<RowSelection>>>;
+    /** 本次运行的同步回归实现注册表 */
+    regressionImplementations?: ReadonlyMap<string, AnyDataRegressionImplementation<DataRegressionModel>>;
+  }>;
+
 /**
  * 变换计算函数可访问的运行时上下文
  * @description 提供行级/组级来源标记的读写方法，以及本次运行的算子注册表与血缘记录器。保行数变换通常浅拷贝行对象即可保留 `SOURCE_INDEX`；改行数变换若一条输出行对应多条源行，应通过 `groupProvenance` 挂载组级来源
@@ -54,34 +84,18 @@ export type DataTransformContext = {
   readSourceIndices: (row: DataRecord) => Array<number> | undefined;
   /** 为改行数变换的输出行挂载组级来源下标；成员行均无标记时原样返回 */
   groupProvenance: (out: DataRecord, members: Array<DataRecord>) => DataRecord;
-  /** 本次运行的回归方法定义注册表 */
-  dataRegressionRegistry?: ReadonlyMap<string, AnyDataRegressionDefinition>;
-  /** 统计归约定义注册表；省略时使用内置归约定义 */
-  dataReducerRegistry?: ReadonlyMap<string, AnyDataReducerDefinition>;
-  /** 行选择器定义注册表；省略时使用内置选择器定义 */
-  dataSelectorRegistry?: ReadonlyMap<string, AnyDataSelectorDefinition>;
   /** 数据血缘记录器；省略时不记录变换、归约或选择事件 */
   lineage?: DataLineageRecorder;
-  /** 本次运行的同步变换计算实现注册表 */
-  dataTransformImplementationRegistry?: ReadonlyMap<string, AnyDataTransformImplementation<Array<DataRecord>>>;
-  /** 本次运行的同步统计归约实现注册表 */
-  dataReducerImplementationRegistry?: ReadonlyMap<string, AnyDataReducerImplementation<DataRecord>>;
-  /** 本次运行的同步行选择器实现注册表 */
-  dataSelectorImplementationRegistry?: ReadonlyMap<string, AnyDataSelectorImplementation<Array<RowSelection>>>;
-  /** 本次运行的同步回归实现注册表 */
-  dataRegressionImplementationRegistry?: ReadonlyMap<string, AnyDataRegressionImplementation<DataRegressionModel>>;
+  /** 本次运行使用的语义定义与同步计算实现注册表集合 */
+  registries?: DataTransformRegistries;
 };
 
 /** 语义分析阶段使用的只读上下文，不读取行数据也不执行计算 */
 export type DataTransformSemanticContext = Readonly<{
   /** 当前阶段可见的完整字段模型 */
   model: FieldModel;
-  /** 统计归约语义定义注册表 */
-  dataReducerRegistry?: ReadonlyMap<string, AnyDataReducerDefinition>;
-  /** 行选择器语义定义注册表 */
-  dataSelectorRegistry?: ReadonlyMap<string, AnyDataSelectorDefinition>;
-  /** 回归方法语义定义注册表 */
-  dataRegressionRegistry?: ReadonlyMap<string, AnyDataRegressionDefinition>;
+  /** 统计归约、行选择与回归语义定义注册表集合 */
+  registries?: DataOperatorRegistries;
 }>;
 
 /**

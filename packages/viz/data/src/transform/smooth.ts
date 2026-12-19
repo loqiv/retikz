@@ -115,8 +115,8 @@ export const applySmooth = (
 ): Array<DataRecord> => {
   const regression = resolveSmoothRegression(
     smoothMethodOf(operation),
-    context.dataRegressionRegistry,
-    context.dataRegressionImplementationRegistry,
+    context.registries?.regressions,
+    context.registries?.regressionImplementations,
   );
 
   return runDataComputation(computeSmooth(rows, operation, context, regression));

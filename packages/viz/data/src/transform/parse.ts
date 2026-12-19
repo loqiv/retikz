@@ -3,7 +3,12 @@ import type { FieldModel } from '../model';
 import { resolveDataReducerRegistry } from '../operators/reducer';
 import { resolveDataRegressionRegistry } from '../operators/regression';
 import { resolveDataSelectorRegistry } from '../operators/selector';
-import type { AnyDataTransformDefinition, DataTransformOutputModel, DataTransformSemanticContext } from './contract';
+import type {
+  AnyDataTransformDefinition,
+  DataOperatorRegistries,
+  DataTransformDefinitionRegistries,
+  DataTransformOutputModel,
+} from './contract';
 import type { IRDataTransformDeclaration } from './declaration';
 import { resolveDataTransformRegistry } from './definitions';
 import type { DataTransformResolution } from './plan';
@@ -39,12 +44,11 @@ export const parseDataTransformDeclarations = (
     }
   });
 
-/** 语义解析阶段使用的注册表集合 */
-export type DataTransformResolveOptions = Omit<DataTransformSemanticContext, 'model'> &
-  Readonly<{
-    /** 内置与自定义数据变换定义的注册表 */
-    dataTransformRegistry?: ReadonlyMap<string, AnyDataTransformDefinition>;
-  }>;
+/** 语义解析阶段使用的选项 */
+export type DataTransformResolveOptions = Readonly<{
+  /** 数据变换与算子语义定义注册表集合 */
+  registries?: DataTransformDefinitionRegistries;
+}>;
 
 /**
  * 根据单阶段的 `outputModel` 语义声明推进完整字段模型
@@ -91,15 +95,15 @@ export const resolveParsedDataTransforms = (
   options: DataTransformResolveOptions = {},
 ): DataTransformResolution => {
   let model = inputModel;
-  const registries = {
-    dataReducerRegistry: options.dataReducerRegistry ?? resolveDataReducerRegistry(),
-    dataSelectorRegistry: options.dataSelectorRegistry ?? resolveDataSelectorRegistry(),
-    dataRegressionRegistry: options.dataRegressionRegistry ?? resolveDataRegressionRegistry(),
+  const registries: Required<DataOperatorRegistries> = {
+    reducers: options.registries?.reducers ?? resolveDataReducerRegistry(),
+    selectors: options.registries?.selectors ?? resolveDataSelectorRegistry(),
+    regressions: options.registries?.regressions ?? resolveDataRegressionRegistry(),
   };
   const stages = declarations.map(({ definition, declaration }, operationIndex) => {
     try {
       const operation = declaration.operation;
-      const context = createStatisticPlanContext({ model, ...registries });
+      const context = createStatisticPlanContext({ model, registries });
 
       for (const field of definition.inputFields?.(operation as never, context) ?? []) {
         if (!model.some(candidate => candidate.name === field))
@@ -132,7 +136,7 @@ export const resolveParsedDataTransforms = (
  * 解析并校验整条数据变换链的语义与字段模型演进，不执行行级计算
  * @param declarations 按执行顺序排列的变换声明列表
  * @param inputModel 首阶段可见的完整字段模型
- * @param options 请求级语义注册表；省略时使用内置定义
+ * @param options 请求级语义解析选项，通过 `registries` 注入自定义定义注册表；省略时使用内置定义
  * @returns 包含全部阶段、规范操作与预期输出模型的变换计划
  * @throws {RetikzDataError} 变换未注册、参数无效、输入字段缺失或语义校验失败时抛出
  */
@@ -142,7 +146,7 @@ export const resolveDataTransforms = (
   options: DataTransformResolveOptions = {},
 ): DataTransformResolution =>
   resolveParsedDataTransforms(
-    parseDataTransformDeclarations(declarations, options.dataTransformRegistry ?? resolveDataTransformRegistry()),
+    parseDataTransformDeclarations(declarations, options.registries?.transforms ?? resolveDataTransformRegistry()),
     inputModel,
     options,
   );

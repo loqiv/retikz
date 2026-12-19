@@ -1009,6 +1009,28 @@ const translations: Partial<Record<string, string>> = {
   '回归计算实现；不会自动注册': 'Regression computation implementation; does not register automatically',
   '方法未注册、参数解析失败或缺少本地同步实现；返回入口在计算失败时也会抛出':
     'The method is unregistered, parameter parsing fails, or a local synchronous implementation is missing; the returned entry also throws on computation failure',
+  算子语义定义注册表集合: 'Operator semantic definition registry collection',
+  '统计归约语义定义注册表；省略时使用内置归约定义':
+    'Statistical reducer semantic definition registry; built-in definitions are used when omitted',
+  '行选择器语义定义注册表；省略时使用内置选择器定义':
+    'Row selector semantic definition registry; built-in definitions are used when omitted',
+  '回归方法语义定义注册表；省略时使用内置回归定义':
+    'Regression method semantic definition registry; built-in definitions are used when omitted',
+  数据变换与算子语义定义注册表集合: 'Transform and operator semantic definition registry collection',
+  '数据变换语义定义注册表；省略时使用内置变换定义':
+    'Data transform semantic definition registry; built-in definitions are used when omitted',
+  数据变换运行时可访问的语义定义与同步计算实现注册表集合:
+    'Semantic definition and synchronous implementation registries accessible during transform execution',
+  本次运行使用的语义定义与同步计算实现注册表集合:
+    'Semantic definition and synchronous implementation registries used for the current run',
+  '统计归约、行选择与回归语义定义注册表集合': 'Reducer, row selector, and regression semantic definition registries',
+  语义解析阶段使用的选项: 'Options used during semantic resolution',
+  '算子语义定义注册表与可选输入模型；省略时使用内置定义与空模型':
+    'Operator semantic definition registries and optional input model; defaults to built-in definitions and an empty model when omitted',
+  '额外的溯源、`registries` 注册表与计算上下文覆盖项':
+    'Additional provenance, `registries`, and computation context overrides',
+  '请求级语义解析选项，通过 `registries` 注入自定义定义注册表；省略时使用内置定义':
+    'Request-level semantic resolution options injecting custom definition registries via `registries`; defaults to built-in definitions when omitted',
 };
 const missing = new Set<string>();
 

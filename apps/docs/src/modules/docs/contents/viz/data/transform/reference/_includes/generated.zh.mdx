@@ -2,7 +2,7 @@
 
 ## 变换声明
 
-#### <ApiSourceLink label={"IRDataTransform"} path={"packages/viz/data/src/transform/types.ts"} startLine={39}>IRDataTransform</ApiSourceLink> / <ApiSourceLink label={"DataTransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={527}>DataTransformSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataTransform"} path={"packages/viz/data/src/transform/types.ts"} startLine={41}>IRDataTransform</ApiSourceLink> / <ApiSourceLink label={"DataTransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={527}>DataTransformSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -31,7 +31,7 @@ export type IRDataTransform = ZodInfer<typeof DataTransformSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataTransformDeclaration"} path={"packages/viz/data/src/transform/declaration.ts"} startLine={23}>IRDataTransformDeclaration</ApiSourceLink> / <ApiSourceLink label={"DataTransformDeclarationSchema"} path={"packages/viz/data/src/transform/declaration.ts"} startLine={14}>DataTransformDeclarationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataTransformDeclaration"} path={"packages/viz/data/src/transform/types.ts"} startLine={47}>IRDataTransformDeclaration</ApiSourceLink> / <ApiSourceLink label={"DataTransformDeclarationSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={538}>DataTransformDeclarationSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -86,7 +86,7 @@ export type IRDataTransformDeclaration = ZodInfer<typeof DataTransformDeclaratio
 
 ## 变换定义与实现
 
-#### <ApiSourceLink label={"DataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={92}>DataTransformDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={106}>DataTransformDefinition</ApiSourceLink>
 
 描述参数校验、输入输出字段与子算子声明；定义对象仅在运行时注册使用，JSON IR 只保存 `{ kind, params }` 形态的 `IRDataTransform`
 
@@ -127,7 +127,7 @@ export type DataTransformDefinition<TTransform extends IRDataTransform = IRDataT
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputDataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={113}>InputDataTransformDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"InputDataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={127}>InputDataTransformDefinition</ApiSourceLink>
 
 只需提供 `kind` 与参数 `paramsSchema`，完整 `{ kind, params }` schema 会由统一工厂自动组装
 
@@ -174,7 +174,7 @@ export type InputDataTransformDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyDataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={159}>AnyDataTransformDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyDataTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={173}>AnyDataTransformDefinition</ApiSourceLink>
 
 调用语义回调前必须先用对应 `schema` 解析操作参数
 
@@ -214,7 +214,7 @@ export type AnyDataTransformDefinition = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformSemanticContext"} path={"packages/viz/data/src/transform/contract.ts"} startLine={76}>DataTransformSemanticContext</ApiSourceLink>
+#### <ApiSourceLink label={"DataOperatorRegistries"} path={"packages/viz/data/src/transform/contract.ts"} startLine={47}>DataOperatorRegistries</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -222,12 +222,112 @@ export type AnyDataTransformDefinition = {
 
 <ApiTable>
 
-| 成员                               | 类型                                               | 默认值 | 说明                       |
-| ---------------------------------- | -------------------------------------------------- | ------ | -------------------------- |
-| `readonly dataReducerRegistry?`    | `ReadonlyMap<string, AnyDataReducerDefinition>`    | —      | 统计归约语义定义注册表     |
-| `readonly dataRegressionRegistry?` | `ReadonlyMap<string, AnyDataRegressionDefinition>` | —      | 回归方法语义定义注册表     |
-| `readonly dataSelectorRegistry?`   | `ReadonlyMap<string, AnyDataSelectorDefinition>`   | —      | 行选择器语义定义注册表     |
-| `readonly model`                   | `FieldModel`                                       | —      | 当前阶段可见的完整字段模型 |
+| 成员                    | 类型                                               | 默认值 | 说明                                             |
+| ----------------------- | -------------------------------------------------- | ------ | ------------------------------------------------ |
+| `readonly reducers?`    | `ReadonlyMap<string, AnyDataReducerDefinition>`    | —      | 统计归约语义定义注册表；省略时使用内置归约定义   |
+| `readonly regressions?` | `ReadonlyMap<string, AnyDataRegressionDefinition>` | —      | 回归方法语义定义注册表；省略时使用内置回归定义   |
+| `readonly selectors?`   | `ReadonlyMap<string, AnyDataSelectorDefinition>`   | —      | 行选择器语义定义注册表；省略时使用内置选择器定义 |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type DataOperatorRegistries = Readonly<{
+  reducers?: ReadonlyMap<string, AnyDataReducerDefinition>;
+  selectors?: ReadonlyMap<string, AnyDataSelectorDefinition>;
+  regressions?: ReadonlyMap<string, AnyDataRegressionDefinition>;
+}>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"DataTransformDefinitionRegistries"} path={"packages/viz/data/src/transform/contract.ts"} startLine={57}>DataTransformDefinitionRegistries</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员                    | 类型                                               | 默认值 | 说明                                             |
+| ----------------------- | -------------------------------------------------- | ------ | ------------------------------------------------ |
+| `readonly reducers?`    | `ReadonlyMap<string, AnyDataReducerDefinition>`    | —      | 统计归约语义定义注册表；省略时使用内置归约定义   |
+| `readonly regressions?` | `ReadonlyMap<string, AnyDataRegressionDefinition>` | —      | 回归方法语义定义注册表；省略时使用内置回归定义   |
+| `readonly selectors?`   | `ReadonlyMap<string, AnyDataSelectorDefinition>`   | —      | 行选择器语义定义注册表；省略时使用内置选择器定义 |
+| `readonly transforms?`  | `ReadonlyMap<string, AnyDataTransformDefinition>`  | —      | 数据变换语义定义注册表；省略时使用内置变换定义   |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type DataTransformDefinitionRegistries = DataOperatorRegistries &
+  Readonly<{
+    transforms?: ReadonlyMap<string, AnyDataTransformDefinition>;
+  }>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"DataTransformRegistries"} path={"packages/viz/data/src/transform/contract.ts"} startLine={64}>DataTransformRegistries</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员                                  | 类型                                                                        | 默认值 | 说明                                             |
+| ------------------------------------- | --------------------------------------------------------------------------- | ------ | ------------------------------------------------ |
+| `readonly reducerImplementations?`    | `ReadonlyMap<string, AnyDataReducerImplementation<DataRecord>>`             | —      | 本次运行的同步统计归约实现注册表                 |
+| `readonly reducers?`                  | `ReadonlyMap<string, AnyDataReducerDefinition>`                             | —      | 统计归约语义定义注册表；省略时使用内置归约定义   |
+| `readonly regressionImplementations?` | `ReadonlyMap<string, AnyDataRegressionImplementation<DataRegressionModel>>` | —      | 本次运行的同步回归实现注册表                     |
+| `readonly regressions?`               | `ReadonlyMap<string, AnyDataRegressionDefinition>`                          | —      | 回归方法语义定义注册表；省略时使用内置回归定义   |
+| `readonly selectorImplementations?`   | `ReadonlyMap<string, AnyDataSelectorImplementation<Array<RowSelection>>>`   | —      | 本次运行的同步行选择器实现注册表                 |
+| `readonly selectors?`                 | `ReadonlyMap<string, AnyDataSelectorDefinition>`                            | —      | 行选择器语义定义注册表；省略时使用内置选择器定义 |
+| `readonly transformImplementations?`  | `ReadonlyMap<string, AnyDataTransformImplementation<Array<DataRecord>>>`    | —      | 本次运行的同步变换计算实现注册表                 |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type DataTransformRegistries = DataOperatorRegistries &
+  Readonly<{
+    transformImplementations?: ReadonlyMap<string, AnyDataTransformImplementation<Array<DataRecord>>>;
+    reducerImplementations?: ReadonlyMap<string, AnyDataReducerImplementation<DataRecord>>;
+    selectorImplementations?: ReadonlyMap<string, AnyDataSelectorImplementation<Array<RowSelection>>>;
+    regressionImplementations?: ReadonlyMap<string, AnyDataRegressionImplementation<DataRegressionModel>>;
+  }>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"DataTransformSemanticContext"} path={"packages/viz/data/src/transform/contract.ts"} startLine={94}>DataTransformSemanticContext</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员                   | 类型                     | 默认值 | 说明                                     |
+| ---------------------- | ------------------------ | ------ | ---------------------------------------- |
+| `readonly model`       | `FieldModel`             | —      | 当前阶段可见的完整字段模型               |
+| `readonly registries?` | `DataOperatorRegistries` | —      | 统计归约、行选择与回归语义定义注册表集合 |
 
 </ApiTable>
 
@@ -238,9 +338,7 @@ export type AnyDataTransformDefinition = {
 ```ts
 export type DataTransformSemanticContext = Readonly<{
   model: FieldModel;
-  dataReducerRegistry?: ReadonlyMap<string, AnyDataReducerDefinition>;
-  dataSelectorRegistry?: ReadonlyMap<string, AnyDataSelectorDefinition>;
-  dataRegressionRegistry?: ReadonlyMap<string, AnyDataRegressionDefinition>;
+  registries?: DataOperatorRegistries;
 }>;
 ```
 
@@ -248,7 +346,7 @@ export type DataTransformSemanticContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={179}>DataTransformImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={193}>DataTransformImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -283,7 +381,7 @@ export type DataTransformImplementation<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyDataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={207}>AnyDataTransformImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"AnyDataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={221}>AnyDataTransformImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -316,7 +414,7 @@ export type AnyDataTransformImplementation<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformContext"} path={"packages/viz/data/src/transform/contract.ts"} startLine={50}>DataTransformContext</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformContext"} path={"packages/viz/data/src/transform/contract.ts"} startLine={80}>DataTransformContext</ApiSourceLink>
 
 提供行级/组级来源标记的读写方法，以及本次运行的算子注册表与血缘记录器。保行数变换通常浅拷贝行对象即可保留 `SOURCE_INDEX`；改行数变换若一条输出行对应多条源行，应通过 `groupProvenance` 挂载组级来源
 
@@ -326,19 +424,13 @@ export type AnyDataTransformImplementation<
 
 <ApiTable>
 
-| 成员                                    | 类型                                                                        | 默认值 | 说明                                                               |
-| --------------------------------------- | --------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------ |
-| `dataReducerImplementationRegistry?`    | `ReadonlyMap<string, AnyDataReducerImplementation<DataRecord>>`             | —      | 本次运行的同步统计归约实现注册表                                   |
-| `dataReducerRegistry?`                  | `ReadonlyMap<string, AnyDataReducerDefinition>`                             | —      | 统计归约定义注册表；省略时使用内置归约定义                         |
-| `dataRegressionImplementationRegistry?` | `ReadonlyMap<string, AnyDataRegressionImplementation<DataRegressionModel>>` | —      | 本次运行的同步回归实现注册表                                       |
-| `dataRegressionRegistry?`               | `ReadonlyMap<string, AnyDataRegressionDefinition>`                          | —      | 本次运行的回归方法定义注册表                                       |
-| `dataSelectorImplementationRegistry?`   | `ReadonlyMap<string, AnyDataSelectorImplementation<Array<RowSelection>>>`   | —      | 本次运行的同步行选择器实现注册表                                   |
-| `dataSelectorRegistry?`                 | `ReadonlyMap<string, AnyDataSelectorDefinition>`                            | —      | 行选择器定义注册表；省略时使用内置选择器定义                       |
-| `dataTransformImplementationRegistry?`  | `ReadonlyMap<string, AnyDataTransformImplementation<Array<DataRecord>>>`    | —      | 本次运行的同步变换计算实现注册表                                   |
-| `groupProvenance`                       | `(out: DataRecord, members: Array<DataRecord>) => DataRecord`               | —      | 为改行数变换的输出行挂载组级来源下标；成员行均无标记时原样返回     |
-| `lineage?`                              | `DataLineageRecorder`                                                       | —      | 数据血缘记录器；省略时不记录变换、归约或选择事件                   |
-| `readSourceIndex`                       | `(row: DataRecord) => number \| undefined`                                  | —      | 读取单行来源下标；未开启来源追踪或该行未打标记时返回 `undefined`   |
-| `readSourceIndices`                     | `(row: DataRecord) => Array<number> \| undefined`                           | —      | 读取组级来源下标集合；分箱、汇总或自定义改行数变换的输出行可能携带 |
+| 成员                | 类型                                                          | 默认值 | 说明                                                               |
+| ------------------- | ------------------------------------------------------------- | ------ | ------------------------------------------------------------------ |
+| `groupProvenance`   | `(out: DataRecord, members: Array<DataRecord>) => DataRecord` | —      | 为改行数变换的输出行挂载组级来源下标；成员行均无标记时原样返回     |
+| `lineage?`          | `DataLineageRecorder`                                         | —      | 数据血缘记录器；省略时不记录变换、归约或选择事件                   |
+| `readSourceIndex`   | `(row: DataRecord) => number \| undefined`                    | —      | 读取单行来源下标；未开启来源追踪或该行未打标记时返回 `undefined`   |
+| `readSourceIndices` | `(row: DataRecord) => Array<number> \| undefined`             | —      | 读取组级来源下标集合；分箱、汇总或自定义改行数变换的输出行可能携带 |
+| `registries?`       | `DataTransformRegistries`                                     | —      | 本次运行使用的语义定义与同步计算实现注册表集合                     |
 
 </ApiTable>
 
@@ -351,14 +443,8 @@ export type DataTransformContext = {
   readSourceIndex: (row: DataRecord) => number | undefined;
   readSourceIndices: (row: DataRecord) => Array<number> | undefined;
   groupProvenance: (out: DataRecord, members: Array<DataRecord>) => DataRecord;
-  dataRegressionRegistry?: ReadonlyMap<string, AnyDataRegressionDefinition>;
-  dataReducerRegistry?: ReadonlyMap<string, AnyDataReducerDefinition>;
-  dataSelectorRegistry?: ReadonlyMap<string, AnyDataSelectorDefinition>;
   lineage?: DataLineageRecorder;
-  dataTransformImplementationRegistry?: ReadonlyMap<string, AnyDataTransformImplementation<Array<DataRecord>>>;
-  dataReducerImplementationRegistry?: ReadonlyMap<string, AnyDataReducerImplementation<DataRecord>>;
-  dataSelectorImplementationRegistry?: ReadonlyMap<string, AnyDataSelectorImplementation<Array<RowSelection>>>;
-  dataRegressionImplementationRegistry?: ReadonlyMap<string, AnyDataRegressionImplementation<DataRegressionModel>>;
+  registries?: DataTransformRegistries;
 };
 ```
 
@@ -376,7 +462,7 @@ export const DEFAULT_DATA_TRANSFORM_CONTEXT: Readonly<DataTransformContext> = Ob
 });
 ```
 
-#### <ApiSourceLink label={"defineDataTransform"} path={"packages/viz/data/src/transform/contract.ts"} startLine={145}>defineDataTransform</ApiSourceLink>
+#### <ApiSourceLink label={"defineDataTransform"} path={"packages/viz/data/src/transform/contract.ts"} startLine={159}>defineDataTransform</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -447,7 +533,7 @@ export declare const defineDataTransform: <
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineDataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={196}>defineDataTransformImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"defineDataTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={210}>defineDataTransformImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1909,7 +1995,7 @@ export type DataTransformOutputModel =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformOperator"} path={"packages/viz/data/src/transform/plan.ts"} startLine={10}>DataTransformOperator</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformOperator"} path={"packages/viz/data/src/transform/plan.ts"} startLine={9}>DataTransformOperator</ApiSourceLink>
 
 <DocTabs defaultValue="reducer">
 
@@ -1976,7 +2062,7 @@ export type DataTransformOperator =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformStage"} path={"packages/viz/data/src/transform/plan.ts"} startLine={30}>DataTransformStage</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformStage"} path={"packages/viz/data/src/transform/plan.ts"} startLine={29}>DataTransformStage</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2012,7 +2098,7 @@ export type DataTransformStage = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformResolution"} path={"packages/viz/data/src/transform/plan.ts"} startLine={44}>DataTransformResolution</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformResolution"} path={"packages/viz/data/src/transform/plan.ts"} startLine={43}>DataTransformResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2042,7 +2128,7 @@ export type DataTransformResolution = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformResolveOptions"} path={"packages/viz/data/src/transform/parse.ts"} startLine={43}>DataTransformResolveOptions</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformResolveOptions"} path={"packages/viz/data/src/transform/parse.ts"} startLine={48}>DataTransformResolveOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2050,12 +2136,9 @@ export type DataTransformResolution = Readonly<{
 
 <ApiTable>
 
-| 成员                               | 类型                                               | 默认值 | 说明                             |
-| ---------------------------------- | -------------------------------------------------- | ------ | -------------------------------- |
-| `readonly dataReducerRegistry?`    | `ReadonlyMap<string, AnyDataReducerDefinition>`    | —      | 统计归约语义定义注册表           |
-| `readonly dataRegressionRegistry?` | `ReadonlyMap<string, AnyDataRegressionDefinition>` | —      | 回归方法语义定义注册表           |
-| `readonly dataSelectorRegistry?`   | `ReadonlyMap<string, AnyDataSelectorDefinition>`   | —      | 行选择器语义定义注册表           |
-| `readonly dataTransformRegistry?`  | `ReadonlyMap<string, AnyDataTransformDefinition>`  | —      | 内置与自定义数据变换定义的注册表 |
+| 成员                   | 类型                                | 默认值 | 说明                             |
+| ---------------------- | ----------------------------------- | ------ | -------------------------------- |
+| `readonly registries?` | `DataTransformDefinitionRegistries` | —      | 数据变换与算子语义定义注册表集合 |
 
 </ApiTable>
 
@@ -2064,10 +2147,9 @@ export type DataTransformResolution = Readonly<{
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type DataTransformResolveOptions = Omit<DataTransformSemanticContext, 'model'> &
-  Readonly<{
-    dataTransformRegistry?: ReadonlyMap<string, AnyDataTransformDefinition>;
-  }>;
+export type DataTransformResolveOptions = Readonly<{
+  registries?: DataTransformDefinitionRegistries;
+}>;
 ```
 
 </DocTab>
@@ -2082,13 +2164,13 @@ export type DataTransformResolveOptions = Omit<DataTransformSemanticContext, 'mo
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称        | 类型 / 签名                                                                                          | 说明                                           |
-| ------ | ----------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| 参数   | `transform` | `IRDataTransform`                                                                                    | 待分析的变换操作                               |
-|        | `registry?` | `ReadonlyMap<string, AnyDataTransformDefinition>`                                                    | 变换定义注册表；省略时使用内置定义             |
-|        | `semantic?` | `Omit<DataTransformSemanticContext, 'model'> & Partial<Pick<DataTransformSemanticContext, 'model'>>` | 统计定义与可选输入模型；省略时使用空模型       |
-| 返回值 | —           | `{ inputFields: Set<string>; derivedOutputs: Set<string> }`                                          | 该变换读取的输入字段集合与新产出的派生字段集合 |
-| 错误   | —           | —                                                                                                    | 变换未注册、参数解析或字段语义回调失败         |
+| 类别   | 名称        | 类型 / 签名                                                 | 说明                                                         |
+| ------ | ----------- | ----------------------------------------------------------- | ------------------------------------------------------------ |
+| 参数   | `transform` | `IRDataTransform`                                           | 待分析的变换操作                                             |
+|        | `registry?` | `ReadonlyMap<string, AnyDataTransformDefinition>`           | 变换定义注册表；省略时使用内置定义                           |
+|        | `semantic?` | `Partial<DataTransformSemanticContext>`                     | 算子语义定义注册表与可选输入模型；省略时使用内置定义与空模型 |
+| 返回值 | —           | `{ inputFields: Set<string>; derivedOutputs: Set<string> }` | 该变换读取的输入字段集合与新产出的派生字段集合               |
+| 错误   | —           | —                                                           | 变换未注册、参数解析或字段语义回调失败                       |
 
 </ApiTable>
 
@@ -2100,7 +2182,7 @@ export type DataTransformResolveOptions = Omit<DataTransformSemanticContext, 'mo
 export declare const collectDataTransformFields: (
   transform: IRDataTransform,
   registry?: ReadonlyMap<string, AnyDataTransformDefinition>,
-  semantic?: Omit<DataTransformSemanticContext, 'model'> & Partial<Pick<DataTransformSemanticContext, 'model'>>,
+  semantic?: Partial<DataTransformSemanticContext>,
 ) => {
   inputFields: Set<string>;
   derivedOutputs: Set<string>;
@@ -2141,7 +2223,7 @@ export declare const describeDataTransformInput: <TSource>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataTransforms"} path={"packages/viz/data/src/transform/parse.ts"} startLine={139}>resolveDataTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataTransforms"} path={"packages/viz/data/src/transform/parse.ts"} startLine={143}>resolveDataTransforms</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2149,13 +2231,13 @@ export declare const describeDataTransformInput: <TSource>(
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称           | 类型 / 签名                                 | 说明                                                   |
-| ------ | -------------- | ------------------------------------------- | ------------------------------------------------------ |
-| 参数   | `declarations` | `ReadonlyArray<IRDataTransformDeclaration>` | 按执行顺序排列的变换声明列表                           |
-|        | `inputModel`   | `FieldModel`                                | 首阶段可见的完整字段模型                               |
-|        | `options?`     | `DataTransformResolveOptions`               | 请求级语义注册表；省略时使用内置定义                   |
-| 返回值 | —              | `DataTransformResolution`                   | 包含全部阶段、规范操作与预期输出模型的变换计划         |
-| 错误   | —              | —                                           | 变换未注册、参数无效、输入字段缺失或语义校验失败时抛出 |
+| 类别   | 名称           | 类型 / 签名                                 | 说明                                                                           |
+| ------ | -------------- | ------------------------------------------- | ------------------------------------------------------------------------------ |
+| 参数   | `declarations` | `ReadonlyArray<IRDataTransformDeclaration>` | 按执行顺序排列的变换声明列表                                                   |
+|        | `inputModel`   | `FieldModel`                                | 首阶段可见的完整字段模型                                                       |
+|        | `options?`     | `DataTransformResolveOptions`               | 请求级语义解析选项，通过 `registries` 注入自定义定义注册表；省略时使用内置定义 |
+| 返回值 | —              | `DataTransformResolution`                   | 包含全部阶段、规范操作与预期输出模型的变换计划                                 |
+| 错误   | —              | —                                           | 变换未注册、参数无效、输入字段缺失或语义校验失败时抛出                         |
 
 </ApiTable>
 
@@ -2175,7 +2257,7 @@ export declare const resolveDataTransforms: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataTransformOutputModel"} path={"packages/viz/data/src/transform/parse.ts"} startLine={56}>resolveDataTransformOutputModel</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataTransformOutputModel"} path={"packages/viz/data/src/transform/parse.ts"} startLine={60}>resolveDataTransformOutputModel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2209,7 +2291,7 @@ export declare const resolveDataTransformOutputModel: (
 
 ## 执行与调度
 
-#### <ApiSourceLink label={"IRDataExecution"} path={"packages/viz/data/src/transform/declaration.ts"} startLine={20}>IRDataExecution</ApiSourceLink> / <ApiSourceLink label={"DataExecutionSchema"} path={"packages/viz/data/src/transform/declaration.ts"} startLine={8}>DataExecutionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataExecution"} path={"packages/viz/data/src/transform/types.ts"} startLine={44}>IRDataExecution</ApiSourceLink> / <ApiSourceLink label={"DataExecutionSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={532}>DataExecutionSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2999,7 +3081,7 @@ export declare const ingestDataTransformResult: (
 
 ## 同步调用
 
-#### <ApiSourceLink label={"applyDataTransforms"} path={"packages/viz/data/src/execution/apply.ts"} startLine={245}>applyDataTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"applyDataTransforms"} path={"packages/viz/data/src/execution/apply.ts"} startLine={265}>applyDataTransforms</ApiSourceLink>
 
 所有变换会在首个计算前完成完整语义预检，确认通过后按顺序执行一次
 
@@ -3059,7 +3141,7 @@ export declare const applyDataTransforms: (
 
 | 成员                                      | 类型                                                                  | 默认值  | 说明                                                                                |
 | ----------------------------------------- | --------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------- |
-| `readonly context?`                       | `Partial<DataTransformContext>`                                       | —       | 额外的溯源、统计注册表与计算上下文覆盖项                                            |
+| `readonly context?`                       | `Partial<DataTransformContext>`                                       | —       | 额外的溯源、`registries` 注册表与计算上下文覆盖项                                   |
 | `readonly dataReducerImplementations?`    | `ReadonlyArray<AnyDataReducerImplementation<DataRecord>>`             | —       | 显式注册的同步统计归约实现列表                                                      |
 | `readonly dataRegressionImplementations?` | `ReadonlyArray<AnyDataRegressionImplementation<DataRegressionModel>>` | —       | 显式注册的同步回归拟合实现列表                                                      |
 | `readonly dataSelectorImplementations?`   | `ReadonlyArray<AnyDataSelectorImplementation<Array<RowSelection>>>`   | —       | 显式注册的同步行选择实现列表                                                        |
@@ -3121,7 +3203,7 @@ export type ApplyDataTransformsResult = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"applyDataTransformsToDataView"} path={"packages/viz/data/src/execution/apply.ts"} startLine={215}>applyDataTransformsToDataView</ApiSourceLink>
+#### <ApiSourceLink label={"applyDataTransformsToDataView"} path={"packages/viz/data/src/execution/apply.ts"} startLine={235}>applyDataTransformsToDataView</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

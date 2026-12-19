@@ -22,7 +22,7 @@ const valuesImplementation = defineDataReducerImplementation({
   definition: valuesReducer,
   reduce: (rows, operation) => ({ [operation.as]: rows.map(row => row[operation.field]) }),
 });
-const valuesContext = { dataReducerRegistry: resolveDataReducerRegistry([valuesReducer]) };
+const valuesContext = { registries: { reducers: resolveDataReducerRegistry([valuesReducer]) } };
 const valuesOptions = { context: valuesContext, dataReducerImplementations: [valuesImplementation] };
 
 it('将无类型字段保留在空模型中，而不分配回退类型', () => {
@@ -194,7 +194,7 @@ it('拒绝执行前与组键冲突的自定义 bin 指标输出', () => {
         { name: 'group', type: 'categorical' },
         { name: 'value', type: 'continuous' },
       ],
-      { dataReducerRegistry: resolveDataReducerRegistry([metric]) },
+      { registries: { reducers: resolveDataReducerRegistry([metric]) } },
     ),
   ).toThrow(/groupBy/);
 });

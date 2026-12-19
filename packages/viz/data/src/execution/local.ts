@@ -100,9 +100,12 @@ export const createLocalTransformPreparation = <TSource>(
           ),
         ),
       ]);
-      context.dataReducerRegistry = reducerDefinitions;
-      context.dataSelectorRegistry = selectorDefinitions;
-      context.dataRegressionRegistry = regressionDefinitions;
+      context.registries = {
+        ...context.registries,
+        reducers: reducerDefinitions,
+        selectors: selectorDefinitions,
+        regressions: regressionDefinitions,
+      };
 
       let reducerIndex = 0;
       let selectorIndex = 0;

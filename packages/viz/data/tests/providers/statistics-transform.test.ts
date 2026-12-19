@@ -262,11 +262,13 @@ describe('统计变换代数（契约）', () => {
       {
         context: {
           ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-          dataReducerRegistry: resolveDataReducerRegistry([weightedMean]),
-          dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(
-            resolveDataReducerRegistry([weightedMean]),
-            [weightedMeanImplementation],
-          ),
+          registries: {
+            reducers: resolveDataReducerRegistry([weightedMean]),
+            reducerImplementations: resolveDataReducerImplementationRegistry(
+              resolveDataReducerRegistry([weightedMean]),
+              [weightedMeanImplementation],
+            ),
+          },
         },
       },
     ).rows;
@@ -315,11 +317,12 @@ describe('统计变换代数（契约）', () => {
       {
         context: {
           ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-          dataSelectorRegistry: resolveDataSelectorRegistry([nearest]),
-          dataSelectorImplementationRegistry: resolveDataSelectorImplementationRegistry(
-            resolveDataSelectorRegistry([nearest]),
-            [nearestImplementation],
-          ),
+          registries: {
+            selectors: resolveDataSelectorRegistry([nearest]),
+            selectorImplementations: resolveDataSelectorImplementationRegistry(resolveDataSelectorRegistry([nearest]), [
+              nearestImplementation,
+            ]),
+          },
         },
       },
     ).rows;

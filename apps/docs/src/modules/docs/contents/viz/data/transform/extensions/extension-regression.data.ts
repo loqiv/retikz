@@ -39,6 +39,6 @@ const dataRegressionRegistry = resolveDataRegressionRegistry([throughOrigin]);
 /** 通过 applyDataTransforms + smooth 执行自定义拟合器，返回预测采样行 */
 export const originPredictionsOf = (offset: number): Array<DataRecord> =>
   applyDataTransforms(originSamplesOf(offset), [originOperation], {
-    context: { dataRegressionRegistry },
+    context: { registries: { regressions: dataRegressionRegistry } },
     dataRegressionImplementations: [throughOriginImplementation],
   }).rows;

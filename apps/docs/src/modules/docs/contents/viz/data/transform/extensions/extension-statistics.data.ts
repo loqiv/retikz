@@ -100,12 +100,12 @@ export const closestToMeanSelectOperationOf = () =>
 
 const reducerContext = {
   ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-  dataReducerRegistry: resolveDataReducerRegistry([midpoint]),
+  registries: { reducers: resolveDataReducerRegistry([midpoint]) },
 };
 
 const selectorContext = {
   ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-  dataSelectorRegistry: resolveDataSelectorRegistry([closestToMean]),
+  registries: { selectors: resolveDataSelectorRegistry([closestToMean]) },
 };
 
 /** 执行自定义归约器或选择器，返回实际结果行 */

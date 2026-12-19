@@ -92,28 +92,30 @@ const assertDatasetFieldMaps = (
 /** 为同步 lowering 和异步数据准备建立同一领域注册表 */
 export const preparePlotRegistries = (options: PlotsLoweringOptions) => {
   const dataTransformRegistry = resolveDataTransformRegistry(options.definitions?.dataTransforms);
+  const regressions = resolveDataRegressionRegistry(options.definitions?.dataRegressions);
+  const reducers = resolveDataReducerRegistry(options.definitions?.dataReducers);
+  const selectors = resolveDataSelectorRegistry(options.definitions?.dataSelectors);
   const transformContext: DataTransformContext = {
     ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-    dataRegressionRegistry: resolveDataRegressionRegistry(options.definitions?.dataRegressions),
-    dataReducerRegistry: resolveDataReducerRegistry(options.definitions?.dataReducers),
-    dataSelectorRegistry: resolveDataSelectorRegistry(options.definitions?.dataSelectors),
+    registries: {
+      regressions,
+      reducers,
+      selectors,
+      transformImplementations: resolveDataTransformImplementationRegistry(
+        dataTransformRegistry,
+        options.implementations?.dataTransforms,
+      ),
+      reducerImplementations: resolveDataReducerImplementationRegistry(reducers, options.implementations?.dataReducers),
+      selectorImplementations: resolveDataSelectorImplementationRegistry(
+        selectors,
+        options.implementations?.dataSelectors,
+      ),
+      regressionImplementations: resolveDataRegressionImplementationRegistry(
+        regressions,
+        options.implementations?.dataRegressions,
+      ),
+    },
   };
-  transformContext.dataTransformImplementationRegistry = resolveDataTransformImplementationRegistry(
-    dataTransformRegistry,
-    options.implementations?.dataTransforms,
-  );
-  transformContext.dataReducerImplementationRegistry = resolveDataReducerImplementationRegistry(
-    transformContext.dataReducerRegistry,
-    options.implementations?.dataReducers,
-  );
-  transformContext.dataSelectorImplementationRegistry = resolveDataSelectorImplementationRegistry(
-    transformContext.dataSelectorRegistry,
-    options.implementations?.dataSelectors,
-  );
-  transformContext.dataRegressionImplementationRegistry = resolveDataRegressionImplementationRegistry(
-    transformContext.dataRegressionRegistry,
-    options.implementations?.dataRegressions,
-  );
   const scaleRegistry = resolvePlotScaleRegistry(options.definitions?.scales);
   const markRegistry = MARK_REGISTRY;
   const positionAdjustmentRegistry = resolvePositionAdjustmentRegistry(options.definitions?.positionAdjustments);
@@ -157,7 +159,11 @@ export const prepareRows = (
     positionAdjustmentRegistry,
     fieldOrderRegistry,
   } = registries;
-  const userSourceFields = collectSourceFields(spec, dataTransformRegistry, markRegistry, transformContext);
+  const userSourceFields = collectSourceFields(spec, dataTransformRegistry, markRegistry, {
+    reducers: transformContext.registries?.reducers,
+    selectors: transformContext.registries?.selectors,
+    regressions: transformContext.registries?.regressions,
+  });
 
   for (const field of spec.data.model ?? []) userSourceFields.add(field.name);
   const fieldMap =

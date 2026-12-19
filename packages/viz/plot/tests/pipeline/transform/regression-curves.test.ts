@@ -134,10 +134,10 @@ it('拒绝无效的中间预测', () => {
         {
           context: {
             ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-            dataRegressionRegistry: registry,
-            dataRegressionImplementationRegistry: resolveDataRegressionImplementationRegistry(registry, [
-              brokenImplementation,
-            ]),
+            registries: {
+              regressions: registry,
+              regressionImplementations: resolveDataRegressionImplementationRegistry(registry, [brokenImplementation]),
+            },
           },
         },
       ).rows,
@@ -156,11 +156,13 @@ it('即使自定义拟合程序接受观察结果，也会拒绝退化的推断�
         {
           context: {
             ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-            dataRegressionRegistry: resolveDataRegressionRegistry([definition]),
-            dataRegressionImplementationRegistry: resolveDataRegressionImplementationRegistry(
-              resolveDataRegressionRegistry([definition]),
-              [implementation],
-            ),
+            registries: {
+              regressions: resolveDataRegressionRegistry([definition]),
+              regressionImplementations: resolveDataRegressionImplementationRegistry(
+                resolveDataRegressionRegistry([definition]),
+                [implementation],
+              ),
+            },
           },
         },
       ).rows,

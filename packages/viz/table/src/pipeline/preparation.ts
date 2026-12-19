@@ -20,13 +20,9 @@ import {
   readFieldPath,
   resolveFormatRegistry,
   resolveDataTransformRegistry,
-  resolveDataTransformImplementationRegistry,
   resolveDataReducerRegistry,
-  resolveDataReducerImplementationRegistry,
   resolveDataSelectorRegistry,
-  resolveDataSelectorImplementationRegistry,
   resolveDataRegressionRegistry,
-  resolveDataRegressionImplementationRegistry,
   copyRowWithoutSourceIndices,
 } from '@retikz/data';
 
@@ -39,9 +35,11 @@ const tableDataRegistries = (options: TableDataOptions) => {
   const dataTransformRegistry = resolveDataTransformRegistry(options.dataTransformDefinitions);
   const context = {
     ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-    dataReducerRegistry: resolveDataReducerRegistry(options.dataReducerDefinitions),
-    dataSelectorRegistry: resolveDataSelectorRegistry(options.dataSelectorDefinitions),
-    dataRegressionRegistry: resolveDataRegressionRegistry(options.dataRegressionDefinitions),
+    registries: {
+      reducers: resolveDataReducerRegistry(options.dataReducerDefinitions),
+      selectors: resolveDataSelectorRegistry(options.dataSelectorDefinitions),
+      regressions: resolveDataRegressionRegistry(options.dataRegressionDefinitions),
+    },
   };
 
   return { dataTransformRegistry, context };
@@ -64,7 +62,7 @@ const tableRowsResult = (
       const { inputFields, derivedOutputs } = collectDataTransformFields(
         declaration.operation,
         activeRegistries.dataTransformRegistry,
-        { ...activeRegistries.context, model: spec.data?.model },
+        { registries: activeRegistries.context.registries, model: spec.data?.model },
       );
       for (const field of inputFields) required.add(field);
       for (const field of derivedOutputs) derived.add(field);
@@ -159,29 +157,17 @@ const prepareTableDataFromSource = (
   const registries = tableDataRegistries(options);
   const result = tableRowsResult(spec, datasets[spec.data.reference], options, registries);
   const { dataTransformRegistry, context } = registries;
-  const completeContext = {
-    ...context,
-    dataTransformImplementationRegistry: resolveDataTransformImplementationRegistry(
-      dataTransformRegistry,
-      options.dataTransformImplementations,
-    ),
-    dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(
-      context.dataReducerRegistry,
-      options.dataReducerImplementations,
-    ),
-    dataSelectorImplementationRegistry: resolveDataSelectorImplementationRegistry(
-      context.dataSelectorRegistry,
-      options.dataSelectorImplementations,
-    ),
-    dataRegressionImplementationRegistry: resolveDataRegressionImplementationRegistry(
-      context.dataRegressionRegistry,
-      options.dataRegressionImplementations,
-    ),
-  };
   const view = applyDataTransformsToDataView(
     createDataView(result.rows, result.model),
     spec.transform.map(declaration => declaration.operation),
-    { registry: dataTransformRegistry, context: completeContext },
+    {
+      registry: dataTransformRegistry,
+      context,
+      dataTransformImplementations: options.dataTransformImplementations,
+      dataReducerImplementations: options.dataReducerImplementations,
+      dataSelectorImplementations: options.dataSelectorImplementations,
+      dataRegressionImplementations: options.dataRegressionImplementations,
+    },
   ).dataView;
 
   return { rows: view.rows, model: view.model };
@@ -265,8 +251,10 @@ const prepareTableDataAsyncCore = async <TSource = never>(
 
   const { dataTransformRegistry, context } = registries ?? tableDataRegistries(options);
   const resolution = resolveDataTransforms(spec.transform ?? [], descriptor.model, {
-    dataTransformRegistry,
-    ...context,
+    registries: {
+      ...context.registries,
+      transforms: dataTransformRegistry,
+    },
   });
   for (const stage of resolution.stages) assertFieldOrders(stage.outputModel, fieldOrderRegistry);
   const executor = request.dataTransformExecutor ?? createDataTransformExecutor<TSource>(options);

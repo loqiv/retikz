@@ -75,11 +75,11 @@ export const resolveSelectorComputation = (
   operation: IRDataSelectorOperation,
   context: DataTransformContext,
 ): ((rows: Array<DataRecord>) => Array<RowSelection>) => {
-  const registry = context.dataSelectorRegistry ?? resolveDataSelectorRegistry();
+  const registry = context.registries?.selectors ?? resolveDataSelectorRegistry();
   const definition = requireSelectorDefinition(operation, registry);
   const parsed = parseSelectorOperation(definition, operation);
   const implementation = (
-    context.dataSelectorImplementationRegistry ??
+    context.registries?.selectorImplementations ??
     resolveDataSelectorImplementationRegistry<AnyDataSelectorImplementation<Array<RowSelection>>>(registry)
   ).get(operation.kind);
   if (implementation === undefined)

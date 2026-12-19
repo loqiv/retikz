@@ -122,7 +122,14 @@ export const preparePlotData = async <TSource = never>(
       dataSelectorImplementations: options.implementations?.dataSelectors,
       dataRegressionImplementations: options.implementations?.dataRegressions,
     });
-  const semantic = { dataTransformRegistry: registries.dataTransformRegistry, ...registries.transformContext };
+  const semantic = {
+    registries: {
+      transforms: registries.dataTransformRegistry,
+      reducers: registries.transformContext.registries?.reducers,
+      selectors: registries.transformContext.registries?.selectors,
+      regressions: registries.transformContext.registries?.regressions,
+    },
+  };
   const descriptor = describeDataTransformInput(input);
   assertFieldOrders(descriptor.model, registries.fieldOrderRegistry);
   const rootResolution = resolveDataTransforms(spec.transform ?? [], descriptor.model, semantic);

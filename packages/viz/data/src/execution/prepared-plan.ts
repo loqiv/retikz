@@ -3,9 +3,10 @@ import type { DataTransformResult } from '../model';
 import { createDataLineageRecorder, toDataLineageOptions } from '../provenance';
 import type {
   AnyDataTransformImplementation,
-  DataTransformResolution,
-  DataTransformStage,
   DataTransformContext,
+  DataTransformResolution,
+  DataTransformSemanticContext,
+  DataTransformStage,
 } from '../transform';
 import { resolveDataTransformOutputModel } from '../transform';
 import { DEFAULT_DATA_TRANSFORM_CONTEXT } from './apply';
@@ -119,7 +120,7 @@ export class PreparedTransformPlan<TSource> implements Extract<DataTransformPrep
           : { ...DEFAULT_DATA_TRANSFORM_CONTEXT, groupProvenance: row => row, lineage };
         if (current.kind === 'source') lineage?.recordSource(result.rows);
         const rows = await local(context).apply(result.rows, stage.operation as never, context);
-        const semantic = { model: result.model, ...context };
+        const semantic: DataTransformSemanticContext = { model: result.model, registries: context.registries };
         const output = stage.definition.outputModel(stage.operation as never, semantic);
         lineage?.recordTransformStep({
           operationIndex,

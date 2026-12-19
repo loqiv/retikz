@@ -122,11 +122,12 @@ describe('统计提供者 schema 边界', () => {
     });
     const context = {
       ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-      dataReducerRegistry: resolveDataReducerRegistry([definition]),
-      dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(
-        resolveDataReducerRegistry([definition]),
-        [definitionImplementation],
-      ),
+      registries: {
+        reducers: resolveDataReducerRegistry([definition]),
+        reducerImplementations: resolveDataReducerImplementationRegistry(resolveDataReducerRegistry([definition]), [
+          definitionImplementation,
+        ]),
+      },
     };
     const operation = { kind: 'unsafe-output', stamp: '2026-07-11T00:00:00.000Z' } as const;
 
@@ -152,11 +153,12 @@ describe('统计提供者 schema 边界', () => {
     });
     const context = {
       ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-      dataSelectorRegistry: resolveDataSelectorRegistry([definition]),
-      dataSelectorImplementationRegistry: resolveDataSelectorImplementationRegistry(
-        resolveDataSelectorRegistry([definition]),
-        [definitionImplementation],
-      ),
+      registries: {
+        selectors: resolveDataSelectorRegistry([definition]),
+        selectorImplementations: resolveDataSelectorImplementationRegistry(resolveDataSelectorRegistry([definition]), [
+          definitionImplementation,
+        ]),
+      },
     };
     const operation = { kind: 'unsafe-selector-output', stamp: '2026-07-11T00:00:00.000Z' } as const;
 

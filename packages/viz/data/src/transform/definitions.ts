@@ -396,7 +396,7 @@ const smoothTransformDefinition = defineDataTransform({
   paramsSchema: SmoothParamsSchema,
   operators: (operation, context) =>
     expandSmoothRegressionMethods(operation.params.method ?? { kind: BuiltinDataRegressionMethod.Linear }).map(method =>
-      resolveRegressionOperator(method, context.dataRegressionRegistry),
+      resolveRegressionOperator(method, context.registries?.regressions),
     ),
   inputFields: operation => smoothInputFields(operation),
   outputModel: operation => ({
