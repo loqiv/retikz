@@ -918,22 +918,29 @@ describe('布局感知复合运行时包装树', () => {
         return { children: [foreignHandle] };
       },
     });
+    let consumerComposeCalls = 0;
     const consumer = defineComposite({
       namespace: 'test',
       type: 'consumer',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('consumer') }),
       prepare: source => source,
-      layout: (_value, request, context) => ({
-        kind: 'layout',
-        layout: {
-          allocationBounds: context.getAllocationBounds(foreignResult!),
-          placements: [{ layout: foreignResult! }],
-          outputInput: undefined,
-        },
-      }),
-      compose: (_value, chosen, context) => ({
-        children: [context.createScope({}, [foreignHandle ?? context.placeChild(chosen.placements![0].layout)])],
-      }),
+      layout: (_value, _request, context) => {
+        const localResult = resolvedResultOf(context, 'child:0', node('local'));
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(localResult),
+            placements: [{ layout: localResult }],
+            outputInput: undefined,
+          },
+        };
+      },
+      compose: (_value, _chosen, context) => {
+        consumerComposeCalls += 1;
+        return {
+          children: [context.createScope({}, [foreignHandle!])],
+        };
+      },
     });
 
     expect(() =>
@@ -944,7 +951,9 @@ describe('布局感知复合运行时包装树', () => {
         ]),
         { composites: [producer, consumer] },
       ),
-    ).toThrow(/another callback|callback owner/i);
+    ).toThrow(/output child that does not belong to this composite callback/i);
+    expect(foreignHandle).toBeDefined();
+    expect(consumerComposeCalls).toBe(1);
   });
 
   it('拒绝同一编译中另一个回调的布局结果', () => {

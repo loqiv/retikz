@@ -261,7 +261,25 @@ describe('编译路径：端点箭头重叠', () => {
       ],
     };
 
-    expect(JSON.stringify(compileTestResult(ir).scene)).not.toMatch(/NaN|Infinity/);
+    const compiled = compileTestResult(ir).scene;
+    const assertAllFinite = (value: unknown): void => {
+      if (typeof value === 'number') {
+        expect(Number.isFinite(value)).toBe(true);
+        return;
+      }
+      if (Array.isArray(value)) {
+        for (const item of value) assertAllFinite(item);
+        return;
+      }
+      if (value !== null && typeof value === 'object') {
+        for (const entry of Object.values(value)) assertAllFinite(entry);
+      }
+    };
+    const path = flattenPrims(compiled.primitives).find((p): p is PathPrimitive => p.type === 'path');
+    expect(path).toBeDefined();
+    expect(path?.arrowStart).toBeDefined();
+    expect(path?.arrowEnd).toBeDefined();
+    assertAllFinite(compiled);
   });
 
   it('让显式零跳过可能溢出的完整进入位移并保持默认放置', () => {

@@ -288,23 +288,25 @@ describe('ADV — emit 产物栅栏', () => {
     expect(tile?.size).toBeGreaterThan(0);
   });
 
-  it('emit_throws：emit 内部 throw → 包成含 pattern 名 + cause 的清晰错', () => {
+  it('emit_throws：emit 内部 throw → 包成含 pattern 名 + 原始 cause 的清晰错', () => {
+    const original = new Error('internal xyz123');
     const throwPattern: PatternDefinition = {
-      name: 'throwPattern',
+      name: 'customBoom',
       emit: () => {
-        throw new Error('internal boom xyz123');
+        throw original;
       },
     };
     let err: unknown;
 
     try {
-      compilePattern({ kind: 'pattern', shape: 'boom' }, { patterns: [{ ...throwPattern, name: 'boom' }] });
+      compilePattern({ kind: 'pattern', shape: 'customBoom' }, { patterns: [throwPattern] });
     } catch (e) {
       err = e;
     }
 
     expect(err).toBeInstanceOf(Error);
-    expect(String((err as Error).message)).toMatch(/boom/);
+    expect(String((err as Error).message)).toContain('customBoom');
+    expect((err as Error & { cause?: unknown }).cause).toBe(original);
   });
 });
 

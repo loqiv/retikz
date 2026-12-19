@@ -127,13 +127,19 @@ describe('@retikz/vanilla hydrate（SVG 水合）', () => {
     const view = mountSceneView(container, idIr);
     const onClick = vi.fn();
     view.hydrate({ handlers: { a: { click: onClick } } });
-    const root = view.root;
+    const target = view.root.querySelector('[data-retikz-id="a"]');
+    expect(target).not.toBeNull();
+
+    // 阳性对照：释放前点击真实目标元素会触发监听
+    target!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+
     view.dispose();
 
-    // root 已移除；即便再派发事件也不触发（listener 随 view.dispose 解绑）
-    root.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    // 释放后再点击同一目标元素（向上冒泡到已解绑的 root），不再触发
+    target!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
-    expect(onClick).not.toHaveBeenCalled();
+    expect(onClick).toHaveBeenCalledTimes(1);
 
     container.remove();
   });

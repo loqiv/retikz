@@ -178,11 +178,28 @@ describe('Core Runtime 计算替换样式更新', () => {
 
     const changedReferenceNode: IRScene = {
       ...next,
-      children: [next.children[0], { ...next.children[1], fill: '#22c55e' }],
+      children: [next.children[0], { ...next.children[1], style: { fill: '#22c55e' } }],
     };
     session.replace(changedReferenceNode);
 
     expect(session.read().compilation.result).toEqual(compileTestResult(changedReferenceNode, { onWarn: () => {} }));
+
+    // 增量模式下通过真实 update 更新源节点样式，验证引用节点与全量编译等价
+    const incremental = new SceneReconciler(
+      { onWarn: () => {} },
+      { mode: 'incremental', shouldCaptureProvenance: true },
+    );
+    const mounted = incremental.mount(initial);
+    const rootScopeId = incremental.getScopeId();
+    const updated = incremental.update(
+      {
+        patched: [
+          { kind: 'update', target: { kind: 'child', scopeId: rootScopeId, index: 0 }, input: next.children[0] },
+        ],
+      },
+      mounted,
+    );
+    expect(updated.compilation.result).toEqual(compileTestResult(next, { onWarn: () => {} }));
   });
 
   it('自定义 ShapeDefinition 可读取 fill 时保守 full fallback', () => {
@@ -221,6 +238,20 @@ describe('Core Runtime 计算替换样式更新', () => {
     session.replace(next);
 
     expect(session.read().compilation.result).toEqual(compileTestResult(next, options));
+
+    // 增量模式下真实 update 触发 fillSensitiveShape 重新发射加宽矩形
+    const incremental = new SceneReconciler(options, { mode: 'incremental', shouldCaptureProvenance: true });
+    const mounted = incremental.mount(initial);
+    const rootScopeId = incremental.getScopeId();
+    const updated = incremental.update(
+      {
+        patched: [
+          { kind: 'update', target: { kind: 'child', scopeId: rootScopeId, index: 0 }, input: next.children[0] },
+        ],
+      },
+      mounted,
+    );
+    expect(updated.compilation.result).toEqual(compileTestResult(next, options));
   });
 });
 

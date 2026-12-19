@@ -2,6 +2,7 @@ import { curve } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
 
 import type { IRScene, IRStep, PathPrimitive, CompiledArrowEnd } from '../../../../../core/src';
+import { getPathArrowPlacement } from '../../../../../core/src';
 import { applyTransformChain } from '../../../../../core/src/compile/_shared';
 import { createStrokePathGeometry } from '../../../../../core/src/compile/path/stroke/geometry';
 import { compileTestResult } from '../../../helpers/compilation';
@@ -207,8 +208,7 @@ describe('保留端点几何形状', () => {
         {
           type: 'path',
           style: { strokeWidth: 2 },
-          arrow: { end: {} },
-          marks: [...(both ? [{ position: 0 }] : [])],
+          arrow: both ? { start: {}, end: {} } : { end: {} },
           children: [
             { type: 'step', kind: 'move', to: [0, 0] },
             { type: 'step', kind: 'line', to: [2, 0] },
@@ -220,9 +220,35 @@ describe('保留端点几何形状', () => {
       (p): p is PathPrimitive => p.type === 'path',
     );
     if (!path?.arrowEnd) throw new Error('Missing short-path arrow');
+    const start = path.commands.at(0);
     const end = path.commands.at(-1);
-    if (end?.kind !== 'line') throw new Error('Expected terminal line');
-    expect(markerPoint(path.arrowEnd, [10, 5], end.to, [1, 0], false)[0]).toBeCloseTo(2, 2);
+    if (start?.kind !== 'move' || end?.kind !== 'line') throw new Error('Expected short-path move+line');
+    expect(start.to[0]).toBeLessThanOrEqual(end.to[0]);
+    const endPlacement = getPathArrowPlacement(path.commands, 'end');
+    if (!endPlacement) throw new Error('Missing short-path end placement');
+    expect(
+      markerPoint(
+        path.arrowEnd,
+        [10, 5],
+        endPlacement.vertex,
+        [Math.cos(endPlacement.angle), Math.sin(endPlacement.angle)],
+        false,
+      )[0],
+    ).toBeCloseTo(2, 2);
+    if (both) {
+      expect(path.arrowStart).toBeDefined();
+      const startPlacement = getPathArrowPlacement(path.commands, 'start');
+      if (!startPlacement) throw new Error('Missing short-path start placement');
+      expect(
+        markerPoint(
+          path.arrowStart!,
+          [10, 5],
+          startPlacement.vertex,
+          [Math.cos(startPlacement.angle), Math.sin(startPlacement.angle)],
+          false,
+        )[0],
+      ).toBeCloseTo(0, 2);
+    }
     expect(path.arrowEnd.markerWidth).toBeLessThan(8);
   });
 });

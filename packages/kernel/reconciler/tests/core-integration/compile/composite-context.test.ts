@@ -150,7 +150,7 @@ it('测量缓存按实际读取比较，区分正负零并复用 NaN', () => {
   expect(calls).toBe(3);
 });
 
-it.each(['siblings', 'base', 'replays', 'mixed', 'raw', 'single'])('同源候选共享放置权：%s', mode => {
+it.each(['replays', 'base', 'direct', 'raw', 'single'] as const)('同源候选共享放置权：%s', mode => {
   const parent = defineComposite({
     namespace: 'fixture',
     type: 'placement',
@@ -158,6 +158,15 @@ it.each(['siblings', 'base', 'replays', 'mixed', 'raw', 'single'])('同源候选
     prepare: source => source,
     layout: (_ir, request, ctx) => {
       const source = mode === 'raw' ? child : ctx.selectSourceChild(['child']);
+      if (mode === 'direct') {
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: { x: 0, y: 0, width: 0, height: 0 },
+            outputInput: { first: ctx.provideContext(source, record, 'candidate A'), second: source },
+          },
+        };
+      }
       const a = ctx.provideContext(source, record, 'candidate A');
       const b = ctx.withTheme({ mode: 'dark' }).provideContext(source, record, 'candidate B');
       const measured = probe(mode === 'single' ? ctx.withTheme({ mode: 'dark' }) : ctx, a);
@@ -176,6 +185,10 @@ it.each(['siblings', 'base', 'replays', 'mixed', 'raw', 'single'])('同源候选
       };
     },
     compose: (_ir, chosen, ctx) => {
+      if (mode === 'direct') {
+        const directOutput = chosen.outputInput as { first: CompositeBoundChild; second: CompositeBoundChild };
+        return { children: [directOutput.first, directOutput.second] };
+      }
       const children = chosen.placements!.map(p => ctx.placeChild(p.layout));
       return {
         children:
