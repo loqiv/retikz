@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { createContractViolationError, isContractViolationError } from '../../../../../core/src';
 import type {
   ScenePrimitive,
   PatternResource,
@@ -54,6 +55,69 @@ const compilePattern = (spec: IRPaint, opts?: CompileOptions): void => {
 // 攻击面 1：输入边界与生成几何约束
 // ─────────────────────────────────────────────────────────────────────────────
 describe('图案输入边界', () => {
+  it('Pattern 抛出的致命错误中止试算并保留身份', () => {
+    const failure = createContractViolationError('stop');
+    expect(() =>
+      compilePattern(
+        { kind: 'pattern', shape: 'fatal' },
+        {
+          patterns: [
+            {
+              name: 'fatal',
+              emit: () => {
+                throw failure;
+              },
+            },
+          ],
+        },
+      ),
+    ).toThrow(expect.toSatisfy(error => error === failure));
+  });
+
+  it('只读取一次实际登记的周期值', () => {
+    let reads = 0;
+    const tile = tileOf(
+      { kind: 'pattern', shape: 'dynamic' },
+      {
+        patterns: [
+          {
+            name: 'dynamic',
+            emit: () => ({
+              get tileSize() {
+                return ++reads === 1 ? 12 : -1;
+              },
+              motif: [],
+            }),
+          },
+        ],
+      },
+    );
+    expect(tile?.size).toBe(12);
+    expect(reads).toBe(1);
+  });
+
+  it('读取图案周期失败属于输出契约违规', () => {
+    const cause = new Error('tile');
+    expect(() =>
+      compilePattern(
+        { kind: 'pattern', shape: 'broken' },
+        {
+          patterns: [
+            {
+              name: 'broken',
+              emit: () => ({
+                get tileSize(): number {
+                  throw cause;
+                },
+                motif: [],
+              }),
+            },
+          ],
+        },
+      ),
+    ).toThrow(expect.toSatisfy(error => isContractViolationError(error) && error.cause === cause));
+  });
+
   it.each([NaN, Infinity, -Infinity, 0, -8])('定义入口拒绝非法默认尺寸 %s', defaultSize => {
     expect(() => definePattern({ name: 'custom', defaultSize, emit: () => [] })).toThrow(
       /defaultSize.*finite.*greater than 0/,
