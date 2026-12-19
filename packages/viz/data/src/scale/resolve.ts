@@ -13,21 +13,21 @@ import type { IRDataScaleOperation } from './schema';
  */
 export const resolveScaleRegistry = createDefinitionRegistryResolver<ScaleDefinition>({
   builtins: BUILTIN_SCALES,
-  getKey: definition => definition.type,
-  formatDuplicateError: type => `duplicate scale type: ${type}`,
+  getKey: definition => definition.kind,
+  formatDuplicateError: kind => `duplicate scale kind: ${kind}`,
 });
 
 /** 默认内置标量映射注册表缓存 */
 const builtinRegistry = resolveScaleRegistry();
 
 /** 包装映射结果的 `map`、`ticks`、`invert`、`rebuild` 与属性访问，将第三方异常统一转为 `RetikzDataError` */
-const protectScaleResolution = (resolution: ScaleResolution, type: string): ScaleResolution => {
+const protectScaleResolution = (resolution: ScaleResolution, kind: string): ScaleResolution => {
   const invoke = <TResult>(callback: () => TResult): TResult => {
     try {
       return callback();
     } catch (cause) {
       if (cause instanceof RetikzDataError) throw cause;
-      throw new RetikzDataError(`scale evaluation failed: ${type}`, { cause });
+      throw new RetikzDataError(`scale evaluation failed: ${kind}`, { cause });
     }
   };
 
@@ -39,7 +39,7 @@ const protectScaleResolution = (resolution: ScaleResolution, type: string): Scal
         return resolution.map(value);
       } catch (cause) {
         if (cause instanceof RetikzDataError) throw cause;
-        throw new RetikzDataError(`scale evaluation failed: ${type}`, { cause });
+        throw new RetikzDataError(`scale evaluation failed: ${kind}`, { cause });
       }
     },
     get domain() {
@@ -51,7 +51,7 @@ const protectScaleResolution = (resolution: ScaleResolution, type: string): Scal
     ticks: ticks === undefined ? undefined : count => invoke(() => ticks(count)),
     invert: invert === undefined ? undefined : value => invoke(() => invert(value)),
     rebuild:
-      rebuild === undefined ? undefined : options => invoke(() => protectScaleResolution(rebuild(options), type)),
+      rebuild === undefined ? undefined : options => invoke(() => protectScaleResolution(rebuild(options), kind)),
     get bandwidth() {
       return invoke(() => resolution.bandwidth);
     },
@@ -77,8 +77,8 @@ export const parseScaleOperation = (
 ): IRDataScaleOperation => {
   try {
     const operation = ScaleOperationSchema.parse(input);
-    const definition = registry.get(operation.type);
-    if (definition === undefined) throw new RetikzDataError(`unregistered scale type: ${operation.type}`);
+    const definition = registry.get(operation.kind);
+    if (definition === undefined) throw new RetikzDataError(`unregistered scale kind: ${operation.kind}`);
     return { ...operation, params: definition.paramsSchema.parse(operation.params ?? {}) };
   } catch (cause) {
     if (cause instanceof RetikzDataError) throw cause;
@@ -99,7 +99,7 @@ export const parseScaleOperation = (
  * import { BuiltinDataScale, resolveScale } from '@retikz/data';
  *
  * const scale = resolveScale(
- *   { type: BuiltinDataScale.Linear, domain: [0, 100], range: [0, 400] },
+ *   { kind: BuiltinDataScale.Linear, domain: [0, 100], range: [0, 400] },
  * );
  * const px = scale.map(25); // 100
  * ```
@@ -109,8 +109,8 @@ export const resolveScale = (
   context: Partial<ScaleResolveContext> = {},
   registry: ReadonlyMap<string, ScaleDefinition> = builtinRegistry,
 ): ScaleResolution => {
-  const definition = registry.get(operation.type);
-  if (definition === undefined) throw new RetikzDataError(`unregistered scale type: ${operation.type}`);
+  const definition = registry.get(operation.kind);
+  if (definition === undefined) throw new RetikzDataError(`unregistered scale kind: ${operation.kind}`);
   try {
     const params = definition.paramsSchema.parse(operation.params ?? {});
     return protectScaleResolution(
@@ -123,10 +123,10 @@ export const resolveScale = (
         },
         params,
       ),
-      operation.type,
+      operation.kind,
     );
   } catch (cause) {
     if (cause instanceof RetikzDataError) throw cause;
-    throw new RetikzDataError(`scale resolution failed: ${operation.type}`, { cause });
+    throw new RetikzDataError(`scale resolution failed: ${operation.kind}`, { cause });
   }
 };

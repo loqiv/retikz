@@ -9,7 +9,7 @@ export const ScaleRangeSchema = union([array(number()).min(1), array(string()).m
 
 /** 校验宿主无关的标量映射声明，专有参数由对应注册定义解析 */
 export const ScaleOperationSchema = strictObject({
-  type: NonBlankStringSchema.describe('Registered mapping type'),
+  kind: NonBlankStringSchema.describe('Registered scale kind'),
   domain: array(ScalarValueSchema)
     .optional()
     .describe('Explicit input domain; omitted domains use the supplied samples'),

@@ -58,8 +58,8 @@ export type ScaleResolveContext = {
  * @template TParams 实例参数的 JSON 对象类型
  */
 export type InputScaleDefinition<TParams extends JsonObject> = {
-  /** 映射唯一注册类型 */
-  type: string;
+  /** 映射唯一注册标识 */
+  kind: string;
   /** 专有参数的外部解析契约（允许输入省略带默认值的字段） */
   paramsSchema: ZodType<TParams, JsonObject>;
   /** 判断声明的字段语义是否兼容 */

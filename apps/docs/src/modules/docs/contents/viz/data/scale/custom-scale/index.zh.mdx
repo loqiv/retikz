@@ -5,7 +5,7 @@ description: 使用 defineScale 定义新的标量映射算法，并通过注册
 
 ## 适用边界
 
-如果只需调整参数，优先使用[内置比例尺](/viz/data/scale/builtins)。需要全新映射公式时，用 `defineScale` 定义并注册：算法函数留在运行时，可序列化配置中只保存 `type` 与 `params`。
+如果只需调整参数，优先使用[内置比例尺](/viz/data/scale/builtins)。需要全新映射公式时，用 `defineScale` 定义并注册：算法函数留在运行时，可序列化配置中只保存 `kind` 与 `params`。
 
 下面定义一个 `fraction` 比例尺，把输入按 `params.maximum` 换算到目标范围（如 `maximum: 200` 时，`50` 映射为 `0.25`）。
 
@@ -16,11 +16,11 @@ import { defineScale, FieldMeasurementType, resolveScale } from '@retikz/data';
 import { number, strictObject } from 'zod';
 
 const fractionScale = defineScale({
-  type: 'fraction',
+  kind: 'fraction',
   paramsSchema: strictObject({ maximum: number().positive() }),
   isFieldCompatible: fieldType => fieldType === FieldMeasurementType.Continuous,
   resolve: (context, params) =>
-    resolveScale({ type: 'linear', domain: [0, params.maximum], range: context.range ?? [0, 1] }, context),
+    resolveScale({ kind: 'linear', domain: [0, params.maximum], range: context.range ?? [0, 1] }, context),
 });
 ```
 
@@ -36,7 +36,7 @@ const fractionScale = defineScale({
 import { parseScaleOperation, resolveScale, resolveScaleRegistry } from '@retikz/data';
 
 const registry = resolveScaleRegistry([fractionScale]);
-const operation = parseScaleOperation({ type: 'fraction', params: { maximum: 200 } }, registry);
+const operation = parseScaleOperation({ kind: 'fraction', params: { maximum: 200 } }, registry);
 const scale = resolveScale(operation, { values: [50] }, registry);
 
 scale.map(50); // 0.25
@@ -46,7 +46,7 @@ scale.map(50); // 0.25
 
 ## 错误与限制
 
-- `type` 重复或覆盖内置类型会在 `resolveScaleRegistry` 抛出 `RetikzDataError`；引用未注册类型会在 `parseScaleOperation` / `resolveScale` 报错。
+- `kind` 重复或覆盖内置类型会在 `resolveScaleRegistry` 抛出 `RetikzDataError`；引用未注册类型会在 `parseScaleOperation` / `resolveScale` 报错。
 - 外部 JSON 必须在入口经 `parseScaleOperation` 校验；`resolveScale` 假定传入对象已满足类型契约。
 - 自定义 `resolve` 或其返回方法抛出的异常都会被统一包装为 `RetikzDataError` 并保留原始 `cause`。
 

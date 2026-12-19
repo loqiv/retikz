@@ -24,7 +24,7 @@ description: 按连续、分类与分档三类对比 15 种内置比例尺的映
 ```ts
 import { resolveScale } from '@retikz/data';
 
-const scale = resolveScale({ type: 'pow', domain: [0, 10], range: [0, 100], params: { exponent: 2 } });
+const scale = resolveScale({ kind: 'pow', domain: [0, 10], range: [0, 100], params: { exponent: 2 } });
 
 scale.map(5); // 25
 scale.ticks?.(5); // [0, 2, 4, 6, 8, 10]
@@ -39,7 +39,7 @@ scale.ticks?.(5); // [0, 2, 4, 6, 8, 10]
 ```ts
 import { resolveScale } from '@retikz/data';
 
-const scale = resolveScale({ type: 'ordinal', domain: ['low', 'high'], range: [4, 12] });
+const scale = resolveScale({ kind: 'ordinal', domain: ['low', 'high'], range: [4, 12] });
 
 scale.map('high'); // 12
 scale.map('other'); // undefined
@@ -58,7 +58,7 @@ scale.map('other'); // undefined
 ```ts
 import { resolveScale } from '@retikz/data';
 
-const scale = resolveScale({ type: 'threshold', range: [4, 8, 12], params: { breakpoints: [30, 70] } });
+const scale = resolveScale({ kind: 'threshold', range: [4, 8, 12], params: { breakpoints: [30, 70] } });
 
 scale.map(30); // 8（等于断点落入右侧档）
 scale.thresholds; // [30, 70]

@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 
 import { rowCounts, dataBench } from './_workloads';
 
-const linear: IRDataScaleOperation = { type: 'linear', domain: [0, 100], range: [0, 1] };
+const linear: IRDataScaleOperation = { kind: 'linear', domain: [0, 100], range: [0, 1] };
 
 dataBench('scale', 'linear/resolve', 'domain=2', () => ({
   run: () => resolveScale(linear),
@@ -21,7 +21,7 @@ for (const distinct of [10, 1000]) {
     dataBench('scale', 'ordinal/resolve', 'rows=' + count + ',distinct=' + distinct, () => {
       const values = Array.from({ length: count }, (_, i) => 'g' + (i % distinct));
       const context = { values };
-      const operation: IRDataScaleOperation = { type: 'ordinal', range: [10, 20] };
+      const operation: IRDataScaleOperation = { kind: 'ordinal', range: [10, 20] };
       return {
         run: () => resolveScale(operation, context),
         verify: scale => {
@@ -38,7 +38,7 @@ for (const count of rowCounts) {
   dataBench('scale', 'quantile/resolve', 'rows=' + count, () => {
     const values = Array.from({ length: count }, (_, i) => (i * 7919) % count);
     const context = { values };
-    const operation: IRDataScaleOperation = { type: 'quantile', range: [0, 1, 2, 3] };
+    const operation: IRDataScaleOperation = { kind: 'quantile', range: [0, 1, 2, 3] };
     return {
       run: () => resolveScale(operation, context),
       verify: scale => {
@@ -54,7 +54,7 @@ for (const count of rowCounts) {
       new Date(base + ((i * 7919) % count) * 60_000).toISOString(),
     );
     const context = { values };
-    const operation: IRDataScaleOperation = { type: 'time', range: [0, 100] };
+    const operation: IRDataScaleOperation = { kind: 'time', range: [0, 100] };
     return {
       run: () => resolveScale(operation, context),
       verify: scale => {

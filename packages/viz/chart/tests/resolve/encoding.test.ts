@@ -357,7 +357,7 @@ describe('分散 Chart 编码解析结果', () => {
       outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
     });
     const mono = defineScale({
-      type: 'mono-chart',
+      kind: 'mono-chart',
       paramsSchema: strictObject({ tone: literal('mono').default('mono') }),
       isFieldCompatible: () => true,
       resolve: () => ({

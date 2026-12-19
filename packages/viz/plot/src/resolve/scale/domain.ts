@@ -7,9 +7,9 @@ import type { IRPlotDomainPadding } from '../../schemas';
 import { PlotDomainPaddingKind } from '../../schemas';
 
 /** 从 Data 内置比例尺的参数契约读取用于值域扩展与反算的数值默认值 */
-const readScaleNumberDefault = (type: BuiltinDataScale, key: string): number => {
-  const value = parseScaleOperation({ type }).params?.[key];
-  if (typeof value !== 'number') throw new RetikzPlotError(`plot: missing numeric default for ${type}.${key}`);
+const readScaleNumberDefault = (kind: BuiltinDataScale, key: string): number => {
+  const value = parseScaleOperation({ kind }).params?.[key];
+  if (typeof value !== 'number') throw new RetikzPlotError(`plot: missing numeric default for ${kind}.${key}`);
   return value;
 };
 
@@ -163,7 +163,7 @@ const invertRangeEndpoints = (
   };
   let invert: ScaleResolution['invert'];
   try {
-    invert = resolveScale({ type: family, domain: [...domain], range: [...range], params }).invert;
+    invert = resolveScale({ kind: family, domain: [...domain], range: [...range], params }).invert;
   } catch (cause) {
     throw new RetikzPlotError(`plot: ${family} scale "${scaleName}" failed to resolve domainPadding`, { cause });
   }

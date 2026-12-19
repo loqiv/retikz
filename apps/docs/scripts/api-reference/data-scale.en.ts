@@ -36,6 +36,7 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   内置与自定义映射共同实现的定义: 'Definition shared by built-in and custom mappings',
   '实例参数的 JSON 对象类型': 'JSON object type of instance parameters',
   映射唯一注册类型: 'Unique registered mapping type',
+  映射唯一注册标识: 'Unique registered scale kind',
   专有参数的外部解析契约: 'External parsing contract for algorithm-specific parameters',
   判断声明的字段语义是否兼容: 'Checks compatibility with declared field semantics',
   根据公共输入和实例参数构建独立映射: 'Builds an independent mapping from common inputs and instance parameters',

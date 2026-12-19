@@ -17,12 +17,12 @@ Scales in `@retikz/data` are pure math mappings that work independently without 
 
 ## From declaration to evaluation
 
-A scale declaration specifies `type` plus optional `domain`, `range`, and `params`. Pass it to `resolveScale()` to get an independent mapping object:
+A scale declaration specifies `kind` plus optional `domain`, `range`, and `params`. Pass it to `resolveScale()` to get an independent mapping object:
 
 ```ts
 import { resolveScale } from '@retikz/data';
 
-const scale = resolveScale({ type: 'linear', domain: [0, 100], range: [0, 1] }, { values: [25, 75] });
+const scale = resolveScale({ kind: 'linear', domain: [0, 100], range: [0, 1] }, { values: [25, 75] });
 
 scale.map(75); // 0.75
 ```

@@ -22,7 +22,7 @@ import type { ScaleResolveContext } from './types';
 export const dataScaleOperationOf = (operation: IRPlotScaleOperation): IRDataScaleOperation => {
   if (!isBuiltinScaleOperation(operation))
     return {
-      type: operation.type,
+      kind: operation.type,
       domain: operation.domain,
       range: operation.range,
       params: operation.params,
@@ -51,7 +51,7 @@ export const dataScaleOperationOf = (operation: IRPlotScaleOperation): IRDataSca
     if (operation.align !== undefined) params.align = operation.align;
   }
   return {
-    type: operation.type,
+    kind: operation.type,
     domain: 'domain' in operation ? operation.domain : undefined,
     range: 'range' in operation ? operation.range : undefined,
     params,

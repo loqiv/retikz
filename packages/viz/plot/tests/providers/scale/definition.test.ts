@@ -18,11 +18,11 @@ const channels = [
 
 describe('Plot 直接扩展数学映射定义', () => {
   const mathematical = defineScale({
-    type: 'scaled-unit',
+    kind: 'scaled-unit',
     paramsSchema: strictObject({ maximum: number() }),
     isFieldCompatible: () => true,
     resolve: (context, params) =>
-      resolveScale({ type: 'linear', domain: [0, params.maximum], range: context.range }, context),
+      resolveScale({ kind: 'linear', domain: [0, params.maximum], range: context.range }, context),
   });
 
   it('同一数学定义独立用于 Data 与 Plot，实例参数进入同一解析回调', () => {
