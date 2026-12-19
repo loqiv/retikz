@@ -79,8 +79,15 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   圆角处理后的路径几何: 'Path geometry after corner rounding',
   已确定的比例解释方式: 'Resolved position interpretation',
   继承合并后确定的定位几何: 'Position geometry resolved after inheritance',
-  '按绘制段均分参数采样参考路径；圆角路径按最终几何弧长采样':
+  '按绘制段均分参数采样参考路径，圆角路径按最终几何弧长采样':
     'Sample the reference path with equally divided segment parameters; rounded paths use arc length along the final geometry',
+  参考路径命令: 'Commands that define the reference path',
+  '圆角半径，大于零时应用圆角': 'Corner radius. Positive values enable rounding.',
+  '归一化位置，有限值夹紧到 `[0, 1]`': 'Normalized position. Finite values are clamped to `[0, 1]`.',
+  '采样结果。位置非有限、无绘制段或圆角路径总长过短时返回 `undefined`':
+    'The sample, or `undefined` if the position is nonfinite, the path has no drawing segments, or the rounded path is too short.',
+  '曲线测量未收敛或累计长度非有限时抛出 `RetikzCoreError`':
+    'Throws `RetikzCoreError` if curve measurement fails to converge or the accumulated length is nonfinite.',
   注册路径定义的解析与编译契约: 'Parsing and compilation contract for a registered path definition',
   '把该 path 编译成 Scene primitive；返回 null 表示该 path 不产生输出':
     'Compile the path into Scene primitives; return null when the path produces no output',

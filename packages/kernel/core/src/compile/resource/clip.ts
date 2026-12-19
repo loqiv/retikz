@@ -31,11 +31,23 @@ export const DEFAULT_MAX_CLIP_DEPTH = 32;
 /** 物化并规范化裁剪路径，建立唯一 SceneClipPath 字段顺序 */
 const canonicalizeClipPath = (path: SceneClipPath, owner: string, round: (n: number) => number): SceneClipPath =>
   guardProviderOutput(owner, () => {
-    const roundPoint = ([x, y]: [number, number]): [number, number] => [round(x), round(y)];
+    const roundFinite = (value: number, field: string): number => {
+      const rounded = round(value);
+      if (!Number.isFinite(rounded)) {
+        throw createContractViolationError(
+          `${owner} has a non-finite number (${String(rounded)}) in ${field} after rounding.`,
+        );
+      }
+      return rounded;
+    };
+    const roundPoint = ([x, y]: [number, number], field: string): [number, number] => [
+      roundFinite(x, `${field}[0]`),
+      roundFinite(y, `${field}[1]`),
+    ];
     // 防止有效半径在编译取整后退化为零或非有限值
     const roundRadius = (radius: number, field: string): number => {
-      const rounded = round(radius);
-      if (!Number.isFinite(rounded) || rounded <= 0) {
+      const rounded = roundFinite(radius, field);
+      if (rounded <= 0) {
         throw createContractViolationError(
           `${owner} has an invalid ${field} (${String(rounded)}); it must be a finite number greater than 0.`,
         );
@@ -51,7 +63,7 @@ const canonicalizeClipPath = (path: SceneClipPath, owner: string, round: (n: num
     for (const [index, command] of sourceCommands.entries()) {
       switch (command.kind) {
         case 'move':
-          commands.push({ kind: 'move', to: roundPoint(command.to) });
+          commands.push({ kind: 'move', to: roundPoint(command.to, 'to') });
           hasActiveSubpath = true;
           break;
         case 'line':
@@ -60,7 +72,7 @@ const canonicalizeClipPath = (path: SceneClipPath, owner: string, round: (n: num
               `${owner} lower returned '${command.kind}' at command ${index} without an active subpath.`,
             );
           }
-          commands.push({ kind: 'line', to: roundPoint(command.to) });
+          commands.push({ kind: 'line', to: roundPoint(command.to, 'to') });
           hasDrawingSegment = true;
           break;
         case 'quad':
@@ -71,8 +83,8 @@ const canonicalizeClipPath = (path: SceneClipPath, owner: string, round: (n: num
           }
           commands.push({
             kind: 'quad',
-            control: roundPoint(command.control),
-            to: roundPoint(command.to),
+            control: roundPoint(command.control, 'control'),
+            to: roundPoint(command.to, 'to'),
           });
           hasDrawingSegment = true;
           break;
@@ -84,19 +96,19 @@ const canonicalizeClipPath = (path: SceneClipPath, owner: string, round: (n: num
           }
           commands.push({
             kind: 'cubic',
-            control1: roundPoint(command.control1),
-            control2: roundPoint(command.control2),
-            to: roundPoint(command.to),
+            control1: roundPoint(command.control1, 'control1'),
+            control2: roundPoint(command.control2, 'control2'),
+            to: roundPoint(command.to, 'to'),
           });
           hasDrawingSegment = true;
           break;
         case 'arc':
           commands.push({
             kind: 'arc',
-            center: roundPoint(command.center),
+            center: roundPoint(command.center, 'center'),
             radius: roundRadius(command.radius, 'radius'),
-            startAngle: round(command.startAngle),
-            endAngle: round(command.endAngle),
+            startAngle: roundFinite(command.startAngle, 'startAngle'),
+            endAngle: roundFinite(command.endAngle, 'endAngle'),
             ...(command.counterClockwise !== undefined ? { counterClockwise: command.counterClockwise } : {}),
           });
           hasActiveSubpath = true;
@@ -105,12 +117,12 @@ const canonicalizeClipPath = (path: SceneClipPath, owner: string, round: (n: num
         case 'ellipseArc':
           commands.push({
             kind: 'ellipseArc',
-            center: roundPoint(command.center),
+            center: roundPoint(command.center, 'center'),
             radiusX: roundRadius(command.radiusX, 'radiusX'),
             radiusY: roundRadius(command.radiusY, 'radiusY'),
-            ...(command.rotation !== undefined ? { rotation: round(command.rotation) } : {}),
-            startAngle: round(command.startAngle),
-            endAngle: round(command.endAngle),
+            ...(command.rotation !== undefined ? { rotation: roundFinite(command.rotation, 'rotation') } : {}),
+            startAngle: roundFinite(command.startAngle, 'startAngle'),
+            endAngle: roundFinite(command.endAngle, 'endAngle'),
             ...(command.counterClockwise !== undefined ? { counterClockwise: command.counterClockwise } : {}),
           });
           hasActiveSubpath = true;

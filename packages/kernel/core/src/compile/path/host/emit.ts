@@ -12,7 +12,7 @@ import { emitStrokePath, wrapPathPrimitiveOutput } from '../stroke';
 import type { PreparedStrokePathCompilation } from '../stroke';
 import type { BoundPathResolution, PathCompileContext, PathEmitOutput } from '../types';
 import type { PathSelection } from './layout';
-import { createPathServices } from './layout';
+import { createPathServices, resolveExposedPath } from './layout';
 
 /** ⚡只复制宿主已生成的 JSON 描边数据，保留共享引用与 undefined，避免通用结构化克隆开销 */
 const cloneStrokeOutput = (output: PathEmitOutput): PathEmitOutput => {
@@ -156,10 +156,11 @@ export const emitDefinedPath = (
     if (current.clips.length > 0) recordHostClips(result.primitives);
     return result.primitives;
   };
+  const exposedPath = resolveExposedPath(resolution);
   const api: PathDefinitionEmitContext = {
     get path() {
       check();
-      return canonicalPath;
+      return exposedPath;
     },
     round: value => {
       check();

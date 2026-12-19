@@ -5,11 +5,13 @@ import type {
   IRFoldStep,
   IRPath,
   IRPathArrow,
+  IRPathBase,
   IRStep,
   IRTarget,
 } from '@retikz/core';
 import type { RequireExactlyOne } from '@retikz/foundation';
 
+import { RetikzVanillaError, RetikzVanillaErrorCode } from '../../../error';
 import { parseAxisLineTarget, parseTargetSugar } from './target';
 import type { WayDSL } from './way';
 import { parseWay } from './way';
@@ -101,18 +103,26 @@ export type InputStep =
 /** 作者侧端点箭头输入（支持完整配置或方向字符串简写） */
 export type InputPathArrow = IRPathArrow | '->' | '<-' | '<->';
 
-/** 具名路径构造函数的配置，必须选择一种步骤来源 */
+/** 具名路径构造函数的配置：内置描边必须提供一种步骤来源，自定义 `kind` 可省略步骤由扩展定义提供几何 */
 export type PathOptions = Omit<IRPath, 'type' | 'children' | 'arrow'> & {
   /** 端点箭头配置，或用方向字符串快捷启用起点、终点或两端箭头 */
   arrow?: InputPathArrow;
   /** 归一化时保留的作者元数据，不进入 Core IR */
   authoring?: unknown;
-} & RequireExactlyOne<{
-    /** 路径步骤序列；与 way 互斥 */
-    children: ReadonlyArray<InputStep>;
-    /** TikZ 风格的路径走向简写 */
-    way: WayDSL;
-  }>;
+} & (
+    | RequireExactlyOne<{
+        /** 路径步骤序列；与 way 互斥 */
+        children: ReadonlyArray<InputStep>;
+        /** TikZ 风格的路径走向简写 */
+        way: WayDSL;
+      }>
+    | {
+        /** 自定义路径定义直接提供几何，不传步骤来源 */
+        kind: string;
+        children?: undefined;
+        way?: undefined;
+      }
+  );
 
 /** 作者侧路径输入 */
 export type InputPath = Pick<IRPath, 'type'> & PathOptions;
@@ -163,14 +173,21 @@ const normalizeStep = (input: InputStep): IRStep => {
 };
 
 /** 将作者侧路径输入组装为 Source IR */
-export const normalizePath = (input: InputPath): IRPath => {
+export const normalizePath = (input: InputPath): IRPathBase => {
   const { authoring: _authoring, way, children, arrow, ...path } = input;
-  const authoredChildren = children !== undefined ? children.map(normalizeStep) : parseWay(way);
+  if (children === undefined && way === undefined && (path.kind === undefined || path.kind === 'stroke')) {
+    throw new RetikzVanillaError(
+      RetikzVanillaErrorCode.Normalize,
+      'Built-in stroke path requires either children or way.',
+    );
+  }
+  const authoredChildren =
+    children !== undefined ? children.map(normalizeStep) : way !== undefined ? parseWay(way) : undefined;
   const normalizedArrow = normalizePathArrow(arrow);
 
   return {
     ...path,
     ...(normalizedArrow === undefined ? {} : { arrow: normalizedArrow }),
-    children: authoredChildren,
+    ...(authoredChildren === undefined ? {} : { children: authoredChildren }),
   };
 };

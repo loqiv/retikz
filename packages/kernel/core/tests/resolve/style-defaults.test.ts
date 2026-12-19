@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  mergeGraphicStyle,
   mergeNodeStyle,
   mergePathStyle,
   resolveDashPattern,
@@ -185,5 +186,30 @@ describe('路径主色的延迟消费', () => {
     );
     expect(resolved.style?.color).toBe(color);
     expect(resolved.style?.stroke).toBeUndefined();
+  });
+
+  it('mergeGraphicStyle 返回类型将 opacity 收窄为分通道对象，同时保留其他字段泛型', () => {
+    const scalar = mergeGraphicStyle({ opacity: 0.5, stroke: 'red' });
+    expect(scalar).toEqual({ opacity: { overall: 0.5 }, stroke: 'red' });
+    expect(scalar.opacity?.overall).toBe(0.5);
+    expect(scalar.stroke).toBe('red');
+    // @ts-expect-error opacity 已被归一化为分通道对象，不再是 number
+    void (() => scalar.opacity?.toFixed(2));
+
+    const zero = mergeGraphicStyle({ opacity: 0 });
+    expect(zero).toEqual({ opacity: { overall: 0 } });
+
+    const channels = mergeGraphicStyle({ opacity: { fill: 0.4 } }, { opacity: { stroke: 0.8 } });
+    expect(channels).toEqual({ opacity: { fill: 0.4, stroke: 0.8 } });
+
+    const empty = mergeGraphicStyle(undefined, {});
+    expect(empty).toEqual({});
+    expect(empty.opacity).toBeUndefined();
+
+    const indexed = mergeGraphicStyle<Record<string, number>>({ opacity: 0.5, weight: 2 });
+    const dynamicKey = String('opacity');
+    // @ts-expect-error 字符串索引签名场景下，动态键取值可能为归一化后的 opacity 对象而非纯 number
+    void (() => indexed[dynamicKey]?.toFixed(2));
+    expect(indexed.opacity).toEqual({ overall: 0.5 });
   });
 });

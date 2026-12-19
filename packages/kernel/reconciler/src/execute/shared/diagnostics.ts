@@ -15,6 +15,8 @@ export type DuplicateRegistration = {
   namespace: CompileNamespaceKey;
   /** 按注册顺序排列的全部声明位置，包含首次声明 */
   duplicateIrPaths: ReadonlyArray<PropertyPath>;
+  /** 本次触发重名的最新声明位置；省略时回退读取 duplicateIrPaths 末项 */
+  irPath?: PropertyPath;
 };
 
 /** 执行器内部来源标记，不进入公开绘图诊断契约 */
@@ -29,28 +31,44 @@ type DuplicateCompileWarning = CompileWarning & {
   [duplicateWarningContext]?: Pick<DuplicateRegistration, 'namespace' | 'id'>;
 };
 
-/** 格式化重复 id warning */
-export const createDuplicateWarning = (info: DuplicateRegistration): CompileWarning => {
-  const frameNote =
-    info.frameDepth === 0
-      ? 'frame depth: 0 (root namespace)'
-      : `frame depth: ${info.frameDepth} (under <Scope localNamespace>)`;
-  const locations = info.duplicateIrPaths.map(path => formatPropertyPath(path));
-  const warning: CompileWarning = {
-    code: BuiltinCompileWarningCode.DuplicateNodeId,
-    message: `Duplicate id '${info.id}' registered in the same namespace frame (${frameNote}); defined at ${locations.join(', ')}. The later definition overrides the earlier one (last-wins).`,
-    path: info.duplicateIrPaths.at(-1)!,
+/** 延迟格式化重复 id warning，避免同命名空间多次重名时对中间覆盖态重复拼接完整路径列表 */
+export const createDuplicateWarning = (info: DuplicateRegistration, frameDepthOffset = 0): CompileWarning => {
+  const path = info.irPath ?? info.duplicateIrPaths.at(-1)!;
+  const effectiveDepth = info.frameDepth + frameDepthOffset;
+  let cachedMessage: string | undefined;
+  const formatMessage = (): string => {
+    if (cachedMessage === undefined) {
+      const frameNote =
+        effectiveDepth === 0
+          ? 'frame depth: 0 (root namespace)'
+          : `frame depth: ${effectiveDepth} (under <Scope localNamespace>)`;
+      const locations = info.duplicateIrPaths.map(item => formatPropertyPath(item));
+      cachedMessage = `Duplicate id '${info.id}' registered in the same namespace frame (${frameNote}); defined at ${locations.join(', ')}. The later definition overrides the earlier one (last-wins).`;
+    }
+    return cachedMessage;
   };
+  const warning = {
+    code: BuiltinCompileWarningCode.DuplicateNodeId,
+    path,
+  } as CompileWarning;
+  Object.defineProperty(warning, 'message', {
+    enumerable: true,
+    configurable: true,
+    get: formatMessage,
+  });
   Object.defineProperty(warning, duplicateWarningContext, { value: { namespace: info.namespace, id: info.id } });
   return warning;
 };
 
-/** 强制替换内部 warning occurrence，供 replay placement 重映射 */
+/** 强制替换内部 warning occurrence，供 replay placement 重映射；保留延迟消息 getter，避免提前格式化中间重名诊断 */
 export const replaceCompileWarningOccurrence = (
   warning: CompileWarning,
   occurrence: CompileOccurrenceLocator,
 ): CompileWarning => {
-  const ordered: DuplicateCompileWarning = { ...warning };
+  const ordered = { code: warning.code, path: warning.path } as DuplicateCompileWarning;
+  const messageDescriptor = Object.getOwnPropertyDescriptor(warning, 'message');
+  if (messageDescriptor !== undefined) Object.defineProperty(ordered, 'message', messageDescriptor);
+  else ordered.message = warning.message;
   const duplicate = (warning as DuplicateCompileWarning)[duplicateWarningContext];
   if (duplicate !== undefined) Object.defineProperty(ordered, duplicateWarningContext, { value: duplicate });
   Object.defineProperty(ordered, compileWarningOccurrence, { value: occurrence });
@@ -73,7 +91,7 @@ export const compileWarningOccurrenceOf = (warning: CompileWarning): CompileOccu
     expansionPath: [],
   };
 
-/** 同一命名空间和 id 只保留最终声明快照，再按来源稳定排序 */
+/** 同一命名空间和 id 只保留最终声明快照，再按来源稳定排序并一次性物化公开消息 */
 export const orderCompileWarnings = (warnings: ReadonlyArray<CompileWarning>): Array<CompileWarning> => {
   // 最后一次重名报告的输入序号，保留与其它诊断的相对顺序
   const grouped = new Map<CompileNamespaceKey, Map<string, number>>();
@@ -92,7 +110,17 @@ export const orderCompileWarnings = (warnings: ReadonlyArray<CompileWarning>): A
       const duplicate = (warning as DuplicateCompileWarning)[duplicateWarningContext];
       return duplicate === undefined || grouped.get(duplicate.namespace)?.get(duplicate.id) === index;
     })
-    .map(warning => Object.freeze(replaceCompileWarningOccurrence(warning, compileWarningOccurrenceOf(warning))))
+    .map(warning => {
+      const materialized: DuplicateCompileWarning = {
+        code: warning.code,
+        message: warning.message,
+        path: warning.path,
+      };
+      const duplicate = (warning as DuplicateCompileWarning)[duplicateWarningContext];
+      if (duplicate !== undefined) Object.defineProperty(materialized, duplicateWarningContext, { value: duplicate });
+      Object.defineProperty(materialized, compileWarningOccurrence, { value: compileWarningOccurrenceOf(warning) });
+      return Object.freeze(materialized);
+    })
     .sort((left, right) =>
       compareCompileOccurrences(compileWarningOccurrenceOf(left), compileWarningOccurrenceOf(right)),
     );

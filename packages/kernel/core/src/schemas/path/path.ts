@@ -61,6 +61,10 @@ export const PathTransformSchema = strictObject({
   ),
 });
 
+/** 单步自包含 rectangle 或至少两步路径序列合法 */
+const isValidPathStepSequence = (steps: ReadonlyArray<IRStep>): boolean =>
+  steps.length >= 2 || (steps.length === 1 && steps[0].kind === 'rectangle');
+
 /** 校验路径步骤、圆角与整条路径的几何变换字段 */
 export const PathGeometrySchema = strictObject({
   ...PathTransformSchema.shape,
@@ -68,9 +72,13 @@ export const PathGeometrySchema = strictObject({
     'Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints.',
   ),
   children: array(StepSchema)
-    .min(2)
+    .refine(isValidPathStepSequence, {
+      message: 'Path requires at least 2 steps, or a single self-contained rectangle step.',
+    })
     .optional()
-    .describe('Sequence of step actions defining the path; the first should usually be a `move`'),
+    .describe(
+      'Sequence of step actions defining the path; the first should usually be a `move`, or a single self-contained `rectangle`.',
+    ),
 });
 
 /** 校验附着于路径宿主的标签与沿路径标记 */

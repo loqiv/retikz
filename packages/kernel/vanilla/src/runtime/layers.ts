@@ -7,8 +7,15 @@ import type { CompileOptions, CompileResult, ReconcilerResult } from '@retikz/re
 import { RetikzVanillaError, RetikzVanillaErrorCode } from '../error';
 import { normalizeScene } from '../normalize';
 import type { InputScene } from '../normalize';
-import { bindInputCompileOptions, compileToScene, createDefaultTextMeasurer, SceneRuntime } from './runtime';
+import {
+  assertRuntimeCanDispose,
+  bindInputCompileOptions,
+  compileToScene,
+  createDefaultTextMeasurer,
+  SceneRuntime,
+} from './runtime';
 import type { LayerReconcilerOptions, ProcessOptions, SceneInputBindings } from './runtime';
+import { RuntimeSubscriptions } from './subscriptions';
 
 /** 内置作者图层名称 */
 export const BuiltinLayerName = { Background: 'background', Main: 'main', Overlay: 'overlay' } as const;
@@ -130,7 +137,9 @@ type LayerEntry = {
 export class LayerStack {
   private entries = new Map<LayerName, LayerEntry>();
   private snapshot: ReadonlyArray<LayerSnapshot> = Object.freeze([]);
-  private readonly listeners = new Set<(layers: ReadonlyArray<LayerSnapshot>) => void>();
+  private readonly listeners = new RuntimeSubscriptions<ReadonlyArray<LayerSnapshot>>(cause =>
+    this.failures.push(cause),
+  );
   private readonly failures: Array<unknown> = [];
   private disposed = false;
   private editing = false;
@@ -178,7 +187,9 @@ export class LayerStack {
       if (previous && isObjectPropertiesEqual(previous.options, options, { depth: 2 })) {
         previous.runtime.replace(input.scene, bindInputCompileOptions(input.scene, input.bindings, options.compile));
         const zIndex = layerZIndex(input);
-        if (previous.snapshot.zIndex !== zIndex) previous.snapshot = Object.freeze({ ...previous.snapshot, zIndex });
+        const result = previous.runtime.current;
+        if (previous.snapshot.zIndex !== zIndex || previous.snapshot.result !== result)
+          previous.snapshot = Object.freeze({ name: input.name, result, zIndex });
       } else {
         const next = this.createLayerEntry(input, options);
         try {
@@ -212,8 +223,7 @@ export class LayerStack {
   /** 订阅整栈结构变化及任一子场景的成功提交 */
   subscribe(listener: (layers: ReadonlyArray<LayerSnapshot>) => void) {
     this.assertActive();
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
+    return this.listeners.subscribe(listener);
   }
 
   /** 读取并清空层栈订阅者的异常；单图诊断由对应 runtime 提供 */
@@ -236,6 +246,7 @@ export class LayerStack {
   }
 
   private release(entries: Map<LayerName, LayerEntry>) {
+    for (const entry of entries.values()) assertRuntimeCanDispose(entry.runtime);
     for (const [name, entry] of entries) {
       entry.runtime.dispose();
       entries.delete(name);
@@ -260,6 +271,8 @@ export class LayerStack {
         snapshot: Object.freeze({ name: input.name, zIndex: layerZIndex(input), result: runtime.current }),
       };
       runtime.subscribe(result => {
+        // 同层重入替换可能已将此版本和层序一起发布。
+        if (result.revision <= entry.snapshot.result.revision) return;
         entry.snapshot = Object.freeze({ ...entry.snapshot, result });
         if (!this.editing && !this.disposed) this.publish();
       });
@@ -287,13 +300,7 @@ export class LayerStack {
     const next = Array.from(this.entries.values(), entry => entry.snapshot).sort((a, b) => a.zIndex - b.zIndex);
     if (next.length === this.snapshot.length && next.every((entry, index) => entry === this.snapshot[index])) return;
     this.snapshot = Object.freeze(next);
-    for (const listener of this.listeners) {
-      try {
-        listener(this.snapshot);
-      } catch (cause) {
-        this.failures.push(cause);
-      }
-    }
+    this.listeners.publish(this.snapshot);
   }
 
   private assertActive() {

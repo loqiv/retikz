@@ -57,7 +57,7 @@ animation-presets.ts  从配置创建或组合 IR 动画轨道
 - 扩展能力按 `contract/<能力>` + `providers/<能力>` 分层：contract 放 author-facing 类型和 define helper；providers 放内置实现和 registry 合并。
 - 内置 definition 不享有特殊入口。有效表应由内置表与 options 自定义表合并，冲突通过 warning 或明确策略处理。
 - 跨 namespace Composite 传递依赖按完整 `namespace + type` key 进入 Core provider graph；React / Vanilla 只收集 contribution，不各自实现拓扑、dataset 合并或 definition 去重。
-- `node.shape` 在 IR 中永远是字符串名；`ShapeDefinition` 不进 IR，经 `CompileOptions.shapes` 注入。schema 只校验字符串形状，未注册名在 resolve 期处理。
+- IR 中的 `node.shape` 接受字符串名或 `{ type, params? }` 引用。Schema 校验名称和可选的 JSON 对象 `params`，编译时解析注册名并由对应定义校验具体参数。自定义 `ShapeDefinition` 经 `CompileOptions.shapes` 注入，不进 IR。
 - Shape 几何方法围绕外接 `Rect` 工作；`emit` 接轴对齐 rect，rotate 由外层 `GroupPrimitive` 统一施加。
 - 改内置 shape 几何或 emit 时，优先跑 shape baseline snapshot 和相关 compile 测试。
 

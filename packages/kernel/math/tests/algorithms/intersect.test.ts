@@ -48,4 +48,15 @@ describe('相交', () => {
     expect(intersect.segmentSegment({ a1: [0, 0], a2: [1, 1], b1: [2, 2], b2: [3, 3] })).toBeNull(); // 共线不重叠
     expect(intersect.segmentSegment({ a1: [0, 0], a2: [1, 0], b1: [2, 0], b2: [3, 0] })).toBeNull(); // 共线
   });
+
+  it('小尺度正交直线与线段求交不因面积容差误判平行', () => {
+    const hitLine = intersect.lineLine({ a1: [0, 0], a2: [1e-5, 1e-5], b1: [0, 1e-5], b2: [1e-5, 0] });
+    const hitSeg = intersect.segmentSegment({ a1: [0, 0], a2: [1e-5, 1e-5], b1: [0, 1e-5], b2: [1e-5, 0] });
+    expect(hitLine).not.toBeNull();
+    expect(hitSeg).not.toBeNull();
+    expect(hitLine![0]).toBeCloseTo(5e-6, 12);
+    expect(hitLine![1]).toBeCloseTo(5e-6, 12);
+    expect(hitSeg![0]).toBeCloseTo(5e-6, 12);
+    expect(hitSeg![1]).toBeCloseTo(5e-6, 12);
+  });
 });

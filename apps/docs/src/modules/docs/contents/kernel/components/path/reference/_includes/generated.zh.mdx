@@ -1100,7 +1100,7 @@ export declare const resolvePathLabelPlacement: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"samplePathRoute"} path={"packages/kernel/core/src/compile/path/stroke/geometry/path.ts"} startLine={353}>samplePathRoute</ApiSourceLink>
+#### <ApiSourceLink label={"samplePathRoute"} path={"packages/kernel/core/src/compile/path/stroke/geometry/path.ts"} startLine={354}>samplePathRoute</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1108,12 +1108,13 @@ export declare const resolvePathLabelPlacement: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称           | 类型 / 签名                       | 说明 |
-| ------ | -------------- | --------------------------------- | ---- |
-| 参数   | `commands`     | `ReadonlyArray<PathCommand>`      | —    |
-|        | `cornerRadius` | `number`                          | —    |
-|        | `position`     | `number`                          | —    |
-| 返回值 | —              | `CurveSegmentSample \| undefined` | —    |
+| 类别   | 名称           | 类型 / 签名                       | 说明                                                               |
+| ------ | -------------- | --------------------------------- | ------------------------------------------------------------------ |
+| 参数   | `commands`     | `ReadonlyArray<PathCommand>`      | 参考路径命令                                                       |
+|        | `cornerRadius` | `number`                          | 圆角半径，大于零时应用圆角                                         |
+|        | `position`     | `number`                          | 归一化位置，有限值夹紧到 `[0, 1]`                                  |
+| 返回值 | —              | `CurveSegmentSample \| undefined` | 采样结果。位置非有限、无绘制段或圆角路径总长过短时返回 `undefined` |
+| 错误   | —              | —                                 | 曲线测量未收敛或累计长度非有限时抛出 `RetikzCoreError`             |
 
 </ApiTable>
 

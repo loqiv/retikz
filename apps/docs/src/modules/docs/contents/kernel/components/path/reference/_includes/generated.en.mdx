@@ -1100,7 +1100,7 @@ export declare const resolvePathLabelPlacement: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"samplePathRoute"} path={"packages/kernel/core/src/compile/path/stroke/geometry/path.ts"} startLine={353}>samplePathRoute</ApiSourceLink>
+#### <ApiSourceLink label={"samplePathRoute"} path={"packages/kernel/core/src/compile/path/stroke/geometry/path.ts"} startLine={354}>samplePathRoute</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1108,12 +1108,13 @@ export declare const resolvePathLabelPlacement: (
 
 <ApiTable variant="parameters">
 
-| Category   | Name           | Type / signature                  | Description |
-| ---------- | -------------- | --------------------------------- | ----------- |
-| Parameters | `commands`     | `ReadonlyArray<PathCommand>`      | —           |
-|            | `cornerRadius` | `number`                          | —           |
-|            | `position`     | `number`                          | —           |
-| Returns    | —              | `CurveSegmentSample \| undefined` | —           |
+| Category   | Name           | Type / signature                  | Description                                                                                                                  |
+| ---------- | -------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Parameters | `commands`     | `ReadonlyArray<PathCommand>`      | Commands that define the reference path                                                                                      |
+|            | `cornerRadius` | `number`                          | Corner radius. Positive values enable rounding.                                                                              |
+|            | `position`     | `number`                          | Normalized position. Finite values are clamped to `[0, 1]`.                                                                  |
+| Returns    | —              | `CurveSegmentSample \| undefined` | The sample, or `undefined` if the position is nonfinite, the path has no drawing segments, or the rounded path is too short. |
+| Throws     | —              | —                                 | Throws `RetikzCoreError` if curve measurement fails to converge or the accumulated length is nonfinite.                      |
 
 </ApiTable>
 

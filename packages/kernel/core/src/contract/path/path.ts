@@ -1,15 +1,17 @@
 import type { PropertyPath } from '@retikz/foundation';
 import type { ZodType } from 'zod';
 
-import type { CanonicalPath } from '../../resolve';
 import type {
   IRBoundaryLabel,
   IRPathBase,
   IRPathLabel,
   IRPosition,
   IRStep,
+  PathLineCap,
+  PathLineJoin,
   PathPositionGeometry,
   PathPositionMode,
+  StrokeDashPattern,
 } from '../../schemas';
 import type { PathCommand, PathPrimitiveAppearance, ScenePrimitive } from '../scene';
 import type { TextBlockContent } from '../text';
@@ -134,9 +136,20 @@ export type PathLayoutPart<TKind extends 'stroke' | 'labels'> = Readonly<{
 }>;
 
 /** 影响路径布局的描边参数，不含绘制资源 */
-export type PathStrokeGeometry = Readonly<
-  Pick<CanonicalPath, 'strokeWidth' | 'isStrokeEnabled' | 'lineCap' | 'lineJoin' | 'dashPattern' | 'dashOffset'>
->;
+export type PathStrokeGeometry = Readonly<{
+  /** 已补齐缺省值的描边宽度 */
+  strokeWidth: number;
+  /** 宿主声明了有效描边或描边宽度 */
+  isStrokeEnabled: boolean;
+  /** 描边端帽形状 */
+  lineCap: PathLineCap;
+  /** 描边拐角连接形状 */
+  lineJoin: PathLineJoin;
+  /** 虚线样式；实线时为空数组 */
+  dashPattern: StrokeDashPattern;
+  /** 虚线起始偏移 */
+  dashOffset: number;
+}>;
 
 /**
  * 路径布局服务，只在本次布局回调内有效

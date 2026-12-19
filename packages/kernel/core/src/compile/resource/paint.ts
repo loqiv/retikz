@@ -12,6 +12,9 @@ import {
   createContractViolationError,
   createLayoutProbeRecoverableError,
   safeThrownDetail,
+  guardProviderOutput,
+  isFatalProbeError,
+  isLayoutProbeRecoverableError,
 } from '../../resolve';
 import type { InputPaintResolution, PaintResolution, PatternLineResolution } from '../../resolve';
 import { materializeScenePrimitives } from '../_shared';
@@ -99,33 +102,49 @@ const emitPatternTile = (
   try {
     emitted = definition.emit(context);
   } catch (e) {
+    if (isFatalProbeError(e) || isLayoutProbeRecoverableError(e)) throw e;
     throw createLayoutProbeRecoverableError(`Pattern '${spec.shape}' emit failed: ${safeThrownDetail(e)}`, {
       cause: e,
       providerKey: `pattern:${spec.shape}`,
     });
   }
 
-  let tileSize = size;
-  if ('resources' in emitted) {
-    throw createContractViolationError(`Pattern '${spec.shape}' output: provider cannot declare resources.`);
-  }
-  let emittedMotif: Iterable<ScenePrimitive>;
-  // 同时检查两个字段，避免将携带单个同名元数据字段的 iterable 误判为完整 tile
-  if ('tileSize' in emitted && 'motif' in emitted) {
-    emittedMotif = emitted.motif;
-    if (!Number.isFinite(emitted.tileSize) || emitted.tileSize <= 0) {
+  const output = guardProviderOutput(`Pattern '${spec.shape}'`, () => {
+    if ('resources' in emitted) {
+      throw createContractViolationError(`Pattern '${spec.shape}' output: provider cannot declare resources.`);
+    }
+    // 携带单个同名元数据字段的 iterable 仍是普通 motif
+    if (!('tileSize' in emitted && 'motif' in emitted)) {
+      if (!Number.isFinite(size) || size <= 0) {
+        throw createContractViolationError(
+          !Number.isFinite(size)
+            ? `Pattern '${spec.shape}' resolved to a non-finite number (${String(size)}) for tileSize.`
+            : `Pattern '${spec.shape}' resolved to an invalid tileSize (${String(size)}); it must be a finite number greater than 0.`,
+        );
+      }
+      return { size, motif: emitted };
+    }
+    const { tileSize, motif } = emitted;
+    if (!Number.isFinite(tileSize) || tileSize <= 0) {
       throw createContractViolationError(
-        `Pattern '${spec.shape}' emit returned an invalid tileSize (${String(emitted.tileSize)}); it must be a finite number greater than 0.`,
+        !Number.isFinite(tileSize)
+          ? `Pattern '${spec.shape}' emit returned a non-finite number (${String(tileSize)}) for tileSize.`
+          : `Pattern '${spec.shape}' emit returned an invalid tileSize (${String(tileSize)}); it must be a finite number greater than 0.`,
       );
     }
+    const roundedSize = round(tileSize);
+    if (!Number.isFinite(roundedSize) || roundedSize <= 0) {
+      throw createContractViolationError(
+        !Number.isFinite(roundedSize)
+          ? `Pattern '${spec.shape}' emit rounded tileSize to a non-finite number (${String(roundedSize)}).`
+          : `Pattern '${spec.shape}' emit rounded tileSize (${String(roundedSize)}) must be a finite number greater than 0.`,
+      );
+    }
+    return { size: roundedSize, motif };
+  });
 
-    tileSize = round(emitted.tileSize);
-  } else {
-    emittedMotif = emitted;
-  }
-
-  const motif = materializeScenePrimitives(`Pattern '${spec.shape}' motif`, emittedMotif, allowed);
-  const tile: CompiledPatternTile = { size: tileSize, motif };
+  const motif = materializeScenePrimitives(`Pattern '${spec.shape}' motif`, output.motif, allowed);
+  const tile: CompiledPatternTile = { size: output.size, motif };
   if (spec.background !== undefined) tile.background = spec.background;
   if (spec.rotation !== undefined) tile.rotation = spec.rotation;
 

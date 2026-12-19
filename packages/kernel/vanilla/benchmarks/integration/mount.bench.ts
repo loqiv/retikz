@@ -16,14 +16,15 @@ for (const spec of sceneCases)
       () => {
         const workload = spec.create();
         const container = document.body.appendChild(document.createElement('div'));
-        const output = { width: 800 };
+        const output = { width: 800, reconciler: { mode: 'incremental' as const } };
         let view: SceneView | undefined;
         const mount = () =>
           backend === 'svg'
             ? mountSceneView(container, workload.ir, output)
             : mountSceneView(container, workload.ir, {
                 renderer: 'canvas',
-                ...(spec.count === 100_000 ? largeCanvasViewport : output),
+                ...(spec.count === 100_000 ? largeCanvasViewport : { width: 800 }),
+                reconciler: { mode: 'incremental' },
                 canvas: { devicePixelRatio: 1 },
               });
         return {

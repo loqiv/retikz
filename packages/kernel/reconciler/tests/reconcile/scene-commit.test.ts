@@ -1,11 +1,117 @@
-import type { IRScene } from '@retikz/core';
+import type { IRScene, IRScope } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite } from '@retikz/core';
 import { expect, it, vi } from 'vitest';
 import { boolean, literal } from 'zod';
 
 import { ReconcilerMode, SceneReconciler } from '../../src';
 import type { SceneCommit } from '../../src';
+import { compileTestResult } from '../helpers/compilation';
 import { emptyFixtureLayout } from '../helpers/layout-fixture';
+
+it.each(['empty', 'nested', 'paintOnly', 'nonempty'])('分组交互策略设置、平移与撤销均可从补丁还原，%s', kind => {
+  const messages: Array<SceneCommit> = [];
+  const session = new SceneReconciler(
+    {},
+    {
+      mode: 'incremental',
+      target: {
+        prepare: message => {
+          messages.push(message);
+          return { commit: () => {}, rollback: () => {}, dispose: () => {} };
+        },
+      },
+    },
+  );
+  const group = { type: 'scope' as const, id: 'group', ...(kind === 'paintOnly' ? { paintOnly: true as const } : {}) };
+  const nested = kind === 'nested';
+  const source = (own: Omit<IRScope, 'children'>): IRScene => {
+    const child: IRScope = { ...own, children: kind === 'empty' ? [] : [{ type: 'node', id: 'box' }] };
+    return {
+      type: 'scene',
+      version: 1,
+      viewBox: { x: 0, y: 0, width: 100, height: 100 },
+      children: nested ? [{ type: 'scope', pointerEvents: 'none', paintOnly: true, children: [child] }] : [child],
+    };
+  };
+  const initial = session.mount(source(group));
+  const snapshot = messages[0];
+  if (snapshot.kind !== 'snapshot') throw new Error('missing initial snapshot');
+  const identity = snapshot.identities[nested ? 1 : 0].identity;
+  const readGroup = (scene: typeof initial.compilation.result.scene) => {
+    const root = scene.primitives[0];
+    return nested && root.type === 'group' ? root.children[0] : root;
+  };
+  let applied = readGroup(initial.compilation.result.scene);
+  const disabled = { ...group, pointerEvents: 'none' as const };
+  for (const input of [disabled, { ...disabled, transforms: [{ kind: 'translate' as const, x: 5, y: 0 }] }, group]) {
+    const next = session.update({
+      patched: [
+        { kind: 'update', target: { kind: 'scope', scopeId: session.getScopeId(nested ? [0, 0] : [0]) }, input },
+      ],
+    });
+    const message = messages.at(-1)!;
+    if (message.kind !== 'patch') throw Error('expected patch');
+    for (const patch of message.patches) {
+      if (patch.kind !== 'update' || patch.primitive.type !== 'group' || applied.type !== 'group')
+        throw Error('expected group update');
+      expect(patch.identity).toEqual(identity);
+      applied = { ...patch.primitive, children: applied.children };
+    }
+    expect(applied).toEqual(readGroup(next.compilation.result.scene));
+    expect(applied).toEqual(readGroup(compileTestResult(source(input)).scene));
+  }
+  session.dispose();
+});
+
+it.each([5, -5])('撤销层级 %i 后独立应用移动补丁得到正确同层顺序', zIndex => {
+  const messages: Array<SceneCommit> = [];
+  let reject = true;
+  const session = new SceneReconciler(
+    {},
+    {
+      mode: 'incremental',
+      target: {
+        prepare: message => {
+          if (message.kind === 'patch' && reject) throw new Error('reject patch');
+          messages.push(message);
+          return { commit: () => {}, rollback: () => {}, dispose: () => {} };
+        },
+      },
+    },
+  );
+  const a = { type: 'node' as const, id: 'a', style: { fill: 'red' } };
+  session.mount({
+    type: 'scene',
+    version: 1,
+    viewBox: { x: 0, y: 0, width: 100, height: 100 },
+    children: [
+      { ...a, zIndex },
+      { type: 'node', id: 'b', style: { fill: 'blue' } },
+    ],
+  });
+  const update = () =>
+    session.update({
+      patched: [{ kind: 'update', target: { kind: 'id', scopeId: session.getScopeId(), id: 'a' }, input: a }],
+    });
+  expect(update).toThrow();
+  reject = false;
+  const result = update();
+  const [initial, delta] = messages;
+  if (initial.kind !== 'snapshot' || delta.kind !== 'patch') throw Error('missing commit');
+  expect(delta.baseRevision).toBe(initial.revision);
+  const order = initial.identities.map((binding, i) => ({ ...binding, primitive: initial.scene.primitives[i] }));
+  for (const patch of delta.patches) {
+    if (patch.kind !== 'move') throw Error('expected move');
+    const index = order.findIndex(row => row.identity === patch.identity);
+    expect(index).toBeGreaterThanOrEqual(0);
+    const [moved] = order.splice(index, 1);
+    const before = patch.before === undefined ? order.length : order.findIndex(row => row.identity === patch.before);
+    expect(before).toBeGreaterThanOrEqual(0);
+    order.splice(before, 0, moved);
+  }
+  expect(order.map(row => row.primitive)).toEqual(result.compilation.result.scene.primitives);
+  session.dispose();
+});
 
 it('分组平移只提交自身属性，不重新发送组内图元', () => {
   const messages: Array<SceneCommit> = [];

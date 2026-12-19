@@ -36,6 +36,13 @@ type WeaveEditResult = {
   removedEntries: Array<WeaveEntry>;
 };
 
+/** 与初建保持一致，剥离 Scope 输入中可能通过结构类型带入的 children */
+const sanitizeWeaveOwnInput = (input: InputWeaveOwn): InputWeaveOwn => {
+  if (input.type !== 'scope' || !('children' in input)) return input;
+  const { children: _children, ...scopeOwn } = input as InputWeaveOwn & { children?: unknown };
+  return scopeOwn;
+};
+
 /** 编辑候选声明树与寻址索引，不负责依赖传播、Core 编译或事务提交 */
 export class WeaveEditor {
   constructor(
@@ -70,10 +77,17 @@ export class WeaveEditor {
           this.insertSubtree(input, parent, context, changes.insertedEntries),
         );
         const children = this.transaction.editStateAttribute(parent, 'children');
-        // 创建条目时先追加到容器尾部，此处移除临时尾段并按指定索引放入
-        children.splice(length, inserted.length);
-        children.splice(patch.index, 0, ...inserted);
-        changes.changedEntries.push(...inserted);
+        // 创建条目时先追加到容器尾部，此处移除临时尾段并按指定索引放入，避免超长数组展开传参
+        children.length = length;
+        if (patch.index === length) {
+          for (const entry of inserted) children.push(entry);
+        } else {
+          const tail = children.slice(patch.index);
+          children.length = patch.index;
+          for (const entry of inserted) children.push(entry);
+          for (const entry of tail) children.push(entry);
+        }
+        for (const entry of inserted) changes.changedEntries.push(entry);
         for (const entry of inserted) this.collectIndexChanges(entry, changes);
         if (parent.type === 'scope') changes.changedEntries.push(parent);
         break;
@@ -102,7 +116,7 @@ export class WeaveEditor {
             'Only a Composite accepts runtime input bindings',
           );
         const before = this.transaction.readState(entry).origin.own;
-        const after = patch.input;
+        const after = sanitizeWeaveOwnInput(patch.input);
         // ⚡保留新输入对象和候选事务；纯等值基础元素无需让未变输出重新进入调度
         if (canReuseEqual && entry.type !== 'composite' && isJsonStructurallyEqual(before, after)) {
           this.replaceEntryInput(entry, after);
@@ -127,7 +141,7 @@ export class WeaveEditor {
           namespaceChanged;
         // 名称或空间变化需分别收集替换前后的声明，供后续重建索引与失效订阅
         if (changes.indexesChanged) this.collectIndexChanges(entry, changes, namespaceChanged);
-        this.replaceEntryInput(entry, patch.input);
+        this.replaceEntryInput(entry, after);
         this.transaction
           .editStateAttribute(entry, 'pendingInputs')
           .push({ source: 'own', changes: new Set(['style', 'layout']) });
@@ -301,12 +315,12 @@ export class WeaveEditor {
     });
   }
 
-  /** 按判别类型替换权威输入，不保留被省略的旧覆盖 */
-  private replaceEntryInput(entry: WeaveEntry, input: InputWeaveOwn): void {
-    if (entry.type !== input.type)
+  /** 按判别类型替换权威输入，不保留被省略的旧覆盖；调用方须先经 sanitizeWeaveOwnInput 剥离 Scope.children */
+  private replaceEntryInput(entry: WeaveEntry, normalized: InputWeaveOwn): void {
+    if (entry.type !== normalized.type)
       throw new RetikzReconcilerError(RetikzReconcilerErrorCode.Contract, 'Weave input type does not match target');
     const state = this.transaction.editState(entry);
-    state.origin = { ...state.origin, own: input } as typeof state.origin;
+    state.origin = { ...state.origin, own: normalized } as typeof state.origin;
   }
 
   /** 创建子树并收集新增条目，初始 context 在正式编译遍历时解析更新 */

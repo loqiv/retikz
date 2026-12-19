@@ -10,11 +10,11 @@
 
 <ApiTable>
 
-| Member  | Type     | Default | Description                                                            |
-| ------- | -------- | ------- | ---------------------------------------------------------------------- |
-| `end`   | `number` | —       | Normalized end angle in degrees, at most one full turn after the start |
-| `mid`   | `number` | —       | Midpoint angle in degrees                                              |
-| `start` | `number` | —       | Normalized start angle in degrees                                      |
+| Member  | Type     | Default | Description                                                               |
+| ------- | -------- | ------- | ------------------------------------------------------------------------- |
+| `end`   | `number` | —       | Normalized end angle in degrees, satisfying `start <= end <= start + 360` |
+| `mid`   | `number` | —       | Midpoint angle in degrees                                                 |
+| `start` | `number` | —       | Normalized start angle in degrees                                         |
 
 </ApiTable>
 
@@ -46,7 +46,9 @@ export const DEG_TO_RAD = Math.PI / 180;
 export const RAD_TO_DEG = 180 / Math.PI;
 ```
 
-#### <ApiSourceLink label={"alignAngleSweep"} path={"packages/kernel/math/src/primitives/angle.ts"} startLine={41}>alignAngleSweep</ApiSourceLink>
+#### <ApiSourceLink label={"alignAngleSweep"} path={"packages/kernel/math/src/primitives/angle.ts"} startLine={58}>alignAngleSweep</ApiSourceLink>
+
+Preserves zero span when `start === end`; for nonzero multiples of 360°, returns `+360°` clockwise and `-360°` counterclockwise
 
 <DocTabs defaultValue="members">
 
@@ -54,12 +56,12 @@ export const RAD_TO_DEG = 180 / Math.PI;
 
 <ApiTable variant="parameters">
 
-| Category   | Name               | Type / signature                 | Description |
-| ---------- | ------------------ | -------------------------------- | ----------- |
-| Parameters | `start`            | `number`                         | —           |
-|            | `end`              | `number`                         | —           |
-|            | `counterClockwise` | `boolean`                        | —           |
-| Returns    | —                  | `{ start: number; end: number }` | —           |
+| Category   | Name               | Type / signature                 | Description                                                                 |
+| ---------- | ------------------ | -------------------------------- | --------------------------------------------------------------------------- |
+| Parameters | `start`            | `number`                         | Start angle in degrees                                                      |
+|            | `end`              | `number`                         | Original end angle in degrees                                               |
+|            | `counterClockwise` | `boolean`                        | Whether to sweep counterclockwise (decreasing angles) in screen coordinates |
+| Returns    | —                  | `{ start: number; end: number }` | Start and end angles aligned to the sweep direction                         |
 
 </ApiTable>
 
@@ -82,9 +84,9 @@ export declare const alignAngleSweep: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"normalizeAngleRange"} path={"packages/kernel/math/src/primitives/angle.ts"} startLine={34}>normalizeAngleRange</ApiSourceLink>
+#### <ApiSourceLink label={"normalizeAngleRange"} path={"packages/kernel/math/src/primitives/angle.ts"} startLine={44}>normalizeAngleRange</ApiSourceLink>
 
-Sweeps from start to end with increasing angles, clockwise in screen coordinates; an end below start wraps across 360 degrees.
+Sweeps clockwise (increasing angles) in screen coordinates from `startAngle` to `endAngle`, wrapping across 360° when `endAngle < startAngle`
 
 <DocTabs defaultValue="members">
 
@@ -92,11 +94,11 @@ Sweeps from start to end with increasing angles, clockwise in screen coordinates
 
 <ApiTable variant="parameters">
 
-| Category   | Name         | Type / signature | Description |
-| ---------- | ------------ | ---------------- | ----------- |
-| Parameters | `startAngle` | `number`         | —           |
-|            | `endAngle`   | `number`         | —           |
-| Returns    | —            | `AngleRange`     | —           |
+| Category   | Name         | Type / signature | Description                                |
+| ---------- | ------------ | ---------------- | ------------------------------------------ |
+| Parameters | `startAngle` | `number`         | Start angle in degrees                     |
+|            | `endAngle`   | `number`         | End angle in degrees                       |
+| Returns    | —            | `AngleRange`     | Normalized start, end, and midpoint angles |
 
 </ApiTable>
 
@@ -112,7 +114,7 @@ export declare const normalizeAngleRange: (startAngle: number, endAngle: number)
 
 </DocTabs>
 
-#### <ApiSourceLink label={"normalizeDegrees"} path={"packages/kernel/math/src/primitives/angle.ts"} startLine={18}>normalizeDegrees</ApiSourceLink>
+#### <ApiSourceLink label={"normalizeDegrees"} path={"packages/kernel/math/src/primitives/angle.ts"} startLine={22}>normalizeDegrees</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -120,10 +122,10 @@ export declare const normalizeAngleRange: (startAngle: number, endAngle: number)
 
 <ApiTable variant="parameters">
 
-| Category   | Name      | Type / signature | Description |
-| ---------- | --------- | ---------------- | ----------- |
-| Parameters | `degrees` | `number`         | —           |
-| Returns    | —         | `number`         | —           |
+| Category   | Name      | Type / signature | Description                    |
+| ---------- | --------- | ---------------- | ------------------------------ |
+| Parameters | `degrees` | `number`         | Input angle in degrees         |
+| Returns    | —         | `number`         | Equivalent angle in `[0, 360)` |
 
 </ApiTable>
 
@@ -133,33 +135,6 @@ export declare const normalizeAngleRange: (startAngle: number, endAngle: number)
 
 ```ts
 export declare const normalizeDegrees: (degrees: number) => number;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"normalizeSignedDegrees"} path={"packages/kernel/math/src/primitives/angle.ts"} startLine={24}>normalizeSignedDegrees</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable variant="parameters">
-
-| Category   | Name      | Type / signature | Description |
-| ---------- | --------- | ---------------- | ----------- |
-| Parameters | `degrees` | `number`         | —           |
-| Returns    | —         | `number`         | —           |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export declare const normalizeSignedDegrees: (degrees: number) => number;
 ```
 
 </DocTab>
@@ -176,14 +151,14 @@ export declare const normalizeSignedDegrees: (degrees: number) => number;
 
 <ApiTable>
 
-| Member              | Type       | Default | Description                                                                                      |
-| ------------------- | ---------- | ------- | ------------------------------------------------------------------------------------------------ |
-| `center`            | `Position` | —       | Center [x, y]                                                                                    |
-| `counterClockwise?` | `boolean`  | `false` | Whether to sweep counterclockwise; omitted or false means increasing angles, clockwise on screen |
-| `endAngle`          | `number`   | —       | End angle in degrees                                                                             |
-| `kind`              | `'arc'`    | —       | Discriminator literal                                                                            |
-| `radius`            | `number`   | —       | Radius in user units                                                                             |
-| `startAngle`        | `number`   | —       | Start angle in degrees; 0 points along +x and 90 along screen-down +y                            |
+| Member              | Type       | Default | Description                                                                                                     |
+| ------------------- | ---------- | ------- | --------------------------------------------------------------------------------------------------------------- |
+| `center`            | `Position` | —       | Center coordinate `[x, y]`                                                                                      |
+| `counterClockwise?` | `boolean`  | `false` | Whether to sweep counterclockwise in screen coordinates; `false` or omitted means clockwise (increasing angles) |
+| `endAngleDeg`       | `number`   | —       | End angle in degrees                                                                                            |
+| `kind`              | `'arc'`    | —       | Segment kind discriminator                                                                                      |
+| `radius`            | `number`   | —       | Arc radius in current drawing coordinate units                                                                  |
+| `startAngleDeg`     | `number`   | —       | Start angle in degrees (`0°` points along `+x` and `90°` along `+y` in screen coordinates)                      |
 
 </ApiTable>
 
@@ -196,8 +171,8 @@ export type ArcSegment = {
   kind: 'arc';
   center: Position;
   radius: number;
-  startAngle: number;
-  endAngle: number;
+  startAngleDeg: number;
+  endAngleDeg: number;
   counterClockwise?: boolean;
 };
 ```
@@ -214,10 +189,10 @@ export type ArcSegment = {
 
 <ApiTable>
 
-| Member | Type       | Default | Description                                   |
-| ------ | ---------- | ------- | --------------------------------------------- |
-| `kind` | `'move'`   | —       | Selects a move, line, arc, or close operation |
-| `to`   | `Position` | —       | Destination coordinate for a move or line     |
+| Member | Type       | Default | Description                                              |
+| ------ | ---------- | ------- | -------------------------------------------------------- |
+| `kind` | `'move'`   | —       | Moves to the target coordinate without drawing a segment |
+| `to`   | `Position` | —       | Target coordinate for the move                           |
 
 </ApiTable>
 
@@ -227,10 +202,10 @@ export type ArcSegment = {
 
 <ApiTable>
 
-| Member | Type       | Default | Description                                   |
-| ------ | ---------- | ------- | --------------------------------------------- |
-| `kind` | `'line'`   | —       | Selects a move, line, arc, or close operation |
-| `to`   | `Position` | —       | Destination coordinate for a move or line     |
+| Member | Type       | Default | Description                                                           |
+| ------ | ---------- | ------- | --------------------------------------------------------------------- |
+| `kind` | `'line'`   | —       | Draws a straight line from the current point to the target coordinate |
+| `to`   | `Position` | —       | Endpoint coordinate of the line                                       |
 
 </ApiTable>
 
@@ -240,14 +215,14 @@ export type ArcSegment = {
 
 <ApiTable>
 
-| Member              | Type       | Default | Description                                                         |
-| ------------------- | ---------- | ------- | ------------------------------------------------------------------- |
-| `center`            | `Position` | —       | Arc center                                                          |
-| `counterClockwise?` | `boolean`  | `false` | Whether to sweep counterclockwise; omitted or false means clockwise |
-| `endAngle`          | `number`   | —       | Arc end angle in degrees                                            |
-| `kind`              | `'arc'`    | —       | Selects a move, line, arc, or close operation                       |
-| `radius`            | `number`   | —       | Arc radius in coordinate units                                      |
-| `startAngle`        | `number`   | —       | Arc start angle in degrees; 0 points right                          |
+| Member              | Type       | Default | Description                                                                                 |
+| ------------------- | ---------- | ------- | ------------------------------------------------------------------------------------------- |
+| `center`            | `Position` | —       | Arc center                                                                                  |
+| `counterClockwise?` | `boolean`  | `false` | Whether to sweep counterclockwise in screen coordinates; `false` or omitted means clockwise |
+| `endAngleDeg`       | `number`   | —       | Arc end angle in degrees                                                                    |
+| `kind`              | `'arc'`    | —       | Draws a circular arc segment                                                                |
+| `radius`            | `number`   | —       | Arc radius in current drawing coordinate units                                              |
+| `startAngleDeg`     | `number`   | —       | Arc start angle in degrees (`0°` points along `+x`)                                         |
 
 </ApiTable>
 
@@ -257,9 +232,9 @@ export type ArcSegment = {
 
 <ApiTable>
 
-| Member | Type      | Default | Description                                   |
-| ------ | --------- | ------- | --------------------------------------------- |
-| `kind` | `'close'` | —       | Selects a move, line, arc, or close operation |
+| Member | Type      | Default | Description                        |
+| ------ | --------- | ------- | ---------------------------------- |
+| `kind` | `'close'` | —       | Closes the current contour subpath |
 
 </ApiTable>
 
@@ -281,8 +256,8 @@ export type ContourCommand =
       kind: 'arc';
       center: Position;
       radius: number;
-      startAngle: number;
-      endAngle: number;
+      startAngleDeg: number;
+      endAngleDeg: number;
       counterClockwise?: boolean;
     }
   | {
@@ -296,34 +271,34 @@ export type ContourCommand =
 
 #### <ApiSourceLink label={"ContourSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={36}>ContourSegment</ApiSourceLink>
 
-<DocTabs defaultValue="line">
-
-<DocTab value="line" label="Members · Line segment">
-
-<ApiTable>
-
-| Member | Type       | Default | Description           |
-| ------ | ---------- | ------- | --------------------- |
-| `from` | `Position` | —       | Start point [x, y]    |
-| `kind` | `'line'`   | —       | Discriminator literal |
-| `to`   | `Position` | —       | End point [x, y]      |
-
-</ApiTable>
-
-</DocTab>
+<DocTabs defaultValue="arc">
 
 <DocTab value="arc" label="Members · Arc segment">
 
 <ApiTable>
 
-| Member              | Type       | Default | Description                                                                                      |
-| ------------------- | ---------- | ------- | ------------------------------------------------------------------------------------------------ |
-| `center`            | `Position` | —       | Center [x, y]                                                                                    |
-| `counterClockwise?` | `boolean`  | `false` | Whether to sweep counterclockwise; omitted or false means increasing angles, clockwise on screen |
-| `endAngle`          | `number`   | —       | End angle in degrees                                                                             |
-| `kind`              | `'arc'`    | —       | Discriminator literal                                                                            |
-| `radius`            | `number`   | —       | Radius in user units                                                                             |
-| `startAngle`        | `number`   | —       | Start angle in degrees; 0 points along +x and 90 along screen-down +y                            |
+| Member              | Type       | Default | Description                                                                                                     |
+| ------------------- | ---------- | ------- | --------------------------------------------------------------------------------------------------------------- |
+| `center`            | `Position` | —       | Center coordinate `[x, y]`                                                                                      |
+| `counterClockwise?` | `boolean`  | `false` | Whether to sweep counterclockwise in screen coordinates; `false` or omitted means clockwise (increasing angles) |
+| `endAngleDeg`       | `number`   | —       | End angle in degrees                                                                                            |
+| `kind`              | `'arc'`    | —       | Segment kind discriminator                                                                                      |
+| `radius`            | `number`   | —       | Arc radius in current drawing coordinate units                                                                  |
+| `startAngleDeg`     | `number`   | —       | Start angle in degrees (`0°` points along `+x` and `90°` along `+y` in screen coordinates)                      |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="line" label="Members · Line segment">
+
+<ApiTable>
+
+| Member | Type       | Default | Description |
+| ------ | ---------- | ------- | ----------- |
+| `from` | `Position` | —       | Start point |
+| `kind` | `'line'`   | —       | Curve kind  |
+| `to`   | `Position` | —       | End point   |
 
 </ApiTable>
 
@@ -341,24 +316,22 @@ export type ContourSegment = LineCurveSegment | ArcSegment;
 
 #### <ApiSourceLink label={"FilletSolution"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={75}>FilletSolution</ApiSourceLink>
 
-The incoming segment ends at tangentInPoint and the outgoing segment starts at tangentOutPoint. The center, radius, and endpoint angles describe the connecting arc. clampedToZero means the radius was clamped to zero and the corner remains sharp.
-
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Members">
 
 <ApiTable>
 
-| Member             | Type       | Default | Description                                                          |
-| ------------------ | ---------- | ------- | -------------------------------------------------------------------- |
-| `center`           | `Position` | —       | Fillet center                                                        |
-| `clampedToZero`    | `boolean`  | —       | Whether the radius was clamped to zero, preserving the sharp corner  |
-| `counterClockwise` | `boolean`  | —       | Whether the fillet arc sweeps counterclockwise                       |
-| `endAngle`         | `number`   | —       | Fillet end angle in degrees, from the center toward tangentOutPoint  |
-| `radius`           | `number`   | —       | Fillet radius                                                        |
-| `startAngle`       | `number`   | —       | Fillet start angle in degrees, from the center toward tangentInPoint |
-| `tangentInPoint`   | `Position` | —       | Incoming tangent point and new incoming-segment endpoint             |
-| `tangentOutPoint`  | `Position` | —       | Outgoing tangent point and new outgoing-segment start point          |
+| Member             | Type       | Default | Description                                                                                  |
+| ------------------ | ---------- | ------- | -------------------------------------------------------------------------------------------- |
+| `center`           | `Position` | —       | Center coordinate of the fillet arc                                                          |
+| `counterClockwise` | `boolean`  | —       | Whether the fillet arc sweeps counterclockwise in screen coordinates                         |
+| `endAngleDeg`      | `number`   | —       | End angle of the fillet arc in degrees (from `center` toward `tangentOutPoint`)              |
+| `isClampedToZero`  | `boolean`  | —       | When `true`, insufficient space prevents filleting and the seam remains a sharp corner       |
+| `radius`           | `number`   | —       | Effective fillet radius (may be smaller than requested when adjacent segments are too short) |
+| `startAngleDeg`    | `number`   | —       | Start angle of the fillet arc in degrees (from `center` toward `tangentInPoint`)             |
+| `tangentInPoint`   | `Position` | —       | Incoming tangent point (new endpoint of the trimmed incoming segment)                        |
+| `tangentOutPoint`  | `Position` | —       | Outgoing tangent point (new start point of the trimmed outgoing segment)                     |
 
 </ApiTable>
 
@@ -372,10 +345,10 @@ export type FilletSolution = {
   tangentOutPoint: Position;
   center: Position;
   radius: number;
-  startAngle: number;
-  endAngle: number;
+  startAngleDeg: number;
+  endAngleDeg: number;
   counterClockwise: boolean;
-  clampedToZero: boolean;
+  isClampedToZero: boolean;
 };
 ```
 
@@ -383,9 +356,9 @@ export type FilletSolution = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"buildContourCommands"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={540}>buildContourCommands</ApiSourceLink>
+#### <ApiSourceLink label={"buildContourCommands"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={548}>buildContourCommands</ApiSourceLink>
 
-An empty fillet list preserves the original contour. A nonempty list must match the same segment sequence and closed flag; segments are trimmed and tangent arcs inserted. Zero-radius seams remain sharp. No closing command is emitted when closed is false.
+Emits the original contour when `fillets` is empty; otherwise `fillets` must match the same `segments` and `closed` flag (from `solveContourFillets`), trimming segments and inserting arcs at unclamped seams
 
 <DocTabs defaultValue="members">
 
@@ -393,12 +366,12 @@ An empty fillet list preserves the original contour. A nonempty list must match 
 
 <ApiTable variant="parameters">
 
-| Category   | Name       | Type / signature        | Description |
-| ---------- | ---------- | ----------------------- | ----------- |
-| Parameters | `segments` | `Array<ContourSegment>` | —           |
-|            | `fillets?` | `Array<FilletSolution>` | —           |
-|            | `closed?`  | `boolean`               | —           |
-| Returns    | —          | `Array<ContourCommand>` | —           |
+| Category   | Name       | Type / signature        | Description                                                                   |
+| ---------- | ---------- | ----------------------- | ----------------------------------------------------------------------------- |
+| Parameters | `segments` | `Array<ContourSegment>` | Sequence of contour segments                                                  |
+|            | `fillets?` | `Array<FilletSolution>` | List of fillet solutions per seam, defaulting to `[]`                         |
+|            | `closed?`  | `boolean`               | Whether to append a `close` command at the end, defaulting to `true`          |
+| Returns    | —          | `Array<ContourCommand>` | Sequence of contour path commands, or an empty array when `segments` is empty |
 
 </ApiTable>
 
@@ -418,9 +391,9 @@ export declare const buildContourCommands: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intersectContourRay"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={599}>intersectContourRay</ApiSourceLink>
+#### <ApiSourceLink label={"intersectContourRay"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={607}>intersectContourRay</ApiSourceLink>
 
-The explicit ray origin need not be the contour center; direction is toward minus rayOrigin. Tests trimmed lines, original arcs, and fillet arcs, selecting the smallest positive ray parameter. An empty fillet list queries the original contour; a nonempty list must match the segments. Returns undefined when no hit exists.
+The ray direction is `toward - rayOrigin`; intersects the original contour when `fillets` is empty, or the trimmed segments and fillet arcs otherwise, returning the nearest forward hit
 
 <DocTabs defaultValue="members">
 
@@ -428,13 +401,13 @@ The explicit ray origin need not be the contour center; direction is toward minu
 
 <ApiTable variant="parameters">
 
-| Category   | Name        | Type / signature        | Description |
-| ---------- | ----------- | ----------------------- | ----------- |
-| Parameters | `segments`  | `Array<ContourSegment>` | —           |
-|            | `rayOrigin` | `Position`              | —           |
-|            | `toward`    | `Position`              | —           |
-|            | `fillets?`  | `Array<FilletSolution>` | —           |
-| Returns    | —           | `Position \| undefined` | —           |
+| Category   | Name        | Type / signature        | Description                                                                                                 |
+| ---------- | ----------- | ----------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Parameters | `segments`  | `Array<ContourSegment>` | Sequence of contour segments                                                                                |
+|            | `rayOrigin` | `Position`              | Ray origin coordinate                                                                                       |
+|            | `toward`    | `Position`              | Target coordinate the ray points toward (returns `undefined` if coincident with `rayOrigin`)                |
+|            | `fillets?`  | `Array<FilletSolution>` | Fillet solutions paired with `segments`, defaulting to `[]`                                                 |
+| Returns    | —           | `Position \| undefined` | Nearest forward intersection coordinate, or `undefined` when there is no hit or the direction is degenerate |
 
 </ApiTable>
 
@@ -455,9 +428,9 @@ export declare const intersectContourRay: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"solveContourFillets"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={506}>solveContourFillets</ApiSourceLink>
+#### <ApiSourceLink label={"solveContourFillets"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={511}>solveContourFillets</ApiSourceLink>
 
-An omitted or nonpositive radius returns an empty list. Arc-to-arc seams requiring a fillet return undefined. closed defaults to true and includes the wraparound seam. For an open contour, only internal seams are rounded; a final clampedToZero placeholder preserves one result per segment so construction and intersection can skip the absent wraparound seam.
+Returns one entry per seam where index `i` connects the end of segment `i` to the start of the next segment. Automatically clamps radii when adjacent segments are too short (setting `isClampedToZero: true` to preserve sharp corners). When `closed` is `false`, appends an `isClampedToZero: true` placeholder so the length always equals `segments.length` for direct use with `buildContourCommands` and `intersectContourRay`
 
 <DocTabs defaultValue="members">
 
@@ -465,14 +438,29 @@ An omitted or nonpositive radius returns an empty list. Arc-to-arc seams requiri
 
 <ApiTable variant="parameters">
 
-| Category   | Name            | Type / signature                     | Description |
-| ---------- | --------------- | ------------------------------------ | ----------- |
-| Parameters | `segments`      | `Array<ContourSegment>`              | —           |
-|            | `cornerRadius?` | `number`                             | —           |
-|            | `closed?`       | `boolean`                            | —           |
-| Returns    | —               | `Array<FilletSolution> \| undefined` | —           |
+| Category   | Name            | Type / signature                     | Description                                                                                                            |
+| ---------- | --------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Parameters | `segments`      | `Array<ContourSegment>`              | Contiguous sequence of contour segments                                                                                |
+|            | `cornerRadius?` | `number`                             | Desired corner radius; returns an empty array when omitted, `<= 0`, or fewer than 2 segments exist                     |
+|            | `closed?`       | `boolean`                            | Whether the contour is closed (including the wraparound seam from the last to the first segment), defaulting to `true` |
+| Returns    | —               | `Array<FilletSolution> \| undefined` | List of fillet solutions per seam, or `undefined` when an arc-to-arc seam requires filleting                           |
 
 </ApiTable>
+
+**Usage**
+
+```ts
+import { buildContourCommands, solveContourFillets, verticesToSegments } from '@retikz/math';
+
+const segments = verticesToSegments([
+  [0, 0],
+  [100, 0],
+  [100, 60],
+  [0, 60],
+]);
+const fillets = solveContourFillets(segments, 8) ?? [];
+const commands = buildContourCommands(segments, fillets);
+```
 
 </DocTab>
 
@@ -490,9 +478,9 @@ export declare const solveContourFillets: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"rectOutline"} path={"packages/kernel/math/src/primitives/rectangle.ts"} startLine={10}>rectOutline</ApiSourceLink>
+#### <ApiSourceLink label={"rectOutline"} path={"packages/kernel/math/src/primitives/rectangle.ts"} startLine={12}>rectOutline</ApiSourceLink>
 
-Accepts either corner order and derives the minimum and maximum coordinates. Sharp corners use three line commands plus close from the top-left corner. Rounded corners use four lines and four quarter-arcs plus close, starting at (x0+r, y0). The radius is clamped to half the shorter side. Angles follow screen coordinates: 0=right, 90=down, 180=left, 270=up.
+Accepts `from` and `to` in either order and normalizes them to top-left and bottom-right. Emits sharp corners when `cornerRadius` is omitted or `<= 0`; otherwise clamps the radius to `min(width, height) / 2` and joins the four edges with four 90° arcs (`0°` along `+x`, `90°` along `+y` in screen coordinates)
 
 <DocTabs defaultValue="members">
 
@@ -500,12 +488,12 @@ Accepts either corner order and derives the minimum and maximum coordinates. Sha
 
 <ApiTable variant="parameters">
 
-| Category   | Name            | Type / signature        | Description |
-| ---------- | --------------- | ----------------------- | ----------- |
-| Parameters | `from`          | `Position`              | —           |
-|            | `to`            | `Position`              | —           |
-|            | `cornerRadius?` | `number`                | —           |
-| Returns    | —               | `Array<ContourCommand>` | —           |
+| Category   | Name            | Type / signature        | Description                                                               |
+| ---------- | --------------- | ----------------------- | ------------------------------------------------------------------------- |
+| Parameters | `from`          | `Position`              | First opposite corner                                                     |
+|            | `to`            | `Position`              | Second opposite corner                                                    |
+|            | `cornerRadius?` | `number`                | Optional corner radius; produces a sharp rectangle when omitted or `<= 0` |
+| Returns    | —               | `Array<ContourCommand>` | Closed clockwise sequence of `ContourCommand` items                       |
 
 </ApiTable>
 
@@ -521,9 +509,9 @@ export declare const rectOutline: (from: Position, to: Position, cornerRadius?: 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"verticesToSegments"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={487}>verticesToSegments</ApiSourceLink>
+#### <ApiSourceLink label={"verticesToSegments"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={492}>verticesToSegments</ApiSourceLink>
 
-An empty array returns an empty array; one vertex creates a self-loop, and two vertices create opposite segments. Input winding and repeated vertices are preserved. Segment endpoints reuse the input coordinates without modifying or copying them
+Returns an empty array for empty input, a self-loop for one vertex, and two opposite segments for two vertices. Preserves input winding and duplicate vertices while reusing input point references directly
 
 <DocTabs defaultValue="members">
 
@@ -531,10 +519,10 @@ An empty array returns an empty array; one vertex creates a self-loop, and two v
 
 <ApiTable variant="parameters">
 
-| Category   | Name       | Type / signature          | Description |
-| ---------- | ---------- | ------------------------- | ----------- |
-| Parameters | `vertices` | `Array<Position>`         | —           |
-| Returns    | —          | `Array<LineCurveSegment>` | —           |
+| Category   | Name       | Type / signature          | Description                                  |
+| ---------- | ---------- | ------------------------- | -------------------------------------------- |
+| Parameters | `vertices` | `Array<Position>`         | Vertices ordered along the boundary          |
+| Returns    | —          | `Array<LineCurveSegment>` | Head-to-tail array of directed line segments |
 
 </ApiTable>
 
@@ -552,13 +540,15 @@ export declare const verticesToSegments: (vertices: Array<Position>) => Array<Li
 
 ## Coordinate transforms
 
-#### <ApiSourceLink label={"AffineMatrix"} path={"packages/kernel/math/src/transforms/affine.ts"} startLine={4}>AffineMatrix</ApiSourceLink>
+#### <ApiSourceLink label={"AffineMatrix"} path={"packages/kernel/math/src/transforms/affine.ts"} startLine={8}>AffineMatrix</ApiSourceLink>
+
+Maps a point `(x, y)` to `(a*x + c*y + e, b*x + d*y + f)`
 
 ```ts
 export type AffineMatrix = readonly [number, number, number, number, number, number];
 ```
 
-#### <ApiSourceLink label={"applyAffine"} path={"packages/kernel/math/src/transforms/affine.ts"} startLine={29}>applyAffine</ApiSourceLink>
+#### <ApiSourceLink label={"applyAffine"} path={"packages/kernel/math/src/transforms/affine.ts"} startLine={35}>applyAffine</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -566,11 +556,11 @@ export type AffineMatrix = readonly [number, number, number, number, number, num
 
 <ApiTable variant="parameters">
 
-| Category   | Name     | Type / signature | Description                               |
-| ---------- | -------- | ---------------- | ----------------------------------------- |
-| Parameters | `matrix` | `AffineMatrix`   | Two-dimensional affine matrix to evaluate |
-|            | `point`  | `Position`       | Two-dimensional point to transform        |
-| Returns    | —        | `Position`       | —                                         |
+| Category   | Name     | Type / signature | Description           |
+| ---------- | -------- | ---------------- | --------------------- |
+| Parameters | `matrix` | `AffineMatrix`   | 2D affine matrix      |
+|            | `point`  | `Position`       | 2D point to transform |
+| Returns    | —        | `Position`       | Transformed 2D point  |
 
 </ApiTable>
 
@@ -586,7 +576,9 @@ export declare const applyAffine: (matrix: AffineMatrix, point: Position) => Pos
 
 </DocTabs>
 
-#### <ApiSourceLink label={"getAffineSimilarityScale"} path={"packages/kernel/math/src/transforms/affine.ts"} startLine={47}>getAffineSimilarityScale</ApiSourceLink>
+#### <ApiSourceLink label={"getAffineSimilarityScale"} path={"packages/kernel/math/src/transforms/affine.ts"} startLine={56}>getAffineSimilarityScale</ApiSourceLink>
+
+Returns the positive scale factor only when the matrix represents a similarity transform (composed of uniform scale, rotation, translation, or reflection without non-uniform scale or shear); otherwise returns `undefined`
 
 <DocTabs defaultValue="members">
 
@@ -594,10 +586,10 @@ export declare const applyAffine: (matrix: AffineMatrix, point: Position) => Pos
 
 <ApiTable variant="parameters">
 
-| Category   | Name     | Type / signature      | Description                               |
-| ---------- | -------- | --------------------- | ----------------------------------------- |
-| Parameters | `matrix` | `AffineMatrix`        | Two-dimensional affine matrix to evaluate |
-| Returns    | —        | `number \| undefined` | —                                         |
+| Category   | Name     | Type / signature      | Description                                                                  |
+| ---------- | -------- | --------------------- | ---------------------------------------------------------------------------- |
+| Parameters | `matrix` | `AffineMatrix`        | 2D affine matrix                                                             |
+| Returns    | —        | `number \| undefined` | Uniform scale factor, or `undefined` for non-similarity or singular matrices |
 
 </ApiTable>
 
@@ -613,7 +605,7 @@ export declare const getAffineSimilarityScale: (matrix: AffineMatrix) => number 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"isFiniteNonSingularAffine"} path={"packages/kernel/math/src/transforms/affine.ts"} startLine={38}>isFiniteNonSingularAffine</ApiSourceLink>
+#### <ApiSourceLink label={"isFiniteNonSingularAffine"} path={"packages/kernel/math/src/transforms/affine.ts"} startLine={45}>isFiniteNonSingularAffine</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -621,10 +613,10 @@ export declare const getAffineSimilarityScale: (matrix: AffineMatrix) => number 
 
 <ApiTable variant="parameters">
 
-| Category   | Name     | Type / signature | Description                               |
-| ---------- | -------- | ---------------- | ----------------------------------------- |
-| Parameters | `matrix` | `AffineMatrix`   | Two-dimensional affine matrix to evaluate |
-| Returns    | —        | `boolean`        | —                                         |
+| Category   | Name     | Type / signature | Description                                               |
+| ---------- | -------- | ---------------- | --------------------------------------------------------- |
+| Parameters | `matrix` | `AffineMatrix`   | 2D affine matrix                                          |
+| Returns    | —        | `boolean`        | Returns `true` when the matrix is finite and non-singular |
 
 </ApiTable>
 
@@ -640,9 +632,9 @@ export declare const isFiniteNonSingularAffine: (matrix: AffineMatrix) => boolea
 
 </DocTabs>
 
-#### <ApiSourceLink label={"localToWorld"} path={"packages/kernel/math/src/transforms/coordinate.ts"} startLine={21}>localToWorld</ApiSourceLink>
+#### <ApiSourceLink label={"localToWorld"} path={"packages/kernel/math/src/transforms/coordinate.ts"} startLine={23}>localToWorld</ApiSourceLink>
 
-With `rotate = 0` or omitted, reduces to translation; otherwise rotates about the center before translating.
+Translates only when `rotate` is 0 or omitted; otherwise rotates around the origin before translating to the shape center
 
 <DocTabs defaultValue="members">
 
@@ -650,11 +642,11 @@ With `rotate = 0` or omitted, reduces to translation; otherwise rotates about th
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature | Description                                    |
-| ---------- | ------- | ---------------- | ---------------------------------------------- |
-| Parameters | `shape` | `CenteredShape`  | Shape center and optional rotation in radians  |
-|            | `local` | `Position`       | Local coordinates relative to the shape center |
-| Returns    | —       | `Position`       | —                                              |
+| Category   | Name    | Type / signature | Description                                   |
+| ---------- | ------- | ---------------- | --------------------------------------------- |
+| Parameters | `shape` | `CenteredShape`  | Shape center and optional rotation in radians |
+|            | `local` | `Position`       | Shape-local coordinate                        |
+| Returns    | —       | `Position`       | Corresponding world coordinate                |
 
 </ApiTable>
 
@@ -670,9 +662,9 @@ export declare const localToWorld: (shape: CenteredShape, local: Position) => Po
 
 </DocTabs>
 
-#### <ApiSourceLink label={"multiplyAffine"} path={"packages/kernel/math/src/transforms/affine.ts"} startLine={15}>multiplyAffine</ApiSourceLink>
+#### <ApiSourceLink label={"multiplyAffine"} path={"packages/kernel/math/src/transforms/affine.ts"} startLine={20}>multiplyAffine</ApiSourceLink>
 
-Returns `outer × inner`: apply `inner` to a point first, then `outer`.
+Returns `outer × inner`, equivalent to applying `inner` first and then `outer`
 
 <DocTabs defaultValue="members">
 
@@ -680,11 +672,11 @@ Returns `outer × inner`: apply `inner` to a point first, then `outer`.
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature | Description                 |
-| ---------- | ------- | ---------------- | --------------------------- |
-| Parameters | `outer` | `AffineMatrix`   | Outer matrix applied second |
-|            | `inner` | `AffineMatrix`   | Inner matrix applied first  |
-| Returns    | —       | `AffineMatrix`   | —                           |
+| Category   | Name    | Type / signature | Description                  |
+| ---------- | ------- | ---------------- | ---------------------------- |
+| Parameters | `outer` | `AffineMatrix`   | Outer matrix applied second  |
+|            | `inner` | `AffineMatrix`   | Inner matrix applied first   |
+| Returns    | —       | `AffineMatrix`   | Newly composed affine matrix |
 
 </ApiTable>
 
@@ -700,9 +692,7 @@ export declare const multiplyAffine: (outer: AffineMatrix, inner: AffineMatrix) 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"worldToLocal"} path={"packages/kernel/math/src/transforms/coordinate.ts"} startLine={37}>worldToLocal</ApiSourceLink>
-
-Returns local coordinates relative to the shape center and rotation.
+#### <ApiSourceLink label={"worldToLocal"} path={"packages/kernel/math/src/transforms/coordinate.ts"} startLine={39}>worldToLocal</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -710,11 +700,11 @@ Returns local coordinates relative to the shape center and rotation.
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature | Description                                   |
-| ---------- | ------- | ---------------- | --------------------------------------------- |
-| Parameters | `shape` | `CenteredShape`  | Shape center and optional rotation in radians |
-|            | `world` | `Position`       | World coordinates to transform                |
-| Returns    | —       | `Position`       | —                                             |
+| Category   | Name    | Type / signature | Description                                                 |
+| ---------- | ------- | ---------------- | ----------------------------------------------------------- |
+| Parameters | `shape` | `CenteredShape`  | Shape center and optional rotation in radians               |
+|            | `world` | `Position`       | World coordinates to transform                              |
+| Returns    | —       | `Position`       | Local coordinates relative to the shape center and rotation |
 
 </ApiTable>
 
@@ -742,9 +732,9 @@ export declare const worldToLocal: (shape: CenteredShape, world: Position) => Po
 
 | Member          | Type       | Default | Description            |
 | --------------- | ---------- | ------- | ---------------------- |
-| `center`        | `Position` | —       | Circle center          |
+| `center`        | `Position` | —       | Center coordinate      |
 | `endAngleDeg`   | `number`   | —       | End angle in degrees   |
-| `radius`        | `number`   | —       | Radius                 |
+| `radius`        | `number`   | —       | Arc radius             |
 | `startAngleDeg` | `number`   | —       | Start angle in degrees |
 
 </ApiTable>
@@ -759,40 +749,6 @@ export type InputArcBoundingCandidates = {
   radius: number;
   startAngleDeg: number;
   endAngleDeg: number;
-};
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"InputArcSweepAngle"} path={"packages/kernel/math/src/primitives/arc.ts"} startLine={17}>InputArcSweepAngle</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable>
-
-| Member          | Type     | Default | Description                |
-| --------------- | -------- | ------- | -------------------------- |
-| `angleDeg`      | `number` | —       | Angle to test in degrees   |
-| `endAngleDeg`   | `number` | —       | End angle in degrees       |
-| `startAngleDeg` | `number` | —       | Start angle in degrees     |
-| `toleranceDeg?` | `number` | `1e-7`  | Angle tolerance in degrees |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type InputArcSweepAngle = {
-  startAngleDeg: number;
-  endAngleDeg: number;
-  angleDeg: number;
-  toleranceDeg?: number;
 };
 ```
 
@@ -838,13 +794,13 @@ export type Circle = {
 
 <ApiTable>
 
-| Member    | Type     | Default | Description                                                                   |
-| --------- | -------- | ------- | ----------------------------------------------------------------------------- |
-| `rotate?` | `number` | `0`     | Optional radians of rotation about the center; 0 or omitted means no rotation |
-| `rx`      | `number` | —       | Semi-axis length along local +x                                               |
-| `ry`      | `number` | —       | Semi-axis length along local +y                                               |
-| `x`       | `number` | —       | Center x coordinate                                                           |
-| `y`       | `number` | —       | Center y coordinate                                                           |
+| Member    | Type     | Default | Description                           |
+| --------- | -------- | ------- | ------------------------------------- |
+| `rotate?` | `number` | `0`     | Rotation around the center in radians |
+| `rx`      | `number` | —       | Semi-axis length along local +x       |
+| `ry`      | `number` | —       | Semi-axis length along local +y       |
+| `x`       | `number` | —       | Center x coordinate                   |
+| `y`       | `number` | —       | Center y coordinate                   |
 
 </ApiTable>
 
@@ -863,7 +819,7 @@ export type Ellipse = CenteredShape & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputEllipseArcAnglePoint"} path={"packages/kernel/math/src/primitives/arc.ts"} startLine={31}>InputEllipseArcAnglePoint</ApiSourceLink>
+#### <ApiSourceLink label={"InputEllipseArcAnglePoint"} path={"packages/kernel/math/src/primitives/arc.ts"} startLine={32}>InputEllipseArcAnglePoint</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -871,12 +827,12 @@ export type Ellipse = CenteredShape & {
 
 <ApiTable>
 
-| Member     | Type       | Default | Description                |
-| ---------- | ---------- | ------- | -------------------------- |
-| `angleDeg` | `number`   | —       | Parameter angle in degrees |
-| `center`   | `Position` | —       | Ellipse center             |
-| `radiusX`  | `number`   | —       | Half-axis on the x axis    |
-| `radiusY`  | `number`   | —       | Half-axis on the y axis    |
+| Member     | Type       | Default | Description                       |
+| ---------- | ---------- | ------- | --------------------------------- |
+| `angleDeg` | `number`   | —       | Parameter angle in degrees        |
+| `center`   | `Position` | —       | Ellipse center coordinate         |
+| `radiusX`  | `number`   | —       | Semi-axis length along the x axis |
+| `radiusY`  | `number`   | —       | Semi-axis length along the y axis |
 
 </ApiTable>
 
@@ -897,7 +853,7 @@ export type InputEllipseArcAnglePoint = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputEllipseArcBoundingCandidates"} path={"packages/kernel/math/src/primitives/arc.ts"} startLine={43}>InputEllipseArcBoundingCandidates</ApiSourceLink>
+#### <ApiSourceLink label={"InputEllipseArcBoundingCandidates"} path={"packages/kernel/math/src/primitives/arc.ts"} startLine={44}>InputEllipseArcBoundingCandidates</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -905,13 +861,13 @@ export type InputEllipseArcAnglePoint = {
 
 <ApiTable>
 
-| Member          | Type       | Default | Description                      |
-| --------------- | ---------- | ------- | -------------------------------- |
-| `center`        | `Position` | —       | Ellipse center                   |
-| `endAngleDeg`   | `number`   | —       | End parameter angle in degrees   |
-| `radiusX`       | `number`   | —       | Half-axis on the x axis          |
-| `radiusY`       | `number`   | —       | Half-axis on the y axis          |
-| `startAngleDeg` | `number`   | —       | Start parameter angle in degrees |
+| Member          | Type       | Default | Description                       |
+| --------------- | ---------- | ------- | --------------------------------- |
+| `center`        | `Position` | —       | Ellipse center coordinate         |
+| `endAngleDeg`   | `number`   | —       | End parameter angle in degrees    |
+| `radiusX`       | `number`   | —       | Semi-axis length along the x axis |
+| `radiusY`       | `number`   | —       | Semi-axis length along the y axis |
+| `startAngleDeg` | `number`   | —       | Start parameter angle in degrees  |
 
 </ApiTable>
 
@@ -936,7 +892,7 @@ export type InputEllipseArcBoundingCandidates = Omit<InputEllipseArcAnglePoint, 
 export type EllipseCircumscribeMode = 'proportional' | 'equal';
 ```
 
-#### <ApiSourceLink label={"circle"} path={"packages/kernel/math/src/algorithms/circle.ts"} startLine={73}>circle</ApiSourceLink>
+#### <ApiSourceLink label={"circle"} path={"packages/kernel/math/src/algorithms/circle.ts"} startLine={72}>circle</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -944,9 +900,9 @@ export type EllipseCircumscribeMode = 'proportional' | 'equal';
 
 <ApiTable variant="methods">
 
-| Member             | Signature                                                      | Description                                                                                                                                                                                                          |
-| ------------------ | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `minimalEnclosing` | `(points: Array<Vector2>, epsilon?: number) => Circle \| null` | Smallest enclosing circle of a point set (iterative Welzl algorithm)<br />Smallest circle enclosing the input points; returns null for empty input. epsilon defaults to DEFAULT_EPSILON for point containment checks |
+| Member             | Signature                                                      | Description                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `minimalEnclosing` | `(points: Array<Vector2>, epsilon?: number) => Circle \| null` | Computes the minimum enclosing circle of a 2D point set (iterative Welzl algorithm)<br />`points`: 2D point set to enclose; neither the input array nor its order is mutated<br />`epsilon?`: Floating-point tolerance for point-in-circle checks, defaulting to `DEFAULT_EPSILON`<br />Returns: Minimum enclosing circle, or `null` when the input is empty |
 
 </ApiTable>
 
@@ -970,13 +926,13 @@ export declare const circle: { minimalEnclosing: (points: Array<Vector2>, epsilo
 
 <ApiTable variant="methods">
 
-| Member                  | Signature                                                                           | Description                                                                                                                                                                                                                                                                                                                                                     |
-| ----------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `boundaryPoint`         | `(e: Ellipse, toward: Vector2) => Vector2`                                          | Intersects an ellipse with a ray from its center toward a target<br />Returns the center for a degenerate ellipse, avoiding division by zero half-axes                                                                                                                                                                                                          |
-| `center`                | `(e: Ellipse) => Vector2`                                                           | Returns the ellipse center as a new coordinate tuple                                                                                                                                                                                                                                                                                                            |
-| `circumscribedHalfAxes` | `(innerHalfAxes: BoundsHalfAxes, mode?: EllipseCircumscribeMode) => BoundsHalfAxes` | Computes ellipse half-axes enclosing an inner box<br />`proportional` preserves the inner box aspect ratio; `equal` encloses the box in a circle<br />`innerHalfAxes`: Half-width and half-height of the box to enclose<br />`mode?`: Semiaxis strategy; defaults to 'proportional'<br />Returns: A new object containing the semiaxes of the enclosing ellipse |
-| `contains`              | `(e: Ellipse, p: Vector2) => boolean`                                               | Tests whether a point is inside an ellipse, including its boundary                                                                                                                                                                                                                                                                                              |
-| `inscribedInBox`        | `(box: CenteredBox) => Ellipse`                                                     | Ellipse inscribed in a rectangular box                                                                                                                                                                                                                                                                                                                          |
+| Member                  | Signature                                                                           | Description                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `boundaryPoint`         | `(e: Ellipse, toward: Vector2) => Vector2`                                          | Computes the intersection between an ellipse boundary and a ray from its center toward a target point<br />Returns the ellipse center when the ellipse is degenerate (zero semi-axis) or the target coincides with the center<br />`e`: Ellipse definition<br />`toward`: Target point the ray is directed toward<br />Returns: Intersection coordinate on the ellipse boundary |
+| `center`                | `(e: Ellipse) => Vector2`                                                           | Returns the ellipse center as a new coordinate tuple                                                                                                                                                                                                                                                                                                                            |
+| `circumscribedHalfAxes` | `(innerHalfAxes: BoundsHalfAxes, mode?: EllipseCircumscribeMode) => BoundsHalfAxes` | Computes ellipse half-axes enclosing an inner box<br />`proportional` preserves the inner box aspect ratio; `equal` encloses the box in a circle<br />`innerHalfAxes`: Half-width and half-height of the box to enclose<br />`mode?`: Semiaxis strategy; defaults to 'proportional'<br />Returns: A new object containing the semiaxes of the enclosing ellipse                 |
+| `contains`              | `(e: Ellipse, p: Vector2) => boolean`                                               | Tests whether a point is inside an ellipse, including its boundary                                                                                                                                                                                                                                                                                                              |
+| `inscribedInBox`        | `(box: CenteredBox) => Ellipse`                                                     | Ellipse inscribed in a rectangular box                                                                                                                                                                                                                                                                                                                                          |
 
 </ApiTable>
 
@@ -1006,9 +962,9 @@ export declare const ellipse: {
 
 <ApiTable variant="methods">
 
-| Member          | Signature                                           | Description                                                                                                                                                                                                         |
-| --------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `containsPoint` | `(vertices: Array<Vector2>, p: Vector2) => boolean` | Tests containment in a simple polygon using ray-casting parity; accepts ordered vertices of either winding and concavity<br />Boundary-point results are unspecified; callers must choose their own boundary policy |
+| Member          | Signature                                           | Description                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `containsPoint` | `(vertices: Array<Vector2>, p: Vector2) => boolean` | Tests whether a point lies inside a simple polygon (ray-casting parity rule)<br />Vertices only need to follow boundary order regardless of convexity or winding; results for points exactly on the boundary are unspecified and left to the caller<br />`vertices`: Ordered polygon vertices; always returns `false` for fewer than 3 vertices<br />`p`: Target point to test<br />Returns: Returns `true` when the point lies inside the polygon |
 
 </ApiTable>
 
@@ -1032,10 +988,10 @@ export declare const polygon: { containsPoint: (vertices: Array<Vector2>, p: Vec
 
 <ApiTable variant="methods">
 
-| Member         | Signature                                                | Description                                                                                                             |
-| -------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `circumCircle` | `(a: Vector2, b: Vector2, c: Vector2) => Circle \| null` | Circumcircle through all three vertices<br />Returns null when the three points are collinear (approximately zero area) |
-| `incircle`     | `(a: Vector2, b: Vector2, c: Vector2) => Circle \| null` | Incircle tangent to all three sides<br />Returns null for collinear or degenerate points                                |
+| Member         | Signature                                                | Description                                                                                                                                                                                                                                                   |
+| -------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `circumCircle` | `(a: Vector2, b: Vector2, c: Vector2) => Circle \| null` | Computes the circumcircle of a triangle (the circle passing through all three vertices)<br />`a`: First vertex<br />`b`: Second vertex<br />`c`: Third vertex<br />Returns: Circumcircle, or `null` when the three vertices are collinear or nearly collinear |
+| `incircle`     | `(a: Vector2, b: Vector2, c: Vector2) => Circle \| null` | Computes the incircle of a triangle (the circle tangent to all three sides)<br />`a`: First vertex<br />`b`: Second vertex<br />`c`: Third vertex<br />Returns: Incircle, or `null` when the vertices are collinear or degenerate                             |
 
 </ApiTable>
 
@@ -1056,7 +1012,7 @@ export declare const triangle: {
 
 #### <ApiSourceLink label={"collectArcBoundingCandidates"} path={"packages/kernel/math/src/primitives/arc.ts"} startLine={90}>collectArcBoundingCandidates</ApiSourceLink>
 
-Does not deduplicate candidates; callers handle endpoint angles that fall exactly on 90°·k.
+Includes the start and end points plus all axis extrema (0°, 90°, 180°, 270°) crossed during the sweep; skips axis angles coinciding with endpoints without deduplicating other points
 
 <DocTabs defaultValue="members">
 
@@ -1064,10 +1020,10 @@ Does not deduplicate candidates; callers handle endpoint angles that fall exactl
 
 <ApiTable variant="parameters">
 
-| Category   | Name                                                                                 | Type / signature             | Description                                                               |
-| ---------- | ------------------------------------------------------------------------------------ | ---------------------------- | ------------------------------------------------------------------------- |
-| Parameters | `{`<br />`center,`<br />`radius,`<br />`startAngleDeg,`<br />`endAngleDeg,`<br />`}` | `InputArcBoundingCandidates` | Geometry input parameters; see the corresponding type for field semantics |
-| Returns    | —                                                                                    | `Array<Position>`            | —                                                                         |
+| Category   | Name                                                                                 | Type / signature             | Description                                                                     |
+| ---------- | ------------------------------------------------------------------------------------ | ---------------------------- | ------------------------------------------------------------------------------- |
+| Parameters | `{`<br />`center,`<br />`radius,`<br />`startAngleDeg,`<br />`endAngleDeg,`<br />`}` | `InputArcBoundingCandidates` | Arc center, radius, and start/end angles                                        |
+| Returns    | —                                                                                    | `Array<Position>`            | Candidate point list that can be passed directly to `boundsOf` for exact bounds |
 
 </ApiTable>
 
@@ -1088,9 +1044,9 @@ export declare const collectArcBoundingCandidates: ({
 
 </DocTabs>
 
-#### <ApiSourceLink label={"collectEllipseArcBoundingCandidates"} path={"packages/kernel/math/src/primitives/arc.ts"} startLine={152}>collectEllipseArcBoundingCandidates</ApiSourceLink>
+#### <ApiSourceLink label={"collectEllipseArcBoundingCandidates"} path={"packages/kernel/math/src/primitives/arc.ts"} startLine={138}>collectEllipseArcBoundingCandidates</ApiSourceLink>
 
-Handles only axis-aligned elliptical arcs and does not deduplicate candidates.
+Applies only to unrotated axis-aligned elliptical arcs; includes endpoints and any 0°, 90°, 180°, 270° parameter angles crossed during the sweep, skipping those coinciding with endpoints
 
 <DocTabs defaultValue="members">
 
@@ -1098,10 +1054,10 @@ Handles only axis-aligned elliptical arcs and does not deduplicate candidates.
 
 <ApiTable variant="parameters">
 
-| Category   | Name                                                                                                  | Type / signature                    | Description                                                               |
-| ---------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------- |
-| Parameters | `{`<br />`center,`<br />`radiusX,`<br />`radiusY,`<br />`startAngleDeg,`<br />`endAngleDeg,`<br />`}` | `InputEllipseArcBoundingCandidates` | Geometry input parameters; see the corresponding type for field semantics |
-| Returns    | —                                                                                                     | `Array<Position>`                   | —                                                                         |
+| Category   | Name                                                                                                  | Type / signature                    | Description                                                                     |
+| ---------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------- |
+| Parameters | `{`<br />`center,`<br />`radiusX,`<br />`radiusY,`<br />`startAngleDeg,`<br />`endAngleDeg,`<br />`}` | `InputEllipseArcBoundingCandidates` | Ellipse center, semi-axes, and start/end parameter angles                       |
+| Returns    | —                                                                                                     | `Array<Position>`                   | Candidate point list that can be passed directly to `boundsOf` for exact bounds |
 
 </ApiTable>
 
@@ -1123,9 +1079,9 @@ export declare const collectEllipseArcBoundingCandidates: ({
 
 </DocTabs>
 
-#### <ApiSourceLink label={"convexHull"} path={"packages/kernel/math/src/algorithms/hull.ts"} startLine={11}>convexHull</ApiSourceLink>
+#### <ApiSourceLink label={"convexHull"} path={"packages/kernel/math/src/algorithms/hull.ts"} startLine={10}>convexHull</ApiSourceLink>
 
-Returns vertices in CCW order without intermediate collinear points. For fewer than three points, returns deduplicated points sorted by (x, y). All-collinear input degenerates to its two endpoints.
+Returns convex hull vertices excluding intermediate collinear points (CCW in mathematical coordinates; visually CW in y-down screen coordinates). For fewer than 3 points, returns deduplicated points sorted by `(x, y)`; all-collinear inputs degenerate to two endpoints
 
 <DocTabs defaultValue="members">
 
@@ -1133,10 +1089,10 @@ Returns vertices in CCW order without intermediate collinear points. For fewer t
 
 <ApiTable variant="parameters">
 
-| Category   | Name     | Type / signature  | Description                           |
-| ---------- | -------- | ----------------- | ------------------------------------- |
-| Parameters | `points` | `Array<Position>` | Two-dimensional point set to evaluate |
-| Returns    | —        | `Array<Position>` | —                                     |
+| Category   | Name     | Type / signature  | Description                                              |
+| ---------- | -------- | ----------------- | -------------------------------------------------------- |
+| Parameters | `points` | `Array<Position>` | 2D point set to evaluate; the input array is not mutated |
+| Returns    | —        | `Array<Position>` | List of convex hull vertices                             |
 
 </ApiTable>
 
@@ -1154,41 +1110,9 @@ export declare const convexHull: (points: Array<Position>) => Array<Position>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"isAngleWithinArcSweep"} path={"packages/kernel/math/src/primitives/arc.ts"} startLine={120}>isAngleWithinArcSweep</ApiSourceLink>
+#### <ApiSourceLink label={"pointAtArcAngle"} path={"packages/kernel/math/src/primitives/arc.ts"} startLine={79}>pointAtArcAngle</ApiSourceLink>
 
-A positive start-to-end range sweeps clockwise on screen; a negative range sweeps counterclockwise.
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable variant="parameters">
-
-| Category   | Name                                                                                                | Type / signature     | Description                                                               |
-| ---------- | --------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------- |
-| Parameters | `{`<br />`startAngleDeg,`<br />`endAngleDeg,`<br />`angleDeg,`<br />`toleranceDeg = 1e-7,`<br />`}` | `InputArcSweepAngle` | Geometry input parameters; see the corresponding type for field semantics |
-| Returns    | —                                                                                                   | `boolean`            | —                                                                         |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export declare const isAngleWithinArcSweep: ({
-  startAngleDeg,
-  endAngleDeg,
-  angleDeg,
-  toleranceDeg = 1e-7,
-}: InputArcSweepAngle) => boolean;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"pointAtArcAngle"} path={"packages/kernel/math/src/primitives/arc.ts"} startLine={80}>pointAtArcAngle</ApiSourceLink>
+In screen coordinates, `0°` points along `+x` and `90°` points along `+y` (downward)
 
 <DocTabs defaultValue="members">
 
@@ -1196,12 +1120,12 @@ export declare const isAngleWithinArcSweep: ({
 
 <ApiTable variant="parameters">
 
-| Category   | Name       | Type / signature | Description                |
-| ---------- | ---------- | ---------------- | -------------------------- |
-| Parameters | `center`   | `Position`       | Circle center              |
-|            | `radius`   | `number`         | Radius                     |
-|            | `angleDeg` | `number`         | Parameter angle in degrees |
-| Returns    | —          | `Position`       | —                          |
+| Category   | Name       | Type / signature | Description                              |
+| ---------- | ---------- | ---------------- | ---------------------------------------- |
+| Parameters | `center`   | `Position`       | Center coordinate                        |
+|            | `radius`   | `number`         | Circle radius                            |
+|            | `angleDeg` | `number`         | Angle in degrees                         |
+| Returns    | —          | `Position`       | Corresponding point on the circumference |
 
 </ApiTable>
 
@@ -1217,9 +1141,9 @@ export declare const pointAtArcAngle: (center: Position, radius: number, angleDe
 
 </DocTabs>
 
-#### <ApiSourceLink label={"pointAtEllipseArcAngle"} path={"packages/kernel/math/src/primitives/arc.ts"} startLine={142}>pointAtEllipseArcAngle</ApiSourceLink>
+#### <ApiSourceLink label={"pointAtEllipseArcAngle"} path={"packages/kernel/math/src/primitives/arc.ts"} startLine={127}>pointAtEllipseArcAngle</ApiSourceLink>
 
-Uses the same angle convention as `pointAtArcAngle`; θ is a parameter angle and not necessarily the true polar angle.
+Follows the same angle convention as `pointAtArcAngle`; when `radiusX !== radiusY`, the parameter angle may differ from the true polar angle from the center
 
 <DocTabs defaultValue="members">
 
@@ -1227,10 +1151,10 @@ Uses the same angle convention as `pointAtArcAngle`; θ is a parameter angle and
 
 <ApiTable variant="parameters">
 
-| Category   | Name                                     | Type / signature            | Description                                                               |
-| ---------- | ---------------------------------------- | --------------------------- | ------------------------------------------------------------------------- |
-| Parameters | `{ center, radiusX, radiusY, angleDeg }` | `InputEllipseArcAnglePoint` | Geometry input parameters; see the corresponding type for field semantics |
-| Returns    | —                                        | `Position`                  | —                                                                         |
+| Category   | Name                                     | Type / signature            | Description                                    |
+| ---------- | ---------------------------------------- | --------------------------- | ---------------------------------------------- |
+| Parameters | `{ center, radiusX, radiusY, angleDeg }` | `InputEllipseArcAnglePoint` | Ellipse center, semi-axes, and parameter angle |
+| Returns    | —                                        | `Position`                  | Corresponding point on the ellipse boundary    |
 
 </ApiTable>
 
@@ -1393,13 +1317,13 @@ export type BoundsRect = {
 
 <ApiTable>
 
-| Member    | Type     | Default | Description                                                                   |
-| --------- | -------- | ------- | ----------------------------------------------------------------------------- |
-| `height`  | `number` | —       | Height of the rectangular bounds                                              |
-| `rotate?` | `number` | `0`     | Optional radians of rotation about the center; 0 or omitted means no rotation |
-| `width`   | `number` | —       | Width of the rectangular bounds                                               |
-| `x`       | `number` | —       | Center x coordinate                                                           |
-| `y`       | `number` | —       | Center y coordinate                                                           |
+| Member    | Type     | Default | Description                           |
+| --------- | -------- | ------- | ------------------------------------- |
+| `height`  | `number` | —       | Height of the rectangular bounds      |
+| `rotate?` | `number` | `0`     | Rotation around the center in radians |
+| `width`   | `number` | —       | Width of the rectangular bounds       |
+| `x`       | `number` | —       | Center x coordinate                   |
+| `y`       | `number` | —       | Center y coordinate                   |
 
 </ApiTable>
 
@@ -1426,11 +1350,11 @@ export type CenteredBox = CenteredShape & {
 
 <ApiTable>
 
-| Member    | Type     | Default | Description                                                                   |
-| --------- | -------- | ------- | ----------------------------------------------------------------------------- |
-| `rotate?` | `number` | `0`     | Optional radians of rotation about the center; 0 or omitted means no rotation |
-| `x`       | `number` | —       | Center x coordinate                                                           |
-| `y`       | `number` | —       | Center y coordinate                                                           |
+| Member    | Type     | Default | Description                           |
+| --------- | -------- | ------- | ------------------------------------- |
+| `rotate?` | `number` | `0`     | Rotation around the center in radians |
+| `x`       | `number` | —       | Center x coordinate                   |
+| `y`       | `number` | —       | Center y coordinate                   |
 
 </ApiTable>
 
@@ -1479,7 +1403,7 @@ export declare const boundsOf: (points: ReadonlyArray<Position>) => AxisAlignedB
 
 </DocTabs>
 
-#### <ApiSourceLink label={"boundsToRect"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={96}>boundsToRect</ApiSourceLink>
+#### <ApiSourceLink label={"boundsToRect"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={97}>boundsToRect</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1487,10 +1411,10 @@ export declare const boundsOf: (points: ReadonlyArray<Position>) => AxisAlignedB
 
 <ApiTable variant="parameters">
 
-| Category   | Name                         | Type / signature    | Description                                  |
-| ---------- | ---------------------------- | ------------------- | -------------------------------------------- |
-| Parameters | `{ maxX, maxY, minX, minY }` | `AxisAlignedBounds` | Axis-aligned minimum and maximum coordinates |
-| Returns    | —                            | `BoundsRect`        | —                                            |
+| Category   | Name                         | Type / signature    | Description                         |
+| ---------- | ---------------------------- | ------------------- | ----------------------------------- |
+| Parameters | `{ maxX, maxY, minX, minY }` | `AxisAlignedBounds` | Axis-aligned bounds                 |
+| Returns    | —                            | `BoundsRect`        | Equivalent rectangle representation |
 
 </ApiTable>
 
@@ -1506,7 +1430,7 @@ export declare const boundsToRect: ({ maxX, maxY, minX, minY }: AxisAlignedBound
 
 </DocTabs>
 
-#### <ApiSourceLink label={"centerOfBounds"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={132}>centerOfBounds</ApiSourceLink>
+#### <ApiSourceLink label={"centerOfBounds"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={136}>centerOfBounds</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1514,10 +1438,10 @@ export declare const boundsToRect: ({ maxX, maxY, minX, minY }: AxisAlignedBound
 
 <ApiTable variant="parameters">
 
-| Category   | Name                         | Type / signature    | Description                                  |
-| ---------- | ---------------------------- | ------------------- | -------------------------------------------- |
-| Parameters | `{ maxX, maxY, minX, minY }` | `AxisAlignedBounds` | Axis-aligned minimum and maximum coordinates |
-| Returns    | —                            | `Position`          | —                                            |
+| Category   | Name                         | Type / signature    | Description         |
+| ---------- | ---------------------------- | ------------------- | ------------------- |
+| Parameters | `{ maxX, maxY, minX, minY }` | `AxisAlignedBounds` | Axis-aligned bounds |
+| Returns    | —                            | `Position`          | —                   |
 
 </ApiTable>
 
@@ -1533,7 +1457,7 @@ export declare const centerOfBounds: ({ maxX, maxY, minX, minY }: AxisAlignedBou
 
 </DocTabs>
 
-#### <ApiSourceLink label={"cornersOfBounds"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={166}>cornersOfBounds</ApiSourceLink>
+#### <ApiSourceLink label={"cornersOfBounds"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={170}>cornersOfBounds</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1541,10 +1465,10 @@ export declare const centerOfBounds: ({ maxX, maxY, minX, minY }: AxisAlignedBou
 
 <ApiTable variant="parameters">
 
-| Category   | Name                         | Type / signature    | Description                                                                      |
-| ---------- | ---------------------------- | ------------------- | -------------------------------------------------------------------------------- |
-| Parameters | `{ maxX, maxY, minX, minY }` | `AxisAlignedBounds` | Axis-aligned minimum and maximum coordinates                                     |
-| Returns    | —                            | `Array<Position>`   | Returns top-left, top-right, bottom-left, and bottom-right corners in that order |
+| Category   | Name                         | Type / signature    | Description                                                              |
+| ---------- | ---------------------------- | ------------------- | ------------------------------------------------------------------------ |
+| Parameters | `{ maxX, maxY, minX, minY }` | `AxisAlignedBounds` | Axis-aligned bounds                                                      |
+| Returns    | —                            | `Array<Position>`   | Top-left, top-right, bottom-left, and bottom-right corners in that order |
 
 </ApiTable>
 
@@ -1560,7 +1484,7 @@ export declare const cornersOfBounds: ({ maxX, maxY, minX, minY }: AxisAlignedBo
 
 </DocTabs>
 
-#### <ApiSourceLink label={"expandBounds"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={151}>expandBounds</ApiSourceLink>
+#### <ApiSourceLink label={"expandBounds"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={155}>expandBounds</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1568,11 +1492,11 @@ export declare const cornersOfBounds: ({ maxX, maxY, minX, minY }: AxisAlignedBo
 
 <ApiTable variant="parameters">
 
-| Category   | Name                           | Type / signature    | Description                                                |
-| ---------- | ------------------------------ | ------------------- | ---------------------------------------------------------- |
-| Parameters | `{ maxX, maxY, minX, minY }`   | `AxisAlignedBounds` | Axis-aligned minimum and maximum coordinates               |
-|            | `{ bottom, left, right, top }` | `BoundsInsets`      | Expansion for each side; negative values shrink the bounds |
-| Returns    | —                              | `AxisAlignedBounds` | —                                                          |
+| Category   | Name                           | Type / signature    | Description                                                    |
+| ---------- | ------------------------------ | ------------------- | -------------------------------------------------------------- |
+| Parameters | `{ maxX, maxY, minX, minY }`   | `AxisAlignedBounds` | Axis-aligned bounds                                            |
+|            | `{ bottom, left, right, top }` | `BoundsInsets`      | Expansion distance on each side; negative values shrink inward |
+| Returns    | —                              | `AxisAlignedBounds` | —                                                              |
 
 </ApiTable>
 
@@ -1591,7 +1515,7 @@ export declare const expandBounds: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"halfAxesOfBounds"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={141}>halfAxesOfBounds</ApiSourceLink>
+#### <ApiSourceLink label={"halfAxesOfBounds"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={145}>halfAxesOfBounds</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1599,10 +1523,10 @@ export declare const expandBounds: (
 
 <ApiTable variant="parameters">
 
-| Category   | Name                         | Type / signature    | Description                                  |
-| ---------- | ---------------------------- | ------------------- | -------------------------------------------- |
-| Parameters | `{ maxX, maxY, minX, minY }` | `AxisAlignedBounds` | Axis-aligned minimum and maximum coordinates |
-| Returns    | —                            | `BoundsHalfAxes`    | —                                            |
+| Category   | Name                         | Type / signature    | Description         |
+| ---------- | ---------------------------- | ------------------- | ------------------- |
+| Parameters | `{ maxX, maxY, minX, minY }` | `AxisAlignedBounds` | Axis-aligned bounds |
+| Returns    | —                            | `BoundsHalfAxes`    | —                   |
 
 </ApiTable>
 
@@ -1618,7 +1542,7 @@ export declare const halfAxesOfBounds: ({ maxX, maxY, minX, minY }: AxisAlignedB
 
 </DocTabs>
 
-#### <ApiSourceLink label={"isFiniteBoundsRect"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={118}>isFiniteBoundsRect</ApiSourceLink>
+#### <ApiSourceLink label={"isFiniteBoundsRect"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={121}>isFiniteBoundsRect</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1626,10 +1550,10 @@ export declare const halfAxesOfBounds: ({ maxX, maxY, minX, minY }: AxisAlignedB
 
 <ApiTable variant="parameters">
 
-| Category   | Name                      | Type / signature | Description                       |
-| ---------- | ------------------------- | ---------------- | --------------------------------- |
-| Parameters | `{ height, width, x, y }` | `BoundsRect`     | Rectangle position and dimensions |
-| Returns    | —                         | `boolean`        | —                                 |
+| Category   | Name                      | Type / signature | Description                                            |
+| ---------- | ------------------------- | ---------------- | ------------------------------------------------------ |
+| Parameters | `{ height, width, x, y }` | `BoundsRect`     | Rectangle position and dimensions                      |
+| Returns    | —                         | `boolean`        | Returns `true` when all four fields are finite numbers |
 
 </ApiTable>
 
@@ -1645,7 +1569,7 @@ export declare const isFiniteBoundsRect: ({ height, width, x, y }: BoundsRect) =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"isPositiveBoundsRect"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={125}>isPositiveBoundsRect</ApiSourceLink>
+#### <ApiSourceLink label={"isPositiveBoundsRect"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={129}>isPositiveBoundsRect</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1653,10 +1577,10 @@ export declare const isFiniteBoundsRect: ({ height, width, x, y }: BoundsRect) =
 
 <ApiTable variant="parameters">
 
-| Category   | Name   | Type / signature | Description                       |
-| ---------- | ------ | ---------------- | --------------------------------- |
-| Parameters | `rect` | `BoundsRect`     | Rectangle position and dimensions |
-| Returns    | —      | `boolean`        | —                                 |
+| Category   | Name   | Type / signature | Description                                                                             |
+| ---------- | ------ | ---------------- | --------------------------------------------------------------------------------------- |
+| Parameters | `rect` | `BoundsRect`     | Rectangle position and dimensions                                                       |
+| Returns    | —      | `boolean`        | Returns `true` when coordinates and dimensions are finite and `width > 0 && height > 0` |
 
 </ApiTable>
 
@@ -1701,8 +1625,6 @@ export declare const mergeBounds: (...bounds: Array<AxisAlignedBounds | undefine
 
 #### <ApiSourceLink label={"mergeBoundsRects"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={182}>mergeBoundsRects</ApiSourceLink>
 
-Merges any number of bounding rectangles and returns the smallest axis-aligned rectangle covering them all
-
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Members">
@@ -1728,7 +1650,7 @@ export declare const mergeBoundsRects: (...rects: Array<BoundsRect | undefined>)
 
 </DocTabs>
 
-#### <ApiSourceLink label={"rectToBounds"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={107}>rectToBounds</ApiSourceLink>
+#### <ApiSourceLink label={"rectToBounds"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={109}>rectToBounds</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1739,7 +1661,7 @@ export declare const mergeBoundsRects: (...rects: Array<BoundsRect | undefined>)
 | Category   | Name                      | Type / signature    | Description                       |
 | ---------- | ------------------------- | ------------------- | --------------------------------- |
 | Parameters | `{ height, width, x, y }` | `BoundsRect`        | Rectangle position and dimensions |
-| Returns    | —                         | `AxisAlignedBounds` | —                                 |
+| Returns    | —                         | `AxisAlignedBounds` | Equivalent axis-aligned bounds    |
 
 </ApiTable>
 
@@ -1859,45 +1781,7 @@ export type InputLineLine = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputRayArcIntersection"} path={"packages/kernel/math/src/algorithms/arc-intersection.ts"} startLine={6}>InputRayArcIntersection</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable>
-
-| Member          | Type       | Default           | Description                                  |
-| --------------- | ---------- | ----------------- | -------------------------------------------- |
-| `center`        | `Position` | —                 | Circle center                                |
-| `direction`     | `Position` | —                 | Ray direction; normalization is not required |
-| `endAngleDeg`   | `number`   | —                 | End angle in degrees                         |
-| `origin`        | `Position` | —                 | Ray origin                                   |
-| `radius`        | `number`   | —                 | Radius                                       |
-| `startAngleDeg` | `number`   | —                 | Start angle in degrees                       |
-| `tolerance?`    | `number`   | `DEFAULT_EPSILON` | Tolerance for the forward parameter          |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type InputRayArcIntersection = InputArcBoundingCandidates & {
-  origin: Position;
-  direction: Position;
-  tolerance?: number;
-};
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"intersect"} path={"packages/kernel/math/src/algorithms/intersect.ts"} startLine={132}>intersect</ApiSourceLink>
-
-ray∩arc returns scalar parameters along the ray as `Array<number>`, so it is exported separately from `./arc-intersection`.
+#### <ApiSourceLink label={"intersect"} path={"packages/kernel/math/src/algorithms/intersect.ts"} startLine={142}>intersect</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1905,12 +1789,12 @@ ray∩arc returns scalar parameters along the ray as `Array<number>`, so it is e
 
 <ApiTable variant="methods">
 
-| Member           | Signature                                      | Description                                                                                                                                                                                                 |
-| ---------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `circleCircle`   | `(input: InputCircleCircle) => Array<Vector2>` | Intersects circles; returns no points for coincident, contained, or disjoint circles, and two coincident points for tangency; callers handle duplicates<br />`input`: Center and radius of each circle      |
-| `lineCircle`     | `(input: InputLineCircle) => Array<Vector2>`   | Intersects a line with a circle without requiring a unit direction; tangency returns two coincident points for callers to deduplicate<br />`input`: Line origin and direction, and circle center and radius |
-| `lineLine`       | `(input: InputLineLine) => Vector2 \| null`    | Intersects two infinite lines defined by point pairs; returns null for parallel or collinear lines<br />`input`: Two defining points for each infinite line                                                 |
-| `segmentSegment` | `(input: InputLineLine) => Vector2 \| null`    | Intersects line segments; returns null for parallel, collinear (including overlapping), or disjoint segments<br />`input`: Endpoints of the two line segments                                               |
+| Member           | Signature                                      | Description                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `circleCircle`   | `(input: InputCircleCircle) => Array<Vector2>` | Computes the intersection points of two circles<br />Returns an empty array when concentric, contained, or disjoint; returns two coincident points for tangency for callers to deduplicate if needed<br />`input`: Center and radius of each circle<br />Returns: Array of intersection points (0 or 2 points)                                                                                                                              |
+| `lineCircle`     | `(input: InputLineCircle) => Array<Vector2>`   | Computes the intersection points of an infinite line and a circle<br />The line is defined by `origin` and `direction` (`direction` need not be unit length); tangency returns two coincident points for callers to deduplicate if needed<br />`input`: Line origin and direction, and circle center and radius<br />Returns: Array of intersection points (0 or 2 points), or an empty array for a degenerate direction or no intersection |
+| `lineLine`       | `(input: InputLineLine) => Vector2 \| null`    | Computes the intersection point of two infinite lines<br />`input`: Two defining points for each infinite line<br />Returns: Unique intersection point, or `null` when the lines are parallel or collinear                                                                                                                                                                                                                                  |
+| `segmentSegment` | `(input: InputLineLine) => Vector2 \| null`    | Computes the intersection point of two line segments<br />Includes endpoint contact; returns `null` when parallel, collinear (including overlapping), or disjoint<br />`input`: Endpoints of the two line segments<br />Returns: Unique intersection point, or `null` when disjoint or collinear                                                                                                                                            |
 
 </ApiTable>
 
@@ -1920,43 +1804,6 @@ ray∩arc returns scalar parameters along the ray as `Array<number>`, so it is e
 
 ```ts
 export const intersect = { lineLine, lineCircle, circleCircle, segmentSegment };
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"intersectRayWithArc"} path={"packages/kernel/math/src/algorithms/arc-intersection.ts"} startLine={22}>intersectRayWithArc</ApiSourceLink>
-
-Returns forward ray parameters `s` in ascending order; returns an empty array for a zero direction or no valid intersections.
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable variant="parameters">
-
-| Category   | Name                                                                                                                                                      | Type / signature          | Description                                                               |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------- |
-| Parameters | `{`<br />`origin,`<br />`direction,`<br />`center,`<br />`radius,`<br />`startAngleDeg,`<br />`endAngleDeg,`<br />`tolerance = DEFAULT_EPSILON,`<br />`}` | `InputRayArcIntersection` | Geometry input parameters; see the corresponding type for field semantics |
-| Returns    | —                                                                                                                                                         | `Array<number>`           | —                                                                         |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export declare const intersectRayWithArc: ({
-  origin,
-  direction,
-  center,
-  radius,
-  startAngleDeg,
-  endAngleDeg,
-  tolerance = DEFAULT_EPSILON,
-}: InputRayArcIntersection) => Array<number>;
 ```
 
 </DocTab>
@@ -1973,14 +1820,14 @@ export declare const intersectRayWithArc: ({
 
 <ApiTable>
 
-| Member              | Type       | Default | Description                                                                                       |
-| ------------------- | ---------- | ------- | ------------------------------------------------------------------------------------------------- |
-| `center`            | `Position` | —       | Circle center                                                                                     |
-| `counterClockwise?` | `boolean`  | —       | Whether to sweep counterclockwise; when omitted, the start and end angles determine the direction |
-| `endAngleDeg`       | `number`   | —       | End parameter angle in degrees                                                                    |
-| `kind`              | `'arc'`    | —       | Curve kind                                                                                        |
-| `radius`            | `number`   | —       | Radius                                                                                            |
-| `startAngleDeg`     | `number`   | —       | Start parameter angle in degrees                                                                  |
+| Member              | Type       | Default | Description                                                                                         |
+| ------------------- | ---------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `center`            | `Position` | —       | Circle center                                                                                       |
+| `counterClockwise?` | `boolean`  | —       | Whether to sweep counterclockwise; when omitted, determined by the ordering of start and end angles |
+| `endAngleDeg`       | `number`   | —       | End parameter angle in degrees                                                                      |
+| `kind`              | `'arc'`    | —       | Curve kind                                                                                          |
+| `radius`            | `number`   | —       | Radius                                                                                              |
+| `startAngleDeg`     | `number`   | —       | Start parameter angle in degrees                                                                    |
 
 </ApiTable>
 
@@ -2071,7 +1918,7 @@ export type CubicSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CurveApproximationOptions"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={110}>CurveApproximationOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CurveApproximationOptions"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={111}>CurveApproximationOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2079,9 +1926,9 @@ export type CubicSegment = {
 
 <ApiTable>
 
-| Member         | Type     | Default | Description                                                               |
-| -------------- | -------- | ------- | ------------------------------------------------------------------------- |
-| `sampleCount?` | `number` | `32`    | Number of uniform parameter samples for Bézier curves and elliptical arcs |
+| Member         | Type     | Default | Description                                                                                                                                                                                                                                                         |
+| -------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sampleCount?` | `number` | `32`    | Uniform parameter samples for Bézier curves and elliptical arcs. The count is rounded down and clamped to at least 1. If the rounded value is outside the safe integer range or nonfinite, the default applies. Each polyline measurement uses at least 4 segments. |
 
 </ApiTable>
 
@@ -2099,7 +1946,7 @@ export type CurveApproximationOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CurveLengthModel"} path={"packages/kernel/math/src/algorithms/curve-metrics.ts"} startLine={5}>CurveLengthModel</ApiSourceLink>
+#### <ApiSourceLink label={"CurveLengthModel"} path={"packages/kernel/math/src/algorithms/curve-metrics.ts"} startLine={6}>CurveLengthModel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2135,7 +1982,9 @@ export type CurveLengthModel = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"curveMetrics"} path={"packages/kernel/math/src/algorithms/curve-metrics.ts"} startLine={160}>curveMetrics</ApiSourceLink>
+#### <ApiSourceLink label={"curveMetrics"} path={"packages/kernel/math/src/algorithms/curve-metrics.ts"} startLine={221}>curveMetrics</ApiSourceLink>
+
+Unlike the one-shot polyline estimate of `curve.approximateLength`, these utilities build an adaptive cumulative table for O(log n) high-precision distance and parameter lookups. Keep the input segment immutable during the model lifetime; `prepare` returns `null` on non-finite results or exhausted subdivision budgets, while `distanceAt` and `parameterAt` clamp out-of-range inputs and return `0` on zero-length curves.
 
 <DocTabs defaultValue="members">
 
@@ -2143,13 +1992,33 @@ export type CurveLengthModel = Readonly<{
 
 <ApiTable variant="methods">
 
-| Member        | Signature                                                                                                                                                                          | Description                                                                                                         |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `distanceAt`  | `(model: CurveLengthModel, parameter: number) => number`                                                                                                                           | Reuse the monotone metric table to compute prefix length at a curve parameter                                       |
-| `parameterAt` | `(model: CurveLengthModel, distance: number) => number`                                                                                                                            | Binary-search the cumulative table, then invert distance within the matching interval without remeasuring the curve |
-| `prepare`     | `(segment: CurveSegment) => Readonly<{ distances: readonly Array<number>; length: number; parameters: readonly Array<number>; segment: CurveSegment; tolerance: number }> \| null` | Prepare a reusable curve length model; return null for non-finite results or an exhausted subdivision budget        |
+| Member        | Signature                                                                                                                                                                          | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `distanceAt`  | `(model: CurveLengthModel, parameter: number) => number`                                                                                                                           | Queries the cumulative arc length from the start of the curve to a normalized parameter<br />`model`: Curve length model built by `curveMetrics.prepare`<br />`parameter`: Normalized parameter; returns `0` for `<= 0` and `model.length` for `>= 1`<br />Returns: Prefix arc length from the start to `parameter`                                                                                                                                                                        |
+| `parameterAt` | `(model: CurveLengthModel, distance: number) => number`                                                                                                                            | Inverts a cumulative distance along the curve to a normalized parameter `t`<br />Binary-searches the cumulative table to locate a subinterval, then solves with high-precision bisection inside that interval without remeasuring the whole curve<br />`model`: Curve length model built by `curveMetrics.prepare`<br />`distance`: Distance along the curve; returns `0` when `<= 0` or total length is `0`, and `1` when `>= totalLength`<br />Returns: Normalized parameter in `[0, 1]` |
+| `prepare`     | `(segment: CurveSegment) => Readonly<{ distances: readonly Array<number>; length: number; parameters: readonly Array<number>; segment: CurveSegment; tolerance: number }> \| null` | Prebuilds a reusable high-precision curve length model<br />Tabulates lines and circular arcs analytically and refines Bézier curves and elliptical arcs via adaptive 5-point Gauss quadrature; ideal for repeated forward/inverse arc-length queries on the same curve<br />`segment`: Curve segment to tabulate; must not be mutated during the model lifetime<br />Returns: Curve length model, or `null` if the length is non-finite or the subdivision budget is exhausted            |
 
 </ApiTable>
+
+**Usage**
+
+```ts
+import type { CurveSegment } from '@retikz/math';
+import { curve, curveMetrics } from '@retikz/math';
+
+const segment: CurveSegment = {
+  kind: 'cubicBezier',
+  from: [0, 0],
+  control1: [20, 60],
+  control2: [80, 60],
+  to: [100, 0],
+};
+const model = curveMetrics.prepare(segment);
+if (model) {
+  const midParam = curveMetrics.parameterAt(model, model.length / 2);
+  const midSample = curve.sampleAt(segment, midParam);
+}
+```
 
 </DocTab>
 
@@ -2163,7 +2032,7 @@ export const curveMetrics = { prepare, distanceAt, parameterAt };
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CurveParameterAtDistanceOptions"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={118}>CurveParameterAtDistanceOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CurveParameterAtDistanceOptions"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={120}>CurveParameterAtDistanceOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2171,11 +2040,11 @@ export const curveMetrics = { prepare, distanceAt, parameterAt };
 
 <ApiTable>
 
-| Member            | Type     | Default | Description                                                                                 |
-| ----------------- | -------- | ------- | ------------------------------------------------------------------------------------------- |
-| `bisectionSteps?` | `number` | `32`    | Maximum number of bisection iterations for inverse evaluation                               |
-| `sampleCount?`    | `number` | `32`    | Number of uniform parameter samples for Bézier curves and elliptical arcs                   |
-| `totalLength?`    | `number` | —       | Full curve length computed with the same sampling budget; calculated on demand when omitted |
+| Member            | Type     | Default | Description                                                                                                                                                                                                                                                         |
+| ----------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bisectionSteps?` | `number` | `32`    | Maximum bisection iterations for inverse evaluation. The count is rounded down and clamped to at least 1. If the rounded value is outside the safe integer range or nonfinite, the default applies.                                                                 |
+| `sampleCount?`    | `number` | `32`    | Uniform parameter samples for Bézier curves and elliptical arcs. The count is rounded down and clamped to at least 1. If the rounded value is outside the safe integer range or nonfinite, the default applies. Each polyline measurement uses at least 4 segments. |
+| `totalLength?`    | `number` | —       | Full curve length computed with the same `sampleCount`. Calculated on demand when omitted.                                                                                                                                                                          |
 
 </ApiTable>
 
@@ -2194,7 +2063,7 @@ export type CurveParameterAtDistanceOptions = CurveApproximationOptions & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={94}>CurveSegment</ApiSourceLink>
+#### <ApiSourceLink label={"CurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={95}>CurveSegment</ApiSourceLink>
 
 <DocTabs defaultValue="line">
 
@@ -2247,14 +2116,14 @@ export type CurveParameterAtDistanceOptions = CurveApproximationOptions & {
 
 <ApiTable>
 
-| Member              | Type       | Default | Description                                                                                       |
-| ------------------- | ---------- | ------- | ------------------------------------------------------------------------------------------------- |
-| `center`            | `Position` | —       | Circle center                                                                                     |
-| `counterClockwise?` | `boolean`  | —       | Whether to sweep counterclockwise; when omitted, the start and end angles determine the direction |
-| `endAngleDeg`       | `number`   | —       | End parameter angle in degrees                                                                    |
-| `kind`              | `'arc'`    | —       | Curve kind                                                                                        |
-| `radius`            | `number`   | —       | Radius                                                                                            |
-| `startAngleDeg`     | `number`   | —       | Start parameter angle in degrees                                                                  |
+| Member              | Type       | Default | Description                                                                                         |
+| ------------------- | ---------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `center`            | `Position` | —       | Circle center                                                                                       |
+| `counterClockwise?` | `boolean`  | —       | Whether to sweep counterclockwise; when omitted, determined by the ordering of start and end angles |
+| `endAngleDeg`       | `number`   | —       | End parameter angle in degrees                                                                      |
+| `kind`              | `'arc'`    | —       | Curve kind                                                                                          |
+| `radius`            | `number`   | —       | Radius                                                                                              |
+| `startAngleDeg`     | `number`   | —       | Start parameter angle in degrees                                                                    |
 
 </ApiTable>
 
@@ -2264,16 +2133,16 @@ export type CurveParameterAtDistanceOptions = CurveApproximationOptions & {
 
 <ApiTable>
 
-| Member              | Type           | Default | Description                                                                                       |
-| ------------------- | -------------- | ------- | ------------------------------------------------------------------------------------------------- |
-| `center`            | `Position`     | —       | Ellipse center                                                                                    |
-| `counterClockwise?` | `boolean`      | —       | Whether to sweep counterclockwise; when omitted, the start and end angles determine the direction |
-| `endAngleDeg`       | `number`       | —       | End parameter angle in degrees                                                                    |
-| `kind`              | `'ellipseArc'` | —       | Curve kind                                                                                        |
-| `radiusX`           | `number`       | —       | Local x half-axis                                                                                 |
-| `radiusY`           | `number`       | —       | Local y half-axis                                                                                 |
-| `rotationDeg?`      | `number`       | `0`     | Rotation of the local ellipse relative to world coordinates in degrees                            |
-| `startAngleDeg`     | `number`       | —       | Start parameter angle in degrees                                                                  |
+| Member              | Type           | Default | Description                                                                                         |
+| ------------------- | -------------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `center`            | `Position`     | —       | Ellipse center                                                                                      |
+| `counterClockwise?` | `boolean`      | —       | Whether to sweep counterclockwise; when omitted, determined by the ordering of start and end angles |
+| `endAngleDeg`       | `number`       | —       | End parameter angle in degrees                                                                      |
+| `kind`              | `'ellipseArc'` | —       | Curve kind                                                                                          |
+| `radiusX`           | `number`       | —       | Local x half-axis                                                                                   |
+| `radiusY`           | `number`       | —       | Local y half-axis                                                                                   |
+| `rotationDeg?`      | `number`       | `0`     | Rotation angle of the ellipse relative to world coordinates in degrees                              |
+| `startAngleDeg`     | `number`       | —       | Start parameter angle in degrees                                                                    |
 
 </ApiTable>
 
@@ -2294,7 +2163,7 @@ export type CurveSegment =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CurveSegmentSample"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={102}>CurveSegmentSample</ApiSourceLink>
+#### <ApiSourceLink label={"CurveSegmentSample"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={103}>CurveSegmentSample</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2302,10 +2171,10 @@ export type CurveSegment =
 
 <ApiTable>
 
-| Member    | Type       | Default | Description                                                                           |
-| --------- | ---------- | ------- | ------------------------------------------------------------------------------------- |
-| `point`   | `Position` | —       | Point at the parameter position                                                       |
-| `tangent` | `Vector2`  | —       | Unit tangent in the direction of travel; falls back to `[1, 0]` for a zero derivative |
+| Member    | Type       | Default | Description                                                                          |
+| --------- | ---------- | ------- | ------------------------------------------------------------------------------------ |
+| `point`   | `Position` | —       | Coordinate point at the parameter position                                           |
+| `tangent` | `Vector2`  | —       | Unit tangent along the curve direction; falls back to `[1, 0]` for a zero derivative |
 
 </ApiTable>
 
@@ -2332,16 +2201,16 @@ export type CurveSegmentSample = {
 
 <ApiTable>
 
-| Member              | Type           | Default | Description                                                                                       |
-| ------------------- | -------------- | ------- | ------------------------------------------------------------------------------------------------- |
-| `center`            | `Position`     | —       | Ellipse center                                                                                    |
-| `counterClockwise?` | `boolean`      | —       | Whether to sweep counterclockwise; when omitted, the start and end angles determine the direction |
-| `endAngleDeg`       | `number`       | —       | End parameter angle in degrees                                                                    |
-| `kind`              | `'ellipseArc'` | —       | Curve kind                                                                                        |
-| `radiusX`           | `number`       | —       | Local x half-axis                                                                                 |
-| `radiusY`           | `number`       | —       | Local y half-axis                                                                                 |
-| `rotationDeg?`      | `number`       | `0`     | Rotation of the local ellipse relative to world coordinates in degrees                            |
-| `startAngleDeg`     | `number`       | —       | Start parameter angle in degrees                                                                  |
+| Member              | Type           | Default | Description                                                                                         |
+| ------------------- | -------------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `center`            | `Position`     | —       | Ellipse center                                                                                      |
+| `counterClockwise?` | `boolean`      | —       | Whether to sweep counterclockwise; when omitted, determined by the ordering of start and end angles |
+| `endAngleDeg`       | `number`       | —       | End parameter angle in degrees                                                                      |
+| `kind`              | `'ellipseArc'` | —       | Curve kind                                                                                          |
+| `radiusX`           | `number`       | —       | Local x half-axis                                                                                   |
+| `radiusY`           | `number`       | —       | Local y half-axis                                                                                   |
+| `rotationDeg?`      | `number`       | `0`     | Rotation angle of the ellipse relative to world coordinates in degrees                              |
+| `startAngleDeg`     | `number`       | —       | Start parameter angle in degrees                                                                    |
 
 </ApiTable>
 
@@ -2432,7 +2301,7 @@ export type QuadraticBezierCurveSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"curve"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={603}>curve</ApiSourceLink>
+#### <ApiSourceLink label={"curve"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={623}>curve</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2440,14 +2309,14 @@ export type QuadraticBezierCurveSegment = {
 
 <ApiTable variant="methods">
 
-| Member                | Signature                                                                                        | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| --------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `approximateLength`   | `(segment: CurveSegment, options?: CurveApproximationOptions) => number`                         | Approximates curve length with a deterministic, uniformly sampled polyline<br />Lines and circular arcs use analytic lengths; Bézier curves and elliptical arcs use `sampleCount` samples                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `catmullRomToCubic`   | `(knots: Array<Vector2>, tension: number) => Array<CubicSegment>`                                | Converts centripetal Catmull-Rom (α=0.5) through knots into cubic Bézier segments<br />Returns an empty array for fewer than two knots; each segment ends exactly at the next knot                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `parameterAtDistance` | `(segment: CurveSegment, distance: number, options?: CurveParameterAtDistanceOptions) => number` | Converts distance along a curve to its parameter<br />Uses the same discrete length model as `approximateLength`; supplied `totalLength` must use the same sample count. Returns early when the midpoint length is within the default geometry tolerance of the target distance<br />`segment`: Curve segment used to invert the distance<br />`distance`: Distance along the curve, clamped from zero to the full curve length<br />`options?`: Inversion options; defaults to &#123;&#125;, using each field default<br />Returns: Curve parameter in 0..1; returns 0 when the full length is non-finite or no greater than DEFAULT_EPSILON |
-| `projectedRange`      | `(segment: CurveSegment, axis: Vector2) => { max: number; min: number }`                         | Scalar projection range of a curve along a vector, including interior extrema                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `sampleAt`            | `(segment: CurveSegment, parameter: number) => CurveSegmentSample`                               | Samples a point and forward tangent at a curve parameter<br />Clamps the parameter to `[0, 1]`; a zero derivative uses the deterministic tangent `[1, 0]`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `slice`               | `(segment: CurveSegment, fromParameter: number, toParameter: number) => CurveSegment`            | Extracts a shape-preserving segment over a parameter interval<br />Clamps and sorts parameters in ascending order; uses De Casteljau for Bézier curves and preserves directed sweeps for arcs                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Member                | Signature                                                                                        | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `approximateLength`   | `(segment: CurveSegment, options?: CurveApproximationOptions) => number`                         | Estimates the arc length of a curve segment<br />Returns analytic lengths for lines and circular arcs, and uniform-parameter polyline approximations with `sampleCount` for Bézier curves and elliptical arcs; use `curveMetrics` for high precision or repeated queries<br />`segment`: Curve segment to measure<br />`options?`: Sampling options; defaults to `{}` (`sampleCount` defaults to `32`)<br />Returns: Estimated curve length                                                                                                                                                                                                               |
+| `catmullRomToCubic`   | `(knots: Array<Vector2>, tension: number) => Array<CubicSegment>`                                | Converts a sequence of control points into a centripetal Catmull-Rom (α=0.5) cubic Bézier chain; returns an empty array for fewer than 2 points and hits each subsequent knot exactly<br />Returns an empty array for fewer than 2 points; each segment ends exactly at the next input point                                                                                                                                                                                                                                                                                                                                                              |
+| `parameterAtDistance` | `(segment: CurveSegment, distance: number, options?: CurveParameterAtDistanceOptions) => number` | Inverts a distance along a curve to a normalized parameter `t`<br />Uses the same discrete length model as `approximateLength`; a supplied `totalLength` must match the same `sampleCount`. Returns early when the midpoint length is within `DEFAULT_EPSILON` of the target distance<br />`segment`: Curve segment used to invert the distance<br />`distance`: Distance along the curve, clamped to `[0, totalLength]` when out of range<br />`options?`: Inversion options; defaults to `{}`, using each field default<br />Returns: Curve parameter in `[0, 1]`; returns `0` when the total length is non-finite or no greater than `DEFAULT_EPSILON` |
+| `projectedRange`      | `(segment: CurveSegment, axis: Vector2) => { max: number; min: number }`                         | Scalar projection range of a curve along a vector, including interior extrema                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `sampleAt`            | `(segment: CurveSegment, parameter: number) => CurveSegmentSample`                               | Samples the curve point and forward unit tangent at a normalized parameter<br />Clamps the parameter to `[0, 1]`; falls back to `[1, 0]` when the derivative is zero<br />`segment`: Curve segment to sample<br />`parameter`: Normalized parameter (`0` at start, `1` at end)<br />Returns: Sampled point and unit tangent vector                                                                                                                                                                                                                                                                                                                        |
+| `slice`               | `(segment: CurveSegment, fromParameter: number, toParameter: number) => CurveSegment`            | Extracts a shape-preserving subsegment over the parameter interval `[fromParameter, toParameter]`<br />Clamps both parameters to `[0, 1]` and orders them ascending; uses exact De Casteljau subdivision for Bézier curves and preserves sweep direction for arcs<br />`segment`: Original curve segment<br />`fromParameter`: One endpoint parameter of the interval<br />`toParameter`: Other endpoint parameter of the interval<br />Returns: Sliced curve segment of the same kind                                                                                                                                                                    |
 
 </ApiTable>
 
@@ -2472,19 +2341,19 @@ export declare const curve: {
 
 ## Vectors and numbers
 
-#### <ApiSourceLink label={"Position"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={7}>Position</ApiSourceLink>
+#### <ApiSourceLink label={"Position"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={8}>Position</ApiSourceLink>
 
 ```ts
 export type Position = Vector2;
 ```
 
-#### <ApiSourceLink label={"Vector2"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={4}>Vector2</ApiSourceLink>
+#### <ApiSourceLink label={"Vector2"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={5}>Vector2</ApiSourceLink>
 
 ```ts
 export type Vector2 = [number, number];
 ```
 
-#### <ApiSourceLink label={"AFFINE_IDENTITY"} path={"packages/kernel/math/src/transforms/affine.ts"} startLine={7}>AFFINE_IDENTITY</ApiSourceLink>
+#### <ApiSourceLink label={"AFFINE_IDENTITY"} path={"packages/kernel/math/src/transforms/affine.ts"} startLine={11}>AFFINE_IDENTITY</ApiSourceLink>
 
 ```ts
 export const AFFINE_IDENTITY: AffineMatrix = Object.freeze([1, 0, 0, 1, 0, 0]);
@@ -2496,7 +2365,7 @@ export const AFFINE_IDENTITY: AffineMatrix = Object.freeze([1, 0, 0, 1, 0, 0]);
 export const DEFAULT_EPSILON = 1e-9;
 ```
 
-#### <ApiSourceLink label={"point"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={68}>point</ApiSourceLink>
+#### <ApiSourceLink label={"point"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={80}>point</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2504,13 +2373,13 @@ export const DEFAULT_EPSILON = 1e-9;
 
 <ApiTable variant="methods">
 
-| Member        | Signature                                                                   | Description                                                                                                                                                                               |
-| ------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `against`     | `(origin: Vector2, direction: Vector2, length: number) => Vector2`          | Returns new coordinates at origin - direction × length<br />Does not normalize direction; the displacement magnitude equals the absolute value of length only for a unit direction vector |
-| `along`       | `(origin: Vector2, direction: Vector2, length: number) => Vector2`          | Returns new coordinates at origin + direction × length<br />Does not normalize direction; the displacement magnitude equals the absolute value of length only for a unit direction vector |
-| `distance`    | `(a: Vector2, b: Vector2) => number`                                        | Euclidean distance between two points                                                                                                                                                     |
-| `isEqual`     | `(a: Vector2, b: Vector2) => boolean`                                       | Exact equality comparison without tolerance                                                                                                                                               |
-| `shiftToward` | `(sourcePoint: Vector2, targetPoint: Vector2, distance: number) => Vector2` | Moves sourcePoint toward targetPoint by the given distance                                                                                                                                |
+| Member        | Signature                                                                   | Description                                                                                                                                                                                   |
+| ------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `against`     | `(origin: Vector2, direction: Vector2, length: number) => Vector2`          | Moves backward opposite a given direction: `origin - direction * length`<br />Does not normalize `direction`; actual displacement equals `\|length\|` only when `direction` is a unit vector  |
+| `along`       | `(origin: Vector2, direction: Vector2, length: number) => Vector2`          | Moves forward along a given direction: `origin + direction * length`<br />Does not normalize `direction`; actual displacement equals `\|length\|` only when `direction` is a unit vector      |
+| `distance`    | `(a: Vector2, b: Vector2) => number`                                        | Computes the Euclidean distance between two points                                                                                                                                            |
+| `isEqual`     | `(a: Vector2, b: Vector2) => boolean`                                       | Checks whether two points have strictly equal coordinates without tolerance                                                                                                                   |
+| `shiftToward` | `(sourcePoint: Vector2, targetPoint: Vector2, distance: number) => Vector2` | Moves the source point toward the target point by the given distance<br />Returns `sourcePoint` as-is when `distance` is 0 or points coincide; negative `distance` moves away from the target |
 
 </ApiTable>
 
@@ -2532,7 +2401,7 @@ export declare const point: {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"vector2"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={29}>vector2</ApiSourceLink>
+#### <ApiSourceLink label={"vector2"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={36}>vector2</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2540,18 +2409,18 @@ export declare const point: {
 
 <ApiTable variant="methods">
 
-| Member             | Signature                                                       | Description                                                                                                                                                                                     |
-| ------------------ | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `add`              | `(a: Vector2, b: Vector2) => Vector2`                           | Vector addition: `a + b`                                                                                                                                                                        |
-| `cross`            | `(a: Vector2, b: Vector2) => number`                            | Scalar two-dimensional cross product                                                                                                                                                            |
-| `dot`              | `(a: Vector2, b: Vector2) => number`                            | Dot product                                                                                                                                                                                     |
-| `fromAngleDegrees` | `(angle: number) => Vector2`                                    | Converts an angle in degrees to a unit vector                                                                                                                                                   |
-| `length`           | `(a: Vector2) => number`                                        | Vector length                                                                                                                                                                                   |
-| `normal`           | `(a: Vector2) => Vector2`                                       | Left normal `[-y, x]`, preserving the input length                                                                                                                                              |
-| `normalize`        | `(a: Vector2, fallback?: Vector2, epsilon?: number) => Vector2` | Normalizes a vector; returns fallback for zero length<br />fallback defaults to [1, 0] and epsilon to DEFAULT_EPSILON; returns the original fallback reference when length is less than epsilon |
-| `normalizeOrNull`  | `(a: Vector2, epsilon?: number) => Vector2 \| null`             | Normalizes a vector; returns null for zero or non-finite length<br />epsilon defaults to 0; returns null for non-finite lengths or lengths less than or equal to epsilon                        |
-| `scale`            | `(a: Vector2, k: number) => Vector2`                            | Scalar multiplication: `a * k`                                                                                                                                                                  |
-| `sub`              | `(a: Vector2, b: Vector2) => Vector2`                           | Vector subtraction: `a - b`                                                                                                                                                                     |
+| Member             | Signature                                                       | Description                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `add`              | `(a: Vector2, b: Vector2) => Vector2`                           | Vector addition: `a + b`                                                                                                                                                                                                                                                                                                                                           |
+| `cross`            | `(a: Vector2, b: Vector2) => number`                            | Scalar 2D cross product (`a.x * b.y - a.y * b.x`)                                                                                                                                                                                                                                                                                                                  |
+| `dot`              | `(a: Vector2, b: Vector2) => number`                            | Vector dot product                                                                                                                                                                                                                                                                                                                                                 |
+| `fromAngleDegrees` | `(angle: number) => Vector2`                                    | Converts an angle in degrees into a unit direction vector                                                                                                                                                                                                                                                                                                          |
+| `length`           | `(a: Vector2) => number`                                        | Vector length (Euclidean norm)                                                                                                                                                                                                                                                                                                                                     |
+| `normal`           | `(a: Vector2) => Vector2`                                       | Perpendicular normal vector `[-y, x]`, preserving vector length                                                                                                                                                                                                                                                                                                    |
+| `normalize`        | `(a: Vector2, fallback?: Vector2, epsilon?: number) => Vector2` | Normalizes a vector; returns the fallback vector when length is below tolerance<br />`a`: Vector to normalize<br />`fallback?`: Fallback vector returned by reference when degenerate, defaulting to `[1, 0]`<br />`epsilon?`: Length threshold below which the vector is treated as zero, defaulting to `DEFAULT_EPSILON`<br />Returns: Unit vector or `fallback` |
+| `normalizeOrNull`  | `(a: Vector2, epsilon?: number) => Vector2 \| null`             | Normalizes a vector; returns `null` when length is non-finite or no greater than tolerance<br />`a`: Vector to normalize<br />`epsilon?`: Length threshold for treating the vector as zero, defaulting to `0`<br />Returns: Unit vector, or `null` when degenerate                                                                                                 |
+| `scale`            | `(a: Vector2, k: number) => Vector2`                            | Scalar multiplication: `a * k`                                                                                                                                                                                                                                                                                                                                     |
+| `sub`              | `(a: Vector2, b: Vector2) => Vector2`                           | Vector subtraction: `a - b`                                                                                                                                                                                                                                                                                                                                        |
 
 </ApiTable>
 
@@ -2580,7 +2449,7 @@ export declare const vector2: {
 
 #### <ApiSourceLink label={"clamp"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={25}>clamp</ApiSourceLink>
 
-Clamps a number into the ordered closed interval `[min, max]`. Callers must ensure `min <= max`; returns `NaN` when any input is `NaN`.
+Callers must ensure `min <= max`; returns `NaN` when any input is `NaN`
 
 <DocTabs defaultValue="members">
 
@@ -2588,12 +2457,12 @@ Clamps a number into the ordered closed interval `[min, max]`. Callers must ensu
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature | Description                                                |
-| ---------- | ------- | ---------------- | ---------------------------------------------------------- |
-| Parameters | `value` | `number`         | Number to clamp                                            |
-|            | `min`   | `number`         | Lower bound (must satisfy `min <= max`)                    |
-|            | `max`   | `number`         | Upper bound                                                |
-| Returns    | —       | `number`         | Number clamped into `[min, max]`, or `NaN` on `NaN` inputs |
+| Category   | Name    | Type / signature | Description                                                      |
+| ---------- | ------- | ---------------- | ---------------------------------------------------------------- |
+| Parameters | `value` | `number`         | Number to clamp                                                  |
+|            | `min`   | `number`         | Lower bound (must satisfy `min <= max`)                          |
+|            | `max`   | `number`         | Upper bound                                                      |
+| Returns    | —       | `number`         | Number clamped into `[min, max]`, or `NaN` if any input is `NaN` |
 
 </ApiTable>
 
@@ -2609,7 +2478,7 @@ export declare const clamp: (value: number, min: number, max: number) => number;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"isFiniteNumber"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={13}>isFiniteNumber</ApiSourceLink>
+#### <ApiSourceLink label={"isFiniteNumber"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={15}>isFiniteNumber</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2617,10 +2486,10 @@ export declare const clamp: (value: number, min: number, max: number) => number;
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature  | Description           |
-| ---------- | ------- | ----------------- | --------------------- |
-| Parameters | `value` | `unknown`         | Dynamic value to test |
-| Returns    | —       | `value is number` | —                     |
+| Category   | Name    | Type / signature  | Description                                                 |
+| ---------- | ------- | ----------------- | ----------------------------------------------------------- |
+| Parameters | `value` | `unknown`         | Value to test                                               |
+| Returns    | —       | `value is number` | Returns `true` and narrows the type to `number` when finite |
 
 </ApiTable>
 
@@ -2636,7 +2505,7 @@ export declare const isFiniteNumber: (value: unknown) => value is number;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"isFinitePoint"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={19}>isFinitePoint</ApiSourceLink>
+#### <ApiSourceLink label={"isFinitePoint"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={32}>isFinitePoint</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2644,10 +2513,10 @@ export declare const isFiniteNumber: (value: unknown) => value is number;
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature    | Description           |
-| ---------- | ------- | ------------------- | --------------------- |
-| Parameters | `value` | `unknown`           | Dynamic value to test |
-| Returns    | —       | `value is Position` | —                     |
+| Category   | Name    | Type / signature    | Description                                                            |
+| ---------- | ------- | ------------------- | ---------------------------------------------------------------------- |
+| Parameters | `value` | `unknown`           | Value to test                                                          |
+| Returns    | —       | `value is Position` | Returns `true` and narrows the type to `Position` for a valid 2D point |
 
 </ApiTable>
 
@@ -2663,7 +2532,7 @@ export declare const isFinitePoint: (value: unknown) => value is Position;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"lerp"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={97}>lerp</ApiSourceLink>
+#### <ApiSourceLink label={"lerp"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={118}>lerp</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2671,12 +2540,12 @@ export declare const isFinitePoint: (value: unknown) => value is Position;
 
 <ApiTable variant="parameters">
 
-| Category   | Name | Type / signature | Description                                              |
-| ---------- | ---- | ---------------- | -------------------------------------------------------- |
-| Parameters | `a`  | `Position`       | Start point                                              |
-|            | `b`  | `Position`       | End point                                                |
-|            | `t`  | `number`         | Interpolation parameter; values outside 0..1 extrapolate |
-| Returns    | —    | `Position`       | —                                                        |
+| Category   | Name | Type / signature | Description                                                                                   |
+| ---------- | ---- | ---------------- | --------------------------------------------------------------------------------------------- |
+| Parameters | `a`  | `Position`       | Start point coordinate                                                                        |
+|            | `b`  | `Position`       | End point coordinate                                                                          |
+|            | `t`  | `number`         | Interpolation parameter; not clamped to `[0, 1]` and linearly extrapolates outside that range |
+| Returns    | —    | `Position`       | Interpolated point coordinate                                                                 |
 
 </ApiTable>
 

@@ -6,7 +6,24 @@ import type { IRPosition, IRTarget } from '../../../../schemas';
 import type { StrokeLoweringContext } from '../types';
 import { isStrokeTargetStep } from './utils';
 
-/** 根据当前游标基线求值相对目标，并更新后续步骤使用的基线 */
+const ORIGIN: IRPosition = [0, 0];
+
+const isRelativeTarget = (target: IRTarget): target is { relative: IRPosition } | { relativeAccumulate: IRPosition } =>
+  !Array.isArray(target) && ('relative' in target || 'relativeAccumulate' in target);
+
+const resolveRelativeTarget = (
+  target: { relative: IRPosition } | { relativeAccumulate: IRPosition },
+  baseline: IRPosition,
+  errorMessage: string,
+): { point: IRPosition; accumulate: boolean } => {
+  const accumulate = 'relativeAccumulate' in target;
+  const offset = accumulate ? target.relativeAccumulate : target.relative;
+  const point: IRPosition = [baseline[0] + offset[0], baseline[1] + offset[1]];
+  if (!isFinitePoint(point)) throw new RetikzCoreError(RetikzCoreErrorCode.Compile, errorMessage);
+  return { point, accumulate };
+};
+
+/** 根据当前游标基线求值延迟的相对目标，并维护后续步骤使用的基线 */
 export const evaluateStrokeStep = (
   step: CanonicalPathStep,
   originalStep: CanonicalPathStep,
@@ -14,73 +31,91 @@ export const evaluateStrokeStep = (
   context: Pick<StrokeLoweringContext, 'cursor' | 'targetView' | 'scopeChain'>,
 ): CanonicalPathStep => {
   const { cursor, targetView, scopeChain } = context;
-  if (cursor.relativeBaseline === null) return step;
-  if (isStrokeTargetStep(step) && 'to' in originalStep) {
-    const originalTo = originalStep.to;
-    if (!Array.isArray(originalTo) && ('relative' in originalTo || 'relativeAccumulate' in originalTo)) {
-      const offset = 'relative' in originalTo ? originalTo.relative : originalTo.relativeAccumulate;
-      const resolved: IRPosition = [cursor.relativeBaseline[0] + offset[0], cursor.relativeBaseline[1] + offset[1]];
-      if (!isFinitePoint(resolved)) {
-        throw new RetikzCoreError(RetikzCoreErrorCode.Compile, 'Relative target produced a non-finite endpoint.');
-      }
+  const baseline = cursor.relativeBaseline ?? ORIGIN;
 
-      const resolvedStep = { ...step, to: resolved };
-      cursor.setTargetAt(index, resolvedStep, resolved);
-      step = resolvedStep;
-      if ('relativeAccumulate' in originalTo) {
-        cursor.relativeBaseline = resolved;
-      }
-    } else if (step.kind !== 'axis-line') {
-      const absoluteAnchor = cursor.anchorAt(index);
-      if (absoluteAnchor) cursor.relativeBaseline = absoluteAnchor;
+  if (isStrokeTargetStep(step)) {
+    if (isRelativeTarget(step.to)) {
+      const { point, accumulate } = resolveRelativeTarget(
+        step.to,
+        baseline,
+        'Relative target produced a non-finite endpoint.',
+      );
+      const resolvedStep = { ...step, to: point };
+      cursor.setTargetAt(index, resolvedStep, point);
+      if (accumulate) cursor.relativeBaseline = point;
+      return resolvedStep;
     }
+
+    if (step.kind !== 'axis-line') {
+      const originalWasNonAccumulatingRelative =
+        'to' in originalStep && !Array.isArray(originalStep.to) && 'relative' in originalStep.to;
+      if (!originalWasNonAccumulatingRelative) {
+        const absoluteAnchor = cursor.anchorAt(index);
+        if (absoluteAnchor) cursor.relativeBaseline = absoluteAnchor;
+      }
+    }
+    return step;
   }
 
-  if (step.kind === 'smooth' && originalStep.kind === 'smooth') {
-    let smoothBaseline: IRPosition = cursor.relativeBaseline;
+  if (step.kind === 'arc') {
+    if (step.center !== undefined && isRelativeTarget(step.center)) {
+      const { point } = resolveRelativeTarget(
+        step.center,
+        baseline,
+        'Arc relative center target produced a non-finite coordinate.',
+      );
+      return { ...step, center: point };
+    }
+    return step;
+  }
+
+  if (step.kind === 'rectangle') {
+    let from = step.from;
+    let to = step.to;
+    if (isRelativeTarget(from)) {
+      from = resolveRelativeTarget(
+        from,
+        baseline,
+        'Rectangle relative from target produced a non-finite coordinate.',
+      ).point;
+    }
+    if (isRelativeTarget(to)) {
+      to = resolveRelativeTarget(to, baseline, 'Rectangle relative to target produced a non-finite coordinate.').point;
+    }
+    return from === step.from && to === step.to ? step : { ...step, from, to };
+  }
+
+  if (step.kind === 'smooth') {
+    let smoothBaseline: IRPosition = baseline;
+    let changed = false;
     const points: Array<IRTarget> = [];
 
-    for (const originalPoint of originalStep.points) {
-      if (!Array.isArray(originalPoint) && 'relative' in originalPoint) {
-        const resolved: IRPosition = [
-          smoothBaseline[0] + originalPoint.relative[0],
-          smoothBaseline[1] + originalPoint.relative[1],
-        ];
-        if (!isFinitePoint(resolved))
-          throw new RetikzCoreError(
-            RetikzCoreErrorCode.Compile,
-            'Smooth relative target produced a non-finite endpoint.',
-          );
-
-        points.push(resolved);
+    for (const pointTarget of step.points) {
+      if (isRelativeTarget(pointTarget)) {
+        const { point, accumulate } = resolveRelativeTarget(
+          pointTarget,
+          smoothBaseline,
+          accumulateMessage(pointTarget),
+        );
+        points.push(point);
+        if (accumulate) smoothBaseline = point;
+        changed = true;
         continue;
       }
 
-      if (!Array.isArray(originalPoint) && 'relativeAccumulate' in originalPoint) {
-        const resolved: IRPosition = [
-          smoothBaseline[0] + originalPoint.relativeAccumulate[0],
-          smoothBaseline[1] + originalPoint.relativeAccumulate[1],
-        ];
-        if (!isFinitePoint(resolved)) {
-          throw new RetikzCoreError(
-            RetikzCoreErrorCode.Compile,
-            'Smooth relativeAccumulate target produced a non-finite endpoint.',
-          );
-        }
-
-        points.push(resolved);
-        smoothBaseline = resolved;
-        continue;
-      }
-
-      const resolved = targetView.pointOfTarget(originalPoint, scopeChain);
-      points.push(originalPoint);
+      const resolved = targetView.pointOfTarget(pointTarget, scopeChain);
+      points.push(pointTarget);
       if (resolved) smoothBaseline = resolved;
     }
 
-    step = { ...step, points };
     cursor.relativeBaseline = smoothBaseline;
+    return changed ? { ...step, points } : step;
   }
 
   return step;
 };
+
+const accumulateMessage = (target: { relative: IRPosition } | { relativeAccumulate: IRPosition }): string =>
+  'relativeAccumulate' in target
+    ? 'Smooth relativeAccumulate target produced a non-finite endpoint.'
+    : 'Smooth relative target produced a non-finite endpoint.';

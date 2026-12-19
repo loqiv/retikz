@@ -13,7 +13,15 @@ import {
 import type { WeaveEntry, WeaveRoot } from '../shared';
 import { readWeaveCandidate, WeaveLookup } from '../state';
 import { collectRetainedPlacements, collectRootPatch, ownPrimitive } from './diff';
-import type { OutputOrderLink, OutputRow, PublishedRow, SceneCommit, SceneOutputPatch, SceneRootPatch } from './types';
+import type {
+  ReadScopeGroup,
+  OutputOrderLink,
+  OutputRow,
+  PublishedRow,
+  SceneCommit,
+  SceneOutputPatch,
+  SceneRootPatch,
+} from './types';
 
 /** 按 Weave 作者条目隔离历史基线，只有受影响的输出参与属性比较 */
 export class WeaveSceneOutput {
@@ -32,7 +40,13 @@ export class WeaveSceneOutput {
   private readonly captured = new WeakMap<ScenePrimitive, Pick<OutputRow, 'author' | 'slot' | 'binding'>>();
 
   /** 对已保留的顶层单图元贡献就地确定变化，不遍历整图寻找发生变化的节点 */
-  prepareRetained(changed: ReadonlySet<WeaveEntry>, before: Scene, after: Scene, revision: number) {
+  prepareRetained(
+    changed: ReadonlySet<WeaveEntry>,
+    before: Scene,
+    after: Scene,
+    revision: number,
+    readScopeGroup: ReadScopeGroup,
+  ) {
     const patches: Array<SceneOutputPatch> = [];
     const writes: Array<() => void> = [];
 
@@ -54,9 +68,10 @@ export class WeaveSceneOutput {
           return;
 
         const [slot, row] = rows.entries().next().value!;
-        const own = next.compile.value.emit.overall;
-        if (row.own.type !== 'group') return;
-        if (!this.tails.has(row.binding.identity) && !own.id && !own.clipRef && !own.transforms?.length) return;
+        const group = readScopeGroup(author);
+        if (!group || row.own.type !== 'group') return;
+        writes.push(() => this.captured.set(group, { author, slot, binding: row.binding }));
+        const own = ownPrimitive(group);
         if (!isJsonStructurallyEqual(row.own, own)) {
           patches.push({ kind: 'update', ...row.binding, primitive: own });
           writes.push(() => rows.set(slot, { ...row, own }));
@@ -243,7 +258,12 @@ export class WeaveSceneOutput {
       if (!old || !next || !group?.size) return false;
 
       const z = old.zIndices[0] ?? 0;
-      if (old.zIndices.some(v => (v ?? 0) !== z) || next.zIndices.some(v => (v ?? 0) !== z)) return false;
+      if (
+        (next.zIndices[0] ?? 0) !== z ||
+        old.zIndices.some(v => (v ?? 0) !== z) ||
+        next.zIndices.some(v => (v ?? 0) !== z)
+      )
+        return false;
 
       const ids = new Set(Array.from(group.values(), row => row.binding.identity));
       let region: { parent: SceneIdentity; before?: SceneIdentity } | undefined;

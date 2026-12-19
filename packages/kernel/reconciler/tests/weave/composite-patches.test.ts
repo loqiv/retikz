@@ -747,8 +747,10 @@ it('空补丁保留子输出但提交新的 artifact，显式布局变化或后�
   });
   const scene = (s: string): IRScene => ({ type: 'scene', version: 1, children: [input(s)] });
   const options = { composites: [definition] };
-  const manager = new WeaveManager(scene('start'), options);
+  const execution = { shouldCaptureArtifacts: true } as const;
+  const manager = new WeaveManager(scene('start'), options, execution);
   const first = manager.mount().compilation;
+  expect(first.result.artifacts).toMatchObject([{ value: 'start' }]);
   const entry = manager.root.current!.children[0];
   if (entry.type !== 'composite') throw new Error('expected composite');
   const initialOutput = entry.current!.contribution!.output;
@@ -758,12 +760,13 @@ it('空补丁保留子输出但提交新的 artifact，显式布局变化或后�
         { kind: 'update', target: { kind: 'child', scopeId: manager.root.scopeId, index: 0 }, input: input(step) },
       ],
     });
-    expect(next.compilation).toEqual(compileTestSnapshot(scene(step), options));
+    expect(next.compilation).toEqual(compileTestSnapshot(scene(step), options, execution));
+    expect(next.compilation.result.artifacts).toMatchObject([{ value: step }]);
     next.commit();
     next.finish();
     if (step === 'artifact') expect(entry.current!.contribution!.output.primitives).toBe(initialOutput.primitives);
   }
-  expect(first).toEqual(compileTestSnapshot(scene('start'), options));
+  expect(first).toEqual(compileTestSnapshot(scene('start'), options, execution));
 });
 
 it('更新外部锚点时空补丁不会遮蔽既有的连接依赖', () => {

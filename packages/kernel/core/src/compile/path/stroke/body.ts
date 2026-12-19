@@ -36,14 +36,22 @@ const roundStrokeCommand = (command: PathCommand, round: (value: number) => numb
 };
 
 /** 应用标签断口和箭头接触截取，不读取图元或绘制外观 */
-export const lowerStrokeBody = (
-  commands: Array<PathCommand>,
-  metrics: StrokePathGeometry | undefined,
-  intervals: Array<StrokeInterruptionInterval>,
-  contact: { shrinkStart: number; shrinkEnd: number },
-  strokeWidth: number,
-  round: (value: number) => number,
-): LoweredStrokeBody => {
+export const lowerStrokeBody = ({
+  commands: sourceCommands,
+  metrics,
+  intervals,
+  contact,
+  strokeWidth,
+  round,
+}: {
+  commands: Array<PathCommand>;
+  metrics: StrokePathGeometry | undefined;
+  intervals: Array<StrokeInterruptionInterval>;
+  contact: { shrinkStart: number; shrinkEnd: number };
+  strokeWidth: number;
+  round: (value: number) => number;
+}): LoweredStrokeBody => {
+  let commands = sourceCommands;
   const { shrinkStart, shrinkEnd } = contact;
   if (metrics === undefined || intervals.length === 0) {
     commands = commands.map(command => roundStrokeCommand(command, round));

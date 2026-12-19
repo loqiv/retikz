@@ -197,4 +197,13 @@ describe('解析文本', () => {
     expect(resolveTextLineHeight(undefined, 20)).toBe(24);
     expect(resolveTextLineHeight(30, 20)).toBe(30);
   });
+
+  it('行级稀疏字体对象不输出 undefined 键，避免覆盖继承的 font.size', () => {
+    const resolved = resolveTestLine(
+      { text: 'bold only', font: { weight: 'bold' } },
+      { rootFontSize: 16, inheritedFont: { size: 18, family: 'Inter' }, isInlineMathEnabled: false },
+    );
+    expect(resolved.style?.font).toEqual({ weight: 700 });
+    expect('size' in (resolved.style?.font ?? {})).toBe(false);
+  });
 });

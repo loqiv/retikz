@@ -3,7 +3,7 @@ title: Runtime & Layers
 description: Use compileToScene, SceneRuntime, LayerStack, and renderToSvg from @retikz/vanilla for one-shot compilation, incremental sessions, multi-layer stacks, and SSR
 ---
 
-Once you have an `InputScene` (or a persisted Core `IRScene`), the `@retikz/vanilla` root entry provides one-shot synchronous compilation, long-lived sessions, multi-layer stacks, and SSR SVG serialization without touching browser DOM globals.
+Once you have an `InputScene` (or a persisted Core `IRScene`), the `@retikz/vanilla` root entry provides one-shot synchronous compilation, long-lived sessions, multi-layer stacks, and SSR SVG serialization that run safely in Node/SSR without DOM globals (in browser environments, omitting a custom `measureText` lazily probes Canvas and `document.body` font metrics).
 
 ## Choosing an entry point
 
@@ -81,7 +81,7 @@ try {
   // Incremental batch update anchored to the current snapshot ([] addresses the root scope)
   const expected = runtime.current;
   const rootScopeId = runtime.getScopeId([], expected);
-  runtime.update({ edits: [{ kind: 'remove', target: { kind: 'id', id: 'b', scopeId: rootScopeId } }] }, expected);
+  runtime.update({ patched: [{ kind: 'remove', target: { kind: 'id', id: 'b', scopeId: rootScopeId } }] }, expected);
 
   // Export the last successfully committed frame (accepts RenderToSvgOptions)
   const svg = runtime.toSvgString({ output: { idPrefix: 'session-1' } });
@@ -93,7 +93,7 @@ try {
 
 ### Key runtime guarantees
 
-- **Success-only publication**: `runtime.current` points to the last successfully committed `ReconcilerResult`, and `subscribe()` listeners receive the same snapshot reference (`snapshot.compilation.result` holds `scene`, plus `artifacts` when `shouldCaptureArtifacts: true`). Avoid calling `replace()` or `update()` synchronously inside a `subscribe()` callback (reentrant mutations overwrite `current` mid-broadcast and interleave notifications out of order); defer follow-up updates until after the notification pass completes.
+- **Successful commits only**. `runtime.current` points to the latest successful commit. Calling `replace()` or `update()` inside a listener advances `current` immediately. Notifications for new frames wait until all listeners have received the current frame, then run in commit order. Read `snapshot.compilation.result` from the callback argument for the frame being delivered. New and renewed subscriptions start with the next commit. Unsubscribing cancels pending notifications.
 - **Per-call options and bindings**: `replace(source, compile?)` defaults to the session's base compile options and **does not carry over authoring embed bindings from the previous frame**. An explicit `compile` argument applies only to that single replacement.
 - **Custom commit targets**: Providing `createTarget` in constructor options lazily creates and reuses a `ReconcilerCommitTarget` on the first commit. When only host state changes (such as handlers or animation preferences), call `runtime.updateTarget()` to refresh the target without recompiling.
 - **Diagnostics**: `runtime.diagnostics()` reads and clears accumulated `ReadonlyArray<ReconcilerDiagnostic>`, combining Vanilla's `normalize`, `publish`, and `subscribe` failure records with underlying reconciler diagnostics.
@@ -145,6 +145,8 @@ try {
   stack.dispose();
 }
 ```
+
+Stack listeners also receive notifications in commit order. If a borrowed layer is preparing or committing an update, replacing or disposing of the stack fails before any existing layer is removed. Retry after the update finishes.
 
 Keep three ownership rules in mind when using `LayerStack`:
 

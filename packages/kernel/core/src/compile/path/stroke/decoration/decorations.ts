@@ -124,11 +124,14 @@ export const emitStrokeArrows = (
 export const emitStrokeMarks = (
   resolution: StrokePathResolution,
   layout: StrokePathLayout,
-  appearanceOf: () => CompiledStrokeAppearance,
   context: StrokePathCompileContext,
-  registerPaint: RegisterPaint,
-  prepared?: PreparedStrokePathEmit['marks'],
+  options: {
+    appearanceOf: () => CompiledStrokeAppearance;
+    registerPaint: RegisterPaint;
+    prepared?: PreparedStrokePathEmit['marks'];
+  },
 ) => {
+  const { appearanceOf, registerPaint, prepared } = options;
   const slots: NonNullable<PreparedStrokePathEmit['marks']> = [];
   const primitives: Array<ScenePrimitive> = [];
   for (const [index, mark] of (resolution.canonicalPath.marks ?? []).entries()) {

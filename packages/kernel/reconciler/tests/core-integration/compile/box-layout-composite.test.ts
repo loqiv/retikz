@@ -1010,5 +1010,40 @@ describe('盒子 Layout 综合契约', () => {
     expect(artifact.compilation.diagnostics.map(warning => warning.code)).toContain(
       BuiltinCompileWarningCode.DuplicateNodeId,
     );
+
+    // 增量模式下真实 update 布局感知组合，验证更新结果及未变兄弟保留
+    const sibling: IRChild = { type: 'node', id: 'sibling', position: [120, 0], text: 'S' };
+    const incInitial: IRScene = {
+      version: 1,
+      type: 'scene',
+      children: [{ namespace: 'test', type: 'runtimeBox', x: 0 }, sibling],
+    };
+    const incNext: IRScene = {
+      version: 1,
+      type: 'scene',
+      children: [{ namespace: 'test', type: 'runtimeBox', x: 30 }, sibling],
+    };
+    const incSession = new SceneReconciler(options, { mode: 'incremental' });
+    const mounted = incSession.mount(incInitial);
+    const rootScopeId = incSession.getScopeId();
+    const beforeSibling = mounted.compilation.result.scene.primitives[1];
+    const incResult = incSession.update(
+      {
+        patched: [
+          {
+            kind: 'update',
+            target: { kind: 'child', scopeId: rootScopeId, index: 0 },
+            input: { namespace: 'test', type: 'runtimeBox', x: 30 },
+          },
+        ],
+      },
+      mounted,
+    );
+    expect(incResult.revision).toBe(1);
+    expect(incResult.compilation.result).toEqual(compileTestResult(incNext, options));
+    expect(incResult.compilation.result.scene.primitives[1]).toBe(beforeSibling);
+    expect(incResult.compilation.diagnostics.map(warning => warning.code)).toContain(
+      BuiltinCompileWarningCode.DuplicateNodeId,
+    );
   });
 });

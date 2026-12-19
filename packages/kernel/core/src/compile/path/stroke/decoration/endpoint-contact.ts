@@ -198,7 +198,10 @@ export const shortenEndpointContacts = (
       const position = curve.sampleAt(occurrence.metrics.segment, fromParameter).point;
       output.push({ kind: 'move', to: [round(position[0]), round(position[1])] });
     } else {
-      output.push(...commands.slice(occurrences[index - 1].commandIndex + 1, occurrence.commandIndex));
+      const sliceStart = occurrences[index - 1].commandIndex + 1;
+      for (let cmdIndex = sliceStart; cmdIndex < occurrence.commandIndex; cmdIndex++) {
+        output.push(commands[cmdIndex]);
+      }
     }
     const command = sliceOccurrenceCommand(occurrence, fromParameter, toParameter, round);
     // 未截短的其他子路径保留闭合接缝；发生截短的子路径使用显式线段，避免重新封住缺口
@@ -209,12 +212,22 @@ export const shortenEndpointContacts = (
     output.push(keepClose ? occurrence.command : command);
   }
   if (endDistance === 0) {
-    const suffix = commands.slice(last.commandIndex + 1);
+    const suffixStart = last.commandIndex + 1;
     if (startDistance !== 0 && first.subPathIndex === last.subPathIndex) {
       // 原起点已移动，紧随末段的零长度 close 不能再闭回新的起点
-      const nextMove = suffix.findIndex(command => command.kind === 'move');
-      if (nextMove >= 0) output.push(...suffix.slice(nextMove));
-    } else output.push(...suffix);
+      let nextMove = -1;
+      for (let cmdIndex = suffixStart; cmdIndex < commands.length; cmdIndex++) {
+        if (commands[cmdIndex].kind === 'move') {
+          nextMove = cmdIndex;
+          break;
+        }
+      }
+      if (nextMove >= 0) {
+        for (let cmdIndex = nextMove; cmdIndex < commands.length; cmdIndex++) output.push(commands[cmdIndex]);
+      }
+    } else {
+      for (let cmdIndex = suffixStart; cmdIndex < commands.length; cmdIndex++) output.push(commands[cmdIndex]);
+    }
   }
   if (startDistance < 0) {
     const move = output[0];
@@ -234,7 +247,8 @@ export const shortenEndpointContacts = (
   const startPlacement = getPathArrowPlacement(output, 'start');
   const endPlacement = getPathArrowPlacement(output, 'end');
   if (!startPlacement || !endPlacement) return { start: null, end: null };
-  commands.splice(0, commands.length, ...output);
+  commands.length = 0;
+  for (const command of output) commands.push(command);
   return {
     start: {
       angle: Math.atan2(start.direction[1], start.direction[0]) - startPlacement.angle,

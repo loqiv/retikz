@@ -1,6 +1,6 @@
 # @retikz/vanilla
 
-Framework-neutral authoring, processing, and SSR APIs for [retikz](https://pionpill.github.io/retikz/). The root entry is DOM-free; browser mounting is available only from `@retikz/vanilla/dom`.
+Framework-neutral authoring, processing, and SSR APIs for [retikz](https://pionpill.github.io/retikz/). The root entry is safe to import and run in SSR/Node without DOM globals (in browser environments, omitting a custom `measureText` lazily probes Canvas and body font metrics); browser mounting is available only from `@retikz/vanilla/dom`.
 
 `InputScene` and `normalizeScene()` are the framework-neutral authoring path. They produce one Core Source IR and ordered Tier 2 contributions; processing resolves those contributions and compiles the Scene. `@retikz/vanilla` does not define Core IR, lowering semantics, or renderer algorithms.
 
@@ -10,7 +10,7 @@ Framework-neutral authoring, processing, and SSR APIs for [retikz](https://pionp
 pnpm add @retikz/vanilla @retikz/core @retikz/render
 ```
 
-This package is ESM-only and requires Node.js 24 or newer.
+This package is ESM-only and requires Node.js 22.12.0 or newer.
 
 ## Authoring and SSR
 
@@ -21,7 +21,7 @@ const input = scene({
   children: [
     node({ id: 'a', position: [0, 0], text: 'A' }),
     node({ id: 'b', position: [120, 0], text: 'B' }),
-    path({ id: 'edge', way: ['a', 'b'], marks: [{ position: 1, mark: { kind: 'arrow' } }] }),
+    path({ id: 'edge', way: ['a', 'b'], arrow: '->' }),
   ],
 });
 
@@ -60,7 +60,7 @@ view.dispose();
 - DOM sub-entry: `@retikz/vanilla/dom` exports `mountSceneView` for Core IR or authored input; supply initial handlers at mount or add handlers later with `view.hydrate({ handlers })`
 - Tier 2 packages contribute through `InputEmbedAdapter`; each embed carries its adapter into compilation
 
-Path authoring grammar and parsers (`DrawWay`, `WayDSL`, `WayItem`, `parseWay`, `parseWayWithTargets`, `parseNodeTarget`, and `parseTargetSugar`) are owned by `@retikz/vanilla`. String targets and Way operators expand into structured Core IR before compilation. Animation preset factories and extension registrars such as `fadeIn`, `defineArrow`, and `definePath` remain available from `@retikz/core`.
+Path authoring grammar and parsers (`DrawWay`, `WayDSL`, `WayItem`, `parseWay`, `parseWayWithTargets`, and `parseTargetSugar`) are owned by `@retikz/vanilla`. String targets and Way operators expand into structured Core IR before compilation. Use `arrow: '->'` for endpoint arrows (which shorten the stroke tip) or `marks: [{ position: 1, shape: 'stealth' }]` for along-path marks (which do not shorten endpoints). Animation preset factories and extension registrars such as `fadeIn`, `defineArrow`, and `definePath` remain available from `@retikz/core`.
 
 ## Docs
 

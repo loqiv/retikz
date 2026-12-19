@@ -441,4 +441,52 @@ describe('clip 退化几何', () => {
     expect(compiled.resources.clips).toHaveLength(1);
     expect(JSON.parse(JSON.stringify(compiled))).toEqual(compiled);
   });
+
+  it('已注册 polygon clip 仅 2 点时在 schema 阶段拒绝（lower 不执行），3 点正常成功', () => {
+    let lowerCalls = 0;
+    const trackedPolygon = defineClip<{ kind: 'polygon'; params: { points: Array<[number, number]> } }>({
+      kind: 'polygon',
+      schema: strictObject({
+        kind: literal('polygon'),
+        params: strictObject({
+          points: array(tuple([number(), number()])).min(3),
+        }),
+      }),
+      lower: (spec, ctx) => {
+        lowerCalls += 1;
+        return polygonClip.lower(spec, ctx);
+      },
+    });
+    expect(() =>
+      compileTestResult(
+        handcraftedScope({
+          kind: 'polygon',
+          params: {
+            points: [
+              [0, 0],
+              [10, 0],
+            ],
+          },
+        }),
+        { clips: [trackedPolygon] },
+      ),
+    ).toThrow(/points/i);
+    expect(lowerCalls).toBe(0);
+
+    const ok = compileTestResult(
+      handcraftedScope({
+        kind: 'polygon',
+        params: {
+          points: [
+            [0, 0],
+            [10, 0],
+            [5, 10],
+          ],
+        },
+      }),
+      { clips: [trackedPolygon] },
+    ).scene;
+    expect(lowerCalls).toBe(1);
+    expect(ok.resources.clips).toHaveLength(1);
+  });
 });

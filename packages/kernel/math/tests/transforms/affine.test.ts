@@ -77,5 +77,13 @@ describe('二维仿射矩阵原子', () => {
     expect(getAffineSimilarityScale([0, 3, -3, 0, 0, 0])).toBe(3);
     expect(getAffineSimilarityScale([2, 0, 0, 3, 0, 0])).toBeUndefined();
     expect(getAffineSimilarityScale([1, 2, 2, 4, 0, 0])).toBeUndefined();
+    // 小尺度下保留旋转与镜像，拒绝明显错切
+    expect(getAffineSimilarityScale([1e-5, 0, 0, -1e-5, 0, 0])).toBeCloseTo(1e-5, 12);
+    expect(getAffineSimilarityScale([0, 1e-5, -1e-5, 0, 0, 0])).toBeCloseTo(1e-5, 12);
+    expect(getAffineSimilarityScale([1e-5, 0, 6e-6, 8e-6, 0, 0])).toBeUndefined();
+    expect(getAffineSimilarityScale([1e-5, 0, 0, 2e-5, 0, 0])).toBeUndefined();
+    // 极大尺度下的 45° 错切不得因长度相乘溢出而误判为正交相似变换
+    const huge = 1.45e154;
+    expect(getAffineSimilarityScale([huge, 0, huge * Math.SQRT1_2, huge * Math.SQRT1_2, 0, 0])).toBeUndefined();
   });
 });
