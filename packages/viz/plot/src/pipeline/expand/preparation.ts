@@ -55,7 +55,7 @@ export const preparePlotData = async <TSource = never>(
   const provenance =
     options.provenance === true || options.datumProvenance === true || options.datumIdField !== undefined;
   const registries = preparePlotRegistries(options);
-  assertFieldOrders(spec.data.model, registries.fieldOrderRegistry);
+  assertFieldOrders(spec.data.model, registries.fieldOrders);
   let input: InputDataTransformStage<TSource>;
   if (binding.kind === 'rows') {
     const rows = provenance ? tagSourceIndex(binding.rows) : binding.rows;
@@ -124,18 +124,18 @@ export const preparePlotData = async <TSource = never>(
     });
   const semantic = {
     registries: {
-      transforms: registries.dataTransformRegistry,
+      transforms: registries.dataTransforms,
       reducers: registries.transformContext.registries?.reducers,
       selectors: registries.transformContext.registries?.selectors,
       regressions: registries.transformContext.registries?.regressions,
     },
   };
   const descriptor = describeDataTransformInput(input);
-  assertFieldOrders(descriptor.model, registries.fieldOrderRegistry);
+  assertFieldOrders(descriptor.model, registries.fieldOrders);
   const rootResolution = resolveDataTransforms(spec.transform ?? [], descriptor.model, semantic);
   const model = rootResolution.stages.at(-1)?.outputModel ?? rootResolution.inputModel;
   const markResolutions = spec.marks.map(mark =>
-    isSingleMark(mark, { registry: registries.markRegistry })
+    isSingleMark(mark, { registry: registries.marks })
       ? undefined
       : resolveDataTransforms(plotMarkTransformsOf(mark), model, semantic),
   );
@@ -147,7 +147,7 @@ export const preparePlotData = async <TSource = never>(
     dataExecution: IRDataExecution | undefined,
     lineage: typeof request.lineage,
   ) => {
-    for (const stage of resolution.stages) assertFieldOrders(stage.outputModel, registries.fieldOrderRegistry);
+    for (const stage of resolution.stages) assertFieldOrders(stage.outputModel, registries.fieldOrders);
     try {
       const prepared = await executor.prepare(scopeDescriptor, resolution, {
         dataExecution,
@@ -206,7 +206,7 @@ export const preparePlotData = async <TSource = never>(
       ) => {
         try {
           const result = await prepared.bind(actual).execute();
-          assertFieldOrders(result.model, registries.fieldOrderRegistry);
+          assertFieldOrders(result.model, registries.fieldOrders);
           return result;
         } catch (cause) {
           throw new RetikzPlotError(`Plot ${scope} execution failed`, { cause });

@@ -72,15 +72,15 @@ const createBuiltinChannels = (options: BuiltinTextChannelOptions = {}): Readonl
   ...LABEL_CHANNELS,
 ];
 
-/** 包含 definition 顺序视图的通道 registry */
-export type ChannelRegistry = Map<string, AnyChannelDefinition> & {
+/** 包含 definition 顺序视图的只读通道 registry */
+export type ChannelRegistry = ReadonlyMap<string, AnyChannelDefinition> & {
   /** 当前注册表持有的完整通道定义列表 */
   readonly definitions: ReadonlyArray<AnyChannelDefinition>;
 };
 
 /** 合并内置与自定义通道定义为注册表；名称索引保留首个同名内置定义，自定义重名或与内置冲突时抛出错误 */
 export const resolveChannelRegistry = (options: ChannelRegistryOptions = {}): ChannelRegistry => {
-  const registry = new Map<string, AnyChannelDefinition>() as ChannelRegistry;
+  const registry = new Map<string, AnyChannelDefinition>();
   const definitions: Array<AnyChannelDefinition> = [];
 
   const addDefinition = (def: AnyChannelDefinition): void => {
@@ -104,7 +104,8 @@ export const resolveChannelRegistry = (options: ChannelRegistryOptions = {}): Ch
     addDefinition(def);
   }
 
-  Object.defineProperty(registry, 'definitions', { value: definitions, enumerable: false });
+  const readonlyRegistry: ReadonlyMap<string, AnyChannelDefinition> = registry;
+  Object.defineProperty(readonlyRegistry, 'definitions', { value: definitions, enumerable: false });
 
-  return registry;
+  return readonlyRegistry as ChannelRegistry;
 };

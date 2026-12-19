@@ -1,13 +1,11 @@
 import type {
-  AnyDataTransformDefinition,
   ApplyDataTransformsOptions,
   DataRecord,
+  DataTransformContext,
   DataView,
   Datasets,
   FieldMeasurementTypeMap,
   IRDataExecution,
-  ScaleDefinition,
-  DataTransformContext,
 } from '@retikz/data';
 import {
   applyFieldResolver,
@@ -31,14 +29,12 @@ import {
   resolveDataRegressionImplementationRegistry,
 } from '@retikz/data';
 
-import type { AnyPositionAdjustmentDefinition } from '../../contract';
 import { markPositionInputs, positionField } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import type { AnyMarkDefinition } from '../../providers';
 import { MARK_REGISTRY, resolvePositionAdjustmentRegistry, resolvePlotScaleRegistry } from '../../providers';
 import type { IRPlot, IRPlotDataExecution, IRPlotMark } from '../../schemas';
 import { collectSourceFields } from '../source-fields';
-import type { PlotsLoweringOptions } from './types';
+import type { PlotsLoweringOptions, PreparedPlotRegistries } from './types';
 
 /** 对单个mark应用局部transform，返回该mark实际消费的完整DataView */
 export const applyMarkTransforms = (
@@ -90,8 +86,8 @@ const assertDatasetFieldMaps = (
 };
 
 /** 为同步 lowering 和异步数据准备建立同一领域注册表 */
-export const preparePlotRegistries = (options: PlotsLoweringOptions) => {
-  const dataTransformRegistry = resolveDataTransformRegistry(options.definitions?.dataTransforms);
+export const preparePlotRegistries = (options: PlotsLoweringOptions): PreparedPlotRegistries => {
+  const dataTransforms = resolveDataTransformRegistry(options.definitions?.dataTransforms);
   const regressions = resolveDataRegressionRegistry(options.definitions?.dataRegressions);
   const reducers = resolveDataReducerRegistry(options.definitions?.dataReducers);
   const selectors = resolveDataSelectorRegistry(options.definitions?.dataSelectors);
@@ -102,7 +98,7 @@ export const preparePlotRegistries = (options: PlotsLoweringOptions) => {
       reducers,
       selectors,
       transformImplementations: resolveDataTransformImplementationRegistry(
-        dataTransformRegistry,
+        dataTransforms,
         options.implementations?.dataTransforms,
       ),
       reducerImplementations: resolveDataReducerImplementationRegistry(reducers, options.implementations?.dataReducers),
@@ -116,17 +112,17 @@ export const preparePlotRegistries = (options: PlotsLoweringOptions) => {
       ),
     },
   };
-  const scaleRegistry = resolvePlotScaleRegistry(options.definitions?.scales);
-  const markRegistry = MARK_REGISTRY;
-  const positionAdjustmentRegistry = resolvePositionAdjustmentRegistry(options.definitions?.positionAdjustments);
+  const scales = resolvePlotScaleRegistry(options.definitions?.scales);
+  const marks = MARK_REGISTRY;
+  const positionAdjustments = resolvePositionAdjustmentRegistry(options.definitions?.positionAdjustments);
 
   return {
-    dataTransformRegistry,
+    dataTransforms,
     transformContext,
-    scaleRegistry,
-    markRegistry,
-    positionAdjustmentRegistry,
-    fieldOrderRegistry: resolveFieldOrderRegistry(options.definitions?.fieldOrders),
+    scales,
+    marks,
+    positionAdjustments,
+    fieldOrders: resolveFieldOrderRegistry(options.definitions?.fieldOrders),
   };
 };
 
@@ -136,30 +132,19 @@ export const prepareRows = (
   datasets: Datasets,
   options: PlotsLoweringOptions,
   ingested: Array<DataRecord>,
-  registries = preparePlotRegistries(options),
+  registries: PreparedPlotRegistries = preparePlotRegistries(options),
 ): {
   /** 规范 rows 与完整逻辑字段模型 */
   dataView: DataView;
   fieldTypeMap: FieldMeasurementTypeMap;
   normalized: Array<DataRecord>;
-  dataTransformRegistry: Map<string, AnyDataTransformDefinition>;
-  transformContext: DataTransformContext;
-  scaleRegistry: Map<string, ScaleDefinition>;
-  markRegistry: Readonly<Record<IRPlotMark['type'], AnyMarkDefinition>>;
-  positionAdjustmentRegistry: Map<string, AnyPositionAdjustmentDefinition>;
-  fieldOrderRegistry: ReturnType<typeof resolveFieldOrderRegistry>;
+  /** 本次运行使用的 Plot 领域注册表集合 */
+  registries: PreparedPlotRegistries;
 } => {
   assertDatasetFieldMaps(spec, datasets, options.datasetFieldMaps);
-  assertFieldOrders(spec.data.model, registries.fieldOrderRegistry);
-  const {
-    dataTransformRegistry,
-    transformContext,
-    scaleRegistry,
-    markRegistry,
-    positionAdjustmentRegistry,
-    fieldOrderRegistry,
-  } = registries;
-  const userSourceFields = collectSourceFields(spec, dataTransformRegistry, markRegistry, {
+  assertFieldOrders(spec.data.model, registries.fieldOrders);
+  const { dataTransforms, transformContext, marks } = registries;
+  const userSourceFields = collectSourceFields(spec, dataTransforms, marks, {
     reducers: transformContext.registries?.reducers,
     selectors: transformContext.registries?.selectors,
     regressions: transformContext.registries?.regressions,
@@ -241,12 +226,7 @@ export const prepareRows = (
     ),
     fieldTypeMap,
     normalized,
-    dataTransformRegistry,
-    transformContext,
-    scaleRegistry,
-    markRegistry,
-    positionAdjustmentRegistry,
-    fieldOrderRegistry,
+    registries,
   };
 };
 

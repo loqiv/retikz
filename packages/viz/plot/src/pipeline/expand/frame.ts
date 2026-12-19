@@ -3,7 +3,7 @@ import type { DataView } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 
-import type { CoordinateFrame, DimensionRole, ProvenanceContext } from '../../contract';
+import type { AnyCoordinateDefinition, CoordinateFrame, DimensionRole, ProvenanceContext } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import {
   axisGridApplyToOf,
@@ -47,7 +47,7 @@ type ScopedFramesResolveContext = {
     overrides?: Partial<CoordinateResolveContext>,
   ) => CoordinateResolveContext;
   /** 本次 Plot 使用的坐标定义 */
-  coordinateRegistry: CoordinateResolveContext['coordinateRegistry'];
+  coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>;
   /** 当前待下沉的 Plot 源描述 */
   node: IRPlot;
   /** 根级变换后的数据行与字段模型 */

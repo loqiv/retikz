@@ -40,7 +40,7 @@ import type { CoordinateFrameResolution, CoordinateResolveContext, MarkDataView 
 /** 查找当前 coordinate operation 对应的 definition，并集中报告未注册坐标系 */
 export const requireCoordinateDefinition = (
   operation: IRPlotCoordinateOperation,
-  registry: CoordinateResolveContext['coordinateRegistry'],
+  registry: ReadonlyMap<string, AnyCoordinateDefinition>,
 ): AnyCoordinateDefinition => {
   const definition = registry.get(operation.type);
   if (definition === undefined) {
@@ -142,16 +142,13 @@ export const resolveCoordinateFrame = (
     plotAreaOverride,
     roleRangeOverrides,
     guideRoleRangeOverrides,
-    scaleRegistry,
     provenance,
-    coordinateRegistry,
+    registries,
     lowerGuide,
     lowerCustomAxis,
     markDataViews: providedMarkDataViews,
-    fieldOrderRegistry,
     roleMarkDataViews,
     coordinate,
-    markRegistry,
     markPadding,
     paddingMarkDataViews,
     domainPaddingScope,
@@ -160,6 +157,12 @@ export const resolveCoordinateFrame = (
     resolveGuideTicks,
     sampleVisibleGuideTicks,
   } = context;
+  const {
+    coordinates: coordinateRegistry,
+    scales: scaleRegistry,
+    marks: markRegistry,
+    fieldOrders: fieldOrderRegistry,
+  } = registries;
   const node = source;
   const rootDataView = createDataView(rows, model);
   const markDataViews =
