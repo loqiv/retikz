@@ -2,7 +2,7 @@
 
 Zero-dependency pure computational geometry for [retikz](https://pionpill.github.io/retikz/) — vectors, affine transforms, arc primitives, intersections, triangle in-circle / circum-circle helpers, point-in-polygon, and convex hull. Pure functions over plain `Position = [number, number]` arrays; **no classes, no IR, no zod, no runtime dependencies**. The package currently has no real `@retikz/foundation` import and therefore declares no such dependency.
 
-零依赖纯计算几何：向量运算、仿射变换、arc 原语、求交（线 / 圆 / 线段 / ray-arc）、三角形内切 / 外接圆、点在多边形、凸包。一律纯函数 + 普通 `Position` 数组，**不写 class、零 IR、零 zod、零运行时依赖**。作为 `@retikz/core` 与 domain（plot / flow…）包的共享计算底座。当前没有真实 `@retikz/foundation` import，因此不声明该依赖。
+零依赖纯计算几何：向量运算、仿射变换、arc 原语、求交（线 / 圆 / 线段）、三角形内切 / 外接圆、点在多边形、凸包。一律纯函数 + 普通 `Position` 数组，**不写 class、零 IR、零 zod、零运行时依赖**。作为 `@retikz/core` 与 domain（plot / flow…）包的共享计算底座。当前没有真实 `@retikz/foundation` import，因此不声明该依赖。
 
 ## Install
 
@@ -15,9 +15,9 @@ This package is ESM-only and requires Node.js 24 or newer.
 
 ## Usage
 
-Most consumers get common drawing helpers through `@retikz/core`'s re-exports: `DEFAULT_EPSILON`, `point`, `vector2`, `localToWorld`, and `worldToLocal`; core exposes math's `lerp` as `lerpPoint`. Import `Position` / `Vector2`, affine matrices, bounds, ellipses, arcs, intersections, enclosures, polygons, hulls, and curves directly from `@retikz/math`.
+Import geometry primitives and algorithms directly from `@retikz/math`: `Position`, `Vector2`, `DEFAULT_EPSILON`, `point`, `vector2`, `lerp`, `localToWorld`, `worldToLocal`, affine matrices, bounds, ellipses, arcs, intersections, enclosures, polygons, hulls, contours, and curves.
 
-多数绘图代码可使用 `@retikz/core` 转出的 `DEFAULT_EPSILON`、`point`、`vector2`、`localToWorld` 与 `worldToLocal`；math 的 `lerp` 在 core 中名为 `lerpPoint`。`Position` / `Vector2` 类型、仿射矩阵、外接范围、椭圆、圆弧、求交、包围、多边形、凸包和曲线应直接从 `@retikz/math` 导入。
+请直接从 `@retikz/math` 导入几何原语与算法：`Position`、`Vector2`、`DEFAULT_EPSILON`、`point`、`vector2`、`lerp`、`localToWorld`、`worldToLocal`、仿射矩阵、外接范围、椭圆、圆弧、求交、包围、多边形、凸包、轮廓和曲线。
 
 ```ts
 import { intersect, triangle, circle, convexHull, vector2 } from '@retikz/math';
@@ -53,13 +53,11 @@ The affine tuple follows the SVG / Canvas `[a,b,c,d,e,f]` order. `multiplyAffine
 | Local/world transforms | `CenteredShape`, `localToWorld`, `worldToLocal`                                                                                                                                                                                                                           |
 | Affine matrices        | `AffineMatrix`, `AFFINE_IDENTITY`, `multiplyAffine`, `applyAffine`, `isFiniteNonSingularAffine`, `getAffineSimilarityScale`                                                                                                                                               |
 | Bounds                 | `AxisAlignedBounds`, `BoundsRect`, `BoundsHalfAxes`, `BoundsInsets`, `boundsOf`, `mergeBounds`, `mergeBoundsRects`, `boundsToRect`, `rectToBounds`, `isFiniteBoundsRect`, `isPositiveBoundsRect`, `centerOfBounds`, `halfAxesOfBounds`, `expandBounds`, `cornersOfBounds` |
-| Arc primitives         | `InputArcSweepAngle`, `InputArcBoundingCandidates`, `InputEllipseArcAnglePoint`, `InputEllipseArcBoundingCandidates`, `pointAtArcAngle`, `isAngleWithinArcSweep`, `pointAtEllipseArcAngle`, `collectArcBoundingCandidates`, `collectEllipseArcBoundingCandidates`         |
+| Arc primitives         | `InputArcBoundingCandidates`, `InputEllipseArcAnglePoint`, `InputEllipseArcBoundingCandidates`, `pointAtArcAngle`, `pointAtEllipseArcAngle`, `collectArcBoundingCandidates`, `collectEllipseArcBoundingCandidates`                                                        |
 | Ellipse helpers        | `Ellipse`, `CenteredBox`, `EllipseCircumscribeMode`, `ellipse`                                                                                                                                                                                                            |
-| Intersections          | `InputLineLine`, `InputLineCircle`, `InputCircleCircle`, `InputRayArcIntersection`, `intersect.lineLine`, `intersect.lineCircle`, `intersect.circleCircle`, `intersect.segmentSegment`, `intersectRayWithArc`                                                             |
+| Intersections          | `InputLineLine`, `InputLineCircle`, `InputCircleCircle`, `intersect.lineLine`, `intersect.lineCircle`, `intersect.circleCircle`, `intersect.segmentSegment`                                                                                                               |
 | Enclosing / algorithms | `Circle`, `circle.minimalEnclosing`, `triangle.incircle`, `triangle.circumCircle`, `polygon.containsPoint`, `convexHull`                                                                                                                                                  |
-| Curves                 | `CubicSegment`, `curve.catmullRomToCubic`                                                                                                                                                                                                                                 |
-
-The `intersectRayWithArc` algorithm returns scalar parameters `s` for the general equation `origin + s * direction`, sorted ascending and filtered to positive forward hits. `direction` does not need to be unit length; a zero direction returns `[]`. The `intersect.*` helpers return coordinate points instead.
+| Curves                 | `CurveSegment`, `CubicSegment`, `curve`, `curveMetrics`                                                                                                                                                                                                                   |
 
 ## Docs
 

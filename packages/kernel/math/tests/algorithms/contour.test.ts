@@ -229,6 +229,40 @@ describe('solveContourFillets line-arc：直边↔圆弧接缝', () => {
 
     expect(dArc).toBeCloseTo(5);
   });
+
+  it('等价终角表示的顺时针与逆时针圆弧产生一致倒角', () => {
+    const cwStandard: Array<ContourSegment> = [
+      { kind: 'line', from: [0, 0], to: [20, 0] },
+      { kind: 'arc', center: [0, 0], radius: 20, startAngleDeg: 0, endAngleDeg: 90, counterClockwise: false },
+    ];
+    const cwWrapped: Array<ContourSegment> = [
+      { kind: 'line', from: [0, 0], to: [20, 0] },
+      { kind: 'arc', center: [0, 0], radius: 20, startAngleDeg: 0, endAngleDeg: -270, counterClockwise: false },
+    ];
+    const f1 = solveContourFillets(cwStandard, 5, false)!;
+    const f2 = solveContourFillets(cwWrapped, 5, false)!;
+    expect(f1[0].isClampedToZero).toBe(false);
+    expect(f2[0].isClampedToZero).toBe(false);
+    expect(f2[0].radius).toBeCloseTo(f1[0].radius, 6);
+    expect(f2[0].center[0]).toBeCloseTo(f1[0].center[0], 6);
+    expect(f2[0].center[1]).toBeCloseTo(f1[0].center[1], 6);
+
+    const ccwStandard: Array<ContourSegment> = [
+      { kind: 'line', from: [0, 0], to: [20, 0] },
+      { kind: 'arc', center: [0, 0], radius: 20, startAngleDeg: 0, endAngleDeg: -90, counterClockwise: true },
+    ];
+    const ccwWrapped: Array<ContourSegment> = [
+      { kind: 'line', from: [0, 0], to: [20, 0] },
+      { kind: 'arc', center: [0, 0], radius: 20, startAngleDeg: 0, endAngleDeg: 270, counterClockwise: true },
+    ];
+    const c1 = solveContourFillets(ccwStandard, 5, false)!;
+    const c2 = solveContourFillets(ccwWrapped, 5, false)!;
+    expect(c1[0].isClampedToZero).toBe(false);
+    expect(c2[0].isClampedToZero).toBe(false);
+    expect(c2[0].radius).toBeCloseTo(c1[0].radius, 6);
+    expect(c2[0].center[0]).toBeCloseTo(c1[0].center[0], 6);
+    expect(c2[0].center[1]).toBeCloseTo(c1[0].center[1], 6);
+  });
 });
 
 describe('solveContourFillets 凹角', () => {

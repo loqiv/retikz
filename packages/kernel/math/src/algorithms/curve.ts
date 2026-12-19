@@ -194,7 +194,10 @@ const normalizeIterationCount = (value: number | undefined, defaultCount: number
   return Number.isSafeInteger(count) ? Math.max(1, count) : defaultCount;
 };
 
-/** 根据已归一化的角度计算弧上位置，复用圆弧与椭圆弧的旋转公式 */
+/**
+ * 根据已归一化的角度计算弧上位置，复用圆弧与椭圆弧的旋转公式
+ * // ⚡热路径纯几何标量辅助函数，免对象分配豁免 5 参上限
+ */
 const evaluateArcPoint = (
   center: Position,
   radiusX: number,
