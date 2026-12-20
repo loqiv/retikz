@@ -1,6 +1,5 @@
 import type { PropertyPath, JsonObject } from '@retikz/foundation';
 import type {
-  ScaffoldTrack,
   PlotDeclarationScopeContext,
   PlotAuthoringDeclarations,
   PlotAuthoringRuntimeSource,
@@ -120,33 +119,6 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
     visit(value, [...path, 0], context);
   };
 
-  const childTrackSpecsOf = (value: unknown): Array<ScaffoldTrack> => {
-    const tracks: Array<ScaffoldTrack> = [];
-
-    const visitTrack = (slot: unknown): void => {
-      if (Array.isArray(slot) || isRawIterable(slot)) {
-        visitContainer(slot, [], {}, candidate => visitTrack(candidate));
-        return;
-      }
-
-      if (!isValidElement(slot)) return;
-      if (slot.type === Fragment) {
-        visitContainer((slot.props as { children?: ReactNode }).children, [], {}, candidate => visitTrack(candidate));
-        return;
-      }
-
-      if (slot.type !== PlotTrack) return;
-
-      const { children: trackChildren, ...track } = slot.props as PlotTrackProps;
-      void trackChildren;
-      tracks.push(track);
-    };
-
-    visitContainer(value, [], {}, candidate => visitTrack(candidate));
-
-    return tracks;
-  };
-
   const visitSlot = (slot: unknown, path: PropertyPath, context: PlotDeclarationScopeContext): void => {
     if (Array.isArray(slot) || isRawIterable(slot)) {
       visitContainer(slot, path, context, visitSlot);
@@ -195,8 +167,8 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
     if (kind === 'scaffold') {
       const scaffoldId = rawProps.id;
       const propTracks = Array.isArray(rawProps.tracks) ? rawProps.tracks : [];
-      const tracks = [...propTracks, ...childTrackSpecsOf(rawProps.children)];
-      appendDeclaration(kind, plainPropsOf(rawProps, { tracks }), path, context);
+      const tracks = propTracks.map(track => plainPropsOf(track));
+      appendDeclaration(kind, { ...plainPropsOf(rawProps, { tracks: undefined }), tracks }, path, context);
       if (typeof scaffoldId !== 'string') return;
 
       const visitScaffoldSlot = (
@@ -226,6 +198,7 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
 
         if (child.type === PlotTrack) {
           const trackProps = child.props as PlotTrackProps;
+          tracks.push(plainPropsOf(child.props as Record<string, unknown>));
           visitContainer(
             trackProps.children,
             [...childPath, 'props', 'children'],

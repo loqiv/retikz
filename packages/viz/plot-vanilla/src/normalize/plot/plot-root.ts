@@ -70,8 +70,10 @@ export const normalizePlotRoot = (
 
   const explicitScales = collectExplicitScales(collected.scales, coordKind);
 
-  // 只有作者明确要求物化时才生成缺省尺度，否则由领域层按字段推断
-  const shouldDeferPositionScales = context.model !== undefined || rootContext.deferPositionScaleInference !== false;
+  // 有模型时由领域层推断未声明的维度；无模型的多轴绑定需要先生成基础尺度
+  const hasAxisBinding = collected.marks.some(mark => mark.xAxisId !== undefined || mark.yAxisId !== undefined);
+  const shouldDeferPositionScales =
+    context.model !== undefined || (!hasAxisBinding && rootContext.deferPositionScaleInference !== false);
   let coordinate: IRPlotCoordinateOperation;
   let scales: Array<IRPlotScale>;
   if (coordKind === 'polar2D') {
@@ -161,7 +163,19 @@ export const normalizePlotRoot = (
     ];
   }
 
-  if (collected.colored) scales.push(buildColorScale(collected.colorFields, context.model));
+  const colorScales = new Map<string, IRPlotScale>();
+  for (const mark of collected.marks) {
+    if (typeof mark.encodings?.color !== 'string') continue;
+    const field = mark.encodings.color;
+    const candidate = buildColorScale(field, context.model);
+    let scale = colorScales.get(candidate.type);
+    if (scale === undefined) {
+      scale = colorScales.size === 0 ? candidate : { ...candidate, name: `${candidate.name}.${candidate.type}` };
+      scales.push(scale);
+      colorScales.set(scale.type, scale);
+    }
+    mark.encodings = Object.assign({}, mark.encodings, { color: { field, scale: scale.name } });
+  }
 
   // 薄 Plot 不补默认轴：只有用户显式声明 <PlotAxis>/<PlotLegend> 才生成 guides
   const explicitAxes = collected.guides.filter(guide => guide.type === PlotGuide.Axis);

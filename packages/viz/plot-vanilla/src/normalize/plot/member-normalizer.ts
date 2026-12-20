@@ -7,7 +7,7 @@ import type { InputPlotFacet, InputPlotScaffold } from './input';
 import type { InputPlotAxis, InputPlotLegend } from './input-guides';
 import type { InputPlotIntervalMark, InputPlotPathMark, InputPlotPointMark } from './input-marks';
 import type { InputPlotScale } from './input-scales';
-import { normalizeIntervalDeclaration, recordFieldColor, recordResolveLabel } from './interval';
+import { normalizeIntervalDeclaration, recordResolveLabel } from './interval';
 import { normalizePlotPathMark } from './path';
 
 /** 把单个 JSON-safe declaration 写入 normalization 累加器 */
@@ -43,15 +43,13 @@ export const applyDeclaration = (
     const type = declaration.kind === 'path-mark' ? 'path' : 'point';
     const path = type === 'path' ? (props as InputPlotPathMark) : undefined;
     const series = path?.encodings?.series;
-    let encodings: typeof source.encodings =
+    const encodings: typeof source.encodings =
       type === 'path' &&
       series !== undefined &&
       source.encodings?.color === undefined &&
       source.properties?.color === undefined
         ? Object.assign({}, source.encodings, { color: series })
         : source.encodings;
-    if (typeof encodings?.color === 'string')
-      encodings = Object.assign({}, encodings, { color: { field: encodings.color, scale: '__color' } });
     const mark = {
       ...context,
       ...source,
@@ -60,7 +58,6 @@ export const applyDeclaration = (
     } as AxisBoundMark;
     into.marks.push(mark);
     recordResolveLabel(into, source.id, resolveLabel);
-    recordFieldColor(into, encodings?.color);
     if (path?.properties?.closed === true || path?.properties?.closure !== undefined) into.hasClosedLine = true;
   } else if (declaration.kind === 'interval-mark') {
     normalizeIntervalDeclaration(child.props as InputPlotIntervalMark, context, into);

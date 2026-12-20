@@ -128,9 +128,11 @@ const insertAxisBindingScales = (
   scales: ReadonlyArray<IRPlotScaleOperation>,
   xAxisIds: ReadonlyArray<string>,
   yAxisIds: ReadonlyArray<string>,
-  baseXScaleName: string,
-  baseYScaleName: string,
+  xName: string | undefined,
+  yName: string | undefined,
 ): Array<IRPlotScaleOperation> => {
+  const baseXScaleName = xName ?? AUTO_X;
+  const baseYScaleName = yName ?? AUTO_Y;
   const hasXBinding = xAxisIds.length > 0;
   const hasYBinding = yAxisIds.length > 0;
   const baseXScale = scales.find(scale => scale.name === baseXScaleName) ?? {
@@ -173,17 +175,10 @@ const insertAxisBindingScales = (
     }
   }
 
-  if (!scales.some(scale => scale.name === baseXScaleName)) {
-    out.unshift(...(hasXBinding ? xScales : [{ type: BuiltinPlotScale.Linear, name: baseXScaleName }]));
-  } else if (hasXBinding && !insertedX) {
-    out.unshift(...xScales);
-  }
-
-  if (!scales.some(scale => scale.name === baseYScaleName)) {
-    out.push(...(hasYBinding ? yScales : [{ type: BuiltinPlotScale.Linear, name: baseYScaleName }]));
-  } else if (hasYBinding && !insertedY) {
-    out.push(...yScales);
-  }
+  if (hasXBinding && !insertedX) out.unshift(...xScales);
+  else if (!hasXBinding && xName !== undefined && !scales.some(scale => scale.name === xName)) out.unshift(baseXScale);
+  if (hasYBinding && !insertedY) out.push(...yScales);
+  else if (!hasYBinding && yName !== undefined && !scales.some(scale => scale.name === yName)) out.push(baseYScale);
 
   return out;
 };
@@ -418,8 +413,7 @@ const normalizeTopologyBindings = (
   guides: ReadonlyArray<InputPlotGuide>,
   scales: ReadonlyArray<IRPlotScaleOperation>,
   coordinate: IRPlotCoordinateOperation,
-  facets: ReadonlyArray<InputPlotFacet>,
-  scaffolds: ReadonlyArray<InputPlotScaffold>,
+  { facets, scaffolds }: { facets: ReadonlyArray<InputPlotFacet>; scaffolds: ReadonlyArray<InputPlotScaffold> },
 ): PlotBindingsNormalizationResult => {
   const { composition, facetViewById, trackViewById, scaffoldDefaultViewById } = buildTopologyComposition(
     facets,
@@ -512,7 +506,7 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
       ...(scaffolds.length > 0 ? { x: AUTO_X, y: AUTO_Y } : {}),
     };
 
-    return normalizeTopologyBindings(marks, guides, scales, effectiveCoordinate, facets, scaffolds);
+    return normalizeTopologyBindings(marks, guides, scales, effectiveCoordinate, { facets, scaffolds });
   }
 
   if (!hasAxisBinding) {
@@ -645,10 +639,12 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
     };
   }
 
-  const baseXScaleName = typeof effectiveCoordinate.x === 'string' ? effectiveCoordinate.x : AUTO_X;
-  const baseYScaleName = typeof effectiveCoordinate.y === 'string' ? effectiveCoordinate.y : AUTO_Y;
-  const defaultXScaleName = hasXAxisBinding ? axisScaleNameOf(baseXScaleName, DEFAULT_AXIS_SCOPE) : baseXScaleName;
-  const defaultYScaleName = hasYAxisBinding ? axisScaleNameOf(baseYScaleName, DEFAULT_AXIS_SCOPE) : baseYScaleName;
+  const xName = typeof effectiveCoordinate.x === 'string' ? effectiveCoordinate.x : undefined;
+  const yName = typeof effectiveCoordinate.y === 'string' ? effectiveCoordinate.y : undefined;
+  const baseXScaleName = xName ?? AUTO_X;
+  const baseYScaleName = yName ?? AUTO_Y;
+  const defaultXScaleName = hasXAxisBinding ? axisScaleNameOf(baseXScaleName, DEFAULT_AXIS_SCOPE) : xName;
+  const defaultYScaleName = hasYAxisBinding ? axisScaleNameOf(baseYScaleName, DEFAULT_AXIS_SCOPE) : yName;
   const xAxisScopes: Array<CoordinateView> = xAxisIds
     .filter(axisId => axisId !== DEFAULT_AXIS_SCOPE)
     .map(axisId => ({
@@ -675,7 +671,7 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
   return {
     marks: normalizedMarks,
     guides: normalizedGuides,
-    scales: insertAxisBindingScales(scales, xAxisIds, yAxisIds, baseXScaleName, baseYScaleName),
+    scales: insertAxisBindingScales(scales, xAxisIds, yAxisIds, xName, yName),
     composition: {
       defaultView: DEFAULT_AXIS_SCOPE,
       views: [
