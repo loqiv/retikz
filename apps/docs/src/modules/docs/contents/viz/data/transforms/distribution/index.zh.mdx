@@ -7,7 +7,9 @@ description: 将连续观测转换为分桶统计行或高斯核密度采样行�
 
 ## bin · 分桶
 
-`bin` 对数值字段划分区间并按箱汇总，每箱输出一行（含组键、以原字段名写出的箱中点、上下界及归约指标，空箱也保留）。`count`、`step`、`thresholds` 三种分箱策略互斥，全部省略时默认分 10 箱；区间左闭右开，最后一箱包含上界。
+`bin` 对数值字段划分区间并按箱汇总，每箱输出一行（含组键、以原字段名写出的箱中点、上下界及归约指标，空箱也保留）。`count`、`step`、`thresholds` 三种分箱策略互斥，全部省略时默认分 10 箱。区间左闭右开，最后一箱包含上界。
+
+显式 `extent` 的上下界保持不变。例如，`extent: [0, 1e-13]` 会排除 `0.5`。即便两端相减超出浮点数范围，仍可按箱数或步长分箱。例如，`extent: [-1e308, 1e308]` 配合 `count: 2` 或 `step: 1e308` 都以 `0` 为分界，`0` 计入第二箱。
 
 #### <ApiSourceLink label={"IRDataBinTransform"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={141}>IRDataBinTransform</ApiSourceLink> / <ApiSourceLink label={"BinTransformSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={95}>BinTransformSchema</ApiSourceLink> / <ApiSourceLink label={"BinParamsSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={23}>BinParamsSchema</ApiSourceLink>
 
@@ -86,7 +88,9 @@ export type IRDataBinTransform = ZodInfer<typeof BinTransformSchema>;
 
 ## density · 密度采样
 
-`density` 使用一维高斯核密度估计（KDE）在等间距位置输出每组 `sampleCount` 条密度采样行：带宽越小越保留局部起伏，越大越平滑。自动带宽（`silverman`）要求每组至少有两个不同且有限的样本；单点或全等样本需显式指定正带宽。
+`density` 使用一维高斯核密度估计（KDE），为每组输出 `sampleCount` 个等间距的采样点。带宽越小越保留局部起伏，越大越平滑。自动带宽（`silverman`）要求每组至少有两个不同且有限的样本。单点或全等样本需显式指定正带宽。
+
+计算时先将采样点与观测点之间的距离除以带宽，再平方。两点重合时，标准化距离始终为零。在分布远尾，计算会将高斯核拆成两个因子，先用其中一个除以带宽，避免过早舍入为零。例如，单个样本为 `0`、带宽为 `1e-310` 时，距离样本 39 倍带宽处的密度约为 `2.09e-21`。
 
 #### <ApiSourceLink label={"IRDataDensityTransform"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={147}>IRDataDensityTransform</ApiSourceLink> / <ApiSourceLink label={"IRDataDensityBandwidth"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={144}>IRDataDensityBandwidth</ApiSourceLink> / <ApiSourceLink label={"DensityTransformSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={136}>DensityTransformSchema</ApiSourceLink> / <ApiSourceLink label={"DensityParamsSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={115}>DensityParamsSchema</ApiSourceLink> / <ApiSourceLink label={"DensityBandwidthSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={100}>DensityBandwidthSchema</ApiSourceLink>
 

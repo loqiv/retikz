@@ -50,7 +50,7 @@ const AnnotateSelectorOperationSchema = discriminatedUnion('kind', [
 export const AnnotateSelectorSchema = strictObject({
   selector: AnnotateSelectorOperationSchema.describe('Single-row selector'),
   as: NonBlankStringSchema.describe(
-    'Column added to every row in the group: the selected row’s by-field value, or its one-based rank for first, last and nth',
+    'Write the selected by-field value or the one-based rank for first, last and nth to each row. An empty selection overwrites this column with undefined.',
   ),
 }).describe('Single-row selector annotation');
 
