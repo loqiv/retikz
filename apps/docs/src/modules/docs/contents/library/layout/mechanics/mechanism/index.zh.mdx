@@ -7,9 +7,9 @@ description: 理解 @retikz/layout 跨容器复用的布局事务、按需测量
 
 ## 一次布局事务
 
-`FlexLayout`、`GridLayout`、`OverlayLayout` 与 `TrackLayout` 均通过内部辅助 <ApiSourceLink label="createLayoutCompositeProvider" path="packages/library/layout/src/_layout/provider.ts" startLine={9}>`createLayoutCompositeProvider`</ApiSourceLink> 封装为不可变的 Core 复合组件提供者，注册在统一命名空间 `LAYOUT_NAMESPACE`（`'layout'`）下。无论进入哪一种容器，一次编译都沿同一条确定性事务推进：
+`FlexLayout`、`GridLayout`、`OverlayLayout` 与 `TrackLayout` 均通过内部辅助 <ApiSourceLink label="createLayoutCompositeProvider" path="packages/library/layout/src/_layout/provider.ts" startLine={5}>`createLayoutCompositeProvider`</ApiSourceLink> 封装为不可变的 Core 复合组件提供者，注册在统一命名空间 `LAYOUT_NAMESPACE`（`'layout'`）下。无论进入哪一种容器，一次编译都沿同一条确定性事务推进：
 
-1. **解析与规范化**：Core 按 `namespace` 与 `type` 找到定义并执行唯一 Schema 校验；随后通过 <ApiSourceLink label="resolveLayoutContainerBox" path="packages/library/layout/src/_layout/resolve.ts" startLine={59}>`resolveLayoutContainerBox`</ApiSourceLink> 补齐双轴尺寸、四边内边距与 `overflow` 默认值，用 <ApiSourceLink label="resolveLayoutItemMargin" path="packages/library/layout/src/_layout/resolve.ts" startLine={50}>`resolveLayoutItemMargin`</ApiSourceLink> 展开子项外边距，再由 <ApiSourceLink label="createKeyedLayoutItems" path="packages/library/layout/src/_layout/resolve.ts" startLine={34}>`createKeyedLayoutItems`</ApiSourceLink> 为省略 `key` 的子项生成确定的容器局部有效键（`item:<index>`，遇显式键冲突自动追加数字后缀），全过程不改写作者原始 IR。
+1. **解析与规范化**：Core 按 `namespace` 与 `type` 找到定义并执行唯一 Schema 校验；随后通过 <ApiSourceLink label="resolveLayoutContainerBox" path="packages/library/layout/src/_layout/resolve.ts" startLine={56}>`resolveLayoutContainerBox`</ApiSourceLink> 补齐双轴尺寸、四边内边距与 `overflow` 默认值，用 <ApiSourceLink label="resolveLayoutItemMargin" path="packages/library/layout/src/_layout/resolve.ts" startLine={47}>`resolveLayoutItemMargin`</ApiSourceLink> 展开子项外边距，再由 <ApiSourceLink label="createKeyedLayoutItems" path="packages/library/layout/src/_layout/resolve.ts" startLine={31}>`createKeyedLayoutItems`</ApiSourceLink> 为省略 `key` 的子项生成确定的容器局部有效键（`item:<index>`，遇显式键冲突自动追加数字后缀），全过程不改写作者原始 IR。
 2. **按需测量与试算**：容器优先走单轴贡献查询收集尺寸轮廓，需要基线或最终图元时再发起完整试算。
 3. **求解与选择**：各容器纯求解器结合公共尺寸求解与加权分配模块算出最终槽位与平移，并为每个子项选定唯一最终候选。
 4. **放置与包装**：`placeItems` 只交付选中项，`createLayoutScope` 按需叠加辅助框和裁剪。
@@ -25,7 +25,7 @@ description: 理解 @retikz/layout 跨容器复用的布局事务、按需测量
 
 嵌套多层布局时，如果每次外层试算都遍历整棵子树做完整排版，开销会随深度指数增长。共享测量层通过三条机制把探测收敛到最小必要集合：
 
-- **入口提前短路**：当 `context.evaluation.kind === 'contribution'` 时，各容器先调用 <ApiSourceLink label="tryCalculateKnownLayoutContribution" path="packages/library/layout/src/_layout/measurement.ts" startLine={264}>`tryCalculateKnownLayoutContribution`</ApiSourceLink>。只要请求轴的尺寸已经由容器自身 `fixed` 策略，或 `fill` 配合有限父提案（以及 `content` 配合 `exact` 父提案）唯一确定（内部委托 <ApiSourceLink label="tryCalculateKnownLayoutAxisSize" path="packages/library/layout/src/_layout/measurement.ts" startLine={230}>`tryCalculateKnownLayoutAxisSize`</ApiSourceLink>），容器直接返回尺寸贡献，完全不触碰子项。
+- **入口提前短路**：当 `context.evaluation.kind === 'contribution'` 时，各容器先调用 <ApiSourceLink label="tryCalculateKnownLayoutContribution" path="packages/library/layout/src/_layout/measurement.ts" startLine={201}>`tryCalculateKnownLayoutContribution`</ApiSourceLink>。只要请求轴的尺寸已经由容器自身 `fixed` 策略，或 `fill` 配合有限父提案（以及 `content` 配合 `exact` 父提案）唯一确定（内部委托 <ApiSourceLink label="tryCalculateKnownLayoutAxisSize" path="packages/library/layout/src/_layout/measurement.ts" startLine={178}>`tryCalculateKnownLayoutAxisSize`</ApiSourceLink>），容器直接返回尺寸贡献，完全不触碰子项。
 - **按轴取值**：`tryMeasureChild` 只取所需的贡献，不需要子项绘制。
 - **来源与上下文**：`declareItems` 将各子项绑定到稳定位置，并在选择前提供局部上下文。
 
@@ -39,35 +39,35 @@ description: 理解 @retikz/layout 跨容器复用的布局事务、按需测量
 
 ### 单轴容器尺寸求解
 
-所有容器计算单轴最终分配尺寸的统一入口是 <ApiSourceLink label="calculateLayoutAxisSize" path="packages/library/layout/src/_layout/geometry.ts" startLine={173}>`calculateLayoutAxisSize`</ApiSourceLink>：
+所有容器计算单轴最终分配尺寸的统一入口是 <ApiSourceLink label="calculateLayoutAxisSize" path="packages/library/layout/src/_layout/geometry.ts" startLine={170}>`calculateLayoutAxisSize`</ApiSourceLink>：
 
 - `fixed` 直接返回作者指定值。
 - `fill` 提取父提案中的有限可用空间（`exact.value` 或 `range.max`），若缺失则抛出 `LAYOUT_GEOMETRY_INVALID`，否则按作者 `[min, max]` 钳制。
 - `content` 先按父提案决定候选值（`intrinsic.minimum` 取最小贡献、`exact` 取父级精确值、其余取自然贡献），按作者 `[min, max]` 钳制后，若父提案为 `range`，再计算作者范围与父级 `[proposal.min, proposal.max]` 的交集；交集非空时把结果继续钳制到交集内。
 
-求出容器 `allocationBounds` 后，<ApiSourceLink label="contentRectOf" path="packages/library/layout/src/_layout/geometry.ts" startLine={229}>`contentRectOf`</ApiSourceLink> 扣除四边 `padding`（下限为 `0`）得到内部内容区，所有子项求解都在该内容区内展开。
+求出容器 `allocationBounds` 后，<ApiSourceLink label="contentRectOf" path="packages/library/layout/src/_layout/geometry.ts" startLine={226}>`contentRectOf`</ApiSourceLink> 扣除四边 `padding`（下限为 `0`）得到内部内容区，所有子项求解都在该内容区内展开。
 
 ### 有界加权分配与数值稳定性
 
-Flex 的主轴伸展/收缩与 Grid / Track 的 `fraction` 份额轨道共用同一套内部迭代求解器 <ApiSourceLink label="distributeWeightedLayoutSizes" path="packages/library/layout/src/_layout/distribution.ts" startLine={79}>`distributeWeightedLayoutSizes`</ApiSourceLink>（Grid 与 Track 的轨道轮廓与份额冻结则统一封装在 <ApiSourceLink label="calculateLayoutTracks" path="packages/library/layout/src/_layout/tracks.ts" startLine={280}>`calculateLayoutTracks`</ApiSourceLink>）：
+Flex 的主轴伸展/收缩与 Grid / Track 的 `fraction` 份额轨道共用同一套内部迭代求解器 <ApiSourceLink label="distributeWeightedLayoutSizes" path="packages/library/layout/src/_layout/distribution.ts" startLine={67}>`distributeWeightedLayoutSizes`</ApiSourceLink>（Grid 与 Track 的轨道轮廓与份额冻结则统一封装在 <ApiSourceLink label="calculateLayoutTracks" path="packages/library/layout/src/_layout/tracks.ts" startLine={235}>`calculateLayoutTracks`</ApiSourceLink>）：
 
 1. 先把每项基础尺寸钳制到各自的 `[min, max]`，计算目标总空间与当前和的差值 `remaining`。
 2. 每轮筛选在当前增减方向上尚未触及边界且权重为正的项，按权重占比分摊 `remaining` 并再次钳制到 `[min, max]`；触及边界的项在下一轮自动退出分配。
 3. 最多迭代 `items.length + 1` 轮（每轮至少冻结一项或耗尽余量），确保必然在有限步内收敛。
 4. 若因浮点舍入仍残留极小非零残差，则从后向前找最后一个在边界内可吸收该残差的带权项吸干误差；绝对值小于容差时直接归零。
 
-为避免长列表累加漂移，所有总和计算统一使用公开导出的 Neumaier 补偿求和 <ApiSourceLink label="compensatedLayoutSum" path="packages/library/layout/src/_layout/distribution.ts" startLine={39}>`compensatedLayoutSum`</ApiSourceLink>，收敛与基线对齐判定统一使用相对容差 <ApiSourceLink label="layoutEpsilon" path="packages/library/layout/src/_layout/distribution.ts" startLine={30}>`layoutEpsilon`</ApiSourceLink>（以 `max(1, |a|, |b|) * Number.EPSILON * 64` 随坐标量级自适应缩放）。
+为避免长列表累加漂移，所有总和计算统一使用公开导出的 Neumaier 补偿求和 <ApiSourceLink label="compensatedLayoutSum" path="packages/library/layout/src/_layout/distribution.ts" startLine={34}>`compensatedLayoutSum`</ApiSourceLink>，收敛与基线对齐判定统一使用相对容差 <ApiSourceLink label="layoutEpsilon" path="packages/library/layout/src/_layout/distribution.ts" startLine={25}>`layoutEpsilon`</ApiSourceLink>（以 `max(1, |a|, |b|) * Number.EPSILON * 64` 随坐标量级自适应缩放）。
 
-最终未被吸收的正负剩余空间交给内部函数 <ApiSourceLink label="calculateSpaceDistribution" path="packages/library/layout/src/_layout/distribution.ts" startLine={140}>`calculateSpaceDistribution`</ApiSourceLink>，换算成首项前偏移 `leading` 与项间附加间距 `between`：空间溢出（`remaining <= 0`）时，只有 `end` 和 `center` 产生负向 `leading`，其余分布策略紧贴起始边。
+最终未被吸收的正负剩余空间交给内部函数 <ApiSourceLink label="calculateSpaceDistribution" path="packages/library/layout/src/_layout/distribution.ts" startLine={121}>`calculateSpaceDistribution`</ApiSourceLink>，换算成首项前偏移 `leading` 与项间附加间距 `between`：空间溢出（`remaining <= 0`）时，只有 `end` 和 `center` 产生负向 `leading`，其余分布策略紧贴起始边。
 
 ## 放置、基线汇聚、回放与产物装配
 
 拿到每个子项的槽位后，公共层负责完成最后四步收尾：
 
 - **定位**：`positionedLayoutSlotOf` 把目标点、偏移和自身支点合成为槽位。分配与实际占位的差值决定放置变换，`layoutItemPlacementsKey` 提供逐项投影。
-- **基线汇聚与一致性校验**：内部辅助 <ApiSourceLink label="findAlignmentGuidePosition" path="packages/library/layout/src/_layout/measurement.ts" startLine={108}>`findAlignmentGuidePosition`</ApiSourceLink> 与 <ApiSourceLink label="structuralGuideOffsetOf" path="packages/library/layout/src/_layout/measurement.ts" startLine={133}>`structuralGuideOffsetOf`</ApiSourceLink> 负责读取子项基线并在缺失时回退到分配边界起止边。容器对外发布 `first-baseline` / `last-baseline` 时，由 <ApiSourceLink label="calculateOutgoingPlacedGuide" path="packages/library/layout/src/_layout/measurement.ts" startLine={179}>`calculateOutgoingPlacedGuide`</ApiSourceLink> 汇总：若存在显式参与该基线对齐的子项，则以首个具备真实参考线的参与项为基准，校验全部参与项均落在 `layoutEpsilon` 容差内（不一致则抛出 `LAYOUT_PIPELINE_INVARIANT`）；否则按容器遍历顺序选取首个真实基线，都没有时退回首项对应边缘。
-- **辅助框装配与溢出裁切**：各容器先经 <ApiSourceLink label="resolveLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={56}>`resolveLayoutGuides`</ApiSourceLink> 按「本容器局部 `guides` → 分支继承的 `layoutGuideKey`」优先级解析绘制器，再由 <ApiSourceLink label="finalizeLayoutResult" path="packages/library/layout/src/_layout/layout-session.ts" startLine={184}>`finalizeLayoutResult`</ApiSourceLink> 与 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={150}>`createLayoutScope`</ApiSourceLink> 协同装配：仅当同时存在有效绘制器与同源产物时校验返回值必须是数组，将辅助图元包入 `{ paintOnly: true, pointerEvents: 'none', zIndex: -1 }` 底层作用域并将普通子项包入 `zIndex: 0` 内容作用域置于其上方，最后再由外层作用域统一决定是否按容器 `allocationBounds` 施加矩形 `clip`。
-- **产物与间距装配**：<ApiSourceLink label="createLayoutArtifactItem" path="packages/library/layout/src/_layout/artifact.ts" startLine={233}>`createLayoutArtifactItem`</ApiSourceLink> 用 <ApiSourceLink label="outsetLayoutRect" path="packages/library/layout/src/_layout/geometry.ts" startLine={247}>`outsetLayoutRect`</ApiSourceLink> 与平移后的子项边界组装单子项容器的通用产物（多槽容器 `TrackLayout` 按槽位独立投影）；Flex、Grid 与 Track 再通过 <ApiSourceLink label="appendAxisSpacingSegments" path="packages/library/layout/src/_layout/artifact.ts" startLine={135}>`appendAxisSpacingSegments`</ApiSourceLink> 把每段空隙拆成居中的固定 `gap` 与两侧 `distributed` 片段，并经 <ApiSourceLink label="sortLayoutSpacing" path="packages/library/layout/src/_layout/artifact.ts" startLine={179}>`sortLayoutSpacing`</ApiSourceLink> 规范排序。
+- **基线汇聚与一致性校验**：内部辅助 <ApiSourceLink label="findAlignmentGuidePosition" path="packages/library/layout/src/_layout/measurement.ts" startLine={81}>`findAlignmentGuidePosition`</ApiSourceLink> 与 <ApiSourceLink label="structuralGuideOffsetOf" path="packages/library/layout/src/_layout/measurement.ts" startLine={99}>`structuralGuideOffsetOf`</ApiSourceLink> 负责读取子项基线并在缺失时回退到分配边界起止边。容器对外发布 `first-baseline` / `last-baseline` 时，由 <ApiSourceLink label="calculateOutgoingPlacedGuide" path="packages/library/layout/src/_layout/measurement.ts" startLine={132}>`calculateOutgoingPlacedGuide`</ApiSourceLink> 汇总：若存在显式参与该基线对齐的子项，则以首个具备真实参考线的参与项为基准，校验全部参与项均落在 `layoutEpsilon` 容差内（不一致则抛出 `LAYOUT_PIPELINE_INVARIANT`）；否则按容器遍历顺序选取首个真实基线，都没有时退回首项对应边缘。
+- **辅助框装配与溢出裁切**：各容器先经 <ApiSourceLink label="resolveLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={44}>`resolveLayoutGuides`</ApiSourceLink> 按「本容器局部 `guides` → 分支继承的 `layoutGuideKey`」优先级解析绘制器，再由 <ApiSourceLink label="finalizeLayoutResult" path="packages/library/layout/src/_layout/layout-session.ts" startLine={176}>`finalizeLayoutResult`</ApiSourceLink> 与 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={147}>`createLayoutScope`</ApiSourceLink> 协同装配：仅当同时存在有效绘制器与同源产物时校验返回值必须是数组，将辅助图元包入 `{ paintOnly: true, pointerEvents: 'none', zIndex: -1 }` 底层作用域并将普通子项包入 `zIndex: 0` 内容作用域置于其上方，最后再由外层作用域统一决定是否按容器 `allocationBounds` 施加矩形 `clip`。
+- **产物与间距装配**：<ApiSourceLink label="createLayoutArtifactItem" path="packages/library/layout/src/_layout/artifact.ts" startLine={197}>`createLayoutArtifactItem`</ApiSourceLink> 用 <ApiSourceLink label="outsetLayoutRect" path="packages/library/layout/src/_layout/geometry.ts" startLine={238}>`outsetLayoutRect`</ApiSourceLink> 与平移后的子项边界组装单子项容器的通用产物（多槽容器 `TrackLayout` 按槽位独立投影）；Flex、Grid 与 Track 再通过 <ApiSourceLink label="appendAxisSpacingSegments" path="packages/library/layout/src/_layout/artifact.ts" startLine={120}>`appendAxisSpacingSegments`</ApiSourceLink> 把每段空隙拆成居中的固定 `gap` 与两侧 `distributed` 片段，并经 <ApiSourceLink label="sortLayoutSpacing" path="packages/library/layout/src/_layout/artifact.ts" startLine={159}>`sortLayoutSpacing`</ApiSourceLink> 规范排序。
 
 所有校验失败与内部断言违例统一抛出 <ApiSourceLink label="RetikzLayoutError" path="packages/library/layout/src/errors.ts" startLine={25}>`RetikzLayoutError`</ApiSourceLink>，通过 <ApiSourceLink label="RetikzLayoutErrorCode" path="packages/library/layout/src/errors.ts" startLine={5}>`RetikzLayoutErrorCode`</ApiSourceLink> 区分作者声明错误（`LAYOUT_AUTHORING_INVALID`）、几何错误（`LAYOUT_GEOMETRY_INVALID`）、放置冲突（`LAYOUT_PLACEMENT_INVALID`）以及管线/求解器内部不变量错误（`LAYOUT_PIPELINE_INVARIANT` / `LAYOUT_SOLVER_INVARIANT`）。
 

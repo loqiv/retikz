@@ -7,7 +7,7 @@ description: 理解四种布局容器共用的 LayoutArtifact 产物结构、occ
 
 ## 统一的 LayoutArtifact 结构
 
-四种容器各自发布带有 `kind` 判别字段的产物，共用 <ApiSourceLink label="LayoutArtifactContainer" path="packages/library/layout/src/_layout/schema.ts" startLine={254}>`LayoutArtifactContainer`</ApiSourceLink>，单子项容器共用 <ApiSourceLink label="LayoutArtifactItemBase" path="packages/library/layout/src/_layout/schema.ts" startLine={251}>`LayoutArtifactItemBase`</ApiSourceLink> 骨架（由内部辅助 <ApiSourceLink label="createLayoutArtifactItem" path="packages/library/layout/src/_layout/artifact.ts" startLine={233}>`createLayoutArtifactItem`</ApiSourceLink> 统一组装）：
+四种容器各自发布带有 `kind` 判别字段的产物，共用 <ApiSourceLink label="LayoutArtifactContainer" path="packages/library/layout/src/_layout/schema.ts" startLine={254}>`LayoutArtifactContainer`</ApiSourceLink>，单子项容器共用 <ApiSourceLink label="LayoutArtifactItemBase" path="packages/library/layout/src/_layout/schema.ts" startLine={251}>`LayoutArtifactItemBase`</ApiSourceLink> 骨架（由内部辅助 <ApiSourceLink label="createLayoutArtifactItem" path="packages/library/layout/src/_layout/artifact.ts" startLine={197}>`createLayoutArtifactItem`</ApiSourceLink> 统一组装）：
 
 ```ts
 type LayoutArtifactContainer = {
@@ -41,17 +41,17 @@ type LayoutArtifactItemBase = {
 - **`'gap'`**：由容器 `gap`（含 `{ row, column }`）或 `slotGap` 声明的固定物理间距。
 - **`'distributed'`**：由 `justifyContent`、`alignContent` 等分布规则在首尾或相邻项之间分配出的弹性剩余空间。
 
-单轴空隙由内部函数 <ApiSourceLink label="appendAxisSpacingSegments" path="packages/library/layout/src/_layout/artifact.ts" startLine={135}>`appendAxisSpacingSegments`</ApiSourceLink> 拆分：首项之前与末项之后的剩余空间直接记为 `'distributed'`；相邻两项之间的总空隙若大于固定 `gap`，则把固定 `gap` 片段居中放在空隙中，两侧多出的空白分别记录为 `'distributed'` 片段（非正长度直接忽略）。
+单轴空隙由内部函数 <ApiSourceLink label="appendAxisSpacingSegments" path="packages/library/layout/src/_layout/artifact.ts" startLine={120}>`appendAxisSpacingSegments`</ApiSourceLink> 拆分：首项之前与末项之后的剩余空间直接记为 `'distributed'`；相邻两项之间的总空隙若大于固定 `gap`，则把固定 `gap` 片段居中放在空隙中，两侧多出的空白分别记录为 `'distributed'` 片段（非正长度直接忽略）。
 
 下图以宽 `360` 的容器放入两个宽 `100` 的子项、设置 `gap: 20` 与 `justifyContent: 'space-around'` 为例，展示首尾空隙与中间 `90` 单位空隙如何被拆成 5 段产物：
 
 <ComponentPreview files={['spacing-split-figure', 'spacing-split-figure.i18n.ts']} mode="simple" type="illustration" />
 
-所有片段最终由 <ApiSourceLink label="sortLayoutSpacing" path="packages/library/layout/src/_layout/artifact.ts" startLine={179}>`sortLayoutSpacing`</ApiSourceLink> 按规范顺序排序（先水平轴后垂直轴，同轴按主轴起点、交叉轴起点排序，固定 `gap` 排在 `'distributed'` 之前），便于稳定比对与可视化。
+所有片段最终由 <ApiSourceLink label="sortLayoutSpacing" path="packages/library/layout/src/_layout/artifact.ts" startLine={159}>`sortLayoutSpacing`</ApiSourceLink> 按规范顺序排序（先水平轴后垂直轴，同轴按主轴起点、交叉轴起点排序，固定 `gap` 排在 `'distributed'` 之前），便于稳定比对与可视化。
 
 ### 嵌套容器与 occurrence 隔离
 
-多层嵌套布局都在同一次 Core 编译中完成。每个容器通过内部辅助 <ApiSourceLink label="createKeyedLayoutItems" path="packages/library/layout/src/_layout/resolve.ts" startLine={34}>`createKeyedLayoutItems`</ApiSourceLink> 维护自己的局部子项 `key` 空间：省略 `key`（React 中为 `itemKey`）时，引擎按 `sourceIndex` 生成确定的唯一有效键（`item:0`、`item:1`……，遇到显式键冲突时自动追加后缀）；这个自动键只写入产物，不改写原始 Source IR。
+多层嵌套布局都在同一次 Core 编译中完成。每个容器通过内部辅助 <ApiSourceLink label="createKeyedLayoutItems" path="packages/library/layout/src/_layout/resolve.ts" startLine={31}>`createKeyedLayoutItems`</ApiSourceLink> 维护自己的局部子项 `key` 空间：省略 `key`（React 中为 `itemKey`）时，引擎按 `sourceIndex` 生成确定的唯一有效键（`item:0`、`item:1`……，遇到显式键冲突时自动追加后缀）；这个自动键只写入产物，不改写原始 Source IR。
 
 不同容器实例的产物由 Core 分配的编译期 occurrence 隔离。下图展示一个外层容器包含两个内层容器的场景（编号仅作读图辅助，不是序列化格式）：两个内层布局都声明了 `key: 'item'`，编译时仍按各自独立的 occurrence 发布 `LayoutArtifact`。
 
@@ -78,7 +78,7 @@ type InputLayoutGuides = LayoutGuides | LayoutGuideConfig;
 ```
 
 - 直接传入绘制函数（如预置的 <ApiSourceLink label="layoutGuides" path="packages/library/layout/src/_guides/builtin.ts" startLine={98}>`layoutGuides`</ApiSourceLink>）：仅作用于当前容器。
-- 传入 `LayoutGuideConfig`（`{ draw, scope }`）配置对象：`scope` 默认为 `'self'`；设为 `'subtree'` 时，容器在绑定子项的 <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/_guides/context.ts" startLine={71}>`selectLayoutChild`</ApiSourceLink> 阶段通过 <ApiSourceLink label="layoutGuideKey" path="packages/library/layout/src/_guides/context.ts" startLine={13}>`layoutGuideKey`</ApiSourceLink> 把 `draw` 写入分支上下文，自动透传到所有后代布局容器。如果某个后代容器又单独传入了绘制函数，仅覆盖该后代自身，更深层的子容器继续沿用祖先的 `subtree` 配置。
+- 传入 `LayoutGuideConfig`（`{ draw, scope }`）配置对象：`scope` 默认为 `'self'`；设为 `'subtree'` 时，容器在绑定子项的 <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/_guides/context.ts" startLine={52}>`selectLayoutChild`</ApiSourceLink> 阶段通过 <ApiSourceLink label="layoutGuideKey" path="packages/library/layout/src/_guides/context.ts" startLine={13}>`layoutGuideKey`</ApiSourceLink> 把 `draw` 写入分支上下文，自动透传到所有后代布局容器。如果某个后代容器又单独传入了绘制函数，仅覆盖该后代自身，更深层的子容器继续沿用祖先的 `subtree` 配置。
 
 下面的示例通过 <ApiSourceLink label="createLayoutGuides" path="packages/library/layout/src/_guides/builtin.ts" startLine={11}>`createLayoutGuides`</ApiSourceLink>`({ defaultVisible: false, layers })` 只开启需要观察的图层并分别配色：蓝色 `+45°` 斜纹与边框标出容器 `padding` 和 `bounds`，紫色 `-45°` 斜纹标出中间子项的 `margin`，橙色 `-45°` 斜纹标出固定 `gap`，灰色虚线框则标出 `justifyContent="space-between"` 分配出的弹性剩余空间（`distributed`）与槽位边界（`slots`）：
 
@@ -175,7 +175,7 @@ const svg = renderToSvg(compileToScene(input).scene);
 
 ## 运行时装配边界
 
-辅助框的解析、校验与最终叠加由 <ApiSourceLink label="resolveLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={56}>`resolveLayoutGuides`</ApiSourceLink>、<ApiSourceLink label="localLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={30}>`localLayoutGuides`</ApiSourceLink> 与 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={150}>`createLayoutScope`</ApiSourceLink> 协同完成。容器仅在 `context.shouldCaptureArtifacts` 开启或解析到有效辅助框绘制器时按需构造一次产物；核心装配逻辑如下：
+辅助框的解析、校验与最终叠加由 <ApiSourceLink label="resolveLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={44}>`resolveLayoutGuides`</ApiSourceLink>、<ApiSourceLink label="localLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={24}>`localLayoutGuides`</ApiSourceLink> 与 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={147}>`createLayoutScope`</ApiSourceLink> 协同完成。容器仅在 `context.shouldCaptureArtifacts` 开启或解析到有效辅助框绘制器时按需构造一次产物；核心装配逻辑如下：
 
 ```ts
 const guides = resolveLayoutGuides(context);
