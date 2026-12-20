@@ -97,7 +97,7 @@ const continuousResolution = (
 };
 
 export const linearDefinition = defineScale({
-  type: BuiltinDataScale.Linear,
+  kind: BuiltinDataScale.Linear,
   paramsSchema: linearParamsSchema,
   isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
@@ -123,7 +123,7 @@ export const linearDefinition = defineScale({
 });
 
 export const logDefinition = defineScale({
-  type: BuiltinDataScale.Log,
+  kind: BuiltinDataScale.Log,
   paramsSchema: logParamsSchema,
   isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
@@ -136,7 +136,7 @@ export const logDefinition = defineScale({
 });
 
 export const powDefinition = defineScale({
-  type: BuiltinDataScale.Pow,
+  kind: BuiltinDataScale.Pow,
   paramsSchema: powParamsSchema,
   isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
@@ -156,7 +156,7 @@ export const powDefinition = defineScale({
 });
 
 export const sqrtDefinition = defineScale({
-  type: BuiltinDataScale.Sqrt,
+  kind: BuiltinDataScale.Sqrt,
   paramsSchema: continuousParamsSchema,
   isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
@@ -169,7 +169,7 @@ export const sqrtDefinition = defineScale({
 });
 
 export const symlogDefinition = defineScale({
-  type: BuiltinDataScale.Symlog,
+  kind: BuiltinDataScale.Symlog,
   paramsSchema: symlogParamsSchema,
   isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
@@ -184,20 +184,21 @@ export const symlogDefinition = defineScale({
 });
 
 export const radialDefinition = defineScale({
-  type: BuiltinDataScale.Radial,
+  kind: BuiltinDataScale.Radial,
   paramsSchema: continuousParamsSchema,
   isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
-    const domain = numericDomain(context, value => value >= 0);
-    if (domain.some(value => value < 0)) throw new RetikzDataError('radial domain must be non-negative');
-    const scale = d3ScaleRadial().domain(domain).range(numericRange(context)).clamp(params.clamp);
+    const scale = d3ScaleRadial()
+      .domain(numericDomain(context, value => value >= 0))
+      .range(numericRange(context))
+      .clamp(params.clamp);
     if (params.nice) scale.nice();
-    return continuousResolution(scale, { valid: value => value >= 0 });
+    return continuousResolution(scale);
   },
 });
 
 export const timeDefinition = defineScale({
-  type: BuiltinDataScale.Time,
+  kind: BuiltinDataScale.Time,
   paramsSchema: continuousParamsSchema,
   isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
@@ -205,12 +206,17 @@ export const timeDefinition = defineScale({
     if (context.domain !== undefined) {
       domain = parseTimeDomain(context.domain, 'time scale');
     } else {
-      const values: Array<number> = [];
+      // ⚡单遍流式求时间戳极值，避免为全量输入构造临时 number[] 再二次扫描
+      let min = Infinity;
+      let max = -Infinity;
       for (const value of context.values) {
         const stamp = coerceTimestamp(value);
-        if (stamp !== undefined) values.push(stamp);
+        if (stamp !== undefined) {
+          if (stamp < min) min = stamp;
+          if (stamp > max) max = stamp;
+        }
       }
-      domain = numericDomain({ ...context, values });
+      domain = min === Infinity ? [0, 1] : [min, max];
     }
     const scale = d3ScaleUtc().domain(domain).range(numericRange(context)).clamp(params.clamp);
     if (params.nice) scale.nice();

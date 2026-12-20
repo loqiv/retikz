@@ -1,9 +1,9 @@
-import { DEFAULT_EPSILON, isFiniteNumber } from '@retikz/math';
+import { DEFAULT_EPSILON } from '@retikz/math';
 import { scaleLinear as d3ScaleLinear } from 'd3-scale';
 
 import type { DataRecord } from '../../_shared';
 import { RetikzDataError } from '../../error';
-import { readFieldPath } from '../../model';
+import { prepareFieldReader } from '../../model';
 import { BuiltinReducerOperationKind, resolveReducerComputation } from '../../operators/reducer';
 import type { DataTransformContext } from '../contract';
 import { groupRowsByFields } from '../shared';
@@ -32,8 +32,12 @@ export const binMetricOperations = (
   operation: IRDataBinTransform,
 ): NonNullable<IRDataBinTransform['params']['metrics']> => operation.params.metrics ?? [DEFAULT_BIN_COUNT_METRIC];
 
-/** 按 `count`、`step` 或 `thresholds`（三者互斥）计算当前分组的分箱边界数组 */
-const binEdges = (operation: IRDataBinTransform, rows: ReadonlyArray<DataRecord>): Array<number> => {
+/** 按 `count`、`step` 或 `thresholds`（三者互斥）计算当前分组的分箱边界数组及等宽步长（非等宽为 `undefined`） */
+const binEdges = (
+  operation: IRDataBinTransform,
+  rows: ReadonlyArray<DataRecord>,
+  readField: (row: DataRecord) => unknown,
+): { edges: Array<number>; uniformWidth?: number } => {
   const strategies =
     (operation.params.count !== undefined ? 1 : 0) +
     (operation.params.step !== undefined ? 1 : 0) +
@@ -52,8 +56,8 @@ const binEdges = (operation: IRDataBinTransform, rows: ReadonlyArray<DataRecord>
     let observedMin = Infinity;
     let observedMax = -Infinity;
     for (const row of rows) {
-      const value = readFieldPath(row, operation.params.field);
-      if (isFiniteNumber(value)) {
+      const value = readField(row);
+      if (typeof value === 'number' && Number.isFinite(value)) {
         if (value < observedMin) observedMin = value;
         if (value > observedMax) observedMax = value;
       }
@@ -66,7 +70,7 @@ const binEdges = (operation: IRDataBinTransform, rows: ReadonlyArray<DataRecord>
     const interior = [...operation.params.thresholds]
       .sort((a, b) => a - b)
       .filter(threshold => threshold > domainMin && threshold < domainMax);
-    return [domainMin, ...interior, domainMax];
+    return { edges: [domainMin, ...interior, domainMax] };
   }
 
   if (operation.params.step !== undefined) {
@@ -76,7 +80,7 @@ const binEdges = (operation: IRDataBinTransform, rows: ReadonlyArray<DataRecord>
     const edges = Array.from({ length: binCount + 1 }, (_, i) => domainMin + i * step);
     if (span > 0) edges[binCount] = domainMax;
 
-    return edges;
+    return { edges, uniformWidth: step };
   }
 
   const count = operation.params.count ?? DEFAULT_BIN_COUNT;
@@ -91,10 +95,10 @@ const binEdges = (operation: IRDataBinTransform, rows: ReadonlyArray<DataRecord>
   const edges = Array.from({ length: count + 1 }, (_, i) => lo + i * width);
   edges[count] = hi;
 
-  return edges;
+  return { edges, uniformWidth: width };
 };
 
-/** 同步按指定策略分箱并计算每个箱的统计指标；区间采用左闭右开 `[edge_i, edge_{i+1})` 且最后一箱含右端点，未传 `metrics` 时默认输出 `binCount` */
+/** ⚡同步按指定策略分箱并计算每箱统计指标：预编译字段 reader，等宽 `count`/`step` 策略走 O(1) 算术落箱并校验浮点边界 */
 export const applyBin = (
   rows: Array<DataRecord>,
   operation: IRDataBinTransform,
@@ -104,32 +108,44 @@ export const applyBin = (
 
   const { startField, endField } = binOutputFields(operation);
   const reducers = binMetricOperations(operation).map(metric => resolveReducerComputation(metric, context));
+  const readField = prepareFieldReader(operation.params.field);
   const output: Array<DataRecord> = [];
 
   for (const group of groupRowsByFields(rows, operation.params.groupBy)) {
-    const edges = binEdges(operation, group.rows);
+    const { edges, uniformWidth } = binEdges(operation, group.rows, readField);
     const binCount = edges.length - 1;
     const buckets: Array<Array<DataRecord>> = Array.from({ length: binCount }, () => []);
     const firstEdge = edges[0];
     const lastEdge = edges[binCount];
-
+    const invWidth = uniformWidth !== undefined && uniformWidth > 0 ? 1 / uniformWidth : undefined;
     for (const row of group.rows) {
-      const value = readFieldPath(row, operation.params.field);
-      if (!isFiniteNumber(value) || value < firstEdge || value > lastEdge) continue;
+      const value = readField(row);
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < firstEdge || value > lastEdge) continue;
 
-      let low = 0;
-      let high = binCount - 1;
-      while (low < high) {
-        const mid = (low + high + 1) >> 1;
-        if (value >= edges[mid]) low = mid;
-        else high = mid - 1;
+      let low: number;
+      if (invWidth !== undefined) {
+        // 等宽分箱直接 O(1) 算术定位，并用相邻边界微调消除浮点舍入偏差
+        low = Math.floor((value - firstEdge) * invWidth);
+        if (low < 0) low = 0;
+        else if (low >= binCount) low = binCount - 1;
+        while (low > 0 && value < edges[low]) low--;
+        while (low < binCount - 1 && value >= edges[low + 1]) low++;
+      } else {
+        low = 0;
+        let high = binCount - 1;
+        while (low < high) {
+          const mid = (low + high + 1) >> 1;
+          if (value >= edges[mid]) low = mid;
+          else high = mid - 1;
+        }
       }
       if (value >= edges[low] && (value < edges[low + 1] || (low === binCount - 1 && value <= edges[low + 1]))) {
         buckets[low].push(row);
       }
     }
 
-    for (const [i, members] of buckets.entries()) {
+    for (let i = 0; i < binCount; i++) {
+      const members = buckets[i];
       const start = edges[i];
       const end = edges[i + 1];
       const out: DataRecord = {

@@ -1,0 +1,78 @@
+---
+title: Registries and errors
+description: Trace the 7-domain cached readonly registry factory, Definition/Implementation identity checks, and cross-layer RetikzDataError propagation
+---
+
+All 7 extensible capabilities in `@retikz/data` (field formats, category orders, scales, reducers, selectors, regressions, and transforms) obey one architectural rule: **built-in and custom entries share the exact same registration, lookup, and dispatch pipeline—there is no built-in allowlist paired with an extension patch path**. This page explains the shared registry design, reference-identity checks, and cross-layer error propagation behind that rule.
+
+## Unified definition registries and readonly caching
+
+Every public `resolve*Registry` helper is produced by <ApiSourceLink label="createDefinitionRegistryResolver" path="packages/viz/data/src/_shared/registry.ts" startLine={6}>createDefinitionRegistryResolver</ApiSourceLink> with identical semantics:
+
+- **Zero-allocation built-in cache**: At module initialization, built-in definitions are frozen into a shared `builtinRegistry` via `createReadonlyMap`. When callers omit custom entries or pass an empty array (the common path), that cached readonly map is returned directly without allocating a new `Map`.
+- **No built-in overrides or duplicates**: When custom definitions are supplied, the factory copies the built-in entries into a working `Map`, checks `registry.has(key)` on each custom entry (throwing `RetikzDataError` on any collision), and wraps the result in `createReadonlyMap` so callers cannot mutate registries at runtime.
+
+| Public resolver                 | Key field | Extensible capability |
+| ------------------------------- | --------- | --------------------- |
+| `resolveFormatRegistry`         | `name`    | Field formats         |
+| `resolveFieldOrderRegistry`     | `name`    | Category orders       |
+| `resolveScaleRegistry`          | `kind`    | Scales                |
+| `resolveDataReducerRegistry`    | `kind`    | Statistical reducers  |
+| `resolveDataSelectorRegistry`   | `kind`    | Row selectors         |
+| `resolveDataRegressionRegistry` | `kind`    | Regression models     |
+| `resolveDataTransformRegistry`  | `kind`    | Data transforms       |
+
+Key names mirror how each capability is referenced in IR: string-referenced policies (`format`, `order`) use `name`, while discriminated operation objects (`{ kind: '...' }` for `scale`, the 3 operators, and `transform`) consistently use `kind`.
+
+## Implementation indexing and reference identity
+
+For the 4 domains that separate semantic **Definitions** from computational **Implementations** (transforms, reducers, selectors, regressions), matching by `kind` string alone is unsafe—two definitions with the same `kind` could carry incompatible parameter schemas or output models.
+
+Two low-level helpers cover the two registration lifecycles:
+
+<ComponentPreview files={['registry-identity-block', 'registry-identity-block.i18n.ts']} mode="simple" type="code" />
+
+1. **Strict identity binding** (<ApiSourceLink label="buildImplementationRegistry" path="packages/viz/data/src/_shared/registry.ts" startLine={46}>buildImplementationRegistry</ApiSourceLink>): Used by the sync pipeline and the four public `resolveData*ImplementationRegistry` functions. For every implementation it verifies `definitions.get(kind) === implementation.definition` by reference identity, rejecting orphaned implementations, mismatched definitions, and duplicate kinds.
+2. **Constructor pre-indexing** (<ApiSourceLink label="indexImplementations" path="packages/viz/data/src/_shared/registry.ts" startLine={30}>indexImplementations</ApiSourceLink>): Used when constructing `TransformExecutor` (created by `createDataTransformExecutor`), before any request's semantic registries exist. It merges built-in and custom implementations by `kind` while rejecting duplicates; identity matching (`implementation.definition === stage.definition`) then happens once per stage during `prepare`.
+
+The same **identity-based conflict check** also protects merging named datasets from multiple components: <ApiSourceLink label="mergeDatasets" path="packages/viz/data/src/_shared/datasets.ts" startLine={11}>mergeDatasets</ApiSourceLink> allows two contributions sharing a dataset name only when `Object.is(existing, rows)` points to the exact same row array, throwing otherwise to prevent silent overwrites.
+
+## Structured errors and cross-layer propagation
+
+Every domain error thrown across synchronous and asynchronous APIs is a <ApiSourceLink label="RetikzDataError" path="packages/viz/data/src/error.ts" startLine={46}>RetikzDataError</ApiSourceLink> (extending `RetikzError` from `@retikz/foundation`) carrying `code`, `message`, `details`, and `cause`.
+
+### Avoiding upward imports and empty allocations
+
+- **Acyclic structural detail**: `details.regressionMethod` stores a plain serializable snapshot (`Readonly<Record<string, JsonValue>> & { kind: string }`) instead of depending on `IRDataRegressionMethod` from the regression layer, keeping the error layer free of upward internal dependencies.
+- **Frozen empty details**: When `regressionMethod`, `operationIndex`, and `path` are all omitted, the constructor reuses the frozen singleton <ApiSourceLink label="EMPTY_DETAILS" path="packages/viz/data/src/error.ts" startLine={36}>EMPTY_DETAILS</ApiSourceLink> rather than allocating a fresh object or duplicating `message` inside `details`.
+
+### Preserving specific error codes across boundaries
+
+When an inner operation fails—for example, logarithmic regression hitting non-positive `x` and throwing `RetikzDataErrorCode.RegressionNotApplicable`—the exception crosses operator boundaries and stage wrappers. Outer wrappers add context (`regressionMethod`, `operationIndex`, `cause`) while preserving the inner code:
+
+<ComponentPreview files={['error-propagation-flow', 'error-propagation-flow.i18n.ts']} mode="simple" type="flow" />
+
+- **Specific codes never degrade**: Catch blocks checking `cause instanceof RetikzDataError` forward `cause.code` and `cause.details.regressionMethod` explicitly. Hosts and `auto` regression selection can reliably inspect `error.code === RetikzDataErrorCode.RegressionNotApplicable` to distinguish "model not applicable (skip candidate)" from "corrupted input or implementation failure (abort)".
+- **Third-party and schema boundaries**: `ZodError` instances, user callback failures (`resolveField`, `format.parse`, `order.compare`), and external provider failures are wrapped under <ApiSourceLink label="RetikzDataErrorCode" path="packages/viz/data/src/error.ts" startLine={8}>RetikzDataErrorCode.Default</ApiSourceLink> with the original `cause` intact.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Foundation',
+      href: '/viz/data/foundation',
+      description: 'Return to the group overview for @retikz/data’s acyclic layers and four-state data pipeline.',
+    },
+    {
+      title: 'Field normalization',
+      href: '/viz/data/foundation/normalization',
+      description: 'See how formatRegistry and resolveField consume registries and wrap callback errors.',
+    },
+    {
+      title: 'Extension Mechanisms',
+      href: '/viz/data/transform/extensions',
+      description: 'Learn how to define and register custom transforms, reducers, selectors, and regressions.',
+    },
+  ]}
+/>

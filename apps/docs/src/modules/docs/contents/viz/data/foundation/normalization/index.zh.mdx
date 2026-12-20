@@ -1,0 +1,148 @@
+---
+title: 字段归一化
+description: 解析原始数据行如何经路径安全读取、四级类型决策、标量转换与视图封装，产出规范化的 DataView
+---
+
+业务侧传入的数据行往往形态不一：字段可能藏在嵌套对象里，数字可能是 `"50%"` 或 `"$12"`，日期可能是 `"2026/01/01"`，甚至混有缺失值与畸形样本。**字段归一化**负责在任何变换或比例尺计算开始之前，把异构原始行收敛成统一的 `DataView`——所有被引用逻辑字段都以合法的 `CanonicalFieldValue` 挂在行顶层，并附带确定的 `FieldModel`。
+
+阅读前建议先熟悉[字段类型](/viz/data/model/field-types)与[数据接入](/viz/data/model/intake)中的用户侧配置。下文用一条贯穿示例拆解从原始行到 `DataView` 的完整链路：
+
+```ts
+// 原始行（嵌套路径 + 百分比串 + 斜杠日期 + 货币串）
+const rawRow = { customer: { city: '杭州' }, rate: '50%', date: '2026/01/01', rawAmt: '$12' };
+const fieldMap = { city: 'customer.city', amount: 'rawAmt' };
+// model 声明：city 省略类型，rate 用 percent 格式，date 用 slashDate 格式，amount 交由 resolveField 覆盖
+```
+
+## 数据结构与转换主链
+
+字段归一化不改写原始输入行，而是把“类型与解析器决策”同“逐行值转换”拆成前后两段：前三个阶段只产出逻辑字段名到类型和解析函数的两张 `Map`，第四阶段才按列扫描数据行并生成规范行数组，最后封装为只读 `DataView`。
+
+<DocColumns cols={2}>
+
+```text
+原始输入（Raw）
+├─ rows: Array<DataRecord>
+│  └─ { customer: { city: '杭州' }, rate: '50%', ... }
+├─ model?: IRDataModel
+│  └─ [{ name, type?, format?, order? }]
+└─ fieldMap?: Record<logical, physicalPath>
+```
+
+```text
+规范视图（DataView）
+├─ rows: Array<DataRecord>
+│  └─ { ...raw, city: '杭州', rate: 0.5, date: 1767225600000, amount: 12 }
+└─ model: FieldModel
+   └─ [{ name, type?, order? }]  // 不再携带 format
+```
+
+</DocColumns>
+
+| 分类         | 属性              | 说明                                                                   |
+| ------------ | ----------------- | ---------------------------------------------------------------------- |
+| **原始定位** | `fieldMap`        | 把逻辑字段名映射到原始对象的物理路径，归一化后结果一律写回顶层逻辑键名 |
+| **类型证据** | `type` / `format` | 模型声明与格式定义共同决定最终测量类型，`format` 在进入视图后消费完毕  |
+| **运行视图** | `rows` / `model`  | 输出行保持浅拷贝且原属性不丢，字段模型延续 `order` 供下游比例尺与排序  |
+
+<ComponentPreview files={['normalization-pipeline', 'normalization-pipeline.i18n.ts']} mode="simple" type="flow" />
+
+## 路径读取与原型链隔离
+
+读取一个逻辑字段的值拆成两步：**先查物理路径，再按路径安全取值**。这两步不仅要避开循环内的重复字符串拆分，还要解决两个 JS 对象的经典陷阱——带点键名被嵌套对象遮盖，以及缺失字段误读 `Object.prototype` 方法。
+
+### 路径映射与预编译
+
+1. **逻辑名到物理路径**（<ApiSourceLink label="physicalFieldPathOf" path="packages/viz/data/src/model/field.ts" startLine={10}>physicalFieldPathOf</ApiSourceLink>）：在 `fieldMap` 上只查自有属性——示例里 `'city'` 映射为 `'customer.city'`，未配置映射的 `'rate'` 直接沿用原名。
+2. **预编译读取闭包**（<ApiSourceLink label="prepareFieldReader" path="packages/viz/data/src/model/field.ts" startLine={36}>prepareFieldReader</ApiSourceLink>）：若对一万行数据逐行调用 `path.split('.')`，会分配一万个临时分段数组。预编译只在循环外判断一次 `path`：
+   - 路径不含 `.`（如 `'rate'`）：直接返回单步顶层读取闭包，不做拆分；
+   - 路径含 `.`（如 `'customer.city'`）：循环外只 `split('.')` 一次，把分段数组 `['customer', 'city']` 缓存在闭包内供每行复用（单次点查入口 <ApiSourceLink label="readFieldPath" path="packages/viz/data/src/model/field.ts" startLine={32}>readFieldPath</ApiSourceLink> 遵循同一取值规则）。
+
+### 顶层扁平键优先
+
+当路径含 `.` 时，读取器并不是立刻下钻 `row.customer.city`，而是**先检查顶层 `Object.hasOwn(row, 'customer.city')`**，未命中时再交给 <ApiSourceLink label="readPathSegments" path="packages/viz/data/src/model/field.ts" startLine={14}>readPathSegments</ApiSourceLink> 逐段下钻。这同时解决了两类场景：
+
+- CSV / JSON 数据本身就带有含点顶层键名（如 `{ 'customer.city': '杭州' }`）；
+- 用户未用 `fieldMap` 重命名，直接把 `'customer.city'` 作为逻辑字段做了格式化或清理。由于 `resolveDataRows` 只做浅拷贝并把新值写回顶层，归一化后的行会同时保留旧嵌套结构与新顶层键：
+
+```ts
+const normalizedRow = {
+  customer: { city: '  杭州  ' }, // 浅拷贝保留下来的原始嵌套对象（未改写）
+  'customer.city': '杭州', // 归一化写回顶层的最新规范值
+};
+// 顶层扁平键优先 → 下游读到的是 '杭州'，而非未归一化的 '  杭州  '
+```
+
+### 原型链隔离
+
+普通属性访问 `row[key]` 在键缺失时会顺着原型链查找 `Object.prototype`。如果数据行里缺少名为 `'toString'` 或 `'constructor'` 的字段，`row['toString']` 不会返回 `undefined`，而是返回原型上的函数并污染后续类型推断与排序。因此 `fieldMap` 查找、顶层查找和每一层嵌套下钻都统一用 `Object.hasOwn` 拦截继承属性：
+
+| 示例行 `row`                                                  | 读取路径          | 普通 `row[key]` / 直接下钻        | `prepareFieldReader` 结果  |
+| ------------------------------------------------------------- | ----------------- | --------------------------------- | -------------------------- |
+| `{ score: 10 }`                                               | `'toString'`      | 返回 `Function: toString`（污染） | `undefined`（视为缺失）    |
+| `{ customer: { city: '  杭州  ' }, 'customer.city': '杭州' }` | `'customer.city'` | 若直接下钻会读到旧值 `'  杭州  '` | `'杭州'`（顶层扁平键优先） |
+| `{ customer: null }`                                          | `'customer.city'` | 访问 `null.city` 抛出 `TypeError` | `undefined`（安全中止）    |
+
+## 四级类型决策与解析器合并
+
+一条逻辑字段最终采用什么测量类型、用内置转换还是自定义函数解析，遵循四级优先级关系：**抽样推断 ＜ 显式声明 `model.type` / `format` 蕴含类型 ＜ `resolveField` 动态覆盖**（显式 `type` 与 `format` 冲突时直接抛错）。实现上由三个纯阶段按从低到高依次叠加，后一阶段产出新 `Map` 而不原地修改上一阶段结果：
+
+1. **基础类型**（<ApiSourceLink label="resolveFieldTypes" path="packages/viz/data/src/model/field.ts" startLine={148}>resolveFieldTypes</ApiSourceLink>）：若传入了 `model`，先启用严格字段检查——重复字段名或引用未声明的源字段都会立即抛错；字段声明了 `type` 直接采用，省略 `type`（如示例中的 `city` 与只声明了 `format` 的 `rate`）则先交给 <ApiSourceLink label="inferFieldType" path="packages/viz/data/src/model/field.ts" startLine={111}>inferFieldType</ApiSourceLink> 结合 `fieldMap` 抽样推断（因此 `'50%'` 在此阶段暂判为 `categorical`）。
+2. **格式覆盖**（<ApiSourceLink label="resolveFieldFormats" path="packages/viz/data/src/format/parse.ts" startLine={16}>resolveFieldFormats</ApiSourceLink>）：只处理本次调用或变换链实际引用的源字段集合 `userSourceFields`。示例中的 `rate`（`percent`）与 `date`（`slashDate`）从格式注册表取出对应的 `parse` 函数与蕴含类型，把上一步推断出的 `categorical` 分别覆盖为 `continuous` 与 `temporal`；若模型同时显式写了 `type` 且与格式蕴含类型不一致，立即抛出 `RetikzDataError`。
+3. **动态解析器覆盖**（<ApiSourceLink label="applyFieldResolver" path="packages/viz/data/src/model/resolve.ts" startLine={34}>applyFieldResolver</ApiSourceLink>）：优先级最高。未传 `resolveField` 时直接原样返回上一阶段产出的类型表，零额外分配；命中解析器时（如示例把 `amount` 解析为 `$12 → 12`），`resolution.type` 覆盖最终类型，`resolution.parse` 写入解析器表。若只返回 `parse` 却既没返回 `type` 也没在 `model` 声明 `type`，立即报错阻止无类型解析。
+
+### 自动推断的抽样边界
+
+抽样函数 <ApiSourceLink label="inferFieldType" path="packages/viz/data/src/model/field.ts" startLine={111}>inferFieldType</ApiSourceLink> 为了避免在大数据集上全表扫描，设置了双上限：最多扫描前 **1000 行**、最多采集 **100 个非空样本**（跳过 `null` 与 `undefined`）。
+
+- `Date` 实例或严格 ISO 日期/带时区日期时间串判为 `temporal`；`bigint` 与有限数字判为 `continuous`；布尔值与普通字符串判为 `categorical`。
+- 一旦观察到超过一种类型，或者样本全为空，一律保守回退为 `categorical`——因此在高稀疏或前千行全空的数据集上，应在 `model` 中显式声明 `type`。
+
+## 按列转换与规范值域
+
+拿到合并后的 `fieldTypeMap` 与 `parsers` 后，<ApiSourceLink label="resolveDataRows" path="packages/viz/data/src/model/rows.ts" startLine={34}>resolveDataRows</ApiSourceLink> 先为每一列准备好 `read` 和 `convert` 闭包，再单趟遍历原始行做浅拷贝并把规范值写到顶层逻辑键名上：
+
+<ComponentPreview files={['coercion-boundary', 'coercion-boundary.i18n.ts']} mode="simple" type="code" />
+
+各类标量的内置转换边界如下：
+
+- **连续值**（<ApiSourceLink label="coerceNumber" path="packages/viz/data/src/model/coerce.ts" startLine={118}>coerceNumber</ApiSourceLink>）：只接受有限 `number`、安全整数范围内的 `bigint`，以及严格十进制/科学计数法字符串（拒绝 `'0x10'`、`'12px'`、空串与 `Infinity`）。
+- **时间值**（<ApiSourceLink label="coerceTimestamp" path="packages/viz/data/src/model/coerce.ts" startLine={158}>coerceTimestamp</ApiSourceLink>）：除 `Date` 与有限时间戳外，对 ISO 字符串会额外走 <ApiSourceLink label="isValidIsoCalendarDate" path="packages/viz/data/src/model/coerce.ts" startLine={27}>isValidIsoCalendarDate</ApiSourceLink> 回校年月日，拦截 `'2023-02-29'` 被 `Date.parse` 静默滚成 3 月 1 日的问题。
+- **分类值**（<ApiSourceLink label="coerceCategory" path="packages/viz/data/src/model/coerce.ts" startLine={139}>coerceCategory</ApiSourceLink>）：保留 `string` 与有限 `number`，把 `boolean` 转为 `'true'` / `'false'`，拒绝 `NaN`、对象与 `null`。
+- **自定义解析器兜底**：即便字段使用了自定义 `format` 或 `resolveField.parse`，返回值仍会经 `asParsedValue` 按目标测量类型校对，防止非法返回值溜入下游计算；解析器抛出的第三方异常统一包装为携带 `path` 与 `cause` 的 `RetikzDataError`。
+
+## 视图封装与两级数据校验
+
+视图构造入口 <ApiSourceLink label="createDataView" path="packages/viz/data/src/model/view.ts" startLine={39}>createDataView</ApiSourceLink> 把 `rows` 与逻辑字段列表组装成只读 `DataView`。它既是上述归一化流水线的收口步骤，也会被直接传入未归一化裸行的轻量入口调用（例如裸行直接进 `applyDataTransforms`、未走 `resolveFieldTypes` 与 `resolveDataRows`）。因此构造期执行两项关键约束：
+
+1. **未定型字段的快速观察**（<ApiSourceLink label="observeFieldType" path="packages/viz/data/src/model/view.ts" startLine={8}>observeFieldType</ApiSourceLink>）：当调用方直接传裸行构造视图且字段省略了 `type` 时，观察器会扫描传入的 `rows` 判断该列是纯有限数字还是纯字符串。**遇到 `null` 时刻意不跳过而是中止推断、保持 `type: undefined`**——因为 `CanonicalFieldValue` 不含 `null`，若对含 `null` 的未强转裸行强行推断出具体类型，后续值域校验就会误报错。
+2. **分类顺序合法性**：若某字段声明了 `order` 却最终解析为 `continuous` 或 `temporal`，`createDataView` 立即抛错；通过校验的连续或时间字段则会剥离 `order` 键，保持 `FieldModel` 分支干净。
+
+在进入变换链之前，宿主还可按严格程度选用两级校验 helper：
+
+| 入口                                                                                                                                        | 面向输入   | 扫描范围           | 失败条件                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------ | ----------------------------------------- |
+| <ApiSourceLink label="assertBoundData" path="packages/viz/data/src/model/rows.ts" startLine={212}>assertBoundData</ApiSourceLink>           | 原始数据行 | 前 `sampleRows` 行 | 某字段在样本内零有效值（附非法/缺失计数） |
+| <ApiSourceLink label="assertAllValuesValid" path="packages/viz/data/src/model/rows.ts" startLine={250}>assertAllValuesValid</ApiSourceLink> | 已归一化行 | 全量所有行         | 任意行存在缺失值或不符合目标类型的值      |
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '分类与行排序',
+      href: '/viz/data/foundation/ordering',
+      description: '了解 FieldModel.order 如何驱动分类域去重排序以及多字段稳定行排序。',
+    },
+    {
+      title: '注册表与错误',
+      href: '/viz/data/foundation/registry',
+      description: '查看 formatRegistry 的缓存只读注册机制与 RetikzDataError 异常包装契约。',
+    },
+    {
+      title: '数据接入',
+      href: '/viz/data/model/intake',
+      description: '回到用户侧指南，查看字段映射、内置格式与校验策略的交互示例。',
+    },
+  ]}
+/>

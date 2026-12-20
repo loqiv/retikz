@@ -4,10 +4,10 @@ import { array } from 'zod';
 
 import type { DataRecord } from '../_shared';
 import { RetikzDataError } from '../error';
-import { readFieldPath } from '../model';
+import { prepareFieldReader } from '../model';
 import type { IRDataReducerMetrics, IRDataReducerOperation } from '../operators/reducer';
 import { reducerOutputFieldsOf } from '../operators/reducer';
-import { readSourceIndicesOf, SOURCE_INDICES, withGroupProvenance } from '../provenance';
+import { readSourceIndices, readSourceIndicesOf, SOURCE_INDICES, withGroupProvenance } from '../provenance';
 import type { DataTransformContext, DataTransformSemanticContext } from './contract';
 import { plannedReducerOutputs } from './operators';
 
@@ -81,13 +81,14 @@ type TransformRowGroup = {
 /** 将 `undefined`、`null` 与非有限数值归入同一缺失分组的哨兵符号 */
 const MISSING_GROUP_KEY = Symbol('missing-group-key');
 
-/** 按字段列表逐层分组，每层保留父组内键值首次出现顺序，组内成员保持输入顺序 */
+/** ⚡按字段列表逐层分组：外层预编译字段 reader，避免逐行路径解析与跨模块 getter 开销 */
 export const groupRowsByFields = (
   rows: Array<DataRecord>,
   fields: ReadonlyArray<string> = [],
 ): Array<TransformRowGroup> => {
   if (fields.length === 0) return [{ rows, values: {} }];
 
+  const readers = fields.map(prepareFieldReader);
   const groups: Array<TransformRowGroup> = [];
 
   // 按当前字段拆分父组，并按首次出现顺序递归展开下一层
@@ -96,7 +97,7 @@ export const groupRowsByFields = (
       const row = members[0];
       const values: DataRecord = {};
 
-      for (const field of fields) values[field] = readFieldPath(row, field);
+      for (let i = 0; i < fields.length; i++) values[fields[i]] = readers[i](row);
       groups.push({ rows: members, values });
       return;
     }
@@ -104,10 +105,10 @@ export const groupRowsByFields = (
     const primitivePartitions = new Map<unknown, Array<DataRecord>>();
     let objectPartitions: Map<string, Array<DataRecord>> | undefined;
     const partitionList: Array<Array<DataRecord>> = [];
-    const field = fields[fieldIndex];
+    const read = readers[fieldIndex];
 
     for (const row of members) {
-      const raw = readFieldPath(row, field);
+      const raw = read(row);
       if (raw !== null && typeof raw === 'object') {
         objectPartitions ??= new Map();
         const objectKey = JSON.stringify(raw);
@@ -154,14 +155,47 @@ export const linearSamplesOf = (extent: readonly [number, number], sampleCount: 
   );
 };
 
-/** 为同一分组的采样输出行预收集一次组级来源索引，避免每个采样点重复扫描原成员行，并在挂载时拷贝数组防止共享修改 */
+/**
+ * ⚡为同一分组的采样输出行预收集一次组级来源索引：
+ * 内置 `withGroupProvenance` 直接提取索引数组；自定义回调则在首个真实采样行上观察输出形态（零额外调用），
+ * 若原样返回或仅挂载 `SOURCE_INDICES` 则自动特化为 O(1) 复用，避免每个采样点重复扫描全组成员行。
+ */
 export const prepareSampleProvenance = (
   members: Array<DataRecord>,
   context: DataTransformContext,
 ): ((row: DataRecord) => DataRecord) => {
-  if (context.groupProvenance !== withGroupProvenance) return row => context.groupProvenance(row, members);
-  const indices = readSourceIndicesOf(members);
-  return indices.length === 0 ? row => row : row => ({ ...row, [SOURCE_INDICES]: [...indices] });
+  if (context.groupProvenance === withGroupProvenance) {
+    const indices = readSourceIndicesOf(members);
+    return indices.length === 0 ? row => row : row => ({ ...row, [SOURCE_INDICES]: [...indices] });
+  }
+
+  let delegate: ((row: DataRecord) => DataRecord) | undefined;
+  return row => {
+    if (delegate !== undefined) return delegate(row);
+    const stamped = context.groupProvenance(row, members);
+    if (stamped === row) {
+      delegate = item => item;
+      return stamped;
+    }
+    const rowKeys = Object.keys(row);
+    const stampedKeys = Object.keys(stamped);
+    const stampedSymbols = Object.getOwnPropertySymbols(stamped);
+    if (
+      stampedKeys.length === rowKeys.length &&
+      stampedSymbols.length === 1 &&
+      stampedSymbols[0] === SOURCE_INDICES &&
+      rowKeys.every(key => Object.is(stamped[key], row[key]))
+    ) {
+      const indices = readSourceIndices(stamped);
+      if (indices !== undefined) {
+        const cached = [...indices];
+        delegate = item => ({ ...item, [SOURCE_INDICES]: [...cached] });
+        return stamped;
+      }
+    }
+    delegate = item => context.groupProvenance(item, members);
+    return stamped;
+  };
 };
 
 /** 统计归约动态输出字段的冲突校验约束 */

@@ -96,7 +96,7 @@ const binsResolution = (
 });
 
 export const ordinalDefinition = defineScale({
-  type: BuiltinDataScale.Ordinal,
+  kind: BuiltinDataScale.Ordinal,
   paramsSchema: ordinalParamsSchema,
   isFieldCompatible: isCategoryFieldCompatible,
   resolve: (context, params) => {
@@ -118,7 +118,7 @@ export const ordinalDefinition = defineScale({
 });
 
 export const bandDefinition = defineScale({
-  type: BuiltinDataScale.Band,
+  kind: BuiltinDataScale.Band,
   paramsSchema: bandParamsSchema,
   isFieldCompatible: isCategoryFieldCompatible,
   resolve: (context, params) =>
@@ -134,7 +134,7 @@ export const bandDefinition = defineScale({
 });
 
 export const pointDefinition = defineScale({
-  type: BuiltinDataScale.Point,
+  kind: BuiltinDataScale.Point,
   paramsSchema: pointParamsSchema,
   isFieldCompatible: isCategoryFieldCompatible,
   resolve: (context, params) =>
@@ -149,7 +149,7 @@ export const pointDefinition = defineScale({
 });
 
 export const quantizeDefinition = defineScale({
-  type: BuiltinDataScale.Quantize,
+  kind: BuiltinDataScale.Quantize,
   paramsSchema: binsParamsSchema,
   isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
@@ -162,7 +162,7 @@ export const quantizeDefinition = defineScale({
 });
 
 export const quantileDefinition = defineScale({
-  type: BuiltinDataScale.Quantile,
+  kind: BuiltinDataScale.Quantile,
   paramsSchema: binsParamsSchema,
   isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
@@ -178,7 +178,7 @@ export const quantileDefinition = defineScale({
 });
 
 export const thresholdDefinition = defineScale({
-  type: BuiltinDataScale.Threshold,
+  kind: BuiltinDataScale.Threshold,
   paramsSchema: thresholdParamsSchema,
   isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {

@@ -32,9 +32,23 @@ const readPathSegments = (row: DataRecord, segments: Array<string>): unknown => 
 export const readFieldPath = (row: DataRecord, path: string): unknown =>
   Object.hasOwn(row, path) ? row[path] : readPathSegments(row, path.split('.'));
 
-/** ⚡为同一批行准备读取函数，保留带点字面键优先且仅读自有属性的路径语义 */
+/** ⚡为同一批行准备读取函数：针对单段平键与两段嵌套路径特化，保留带点字面键优先且仅读自有属性语义 */
 export const prepareFieldReader = (path: string): ((row: DataRecord) => unknown) => {
-  if (!path.includes('.')) return row => (Object.hasOwn(row, path) ? row[path] : undefined);
+  const dot = path.indexOf('.');
+  if (dot === -1) return row => (Object.hasOwn(row, path) ? row[path] : undefined);
+  const secondDot = path.indexOf('.', dot + 1);
+  if (secondDot === -1) {
+    const seg0 = path.slice(0, dot);
+    const seg1 = path.slice(dot + 1);
+    return row => {
+      if (Object.hasOwn(row, path)) return row[path];
+      if (!Object.hasOwn(row, seg0)) return undefined;
+      const nested = row[seg0];
+      return nested !== null && typeof nested === 'object' && Object.hasOwn(nested, seg1)
+        ? (nested as Record<string, unknown>)[seg1]
+        : undefined;
+    };
+  }
   const segments = path.split('.');
   return row => (Object.hasOwn(row, path) ? row[path] : readPathSegments(row, segments));
 };

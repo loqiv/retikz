@@ -29,8 +29,9 @@ const gradientResolution = (
   if (context.domain !== undefined && domain.some((value, index) => index > 0 && value <= domain[index - 1]))
     throw new RetikzDataError('gradient domain must be strictly increasing');
 
-  const interpolator = scheme === undefined ? undefined : context.interpolators?.get(scheme);
-  if (scheme !== undefined && interpolator === undefined)
+  const interpolator =
+    context.range !== undefined || scheme === undefined ? undefined : context.interpolators?.get(scheme);
+  if (context.range === undefined && scheme !== undefined && interpolator === undefined)
     throw new RetikzDataError(`unknown gradient interpolator scheme: ${scheme}`);
 
   const range = context.range ?? (interpolator === undefined ? context.defaultRange : undefined);
@@ -69,14 +70,14 @@ const gradientResolution = (
 };
 
 export const sequentialDefinition = defineScale({
-  type: BuiltinDataScale.Sequential,
+  kind: BuiltinDataScale.Sequential,
   paramsSchema: gradientParamsSchema,
   isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => gradientResolution(context, params.scheme, false),
 });
 
 export const divergingDefinition = defineScale({
-  type: BuiltinDataScale.Diverging,
+  kind: BuiltinDataScale.Diverging,
   paramsSchema: gradientParamsSchema,
   isFieldCompatible: fieldType => fieldType === undefined || fieldType === FieldMeasurementType.Continuous,
   resolve: (context, params) => gradientResolution(context, params.scheme, true),

@@ -1,7 +1,7 @@
 import type { DataRecord } from '../_shared';
 import { RetikzDataError } from '../error';
-import type { DataView } from '../model';
-import { createDataView } from '../model';
+import type { DataView, FieldModel } from '../model';
+import { createDataView, FieldMeasurementType } from '../model';
 import type { AnyDataReducerImplementation } from '../operators/reducer';
 import { resolveDataReducerImplementationRegistry } from '../operators/reducer';
 import type { AnyDataRegressionImplementation } from '../operators/regression';
@@ -32,6 +32,7 @@ import {
   resolveParsedDataTransforms,
   resolveDataTransformImplementationRegistry,
   resolveDataTransformRegistry,
+  sortTransformImplementation,
 } from '../transform';
 import { assertDataTransformResult, ingestDataTransformResult } from './result';
 
@@ -184,6 +185,7 @@ const applyToView = (
   operations: Array<IRDataTransform>,
   options: ApplyDataTransformsOptions,
   parsedDeclarations?: ReadonlyArray<ParsedDataTransformDeclaration>,
+  inputValuesVerified = false,
 ): ApplyDataTransformsToDataViewResult => {
   const registry = options.registries?.transforms ?? resolveDataTransformRegistry();
   const context = createSyncContext(registry, options);
@@ -227,11 +229,16 @@ const applyToView = (
   let rows = options.provenance === true ? tagSourceIndex(view.rows) : view.rows;
   activeLineage?.recordSource(rows);
 
+  // ⚡若输入行刚由 `applyDataTransforms` 的 `describeRows` 全量校验过，且当前阶段为内置纯重排 `sort`（不改写任何字段），
+  // 输出行引用与输入完全同集，无需对全部未改列重复执行值域复检
+  let rowValuesVerified = inputValuesVerified;
+
   for (const [operationIndex, stage] of resolution.stages.entries()) {
     const previous = rows;
+    const implementation = implementations[operationIndex];
 
     try {
-      rows = implementations[operationIndex].apply(rows, stage.operation as never, context);
+      rows = implementation.apply(rows, stage.operation as never, context);
     } catch (cause) {
       throw new RetikzDataError(
         `data: transform at index ${operationIndex} failed${cause instanceof RetikzDataError ? `: ${cause.message}` : ''}`,
@@ -250,9 +257,10 @@ const applyToView = (
       );
     }
 
+    rowValuesVerified = rowValuesVerified && implementation === sortTransformImplementation;
     const model = stage.outputModel;
     // ⚡未开启血缘时，最后一个阶段由返回处的 ingestDataTransformResult 统一校验；中间阶段仍在下一阶段消费前校验
-    if (operationIndex < resolution.stages.length - 1 || activeLineage !== undefined)
+    if (!rowValuesVerified && (operationIndex < resolution.stages.length - 1 || activeLineage !== undefined))
       assertDataTransformResult(model, { rows, model });
     if (activeLineage === undefined) continue;
 
@@ -273,7 +281,7 @@ const applyToView = (
 
   const finalModel = resolution.stages.at(-1)?.outputModel ?? inputModel;
   const dataView =
-    activeLineage !== undefined && resolution.stages.length > 0
+    rowValuesVerified || (activeLineage !== undefined && resolution.stages.length > 0)
       ? createDataView(rows, finalModel)
       : ingestDataTransformResult(resolution, { rows, model: finalModel });
 
@@ -323,14 +331,69 @@ export const applyDataTransforms = (
   operations: Array<IRDataTransform> = [],
   options: ApplyDataTransformsOptions = {},
 ): ApplyDataTransformsResult => {
-  // 无元数据的裸行输入仅依据实际标量值推断字段模型
+  // ⚡同构行游标直索引 + 密集状态数组：同构普通行零 Map 查找、零 Object.hasOwn、仅状态变化时写回
   const describeRows = (inputRows: Array<DataRecord>, fields: ReadonlyArray<string> = []): DataView => {
-    const names = new Set(fields);
-    for (const row of inputRows) for (const key of Object.keys(row)) names.add(key);
-    return createDataView(
-      inputRows,
-      [...names].map(name => ({ name })),
-    );
+    // 0: 未见有效值, 1: continuous, 2: categorical, 3: 混合或非法(undefined)
+    const keys: Array<string> = [];
+    const states: Array<0 | 1 | 2 | 3> = [];
+    const keyToIndex = new Map<string, number>();
+    let keyCount = 0;
+
+    for (const field of fields) {
+      if (!keyToIndex.has(field)) {
+        keyToIndex.set(field, keyCount++);
+        keys.push(field);
+        states.push(0);
+      }
+    }
+
+    for (const row of inputRows) {
+      const proto = Object.getPrototypeOf(row);
+      const isPlain = proto === Object.prototype || proto === null;
+      let cursor = 0;
+
+      for (const key in row) {
+        if (!isPlain && !Object.hasOwn(row, key)) continue;
+        let idx: number;
+        if (cursor < keyCount && keys[cursor] === key) {
+          idx = cursor++;
+        } else {
+          const found = keyToIndex.get(key);
+          if (found === undefined) {
+            idx = keyCount++;
+            keys.push(key);
+            states.push(0);
+            keyToIndex.set(key, idx);
+          } else {
+            idx = found;
+          }
+        }
+        const current = states[idx];
+        if (current === 3) continue;
+        const value = row[key];
+        if (value === undefined) continue;
+        let next: 0 | 1 | 2 | 3;
+        if (typeof value === 'number') {
+          if (Number.isNaN(value)) continue;
+          next = !Number.isFinite(value) || current === 2 ? 3 : 1;
+        } else if (typeof value === 'string') {
+          next = current === 1 ? 3 : 2;
+        } else {
+          next = 3;
+        }
+        if (next !== current) states[idx] = next;
+      }
+    }
+
+    const model: FieldModel = new Array(keyCount);
+    for (let i = 0; i < keyCount; i++) {
+      const name = keys[i];
+      const state = states[i];
+      if (state === 1) model[i] = { name, type: FieldMeasurementType.Continuous };
+      else if (state === 2) model[i] = { name, type: FieldMeasurementType.Categorical };
+      else model[i] = { name };
+    }
+    return { rows: inputRows, model };
   };
 
   // 收集变换显式引用的输入字段，确保空行或缺失列也能出现在初始字段模型中
@@ -359,6 +422,6 @@ export const applyDataTransforms = (
   );
   const fields = collectRowInputFields(parsed, options);
 
-  const result = applyToView(describeRows(rows, fields), operations, options, parsed);
+  const result = applyToView(describeRows(rows, fields), operations, options, parsed, true);
   return { rows: result.dataView.rows, ...(result.lineage === undefined ? {} : { lineage: result.lineage }) };
 };

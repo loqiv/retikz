@@ -38,9 +38,9 @@ export type BuiltinDataScale = ValueOf<typeof BuiltinDataScale>;
 | -------------------------- | -------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
 | `TParams` (Type parameter) | `extends JsonObject`                                                 | —       | JSON object type of instance parameters                                                            |
 | `isFieldCompatible`        | `(fieldType: FieldMeasurementType \| undefined) => boolean`          | —       | Checks compatibility with declared field semantics                                                 |
+| `kind`                     | `string`                                                             | —       | Unique registered scale kind                                                                       |
 | `paramsSchema`             | `ZodType<TParams, JsonObject>`                                       | —       | External parsing contract for algorithm-specific parameters (allows omitting fields with defaults) |
 | `resolve`                  | `(context: ScaleResolveContext, params: TParams) => ScaleResolution` | —       | Builds an independent mapping from common inputs and instance parameters                           |
-| `type`                     | `string`                                                             | —       | Unique registered mapping type                                                                     |
 
 </ApiTable>
 
@@ -50,7 +50,7 @@ export type BuiltinDataScale = ValueOf<typeof BuiltinDataScale>;
 
 ```ts
 export type InputScaleDefinition<TParams extends JsonObject> = {
-  type: string;
+  kind: string;
   paramsSchema: ZodType<TParams, JsonObject>;
   isFieldCompatible: (fieldType: FieldMeasurementType | undefined) => boolean;
   resolve: (context: ScaleResolveContext, params: TParams) => ScaleResolution;
@@ -72,9 +72,9 @@ export type InputScaleDefinition<TParams extends JsonObject> = {
 | Member              | Type                                                                                   | Default | Description                                                                                        |
 | ------------------- | -------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
 | `isFieldCompatible` | `(fieldType: FieldMeasurementType \| undefined) => boolean`                            | —       | Checks compatibility with declared field semantics                                                 |
+| `kind`              | `string`                                                                               | —       | Unique registered scale kind                                                                       |
 | `paramsSchema`      | `ScaleDefinition["paramsSchema"]`                                                      | —       | External parsing contract for algorithm-specific parameters (allows omitting fields with defaults) |
 | `resolve`           | `(context: ScaleResolveContext, params: Record<string, JsonValue>) => ScaleResolution` | —       | Builds an independent mapping from common inputs and instance parameters                           |
-| `type`              | `string`                                                                               | —       | Unique registered mapping type                                                                     |
 
 </ApiTable>
 
@@ -209,7 +209,7 @@ Explicit `domain` / `range` on `operation` override `context`; returned mapping 
 ```ts
 import { BuiltinDataScale, resolveScale } from '@retikz/data';
 
-const scale = resolveScale({ type: BuiltinDataScale.Linear, domain: [0, 100], range: [0, 400] });
+const scale = resolveScale({ kind: BuiltinDataScale.Linear, domain: [0, 100], range: [0, 400] });
 const px = scale.map(25); // 100
 ```
 

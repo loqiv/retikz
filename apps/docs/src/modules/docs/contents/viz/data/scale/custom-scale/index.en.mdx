@@ -5,7 +5,7 @@ description: Define custom scalar mappings with defineScale, register them, and 
 
 ## When to extend
 
-Start with [Built-in Scales](/viz/data/scale/builtins) if tweaking parameters is enough. When you need a new mapping formula, define it with `defineScale`: functions stay at runtime while JSON declarations store only `type` and `params`.
+Start with [Built-in Scales](/viz/data/scale/builtins) if tweaking parameters is enough. When you need a new mapping formula, define it with `defineScale`: functions stay at runtime while JSON declarations store only `kind` and `params`.
 
 Below, `fraction` normalizes inputs against `params.maximum` (for example, `50` maps to `0.25` when `maximum` is `200`).
 
@@ -16,11 +16,11 @@ import { defineScale, FieldMeasurementType, resolveScale } from '@retikz/data';
 import { number, strictObject } from 'zod';
 
 const fractionScale = defineScale({
-  type: 'fraction',
+  kind: 'fraction',
   paramsSchema: strictObject({ maximum: number().positive() }),
   isFieldCompatible: fieldType => fieldType === FieldMeasurementType.Continuous,
   resolve: (context, params) =>
-    resolveScale({ type: 'linear', domain: [0, params.maximum], range: context.range ?? [0, 1] }, context),
+    resolveScale({ kind: 'linear', domain: [0, params.maximum], range: context.range ?? [0, 1] }, context),
 });
 ```
 
@@ -36,7 +36,7 @@ Merge built-in and custom scales with `resolveScaleRegistry`, validate external 
 import { parseScaleOperation, resolveScale, resolveScaleRegistry } from '@retikz/data';
 
 const registry = resolveScaleRegistry([fractionScale]);
-const operation = parseScaleOperation({ type: 'fraction', params: { maximum: 200 } }, registry);
+const operation = parseScaleOperation({ kind: 'fraction', params: { maximum: 200 } }, registry);
 const scale = resolveScale(operation, { values: [50] }, registry);
 
 scale.map(50); // 0.25
@@ -46,7 +46,7 @@ To bind a custom scale to Plot position channels, see [Custom Channel](/viz/plot
 
 ## Errors and limitations
 
-- Duplicate or built-in-colliding `type` names throw `RetikzDataError` in `resolveScaleRegistry`; unregistered types throw in `parseScaleOperation` and `resolveScale`.
+- Duplicate or built-in-colliding `kind` names throw `RetikzDataError` in `resolveScaleRegistry`; unregistered kinds throw in `parseScaleOperation` and `resolveScale`.
 - Validate untrusted JSON at the boundary with `parseScaleOperation`; `resolveScale` assumes typed inputs.
 - Exceptions thrown inside custom `resolve` or returned scale methods are wrapped in `RetikzDataError` preserving `cause`.
 

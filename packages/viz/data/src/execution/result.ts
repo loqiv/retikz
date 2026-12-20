@@ -1,5 +1,4 @@
-import { isFiniteNumber } from '@retikz/math';
-
+import type { DataRecord } from '../_shared';
 import { RetikzDataError } from '../error';
 import type { FieldModel, DataView, IRDataModel } from '../model';
 import { createDataView, prepareFieldReader } from '../model';
@@ -38,8 +37,29 @@ export const assertDataTransformModel = (expected: FieldModel, actual: FieldMode
   }
 };
 
+/** 按模型字段顺序精确定位首个不合法字段并抛出错误（仅在行主序校验发现异常的冷路径调用） */
+const throwFirstInvalidField = (rows: ReadonlyArray<DataRecord>, model: FieldModel): never => {
+  for (const field of model) {
+    if (field.type === undefined) continue;
+    const isCategorical = field.type === 'categorical';
+    const read = prepareFieldReader(field.name);
+    for (const row of rows) {
+      const value = read(row);
+      if (value === undefined) continue;
+      if (typeof value === 'number') {
+        if (Number.isFinite(value) || Number.isNaN(value)) continue;
+      } else if (isCategorical && typeof value === 'string') {
+        continue;
+      }
+      throw new RetikzDataError(`data: result value does not match field "${field.name}"`);
+    }
+  }
+  throw new RetikzDataError('data: result value does not match field model');
+};
+
 /**
- * 校验变换结果的字段模型与所有已确定类型字段的值域
+ * ⚡校验变换结果的字段模型与所有已确定类型字段的值域：
+ * 平键字段采用行主序循环（每行仅做一次原型判定并命中 CPU 缓存），异常冷路径再按模型顺序精准报错。
  * @description 忽略 `undefined` 与 `NaN` 缺失值；分类字段须为字符串或有限数字，连续与时间字段须为有限数字
  * @param expected 预期输出字段模型
  * @param result 待校验的变换计算结果
@@ -48,16 +68,91 @@ export const assertDataTransformModel = (expected: FieldModel, actual: FieldMode
 export const assertDataTransformResult = (expected: FieldModel, result: DataTransformResult): void => {
   assertDataTransformModel(expected, result.model);
 
+  const rows = result.rows;
+  const rowCount = rows.length;
+  if (rowCount === 0) return;
+
+  const flatContinuous: Array<string> = [];
+  const flatCategorical: Array<string> = [];
+  const dotted: Array<{ name: string; isCategorical: boolean; read: (row: DataRecord) => unknown }> = [];
+
   for (const field of result.model) {
     if (field.type === undefined) continue;
+    const isCategorical = field.type === 'categorical';
+    if (!field.name.includes('.')) {
+      if (isCategorical) flatCategorical.push(field.name);
+      else flatContinuous.push(field.name);
+    } else {
+      dotted.push({ name: field.name, isCategorical, read: prepareFieldReader(field.name) });
+    }
+  }
 
-    const read = prepareFieldReader(field.name);
-    for (const row of result.rows) {
-      const value = read(row);
-      if (value === undefined || (typeof value === 'number' && Number.isNaN(value))) continue;
+  const contLen = flatContinuous.length;
+  const catLen = flatCategorical.length;
 
-      const valid = isFiniteNumber(value) || (field.type === 'categorical' && typeof value === 'string');
-      if (!valid) throw new RetikzDataError(`data: result value does not match field "${field.name}"`);
+  if (contLen > 0 || catLen > 0) {
+    for (let i = 0; i < rowCount; i++) {
+      const row = rows[i];
+      const proto = Object.getPrototypeOf(row);
+      if (proto === Object.prototype || proto === null) {
+        // ⚡将普通对象原型分支外提至行级，消除内层每格三元条件判断
+        for (let c = 0; c < contLen; c++) {
+          const name = flatContinuous[c];
+          const value = row[name];
+          if (value === undefined) continue;
+          if (typeof value === 'number') {
+            if (Number.isFinite(value) || Number.isNaN(value)) continue;
+            if (!Object.hasOwn(row, name)) continue;
+          } else if (!Object.hasOwn(row, name)) {
+            continue;
+          }
+          throwFirstInvalidField(rows, result.model);
+        }
+
+        for (let c = 0; c < catLen; c++) {
+          const name = flatCategorical[c];
+          const value = row[name];
+          if (value === undefined || typeof value === 'string') continue;
+          if (typeof value === 'number') {
+            if (Number.isFinite(value) || Number.isNaN(value)) continue;
+            if (!Object.hasOwn(row, name)) continue;
+          } else if (!Object.hasOwn(row, name)) {
+            continue;
+          }
+          throwFirstInvalidField(rows, result.model);
+        }
+      } else {
+        for (let c = 0; c < contLen; c++) {
+          const name = flatContinuous[c];
+          if (!Object.hasOwn(row, name)) continue;
+          const value = row[name];
+          if (value === undefined) continue;
+          if (typeof value === 'number' && (Number.isFinite(value) || Number.isNaN(value))) continue;
+          throwFirstInvalidField(rows, result.model);
+        }
+
+        for (let c = 0; c < catLen; c++) {
+          const name = flatCategorical[c];
+          if (!Object.hasOwn(row, name)) continue;
+          const value = row[name];
+          if (value === undefined || typeof value === 'string') continue;
+          if (typeof value === 'number' && (Number.isFinite(value) || Number.isNaN(value))) continue;
+          throwFirstInvalidField(rows, result.model);
+        }
+      }
+    }
+  }
+
+  for (const { name, isCategorical, read } of dotted) {
+    for (let i = 0; i < rowCount; i++) {
+      const value = read(rows[i]);
+      if (value === undefined) continue;
+      if (typeof value === 'number') {
+        if (Number.isFinite(value) || Number.isNaN(value)) continue;
+      } else if (isCategorical && typeof value === 'string') {
+        continue;
+      }
+      throw new RetikzDataError(`data: result value does not match field "${name}"`);
     }
   }
 };

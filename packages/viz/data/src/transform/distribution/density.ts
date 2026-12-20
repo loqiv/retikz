@@ -1,8 +1,6 @@
-import { isFiniteNumber } from '@retikz/math';
-
 import type { DataRecord } from '../../_shared';
 import { RetikzDataError } from '../../error';
-import { finiteFieldValuesOf, calculateSortedQuantile } from '../../operators';
+import { calculateQuantileInPlace, finiteFieldValuesOf } from '../../operators';
 import type { DataTransformContext } from '../contract';
 import { groupRowsByFields, linearSamplesOf, prepareSampleProvenance } from '../shared';
 import type { IRDataDensityTransform } from './schema';
@@ -19,24 +17,33 @@ const GAUSSIAN_NORMALIZER = 1 / Math.sqrt(2 * Math.PI);
 
 /** 计算样本无偏标准差（分母为 `n - 1`） */
 const calculateStandardDeviation = (values: ReadonlyArray<number>): number => {
-  const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
-  const variance = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (values.length - 1);
-  return Math.sqrt(variance);
+  const n = values.length;
+  let sum = 0;
+  for (let i = 0; i < n; i++) sum += values[i];
+  const mean = sum / n;
+  let sqSum = 0;
+  for (let i = 0; i < n; i++) {
+    const diff = values[i] - mean;
+    sqSum += diff * diff;
+  }
+  return Math.sqrt(sqSum / (n - 1));
 };
 
-/** 按 Silverman 经验法则（取标准差与 `IQR / 1.34` 的较小值）自动估算带宽；样本不足或全相等时抛错 */
-const calculateSilvermanBandwidth = (sortedValues: Array<number>): number => {
-  if (sortedValues.length < 2) {
+/** ⚡按 Silverman 经验法则自动估算带宽：用原地 Quickselect 求 Q1/Q3 达 O(n)，免 O(n log n) 全量排序 */
+const calculateSilvermanBandwidth = (values: Array<number>): number => {
+  if (values.length < 2) {
     throw new RetikzDataError(
       'data: density transform with Silverman bandwidth requires at least two finite samples; pass an explicit bandwidth for single-value groups',
     );
   }
 
-  const stdDev = calculateStandardDeviation(sortedValues);
-  const iqr = calculateSortedQuantile(sortedValues, 0.75) - calculateSortedQuantile(sortedValues, 0.25);
+  const stdDev = calculateStandardDeviation(values);
+  const q75 = calculateQuantileInPlace(values, 0.75);
+  const q25 = calculateQuantileInPlace(values, 0.25);
+  const iqr = q75 - q25;
   const robustScale = iqr > 0 ? Math.min(stdDev, iqr / 1.34) : stdDev;
-  const bandwidth = 0.9 * robustScale * sortedValues.length ** (-1 / 5);
-  if (!isFiniteNumber(bandwidth) || bandwidth <= 0) {
+  const bandwidth = 0.9 * robustScale * values.length ** (-1 / 5);
+  if (!Number.isFinite(bandwidth) || bandwidth <= 0) {
     throw new RetikzDataError(
       'data: density transform could not compute a positive Silverman bandwidth; values may be identical, pass an explicit bandwidth',
     );
@@ -46,44 +53,42 @@ const calculateSilvermanBandwidth = (sortedValues: Array<number>): number => {
 };
 
 /** 解析核密度带宽：显式指定数值时直接采用，否则按 Silverman 法则自动估算 */
-const calculateDensityBandwidth = (operation: IRDataDensityTransform, sortedValues: Array<number>): number => {
+const calculateDensityBandwidth = (operation: IRDataDensityTransform, values: Array<number>): number => {
   if (operation.params.bandwidth?.kind === DensityBandwidthKind.Value) return operation.params.bandwidth.value;
-  return calculateSilvermanBandwidth(sortedValues);
+  return calculateSilvermanBandwidth(values);
 };
 
 /** 确定核密度采样区间：未显式指定 `extent` 时，在观测极值两端各外扩 3 倍带宽 */
 const calculateSampleExtent = (
   operation: IRDataDensityTransform,
   values: ReadonlyArray<number>,
-  sorted: boolean,
   bandwidth: number,
 ): [number, number] => {
   if (operation.params.extent !== undefined) return operation.params.extent;
 
-  let min: number;
-  let max: number;
-  if (sorted) {
-    min = values[0];
-    max = values[values.length - 1];
-  } else {
-    min = Infinity;
-    max = -Infinity;
-    for (const value of values) {
-      if (value < min) min = value;
-      if (value > max) max = value;
-    }
+  let min = values[0];
+  let max = values[0];
+  for (let i = 1; i < values.length; i++) {
+    const value = values[i];
+    if (value < min) min = value;
+    if (value > max) max = value;
   }
 
   return [min - DENSITY_EXTENT_BANDWIDTH_FACTOR * bandwidth, max + DENSITY_EXTENT_BANDWIDTH_FACTOR * bandwidth];
 };
 
-/** 标准正态分布概率密度函数（高斯核函数） */
-const gaussian = (value: number): number => GAUSSIAN_NORMALIZER * Math.exp(-0.5 * value * value);
+/** IEEE-754 双精度下 `Math.exp(x)` 严格下溢为 `0` 的安全下界（`Math.exp(-745.14) === 0`） */
+const EXP_ZERO_UNDERFLOW_THRESHOLD = -746;
 
-/** 在位置 `x` 处计算所有样本点的高斯核密度估计均值 */
-const densityAt = (x: number, values: ReadonlyArray<number>, bandwidth: number): number => {
-  const sum = values.reduce((acc, value) => acc + gaussian((x - value) / bandwidth) / bandwidth, 0);
-  return sum / values.length;
+/** ⚡高斯核密度内循环：预提常数因子并跳过严格下溢为 0 的远端样本，保持 IEEE-754 位级等价 */
+const densityAt = (x: number, values: ReadonlyArray<number>, negHalfInvBwSq: number, normFactor: number): number => {
+  let sum = 0;
+  for (const value of values) {
+    const diff = x - value;
+    const exponent = diff * diff * negHalfInvBwSq;
+    if (exponent > EXP_ZERO_UNDERFLOW_THRESHOLD) sum += Math.exp(exponent);
+  }
+  return sum * normFactor;
 };
 
 /** 提取 `density` 变换读取的输入字段（目标数值字段与可选分组字段） */
@@ -99,23 +104,24 @@ export const applyDensity = (
   context: DataTransformContext,
 ): Array<DataRecord> =>
   groupRowsByFields(rows, operation.params.groupBy).flatMap(group => {
-    const rawValues = finiteFieldValuesOf(group.rows, operation.params.field);
-    if (rawValues.length === 0) {
+    const values = finiteFieldValuesOf(group.rows, operation.params.field);
+    if (values.length === 0) {
       throw new RetikzDataError(`data: density transform field "${operation.params.field}" has no finite values`);
     }
 
-    const needsSort = operation.params.bandwidth?.kind !== DensityBandwidthKind.Value;
-    const values = needsSort ? rawValues.sort((a, b) => a - b) : rawValues;
     const bandwidth = calculateDensityBandwidth(operation, values);
-    const extent = calculateSampleExtent(operation, values, needsSort, bandwidth);
+    const extent = calculateSampleExtent(operation, values, bandwidth);
     const sampleCount = operation.params.sampleCount ?? DEFAULT_DENSITY_SAMPLE_COUNT;
+    const invBandwidth = 1 / bandwidth;
+    const negHalfInvBwSq = -0.5 * invBandwidth * invBandwidth;
+    const normFactor = (GAUSSIAN_NORMALIZER * invBandwidth) / values.length;
 
     const attachSource = prepareSampleProvenance(group.rows, context);
     return linearSamplesOf(extent, sampleCount).map(x =>
       attachSource({
         ...group.values,
         [operation.params.xAs]: x,
-        [operation.params.densityAs]: densityAt(x, values, bandwidth),
+        [operation.params.densityAs]: densityAt(x, values, negHalfInvBwSq, normFactor),
       }),
     );
   });

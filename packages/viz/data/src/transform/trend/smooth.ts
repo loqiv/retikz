@@ -1,8 +1,6 @@
-import { isFiniteNumber } from '@retikz/math';
-
 import type { DataRecord } from '../../_shared';
 import { RetikzDataError } from '../../error';
-import { readFieldPath } from '../../model';
+import { prepareFieldReader } from '../../model';
 import type { IRDataRegressionMethod } from '../../operators/regression';
 import { BuiltinDataRegressionMethod } from '../../operators/regression';
 import type { DataTransformContext } from '../contract';
@@ -19,14 +17,20 @@ type SmoothPair = {
   y: number;
 };
 
-/** 从分组数据行中提取 `x` 与 `y` 均为有限数值的观测点对 */
-const finitePairsOf = (rows: Array<DataRecord>, xField: string, yField: string): Array<SmoothPair> => {
+/** ⚡从分组数据行中提取 `x` 与 `y` 均为有限数值的观测点对，复用预编译字段 reader 并内联有限数判定 */
+const finitePairsOf = (
+  rows: Array<DataRecord>,
+  readX: (row: DataRecord) => unknown,
+  readY: (row: DataRecord) => unknown,
+): Array<SmoothPair> => {
   const pairs: Array<SmoothPair> = [];
 
   for (const row of rows) {
-    const x = readFieldPath(row, xField);
-    const y = readFieldPath(row, yField);
-    if (isFiniteNumber(x) && isFiniteNumber(y)) pairs.push({ x, y });
+    const x = readX(row);
+    const y = readY(row);
+    if (typeof x === 'number' && Number.isFinite(x) && typeof y === 'number' && Number.isFinite(y)) {
+      pairs.push({ x, y });
+    }
   }
 
   return pairs;
@@ -80,11 +84,13 @@ export const applySmooth = (
     context.registries?.regressions,
     context.registries?.regressionImplementations,
   );
+  const readX = prepareFieldReader(operation.params.x);
+  const readY = prepareFieldReader(operation.params.y);
   const output: Array<DataRecord> = [];
 
   for (const group of groupRowsByFields(rows, operation.params.groupBy)) {
     try {
-      const pairs = finitePairsOf(group.rows, operation.params.x, operation.params.y);
+      const pairs = finitePairsOf(group.rows, readX, readY);
       const extent = calculateSampleExtent(operation, pairs);
       const model = regression.fit(pairs, { extent });
       const sampleCount = operation.params.sampleCount ?? DEFAULT_SMOOTH_SAMPLE_COUNT;
