@@ -26,6 +26,7 @@ export const compileWeaveNode = (
   previous?: { canon: CanonicalNode; compiled: CompiledNode },
   referencesValid = true,
   restoreDrawing?: (primitives: Array<ScenePrimitive>) => void,
+  onRetainedPlacement?: () => void,
 ) => {
   if (previous === undefined) return compileNode(canon, context);
   if (!referencesValid || !isNodeLayoutInputEqual(previous.canon, canon)) {
@@ -42,13 +43,15 @@ export const compileWeaveNode = (
     });
   }
   const position = canon.layout.position;
-  if (!Array.isArray(position) && 'kind' in position)
-    evaluatePositionTargetWorld(position.target, context.positionContext);
-  else evaluatePosition(position, context.positionContext);
   const old = previous.compiled;
   const sameLabels = previous.canon.labels === canon.labels;
-  // 仅直接坐标在标签变化时无须重复核验引用
+  // 仅直接坐标在标签变化时无须重复核验引用；非稳定放置交由 compileNode 内部完整重跑 placeNode，避免重复记录引用读取
   const stablePlacement = sameLabels || Array.isArray(position);
+  if (stablePlacement) {
+    if (!Array.isArray(position) && 'kind' in position)
+      evaluatePositionTargetWorld(position.target, context.positionContext);
+    else evaluatePosition(position, context.positionContext);
+  }
   const sameLabel = canon.labels.map(
     (label, index) => sameLabels || isJsonStructurallyEqual(previous.canon.labels[index], label),
   );
@@ -83,7 +86,10 @@ export const compileWeaveNode = (
       ...(emit.content ?? []),
       ...emit.labels.flatMap(label => label.overall ?? []),
     ]);
-  return compileNode(canon, context, { layout, emit });
+  const compiled = compileNode(canon, context, { layout, emit });
+  // 仅当引用定位节点实际复用旧放置（跳过完整 placeNode）时，通知调用方在全部读取完成后补入旧引用读取
+  if (stablePlacement && !Array.isArray(position)) onRetainedPlacement?.();
+  return compiled;
 };
 
 /** 按输入、编译上下文与引用依赖复用节点产物，变化时保留有效的局部布局 */
@@ -193,10 +199,9 @@ export const executeWeaveNode = (
           previousCompile && (previousCompile.resources.paints.length || previousCompile.resources.clips.length)
             ? primitives => restoreWeaveResources(observation.runtime, previousCompile.resources, primitives)
             : undefined,
+          () => retainWeaveReads(observation.reads, previousReads),
         ),
   );
-  // 局部复用可能跳过原有读取，保留仍有效的依赖事实
-  if (canRetain && referencesValid && reusable !== undefined) retainWeaveReads(observation.reads, previousReads);
   return {
     resolve: {
       input: child,

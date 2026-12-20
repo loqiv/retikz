@@ -83,7 +83,7 @@ const fieldMap: FieldSourcePathMap | undefined =
   caption="左侧原始行始终是 XL、S、L、M；order 只改变右侧分类域顺序，不重排数据行。"
 />
 
-`order` 仅决定**分类域**的顺序，不会重排数据行；要改变行的排列顺序，请使用[排序变换](/viz/data/transforms/row-organization)。在直接调用 `@retikz/data` 时，使用 `assertFieldOrders()` 预检具名排序是否已注册，用 `resolveCategoryDomain()` 生成排序后的分类域。
+`order` 仅决定**分类域**的顺序，不会重排数据行；要改变行的排列顺序，请使用[排序变换](/viz/data/transforms/row)。在直接调用 `@retikz/data` 时，使用 `assertFieldOrders()` 预检具名排序是否已注册，用 `resolveCategoryDomain()` 生成排序后的分类域。
 
 版本号应保留为字符串。`'10.2'` 和 `'10.18'` 按字母序会得到 `10.18 → 10.2`，而 `order: 'naturalAscending'` 会识别整数片段，得到正确的 `10.2 → 10.18`：
 

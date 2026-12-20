@@ -124,7 +124,7 @@ const next = session.update({
 | 绘图 ID      | `kind: 'id'`<br />`scopeId: string`<br />`id: string`       | 从指定容器出发，沿 `parent` 向上检索最近开启 `localNamespace` 的容器及根的 `ids` 索引    |
 | Scope 自身   | `kind: 'scope'`<br />`scopeId: string`                      | 定位 `scopeId` 对应的 Scope 条目本身；根容器不能被更新或删除，但可用作 `insert.parentId` |
 
-执行每条补丁时，<ApiSourceLink label="WeaveEditor.applyPatch" path="packages/kernel/reconciler/src/weave/state/editor.ts" startLine={51}>`WeaveEditor.applyPatch`</ApiSourceLink> 会校验下标边界、目标元素类别一致与绑定约束；对基础元素的 `update`，当允许复用（非强制全量且上轮无编译诊断）且新旧 `origin.own` 结构完全等价时，直接走等值快路径替换输入引用而不触发下游重算。
+执行每条补丁时，<ApiSourceLink label="WeaveEditor.applyPatch" path="packages/kernel/reconciler/src/weave/state/editor.ts" startLine={55}>`WeaveEditor.applyPatch`</ApiSourceLink> 会校验下标边界、目标元素类别一致与绑定约束；对基础元素的 `update`，当允许复用（非强制全量且上轮无编译诊断）且新旧 `origin.own` 结构完全等价时，直接走等值快路径替换输入引用而不触发下游重算。
 
 ## 地址索引与初始受影响集合
 

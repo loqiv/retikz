@@ -10,6 +10,7 @@ import {
   createContractViolationError,
   isContractViolationError,
   isFatalProbeError,
+  isLayoutProbeRecoverableError,
 } from './diagnostics';
 
 /** 扩展定义的输入数据与校验、诊断配置 */
@@ -44,7 +45,7 @@ const appendPathIssuePath = (
   ];
 };
 
-/** 按扩展定义的 schema 解析输入；失败时包装为布局候选失败并将原始异常保留为 cause */
+/** 按扩展定义的 schema 解析输入；致命错误原样传播，普通校验异常作为布局候选失败的 cause */
 export const parseProviderPayload = <TOutput>({
   capability,
   providerName,
@@ -57,6 +58,7 @@ export const parseProviderPayload = <TOutput>({
   try {
     return schema.parse(value, parseContext);
   } catch (error) {
+    if (isFatalProbeError(error) || isLayoutProbeRecoverableError(error)) throw error;
     const message = safeThrownDetail(error);
     const locator = appendPathIssuePath(capability, payloadName, irPath, error);
     throw createLayoutProbeRecoverableError(

@@ -774,7 +774,7 @@ describe('MarkSchema (contract)', () => {
     expect(MarkSchema.parse(m)).toEqual({
       ...m,
       contributeToDomain: true,
-      properties: { ...m.properties, label: { ...m.properties.label, side: 'top', positionMode: 'step' } },
+      properties: { ...m.properties, label: { ...m.properties.label, side: 'top' } },
     });
   });
 

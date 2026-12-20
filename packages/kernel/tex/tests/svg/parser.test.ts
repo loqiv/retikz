@@ -211,7 +211,10 @@ describe('[下-mathjax-svg] lowerMathJaxSvg', () => {
   });
 
   it('无 viewBox → malformed-svg', () => {
-    expect(lowerMathJaxSvg('<svg><path d="M0 0"></path></svg>', 14)).toMatchObject({ ok: false });
+    expect(lowerMathJaxSvg('<svg><path d="M0 0"></path></svg>', 14)).toMatchObject({
+      ok: false,
+      diagnostic: { kind: 'malformed-svg' },
+    });
   });
 
   it('带字形标记的斜切路径沿用完整仿射映射，不丢失非对角分量', () => {
@@ -266,10 +269,13 @@ describe('[下-mathjax-svg] lowerMathJaxSvg', () => {
   it('matrix transform 参数不足时归为 malformed-svg', () => {
     const s = '<svg viewBox="0 0 100 100"><g transform="matrix(1 0 0)"><path d="M0 0 L5 0"></path></g></svg>';
 
-    expect(lowerMathJaxSvg(s, 1000)).toMatchObject({ ok: false });
+    expect(lowerMathJaxSvg(s, 1000)).toMatchObject({ ok: false, diagnostic: { kind: 'malformed-svg' } });
   });
 
   it('非正尺寸 viewBox → malformed-svg', () => {
-    expect(lowerMathJaxSvg('<svg viewBox="0 0 0 0"></svg>', 14)).toMatchObject({ ok: false });
+    expect(lowerMathJaxSvg('<svg viewBox="0 0 0 0"></svg>', 14)).toMatchObject({
+      ok: false,
+      diagnostic: { kind: 'malformed-svg' },
+    });
   });
 });

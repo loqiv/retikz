@@ -56,15 +56,15 @@ describe('TeX API 参考 MDX', () => {
     expect(source).toContain('`base` 仅启用基础 TeX 配置，`math` 额外启用常用数学扩展集合');
     expect(source).toContain('| 成员 | 类型 | 默认值 | 说明 |');
     expect(source).toContain("| `profile?` | `MathJaxProfile` | `'base'` | 选择基础或数学扩展集合的内置配置档 |");
-    expect(source).toContain('> **备注：** 使用字面量 dynamic import 支持打包器分包');
+    expect(source).toContain('> **备注：** 使用字面量动态导入以支持打包器分包');
     expect(source).toContain('| 类别 | 名称 | 类型 / 签名 | 说明 |');
     expect(source).not.toContain('#### 参数');
-    expect(source).toContain('| 参数 | `engine` | `MathJaxSvgEngine` | 提供同步 TeX → SVG 转换能力的引擎 |');
-    expect(source).toContain('|  | `options?` | `TexLoweringOptions` | 控制 lowering 失败诊断的可选配置 |');
+    expect(source).toContain('| 参数 | `engine` | `MathJaxSvgEngine` | 提供同步 TeX 转 SVG 能力的引擎实例 |');
+    expect(source).toContain('|  | `options?` | `TexLoweringOptions` | 控制转换失败诊断的可选配置 |');
     expect(source).toContain('| 返回值 |');
-    expect(source).toContain('转换失败时返回 null');
+    expect(source).toContain('转换失败时返回 `null`');
     expect(source).toContain('| 错误 |');
-    expect(source).toContain('引擎加载或初始化失败时 Promise 拒绝');
+    expect(source).toContain('模块加载或引擎初始化失败时拒绝 Promise');
   });
 
   it('为英文页面生成相同的 API 结构与英文固定文案', async () => {
@@ -79,9 +79,9 @@ describe('TeX API 参考 MDX', () => {
     expect(source).toContain('**Usage**\n\n```ts');
     expect(source).toContain("import { useLowerTex } from '@retikz/tex/react';");
     expect(source).toContain('| Member | Type | Default | Description |');
-    expect(source).toContain('TeX lowerer configuration');
+    expect(source).toContain('TeX formula lowerer configuration');
     expect(source).toContain('Optional configuration for MathJax extensions and lowering diagnostics.');
-    expect(source).toContain('> **Notes:** Uses a literal dynamic import to support bundler code splitting');
+    expect(source).toContain('> **Notes:** Uses literal dynamic imports to support bundler code splitting');
     expect(source).not.toContain('TeX lowerer 配置');
     expect(prose).not.toMatch(/[\u3400-\u9fff]/u);
     expect(source).not.toMatch(/[\u3400-\u9fff]/u);

@@ -36,6 +36,7 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   内置与自定义映射共同实现的定义: 'Definition shared by built-in and custom mappings',
   '实例参数的 JSON 对象类型': 'JSON object type of instance parameters',
   映射唯一注册类型: 'Unique registered mapping type',
+  映射唯一注册标识: 'Unique registered scale kind',
   专有参数的外部解析契约: 'External parsing contract for algorithm-specific parameters',
   判断声明的字段语义是否兼容: 'Checks compatibility with declared field semantics',
   根据公共输入和实例参数构建独立映射: 'Builds an independent mapping from common inputs and instance parameters',
@@ -47,6 +48,42 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '从已类型化声明建立数学映射，宿主负责样本与默认策略选择':
     'Resolves a typed declaration; the host selects samples and default policies',
   所有内置映射与自定义映射进入同一注册路径: 'Built-in and custom mappings use the same registration path',
+  独立重建映射时替换的数学配置: 'Mathematical overrides used when rebuilding a mapping independently',
+  '替换输入域（连续映射为二元数值范围，分类映射为类别数组），省略时保留当前域':
+    'Replaces the input domain (a two-element numeric range for continuous scales or a category array for discrete scales); omits to keep the current domain',
+  '专有参数的外部解析契约（允许输入省略带默认值的字段）':
+    'External parsing contract for algorithm-specific parameters (allows omitting fields with defaults)',
+  '自定义映射定义列表；省略时复用只读内置映射注册表':
+    'Custom scale definitions; omits to reuse the cached readonly built-in scale registry',
+  '构建通用标量映射注册表，合并内置映射与自定义映射':
+    'Builds a scalar scale registry merging built-in and custom mappings',
+  只读的映射类型名到定义映射: 'Readonly map from scale type to definition',
+  自定义映射类型名与内置或其他自定义名称重复: 'A custom scale type duplicates a built-in or another custom type',
+  '定义一种可注册的通用标量映射，保留参数 schema 与解析回调的类型关联':
+    'Defines a registerable scalar scale while preserving type correlation between paramsSchema and resolve',
+  '映射类型名、参数 schema、字段兼容性与解析函数；不会自动注册':
+    'Scale type name, parameter schema, field compatibility predicate, and resolve function; not registered automatically',
+  '可传入 `resolveScaleRegistry` 注册的映射定义': 'Scale definition ready to register via `resolveScaleRegistry`',
+  在外部输入边界校验映射声明及其专有参数:
+    'Validates a scale declaration and its algorithm-specific parameters at the external input boundary',
+  待校验的原始输入对象: 'Raw input object to validate',
+  '映射定义注册表；省略时使用内置映射注册表': 'Scale definition registry; defaults to the built-in scale registry',
+  '经过公共 schema 与对应映射 `paramsSchema` 解析后的映射声明':
+    'Scale declaration parsed by the common schema and the matched `paramsSchema`',
+  '输入结构非法、映射类型未注册或专有参数校验失败':
+    'Input shape is invalid, scale type is unregistered, or algorithm-specific parameter validation fails',
+  根据映射声明与样本数据构建可执行的标量映射:
+    'Builds an executable scalar mapping from a scale declaration and sample data',
+  '`operation` 中显式提供的 `domain` / `range` 优先于 `context` 中的对应字段；返回的映射方法会把第三方异常统一包装为 `RetikzDataError`':
+    'Explicit `domain` / `range` on `operation` override `context`; returned mapping methods wrap third-party errors into `RetikzDataError`',
+  已类型化的映射声明: 'Typed scale declaration',
+  '可选运行时上下文（样本值、默认范围与插值器）；省略 `values` 时按空数组处理':
+    'Optional runtime context (sample values, default range, and interpolators); omitting `values` defaults to an empty array',
+  独立的标量映射结果对象: 'Independent scalar scale resolution object',
+  '映射类型未注册，或映射解析过程失败': 'Scale type is unregistered or scale resolution fails',
+  映射实例参数的JSON对象类型: 'JSON object type of scale instance parameters',
+  '映射实例参数的 JSON 对象类型': 'JSON object type of scale instance parameters',
+  内置通用标量映射类型: 'Built-in scalar scale types',
 };
 const missing = new Set<string>();
 

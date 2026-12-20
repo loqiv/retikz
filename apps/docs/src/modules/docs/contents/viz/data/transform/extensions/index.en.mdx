@@ -30,16 +30,10 @@ Below, `scale-field` multiplies `x` by `factor` and writes `scaledX`. Adjusting 
 <DocSteps>
 <DocStep title="Declare parameters and field effects">
 
-`defineDataTransform` wraps `kind` and `paramsSchema` into a complete operation schema alongside `inputFields`, `outputModel` (`preserve` or `replace`), and optional `schedule`, `assert`, and `operators`:
+`defineDataTransform` wraps `kind` and `paramsSchema` into a complete operation schema alongside `inputFields`, `outputModel` (`preserve` or `replace`), and optional `assert` and `operators`:
 
 ```ts
-import {
-  DataTransformBindingClass,
-  DataTransformFieldEffect,
-  DataTransformPhase,
-  defineDataTransform,
-  FieldMeasurementType,
-} from '@retikz/data';
+import { defineDataTransform, FieldMeasurementType } from '@retikz/data';
 import { z } from 'zod';
 
 const scaleField = defineDataTransform({
@@ -54,11 +48,6 @@ const scaleField = defineDataTransform({
     kind: 'preserve',
     outputs: [{ field: operation.params.as, type: FieldMeasurementType.Continuous }],
   }),
-  schedule: {
-    phase: DataTransformPhase.FieldDerive,
-    bindingClass: DataTransformBindingClass.Field,
-    fieldEffect: DataTransformFieldEffect.Preserve,
-  },
 });
 ```
 
@@ -387,13 +376,13 @@ const trend = applyDataTransforms(
     },
   ],
   {
-    context: { dataRegressionRegistry: resolveDataRegressionRegistry([throughOrigin]) },
+    registries: { regressions: resolveDataRegressionRegistry([throughOrigin]) },
     dataRegressionImplementations: [throughOriginImplementation],
   },
 ).rows;
 ```
 
-Regression implementations supply a single `fit` callback returning a `DataRegressionModel` (or `Promise<DataRegressionModel>` for async executors). Registered custom atomic methods can also be included in `smooth`'s `{ kind: 'auto', candidates }` selection.
+Regression implementations supply a single synchronous `fit` callback returning a `DataRegressionModel`. Registered custom atomic methods can also be included in `smooth`'s `{ kind: 'auto', candidates }` selection.
 
 </DocStep>
 </DocSteps>

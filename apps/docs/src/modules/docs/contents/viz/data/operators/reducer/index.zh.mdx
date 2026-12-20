@@ -9,7 +9,7 @@ description: 使用内置 reducer 计算行数、总和、集中趋势、极值�
 
 `count` 统计组内总行数，不依赖数值字段，包含缺失值的行也会计入。
 
-#### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={309}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={270}>ReducerOperationSchema.count</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={321}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={274}>ReducerOperationSchema.count</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -60,7 +60,7 @@ export type IRDataReducerOperation = ZodInfer<typeof ReducerOperationSchema>;
 
 `sum` 累加指定字段的有限数值，跳过缺失与非有限值。
 
-#### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={309}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={270}>ReducerOperationSchema.sum</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={321}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={274}>ReducerOperationSchema.sum</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -118,7 +118,7 @@ export type IRDataReducerOperation = ZodInfer<typeof ReducerOperationSchema>;
 
 `mean` 计算有限数值的算术平均数，`median` 排序后取中值（偶数个值取中间两数均值）；两者均跳过缺失与非有限值。
 
-#### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={309}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={270}>ReducerOperationSchema.mean</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={270}>ReducerOperationSchema.median</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={321}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={274}>ReducerOperationSchema.mean</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={274}>ReducerOperationSchema.median</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -188,7 +188,7 @@ export type IRDataReducerOperation = ZodInfer<typeof ReducerOperationSchema>;
 
 `min` 和 `max` 返回指定字段的最小或最大有限数值。
 
-#### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={309}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={270}>ReducerOperationSchema.min</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={270}>ReducerOperationSchema.max</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={321}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={274}>ReducerOperationSchema.min</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={274}>ReducerOperationSchema.max</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -264,7 +264,7 @@ export type IRDataReducerOperation = ZodInfer<typeof ReducerOperationSchema>;
 
 `extent` 一次计算最小与最大有限数值，并分别写入 `as.min` 与 `as.max` 两个连续字段。
 
-#### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={309}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={270}>ReducerOperationSchema.extent</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={321}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={274}>ReducerOperationSchema.extent</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -325,7 +325,7 @@ export type IRDataReducerOperation = ZodInfer<typeof ReducerOperationSchema>;
 
 `quantile` 计算概率位置 $p \in [0, 1]$ 处的分位点：将 $m$ 个有限数值排序后定位 $h = (m - 1)p$，落在两数之间时线性插值（`p = 0` 为最小值，`p = 1` 为最大值）。
 
-#### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={309}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={270}>ReducerOperationSchema.quantile</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={321}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={274}>ReducerOperationSchema.quantile</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -385,7 +385,7 @@ export type IRDataReducerOperation = ZodInfer<typeof ReducerOperationSchema>;
 
 `quantile-band` 一次输出上下分位点（$L$、$U$），并可按需输出额外分位点、跨度 $S = U - L$、有限值计数与须线。`minMax` 须线取观测极值；`spread` 先构造围栏 $[L - fS, U + fS]$，再取落在围栏内的实际观测极值。
 
-#### <ApiSourceLink label={"IRDataQuantileBandReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={318}>IRDataQuantileBandReducerOperation</ApiSourceLink> / <ApiSourceLink label={"QuantileBandReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={215}>QuantileBandReducerOperationSchema</ApiSourceLink> / <ApiSourceLink label={"QuantileBandOutputsSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={165}>QuantileBandOutputsSchema</ApiSourceLink> / <ApiSourceLink label={"QuantileBandPointOutputSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={148}>QuantileBandPointOutputSchema</ApiSourceLink> / <ApiSourceLink label={"QuantileBandWhiskerSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={154}>QuantileBandWhiskerSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataQuantileBandReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={330}>IRDataQuantileBandReducerOperation</ApiSourceLink> / <ApiSourceLink label={"QuantileBandReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={192}>QuantileBandReducerOperationSchema</ApiSourceLink> / <ApiSourceLink label={"QuantileBandOutputsSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={152}>QuantileBandOutputsSchema</ApiSourceLink> / <ApiSourceLink label={"QuantileBandPointOutputSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={133}>QuantileBandPointOutputSchema</ApiSourceLink> / <ApiSourceLink label={"QuantileBandWhiskerSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={139}>QuantileBandWhiskerSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

@@ -1,15 +1,28 @@
 import type { IRChild, ScenePrimitive } from '@retikz/core';
+import { resolveCoreProviderDependencies } from '@retikz/core';
 import { pathClipDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 
 import type { IRArray } from '../../../src/collection';
 import {
   arrayDefinition,
+  arrayProviderContribution,
   ArraySchema,
+  chainProviderContribution,
   createArray,
+  createChain,
   createMap,
+  createMatrix,
+  createQueue,
+  createStack,
+  createTree,
   mapDefinition,
+  mapProviderContribution,
   MapSchema,
+  matrixProviderContribution,
+  queueProviderContribution,
+  stackProviderContribution,
+  treeProviderContribution,
 } from '../../../src/collection';
 import { compileMeasured } from '../../helpers/compile-measured';
 import { sceneNodes } from '../../helpers/scene-geometry';
@@ -27,7 +40,7 @@ const mapBase = { namespace: 'standard', type: 'map' } as const;
 describe('示意骨架的 Source 契约', () => {
   it('保留数量或符号入口及 JSON 往返，不物化显式结构', () => {
     for (const skeleton of [{ count: 0 }, { count: 3 }, { labels: [] }, { labels: ['x₁', '', 'x₁'] }]) {
-      const source = createArray({ ...listBase, skeleton });
+      const source = createArray({ skeleton });
       const parsed = ArraySchema.parse(JSON.parse(JSON.stringify(source)));
 
       expect(parsed.skeleton).toEqual(skeleton);
@@ -36,7 +49,7 @@ describe('示意骨架的 Source 契约', () => {
     }
 
     const skeleton = { keys: ['k', '', 'k'] };
-    const source = createMap({ ...mapBase, skeleton });
+    const source = createMap({ skeleton });
 
     expect(MapSchema.parse(JSON.parse(JSON.stringify(source))).skeleton).toEqual(skeleton);
     expect(source).not.toHaveProperty('entries');
@@ -208,5 +221,38 @@ describe('示意骨架的布局、文字与身份', () => {
     const blanks = compile({ ...base, index: { labels: ['', '', ''] } });
 
     expect(blanks.scene).toEqual(hidden.scene);
+  });
+
+  it('全部集合工厂自动补齐 namespace/type 且对应 ProviderContribution 独立可解析', () => {
+    expect(createArray({ items: ['a'] })).toMatchObject({ namespace: 'standard', type: 'array', items: ['a'] });
+    expect(createChain({ items: ['a'] })).toMatchObject({ namespace: 'standard', type: 'chain', items: ['a'] });
+    expect(createMap({ entries: [{ key: 'k', value: 'v' }] })).toMatchObject({ namespace: 'standard', type: 'map' });
+    expect(createMatrix({ items: [['a']] })).toMatchObject({ namespace: 'standard', type: 'matrix' });
+    expect(createQueue({ items: ['a'] })).toMatchObject({ namespace: 'standard', type: 'queue' });
+    expect(createStack({ items: ['a'] })).toMatchObject({ namespace: 'standard', type: 'stack' });
+    expect(createTree({ root: { content: 'root' } })).toMatchObject({ namespace: 'standard', type: 'tree' });
+
+    const contributions = [
+      arrayProviderContribution,
+      chainProviderContribution,
+      mapProviderContribution,
+      matrixProviderContribution,
+      queueProviderContribution,
+      stackProviderContribution,
+      treeProviderContribution,
+    ];
+    const resolved = resolveCoreProviderDependencies({ contributions });
+    expect(resolved.composites?.map(item => `${item.namespace}.${item.type}`)).toEqual(
+      expect.arrayContaining([
+        'standard.array',
+        'standard.chain',
+        'standard.map',
+        'standard.matrix',
+        'standard.queue',
+        'standard.stack',
+        'standard.tree',
+      ]),
+    );
+    expect(resolved.clips?.map(item => item.kind)).toContain('path');
   });
 });

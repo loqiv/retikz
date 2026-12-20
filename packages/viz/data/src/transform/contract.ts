@@ -1,83 +1,22 @@
-import type { Awaitable, JsonValue, ValueOf } from '@retikz/foundation';
+import type { Awaitable, JsonValue } from '@retikz/foundation';
 import type { output, ZodType } from 'zod';
+import { literal, strictObject } from 'zod';
 
 import type { DataRecord } from '../_shared';
-import type { FieldMeasurementType, FieldModel } from '../model';
-import type { AnyDataReducerDefinition, AnyDataReducerImplementation } from '../operators/reducer';
+import type { DataTransformOutputDescriptor, FieldModel } from '../model';
+import type { AnyDataReducerDefinition, AnyDataReducerImplementation, DataReducerOperator } from '../operators/reducer';
 import type {
   AnyDataRegressionDefinition,
   AnyDataRegressionImplementation,
-  DataRegressionModel,
+  DataRegressionOperator,
 } from '../operators/regression';
-import type { AnyDataSelectorDefinition, AnyDataSelectorImplementation, RowSelection } from '../operators/selector';
+import type {
+  AnyDataSelectorDefinition,
+  AnyDataSelectorImplementation,
+  DataSelectorOperator,
+} from '../operators/selector';
 import type { DataLineageRecorder } from '../provenance';
-import { createTransformSchema } from './factory';
-import type { DataTransformOperator } from './plan';
-import type { IRDataTransform } from './types';
-
-/** 数据变换的闭合调度阶段 */
-export const DataTransformPhase = {
-  /** 改变行数或数据粒度（如汇总、分箱、筛选） */
-  RowShape: 'row-shape',
-  /** 基于现有字段派生新字段 */
-  FieldDerive: 'field-derive',
-  /** 仅重排行顺序，不改变字段结构 */
-  RowOrder: 'row-order',
-  /** 依赖前序行或分组累计状态派生字段（如堆叠） */
-  CumulativeDerive: 'cumulative-derive',
-  /** 对已绑定位置字段做最终微调（如抖动） */
-  FieldAdjust: 'field-adjust',
-} as const;
-
-/** 数据变换调度阶段取值 */
-export type DataTransformPhase = ValueOf<typeof DataTransformPhase>;
-
-/** 数据变换在调度时允许绑定的结构类别 */
-export const DataTransformBindingClass = {
-  /** 产出或覆盖一个逻辑字段 */
-  Field: 'field',
-  /** 仅表达有序消费关系，不产出新字段 */
-  Order: 'order',
-} as const;
-
-/** 数据变换调度结构类别取值 */
-export type DataTransformBindingClass = ValueOf<typeof DataTransformBindingClass>;
-
-/** 数据变换对行结构与字段集合的影响类别 */
-export const DataTransformFieldEffect = {
-  /** 保留现有行与字段，仅新增或覆盖输出字段 */
-  Preserve: 'preserve',
-  /** 替换原有行结构与字段集合 */
-  Replace: 'replace',
-  /** 仅重排行顺序，保留全部字段 */
-  Reorder: 'reorder',
-} as const;
-
-/** 数据变换字段影响取值 */
-export type DataTransformFieldEffect = ValueOf<typeof DataTransformFieldEffect>;
-
-/** 变换定义声明的固定调度元信息，供上层宿主自动编排顺序 */
-export type DataTransformSchedule = Readonly<{
-  /** 所属调度阶段 */
-  phase: DataTransformPhase;
-  /** 允许的绑定类别 */
-  bindingClass: DataTransformBindingClass;
-  /** 对行结构与字段集合的影响类别 */
-  fieldEffect: DataTransformFieldEffect;
-}>;
-
-/** 单个变换输出字段的运行时类型描述 */
-export type DataTransformOutputDescriptor = Readonly<{
-  /** 产出的逻辑字段名 */
-  field: string;
-  /** 固定测量类型，或声明继承当前视图中另一个已有字段的类型 */
-  type?:
-    | FieldMeasurementType
-    | Readonly<{
-        /** 继承其测量类型的已有输入字段名 */
-        from: string;
-      }>;
-}>;
+import type { IRDataTransform } from './schema';
 
 /** 变换操作对当前字段模型的完整影响 */
 export type DataTransformOutputModel =
@@ -94,9 +33,39 @@ export type DataTransformOutputModel =
       fields: Array<DataTransformOutputDescriptor>;
     }>;
 
+/** 算子语义定义注册表集合 */
+export type DataOperatorRegistries = Readonly<{
+  /** 统计归约语义定义注册表；省略时使用内置归约定义 */
+  reducers?: ReadonlyMap<string, AnyDataReducerDefinition>;
+  /** 行选择器语义定义注册表；省略时使用内置选择器定义 */
+  selectors?: ReadonlyMap<string, AnyDataSelectorDefinition>;
+  /** 回归方法语义定义注册表；省略时使用内置回归定义 */
+  regressions?: ReadonlyMap<string, AnyDataRegressionDefinition>;
+}>;
+
+/** 数据变换与算子语义定义注册表集合 */
+export type DataTransformDefinitionRegistries = DataOperatorRegistries &
+  Readonly<{
+    /** 数据变换语义定义注册表；省略时使用内置变换定义 */
+    transforms?: ReadonlyMap<string, AnyDataTransformDefinition>;
+  }>;
+
+/** 数据变换运行时可访问的语义定义与同步计算实现注册表集合 */
+export type DataTransformRegistries = DataOperatorRegistries &
+  Readonly<{
+    /** 本次运行的同步变换计算实现注册表 */
+    transformImplementations?: ReadonlyMap<string, AnyDataTransformImplementation<Array<DataRecord>>>;
+    /** 本次运行的同步统计归约实现注册表 */
+    reducerImplementations?: ReadonlyMap<string, AnyDataReducerImplementation>;
+    /** 本次运行的同步行选择器实现注册表 */
+    selectorImplementations?: ReadonlyMap<string, AnyDataSelectorImplementation>;
+    /** 本次运行的同步回归实现注册表 */
+    regressionImplementations?: ReadonlyMap<string, AnyDataRegressionImplementation>;
+  }>;
+
 /**
  * 变换计算函数可访问的运行时上下文
- * @description 提供行级/组级来源标记的读写方法，以及本次运行的算子注册表与血缘记录器。保行数变换通常浅拷贝行对象即可保留 `SOURCE_INDEX`；改行数变换若一条输出行对应多条源行，应通过 `groupProvenance` 挂载组级来源
+ * @description 提供行级/组级来源标记的读写方法，以及本次运行的算子注册表与血缘记录器。保行数变换通常浅拷贝行对象即可保留内部行级来源标记；改行数变换若一条输出行对应多条源行，应通过 `groupProvenance` 挂载组级来源
  */
 export type DataTransformContext = {
   /** 读取单行来源下标；未开启来源追踪或该行未打标记时返回 `undefined` */
@@ -105,35 +74,22 @@ export type DataTransformContext = {
   readSourceIndices: (row: DataRecord) => Array<number> | undefined;
   /** 为改行数变换的输出行挂载组级来源下标；成员行均无标记时原样返回 */
   groupProvenance: (out: DataRecord, members: Array<DataRecord>) => DataRecord;
-  /** 本次运行的回归方法定义注册表 */
-  dataRegressionRegistry?: ReadonlyMap<string, AnyDataRegressionDefinition>;
-  /** 统计归约定义注册表；省略时使用内置归约定义 */
-  dataReducerRegistry?: ReadonlyMap<string, AnyDataReducerDefinition>;
-  /** 行选择器定义注册表；省略时使用内置选择器定义 */
-  dataSelectorRegistry?: ReadonlyMap<string, AnyDataSelectorDefinition>;
   /** 数据血缘记录器；省略时不记录变换、归约或选择事件 */
   lineage?: DataLineageRecorder;
-  /** 本次运行的同步变换计算实现注册表 */
-  dataTransformImplementationRegistry?: ReadonlyMap<string, AnyDataTransformImplementation<Array<DataRecord>>>;
-  /** 本次运行的同步统计归约实现注册表 */
-  dataReducerImplementationRegistry?: ReadonlyMap<string, AnyDataReducerImplementation<DataRecord>>;
-  /** 本次运行的同步行选择器实现注册表 */
-  dataSelectorImplementationRegistry?: ReadonlyMap<string, AnyDataSelectorImplementation<Array<RowSelection>>>;
-  /** 本次运行的同步回归实现注册表 */
-  dataRegressionImplementationRegistry?: ReadonlyMap<string, AnyDataRegressionImplementation<DataRegressionModel>>;
+  /** 本次运行使用的语义定义与同步计算实现注册表集合 */
+  registries?: DataTransformRegistries;
 };
 
 /** 语义分析阶段使用的只读上下文，不读取行数据也不执行计算 */
 export type DataTransformSemanticContext = Readonly<{
   /** 当前阶段可见的完整字段模型 */
   model: FieldModel;
-  /** 统计归约语义定义注册表 */
-  dataReducerRegistry?: ReadonlyMap<string, AnyDataReducerDefinition>;
-  /** 行选择器语义定义注册表 */
-  dataSelectorRegistry?: ReadonlyMap<string, AnyDataSelectorDefinition>;
-  /** 回归方法语义定义注册表 */
-  dataRegressionRegistry?: ReadonlyMap<string, AnyDataRegressionDefinition>;
+  /** 统计归约、行选择与回归语义定义注册表集合 */
+  registries?: DataOperatorRegistries;
 }>;
+
+/** 变换阶段解析出的子算子及本次请求的语义身份 */
+export type DataTransformOperator = DataReducerOperator | DataSelectorOperator | DataRegressionOperator;
 
 /**
  * 数据变换的运行时语义定义
@@ -153,8 +109,6 @@ export type DataTransformDefinition<TTransform extends IRDataTransform = IRDataT
   assert?: (operation: TTransform, context: DataTransformSemanticContext) => void;
   /** 声明当前操作使用的归约、行选择或回归算子 */
   operators?: (operation: TTransform, context: DataTransformSemanticContext) => Array<DataTransformOperator>;
-  /** 可选调度元信息，供上层宿主自动排序变换阶段 */
-  schedule?: DataTransformSchedule;
 };
 
 /**
@@ -172,6 +126,19 @@ export type InputDataTransformDefinition<
   /** 变换参数的持久化 schema，可包含默认值及跨字段约束 */
   paramsSchema: TParamsSchema;
 };
+
+/** 组合变换的 `kind` 判别字段与必填参数 Schema，供内置及自定义变换共用同一严格对象外壳 */
+export const createTransformSchema = <
+  const TKind extends string,
+  TParamsSchema extends ZodType<Record<string, JsonValue>, Record<string, JsonValue>>,
+>(
+  kind: TKind,
+  paramsSchema: TParamsSchema,
+) =>
+  strictObject({
+    kind: literal(kind).describe('Transform operation discriminator'),
+    params: paramsSchema,
+  });
 
 /**
  * 组装数据变换语义定义，自动构建 `{ kind, params }` schema 并保留参数类型关联
@@ -209,7 +176,7 @@ export const defineDataTransform = <
  * 注册表存放异构变换定义时使用的擦除类型
  * @description 调用语义回调前必须先用对应 `schema` 解析操作参数
  */
-export type AnyDataTransformDefinition = Pick<DataTransformDefinition, 'schedule'> & {
+export type AnyDataTransformDefinition = {
   /** 变换操作的唯一注册名称 */
   kind: string;
   /** 用于解析变换参数的完整 schema */

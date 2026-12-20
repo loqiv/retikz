@@ -36,8 +36,8 @@ export const createBoundaryStore = (): BoundaryStore => {
 
     const key =
       typeof anchor === 'object'
-        ? `edge:${anchor.side}:${anchor.fraction}`
-        : JSON.stringify([boundaryKey(boundary), String(anchor)]);
+        ? `e:${anchor.side}:${Object.is(anchor.fraction, -0) ? '-0' : anchor.fraction}`
+        : `${boundaryKey(boundary)}|${typeof anchor === 'number' ? `n:${Object.is(anchor, -0) ? '-0' : anchor}` : `s:${anchor}`}`;
     const cached = geometryCache.get(key);
     if (cached !== undefined) return cached;
 

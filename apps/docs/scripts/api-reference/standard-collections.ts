@@ -11,6 +11,47 @@ import type { ApiReferencePackageConfig } from './tex';
 const repositoryRoot = path.resolve(import.meta.dirname, '../../../..');
 
 const translations: Record<string, string> = {
+  '调用 `createArray` 创建数组时的输入配置，省略固定的 `namespace` 与 `type` 标识字段':
+    'Input configuration for createArray, omitting the fixed namespace and type discriminators',
+  '创建类型化的数组 IR 对象，自动补齐 `namespace` 与 `type` 并保留调用方声明的稀疏字段':
+    'Creates a typed Array IR object, automatically filling namespace and type while preserving sparse author fields',
+  '数组复合组件的完整能力贡献，包含数组自身及其依赖的路径裁剪提供者':
+    'Complete provider contribution for Array, including its path clip dependency',
+  '调用 `createChain` 创建链式结构时的输入配置，省略固定的 `namespace` 与 `type` 标识字段':
+    'Input configuration for createChain, omitting the fixed namespace and type discriminators',
+  '创建类型化的链式结构 IR 对象，自动补齐 `namespace` 与 `type` 并保留调用方声明的稀疏字段':
+    'Creates a typed Chain IR object, automatically filling namespace and type while preserving sparse author fields',
+  '链式复合组件的完整能力贡献，包含链式组件自身及其依赖的路径裁剪提供者':
+    'Complete provider contribution for Chain, including its path clip dependency',
+  '调用 `createMap` 创建键值映射时的输入配置，省略固定的 `namespace` 与 `type` 标识字段':
+    'Input configuration for createMap, omitting the fixed namespace and type discriminators',
+  '创建类型化的键值映射 IR 对象，自动补齐 `namespace` 与 `type` 并保留调用方声明的稀疏字段':
+    'Creates a typed Map IR object, automatically filling namespace and type while preserving sparse author fields',
+  '键值映射复合组件的完整能力贡献，包含键值映射自身及其依赖的路径裁剪提供者':
+    'Complete provider contribution for Map, including its path clip dependency',
+  '调用 `createMatrix` 创建矩阵时的输入配置，省略固定的 `namespace` 与 `type` 标识字段':
+    'Input configuration for createMatrix, omitting the fixed namespace and type discriminators',
+  '创建矩阵组件声明对象的类型辅助函数，自动补齐 `namespace` 与 `type` 并保留原始声明字段':
+    'Creates a typed Matrix IR object, automatically filling namespace and type while preserving authored fields',
+  '矩阵复合组件的完整能力贡献，包含矩阵自身及其依赖的路径裁剪提供者':
+    'Complete provider contribution for Matrix, including its path clip dependency',
+  '调用 `createQueue` 创建队列时的输入配置，省略固定的 `namespace` 与 `type` 标识字段':
+    'Input configuration for createQueue, omitting the fixed namespace and type discriminators',
+  '创建队列组件声明对象的类型辅助函数，自动补齐 `namespace` 与 `type` 并保留原始声明字段与队首到队尾顺序':
+    'Creates a typed Queue IR object, automatically filling namespace and type while preserving front-to-back order',
+  '队列复合组件的完整能力贡献，包含队列自身及其依赖的路径裁剪提供者':
+    'Complete provider contribution for Queue, including its path clip dependency',
+  '调用 `createStack` 创建栈时的输入配置，省略固定的 `namespace` 与 `type` 标识字段':
+    'Input configuration for createStack, omitting the fixed namespace and type discriminators',
+  '创建栈组件声明对象的类型辅助函数，自动补齐 `namespace` 与 `type` 并保留原始声明字段与栈底到栈顶顺序':
+    'Creates a typed Stack IR object, automatically filling namespace and type while preserving bottom-to-top order',
+  '栈复合组件的完整能力贡献，包含栈自身及其依赖的路径裁剪提供者':
+    'Complete provider contribution for Stack, including its path clip dependency',
+  '调用 `createTree` 创建树时的输入配置，省略固定的 `namespace` 与 `type` 标识字段':
+    'Input configuration for createTree, omitting the fixed namespace and type discriminators',
+  '创建树组件声明对象的类型辅助函数，自动补齐 `namespace` 与 `type` 并保留原始声明字段与递归子节点结构':
+    'Creates a typed Tree IR object, automatically filling namespace and type while preserving recursive child structure',
+  树复合组件的完整能力贡献: 'Complete provider contribution for Tree',
   '下标不是非负整数时抛出 RetikzStandardError':
     'Throws RetikzStandardError when the index is not a non-negative integer',
   'Tree 使用 root 递归描述文字叶节点与对象配置':
@@ -294,12 +335,14 @@ export const writeStandardCollectionApiReferences = async (
         suffix: '',
         title: { zh: '`@retikz/standard`', en: '`@retikz/standard`' },
         symbols: [
+          `Input${name}Config`,
           `IR${name}`,
           ...(name === 'Array' ? ['IRArrayCell', 'IRArrayIndexOptions', 'IRArrayIndexStyle', 'getArrayCellId'] : []),
           ...(name === 'Matrix' ? ['IRMatrixAxisIndex', 'getMatrixCellId'] : []),
           `create${name}`,
           `${name[0].toLowerCase()}${name.slice(1)}Definition`,
           `${name[0].toLowerCase()}${name.slice(1)}Provider`,
+          `${name[0].toLowerCase()}${name.slice(1)}ProviderContribution`,
         ],
       },
     ];

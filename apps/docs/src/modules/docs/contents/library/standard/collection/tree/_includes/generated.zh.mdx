@@ -4,7 +4,7 @@ Source 保留字符串或对象配置以及稀疏覆盖，factory 不填默认�
 
 **组件声明**
 
-#### <ApiSourceLink label={"Tree"} path={"packages/library/standard-react/src/collection/tree/Tree.tsx"} startLine={12}>Tree</ApiSourceLink> / <ApiSourceLink label={"TreeProps"} path={"packages/library/standard-react/src/collection/tree/Tree.tsx"} startLine={8}>TreeProps</ApiSourceLink>
+#### <ApiSourceLink label={"Tree"} path={"packages/library/standard-react/src/collection/tree/Tree.tsx"} startLine={20}>Tree</ApiSourceLink> / <ApiSourceLink label={"TreeProps"} path={"packages/library/standard-react/src/collection/tree/Tree.tsx"} startLine={13}>TreeProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -54,7 +54,7 @@ export type TreeProps = InputTree & {
 
 **直接调用**
 
-#### <ApiSourceLink label={"tree"} path={"packages/library/standard-vanilla/src/collection/tree.ts"} startLine={18}>tree</ApiSourceLink> / <ApiSourceLink label={"InputTree"} path={"packages/library/standard-vanilla/src/collection/tree.ts"} startLine={8}>InputTree</ApiSourceLink>
+#### <ApiSourceLink label={"tree"} path={"packages/library/standard-vanilla/src/collection/tree.ts"} startLine={26}>tree</ApiSourceLink> / <ApiSourceLink label={"InputTree"} path={"packages/library/standard-vanilla/src/collection/tree.ts"} startLine={9}>InputTree</ApiSourceLink>
 
 ```ts
 export declare const tree: (input: InputTree) => InputEmbed<InputTree>;
@@ -62,7 +62,7 @@ export declare const tree: (input: InputTree) => InputEmbed<InputTree>;
 export type InputTree = Omit<IRTree, 'namespace' | 'type'>;
 ```
 
-#### <ApiSourceLink label={"treeInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/tree.ts"} startLine={10}>treeInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"treeInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/tree.ts"} startLine={12}>treeInputEmbedAdapter</ApiSourceLink>
 
 ```ts
 export declare const treeInputEmbedAdapter: InputEmbedAdapter<InputTree>;
@@ -70,19 +70,19 @@ export declare const treeInputEmbedAdapter: InputEmbedAdapter<InputTree>;
 
 **持久化配置**
 
-#### <ApiSourceLink label={"IRTree"} path={"packages/library/standard/src/collection/tree/schema.ts"} startLine={136}>IRTree</ApiSourceLink>
+#### <ApiSourceLink label={"IRTree"} path={"packages/library/standard/src/collection/tree/schema.ts"} startLine={149}>IRTree</ApiSourceLink>
 
 ```ts
 export type IRTree = Omit<input<typeof TreeSchema>, keyof IRScopeProperties> & IRScopeProperties;
 ```
 
-#### <ApiSourceLink label={"TreeSchema"} path={"packages/library/standard/src/collection/tree/schema.ts"} startLine={92}>TreeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"TreeSchema"} path={"packages/library/standard/src/collection/tree/schema.ts"} startLine={98}>TreeSchema</ApiSourceLink>
 
 <ZodSchema name="TreeSchema" description="文字节点与父子连接构成的静态有序树" expandNested />
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"treeDefinition"} path={"packages/library/standard/src/collection/tree/composite.ts"} startLine={10}>treeDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"treeDefinition"} path={"packages/library/standard/src/collection/tree/composite.ts"} startLine={13}>treeDefinition</ApiSourceLink>
 
 ```ts
 export const treeDefinition = defineComposite({
@@ -95,15 +95,23 @@ export const treeDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"treeProvider"} path={"packages/library/standard/src/collection/tree/composite.ts"} startLine={20}>treeProvider</ApiSourceLink>
+#### <ApiSourceLink label={"treeProvider"} path={"packages/library/standard/src/collection/tree/composite.ts"} startLine={34}>treeProvider</ApiSourceLink>
 
 ```ts
 export declare const treeProvider: CoreDependencyProvider;
 ```
 
+#### <ApiSourceLink label={"treeProviderContribution"} path={"packages/library/standard/src/collection/tree/composite.ts"} startLine={40}>treeProviderContribution</ApiSourceLink>
+
+树复合组件的完整能力贡献，包含自身及所需下层依赖提供者。
+
+```ts
+export declare const treeProviderContribution: CoreProviderContribution;
+```
+
 **执行与辅助契约**
 
-#### <ApiSourceLink label={"createTree"} path={"packages/library/standard/src/collection/tree/composite.ts"} startLine={17}>createTree</ApiSourceLink>
+#### <ApiSourceLink label={"createTree"} path={"packages/library/standard/src/collection/tree/composite.ts"} startLine={27}>createTree</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -111,10 +119,10 @@ export declare const treeProvider: CoreDependencyProvider;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名 | 说明 |
-| ------ | ------- | ----------- | ---- |
-| 参数   | `input` | `IRTree`    | —    |
-| 返回值 | —       | `IRTree`    | —    |
+| 类别   | 名称    | 类型 / 签名       | 说明                                     |
+| ------ | ------- | ----------------- | ---------------------------------------- |
+| 参数   | `input` | `InputTreeConfig` | 省略 `namespace` 与 `type` 的 树输入配置 |
+| 返回值 | —       | `IRTree`          | —                                        |
 
 </ApiTable>
 
@@ -123,7 +131,7 @@ export declare const treeProvider: CoreDependencyProvider;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createTree: (input: IRTree) => IRTree;
+export declare const createTree: (input: InputTreeConfig) => IRTree;
 ```
 
 </DocTab>

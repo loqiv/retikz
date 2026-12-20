@@ -59,8 +59,7 @@ export type ArcPathCommand = {
   /** 结束角度，单位为度 */
   endAngle: number;
   /**
-   * 是否逆时针绘制
-   * @default false
+   * 是否逆时针绘制；省略时按 `endAngle < startAngle` 自动推断（显式 `false` 强制顺时针）
    */
   counterClockwise?: boolean;
 };
@@ -85,8 +84,7 @@ export type EllipseArcPathCommand = {
   /** 结束角度，单位为度 */
   endAngle: number;
   /**
-   * 是否逆时针绘制
-   * @default false
+   * 是否逆时针绘制；省略时按 `endAngle < startAngle` 自动推断（显式 `false` 强制顺时针）
    */
   counterClockwise?: boolean;
 };

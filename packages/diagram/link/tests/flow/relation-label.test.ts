@@ -136,7 +136,7 @@ describe('Flow 关系路径标签', () => {
     );
 
     expect(projections[0].edges[0]).not.toHaveProperty('labelPlacement');
-    expect(projections[0].edges[1].labelPlacement).toEqual({ positionMode: 'step' });
+    expect(projections[0].edges[1].labelPlacement).toEqual({});
 
     const empty = FlowDiagramSchema.safeParse({
       ...source,

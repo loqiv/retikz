@@ -29,7 +29,10 @@ Canvas 后端按给定时间绘制一帧，不在绘制函数中启动 rAF 或�
 
 动画开关是三态：未指定时跟随系统减弱动画偏好，显式 true 强制开启，false 强制关闭。React 与 Vanilla 的宿主设置使用同一优先级。
 
+`AnimationProperty` 与 `AnimationEasing` 为封闭枚举集合，新增 `fillOpacity`、`strokeOpacity` 与 `dashOffset` 轨道属性，并在 `pathDraw` 与 `dashOffset` 同时出现时报告冲突诊断；支持按关键帧指定缓动，SVG 与 Canvas 统一采用 Oklch 色彩插值与受约束数值域。
+
 ## 历史记录
 
 - Kernel v0.3：分离静态轨道、后端求值、触发源和局部时钟（ADR-017、ADR-018、ADR-019、ADR-020、ADR-021、ADR-024）。
 - Kernel v0.4：明确显式动画开关优先级（ADR-040）。
+- Kernel v0.5：收口封闭 `AnimationProperty`/`AnimationEasing` 契约、补充 `fillOpacity`/`strokeOpacity`/`dashOffset` 与逐帧缓动，并统一 SVG/Canvas Oklch 色彩插值（ADR-074）。

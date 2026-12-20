@@ -6,10 +6,10 @@ import { z } from 'zod';
 
 /** 分类数据使用固定品牌色板，数学映射复用 Data */
 export const brandColorScale = defineScale({
-  type: 'brand',
+  kind: 'brand',
   paramsSchema: z.strictObject({}),
   isFieldCompatible: fieldType => fieldType === undefined || fieldType === 'categorical',
-  resolve: context => resolveScale({ type: 'ordinal', range: ['#2563eb', '#16a34a', '#dc2626', '#d97706'] }, context),
+  resolve: context => resolveScale({ kind: 'ordinal', range: ['#2563eb', '#16a34a', '#dc2626', '#d97706'] }, context),
 });
 
 const EasePositionParamsSchema = z.strictObject({
@@ -18,7 +18,7 @@ const EasePositionParamsSchema = z.strictObject({
 
 /** 自定义位置映射提供独立范围重建与刻度能力 */
 export const easePositionScale = defineScale({
-  type: 'ease-position',
+  kind: 'ease-position',
   paramsSchema: EasePositionParamsSchema,
   isFieldCompatible: fieldType => fieldType === undefined || fieldType === 'continuous',
   resolve: (context, params): ScaleResolution => {

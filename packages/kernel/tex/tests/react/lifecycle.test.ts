@@ -56,57 +56,76 @@ describe('useLowerTex 生命周期', () => {
     expect(createLowerTexMock).not.toHaveBeenCalled();
   });
 
-  it('options A→B 立即清空旧 lowerer，且晚完成的 A 不覆盖 B', async () => {
-    const resolvers = new Map<string, (engine: MathJaxSvgEngine) => void>();
+  it('options A→B 立即清空旧 lowerer，且晚完成的 A（成功或失败）不覆盖 B 也不派发过期诊断', async () => {
+    const deferred = new Map<
+      string,
+      { resolve: (engine: MathJaxSvgEngine) => void; reject: (error: unknown) => void }
+    >();
     createMathJaxEngineMock.mockImplementation((options?: { extensions?: Array<string> }) => {
       const extension = options?.extensions?.[0] ?? 'base';
-      return new Promise<MathJaxSvgEngine>(resolve => {
-        resolvers.set(extension, resolve);
+      return new Promise<MathJaxSvgEngine>((resolve, reject) => {
+        deferred.set(extension, { resolve, reject });
       });
     });
     const lowers = {
       ams: (() => null) as never,
       cancel: (() => null) as never,
+      braket: (() => null) as never,
+      cases: (() => null) as never,
     };
-    createLowerTexMock.mockImplementation((engine: MathJaxSvgEngine) =>
-      engine.convert('', { display: false }) === 'ams' ? lowers.ams : lowers.cancel,
-    );
+    createLowerTexMock.mockImplementation((engine: MathJaxSvgEngine) => {
+      const tag = engine.convert('', { display: false }) as keyof typeof lowers;
+      return lowers[tag];
+    });
 
+    const onDiagnostic = vi.fn();
     const values: Array<MathJaxLowerTexState> = [];
 
-    const Probe = ({ extension }: { extension: 'ams' | 'cancel' }) => {
-      values.push(useLowerTex({ extensions: [extension] }));
+    const Probe = ({ extension }: { extension: keyof typeof lowers }) => {
+      values.push(useLowerTex({ extensions: [extension], onDiagnostic }));
       return null;
     };
 
     const container = document.createElement('div');
     const root = createRoot(container);
 
+    // 1. 先验证 ready → loading 立即清空旧 lowerer
     await act(() => root.render(createElement(Probe, { extension: 'ams' })));
     await act(async () => {
-      resolvers.get('ams')?.({ convert: () => 'ams' });
+      deferred.get('ams')?.resolve({ convert: () => 'ams' });
       await Promise.resolve();
     });
-
     expect(values.at(-1)).toMatchObject({ status: 'ready', lowerTex: lowers.ams });
 
-    await act(() => root.render(createElement(Probe, { extension: 'cancel' })));
+    // 2. 真实竞态：保持 braket pending，切到 cancel 并先让 cancel 成功，再让晚到的 braket 成功
+    await act(() => root.render(createElement(Probe, { extension: 'braket' })));
+    expect(values.at(-1)).toMatchObject({ status: 'loading' });
 
+    await act(() => root.render(createElement(Probe, { extension: 'cancel' })));
     expect(values.at(-1)).toMatchObject({ status: 'loading' });
 
     await act(async () => {
-      resolvers.get('cancel')?.({ convert: () => 'cancel' });
+      deferred.get('cancel')?.resolve({ convert: () => 'cancel' });
       await Promise.resolve();
     });
-
     expect(values.at(-1)).toMatchObject({ status: 'ready', lowerTex: lowers.cancel });
 
     await act(async () => {
-      resolvers.get('ams')?.({ convert: () => 'late-ams' });
+      deferred.get('braket')?.resolve({ convert: () => 'braket' });
       await Promise.resolve();
     });
-
     expect(values.at(-1)).toMatchObject({ status: 'ready', lowerTex: lowers.cancel });
+
+    // 3. 真实失败竞态：保持 cases pending，切回已就绪 cancel，再让晚到的 cases 失败，不得覆盖状态或触发过期诊断
+    await act(() => root.render(createElement(Probe, { extension: 'cases' })));
+    expect(values.at(-1)).toMatchObject({ status: 'loading' });
+    await act(() => root.render(createElement(Probe, { extension: 'cancel' })));
+    await act(async () => {
+      deferred.get('cases')?.reject(new Error('late failure'));
+      await Promise.resolve();
+    });
+    expect(values.at(-1)).toMatchObject({ status: 'ready', lowerTex: lowers.cancel });
+    expect(onDiagnostic).not.toHaveBeenCalled();
 
     await act(() => root.unmount());
   });

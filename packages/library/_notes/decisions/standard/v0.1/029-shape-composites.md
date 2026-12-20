@@ -7,7 +7,7 @@ keywords: 形状、shape、Circle、Ellipse、Polygon、Sector、Tier2、Vanilla
 
 - 状态：Accepted（2026-09-19，人工接受并要求执行；不表示实现完成）
 - 决策日期：2026-09-19
-- 后继决策：[ADR-032](./032-extension-package-boundary.md) 将节点形状扩展迁至 Extension；[Kernel ADR-045](../../../../../kernel/_notes/decisions/v0.5/045-anonymous-input-embed-identity.md) 将 Vanilla builder 收敛为单一领域输入
+- 后继决策：[ADR-032](./032-extension-package-boundary.md) 将节点形状扩展迁至 Extension；[Kernel ADR-045](../../../../../kernel/_notes/decisions/settled/authoring-adapters.md) 将 Vanilla builder 收敛为单一领域输入
 - 关联：[v0.1 roadmap](../../../roadmaps/standard/v0.1.md) · [直接 Definition 接入](./021-direct-definition-loading.md) · [Core 与 Standard 边界](./023-core-minimal-builtins-and-standard-provider-entrypoints.md) · [节点 Sector](./025-sector-shape-unification.md) · [Standard 设计](../../../architecture/standard-library-design.md) · [Drawing Complete](../../../../../kernel/_notes/architecture/core-drawing-complete.md)
 
 ## 背景与目标

@@ -3,6 +3,7 @@ import type { IRAnimationTrack, IRScene } from '@retikz/core';
 import { cameraTo, fadeIn } from '@retikz/core';
 import type { AnimationControls } from '@retikz/render/animation';
 import { createRef } from 'react';
+import type { Root } from 'react-dom/client';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,6 +17,10 @@ import { normalizeReactInput } from '../../helpers/normalize-input';
 let animateSpy: ReturnType<typeof vi.fn>;
 
 let rafSpy: ReturnType<typeof vi.fn>;
+
+const mountedRoots = new Set<Root>();
+
+let originalAnimateDescriptor: PropertyDescriptor | undefined;
 
 const createRecordingContext = (): CanvasRenderingContext2D => {
   const target: Record<string | symbol, unknown> = {
@@ -32,16 +37,27 @@ const createRecordingContext = (): CanvasRenderingContext2D => {
 };
 
 beforeEach(() => {
-  (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  originalAnimateDescriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'animate');
   animateSpy = vi.fn(() => ({ play: vi.fn(), pause: vi.fn(), cancel: vi.fn(), currentTime: 0, playState: 'idle' }));
-  (Element.prototype as unknown as { animate: unknown }).animate = animateSpy;
+  Object.defineProperty(Element.prototype, 'animate', { value: animateSpy, configurable: true, writable: true });
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => createRecordingContext());
   rafSpy = vi.fn(() => 1);
   vi.stubGlobal('requestAnimationFrame', rafSpy);
   vi.stubGlobal('cancelAnimationFrame', vi.fn());
 });
 
-afterEach(() => {
+afterEach(async () => {
+  for (const root of mountedRoots) {
+    await act(() => root.unmount());
+  }
+  mountedRoots.clear();
+  document.body.replaceChildren();
+  if (originalAnimateDescriptor === undefined) {
+    delete (Element.prototype as unknown as { animate?: unknown }).animate;
+  } else {
+    Object.defineProperty(Element.prototype, 'animate', originalAnimateDescriptor);
+  }
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -73,6 +89,7 @@ const mount = async (node: React.ReactElement): Promise<HTMLElement> => {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
+  mountedRoots.add(root);
   await act(() => root.render(node));
 
   return container;

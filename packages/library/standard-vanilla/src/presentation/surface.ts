@@ -1,7 +1,6 @@
-import { pathClipProvider } from '@retikz/extension';
-import { RetikzStandardError, RetikzStandardErrorCode, STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
+import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard';
 import type { IRSurface } from '@retikz/standard/presentation';
-import { createSurface, surfaceProvider } from '@retikz/standard/presentation';
+import { createSurface, surfaceProviderContribution } from '@retikz/standard/presentation';
 import { embed } from '@retikz/vanilla';
 import type { InputChild, InputEmbed, InputEmbedAdapter, EmbedChildrenNormalizationResult } from '@retikz/vanilla';
 
@@ -31,8 +30,6 @@ const createSurfaceContribution = (props: InputSurface, normalized: EmbedChildre
 
   return {
     node: createSurface({
-      namespace: STANDARD_NAMESPACE,
-      type: StandardType.Surface,
       ...input,
       ...(id === undefined ? {} : { id }),
       child: normalized.children[0],
@@ -42,8 +39,8 @@ const createSurfaceContribution = (props: InputSurface, normalized: EmbedChildre
       path: ['child', ...binding.path.slice(1)],
     })),
     providerDependencies: {
-      roots: [surfaceProvider.key, ...normalized.providerDependencies.roots],
-      providers: [surfaceProvider, pathClipProvider, ...normalized.providerDependencies.providers],
+      roots: [...surfaceProviderContribution.roots, ...normalized.providerDependencies.roots],
+      providers: [...surfaceProviderContribution.providers, ...normalized.providerDependencies.providers],
     },
     ...(normalized.authoringSites.length === 0 ? {} : { authoringSites: normalized.authoringSites }),
   };

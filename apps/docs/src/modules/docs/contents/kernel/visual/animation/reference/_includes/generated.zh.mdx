@@ -4,7 +4,7 @@ Core IR 只保存声明式动画数据：属性名、关键帧、时间参数和
 
 ## 预设与编排
 
-#### <ApiSourceLink label={"AnimationPresetOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={5}>AnimationPresetOptions</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationPresetOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={7}>AnimationPresetOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -12,12 +12,12 @@ Core IR 只保存声明式动画数据：属性名、关键帧、时间参数和
 
 <ApiTable>
 
-| 成员        | 类型                          | 默认值 | 说明                                                              |
-| ----------- | ----------------------------- | ------ | ----------------------------------------------------------------- |
-| `delay?`    | `number`                      | —      | 首次迭代前延迟（毫秒）                                            |
-| `duration?` | `number`                      | —      | 单次迭代时长（毫秒）；缺省由各 preset 给                          |
-| `easing?`   | `IRAnimationTrack['easing']`  | —      | 缓动：具名预设 / cubic-bezier 四元组 / 注册名；缺省由各 preset 给 |
-| `trigger?`  | `IRAnimationTrack['trigger']` | —      | 播放触发器；缺省 load                                             |
+| 成员        | 类型                          | 默认值   | 说明                                                                              |
+| ----------- | ----------------------------- | -------- | --------------------------------------------------------------------------------- |
+| `delay?`    | `number`                      | —        | 首次播放前的延迟时长（毫秒）                                                      |
+| `duration?` | `number`                      | —        | 单次播放时长（毫秒）；省略时使用各预设默认值                                      |
+| `easing?`   | `IRAnimationTrack['easing']`  | —        | 缓动函数，支持具名预设、cubic-bezier 四元组或自定义注册名；省略时使用各预设默认值 |
+| `trigger?`  | `IRAnimationTrack['trigger']` | `'load'` | 动画触发方式                                                                      |
 
 </ApiTable>
 
@@ -38,7 +38,7 @@ export type AnimationPresetOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CameraToOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={107}>CameraToOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CameraToOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={144}>CameraToOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -46,14 +46,14 @@ export type AnimationPresetOptions = {
 
 <ApiTable>
 
-| 成员        | 类型                                                                    | 默认值 | 说明                                                              |
-| ----------- | ----------------------------------------------------------------------- | ------ | ----------------------------------------------------------------- |
-| `delay?`    | `number`                                                                | —      | 首次迭代前延迟（毫秒）                                            |
-| `duration?` | `number`                                                                | —      | 单次迭代时长（毫秒）；缺省由各 preset 给                          |
-| `easing?`   | `IRAnimationTrack['easing']`                                            | —      | 缓动：具名预设 / cubic-bezier 四元组 / 注册名；缺省由各 preset 给 |
-| `from`      | `[`<br />`number,`<br />`number,`<br />`number,`<br />`number`<br />`]` | —      | 起始取景 `[x, y, w, h]`（必填）                                   |
-| `to`        | `[`<br />`number,`<br />`number,`<br />`number,`<br />`number`<br />`]` | —      | 终止取景 `[x, y, w, h]`（必填）                                   |
-| `trigger?`  | `IRAnimationTrack['trigger']`                                           | —      | 播放触发器；缺省 load                                             |
+| 成员        | 类型                                                                    | 默认值   | 说明                                                                              |
+| ----------- | ----------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------- |
+| `delay?`    | `number`                                                                | —        | 首次播放前的延迟时长（毫秒）                                                      |
+| `duration?` | `number`                                                                | —        | 单次播放时长（毫秒）；省略时使用各预设默认值                                      |
+| `easing?`   | `IRAnimationTrack['easing']`                                            | —        | 缓动函数，支持具名预设、cubic-bezier 四元组或自定义注册名；省略时使用各预设默认值 |
+| `from`      | `[`<br />`number,`<br />`number,`<br />`number,`<br />`number`<br />`]` | —        | 起始视口区域 `[x, y, width, height]`                                              |
+| `to`        | `[`<br />`number,`<br />`number,`<br />`number,`<br />`number`<br />`]` | —        | 目标视口区域 `[x, y, width, height]`                                              |
+| `trigger?`  | `IRAnimationTrack['trigger']`                                           | `'load'` | 动画触发方式                                                                      |
 
 </ApiTable>
 
@@ -72,7 +72,7 @@ export type CameraToOptions = AnimationPresetOptions & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ColorShiftOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={85}>ColorShiftOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ColorShiftOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={116}>ColorShiftOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -80,15 +80,15 @@ export type CameraToOptions = AnimationPresetOptions & {
 
 <ApiTable>
 
-| 成员        | 类型                          | 默认值 | 说明                                                              |
-| ----------- | ----------------------------- | ------ | ----------------------------------------------------------------- |
-| `channel?`  | `'fill' \| 'stroke'`          | —      | 变色通道；缺省 'fill'                                             |
-| `delay?`    | `number`                      | —      | 首次迭代前延迟（毫秒）                                            |
-| `duration?` | `number`                      | —      | 单次迭代时长（毫秒）；缺省由各 preset 给                          |
-| `easing?`   | `IRAnimationTrack['easing']`  | —      | 缓动：具名预设 / cubic-bezier 四元组 / 注册名；缺省由各 preset 给 |
-| `from`      | `string`                      | —      | 起始颜色（必填）                                                  |
-| `to`        | `string`                      | —      | 终止颜色（必填）                                                  |
-| `trigger?`  | `IRAnimationTrack['trigger']` | —      | 播放触发器；缺省 load                                             |
+| 成员        | 类型                          | 默认值   | 说明                                                                              |
+| ----------- | ----------------------------- | -------- | --------------------------------------------------------------------------------- |
+| `channel?`  | `'fill' \| 'stroke'`          | `'fill'` | 生效的颜色通道                                                                    |
+| `delay?`    | `number`                      | —        | 首次播放前的延迟时长（毫秒）                                                      |
+| `duration?` | `number`                      | —        | 单次播放时长（毫秒）；省略时使用各预设默认值                                      |
+| `easing?`   | `IRAnimationTrack['easing']`  | —        | 缓动函数，支持具名预设、cubic-bezier 四元组或自定义注册名；省略时使用各预设默认值 |
+| `from`      | `string`                      | —        | 起始颜色值                                                                        |
+| `to`        | `string`                      | —        | 目标颜色值                                                                        |
+| `trigger?`  | `IRAnimationTrack['trigger']` | `'load'` | 动画触发方式                                                                      |
 
 </ApiTable>
 
@@ -108,7 +108,7 @@ export type ColorShiftOptions = AnimationPresetOptions & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LoopOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={127}>LoopOptions</ApiSourceLink>
+#### <ApiSourceLink label={"LoopOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={167}>LoopOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -116,10 +116,10 @@ export type ColorShiftOptions = AnimationPresetOptions & {
 
 <ApiTable>
 
-| 成员          | 类型                             | 默认值 | 说明                           |
-| ------------- | -------------------------------- | ------ | ------------------------------ |
-| `direction?`  | `IRAnimationTrack['direction']`  | —      | 每次迭代方向（如 'alternate'） |
-| `iterations?` | `IRAnimationTrack['iterations']` | —      | 循环次数；缺省 'infinite'      |
+| 成员          | 类型                             | 默认值       | 说明                                            |
+| ------------- | -------------------------------- | ------------ | ----------------------------------------------- |
+| `direction?`  | `AnimationDirection`             | —            | 每次循环的播放方向（如 `'alternate'` 往返播放） |
+| `iterations?` | `IRAnimationTrack['iterations']` | `'infinite'` | 循环次数                                        |
 
 </ApiTable>
 
@@ -130,7 +130,7 @@ export type ColorShiftOptions = AnimationPresetOptions & {
 ```ts
 export type LoopOptions = {
   iterations?: IRAnimationTrack['iterations'];
-  direction?: IRAnimationTrack['direction'];
+  direction?: AnimationDirection;
 };
 ```
 
@@ -138,7 +138,7 @@ export type LoopOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleInOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={48}>ScaleInOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleInOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={62}>ScaleInOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -146,14 +146,14 @@ export type LoopOptions = {
 
 <ApiTable>
 
-| 成员        | 类型                          | 默认值 | 说明                                                              |
-| ----------- | ----------------------------- | ------ | ----------------------------------------------------------------- |
-| `delay?`    | `number`                      | —      | 首次迭代前延迟（毫秒）                                            |
-| `duration?` | `number`                      | —      | 单次迭代时长（毫秒）；缺省由各 preset 给                          |
-| `easing?`   | `IRAnimationTrack['easing']`  | —      | 缓动：具名预设 / cubic-bezier 四元组 / 注册名；缺省由各 preset 给 |
-| `from?`     | `number`                      | —      | 起始缩放（末帧恒为 1 = base）；缺省 0.8                           |
-| `origin?`   | `IRAnimationOrigin`           | —      | 缩放支点（缺省几何中心）                                          |
-| `trigger?`  | `IRAnimationTrack['trigger']` | —      | 播放触发器；缺省 load                                             |
+| 成员        | 类型                          | 默认值   | 说明                                                                              |
+| ----------- | ----------------------------- | -------- | --------------------------------------------------------------------------------- |
+| `delay?`    | `number`                      | —        | 首次播放前的延迟时长（毫秒）                                                      |
+| `duration?` | `number`                      | —        | 单次播放时长（毫秒）；省略时使用各预设默认值                                      |
+| `easing?`   | `IRAnimationTrack['easing']`  | —        | 缓动函数，支持具名预设、cubic-bezier 四元组或自定义注册名；省略时使用各预设默认值 |
+| `from?`     | `number`                      | `0.8`    | 起始缩放倍率，末帧固定为 `1`                                                      |
+| `origin?`   | `IRAnimationOrigin`           | —        | 缩放变换支点；省略时默认以元素几何中心为支点                                      |
+| `trigger?`  | `IRAnimationTrack['trigger']` | `'load'` | 动画触发方式                                                                      |
 
 </ApiTable>
 
@@ -172,7 +172,7 @@ export type ScaleInOptions = AnimationPresetOptions & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SlideInOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={67}>SlideInOptions</ApiSourceLink>
+#### <ApiSourceLink label={"SlideInOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={88}>SlideInOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -180,14 +180,14 @@ export type ScaleInOptions = AnimationPresetOptions & {
 
 <ApiTable>
 
-| 成员        | 类型                          | 默认值 | 说明                                                              |
-| ----------- | ----------------------------- | ------ | ----------------------------------------------------------------- |
-| `axis?`     | `'x' \| 'y'`                  | —      | 滑入轴向；缺省 'x'                                                |
-| `delay?`    | `number`                      | —      | 首次迭代前延迟（毫秒）                                            |
-| `duration?` | `number`                      | —      | 单次迭代时长（毫秒）；缺省由各 preset 给                          |
-| `easing?`   | `IRAnimationTrack['easing']`  | —      | 缓动：具名预设 / cubic-bezier 四元组 / 注册名；缺省由各 preset 给 |
-| `offset?`   | `number`                      | —      | 起始位移（末帧恒为 0 = base）；缺省 −20                           |
-| `trigger?`  | `IRAnimationTrack['trigger']` | —      | 播放触发器；缺省 load                                             |
+| 成员        | 类型                          | 默认值   | 说明                                                                              |
+| ----------- | ----------------------------- | -------- | --------------------------------------------------------------------------------- |
+| `axis?`     | `'x' \| 'y'`                  | `'x'`    | 滑入方向轴                                                                        |
+| `delay?`    | `number`                      | —        | 首次播放前的延迟时长（毫秒）                                                      |
+| `duration?` | `number`                      | —        | 单次播放时长（毫秒）；省略时使用各预设默认值                                      |
+| `easing?`   | `IRAnimationTrack['easing']`  | —        | 缓动函数，支持具名预设、cubic-bezier 四元组或自定义注册名；省略时使用各预设默认值 |
+| `offset?`   | `number`                      | `-20`    | 起始位移量，末帧固定归位到 `0`                                                    |
+| `trigger?`  | `IRAnimationTrack['trigger']` | `'load'` | 动画触发方式                                                                      |
 
 </ApiTable>
 
@@ -206,7 +206,9 @@ export type SlideInOptions = AnimationPresetOptions & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"cameraTo"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={115}>cameraTo</ApiSourceLink>
+#### <ApiSourceLink label={"cameraTo"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={157}>cameraTo</ApiSourceLink>
+
+应挂在场景根级 `animations` 上使用
 
 <DocTabs defaultValue="members">
 
@@ -214,10 +216,10 @@ export type SlideInOptions = AnimationPresetOptions & {
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称   | 类型 / 签名        | 说明 |
-| ------ | ------ | ------------------ | ---- |
-| 参数   | `opts` | `CameraToOptions`  | —    |
-| 返回值 | —      | `IRAnimationTrack` | —    |
+| 类别   | 名称      | 类型 / 签名        | 说明                                                               |
+| ------ | --------- | ------------------ | ------------------------------------------------------------------ |
+| 参数   | `options` | `CameraToOptions`  | 起止视口区域与可选动画配置；默认时长 `800ms`、缓动 `'ease-in-out'` |
+| 返回值 | —         | `IRAnimationTrack` | 可直接挂入场景根 `animations` 的 `IRAnimationTrack`                |
 
 </ApiTable>
 
@@ -226,14 +228,16 @@ export type SlideInOptions = AnimationPresetOptions & {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const cameraTo: (opts: CameraToOptions) => IRAnimationTrack;
+export declare const cameraTo: (options: CameraToOptions) => IRAnimationTrack;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"colorShift"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={95}>colorShift</ApiSourceLink>
+#### <ApiSourceLink label={"colorShift"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={134}>colorShift</ApiSourceLink>
+
+渲染层按 OKLCH 空间执行颜色插值
 
 <DocTabs defaultValue="members">
 
@@ -241,10 +245,10 @@ export declare const cameraTo: (opts: CameraToOptions) => IRAnimationTrack;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称   | 类型 / 签名         | 说明 |
-| ------ | ------ | ------------------- | ---- |
-| 参数   | `opts` | `ColorShiftOptions` | —    |
-| 返回值 | —      | `IRAnimationTrack`  | —    |
+| 类别   | 名称      | 类型 / 签名         | 说明                                                                                   |
+| ------ | --------- | ------------------- | -------------------------------------------------------------------------------------- |
+| 参数   | `options` | `ColorShiftOptions` | 颜色起止值与可选动画配置；默认作用于 `'fill'` 通道、时长 `400ms`、缓动 `'ease-in-out'` |
+| 返回值 | —         | `IRAnimationTrack`  | 可直接挂入 `animations` 的 `IRAnimationTrack`                                          |
 
 </ApiTable>
 
@@ -253,14 +257,16 @@ export declare const cameraTo: (opts: CameraToOptions) => IRAnimationTrack;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const colorShift: (opts: ColorShiftOptions) => IRAnimationTrack;
+export declare const colorShift: (options: ColorShiftOptions) => IRAnimationTrack;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"drawOn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={38}>drawOn</ApiSourceLink>
+#### <ApiSourceLink label={"drawOn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={52}>drawOn</ApiSourceLink>
+
+仅对带有描边的图形元素有效
 
 <DocTabs defaultValue="members">
 
@@ -268,10 +274,10 @@ export declare const colorShift: (opts: ColorShiftOptions) => IRAnimationTrack;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名              | 说明 |
-| ------ | ------- | ------------------------ | ---- |
-| 参数   | `opts?` | `AnimationPresetOptions` | —    |
-| 返回值 | —       | `IRAnimationTrack`       | —    |
+| 类别   | 名称       | 类型 / 签名              | 说明                                                 |
+| ------ | ---------- | ------------------------ | ---------------------------------------------------- |
+| 参数   | `options?` | `AnimationPresetOptions` | 可选动画配置；默认时长 `600ms`、缓动 `'ease-in-out'` |
+| 返回值 | —          | `IRAnimationTrack`       | 可直接挂入 `animations` 的 `IRAnimationTrack`        |
 
 </ApiTable>
 
@@ -280,14 +286,14 @@ export declare const colorShift: (opts: ColorShiftOptions) => IRAnimationTrack;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const drawOn: (opts?: AnimationPresetOptions) => IRAnimationTrack;
+export declare const drawOn: (options?: AnimationPresetOptions) => IRAnimationTrack;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"fadeIn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={28}>fadeIn</ApiSourceLink>
+#### <ApiSourceLink label={"fadeIn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={37}>fadeIn</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -295,10 +301,10 @@ export declare const drawOn: (opts?: AnimationPresetOptions) => IRAnimationTrack
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名              | 说明 |
-| ------ | ------- | ------------------------ | ---- |
-| 参数   | `opts?` | `AnimationPresetOptions` | —    |
-| 返回值 | —       | `IRAnimationTrack`       | —    |
+| 类别   | 名称       | 类型 / 签名              | 说明                                              |
+| ------ | ---------- | ------------------------ | ------------------------------------------------- |
+| 参数   | `options?` | `AnimationPresetOptions` | 可选动画配置；默认时长 `400ms`、缓动 `'ease-out'` |
+| 返回值 | —          | `IRAnimationTrack`       | 可直接挂入 `animations` 的 `IRAnimationTrack`     |
 
 </ApiTable>
 
@@ -307,14 +313,14 @@ export declare const drawOn: (opts?: AnimationPresetOptions) => IRAnimationTrack
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const fadeIn: (opts?: AnimationPresetOptions) => IRAnimationTrack;
+export declare const fadeIn: (options?: AnimationPresetOptions) => IRAnimationTrack;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"loop"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={135}>loop</ApiSourceLink>
+#### <ApiSourceLink label={"loop"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={183}>loop</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -322,11 +328,11 @@ export declare const fadeIn: (opts?: AnimationPresetOptions) => IRAnimationTrack
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名        | 说明 |
-| ------ | ------- | ------------------ | ---- |
-| 参数   | `track` | `IRAnimationTrack` | —    |
-|        | `opts?` | `LoopOptions`      | —    |
-| 返回值 | —       | `IRAnimationTrack` | —    |
+| 类别   | 名称       | 类型 / 签名        | 说明                                   |
+| ------ | ---------- | ------------------ | -------------------------------------- |
+| 参数   | `track`    | `IRAnimationTrack` | 原始动画轨道，不会被修改               |
+|        | `options?` | `LoopOptions`      | 循环配置；默认无限循环（`'infinite'`） |
+| 返回值 | —          | `IRAnimationTrack` | 叠加循环属性后的新 `IRAnimationTrack`  |
 
 </ApiTable>
 
@@ -335,14 +341,14 @@ export declare const fadeIn: (opts?: AnimationPresetOptions) => IRAnimationTrack
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const loop: (track: IRAnimationTrack, opts?: LoopOptions) => IRAnimationTrack;
+export declare const loop: (track: IRAnimationTrack, options?: LoopOptions) => IRAnimationTrack;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"scaleIn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={56}>scaleIn</ApiSourceLink>
+#### <ApiSourceLink label={"scaleIn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={77}>scaleIn</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -350,10 +356,10 @@ export declare const loop: (track: IRAnimationTrack, opts?: LoopOptions) => IRAn
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名        | 说明 |
-| ------ | ------- | ------------------ | ---- |
-| 参数   | `opts?` | `ScaleInOptions`   | —    |
-| 返回值 | —       | `IRAnimationTrack` | —    |
+| 类别   | 名称       | 类型 / 签名        | 说明                                                        |
+| ------ | ---------- | ------------------ | ----------------------------------------------------------- |
+| 参数   | `options?` | `ScaleInOptions`   | 可选配置；默认 `from: 0.8`、时长 `400ms`、缓动 `'ease-out'` |
+| 返回值 | —          | `IRAnimationTrack` | 可直接挂入 `animations` 的 `IRAnimationTrack`               |
 
 </ApiTable>
 
@@ -362,14 +368,14 @@ export declare const loop: (track: IRAnimationTrack, opts?: LoopOptions) => IRAn
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const scaleIn: (opts?: ScaleInOptions) => IRAnimationTrack;
+export declare const scaleIn: (options?: ScaleInOptions) => IRAnimationTrack;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"slideIn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={75}>slideIn</ApiSourceLink>
+#### <ApiSourceLink label={"slideIn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={106}>slideIn</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -377,10 +383,10 @@ export declare const scaleIn: (opts?: ScaleInOptions) => IRAnimationTrack;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名        | 说明 |
-| ------ | ------- | ------------------ | ---- |
-| 参数   | `opts?` | `SlideInOptions`   | —    |
-| 返回值 | —       | `IRAnimationTrack` | —    |
+| 类别   | 名称       | 类型 / 签名        | 说明                                                                       |
+| ------ | ---------- | ------------------ | -------------------------------------------------------------------------- |
+| 参数   | `options?` | `SlideInOptions`   | 可选配置；默认沿 `'x'` 轴、起始位移 `-20`、时长 `400ms`、缓动 `'ease-out'` |
+| 返回值 | —          | `IRAnimationTrack` | 可直接挂入 `animations` 的 `IRAnimationTrack`                              |
 
 </ApiTable>
 
@@ -389,16 +395,16 @@ export declare const scaleIn: (opts?: ScaleInOptions) => IRAnimationTrack;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const slideIn: (opts?: SlideInOptions) => IRAnimationTrack;
+export declare const slideIn: (options?: SlideInOptions) => IRAnimationTrack;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"stagger"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={145}>stagger</ApiSourceLink>
+#### <ApiSourceLink label={"stagger"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={203}>stagger</ApiSourceLink>
 
-覆盖各 track 原有 delay（错峰编排以本 helper 为准）
+第 `i` 条轨道的延迟设为 `startMs + i * stepMs`，会覆盖各轨道原有的 `delay`，不修改输入数组与原轨道对象
 
 <DocTabs defaultValue="members">
 
@@ -406,14 +412,22 @@ export declare const slideIn: (opts?: SlideInOptions) => IRAnimationTrack;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称       | 类型 / 签名                       | 说明 |
-| ------ | ---------- | --------------------------------- | ---- |
-| 参数   | `tracks`   | `ReadonlyArray<IRAnimationTrack>` | —    |
-|        | `stepMs`   | `number`                          | —    |
-|        | `startMs?` | `number`                          | —    |
-| 返回值 | —          | `Array<IRAnimationTrack>`         | —    |
+| 类别   | 名称       | 类型 / 签名                       | 说明                                   |
+| ------ | ---------- | --------------------------------- | -------------------------------------- |
+| 参数   | `tracks`   | `ReadonlyArray<IRAnimationTrack>` | 待编排的动画轨道列表                   |
+|        | `stepMs`   | `number`                          | 相邻轨道之间的延迟间隔（毫秒）         |
+|        | `startMs?` | `number`                          | 第一条轨道的起始延迟（毫秒），默认 `0` |
+| 返回值 | —          | `Array<IRAnimationTrack>`         | 设置好延迟的新动画轨道数组             |
 
 </ApiTable>
+
+**用法**
+
+```ts
+import { fadeIn, stagger } from '@retikz/core';
+
+const [first, second, third] = stagger([fadeIn(), fadeIn(), fadeIn()], 120);
+```
 
 </DocTab>
 
@@ -433,7 +447,7 @@ export declare const stagger: (
 
 ## 动画声明
 
-#### <ApiSourceLink label={"IRAnimationTrack"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={194}>IRAnimationTrack</ApiSourceLink> / <ApiSourceLink label={"AnimationTrackSchema"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={166}>AnimationTrackSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRAnimationTrack"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={191}>IRAnimationTrack</ApiSourceLink> / <ApiSourceLink label={"AnimationTrackSchema"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={163}>AnimationTrackSchema</ApiSourceLink>
 
 **公共属性**
 
@@ -447,7 +461,7 @@ export declare const stagger: (
 | `easing?`     | `"linear" \| "ease" \| "ease-in" \| "ease-out" \| "ease-in-out" \| [number, number, number, number]`                                     | —      | —    |
 | `fill?`       | `"none" \| "forwards" \| "backwards" \| "both"`                                                                                          | —      | —    |
 | `iterations?` | `number \| "infinite"`                                                                                                                   | —      | —    |
-| `origin?`     | `[number, number] \| "center" \| "top" \| "right" \| "bottom" \| "left" \| "top-right" \| "top-left" \| "bottom-right" \| "bottom-left"` | —      | —    |
+| `origin?`     | `"center" \| "top" \| "right" \| "bottom" \| "left" \| "top-right" \| "top-left" \| "bottom-right" \| "bottom-left" \| [number, number]` | —      | —    |
 | `trigger?`    | `"load" \| "visible" \| "manual" \| { onEvent: string; }`                                                                                | —      | —    |
 
 </ApiTable>
@@ -574,7 +588,7 @@ export type IRAnimationTrack = ZodInfer<typeof AnimationTrackSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRKeyframe"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={197}>IRKeyframe</ApiSourceLink>
+#### <ApiSourceLink label={"IRKeyframe"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={194}>IRKeyframe</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -602,7 +616,7 @@ export type IRKeyframe = ZodInfer<typeof KeyframeSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnimationDirection"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={50}>AnimationDirection</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationDirection"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={53}>AnimationDirection</ApiSourceLink>
 
 ```ts
 export const AnimationDirection = {
@@ -615,7 +629,7 @@ export const AnimationDirection = {
 export type AnimationDirection = ValueOf<typeof AnimationDirection>;
 ```
 
-#### <ApiSourceLink label={"AnimationFill"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={58}>AnimationFill</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationFill"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={64}>AnimationFill</ApiSourceLink>
 
 ```ts
 export const AnimationFill = {
@@ -628,7 +642,7 @@ export const AnimationFill = {
 export type AnimationFill = ValueOf<typeof AnimationFill>;
 ```
 
-#### <ApiSourceLink label={"AnimationTrigger"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={66}>AnimationTrigger</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationTrigger"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={75}>AnimationTrigger</ApiSourceLink>
 
 ```ts
 export const AnimationTrigger = { Load: 'load', Visible: 'visible', Manual: 'manual' } as const;
@@ -650,12 +664,9 @@ export const AnimationEasing = {
 export type AnimationEasing = ValueOf<typeof AnimationEasing>;
 ```
 
-#### <ApiSourceLink label={"AnimationProperty"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={22}>AnimationProperty</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationProperty"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={19}>AnimationProperty</ApiSourceLink>
 
-`viewBox` 仅在 scene 根合法（镜头），元素级 viewBox track 由 compile / render 拒；
-`pathDraw` 是 0..1 路径画出进度；`scaleX` / `scaleY` 是非均匀缩放（柱状图从基线长出等），`scale` 是均匀缩放；
-transform 通道（scale / scaleX / scaleY / rotate）的支点见 track 级 `origin`，缺省几何中心。
-各后端按通道翻译：SVG WAAPI/CSS、Canvas rAF 几何 lerp
+`viewBox` 仅可用于场景根级动画（控制镜头）；`pathDraw` 表示 `[0, 1]` 路径绘制进度；`scale` 为均匀缩放，`scaleX` / `scaleY` 为单轴缩放；变换类通道（`scale`、`scaleX`、`scaleY`、`rotate`）的支点由轨道级 `origin` 指定，默认取元素几何中心
 
 ```ts
 export const AnimationProperty = {

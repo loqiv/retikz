@@ -229,6 +229,7 @@ describe('Scene 资源依赖关闭', () => {
     const result = compileTestResult(input, { shapes: [valid], patterns }).scene;
     expect(() => visitSceneContent(result)).not.toThrow();
     expect([...result.resources.paints, ...result.resources.clips]).toHaveLength(1);
+    const registeredPaintId = result.resources.paints[0].id;
     expect(() =>
       compileTestResult(
         { ...input, children: [...input.children, { type: 'node', shape: 'foreign', position: [2, 0] }] },
@@ -236,7 +237,11 @@ describe('Scene 资源依赖关闭', () => {
           patterns,
           shapes: [
             valid,
-            { ...base, name: 'foreign', emit: () => [{ ...rectangle, fill: { kind: 'resourceRef', id: 'paint-1' } }] },
+            {
+              ...base,
+              name: 'foreign',
+              emit: () => [{ ...rectangle, fill: { kind: 'resourceRef', id: registeredPaintId } }],
+            },
           ],
         },
       ),

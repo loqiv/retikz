@@ -7,7 +7,7 @@ description: Follow definition binding, child declaration, demand-driven layout,
 
 ## Data layers and conversion pipeline
 
-A composite node moves through the following core contracts: authored <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={23}>`IRComposite`</ApiSourceLink>, definition-bound and schema-parsed <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={60}>`CompositeResolution`</ApiSourceLink>, and the staged compilation results <ApiSourceLink label="CompositeLayoutResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={258}>`CompositeLayoutResult`</ApiSourceLink> (from `layout`) and <ApiSourceLink label="CompositeOutput" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={384}>`CompositeOutput`</ApiSourceLink> (from `compose`):
+A composite node moves through the following core contracts: authored <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={102}>`IRComposite`</ApiSourceLink>, definition-bound and schema-parsed <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={60}>`CompositeResolution`</ApiSourceLink>, and the staged compilation results <ApiSourceLink label="CompositeLayoutResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={258}>`CompositeLayoutResult`</ApiSourceLink> (from `layout`) and <ApiSourceLink label="CompositeOutput" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={384}>`CompositeOutput`</ApiSourceLink> (from `compose`):
 
 <DocColumns cols={3}>
 <DocColumn title="IRComposite" description="Two-level routing keys plus JSON domain payload">
@@ -64,12 +64,12 @@ By responsibility, Composite protocol data falls into four groups:
 
 ## Resolution: `bindComposite` and `resolveComposite`
 
-A domain node enters through <ApiSourceLink label="CompositeNodeSchema" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={20}>`CompositeNodeSchema`</ApiSourceLink> (typed as <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={23}>`IRComposite`</ApiSourceLink>, requiring non-empty `namespace` and `type` plus JSON-serializable fields). Unlike visual primitives, Composite skips style inheritance in Core and runs two pure resolution steps:
+A domain node enters through <ApiSourceLink label="CompositeNodeSchema" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={99}>`CompositeNodeSchema`</ApiSourceLink> (typed as <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={102}>`IRComposite`</ApiSourceLink>, requiring non-empty `namespace` and `type` plus JSON-serializable fields). Unlike visual primitives, Composite skips style inheritance in Core and runs two pure resolution steps:
 
 <ComponentPreview files="composite-resolve" mode="simple" type="code" />
 
-1. **Two-level lookup (<ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={8}>`bindComposite`</ApiSourceLink>)**: Looks up the component definition by `namespace` and `type`; when unregistered, returns an unregistered binding so the caller decides how to handle it in compilation vs. probing.
-2. **Payload parsing (<ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={29}>`resolveComposite`</ApiSourceLink>)**: Strips compiler-owned outer `paintOnly` / `pointerEvents` via `providerElementPayload`, then parses the domain payload with the component's own schema; invalid payloads surface as recoverable probe failures instead of aborting parent layout probes.
+1. **Two-level lookup (<ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={9}>`bindComposite`</ApiSourceLink>)**: Looks up the component definition by `namespace` and `type`; when unregistered, returns an unregistered binding so the caller decides how to handle it in compilation vs. probing.
+2. **Payload parsing (<ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={33}>`resolveComposite`</ApiSourceLink>)**: Strips compiler-owned outer `paintOnly` / `pointerEvents` via `providerElementPayload`, then parses the domain payload with the component's own schema; invalid payloads surface as recoverable probe failures instead of aborting parent layout probes.
 
 ## Declaration, layout and output
 

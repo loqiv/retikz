@@ -1,4 +1,3 @@
-import type { Awaitable } from '@retikz/foundation';
 import type { ZodType } from 'zod';
 
 import type { IRDataRegressionMethod } from './schema';
@@ -62,31 +61,22 @@ export type DataRegressionOperator = Readonly<{
 }>;
 
 /**
- * 绑定指定回归语义定义的计算实现
+ * 绑定指定回归语义定义的同步计算实现
  * @template TOperation Schema 解析后传给 `fit` 的参数类型
- * @template TResult 拟合模型或其 Promise 类型
  */
-export type DataRegressionImplementation<
-  TOperation = IRDataRegressionMethod,
-  TResult extends Awaitable<DataRegressionModel> = Awaitable<DataRegressionModel>,
-> = Readonly<{
+export type DataRegressionImplementation<TOperation = IRDataRegressionMethod> = Readonly<{
   /** 对应的回归语义定义身份 */
   definition: DataRegressionDefinition<TOperation>;
-  /** 对单组有限数值观测点执行拟合并返回预测模型 */
-  fit: (pairs: ReadonlyArray<DataRegressionPair>, operation: TOperation) => TResult;
+  /** 对单组有限数值观测点执行同步拟合并返回预测模型 */
+  fit: (pairs: ReadonlyArray<DataRegressionPair>, operation: TOperation) => DataRegressionModel;
 }>;
 
-/**
- * 回归实现注册表保存的参数擦除条目
- * @template TResult `fit` 回调的返回类型，默认允许同步或异步
- */
-export type AnyDataRegressionImplementation<
-  TResult extends Awaitable<DataRegressionModel> = Awaitable<DataRegressionModel>,
-> = Readonly<{
+/** 回归实现注册表保存的参数擦除条目 */
+export type AnyDataRegressionImplementation = Readonly<{
   /** 对应的回归语义定义身份 */
   definition: AnyDataRegressionDefinition;
-  /** 对已解析参数执行回归拟合 */
-  fit: (pairs: ReadonlyArray<DataRegressionPair>, operation: never) => TResult;
+  /** 对已解析参数执行同步回归拟合 */
+  fit: (pairs: ReadonlyArray<DataRegressionPair>, operation: never) => DataRegressionModel;
 }>;
 
 /** 经精确解析与实现绑定后的单次回归拟合句柄 */
@@ -109,12 +99,11 @@ export const defineDataRegression = <const TKind extends string, TOperation>(
 ): DataRegressionDefinition<TOperation, TKind> => definition;
 
 /**
- * 声明回归计算实现，保留语义定义与 `fit` 参数的类型关联
+ * 声明回归同步计算实现，保留语义定义与 `fit` 参数的类型关联
  * @template TOperation Schema 解析后传给 `fit` 的参数类型
- * @template TResult 拟合模型或其 Promise 类型
  * @param implementation 回归计算实现；不会自动注册
  * @returns 原样返回传入的实现对象
  */
-export const defineDataRegressionImplementation = <TOperation, TResult extends Awaitable<DataRegressionModel>>(
-  implementation: DataRegressionImplementation<TOperation, TResult>,
-): DataRegressionImplementation<TOperation, TResult> => implementation;
+export const defineDataRegressionImplementation = <TOperation>(
+  implementation: DataRegressionImplementation<TOperation>,
+): DataRegressionImplementation<TOperation> => implementation;

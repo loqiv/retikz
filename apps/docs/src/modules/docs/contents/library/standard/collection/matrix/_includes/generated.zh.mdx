@@ -4,7 +4,7 @@ MatrixSchema 是持久化 Source 真源。工厂保留稀疏输入；显式 pars
 
 **组件声明**
 
-#### <ApiSourceLink label={"Matrix"} path={"packages/library/standard-react/src/collection/matrix/Matrix.tsx"} startLine={85}>Matrix</ApiSourceLink> / <ApiSourceLink label={"MatrixProps"} path={"packages/library/standard-react/src/collection/matrix/Matrix.tsx"} startLine={15}>MatrixProps</ApiSourceLink>
+#### <ApiSourceLink label={"Matrix"} path={"packages/library/standard-react/src/collection/matrix/Matrix.tsx"} startLine={96}>Matrix</ApiSourceLink> / <ApiSourceLink label={"MatrixProps"} path={"packages/library/standard-react/src/collection/matrix/Matrix.tsx"} startLine={19}>MatrixProps</ApiSourceLink>
 
 **公共属性**
 
@@ -143,7 +143,7 @@ export type MatrixProps = Omit<IRMatrix, 'namespace' | 'type' | 'items' | 'data'
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MatrixRow"} path={"packages/library/standard-react/src/collection/matrix/MatrixRow.tsx"} startLine={12}>MatrixRow</ApiSourceLink> / <ApiSourceLink label={"MatrixRowProps"} path={"packages/library/standard-react/src/collection/matrix/MatrixRow.tsx"} startLine={6}>MatrixRowProps</ApiSourceLink>
+#### <ApiSourceLink label={"MatrixRow"} path={"packages/library/standard-react/src/collection/matrix/MatrixRow.tsx"} startLine={17}>MatrixRow</ApiSourceLink> / <ApiSourceLink label={"MatrixRowProps"} path={"packages/library/standard-react/src/collection/matrix/MatrixRow.tsx"} startLine={7}>MatrixRowProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -173,7 +173,7 @@ export type MatrixRowProps = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MatrixCell"} path={"packages/library/standard-react/src/collection/matrix/MatrixCell.tsx"} startLine={10}>MatrixCell</ApiSourceLink> / <ApiSourceLink label={"MatrixCellProps"} path={"packages/library/standard-react/src/collection/matrix/MatrixCell.tsx"} startLine={7}>MatrixCellProps</ApiSourceLink>
+#### <ApiSourceLink label={"MatrixCell"} path={"packages/library/standard-react/src/collection/matrix/MatrixCell.tsx"} startLine={18}>MatrixCell</ApiSourceLink> / <ApiSourceLink label={"MatrixCellProps"} path={"packages/library/standard-react/src/collection/matrix/MatrixCell.tsx"} startLine={11}>MatrixCellProps</ApiSourceLink>
 
 **公共属性**
 
@@ -231,7 +231,7 @@ export type MatrixCellProps = CellMarkerProps;
 
 **直接调用**
 
-#### <ApiSourceLink label={"matrix"} path={"packages/library/standard-vanilla/src/collection/matrix.ts"} startLine={74}>matrix</ApiSourceLink> / <ApiSourceLink label={"InputMatrix"} path={"packages/library/standard-vanilla/src/collection/matrix.ts"} startLine={11}>InputMatrix</ApiSourceLink>
+#### <ApiSourceLink label={"matrix"} path={"packages/library/standard-vanilla/src/collection/matrix.ts"} startLine={90}>matrix</ApiSourceLink> / <ApiSourceLink label={"InputMatrix"} path={"packages/library/standard-vanilla/src/collection/matrix.ts"} startLine={15}>InputMatrix</ApiSourceLink>
 
 **公共属性**
 
@@ -339,7 +339,7 @@ export type InputMatrix = Omit<IRMatrix, 'namespace' | 'type' | 'items' | 'data'
 
 </DocTabs>
 
-#### <ApiSourceLink label={"matrixInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/matrix.ts"} startLine={38}>matrixInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"matrixInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/matrix.ts"} startLine={51}>matrixInputEmbedAdapter</ApiSourceLink>
 
 ```ts
 export declare const matrixInputEmbedAdapter: InputEmbedAdapter<InputMatrix>;
@@ -347,7 +347,7 @@ export declare const matrixInputEmbedAdapter: InputEmbedAdapter<InputMatrix>;
 
 **持久化配置**
 
-#### <ApiSourceLink label={"IRMatrix"} path={"packages/library/standard/src/collection/matrix/schema.ts"} startLine={145}>IRMatrix</ApiSourceLink>
+#### <ApiSourceLink label={"IRMatrix"} path={"packages/library/standard/src/collection/matrix/schema.ts"} startLine={152}>IRMatrix</ApiSourceLink>
 
 **公共属性**
 
@@ -459,7 +459,7 @@ export type IRMatrix = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRMatrixAxisIndex"} path={"packages/library/standard/src/collection/matrix/schema.ts"} startLine={142}>IRMatrixAxisIndex</ApiSourceLink>
+#### <ApiSourceLink label={"IRMatrixAxisIndex"} path={"packages/library/standard/src/collection/matrix/schema.ts"} startLine={149}>IRMatrixAxisIndex</ApiSourceLink>
 
 **公共属性**
 
@@ -512,13 +512,13 @@ export type IRMatrixAxisIndex = input<typeof CollectionIndexOptionsSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MatrixSchema"} path={"packages/library/standard/src/collection/matrix/schema.ts"} startLine={67}>MatrixSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MatrixSchema"} path={"packages/library/standard/src/collection/matrix/schema.ts"} startLine={71}>MatrixSchema</ApiSourceLink>
 
 <ZodSchema name="MatrixSchema" description="矩形单元格、JSON 数据或示意骨架" expandNested />
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"matrixDefinition"} path={"packages/library/standard/src/collection/matrix/composite.ts"} startLine={12}>matrixDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"matrixDefinition"} path={"packages/library/standard/src/collection/matrix/composite.ts"} startLine={19}>matrixDefinition</ApiSourceLink>
 
 ```ts
 export const matrixDefinition = defineComposite({
@@ -531,15 +531,23 @@ export const matrixDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"matrixProvider"} path={"packages/library/standard/src/collection/matrix/composite.ts"} startLine={25}>matrixProvider</ApiSourceLink>
+#### <ApiSourceLink label={"matrixProvider"} path={"packages/library/standard/src/collection/matrix/composite.ts"} startLine={40}>matrixProvider</ApiSourceLink>
 
 ```ts
 export declare const matrixProvider: CoreDependencyProvider;
 ```
 
+#### <ApiSourceLink label={"matrixProviderContribution"} path={"packages/library/standard/src/collection/matrix/composite.ts"} startLine={47}>matrixProviderContribution</ApiSourceLink>
+
+矩阵复合组件的完整能力贡献，包含自身及所需下层依赖提供者。
+
+```ts
+export declare const matrixProviderContribution: CoreProviderContribution;
+```
+
 **执行与辅助契约**
 
-#### <ApiSourceLink label={"createMatrix"} path={"packages/library/standard/src/collection/matrix/composite.ts"} startLine={22}>createMatrix</ApiSourceLink>
+#### <ApiSourceLink label={"createMatrix"} path={"packages/library/standard/src/collection/matrix/composite.ts"} startLine={33}>createMatrix</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -547,10 +555,10 @@ export declare const matrixProvider: CoreDependencyProvider;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名 | 说明                                                                  |
-| ------ | ------- | ----------- | --------------------------------------------------------------------- |
-| 参数   | `input` | `IRMatrix`  | 完整的 Matrix Source，包含 namespace、type 及 items、data 或 skeleton |
-| 返回值 | —       | `IRMatrix`  | 输入的浅拷贝；不校验、不补默认值，嵌套对象与输入共享引用              |
+| 类别   | 名称    | 类型 / 签名         | 说明                                                     |
+| ------ | ------- | ------------------- | -------------------------------------------------------- |
+| 参数   | `input` | `InputMatrixConfig` | 省略 `namespace` 与 `type` 的 矩阵输入配置               |
+| 返回值 | —       | `IRMatrix`          | 输入的浅拷贝；不校验、不补默认值，嵌套对象与输入共享引用 |
 
 </ApiTable>
 
@@ -559,14 +567,14 @@ export declare const matrixProvider: CoreDependencyProvider;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createMatrix: (input: IRMatrix) => IRMatrix;
+export declare const createMatrix: (input: InputMatrixConfig) => IRMatrix;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"getMatrixCellId"} path={"packages/library/standard/src/collection/matrix/identity.ts"} startLine={13}>getMatrixCellId</ApiSourceLink>
+#### <ApiSourceLink label={"getMatrixCellId"} path={"packages/library/standard/src/collection/matrix/identity.ts"} startLine={12}>getMatrixCellId</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

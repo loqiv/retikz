@@ -50,6 +50,23 @@ describe('parseStaticCssColor', () => {
       expect(parseStaticCssColor(input)).toBeNull();
     },
   );
+
+  it.each([
+    'hsl(1e308turn 100% 50%)',
+    'hsl(-1e308turn 100% 50%)',
+    'hsl(1e308rad 100% 50%)',
+    'hsl(-1e308rad 100% 50%)',
+    'hsl(1e308grad 100% 50%)',
+    'hsl(-120deg 100% 50% / 50%)',
+  ])('极端或负 HSL 色相 %s 均输出有限通道并可合成合法六位十六进制颜色', input => {
+    const parsed = parseStaticCssColor(input);
+    expect(parsed).not.toBeNull();
+    expect(Number.isFinite(parsed!.r) && parsed!.r >= 0 && parsed!.r <= 1).toBe(true);
+    expect(Number.isFinite(parsed!.g) && parsed!.g >= 0 && parsed!.g <= 1).toBe(true);
+    expect(Number.isFinite(parsed!.b) && parsed!.b >= 0 && parsed!.b <= 1).toBe(true);
+    expect(Number.isFinite(parsed!.a) && parsed!.a >= 0 && parsed!.a <= 1).toBe(true);
+    expect(compositeOpaqueColor(input, '#ffffff', 1)).toMatch(/^#[0-9a-f]{6}$/);
+  });
 });
 
 describe('compositeOpaqueColor', () => {

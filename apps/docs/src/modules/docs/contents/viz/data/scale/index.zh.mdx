@@ -17,12 +17,12 @@ description: 将单个数值、时间或类别直接映射到目标范围，供�
 
 ## 从声明到求值
 
-一份比例尺声明只需要 `type` 及可选的 `domain`、`range` 与 `params`，通过 `resolveScale()` 即可得到可重复求值的映射对象：
+一份比例尺声明只需要 `kind` 及可选的 `domain`、`range` 与 `params`，通过 `resolveScale()` 即可得到可重复求值的映射对象：
 
 ```ts
 import { resolveScale } from '@retikz/data';
 
-const scale = resolveScale({ type: 'linear', domain: [0, 100], range: [0, 1] }, { values: [25, 75] });
+const scale = resolveScale({ kind: 'linear', domain: [0, 100], range: [0, 1] }, { values: [25, 75] });
 
 scale.map(75); // 0.75
 ```

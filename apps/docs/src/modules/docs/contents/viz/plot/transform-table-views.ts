@@ -5,7 +5,7 @@ import type { PreviewTableView, TransformTableRows, TransformTableViewOptions } 
 import { createTransformResultView, createTransformTableViews } from '@/modules/docs/preview';
 
 /** Plot transform table view 的可选运行时依赖 */
-export type PlotTransformTableViewOptions = Omit<TransformTableViewOptions, 'registry'> & {
+export type PlotTransformTableViewOptions = Omit<TransformTableViewOptions, 'registries'> & {
   /** 在 Data 内置 definitions 之后注册的自定义 transform definitions */
   dataTransformDefinitions?: Parameters<typeof resolveDataTransformRegistry>[0];
 };
@@ -19,7 +19,7 @@ export const createPlotTransformResultView = <TValues extends object>(
   options: PlotTransformTableViewOptions = {},
 ): PreviewTableView =>
   createTransformResultView(id, label, rows, operationsOf, {
-    registry: resolveDataTransformRegistry(options.dataTransformDefinitions),
+    registries: { transforms: resolveDataTransformRegistry(options.dataTransformDefinitions) },
     context: options.context,
     dataTransformImplementations: options.dataTransformImplementations,
   });
@@ -32,7 +32,7 @@ export const createPlotTransformTableViews = <TValues extends object>(
   options: PlotTransformTableViewOptions = {},
 ): ReadonlyArray<PreviewTableView> =>
   createTransformTableViews(labels, rows, operationsOf, {
-    registry: resolveDataTransformRegistry(options.dataTransformDefinitions),
+    registries: { transforms: resolveDataTransformRegistry(options.dataTransformDefinitions) },
     context: options.context,
     dataTransformImplementations: options.dataTransformImplementations,
   });

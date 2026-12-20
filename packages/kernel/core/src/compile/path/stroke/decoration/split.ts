@@ -38,6 +38,47 @@ export const splitSubPathsForEndpointArrows = (
     subPathSlices.push(commands.slice(start, end));
   }
 
+  const hasFill = appearance.fill !== undefined && appearance.fill !== 'none';
+  if (hasFill) {
+    // 保留一次整体复合填充以维持 evenodd/nonzero 孔洞语义，拆分后的子路径仅承担描边与端点箭头；
+    // GroupPrimitive 在 Scene 契约中不含 opacity 字段，因此整体 opacity 保留在各自图元上
+    const {
+      stroke: _stroke,
+      strokeWidth: _strokeWidth,
+      dashPattern: _dashPattern,
+      dashOffset: _dashOffset,
+      lineCap: _lineCap,
+      lineJoin: _lineJoin,
+      strokeOpacity: _strokeOpacity,
+      ...fillAppearance
+    } = appearance;
+    const { fill: _fill, fillRule: _fillRule, fillOpacity: _fillOpacity, ...strokeAppearance } = appearance;
+    const fillPrimitive: PathPrimitive = {
+      type: 'path',
+      commands,
+      ...fillAppearance,
+      stroke: 'none',
+    };
+    const strokePrimitives: Array<PathPrimitive> = subPathSlices.map((sub, i) => {
+      const isFirst = i === 0;
+      const isLast = i === subPathSlices.length - 1;
+
+      return {
+        type: 'path',
+        commands: sub,
+        ...strokeAppearance,
+        fill: 'none',
+        ...(isFirst && endpointArrows.arrowStart ? { arrowStart: endpointArrows.arrowStart } : {}),
+        ...(isLast && endpointArrows.arrowEnd ? { arrowEnd: endpointArrows.arrowEnd } : {}),
+      };
+    });
+
+    return {
+      type: 'group',
+      children: [fillPrimitive, ...strokePrimitives],
+    };
+  }
+
   const subPathPrimitives: Array<PathPrimitive> = subPathSlices.map((sub, i) => {
     const isFirst = i === 0;
     const isLast = i === subPathSlices.length - 1;

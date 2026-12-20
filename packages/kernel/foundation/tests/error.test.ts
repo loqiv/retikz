@@ -70,4 +70,18 @@ describe('RetikzFoundationError', () => {
   it('公开静态颜色原子的稳定颜色错误代码', () => {
     expect(RetikzFoundationErrorCode.Color).toBe('FOUNDATION_COLOR_ERROR');
   });
+
+  it('单消息构造仅允许接受默认码与空详情的泛型，拒绝虚假码或必填详情', () => {
+    const defaultError = new RetikzFoundationError('msg');
+    expect(defaultError.code).toBe(RetikzFoundationErrorCode.Default);
+    expect(defaultError.details).toEqual({});
+
+    const exactError = new RetikzFoundationError<'FOUNDATION_JSON_ERROR', { readonly path: string }>({
+      code: RetikzFoundationErrorCode.Json,
+      message: 'bad json',
+      details: { path: '$.a' },
+    });
+    expect(exactError.code).toBe(RetikzFoundationErrorCode.Json);
+    expect(exactError.details.path).toBe('$.a');
+  });
 });

@@ -197,9 +197,36 @@ export const QuantileBandReducerOperationSchema = strictObject({
   outputs: QuantileBandOutputsSchema.describe('Output field names'),
   whisker: QuantileBandWhiskerSchema.optional().describe('Whisker strategy'),
 })
-  .refine(operation => operation.lowerP < operation.upperP, {
-    message: 'lowerP must be less than upperP',
-    path: ['lowerP'],
+  .superRefine((operation, ctx) => {
+    if (operation.lowerP >= operation.upperP) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['lowerP'],
+        message: 'lowerP must be less than upperP',
+      });
+    }
+    if (operation.whisker === undefined) {
+      for (const key of ['whiskerMin', 'whiskerMax'] as const) {
+        if (operation.outputs[key] !== undefined) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['outputs', key],
+            message: `quantile-band output "${key}" requires a whisker strategy`,
+          });
+        }
+      }
+    }
+    if (operation.whisker?.kind !== 'spread') {
+      for (const key of ['lowerFence', 'upperFence'] as const) {
+        if (operation.outputs[key] !== undefined) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['outputs', key],
+            message: `quantile-band output "${key}" requires whisker kind "spread"`,
+          });
+        }
+      }
+    }
   })
   .describe('Quantile-band reducer operation');
 

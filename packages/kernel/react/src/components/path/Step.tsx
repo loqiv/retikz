@@ -16,7 +16,7 @@ import type {
 import type { FC, ReactNode } from 'react';
 import { Children, Fragment, isValidElement } from 'react';
 
-import { KernelDisplayName, getDisplayName } from '../../shared';
+import { KernelDisplayName, expandNestedComponent, getDisplayName } from '../../shared';
 import type { StepLabelProps } from './StepLabel';
 
 /** 可用 StepLabel 子元素声明步骤标签 */
@@ -118,7 +118,8 @@ const readStepLabel = (children: ReactNode): IRPathLabel | undefined => {
       }
 
       if (getDisplayName(child) !== KernelDisplayName.StepLabel) {
-        if (typeof child.type === 'function') visit((child.type as (props: unknown) => ReactNode)(child.props));
+        const expanded = expandNestedComponent(child, '<Step>');
+        if (expanded !== undefined) visit(expanded);
         return;
       }
 

@@ -21,7 +21,10 @@ Math 持有点、向量、变换、圆弧、轮廓与求交，不依赖 Core 或
 
 极坐标原点可以递归解析；具名节点必须由编译上下文解析，纯数学库不能访问节点索引。
 
+`@retikz/math` 统一 2D 仿射变换矩阵 `AffineMatrix`（6 元组 `[a, b, c, d, e, f]`）及 `AFFINE_IDENTITY`、`multiplyAffine`、`applyAffine`，并下沉纯曲线段度量与切分原语 `CurveSegment`、`CurveSegmentSample`（`sampleAt`、`approximateLength`、`parameterAtDistance`、`slice`），供路径沿线定位、打断与渲染后端共享。
+
 ## 历史记录
 
 - Kernel v0.1：共用局部坐标与世界坐标变换（ADR-010）。
 - Kernel v0.4：将纯计算归入 Math，区分笛卡尔点与极坐标（ADR-001、ADR-002、ADR-003）。
+- Kernel v0.5：补充 `AffineMatrix` 2D 仿射原语与纯曲线段采样/切分能力（ADR-025、ADR-033）。

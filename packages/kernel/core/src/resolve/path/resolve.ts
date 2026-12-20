@@ -8,7 +8,7 @@ import {
   BuiltinPath,
   SmoothTensionSchema,
   StrokePathSchema,
-  PathLabelSchema,
+  PathPositionMode,
   PathMarkPlacementSchema,
 } from '../../schemas';
 import { resolvePaint } from '../resource';
@@ -30,7 +30,7 @@ import type {
   StepColorSource,
 } from './types';
 
-const DEFAULT_LABEL_POSITION_MODE = PathLabelSchema.shape.positionMode.unwrap().parse(undefined);
+const DEFAULT_LABEL_POSITION_MODE = PathPositionMode.Step;
 const DEFAULT_MARK_POSITION_MODE = PathMarkPlacementSchema.shape.positionMode.unwrap().parse(undefined);
 const DEFAULT_SMOOTH_TENSION = SmoothTensionSchema.parse(undefined);
 const DEFAULT_BEND_ANGLE = BendAngleSchema.parse(undefined);
@@ -495,6 +495,7 @@ export const resolvePath = (path: IRPathBase, context: PathResolveContext): Path
 
   const result: PathResolution = {
     irPath,
+    ...(Array.isArray(providerColorsResolved.label) ? { isHostLabelArray: true } : {}),
     canonicalPath: {
       ...canonicalPath,
       kind: pathDefinition.kind,
@@ -502,6 +503,26 @@ export const resolvePath = (path: IRPathBase, context: PathResolveContext): Path
       stroke,
       strokeWidth: canonicalPath.strokeWidth ?? 1,
     },
+    ...(pathDefinition.kind === BuiltinPath.Stroke
+      ? {}
+      : {
+          definitionPath: (() => {
+            const {
+              style: _style,
+              children: _children,
+              marks: _marks,
+              label: _label,
+              ...source
+            } = providerColorsResolved;
+            return {
+              ...source,
+              kind: pathDefinition.kind,
+              ...(canonicalPath.children === undefined ? {} : { children: canonicalPath.children }),
+              ...(canonicalPath.marks === undefined ? {} : { marks: canonicalPath.marks }),
+              ...(canonicalPath.label === undefined ? {} : { label: canonicalPath.label }),
+            };
+          })(),
+        }),
     definition: pathDefinition.definition,
   };
   return pathDefinition.kind !== BuiltinPath.Stroke ? result : resolveStrokePathProviders(result, context);

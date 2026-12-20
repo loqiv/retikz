@@ -83,10 +83,17 @@ describe('[lower-mathjax-svg] 可绘制绘制契约', () => {
   });
 });
 
-it('继承字形虚线与端帽并按字号缩放长度', () => {
+it('继承字形虚线与端帽并按非单位字号与统一缩放矩阵缩放长度', () => {
+  // fontSize=500 -> fontScale=0.5，叠加 scale(3) -> 总缩放因子 1.5
   const glyph = lowerSvgForTest(
-    '<svg viewBox="0 0 100 100"><g stroke="red" stroke-linecap="round" stroke-linejoin="bevel" stroke-dasharray="4 2" stroke-dashoffset="1"><path d="M0 0 L10 0"/></g></svg>',
-    1000,
+    '<svg viewBox="0 0 100 100"><g transform="scale(3)" stroke="red" stroke-width="2" stroke-linecap="round" stroke-linejoin="bevel" stroke-dasharray="4 2" stroke-dashoffset="1"><path d="M0 0 L10 0"/></g></svg>',
+    500,
   ).paths[0];
-  expect(glyph).toMatchObject({ strokeLinecap: 'round', strokeLinejoin: 'bevel', dashPattern: [4, 2], dashOffset: 1 });
+  expect(glyph).toMatchObject({
+    strokeWidth: 3,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'bevel',
+    dashPattern: [6, 3],
+    dashOffset: 1.5,
+  });
 });

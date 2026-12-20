@@ -1,0 +1,84 @@
+---
+title: Ordering mechanics
+description: Trace category domain deduplication, precomputed built-in comparators (natural tokens and index maps), and stable multi-field row sorting
+---
+
+The ordering layer implements two independent mechanisms: **category domain ordering** (determining discrete domain order for scales and legends) and **row-level sorting** (used by the `sort` transform and `first` / `last` / `nth` selectors). Neither mutates input arrays, and neither depends on the other.
+
+Below we trace two concrete inputs: category observations `['item10', 'item02', 'item10', null]`, and multi-field rows with missing scores `[{ team: 'B', score: 10 }, { team: 'A', score: undefined }, { team: 'A', score: 20 }]`.
+
+## Category domain resolution and branching
+
+Given raw category values, <ApiSourceLink label="resolveCategoryDomain" path="packages/viz/data/src/order/category.ts" startLine={36}>resolveCategoryDomain</ApiSourceLink> first calls <ApiSourceLink label="inferCategoryDomain" path="packages/viz/data/src/model/field.ts" startLine={81}>inferCategoryDomain</ApiSourceLink> to drop `null`, objects, and non-finite numbers while deduplicating strings and finite numbers in first-seen order—keeping `'2'` and `2` distinct. It then branches on `order`:
+
+<ComponentPreview files={['category-order-flow', 'category-order-flow.i18n.ts']} mode="simple" type="flow" />
+
+- **Explicit array branch**: When `order` is an explicit list (such as `['item02', 'item02']`), `new Set(order)` deduplicates the explicit entries first, then appends any remaining observed categories in first-seen order without mutating the input array.
+- **Appearance shortcut**: When `order` is omitted, resolves to built-in `appearance` (verified by function reference via <ApiSourceLink label="isBuiltinAppearanceOrder" path="packages/viz/data/src/order/definitions.ts" startLine={55}>isBuiltinAppearanceOrder</ApiSourceLink>), or the domain has at most one entry, `categories` is returned directly without sorting or copying.
+- **Named rule sorting**: After fetching `FieldOrderDefinition` from the registry, the comparator is precomputed once and applied to `[...categories]`. Each comparison guards against thrown exceptions and rejects non-finite return values such as `NaN` or `Infinity`.
+
+Before any rows are loaded, hosts can also call <ApiSourceLink label="assertFieldOrders" path="packages/viz/data/src/order/category.ts" startLine={14}>assertFieldOrders</ApiSourceLink> on `model` to catch unregistered order names up front.
+
+## Precomputing built-in comparators
+
+`Array.prototype.sort` invokes its comparator $O(n \log n)$ times. Re-checking whether all categories are numeric, calling `indexOf`, or re-running regex tokenization on every comparison would degrade quickly.
+
+The precomputation helper <ApiSourceLink label="prepareCategoryComparator" path="packages/viz/data/src/order/definitions.ts" startLine={59}>prepareCategoryComparator</ApiSourceLink> identifies built-in rules by function reference and hoists repeated work out of the sort loop:
+
+| Built-in rule                            | Precomputed state                                             | Comparison strategy                                                                  |
+| ---------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `ascending`                              | Single pass checking whether all `context.values` are numbers | Numeric difference when all-numeric; `localeCompare` otherwise                       |
+| `descending`                             | Numeric flag plus a value-to-first-index `Map`                | Negated `ascending`; `localeCompare` ties reverse original index deterministically   |
+| `naturalAscending` / `naturalDescending` | Pre-tokenized `Map` of every observed category                | Segment-by-segment: text by code point, digits as arbitrary-length unsigned integers |
+| Custom rule                              | None                                                          | Delegates directly to `definition.compare(a, b, context)`                            |
+
+### Why natural ordering avoids `Number()`
+
+The tokenizer <ApiSourceLink label="tokenizeNatural" path="packages/viz/data/src/order/definitions.ts" startLine={7}>tokenizeNatural</ApiSourceLink> splits each value with `/[0-9]+|[^0-9]+/g` into alternating numeric and text segments and strips leading zeros from numeric runs (`'item02'` → `['item', '2']`, `'item10'` → `['item', '10']`):
+
+<ComponentPreview
+  files={['natural-token-collection', 'natural-token-collection.i18n.ts']}
+  mode="simple"
+  type="illustration"
+/>
+
+The token comparator <ApiSourceLink label="compareNaturalTokens" path="packages/viz/data/src/order/definitions.ts" startLine={17}>compareNaturalTokens</ApiSourceLink> compares two numeric segments by **stripped string length first, then lexicographical order on equal length**. This preserves exact order for arbitrarily long IDs (beyond `Number.MAX_SAFE_INTEGER`) without mutating the original strings.
+
+## Row-level sorting and missing-value rules
+
+Row-level sorting exposes three entry points tuned for different access patterns, all built on the same value comparator <ApiSourceLink label="compareValues" path="packages/viz/data/src/order/rows.ts" startLine={11}>compareValues</ApiSourceLink>:
+
+1. **Missing values always sink to the end**: Values flagged by <ApiSourceLink label="isMissingSortValue" path="packages/viz/data/src/order/rows.ts" startLine={7}>isMissingSortValue</ApiSourceLink> (`undefined`, `null`, `NaN`, `±Infinity`) sort after all valid values in both ascending and descending order; two missing values compare equal (`0`) so ES2019 stable sort preserves their original relative order.
+2. **Numeric vs code-point comparison**: Two finite numbers compare by `va - vb`; all other valid pairs compare as strings with `<` / `>`. Descending mode negates only valid comparisons without affecting missing-value placement.
+
+Three entry points match different access patterns:
+
+| Entry                                                                                                                                          | Typical caller                | Precomputation and fast path                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------- |
+| <ApiSourceLink label="compareRowsByFieldPath" path="packages/viz/data/src/order/rows.ts" startLine={42}>compareRowsByFieldPath</ApiSourceLink> | Public pair-comparison helper | Reads one path from each row and delegates to `compareValues`                          |
+| <ApiSourceLink label="sortRowsByField" path="packages/viz/data/src/order/rows.ts" startLine={137}>sortRowsByField</ApiSourceLink>              | `sort` transform (single key) | Schwartzian extract once per row; uses numeric-only fast path if all values are finite |
+| <ApiSourceLink label="orderRows" path="packages/viz/data/src/order/rows.ts" startLine={233}>orderRows</ApiSourceLink>                          | `first` / `last` / `nth`      | Pre-compiles `prepareFieldReader` per `orderBy` key and short-circuits on first diff   |
+
+In the opening multi-field example, `orderRows` first places both `'A'` rows before `'B'`, then sorts `'A'` descending by `score`: `20` comes first while `undefined` sinks to the end of group `'A'` instead of floating to the top.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Field normalization',
+      href: '/viz/data/foundation/normalization',
+      description: 'Review prepareFieldReader path semantics and how createDataView validates categorical order.',
+    },
+    {
+      title: 'Registries and errors',
+      href: '/viz/data/foundation/registry',
+      description: 'See how resolveFieldOrderRegistry shares a cached readonly built-in map and rejects collisions.',
+    },
+    {
+      title: 'Extension Mechanisms',
+      href: '/viz/data/model/extensions',
+      description: 'Learn how to register custom category orders with defineFieldOrder.',
+    },
+  ]}
+/>

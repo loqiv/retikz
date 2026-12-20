@@ -2,7 +2,7 @@
 
 **Component declarations**
 
-#### <ApiSourceLink label={"Arc"} path={"packages/library/standard-react/src/shape/Arc.tsx"} startLine={19}>Arc</ApiSourceLink> / <ApiSourceLink label={"ArcProps"} path={"packages/library/standard-react/src/shape/Arc.tsx"} startLine={10}>ArcProps</ApiSourceLink>
+#### <ApiSourceLink label={"Arc"} path={"packages/library/standard-react/src/shape/Arc.tsx"} startLine={26}>Arc</ApiSourceLink> / <ApiSourceLink label={"ArcProps"} path={"packages/library/standard-react/src/shape/Arc.tsx"} startLine={14}>ArcProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -60,7 +60,7 @@ export type ArcProps = InputArc &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"Sector"} path={"packages/library/standard-react/src/shape/Sector.tsx"} startLine={19}>Sector</ApiSourceLink> / <ApiSourceLink label={"SectorProps"} path={"packages/library/standard-react/src/shape/Sector.tsx"} startLine={10}>SectorProps</ApiSourceLink>
+#### <ApiSourceLink label={"Sector"} path={"packages/library/standard-react/src/shape/Sector.tsx"} startLine={26}>Sector</ApiSourceLink> / <ApiSourceLink label={"SectorProps"} path={"packages/library/standard-react/src/shape/Sector.tsx"} startLine={14}>SectorProps</ApiSourceLink>
 
 **Common members**
 
@@ -173,7 +173,7 @@ export type SectorProps = InputSector &
 
 **Direct calls**
 
-#### <ApiSourceLink label={"InputArc"} path={"packages/library/standard-vanilla/src/shape/arc.ts"} startLine={9}>InputArc</ApiSourceLink>
+#### <ApiSourceLink label={"InputArc"} path={"packages/library/standard-vanilla/src/shape/arc.ts"} startLine={13}>InputArc</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -215,7 +215,7 @@ export type InputArc = InputShape<IRArc>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputSector"} path={"packages/library/standard-vanilla/src/shape/sector.ts"} startLine={9}>InputSector</ApiSourceLink>
+#### <ApiSourceLink label={"InputSector"} path={"packages/library/standard-vanilla/src/shape/sector.ts"} startLine={13}>InputSector</ApiSourceLink>
 
 **Common members**
 
@@ -310,13 +310,13 @@ export type InputSector = InputShape<IRSector>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"arcInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/arc.ts"} startLine={12}>arcInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"arcInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/arc.ts"} startLine={19}>arcInputEmbedAdapter</ApiSourceLink>
 
 ```ts
 export declare const arcInputEmbedAdapter: InputEmbedAdapter<InputArc & { id?: string }>;
 ```
 
-#### <ApiSourceLink label={"sectorInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/sector.ts"} startLine={12}>sectorInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"sectorInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/sector.ts"} startLine={19}>sectorInputEmbedAdapter</ApiSourceLink>
 
 ```ts
 export declare const sectorInputEmbedAdapter: InputEmbedAdapter<InputSector & { id?: string }>;
@@ -324,7 +324,7 @@ export declare const sectorInputEmbedAdapter: InputEmbedAdapter<InputSector & { 
 
 **Persistent configuration**
 
-#### <ApiSourceLink label={"IRArc"} path={"packages/library/standard/src/shape/arc/schema.ts"} startLine={27}>IRArc</ApiSourceLink>
+#### <ApiSourceLink label={"IRArc"} path={"packages/library/standard/src/shape/arc/schema.ts"} startLine={43}>IRArc</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -368,7 +368,7 @@ export type IRArc = ZodInput<typeof ArcSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRSector"} path={"packages/library/standard/src/shape/sector/schema.ts"} startLine={62}>IRSector</ApiSourceLink>
+#### <ApiSourceLink label={"IRSector"} path={"packages/library/standard/src/shape/sector/schema.ts"} startLine={83}>IRSector</ApiSourceLink>
 
 **Common members**
 
@@ -465,11 +465,11 @@ export type IRSector = ZodInput<typeof SectorSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ArcSchema"} path={"packages/library/standard/src/shape/arc/schema.ts"} startLine={13}>ArcSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ArcSchema"} path={"packages/library/standard/src/shape/arc/schema.ts"} startLine={20}>ArcSchema</ApiSourceLink>
 
 <ZodSchema name="ArcSchema" />
 
-#### <ApiSourceLink label={"SectorSchema"} path={"packages/library/standard/src/shape/sector/schema.ts"} startLine={16}>SectorSchema</ApiSourceLink>
+#### <ApiSourceLink label={"SectorSchema"} path={"packages/library/standard/src/shape/sector/schema.ts"} startLine={25}>SectorSchema</ApiSourceLink>
 
 <ZodSchema name="SectorSchema" />
 
@@ -488,7 +488,7 @@ export const arcDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"arcProvider"} path={"packages/library/standard/src/shape/arc/composite.ts"} startLine={25}>arcProvider</ApiSourceLink>
+#### <ApiSourceLink label={"arcProvider"} path={"packages/library/standard/src/shape/arc/composite.ts"} startLine={33}>arcProvider</ApiSourceLink>
 
 ```ts
 export const arcProvider: CoreDependencyProvider = Object.freeze({
@@ -510,7 +510,7 @@ export const sectorDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"sectorProvider"} path={"packages/library/standard/src/shape/sector/composite.ts"} startLine={25}>sectorProvider</ApiSourceLink>
+#### <ApiSourceLink label={"sectorProvider"} path={"packages/library/standard/src/shape/sector/composite.ts"} startLine={33}>sectorProvider</ApiSourceLink>
 
 ```ts
 export const sectorProvider: CoreDependencyProvider = Object.freeze({
@@ -521,7 +521,7 @@ export const sectorProvider: CoreDependencyProvider = Object.freeze({
 
 **Execution and supporting contracts**
 
-#### <ApiSourceLink label={"createArc"} path={"packages/library/standard/src/shape/arc/composite.ts"} startLine={18}>createArc</ApiSourceLink>
+#### <ApiSourceLink label={"createArc"} path={"packages/library/standard/src/shape/arc/composite.ts"} startLine={26}>createArc</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -548,7 +548,7 @@ export declare const createArc: (input: ShapeProperties<IRArc>) => IRArc;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createSector"} path={"packages/library/standard/src/shape/sector/composite.ts"} startLine={18}>createSector</ApiSourceLink>
+#### <ApiSourceLink label={"createSector"} path={"packages/library/standard/src/shape/sector/composite.ts"} startLine={26}>createSector</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

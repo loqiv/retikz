@@ -18,7 +18,6 @@ const config: ApiReferencePackageConfig = {
       title: { zh: '映射定义与求值', en: 'Mapping definitions and evaluation' },
       symbols: [
         'BuiltinDataScale',
-        'BUILTIN_SCALES',
         'ScaleValue',
         'ScaleRebuildOptions',
         'ScaleResolution',

@@ -7,7 +7,7 @@ keywords: 'Track、Auto-placement、GridLayout、intrinsic.natural、intrinsic.m
 
 - 状态：Superseded by [Layout ADR-001](../../layout/v0.1/001-layout-package-family.md)（2026-08-09）
 - 决策日期：2026-07-30
-- 关联：[alpha.2 roadmap](../../../roadmaps/standard/v0.1.md) · [ADR-006](./006-layout-profile-core-gate.md) · [ADR-007](./007-box-layout-item-vocabulary.md) · [ADR-008](./008-flex-layout.md) · [Core ADR-017](../../../../../kernel/_notes/decisions/v0.5/017-layout-proposal-probe-contract.md)
+- 关联：[alpha.2 roadmap](../../../roadmaps/standard/v0.1.md) · [ADR-006](./006-layout-profile-core-gate.md) · [ADR-007](./007-box-layout-item-vocabulary.md) · [ADR-008](./008-flex-layout.md) · [Core ADR-017](../../../../../kernel/_notes/decisions/settled/compile-composite.md)
 - 后继：[Layout ADR-001](../../layout/v0.1/001-layout-package-family.md) 接管当前 owner；本 ADR 保留 Standard 验证期历史
 
 ## 背景

@@ -58,7 +58,11 @@ export const getAffineSimilarityScale = (matrix: AffineMatrix): number | undefin
 
   const firstLength = Math.hypot(matrix[0], matrix[1]);
   const secondLength = Math.hypot(matrix[2], matrix[3]);
-  const dot = matrix[0] * matrix[2] + matrix[1] * matrix[3];
-  const tolerance = DEFAULT_EPSILON * Math.max(1, firstLength, secondLength);
-  return Math.abs(firstLength - secondLength) > tolerance || Math.abs(dot) > tolerance ? undefined : firstLength;
+  const maxLength = Math.max(firstLength, secondLength);
+  // 先归一化两列再计算点积，避免大尺度列范数乘积溢出为 Infinity 放行非正交矩阵
+  const normalizedDot =
+    (matrix[0] / firstLength) * (matrix[2] / secondLength) + (matrix[1] / firstLength) * (matrix[3] / secondLength);
+  return Math.abs(firstLength - secondLength) > DEFAULT_EPSILON * maxLength || Math.abs(normalizedDot) > DEFAULT_EPSILON
+    ? undefined
+    : firstLength;
 };

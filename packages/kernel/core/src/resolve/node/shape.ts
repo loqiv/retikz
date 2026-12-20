@@ -32,14 +32,35 @@ type NodeShapePresetResolution = {
   params: JsonObject;
 };
 
-/** 将节点形状简写展开为定义名称与参数，缺省形状为矩形 */
-const resolveNodeShapePreset = (shape: IRNode['shape']): NodeShapePresetResolution => {
+/** 将节点形状简写展开为定义名称与参数，缺省形状为矩形；若注册表中存在自定义同名定义则优先命中自定义注册项 */
+const resolveNodeShapePreset = (
+  shape: IRNode['shape'],
+  shapeRegistry: ProviderRegistry<ShapeDefinition>,
+): NodeShapePresetResolution => {
   if (shape === undefined) return { type: BuiltinShape.Rectangle, params: {} };
-  if (shape === BuiltinShape.Circle) return { type: BuiltinShape.Ellipse, params: { circumscribe: 'equal' } };
-  if (shape === BuiltinShape.Diamond) return { type: 'polygon', params: { sides: 4, rotate: 0 } };
-  if (typeof shape === 'string') return { type: shape, params: {} };
+  if (typeof shape === 'string') {
+    if (shapeRegistry.has(shape)) return { type: shape, params: {} };
+    if (shape === BuiltinShape.Circle) return { type: BuiltinShape.Ellipse, params: { circumscribe: 'equal' } };
+    if (shape === BuiltinShape.Diamond) return { type: 'polygon', params: { sides: 4, rotate: 0 } };
+    return { type: shape, params: {} };
+  }
 
   const ref: IRShapeRef = shape;
+  if (shapeRegistry.has(ref.type)) return { type: ref.type, params: ref.params ?? {} };
+
+  if (ref.type === BuiltinShape.Circle) {
+    const rawParams = ref.params ?? {};
+    const unsupported = Object.keys(rawParams);
+    if (unsupported.length > 0) {
+      throw new RetikzCoreError(
+        RetikzCoreErrorCode.Resolve,
+        `Circle shape preset does not accept params; received ${unsupported.join(', ')}`,
+      );
+    }
+
+    return { type: BuiltinShape.Ellipse, params: { circumscribe: 'equal' } };
+  }
+
   if (ref.type === BuiltinShape.Diamond) {
     const rawParams = ref.params ?? {};
     const unsupported = Object.keys(rawParams).filter(key => key !== 'aspectRatio');
@@ -76,7 +97,7 @@ const scaleJsonObjectNumbers = (value: JsonObject, factor: number): JsonObject =
 /** 查找节点形状定义、解析参数并应用节点缩放；未提供 `scaleParams` 时将参数内数值乘以两轴缩放几何均值 */
 export const resolveNodeShape = (input: InputNodeShapeResolve): CanonicalNodeShape => {
   const { node, shapeRegistry, scaleX, scaleY, irPath = [] } = input;
-  const { type: shapeName, params: rawShapeParams } = resolveNodeShapePreset(node.shape);
+  const { type: shapeName, params: rawShapeParams } = resolveNodeShapePreset(node.shape, shapeRegistry);
   const shapeParamsPath = [...irPath, 'shape', 'params'];
   const shapeDefinition = requireProviderDefinition(shapeRegistry, shapeName);
   const parsedShapeParams: JsonObject = parseProviderPayload({

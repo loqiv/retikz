@@ -177,15 +177,13 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
 
         // 名称或结构变化时刷新派生索引；路径移动也标记失效，避免复用旧声明位置相关的产物
         if (changes.indexesChanged)
-          batch.addresses = new WeaveAddressIndex(
-            persistent.root,
-            transaction,
-            addresses,
-            new Set([...changes.changedEntries, ...changes.insertedEntries]),
-            new Set(changes.removedEntries),
-            changes.structure,
-            entry => tracker.invalidateEntry(entry),
-          );
+          batch.addresses = new WeaveAddressIndex(persistent.root, transaction, {
+            previous: addresses,
+            changed: new Set([...changes.changedEntries, ...changes.insertedEntries]),
+            removed: new Set(changes.removedEntries),
+            structure: changes.structure,
+            moved: entry => tracker.invalidateEntry(entry),
+          });
         if (changes.indexesChanged) editor.refreshIndexes(changes, batch.addresses!);
 
         // 登记新增身份和直接变化，暂不展开消费者依赖闭包，实际传播留给编译时的读取检查
@@ -456,12 +454,12 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       shouldCaptureProvenance: this.context.execution.shouldCaptureProvenance === true,
       capture:
         output && revision !== undefined
-          ? (scene, provenance) => {
+          ? readScopeGroup => (scene, provenance) => {
               const previous = this.state.persistent.completed?.compilation.result.scene;
               const direct =
                 !batch.indexesChanged &&
                 previous &&
-                this.publication?.prepareRetained(changedOutputs, previous, scene, revision);
+                this.publication?.prepareRetained(changedOutputs, previous, scene, revision, readScopeGroup);
               if (direct) {
                 publication = direct;
                 return this.context.execution.shouldCaptureProvenance

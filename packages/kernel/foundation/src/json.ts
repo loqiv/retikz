@@ -21,7 +21,7 @@ export const hasPropertyPathPrefix = (path: PropertyPath, prefix: PropertyPath):
 
 /**
  * 逐段比较两条属性路径的顺序
- * @description 数字段按数值大小排序并排在字符串段之前，字符串段按码点顺序比较；前缀相同时祖先路径排在后代之前
+ * @description 数字段按数值大小排序并排在字符串段之前，字符串段按 UTF-16 码元顺序比较；前缀相同时祖先路径排在后代之前
  * @param left 左侧属性路径
  * @param right 右侧属性路径
  * @returns 负数表示 `left` 靠前，0 表示相等，正数表示 `right` 靠前

@@ -1,6 +1,6 @@
 {
   "name": "@retikz/standard-vanilla",
-  "version": "0.1.0-alpha.7",
+  "version": "0.1.0-beta.1",
   "retikz": {
     "domain": "library",
     "releaseGroup": "standard",
@@ -103,8 +103,6 @@
     "@retikz/core": "workspace:^",
     "@retikz/standard": "workspace:*",
     "@retikz/vanilla": "workspace:^",
-    "@retikz/extension": "workspace:^",
-    "@retikz/layout": "workspace:^",
     "@retikz/foundation": "workspace:^"
   },
   "devDependencies": {

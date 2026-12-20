@@ -6,7 +6,7 @@
 
 ## 组件声明
 
-#### <ApiSourceLink label={"Path"} path={"packages/kernel/react/src/components/path/Path.tsx"} startLine={32}>Path</ApiSourceLink> / <ApiSourceLink label={"PathProps"} path={"packages/kernel/react/src/components/path/Path.tsx"} startLine={15}>PathProps</ApiSourceLink>
+#### <ApiSourceLink label={"Path"} path={"packages/kernel/react/src/components/path/Path.tsx"} startLine={31}>Path</ApiSourceLink> / <ApiSourceLink label={"PathProps"} path={"packages/kernel/react/src/components/path/Path.tsx"} startLine={15}>PathProps</ApiSourceLink>
 
 通过子步骤描述路径，也可由自定义路径定义提供几何
 
@@ -17,6 +17,7 @@
 | 成员                | 类型                                  | 默认值 | 说明                                                                                                                                                                         |
 | ------------------- | ------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `animations?`       | `PathOptions['animations']`           | —      | 声明式动画 track 数组（关键帧 + 时长 / 缓动 / 触发器）；用法与 preset 见动画组件文档                                                                                         |
+| `arrow?`            | `InputPathArrow`                      | —      | 端点箭头配置，或用方向字符串快捷启用起点、终点或两端箭头                                                                                                                     |
 | `authoring?`        | `unknown`                             | —      | 归一化时保留的作者元数据，不进入 Core IR                                                                                                                                     |
 | `cornerRadius?`     | `number`                              | —      | 线段相交处的几何圆角半径；与只改变描边外观的 `lineJoin` 不同                                                                                                                 |
 | `id?`               | `string`                              | —      | 可选稳定 id：供其它元素 anchor 引用，也是水合事件绑定的挂点（带 id 才能给 path 绑 onClick 等 handler）                                                                       |
@@ -51,11 +52,10 @@
 
 <ApiTable>
 
-| 成员       | 类型                            | 默认值 | 说明                                                     |
-| ---------- | ------------------------------- | ------ | -------------------------------------------------------- |
-| `arrow?`   | `InputPathArrow`                | —      | 端点箭头配置，或用方向字符串快捷启用起点、终点或两端箭头 |
-| `children` | `Exclude<ReactNode, undefined>` | —      | —                                                        |
-| `kind?`    | `string & {} \| "stroke"`       | —      | Path provider 名；省略时使用内置 `stroke`                |
+| 成员       | 类型                            | 默认值 | 说明                                      |
+| ---------- | ------------------------------- | ------ | ----------------------------------------- |
+| `children` | `Exclude<ReactNode, undefined>` | —      | —                                         |
+| `kind?`    | `string \| string & {}`         | —      | Path provider 名；省略时使用内置 `stroke` |
 
 </ApiTable>
 
@@ -65,11 +65,10 @@
 
 <ApiTable>
 
-| 成员        | 类型                                          | 默认值 | 说明                                                     |
-| ----------- | --------------------------------------------- | ------ | -------------------------------------------------------- |
-| `arrow?`    | `PathOptions['arrow']`                        | —      | 端点箭头配置，或用方向字符串快捷启用起点、终点或两端箭头 |
-| `children?` | `ReactElement \| ReadonlyArray<ReactElement>` | —      | —                                                        |
-| `kind`      | `string`                                      | —      | Path provider 名；省略时使用内置 `stroke`                |
+| 成员        | 类型                                          | 默认值 | 说明                                      |
+| ----------- | --------------------------------------------- | ------ | ----------------------------------------- |
+| `children?` | `ReactElement \| ReadonlyArray<ReactElement>` | —      | —                                         |
+| `kind`      | `string`                                      | —      | Path provider 名；省略时使用内置 `stroke` |
 
 </ApiTable>
 
@@ -89,7 +88,6 @@ export type PathProps = Omit<PathOptions, 'way' | 'children' | 'key'> &
       }
     | {
         kind: string;
-        arrow?: IRPathArrow;
         children?: ReactElement | ReadonlyArray<ReactElement>;
       }
   );
@@ -112,7 +110,7 @@ export type PathProps = Omit<PathOptions, 'way' | 'children' | 'key'> &
 | 成员                       | 类型                                          | 默认值 | 说明                                                                                                                                                                         |
 | -------------------------- | --------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `readonly animations?`     | `PathProps['animations']`                     | —      | 声明式动画 track 数组（关键帧 + 时长 / 缓动 / 触发器）；用法与 preset 见动画组件文档                                                                                         |
-| `readonly arrow?`          | `PathProps['arrow']`                          | —      | 端点箭头配置，或用方向字符串快捷启用起点、终点或两端箭头                                                                                                                     |
+| `readonly arrow?`          | `InputPathArrow`                              | —      | 端点箭头配置，或用方向字符串快捷启用起点、终点或两端箭头                                                                                                                     |
 | `readonly authoring?`      | `unknown`                                     | —      | 归一化时保留的作者元数据，不进入 Core IR                                                                                                                                     |
 | `readonly children?`       | `ReactElement \| ReadonlyArray<ReactElement>` | —      | 附加的整条路径标签，不接受额外步骤                                                                                                                                           |
 | `readonly cornerRadius?`   | `number`                                      | —      | 线段相交处的几何圆角半径；与只改变描边外观的 `lineJoin` 不同                                                                                                                 |
@@ -687,7 +685,7 @@ export type SmoothStepProps = StepFields<InputSmoothStep> & StepLabelChildren;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CanonicalPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={44}>CanonicalPathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={45}>CanonicalPathLabelPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -708,7 +706,7 @@ export type SmoothStepProps = StepFields<InputSmoothStep> & StepLabelChildren;
 | `side`             | `NonNullable<IRPathLabel['side']>`                                          | —      | 相对宿主的方向                                                                                |
 | `sloped?`          | `false \| true`                                                             | —      | 是否沿采样点切线旋转标签；为 true 且省略 side 时 canonicalize 为 center，显式 side 仍控制方位 |
 | `textAlign?`       | `"start" \| "middle" \| "end"`                                              | —      | 文本块内的行对齐，缺省 middle；与路径附着方位独立                                             |
-| `textOverflow?`    | `{ mode: "clip" \| "trim" \| "ellipsis"; maxLines?: number \| undefined; }` | —      | 超宽行裁绘、字素截断或省略，可限制可见排版行数                                                |
+| `textOverflow?`    | `{ mode: "trim" \| "clip" \| "ellipsis"; maxLines?: number \| undefined; }` | —      | 超宽行裁绘、字素截断或省略，可限制可见排版行数                                                |
 | `textWrap?`        | `"wrap" \| "nowrap"`                                                        | —      | 是否自动换行；nowrap 仍保留硬换行                                                             |
 
 </ApiTable>
@@ -736,7 +734,7 @@ export type CanonicalPathLabelPlacement = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathLabelGeometryOptions"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={41}>PathLabelGeometryOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PathLabelGeometryOptions"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={42}>PathLabelGeometryOptions</ApiSourceLink>
 
 ```ts
 export type PathLabelGeometryOptions = Omit<IRPathLabel, 'text' | 'textColor' | 'font' | 'opacity'>;
@@ -764,7 +762,7 @@ export const PathPositionGeometry = {
 export type PathPositionGeometry = ValueOf<typeof PathPositionGeometry>;
 ```
 
-#### <ApiSourceLink label={"InputPathBoundaryLabel"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={113}>InputPathBoundaryLabel</ApiSourceLink>
+#### <ApiSourceLink label={"InputPathBoundaryLabel"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={115}>InputPathBoundaryLabel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -798,7 +796,7 @@ export type InputPathBoundaryLabel = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinitionLayoutContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={145}>PathDefinitionLayoutContext</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinitionLayoutContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={158}>PathDefinitionLayoutContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -845,7 +843,7 @@ export type PathDefinitionLayoutContext<TPath extends IRPathBase = IRPathBase> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinitionEmitContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={168}>PathDefinitionEmitContext</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinitionEmitContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={181}>PathDefinitionEmitContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -880,7 +878,7 @@ export type PathDefinitionEmitContext<TPath extends IRPathBase = IRPathBase> = R
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinitionLayout"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={183}>PathDefinitionLayout</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinitionLayout"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={196}>PathDefinitionLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -911,7 +909,7 @@ export type PathDefinitionLayout<TOutputInput> = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathLayoutPart"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={130}>PathLayoutPart</ApiSourceLink>
+#### <ApiSourceLink label={"PathLayoutPart"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={132}>PathLayoutPart</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -919,11 +917,11 @@ export type PathDefinitionLayout<TOutputInput> = Readonly<{
 
 <ApiTable>
 
-| 成员                     | 类型                           | 默认值 | 说明                                 |
-| ------------------------ | ------------------------------ | ------ | ------------------------------------ |
-| `TKind` (泛型)           | `extends 'stroke' \| 'labels'` | —      | 部件类别（`'stroke'` 或 `'labels'`） |
-| `__@pathPartBrand@49687` | `TKind`                        | —      | —                                    |
-| `readonly boundsPoints`  | `ReadonlyArray<IRPosition>`    | —      | 局部坐标中的完整占位点集             |
+| 成员                      | 类型                           | 默认值 | 说明                                 |
+| ------------------------- | ------------------------------ | ------ | ------------------------------------ |
+| `TKind` (泛型)            | `extends 'stroke' \| 'labels'` | —      | 部件类别（`'stroke'` 或 `'labels'`） |
+| `__@pathPartBrand@227644` | `TKind`                        | —      | —                                    |
+| `readonly boundsPoints`   | `ReadonlyArray<IRPosition>`    | —      | 局部坐标中的完整占位点集             |
 
 </ApiTable>
 
@@ -942,7 +940,7 @@ export type PathLayoutPart<TKind extends 'stroke' | 'labels'> = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathStrokeGeometry"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={137}>PathStrokeGeometry</ApiSourceLink>
+#### <ApiSourceLink label={"PathStrokeGeometry"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={139}>PathStrokeGeometry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -950,14 +948,14 @@ export type PathLayoutPart<TKind extends 'stroke' | 'labels'> = Readonly<{
 
 <ApiTable>
 
-| 成员                       | 类型                            | 默认值 | 说明                                   |
-| -------------------------- | ------------------------------- | ------ | -------------------------------------- |
-| `readonly dashOffset`      | `number`                        | —      | —                                      |
-| `readonly dashPattern`     | `Array<number>`                 | —      | —                                      |
-| `readonly isStrokeEnabled` | `boolean`                       | —      | 是否存在宿主描边意图，补默认线宽前确定 |
-| `readonly lineCap`         | `"round" \| "butt" \| "square"` | —      | —                                      |
-| `readonly lineJoin`        | `"round" \| "miter" \| "bevel"` | —      | —                                      |
-| `readonly strokeWidth`     | `number`                        | —      | 已补齐缺省值的描边宽度                 |
+| 成员                       | 类型                | 默认值 | 说明                         |
+| -------------------------- | ------------------- | ------ | ---------------------------- |
+| `readonly dashOffset`      | `number`            | —      | 虚线起始偏移                 |
+| `readonly dashPattern`     | `StrokeDashPattern` | —      | 虚线样式；实线时为空数组     |
+| `readonly isStrokeEnabled` | `boolean`           | —      | 宿主声明了有效描边或描边宽度 |
+| `readonly lineCap`         | `PathLineCap`       | —      | 描边端帽形状                 |
+| `readonly lineJoin`        | `PathLineJoin`      | —      | 描边拐角连接形状             |
+| `readonly strokeWidth`     | `number`            | —      | 已补齐缺省值的描边宽度       |
 
 </ApiTable>
 
@@ -966,9 +964,14 @@ export type PathLayoutPart<TKind extends 'stroke' | 'labels'> = Readonly<{
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type PathStrokeGeometry = Readonly<
-  Pick<CanonicalPath, 'strokeWidth' | 'isStrokeEnabled' | 'lineCap' | 'lineJoin' | 'dashPattern' | 'dashOffset'>
->;
+export type PathStrokeGeometry = Readonly<{
+  strokeWidth: number;
+  isStrokeEnabled: boolean;
+  lineCap: PathLineCap;
+  lineJoin: PathLineJoin;
+  dashPattern: StrokeDashPattern;
+  dashOffset: number;
+}>;
 ```
 
 </DocTab>
@@ -1067,7 +1070,7 @@ export const DrawWay = {
 export type DrawWay = ValueOf<typeof DrawWay>;
 ```
 
-#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={145}>resolvePathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={144}>resolvePathLabelPlacement</ApiSourceLink>
 
 默认位置为 `0.5`，距离和断口每侧留白均为 `4`；未指定 `side` 时，随线倾斜的标签居中，其余位于上方
 
@@ -1100,7 +1103,7 @@ export declare const resolvePathLabelPlacement: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"samplePathRoute"} path={"packages/kernel/core/src/compile/path/stroke/geometry/path.ts"} startLine={353}>samplePathRoute</ApiSourceLink>
+#### <ApiSourceLink label={"samplePathRoute"} path={"packages/kernel/core/src/compile/path/stroke/geometry/path.ts"} startLine={354}>samplePathRoute</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1108,12 +1111,13 @@ export declare const resolvePathLabelPlacement: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称           | 类型 / 签名                       | 说明 |
-| ------ | -------------- | --------------------------------- | ---- |
-| 参数   | `commands`     | `ReadonlyArray<PathCommand>`      | —    |
-|        | `cornerRadius` | `number`                          | —    |
-|        | `position`     | `number`                          | —    |
-| 返回值 | —              | `CurveSegmentSample \| undefined` | —    |
+| 类别   | 名称           | 类型 / 签名                       | 说明                                                               |
+| ------ | -------------- | --------------------------------- | ------------------------------------------------------------------ |
+| 参数   | `commands`     | `ReadonlyArray<PathCommand>`      | 参考路径命令                                                       |
+|        | `cornerRadius` | `number`                          | 圆角半径，大于零时应用圆角                                         |
+|        | `position`     | `number`                          | 归一化位置，有限值夹紧到 `[0, 1]`                                  |
+| 返回值 | —              | `CurveSegmentSample \| undefined` | 采样结果。位置非有限、无绘制段或圆角路径总长过短时返回 `undefined` |
+| 错误   | —              | —                                 | 曲线测量未收敛或累计长度非有限时抛出 `RetikzCoreError`             |
 
 </ApiTable>
 
@@ -1135,7 +1139,7 @@ export declare const samplePathRoute: (
 
 ## 直接调用
 
-#### <ApiSourceLink label={"path"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={38}>path</ApiSourceLink> / <ApiSourceLink label={"InputPath"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={118}>InputPath</ApiSourceLink>
+#### <ApiSourceLink label={"path"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={38}>path</ApiSourceLink> / <ApiSourceLink label={"InputPath"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={128}>InputPath</ApiSourceLink>
 
 **公共属性**
 
@@ -1149,7 +1153,6 @@ export declare const samplePathRoute: (
 | `cornerRadius?`  | `number`                              | —      | 线段相交处的几何圆角半径；与只改变描边外观的 `lineJoin` 不同                                                                                                                 |
 | `id?`            | `string`                              | —      | 可选稳定 id：供其它元素 anchor 引用，也是水合事件绑定的挂点（带 id 才能给 path 绑 onClick 等 handler）                                                                       |
 | `key?`           | `string`                              | —      | 同级声明身份，省略时按位置匹配                                                                                                                                               |
-| `kind?`          | `string & {} \| "stroke"`             | —      | Path provider 名；省略时使用内置 `stroke`                                                                                                                                    |
 | `kindOptions?`   | `Record<string, JsonValue>`           | —      | 由选定 Path provider 消费的 JSON-safe 参数对象；完整 schema 在后续解析                                                                                                       |
 | `label?`         | `PathOptions['label']`                | —      | 附着在 Path 或其它 path-like 宿主上的路径标签                                                                                                                                |
 | `marks?`         | `PathOptions['marks']`                | —      | 沿整条路径按步骤参数或累计长度放置内容；每项包含 pos、positionMode、positionGeometry、shape 及外观字段，不截断宿主路径                                                       |
@@ -1172,10 +1175,11 @@ export declare const samplePathRoute: (
 
 <ApiTable>
 
-| 成员       | 类型                       | 默认值 | 说明                      |
-| ---------- | -------------------------- | ------ | ------------------------- |
-| `children` | `ReadonlyArray<InputStep>` | —      | 路径步骤序列；与 way 互斥 |
-| `way?`     | `never`                    | —      | TikZ 风格的路径走向简写   |
+| 成员       | 类型                       | 默认值 | 说明                                      |
+| ---------- | -------------------------- | ------ | ----------------------------------------- |
+| `children` | `ReadonlyArray<InputStep>` | —      | 路径步骤序列；与 way 互斥                 |
+| `kind?`    | `string & {} \| "stroke"`  | —      | Path provider 名；省略时使用内置 `stroke` |
+| `way?`     | `never`                    | —      | TikZ 风格的路径走向简写                   |
 
 </ApiTable>
 
@@ -1185,10 +1189,25 @@ export declare const samplePathRoute: (
 
 <ApiTable>
 
-| 成员        | 类型     | 默认值 | 说明                      |
-| ----------- | -------- | ------ | ------------------------- |
-| `children?` | `never`  | —      | 路径步骤序列；与 way 互斥 |
-| `way`       | `WayDSL` | —      | TikZ 风格的路径走向简写   |
+| 成员        | 类型                      | 默认值 | 说明                                      |
+| ----------- | ------------------------- | ------ | ----------------------------------------- |
+| `children?` | `never`                   | —      | 路径步骤序列；与 way 互斥                 |
+| `kind?`     | `string & {} \| "stroke"` | —      | Path provider 名；省略时使用内置 `stroke` |
+| `way`       | `WayDSL`                  | —      | TikZ 风格的路径走向简写                   |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="kind" label="属性 · 自定义路径类型">
+
+<ApiTable>
+
+| 成员        | 类型        | 默认值 | 说明                                      |
+| ----------- | ----------- | ------ | ----------------------------------------- |
+| `children?` | `undefined` | —      | —                                         |
+| `kind`      | `string`    | —      | Path provider 名；省略时使用内置 `stroke` |
+| `way?`      | `undefined` | —      | —                                         |
 
 </ApiTable>
 
@@ -1206,19 +1225,26 @@ export type InputPath = Pick<IRPath, 'type'> & PathOptions;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathOptions"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={105}>PathOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PathOptions"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={107}>PathOptions</ApiSourceLink>
 
 ```ts
 export type PathOptions = Omit<IRPath, 'type' | 'children' | 'arrow'> & {
   arrow?: InputPathArrow;
   authoring?: unknown;
-} & RequireExactlyOne<{
-    children: ReadonlyArray<InputStep>;
-    way: WayDSL;
-  }>;
+} & (
+    | RequireExactlyOne<{
+        children: ReadonlyArray<InputStep>;
+        way: WayDSL;
+      }>
+    | {
+        kind: string;
+        children?: undefined;
+        way?: undefined;
+      }
+  );
 ```
 
-#### <ApiSourceLink label={"InputStep"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={86}>InputStep</ApiSourceLink>
+#### <ApiSourceLink label={"InputStep"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={88}>InputStep</ApiSourceLink>
 
 ```ts
 export type InputStep =
@@ -1376,7 +1402,7 @@ export type MarkEmitContext = Pick<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinition"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={195}>PathDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinition"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={208}>PathDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1412,7 +1438,7 @@ export type PathDefinition<TPath extends IRPathBase = IRPathBase, TOutputInput =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"definePath"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={225}>definePath</ApiSourceLink>
+#### <ApiSourceLink label={"definePath"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={238}>definePath</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1499,7 +1525,7 @@ export declare const defineMark: (definition: MarkDefinition) => MarkDefinition;
 
 ## 配置与校验
 
-#### <ApiSourceLink label={"PathSchema"} path={"packages/kernel/core/src/schemas/path/path.ts"} startLine={109}>PathSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathSchema"} path={"packages/kernel/core/src/schemas/path/path.ts"} startLine={117}>PathSchema</ApiSourceLink>
 
 <ZodSchema
   shallow

@@ -68,6 +68,7 @@ for (const definition of BUILTIN_PATTERNS.values()) {
         color: '#123456',
         background: '#ffffff',
         strokeWidth: 2,
+        radius: 3,
         dashPattern: [3, 2],
         round: Math.round,
       },
@@ -125,7 +126,7 @@ for (const definition of BUILTIN_PATTERNS.values()) {
               type: 'ellipse',
               cx: 4,
               cy: 4,
-              rx: Math.round(context.strokeWidth ?? 1.6),
+              rx: Math.round(context.radius ?? context.size / 5),
               fill: context.color,
             });
           else

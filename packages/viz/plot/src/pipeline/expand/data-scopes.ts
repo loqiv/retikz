@@ -42,7 +42,7 @@ export const preparePlotDataScopes = (
       const declarations = scope === 'root' ? (node.transform ?? []) : node.marks.flatMap(plotMarkTransformsOf);
       const execution = getPlotDataExecution(node.dataExecution, scope);
       for (const declaration of declarations) {
-        if (mergeDataExecution(undefined, execution, declaration.dataExecution).mode !== 'builtin')
+        if (mergeDataExecution(execution, declaration.dataExecution).mode !== 'builtin')
           throw new RetikzPlotError('Plot external/hybrid transforms require the async preparation entry');
       }
     }
@@ -76,20 +76,21 @@ export const preparePlotDataScopes = (
     dataView: normalizedDataView,
     fieldTypeMap,
     normalized,
-    dataTransformRegistry,
-    transformContext,
-    scaleRegistry,
-    markRegistry,
-    positionAdjustmentRegistry,
-    fieldOrderRegistry,
+    registries,
   } = preparedRootView === undefined
     ? prepareRows(node, datasets, options, ingested)
     : {
-        ...preparePlotRegistries(options),
+        registries: preparePlotRegistries(options),
         dataView: preparedRootView,
         fieldTypeMap: undefined,
         normalized: preparedRootView.rows,
       };
+  const {
+    dataTransforms: dataTransformRegistry,
+    transformContext,
+    marks: markRegistry,
+    fieldOrders: fieldOrderRegistry,
+  } = registries;
 
   assertFieldOrders(node.data.model, fieldOrderRegistry);
 
@@ -114,7 +115,7 @@ export const preparePlotDataScopes = (
           node.transform?.map(declaration => declaration.operation),
           {
             provenance: lineageOptions !== undefined,
-            registry: dataTransformRegistry,
+            registries: { transforms: dataTransformRegistry },
             context: transformContext,
             lineage: lineageOptions,
           },
@@ -147,7 +148,7 @@ export const preparePlotDataScopes = (
           markIndex,
           mark,
           dataView: applyMarkTransforms(mark, inputDataView, {
-            registry: dataTransformRegistry,
+            registries: { transforms: dataTransformRegistry },
             context: transformContext,
           }),
         },
@@ -157,7 +158,7 @@ export const preparePlotDataScopes = (
 
     const result = applyDataTransformsToDataView(inputDataView, transform, {
       provenance: true,
-      registry: dataTransformRegistry,
+      registries: { transforms: dataTransformRegistry },
       context: transformContext,
       lineage: lineageOptions,
     });
@@ -199,10 +200,7 @@ export const preparePlotDataScopes = (
     rootMarkResults,
     executeMarkTransform,
     provenance,
-    scaleRegistry,
-    fieldOrderRegistry,
-    markRegistry,
-    positionAdjustmentRegistry,
+    registries,
   };
 };
 
@@ -222,13 +220,13 @@ export const preparePlotLineageData = (
   options: PlotsLoweringOptions,
   lineage: DataLineageOptions,
 ): PreparedPlotData => {
-  const { rootDataView, rootTransformResult, rootMarkResults, executeMarkTransform, markRegistry } =
+  const { rootDataView, rootTransformResult, rootMarkResults, executeMarkTransform, registries } =
     preparePlotDataScopes(node, datasets, options, lineage);
   const composition = resolveComposition(node);
   const reserved = new Set(composition.coordinateScopes.scopes.map(scope => scope.id));
   const panels = composition.facets.flatMap(facet => resolveFacetPanels(facet, rootDataView.rows, reserved));
   const asResult = (result: PlotMarkDataResult): DataTransformResult | undefined => {
-    if (isSingleMark(result.markDataView.mark, { registry: markRegistry })) return undefined;
+    if (isSingleMark(result.markDataView.mark, { registry: registries.marks })) return undefined;
     const { rows, model } = result.markDataView.dataView;
     return { rows, model, ...(result.lineage === undefined ? {} : { lineage: result.lineage }) };
   };

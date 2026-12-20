@@ -4,7 +4,7 @@ Source retains the selected input form. Factories neither expand skeletons nor f
 
 **Component declarations**
 
-#### <ApiSourceLink label={"Chain"} path={"packages/library/standard-react/src/collection/chain/Chain.tsx"} startLine={133}>Chain</ApiSourceLink> / <ApiSourceLink label={"ChainProps"} path={"packages/library/standard-react/src/collection/chain/Chain.tsx"} startLine={33}>ChainProps</ApiSourceLink>
+#### <ApiSourceLink label={"Chain"} path={"packages/library/standard-react/src/collection/chain/Chain.tsx"} startLine={142}>Chain</ApiSourceLink> / <ApiSourceLink label={"ChainProps"} path={"packages/library/standard-react/src/collection/chain/Chain.tsx"} startLine={41}>ChainProps</ApiSourceLink>
 
 **Common members**
 
@@ -142,7 +142,7 @@ export type ChainProps = Omit<InputChain, 'items' | 'data' | 'skeleton' | 'dataE
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChainCell"} path={"packages/library/standard-react/src/collection/chain/ChainCell.tsx"} startLine={10}>ChainCell</ApiSourceLink> / <ApiSourceLink label={"ChainCellProps"} path={"packages/library/standard-react/src/collection/chain/ChainCell.tsx"} startLine={7}>ChainCellProps</ApiSourceLink>
+#### <ApiSourceLink label={"ChainCell"} path={"packages/library/standard-react/src/collection/chain/ChainCell.tsx"} startLine={18}>ChainCell</ApiSourceLink> / <ApiSourceLink label={"ChainCellProps"} path={"packages/library/standard-react/src/collection/chain/ChainCell.tsx"} startLine={11}>ChainCellProps</ApiSourceLink>
 
 **Common members**
 
@@ -198,7 +198,7 @@ export type ChainCellProps = CellMarkerProps;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChainParallel"} path={"packages/library/standard-react/src/collection/chain/ChainParallel.tsx"} startLine={15}>ChainParallel</ApiSourceLink> / <ApiSourceLink label={"ChainParallelProps"} path={"packages/library/standard-react/src/collection/chain/ChainParallel.tsx"} startLine={8}>ChainParallelProps</ApiSourceLink>
+#### <ApiSourceLink label={"ChainParallel"} path={"packages/library/standard-react/src/collection/chain/ChainParallel.tsx"} startLine={23}>ChainParallel</ApiSourceLink> / <ApiSourceLink label={"ChainParallelProps"} path={"packages/library/standard-react/src/collection/chain/ChainParallel.tsx"} startLine={9}>ChainParallelProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -232,7 +232,7 @@ export type ChainParallelProps = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChainBranch"} path={"packages/library/standard-react/src/collection/chain/ChainBranch.tsx"} startLine={12}>ChainBranch</ApiSourceLink> / <ApiSourceLink label={"ChainBranchProps"} path={"packages/library/standard-react/src/collection/chain/ChainBranch.tsx"} startLine={6}>ChainBranchProps</ApiSourceLink>
+#### <ApiSourceLink label={"ChainBranch"} path={"packages/library/standard-react/src/collection/chain/ChainBranch.tsx"} startLine={17}>ChainBranch</ApiSourceLink> / <ApiSourceLink label={"ChainBranchProps"} path={"packages/library/standard-react/src/collection/chain/ChainBranch.tsx"} startLine={7}>ChainBranchProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -264,7 +264,7 @@ export type ChainBranchProps = {
 
 **Direct calls**
 
-#### <ApiSourceLink label={"chain"} path={"packages/library/standard-vanilla/src/collection/chain.ts"} startLine={154}>chain</ApiSourceLink> / <ApiSourceLink label={"InputChain"} path={"packages/library/standard-vanilla/src/collection/chain.ts"} startLine={39}>InputChain</ApiSourceLink>
+#### <ApiSourceLink label={"chain"} path={"packages/library/standard-vanilla/src/collection/chain.ts"} startLine={159}>chain</ApiSourceLink> / <ApiSourceLink label={"InputChain"} path={"packages/library/standard-vanilla/src/collection/chain.ts"} startLine={42}>InputChain</ApiSourceLink>
 
 **Common members**
 
@@ -375,7 +375,7 @@ export type InputChain = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"chainInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/chain.ts"} startLine={90}>chainInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"chainInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/chain.ts"} startLine={95}>chainInputEmbedAdapter</ApiSourceLink>
 
 ```ts
 export declare const chainInputEmbedAdapter: InputEmbedAdapter<InputChain>;
@@ -383,7 +383,7 @@ export declare const chainInputEmbedAdapter: InputEmbedAdapter<InputChain>;
 
 **Persistent configuration**
 
-#### <ApiSourceLink label={"IRChain"} path={"packages/library/standard/src/collection/chain/schema.ts"} startLine={209}>IRChain</ApiSourceLink>
+#### <ApiSourceLink label={"IRChain"} path={"packages/library/standard/src/collection/chain/schema.ts"} startLine={217}>IRChain</ApiSourceLink>
 
 **Common members**
 
@@ -491,13 +491,13 @@ export type IRChain = Omit<input<typeof ChainSchema>, keyof IRScopeProperties | 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChainSchema"} path={"packages/library/standard/src/collection/chain/schema.ts"} startLine={139}>ChainSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ChainSchema"} path={"packages/library/standard/src/collection/chain/schema.ts"} startLine={143}>ChainSchema</ApiSourceLink>
 
 <ZodSchema name="ChainSchema" description="Series-parallel structure, JSON data, or recursive skeleton" expandNested />
 
 **Extension definitions and registration**
 
-#### <ApiSourceLink label={"chainDefinition"} path={"packages/library/standard/src/collection/chain/composite.ts"} startLine={12}>chainDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"chainDefinition"} path={"packages/library/standard/src/collection/chain/composite.ts"} startLine={21}>chainDefinition</ApiSourceLink>
 
 ```ts
 export const chainDefinition: CompositeDefinition<
@@ -516,15 +516,23 @@ export const chainDefinition: CompositeDefinition<
 });
 ```
 
-#### <ApiSourceLink label={"chainProvider"} path={"packages/library/standard/src/collection/chain/composite.ts"} startLine={21}>chainProvider</ApiSourceLink>
+#### <ApiSourceLink label={"chainProvider"} path={"packages/library/standard/src/collection/chain/composite.ts"} startLine={48}>chainProvider</ApiSourceLink>
 
 ```ts
 export declare const chainProvider: CoreDependencyProvider;
 ```
 
+#### <ApiSourceLink label={"chainProviderContribution"} path={"packages/library/standard/src/collection/chain/composite.ts"} startLine={55}>chainProviderContribution</ApiSourceLink>
+
+Complete provider contribution for Chain, bundling its provider and required transitive dependencies.
+
+```ts
+export declare const chainProviderContribution: CoreProviderContribution;
+```
+
 **Execution and supporting contracts**
 
-#### <ApiSourceLink label={"createChain"} path={"packages/library/standard/src/collection/chain/composite.ts"} startLine={18}>createChain</ApiSourceLink>
+#### <ApiSourceLink label={"createChain"} path={"packages/library/standard/src/collection/chain/composite.ts"} startLine={41}>createChain</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -532,10 +540,10 @@ export declare const chainProvider: CoreDependencyProvider;
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature | Description |
-| ---------- | ------- | ---------------- | ----------- |
-| Parameters | `input` | `IRChain`        | —           |
-| Returns    | —       | `IRChain`        | —           |
+| Category   | Name    | Type / signature   | Description                                               |
+| ---------- | ------- | ------------------ | --------------------------------------------------------- |
+| Parameters | `input` | `InputChainConfig` | Chain input configuration omitting `namespace` and `type` |
+| Returns    | —       | `IRChain`          | —                                                         |
 
 </ApiTable>
 
@@ -544,7 +552,7 @@ export declare const chainProvider: CoreDependencyProvider;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createChain: (input: IRChain) => IRChain;
+export declare const createChain: (input: InputChainConfig) => IRChain;
 ```
 
 </DocTab>

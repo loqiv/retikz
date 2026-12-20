@@ -8,7 +8,7 @@ keywords: 'Chart、presentation、token、Plot、theme、plotThemeTokens、plotT
 - 状态：Superseded（2026-08-22，由 [ADR-009](./009-family-recipe-chart-schema.md) 的三 owner Theme slice 与 Core mode / style cascade 替代）
 - 决策日期：2026-08-07
 - 关联：[alpha.1 roadmap](../../../roadmaps/chart/v0.1.md) · [Chart 基础设施 ADR-001](./001-chart-infrastructure.md) · [Chart authoring ADR-003](./003-presentation-standard-layout.md) · [Plot 主题 ADR-001](../../plot/v0.2/001-chart-layering.md) · [Plot inherited theme token ADR-002](../../plot/v0.2/002-inherited-theme-token-scope.md)
-- Supersedes：[Core v0.5 ADR-024](../../../../../kernel/_notes/decisions/v0.5/024-lightweight-theme-resolution.md) 已取代 [Core v0.5 ADR-022](../../../../../kernel/_notes/decisions/v0.5/022-theme-token-namespace-context.md) 的持久化 namespace bag、Theme token Definition / Contribution 与 Core token registry；本文采用轻量 selector、owner-local style definition 与本地 token 输入
+- Supersedes：[Core v0.5 ADR-024](../../../../../kernel/_notes/decisions/settled/theme-colors.md) 已取代 [Core v0.5 ADR-022](../../../../../kernel/_notes/decisions/settled/theme-colors.md) 的持久化 namespace bag、Theme token Definition / Contribution 与 Core token registry；本文采用轻量 selector、owner-local style definition 与本地 token 输入
 
 ## 背景与目标
 

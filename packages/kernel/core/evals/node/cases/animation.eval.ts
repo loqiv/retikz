@@ -280,13 +280,14 @@ export const animationCases: Array<NodeEvalCase> = [
   },
   {
     id: 'NI017',
-    task: '节点统一缩放从 1 到 2，一轮 1000 毫秒；加载后开始，正向播放，结束后保留末值，以节点下方锚点为支点。请显式保留这些时序和支点配置。',
+    task: '节点统一缩放从 1 到 2，播放 1 轮，一轮 1000 毫秒；加载后开始，正向播放，结束后保留末值，以节点下方锚点为支点。请显式保留这些时序和支点配置。',
     expected: {
       type: 'node',
       animations: [
         {
           property: 'scale',
           duration: 1000,
+          iterations: 1,
           trigger: 'load',
           direction: 'normal',
           fill: 'forwards',
@@ -304,6 +305,13 @@ export const animationCases: Array<NodeEvalCase> = [
         },
       ],
     },
+    mustInclude: [
+      'animations.0.iterations',
+      'animations.0.trigger',
+      'animations.0.direction',
+      'animations.0.fill',
+      'animations.0.origin',
+    ],
   },
   {
     id: 'NI018',

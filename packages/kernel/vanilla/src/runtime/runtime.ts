@@ -1,6 +1,7 @@
 import {
   createCompositeInputBindings,
   fallbackMeasurer,
+  safeThrownDetail,
   resolveCompositeInputScope,
   resolveCoreProviderDependencies,
 } from '@retikz/core';
@@ -21,6 +22,7 @@ import { SceneReconciler } from '@retikz/reconciler';
 import { RetikzVanillaError, RetikzVanillaErrorCode } from '../error';
 import type { InputScene, SceneNormalizationResult } from '../normalize';
 import { isInputScene, normalizeScene } from '../normalize';
+import { RuntimeSubscriptions } from './subscriptions';
 import { renderToSvg } from './svg';
 import type { RenderToSvgOptions } from './svg';
 
@@ -112,19 +114,30 @@ export const bindInputCompileOptions = (
   return options;
 };
 
-const toRuntimeDiagnostic = (phase: 'normalize' | 'publish' | 'subscribe', cause: unknown): ReconcilerDiagnostic => ({
-  code: cause instanceof RetikzError ? cause.code : 'VANILLA_RUNTIME_FAILED',
-  phase,
-  severity: 'error',
-  message: cause instanceof Error ? cause.message : String(cause),
-  owner: 'kernel/vanilla',
-  cause,
-});
+const toRuntimeDiagnostic = (phase: 'normalize' | 'publish' | 'subscribe', cause: unknown): ReconcilerDiagnostic => {
+  let code = 'VANILLA_RUNTIME_FAILED';
+  try {
+    if (cause instanceof RetikzError) code = cause.code;
+  } catch {
+    // 异常对象可能拒绝读取原型或错误码。
+  }
+  return { code, phase, severity: 'error', message: safeThrownDetail(cause), owner: 'kernel/vanilla', cause };
+};
+
+const activeUpdates = new WeakSet<SceneRuntime>();
+
+/** 层栈须在释放任一会话前检查所有借出的会话。 */
+export const assertRuntimeCanDispose = (runtime: SceneRuntime): void => {
+  if (activeUpdates.has(runtime))
+    throw new RetikzVanillaError(RetikzVanillaErrorCode.Processing, 'Cannot dispose an active update');
+};
 
 /** 单场景会话：将输入交给协调器，并在渲染目标提交成功后发布结果 */
 export class SceneRuntime {
   private readonly baseCompile: CompileOptions;
-  private readonly listeners = new Set<(result: ReconcilerResult) => void>();
+  private readonly listeners = new RuntimeSubscriptions<ReconcilerResult>(cause =>
+    this.failures.push(toRuntimeDiagnostic('subscribe', cause)),
+  );
   private readonly failures: Array<ReconcilerDiagnostic> = [];
   private readonly reconciler: SceneReconciler;
   /** 同一会话内复用离屏测量 Canvas 上下文，每次 replace 只按需刷新默认字体 */
@@ -167,8 +180,7 @@ export class SceneRuntime {
   /** 订阅后续成功提交 */
   subscribe(listener: (result: ReconcilerResult) => void) {
     this.assertActive();
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
+    return this.listeners.subscribe(listener);
   }
 
   /** 完整替换 IR 或作者输入；显式配置和作者绑定仅对本次编译生效 */
@@ -296,22 +308,20 @@ export class SceneRuntime {
   /** 只发布协调器实际提交的新结果 */
   private publish(commit: () => ReconcilerResult) {
     this.assertActive();
+    const outermost = !activeUpdates.has(this);
+    if (outermost) activeUpdates.add(this);
     let committed: ReconcilerResult;
     try {
       committed = commit();
     } catch (cause) {
       this.failures.push(toRuntimeDiagnostic('publish', cause));
       throw cause;
+    } finally {
+      if (outermost) activeUpdates.delete(this);
     }
     if (committed === this.committedResult) return;
     this.committedResult = committed;
-    for (const listener of this.listeners) {
-      try {
-        listener(committed);
-      } catch (cause) {
-        this.failures.push(toRuntimeDiagnostic('subscribe', cause));
-      }
-    }
+    this.listeners.publish(committed);
   }
 
   private assertActive() {

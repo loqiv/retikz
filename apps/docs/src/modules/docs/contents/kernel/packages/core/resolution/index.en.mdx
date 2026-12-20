@@ -63,7 +63,7 @@ All three layers combine: `color` stays `'#2563eb'`, `strokeWidth` inherits `2` 
 </DocStep>
 </DocSteps>
 
-Multi-factor fields such as opacity merge along individual sub-dimensions (<ApiSourceLink label="mergeGraphicStyle" path="packages/kernel/core/src/resolve/style/merge.ts" startLine={20}>`mergeGraphicStyle`</ApiSourceLink>, <ApiSourceLink label="resolveGraphicOpacity" path="packages/kernel/core/src/resolve/style/merge.ts" startLine={34}>`resolveGraphicOpacity`</ApiSourceLink>), whereas `shadow` overrides as a whole field: declaring a shadow object on a node does not inherit sub-fields from a parent shadow object—write `{ preset: 'md', blur: 10 }` explicitly when tweaking a preset.
+Multi-factor fields such as opacity merge along individual sub-dimensions (<ApiSourceLink label="mergeGraphicStyle" path="packages/kernel/core/src/resolve/style/merge.ts" startLine={30}>`mergeGraphicStyle`</ApiSourceLink>, <ApiSourceLink label="resolveGraphicOpacity" path="packages/kernel/core/src/resolve/style/merge.ts" startLine={44}>`resolveGraphicOpacity`</ApiSourceLink>), whereas `shadow` overrides as a whole field: declaring a shadow object on a node does not inherit sub-fields from a parent shadow object—write `{ preset: 'md', blur: 10 }` explicitly when tweaking a preset.
 
 This echoes the ingress-only validation rule from the previous page: skipping redundant Zod re-parsing between internal stages prevents Schema defaults from materializing early and breaking inheritance.
 
@@ -85,7 +85,7 @@ resolveTheme(parentLightTheme, { mode: 'dark' }, 'scope.theme'); // new dark Can
 
 ### Numeric color compositing
 
-When `fill` or `stroke` is a number in `[0, 1]`, <ApiSourceLink label="resolveContextualColor" path="packages/kernel/core/src/resolve/style/contextual-color.ts" startLine={26}>`resolveContextualColor`</ApiSourceLink> treats it as an opacity factor over `masterColor` and statically composites an opaque CSS color against `#ffffff` (light mode) or `#000000` (dark mode). A missing or invalid master color throws `RetikzCoreErrorCode.Color`.
+When `fill` or `stroke` is a number in `[0, 1]`, <ApiSourceLink label="resolveContextualColor" path="packages/kernel/core/src/resolve/style/contextual-color.ts" startLine={22}>`resolveContextualColor`</ApiSourceLink> treats it as an opacity factor over `masterColor` and statically composites an opaque CSS color against `#ffffff` (light mode) or `#000000` (dark mode). A missing or invalid master color throws `RetikzCoreErrorCode.Color`.
 
 ```ts
 // masterColor = '#2563eb', fill = 0.12
@@ -96,7 +96,7 @@ When `fill` or `stroke` is a number in `[0, 1]`, <ApiSourceLink label="resolveCo
 
 ### Shorthand expansion
 
-Presets and partial override objects expand into canonical records during resolution. Taking shadows (<ApiSourceLink label="resolveDropShadow" path="packages/kernel/core/src/resolve/style/drawable.ts" startLine={27}>`resolveDropShadow`</ApiSourceLink> → <ApiSourceLink label="CanonicalDropShadow" path="packages/kernel/core/src/contract/scene/base.ts" startLine={14}>`CanonicalDropShadow`</ApiSourceLink>) as an example, the output drops `preset`:
+Presets and partial override objects expand into canonical records during resolution. Taking shadows (<ApiSourceLink label="resolveDropShadow" path="packages/kernel/core/src/resolve/style/drawable.ts" startLine={24}>`resolveDropShadow`</ApiSourceLink> → <ApiSourceLink label="CanonicalDropShadow" path="packages/kernel/core/src/contract/scene/base.ts" startLine={14}>`CanonicalDropShadow`</ApiSourceLink>) as an example, the output drops `preset`:
 
 ```ts
 // Preset name expansion
@@ -113,7 +113,7 @@ resolveDropShadow('none'); // → undefined
 
 ### Capability binding
 
-String capability names bind from registries into runtime `{ name, definition, params }` objects, including mapping presets like `circle` and `diamond` onto base shape definitions; unknown names fail immediately. Node shapes, boundaries, and text blocks bind through <ApiSourceLink label="resolveNodeShape" path="packages/kernel/core/src/resolve/node/shape.ts" startLine={80}>`resolveNodeShape`</ApiSourceLink>, <ApiSourceLink label="resolveNodeBoundary" path="packages/kernel/core/src/resolve/node/boundary.ts" startLine={11}>`resolveNodeBoundary`</ApiSourceLink>, and <ApiSourceLink label="resolveNodeContent" path="packages/kernel/core/src/resolve/node/content.ts" startLine={27}>`resolveNodeContent`</ApiSourceLink>.
+String capability names bind from registries into runtime `{ name, definition, params }` objects, including mapping presets like `circle` and `diamond` onto base shape definitions; unknown names fail immediately. Node shapes, boundaries, and text blocks bind through <ApiSourceLink label="resolveNodeShape" path="packages/kernel/core/src/resolve/node/shape.ts" startLine={98}>`resolveNodeShape`</ApiSourceLink>, <ApiSourceLink label="resolveNodeBoundary" path="packages/kernel/core/src/resolve/node/boundary.ts" startLine={11}>`resolveNodeBoundary`</ApiSourceLink>, and <ApiSourceLink label="resolveNodeContent" path="packages/kernel/core/src/resolve/node/content.ts" startLine={27}>`resolveNodeContent`</ApiSourceLink>.
 
 ```ts
 // Input (IRNode)
@@ -143,7 +143,7 @@ At the field and validation level, the two stages split responsibilities as foll
 | Relative `position` / path `target`  | Fill static default distances (e.g. `nodeDistance`) while keeping named references        | Read published target geometry and evaluate coordinates            |
 | Declaration validation               | Check post-merge invariants (`width < minimumWidth`, unknown shape, missing master color) | Check layout/reference failures (text overflow, missing reference) |
 
-Nodes, Scopes, and Paths all follow this same "sparse merge → value expansion → capability binding" pattern (<ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink>, <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink>, and <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={471}>`resolvePath`</ApiSourceLink>). Elements without graphic styling—[Coordinate](/kernel/packages/core/coordinate) (static position defaults only) and [Composite](/kernel/packages/core/composite) (definition binding and domain schema validation only)—skip style inheritance and theme color compositing.
+Nodes, Scopes, and Paths all follow this same "sparse merge → value expansion → capability binding" pattern (<ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink>, <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink>, and <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={470}>`resolvePath`</ApiSourceLink>). Elements without graphic styling—[Coordinate](/kernel/packages/core/coordinate) (static position defaults only) and [Composite](/kernel/packages/core/composite) (definition binding and domain schema validation only)—skip style inheritance and theme color compositing.
 
 <ComponentAlert
   type="tip"

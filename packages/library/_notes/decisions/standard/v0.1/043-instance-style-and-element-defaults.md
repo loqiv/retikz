@@ -7,7 +7,7 @@ keywords: style、defaultCell、defaultNode、defaultConnection、defaultGraph�
 
 - 状态：Accepted
 - 决策日期：2026-10-13
-- 关联：[roadmap](../../../roadmaps/standard/v0.1.md) · [集合结构](./039-chain-presentation.md) · [Tree](./042-tree-presentation.md) · [Theme 来源协议](../../../../../kernel/_notes/decisions/v0.5/037-theme-source-fragments.md)
+- 关联：[roadmap](../../../roadmaps/standard/v0.1.md) · [集合结构](./039-chain-presentation.md) · [Tree](./042-tree-presentation.md) · [Theme 来源协议](../../../../../kernel/_notes/decisions/settled/theme-colors.md)
 
 ## 背景与目标
 

@@ -9,15 +9,23 @@ import type {
   LayoutProposal,
   ScenePrimitive,
 } from '@retikz/core';
-import { ChildSchema, CompositeBaseSchema, defineComposite, LayoutChildProbeKind } from '@retikz/core';
+import {
+  ChildSchema,
+  CompositeBaseSchema,
+  defineComposite,
+  LayoutChildProbeKind,
+  resolveCoreProviderDependencies,
+} from '@retikz/core';
 import { pathClipDefinition } from '@retikz/extension';
 import { createFlexLayout, flexLayoutDefinition, gridLayoutDefinition } from '@retikz/layout';
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
+import { RetikzStandardError, RetikzStandardErrorCode } from '../../src';
 import {
   blockFieldShape,
   blockDefinitions,
+  blockProviderContribution,
   createBlock,
   createBlockContent,
   createBlockFooter,
@@ -29,6 +37,7 @@ import {
   createBlockTitle,
   createBlockDescription,
 } from '../../src/block';
+import { composeBlock } from '../../src/block/pipeline';
 import { createSurface, surfaceDefinition } from '../../src/presentation';
 import { fullScopeProps } from '../composites/presentation/scope-props';
 import { compileTestResultWithArtifacts } from '../helpers/compilation';
@@ -329,8 +338,6 @@ describe('Block 内部结构编译', () => {
     const ordinary = compile(
       createSurface({
         ...fullScopeProps,
-        namespace: 'standard',
-        type: 'surface',
         padding: 0,
         child: createFlexLayout({
           direction: 'column',
@@ -672,5 +679,40 @@ describe('Block 内部结构编译', () => {
     const autoTexts = texts(autoSized.output.scene.primitives).flatMap(item => item.lines.map(line => line.text));
     expect(autoTexts).toContain('boundaryRegistry');
     expect(autoTexts).toContain(boundaryType);
+  });
+
+  it('composeBlock 收到非 field 结构与 field 布局产物时抛出 PipelineInvariant 错误', () => {
+    expect(() =>
+      composeBlock(
+        { kind: 'single', child: {} as never },
+        {
+          allocationBounds: { x: 0, y: 0, width: 0, height: 0 },
+          placements: [],
+          outputInput: { frame: {} as never, items: [], reference: undefined },
+        },
+        {} as never,
+      ),
+    ).toThrow(
+      expect.objectContaining({
+        name: RetikzStandardError.name,
+        code: RetikzStandardErrorCode.PipelineInvariant,
+        details: expect.objectContaining({ capability: 'block-compose', structureKind: 'single' }),
+      }),
+    );
+  });
+
+  it('blockProviderContribution 可独立解析全部 Block 与下层呈现/布局/裁剪依赖', () => {
+    const resolved = resolveCoreProviderDependencies({ contributions: [blockProviderContribution] });
+    expect(resolved.composites?.map(item => `${item.namespace}.${item.type}`)).toEqual(
+      expect.arrayContaining([
+        'standard.block',
+        'standard.blockField',
+        'standard.surface',
+        'layout.flex',
+        'layout.grid',
+      ]),
+    );
+    expect(resolved.clips?.map(item => item.kind)).toContain('path');
+    expect(resolved.shapes?.map(item => item.name)).toContain('standard.blockField');
   });
 });

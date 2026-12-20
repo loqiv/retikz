@@ -26,28 +26,6 @@ export const BuiltinDataScale = {
 export type BuiltinDataScale = ValueOf<typeof BuiltinDataScale>;
 ```
 
-#### <ApiSourceLink label={"BUILTIN_SCALES"} path={"packages/viz/data/src/scale/builtins.ts"} startLine={503}>BUILTIN_SCALES</ApiSourceLink>
-
-```ts
-export const BUILTIN_SCALES: ReadonlyArray<ScaleDefinition> = [
-  linearDefinition,
-  logDefinition,
-  powDefinition,
-  sqrtDefinition,
-  symlogDefinition,
-  radialDefinition,
-  timeDefinition,
-  ordinalDefinition,
-  bandDefinition,
-  pointDefinition,
-  quantizeDefinition,
-  quantileDefinition,
-  thresholdDefinition,
-  sequentialDefinition,
-  divergingDefinition,
-];
-```
-
 #### <ApiSourceLink label={"InputScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={60}>InputScaleDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
@@ -56,13 +34,13 @@ export const BUILTIN_SCALES: ReadonlyArray<ScaleDefinition> = [
 
 <ApiTable>
 
-| Member                     | Type                                                                 | Default | Description                                                              |
-| -------------------------- | -------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------ |
-| `TParams` (Type parameter) | `extends JsonObject`                                                 | —       | JSON object type of instance parameters                                  |
-| `isFieldCompatible`        | `(fieldType: FieldMeasurementType \| undefined) => boolean`          | —       | Checks compatibility with declared field semantics                       |
-| `paramsSchema`             | `ZodType<TParams, TParams>`                                          | —       | External parsing contract for algorithm-specific parameters              |
-| `resolve`                  | `(context: ScaleResolveContext, params: TParams) => ScaleResolution` | —       | Builds an independent mapping from common inputs and instance parameters |
-| `type`                     | `string`                                                             | —       | Unique registered mapping type                                           |
+| Member                     | Type                                                                 | Default | Description                                                                                        |
+| -------------------------- | -------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
+| `TParams` (Type parameter) | `extends JsonObject`                                                 | —       | JSON object type of instance parameters                                                            |
+| `isFieldCompatible`        | `(fieldType: FieldMeasurementType \| undefined) => boolean`          | —       | Checks compatibility with declared field semantics                                                 |
+| `kind`                     | `string`                                                             | —       | Unique registered scale kind                                                                       |
+| `paramsSchema`             | `ZodType<TParams, JsonObject>`                                       | —       | External parsing contract for algorithm-specific parameters (allows omitting fields with defaults) |
+| `resolve`                  | `(context: ScaleResolveContext, params: TParams) => ScaleResolution` | —       | Builds an independent mapping from common inputs and instance parameters                           |
 
 </ApiTable>
 
@@ -72,8 +50,8 @@ export const BUILTIN_SCALES: ReadonlyArray<ScaleDefinition> = [
 
 ```ts
 export type InputScaleDefinition<TParams extends JsonObject> = {
-  type: string;
-  paramsSchema: ZodType<TParams, TParams>;
+  kind: string;
+  paramsSchema: ZodType<TParams, JsonObject>;
   isFieldCompatible: (fieldType: FieldMeasurementType | undefined) => boolean;
   resolve: (context: ScaleResolveContext, params: TParams) => ScaleResolution;
 };
@@ -91,12 +69,12 @@ export type InputScaleDefinition<TParams extends JsonObject> = {
 
 <ApiTable>
 
-| Member              | Type                                                                                   | Default | Description                                                              |
-| ------------------- | -------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------ |
-| `isFieldCompatible` | `(fieldType: FieldMeasurementType \| undefined) => boolean`                            | —       | Checks compatibility with declared field semantics                       |
-| `paramsSchema`      | `ScaleDefinition["paramsSchema"]`                                                      | —       | External parsing contract for algorithm-specific parameters              |
-| `resolve`           | `(context: ScaleResolveContext, params: Record<string, JsonValue>) => ScaleResolution` | —       | Builds an independent mapping from common inputs and instance parameters |
-| `type`              | `string`                                                                               | —       | Unique registered mapping type                                           |
+| Member              | Type                                                                                   | Default | Description                                                                                        |
+| ------------------- | -------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
+| `isFieldCompatible` | `(fieldType: FieldMeasurementType \| undefined) => boolean`                            | —       | Checks compatibility with declared field semantics                                                 |
+| `kind`              | `string`                                                                               | —       | Unique registered scale kind                                                                       |
+| `paramsSchema`      | `ScaleDefinition["paramsSchema"]`                                                      | —       | External parsing contract for algorithm-specific parameters (allows omitting fields with defaults) |
+| `resolve`           | `(context: ScaleResolveContext, params: Record<string, JsonValue>) => ScaleResolution` | —       | Builds an independent mapping from common inputs and instance parameters                           |
 
 </ApiTable>
 
@@ -112,7 +90,7 @@ export type ScaleDefinition = InputScaleDefinition<JsonObject>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineScale"} path={"packages/viz/data/src/scale/contract.ts"} startLine={78}>defineScale</ApiSourceLink>
+#### <ApiSourceLink label={"defineScale"} path={"packages/viz/data/src/scale/contract.ts"} startLine={80}>defineScale</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -120,11 +98,11 @@ export type ScaleDefinition = InputScaleDefinition<JsonObject>;
 
 <ApiTable variant="parameters">
 
-| Category        | Name         | Type / signature                | Description                             |
-| --------------- | ------------ | ------------------------------- | --------------------------------------- |
-| Type parameters | `TParams`    | `extends JsonObject`            | JSON object type of instance parameters |
-| Parameters      | `definition` | `InputScaleDefinition<TParams>` | —                                       |
-| Returns         | —            | `ScaleDefinition`               | —                                       |
+| Category        | Name         | Type / signature                | Description                                                                                                          |
+| --------------- | ------------ | ------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Type parameters | `TParams`    | `extends JsonObject`            | JSON object type of scale instance parameters                                                                        |
+| Parameters      | `definition` | `InputScaleDefinition<TParams>` | Scale type name, parameter schema, field compatibility predicate, and resolve function; not registered automatically |
+| Returns         | —            | `ScaleDefinition`               | Scale definition ready to register via `resolveScaleRegistry`                                                        |
 
 </ApiTable>
 
@@ -142,7 +120,7 @@ export declare const defineScale: <TParams extends JsonObject>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveScaleRegistry"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={8}>resolveScaleRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveScaleRegistry"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={14}>resolveScaleRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -150,10 +128,11 @@ export declare const defineScale: <TParams extends JsonObject>(
 
 <ApiTable variant="parameters">
 
-| Category   | Name           | Type / signature                       | Description |
-| ---------- | -------------- | -------------------------------------- | ----------- |
-| Parameters | `definitions?` | `ReadonlyArray<ScaleDefinition>`       | —           |
-| Returns    | —              | `ReadonlyMap<string, ScaleDefinition>` | —           |
+| Category   | Name      | Type / signature                   | Description                                                                          |
+| ---------- | --------- | ---------------------------------- | ------------------------------------------------------------------------------------ |
+| Parameters | `custom?` | `readonly Array<ScaleDefinition>`  | Custom scale definitions; omits to reuse the cached readonly built-in scale registry |
+| Returns    | —         | `ReadonlyMap<string, TDefinition>` | Readonly map from scale type to definition                                           |
+| Throws     | —         | —                                  | A custom scale type duplicates a built-in or another custom type                     |
 
 </ApiTable>
 
@@ -162,9 +141,9 @@ export declare const defineScale: <TParams extends JsonObject>(
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const resolveScaleRegistry: (
-  definitions?: ReadonlyArray<ScaleDefinition>,
-) => ReadonlyMap<string, ScaleDefinition>;
+export declare const resolveScaleRegistry: {
+  (custom?: ReadonlyArray<ScaleDefinition> | undefined): ReadonlyMap<string, ScaleDefinition>;
+};
 ```
 
 </DocTab>
@@ -173,7 +152,7 @@ export declare const resolveScaleRegistry: (
 
 ## Resolution and evaluation
 
-#### <ApiSourceLink label={"parseScaleOperation"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={59}>parseScaleOperation</ApiSourceLink>
+#### <ApiSourceLink label={"parseScaleOperation"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={74}>parseScaleOperation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -181,11 +160,12 @@ export declare const resolveScaleRegistry: (
 
 <ApiTable variant="parameters">
 
-| Category   | Name        | Type / signature                       | Description |
-| ---------- | ----------- | -------------------------------------- | ----------- |
-| Parameters | `input`     | `unknown`                              | —           |
-|            | `registry?` | `ReadonlyMap<string, ScaleDefinition>` | —           |
-| Returns    | —           | `IRDataScaleOperation`                 | —           |
+| Category   | Name        | Type / signature                       | Description                                                                                          |
+| ---------- | ----------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Parameters | `input`     | `unknown`                              | Raw input object to validate                                                                         |
+|            | `registry?` | `ReadonlyMap<string, ScaleDefinition>` | Scale definition registry; defaults to the built-in scale registry                                   |
+| Returns    | —           | `IRDataScaleOperation`                 | Scale declaration parsed by the common schema and the matched `paramsSchema`                         |
+| Throws     | —           | —                                      | Input shape is invalid, scale type is unregistered, or algorithm-specific parameter validation fails |
 
 </ApiTable>
 
@@ -204,7 +184,9 @@ export declare const parseScaleOperation: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveScale"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={81}>resolveScale</ApiSourceLink>
+#### <ApiSourceLink label={"resolveScale"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={107}>resolveScale</ApiSourceLink>
+
+Explicit `domain` / `range` on `operation` override `context`; returned mapping methods wrap third-party errors into `RetikzDataError`
 
 <DocTabs defaultValue="members">
 
@@ -212,14 +194,24 @@ export declare const parseScaleOperation: (
 
 <ApiTable variant="parameters">
 
-| Category   | Name        | Type / signature                       | Description                                                                                                   |
-| ---------- | ----------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Parameters | `operation` | `IRDataScaleOperation`                 | Mapping declaration                                                                                           |
-|            | `context?`  | `Partial<ScaleResolveContext>`         | Optional runtime inputs; omitting values means no samples, while definition callbacks always receive an array |
-|            | `registry?` | `ReadonlyMap<string, ScaleDefinition>` | Mapping definition registry; defaults to built-in definitions                                                 |
-| Returns    | —           | `ScaleResolution`                      | Independent mathematical mapping and algorithm results                                                        |
+| Category   | Name        | Type / signature                       | Description                                                                                                              |
+| ---------- | ----------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Parameters | `operation` | `IRDataScaleOperation`                 | Typed scale declaration                                                                                                  |
+|            | `context?`  | `Partial<ScaleResolveContext>`         | Optional runtime context (sample values, default range, and interpolators); omitting `values` defaults to an empty array |
+|            | `registry?` | `ReadonlyMap<string, ScaleDefinition>` | Scale definition registry; defaults to the built-in scale registry                                                       |
+| Returns    | —           | `ScaleResolution`                      | Independent scalar scale resolution object                                                                               |
+| Throws     | —           | —                                      | Scale type is unregistered or scale resolution fails                                                                     |
 
 </ApiTable>
+
+**Usage**
+
+```ts
+import { BuiltinDataScale, resolveScale } from '@retikz/data';
+
+const scale = resolveScale({ kind: BuiltinDataScale.Linear, domain: [0, 100], range: [0, 400] });
+const px = scale.map(25); // 100
+```
 
 </DocTab>
 
@@ -331,11 +323,11 @@ export type ScaleValue = number | string;
 
 <ApiTable>
 
-| Member    | Type                                               | Default | Description                                                     |
-| --------- | -------------------------------------------------- | ------- | --------------------------------------------------------------- |
-| `clamp?`  | `boolean`                                          | —       | Replacement clamping; omitted values retain the current setting |
-| `domain?` | `readonly [`<br />`number,`<br />`number`<br />`]` | —       | Replacement domain; omitted values retain the current domain    |
-| `range?`  | `readonly [`<br />`number,`<br />`number`<br />`]` | —       | Replacement range; omitted values retain the current range      |
+| Member    | Type                                                                                             | Default | Description                                                                                                                                             |
+| --------- | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clamp?`  | `boolean`                                                                                        | —       | Replacement clamping; omitted values retain the current setting                                                                                         |
+| `domain?` | `readonly [`<br />`number,`<br />`number`<br />`] \| ReadonlyArray<string \| number \| boolean>` | —       | Replaces the input domain (a two-element numeric range for continuous scales or a category array for discrete scales); omits to keep the current domain |
+| `range?`  | `readonly [`<br />`number,`<br />`number`<br />`]`                                               | —       | Replacement range; omitted values retain the current range                                                                                              |
 
 </ApiTable>
 
@@ -345,7 +337,7 @@ export type ScaleValue = number | string;
 
 ```ts
 export type ScaleRebuildOptions = {
-  domain?: readonly [number, number];
+  domain?: readonly [number, number] | ReadonlyArray<string | number | boolean>;
   range?: readonly [number, number];
   clamp?: boolean;
 };

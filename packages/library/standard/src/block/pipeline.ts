@@ -27,7 +27,7 @@ import type {
   InputLayoutItem,
 } from '@retikz/layout';
 
-import { STANDARD_NAMESPACE, StandardType } from '../_shared';
+import { RetikzStandardError, RetikzStandardErrorCode, STANDARD_NAMESPACE, StandardType } from '../_shared';
 import { layoutSingleChild } from '../_shared/child';
 import { createSurface } from '../presentation';
 import type { IRSurface } from '../presentation';
@@ -74,7 +74,7 @@ const nested = (child: Lowered, path: PropertyPath) =>
 const host = {
   node: (node: IRNode): Lowered => ({ node, slots: [] }),
   surface: ({ child, ...props }: SurfaceOptions & { child: Lowered }): Lowered => ({
-    node: createSurface({ ...props, namespace: STANDARD_NAMESPACE, type: StandardType.Surface, child: child.node }),
+    node: createSurface({ ...props, child: child.node }),
     slots: nested(child, ['child']),
   }),
   flex: ({ children, ...props }: FlexOptions & { children: Array<FlexItem<Lowered>> }): Lowered => ({
@@ -706,7 +706,13 @@ export const composeBlock = (
   context: CompositeOutputContext,
 ) => {
   if (!('frame' in outputInput)) return { children: [context.placeChild(outputInput)] };
-  if (structure.kind !== 'field') throw new Error('Expected a field structure.');
+  if (structure.kind !== 'field') {
+    throw new RetikzStandardError({
+      code: RetikzStandardErrorCode.PipelineInvariant,
+      message: 'Expected a field structure during block composition.',
+      details: { capability: 'block-compose', structureKind: structure.kind },
+    });
+  }
   const { frame, items, reference } = outputInput;
   const next = context.withScope(structure.surface);
   return buildSurfaceLayers(

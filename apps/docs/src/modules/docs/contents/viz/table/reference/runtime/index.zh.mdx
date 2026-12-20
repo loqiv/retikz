@@ -13,7 +13,7 @@ IRTable 只保存 JSON-safe 结构；datasets、Definitions、Core compile optio
 
 Detail 和绑定数据的 Custom Table 支持根 `transform` declaration 数组与 `dataExecution`。变换在 Structure 解析前完成；Manual 和无数据 Custom 不接受这些配置。`sourceIndex` 指向本次绑定结果，不等同于数据库主键或变换前行号。
 
-React Table、DetailTable 与 Vanilla 的 `embedTable` 都接收原始数据或 `preparedData`，二者互斥。纯内存同步场景可直接调用 `prepareTableDataSync(spec, datasets, lowerOptions)` 生成可复用的 `PreparedTableData`；对外接或异步计算，应用调用 `prepareTableData(spec, request, lowerOptions)` 并等待 `execute()`，再传入结果；两种入口都会保留行序和字段模型。
+React Table、DetailTable 与 Vanilla 的 `embedTable` 都接收原始数据或 `preparedData`，二者互斥。纯内存同步场景可直接调用 `resolveTableData(spec, datasets, lowerOptions)` 生成可复用的 `PreparedTableData`；对外接或异步计算，应用调用 `prepareTableData(spec, request, lowerOptions)` 并等待 `execute()`，再传入结果；两种入口都会保留行序和字段模型。
 
 SSR 使用 `renderTableAsync(spec, options)` 等待同一领域计算。默认返回 SVG；`artifacts: true` 返回同一次编译的 `{ svg, manifest }`。见[数据计算](/viz/data/transform/computation)。
 

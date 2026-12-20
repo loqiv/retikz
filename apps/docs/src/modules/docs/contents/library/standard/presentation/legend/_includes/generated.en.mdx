@@ -2,7 +2,7 @@
 
 **Component declarations**
 
-#### <ApiSourceLink label={"Legend"} path={"packages/library/standard-react/src/presentation/legend/Legend.tsx"} startLine={113}>Legend</ApiSourceLink> / <ApiSourceLink label={"LegendProps"} path={"packages/library/standard-react/src/presentation/legend/Legend.tsx"} startLine={42}>LegendProps</ApiSourceLink>
+#### <ApiSourceLink label={"Legend"} path={"packages/library/standard-react/src/presentation/legend/Legend.tsx"} startLine={98}>Legend</ApiSourceLink> / <ApiSourceLink label={"LegendProps"} path={"packages/library/standard-react/src/presentation/legend/Legend.tsx"} startLine={42}>LegendProps</ApiSourceLink>
 
 Choose one form with `kind`:
 
@@ -224,7 +224,7 @@ export type LegendTickProps = Readonly<{
 
 **Direct calls**
 
-#### <ApiSourceLink label={"InputLegend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={39}>InputLegend</ApiSourceLink>
+#### <ApiSourceLink label={"InputLegend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={38}>InputLegend</ApiSourceLink>
 
 The title, samples, item labels, and tick labels accept Vanilla children. Scene normalization converts each slot to one serializable child.
 
@@ -258,7 +258,7 @@ export type InputLegend = Omit<InputLegendConfig, 'title' | 'content'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"legendInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={63}>legendInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"legendInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={59}>legendInputEmbedAdapter</ApiSourceLink>
 
 During `normalizeScene`, the adapter normalizes the title and body slots in a batch, creates the legend composite, and collects providers, remapped runtime bindings, and authoring locations. It throws `RetikzStandardError` if `normalizeChildren` is unavailable or any slot fails to produce exactly one child.
 
@@ -268,7 +268,7 @@ export declare const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend>;
 
 **Execution and supporting contracts**
 
-#### <ApiSourceLink label={"legend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={243}>legend</ApiSourceLink>
+#### <ApiSourceLink label={"legend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={239}>legend</ApiSourceLink>
 
 The `legendInputEmbedAdapter` lowers the embed to a legend composite during scene normalization. If supplied, `input.id` also identifies the embed.
 
@@ -353,7 +353,7 @@ export type LegendArtifact = ZodInfer<typeof LegendArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LegendCompileArtifact"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={32}>LegendCompileArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"LegendCompileArtifact"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={38}>LegendCompileArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -382,13 +382,13 @@ export type LegendCompileArtifact = CompositeArtifactOf<typeof legendDefinition>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputLegendConfig"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={11}>InputLegendConfig</ApiSourceLink>
+#### <ApiSourceLink label={"InputLegendConfig"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={17}>InputLegendConfig</ApiSourceLink>
 
 ```ts
 export type InputLegendConfig = Omit<IRLegend, 'namespace' | 'type'>;
 ```
 
-#### <ApiSourceLink label={"createLegend"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={39}>createLegend</ApiSourceLink>
+#### <ApiSourceLink label={"createLegend"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={45}>createLegend</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -549,7 +549,7 @@ content.kind selects discrete items or continuous ramp input. This section cover
 
 **Extension definitions and registration**
 
-#### <ApiSourceLink label={"legendDefinition"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={14}>legendDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"legendDefinition"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={20}>legendDefinition</ApiSourceLink>
 
 ```ts
 export const legendDefinition: CompositeDefinition<
@@ -570,7 +570,7 @@ export const legendDefinition: CompositeDefinition<
 });
 ```
 
-#### <ApiSourceLink label={"legendProvider"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={46}>legendProvider</ApiSourceLink>
+#### <ApiSourceLink label={"legendProvider"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={52}>legendProvider</ApiSourceLink>
 
 ```ts
 export const legendProvider: CoreDependencyProvider = Object.freeze({
@@ -578,4 +578,12 @@ export const legendProvider: CoreDependencyProvider = Object.freeze({
   dependencies: Object.freeze([trackLayoutProvider.key]),
   makeDefinition: () => legendDefinition,
 });
+```
+
+#### <ApiSourceLink label={"legendProviderContribution"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={59}>legendProviderContribution</ApiSourceLink>
+
+Complete provider contribution for Legend, including its track layout dependency.
+
+```ts
+export declare const legendProviderContribution: CoreProviderContribution;
 ```

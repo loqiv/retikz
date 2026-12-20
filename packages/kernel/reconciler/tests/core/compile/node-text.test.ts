@@ -236,8 +236,10 @@ describe('Node 多行文本', () => {
       type: 'scene',
       children: [{ type: 'node', id: 'A', position: [0, 0], text: ['a', 'b', 'c'] }],
     };
-    const r1 = compileTestResult(single).scene.primitives.find(p => p.type === 'rect');
-    const r3 = compileTestResult(multi).scene.primitives.find(p => p.type === 'rect');
+    const r1 = flattenPrims(compileTestResult(single).scene.primitives).find(p => p.type === 'rect');
+    const r3 = flattenPrims(compileTestResult(multi).scene.primitives).find(p => p.type === 'rect');
+    expect(r1?.type).toBe('rect');
+    expect(r3?.type).toBe('rect');
     if (r1?.type === 'rect' && r3?.type === 'rect') {
       expect(r3.height).toBeGreaterThan(r1.height);
     }

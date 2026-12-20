@@ -16,19 +16,11 @@ The executor separates capability preflight from data computation across four ro
 
 <ComponentPreview files="computation-overview" type="flow" mode="simple" />
 
-## Transform chains and schedule metadata
+## Transform chain order and upfront validation
 
-When given an explicit `transform` array, the executor runs stages in declared order. Hosts that assemble chains from scattered declarations can inspect optional `schedule` metadata on each Definition:
-
-| Field          | Meaning                                                                                          |
-| -------------- | ------------------------------------------------------------------------------------------------ |
-| `phase`        | Scheduling phase (`row-shape`, `field-derive`, `row-order`, `cumulative-derive`, `field-adjust`) |
-| `bindingClass` | `field` for field-producing transforms, `order` for ordering transforms                          |
-| `fieldEffect`  | `preserve` (extend), `replace` (rebuild shape), or `reorder` (rows only)                         |
+The executor resolves and runs `transform` stages strictly in their declared array order and never reorders stages automatically. Before any computation runs, semantic resolution advances the field model across stages using each Definition's `inputFields`, `outputModel`, and `assert` hooks to catch missing fields or conflicting declarations upfront:
 
 <ComponentPreview files="computation-chain" type="flow" mode="simple" />
-
-Hosts combine `schedule`, `inputFields`, and `outputModel` to reject conflicting chains upfront; the Data executor never reorders explicit chains.
 
 ## Plugging in an external provider
 
@@ -56,13 +48,8 @@ The demo below wires a Promise-based provider for built-in `sort`. All three exe
 External implementations must reference the exact same Definition object—not merely a matching `kind` string:
 
 ```ts
-import {
-  applyDataTransforms,
-  BuiltinDataTransform,
-  resolveDataTransformRegistry,
-  SortTransformSchema,
-} from '@retikz/data';
-import type { DataTransformImplementationProvider } from '@retikz/data';
+import { applyDataTransforms, BuiltinDataTransform, resolveDataTransformRegistry } from '@retikz/data';
+import type { DataTransformImplementationProvider, IRDataSortTransform } from '@retikz/data';
 
 const sortDefinition = resolveDataTransformRegistry().get(BuiltinDataTransform.Sort);
 ```
@@ -83,7 +70,7 @@ const provider: DataTransformImplementationProvider<never> = {
       };
     }
 
-    const operation = SortTransformSchema.parse(stage.operation);
+    const operation = stage.operation as IRDataSortTransform;
     return {
       kind: 'supported',
       implementation: {

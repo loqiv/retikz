@@ -56,11 +56,14 @@ const calculateLabelBoxIntersection = ({
 const emitNodeLabelPinPrimitive = (
   layout: CompiledNodeLayout,
   label: NodeLabelLayout,
-  labelProperties: CanonicalNodeLabel,
-  properties: CanonicalNode,
-  labelCenterPosition: [number, number],
+  target: {
+    labelProperties: CanonicalNodeLabel;
+    properties: CanonicalNode;
+    labelCenterPosition: [number, number];
+  },
   { round, registerPaint }: Pick<NodeLabelEmitContext, 'round' | 'registerPaint'>,
 ): ScenePrimitive | undefined => {
+  const { labelProperties, properties, labelCenterPosition } = target;
   if (!labelProperties.pin) return undefined;
 
   const style = typeof labelProperties.pin === 'object' ? labelProperties.pin : undefined;
@@ -134,9 +137,7 @@ export const emitNodeLabelPrimitives = (
   const pinPrimitive = emitNodeLabelPinPrimitive(
     layout,
     label,
-    labelProperties,
-    properties,
-    labelCenterPosition,
+    { labelProperties, properties, labelCenterPosition },
     context,
   );
   if (pinPrimitive !== undefined) primitives.push(pinPrimitive);

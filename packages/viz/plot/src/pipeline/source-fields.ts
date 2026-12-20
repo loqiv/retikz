@@ -1,4 +1,4 @@
-import type { AnyDataTransformDefinition, DataTransformContext, IRDataTransformDeclaration } from '@retikz/data';
+import type { AnyDataTransformDefinition, DataOperatorRegistries, IRDataTransformDeclaration } from '@retikz/data';
 import { collectDataTransformFields, resolveDataTransformRegistry } from '@retikz/data';
 
 import type { AnyMarkDefinition } from '../providers';
@@ -14,16 +14,14 @@ const collectTransformPipelineFields = (
   initialDerived: ReadonlySet<string>,
   sourceFields: Set<string>,
   dataTransformRegistry: ReadonlyMap<string, AnyDataTransformDefinition>,
-  transformContext?: DataTransformContext,
+  registries?: DataOperatorRegistries,
 ): Set<string> => {
   const derived = new Set(initialDerived);
 
   for (const { operation: transform } of transforms) {
-    const { inputFields, derivedOutputs } = collectDataTransformFields(
-      transform,
-      dataTransformRegistry,
-      transformContext,
-    );
+    const { inputFields, derivedOutputs } = collectDataTransformFields(transform, dataTransformRegistry, {
+      registries,
+    });
 
     for (const input of inputFields) {
       if (!derived.has(input)) sourceFields.add(input);
@@ -40,7 +38,7 @@ export const collectSourceFields = (
   spec: IRPlot,
   dataTransformRegistry: ReadonlyMap<string, AnyDataTransformDefinition> = resolveDataTransformRegistry(),
   markRegistry: Readonly<Record<IRPlotMark['type'], AnyMarkDefinition>> = MARK_REGISTRY,
-  transformContext?: DataTransformContext,
+  registries?: DataOperatorRegistries,
 ): Set<string> => {
   const fields = new Set<string>();
   const plotDerived = collectTransformPipelineFields(
@@ -48,7 +46,7 @@ export const collectSourceFields = (
     new Set(),
     fields,
     dataTransformRegistry,
-    transformContext,
+    registries,
   );
 
   for (const mark of spec.marks) {
@@ -57,7 +55,7 @@ export const collectSourceFields = (
       plotDerived,
       fields,
       dataTransformRegistry,
-      transformContext,
+      registries,
     );
     const markFields = new Set<string>();
     collectMarkFields(mark, createFieldCollector(markFields), { registry: markRegistry });

@@ -1,8 +1,7 @@
 import type { IRChild, CompositeInputBinding } from '@retikz/core';
-import { trackLayoutProvider } from '@retikz/layout';
 import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard';
 import type { IRLegendItem, IRLegendTick, InputLegendConfig } from '@retikz/standard/presentation';
-import { createLegend, legendProvider } from '@retikz/standard/presentation';
+import { createLegend, legendProviderContribution } from '@retikz/standard/presentation';
 import { embed } from '@retikz/vanilla';
 import type { InputChild, InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
@@ -51,10 +50,7 @@ type PendingLegendSlot = Readonly<{
   createLabel: () => string;
 }>;
 
-const STATIC_LEGEND_PROVIDER_DEPENDENCIES = {
-  roots: [legendProvider.key],
-  providers: [legendProvider, trackLayoutProvider],
-};
+const STATIC_LEGEND_PROVIDER_DEPENDENCIES = legendProviderContribution;
 
 /**
  * 图例在 Vanilla 场景中的嵌入适配器
@@ -225,8 +221,8 @@ export const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend> = {
         childRoots.length === 0 && childProviders.length === 0
           ? STATIC_LEGEND_PROVIDER_DEPENDENCIES
           : {
-              roots: [legendProvider.key, ...childRoots],
-              providers: [legendProvider, trackLayoutProvider, ...childProviders],
+              roots: [...legendProviderContribution.roots, ...childRoots],
+              providers: [...legendProviderContribution.providers, ...childProviders],
             },
       ...(runtimeInputs === undefined ? {} : { runtimeInputs }),
       ...(normalized.authoringSites.length === 0 ? {} : { authoringSites: normalized.authoringSites }),

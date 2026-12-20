@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { literal, string, enum as zodEnum } from 'zod';
 
 import type { InputEmbedAdapter, InputScene } from '../../src';
-import { embed } from '../../src';
+import { embed, SceneRuntime } from '../../src';
 import type { MountOptions } from '../../src/dom';
 import { mountSceneView } from '../../src/dom';
 import { emptyFixtureLayout } from '../helpers/layout-fixture';
@@ -422,17 +422,56 @@ describe('mountSceneView 会话生命周期', () => {
     expect(view.diagnostics()).toEqual([]);
   });
 
-  it('session full 保留 Session 但显式替换发布完整快照', () => {
-    const patches: Array<unknown> = [];
-    const view = mountSceneView(document.createElement('div'), source('#ef4444'), {
-      reconciler: { mode: 'incremental', updateStrategy: 'full' },
-      rendererFactory: createMemoryRendererFactory('entity', false, undefined, patch => patches.push(patch)),
+  it('session updateStrategy 区分 auto 增量与 full 策略轨迹，replace 仍发布完整快照', () => {
+    const fullTraces: Array<string> = [];
+    const autoTraces: Array<string> = [];
+    const fullPatches: Array<unknown> = [];
+    const fullRuntime = new SceneRuntime(source('#ef4444'), {
+      reconciler: {
+        mode: 'incremental',
+        updateStrategy: 'full',
+        trace: event => fullTraces.push(`${event.phase}:${event.outcome}`),
+      },
+    });
+    const autoRuntime = new SceneRuntime(source('#ef4444'), {
+      reconciler: {
+        mode: 'incremental',
+        updateStrategy: 'auto',
+        trace: event => autoTraces.push(`${event.phase}:${event.outcome}`),
+      },
     });
 
-    view.replace(source('#22c55e'));
+    const batch = (scopeId: string) => ({
+      patched: [
+        {
+          kind: 'update' as const,
+          target: { kind: 'id' as const, scopeId, id: 'changed' },
+          input: {
+            type: 'node' as const,
+            id: 'changed',
+            position: [120, 0] as [number, number],
+            style: { fill: '#22c55e' },
+          },
+        },
+      ],
+    });
+    fullRuntime.update(batch(fullRuntime.getScopeId([], fullRuntime.current)), fullRuntime.current);
+    autoRuntime.update(batch(autoRuntime.getScopeId([], autoRuntime.current)), autoRuntime.current);
+    expect(fullTraces).toContain('update:full');
+    expect(autoTraces).toContain('update:incremental');
+    fullRuntime.dispose();
+    autoRuntime.dispose();
 
-    expect(patches).toEqual([expect.objectContaining({ kind: 'snapshot' })]);
-    expect(view.diagnostics()).toEqual([]);
+    const fullView = mountSceneView(document.createElement('div'), source('#ef4444'), {
+      reconciler: { mode: 'incremental', updateStrategy: 'full' },
+      rendererFactory: createMemoryRendererFactory('entity', false, undefined, patch => fullPatches.push(patch)),
+    });
+    fullPatches.length = 0;
+    fullView.replace(source('#22c55e'));
+
+    expect(fullPatches).toEqual([expect.objectContaining({ kind: 'snapshot' })]);
+    expect(fullView.diagnostics()).toEqual([]);
+    fullView.dispose();
   });
 
   it('session hydrate 以 contribution transaction 添加和移除 handler', () => {
@@ -549,20 +588,62 @@ describe('mountSceneView 会话生命周期', () => {
     expect(view.diagnostics()).toEqual([]);
   });
 
-  it('renderer update 失败时保留已提交的编译结果与画面', () => {
+  it('renderer update 失败时保留已提交的编译结果与非空 DOM 画面，并允许后续重试更新', () => {
+    let shouldFailUpdate = true;
+    const domRendererFactory: RendererFactory = ((input: InputRendererFactory) => {
+      if (input.backend !== 'svg') throw new Error('expected svg host');
+      let current: SceneCommit | undefined;
+      return defineRenderer({
+        backend: 'svg',
+        host: input.host,
+        capability: 'entity',
+        prepare: message => {
+          if (current !== undefined && shouldFailUpdate) throw new Error('expected dom update failure');
+          const previous = current;
+          const previousHtml = input.host.innerHTML;
+          return Object.freeze({
+            commit: () => {
+              current = message;
+              input.host.innerHTML = `<g data-revision="${message.revision}"></g>`;
+            },
+            rollback: () => {
+              current = previous;
+              input.host.innerHTML = previousHtml;
+            },
+            dispose: () => undefined,
+          });
+        },
+        read: () => {
+          if (current === undefined) throw new Error('dom renderer is not committed');
+          return Object.freeze({ revision: current.revision });
+        },
+        dispose: () => {
+          current = undefined;
+        },
+      });
+    }) as RendererFactory;
+
     const container = document.createElement('div');
     const view = mountSceneView(container, source('#ef4444'), {
       compile: {},
-      rendererFactory: createMemoryRendererFactory('entity', true),
+      rendererFactory: domRendererFactory,
     });
     const compileResult = view.compileResult;
     const committedHtml = view.root.innerHTML;
+    expect(committedHtml).toBe('<g data-revision="0"></g>');
 
     expect(() => view.replace(source('#22c55e'))).toThrow(
       /Failed to publish the compilation|RENDER_RUNTIME_RENDERER_PREPARE_FAILED/,
     );
     expect(view.compileResult).toBe(compileResult);
     expect(view.root.innerHTML).toBe(committedHtml);
+
+    // 故障恢复后，同一 view 可以成功提交后续更新并刷新 DOM 画面
+    shouldFailUpdate = false;
+    view.replace(source('#22c55e'));
+    expect(view.compileResult).not.toBe(compileResult);
+    expect(view.root.innerHTML).toBe('<g data-revision="1"></g>');
+    view.dispose();
   });
 
   it('session view 重复 dispose 时只重试失败 renderer cleanup', () => {

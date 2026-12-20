@@ -1,23 +1,25 @@
 import type { DataRecord } from '../_shared';
 import { RetikzDataError } from '../error';
+import { FieldMeasurementType } from './constants';
 import type { FieldModel, DataView } from './contract';
 import { prepareFieldReader } from './field';
 
 /** ⚡从已归一化数据行中快速判断单个字段是纯连续数值还是纯分类字符串；一旦混入多种类型或非法值立即返回 `undefined` */
 const observeFieldType = (rows: Array<DataRecord>, name: string) => {
   const read = prepareFieldReader(name);
-  let type: 'categorical' | 'continuous' | undefined;
+  let type: typeof FieldMeasurementType.Categorical | typeof FieldMeasurementType.Continuous | undefined;
   for (const row of rows) {
     const value = read(row);
+    // 规范值域不含 `null`；若原始行中出现 `null`，停止推断以保持字段未定类型，避免后续规范值域校验误拒
     if (value === undefined || Number.isNaN(value)) continue;
     switch (typeof value) {
       case 'string':
-        if (type === 'continuous') return undefined;
-        type = 'categorical';
+        if (type === FieldMeasurementType.Continuous) return undefined;
+        type = FieldMeasurementType.Categorical;
         break;
       case 'number':
-        if (type === 'categorical' || !Number.isFinite(value)) return undefined;
-        type = 'continuous';
+        if (type === FieldMeasurementType.Categorical || !Number.isFinite(value)) return undefined;
+        type = FieldMeasurementType.Continuous;
         break;
       default:
         return undefined;
@@ -42,12 +44,14 @@ export const createDataView = (
   model: model.map(field => {
     const type = field.type ?? observeFieldType(rows, field.name);
 
-    if (field.order !== undefined && type !== undefined && type !== 'categorical') {
+    if (field.order !== undefined && type !== undefined && type !== FieldMeasurementType.Categorical) {
       throw new RetikzDataError(
         `data: field "${field.name}" has order but resolves to ${type}; order only applies to categorical fields`,
       );
     }
 
-    return type === 'continuous' || type === 'temporal' ? { name: field.name, type } : { ...field, type };
+    return type === FieldMeasurementType.Continuous || type === FieldMeasurementType.Temporal
+      ? { name: field.name, type }
+      : { ...field, type };
   }),
 });

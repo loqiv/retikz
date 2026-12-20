@@ -11,7 +11,7 @@ import type {
   PathPrimitive,
   ScenePrimitive,
 } from '../../../../core/src';
-import { BuiltinCompileWarningCode, definePath, PathSchema } from '../../../../core/src';
+import { createContractViolationError, BuiltinCompileWarningCode, definePath, PathSchema } from '../../../../core/src';
 import { compileTestResult } from '../../helpers/compilation';
 
 const steps = [
@@ -66,6 +66,21 @@ describe('Path 注册表', () => {
           scene([{ type: 'path', kind: 'missing', kindOptions: {}, children: steps }] as IRScene['children']),
         ).scene,
     ).toThrow(/Unknown provider 'missing'/);
+  });
+
+  it('Schema 抛出的契约违规保留原对象', () => {
+    const failure = createContractViolationError('stop');
+    const path = definePath({
+      name: 'fatal',
+      schema: customPathSchema('fatal').superRefine(() => {
+        throw failure;
+      }),
+      layout: () => null,
+      emit: () => [],
+    });
+    expect(() => pathPrims(scene([{ type: 'path', kind: 'fatal', children: steps }]), { paths: [path] })).toThrow(
+      expect.toSatisfy(error => error === failure),
+    );
   });
 
   it('让自定义路径定义重用内置描边发射器', () => {

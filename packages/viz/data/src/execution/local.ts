@@ -1,195 +1,113 @@
+import { indexImplementations } from '../_shared';
 import { RetikzDataError } from '../error';
-import type { AnyDataReducerImplementation, IRDataReducerOperation } from '../operators/reducer';
+import type { AnyDataReducerDefinition, AnyDataReducerImplementation } from '../operators/reducer';
 import { BUILTIN_DATA_REDUCER_IMPLEMENTATIONS, resolveDataReducerRegistry } from '../operators/reducer';
-import type {
-  AnyDataRegressionImplementation,
-  DataRegressionFitOptions,
-  DataRegressionPair,
-} from '../operators/regression';
-import {
-  BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS,
-  fitRegressionOperatorAsync,
-  resolveDataRegressionRegistry,
-} from '../operators/regression';
-import type { AnyDataSelectorImplementation, IRDataSelectorOperation } from '../operators/selector';
+import type { AnyDataRegressionDefinition, AnyDataRegressionImplementation } from '../operators/regression';
+import { BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS, resolveDataRegressionRegistry } from '../operators/regression';
+import type { AnyDataSelectorDefinition, AnyDataSelectorImplementation } from '../operators/selector';
 import { BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS, resolveDataSelectorRegistry } from '../operators/selector';
-import type { AnyDataTransformImplementation, DataTransformStage, DataTransformContext } from '../transform';
-import { createAsyncBuiltinTransformImplementations, fitBestRegressionAsync, isAutoSmoothMethod } from '../transform';
+import type {
+  AnyDataTransformImplementation,
+  DataTransformContext,
+  DataTransformRegistries,
+  DataTransformStage,
+} from '../transform';
+import { BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS } from '../transform';
 import type { DataTransformExecutionOptions } from './contract';
 
-/** 按 `kind` 合并内置与自定义计算实现，拒绝重复注册 */
-const indexImplementations = <T extends { definition: { kind: string } }>(
-  builtin: ReadonlyArray<T>,
-  custom: ReadonlyArray<T>,
-): Map<string, T> => {
-  const registry = new Map<string, T>();
-
-  for (const implementation of [...builtin, ...custom]) {
-    const { kind } = implementation.definition;
-    if (registry.has(kind)) throw new RetikzDataError(`data: duplicate implementation registration: "${kind}"`);
-    registry.set(kind, implementation);
+/** 收集阶段声明中非内置的自定义算子语义定义（按引用去重） */
+const customDefinitionsOf = <TDefinition>(
+  operators: ReadonlyArray<{ definition: TDefinition }>,
+  builtinImplementations: ReadonlyArray<{ definition: TDefinition }>,
+): Array<TDefinition> => {
+  const builtins = new Set(builtinImplementations.map(implementation => implementation.definition));
+  const custom = new Set<TDefinition>();
+  for (const operator of operators) {
+    if (!builtins.has(operator.definition)) custom.add(operator.definition);
   }
-
-  return registry;
+  return [...custom];
 };
 
-/** 构建当前请求的本地实现索引，并为各阶段生成绑定子算子的准备函数 */
-export const createLocalTransformPreparation = <TSource>(
+/** 执行器构造期一次性索引完成的本地变换与同步算子实现集合 */
+export type LocalImplementationIndex = Readonly<{
+  transforms: ReadonlyMap<string, AnyDataTransformImplementation>;
+  reducers: ReadonlyMap<string, AnyDataReducerImplementation>;
+  selectors: ReadonlyMap<string, AnyDataSelectorImplementation>;
+  regressions: ReadonlyMap<string, AnyDataRegressionImplementation>;
+}>;
+
+/** 在执行器构造期一次性索引本地变换与三类同步子算子实现，重复注册立即报错 */
+export const createLocalImplementationIndex = <TSource>(
   options: DataTransformExecutionOptions<TSource>,
-  transforms: ReadonlyMap<string, AnyDataTransformImplementation>,
-): ((stage: DataTransformStage) => ((context: DataTransformContext) => AnyDataTransformImplementation) | undefined) => {
-  const reducers = indexImplementations<AnyDataReducerImplementation>(
+): LocalImplementationIndex => ({
+  transforms: indexImplementations<AnyDataTransformImplementation>(
+    BUILTIN_DATA_TRANSFORM_IMPLEMENTATIONS,
+    options.dataTransformImplementations ?? [],
+  ),
+  reducers: indexImplementations<AnyDataReducerImplementation>(
     BUILTIN_DATA_REDUCER_IMPLEMENTATIONS,
     options.dataReducerImplementations ?? [],
-  );
-  const selectors = indexImplementations<AnyDataSelectorImplementation>(
+  ),
+  selectors: indexImplementations<AnyDataSelectorImplementation>(
     BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS,
     options.dataSelectorImplementations ?? [],
-  );
-  const regressions = indexImplementations<AnyDataRegressionImplementation>(
+  ),
+  regressions: indexImplementations<AnyDataRegressionImplementation>(
     BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS,
     options.dataRegressionImplementations ?? [],
-  );
+  ),
+});
 
-  return stage => {
-    const transform = transforms.get(stage.operation.kind);
-    if (transform === undefined) return undefined;
-    if (transform.definition !== stage.definition)
-      throw new RetikzDataError(`data: "${stage.operation.kind}" references a different Definition`);
+/** 为单个本地阶段校验子算子实现完整性并预构造该阶段复用的语义/实现注册表上下文 */
+export const prepareLocalTransformStage = (
+  stage: DataTransformStage,
+  index: LocalImplementationIndex,
+): ((context: DataTransformContext) => AnyDataTransformImplementation) | undefined => {
+  const transform = index.transforms.get(stage.operation.kind);
+  if (transform === undefined) return undefined;
+  if (transform.definition !== stage.definition)
+    throw new RetikzDataError(`data: "${stage.operation.kind}" references a different Definition`);
 
-    for (const operator of stage.operators) {
-      const implementation =
-        operator.type === 'reducer'
-          ? reducers.get(operator.operation.kind)
-          : operator.type === 'selector'
-            ? selectors.get(operator.operation.kind)
-            : regressions.get(operator.operation.kind);
-      if (implementation === undefined) return undefined;
-      if (implementation.definition !== operator.definition)
-        throw new RetikzDataError(
-          `data: ${operator.type} "${operator.operation.kind}" references a different Definition`,
-        );
-    }
+  const reducerOperators: Array<{ definition: AnyDataReducerDefinition }> = [];
+  const selectorOperators: Array<{ definition: AnyDataSelectorDefinition }> = [];
+  const regressionOperators: Array<{ definition: AnyDataRegressionDefinition }> = [];
 
-    return context => {
-      const reducerOperators = stage.operators.filter(operator => operator.type === 'reducer');
-      const selectorOperators = stage.operators.filter(operator => operator.type === 'selector');
-      const regressionOperators = stage.operators.filter(operator => operator.type === 'regression');
-      const reducerDefinitions = resolveDataReducerRegistry([
-        ...new Set(
-          reducerOperators.flatMap(operator =>
-            !BUILTIN_DATA_REDUCER_IMPLEMENTATIONS.some(
-              implementation => implementation.definition === operator.definition,
-            )
-              ? [operator.definition]
-              : [],
-          ),
-        ),
-      ]);
-      const selectorDefinitions = resolveDataSelectorRegistry([
-        ...new Set(
-          selectorOperators.flatMap(operator =>
-            !BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS.some(
-              implementation => implementation.definition === operator.definition,
-            )
-              ? [operator.definition]
-              : [],
-          ),
-        ),
-      ]);
-      const regressionDefinitions = resolveDataRegressionRegistry([
-        ...new Set(
-          regressionOperators.flatMap(operator =>
-            !BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS.some(
-              implementation => implementation.definition === operator.definition,
-            )
-              ? [operator.definition]
-              : [],
-          ),
-        ),
-      ]);
-      context.dataReducerRegistry = reducerDefinitions;
-      context.dataSelectorRegistry = selectorDefinitions;
-      context.dataRegressionRegistry = regressionDefinitions;
-
-      let reducerIndex = 0;
-      let selectorIndex = 0;
-      const computation = {
-        reduce: async (
-          rows: Parameters<AnyDataReducerImplementation['reduce']>[0],
-          operation: IRDataReducerOperation,
-        ) => {
-          const operator = reducerOperators[reducerIndex++ % reducerOperators.length];
-          if (operator.operation.kind !== operation.kind)
-            throw new RetikzDataError('data: undeclared reducer operator');
-
-          const implementation = reducers.get(operation.kind);
-          if (implementation === undefined) throw new RetikzDataError('data: missing prepared reducer');
-
-          const result = await implementation.reduce(rows, operator.operation as never, context);
-          context.lineage?.recordReducerOperation({
-            operation,
-            rows,
-            inputFields: operator.definition.inputFields?.(operator.operation as never) ?? [],
-            outputFields: operator.definition.outputs(operator.operation as never).map(field => field.field),
-          });
-
-          return result;
-        },
-        select: async (
-          rows: Parameters<AnyDataSelectorImplementation['select']>[0],
-          operation: IRDataSelectorOperation,
-        ) => {
-          const operator = selectorOperators[selectorIndex++ % selectorOperators.length];
-          if (operator.operation.kind !== operation.kind)
-            throw new RetikzDataError('data: undeclared selector operator');
-
-          const implementation = selectors.get(operation.kind);
-          if (implementation === undefined) throw new RetikzDataError('data: missing prepared selector');
-
-          const result = await implementation.select(rows, operator.operation as never);
-          context.lineage?.recordSelectorOperation({
-            operation,
-            rows,
-            selectedRows: result.map(selection => selection.row),
-            inputFields: operator.definition.inputFields?.(operator.operation as never) ?? [],
-          });
-
-          return result;
-        },
-      };
-
-      const smoothMethod =
-        stage.operation.kind === 'smooth' && 'method' in stage.operation.params
-          ? stage.operation.params.method
-          : undefined;
-      const useAutoSelection =
-        typeof smoothMethod === 'object' &&
-        smoothMethod !== null &&
-        !Array.isArray(smoothMethod) &&
-        'kind' in smoothMethod &&
-        typeof smoothMethod.kind === 'string' &&
-        isAutoSmoothMethod({ kind: smoothMethod.kind });
-      const regression = {
-        fit: async (pairs: ReadonlyArray<DataRegressionPair>, fitOptions?: DataRegressionFitOptions) => {
-          if (regressionOperators.length === 0) throw new RetikzDataError('data: undeclared regression operator');
-          if (useAutoSelection) return fitBestRegressionAsync(regressionOperators, regressions, pairs, fitOptions);
-          const operator = regressionOperators[0];
-          const implementation = regressions.get(operator.operation.kind);
-          if (implementation === undefined) throw new RetikzDataError('data: missing prepared regression');
-          return fitRegressionOperatorAsync(operator, implementation, pairs, fitOptions);
-        },
-      };
-
-      const asyncTransforms = indexImplementations<AnyDataTransformImplementation>(
-        createAsyncBuiltinTransformImplementations(computation, regression),
-        options.dataTransformImplementations ?? [],
+  for (const operator of stage.operators) {
+    const implementation =
+      operator.type === 'reducer'
+        ? index.reducers.get(operator.operation.kind)
+        : operator.type === 'selector'
+          ? index.selectors.get(operator.operation.kind)
+          : index.regressions.get(operator.operation.kind);
+    if (implementation === undefined) return undefined;
+    if (implementation.definition !== operator.definition)
+      throw new RetikzDataError(
+        `data: ${operator.type} "${operator.operation.kind}" references a different Definition`,
       );
-      const implementation = asyncTransforms.get(stage.operation.kind);
-      if (implementation === undefined || implementation.definition !== stage.definition)
-        throw new RetikzDataError(`data: "${stage.operation.kind}" has no matching local implementation`);
 
-      return implementation;
+    if (operator.type === 'reducer') reducerOperators.push(operator);
+    else if (operator.type === 'selector') selectorOperators.push(operator);
+    else regressionOperators.push(operator);
+  }
+
+  const registries: DataTransformRegistries = {
+    reducers: resolveDataReducerRegistry(customDefinitionsOf(reducerOperators, BUILTIN_DATA_REDUCER_IMPLEMENTATIONS)),
+    selectors: resolveDataSelectorRegistry(
+      customDefinitionsOf(selectorOperators, BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS),
+    ),
+    regressions: resolveDataRegressionRegistry(
+      customDefinitionsOf(regressionOperators, BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS),
+    ),
+    reducerImplementations: index.reducers,
+    selectorImplementations: index.selectors,
+    regressionImplementations: index.regressions,
+  };
+
+  return context => {
+    context.registries = {
+      ...context.registries,
+      ...registries,
     };
+    return transform;
   };
 };

@@ -192,10 +192,15 @@ export const createCompositeDeclarations = (
   return {
     list,
     patch: (previous, patches) =>
-      applyOutputPatches(previous, patches, capture, throwContractError, checkOwner, (item, id) => {
-        let requests = guards.get(item);
-        if (!requests) guards.set(item, (requests = new Set()));
-        requests.add(id);
+      applyOutputPatches(previous, patches, {
+        capture,
+        fail: throwContractError,
+        checkOwner,
+        guardNested: (item, id) => {
+          let requests = guards.get(item);
+          if (!requests) guards.set(item, (requests = new Set()));
+          requests.add(id);
+        },
       }),
     assertNestedOwnership: (item, ids) => {
       for (const id of guards.get(item) ?? [])

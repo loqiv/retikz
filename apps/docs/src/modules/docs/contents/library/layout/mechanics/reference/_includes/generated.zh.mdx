@@ -76,7 +76,7 @@ export type IRLayoutContainerBox = ZodInput<typeof LayoutContainerBoxSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CanonicalLayoutContainerBox"} path={"packages/library/layout/src/\_layout/resolve.ts"} startLine={21}>CanonicalLayoutContainerBox</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalLayoutContainerBox"} path={"packages/library/layout/src/\_layout/resolve.ts"} startLine={18}>CanonicalLayoutContainerBox</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -552,7 +552,7 @@ export type LayoutSelfPointKind = ValueOf<typeof LayoutSelfPointKind>;
 
 ## 尺寸求解与几何辅助
 
-#### <ApiSourceLink label={"resolveLayoutContainerBox"} path={"packages/library/layout/src/\_layout/resolve.ts"} startLine={65}>resolveLayoutContainerBox</ApiSourceLink>
+#### <ApiSourceLink label={"resolveLayoutContainerBox"} path={"packages/library/layout/src/\_layout/resolve.ts"} startLine={56}>resolveLayoutContainerBox</ApiSourceLink>
 
 未指定轴尺寸策略时默认采用内容驱动尺寸，未指定内边距时四边默认为 `0`，未指定溢出策略时默认为可见
 
@@ -581,7 +581,7 @@ export declare const resolveLayoutContainerBox: (source: IRLayoutContainerBox) =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"calculateLayoutAxisSize"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={173}>calculateLayoutAxisSize</ApiSourceLink> / <ApiSourceLink label={"InputLayoutAxisSizeResolution"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={60}>InputLayoutAxisSizeResolution</ApiSourceLink>
+#### <ApiSourceLink label={"calculateLayoutAxisSize"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={170}>calculateLayoutAxisSize</ApiSourceLink> / <ApiSourceLink label={"InputLayoutAxisSizeResolution"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={60}>InputLayoutAxisSizeResolution</ApiSourceLink>
 
 固定策略直接采用作者指定值；填充策略要求父提案提供有限可用空间并按作者上下限钳制；内容策略则依据父提案类型选取最小贡献、自然贡献或精确值，在应用作者上下限后与父级范围约束取交集钳制
 
@@ -654,7 +654,7 @@ export type LayoutAxisSizeResolution = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"contentRectOf"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={229}>contentRectOf</ApiSourceLink>
+#### <ApiSourceLink label={"contentRectOf"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={226}>contentRectOf</ApiSourceLink>
 
 当内边距之和大于分配尺寸时，对应方向的宽高会被钳制为 `0`
 
@@ -685,7 +685,7 @@ export declare const contentRectOf: (allocation: BoundsRect, padding: BoundsInse
 
 </DocTabs>
 
-#### <ApiSourceLink label={"positionedLayoutSlotOf"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={134}>positionedLayoutSlotOf</ApiSourceLink> / <ApiSourceLink label={"InputPositionedLayoutSlot"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={31}>InputPositionedLayoutSlot</ApiSourceLink>
+#### <ApiSourceLink label={"positionedLayoutSlotOf"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={131}>positionedLayoutSlotOf</ApiSourceLink> / <ApiSourceLink label={"InputPositionedLayoutSlot"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={31}>InputPositionedLayoutSlot</ApiSourceLink>
 
 将槽位自身的参考支点（命名锚点、归一化比例或局部坐标）对齐到内容区内的目标坐标并叠加物理偏移量，输出容器局部坐标系下的槽位边界
 
@@ -737,7 +737,7 @@ export type InputPositionedLayoutSlot = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"compensatedLayoutSum"} path={"packages/library/layout/src/\_layout/distribution.ts"} startLine={39}>compensatedLayoutSum</ApiSourceLink>
+#### <ApiSourceLink label={"compensatedLayoutSum"} path={"packages/library/layout/src/\_layout/distribution.ts"} startLine={34}>compensatedLayoutSum</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -965,7 +965,7 @@ export type LayoutGroupResult<TSelection> = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intrinsicLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={132}>intrinsicLayoutProposal</ApiSourceLink>
+#### <ApiSourceLink label={"intrinsicLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={138}>intrinsicLayoutProposal</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -992,7 +992,7 @@ export declare const intrinsicLayoutProposal: (mode: LayoutIntrinsicMode) => Lay
 
 </DocTabs>
 
-#### <ApiSourceLink label={"exactLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={122}>exactLayoutProposal</ApiSourceLink>
+#### <ApiSourceLink label={"exactLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={128}>exactLayoutProposal</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

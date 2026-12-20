@@ -26,14 +26,11 @@ describe('applyFieldResolver — 类型覆盖 + parser 收集（contract）', ()
   it('应用解析器覆盖类型收集解析', () => {
     const base = new Map([['x', FieldMeasurementType.Continuous]]);
     const parse = (raw: unknown): CanonicalFieldValue => Number(raw);
-    const { fieldTypeMap, parsers, resolverHit } = applyFieldResolver(
-      base,
-      new Set(['x']),
-      undefined,
-      'd',
-      undefined,
-      field => (field === 'x' ? { type: FieldMeasurementType.Categorical, parse } : undefined),
-    );
+    const { fieldTypeMap, parsers, resolverHit } = applyFieldResolver(base, {
+      userSourceFields: new Set(['x']),
+      dataReference: 'd',
+      resolveField: field => (field === 'x' ? { type: FieldMeasurementType.Categorical, parse } : undefined),
+    });
 
     expect(fieldTypeMap.get('x')).toBe(FieldMeasurementType.Categorical);
     expect(parsers.get('x')).toBe(parse);
@@ -42,7 +39,7 @@ describe('applyFieldResolver — 类型覆盖 + parser 收集（contract）', ()
 
   it('解析器返回 undefined 时视为未命中', () => {
     const base = new Map([['x', FieldMeasurementType.Continuous]]);
-    const result = applyFieldResolver(base, new Set(['x']), undefined, 'd', undefined, undefined);
+    const result = applyFieldResolver(base, { userSourceFields: new Set(['x']), dataReference: 'd' });
 
     expect(result.resolverHit).toBe(false);
     expect(result.fieldTypeMap).toBe(base);
@@ -51,17 +48,16 @@ describe('applyFieldResolver — 类型覆盖 + parser 收集（contract）', ()
   it('应用解析器传递数据集上下文', () => {
     const base = new Map([['x', FieldMeasurementType.Temporal]]);
     let seen: unknown;
-    applyFieldResolver(
-      base,
-      new Set(['x']),
-      [{ name: 'x', type: FieldMeasurementType.Temporal }],
-      'd',
-      { x: 'when' },
-      (field, context) => {
+    applyFieldResolver(base, {
+      userSourceFields: new Set(['x']),
+      model: [{ name: 'x', type: FieldMeasurementType.Temporal }],
+      dataReference: 'd',
+      fieldMap: { x: 'when' },
+      resolveField: (field, context) => {
         if (field === 'x') seen = context;
         return undefined;
       },
-    );
+    });
 
     expect(seen).toEqual({ dataReference: 'd', physicalPath: 'when', declaredType: FieldMeasurementType.Temporal });
   });
@@ -70,20 +66,22 @@ describe('applyFieldResolver — 类型覆盖 + parser 收集（contract）', ()
     const base = new Map([['x', FieldMeasurementType.Continuous]]);
 
     expect(() =>
-      applyFieldResolver(base, new Set(['x']), undefined, 'd', undefined, () => ({ parse: raw => Number(raw) })),
+      applyFieldResolver(base, {
+        userSourceFields: new Set(['x']),
+        dataReference: 'd',
+        resolveField: () => ({ parse: raw => Number(raw) }),
+      }),
     ).toThrow(/needs a type/i);
   });
 
   it('仅解析声明类型即可', () => {
     const base = new Map([['x', FieldMeasurementType.Temporal]]);
-    const { parsers } = applyFieldResolver(
-      base,
-      new Set(['x']),
-      [{ name: 'x', type: FieldMeasurementType.Temporal }],
-      'd',
-      undefined,
-      () => ({ parse: parseSlashDate }),
-    );
+    const { parsers } = applyFieldResolver(base, {
+      userSourceFields: new Set(['x']),
+      model: [{ name: 'x', type: FieldMeasurementType.Temporal }],
+      dataReference: 'd',
+      resolveField: () => ({ parse: parseSlashDate }),
+    });
 
     expect(parsers.has('x')).toBe(true);
   });
