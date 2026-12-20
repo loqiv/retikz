@@ -71,6 +71,10 @@ Flex 的主轴伸展/收缩与 Grid / Track 的 `fraction` 份额轨道共用同
 
 所有校验失败与内部断言违例统一抛出 <ApiSourceLink label="RetikzLayoutError" path="packages/library/layout/src/errors.ts" startLine={25}>`RetikzLayoutError`</ApiSourceLink>，通过 <ApiSourceLink label="RetikzLayoutErrorCode" path="packages/library/layout/src/errors.ts" startLine={5}>`RetikzLayoutErrorCode`</ApiSourceLink> 区分作者声明错误（`LAYOUT_AUTHORING_INVALID`）、几何错误（`LAYOUT_GEOMETRY_INVALID`）、放置冲突（`LAYOUT_PLACEMENT_INVALID`）以及管线/求解器内部不变量错误（`LAYOUT_PIPELINE_INVARIANT` / `LAYOUT_SOLVER_INVARIANT`）。
 
+## 增量重算边界
+
+当前四个布局容器定义均未实现 Core 复合组件的局部增量补丁钩子（`canPatch`）。在 Reconciler 增量更新会话中，当容器自身属性或子项集合变化时，容器会走完整的三阶段重算路径；对未变化的子树则仍由 Kernel 的测量缓存与协调器按身份复用。
+
 ## 延伸阅读
 
 <LinkedSections

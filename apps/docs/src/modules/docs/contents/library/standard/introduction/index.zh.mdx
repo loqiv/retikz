@@ -51,6 +51,8 @@ React 入口在 `@retikz/standard-react`，Vanilla 入口在 `@retikz/standard-v
 - **React + JSX / Vanilla API**：组件与工厂自动收集所需 `Definition` 与依赖，开箱即用。
 - **React + IR / Vanilla + IR**：适合持久化、传输或工具链生成，编译时显式传入对应 `Definition` 或 `Provider`。
 
+> **增量更新说明**：当前 Standard 复合组件定义均未实现局部增量补丁钩子（`canPatch`）。在 Reconciler 增量更新期间，组件自身属性变更会触发该复合组件完整重算并下沉为新的 Core 图元，未变更的同级与嵌套子图仍按身份由 Kernel 复用。
+
 <ComponentAlert
   type="tip"
   title="独立阅读与按需查阅"

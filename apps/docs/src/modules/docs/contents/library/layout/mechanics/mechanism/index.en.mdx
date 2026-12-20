@@ -71,6 +71,10 @@ Once slots are finalized, the shared layer finishes the transaction in four step
 
 All validation failures and internal invariant checks throw <ApiSourceLink label="RetikzLayoutError" path="packages/library/layout/src/errors.ts" startLine={25}>`RetikzLayoutError`</ApiSourceLink>, categorized via <ApiSourceLink label="RetikzLayoutErrorCode" path="packages/library/layout/src/errors.ts" startLine={5}>`RetikzLayoutErrorCode`</ApiSourceLink> into authoring errors (`LAYOUT_AUTHORING_INVALID`), geometry errors (`LAYOUT_GEOMETRY_INVALID`), placement conflicts (`LAYOUT_PLACEMENT_INVALID`), and internal pipeline or solver invariants (`LAYOUT_PIPELINE_INVARIANT` / `LAYOUT_SOLVER_INVARIANT`).
 
+## Incremental recomputation boundary
+
+None of the four layout composite definitions currently implement Core's partial patch hook (`canPatch`). During incremental Reconciler updates, changing a container's own options or child list triggers full three-stage layout recomputation for that container, while unchanged subtrees continue to benefit from Kernel's keyed reconciliation and measurement caching.
+
 ## Further reading
 
 <LinkedSections
