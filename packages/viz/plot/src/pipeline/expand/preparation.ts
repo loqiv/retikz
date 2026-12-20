@@ -33,12 +33,12 @@ export const plotMarkTransformsOf = (mark: IRPlotMark): Array<IRDataTransformDec
 
 /**
  * 为 Plot 的根、图元与分面作用域异步准备数据变换计划，并绑定一次性的执行入口
+ * @description 缺少数据绑定、绑定选项冲突或执行器不支持计划时，等待准备结果会收到相应错误。执行阶段的错误由 `execute()` 返回的 Promise 报告
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源；默认 `never` 表示不接入原生源
  * @param spec Plot 根 IR 节点
  * @param request 数据绑定、执行器、血缘与取消信号等准备参数
  * @param options Plot 编译选项
- * @returns 可执行一次的 `PlotDataPreparation` 句柄
- * @throws {RetikzPlotError} 缺少目标数据绑定、绑定选项冲突、执行器不支持变换计划或准备阶段失败时抛出
+ * @returns 准备完成后兑现为单次执行句柄的 Promise。准备失败时 Promise 拒绝，尚未开始执行图元计算
  */
 export const preparePlotData = async <TSource = never>(
   spec: IRPlot,

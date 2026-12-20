@@ -1,5 +1,9 @@
 /** 比例尺与坐标系公开契约的英文说明 */
 const translations: Partial<Record<string, string>> = {
+  '坐标系注册键，默认取操作的 `type`': 'Coordinate registry key, defaulting to the operation’s `type`',
+  '从定义的 `type` 推断的注册键，约束坐标操作的判别值':
+    'Registry key inferred from the definition’s `type`, constraining the operation discriminator',
+  '位置调整注册键，默认取操作的 `kind`': 'Position adjustment registry key, defaulting to the operation’s `kind`',
   'PlotScale 组件的 React 作者属性': 'React authoring props for the PlotScale component',
   '绑定的定位维度；极坐标下 `x` 为角向，`y` 为径向':
     'Bound position dimension; in polar coordinates `x` is angular and `y` is radial',
@@ -15,8 +19,8 @@ const translations: Partial<Record<string, string>> = {
   对称对数位置比例尺: 'Symmetric logarithmic position scale',
   '除 `log` 与 `symlog` 外的连续位置比例尺': 'Continuous position scale other than `log` and `symlog`',
   首尾留白在范围两端的分配比例: 'Distribution ratio of outer padding between the two range ends',
-  '显式分类定义域；省略时按数据出现顺序推断':
-    'Explicit categorical domain; inferred in data encounter order when omitted',
+  '显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重':
+    'An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance.',
   相邻带宽间距占步长的比例: 'Gap between adjacent bands as a fraction of the step',
   '首尾外侧留白占步长的比例；省略时等于 `paddingInner`':
     'Outer padding as a fraction of the step; defaults to `paddingInner` when omitted',
@@ -189,8 +193,8 @@ const translations: Partial<Record<string, string>> = {
   '位置角色顺序，决定从编码提取并传入 `projectRoles` 的参数顺序':
     'Order of position roles determining how values are extracted from encodings and passed to `projectRoles`',
   '各角色的位置比例尺（可选），供引导组件绘制坐标轴': 'Optional position scales by role used by guides to draw axes',
-  '沿该角色刻度并将其他角色锚定在定义域起点进行采样；省略表示该坐标系不绘制坐标轴':
-    'Samples along each role’s ticks with other roles anchored at their domain start; omission disables axis drawing',
+  '自定义轴沿当前角色的刻度采样，其他角色固定在各自的首个刻度，缺少对应比例尺时取零。省略此表时不绘制自定义轴':
+    'A custom axis samples its own ticks. Other roles use their first tick or zero if no scale exists. Omitting this table disables custom axes.',
   '映射后角色参数递增时的屏幕切向量，与 `mapRoles`、`projectMappedRoles` 同源':
     'Screen tangent vector as a mapped role parameter increases; shares the split projection model with `mapRoles` and `projectMappedRoles`',
   '返回有限非零向量，奇点或尖点返回 `null`；显式节点定向要求提供此能力':

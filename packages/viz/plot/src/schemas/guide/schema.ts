@@ -659,14 +659,14 @@ export const AxisGuideSchema = object({
   crossing: AxisCrossingSchema.optional().describe('Tick and label policy at an axis crossing value'),
   tickLabels: union([literal(false), AxisTickLabelsSchema])
     .optional()
-    .describe('Axis tick labels; false hides labels, object styles and formats labels, omit = defaults'),
+    .describe('Axis tick labels; false hides labels, an object styles and formats labels, omission inherits the theme'),
   title: union([NonBlankStringSchema, AxisTitleSchema])
     .optional()
     .describe('Axis title text or styled text block rendered near this axis; omit for no title'),
   grid: union([boolean(), AxisGridComponentSchema])
     .optional()
     .describe(
-      'Whether to draw grid lines at this axis tick positions and where to project them; omit = false. Grid may override its tick source without changing axis ticks',
+      'Whether to draw grid lines at this axis tick positions and where to project them; omission inherits theme and axis rules. Grid may override its tick source without changing axis ticks',
     ),
 }).describe(
   'Axis guide: a coordinate axis (ticks + tick labels, with optional aligned grid lines), derived from the bound dimension scale',

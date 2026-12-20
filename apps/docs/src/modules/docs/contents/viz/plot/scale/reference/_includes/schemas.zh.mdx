@@ -138,7 +138,7 @@
     domainPadding: '分类间距之外的输出范围留白',
     type: '带状比例尺判别值。',
     name: '被坐标角色引用的比例尺名。',
-    domain: '有序分类列表；省略时按数据出现顺序推断。',
+    domain: '显式分类列表优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重。',
     paddingInner: '相邻带区之间占 step 的间隔比例。',
     paddingOuter: '首尾外侧占 step 的间隔比例。',
     align: '外侧空间的分布方式，默认居中。',
@@ -154,7 +154,7 @@
     domainPadding: '分类间距之外的输出范围留白',
     type: '点比例尺判别值。',
     name: '被坐标角色引用的比例尺名。',
-    domain: '有序分类列表；省略时按数据出现顺序推断。',
+    domain: '显式分类列表优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重。',
     padding: '首尾外侧占 step 的间隔比例。',
     align: '外侧空间的分布方式，默认居中。',
   }}
@@ -173,7 +173,7 @@
     'rangeIndex.offset': '索引偏移，非负整数，默认 0',
     type: '序数比例尺判别值。',
     name: '被非位置通道引用的比例尺名。',
-    domain: '有序分类列表。',
+    domain: '显式分类列表优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重。',
     range: '循环分配给 domain 的输出值；省略时使用默认分类色板。',
   }}
 />
@@ -266,7 +266,7 @@
 
 ## DomainPaddingSchema
 
-连续位置比例尺共用 `domainPadding` 和 `singleValueSpan`。`domainPadding` 的裸数字与省略 kind 的对象使用 range 单位；`kind: 'ratio'` 才使用原始 domain 跨度比例。两种 domain 来源默认都不扩展。
+连续位置比例尺共用 `domainPadding` 和 `singleValueSpan`。`domainPadding` 的裸数字与省略 kind 的对象使用 range 单位；`kind: 'ratio'` 才使用原始 domain 跨度比例。省略留白时，点图元默认按最大半径留出空间。设置 `domainPadding: 0` 关闭两端留白，或用 `properties.autoPadding: false` 排除单个点图层。
 
 `kind: 'mark'` 引用具名图元按外缘求解自动端，可选 `lower` / `upper` 固定一端。内置支持 linear/time 与无 placement 的 Cartesian2D；能力和失败边界见 [按图元外缘留白](/viz/plot/scale/position#按图元外缘留白)。
 

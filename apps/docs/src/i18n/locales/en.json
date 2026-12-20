@@ -356,6 +356,7 @@
     "dataRuntimeLineage": "Provenance & lineage",
     "plotGrammar": "Grammar of graphics",
     "drawingGrammar": "Plot",
+    "plotRuntime": "Data and runtime",
     "plotNavigationDescription": "Compose data graphics with the drawing grammar",
     "grammarChannel": "Channels",
     "grammarChannelBinding": "Channel Binding",

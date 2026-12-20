@@ -665,6 +665,12 @@ export const vizSection: Array<Section> = [
         },
       },
       {
+        id: 'runtime',
+        label: 'viz.plotRuntime',
+        sidebarGroup: 'viz.plotGrammar',
+        difficulty: DocDifficulty.Beginner,
+      },
+      {
         id: 'channel',
         label: 'viz.grammarChannel',
         sidebarGroup: 'viz.plotGrammar',

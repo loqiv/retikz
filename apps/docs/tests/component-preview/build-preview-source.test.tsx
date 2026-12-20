@@ -263,6 +263,17 @@ describe('buildPreviewSource', () => {
     expect(mountedMarkup(result.source?.vanilla?.render?.('svg'))).toContain('<svg');
   });
 
+  it.each([undefined, 'academic', 'vibrant', 'clean'] as const)('Plot 预览使用主题 %s 和宿主布局尺寸', name => {
+    const preview = buildPreviewIR(PlotDemo);
+    const result = buildVanillaPreview(
+      { ...preview, width: 137, height: 89 },
+      { theme: { mode: 'light', ...(name ? { name } : {}) } },
+    );
+    expect(result.svg).toContain('width="137"');
+    expect(result.svg).toContain('height="89"');
+    expect(result.code).toMatch(/layout:\s*\{\s*width: 137,\s*height: 89/);
+  });
+
   it('为 Plot composite 自动生成 renderPlot、dataset 与真实 Vanilla SVG', () => {
     const result = buildPreviewSource(createInput({ Component: PlotDemo }));
 

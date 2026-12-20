@@ -356,6 +356,7 @@
     "dataRuntimeLineage": "溯源与血缘",
     "plotGrammar": "图形语法",
     "drawingGrammar": "Plot · 语法",
+    "plotRuntime": "数据与运行时",
     "plotNavigationDescription": "使用图形语法组合数据图形",
     "grammarChannel": "channel · 通道",
     "grammarChannelBinding": "通道绑定",

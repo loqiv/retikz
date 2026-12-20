@@ -8,7 +8,7 @@ description: 用 CoordinateDefinition 声明位置 role、比例尺和投影 fra
 ## 适用边界
 
 - 需要新的位置 role、投影函数、曲线轴或特殊空间时，定义自定义 coordinate。
-- React `<PointMark>` 当前直接暴露 `x` / `y` / `z`；任意 `u` / `v` role 通过完整 `spec` 或 Vanilla 的 `encoding` 表达。
+- React、Vanilla 和 JSON 都在 `encodings.position` 中按顺序使用 `x`、`y`、`z`。数据字段可以使用 `u`、`v` 等名称。
 - 只改变值域映射而不改变空间投影时，使用[自定义比例尺](/viz/plot/channel/custom-channel)。
 - 坐标 definition 负责 frame 与 guides，不应直接生成业务图元或包含 renderer 专属对象。
 
@@ -61,22 +61,18 @@ scaleBinding: {
 通过 `<Plot definitions={{ coordinates: [bridgeCoordinate] }}>` 注入 definition，并在 coordinate operation 中引用它：
 
 ```tsx
-<Plot coordinate={{ type: 'bridge', archHeight: 60 }} definitions={{ coordinates: [bridgeCoordinate] }}>
-  <PointMark encodings={{ position: { x: 'x', y: 'y' } }} />
+<Plot rows={grid} coordinate={{ type: 'bridge', archHeight: 60 }} definitions={{ coordinates: [bridgeCoordinate] }}>
+  <PointMark encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } } }} />
 </Plot>
 ```
 
-任意位置 role 不受 React mark props 的名称集合约束，但需要写完整 spec：
+如果数据列名为 `u` 和 `v`，仍由 `x` 和 `y` 指定位置角色。下列绑定可用于上面的桥形坐标系。
 
 ```ts
-const spec = {
-  // ...
-  coordinate: { type: 'uv' },
-  marks: [{ type: 'point', kind: 'data', encodings: { position: { u: 'u', v: 'v' } } }],
-};
+const position = { x: { field: 'u' }, y: { field: 'v' } };
 ```
 
-此时仍要把 `roles: ['u', 'v']` 的 definition 作为 `<Plot coordinates>` 或 `renderPlot` options 注入。投影函数留在宿主，IR 只保存 type、配置和绑定。
+在 `renderPlot` 的第三个参数中传入 `definitions: { coordinates: [bridgeCoordinate] }`。投影函数留在宿主，IR 只保存坐标类型、配置和字段绑定。
 
 ## 执行机制
 

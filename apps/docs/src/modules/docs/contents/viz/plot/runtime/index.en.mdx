@@ -1,0 +1,94 @@
+---
+title: Data and runtime
+description: Validate a Plot spec, bind rows, run transforms asynchronously, embed a plot in React and locate data points.
+---
+
+After the line chart in [Getting started](/viz/plot/get-start), try two points. Save the chart as JSON, draw it with different rows and retrieve the first point’s position. The snippets share `spec` and `rows`.
+
+## Validate the spec and bind rows
+
+Validate external JSON once with `PlotSchema.parse`. `data.reference` names a dataset. Keep its rows in your application. Choose exactly one of `coordinate` for a single coordinate system or `composition` for views that marks can select with `coordinateView`.
+
+```ts
+import { PlotSchema, createPlotLocator, preparePlotData } from '@retikz/plot';
+import { renderPlot, renderPlotAsync } from '@retikz/plot-vanilla';
+
+const rows = [
+  { day: 1, sales: 12 },
+  { day: 2, sales: 18 },
+];
+const spec = PlotSchema.parse({
+  namespace: 'plot',
+  type: 'plot',
+  data: { reference: 'orders' },
+  coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+  scales: [
+    { name: 'x', type: 'linear' },
+    { name: 'y', type: 'linear' },
+  ],
+  marks: [{ type: 'point', encodings: { position: { x: { field: 'day' }, y: { field: 'sales' } } } }],
+  defaultPlot: { palette: { series: ['#0f766e'] } },
+});
+const svg = renderPlot(spec, { orders: rows });
+```
+
+Both points use the green in `defaultPlot.palette.series`. Change this palette to style just this plot. Explicit paints and field bindings take precedence. Supply custom interpolators through `colorSchemes` for each render.
+
+## Render asynchronously or reuse prepared data
+
+For asynchronous transforms, bind inputs by the same dataset name. Choose `renderPlotAsync` for SVG or `preparePlotData` to pass the result to React. The next two snippets show independent alternatives.
+
+```ts
+const asyncSvg = await renderPlotAsync(spec, { orders: { kind: 'rows', rows } });
+```
+
+```ts
+const plan = await preparePlotData(spec, { dataBindings: { orders: { kind: 'rows', rows } } });
+const preparedData = await plan.execute();
+```
+
+The root `transform` runs first. Each layer’s `transforms` operate on that layer only. External execution needs a matching `dataTransformExecutor`. Each `await` reports failures from its own stage. The first call consumes the handle, so prepare a new one after a failure or cancellation.
+
+## Embed a plot in React
+
+With `spec`, pass either `datasets={{ orders: rows }}` or `preparedData` for the same spec. The `rows` and children syntax does not accept `preparedData`.
+
+```tsx
+import { Layout } from '@retikz/react';
+import { Plot } from '@retikz/plot-react';
+
+const panel = (
+  <Layout className="sales">
+    <Plot spec={spec} preparedData={preparedData} />
+  </Layout>
+);
+```
+
+Put `className`, `style` and `renderer` on `Layout`. Pass theme definitions through `Layout`’s `compile.themeDefinitions`. Remove these four props and `lineage`, `hostLineageMetadata` and `onLineage` from the embedded `Plot`. Even an explicit `undefined` fails. A standalone plot delivers new lineage events before calling `onLineage` after a successful client commit. Changing only the observer delivers the lineage to the new observer without replaying events to `data.sink`. Server rendering sends no notifications.
+
+If `lineage.data.sink` throws, delivery stops for that batch. The remaining events are never retried. React keeps the committed chart, skips that `onLineage` call and logs a warning in development. In Vanilla, `renderPlot` throws a `RetikzDataError` and `renderPlotAsync` rejects with one. An existing `RetikzDataError` passes through unchanged. Other errors are available as `cause`.
+
+## Locate a point
+
+Use the same data, layout and theme as the drawing. `environment: {}` selects the default compiler environment. The first point’s screen coordinates can position a tooltip.
+
+```ts
+const locator = createPlotLocator(spec, { orders: rows }, { environment: {} });
+const position = locator.datum(0, { markIndex: 0 })?.position;
+```
+
+Indices refer to transformed rows. Omit the mark index to search the first layer, or supply a facet, track or view filter to search across marks. `datum` returns `null` for multiple matches. `series` averages matching anchors in one context and returns `null` across panels.
+
+## Root spec reference
+
+#### <ApiSourceLink label={"PlotSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={506}>PlotSchema</ApiSourceLink>
+
+<ZodSchema name="PlotSchema" />
+
+#### <ApiSourceLink label={"PlotDataExecutionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={229}>PlotDataExecutionSchema</ApiSourceLink>
+
+<ZodSchema name="PlotDataExecutionSchema" />
+
+#### <ApiSourceLink label={"PlotScopedDataExecutionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={223}>PlotScopedDataExecutionSchema</ApiSourceLink>
+
+<ZodSchema name="PlotScopedDataExecutionSchema" />

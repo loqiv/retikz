@@ -86,7 +86,7 @@ export const DomainPaddingSchema = union([
 
 const continuousPositionDomainShape = {
   domainPadding: DomainPaddingSchema.optional().describe(
-    'Padding added to the resolved domain. Numbers use range output units; kind ratio uses source domain span fractions. The mark branch computes automatic ends from named mark extents. Omitted padding defaults to 0',
+    'Numbers use range output units, ratio uses source domain span fractions, and mark uses named mark extents. When omitted, point layers can reserve their maximum radius. Set 0 to disable padding at both ends',
   ),
   singleValueSpan: PositiveNumberSchema.optional().describe(
     'Fallback domain span used when the resolved domain collapses to a single value',
@@ -119,7 +119,9 @@ export const BandScaleSchema = object({
   name: NonBlankStringSchema.describe('Scale name; referenced by coordinate.x / coordinate.y'),
   domain: array(CategoryValueSchema)
     .optional()
-    .describe('Ordered category list; omit to infer the distinct field values in data-encounter order at lowering'),
+    .describe(
+      'Explicit category order takes precedence. Otherwise use the bound field order when supported, then distinct values in first-seen order',
+    ),
   paddingInner: NormalizedFractionSchema.optional().describe(
     'Gap between adjacent bands as a fraction of step, 0..1; default 0.1',
   ),
@@ -142,7 +144,9 @@ export const PointScaleSchema = object({
   name: NonBlankStringSchema.describe('Scale name; referenced by coordinate.x / coordinate.y'),
   domain: array(CategoryValueSchema)
     .optional()
-    .describe('Ordered category list; omit to infer the distinct field values in data-encounter order at lowering'),
+    .describe(
+      'Explicit category order takes precedence. Otherwise use the bound field order when supported, then distinct values in first-seen order',
+    ),
   padding: NormalizedFractionSchema.optional().describe('Outer padding as a fraction of step, 0..1; default 0.5'),
   align: NormalizedFractionSchema.optional().describe('How padding is distributed, 0..1; default 0.5 (centered)'),
 }).describe('Point scale: degenerate band (zero width) placing categories on evenly spaced positions');
@@ -161,7 +165,9 @@ export const OrdinalScaleSchema = object({
     .describe('Map category index i to range[(i * step + offset) % range.length], including the theme palette'),
   domain: array(CategoryValueSchema)
     .optional()
-    .describe('Ordered category list; omit to infer the distinct field values in data-encounter order at lowering'),
+    .describe(
+      'Explicit category order takes precedence. Otherwise use the bound field order when supported, then distinct values in first-seen order',
+    ),
   range: union([array(number()), array(string())])
     .optional()
     .describe(

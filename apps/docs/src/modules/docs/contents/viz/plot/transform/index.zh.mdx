@@ -174,14 +174,14 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 ## 数据作用域
 
-变换有两种添加位置：**根级**加在 Plot 上，供所有图元共享处理后的数据；**局部**加在某个图元的 `transform` 上，只处理这个图元的数据。例如，要统一归一化所有图元的数据，就使用根级变换；只想让一层点抖动，就使用局部变换。
+变换有两种添加位置：**根级**加在 Plot 上，供所有图元共享处理后的数据；**局部**加在某个图元的 `transforms` 上，只处理这个图元的数据。例如，要统一归一化所有图元的数据，就使用根级变换；只想让一层点抖动，就使用局部变换。
 
 下面沿用接入示例的 `rows`，对 `month` 添加抖动，比较两种添加方式。
 
 <DocTabs defaultValue="react">
 <DocTab value="react" label="React">
 
-根级将 `<PlotTransform>` 放在 `<Plot>` 的直接子级，与图元并列；局部将声明数组传给目标图元的 `transform`。
+根级将 `<PlotTransform>` 放在 `<Plot>` 的直接子级，与图元并列；局部将声明数组传给目标图元的 `transforms`。
 
 ```text
 Plot
@@ -233,7 +233,7 @@ const localExample = (
 </DocTab>
 <DocTab value="vanilla" label="Vanilla / IR">
 
-`plot(...)` 与直接声明 IR 使用相同的配置位置：根级写在 Plot 的 `transform`，局部写在目标图元的 `transform`。下面是配置片段，展示声明应放在哪里；数据、比例尺、坐标系和渲染入口按前面的接入方式设置。
+`plot(...)` 与直接声明 IR 使用相同的配置位置：根级写在 Plot 的 `transform`，局部写在目标图元的 `transforms`。下面是配置片段，展示声明应放在哪里；数据、比例尺、坐标系和渲染入口按前面的接入方式设置。
 
 ```ts
 import type { IRDataJitterTransform } from '@retikz/data';
@@ -248,16 +248,16 @@ const transform = [{ operation }];
 const rootConfig = {
   transform,
   marks: [
-    { type: 'point', kind: 'data', encodings: { position: { x: 'month', y: 'value' } } },
-    { type: 'point', kind: 'data', encodings: { position: { x: 'month', y: 'value' } } },
+    { type: 'point', encodings: { position: { x: { field: 'month' }, y: { field: 'value' } } } },
+    { type: 'point', encodings: { position: { x: { field: 'month' }, y: { field: 'value' } } } },
   ],
 };
 
-// 局部：只在第二个图元上添加 transform
+// 只变换第二个图元的数据
 const localConfig = {
   marks: [
-    { type: 'point', kind: 'data', encodings: { position: { x: 'month', y: 'value' } } },
-    { type: 'point', transform, kind: 'data', encodings: { position: { x: 'month', y: 'value' } } },
+    { type: 'point', encodings: { position: { x: { field: 'month' }, y: { field: 'value' } } } },
+    { type: 'point', transforms: transform, encodings: { position: { x: { field: 'month' }, y: { field: 'value' } } } },
   ],
 };
 ```
@@ -272,7 +272,7 @@ const localConfig = {
 | `<PlotTransform operation={...} />` | React 根级声明，按顺序收集。                |
 | `Plot.dataTransforms`               | React 根级声明数组，在 JSX 子声明之前执行。 |
 | `IRPlot.transform`                  | IR / Vanilla 的根级声明数组。               |
-| 图元 `transform`                    | 仅对当前图元执行的声明数组。                |
+| 图元 `transforms`                   | 仅对当前图元执行的声明数组。                |
 
 示例固定两层点：灰色圆点为图层 A，蓝色菱形为图层 B。切换扰动作用域，观察只移动蓝点还是两层一起移动。
 

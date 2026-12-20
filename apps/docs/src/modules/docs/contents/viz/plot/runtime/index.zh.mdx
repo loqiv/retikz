@@ -1,0 +1,132 @@
+---
+title: 数据与运行时
+description: 校验 Plot 根配置，给同一张图绑定行数据、异步执行变换、嵌入 React 布局并查询数据点位置。
+---
+
+[快速开始](/viz/plot/get-start)画出了折线。下面用两个点说明如何把图表配置保存在 JSON 中，换一批数据重新绘制，再取出第一个点的位置。各段代码沿用同一份 `spec` 和 `rows`。
+
+## 校验配置并绑定数据
+
+从外部读取的 JSON 用 `PlotSchema.parse` 校验一次。`data.reference` 指定数据集名称，行数据留在应用中。`coordinate` 与 `composition` 必须二选一，前者定义单个坐标系，后者让图元通过 `coordinateView` 选择视图。
+
+```ts
+import { PlotSchema, createPlotLocator, preparePlotData } from '@retikz/plot';
+import { renderPlot, renderPlotAsync } from '@retikz/plot-vanilla';
+
+const rows = [
+  { day: 1, sales: 12 },
+  { day: 2, sales: 18 },
+];
+const spec = PlotSchema.parse({
+  namespace: 'plot',
+  type: 'plot',
+  data: { reference: 'orders' },
+  coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+  scales: [
+    { name: 'x', type: 'linear' },
+    { name: 'y', type: 'linear' },
+  ],
+  marks: [{ type: 'point', encodings: { position: { x: { field: 'day' }, y: { field: 'sales' } } } }],
+  defaultPlot: { palette: { series: ['#0f766e'] } },
+});
+const svg = renderPlot(spec, { orders: rows });
+```
+
+两个点沿用 `defaultPlot.palette.series` 的绿色。只想改这张图的默认色，可以替换色板，显式颜色和字段编码仍优先。自定义配色插值器通过本次渲染的 `colorSchemes` 选项传入。
+
+## 异步渲染或复用准备结果
+
+需要异步执行变换时，按相同的数据集名提供绑定。只需要 SVG 时调用 `renderPlotAsync`。要把结果交给 React 时，改走 `preparePlotData`。以下是两条独立路径，应用选一条即可。
+
+```ts
+const asyncSvg = await renderPlotAsync(spec, { orders: { kind: 'rows', rows } });
+```
+
+```ts
+const plan = await preparePlotData(spec, { dataBindings: { orders: { kind: 'rows', rows } } });
+const preparedData = await plan.execute();
+```
+
+根级 `transform` 先执行，各层 `transforms` 只处理各自的输入。外部执行需要匹配的 `dataTransformExecutor`。准备失败和执行失败分别在两个 `await` 处报告。首次调用即消耗句柄，取消或失败后要重新准备。
+
+## 嵌入 React 布局
+
+`spec` 模式下，传 `datasets={{ orders: rows }}` 或同一配置的 `preparedData`，不能同时传。用 `rows` 和子组件声明图表时不接收 `preparedData`。
+
+```tsx
+import { Layout } from '@retikz/react';
+import { Plot } from '@retikz/plot-react';
+
+const panel = (
+  <Layout className="sales">
+    <Plot spec={spec} preparedData={preparedData} />
+  </Layout>
+);
+```
+
+嵌入时，`className`、`style`、`renderer` 写在外层 `Layout`，主题定义写在 `Layout` 的 `compile.themeDefinitions`。从 `Plot` 移除这四项及 `lineage`、`hostLineageMetadata`、`onLineage`，即使传 `undefined` 也会报错。独立图表在客户端成功提交后先交付新采集的血缘事件，再通知 `onLineage`。只更换观察者时，新观察者能读取血缘，`data.sink` 不会再次收到同一批事件。服务端渲染不通知。
+
+如果 `lineage.data.sink` 抛错，当前批次停止投递，剩余事件不会重试。React 保留已提交的图表，跳过本次 `onLineage`，开发环境会输出警告。Vanilla 的 `renderPlot` 会抛出 `RetikzDataError`，`renderPlotAsync` 返回的 Promise 会以该错误拒绝。已有的 `RetikzDataError` 原样保留，其他异常可从 `cause` 读取。
+
+## 查找数据点
+
+定位时使用与绘制相同的数据、布局和主题。`environment: {}` 选择默认编译环境。下面返回第一个点的屏幕坐标，可交给提示框使用。
+
+```ts
+const locator = createPlotLocator(spec, { orders: rows }, { environment: {} });
+const position = locator.datum(0, { markIndex: 0 })?.position;
+```
+
+索引对应变换后的行。省略图元序号时默认查第一层，提供分面、轨道或视图条件时跨图元匹配。`datum` 多命中返回 `null`，`series` 对同一上下文的锚点取平均位置，跨面板则返回 `null`。
+
+## 根配置参考
+
+#### <ApiSourceLink label={"PlotSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={506}>PlotSchema</ApiSourceLink>
+
+<ZodSchema
+  name="PlotSchema"
+  descriptions={{
+    id: '图表的标识，供锚点引用。',
+    key: '宿主用于区分同级图表的键。',
+    namespace: '绘图组合组件的命名空间。',
+    type: '图表根节点的类型。',
+    paintOnly: '仅绘制，不参与布局尺寸计算。',
+    pointerEvents: '控制指针事件的命中。',
+    data: '引用外部数据集并可选声明字段模型。',
+    'data.reference': '用于匹配外部数据的名称。',
+    'data.model': '字段类型、排序与格式描述。',
+    dataExecution: '数据变换的默认执行策略。',
+    transform: '在所有图元之前依次执行的根级变换。',
+    scales: '供坐标和通道引用的具名比例尺，名称不可重复。',
+    defaultPlot: '本图的视觉默认值，如字体、色板和网格。',
+    plotRules: '按声明顺序匹配已有坐标轴的样式规则。',
+    width: '图表固有宽度，单位为绘图单位。',
+    height: '图表固有高度，单位为绘图单位。',
+    coordinate: '单坐标系，与 composition 互斥。',
+    composition: '组合视图，省略 coordinate 时必填。',
+    guides: '坐标轴与图例。',
+    meta: '传递给场景的 JSON 元数据。',
+    marks: '按声明顺序绘制的图元，至少一个。',
+  }}
+/>
+
+#### <ApiSourceLink label={"PlotDataExecutionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={229}>PlotDataExecutionSchema</ApiSourceLink>
+
+<ZodSchema
+  name="PlotDataExecutionSchema"
+  description="可共用一种执行策略，也可分别设置根级与图元策略。各条变换的显式声明优先。"
+/>
+
+#### <ApiSourceLink label={"PlotScopedDataExecutionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={223}>PlotScopedDataExecutionSchema</ApiSourceLink>
+
+<ZodSchema
+  name="PlotScopedDataExecutionSchema"
+  descriptions={{
+    root: '根级变换的默认执行策略。',
+    'root.mode': '根级变换使用内置、外部或混合执行模式。',
+    'root.external': '根级变换使用的外部执行器名称。',
+    'marks.mode': '图元局部变换使用内置、外部或混合执行模式。',
+    'marks.external': '图元局部变换使用的外部执行器名称。',
+    marks: '各图元局部变换的独立默认策略，包含分面内的图元。',
+  }}
+/>

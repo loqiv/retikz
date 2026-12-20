@@ -8,7 +8,7 @@ A coordinate maps position values into screen geometry. When built-in coordinate
 ## Applicability
 
 - Define a custom coordinate for new position roles, projection functions, curved axes, or a special space.
-- React `<PointMark>` currently exposes `x` / `y` / `z` directly. Express arbitrary `u` / `v` roles through full-spec or Vanilla `encoding`.
+- React, Vanilla, and JSON use consecutive `x`, `y`, `z` roles in `encodings.position`. Data fields can have names such as `u` and `v`.
 - Use a [Custom Scale](/viz/plot/channel/custom-channel) when only domain mapping changes.
 - A coordinate definition owns the frame and guides; it should not generate business marks or renderer-specific objects.
 
@@ -61,22 +61,18 @@ The bridge coordinate below arches the x-axis into a parabola while y stays vert
 Inject the definition with `<Plot definitions={{ coordinates: [bridgeCoordinate] }}>` and reference it from the coordinate operation:
 
 ```tsx
-<Plot coordinate={{ type: 'bridge', archHeight: 60 }} definitions={{ coordinates: [bridgeCoordinate] }}>
-  <PointMark encodings={{ position: { x: 'x', y: 'y' } }} />
+<Plot rows={grid} coordinate={{ type: 'bridge', archHeight: 60 }} definitions={{ coordinates: [bridgeCoordinate] }}>
+  <PointMark encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } } }} />
 </Plot>
 ```
 
-Arbitrary position roles are not limited by the React mark-prop name set, but they require a full spec:
+For data columns named `u` and `v`, keep `x` and `y` as the position roles. Use these bindings with the bridge coordinate above.
 
 ```ts
-const spec = {
-  // ...
-  coordinate: { type: 'uv' },
-  marks: [{ type: 'point', kind: 'data', encodings: { position: { u: 'u', v: 'v' } } }],
-};
+const position = { x: { field: 'u' }, y: { field: 'v' } };
 ```
 
-The definition with `roles: ['u', 'v']` must still be injected through `<Plot coordinates>` or `renderPlot` options. Projection functions stay in the host; IR stores only the type, config, and bindings.
+Pass `definitions: { coordinates: [bridgeCoordinate] }` in the third argument to `renderPlot`. The host supplies the projection function. The IR stores the coordinate type, configuration, and field bindings.
 
 ## Execution
 
