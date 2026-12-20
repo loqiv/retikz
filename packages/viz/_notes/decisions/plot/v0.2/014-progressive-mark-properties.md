@@ -7,7 +7,7 @@ keywords: 'opacity、overall、label、field、authoring'
 
 - 状态：Accepted
 - 决策日期：2026-10-12
-- 关联：[标签宿主](../settled/mark-geometry.md)、[Core 透明度](../../../../../kernel/_notes/decisions/v0.5/051-progressive-visual-properties.md)
+- 关联：[标签宿主](../settled/mark-geometry.md)、[Core 透明度](../../../../../kernel/_notes/decisions/settled/paint-stroke.md)
 
 ## 决策
 

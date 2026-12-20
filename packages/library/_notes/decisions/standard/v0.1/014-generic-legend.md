@@ -7,7 +7,7 @@ keywords: 'Legend、contentAlign、IRChild、sampleGap、titleGap'
 
 - 状态：Accepted
 - 决策日期：2026-08-02
-- 关联：[alpha.2 roadmap](../../../roadmaps/standard/v0.1.md) · [Standard v0.1 roadmap](../../../roadmaps/standard/v0.1.md) · [Presentation lower reuse](./015-presentation-composite-reuse.md) · [Core complete Scope output](../../../../../kernel/_notes/decisions/v0.5/020-layout-aware-scope-output.md) · [Standard Drawing Library 设计](../../../architecture/standard-library-design.md) · [能力完备性总纲](../../../../../../notes/architecture/capability-design.md) · [Plot completeness](../../../../../viz/_notes/architecture/plot-visualization-complete.md) · [Table completeness](../../../../../viz/_notes/architecture/table-visualization-complete.md)
+- 关联：[alpha.2 roadmap](../../../roadmaps/standard/v0.1.md) · [Standard v0.1 roadmap](../../../roadmaps/standard/v0.1.md) · [Presentation lower reuse](./015-presentation-composite-reuse.md) · [Core complete Scope output](../../../../../kernel/_notes/decisions/settled/compile-composite.md) · [Standard Drawing Library 设计](../../../architecture/standard-library-design.md) · [能力完备性总纲](../../../../../../notes/architecture/capability-design.md) · [Plot completeness](../../../../../viz/_notes/architecture/plot-visualization-complete.md) · [Table completeness](../../../../../viz/_notes/architecture/table-visualization-complete.md)
 - 协作边界：Legend 保持 Standard owner，并只组合 [Layout ADR-001](../../layout/v0.1/001-layout-package-family.md) 的 `/compose`；本 ADR 继续 Accepted
 
 ## 背景
@@ -190,7 +190,7 @@ title、item label 与 tick label 都是可独立 probe/replay 的 `IRChild`；�
 
 Legend root 复用 Core authored Scope identity，`id` 可选并直接注册到父 namespace；Core `CompileOccurrenceLocator` 仍独立标识一次 compile occurrence。两者不是第二身份通道，而是不同生命周期的 Scope identity 与编译定位。同一 Legend 中的 item key 必须唯一，tick key 也必须唯一；item key 与 tick key 各自在自身 form 内建立稳定 authored identity，不复用数组 index，也不要求等于 sample 内部 id。React / Vanilla 的 host occurrence、React element key 与 builder handle 不得替代 Legend root `id`。
 
-Legend root 的 `theme`、graphic cascade、四个 default channel、`resetStyle`、`transforms`、`placement`、`clip`、`zIndex`、`meta` 与 `animations` 使用 [Core v0.5 ADR-020](../../../../../kernel/_notes/decisions/v0.5/020-layout-aware-scope-output.md) 的完整 Scope contract。Legend 的 `overflow: 'clip'` 另外产生内部 allocation-coordinate clip；它与 authored root `clip` 都保留，前者不覆盖后者。root props 不复制到 item / tick child，也不改变 item / tick key 或 nested sample artifact 的 owner。
+Legend root 的 `theme`、graphic cascade、四个 default channel、`resetStyle`、`transforms`、`placement`、`clip`、`zIndex`、`meta` 与 `animations` 使用 [Core v0.5 ADR-020](../../../../../kernel/_notes/decisions/settled/compile-composite.md) 的完整 Scope contract。Legend 的 `overflow: 'clip'` 另外产生内部 allocation-coordinate clip；它与 authored root `clip` 都保留，前者不覆盖后者。root props 不复制到 item / tick child，也不改变 item / tick key 或 nested sample artifact 的 owner。
 
 Legend compile 产出以下 strict、JSON-safe typed artifact；所有矩形与 anchor 都使用 Legend allocation coordinate，`visibleBounds` 在 clip 后无正面积时为 `null`：
 

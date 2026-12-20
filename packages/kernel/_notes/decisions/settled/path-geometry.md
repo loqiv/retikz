@@ -31,8 +31,15 @@ lineJoin 只改变描边接缝，不能代替会改变中心线、弧长和标�
 
 光滑步骤以当前游标为首个结点，依次经过至少一个给定点，结束于最后一点；以向心 Catmull–Rom 生成三次曲线，张力默认 1。没有前置游标时不能凭空补起点。
 
+正交轴线步骤 `IRAxisLineStep` 支持单轴 `horizontal`/`vertical` 与三段折线 `fold`（`-|-`/`|-|` 及 `fraction` 分段比例，折叠两段采用统一采样），Vanilla Way DSL 提供 `horizontalTo`/`verticalTo` 简写并展开为同类 IR。
+
+路径沿线定位区分坐标模式 `PathPositionMode`（`'step' | 'length'`）与几何基准 `PathPositionGeometry`（`'original' | 'rounded'`），由默认矩阵与缓存曲线度量模型统一求值，避免重复离散化。
+
+`PathDefinition` 拆分为几何规划 `layout(PathDefinitionLayoutContext)` 与图元发射 `emit(PathDefinitionEmitContext)` 两阶段，通过 `layoutPath`、`PreparedPathLayout`、`PathLayoutPart` 与 `PathStrokeGeometry` 向上层布局暴露稳定几何结果，并与隔离后的沿线 Mark 绘制归一化协作。
+
 ## 历史记录
 
 - Kernel v0.1：将不同步骤编译为同一种中立几何（ADR-012）。
 - Kernel v0.2：引入椭圆弧、部分闭合曲线、矩形与曲线方向（ADR-012、ADR-013、ADR-014、ADR-025）。
 - Kernel v0.4：明确折线倒角与经过采样点的光滑曲线（ADR-006、ADR-007）。
+- Kernel v0.5：新增正交轴线与三段折线步骤、路径度量模式与倒角几何模型，并将 `PathDefinition` 拆分为 `layout`/`emit` 两阶段（ADR-003、ADR-083、ADR-103）。

@@ -21,6 +21,9 @@ keywords: 'IRMathSegment、IRTextSegment、数学排版与行内公式、text、
 
 文本与公式可以作为同一行的不同片段。文本片段保留字体和填充，公式片段经 TeX 排版为字形路径；行内与展示公式的基线、测量和换行不能按普通字符串宽度近似。
 
+`@retikz/tex` 定义 `MathJaxProfile`（`'base' | 'math'`）与封闭的 9 项 `MathJaxExtension` 集合，按需惰性加载 MathJax，输出带三态涂装语义的多路径 `LoweredTex.paths` 并执行严格 SVG 解析诊断与按配置隔离的缓存。`LoweredTexPath.transforms?` 将局部字形轮廓与排布变换分离，便于渲染后端复用字形路径定义。
+
 ## 历史记录
 
 - Kernel v0.4：区分公式排版、节点内容与行内字形（ADR-011、ADR-012、ADR-013）。
+- Kernel v0.5：确立 MathJax profile/扩展与惰性加载、多路径三态涂装与缓存隔离，并分离局部字形轮廓与 `transforms` 排布变换（ADR-006、ADR-099）。

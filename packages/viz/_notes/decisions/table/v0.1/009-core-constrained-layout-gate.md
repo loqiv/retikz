@@ -8,7 +8,7 @@ keywords: 'IRChild、layout、约束布局、Core'
 - 状态：Accepted
 - 决策日期：2026-07-23
 - 修订日期：2026-07-26
-- 关联：[table v0.1 roadmap](../../../roadmaps/table/v0.1.md) · [Kernel layout-aware composite ADR](../../../../../kernel/_notes/decisions/v0.5/007-layout-aware-composite.md) · [Table 完备设计](../../../architecture/table-visualization-complete.md) · [Table 总设计](../../../architecture/table-design.md) · [Core 绘图完备设计](../../../../../kernel/_notes/architecture/core-drawing-complete.md)
+- 关联：[table v0.1 roadmap](../../../roadmaps/table/v0.1.md) · [Kernel layout-aware composite ADR](../../../../../kernel/_notes/decisions/settled/compile-composite.md) · [Table 完备设计](../../../architecture/table-visualization-complete.md) · [Table 总设计](../../../architecture/table-design.md) · [Core 绘图完备设计](../../../../../kernel/_notes/architecture/core-drawing-complete.md)
 
 ## 背景
 
