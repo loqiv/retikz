@@ -9,6 +9,9 @@ import { RetikzPlotError } from '../error';
 import { AxisTickDensityKind, GuideTickIntervalKind, GuideTickTimeUnit } from '../schemas';
 import type { IRPlotAxisGuide, IRPlotGuideTickLabelFormat, IRPlotGuideTickSource } from '../schemas';
 
+/** 坐标轴网格启用且以对象配置时可用的字段 */
+export type AxisGridConfig = Exclude<NonNullable<IRPlotAxisGuide['grid']>, boolean>;
+
 const MAX_INTERVAL_TICKS = 10_000;
 
 type GuideTickDensity = NonNullable<NonNullable<IRPlotAxisGuide['ticks']>['density']>;

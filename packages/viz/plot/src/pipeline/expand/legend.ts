@@ -2,19 +2,18 @@ import type { IRScope, IRShapeValue } from '@retikz/core';
 import { categoricalColorAt } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
 import { createDataView, FieldMeasurementType, resolveScale } from '@retikz/data';
-import type { JsonValue } from '@retikz/foundation';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 import { tickFormat as d3TickFormat } from 'd3-scale';
 
 import type { AnyChannelDefinition, MarkChannels, PositionScale, ScaleDescriptor } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { resolveGuideTicks } from '../../resolve';
+import { resolveGuideTicks, resolveLegendBinding, resolveLegendPlacement } from '../../resolve';
 import type { ChannelResolveContext } from '../../resolve/channel';
-import { findChannelDefinition, resolveMarkChannels } from '../../resolve/channel';
-import { createPositionScale, requireScaleDefinition } from '../../resolve/scale';
+import { resolveMarkChannels } from '../../resolve/channel';
+import { createPositionScale } from '../../resolve/scale';
 import type { CanonicalPlotGuideTheme } from '../../resolve/theme';
 import { resolveLegendGuideTokens } from '../../resolve/theme';
-import type { IRPlot, IRPlotLegendGuide, IRPlotScaleOperation, LegendChannelName } from '../../schemas';
+import type { IRPlot, IRPlotLegendGuide, LegendChannelName } from '../../schemas';
 import { LegendSymbolFit, PlotLayerZIndex, BuiltinPlotScale } from '../../schemas';
 import type { LegendEntry, LegendLoweringOptions } from '../guide';
 import { lowerLegend } from '../guide';
@@ -49,87 +48,6 @@ export const collectChannelDescriptors = (
   }
 
   return out;
-};
-
-/** 判断两个 descriptor 数组字段是否逐项一致 */
-const isDescriptorValueEqual = (left: ReadonlyArray<JsonValue>, right: ReadonlyArray<JsonValue>): boolean =>
-  left.length === right.length && left.every((value, index) => Object.is(value, right[index]));
-
-/** 校验同一 size scale 标识的重复描述符是否等价；多个 mark 共享 size scale 时仅在映射完全一致时允许合并 */
-const assertEquivalentSizeDescriptors = (descriptors: ReadonlyArray<ScaleDescriptor>): void => {
-  if (descriptors.length < 2) return;
-
-  const first = descriptors[0];
-  const equivalent = descriptors
-    .slice(1)
-    .every(
-      descriptor =>
-        descriptor.channel === first.channel &&
-        descriptor.scaleName === first.scaleName &&
-        descriptor.scaleType === first.scaleType &&
-        descriptor.field === first.field &&
-        descriptor.fieldType === first.fieldType &&
-        descriptor.colorScale === undefined &&
-        first.colorScale === undefined &&
-        isDescriptorValueEqual(descriptor.domain, first.domain) &&
-        isDescriptorValueEqual(descriptor.range, first.range),
-    );
-  if (!equivalent) {
-    throw new RetikzPlotError(
-      `plot: legend channel "size" has conflicting size descriptors for scale "${first.scaleName ?? 'implicit'}"`,
-    );
-  }
-};
-
-const selectLegendDescriptor = (
-  guide: IRPlotLegendGuide,
-  descriptors: ReadonlyArray<ScaleDescriptor>,
-  scaleByName: ReadonlyMap<string, IRPlotScaleOperation>,
-  scaleRegistry: ReadonlyMap<string, ScaleDefinition>,
-): ScaleDescriptor | undefined => {
-  const matched = descriptors.filter(
-    descriptor =>
-      descriptor.channel === guide.channel && (guide.scale === undefined || descriptor.scaleName === guide.scale),
-  );
-  if (guide.channel === 'size') {
-    const descriptorsByIdentity = new Map<string, Array<ScaleDescriptor>>();
-
-    for (const descriptor of matched) {
-      const identity =
-        descriptor.scaleName ?? `${descriptor.channel}:${descriptor.field ?? ''}:${descriptor.scaleType}`;
-      const group = descriptorsByIdentity.get(identity);
-      if (group === undefined) descriptorsByIdentity.set(identity, [descriptor]);
-      else group.push(descriptor);
-    }
-
-    for (const group of descriptorsByIdentity.values()) assertEquivalentSizeDescriptors(group);
-  }
-
-  if (guide.scale !== undefined) {
-    if (matched.length === 0) {
-      const scale = scaleByName.get(guide.scale);
-      if (scale === undefined) throw new RetikzPlotError(`plot: legend references unknown scale "${guide.scale}"`);
-
-      requireScaleDefinition(scale, { registry: scaleRegistry });
-
-      throw new RetikzPlotError(`plot: legend channel "${guide.channel}" has no bound scale named "${guide.scale}"`);
-    }
-
-    return matched[0];
-  }
-
-  const signatures = new Set(
-    matched.map(
-      descriptor => descriptor.scaleName ?? `${descriptor.channel}:${descriptor.field ?? ''}:${descriptor.scaleType}`,
-    ),
-  );
-  if (signatures.size > 1) {
-    throw new RetikzPlotError(
-      `plot: legend channel "${guide.channel}" is driven by multiple scales [${[...signatures].join(', ')}]; specify which via the legend "scale" field`,
-    );
-  }
-
-  return matched[0];
 };
 
 const legendRampTickScale = (
@@ -265,7 +183,7 @@ export const legendReserveOf = (legendGuides: Array<IRPlotLegendGuide>): Partial
   };
 
   for (const guide of legendGuides) {
-    reserve[guide.position ?? 'right'] += LEGEND_BAND_EXTENT;
+    reserve[resolveLegendPlacement(guide).position] += LEGEND_BAND_EXTENT;
   }
 
   return reserve;
@@ -280,7 +198,7 @@ export const reserveLegendBands = (
 ): Array<BoundsRect> => {
   const perSideOffset = new Map<string, number>();
   return legendGuides.map((guide): BoundsRect => {
-    const position = guide.position ?? 'right';
+    const { position } = resolveLegendPlacement(guide);
     const offset = perSideOffset.get(position) ?? 0;
     perSideOffset.set(position, offset + LEGEND_BAND_EXTENT);
     const plotRight = plotArea.x + plotArea.width;
@@ -343,13 +261,12 @@ export const buildLegendLayers = (
   const scaleByName = new Map(node.scales.map(scale => [scale.name, scale] as const));
   return legendGuides.flatMap((guide, legendIndex): IRScope | Array<IRScope> => {
     const band = bands[legendIndex] ?? { x: 0, y: 0, width: 0, height: 0 };
-    const orient =
-      guide.orient ?? (guide.position === 'top' || guide.position === 'bottom' ? 'horizontal' : 'vertical');
+    const { position, orient } = resolveLegendPlacement(guide);
     const id = legendLayerId(node.id, guide.channel, legendIndex, legendGuides.length);
     const style = resolveLegendGuideTokens(resolvedTheme, guide.style);
     const base: LegendLoweringBase = {
       channel: guide.channel,
-      position: guide.position ?? 'right',
+      position,
       orient,
       fontSize,
       band,
@@ -358,56 +275,12 @@ export const buildLegendLayers = (
       style,
     };
     const showLabels = guide.tickLabels !== false;
-    const descriptor = selectLegendDescriptor(guide, channelDescriptors, scaleByName, scaleRegistry);
-    // 共享透明度比例尺的所有 mark 颜色一致时才继承，避免取首个 mark 的颜色误导读者
-    const opacityColors = new Set(
-      guide.channel === 'opacity'
-        ? channelDescriptors
-            .filter(
-              candidate =>
-                candidate.channel === 'opacity' && (guide.scale === undefined || candidate.scaleName === guide.scale),
-            )
-            .map(candidate => candidate.defaultColor ?? 'currentColor')
-        : [],
-    );
-    const opacityColor = opacityColors.size === 1 ? [...opacityColors][0] : 'currentColor';
-
-    if (descriptor?.colorScale !== undefined) {
+    const binding = resolveLegendBinding(guide, channelDescriptors, { scaleByName, scaleRegistry, channelRegistry });
+    const { descriptor } = binding;
+    if (binding.kind === 'color') {
       const options = buildColorLegendOptions(descriptor, guide, base, showLabels);
-      if (guide.symbols !== undefined) {
-        const primary = descriptor.colorScale;
-        if (primary.legendForm !== 'swatch' || primary.edges !== undefined) {
-          throw new RetikzPlotError('Composite legend symbols require a categorical color scale');
-        }
-
-        const layers = guide.symbols.map(symbol => {
-          if (symbol.paint !== undefined) return { symbol, colors: undefined };
-          if (symbol.scale === undefined) throw new RetikzPlotError('Legend symbol requires paint or scale');
-
-          const matches = channelDescriptors.filter(
-            candidate => candidate.scaleName === symbol.scale && candidate.colorScale !== undefined,
-          );
-          if (matches.length === 0)
-            throw new RetikzPlotError(
-              `Composite legend references unknown scale or unbound color scale "${symbol.scale}"`,
-            );
-
-          const colors = matches[0].colorScale;
-          if (matches.some(candidate => !isDescriptorValueEqual(candidate.domain, primary.domain))) {
-            throw new RetikzPlotError('Composite legend symbols must share the same ordered categorical domain');
-          }
-
-          if (
-            colors === undefined ||
-            colors.legendForm !== 'swatch' ||
-            colors.edges !== undefined ||
-            !isDescriptorValueEqual(primary.domain, colors.domain)
-          ) {
-            throw new RetikzPlotError('Composite legend symbols must share the same ordered categorical domain');
-          }
-
-          return { symbol, colors };
-        });
+      const { layers } = binding;
+      if (layers !== undefined) {
         options.entries = options.entries.map((entry, index) => ({
           ...entry,
           symbols: layers.map(({ symbol, colors }) => {
@@ -418,34 +291,11 @@ export const buildLegendLayers = (
         }));
       }
 
-      if (descriptor.colorScale.scaleType === BuiltinPlotScale.Quantile && options.entries.length === 0) return [];
+      if (descriptor.colorScale?.scaleType === BuiltinPlotScale.Quantile && options.entries.length === 0) return [];
       return lowerLegend(options);
     }
 
-    if (guide.symbols !== undefined)
-      throw new RetikzPlotError('Composite legend symbols require a categorical color scale');
-    if (guide.channel === 'color') {
-      throw new RetikzPlotError(
-        'plot: legend channel "color" has no bound color scale; bind a color encoding with a scale or give the legend an explicit scale',
-      );
-    }
-
-    // 非 color 通道：descriptor 提供 domain / range，definition.legend 决定可视形态
-    if (!descriptor) {
-      throw new RetikzPlotError(
-        `plot: legend channel "${guide.channel}" has no bound scale (no mark encodes ${guide.channel} by field); cannot derive a legend`,
-      );
-    }
-
-    const channelDefinition = findChannelDefinition(guide.channel, { registry: channelRegistry });
-    const legendForm =
-      channelDefinition !== undefined && 'legend' in channelDefinition ? channelDefinition.legend : undefined;
-    const channelOutput =
-      channelDefinition !== undefined && 'output' in channelDefinition ? channelDefinition.output : undefined;
-    if (legendForm === undefined) {
-      throw new RetikzPlotError(`plot: channel "${guide.channel}" does not declare a legend form`);
-    }
-
+    const { channelOutput, legendForm, opacityColor } = binding;
     // 标题只在用户显式给时渲染（见 buildColorLegendOptions 同注）
     const title = guide.title;
     if (legendForm === 'symbol') {
