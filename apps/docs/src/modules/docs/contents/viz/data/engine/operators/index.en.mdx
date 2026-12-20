@@ -1,0 +1,97 @@
+---
+title: Operator kernel
+description: Trace hoisted per-group operator compilation, linear-time Quickselect quantiles and Top-K selection, numerically stable regression solvers, and auto candidate selection
+---
+
+The actual numerical work inside `summarize`, `select`, and `smooth` is handled by three strictly synchronous sub-operator families: **reducers**, **row selectors**, and **regression models**. On large, grouped tables this layer pursues two goals: hoisting all validation and lookup overhead out of group loops, and avoiding $O(n \log n)$ sort overhead, floating-point overflow, and ill-conditioned polynomial matrices.
+
+Below we trace these mechanics on a small grouped table containing both a zero coordinate (making log/power regressions inapplicable) and tied scores:
+
+```ts
+const rows = [
+  { group: 'A', x: 0, y: 1, score: 80 },
+  { group: 'A', x: 1, y: 3, score: 90 },
+  { group: 'A', x: 2, y: 7, score: 90 },
+  { group: 'B', x: 1, y: 2, score: 50 },
+];
+```
+
+## Hoisted per-group compilation and hierarchical grouping
+
+If `groupBy` partitions a dataset into 1,000 groups, repeating registry lookup, Zod `schema.parse`, and implementation identity checks inside every group would multiply overhead by 1,000. All three sub-operator families therefore split **bind once** from **evaluate per group**:
+
+<ComponentPreview files={['operator-compile-once', 'operator-compile-once.i18n.ts']} mode="simple" type="code" />
+
+- **Hoisted reducers and selectors**: Both <ApiSourceLink label="resolveReducerComputation" path="packages/viz/data/src/operators/reducer/registry.ts" startLine={77}>resolveReducerComputation</ApiSourceLink> and <ApiSourceLink label="resolveSelectorComputation" path="packages/viz/data/src/operators/selector/registry.ts" startLine={78}>resolveSelectorComputation</ApiSourceLink> resolve the definition, parse parameters once, bind the synchronous implementation, and return a reusable `(rows) => ...` closure (a reducer returns a `DataRecord` key-value map so multi-output reducers such as `quantile-band` can emit multiple fields at once). Each group invokes that closure directly—wrapping unexpected errors into `RetikzDataError` and emitting lineage records only when `context.lineage` is enabled.
+- **Hoisted regressions**: The entry <ApiSourceLink label="resolveDataRegression" path="packages/viz/data/src/operators/regression/registry.ts" startLine={102}>resolveDataRegression</ApiSourceLink> additionally checks `implementation.definition === operator.definition` by reference identity and returns a reusable `{ fit, assertExtent }` handle.
+- **Hierarchical grouping and provenance caching**: Multi-key partitioning runs through <ApiSourceLink label="groupRowsByFields" path="packages/viz/data/src/transform/shared.ts" startLine={85}>groupRowsByFields</ApiSourceLink>, which pre-compiles a field reader per `groupBy` key, preserves first-seen order at every level, folds `undefined`, `null`, `NaN`, and `±Infinity` into a single private missing-key sentinel, and lazily allocates a `JSON.stringify` partition map only when object keys appear. For multi-row outputs per group (such as density and regression sampling), <ApiSourceLink label="prepareSampleProvenance" path="packages/viz/data/src/transform/shared.ts" startLine={163}>prepareSampleProvenance</ApiSourceLink> collects group source indices once instead of rescanning group members on every sampled point.
+
+## Linear-time quantiles and Top-K selection
+
+Computing medians, box-plot quantile bands, or `top` / `bottom` rows via a full $O(n \log n)$ sort wastes work when only a handful of order statistics are needed.
+
+### Hoare Quickselect and overflow-safe mean
+
+The statistics kernel provides median-of-three Hoare Quickselect via <ApiSourceLink label="quickselectInPlace" path="packages/viz/data/src/operators/statistics.ts" startLine={9}>quickselectInPlace</ApiSourceLink>, placing the `targetIndex`-th smallest value in place in expected $O(n)$ time even on all-equal or already-sorted arrays:
+
+- **Single quantiles and median**: Both <ApiSourceLink label="calculateMedian" path="packages/viz/data/src/operators/statistics.ts" startLine={79}>calculateMedian</ApiSourceLink> and single-quantile helpers operate on a shallow copy. When an even length or fractional index needs adjacent `lo` and `hi` elements, a single linear min/max scan over the partitioned side retrieves the neighbor without sorting.
+- **Batch quantile bands**: For box-plot bands and extra percentiles, <ApiSourceLink label="calculateQuantileBandStats" path="packages/viz/data/src/operators/statistics.ts" startLine={177}>calculateQuantileBandStats</ApiSourceLink> collects and deduplicates all needed `lo` / `hi` target indices, then recursively narrows sub-ranges around the middle target index so the entire multi-quantile query stays $O(n)$.
+- **Overflow-safe mean**: The helper <ApiSourceLink label="calculateMean" path="packages/viz/data/src/operators/statistics.ts" startLine={98}>calculateMean</ApiSourceLink> takes the direct sum fast path first; if the sum overflows to `±Infinity`, it rescales by `max(|x|)` before averaging and multiplying back.
+
+### Dual-path Top-K with deterministic tie policies
+
+In <ApiSourceLink label="selectTopBottomRows" path="packages/viz/data/src/operators/selector/definitions.ts" startLine={16}>selectTopBottomRows</ApiSourceLink>, execution chooses between two paths while keeping `tie: 'first' | 'last' | 'all'` identical—on group `'A'` with tied `score: 90`, `top 1` picks `{ x: 1, score: 90 }` under `first`, `{ x: 2, score: 90 }` under `last`, and both rows under `all`:
+
+- **Small-$k$ linear fast path (`k * 4 < rows.length`)**: Finds the $k$-th threshold via `quickselectInPlace` in $O(n)$, partitions finite rows into `strictlyBetter` and `atThreshold` in one pass, sorts only `strictlyBetter` (at most $k - 1$ rows), and fills the remaining `needed` slots from `atThreshold`—leading `needed` rows for `first`, trailing `needed` rows for `last`, or all tied rows for `all`.
+- **Full-rank fallback**: For larger $k$, stably ranks rows and slices the first $k$; when boundary ties occur at rank $k$, `tie: 'all'` appends every remaining row matching the threshold, while `tie: 'last'` locates the full tie window `[tieStart, tieEnd)` and replaces the boundary slots with the trailing `needed` tied rows.
+
+## Numerically stable regressions and auto selection
+
+Regression fitting guards against three classic numerical hazards: catastrophic cancellation on large-offset inputs (such as timestamps), ill-conditioned polynomial normal matrices, and comparing transformed-space ($\ln y$) errors against original-space errors.
+
+### Centered linear solver and positive-domain guards
+
+- **Centered least squares**: Linear, logarithmic, exponential, and power models share <ApiSourceLink label="fitCenteredLinear" path="packages/viz/data/src/operators/regression/models.ts" startLine={59}>fitCenteredLinear</ApiSourceLink>. Rather than computing $\sum x^2 - n\bar{x}^2$, it computes `meanX` and `meanY` first and accumulates variance and covariance from centered deltas `x - meanX`; zero variance throws `RetikzDataErrorCode.RegressionNotApplicable`.
+- **Strict positive-domain checks**: Logarithmic ($x > 0$), exponential ($y > 0$), and power ($x > 0, y > 0$) models run <ApiSourceLink label="assertPositiveDomain" path="packages/viz/data/src/operators/regression/models.ts" startLine={40}>assertPositiveDomain</ApiSourceLink> first—group `'A'` with `x: 0` throws `RegressionNotApplicable` cleanly instead of letting `Math.log(0)` produce `-Infinity`.
+
+### Normalized polynomial fitting and scaled pivoting
+
+Higher-degree polynomials run through <ApiSourceLink label="fitPolynomial" path="packages/viz/data/src/operators/regression/models.ts" startLine={196}>fitPolynomial</ApiSourceLink> with four numerical safeguards:
+
+1. **Domain normalization to `[-1, 1]`**: Maps `normalizedX = (x - center) / scale` to dramatically lower the Vandermonde condition number.
+2. **Symmetric upper-triangle accumulation**: Accumulates only the diagonal and upper triangle of $X^T X$, mirroring the lower triangle afterward to nearly halve inner multiply-adds.
+3. **Scaled partial-pivoting Gaussian elimination**: The solver <ApiSourceLink label="solveNormalEquations" path="packages/viz/data/src/operators/regression/models.ts" startLine={124}>solveNormalEquations</ApiSourceLink> picks pivots by `|a[r][c]| / rowScale[r]` and rejects rank-deficient matrices via infinity-norm tolerance `Number.EPSILON * dim * max(1, ||A||_∞)` (throwing `RegressionNotApplicable`).
+4. **Horner evaluation**: Evaluates predictions via nested Horner recurrence for minimal multiplications and rounding error.
+
+### Original-space Kahan scoring and auto selection
+
+Under `{ kind: 'auto' }`, models fitted in transformed spaces cannot be ranked by transformed-space residuals. Selection is coordinated by <ApiSourceLink label="resolveSmoothRegression" path="packages/viz/data/src/transform/trend/auto-regression.ts" startLine={132}>resolveSmoothRegression</ApiSourceLink>, <ApiSourceLink label="expandSmoothRegressionMethods" path="packages/viz/data/src/transform/trend/auto-regression.ts" startLine={109}>expandSmoothRegressionMethods</ApiSourceLink>, and <ApiSourceLink label="fitAutoRegression" path="packages/viz/data/src/transform/trend/auto-regression.ts" startLine={68}>fitAutoRegression</ApiSourceLink>:
+
+<ComponentPreview files={['auto-regression-flow', 'auto-regression-flow.i18n.ts']} mode="simple" type="flow" />
+
+- **Default candidate order and no nesting**: Omitting `candidates` evaluates `linear`, `quadratic`, `logarithmic`, `exponential`, and `power` in that exact order (excluding `polynomial` and custom methods) and rejects nested `auto`.
+- **Selective candidate exclusion**: Each candidate runs through <ApiSourceLink label="fitRegressionOperator" path="packages/viz/data/src/operators/regression/registry.ts" startLine={82}>fitRegressionOperator</ApiSourceLink>. **Only `RetikzDataErrorCode.RegressionNotApplicable` excludes a candidate** (so group `'A'` skips `logarithmic` and `power`); any unexpected error aborts immediately instead of being swallowed.
+- **Scaled Kahan evaluation in original $y$ space**: Every fitted model passes through <ApiSourceLink label="evaluateDataRegression" path="packages/viz/data/src/operators/regression/evaluate.ts" startLine={19}>evaluateDataRegression</ApiSourceLink>, scaling by `max(|y|, |pred|)` and accumulating mean, residual sum of squares, and raw `meanSquaredError` in a single Kahan-compensated pass to return both `meanSquaredError` and `rSquared`.
+- **Lowest-MSE winner**: `fitAutoRegression` selects by `score.meanSquaredError < minimumError`. For non-constant $y$, lowest MSE is strictly equivalent to highest $R^2$; for constant $y$ (where $R^2$ is `null`), MSE still ranks candidates cleanly. Strict `<` preserves declaration order on ties; if every candidate is excluded, all exclusion reasons are aggregated into one `RegressionNotApplicable` error.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Transform resolution',
+      href: '/viz/data/engine/resolution',
+      description: 'Review how sub-operators are memoized per stage via private Symbols during static planning.',
+    },
+    {
+      title: 'Scale kernel',
+      href: '/viz/data/engine/scale',
+      description: 'See how reduced and smoothed outputs map through continuous, discrete, and gradient scales.',
+    },
+    {
+      title: 'Operators',
+      href: '/viz/data/operators',
+      description: 'Return to the user guide for reducer, selector, and regression options and examples.',
+    },
+  ]}
+/>

@@ -1,0 +1,26 @@
+export const engineArchitectureOverviewI18n = {
+  zh: {
+    input: ['字段模型与变换声明', 'FieldModel + Declarations'],
+    defs: ['变换与算子定义表', 'Definition Registries'],
+    resolve: ['静态变换链解析', 'resolveDataTransforms（零行预检）'],
+    plan: ['语义执行计划', 'DataTransformResolution'],
+    ops: ['纯同步算子内核', 'Quickselect · 回归与 auto 择优'],
+    result: ['变换执行输出', 'DataTransformResult'],
+    scaleIn: ['比例尺声明与上下文', 'IRDataScaleOperation + Context'],
+    scale: ['纯数学比例尺内核', '连续 / 离散 / 渐变 · 异常保护'],
+    scaleOut: ['独立标量映射', 'ScaleResolution'],
+    edgeSample: '可选：提供标量样本',
+  },
+  en: {
+    input: ['FieldModel & declarations', 'FieldModel + Declarations'],
+    defs: ['Definition registries', 'Transform / Operator Defs'],
+    resolve: ['Static transform resolution', 'resolveDataTransforms (zero rows)'],
+    plan: ['Semantic execution plan', 'DataTransformResolution'],
+    ops: ['Pure-sync operator kernel', 'Quickselect · regression & auto'],
+    result: ['Transform output', 'DataTransformResult'],
+    scaleIn: ['Scale op & context', 'IRDataScaleOperation + Context'],
+    scale: ['Pure-math scale kernel', 'Continuous / Discrete / Gradient'],
+    scaleOut: ['Standalone math scale', 'ScaleResolution'],
+    edgeSample: 'Optional scalars',
+  },
+} as const;

@@ -1,0 +1,86 @@
+---
+title: 比例尺内核
+description: 解析比例尺的两段校验入口、连续（含时间）、离散与渐变三大家族的数学契约、异常隔离保护与不可变 rebuild 机制
+---
+
+比例尺在 `@retikz/data` 中被刻意收敛为**纯数学标量映射**：它不持有坐标轴、刻度标签、图例或主题对象，只把规范化标量（数字、时间戳或类别）映射到输出标量（位置或颜色）。这样 Plot、Table、Chart 与独立数据管线可以共用同一套数学语义，同时把视觉呈现完全留给上层渲染器。
+
+下文对比两条典型调用——对数比例尺 `{ kind: 'log', domain: [1, 1000], range: [0, 300] }` 与发散渐变比例尺 `{ kind: 'diverging', params: { scheme: 'rdbu' } }`——拆解比例尺从声明解析到受保护映射对象的内部链路。
+
+## 解析入口、异常隔离与不可变重建
+
+外部 JSON 校验与运行期构建分为两个职责明确的入口：
+
+- **外部边界预检**（<ApiSourceLink label="parseScaleOperation" path="packages/viz/data/src/scale/resolve.ts" startLine={74}>parseScaleOperation</ApiSourceLink>）：接收未知 JSON 输入，先用公共 `ScaleOperationSchema` 校验外层结构，再从注册表取出对应比例尺的 `paramsSchema` 填充专有参数默认值（缺省 `params` 视为 `{}`）。
+- **运行期构建**（<ApiSourceLink label="resolveScale" path="packages/viz/data/src/scale/resolve.ts" startLine={107}>resolveScale</ApiSourceLink>）：接收已类型化的声明与上下文（样本 `values`、默认范围 `defaultRange`、命名插值器 `interpolators`），内部同样执行 `paramsSchema.parse` 补齐专有参数默认值（即使跳过 `parseScaleOperation` 直接调用也能保证参数完整），再按 **`operation.domain/range` 优先于 `context.domain/range`** 合并输入、调用命中的定义 `resolve`，最后经 <ApiSourceLink label="protectScaleResolution" path="packages/viz/data/src/scale/resolve.ts" startLine={24}>protectScaleResolution</ApiSourceLink> 封装返回。
+
+<ComponentPreview files={['scale-resolve-flow', 'scale-resolve-flow.i18n.ts']} mode="simple" type="flow" />
+
+### 全成员异常隔离与递归 rebuild
+
+自定义比例尺不仅可能在 `map(value)` 中抛错，也可能在 `ticks()`、`invert()`，甚至读取 `domain` / `range` / `bandwidth` getter 时抛出非领域异常。`protectScaleResolution` 做了两层兜底：
+
+1. **方法与 getter 统一收口**：除包装 `map`、`ticks`、`invert`、`rebuild` 外，还以 getter 转发 `domain`、`range`、`bandwidth`、`step`、`thresholds`，确保任何第三方异常都统一包装为携带比例尺名称与原始 `cause` 的 `RetikzDataError`（同类领域错误直接透传）。
+2. **递归保护的不可变重建**：当某比例尺支持 `scale.rebuild({ domain, range, clamp })` 时，各实现按约定返回独立新实例而不修改原对象；`protectScaleResolution` 会对 `rebuild` 返回的新对象再次递归包装，保证多次重建后异常边界依然生效。
+
+## 连续、时间与离散家族的数学契约
+
+内置比例尺底层借力 `d3-scale` 的数学插值与刻度算法，并通过 `scale.copy()` 实现不可变 `rebuild` 克隆，同时在输入域约束、中心点语义、未知值策略与性能上加了严格的领域护栏：
+
+### 连续数值与时间比例尺
+
+连续数值比例尺通过共享包装 <ApiSourceLink label="continuousResolution" path="packages/viz/data/src/scale/builtins/continuous.ts" startLine={68}>continuousResolution</ApiSourceLink> 在映射、反查与重建三处同步执行域约束（例如开篇的对数示例 `domain: [1, 1000]` 通过正域检查后，若后续对 `map(0)` 或 `rebuild({ domain: [-1, 10] })` 调用，会分别返回 `undefined` 与立即抛错）：
+
+| 比例尺类型 | 域约束与空样本回落                     | 关键内部细节                                                                       |
+| ---------- | -------------------------------------- | ---------------------------------------------------------------------------------- |
+| `linear`   | 任意有限数，空样本回落 `[0, 1]`        | 支持 `interpolation: 'color'`（需两端字符串，省略 `ticks` / `invert` / `rebuild`） |
+| `log`      | 严格正域 $x > 0$，空样本回落 `[1, 10]` | 非正输入在 `map` / `invert` 均返回 `undefined`，`rebuild` 同样校验正域             |
+| `pow`      | 非整数 `exponent` 时要求 $x \ge 0$     | 整数次幂允许负域；非整数次幂在 `map` / `invert` / `rebuild` 拦截负值               |
+| `sqrt`     | 非负域 $x \ge 0$                       | 基于 `exponent = 0.5` 的幂比例尺实现，显式负域直接抛错                             |
+| `symlog`   | 任意有限数（穿过 0 平滑过渡）          | 接受正数 `constant` 控制线性过渡区宽度                                             |
+| `radial`   | 样本推断过滤 $x \ge 0$                 | 按面积线性比例映射半径，用于气泡/极坐标径向通道                                    |
+
+时间比例尺 <ApiSourceLink label="timeDefinition" path="packages/viz/data/src/scale/builtins/continuous.ts" startLine={200}>timeDefinition</ApiSourceLink> 采用了**双轨内部实现**来兼顾时区稳定性与热循环性能：
+
+- **单遍流式极值推断**：省略显式 `domain` 时，直接单遍遍历 `context.values` 调用 `coerceTimestamp` 求 `[min, max]`，不构造临时 `number[]` 中间数组；显式 `domain` 同时接受毫秒时间戳与 ISO 字符串。
+- **UTC 刻度 + 线性数值映射**：用 `d3ScaleUtc` 负责 `nice()` 对齐与跨时区一致的 `ticks()`，但把高频调用的 `map` 与 `invert` 交给内部同步域的 `d3ScaleLinear`——这样逐点映射只做纯数值运算，避免在每次 `map` 中反复创建 `Date` 对象。
+
+### 离散、区间与分档比例尺
+
+离散家族包含三组不同语义的映射：
+
+- **有序离散映射**（<ApiSourceLink label="ordinalDefinition" path="packages/viz/data/src/scale/builtins/discrete.ts" startLine={98}>ordinalDefinition</ApiSourceLink>）：`unknown: 'missing'`（默认）显式配置 `scale.unknown(undefined)`，防止未见过的类别被 D3 自动塞进 `domain`；`unknown: 'extend'` 才允许动态扩展，因此 `domain` 以实时 getter 暴露。还支持按 `(index * step + offset) % range.length` 对输出色板做步进错位采样。
+- **区间与点位置映射**（<ApiSourceLink label="categoryResolution" path="packages/viz/data/src/scale/builtins/discrete.ts" startLine={57}>categoryResolution</ApiSourceLink>）：`band` 比例尺在返回坐标时刻意加上 `bandwidth / 2`，使 `map(category)` 统一返回**带宽中心点**（与 `point` 保持同一锚点语义），同时额外暴露 `bandwidth` 与 `step` 供柱状图布局使用。
+- **数值分档映射**（<ApiSourceLink label="binsResolution" path="packages/viz/data/src/scale/builtins/discrete.ts" startLine={86}>binsResolution</ApiSourceLink>）：`quantize` 与 `quantile` 校验显式 `count` 必须等于 `range.length`，`threshold` 校验 `breakpoints` 严格递增且 `range.length === breakpoints.length + 1`；三者统一暴露内部切分边界 `thresholds`（`quantile` 无有效样本时省略 `thresholds`）。
+
+## 渐变比例尺的优先级与退化保护
+
+顺序渐变（`sequential`）与发散渐变（`diverging`）由 <ApiSourceLink label="gradientResolution" path="packages/viz/data/src/scale/builtins/gradient.ts" startLine={20}>gradientResolution</ApiSourceLink> 统一构建，解决的核心问题是“显式端点色、命名插值器与宿主默认范围三者如何裁决”，以及“端点重合时如何避免 `0 / 0 = NaN`”：
+
+<ComponentPreview files={['gradient-precedence-flow', 'gradient-precedence-flow.i18n.ts']} mode="simple" type="flow" />
+
+- **三层严格优先级**：**显式 `range` ＞ 命名 `scheme` ＞ 宿主 `defaultRange`**（`scheme` 从 `context.interpolators` 查找）。只要传入了显式 `range`，`scheme` 会被直接忽略（甚至不会触发查表）；像开篇的 `{ kind: 'diverging', params: { scheme: 'rdbu' } }` 在未传 `range` 时会命中第 2 级优先级，若 `'rdbu'` 未在 `interpolators` 中注册则立即抛错；三者都缺失时同样抛错。
+- **端点数量与单调性**：`sequential` 固定 2 端点，`diverging` 固定 3 端点；开篇发散示例未传显式 `domain`，因此会自动按样本极值合成 `[min, (min + max) / 2, max]`。显式传入的 `domain` 必须严格递增，且走 `range` / `defaultRange` 端点插值时要求等长字符串数组并启用线性钳位。
+- **退化域除零保护**：走命名 `interpolator(fraction)` 路径时，输入先归一化到 `[0, 1]` 并钳位。当样本全部相等导致 `high === low` 时，`sequential` 直接返回中点 `0.5`；`diverging` 先按顺序判断 `value <= low` 返回 `0`、`value >= high` 返回 `1`（因此当 `low === mid === high` 全退化时，`value <= low` 优先命中返回 `0`，`value > high` 返回 `1`），落入中间区段再按 `[low, mid] → [0, 0.5]`、`[mid, high] → [0.5, 1]` 分段计算，并在 `mid === low` 返回 `0`、`high === mid` 返回 `1`，彻底杜绝 `0 / 0 = NaN`。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '计算内核总纲',
+      href: '/viz/data/engine',
+      description: '回到本组总纲，回顾静态变换链解析、纯同步算子与比例尺内核的协作边界。',
+    },
+    {
+      title: '注册表与错误',
+      href: '/viz/data/foundation/registry',
+      description: '了解 resolveScaleRegistry 的只读缓存机制与 RetikzDataError 异常契约。',
+    },
+    {
+      title: '自定义比例尺',
+      href: '/viz/data/scale/custom-scale',
+      description: '回到用户侧指南，查看如何用 defineScale 实现并注册自定义数学比例尺。',
+    },
+  ]}
+/>

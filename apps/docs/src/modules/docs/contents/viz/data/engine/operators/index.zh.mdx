@@ -1,0 +1,98 @@
+---
+title: 算子计算内核
+description: 解析三类子算子的分组外提预编译、线性时间 Quickselect 分位与 Top-K 截取、数值稳定回归求解及 auto 多候选择优
+---
+
+统计汇总（`summarize`）、行筛选（`select`）与趋势平滑（`smooth`）背后的真正计算，分别由三类纯同步子算子承担：**统计归约**（Reducer）、**行选择器**（Selector）与**回归模型**（Regression）。在大数据集与多分组场景下，这一层的核心设计目标有两个：把所有校验与查找开销外提到分组循环之外，以及在有限浮点精度下避免排序退化、大数溢出和病态矩阵失真。
+
+下文结合一组带分组与极端值的观测样本拆解这套计算内核：
+
+```ts
+// 分组样本：既有 0 值（使对数/幂回归不适用），也有相同分数的并列行
+const rows = [
+  { group: 'A', x: 0, y: 1, score: 80 },
+  { group: 'A', x: 1, y: 3, score: 90 },
+  { group: 'A', x: 2, y: 7, score: 90 },
+  { group: 'B', x: 1, y: 2, score: 50 },
+];
+```
+
+## 分组外提预编译与层级分组
+
+如果一个数据集按 `groupBy` 拆成 1,000 个分组，每个分组里都重新查找注册表、跑一遍 Zod `schema.parse`、再校验实现对象身份，开销会被放大一千倍。因此三类子算子统一把“解析绑定”与“单组求值”拆成前后两段：
+
+<ComponentPreview files={['operator-compile-once', 'operator-compile-once.i18n.ts']} mode="simple" type="code" />
+
+- **归约与选择器外提**：入口 <ApiSourceLink label="resolveReducerComputation" path="packages/viz/data/src/operators/reducer/registry.ts" startLine={77}>resolveReducerComputation</ApiSourceLink> 与 <ApiSourceLink label="resolveSelectorComputation" path="packages/viz/data/src/operators/selector/registry.ts" startLine={78}>resolveSelectorComputation</ApiSourceLink> 在循环外部完成一次定义查找、参数 Schema 收窄与同步实现绑定，返回一个闭包 `(rows) => ...`（其中单个归约器返回结果记录对象 `DataRecord`，以便像 `quantile-band` 这样一次产出多个字段）。循环内各分组直接调用该闭包，在异常边界把未知报错收口为 `RetikzDataError`，并在开启血缘追踪时按需上报算子事件。
+- **回归算子外提**：入口 <ApiSourceLink label="resolveDataRegression" path="packages/viz/data/src/operators/regression/registry.ts" startLine={102}>resolveDataRegression</ApiSourceLink> 额外校验 `implementation.definition === operator.definition` 的引用身份一致，返回可供所有分组复用的 `{ fit, assertExtent }` 入口。
+- **层级分组与缺失键折叠**：多字段分组由 <ApiSourceLink label="groupRowsByFields" path="packages/viz/data/src/transform/shared.ts" startLine={85}>groupRowsByFields</ApiSourceLink> 承担——外层先为每个分组字段预编译路径读取器，再逐层按首次出现顺序拆分；其中 `undefined`、`null`、`NaN` 与 `±Infinity` 会被统一折叠到私有缺失哨兵键（同属一个缺失组），对象键则仅在确实遇到对象值时才惰性创建 `JSON.stringify` 分区表。对于密度与回归采样这类一组产出多行的变换，还通过 <ApiSourceLink label="prepareSampleProvenance" path="packages/viz/data/src/transform/shared.ts" startLine={163}>prepareSampleProvenance</ApiSourceLink> 预先收集一次组级来源索引，避免在每个采样点重复遍历全组成员行。
+
+## 线性时间分位统计与 Top-K 截取
+
+在箱线图分位带、中位数和 `top` / `bottom` 选行场景中，传统做法往往先对全列做一次 $O(n \log n)$ 完整排序，再取目标下标。但多数时候只需要 1 个中位数、3 个四分位点或前 $k$ 条极值行，全量排序浪费了大量比较。
+
+### Quickselect 线性分位与防溢出均值
+
+内核实现了三数取中 Hoare Quickselect <ApiSourceLink label="quickselectInPlace" path="packages/viz/data/src/operators/statistics.ts" startLine={9}>quickselectInPlace</ApiSourceLink>——原地将第 `targetIndex` 小的元素就位，即便面对全等值或已排序数组也保持 $O(n)$ 期望复杂度：
+
+- **单分位与中位数**：函数 <ApiSourceLink label="calculateMedian" path="packages/viz/data/src/operators/statistics.ts" startLine={79}>calculateMedian</ApiSourceLink> 与单点分位函数只在浅拷贝数组上就位目标下标；遇到偶数长度或非整数插值位 `lo / hi` 时，由于划分后左侧均不大于 `lo`、右侧均不小于 `lo`，只需再做一次线性极值扫描即可拿到相邻点，无需排序。
+- **分位区间批量选择**：计算箱线图上下四分位及附加分位点时，<ApiSourceLink label="calculateQuantileBandStats" path="packages/viz/data/src/operators/statistics.ts" startLine={177}>calculateQuantileBandStats</ApiSourceLink> 会收集所有需要的 `lo` / `hi` 目标下标并去重排序，随后按分治中点递归收缩左右区间，把多次分位查询的总复杂度压在 $O(n)$ 内。
+- **防溢出均值**：函数 <ApiSourceLink label="calculateMean" path="packages/viz/data/src/operators/statistics.ts" startLine={98}>calculateMean</ApiSourceLink> 优先走直接累加快路径；一旦求和溢出为非有限数（例如多组接近 `Number.MAX_VALUE` 的大数），自动按最大绝对值 `scale` 缩放后再求均值并乘回，避免直接返回 `Infinity`。
+
+### Top-K 双路径与边界并列语义
+
+处理 `top` / `bottom` 行选择时，<ApiSourceLink label="selectTopBottomRows" path="packages/viz/data/src/operators/selector/definitions.ts" startLine={16}>selectTopBottomRows</ApiSourceLink> 按选取比例 `k` 与总行数 `n` 的关系走双路径，同时严格保持 `tie: 'first' | 'last' | 'all'` 语义一致——以开篇分组 `'A'` 两条并列 `score: 90` 的行为例，取 `top 1` 时 `first` 保留 `{ x: 1, score: 90 }`、`last` 保留 `{ x: 2, score: 90 }`、`all` 两条全保留：
+
+- **小 $k$ 线性快路径**（`k * 4 < rows.length`）：先用 `quickselectInPlace` 在 $O(n)$ 时间内求出第 $k$ 名的阈值 `threshold`，再单遍把有限值行分为“严格优于阈值（`strictlyBetter`）”和“恰好等于阈值（`atThreshold`）”两桶；仅对不足 $k$ 条的 `strictlyBetter` 排序，然后从 `atThreshold` 补齐剩余名额 `needed = k - strictlyBetter.length`——`first` 取前 `needed` 条，`last` 取末尾 `needed` 条，`all` 全部保留。
+- **常规排序路径**：当 $k$ 较大时，按稳定排序切取前 $k$ 行；若第 $k$ 名处存在并列段，`tie: 'all'` 会向后继续收集所有等于阈值的行，`tie: 'last'` 则向前后定位完整并列区间 `[tieStart, tieEnd)`，把该段内保留的 `needed` 个槽位替换为区间末尾对应的行。
+
+## 数值稳定的回归求解与 auto 择优
+
+回归拟合容易踩中三类数值坑：时间戳或大偏移自变量导致方差相消、高阶多项式正规矩阵病态失真，以及变换空间（如 $\ln y$）与原始空间评分不可比。
+
+### 中心化线性求解与域前置拦截
+
+- **去均值防相消**：线性、对数、指数与幂函数拟合底层共用 <ApiSourceLink label="fitCenteredLinear" path="packages/viz/data/src/operators/regression/models.ts" startLine={59}>fitCenteredLinear</ApiSourceLink>。它不直接套用易受精度丢失影响的 $\sum x^2 - n\bar{x}^2$ 展开式，而是先求均值 `meanX`、`meanY`，再按中心化偏移 `dx = x - meanX` 累加方差与协方差；若所有 `x` 完全相同导致方差为 0，抛出 `RetikzDataErrorCode.RegressionNotApplicable`。
+- **严格正域守卫**：对数（要求 $x > 0$）、指数（要求 $y > 0$）与幂函数（要求 $x > 0$ 且 $y > 0$）先经 <ApiSourceLink label="assertPositiveDomain" path="packages/viz/data/src/operators/regression/models.ts" startLine={40}>assertPositiveDomain</ApiSourceLink> 校验——示例分组 `'A'` 含 `x: 0`，会直接触发 `RegressionNotApplicable`，而不会让 `Math.log(0)` 静默产出 `-Infinity`。
+
+### 多项式归一化与缩放主元消元
+
+高阶多项式由 <ApiSourceLink label="fitPolynomial" path="packages/viz/data/src/operators/regression/models.ts" startLine={196}>fitPolynomial</ApiSourceLink> 求解，做了四项关键数值稳健处理：
+
+1. **自变量归一化到 `[-1, 1]`**：先按域中点 `center` 与半宽 `scale` 映射到 `normalizedX = (x - center) / scale`，大幅压低范德蒙矩阵条件数。
+2. **对称矩阵半三角累加**：利用正规矩阵 $X^T X$ 的对称性，只累加主对角及上三角元素，循环结束后镜像补齐下三角，几乎减半内层乘加次数。
+3. **带行缩放部分主元的高斯消元**：求解器 <ApiSourceLink label="solveNormalEquations" path="packages/viz/data/src/operators/regression/models.ts" startLine={124}>solveNormalEquations</ApiSourceLink> 每列按 `|a[r][c]| / rowScale[r]` 选主元，并用无穷范数容差 `Number.EPSILON * dim * max(1, ||A||_∞)` 拦截秩亏矩阵（抛出 `RegressionNotApplicable`）。
+4. **霍纳法则求值**：预测阶段使用 `((c_d * u + c_{d-1}) * u + ...)` 递推计算，减少乘法次数与舍入误差。
+
+### 原始空间 Kahan 评估与 auto 候选择优
+
+当 `smooth` 使用 `{ kind: 'auto' }` 时，不能直接拿对数线性回归在 $\ln y$ 空间里的拟合优度去和线性回归在原始 $y$ 空间的拟合优度比大小。流程由 <ApiSourceLink label="resolveSmoothRegression" path="packages/viz/data/src/transform/trend/auto-regression.ts" startLine={132}>resolveSmoothRegression</ApiSourceLink>、<ApiSourceLink label="expandSmoothRegressionMethods" path="packages/viz/data/src/transform/trend/auto-regression.ts" startLine={109}>expandSmoothRegressionMethods</ApiSourceLink> 与 <ApiSourceLink label="fitAutoRegression" path="packages/viz/data/src/transform/trend/auto-regression.ts" startLine={68}>fitAutoRegression</ApiSourceLink> 协同完成：
+
+<ComponentPreview files={['auto-regression-flow', 'auto-regression-flow.i18n.ts']} mode="simple" type="flow" />
+
+- **默认候选与禁止嵌套**：省略 `candidates` 时默认按顺序比较 `linear`、`quadratic`、`logarithmic`、`exponential`、`power` 五种原子方法（不含 `polynomial` 与自定义方法），并显式禁止在 `candidates` 中嵌套 `auto`。
+- **单候选边界区分**：每个候选通过 <ApiSourceLink label="fitRegressionOperator" path="packages/viz/data/src/operators/regression/registry.ts" startLine={82}>fitRegressionOperator</ApiSourceLink> 拟合。**只有 `RetikzDataErrorCode.RegressionNotApplicable` 会被视为“该候选不适用本组数据”而跳过**（如示例分组 `'A'` 自动跳过 `logarithmic` 与 `power`）；其他异常（如自定义实现崩溃或预测返回 `NaN`）立刻中断，绝不静默吞错。
+- **原始空间缩放 Kahan 评分**：所有通过拟合的候选统一交给 <ApiSourceLink label="evaluateDataRegression" path="packages/viz/data/src/operators/regression/evaluate.ts" startLine={19}>evaluateDataRegression</ApiSourceLink>，在原始 $y$ 空间按 `max(|y|, |pred|)` 缩放并做单遍 Kahan 补偿求和，同时算出 `meanSquaredError` 与 `rSquared`。
+- **按最小 MSE 择优**：`fitAutoRegression` 比较 `score.meanSquaredError < minimumError`——当响应变量 $y$ 非恒定时，最小 MSE 与最大 $R^2$ 严格等价；而当一组数据所有 $y$ 完全相等（此时 $R^2$ 为 `null`）时，MSE 仍可正常比较。严格小于号 `<` 同时保证分数并列时保留候选列表的声明顺序；若全部候选都被排除，则聚合每条排除原因统一抛出 `RegressionNotApplicable`。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '变换链解析',
+      href: '/viz/data/engine/resolution',
+      description: '回看算子在静态解析阶段如何经 Symbol 缓存去重并挂入 DataTransformStage。',
+    },
+    {
+      title: '比例尺内核',
+      href: '/viz/data/engine/scale',
+      description: '了解回归采样与聚合结果在下游如何映射到连续、离散与渐变比例尺。',
+    },
+    {
+      title: '算子目录',
+      href: '/viz/data/operators',
+      description: '回到用户侧文档，查看归约、行选择与回归算子的配置参数与示例。',
+    },
+  ]}
+/>

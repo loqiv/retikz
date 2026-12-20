@@ -305,6 +305,52 @@ export const vizSection: Array<Section> = [
           },
         ],
       },
+      {
+        id: 'engine',
+        label: 'viz.dataEngine',
+        sidebarGroup: 'common.internals',
+        meta: {
+          pageType: 'group',
+          audience: 'maintainer',
+          capability: 'data.engine',
+          sourceOfTruth: 'runtime',
+        },
+        children: [
+          {
+            id: 'resolution',
+            label: 'viz.dataResolution',
+            difficulty: DocDifficulty.Internals,
+            meta: {
+              pageType: 'architecture',
+              audience: 'maintainer',
+              capability: 'data.engine.resolution',
+              sourceOfTruth: 'runtime',
+            },
+          },
+          {
+            id: 'operators',
+            label: 'viz.dataOperatorsKernel',
+            difficulty: DocDifficulty.Internals,
+            meta: {
+              pageType: 'architecture',
+              audience: 'maintainer',
+              capability: 'data.engine.operators',
+              sourceOfTruth: 'runtime',
+            },
+          },
+          {
+            id: 'scale',
+            label: 'viz.dataScaleKernel',
+            difficulty: DocDifficulty.Internals,
+            meta: {
+              pageType: 'architecture',
+              audience: 'maintainer',
+              capability: 'data.engine.scale',
+              sourceOfTruth: 'runtime',
+            },
+          },
+        ],
+      },
     ],
   },
   {
