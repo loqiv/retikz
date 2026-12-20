@@ -1,3 +1,3 @@
 export * from './composite';
-export type { IRTree, IRTreeItem, IRTreeNode, IRTreeConnection, IRTreeLayout } from './schema';
-export { TreeSchema, TreeItemSchema, TreeNodeSchema, TreeConnectionSchema, TreeLayoutSchema } from './schema';
+export { TreeSchema } from './schema';
+export type { IRTree, IRTreeConnection, IRTreeItem, IRTreeLayout, IRTreeNode } from './schema';

@@ -1,3 +1,4 @@
 export * from './composite';
 export * from './identity';
-export * from './schema';
+export { MatrixSchema } from './schema';
+export type { IRMatrix, IRMatrixAxisIndex } from './schema';

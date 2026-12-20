@@ -119,8 +119,8 @@ describe('SurfaceSchema', () => {
   });
 
   it('通过公共工厂创建稀疏 Surface IR', () => {
-    expect(createSurface(surface({ padding: 3 }))).toEqual(surface({ padding: 3 }));
-    expect({ ...resolveSurface(createSurface(surface({ padding: 3 }))), position: [0, 0] }).toEqual(
+    expect(createSurface({ child: node, padding: 3 })).toEqual(surface({ padding: 3 }));
+    expect({ ...resolveSurface(createSurface({ child: node, padding: 3 })), position: [0, 0] }).toEqual(
       resolveSurface(SurfaceSchema.parse(surface({ padding: 3 }))),
     );
   });

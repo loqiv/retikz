@@ -8,7 +8,7 @@
 
 #### <ApiSourceLink label={"Datasets"} path={"packages/viz/data/src/\_shared/types.ts"} startLine={11}>Datasets</ApiSourceLink>
 
-数据集名 -> 行数组；data.reference 按名查此表
+键为数据集名称，值为对应的数据行数组；供 `IRDataReference.reference` 按名称查找
 
 <DocTabs defaultValue="members">
 
@@ -36,7 +36,7 @@ export type Datasets = Record<string, Array<DataRecord>>;
 
 #### <ApiSourceLink label={"DataRecord"} path={"packages/viz/data/src/\_shared/types.ts"} startLine={5}>DataRecord</ApiSourceLink>
 
-输入和变换结果共享的记录形状；属性可以嵌套，已解析字段存放规范值
+输入行与变换输出行共用该结构；原始记录允许嵌套对象，归一化后的字段会以规范值挂在顶层逻辑字段名下
 
 <DocTabs defaultValue="members">
 
@@ -62,9 +62,9 @@ export type DataRecord = Record<string, unknown>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FieldResolution"} path={"packages/viz/data/src/model/contract.ts"} startLine={26}>FieldResolution</ApiSourceLink>
+#### <ApiSourceLink label={"FieldResolution"} path={"packages/viz/data/src/model/contract.ts"} startLine={25}>FieldResolution</ApiSourceLink>
 
-`type` 覆盖最终字段测量类型；`parse` 覆盖内置 coercion，返回 undefined 表示该值不可用
+`type` 用于覆盖最终字段类型；`parse` 用于替代内置值转换，返回 `undefined` 表示该值无效
 
 <DocTabs defaultValue="members">
 
@@ -72,10 +72,10 @@ export type DataRecord = Record<string, unknown>;
 
 <ApiTable>
 
-| 成员     | 类型                                    | 默认值 | 说明                                                                   |
-| -------- | --------------------------------------- | ------ | ---------------------------------------------------------------------- |
-| `parse?` | `(raw: unknown) => CanonicalFieldValue` | —      | 覆盖内置 coercion：原始值 -> 运行时字段规范值；返回 undefined 跳过该值 |
-| `type?`  | `FieldMeasurementType`                  | —      | 覆盖最终字段类型；省略则用 model 声明 / 自动推断                       |
+| 成员     | 类型                                    | 默认值 | 说明                                                                |
+| -------- | --------------------------------------- | ------ | ------------------------------------------------------------------- |
+| `parse?` | `(raw: unknown) => CanonicalFieldValue` | —      | 替代内置值转换，把原始值解析为规范值；返回 `undefined` 表示跳过该值 |
+| `type?`  | `FieldMeasurementType`                  | —      | 覆盖最终字段测量类型；省略时沿用模型声明或自动推断结果              |
 
 </ApiTable>
 
@@ -94,7 +94,7 @@ export type FieldResolution = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataFieldDefinition"} path={"packages/viz/data/src/model/schema.ts"} startLine={78}>IRDataFieldDefinition</ApiSourceLink> / <ApiSourceLink label={"FieldDefinitionSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={34}>FieldDefinitionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataFieldDefinition"} path={"packages/viz/data/src/model/schema.ts"} startLine={78}>IRDataFieldDefinition</ApiSourceLink> / <ApiSourceLink label={"FieldDefinitionSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={35}>FieldDefinitionSchema</ApiSourceLink>
 
 **公共属性**
 
@@ -117,7 +117,7 @@ export type FieldResolution = {
 
 | 成员     | 类型                                                                                                                                 | 默认值 | 说明                                           |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------------- |
-| `order?` | `string & {} \| "ascending" \| "descending" \| "appearance" \| "naturalAscending" \| "naturalDescending" \| Array<string \| number>` | —      | 分类域顺序；省略时按数据首次出现顺序。         |
+| `order?` | `"ascending" \| "descending" \| string & {} \| "appearance" \| "naturalAscending" \| "naturalDescending" \| Array<string \| number>` | —      | 分类域顺序；省略时按数据首次出现顺序。         |
 | `type?`  | `"categorical"`                                                                                                                      | —      | 离散类别测量类型；省略时按格式或数据自动推断。 |
 
 </ApiTable>
@@ -173,7 +173,7 @@ export type IRDataFieldDefinition = ZodInfer<typeof FieldDefinitionSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataModel"} path={"packages/viz/data/src/model/schema.ts"} startLine={84}>IRDataModel</ApiSourceLink> / <ApiSourceLink label={"DataModelSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={50}>DataModelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataModel"} path={"packages/viz/data/src/model/schema.ts"} startLine={84}>IRDataModel</ApiSourceLink> / <ApiSourceLink label={"DataModelSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={51}>DataModelSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -193,7 +193,7 @@ export type IRDataModel = ZodInfer<typeof DataModelSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataReference"} path={"packages/viz/data/src/model/schema.ts"} startLine={87}>IRDataReference</ApiSourceLink> / <ApiSourceLink label={"DataReferenceSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={68}>DataReferenceSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataReference"} path={"packages/viz/data/src/model/schema.ts"} startLine={87}>IRDataReference</ApiSourceLink> / <ApiSourceLink label={"DataReferenceSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={69}>DataReferenceSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -233,15 +233,15 @@ export type IRDataReference = ZodInfer<typeof DataReferenceSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CanonicalFieldValue"} path={"packages/viz/data/src/model/contract.ts"} startLine={20}>CanonicalFieldValue</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalFieldValue"} path={"packages/viz/data/src/model/contract.ts"} startLine={19}>CanonicalFieldValue</ApiSourceLink>
 
 ```ts
 export type CanonicalFieldValue = string | number | undefined;
 ```
 
-#### <ApiSourceLink label={"FieldResolver"} path={"packages/viz/data/src/model/contract.ts"} startLine={40}>FieldResolver</ApiSourceLink>
+#### <ApiSourceLink label={"FieldResolver"} path={"packages/viz/data/src/model/contract.ts"} startLine={39}>FieldResolver</ApiSourceLink>
 
-按字段名返回类型覆盖与可选自定义解析；返回 undefined 时保留已有的模型或格式解析结果
+返回 `undefined` 时保留已有的模型声明、格式定义或自动推断结果
 
 <DocTabs defaultValue="members">
 
@@ -249,11 +249,11 @@ export type CanonicalFieldValue = string | number | undefined;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                                                                            | 说明                                                                                     |
-| ------ | --------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| 参数   | `field`   | `string`                                                                               | 当前逻辑字段名                                                                           |
-|        | `context` | `{ dataReference: string; declaredType?: FieldMeasurementType; physicalPath: string }` | 数据集名称、映射后的物理路径及模型显式声明的类型                                         |
-| 返回值 | —         | `FieldResolution \| undefined`                                                         | 字段覆盖；返回 undefined 不作覆盖。提供 parse 时必须同时返回 type 或在模型中显式声明类型 |
+| 类别   | 名称      | 类型 / 签名                                                                            | 说明                                                                                                         |
+| ------ | --------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| 参数   | `field`   | `string`                                                                               | 当前逻辑字段名                                                                                               |
+|        | `context` | `{ dataReference: string; declaredType?: FieldMeasurementType; physicalPath: string }` | 数据集名称、映射后的物理路径及模型中显式声明的类型                                                           |
+| 返回值 | —         | `FieldResolution \| undefined`                                                         | 该字段的解析覆盖，或 `undefined` 表示不覆盖；若提供 `parse`，必须同时返回 `type` 或已在模型中显式声明 `type` |
 
 </ApiTable>
 
@@ -298,7 +298,7 @@ export type FieldFormat = NonNullable<IRDataFieldDefinition['format']>;
 
 #### <ApiSourceLink label={"FieldFormatDefinition"} path={"packages/viz/data/src/format/contract.ts"} startLine={7}>FieldFormatDefinition</ApiSourceLink>
 
-definition 是运行时对象，不进 JSON IR；IR 只在 IRDataFieldDefinition.format 保存格式名
+用于把原始字符串或数值解析成规范字段值；定义对象仅在运行时注册使用，JSON IR 中只需在 `IRDataFieldDefinition.format` 写格式名
 
 <DocTabs defaultValue="members">
 
@@ -306,11 +306,11 @@ definition 是运行时对象，不进 JSON IR；IR 只在 IRDataFieldDefinition
 
 <ApiTable>
 
-| 成员    | 类型                                    | 默认值 | 说明                                                                               |
-| ------- | --------------------------------------- | ------ | ---------------------------------------------------------------------------------- |
-| `name`  | `string`                                | —      | 注册键 = IR 中 IRDataFieldDefinition.format 字符串；必须非空，且不与内置格式名冲突 |
-| `parse` | `(raw: unknown) => CanonicalFieldValue` | —      | 原始值 -> 运行时字段规范值；返回 undefined 表示该值非法                            |
-| `type`  | `FieldMeasurementType`                  | —      | 该格式对应的字段测量类型；字段省略 type 时由它覆盖推断                             |
+| 成员    | 类型                                    | 默认值 | 说明                                                                          |
+| ------- | --------------------------------------- | ------ | ----------------------------------------------------------------------------- |
+| `name`  | `string`                                | —      | 格式注册名，对应 `IRDataFieldDefinition.format`；必须非空且不能与内置格式重名 |
+| `parse` | `(raw: unknown) => CanonicalFieldValue` | —      | 把原始值解析为运行时规范值；返回 `undefined` 表示该值无法解析                 |
+| `type`  | `FieldMeasurementType`                  | —      | 该格式对应的字段测量类型；当字段声明省略 `type` 时由它决定最终类型            |
 
 </ApiTable>
 
@@ -330,19 +330,6 @@ export type FieldFormatDefinition = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BUILTIN_FORMATS"} path={"packages/viz/data/src/format/definitions.ts"} startLine={117}>BUILTIN_FORMATS</ApiSourceLink>
-
-```ts
-export const BUILTIN_FORMATS: ReadonlyArray<FieldFormatDefinition> = freezeDefinitions([
-  isoFormat,
-  epochSecondsFormat,
-  epochMillisFormat,
-  slashDateFormat,
-  numberStringFormat,
-  percentFormat,
-]);
-```
-
 #### <ApiSourceLink label={"BuiltinDataFieldFormat"} path={"packages/viz/data/src/model/constants.ts"} startLine={28}>BuiltinDataFieldFormat</ApiSourceLink>
 
 ```ts
@@ -358,9 +345,7 @@ export const BuiltinDataFieldFormat = {
 export type BuiltinDataFieldFormat = ValueOf<typeof BuiltinDataFieldFormat>;
 ```
 
-#### <ApiSourceLink label={"defineFieldFormat"} path={"packages/viz/data/src/format/contract.ts"} startLine={22}>defineFieldFormat</ApiSourceLink>
-
-内置与自定义格式经同一 registry 入口分派；spec 里仍只写 `{ name, format }` JSON
+#### <ApiSourceLink label={"defineFieldFormat"} path={"packages/viz/data/src/format/contract.ts"} startLine={32}>defineFieldFormat</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -368,28 +353,41 @@ export type BuiltinDataFieldFormat = ValueOf<typeof BuiltinDataFieldFormat>;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称  | 类型 / 签名             | 说明                                           |
-| ------ | ----- | ----------------------- | ---------------------------------------------- |
-| 参数   | `def` | `FieldFormatDefinition` | 具名格式及其类型、解析函数；注册时检查名称冲突 |
-| 返回值 | —     | `FieldFormatDefinition` | 原样返回定义对象；不会自动注册                 |
+| 类别   | 名称         | 类型 / 签名             | 说明                                                 |
+| ------ | ------------ | ----------------------- | ---------------------------------------------------- |
+| 参数   | `definition` | `FieldFormatDefinition` | 格式名称、字段测量类型与解析函数；注册时校验名称冲突 |
+| 返回值 | —            | `FieldFormatDefinition` | 原样返回传入的定义对象，不会自动注册                 |
 
 </ApiTable>
+
+**用法**
+
+```ts
+import { defineFieldFormat, FieldMeasurementType, resolveFormatRegistry } from '@retikz/data';
+
+const yuanFormat = defineFieldFormat({
+  name: 'yuan',
+  type: FieldMeasurementType.Continuous,
+  parse: raw => (typeof raw === 'string' && raw.endsWith('元') ? Number(raw.slice(0, -1)) : undefined),
+});
+const registry = resolveFormatRegistry([yuanFormat]);
+```
 
 </DocTab>
 
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const defineFieldFormat: (def: FieldFormatDefinition) => FieldFormatDefinition;
+export declare const defineFieldFormat: (definition: FieldFormatDefinition) => FieldFormatDefinition;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveFormatRegistry"} path={"packages/viz/data/src/format/definitions.ts"} startLine={136}>resolveFormatRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveFormatRegistry"} path={"packages/viz/data/src/format/definitions.ts"} startLine={139}>resolveFormatRegistry</ApiSourceLink>
 
-内置格式总是先注册；用户自定义 definition 不能覆盖内置格式名，也不能彼此重复
+默认包含全部内置格式；自定义格式不能覆盖内置名称，也不能彼此重名
 
 <DocTabs defaultValue="members">
 
@@ -397,11 +395,11 @@ export declare const defineFieldFormat: (def: FieldFormatDefinition) => FieldFor
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                            | 说明                                 |
-| ------ | --------- | -------------------------------------- | ------------------------------------ |
-| 参数   | `custom?` | `ReadonlyArray<FieldFormatDefinition>` | 自定义格式列表；省略时仅包含内置格式 |
-| 返回值 | —         | `Map<string, FieldFormatDefinition>`   | 每次调用独立创建的名称到定义映射     |
-| 错误   | —         | —                                      | 格式名称与内置、自定义名称重复       |
+| 类别   | 名称      | 类型 / 签名                             | 说明                                         |
+| ------ | --------- | --------------------------------------- | -------------------------------------------- |
+| 参数   | `custom?` | `readonly Array<FieldFormatDefinition>` | 自定义格式列表；省略时复用只读内置格式注册表 |
+| 返回值 | —         | `ReadonlyMap<string, TDefinition>`      | 只读的名称到格式定义映射                     |
+| 错误   | —         | —                                       | 自定义格式名称与内置或其他自定义格式重复     |
 
 </ApiTable>
 
@@ -410,9 +408,9 @@ export declare const defineFieldFormat: (def: FieldFormatDefinition) => FieldFor
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const resolveFormatRegistry: (
-  custom?: ReadonlyArray<FieldFormatDefinition>,
-) => Map<string, FieldFormatDefinition>;
+export declare const resolveFormatRegistry: {
+  (custom?: ReadonlyArray<FieldFormatDefinition> | undefined): ReadonlyMap<string, FieldFormatDefinition>;
+};
 ```
 
 </DocTab>
@@ -429,9 +427,9 @@ export declare const resolveFormatRegistry: (
 
 <ApiTable>
 
-| 成员              | 类型                              | 默认值 | 说明                               |
-| ----------------- | --------------------------------- | ------ | ---------------------------------- |
-| `readonly values` | `ReadonlyArray<string \| number>` | —      | 去重后的有效类别，保留首次出现顺序 |
+| 成员              | 类型                              | 默认值 | 说明                                     |
+| ----------------- | --------------------------------- | ------ | ---------------------------------------- |
+| `readonly values` | `ReadonlyArray<string \| number>` | —      | 去重后的有效类别列表，按首次出现顺序排列 |
 
 </ApiTable>
 
@@ -457,10 +455,10 @@ export type FieldOrderContext = Readonly<{
 
 <ApiTable>
 
-| 成员               | 类型                                                                               | 默认值 | 说明                                     |
-| ------------------ | ---------------------------------------------------------------------------------- | ------ | ---------------------------------------- |
-| `readonly compare` | `(a: string \| number, b: string \| number, context: FieldOrderContext) => number` | —      | 返回有限数值；零表示排序等价，不合并类别 |
-| `readonly name`    | `string`                                                                           | —      | 内置或自定义排序名称                     |
+| 成员               | 类型                                                                               | 默认值 | 说明                                                                                           |
+| ------------------ | ---------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
+| `readonly compare` | `(a: string \| number, b: string \| number, context: FieldOrderContext) => number` | —      | 比较两个类别的顺序；返回负数表示 `a` 在前、正数表示 `b` 在前、`0` 表示顺序等价（不会合并类别） |
+| `readonly name`    | `string`                                                                           | —      | 排序规则的唯一名称，对应字段声明中的 `order`                                                   |
 
 </ApiTable>
 
@@ -478,22 +476,6 @@ export type FieldOrderDefinition = Readonly<{
 </DocTab>
 
 </DocTabs>
-
-#### <ApiSourceLink label={"BUILTIN_FIELD_ORDERS"} path={"packages/viz/data/src/order/definitions.ts"} startLine={48}>BUILTIN_FIELD_ORDERS</ApiSourceLink>
-
-```ts
-export const BUILTIN_FIELD_ORDERS: ReadonlyArray<FieldOrderDefinition> = freezeDefinitions([
-  defineFieldOrder({ name: BuiltinCategoryOrderMode.Appearance, compare: () => 0 }),
-  defineFieldOrder({ name: BuiltinCategoryOrderMode.Ascending, compare: compareAscending }),
-  defineFieldOrder({
-    name: BuiltinCategoryOrderMode.Descending,
-    compare: (a, b, context) =>
-      -compareAscending(a, b, context) || context.values.indexOf(b) - context.values.indexOf(a),
-  }),
-  defineFieldOrder({ name: BuiltinCategoryOrderMode.NaturalAscending, compare: compareNatural }),
-  defineFieldOrder({ name: BuiltinCategoryOrderMode.NaturalDescending, compare: (a, b) => -compareNatural(a, b) }),
-]);
-```
 
 #### <ApiSourceLink label={"BuiltinCategoryOrderMode"} path={"packages/viz/data/src/model/constants.ts"} startLine={14}>BuiltinCategoryOrderMode</ApiSourceLink>
 
@@ -517,10 +499,10 @@ export type BuiltinCategoryOrderMode = ValueOf<typeof BuiltinCategoryOrderMode>;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称         | 类型 / 签名            | 说明                                     |
-| ------ | ------------ | ---------------------- | ---------------------------------------- |
-| 参数   | `definition` | `FieldOrderDefinition` | 具名比较器；必须保持纯计算并返回有限数值 |
-| 返回值 | —            | `FieldOrderDefinition` | 原样返回定义对象；不会自动注册           |
+| 类别   | 名称         | 类型 / 签名            | 说明                                       |
+| ------ | ------------ | ---------------------- | ------------------------------------------ |
+| 参数   | `definition` | `FieldOrderDefinition` | 具名分类比较器，须保持纯计算并返回有限数值 |
+| 返回值 | —            | `FieldOrderDefinition` | 原样返回传入的定义对象，不会自动注册       |
 
 </ApiTable>
 
@@ -536,7 +518,7 @@ export declare const defineFieldOrder: (definition: FieldOrderDefinition) => Fie
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveCategoryDomain"} path={"packages/viz/data/src/order/category.ts"} startLine={28}>resolveCategoryDomain</ApiSourceLink>
+#### <ApiSourceLink label={"resolveCategoryDomain"} path={"packages/viz/data/src/order/category.ts"} startLine={36}>resolveCategoryDomain</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -570,7 +552,7 @@ export declare const resolveCategoryDomain: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveFieldOrderRegistry"} path={"packages/viz/data/src/order/definitions.ts"} startLine={66}>resolveFieldOrderRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveFieldOrderRegistry"} path={"packages/viz/data/src/order/definitions.ts"} startLine={96}>resolveFieldOrderRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -578,11 +560,11 @@ export declare const resolveCategoryDomain: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称           | 类型 / 签名                                 | 说明                                 |
-| ------ | -------------- | ------------------------------------------- | ------------------------------------ |
-| 参数   | `definitions?` | `ReadonlyArray<FieldOrderDefinition>`       | 自定义排序列表；省略时仅包含内置排序 |
-| 返回值 | —              | `ReadonlyMap<string, FieldOrderDefinition>` | 当前请求的只读名称到定义映射         |
-| 错误   | —              | —                                           | 名称为空白或与内置、自定义名称重复   |
+| 类别   | 名称      | 类型 / 签名                                                                                                                             | 说明                                         |
+| ------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| 参数   | `custom?` | `readonly Array<Readonly<{ compare: (a: string \| number, b: string \| number, context: FieldOrderContext) => number; name: string }>>` | 自定义排序列表；省略时复用只读内置排序注册表 |
+| 返回值 | —         | `ReadonlyMap<string, TDefinition>`                                                                                                      | 当前请求的只读名称到定义映射                 |
+| 错误   | —         | —                                                                                                                                       | 名称与内置或已有自定义名称重复时抛出         |
 
 </ApiTable>
 
@@ -591,9 +573,32 @@ export declare const resolveCategoryDomain: (
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const resolveFieldOrderRegistry: (
-  definitions?: ReadonlyArray<FieldOrderDefinition>,
-) => ReadonlyMap<string, FieldOrderDefinition>;
+export declare const resolveFieldOrderRegistry: {
+  (
+    custom?:
+      | ReadonlyArray<
+          Readonly<{
+            name: string;
+            compare: (
+              a: string | number,
+              b: string | number,
+              context: Readonly<{ values: ReadonlyArray<string | number> }>,
+            ) => number;
+          }>
+        >
+      | undefined,
+  ): ReadonlyMap<
+    string,
+    Readonly<{
+      name: string;
+      compare: (
+        a: string | number,
+        b: string | number,
+        context: Readonly<{ values: ReadonlyArray<string | number> }>,
+      ) => number;
+    }>
+  >;
+};
 ```
 
 </DocTab>

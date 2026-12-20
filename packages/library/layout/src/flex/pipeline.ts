@@ -498,7 +498,7 @@ const calculateGroup = <TSelection>(
 /**
  * 使用与 Flex 组件相同的求解器按需分配一组直接子项
  * @param context 当前实例的事实入口、分组键和显式输入
- * @param box 分组盒模型
+ * @param box Flex 容器盒模型及主轴、换行、间距与对齐配置
  * @param items 按来源排列的测量和布局操作
  * @param request 所求轴或完整布局
  * @returns 未投影的贡献或带调用方选择的逐项分配

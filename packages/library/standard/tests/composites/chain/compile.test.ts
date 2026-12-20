@@ -48,7 +48,6 @@ const flat = (nodes: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> =>
 
 it('奇数空轨道留在末端，JSON 数据不猜测分支结构', () => {
   const result = compile({
-    ...base,
     items: [
       'A',
       {
@@ -69,7 +68,7 @@ it('奇数空轨道留在末端，JSON 数据不猜测分支结构', () => {
   expect(short.x - first.x).toBe(30);
 
   const value = { kind: 'parallel', branches: [['A'], ['B']] };
-  const data = compile({ ...base, data: [value], dataExpand: false });
+  const data = compile({ data: [value], dataExpand: false });
   const texts = flat(data.scene.primitives).filter(p => p.type === 'text');
 
   expect(texts).toHaveLength(1);
@@ -83,7 +82,6 @@ it('外部路径连接显式单元边框，局部命名空间隔离同名内容'
       version: 1,
       children: [
         createChain({
-          ...base,
           items: [{ kind: 'cell', id: 'target' }],
           transforms: [{ kind: 'translate', x: 7, y: 11 }],
           defaultCell: { layout: { width: 20, height: 10 } },
@@ -98,7 +96,6 @@ it('外部路径连接显式单元边框，局部命名空间隔离同名内容'
           ],
         },
         createChain({
-          ...base,
           id: 'local',
           localNamespace: true,
           items: [{ kind: 'cell', id: 'target' }],
@@ -119,7 +116,6 @@ it('外部路径连接显式单元边框，局部命名空间隔离同名内容'
 
 it('共享轨道采用实际相邻项的间距需求，允许嵌套块缩小局部间距', () => {
   const result = compile({
-    ...base,
     items: [
       'Root',
       {
@@ -184,7 +180,6 @@ it('父约束不足时失败，充足空间不拉伸单元或间距', () => {
             namespace: 'chain-test',
             type: 'harness',
             child: createChain({
-              ...base,
               items: [
                 { kind: 'cell', id: 'a' },
                 { kind: 'cell', id: 'b' },
@@ -211,7 +206,6 @@ it('父约束不足时失败，充足空间不拉伸单元或间距', () => {
 
 it('不等尺寸步骤保持中心对齐且嵌套块不摊平成全局轨道', () => {
   const result = compile({
-    ...base,
     items: [
       'A',
       {
@@ -249,7 +243,6 @@ const connections = (result: ReturnType<typeof compile>) =>
   );
 it('正交通道在完整分支之外，纵向与横向互为转置', () => {
   const source = {
-    ...base,
     defaultConnection: { path: { arrow: {}, meta: { chainConnection: true } } },
     items: [
       { kind: 'cell' as const, id: 'a' },
@@ -293,7 +286,6 @@ it('正交通道在完整分支之外，纵向与横向互为转置', () => {
 });
 it('局部连接覆盖保留样式字段并显式移除箭头', () => {
   const result = compile({
-    ...base,
     defaultConnection: { path: { meta: { chainConnection: true }, style: { stroke: 'blue', strokeWidth: 3 } } },
     items: [
       'A',
@@ -321,7 +313,7 @@ it('局部连接覆盖保留样式字段并显式移除箭头', () => {
   expect(paths[5].stroke).toBe('blue');
 });
 it('空根保持零 allocation 与标签，单单元无连接，变换保留真实引用', () => {
-  const empty = compile({ ...base, items: [], label: { text: 'Chain', position: 'top' } });
+  const empty = compile({ items: [], label: { text: 'Chain', position: 'top' } });
 
   expect(empty.allocationBounds).toMatchObject({
     width: 0,
@@ -330,7 +322,6 @@ it('空根保持零 allocation 与标签，单单元无连接，变换保留真�
   expect(flat(empty.scene.primitives).some(p => p.type === 'text' && p.lines[0].text === 'Chain')).toBe(true);
 
   const single = compile({
-    ...base,
     items: [{ kind: 'cell', id: 'only' }],
     transforms: [{ kind: 'rotate', degrees: 90 }],
     defaultConnection: { path: { meta: { chainConnection: true } } },
@@ -345,14 +336,13 @@ it('空根保持零 allocation 与标签，单单元无连接，变换保留真�
   expect(bounds.height).toBeCloseTo(30);
 });
 it('骨架三表示复用同一单元与连接语义', () => {
-  const a = compile({ ...base, skeleton: { count: 3 } });
+  const a = compile({ skeleton: { count: 3 } });
 
-  expect(a.scene).toEqual(compile({ ...base, skeleton: { labels: ['', '', ''] } }).scene);
-  expect(a.scene).toEqual(compile({ ...base, skeleton: { items: ['', '', ''] } }).scene);
+  expect(a.scene).toEqual(compile({ skeleton: { labels: ['', '', ''] } }).scene);
+  expect(a.scene).toEqual(compile({ skeleton: { items: ['', '', ''] } }).scene);
 });
 it('分叉占共享步骤，汇合回主干且只注册真实单元', () => {
   const result = compile({
-    ...base,
     items: [
       { kind: 'cell', id: 'a' },
       {
@@ -387,7 +377,6 @@ it('短分支对齐在独立与步骤布局下保持真实单元数量', () => {
   for (const spacing of ['independent', 'steps'] as const)
     for (const justify of ['start', 'center', 'end'] as const) {
       const result = compile({
-        ...base,
         items: [
           'A',
           {
@@ -407,7 +396,6 @@ it('短分支对齐在独立与步骤布局下保持真实单元数量', () => {
 it('主干和端部对齐以完整支路包围盒为准', () => {
   for (const branchAlign of ['start', 'center', 'end', { branch: 1 }] as const) {
     const result = compile({
-      ...base,
       items: [
         { kind: 'cell', id: 'a' },
         {
@@ -426,7 +414,6 @@ it('主干和端部对齐以完整支路包围盒为准', () => {
 });
 it('纵向布局交换主轴但保留单元物理宽高', () => {
   const result = compile({
-    ...base,
     items: [
       { kind: 'cell', id: 'a' },
       { kind: 'cell', id: 'b' },
@@ -441,7 +428,6 @@ it('纵向布局交换主轴但保留单元物理宽高', () => {
 });
 it('嵌套并行块局部字段不重置继承的对齐', () => {
   const result = compile({
-    ...base,
     items: [
       'A',
       {
@@ -461,9 +447,8 @@ it('嵌套并行块局部字段不重置继承的对齐', () => {
 it('递归骨架与显式结构的图形完全一致', () => {
   const nested = { branches: [['B', { branches: [['C'], ['D']] }, 'E'], ['F']] };
 
-  expect(compile({ ...base, skeleton: { items: ['A', nested, 'G'] } }).scene).toEqual(
+  expect(compile({ skeleton: { items: ['A', nested, 'G'] } }).scene).toEqual(
     compile({
-      ...base,
       items: [
         'A',
         {
@@ -518,7 +503,6 @@ it.each([
   },
 ])('显式 $route 在 $direction 排列中保持物理方向并继承中段比例', ({ direction, route, points }) => {
   const result = compile({
-    ...base,
     defaultConnection: { route, fraction: 0.25, path: { arrow: {}, meta: { chainConnection: true } } },
     items: [
       'A',
@@ -536,7 +520,6 @@ it.each([
 it('三段折线缺省使用中点，局部零比例覆盖继承值', () => {
   for (const fraction of [undefined, 0]) {
     const result = compile({
-      ...base,
       defaultConnection: {
         route: '-|-',
         fraction: fraction === undefined ? undefined : 0.75,
@@ -563,7 +546,6 @@ it('三段折线缺省使用中点，局部零比例覆盖继承值', () => {
 it('嵌套不等宽分支平移后，连接仍贴合最终单元边界', () => {
   for (const direction of ['right', 'down'] as const) {
     const result = compile({
-      ...base,
       defaultConnection: { path: { arrow: {}, meta: { chainConnection: true } } },
       items: [
         { kind: 'cell', id: 'a' },
@@ -619,7 +601,6 @@ it('嵌套不等宽分支平移后，连接仍贴合最终单元边界', () => {
 it('样式覆盖继承原路由，切换路由不继承旧折转比例', () => {
   for (const route of [undefined, 'straight', '|-|'] as const) {
     const result = compile({
-      ...base,
       defaultConnection: { route: '-|-', fraction: 0.25, path: { arrow: {}, meta: { chainConnection: true } } },
       items: [
         'A',
@@ -694,7 +675,6 @@ it.each([
   },
 ])('两段 $route 在 $direction 排列中按路径方向连接整个单元边界', ({ direction, route, points }) => {
   const result = compile({
-    ...base,
     defaultConnection: { route, path: { arrow: {}, meta: { chainConnection: true } } },
     items: ['A', { kind: 'parallel', branches: [{ items: ['B'] }, { items: ['C'] }] }, 'D'],
     layout: { direction, gap: 10, branchGap: 10 },

@@ -1,8 +1,15 @@
-import { applyDataTransforms, applyDataTransformsToDataView, readSourceIndices } from '@retikz/data';
-import type { IRDataTransform } from '@retikz/data';
+import {
+  applyDataTransforms,
+  applyDataTransformsToDataView,
+  createDataTransformExecutor,
+  executeDataTransforms,
+  readSourceIndices,
+  resolveDataTransforms,
+} from '@retikz/data';
+import type { IRDataTransform, IRDataTransformDeclaration } from '@retikz/data';
 import { expect } from 'vitest';
 
-import { rowCounts, dataBench, makeRows, model, prepareOptions } from './_workloads';
+import { rowCounts, dataAsyncBench, dataBench, makeRows, model, prepareOptions } from './_workloads';
 
 const summary: IRDataTransform = {
   kind: 'summarize',
@@ -56,6 +63,63 @@ for (const count of rowCounts) {
           { name: 'group', type: 'categorical' },
           { name: 'total', type: 'continuous' },
         ]);
+      },
+    };
+  });
+
+  for (const mode of ['off', 'lineage'] as const) {
+    dataAsyncBench('execution', 'async/分组求和后降序/' + mode, 'rows=' + count, () => {
+      const rows = makeRows(count);
+      const { registries } = prepareOptions();
+      const executor = createDataTransformExecutor();
+      const declarations: Array<IRDataTransformDeclaration> = [
+        { operation: summary },
+        { operation: { kind: 'sort', params: { field: 'total', order: 'descending' } } },
+      ];
+      const resolution = resolveDataTransforms(declarations, model, { registries });
+      const input = { kind: 'result' as const, result: { rows, model } };
+      const request = { lineage: mode === 'lineage' };
+      const expected = Array.from(
+        Map.groupBy(rows, row => row.group),
+        ([group, members]) => ({ group, total: members.reduce((sum, row) => sum + row.x, 0) }),
+      ).sort((a, b) => b.total - a.total);
+      return {
+        run: () => executeDataTransforms(input, resolution, executor, request),
+        verify: result => {
+          expect(result.rows).toEqual(expected);
+          expect(result.model).toEqual([
+            { name: 'group', type: 'categorical' },
+            { name: 'total', type: 'continuous' },
+          ]);
+          expect(result.lineage?.events.map(event => event.kind)).toEqual(
+            mode === 'lineage' ? ['source', 'transformStep', 'transformStep'] : undefined,
+          );
+        },
+      };
+    });
+  }
+}
+
+for (const stages of [1, 8]) {
+  dataAsyncBench('execution', 'async/prepare', 'stages=' + stages, () => {
+    const { registries } = prepareOptions();
+    const executor = createDataTransformExecutor();
+    const declarations: Array<IRDataTransformDeclaration> = Array.from({ length: stages }, (_, index) => ({
+      operation: {
+        kind: 'derive-interval',
+        params: {
+          from: index === 0 ? 'x' : 'end' + (index - 1),
+          startField: 'start' + index,
+          endField: 'end' + index,
+        },
+      },
+    }));
+    const resolution = resolveDataTransforms(declarations, model, { registries });
+    const descriptor = { kind: 'result' as const, model };
+    return {
+      run: () => executor.prepare(descriptor, resolution),
+      verify: prepared => {
+        expect(prepared.kind).toBe('ready');
       },
     };
   });

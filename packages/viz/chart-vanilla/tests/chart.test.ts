@@ -296,7 +296,7 @@ describe('Chart Vanilla 编写', () => {
       ]),
       [{ kind: 'copy-chart-field', params: { field: 'x', as: 'copiedX' } }],
       {
-        registry: resolveDataTransformRegistry([copyField]),
+        registries: { transforms: resolveDataTransformRegistry([copyField]) },
         dataTransformImplementations: [copyFieldImplementation],
       },
     ).dataView;

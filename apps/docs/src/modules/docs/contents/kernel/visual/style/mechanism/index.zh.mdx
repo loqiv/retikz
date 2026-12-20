@@ -17,7 +17,7 @@ description: 了解图案、阴影与混合如何从样式配置进入 Scene，�
 
 ## shadow · 阴影
 
-在 <ApiSourceLink label="resolveDropShadow" path="packages/kernel/core/src/resolve/style/drawable.ts" startLine={27}>`resolveDropShadow`</ApiSourceLink> 中，字符串预设先展开为投影字段，对象配置再在预设上覆盖显式字段。解析后的 shadow 跟随主几何进入 Scene，一路用于绘制，另一路扩大自动 viewBox 的可见范围。这个范围估算不改变原形状、Path 点位或连接面。
+在 <ApiSourceLink label="resolveDropShadow" path="packages/kernel/core/src/resolve/style/drawable.ts" startLine={24}>`resolveDropShadow`</ApiSourceLink> 中，字符串预设先展开为投影字段，对象配置再在预设上覆盖显式字段。解析后的 shadow 跟随主几何进入 Scene，一路用于绘制，另一路扩大自动 viewBox 的可见范围。这个范围估算不改变原形状、Path 点位或连接面。
 
 <ComponentPreview files="shadow-flow" mode="simple" type="flow" />
 

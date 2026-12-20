@@ -8,7 +8,7 @@ blendMode 使用公开常量 `BlendMode` 的字符串值，不拥有独立的持
 
 ## 图案
 
-#### <ApiSourceLink label={"IRPatternLineStyle"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={236}>IRPatternLineStyle</ApiSourceLink>
+#### <ApiSourceLink label={"IRPatternLineStyle"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={235}>IRPatternLineStyle</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -47,57 +47,7 @@ export type IRPatternLineStyle = ZodInfer<typeof PatternLineFieldsSchema> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPatternLineStyleCycle"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={248}>IRPatternLineStyleCycle</ApiSourceLink> / <ApiSourceLink label={"PatternLineStyleCycleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={167}>PatternLineStyleCycleSchema</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员        | 类型                                                              | 默认值 | 说明 |
-| ----------- | ----------------------------------------------------------------- | ------ | ---- |
-| `overrides` | `ZodInfer<typeof PatternLineStyleCycleSchema.shape["overrides"]>` | —      | —    |
-| `period`    | `number`                                                          | —      | —    |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type IRPatternLineStyleCycle = ZodInfer<typeof PatternLineStyleCycleSchema>;
-```
-
-</DocTab>
-
-<DocTab value="schema" label="Schema">
-
-<ZodSchema
-  name="PatternLineStyleCycleSchema"
-  description="相邻线条的重复样式周期"
-  descriptions={{
-    period: '每周期的相邻线条数量，整数 2..512',
-    overrides: '按零基索引给出的稀疏线型覆盖；至少一项',
-    'overrides.index': '周期内零基索引，必须小于 period 且不可重复',
-    'overrides.style': '此索引的局部线型覆盖',
-    'overrides.style.color': '线条颜色覆盖',
-    'overrides.style.strokeWidth': '非负线宽覆盖，单位为用户坐标单位',
-    'overrides.style.dashed': '虚线预设；显式 dashPattern 优先',
-    'overrides.style.dotted': '点线预设；dashPattern 和 dashed 优先',
-    'overrides.style.dashPattern': '显式虚线序列，优先于简写预设',
-    'overrides.style.dashOffset': '虚线起始偏移，单位为用户坐标单位',
-    'overrides.style.lineCap': '线条端点样式',
-    'overrides.style.lineJoin': '线条转角连接样式',
-  }}
-/>
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"IRPatternPaint"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={239}>IRPatternPaint</ApiSourceLink>
+#### <ApiSourceLink label={"IRPatternPaint"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={238}>IRPatternPaint</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -159,7 +109,7 @@ export type IRPatternPaint = ZodInfer<typeof PatternFieldsSchema> & {
 
 #### <ApiSourceLink label={"PatternDefinition"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={89}>PatternDefinition</ApiSourceLink>
 
-描述默认基础尺寸和 motif 几何生成能力；定义本身不进入 IR
+描述默认单元尺寸与局部重复图元生成逻辑；定义本身不进入 IR
 
 <DocTabs defaultValue="members">
 
@@ -167,11 +117,11 @@ export type IRPatternPaint = ZodInfer<typeof PatternFieldsSchema> & {
 
 <ApiTable>
 
-| 成员           | 类型                                             | 默认值 | 说明                                                                                            |
-| -------------- | ------------------------------------------------ | ------ | ----------------------------------------------------------------------------------------------- |
-| `defaultSize?` | `number`                                         | `8`    | `pattern.size` 省略时的基础尺寸（user units），必须为有限正数；最终 tile 周期可由 emit 结果改写 |
-| `emit`         | `(ctx: PatternEmitContext) => PatternEmitOutput` | —      | 局部 tile 坐标中的 motif 几何                                                                   |
-| `name`         | `string`                                         | —      | pattern 名称，由 IR pattern paint 的 `shape` 引用                                               |
+| 成员           | 类型                                                 | 默认值 | 说明                                                                                          |
+| -------------- | ---------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------- |
+| `defaultSize?` | `number`                                             | `8`    | `pattern.size` 省略时的默认尺寸（绘图坐标单位），必须为有限正数；最终周期可由 `emit` 结果改写 |
+| `emit`         | `(context: PatternEmitContext) => PatternEmitOutput` | —      | 生成局部单元坐标系内的重复图元                                                                |
+| `name`         | `string`                                             | —      | 图案名称，由 IR 图案填充的 `shape` 字段引用                                                   |
 
 </ApiTable>
 
@@ -183,7 +133,7 @@ export type IRPatternPaint = ZodInfer<typeof PatternFieldsSchema> & {
 export type PatternDefinition = {
   name: string;
   defaultSize?: number;
-  emit: (ctx: PatternEmitContext) => PatternEmitOutput;
+  emit: (context: PatternEmitContext) => PatternEmitOutput;
 };
 ```
 
@@ -193,7 +143,7 @@ export type PatternDefinition = {
 
 #### <ApiSourceLink label={"PatternEmitContext"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={36}>PatternEmitContext</ApiSourceLink>
 
-提供基础尺寸、基础样式、可选方向/周期样式和取整函数，供定义生成 motif 几何
+提供基础尺寸、基础样式、可选方向/周期样式与精度取整函数，供图案定义生成单元（tile）内的重复图元
 
 <DocTabs defaultValue="members">
 
@@ -201,29 +151,29 @@ export type PatternDefinition = {
 
 <ApiTable>
 
-| 成员               | 类型                             | 默认值      | 说明                                                                                                             |
-| ------------------ | -------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------- |
-| `background?`      | `string`                         | `undefined` | tile 背景填充（CSS 串）；缺省透明（字段缺省）                                                                    |
-| `blendMode?`       | `BlendMode`                      | `'normal'`  | 混合模式：解析后值；undefined / normal = 普通 source-over                                                        |
-| `color`            | `string`                         | —           | motif 主色（CSS 串，缺省 `currentColor`）                                                                        |
-| `dashOffset?`      | `IRPatternPaint['dashOffset']`   | —           | 描边 dash offset                                                                                                 |
-| `dashPattern?`     | `IRPatternPaint['dashPattern']`  | —           | 解析后的描边 dash pattern；已应用显式值与 dashed / dotted 预设优先级                                             |
-| `fill?`            | `PaintValue`                     | —           | 填充：纯色 / 资源表 paint server（gradient）/ contextStroke；不填表示不填充                                      |
-| `fillOpacity?`     | `number`                         | `1`         | 填充透明度 0~1                                                                                                   |
-| `fillRule?`        | `PathFillRule`                   | `'nonzero'` | 填充规则：`nonzero`（默认）/ `evenodd`（环形 / 孔洞场景）                                                        |
-| `horizontalStyle?` | `CanonicalPatternLineStyle`      | —           | 已继承基础字段并解析 preset 的横向线条样式                                                                       |
-| `lineCap?`         | `IRPatternPaint['lineCap']`      | —           | 描边端点线帽                                                                                                     |
-| `lineJoin?`        | `IRPatternPaint['lineJoin']`     | —           | 描边拐角连接                                                                                                     |
-| `lineStyleCycle?`  | `CanonicalPatternLineStyleCycle` | —           | 已按 index 展开并解析继承关系的线条样式周期                                                                      |
-| `opacity?`         | `number`                         | `1`         | 整体透明度 0~1                                                                                                   |
-| `radius?`          | `number`                         | —           | 圆点半径，不参与线型覆盖                                                                                         |
-| `round`            | `(n: number) => number`          | —           | 精度取整函数（与 compile/render 同一 round，保几何一致）                                                         |
-| `shadow?`          | `CanonicalDropShadow`            | —           | 投影：解析后对象（preset 已展开 + 显式覆盖合并）；undefined = 无投影                                             |
-| `size`             | `number`                         | —           | 解析后的基础尺寸或间距（user units）；最终 tile 周期可由 PatternEmitResult.tileSize 覆盖                         |
-| `stroke?`          | `PaintValue`                     | —           | 描边：纯色 / 资源表 paint server（gradient）/ contextStroke                                                      |
-| `strokeOpacity?`   | `number`                         | `1`         | 描边透明度 0~1                                                                                                   |
-| `strokeWidth?`     | `IRPatternPaint['strokeWidth']`  | `undefined` | motif 描边宽，与圆点半径独立<br />仅当用户在 `pattern.strokeWidth` 显式给值时存在；缺省时由 motif 自行决定默认值 |
-| `verticalStyle?`   | `CanonicalPatternLineStyle`      | —           | 已继承基础字段并解析 preset 的纵向线条样式                                                                       |
+| 成员               | 类型                             | 默认值      | 说明                                                                                                                    |
+| ------------------ | -------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `background?`      | `string`                         | —           | 单元背景填充色（CSS 颜色字符串）；省略时背景透明                                                                        |
+| `blendMode?`       | `BlendMode`                      | `'normal'`  | 混合模式；省略或 `'normal'` 等价于普通 source-over 混合                                                                 |
+| `color`            | `string`                         | —           | 图案主色（CSS 颜色字符串，默认 `'currentColor'`）                                                                       |
+| `dashOffset?`      | `number`                         | —           | 描边虚线起始偏移                                                                                                        |
+| `dashPattern?`     | `StrokeDashPattern`              | —           | 已解析的描边虚线模式（已按显式值与 `dashed`/`dotted` 预设优先级合并）                                                   |
+| `fill?`            | `PaintValue`                     | —           | 填充绘制值（纯色、场景绘制资源引用或继承宿主描边）；省略表示不填充                                                      |
+| `fillOpacity?`     | `number`                         | `1`         | 填充不透明度，范围 `[0, 1]`                                                                                             |
+| `fillRule?`        | `PathFillRule`                   | `'nonzero'` | 填充规则：`nonzero`（默认）/ `evenodd`（环形 / 孔洞场景）                                                               |
+| `horizontalStyle?` | `CanonicalPatternLineStyle`      | —           | 已继承基础字段并解析预设的横向线条样式                                                                                  |
+| `lineCap?`         | `PathLineCap`                    | —           | 描边端帽形状                                                                                                            |
+| `lineJoin?`        | `PathLineJoin`                   | —           | 描边拐角连接形状                                                                                                        |
+| `lineStyleCycle?`  | `CanonicalPatternLineStyleCycle` | —           | 已按索引展开并解析继承关系的线条样式周期                                                                                |
+| `opacity?`         | `number`                         | `1`         | 整体不透明度，范围 `[0, 1]`                                                                                             |
+| `radius?`          | `number`                         | —           | 圆点半径，不参与线型覆盖                                                                                                |
+| `round`            | `(n: number) => number`          | —           | 与当前编译共享的精度取整函数                                                                                            |
+| `shadow?`          | `CanonicalDropShadow`            | —           | 已解析的投影配置（预设已展开并与显式字段合并）；省略表示无投影                                                          |
+| `size`             | `number`                         | —           | 解析后的基础尺寸或间距（绘图坐标单位）；最终单元周期可由 `PatternEmitResult.tileSize` 覆盖                              |
+| `stroke?`          | `PaintValue`                     | —           | 描边绘制值（纯色、场景绘制资源引用或继承宿主描边）                                                                      |
+| `strokeOpacity?`   | `number`                         | `1`         | 描边不透明度，范围 `[0, 1]`                                                                                             |
+| `strokeWidth?`     | `number`                         | —           | 图案线条描边宽度，与圆点半径相互独立<br />仅当用户在 `pattern.strokeWidth` 显式指定时存在；省略时由各图案自行决定默认值 |
+| `verticalStyle?`   | `CanonicalPatternLineStyle`      | —           | 已继承基础字段并解析预设的纵向线条样式                                                                                  |
 
 </ApiTable>
 
@@ -239,12 +189,12 @@ export type PatternEmitContext = Pick<
   size: number;
   color: string;
   background?: string;
-  strokeWidth?: IRPatternPaint['strokeWidth'];
+  strokeWidth?: number;
   radius?: number;
-  dashPattern?: IRPatternPaint['dashPattern'];
-  dashOffset?: IRPatternPaint['dashOffset'];
-  lineCap?: IRPatternPaint['lineCap'];
-  lineJoin?: IRPatternPaint['lineJoin'];
+  dashPattern?: StrokeDashPattern;
+  dashOffset?: number;
+  lineCap?: PathLineCap;
+  lineJoin?: PathLineJoin;
   horizontalStyle?: CanonicalPatternLineStyle;
   verticalStyle?: CanonicalPatternLineStyle;
   lineStyleCycle?: CanonicalPatternLineStyleCycle;
@@ -264,7 +214,7 @@ export type PatternEmitOutput = Iterable<ScenePrimitive> | PatternEmitResult;
 
 #### <ApiSourceLink label={"PatternEmitResult"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={75}>PatternEmitResult</ApiSourceLink>
 
-用于 motif 周期不同于 `context.size` 的图案；编译器校验并写入最终 Scene tile
+用于实际重复周期不同于 `context.size` 的图案（如多线周期）；编译器会校验并写入最终场景单元
 
 <DocTabs defaultValue="members">
 
@@ -274,8 +224,8 @@ export type PatternEmitOutput = Iterable<ScenePrimitive> | PatternEmitResult;
 
 | 成员       | 类型                       | 默认值 | 说明                                             |
 | ---------- | -------------------------- | ------ | ------------------------------------------------ |
-| `motif`    | `Iterable<ScenePrimitive>` | —      | 局部 tile 坐标中的 motif 几何                    |
-| `tileSize` | `number`                   | —      | 最终 tile 周期（user units），必须为 finite 正数 |
+| `motif`    | `Iterable<ScenePrimitive>` | —      | 局部单元坐标系内的重复图元                       |
+| `tileSize` | `number`                   | —      | 最终重复单元周期（绘图坐标单位），必须为有限正数 |
 
 </ApiTable>
 
@@ -294,7 +244,7 @@ export type PatternEmitResult = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BuiltinPatternShape"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={31}>BuiltinPatternShape</ApiSourceLink>
+#### <ApiSourceLink label={"BuiltinPatternShape"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={30}>BuiltinPatternShape</ApiSourceLink>
 
 ```ts
 export const BuiltinPatternShape = {
@@ -314,11 +264,11 @@ export type BuiltinPatternShape = ValueOf<typeof BuiltinPatternShape>;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称  | 类型 / 签名         | 说明                                                |
-| ------ | ----- | ------------------- | --------------------------------------------------- |
-| 参数   | `def` | `PatternDefinition` | —                                                   |
-| 返回值 | —     | `PatternDefinition` | —                                                   |
-| 错误   | —     | —                   | RetikzCoreError 显式 defaultSize 不是有限正数时抛出 |
+| 类别   | 名称         | 类型 / 签名         | 说明                                                    |
+| ------ | ------------ | ------------------- | ------------------------------------------------------- |
+| 参数   | `definition` | `PatternDefinition` | 填充图案名称、默认尺寸与绘制回调                        |
+| 返回值 | —            | `PatternDefinition` | 原样返回图案定义                                        |
+| 错误   | —            | —                   | 显式 `defaultSize` 不是有限正数时抛出 `RetikzCoreError` |
 
 </ApiTable>
 
@@ -327,7 +277,7 @@ export type BuiltinPatternShape = ValueOf<typeof BuiltinPatternShape>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const definePattern: (def: PatternDefinition) => PatternDefinition;
+export declare const definePattern: (definition: PatternDefinition) => PatternDefinition;
 ```
 
 </DocTab>
@@ -336,7 +286,7 @@ export declare const definePattern: (def: PatternDefinition) => PatternDefinitio
 
 ## 投影
 
-#### <ApiSourceLink label={"IRDropShadow"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={67}>IRDropShadow</ApiSourceLink> / <ApiSourceLink label={"DropShadowSchema"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={67}>DropShadowSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDropShadow"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={67}>IRDropShadow</ApiSourceLink> / <ApiSourceLink label={"DropShadowSchema"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={51}>DropShadowSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -384,10 +334,9 @@ export type IRDropShadow = ZodInfer<typeof DropShadowSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ShadowPreset"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={13}>ShadowPreset</ApiSourceLink>
+#### <ApiSourceLink label={"ShadowPreset"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={12}>ShadowPreset</ApiSourceLink>
 
-预设字符串 `shadow="md"` 等价于对象 `{ preset:'md' }`。
-`none` = 显式无阴影（当前等价省略，为将来 scope 级联预留）
+预设字符串（如 `'md'`）等价于 `{ preset: 'md' }`；`'none'` 表示显式关闭阴影
 
 ```ts
 export const ShadowPreset = {
@@ -404,10 +353,9 @@ export type ShadowPreset = ValueOf<typeof ShadowPreset>;
 
 ## 混合
 
-#### <ApiSourceLink label={"BlendMode"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={41}>BlendMode</ApiSourceLink>
+#### <ApiSourceLink label={"BlendMode"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={28}>BlendMode</ApiSourceLink>
 
-三端共有交集（SVG `mix-blend-mode` / Canvas `globalCompositeOperation`）；混合数学按 W3C 规范两端逐式相同。
-`normal` 保留为显式值（= 省略，便于显式覆盖）
+为 SVG `mix-blend-mode` 与 Canvas `globalCompositeOperation` 的共有交集；`'normal'` 等价于省略，用于显式覆盖外层设置
 
 ```ts
 export const BlendMode = {
@@ -434,7 +382,7 @@ export type BlendMode = ValueOf<typeof BlendMode>;
 
 ## 配置与校验
 
-#### <ApiSourceLink label={"PatternPaintSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={202}>PatternPaintSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternPaintSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={201}>PatternPaintSchema</ApiSourceLink>
 
 <ZodSchema
   name="PatternPaintSchema"
@@ -494,11 +442,11 @@ export type BlendMode = ValueOf<typeof BlendMode>;
   }}
 />
 
-#### <ApiSourceLink label={"PatternShapeNameSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={54}>PatternShapeNameSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternShapeNameSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={53}>PatternShapeNameSchema</ApiSourceLink>
 
 <ZodSchema name="PatternShapeNameSchema" description="内置或已注册的图案名称" />
 
-#### <ApiSourceLink label={"PatternLineStyleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={158}>PatternLineStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternLineStyleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={157}>PatternLineStyleSchema</ApiSourceLink>
 
 <ZodSchema
   name="PatternLineStyleSchema"
@@ -515,7 +463,7 @@ export type BlendMode = ValueOf<typeof BlendMode>;
   }}
 />
 
-#### <ApiSourceLink label={"PatternLineStyleOverrideSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={161}>PatternLineStyleOverrideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternLineStyleOverrideSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={160}>PatternLineStyleOverrideSchema</ApiSourceLink>
 
 <ZodSchema
   name="PatternLineStyleOverrideSchema"
@@ -531,5 +479,26 @@ export type BlendMode = ValueOf<typeof BlendMode>;
     'style.dashOffset': '虚线起始偏移，单位为用户坐标单位',
     'style.lineCap': '线条端点样式',
     'style.lineJoin': '线条转角连接样式',
+  }}
+/>
+
+#### <ApiSourceLink label={"PatternLineStyleCycleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={166}>PatternLineStyleCycleSchema</ApiSourceLink>
+
+<ZodSchema
+  name="PatternLineStyleCycleSchema"
+  description="相邻线条的重复样式周期"
+  descriptions={{
+    period: '每周期的相邻线条数量，整数 2..512',
+    overrides: '按零基索引给出的稀疏线型覆盖；至少一项',
+    'overrides.index': '周期内零基索引，必须小于 period 且不可重复',
+    'overrides.style': '此索引的局部线型覆盖',
+    'overrides.style.color': '线条颜色覆盖',
+    'overrides.style.strokeWidth': '非负线宽覆盖，单位为用户坐标单位',
+    'overrides.style.dashed': '虚线预设；显式 dashPattern 优先',
+    'overrides.style.dotted': '点线预设；dashPattern 和 dashed 优先',
+    'overrides.style.dashPattern': '显式虚线序列，优先于简写预设',
+    'overrides.style.dashOffset': '虚线起始偏移，单位为用户坐标单位',
+    'overrides.style.lineCap': '线条端点样式',
+    'overrides.style.lineJoin': '线条转角连接样式',
   }}
 />

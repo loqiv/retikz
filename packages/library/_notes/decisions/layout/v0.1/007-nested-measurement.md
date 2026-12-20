@@ -8,7 +8,7 @@ keywords: 嵌套测量、布局测量、尺寸贡献、FlexLayout、GridLayout�
 - 状态：Accepted
 - 提案日期：2026-12-16
 - 关联：[Layout v0.1](../../../roadmaps/layout/v0.1.md) · [布局库设计](../../../architecture/layout-library-design.md) · [排版归属](./001-layout-package-family.md) · [轨道组合](./006-track-composition.md) · [Block](../../standard/v0.1/046-block-ownership.md)
-- 依赖：[Kernel ADR-017：提案与试算](../../../../../kernel/_notes/decisions/v0.5/017-layout-proposal-probe-contract.md) · [Kernel ADR-053：布局测量与结果复用](../../../../../kernel/_notes/decisions/v0.5/053-layout-measurement-reuse.md) · [Kernel ADR-097：子树上下文](../../../../../kernel/_notes/decisions/v0.5/097-composite-subtree-context.md)
+- 依赖：[Kernel ADR-017：提案与试算](../../../../../kernel/_notes/decisions/settled/compile-composite.md) · [Kernel ADR-053：布局测量与结果复用](../../../../../kernel/_notes/decisions/settled/compile-composite.md) · [Kernel ADR-097：子树上下文](../../../../../kernel/_notes/decisions/settled/compile-composite.md)
 
 ## 背景与目标
 

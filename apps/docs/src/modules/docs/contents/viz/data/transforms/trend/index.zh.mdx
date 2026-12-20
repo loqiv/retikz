@@ -1,0 +1,81 @@
+---
+title: 趋势采样
+description: 按组拟合观测，并在等间距位置输出趋势预测行。
+---
+
+已有观测点需要转换成连续趋势的采样数据时，使用 `smooth`。它先拟合模型，再产生预测行，供图形或表格继续使用。
+
+## smooth · 趋势采样
+
+`smooth` 按组读取有限 `(x, y)` 观测对，调用 [regression](/viz/data/operators/regression) 拟合预测模型，再在等间距位置输出 `sampleCount` 行趋势预测数据（仅保留组键与 `xAs` / `yAs`，不保留原始明细）。显式 `extent` 只控制预测采样区间，不过滤拟合观测。
+
+#### <ApiSourceLink label={"IRDataSmoothTransform"} path={"packages/viz/data/src/transform/trend/schema.ts"} startLine={38}>IRDataSmoothTransform</ApiSourceLink> / <ApiSourceLink label={"SmoothTransformSchema"} path={"packages/viz/data/src/transform/trend/schema.ts"} startLine={33}>SmoothTransformSchema</ApiSourceLink> / <ApiSourceLink label={"SmoothParamsSchema"} path={"packages/viz/data/src/transform/trend/schema.ts"} startLine={11}>SmoothParamsSchema</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+| 属性                 | 类型                     | 说明                                           |
+| -------------------- | ------------------------ | ---------------------------------------------- |
+| `kind`               | `'smooth'`               | 变换类型                                       |
+| `params.groupBy`     | `Array<string>`          | 可选，分组字段；省略或空数组表示全部记录为一组 |
+| `params.x`           | `string`                 | 必填，自变量数值字段                           |
+| `params.y`           | `string`                 | 必填，因变量数值字段                           |
+| `params.method`      | `IRDataRegressionMethod` | 可选，已注册拟合方法声明，默认 linear          |
+| `params.sampleCount` | `number`                 | 可选，每组采样数，整数且至少 2，默认 64        |
+| `params.extent`      | `[number, number]`       | 可选，递增采样范围；默认组内有限 x 的范围      |
+| `params.xAs`         | `string`                 | 必填，采样 x 输出字段                          |
+| `params.yAs`         | `string`                 | 必填，预测 y 输出字段                          |
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type IRDataSmoothTransform = ZodInfer<typeof SmoothTransformSchema>;
+```
+
+</DocTab>
+
+<DocTab value="schema" label="Schema">
+
+`SmoothTransformSchema`
+
+<ZodSchema
+  name="SmoothTransformSchema"
+  description="按组拟合并生成预测采样行。"
+  descriptions={{
+    kind: '变换操作的固定名称',
+    params: '由 SmoothParamsSchema 校验的参数对象',
+  }}
+/>
+
+`SmoothParamsSchema`
+
+<ZodSchema
+  name="SmoothParamsSchema"
+  description="按组拟合并生成预测采样行。"
+  descriptions={{
+    x: '自变量的连续数值源字段',
+    y: '因变量的连续数值源字段',
+    groupBy: '分组字段；省略或空数组表示全部行属于一组',
+    method: '拟合方法；默认普通最小二乘线性回归',
+    sampleCount: '每组等距采样行数，至少 2；默认 64',
+    extent: '可选采样范围；省略时采用有限 x 的观测范围',
+    xAs: '采样 x 输出字段',
+    yAs: '预测 y 输出字段',
+  }}
+/>
+
+</DocTab>
+
+</DocTabs>
+
+<ComponentPreview
+  files={['trend-smooth', 'trend-smooth.preview.tsx', 'trend-smooth.data.ts', 'trend.data.ts']}
+  defaultSourceFile="trend-smooth.data.ts"
+  mode="showcase"
+  size="lg"
+  previewClassName="h-112 sm:h-112 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="本例默认每组 4 个采样点。切换线性与二次拟合、分组、采样数或扩展范围；扩展范围会在观测范围之外生成预测，不表示新增观测"
+/>

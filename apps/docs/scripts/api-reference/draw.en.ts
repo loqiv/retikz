@@ -631,6 +631,13 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '宿主是否允许自动断线；为 `true` 且标签居中时，省略的 `interrupt` 取 `true`，显式值始终优先':
     'Whether the host supports automatic interruption; when `true` and centered, omitted `interrupt` defaults to `true` while explicit values take precedence',
   补齐全部几何默认值后的标签放置配置: 'Label placement options with all geometric defaults filled in',
+  '具名路径构造函数的配置：内置描边必须提供一种步骤来源，自定义 `kind` 可省略步骤由扩展定义提供几何':
+    'Options for the named path helper: built-in strokes require steps or way, while custom `kind` definitions may omit them and provide geometry directly',
+  虚线起始偏移: 'Starting dash offset',
+  '虚线样式；实线时为空数组': 'Dash pattern lengths; empty array for a solid stroke',
+  宿主声明了有效描边或描边宽度: 'Whether the host declares a visible stroke or positive stroke width',
+  描边端帽形状: 'Stroke line cap style',
+  描边拐角连接形状: 'Stroke line join style',
 };
 
 /** 缺少中文说明的翻译时阻止参考生成 */

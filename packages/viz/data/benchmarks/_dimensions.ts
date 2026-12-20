@@ -14,12 +14,22 @@ export const dataDimensions = (module: string, operation: string, size: string):
         return '绑定' + value;
       case 'nested':
         return value === 'true' ? '嵌套' : '平键';
+      case 'parsers':
+        return value === 'true' ? '自定义解析' : '内置转换';
       case 'distinct':
         return value + '类';
       case 'groups':
         return value + '组';
+      case 'series':
+        return value + '系列';
+      case 'bins':
+        return value + '箱';
       case 'samples':
         return value + '点/组';
+      case 'order':
+        return value + '阶';
+      case 'bandwidth':
+        return value === 'silverman' ? '自动带宽' : '定带宽';
       case 'tagged':
         return value === 'true' ? '有标记' : '无标记';
       case 'skewed':

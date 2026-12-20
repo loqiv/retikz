@@ -10,8 +10,7 @@ import type { PropertyPath } from '@retikz/foundation';
 import type { InputLayoutGuides, LayoutGuides } from './contract';
 
 /** 用于在子树范围内向后代布局容器传递辅助线绘制函数的复合组件上下文键 */
-export const layoutGuideKey: CompositeContextKey<LayoutGuides> =
-  createCompositeContextKey<LayoutGuides>('layout/guides');
+const layoutGuideKey: CompositeContextKey<LayoutGuides> = createCompositeContextKey<LayoutGuides>('layout/guides');
 
 /** 已解析的当前布局容器可视辅助线绘制器与配色索引 */
 export type MergedLayoutGuides = Readonly<{
@@ -22,7 +21,7 @@ export type MergedLayoutGuides = Readonly<{
 }>;
 
 /** 读取并校验当前布局容器实例上的运行时辅助框输入配置（非对象返回 `undefined`）。`guides` 配置不合法时抛出契约违例错误 */
-export const localLayoutGuides = (context: Pick<CompositeStructureContext, 'runtimeInput'>) => {
+const localLayoutGuides = (context: Pick<CompositeStructureContext, 'runtimeInput'>) => {
   const raw = context.runtimeInput;
   const input =
     typeof raw === 'object' && raw !== null ? (raw as { guides?: InputLayoutGuides; colorIndex?: number }) : undefined;

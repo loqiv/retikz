@@ -766,19 +766,39 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'drawable', field: 'text', type: 'never', label: { zh: '图形内容', en: 'Drawable content' } },
   ],
   '@retikz/standard-vanilla/collection#InputArray': [
-    {
-      value: 'items',
-      field: 'items',
-      type: `Array<string | InputCell<IRArrayCell>>`,
-      label: { zh: '显式单元格', en: 'Explicit cells' },
-    },
-    { value: 'data', field: 'data', type: "NonNullable<IRArray['data']>", label: { zh: 'JSON 数据', en: 'JSON data' } },
-    {
-      value: 'skeleton',
-      field: 'skeleton',
-      type: "NonNullable<IRArray['skeleton']>",
-      label: { zh: '示意骨架', en: 'Skeleton' },
-    },
+    { value: 'items', field: 'items', required: true, label: { zh: '显式单元格', en: 'Explicit cells' } },
+    { value: 'data', field: 'data', required: true, label: { zh: 'JSON 数据', en: 'JSON data' } },
+    { value: 'skeleton', field: 'skeleton', required: true, label: { zh: '示意骨架', en: 'Skeleton' } },
+  ],
+  '@retikz/standard/collection#InputArrayConfig': [
+    { value: 'items', field: 'items', required: true, label: { zh: '显式单元格', en: 'Explicit cells' } },
+    { value: 'data', field: 'data', required: true, label: { zh: 'JSON 数据', en: 'JSON data' } },
+    { value: 'skeleton', field: 'skeleton', required: true, label: { zh: '示意骨架', en: 'Skeleton' } },
+  ],
+  '@retikz/standard/collection#InputChainConfig': [
+    { value: 'items', field: 'items', required: true, label: { zh: '显式链项', en: 'Explicit items' } },
+    { value: 'data', field: 'data', required: true, label: { zh: 'JSON 数据', en: 'JSON data' } },
+    { value: 'skeleton', field: 'skeleton', required: true, label: { zh: '示意骨架', en: 'Skeleton' } },
+  ],
+  '@retikz/standard/collection#InputMapConfig': [
+    { value: 'entries', field: 'entries', required: true, label: { zh: '显式键值对', en: 'Explicit entries' } },
+    { value: 'data', field: 'data', required: true, label: { zh: 'JSON 数据', en: 'JSON data' } },
+    { value: 'skeleton', field: 'skeleton', required: true, label: { zh: '示意骨架', en: 'Skeleton' } },
+  ],
+  '@retikz/standard/collection#InputMatrixConfig': [
+    { value: 'items', field: 'items', required: true, label: { zh: '显式二维单元格', en: 'Explicit 2D cells' } },
+    { value: 'data', field: 'data', required: true, label: { zh: 'JSON 数据', en: 'JSON data' } },
+    { value: 'skeleton', field: 'skeleton', required: true, label: { zh: '示意骨架', en: 'Skeleton' } },
+  ],
+  '@retikz/standard/collection#InputQueueConfig': [
+    { value: 'items', field: 'items', required: true, label: { zh: '显式单元格', en: 'Explicit cells' } },
+    { value: 'data', field: 'data', required: true, label: { zh: 'JSON 数据', en: 'JSON data' } },
+    { value: 'skeleton', field: 'skeleton', required: true, label: { zh: '示意骨架', en: 'Skeleton' } },
+  ],
+  '@retikz/standard/collection#InputStackConfig': [
+    { value: 'items', field: 'items', required: true, label: { zh: '显式单元格', en: 'Explicit cells' } },
+    { value: 'data', field: 'data', required: true, label: { zh: 'JSON 数据', en: 'JSON data' } },
+    { value: 'skeleton', field: 'skeleton', required: true, label: { zh: '示意骨架', en: 'Skeleton' } },
   ],
   '@retikz/standard-react/collection#ArrayItemProps': [
     { value: 'text', field: 'text', type: 'string', label: { zh: '文本或空格', en: 'Text or empty cell' } },
@@ -822,6 +842,7 @@ export const apiReferenceBranchLabels: Readonly<
   '@retikz/vanilla#InputPath': [
     { value: 'children', field: 'children', required: true, label: { zh: '显式步骤', en: 'Explicit steps' } },
     { value: 'way', field: 'way', required: true, label: { zh: '路径简写', en: 'Way shorthand' } },
+    { value: 'kind', field: 'kind', required: true, label: { zh: '自定义路径类型', en: 'Custom path kind' } },
   ],
   '@retikz/vanilla#InputScene': [
     { value: 'children', field: 'layers', type: 'never', label: { zh: '子节点', en: 'Children' } },

@@ -29,6 +29,12 @@ Vanilla 构造器返回普通声明对象，构造不同时编译或挂载；根
 
 React 根入口提供 Kernel 声明与 Sugar；后端宿主、资源定义和具体绘制函数不是公共 React 组件。Layout 选择后端时仍消费相同的编译契约。
 
+`@retikz/vanilla` 是作者态 `InputXxx`、`normalizeScene` 及 Way / target 简写的唯一归属包，React 直接委托 Vanilla 执行规范化；浏览器 DOM 宿主挂载收口至 `@retikz/vanilla/dom`。Vanilla 统一通过 `compileToScene`、`SceneRuntime` 与 `renderToSvg` 暴露编译、运行时与渲染接线，已移除早期 React `extensions` 属性与异步作者态草案。
+
+嵌入式组合通过 `embed({ adapter, props })` 直接绑定适配器（不再保留根级 adapter 注册表或作者侧预解析主题）；`InputEmbed.id?` 可省略，运行时按声明路径分配确定性匿名身份且不写入持久化 IR。
+
+多图层场景以具名 `BuiltinLayerName` / `LayerName`、`InputLayer`、`compileLayers` 与 `LayerStack` 组织，并保持图层间命名与默认值的严格隔离。
+
 ### 作者示例与包入口
 
 ComponentPreview 优先生成读者可直接使用的 Vanilla 作者代码。只有当步骤可无损还原为 way，且正向解析能得到相同路径语义时才使用简写；其余步骤保留显式表示。预览源码不能为了简短而丢失圆弧、端点或闭合方式。
@@ -39,3 +45,4 @@ ComponentPreview 优先生成读者可直接使用的 Vanilla 作者代码。只
 - Kernel v0.2：区分 Layout 根容器、作者简写与基础 IR（ADR-015、ADR-018）。
 - Kernel v0.3：明确非 React 宿主的作者入口（ADR-003）；要求示例简写可无损还原（ADR-026）。
 - Kernel v0.4：分离 Vanilla plain spec 与 React 声明式接口（ADR-037、ADR-038）。
+- Kernel v0.5：确立 `@retikz/vanilla` 为唯一作者态入口并隔离 DOM 子路径、支持匿名 `InputEmbed` 与直接 `adapter` 绑定、引入 `LayerStack` 具名图层及 `compileToScene`/`SceneRuntime`（ADR-029、ADR-043、ADR-045、ADR-047、ADR-082、ADR-087、ADR-088）。

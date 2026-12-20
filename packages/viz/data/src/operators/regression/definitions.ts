@@ -1,10 +1,5 @@
 import { RetikzDataError, RetikzDataErrorCode } from '../../error';
-import type {
-  AnyDataRegressionDefinition,
-  AnyDataRegressionImplementation,
-  DataRegressionModel,
-  DataRegressionPair,
-} from './contract';
+import type { AnyDataRegressionDefinition, AnyDataRegressionImplementation, DataRegressionPair } from './contract';
 import { defineDataRegression, defineDataRegressionImplementation } from './contract';
 import { assertPositiveDomain, fitPolynomial, linearModel } from './models';
 import type { IRDataRegressionMethod } from './schema';
@@ -52,10 +47,10 @@ const polynomialRegressionDefinition = defineDataRegression({
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Polynomial,
 });
 
-/** 多项式回归内置实现：按 `method.order` 阶数执行最小二乘拟合 */
+/** 多项式回归内置实现：按 `method.order` 阶数执行最小二乘拟合（默认 3 阶） */
 const polynomialRegressionImplementation = defineDataRegressionImplementation({
   definition: polynomialRegressionDefinition,
-  fit: (pairs, method) => fitPolynomial(pairs, method.order, method),
+  fit: (pairs, method) => fitPolynomial(pairs, method.order ?? 3, method),
 });
 
 /** 对数回归（`logarithmic`）语义定义，要求预测区间 `x > 0` */
@@ -124,9 +119,7 @@ export const BUILTIN_DATA_REGRESSIONS: ReadonlyArray<AnyDataRegressionDefinition
 ];
 
 /** 内置回归拟合同步计算实现列表 */
-export const BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS: ReadonlyArray<
-  AnyDataRegressionImplementation<DataRegressionModel>
-> = [
+export const BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS: ReadonlyArray<AnyDataRegressionImplementation> = [
   linearRegressionImplementation,
   quadraticRegressionImplementation,
   polynomialRegressionImplementation,

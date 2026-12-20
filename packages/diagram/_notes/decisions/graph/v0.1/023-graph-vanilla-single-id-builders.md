@@ -7,7 +7,7 @@ keywords: 'Graph、Vanilla、builder、id、InputEmbed、authoring'
 
 - 状态：Accepted
 - 决策日期：2026-09-22
-- 关联：[Graph Source](./003-semantic-ir-lightweight-lowering.md) · [Entity](./007-entity-data-geometry.md) · [Relation](./008-relation-data-geometry.md) · [Graph context](./009-composable-graph-context.md) · [ADR-045](../../../../../kernel/_notes/decisions/v0.5/045-anonymous-input-embed-identity.md)
+- 关联：[Graph Source](./003-semantic-ir-lightweight-lowering.md) · [Entity](./007-entity-data-geometry.md) · [Relation](./008-relation-data-geometry.md) · [Graph context](./009-composable-graph-context.md) · [ADR-045](../../../../../kernel/_notes/decisions/settled/authoring-adapters.md)
 
 ## 背景与目标
 

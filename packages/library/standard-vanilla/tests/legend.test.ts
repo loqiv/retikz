@@ -1,5 +1,11 @@
-import { trackLayoutProvider, trackLayoutDefinition } from '@retikz/layout';
-import { createLegend, LegendContentKind, legendDefinition, legendProvider } from '@retikz/standard/presentation';
+import { resolveCoreProviderDependencies } from '@retikz/core';
+import {
+  createLegend,
+  LegendContentKind,
+  legendDefinition,
+  legendProvider,
+  legendProviderContribution,
+} from '@retikz/standard/presentation';
 import { embed, compileToScene, normalizeScene, renderToSvg, scene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
@@ -61,21 +67,16 @@ describe('图例（）', () => {
     expect(legendEmbed).toMatchObject({ type: 'embed', adapter: { kind: 'standard.legend' }, id: 'authored-legend' });
     expect(normalized.ir.children[0]).toEqual(createLegend(input));
     expect(normalized.ir.children[0]).toMatchObject({ contentAlign: 'end' });
-    expect(normalized.contributions[0]).toEqual({
-      roots: [legendProvider.key],
-      providers: [legendProvider, trackLayoutProvider],
-    });
+    expect(normalized.contributions[0]).toEqual(legendProviderContribution);
   });
 
   it('在相同的编译环境中渲染与直接规范 IR 相同的 SVG', () => {
     const legendEmbed = legend(input);
     const normalized = normalizeScene(scene({ children: [legendEmbed] }));
     const direct = normalized.ir.children[0];
+    const directCompile = resolveCoreProviderDependencies({ contributions: [legendProviderContribution] });
     const directOutput = renderToSvg(
-      compileToScene(
-        { type: 'scene', version: 1, children: [direct] },
-        { compile: { composites: [legendDefinition, trackLayoutDefinition] } },
-      ).scene,
+      compileToScene({ type: 'scene', version: 1, children: [direct] }, { compile: directCompile }).scene,
     );
     const vanillaOutput = renderToSvg(compileToScene(scene({ children: [legendEmbed] })).scene);
 

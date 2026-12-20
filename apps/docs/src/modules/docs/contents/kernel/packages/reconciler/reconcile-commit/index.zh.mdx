@@ -7,7 +7,7 @@ description: 理解 SceneReconciler 如何通过两阶段原子提交同步计�
 
 ## 两阶段原子提交时序
 
-无论是 `mount`、`replace`、`update` 还是 `updateTarget`，都会先算出待发布的候选结果（`candidate`），再统一交给内部 <ApiSourceLink label="publish" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={253}>`publish`</ApiSourceLink> 事务协调流程（实线为正常提交主链，虚线为准备/提交异常时的双边回滚与 `Broken` 阻断分支）：
+无论是 `mount`、`replace`、`update` 还是 `updateTarget`，都会先算出待发布的候选结果（`candidate`），再统一交给内部 <ApiSourceLink label="publish" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={255}>`publish`</ApiSourceLink> 事务协调流程（实线为正常提交主链，虚线为准备/提交异常时的双边回滚与 `Broken` 阻断分支）：
 
 <ComponentPreview files="commit-transaction-flow" mode="simple" type="flow" />
 
@@ -18,8 +18,8 @@ description: 理解 SceneReconciler 如何通过两阶段原子提交同步计�
 3. **最终确认与事后派发**：只有双边 `commit()` 都未抛错，会话才会依次执行：
    - 调用 Weave 事务的 `finish()`：清空恢复指针，并正式调用 `WeaveSceneOutput` 的 `publish()` 推进补丁基线；
    - 将会话当前已发布结果与 `WeaveManager` 切换为新候选，取消上一轮残留的延迟预热队列（`DeferredPreparation`），并在本次为增量 `mount` / `replace` 时启动新一轮预热；
-   - 调用 <ApiSourceLink label="releaseCommit" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={363}>`releaseCommit`</ApiSourceLink> 释放本次准备句柄（`dispose()`）；
-   - 如果本次产出了新编译快照，遍历 `candidate.compilation.diagnostics` 派发给 `options.onWarn`（未配置且在开发环境时回退到 `console.warn`）；发布完成后，外层 `replace` / `update` 还会调用 <ApiSourceLink label="reportTrace" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={335}>`reportTrace`</ApiSourceLink> 把本次编译工作量上报给可选的 `trace` 回调。
+   - 调用 <ApiSourceLink label="releaseCommit" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={368}>`releaseCommit`</ApiSourceLink> 释放本次准备句柄（`dispose()`）；
+   - 如果本次产出了新编译快照，遍历 `candidate.compilation.diagnostics` 派发给 `options.onWarn`（未配置且在开发环境时回退到 `console.warn`）；发布完成后，外层 `replace` / `update` 还会调用 <ApiSourceLink label="reportTrace" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={340}>`reportTrace`</ApiSourceLink> 把本次编译工作量上报给可选的 `trace` 回调。
 
 ## 目标契约、双边回滚与 Broken 边界
 
@@ -48,13 +48,13 @@ description: 理解 SceneReconciler 如何通过两阶段原子提交同步计�
 | `'warn'`     | `RECONCILER_WARNING_FAILED` | `'warning'` | 编译已提交后，`options.onWarn` 回调抛错；隔离并继续派发剩余编译警告                                                                                                                                   |
 | `'trace'`    | `RECONCILER_TRACE_FAILED`   | `'warning'` | `reportTrace` 调用 `trace` 观测回调抛错；不影响已发布结果或卸载流程                                                                                                                                   |
 | `'release'`  | `RECONCILER_CLEANUP_FAILED` | `'warning'` | `releaseCommit` 释放单次准备句柄（`dispose()`）抛错；不影响已生效的画面                                                                                                                               |
-| `'dispose'`  | `RECONCILER_CLEANUP_FAILED` | `'error'`   | <ApiSourceLink label="SceneReconciler.dispose" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={224}>`session.dispose()`</ApiSourceLink> 调用长期目标 `target.dispose()` 抛错 |
+| `'dispose'`  | `RECONCILER_CLEANUP_FAILED` | `'error'`   | <ApiSourceLink label="SceneReconciler.dispose" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={223}>`session.dispose()`</ApiSourceLink> 调用长期目标 `target.dispose()` 抛错 |
 
 其中 `dispose` 清理失败支持**幂等重试**：调用 `session.dispose()` 时，会话先切入 `Disposed`、释放内存快照并取消后台预热，再尝试调用 `target.dispose()`。如果目标清理抛错，内部标记 `targetDisposed` 保持 `false` 且待补发的 `Unmount` 追踪标记（`pendingUnmount`）继续保留——调用方读取 `diagnostics()` 发现错误后，可再次调用 `session.dispose()` 重试清理；待重试成功后，`targetDisposed` 置为 `true` 并补发 `Unmount` 追踪记录，后续再调用 `dispose()` 则直接幂等返回。
 
 ## 结构化错误契约
 
-与事后隔离的 `ReconcilerDiagnostic` 相对，所有阻止当前操作完成的同步故障均通过 <ApiSourceLink label="RetikzReconcilerError" path="packages/kernel/reconciler/src/error.ts" startLine={47}>`RetikzReconcilerError`</ApiSourceLink>（继承自 `@retikz/foundation` 的 `RetikzError`）抛出，并按 <ApiSourceLink label="RetikzReconcilerErrorCode" path="packages/kernel/reconciler/src/error.ts" startLine={5}>`RetikzReconcilerErrorCode`</ApiSourceLink> 划分为四类稳定错误码：
+与事后隔离的 `ReconcilerDiagnostic` 相对，所有阻止当前操作完成的同步故障均通过 <ApiSourceLink label="RetikzReconcilerError" path="packages/kernel/reconciler/src/error.ts" startLine={65}>`RetikzReconcilerError`</ApiSourceLink>（继承自 `@retikz/foundation` 的 `RetikzError`）抛出，并按 <ApiSourceLink label="RetikzReconcilerErrorCode" path="packages/kernel/reconciler/src/error.ts" startLine={5}>`RetikzReconcilerErrorCode`</ApiSourceLink> 划分为四类稳定错误码：
 
 | 错误码常量                           | 字符串值                      | 典型触发场景                                                                                                                                                                     |
 | ------------------------------------ | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

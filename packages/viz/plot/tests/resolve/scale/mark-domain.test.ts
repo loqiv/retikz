@@ -395,7 +395,7 @@ describe('标记填充最终几何形状', () => {
 describe('标记填充功能', () => {
   it('通过秤注册表调度带有内置标记的自定义秤', () => {
     const linear = resolvePlotScaleRegistry().get('linear')!;
-    const customScale = { ...linear, type: 'custom-affine' };
+    const customScale = { ...linear, kind: 'custom-affine' };
     const base = plotOf();
     const spec = PlotSchema.parse({
       ...base,

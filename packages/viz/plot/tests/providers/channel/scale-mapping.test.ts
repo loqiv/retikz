@@ -58,10 +58,10 @@ describe('通道消费数学比例尺', () => {
 
   it('已有数值通道直接使用 Data 自定义定义，无需新的通道', () => {
     const custom = defineScale({
-      type: 'custom-number',
+      kind: 'custom-number',
       paramsSchema: strictObject({}),
       isFieldCompatible: () => true,
-      resolve: context => resolveScale({ type: 'linear', domain: [0, 100], range: [0, 1] }, context),
+      resolve: context => resolveScale({ kind: 'linear', domain: [0, 100], range: [0, 1] }, context),
     });
     const context = contextOf([{ type: 'custom-number', name: 'confidence' }], [custom]);
     const result = resolveNumericChannel(context, { field: 'value', scale: 'confidence' }, 'opacity');

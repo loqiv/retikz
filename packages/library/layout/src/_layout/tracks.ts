@@ -20,7 +20,7 @@ export type LayoutTrackConstraint = {
 };
 
 /** 单轴轨道计算结果，包含固有尺寸轮廓与最终空间分布 */
-export type LayoutTrackMetrics = {
+type LayoutTrackMetrics = {
   /** 每条轨道的最小内容尺寸轮廓，保持轨道顺序 */
   minimumProfile: Array<number>;
   /** 每条轨道的自然内容尺寸轮廓，保持轨道顺序 */

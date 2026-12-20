@@ -1,18 +1,22 @@
 import { safeThrownDetail } from '@retikz/core';
-import type { DataTransformResult, InputDataTransformStage, Datasets, DataRecord } from '@retikz/data';
+import type {
+  DataTransformDefinitionRegistries,
+  DataTransformResult,
+  InputDataTransformStage,
+  Datasets,
+  DataRecord,
+} from '@retikz/data';
 import {
   applyDataTransformsToDataView,
-  assertDataTransformModel,
   assertFieldOrders,
   resolveFieldOrderRegistry,
-  assertDataTransformResult,
   resolveFieldFormats,
   collectDataTransformFields,
   createDataTransformExecutor,
   createDataView,
   createDataLineageRecorder,
-  DEFAULT_DATA_TRANSFORM_CONTEXT,
   describeDataTransformInput,
+  resolveCanonicalDataInput,
   resolveDataRows,
   mergeDataExecution,
   resolveDataTransforms,
@@ -20,32 +24,22 @@ import {
   readFieldPath,
   resolveFormatRegistry,
   resolveDataTransformRegistry,
-  resolveDataTransformImplementationRegistry,
   resolveDataReducerRegistry,
-  resolveDataReducerImplementationRegistry,
   resolveDataSelectorRegistry,
-  resolveDataSelectorImplementationRegistry,
   resolveDataRegressionRegistry,
-  resolveDataRegressionImplementationRegistry,
-  copyRowWithoutSourceIndices,
 } from '@retikz/data';
 
 import type { TableDataOptions, TableDataPreparation, TableDataPreparationOptions } from '../contract';
 import { RetikzTableError } from '../error';
 import type { IRDetailTable, IRTable } from '../schemas';
 
-/** 构建所有表格数据入口共享的 Data 语义注册表与默认上下文 */
-const tableDataRegistries = (options: TableDataOptions) => {
-  const dataTransformRegistry = resolveDataTransformRegistry(options.dataTransformDefinitions);
-  const context = {
-    ...DEFAULT_DATA_TRANSFORM_CONTEXT,
-    dataReducerRegistry: resolveDataReducerRegistry(options.dataReducerDefinitions),
-    dataSelectorRegistry: resolveDataSelectorRegistry(options.dataSelectorDefinitions),
-    dataRegressionRegistry: resolveDataRegressionRegistry(options.dataRegressionDefinitions),
-  };
-
-  return { dataTransformRegistry, context };
-};
+/** 构建所有表格数据入口共享的 Data 语义注册表集合 */
+const tableDataRegistries = (options: TableDataOptions): DataTransformDefinitionRegistries => ({
+  transforms: resolveDataTransformRegistry(options.dataTransformDefinitions),
+  reducers: resolveDataReducerRegistry(options.dataReducerDefinitions),
+  selectors: resolveDataSelectorRegistry(options.dataSelectorDefinitions),
+  regressions: resolveDataRegressionRegistry(options.dataRegressionDefinitions),
+});
 
 /** 对原始数据行应用源格式解析并构造完整数据视图结果 */
 const tableRowsResult = (
@@ -63,8 +57,8 @@ const tableRowsResult = (
     for (const declaration of spec.transform) {
       const { inputFields, derivedOutputs } = collectDataTransformFields(
         declaration.operation,
-        activeRegistries.dataTransformRegistry,
-        { ...activeRegistries.context, model: spec.data?.model },
+        activeRegistries.transforms,
+        { registries: activeRegistries, model: spec.data?.model },
       );
       for (const field of inputFields) required.add(field);
       for (const field of derivedOutputs) derived.add(field);
@@ -149,7 +143,7 @@ const prepareTableDataFromSource = (
   }
 
   for (const declaration of spec.transform) {
-    if (mergeDataExecution(undefined, spec.dataExecution, declaration.dataExecution).mode !== 'builtin')
+    if (mergeDataExecution(spec.dataExecution, declaration.dataExecution).mode !== 'builtin')
       throw new RetikzTableError('Table external/hybrid transforms require async processing');
   }
 
@@ -158,30 +152,16 @@ const prepareTableDataFromSource = (
 
   const registries = tableDataRegistries(options);
   const result = tableRowsResult(spec, datasets[spec.data.reference], options, registries);
-  const { dataTransformRegistry, context } = registries;
-  const completeContext = {
-    ...context,
-    dataTransformImplementationRegistry: resolveDataTransformImplementationRegistry(
-      dataTransformRegistry,
-      options.dataTransformImplementations,
-    ),
-    dataReducerImplementationRegistry: resolveDataReducerImplementationRegistry(
-      context.dataReducerRegistry,
-      options.dataReducerImplementations,
-    ),
-    dataSelectorImplementationRegistry: resolveDataSelectorImplementationRegistry(
-      context.dataSelectorRegistry,
-      options.dataSelectorImplementations,
-    ),
-    dataRegressionImplementationRegistry: resolveDataRegressionImplementationRegistry(
-      context.dataRegressionRegistry,
-      options.dataRegressionImplementations,
-    ),
-  };
   const view = applyDataTransformsToDataView(
     createDataView(result.rows, result.model),
     spec.transform.map(declaration => declaration.operation),
-    { registry: dataTransformRegistry, context: completeContext },
+    {
+      registries,
+      dataTransformImplementations: options.dataTransformImplementations,
+      dataReducerImplementations: options.dataReducerImplementations,
+      dataSelectorImplementations: options.dataSelectorImplementations,
+      dataRegressionImplementations: options.dataRegressionImplementations,
+    },
   ).dataView;
 
   return { rows: view.rows, model: view.model };
@@ -223,25 +203,7 @@ const prepareTableDataAsyncCore = async <TSource = never>(
     registries = spec.transform?.length ? tableDataRegistries(options) : undefined;
     input = { kind: 'result', result: tableRowsResult(spec, binding.rows, options, registries) };
   } else {
-    if (spec.data.model?.some(field => field.format !== undefined))
-      throw new RetikzTableError('Table canonical result/source cannot use source formats');
-    if (binding.kind === 'source') {
-      if (spec.data.model === undefined)
-        throw new RetikzTableError('Table native source requires an explicit complete data.model');
-      input = { kind: 'source', source: binding.source, model: spec.data.model };
-    } else {
-      if (spec.data.model !== undefined) assertDataTransformModel(spec.data.model, binding.result.model);
-      assertDataTransformResult(binding.result.model, binding.result);
-      const rows = binding.result.rows.map(copyRowWithoutSourceIndices);
-      input = {
-        kind: 'result',
-        result: {
-          rows,
-          model: binding.result.model,
-          ...(binding.result.lineage === undefined ? {} : { lineage: binding.result.lineage }),
-        },
-      };
-    }
+    input = resolveCanonicalDataInput(binding, spec.data.model);
   }
 
   const descriptor = describeDataTransformInput(input);
@@ -263,10 +225,9 @@ const prepareTableDataAsyncCore = async <TSource = never>(
     };
   }
 
-  const { dataTransformRegistry, context } = registries ?? tableDataRegistries(options);
+  const activeRegistries = registries ?? tableDataRegistries(options);
   const resolution = resolveDataTransforms(spec.transform ?? [], descriptor.model, {
-    dataTransformRegistry,
-    ...context,
+    registries: activeRegistries,
   });
   for (const stage of resolution.stages) assertFieldOrders(stage.outputModel, fieldOrderRegistry);
   const executor = request.dataTransformExecutor ?? createDataTransformExecutor<TSource>(options);
@@ -306,7 +267,7 @@ const tableDataError = (spec: IRTable, cause: unknown): RetikzTableError =>
  * @returns 已规范化的数据结果；表格未绑定数据，或仅使用原始数据且无需格式解析与变换时返回 `undefined`
  * @throws {RetikzTableError} 当数据集缺失、未绑定数据却声明变换、包含需异步执行的外部/混合变换或数据校验失败时抛出
  */
-export const prepareTableDataSync = (
+export const resolveTableData = (
   spec: IRTable,
   datasets: Datasets,
   options: TableDataOptions = {},

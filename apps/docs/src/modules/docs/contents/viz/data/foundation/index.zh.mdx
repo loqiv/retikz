@@ -1,0 +1,54 @@
+---
+title: 底层基础
+description: 了解 @retikz/data 的单向分层拓扑、四态数据演进主链，以及字段归一化、排序与注册表错误底座的分工
+---
+
+`@retikz/data` 是可视化层的共享数据底座，同时服务于 Plot、Table、Chart 与外接计算引擎。它在内部维持一条严格的单向依赖链：从无依赖共享工具和统一错误类出发，依次向上构建字段归一化、格式与排序、数学比例尺与算子、血缘溯源、变换语义解析和最终执行调度。
+
+本组面向需要深入包内部机制的领域包作者与维护者，拆解最底层的三类核心基础设施：字段归一化、分类与行排序，以及统一注册表与错误契约。如果你只需要配置字段、编写变换或查阅公开签名，可以从[数据模型](/viz/data/model)或[计算变换](/viz/data/transforms)进入。
+
+<ComponentPreview files={['data-package-overview', 'data-package-overview.i18n.ts']} mode="simple" type="code" />
+
+## 职责一览
+
+`@retikz/data` 内部源码按单向无环拓扑组织，本组先覆盖最底层的输入准备与公共契约设施：
+
+| 专题                                             | 对应源码目录                      | 解决的核心问题                                                                         | 何时阅读                                     |
+| ------------------------------------------------ | --------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------- |
+| [字段归一化](/viz/data/foundation/normalization) | `model/`、`format/`               | 把异构原始行安全读出、决策测量类型、经格式与解析器统一转为规范值并组装 `DataView`      | 排查字段类型推断、嵌套路径读取或空值校验行为 |
+| [分类与行排序](/viz/data/foundation/ordering)    | `order/`                          | 在不修改原数组的前提下，计算分类域顺序（含自然序分词预计算）与多字段稳定行排序         | 理解分类顺序去重规则、缺失值落位与排序性能   |
+| [注册表与错误](/viz/data/foundation/registry)    | `_shared/registry.ts`、`error.ts` | 统一 7 域缓存只读定义注册表与实现索引，并用 `RetikzDataError` 贯通错误码与定位信息透传 | 扩展自定义能力或排查跨层错误包装与引用校验   |
+
+## 四态数据主链
+
+无论同步调用 `applyDataTransforms` 还是通过异步执行器下推给外部引擎，数据在包内都沿同一条四态主链演进。观察下方高亮的三个核心产出态与各自下方虚线注入的运行时资源：
+
+<ComponentPreview files={['data-state-pipeline', 'data-state-pipeline.i18n.ts']} mode="simple" type="flow" />
+
+1. **原始输入 → 规范视图**（`DataView`）：业务行对象可能包含嵌套属性、格式化字符串（如 `"50%"`、`"2026/01/01"`）或缺失值。归一化层结合 `IRDataModel`、格式注册表与自定义解析器，把所有逻辑字段统一写为顶层规范标量，生成只读的 `DataView`（行数组 + `FieldModel`）。
+2. **规范视图 → 语义计划**（`DataTransformResolution`）：在读取任何一行数据前，解析层只凭 `FieldModel` 与定义注册表完成整链参数校验、字段依赖检查与每阶段输出模型推导。
+3. **语义计划 → 执行结果**（`DataTransformResult`）：同步管线或异步执行器按固定计划逐阶段计算，并把本地纯同步算法与外部引擎 Provider 统一收口到带字段模型与可选血缘的输出结果。
+
+这套分层守住两条底线：**持久化 IR 始终 100% JSON 可序列化**（运行时函数只存在于注册表与选项对象中）；**所有内置算法与子算子保持纯同步**，异步边界只留给阶段级的外部计算引擎接口。
+
+## 章节内容
+
+<LinkedSections
+  items={[
+    {
+      title: '字段归一化',
+      href: '/viz/data/foundation/normalization',
+      description: '拆解嵌套路径安全读取、四级类型优先级、标量转换边界与 DataView 构建机制。',
+    },
+    {
+      title: '分类与行排序',
+      href: '/viz/data/foundation/ordering',
+      description: '解析分类域去重、内置比较器预计算（自然序分词/位置表）与多字段稳定行排序。',
+    },
+    {
+      title: '注册表与错误',
+      href: '/viz/data/foundation/registry',
+      description: '梳理 7 域缓存只读注册表工厂、Definition/Implementation 对象身份校验与错误码透传。',
+    },
+  ]}
+/>

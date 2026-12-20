@@ -1,6 +1,7 @@
 import { defineComposite } from '@retikz/core';
 import type {
   CompositeChildHandle,
+  CompositeDefinition,
   CompositeSlotTransfer,
   CoreDependencyProvider,
   CoreProviderContribution,
@@ -9,9 +10,13 @@ import type {
 } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 import type { PropertyPath } from '@retikz/foundation';
+import type { ZodType } from 'zod';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
+import { defineCodeBlock } from '../code';
+import type { IRCodeBlock } from '../code';
+import { createCodeBlockDefinition, wrapCodeBlockComposeError } from '../code/composite';
 import {
   createBlock,
   createBlockContent,
@@ -403,31 +408,60 @@ const expandCodeEntity = (source: IRCodeEntity) => {
     );
   }
 
+  const bodyChildren: Array<IRChild> = [header, ...(children.length ? [createBlockContent({ children })] : [])];
   const surface = pickBlockSurface(source);
 
   return {
+    children: bodyChildren,
     node: createBlock({
       ...surface,
       color: color ?? defaultColor,
-      children: [header, ...(children.length ? [createBlockContent({ children })] : [])],
+      children: bodyChildren,
     }),
     slots,
   };
 };
 
-const definitions = CodeEntitySchema.options.map(schema =>
-  defineComposite<typeof STANDARD_NAMESPACE, CodeEntityKind, IRCodeEntity, CompositeChildHandle, LayoutChildHandle>({
-    namespace: STANDARD_NAMESPACE,
-    type: ('options' in schema ? schema.options[0] : schema).shape.type.value,
-    schema,
-    layout: layoutSingleChild,
-    compose: composeSingleChild,
-    prepare: (source, context) => {
-      const { node, slots } = expandCodeEntity(source);
-      return context.getOrCreateChild('entity', () => context.transferChild(node, slots));
-    },
-  }),
-);
+const BODY_ENTITY_TYPES: ReadonlySet<CodeEntityKind> = new Set([StandardType.FunctionBlock, StandardType.LogicBlock]);
+
+const definitions: ReadonlyArray<CompositeDefinition<IRCodeEntity, CompositeChildHandle, LayoutChildHandle>> =
+  CodeEntitySchema.options.map(schema => {
+    const entityType = ('options' in schema ? schema.options[0] : schema).shape.type.value;
+    if (!BODY_ENTITY_TYPES.has(entityType)) {
+      const [, defaultColor] = ENTITY_THEMES[entityType];
+      return createCodeBlockDefinition(
+        defineCodeBlock({
+          namespace: STANDARD_NAMESPACE,
+          type: entityType,
+          schema: schema as ZodType<IRCodeEntity & IRCodeBlock>,
+          resolveTokens: () => ({ accentColor: defaultColor }),
+          compose: source => expandCodeEntity(source).children,
+        }),
+      ) as CompositeDefinition<IRCodeEntity, CompositeChildHandle, LayoutChildHandle>;
+    }
+
+    return defineComposite<
+      typeof STANDARD_NAMESPACE,
+      CodeEntityKind,
+      IRCodeEntity,
+      CompositeChildHandle,
+      LayoutChildHandle
+    >({
+      namespace: STANDARD_NAMESPACE,
+      type: entityType,
+      schema,
+      layout: layoutSingleChild,
+      compose: composeSingleChild,
+      prepare: (source, context) => {
+        try {
+          const { node, slots } = expandCodeEntity(source);
+          return context.getOrCreateChild('entity', () => context.transferChild(node, slots));
+        } catch (cause) {
+          throw wrapCodeBlockComposeError(STANDARD_NAMESPACE, entityType, source.id, cause);
+        }
+      },
+    });
+  });
 
 const providers: Array<CoreDependencyProvider> = definitions.map(definition => ({
   key: { capability: 'composite', namespace: STANDARD_NAMESPACE, type: definition.type },

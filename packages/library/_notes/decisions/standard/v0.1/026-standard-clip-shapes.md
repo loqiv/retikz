@@ -7,13 +7,13 @@ keywords: 'Standard、Provider、rect、polygon、compound、circle'
 
 - 状态：Superseded（由 [ADR-027](./027-single-clip-definition.md) 取代）
 - 决策日期：2026-08-16
-- 关联：[Standard v0.1 roadmap](../../../roadmaps/standard/v0.1.md) · [alpha.3 roadmap](../../../roadmaps/standard/v0.1.md) · [Standard 拓展库设计](../../../architecture/standard-library-design.md) · [Core ADR-030](../../../../../kernel/_notes/decisions/v0.5/030-extensible-clip-shapes.md) · [ADR-023](./023-core-minimal-builtins-and-standard-provider-entrypoints.md)
+- 关联：[Standard v0.1 roadmap](../../../roadmaps/standard/v0.1.md) · [alpha.3 roadmap](../../../roadmaps/standard/v0.1.md) · [Standard 拓展库设计](../../../architecture/standard-library-design.md) · [Core ADR-030](../../../../../kernel/_notes/decisions/settled/scope-boundaries.md) · [ADR-023](./023-core-minimal-builtins-and-standard-provider-entrypoints.md)
 
 ## 背景与目标
 
 Standard v0.1 ADR-023 已把 `polygon`、`path`、`compound` 的 Clip operation schema 与 definitions 迁入 `@retikz/standard/clip`，但它们仍只能返回 Core 封闭的 Scene `ClipShape`。`circle`、`ellipse` 也继续由 Core 同时拥有 spec、shape 和实现，因此 Standard 只取得部分输入 API，第三方和官方扩展仍受 Core 内置形状集合限制。
 
-[Core v0.5 ADR-030](../../../../../kernel/_notes/decisions/v0.5/030-extensible-clip-shapes.md) 建立 `ClipDefinition → ClipShapeDefinition → SceneClipPath` 两级扩展链，并将 Core 默认裁剪收敛为 `rect`。本决策在该底座上让 Standard 完整拥有 `circle`、`ellipse`、`polygon`、`path`、`compound` 的 operation spec、ClipShape、两级 definitions 和静态 providers，同时保持直接 Core、provider contribution、React、Vanilla、SSR 与官方 Tier 2 的显式装配闭环。
+[Core v0.5 ADR-030](../../../../../kernel/_notes/decisions/settled/scope-boundaries.md) 建立 `ClipDefinition → ClipShapeDefinition → SceneClipPath` 两级扩展链，并将 Core 默认裁剪收敛为 `rect`。本决策在该底座上让 Standard 完整拥有 `circle`、`ellipse`、`polygon`、`path`、`compound` 的 operation spec、ClipShape、两级 definitions 和静态 providers，同时保持直接 Core、provider contribution、React、Vanilla、SSR 与官方 Tier 2 的显式装配闭环。
 
 ## 决策：五种官方 ClipShape 全部由 Standard 提供
 
@@ -94,7 +94,7 @@ provider contribution 以 Path operation 为 root 时，provider catalog 必须�
 
 - 默认行为：五种 Standard ClipShape 的几何、authored 顺序、默认 `nonzero` fill rule、precision 后 Scene、visual bounds 与 SVG / Canvas 输出保持现有可观察语义；canonical path 由 Core 统一校验和规范化
 - Compound：children 非空并按 authored 顺序递归 resolve/lower；外层 `fillRule` 覆盖 child path/compound 自带规则，缺省为 `nonzero`。结果是单一累积路径的 winding/parity 区域，不是 child 几何交集；需要交集时使用嵌套 Scope clip
-- 失败与诊断：无效 spec 由对应 Standard schema 诊断；缺少 operation/shape provider、重复 kind、非法 shape output、递归 cycle/depth 与非法 canonical path 沿 [Core v0.5 ADR-030](../../../../../kernel/_notes/decisions/v0.5/030-extensible-clip-shapes.md) 的统一错误边界处理。Standard 不捕获后降级为 `rect`、跳过 clip 或偷偷安装定义
+- 失败与诊断：无效 spec 由对应 Standard schema 诊断；缺少 operation/shape provider、重复 kind、非法 shape output、递归 cycle/depth 与非法 canonical path 沿 [Core v0.5 ADR-030](../../../../../kernel/_notes/decisions/settled/scope-boundaries.md) 的统一错误边界处理。Standard 不捕获后降级为 `rect`、跳过 clip 或偷偷安装定义
 - 兼容性 / breaking：`CircleClipShape`、`EllipseClipShape`、`PolygonClipShape`、`PathClipShape`、`CompoundClipShape` 改从 `@retikz/standard/clip` 导入；Circle/Ellipse Clip spec 与 definitions 也改从该子入口取得。旧 Core 导出和默认内置被删除，不保留 alias。既有 Standard Polygon/Path/Compound ClipDefinition 名称保持，但调用方必须同时装配 shape definitions/providers
 - Layout：零尺寸 allocation 继续裁掉全部内容，但统一通过 Core `rect` 表达；Layout 不声明 Standard provider root，也不要求宿主预装 `@retikz/standard/clip`
 - React / Vanilla 等价性：Standard React/Vanilla 不新增 ClipShape registry；它们与 Surface、Chart、Table 等 consumer 只声明 Core provider roots/catalog，并由同一个 Core resolver 物化两级 definitions。相同 IR 和 contribution 在直接 Core、React、Vanilla、SSR 与 session processing 中得到相同 Scene 和诊断

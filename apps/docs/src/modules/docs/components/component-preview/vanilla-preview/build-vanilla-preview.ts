@@ -68,7 +68,7 @@ import { renderPlot } from '@retikz/plot-vanilla';
 import * as blocks from '@retikz/standard-vanilla/block';
 import { tree, queue, stack, chain, matrix, array, map } from '@retikz/standard-vanilla/collection';
 import type { InputChainItem } from '@retikz/standard-vanilla/collection';
-import { axes, grid, legend, surface, surfaceChild } from '@retikz/standard-vanilla/presentation';
+import { axes, grid, legend, surface } from '@retikz/standard-vanilla/presentation';
 import { shape } from '@retikz/standard-vanilla/shape';
 import { isBlockPart, mapBlockChildren, CodeEntitySchema } from '@retikz/standard/block';
 import type { FunctionBodyItem } from '@retikz/standard/block';
@@ -536,7 +536,7 @@ const convertStandardChild = (child: CompositeChild, state: LibraryConversionSta
 
       return surface({
         ...input,
-        child: surfaceChild(convertPreviewChild(nested, state)),
+        child: convertPreviewChild(nested, state),
       });
     }
     default:

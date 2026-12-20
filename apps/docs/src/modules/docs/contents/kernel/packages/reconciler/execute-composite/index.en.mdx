@@ -3,7 +3,7 @@ title: Execute / Composite Evaluation
 description: How Reconciler binds composite definitions, caches child measurements, probes layouts in isolated workspaces, and atomically replays selected results
 ---
 
-When [Execute / Traversal & Assembly](/kernel/packages/reconciler/execute-traversal) encounters a composite declaration, it hands control to <ApiSourceLink label="compileComposite" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={208}>`compileComposite`</ApiSourceLink>. Composite definition contracts and layout-proposal semantics live in [Element / Composite](/kernel/packages/core/composite); Reconciler focuses on **execution guarantees**: safely expanding nested definitions, caching repeated measurements within a run, probing candidate layouts in isolated sandboxes without polluting the main workspace, and supporting cross-batch `memo` and `patches` updates in incremental sessions.
+When [Execute / Traversal & Assembly](/kernel/packages/reconciler/execute-traversal) encounters a composite declaration, it hands control to <ApiSourceLink label="compileComposite" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={212}>`compileComposite`</ApiSourceLink>. Composite definition contracts and layout-proposal semantics live in [Element / Composite](/kernel/packages/core/composite); Reconciler focuses on **execution guarantees**: safely expanding nested definitions, caching repeated measurements within a run, probing candidate layouts in isolated sandboxes without polluting the main workspace, and supporting cross-batch `memo` and `patches` updates in incremental sessions.
 
 ## Evaluation Pipeline: Binding to Output Dispatch
 

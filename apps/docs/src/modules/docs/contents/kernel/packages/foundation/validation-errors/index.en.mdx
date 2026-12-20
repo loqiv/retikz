@@ -15,7 +15,7 @@ The base class <ApiSourceLink label="RetikzError" path="packages/kernel/foundati
 | `message`                                                                                                                           | `string`                                   | Human-readable message for callers                                                           |
 | `details`                                                                                                                           | `TDetails`                                 | Structured context bound to `code`; preserves object identity without cloning or freezing    |
 | `cause`                                                                                                                             | `unknown` (optional, default `undefined`)  | Original error or trigger value; still created as an own property (`undefined`) when omitted |
-| <ApiSourceLink label="isRetikzError" path="packages/kernel/foundation/src/error.ts" startLine={109}>`isRetikzError`</ApiSourceLink> | `(value: unknown) => value is RetikzError` | Runtime type guard checking whether a value inherits from `RetikzError`                      |
+| <ApiSourceLink label="isRetikzError" path="packages/kernel/foundation/src/error.ts" startLine={116}>`isRetikzError`</ApiSourceLink> | `(value: unknown) => value is RetikzError` | Runtime type guard checking whether a value inherits from `RetikzError`                      |
 
 ### Deriving package-level error classes
 

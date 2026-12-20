@@ -55,24 +55,36 @@ export const assertPositiveDomain = (
   if (!valid) throw notApplicable(method, `requires positive ${axis} values`);
 };
 
-/** 对观测点去均值后求一元最小二乘斜率与截距，减少大偏移数据带来的数值误差 */
+/** ⚡对观测点去均值后求一元最小二乘斜率与截距：合并均值与协方差循环为两遍无闭包扫描 */
 const fitCenteredLinear = (
   pairs: ReadonlyArray<DataRegressionPair>,
   method: IRDataRegressionMethod,
 ): LinearCoefficients => {
   assertPairCount(pairs, 2, method);
-  const meanX = pairs.reduce((sum, pair) => sum + pair.x, 0) / pairs.length;
-  const meanY = pairs.reduce((sum, pair) => sum + pair.y, 0) / pairs.length;
+  const n = pairs.length;
+  let sumX = 0;
+  let sumY = 0;
+  for (let i = 0; i < n; i++) {
+    sumX += pairs[i].x;
+    sumY += pairs[i].y;
+  }
+  const meanX = sumX / n;
+  const meanY = sumY / n;
   assertFiniteResult(method, meanX, 'x mean');
   assertFiniteResult(method, meanY, 'y mean');
 
-  const varianceX = pairs.reduce((sum, pair) => sum + (pair.x - meanX) ** 2, 0);
+  let varianceX = 0;
+  let covarianceXY = 0;
+  for (let i = 0; i < n; i++) {
+    const dx = pairs[i].x - meanX;
+    varianceX += dx * dx;
+    covarianceXY += dx * (pairs[i].y - meanY);
+  }
   assertFiniteResult(method, varianceX, 'x variance');
   if (varianceX <= 0) {
     throw notApplicable(method, 'x variance is zero; distinct x values are required');
   }
 
-  const covarianceXY = pairs.reduce((sum, pair) => sum + (pair.x - meanX) * (pair.y - meanY), 0);
   const slope = covarianceXY / varianceX;
   const intercept = meanY - slope * meanX;
   assertFiniteResult(method, slope, 'slope coefficient');
@@ -108,15 +120,13 @@ const coefficientInfinityNorm = (matrix: Array<Array<number>>): number =>
     0,
   );
 
-/** 用带行缩放部分主元的高斯消元法求解正规方程组，矩阵秩亏或出现非有限数时抛错 */
+/** 用带行缩放部分主元的高斯消元法原地求解正规方程组，矩阵秩亏或出现非有限数时抛错 */
 const solveNormalEquations = (
-  coefficientMatrix: Array<Array<number>>,
-  resultColumn: Array<number>,
+  matrix: Array<Array<number>>,
+  result: Array<number>,
   method: IRDataRegressionMethod,
 ): Array<number> => {
-  const dimension = coefficientMatrix.length;
-  const matrix = coefficientMatrix.map(row => [...row]);
-  const result = [...resultColumn];
+  const dimension = matrix.length;
   const matrixNorm = coefficientInfinityNorm(matrix);
   const tolerance = Number.EPSILON * dimension * Math.max(1, matrixNorm);
   const rowScales = matrix.map(row => Math.max(...row.map(value => Math.abs(value))));
@@ -214,6 +224,7 @@ export const fitPolynomial = (
   const result = Array<number>(dimension).fill(0);
   const basis = Array<number>(dimension).fill(1);
 
+  // ⚡利用正规矩阵对称性仅累加主对角及上三角，结束后镜像补齐下三角，近乎减半内层乘加次数
   for (const pair of pairs) {
     const normalizedX = (pair.x - center) / scale;
     basis[0] = 1;
@@ -221,9 +232,14 @@ export const fitPolynomial = (
     for (let power = 1; power < dimension; power++) basis[power] = basis[power - 1] * normalizedX;
 
     for (let row = 0; row < dimension; row++) {
-      result[row] += basis[row] * pair.y;
-      for (let column = 0; column < dimension; column++) matrix[row][column] += basis[row] * basis[column];
+      const bRow = basis[row];
+      const mRow = matrix[row];
+      result[row] += bRow * pair.y;
+      for (let column = row; column < dimension; column++) mRow[column] += bRow * basis[column];
     }
+  }
+  for (let row = 1; row < dimension; row++) {
+    for (let column = 0; column < row; column++) matrix[row][column] = matrix[column][row];
   }
 
   const coefficients = solveNormalEquations(matrix, result, method);

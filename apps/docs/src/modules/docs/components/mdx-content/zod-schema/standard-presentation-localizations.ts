@@ -36,6 +36,8 @@ export const GridSchemaZhLocalization = {
     'defaults.reset': '默认样式的继承屏障；true 重置全部通道，也可列出需要重置的 node、path（包含各自装饰） 通道',
     localNamespace: '为子节点与嵌套作用域启用局部命名空间',
     meta: '编译与渲染不解释的 JSON 元数据',
+    paintOnly: '为 true 时仅参与绘制，不计入布局包围盒与空间索引',
+    pointerEvents: '指针命中行为，可设为 auto 或 none',
     position: '父坐标系中的原点位置或作用域变换后的锚点对齐',
     'defaults.style': '向后代提供的共享图形样式默认值',
     theme: '后代复合组件的主题覆盖',

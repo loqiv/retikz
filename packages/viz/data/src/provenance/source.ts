@@ -1,4 +1,11 @@
 import type { DataRecord } from '../_shared';
+import { RetikzDataError } from '../error';
+
+/** 校验单个来源下标必须是非负整数 */
+const assertSourceIndex = (index: number): void => {
+  if (!Number.isInteger(index) || index < 0)
+    throw new RetikzDataError(`data: source index must be a non-negative integer (got ${String(index)})`);
+};
 
 /**
  * 行级来源下标的 Symbol 键
@@ -26,7 +33,7 @@ export const SOURCE_INDICES = Symbol('retikz.data.sourceIndices');
  * 浅拷贝数据行并移除原有的单行与组级来源标记
  * @description 当某批数据行要作为新数据源重新绑定时调用，避免携带旧数据源的来源下标
  * @param row 原始数据行
- * @returns 去除 `SOURCE_INDEX` 与 `SOURCE_INDICES` 后的新行对象
+ * @returns 去除单行与组级来源标记后的新行对象
  */
 export const copyRowWithoutSourceIndices = (row: DataRecord): DataRecord => {
   const copy = { ...row };
@@ -67,6 +74,36 @@ export const readSourceIndicesOf = (rows: Array<DataRecord>): Array<number> => {
 export const withGroupProvenance = (row: DataRecord, members: Array<DataRecord>): DataRecord => {
   const indices = readSourceIndicesOf(members);
   return indices.length > 0 ? { ...row, [SOURCE_INDICES]: indices } : row;
+};
+
+/**
+ * 为单行数据挂载受控的单行来源下标，不修改输入行对象
+ * @description 写入内部来源标记并清除已有的组级来源标记，适合外部引擎或自定义变换在构造输出行时显式建立溯源
+ * @param row 目标数据行
+ * @param index 非负整数形式的零基输入下标
+ * @returns 带有单行来源标记的新行对象
+ * @throws {RetikzDataError} `index` 不是非负整数时抛出
+ */
+export const attachSourceIndex = (row: DataRecord, index: number): DataRecord => {
+  assertSourceIndex(index);
+  const copy: DataRecord = { ...row, [SOURCE_INDEX]: index };
+  Reflect.deleteProperty(copy, SOURCE_INDICES);
+  return copy;
+};
+
+/**
+ * 为单行数据挂载受控的组级来源下标集合，不修改输入行对象
+ * @description 写入内部组级来源标记并清除已有的单行来源标记；适合外部引擎或自定义改行数变换构造聚合/分箱输出行
+ * @param row 目标数据行
+ * @param indices 非负整数形式的零基输入下标数组
+ * @returns 带有组级来源标记的新行对象
+ * @throws {RetikzDataError} `indices` 包含非非负整数元素时抛出
+ */
+export const attachSourceIndices = (row: DataRecord, indices: ReadonlyArray<number>): DataRecord => {
+  for (const index of indices) assertSourceIndex(index);
+  const copy: DataRecord = { ...row, [SOURCE_INDICES]: [...indices] };
+  Reflect.deleteProperty(copy, SOURCE_INDEX);
+  return copy;
 };
 
 /**

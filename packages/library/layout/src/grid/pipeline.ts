@@ -16,7 +16,6 @@ import type { BoundsInsets, BoundsRect } from '@retikz/math';
 import { resolveLayoutGuides } from '../_guides';
 import type { IRLayoutTrackSize, LayoutAxisSpan, LayoutTrackConstraint } from '../_layout';
 import {
-  LayoutAlignmentWithBaseline,
   boundedAxisProposal,
   calculateLayoutTracks,
   calculateLayoutTrackProfiles,
@@ -27,6 +26,7 @@ import {
   finalizeLayoutResult,
   finiteAxisContentLimitOf,
   intrinsicAxisProposal,
+  isBaselineAlignment,
   singleAxisContribution,
   tryCalculateKnownLayoutAxisSize,
   tryCalculateKnownLayoutContribution,
@@ -104,10 +104,6 @@ const trackTargetOf = (slot: number, axis: 'x' | 'y', margin: BoundsInsets, inte
   const marginSize = axis === 'x' ? margin.left + margin.right : margin.top + margin.bottom;
   return Math.max(0, compensatedLayoutSum([slot, marginSize, -internalGap]));
 };
-
-/** 判断垂直对齐策略是否属于首基线或末基线对齐 */
-const isBaselineAlignment = (alignment: LayoutAlignmentWithBaseline): boolean =>
-  alignment === LayoutAlignmentWithBaseline.FirstBaseline || alignment === LayoutAlignmentWithBaseline.LastBaseline;
 
 /** ⚡只求下限时保留依赖自然尺寸的 minmax，若还需定位内容轨也可能按自然尺寸增长 */
 const needsOnlyMinimum = (
@@ -490,7 +486,7 @@ const calculateGroup = <TSelection>(
 /**
  * 使用与 Grid 组件相同的求解器按需分配一组直接子项
  * @param context 当前实例的事实入口、分组键和显式输入
- * @param box 分组盒模型
+ * @param box Grid 容器盒模型及行列轨道、自动流、间距与对齐配置
  * @param items 按来源排列的测量和布局操作
  * @param request 所求轴或完整布局
  * @returns 未投影的贡献或带调用方选择的逐项分配

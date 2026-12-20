@@ -1,11 +1,5 @@
 import type { CompositeCompileScopeProperties, LayoutProposal } from '@retikz/core';
-import {
-  LayoutAlignment,
-  compensatedLayoutSum,
-  calculateFlexLineCrossMetrics,
-  calculateFlexLineMainProfile,
-  calculateLayoutAxisSize,
-} from '@retikz/layout';
+import { LayoutAlignment, calculateLayoutAxisSize, compensatedLayoutSum } from '@retikz/layout';
 import type { BoundsRect } from '@retikz/math';
 
 import type { CanonicalLegend } from './resolve';
@@ -46,46 +40,6 @@ export const paddingAxisSize = (
     ? compensatedLayoutSum([padding.left, padding.right])
     : compensatedLayoutSum([padding.top, padding.bottom]);
 
-/** 将标题或正文的最小与自然尺寸封装为零边距、不伸缩的弹性布局项描述 */
-const profileFlexItemOf = (
-  key: string,
-  sourceIndex: number,
-  profile: Readonly<{ minimum: number; natural: number }>,
-): Readonly<{
-  key: string;
-  sourceIndex: number;
-  flexBaseSlot: number;
-  min: number;
-  grow: number;
-  shrink: number;
-  marginStart: number;
-  marginEnd: number;
-}> => ({
-  key,
-  sourceIndex,
-  flexBaseSlot: profile.natural,
-  min: profile.minimum,
-  grow: 0,
-  shrink: 0,
-  marginStart: 0,
-  marginEnd: 0,
-});
-
-/** 合并标题与正文两个结构块在交叉轴上的尺寸，分别取两者最小尺寸与自然尺寸的较大值 */
-const flexCrossProfileOf = (
-  first: Readonly<{ minimum: number; natural: number }>,
-  second: Readonly<{ minimum: number; natural: number }>,
-): Readonly<{ minimum: number; natural: number }> => ({
-  minimum: calculateFlexLineCrossMetrics([
-    { slotSize: first.minimum, marginStart: 0, marginEnd: 0, alignment: LayoutAlignment.Start },
-    { slotSize: second.minimum, marginStart: 0, marginEnd: 0, alignment: LayoutAlignment.Start },
-  ]).size,
-  natural: calculateFlexLineCrossMetrics([
-    { slotSize: first.natural, marginStart: 0, marginEnd: 0, alignment: LayoutAlignment.Start },
-    { slotSize: second.natural, marginStart: 0, marginEnd: 0, alignment: LayoutAlignment.Start },
-  ]).size,
-});
-
 /** 合并标题、正文、标题间距与容器内边距得到图例根容器单轴最小与自然尺寸；`stackTitle` 为 `true` 时纵向累加，否则取两者较大值 */
 export const rootProfile = (
   title: Readonly<{ minimum: number; natural: number }>,
@@ -93,17 +47,14 @@ export const rootProfile = (
   paddingSize: number,
   titleGap: number,
   stackTitle: boolean,
-): Readonly<{ minimum: number; natural: number }> => {
-  const profileItems = [profileFlexItemOf('title', 0, title), profileFlexItemOf('body', 1, body)];
-  const profile = stackTitle
-    ? calculateFlexLineMainProfile(profileItems, [0, 1], titleGap)
-    : flexCrossProfileOf(title, body);
-
-  return {
-    minimum: compensatedLayoutSum([paddingSize, profile.minimum]),
-    natural: compensatedLayoutSum([paddingSize, profile.natural]),
-  };
-};
+): Readonly<{ minimum: number; natural: number }> => ({
+  minimum: stackTitle
+    ? compensatedLayoutSum([paddingSize, title.minimum, body.minimum, titleGap])
+    : compensatedLayoutSum([paddingSize, Math.max(title.minimum, body.minimum)]),
+  natural: stackTitle
+    ? compensatedLayoutSum([paddingSize, title.natural, body.natural, titleGap])
+    : compensatedLayoutSum([paddingSize, Math.max(title.natural, body.natural)]),
+});
 
 /** 按容器尺寸策略与父级布局提案解析图例在指定物理轴上的最终分配尺寸 */
 export const calculateLegendAxisSize = (

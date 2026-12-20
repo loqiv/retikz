@@ -39,7 +39,7 @@ export const SEQUENTIAL_COLOR_CELL_VISUAL_SCALE = defineCellVisualScale({
 
     const range: [string, string] = [selectedRange[0], selectedRange[1]];
     const mapping = resolveScale(
-      { type: 'linear', domain, range, params: { interpolation: 'color', clamp: true } },
+      { kind: 'linear', domain, range, params: { interpolation: 'color', clamp: true } },
       { values },
     );
 

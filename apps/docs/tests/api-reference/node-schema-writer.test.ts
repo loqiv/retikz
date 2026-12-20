@@ -18,6 +18,8 @@ it('节点 Schema 生成保留完整家族和共享边界标签契约的双语�
           'NodeStyleSchema',
           'NodeLayoutSchema',
           'NodeLabelSchema',
+          'NodeLabelSidePositionSchema',
+          'NodeLabelPinSchema',
           'CoordinateSchema',
           'BoundarySchema',
           'BoundaryLabelSchema',

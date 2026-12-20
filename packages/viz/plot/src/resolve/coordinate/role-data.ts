@@ -4,6 +4,7 @@ import { BuiltinCategoryOrderMode, readFieldPath } from '@retikz/data';
 import type { DimensionRole, TickSet } from '../../contract';
 import { markPositionInputs, positionField, positionValue } from '../../contract';
 import { RetikzPlotError } from '../../error';
+import type { AnyMarkDefinition } from '../../providers';
 import {
   buildProportionalIntervals,
   requireIntervalWeightField,
@@ -16,7 +17,7 @@ import type { IRPlot, IRPlotIntervalMark, IRPlotMark, IRPlotPositionBinding } fr
 import { PlotMark, IntervalBoundKind, PathClosureKind } from '../../schemas';
 import { markBase } from '../../schemas/mark/base';
 import { isSingleMark } from '../mark';
-import type { CoordinateResolveContext, MarkDataView } from './types';
+import type { MarkDataView } from './types';
 
 const DEFAULT_CONTRIBUTE_TO_DOMAIN = markBase.contributeToDomain.unwrap().parse(undefined);
 
@@ -77,7 +78,7 @@ const markEncoding = (mark: IRPlotMark): Record<string, IRPlotPositionBinding | 
 export const createRoleDataAccess = (
   node: IRPlot,
   rows: Array<DataRecord>,
-  markRegistry: CoordinateResolveContext['markRegistry'],
+  markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>>,
   markDataViewsForRole: (role: DimensionRole) => Array<MarkDataView>,
 ) => {
   const valuesCache = new Map<string, Array<unknown>>();

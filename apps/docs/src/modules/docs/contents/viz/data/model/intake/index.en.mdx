@@ -83,7 +83,7 @@ Switch between canonical, mixed, and report datasets below:
   caption="Source rows on the left stay XL, S, L, M; order updates only the output category domain without reordering rows."
 />
 
-`order` arranges the **category domain**, not row order—use the [sort transform](/viz/data/transforms/row-organization) to reorder rows. When calling `@retikz/data` directly, validate named orders with `assertFieldOrders()` and compute the ordered domain with `resolveCategoryDomain()`.
+`order` arranges the **category domain**, not row order—use the [sort transform](/viz/data/transforms/row) to reorder rows. When calling `@retikz/data` directly, validate named orders with `assertFieldOrders()` and compute the ordered domain with `resolveCategoryDomain()`.
 
 Keep version labels as strings. Lexicographic sorting puts `'10.18'` before `'10.2'`, whereas `order: 'naturalAscending'` compares integer segments and yields `10.2 → 10.18`:
 

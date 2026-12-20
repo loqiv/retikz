@@ -7,7 +7,7 @@ keywords: Schema、原子契约、组合、Foundation、Core、领域边界、�
 
 - 状态：Accepted
 - 决策日期：2026-10-04
-- 关联：[Roadmap](../../../roadmaps/standard/v0.1.md)、[原子契约与组合设计](../../../../../../notes/architecture/atomic-contract-design.md)、[Kernel ADR-019](../../../../../kernel/_notes/decisions/v0.5/019-core-atomic-contracts.md)、[Kernel ADR-026](../../../../../kernel/_notes/decisions/v0.5/026-foundation-schema-primitives.md)
+- 关联：[Roadmap](../../../roadmaps/standard/v0.1.md)、[原子契约与组合设计](../../../../../../notes/architecture/atomic-contract-design.md)、[Kernel ADR-019](../../../../../kernel/_notes/decisions/settled/source-ir-contracts.md)、[Kernel ADR-026](../../../../../kernel/_notes/decisions/settled/foundation-contracts.md)
 
 ## 背景与目标
 

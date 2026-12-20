@@ -9,15 +9,13 @@ import type {
 import {
   assertAllValuesValid,
   assertFieldOrders,
-  assertDataTransformModel,
-  assertDataTransformResult,
   createDataTransformExecutor,
   createDataView,
   describeDataTransformInput,
   readSourceIndex,
   readSourceIndices,
+  resolveCanonicalDataInput,
   resolveDataTransforms,
-  copyRowWithoutSourceIndices,
   tagSourceIndex,
   assertBoundData,
 } from '@retikz/data';
@@ -55,7 +53,7 @@ export const preparePlotData = async <TSource = never>(
   const provenance =
     options.provenance === true || options.datumProvenance === true || options.datumIdField !== undefined;
   const registries = preparePlotRegistries(options);
-  assertFieldOrders(spec.data.model, registries.fieldOrderRegistry);
+  assertFieldOrders(spec.data.model, registries.fieldOrders);
   let input: InputDataTransformStage<TSource>;
   if (binding.kind === 'rows') {
     const rows = provenance ? tagSourceIndex(binding.rows) : binding.rows;
@@ -70,26 +68,19 @@ export const preparePlotData = async <TSource = never>(
 
     input = { kind: 'result', result: { rows: prepared.dataView.rows, model: prepared.dataView.model } };
   } else {
-    if (
-      spec.data.model?.some(field => field.format !== undefined) ||
-      options.datasetFieldMaps !== undefined ||
-      options.resolveField !== undefined
-    )
+    if (options.datasetFieldMaps !== undefined || options.resolveField !== undefined)
       throw new RetikzPlotError(
         'Plot canonical result/source bindings cannot use source format, datasetFieldMaps or parsers',
       );
 
-    if (binding.kind === 'source') {
-      if (spec.data.model === undefined)
-        throw new RetikzPlotError('Plot native source requires an explicit complete data.model');
-      input = { kind: 'source', source: binding.source, model: spec.data.model };
+    const canonical = resolveCanonicalDataInput(binding, spec.data.model);
+    if (canonical.kind === 'source') {
+      input = canonical;
     } else {
-      if (spec.data.model !== undefined) assertDataTransformModel(spec.data.model, binding.result.model);
-      assertDataTransformResult(binding.result.model, binding.result);
-
-      // 新结果引用的局部来源只能指向该结果，不能沿用上游的 Symbol 下标
-      const rows = binding.result.rows.map(copyRowWithoutSourceIndices);
-      const view = createDataView(provenance ? tagSourceIndex(rows) : rows, binding.result.model);
+      const view = createDataView(
+        provenance ? tagSourceIndex(canonical.result.rows) : canonical.result.rows,
+        canonical.result.model,
+      );
       if (options.invalid === 'error' || options.validateData) {
         const fieldTypeMap: FieldMeasurementTypeMap = new Map();
 
@@ -106,7 +97,7 @@ export const preparePlotData = async <TSource = never>(
           );
       }
 
-      input = { kind: 'result', result: { ...binding.result, rows: view.rows, model: view.model } };
+      input = { kind: 'result', result: { ...canonical.result, rows: view.rows, model: view.model } };
     }
   }
 
@@ -122,13 +113,20 @@ export const preparePlotData = async <TSource = never>(
       dataSelectorImplementations: options.implementations?.dataSelectors,
       dataRegressionImplementations: options.implementations?.dataRegressions,
     });
-  const semantic = { dataTransformRegistry: registries.dataTransformRegistry, ...registries.transformContext };
+  const semantic = {
+    registries: {
+      transforms: registries.dataTransforms,
+      reducers: registries.transformContext.registries?.reducers,
+      selectors: registries.transformContext.registries?.selectors,
+      regressions: registries.transformContext.registries?.regressions,
+    },
+  };
   const descriptor = describeDataTransformInput(input);
-  assertFieldOrders(descriptor.model, registries.fieldOrderRegistry);
+  assertFieldOrders(descriptor.model, registries.fieldOrders);
   const rootResolution = resolveDataTransforms(spec.transform ?? [], descriptor.model, semantic);
   const model = rootResolution.stages.at(-1)?.outputModel ?? rootResolution.inputModel;
   const markResolutions = spec.marks.map(mark =>
-    isSingleMark(mark, { registry: registries.markRegistry })
+    isSingleMark(mark, { registry: registries.marks })
       ? undefined
       : resolveDataTransforms(plotMarkTransformsOf(mark), model, semantic),
   );
@@ -140,7 +138,7 @@ export const preparePlotData = async <TSource = never>(
     dataExecution: IRDataExecution | undefined,
     lineage: typeof request.lineage,
   ) => {
-    for (const stage of resolution.stages) assertFieldOrders(stage.outputModel, registries.fieldOrderRegistry);
+    for (const stage of resolution.stages) assertFieldOrders(stage.outputModel, registries.fieldOrders);
     try {
       const prepared = await executor.prepare(scopeDescriptor, resolution, {
         dataExecution,
@@ -199,7 +197,7 @@ export const preparePlotData = async <TSource = never>(
       ) => {
         try {
           const result = await prepared.bind(actual).execute();
-          assertFieldOrders(result.model, registries.fieldOrderRegistry);
+          assertFieldOrders(result.model, registries.fieldOrders);
           return result;
         } catch (cause) {
           throw new RetikzPlotError(`Plot ${scope} execution failed`, { cause });

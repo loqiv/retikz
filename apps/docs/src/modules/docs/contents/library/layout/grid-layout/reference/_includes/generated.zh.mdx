@@ -190,7 +190,7 @@ export type InputGridLayoutItem = InputLayoutItem<IRGridLayoutItem>;
 export declare const gridLayoutInputEmbedAdapter: InputEmbedAdapter<GridLayoutOptions>;
 ```
 
-#### <ApiSourceLink label={"createGridLayout"} path={"packages/library/layout/src/grid/composite.ts"} startLine={39}>createGridLayout</ApiSourceLink> / <ApiSourceLink label={"InputGridLayoutConfig"} path={"packages/library/layout/src/grid/composite.ts"} startLine={10}>InputGridLayoutConfig</ApiSourceLink>
+#### <ApiSourceLink label={"createGridLayout"} path={"packages/library/layout/src/grid/composite.ts"} startLine={40}>createGridLayout</ApiSourceLink> / <ApiSourceLink label={"InputGridLayoutConfig"} path={"packages/library/layout/src/grid/composite.ts"} startLine={11}>InputGridLayoutConfig</ApiSourceLink>
 
 未填写的可选字段会在后续校验与解析阶段补齐默认值
 
@@ -303,7 +303,7 @@ export const GridOverlap = {
 export type GridOverlap = ValueOf<typeof GridOverlap>;
 ```
 
-#### <ApiSourceLink label={"calculateGridLayout"} path={"packages/library/layout/src/grid/pipeline.ts"} startLine={526}>calculateGridLayout</ApiSourceLink>
+#### <ApiSourceLink label={"calculateGridLayout"} path={"packages/library/layout/src/grid/pipeline.ts"} startLine={494}>calculateGridLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -458,7 +458,7 @@ export type IRGridLayoutItem = ZodInput<typeof GridLayoutItemSchema>;
 
 ## 扩展定义与注册
 
-#### <ApiSourceLink label={"gridLayoutDefinition"} path={"packages/library/layout/src/grid/composite.ts"} startLine={13}>gridLayoutDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"gridLayoutDefinition"} path={"packages/library/layout/src/grid/composite.ts"} startLine={14}>gridLayoutDefinition</ApiSourceLink>
 
 ```ts
 export const gridLayoutDefinition: CompositeDefinition<
@@ -479,7 +479,7 @@ export const gridLayoutDefinition: CompositeDefinition<
 });
 ```
 
-#### <ApiSourceLink label={"gridLayoutProvider"} path={"packages/library/layout/src/grid/composite.ts"} startLine={46}>gridLayoutProvider</ApiSourceLink>
+#### <ApiSourceLink label={"gridLayoutProvider"} path={"packages/library/layout/src/grid/composite.ts"} startLine={47}>gridLayoutProvider</ApiSourceLink>
 
 ```ts
 export const gridLayoutProvider: CoreDependencyProvider = createLayoutCompositeProvider(gridLayoutDefinition);

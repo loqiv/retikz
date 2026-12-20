@@ -1,6 +1,6 @@
 # 交互与增量运行时设计
 
-> **当前边界：独立 Runtime 已由 [ADR-064](../../packages/kernel/_notes/decisions/v0.5/064-remove-runtime.md) 决定移除。** Reconciler 只负责绘图编译会话与输出事务；下文的通用 program、跨领域 transaction 和 ownership routing 保留为候选设计，尚无当前实现或确定 owner，不能视为恢复 Runtime 包的要求。
+> **当前边界：独立 Runtime 已由 [ADR-064](../../packages/kernel/_notes/decisions/settled/reconciler-weave.md) 决定移除。** Reconciler 只负责绘图编译会话与输出事务；下文的通用 program、跨领域 transaction 和 ownership routing 保留为候选设计，尚无当前实现或确定 owner，不能视为恢复 Runtime 包的要求。
 
 > **状态：架构方向草案，Headless Interaction 尚未实现。** 原 `@retikz/runtime` 方案已废止；事件、behavior、presentation、intent 和交互 program 仍由后续 ADR 冻结。本文只维护统一方向、跨包契约和职责边界，不替代当前公开类型。
 >

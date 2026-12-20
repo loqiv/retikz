@@ -38,6 +38,7 @@ export const shapeVertexPath = (source: ShapePathProperties, vertices: Array<[nu
 export function shapeAngles(source: RequiredShapeAngles): { startAngle: number; endAngle: number };
 /** 尝试将可选角度字段展开为起止角对（度）；角度字段不足两项时返回 `undefined` */
 export function shapeAngles(source: ShapeAngles): { startAngle: number; endAngle: number } | undefined;
+/** 将起始角、终止角与有符号扫角展开为起止角对（度）的实现函数 */
 export function shapeAngles(source: ShapeAngles): { startAngle: number; endAngle: number } | undefined {
   if (source.startAngle !== undefined && source.endAngle !== undefined)
     return { startAngle: source.startAngle, endAngle: source.endAngle };

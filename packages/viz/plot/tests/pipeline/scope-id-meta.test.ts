@@ -1,5 +1,5 @@
 import type { IRChild, IRNode, IRScope } from '@retikz/core';
-import { SOURCE_INDEX } from '@retikz/data';
+import { readSourceIndex } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
@@ -742,7 +742,8 @@ describe('范围 id/meta — bug 猎人回归', () => {
     expandOf(barSpec({ id: 'sales' }), { sales: rows }, { ...opts, provenance: true, datumProvenance: true });
 
     for (const row of rows) {
-      expect(Object.getOwnPropertySymbols(row)).not.toContain(SOURCE_INDEX);
+      expect(readSourceIndex(row)).toBeUndefined();
+      expect(Object.getOwnPropertySymbols(row)).toHaveLength(0);
     }
   });
 });

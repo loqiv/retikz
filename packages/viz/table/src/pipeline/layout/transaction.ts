@@ -33,7 +33,7 @@ import { formatTable } from '../formatter';
 import { emitTableBorderScope, emitTableBoundsSentinel, emitTableCellBackground } from '../lower';
 import { buildTableLayoutManifest } from '../manifest';
 import type { TableLayoutManifestOutput } from '../manifest';
-import { prepareTableDataSync } from '../preparation';
+import { resolveTableData } from '../preparation';
 import { presentTable } from '../presentation';
 import type {
   TableCellAppearanceTrace,
@@ -855,8 +855,7 @@ export const layoutTableTransaction = (
     defaultCellLayout: defaultTable.defaults.defaultCellLayout,
     data: spec.data,
     datasets,
-    preparedData:
-      (context.runtimeInput as PreparedTableData | undefined) ?? prepareTableDataSync(spec, datasets, options),
+    preparedData: (context.runtimeInput as PreparedTableData | undefined) ?? resolveTableData(spec, datasets, options),
     structureDefinitions: options.structureDefinitions,
     skipBuiltinSchemaValidation: true,
   });

@@ -126,8 +126,6 @@ export const lowerLinkFoundation = (resolution: LinkFoundationResolution, drawin
         });
 
   return createSurface({
-    namespace: 'standard',
-    type: 'surface',
     child,
     padding: resolution.frame.padding,
     overflow: resolution.frame.overflow,

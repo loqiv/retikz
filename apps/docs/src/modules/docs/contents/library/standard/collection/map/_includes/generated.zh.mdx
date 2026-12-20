@@ -4,7 +4,7 @@
 
 **组件声明**
 
-#### <ApiSourceLink label={"Map"} path={"packages/library/standard-react/src/collection/map/Map.tsx"} startLine={84}>Map</ApiSourceLink> / <ApiSourceLink label={"MapProps"} path={"packages/library/standard-react/src/collection/map/Map.tsx"} startLine={14}>MapProps</ApiSourceLink>
+#### <ApiSourceLink label={"Map"} path={"packages/library/standard-react/src/collection/map/Map.tsx"} startLine={87}>Map</ApiSourceLink> / <ApiSourceLink label={"MapProps"} path={"packages/library/standard-react/src/collection/map/Map.tsx"} startLine={18}>MapProps</ApiSourceLink>
 
 **公共属性**
 
@@ -144,7 +144,7 @@ export type MapProps = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | '
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MapEntry"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={19}>MapEntry</ApiSourceLink> / <ApiSourceLink label={"MapEntryProps"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={7}>MapEntryProps</ApiSourceLink>
+#### <ApiSourceLink label={"MapEntry"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={30}>MapEntry</ApiSourceLink> / <ApiSourceLink label={"MapEntryProps"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={8}>MapEntryProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -174,7 +174,7 @@ export type MapEntryProps = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MapKey"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={22}>MapKey</ApiSourceLink> / <ApiSourceLink label={"MapKeyProps"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={13}>MapKeyProps</ApiSourceLink>
+#### <ApiSourceLink label={"MapKey"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={37}>MapKey</ApiSourceLink> / <ApiSourceLink label={"MapKeyProps"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={17}>MapKeyProps</ApiSourceLink>
 
 **公共属性**
 
@@ -230,7 +230,7 @@ export type MapKeyProps = CellMarkerProps;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MapValue"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={25}>MapValue</ApiSourceLink> / <ApiSourceLink label={"MapValueProps"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={16}>MapValueProps</ApiSourceLink>
+#### <ApiSourceLink label={"MapValue"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={44}>MapValue</ApiSourceLink> / <ApiSourceLink label={"MapValueProps"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={23}>MapValueProps</ApiSourceLink>
 
 **公共属性**
 
@@ -288,7 +288,7 @@ export type MapValueProps = CellMarkerProps;
 
 **直接调用**
 
-#### <ApiSourceLink label={"map"} path={"packages/library/standard-vanilla/src/collection/map.ts"} startLine={84}>map</ApiSourceLink> / <ApiSourceLink label={"InputMap"} path={"packages/library/standard-vanilla/src/collection/map.ts"} startLine={11}>InputMap</ApiSourceLink>
+#### <ApiSourceLink label={"map"} path={"packages/library/standard-vanilla/src/collection/map.ts"} startLine={97}>map</ApiSourceLink> / <ApiSourceLink label={"InputMap"} path={"packages/library/standard-vanilla/src/collection/map.ts"} startLine={16}>InputMap</ApiSourceLink>
 
 **公共属性**
 
@@ -397,7 +397,7 @@ export type InputMap = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | '
 
 </DocTabs>
 
-#### <ApiSourceLink label={"mapInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/map.ts"} startLine={43}>mapInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"mapInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/map.ts"} startLine={57}>mapInputEmbedAdapter</ApiSourceLink>
 
 ```ts
 export declare const mapInputEmbedAdapter: InputEmbedAdapter<InputMap>;
@@ -405,7 +405,7 @@ export declare const mapInputEmbedAdapter: InputEmbedAdapter<InputMap>;
 
 **持久化配置**
 
-#### <ApiSourceLink label={"IRMap"} path={"packages/library/standard/src/collection/map/schema.ts"} startLine={91}>IRMap</ApiSourceLink>
+#### <ApiSourceLink label={"IRMap"} path={"packages/library/standard/src/collection/map/schema.ts"} startLine={95}>IRMap</ApiSourceLink>
 
 **公共属性**
 
@@ -518,13 +518,13 @@ export type IRMap = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MapSchema"} path={"packages/library/standard/src/collection/map/schema.ts"} startLine={53}>MapSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MapSchema"} path={"packages/library/standard/src/collection/map/schema.ts"} startLine={57}>MapSchema</ApiSourceLink>
 
 <ZodSchema name="MapSchema" description="有序键值对的双列展示，支持显式记录、JSON 对象或示意骨架" expandNested />
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"mapDefinition"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={12}>mapDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"mapDefinition"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={19}>mapDefinition</ApiSourceLink>
 
 ```ts
 export const mapDefinition = defineComposite({
@@ -537,15 +537,23 @@ export const mapDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"mapProvider"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={21}>mapProvider</ApiSourceLink>
+#### <ApiSourceLink label={"mapProvider"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={40}>mapProvider</ApiSourceLink>
 
 ```ts
 export declare const mapProvider: CoreDependencyProvider;
 ```
 
+#### <ApiSourceLink label={"mapProviderContribution"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={47}>mapProviderContribution</ApiSourceLink>
+
+键值映射复合组件的完整能力贡献，包含自身及所需下层依赖提供者。
+
+```ts
+export declare const mapProviderContribution: CoreProviderContribution;
+```
+
 **执行与辅助契约**
 
-#### <ApiSourceLink label={"createMap"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={18}>createMap</ApiSourceLink>
+#### <ApiSourceLink label={"createMap"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={33}>createMap</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -553,10 +561,10 @@ export declare const mapProvider: CoreDependencyProvider;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名 | 说明 |
-| ------ | ------- | ----------- | ---- |
-| 参数   | `input` | `IRMap`     | —    |
-| 返回值 | —       | `IRMap`     | —    |
+| 类别   | 名称    | 类型 / 签名      | 说明                                           |
+| ------ | ------- | ---------------- | ---------------------------------------------- |
+| 参数   | `input` | `InputMapConfig` | 省略 `namespace` 与 `type` 的 键值映射输入配置 |
+| 返回值 | —       | `IRMap`          | —                                              |
 
 </ApiTable>
 
@@ -565,7 +573,7 @@ export declare const mapProvider: CoreDependencyProvider;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createMap: (input: IRMap) => IRMap;
+export declare const createMap: (input: InputMapConfig) => IRMap;
 ```
 
 </DocTab>

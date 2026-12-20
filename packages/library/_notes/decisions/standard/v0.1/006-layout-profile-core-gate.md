@@ -7,14 +7,14 @@ keywords: 'Layout、Profile、Core、Gate、slotSize、allocationBounds、Layout
 
 - 状态：Superseded by [Layout ADR-001](../../layout/v0.1/001-layout-package-family.md)（2026-08-09）
 - 决策日期：2026-07-30
-- 关联：[alpha.2 roadmap](../../../roadmaps/standard/v0.1.md) · [Standard v0.1 roadmap](../../../roadmaps/standard/v0.1.md) · [Core ADR-017](../../../../../kernel/_notes/decisions/v0.5/017-layout-proposal-probe-contract.md) · [Drawing Complete](../../../../../kernel/_notes/architecture/core-drawing-complete.md)
+- 关联：[alpha.2 roadmap](../../../roadmaps/standard/v0.1.md) · [Standard v0.1 roadmap](../../../roadmaps/standard/v0.1.md) · [Core ADR-017](../../../../../kernel/_notes/decisions/settled/compile-composite.md) · [Drawing Complete](../../../../../kernel/_notes/architecture/core-drawing-complete.md)
 - 后继：[Layout ADR-001](../../layout/v0.1/001-layout-package-family.md) 接管当前 owner；本 ADR 保留 Standard 验证期历史
 
 ## 背景
 
 Standard alpha.2 要提供可替代调用方私有 CSS/DOM 排版的通用绘图容器。Flex、Grid、Overlay 的算法不同，但都必须在同一条受控链路中回答四类问题：child 在给定条件下贡献多大、父容器分配多大 slot、child 实际占用多大，以及最终把哪次求值结果提交到 Scene。
 
-[Core v0.5 ADR-017](../../../../../kernel/_notes/decisions/v0.5/017-layout-proposal-probe-contract.md) 已提供双轴 proposal、`layoutChild()` probe、`slotSize`、真实 allocation/visual bounds、alignment guides、failure isolation 和 one-use replay。Standard 不再设计第二套测量合同；本 ADR 冻结 Standard 对该公开合同的解释。
+[Core v0.5 ADR-017](../../../../../kernel/_notes/decisions/settled/compile-composite.md) 已提供双轴 proposal、`layoutChild()` probe、`slotSize`、真实 allocation/visual bounds、alignment guides、failure isolation 和 one-use replay。Standard 不再设计第二套测量合同；本 ADR 冻结 Standard 对该公开合同的解释。
 
 这里的双轴是物理 x/y 尺寸轴，不是 Plot 坐标轴，也不引入 writing mode。一个轴的 proposal 可以改变另一个轴的 contribution，例如文本在给定 x 宽度后重新计算 y 高度。任何容器 solver 都必须保留这种上下文关系，不能把 child 简化为一次性的自然宽高。
 
@@ -88,5 +88,5 @@ const compile = (node: IRContainer, context: LayoutCompositeCompileContext) => {
 
 ## 遗留风险
 
-- Standard 必须保持 [Core v0.5 ADR-017](../../../../../kernel/_notes/decisions/v0.5/017-layout-proposal-probe-contract.md) 冻结的 proposal、`slotSize`、allocation/visual bounds 与 replay 契约不变
+- Standard 必须保持 [Core v0.5 ADR-017](../../../../../kernel/_notes/decisions/settled/compile-composite.md) 冻结的 proposal、`slotSize`、allocation/visual bounds 与 replay 契约不变
 - 异步测量、跨 compile cache 与 renderer readback 仍不在支持范围

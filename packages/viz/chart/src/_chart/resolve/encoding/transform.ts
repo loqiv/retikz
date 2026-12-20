@@ -83,9 +83,11 @@ const resolveAggregateMapping = (
 
 const transformContextOf = (context: ChartEncodingResolveContext): DataTransformSemanticContext => ({
   model: context.source.data.model ?? [],
-  dataReducerRegistry: context.runtime.reducers,
-  dataRegressionRegistry: context.runtime.regressions,
-  dataSelectorRegistry: context.runtime.selectors,
+  registries: {
+    reducers: context.runtime.reducers,
+    regressions: context.runtime.regressions,
+    selectors: context.runtime.selectors,
+  },
 });
 
 const canonicalJson = (value: unknown): string => {

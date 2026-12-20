@@ -1,2 +1,3 @@
 export * from './composite';
-export * from './schema';
+export { StackSchema } from './schema';
+export type { IRStack, IRStackBorder, IRStackLayout, IRStackSkeleton } from './schema';

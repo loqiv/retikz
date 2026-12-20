@@ -1,0 +1,84 @@
+---
+title: 分类与行排序
+description: 解析分类域去重排序、内置比较器预计算（自然序分词与位置索引）以及多字段稳定行排序的内部实现
+---
+
+排序底层同时承载两项独立机制：**分类域排序**（决定离散类别在比例尺与图例中的顺序）和**行级排序**（供 `sort` 变换与行选择器 `first` / `last` / `nth` 决定数据行先后）。两者都不原地修改输入数组，也互不耦合。
+
+下文沿着两组具体输入拆解它们的执行路径：分类值 `['item10', 'item02', 'item10', null]`，以及含缺失分数的多字段行数组 `[{ team: 'B', score: 10 }, { team: 'A', score: undefined }, { team: 'A', score: 20 }]`。
+
+## 分类域解析与分支路由
+
+拿到一列原始类别值后，<ApiSourceLink label="resolveCategoryDomain" path="packages/viz/data/src/order/category.ts" startLine={36}>resolveCategoryDomain</ApiSourceLink> 首先经 <ApiSourceLink label="inferCategoryDomain" path="packages/viz/data/src/model/field.ts" startLine={81}>inferCategoryDomain</ApiSourceLink> 过滤掉 `null`、对象与非有限数，保留字符串与有限数字并按首次出现顺序去重——字符串 `'2'` 与数字 `2` 各自保持独立身份。随后按 `order` 形态进入三条路径：
+
+<ComponentPreview files={['category-order-flow', 'category-order-flow.i18n.ts']} mode="simple" type="flow" />
+
+- **显式数组分支**：当 `order` 是显式类别数组（如 `['item02', 'item02']`），先用 `new Set(order)` 去除显式列表自身的重复项，再把观测值中未列出的其余类别按首次出现顺序追加到末尾，保证输入数组不被修改且结果无重复。
+- **出现序短路**：当 `order` 省略或命中内置 `appearance`（经 <ApiSourceLink label="isBuiltinAppearanceOrder" path="packages/viz/data/src/order/definitions.ts" startLine={55}>isBuiltinAppearanceOrder</ApiSourceLink> 校验函数引用身份），或者去重后类别数不超过 1，直接返回 `categories`，跳过排序与拷贝。
+- **具名规则排序**：从注册表取出 `FieldOrderDefinition` 后，先交给预计算步骤生成本轮比较函数，再对 `[...categories]` 执行排序。每次比较都在边界内捕获自定义比较器抛出的异常，并拒绝返回 `NaN` 或 `Infinity` 等非有限结果。
+
+另外，在数据行尚未加载的静态阶段，宿主可先调用 <ApiSourceLink label="assertFieldOrders" path="packages/viz/data/src/order/category.ts" startLine={14}>assertFieldOrders</ApiSourceLink> 遍历 `model`，提前拦截拼写错误或未注册的排序名称。
+
+## 内置比较器的预计算优化
+
+在 `Array.prototype.sort` 中，比较器会被调用 $O(n \log n)$ 次。如果每次比较都重新扫描全数组判断是否纯数字、调用 `indexOf` 查出现位置，或重复正则分词，性能会急剧退化。
+
+预计算入口 <ApiSourceLink label="prepareCategoryComparator" path="packages/viz/data/src/order/definitions.ts" startLine={59}>prepareCategoryComparator</ApiSourceLink> 在排序开始前按函数引用识别内置规则，一次性把重复计算提到循环外：
+
+| 内置规则                                 | 预计算内容                                       | 比较策略                                                                |
+| ---------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------- |
+| `ascending`                              | 一次性判断 `context.values` 是否全为 `number`    | 纯数字按数值差比较，混合或文本按 `localeCompare` 比较                   |
+| `descending`                             | 除纯数字标记外，额外构建值到首次出现下标的 `Map` | 取反 `ascending`；若 `localeCompare` 判等则按原出现顺序逆序，保持确定性 |
+| `naturalAscending` / `naturalDescending` | 一次性把每个类别切分并缓存到 `tokens` `Map`      | 逐段比较分词结果，文本按码点、数字按任意长度无符号整数序                |
+| 自定义规则                               | 不做预计算                                       | 直接透传 `definition.compare(a, b, context)`                            |
+
+### 自然序分词为何不转 `Number`
+
+分词函数 <ApiSourceLink label="tokenizeNatural" path="packages/viz/data/src/order/definitions.ts" startLine={7}>tokenizeNatural</ApiSourceLink> 用 `/[0-9]+|[^0-9]+/g` 把每个类别拆成连续数字与非数字片段，并对数字片段剥去前导零（如 `'item02'` → `['item', '2']`，`'item10'` → `['item', '10']`）：
+
+<ComponentPreview
+  files={['natural-token-collection', 'natural-token-collection.i18n.ts']}
+  mode="simple"
+  type="illustration"
+/>
+
+比较函数 <ApiSourceLink label="compareNaturalTokens" path="packages/viz/data/src/order/definitions.ts" startLine={17}>compareNaturalTokens</ApiSourceLink> 比较两个数字片段时，**先比去零后的字符串长度，长度相同再按字典序比较**。这样做既避免长编号（超过 `Number.MAX_SAFE_INTEGER` 的订单号或版本号）转浮点丢失精度，也不改写原始类别值。
+
+## 行级排序与缺失值语义
+
+行级排序按调用密度提供三个层次的入口，共用同一套单值比较规则 <ApiSourceLink label="compareValues" path="packages/viz/data/src/order/rows.ts" startLine={11}>compareValues</ApiSourceLink>：
+
+1. **缺失值一律沉底**：经 <ApiSourceLink label="isMissingSortValue" path="packages/viz/data/src/order/rows.ts" startLine={7}>isMissingSortValue</ApiSourceLink> 判定为 `undefined`、`null`、`NaN` 或 `±Infinity` 的值，无论升序还是降序都固定排在所有有效值之后；两个缺失值视为等价（返回 `0`），由 ES2019 稳定排序保留原始相对顺序。
+2. **双有限数字走数值序，其余走码点序**：两侧都是有限数字时返回 `va - vb`，否则转字符串按 `<` / `>` 比较；降序时仅对有效值比较结果取反，不影响缺失值沉底语义。
+
+三个入口针对不同调用密度做了分工：
+
+| 入口                                                                                                                                           | 典型调用方                      | 预计算与快路径                                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------- |
+| <ApiSourceLink label="compareRowsByFieldPath" path="packages/viz/data/src/order/rows.ts" startLine={42}>compareRowsByFieldPath</ApiSourceLink> | 公开两行比较 helper             | 按需读取两行指定路径并调用 `compareValues`                                       |
+| <ApiSourceLink label="sortRowsByField" path="packages/viz/data/src/order/rows.ts" startLine={137}>sortRowsByField</ApiSourceLink>              | `sort` 变换（单键全表排序）     | Schwartzian 预提取每行 `value`；若全列为有限数字直接走纯数值快路径               |
+| <ApiSourceLink label="orderRows" path="packages/viz/data/src/order/rows.ts" startLine={233}>orderRows</ApiSourceLink>                          | `first` / `last` / `nth` 选择器 | 为每个 `orderBy` 键预编译 `prepareFieldReader`，浅拷贝行数组后按多键依次短路比较 |
+
+以开篇的多字段示例为例：`orderRows` 先按 `team` 升序把两条 `'A'` 组行排在 `'B'` 前，再在 `'A'` 组内按 `score` 降序排列——有效分 `20` 排在最前，缺失的 `undefined` 沉到 `'A'` 组末尾而非顶到最前。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '字段归一化',
+      href: '/viz/data/foundation/normalization',
+      description: '回看 prepareFieldReader 的路径读取与 createDataView 对分类 order 的约束校验。',
+    },
+    {
+      title: '注册表与错误',
+      href: '/viz/data/foundation/registry',
+      description: '了解 resolveFieldOrderRegistry 如何共享内置只读注册表缓存并拦截重名冲突。',
+    },
+    {
+      title: '扩展机制',
+      href: '/viz/data/model/extensions',
+      description: '查看如何通过 defineFieldOrder 注册自定义分类排序规则。',
+    },
+  ]}
+/>

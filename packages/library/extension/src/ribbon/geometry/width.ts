@@ -28,7 +28,7 @@ type InputRibbonWidthInterpolation = {
 };
 
 /** 按 `step`、`linear` 或 `smooth` 模式插值区间带宽。`step` 恒返回起点宽度，`linear`/`smooth` 对超出 `[0, 1]` 的 `t` 不自动裁剪 */
-export const interpolate = ({ from, to, t, mode }: InputRibbonWidthInterpolation): number => {
+const interpolate = ({ from, to, t, mode }: InputRibbonWidthInterpolation): number => {
   if (mode === 'step') return from;
   const u = mode === 'smooth' ? smoothstep(t) : t;
   return from + (to - from) * u;

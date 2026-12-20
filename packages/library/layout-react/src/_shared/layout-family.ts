@@ -58,15 +58,6 @@ export const visitLayoutChildren = (childNodes: ReactNode, visit: (child: ReactN
   visitChildren(childNodes);
 };
 
-/** 展平 Fragment 与数组并忽略直接空值和布尔值，保留需逐项校验的直属子节点 */
-export const flattenLayoutChildren = (childNodes: ReactNode): Array<ReactNode> => {
-  const flattened: Array<ReactNode> = [];
-  visitLayoutChildren(childNodes, child => {
-    flattened.push(child);
-  });
-  return flattened;
-};
-
 /** 收集并校验布局容器直属 React 子项为对应 Vanilla 布局子项数组。自动展平 `Fragment`/数组并跳过空值与布尔值；子元素类型不匹配或未解析出恰好一个可绘制节点时抛出 `RetikzLayoutError` */
 export const createInputLayoutItems = <TKind extends SingleChildLayoutItemKind>(
   children: ReactNode,

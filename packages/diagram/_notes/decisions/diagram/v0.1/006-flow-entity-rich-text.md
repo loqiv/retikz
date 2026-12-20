@@ -19,7 +19,7 @@ Core 已有 JSON-safe `TextBlock`：它能表达单行、多个文本行、逐�
 
 Flow Entity 的 `text` 直接采用完整 Core `TextBlock`，不创建 `subtitle`、`subtitleStyle` 或 Flow 专属文本样式语义。副标题只是其中一条由作者样式化的文本行；其含义、顺序、颜色和字号均由 TextBlock 表达，Flow 不推断“哪一行是副标题”
 
-Flow Relation 的可选 `label` 直接采用 [Core v0.5 ADR-033](../../../../../kernel/_notes/decisions/v0.5/033-stroke-path-label-interruption.md) 确定的完整 Core `TextBlock`。它在 Flow resolve / materialize 后成为一个 Graph `GeometryLabel`，由 Core 作为整体路径标签测量、定位、绘制和（适用时）断线。Flow 不创建 Relation text、label line、label bbox 或 renderer primitive；多行不能拥有彼此独立的 position、side、rotation 或 relation identity。
+Flow Relation 的可选 `label` 直接采用 [Core v0.5 ADR-033](../../../../../kernel/_notes/decisions/settled/label-placement.md) 确定的完整 Core `TextBlock`。它在 Flow resolve / materialize 后成为一个 Graph `GeometryLabel`，由 Core 作为整体路径标签测量、定位、绘制和（适用时）断线。Flow 不创建 Relation text、label line、label bbox 或 renderer primitive；多行不能拥有彼此独立的 position、side、rotation 或 relation identity。
 
 Flow resolve 必须不变换 Entity 文本内容地投影给 Graph Entity。Graph 与 Core 继续拥有文字解析、行样式、测量与绘制；Flow 的现有 Graph probe 因而以实际多行尺寸参与 layout，不创建字符估算、固定高度、Flow renderer 分支或文本尺寸缓存
 
@@ -29,7 +29,7 @@ Flow resolve 必须不变换 Entity 文本内容地投影给 Graph Entity。Grap
 
 ## 基础数据结构与公开契约
 
-`IRFlowEntity.text` 与可选的 `IRFlowRelation.label` 都使用 Core `IRTextBlock`，Relation 的整体标签语义遵循 [Core v0.5 ADR-033](../../../../../kernel/_notes/decisions/v0.5/033-stroke-path-label-interruption.md)。它保留简单字符串写法，也接受非空行数组；每一行可以是默认文本、带 `fill` / `opacity` / `font` 覆盖的文本，或 Core 已有的 mixed text / math line。例如：
+`IRFlowEntity.text` 与可选的 `IRFlowRelation.label` 都使用 Core `IRTextBlock`，Relation 的整体标签语义遵循 [Core v0.5 ADR-033](../../../../../kernel/_notes/decisions/settled/label-placement.md)。它保留简单字符串写法，也接受非空行数组；每一行可以是默认文本、带 `fill` / `opacity` / `font` 覆盖的文本，或 Core 已有的 mixed text / math line。例如：
 
 ```ts
 text: [

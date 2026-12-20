@@ -85,7 +85,7 @@ const centerStart = { type: 'step', kind: 'move', to: { id: 'a', anchor: 'center
 const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 ```
 
-During initial compilation, each path is a **consumer** and node `A` is a **producer**. Both paths look up `a` via `NamespaceStack.lookupReference` (backed by `BindingFlow.lookup` in incremental mode), but with different read granularities (`ReferenceReadKind`): the explicit center anchor passes `{ anchor: 'center', boundary: undefined }`, whereas the implicit boundary connection passes `'boundary'`. Rather than guessing dependencies from static IR fields, Weave wraps compilation in <ApiSourceLink label="NamespaceStack.observeReferences" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={151}>`observeReferences`</ApiSourceLink> to record every actual lookup performed.
+During initial compilation, each path is a **consumer** and node `A` is a **producer**. Both paths look up `a` via `NamespaceStack.lookupReference` (backed by `BindingFlow.lookup` in incremental mode), but with different read granularities (`ReferenceReadKind`): the explicit center anchor passes `{ anchor: 'center', boundary: undefined }`, whereas the implicit boundary connection passes `'boundary'`. Rather than guessing dependencies from static IR fields, Weave wraps compilation in <ApiSourceLink label="NamespaceStack.observeReferences" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={214}>`observeReferences`</ApiSourceLink> to record every actual lookup performed.
 
 <ComponentPreview files="path-starts" mode="simple" type="illustration" />
 
@@ -134,7 +134,7 @@ Using the two paths above, when node `A` keeps its center fixed while its minimu
 | Consumer Path       | Read Granularity       | Comparison Result | Scheduling Action                                                                                                                                                                                            |
 | ------------------- | ---------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Center-start path   | `{ anchor: 'center' }` | Center unchanged  | **Cut off**: not enqueued, not recompiled, keeps prior output                                                                                                                                                |
-| Boundary-start path | `'boundary'`           | Rect changed      | Enqueued; <ApiSourceLink label="doReferencesMatch" path="packages/kernel/reconciler/src/execute/shared/reference.ts" startLine={55}>`doReferencesMatch`</ApiSourceLink> confirms invalidation and recompiles |
+| Boundary-start path | `'boundary'`           | Rect changed      | Enqueued; <ApiSourceLink label="doReferencesMatch" path="packages/kernel/reconciler/src/execute/shared/reference.ts" startLine={71}>`doReferencesMatch`</ApiSourceLink> confirms invalidation and recompiles |
 
 Two additional early-cutoff optimizations curb broad fan-out:
 
@@ -145,7 +145,7 @@ Two additional early-cutoff optimizations curb broad fan-out:
 
 ### Local Contribution Capture & 32-Entry Root Output Blocks
 
-Every compiled entry captures its primitives, `zIndex` values, name bindings, domain `artifacts`, primitive-referenced resources, source-indexed diagnostics, and optional provenance snapshot (when `shouldCaptureProvenance` is enabled) via <ApiSourceLink label="captureWeaveContribution" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={47}>`captureWeaveContribution`</ApiSourceLink>. When reassembling an ancestor Scope or root scene, untouched siblings reuse their materialized primitives and resources directly through <ApiSourceLink label="materializeWeaveOutput" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={95}>`materializeWeaveOutput`</ApiSourceLink>.
+Every compiled entry captures its primitives, `zIndex` values, name bindings, domain `artifacts`, primitive-referenced resources, source-indexed diagnostics, and optional provenance snapshot (when `shouldCaptureProvenance` is enabled) via <ApiSourceLink label="captureWeaveContribution" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={47}>`captureWeaveContribution`</ApiSourceLink>. When reassembling an ancestor Scope or root scene, untouched siblings reuse their materialized primitives and resources directly through <ApiSourceLink label="materializeWeaveOutput" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={97}>`materializeWeaveOutput`</ApiSourceLink>.
 
 For large flat scenes, <ApiSourceLink label="collectWeaveRootBlocks" path="packages/kernel/reconciler/src/weave/schedule/root-output.ts" startLine={13}>`collectWeaveRootBlocks`</ApiSourceLink> partitions root `children` into **32-entry** cached `outputBlocks` (dashed edges reuse clean blocks directly; solid edges rebuild only dirty blocks):
 

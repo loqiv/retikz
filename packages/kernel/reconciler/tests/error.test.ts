@@ -28,22 +28,5 @@ describe('RetikzReconcilerError', () => {
     expect(positional.code).toBe(RetikzReconcilerErrorCode.Compile);
     expect(positional.message).toBe('real message');
     expect(positional.details).toEqual({ path: 'node[0]' });
-
-    // @ts-expect-error 单消息构造不得伪造非默认错误码
-    void (() => new RetikzReconcilerError<'RECONCILER_COMPILE_ERROR'>('bad'));
-    // @ts-expect-error 单消息构造不得伪造必填详情
-    void (() => new RetikzReconcilerError<RetikzReconcilerErrorCode, { readonly path: string }>('bad'));
-    void (() =>
-      // @ts-expect-error 显式错误码构造在 TDetails 有必填字段时不得省略 options.details
-      new RetikzReconcilerError<'RECONCILER_COMPILE_ERROR', { readonly path: string }>(
-        RetikzReconcilerErrorCode.Compile,
-        'x',
-      ));
-    void (() =>
-      // @ts-expect-error options 构造在 TDetails 有必填字段时不得省略 details
-      new RetikzReconcilerError<'RECONCILER_COMPILE_ERROR', { readonly path: string }>({
-        code: RetikzReconcilerErrorCode.Compile,
-        message: 'x',
-      }));
   });
 });

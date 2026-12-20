@@ -4,7 +4,7 @@ Source 保留作者选择的入口；factory 不展开骨架、不填默认值�
 
 **组件声明**
 
-#### <ApiSourceLink label={"Queue"} path={"packages/library/standard-react/src/collection/queue/Queue.tsx"} startLine={73}>Queue</ApiSourceLink> / <ApiSourceLink label={"QueueProps"} path={"packages/library/standard-react/src/collection/queue/Queue.tsx"} startLine={17}>QueueProps</ApiSourceLink>
+#### <ApiSourceLink label={"Queue"} path={"packages/library/standard-react/src/collection/queue/Queue.tsx"} startLine={41}>Queue</ApiSourceLink> / <ApiSourceLink label={"QueueProps"} path={"packages/library/standard-react/src/collection/queue/Queue.tsx"} startLine={17}>QueueProps</ApiSourceLink>
 
 data、items、skeleton 与 QueueItem children 内容入口互斥；全部省略时生成空队列。dataExpand 仅用于 data 入口
 
@@ -146,7 +146,7 @@ export type QueueProps = Omit<IRQueue, 'namespace' | 'type' | 'items' | 'data' |
 
 </DocTabs>
 
-#### <ApiSourceLink label={"QueueItem"} path={"packages/library/standard-react/src/collection/queue/QueueItem.tsx"} startLine={14}>QueueItem</ApiSourceLink> / <ApiSourceLink label={"QueueItemProps"} path={"packages/library/standard-react/src/collection/queue/QueueItem.tsx"} startLine={11}>QueueItemProps</ApiSourceLink>
+#### <ApiSourceLink label={"QueueItem"} path={"packages/library/standard-react/src/collection/queue/QueueItem.tsx"} startLine={19}>QueueItem</ApiSourceLink> / <ApiSourceLink label={"QueueItemProps"} path={"packages/library/standard-react/src/collection/queue/QueueItem.tsx"} startLine={12}>QueueItemProps</ApiSourceLink>
 
 text 与 children 互斥；同时省略表示空格，提供 children 时必须产生恰好一个图形。id 标识单元格边框区域，style 与 layout 覆盖 Queue 的对应设置
 
@@ -206,7 +206,7 @@ export type QueueItemProps = CellMarkerProps<IRCell['layout']>;
 
 **直接调用**
 
-#### <ApiSourceLink label={"queue"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={80}>queue</ApiSourceLink> / <ApiSourceLink label={"InputQueue"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={14}>InputQueue</ApiSourceLink>
+#### <ApiSourceLink label={"queue"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={88}>queue</ApiSourceLink> / <ApiSourceLink label={"InputQueue"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={15}>InputQueue</ApiSourceLink>
 
 items、data 与 skeleton 三选一；dataExpand 仅用于 data 入口。其余字段沿用 IRQueue，namespace 与 type 由 adapter 补齐
 
@@ -319,7 +319,7 @@ export type InputQueue = Omit<IRQueue, 'namespace' | 'type' | 'items' | 'data' |
 
 </DocTabs>
 
-#### <ApiSourceLink label={"queueInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={41}>queueInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"queueInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={50}>queueInputEmbedAdapter</ApiSourceLink>
 
 ```ts
 export declare const queueInputEmbedAdapter: InputEmbedAdapter<InputQueue>;
@@ -327,7 +327,7 @@ export declare const queueInputEmbedAdapter: InputEmbedAdapter<InputQueue>;
 
 **持久化配置**
 
-#### <ApiSourceLink label={"IRQueue"} path={"packages/library/standard/src/collection/queue/schema.ts"} startLine={91}>IRQueue</ApiSourceLink>
+#### <ApiSourceLink label={"IRQueue"} path={"packages/library/standard/src/collection/queue/schema.ts"} startLine={87}>IRQueue</ApiSourceLink>
 
 **公共属性**
 
@@ -440,13 +440,13 @@ export type IRQueue = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"QueueSchema"} path={"packages/library/standard/src/collection/queue/schema.ts"} startLine={72}>QueueSchema</ApiSourceLink>
+#### <ApiSourceLink label={"QueueSchema"} path={"packages/library/standard/src/collection/queue/schema.ts"} startLine={71}>QueueSchema</ApiSourceLink>
 
 <ZodSchema name="QueueSchema" description="有序单元格、JSON 数据或示意骨架构成的静态队列" expandNested />
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"queueDefinition"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={12}>queueDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"queueDefinition"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={19}>queueDefinition</ApiSourceLink>
 
 ```ts
 export const queueDefinition = defineComposite({
@@ -459,15 +459,23 @@ export const queueDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"queueProvider"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={21}>queueProvider</ApiSourceLink>
+#### <ApiSourceLink label={"queueProvider"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={40}>queueProvider</ApiSourceLink>
 
 ```ts
 export declare const queueProvider: CoreDependencyProvider;
 ```
 
+#### <ApiSourceLink label={"queueProviderContribution"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={47}>queueProviderContribution</ApiSourceLink>
+
+队列复合组件的完整能力贡献，包含自身及所需下层依赖提供者。
+
+```ts
+export declare const queueProviderContribution: CoreProviderContribution;
+```
+
 **执行与辅助契约**
 
-#### <ApiSourceLink label={"createQueue"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={18}>createQueue</ApiSourceLink>
+#### <ApiSourceLink label={"createQueue"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={33}>createQueue</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -475,10 +483,10 @@ export declare const queueProvider: CoreDependencyProvider;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名 | 说明 |
-| ------ | ------- | ----------- | ---- |
-| 参数   | `input` | `IRQueue`   | —    |
-| 返回值 | —       | `IRQueue`   | —    |
+| 类别   | 名称    | 类型 / 签名        | 说明                                       |
+| ------ | ------- | ------------------ | ------------------------------------------ |
+| 参数   | `input` | `InputQueueConfig` | 省略 `namespace` 与 `type` 的 队列输入配置 |
+| 返回值 | —       | `IRQueue`          | —                                          |
 
 </ApiTable>
 
@@ -487,7 +495,7 @@ export declare const queueProvider: CoreDependencyProvider;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createQueue: (input: IRQueue) => IRQueue;
+export declare const createQueue: (input: InputQueueConfig) => IRQueue;
 ```
 
 </DocTab>

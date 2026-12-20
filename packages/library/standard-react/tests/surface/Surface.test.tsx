@@ -28,8 +28,6 @@ describe('<Surface>', () => {
 
     expect(contribution.node).toEqual(
       createSurface({
-        namespace: 'standard',
-        type: 'surface',
         id: 'panel',
         padding: { x: 4, y: 2 },
         child: { type: 'node', position: [0, 0], text: 'A' },

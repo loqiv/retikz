@@ -1,6 +1,5 @@
-import type { CompositeLayout, LayoutChildHandle } from '@retikz/core';
-
 // @vitest-environment jsdom
+import type { CompositeLayout, LayoutChildHandle } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite, defineTheme } from '@retikz/core';
 import { Layout, ThemeProvider } from '@retikz/react';
 import type { IRTable, TableStructureOutput } from '@retikz/table';
@@ -272,7 +271,7 @@ describe('Table React 元件', () => {
     expect(renderBlankId).toThrow(/failed payload validation/i);
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
-      renderToStaticMarkup(
+      renderMountedSvg(
         <Layout>
           <ManualTable id="same" rows={[[null]]} />
           <ManualTable id="same" rows={[[null]]} />

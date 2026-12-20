@@ -20,7 +20,6 @@ const flat = (nodes: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> =>
   nodes.flatMap(node => (node.type === 'group' ? flat(node.children) : [node]));
 it('骨架与显式格输出相同，行列坐标身份独立于标号', () => {
   const props = {
-    ...base,
     id: 'm',
     cellIdMode: 'index' as const,
     index: { row: { start: 5 }, column: { labels: ['i', 'j'] } },
@@ -38,6 +37,7 @@ it('骨架与显式格输出相同，行列坐标身份独立于标号', () => {
     }),
   );
   const expected = compile({
+    ...base,
     ...props,
     items: [
       ['a', {}],
