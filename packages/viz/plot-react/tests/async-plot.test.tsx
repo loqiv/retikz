@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { DataTransformImplementationProvider } from '@retikz/data';
-import { createDataTransformExecutor } from '@retikz/data';
+import { createDataTransformExecutor, RetikzDataError } from '@retikz/data';
 import { preparePlotData, PlotSchema } from '@retikz/plot';
 import { Layout } from '@retikz/react';
 import { createRoot } from 'react-dom/client';
@@ -66,6 +66,57 @@ describe('Plot 客户端异步准备', () => {
   afterEach(() => {
     document.body.replaceChildren();
     vi.restoreAllMocks();
+  });
+
+  it('配置事件回调时绘制与通知共用一次字段解析，仅在客户端提交后投递', async () => {
+    const plot = spec();
+    delete plot.dataExecution;
+    const sink = vi.fn();
+    const onLineage = vi.fn();
+    const resolveField = vi.fn(() => ({ type: 'continuous' as const }));
+    const props = { spec: plot, datasets: { rows }, resolveField, lineage: { data: { sink } } };
+    const element = <Plot {...props} onLineage={onLineage} />;
+    renderToStaticMarkup(element);
+    expect(sink).not.toHaveBeenCalled();
+    resolveField.mockClear();
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    await act(() => root.render(element));
+    expect(container.querySelectorAll('ellipse')).toHaveLength(2);
+    expect(onLineage).toHaveBeenCalledOnce();
+    expect(sink).toHaveBeenCalled();
+    expect(sink.mock.invocationCallOrder[0]).toBeLessThan(onLineage.mock.invocationCallOrder[0]);
+    const replacement = vi.fn();
+    sink.mockClear();
+    await act(() => root.render(<Plot {...props} onLineage={replacement} />));
+    expect(replacement).toHaveBeenCalledOnce();
+    expect(sink).not.toHaveBeenCalled();
+    expect(resolveField).toHaveBeenCalledTimes(2);
+    act(() => root.unmount());
+  });
+
+  it('事件回调失败时保留已提交的图表，停止本批通知且不向新观察者重放', async () => {
+    const plot = spec();
+    delete plot.dataExecution;
+    const cause = new Error('observer');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const sink = vi.fn(() => {
+      throw cause;
+    });
+    const props = { spec: plot, datasets: { rows }, lineage: { data: { sink } } };
+    const onLineage = vi.fn();
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    await act(() => root.render(<Plot {...props} onLineage={onLineage} />));
+    expect(container.querySelectorAll('ellipse')).toHaveLength(2);
+    expect(onLineage).not.toHaveBeenCalled();
+    const failure = warn.mock.calls.find(([, error]) => error instanceof RetikzDataError)?.[1];
+    expect(failure).toMatchObject({ cause, code: 'DATA_ERROR' });
+    const replacement = vi.fn();
+    await act(() => root.render(<Plot {...props} onLineage={replacement} />));
+    expect(replacement).toHaveBeenCalledOnce();
+    expect(sink).toHaveBeenCalledOnce();
+    act(() => root.unmount());
   });
 
   it('呈现实际的 Promise 输出并在提交后提供相同的准备行', async () => {
