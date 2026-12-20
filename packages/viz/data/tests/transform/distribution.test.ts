@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import type { DataRecord } from '../../src';
 import {
   applyDataTransforms,
-  applyDataTransformsToDataView,
   attachSourceIndices,
   createDataView,
   DataTransformSchema,
@@ -202,7 +201,7 @@ describe('bin 变换', () => {
         { name: 'value', type: 'continuous' },
       ],
     );
-    const groupedView = applyDataTransformsToDataView(view, [
+    const groupedView = applyDataTransforms(view, [
       { kind: 'bin', params: { field: 'value', groupBy: ['team', 'item'], count: 2, nice: false } },
     ]).dataView;
     expect(groupedView.rows.map(row => [row.team, row.item, row.binStart, row.binEnd, row.binCount])).toEqual([

@@ -4,7 +4,7 @@ import { strictObject } from 'zod';
 
 import type { DataView } from '../../src';
 import {
-  applyDataTransformsToDataView,
+  applyDataTransforms,
   createDataView,
   defineDataTransform,
   defineDataTransformImplementation,
@@ -37,7 +37,7 @@ describe('DataView 变换模型演进', () => {
       apply: (rows, operation) => rows.map(row => ({ ...row, [operation.params.as]: row[operation.params.field] })),
     });
 
-    const result = applyDataTransformsToDataView(
+    const result = applyDataTransforms(
       sourceView(),
       [{ kind: 'copy-field', params: { field: 'source', as: 'copy' } }],
       {
@@ -68,7 +68,7 @@ describe('DataView 变换模型演进', () => {
       apply: (_rows, operation) => [{ [operation.params.as]: 7 }],
     });
 
-    const replaced = applyDataTransformsToDataView(sourceView(), [{ kind: 'replace-rows', params: { as: 'value' } }], {
+    const replaced = applyDataTransforms(sourceView(), [{ kind: 'replace-rows', params: { as: 'value' } }], {
       registries: { transforms: resolveDataTransformRegistry([replaceRows]) },
       dataTransformImplementations: [replaceRowsImpl],
     }).dataView;
@@ -85,7 +85,7 @@ describe('DataView 变换模型演进', () => {
       apply: () => [{ derived: 1 }],
     });
 
-    const observed = applyDataTransformsToDataView(sourceView(), [{ kind: 'untyped-replace', params: {} }], {
+    const observed = applyDataTransforms(sourceView(), [{ kind: 'untyped-replace', params: {} }], {
       registries: { transforms: resolveDataTransformRegistry([untypedReplace]) },
       dataTransformImplementations: [untypedImpl],
     }).dataView;
@@ -112,7 +112,7 @@ describe('DataView 变换模型演进', () => {
     });
 
     expect(() =>
-      applyDataTransformsToDataView(sourceView(), [{ kind: 'invalid-output', params: { as: 'value' } }], {
+      applyDataTransforms(sourceView(), [{ kind: 'invalid-output', params: { as: 'value' } }], {
         registries: { transforms: resolveDataTransformRegistry([invalidOutput]) },
         dataTransformImplementations: [invalidOutputImpl],
       }),
@@ -133,7 +133,7 @@ describe('DataView 变换模型演进', () => {
       ],
     );
 
-    const stacked = applyDataTransformsToDataView(salesView, [
+    const stacked = applyDataTransforms(salesView, [
       { kind: 'stack', params: { x: 'month', y: 'revenue', groupBy: 'product' } },
     ]).dataView;
     expect(stacked.model).toEqual([
@@ -144,7 +144,7 @@ describe('DataView 变换模型演进', () => {
       { name: 'y1', type: FieldMeasurementType.Continuous },
     ]);
 
-    const binned = applyDataTransformsToDataView(salesView, [{ kind: 'bin', params: { field: 'revenue' } }]).dataView;
+    const binned = applyDataTransforms(salesView, [{ kind: 'bin', params: { field: 'revenue' } }]).dataView;
     expect(binned.model).toEqual([
       { name: 'revenue', type: FieldMeasurementType.Continuous },
       { name: 'binStart', type: FieldMeasurementType.Continuous },
@@ -152,7 +152,7 @@ describe('DataView 变换模型演进', () => {
       { name: 'binCount', type: FieldMeasurementType.Continuous },
     ]);
 
-    const summarized = applyDataTransformsToDataView(salesView, [
+    const summarized = applyDataTransforms(salesView, [
       {
         kind: 'summarize',
         params: { groupBy: ['month'], metrics: [{ kind: 'sum', field: 'revenue', as: 'totalRevenue' }] },

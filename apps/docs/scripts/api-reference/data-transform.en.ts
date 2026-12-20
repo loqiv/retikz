@@ -837,10 +837,13 @@ const translations: Partial<Record<string, string>> = {
   数据变换的闭合调度阶段: 'Closed scheduling phases for data transforms',
   '内置默认变换上下文，提供行来源读取与分组溯源工具':
     'Built-in default transform context providing row provenance readers and group provenance helpers',
-  同步对裸数据行数组执行一系列数据变换: 'Synchronously applies a sequence of data transforms to a raw array of rows',
-  '先从输入行推断字段模型，再按阶段预检整条变换链。每个阶段都能读取前序阶段产生的字段，预检通过后各阶段依次执行一次':
-    'Infers the field model from the input rows and checks the whole chain one stage at a time. Each stage can read fields produced by earlier stages. Once preflight succeeds, each stage runs once in order.',
+  按声明顺序同步对裸数据行数组执行一系列数据变换:
+    'Synchronously applies a sequence of data transforms to a bare array of rows in declaration order',
+  '未提供显式字段模型时先从输入行自动推导初始模型，执行完成后返回 `{ rows, lineage? }`':
+    'Automatically infers an initial field model from input rows when no explicit model is supplied and returns `{ rows, lineage? }`',
   已规范化的输入数据行数组: 'Array of normalized input rows',
+  '严格按给定 `view.model` 校验与推进变换链，返回保留最新字段模型的 `{ dataView, lineage? }`':
+    'Validates and advances the transform chain strictly against `view.model`, returning `{ dataView, lineage? }` with the evolved field model',
   '按顺序执行的变换操作列表；省略时为空数组': 'Transform operations to execute in order; defaults to an empty array',
   '语义注册表、同步计算实现及可选的来源追踪与血缘配置':
     'Semantic registries, synchronous implementations, and optional provenance and lineage configuration',

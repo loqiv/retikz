@@ -77,7 +77,7 @@ export type ApplyDataTransformsResult = Readonly<{
 }>;
 
 /** 同步数据视图变换结果 */
-export type ApplyDataTransformsToDataViewResult = Readonly<{
+export type ApplyDataTransformsViewResult = Readonly<{
   /** 完成全部变换后的完整数据视图 */
   dataView: DataView;
   /** 显式启用 `lineage` 时记录的本次运行事件 */
@@ -152,19 +152,77 @@ const createSyncContext = (
   };
 };
 
+// ⚡同构行游标直索引 + 密集状态数组：同构普通行零 Map 查找、零 Object.hasOwn、仅状态变化时写回
+/** 从裸数据行数组快速推断初始字段模型并封装为临时 DataView */
+const describeRows = (inputRows: Array<DataRecord>): DataView => {
+  // 0: 未见有效值, 1: continuous, 2: categorical, 3: 混合或非法(undefined)
+  const keys: Array<string> = [];
+  const states: Array<0 | 1 | 2 | 3> = [];
+  const keyToIndex = new Map<string, number>();
+  let keyCount = 0;
+
+  for (const row of inputRows) {
+    const proto = Object.getPrototypeOf(row);
+    const isPlain = proto === Object.prototype || proto === null;
+    let cursor = 0;
+
+    for (const key in row) {
+      if (!isPlain && !Object.hasOwn(row, key)) continue;
+      let idx: number;
+      if (cursor < keyCount && keys[cursor] === key) {
+        idx = cursor++;
+      } else {
+        const found = keyToIndex.get(key);
+        if (found === undefined) {
+          idx = keyCount++;
+          keys.push(key);
+          states.push(0);
+          keyToIndex.set(key, idx);
+        } else {
+          idx = found;
+        }
+      }
+      const current = states[idx];
+      if (current === 3) continue;
+      const value = row[key];
+      if (value === undefined) continue;
+      let next: 0 | 1 | 2 | 3;
+      if (typeof value === 'number') {
+        if (Number.isNaN(value)) continue;
+        next = !Number.isFinite(value) || current === 2 ? 3 : 1;
+      } else if (typeof value === 'string') {
+        next = current === 1 ? 3 : 2;
+      } else {
+        next = 3;
+      }
+      if (next !== current) states[idx] = next;
+    }
+  }
+
+  const model: FieldModel = new Array(keyCount);
+  for (let i = 0; i < keyCount; i++) {
+    const name = keys[i];
+    const state = states[i];
+    if (state === 1) model[i] = { name, type: FieldMeasurementType.Continuous };
+    else if (state === 2) model[i] = { name, type: FieldMeasurementType.Categorical };
+    else model[i] = { name };
+  }
+  return { rows: inputRows, model };
+};
+
 /** 预先校验全部阶段语义与同步实现，随后按顺序执行变换 */
 const applyToView = (
   view: DataView,
-  operations: Array<IRDataTransform>,
+  transforms: Array<IRDataTransform>,
   options: ApplyDataTransformsOptions,
   inferredFromRows = false,
-): ApplyDataTransformsToDataViewResult => {
+): ApplyDataTransformsViewResult => {
   const registry = options.registries?.transforms ?? resolveDataTransformRegistry();
   const context = createSyncContext(registry, options);
   const inputModel = view.model;
   const resolution = resolveParsedDataTransforms(
     parseDataTransformDeclarations(
-      operations.map(operation => ({ operation })),
+      transforms.map(operation => ({ operation })),
       registry,
     ),
     inputModel,
@@ -257,27 +315,10 @@ const applyToView = (
 };
 
 /**
- * 按声明顺序同步推进规范 DataView
- * @param view 已规范化的输入数据视图
- * @param transforms 按顺序执行的变换操作；省略时为空列表
- * @param options 语义注册表、同步计算实现与可选来源/事件记录
- * @returns 完整数据视图及可选执行事件
- * @throws {RetikzDataError} 语义解析、计算或结果校验失败
- */
-export const applyDataTransformsToDataView = (
-  view: DataView,
-  transforms: Array<IRDataTransform> = [],
-  options: ApplyDataTransformsOptions = {},
-): ApplyDataTransformsToDataViewResult =>
-  transforms.length === 0 && options.provenance !== true && !options.lineage
-    ? { dataView: view }
-    : applyToView(view, transforms, options);
-
-/**
- * 同步对裸数据行数组执行一系列数据变换
- * @description 先从输入行推断字段模型，再按阶段预检整条变换链。每个阶段都能读取前序阶段产生的字段，预检通过后各阶段依次执行一次
+ * 按声明顺序同步对裸数据行数组执行一系列数据变换
+ * @description 未提供显式字段模型时先从输入行自动推导初始模型，执行完成后返回 `{ rows, lineage? }`
  * @param rows 已规范化的输入数据行数组
- * @param operations 按顺序执行的变换操作列表；省略时为空数组
+ * @param transforms 按顺序执行的变换操作列表；省略时为空数组
  * @param options 语义注册表、同步计算实现及可选的来源追踪与血缘配置
  * @returns 变换后的数据行数组及可选血缘事件记录
  * @throws {RetikzDataError} 语义解析、缺少同步实现、计算失败或结果校验不通过
@@ -294,70 +335,34 @@ export const applyDataTransformsToDataView = (
  * );
  * ```
  */
-export const applyDataTransforms = (
+export function applyDataTransforms(
   rows: Array<DataRecord>,
-  operations: Array<IRDataTransform> = [],
+  transforms?: Array<IRDataTransform>,
+  options?: ApplyDataTransformsOptions,
+): ApplyDataTransformsResult;
+/**
+ * 按声明顺序同步推进规范 DataView
+ * @description 严格按给定 `view.model` 校验与推进变换链，返回保留最新字段模型的 `{ dataView, lineage? }`
+ * @param view 已规范化的输入数据视图
+ * @param transforms 按顺序执行的变换操作列表；省略时为空数组
+ * @param options 语义注册表、同步计算实现及可选的来源追踪与血缘配置
+ * @returns 完整数据视图及可选执行事件
+ * @throws {RetikzDataError} 语义解析、缺少同步实现、计算失败或结果校验不通过
+ */
+export function applyDataTransforms(
+  view: DataView,
+  transforms?: Array<IRDataTransform>,
+  options?: ApplyDataTransformsOptions,
+): ApplyDataTransformsViewResult;
+export function applyDataTransforms(
+  input: Array<DataRecord> | DataView,
+  transforms: Array<IRDataTransform> = [],
   options: ApplyDataTransformsOptions = {},
-): ApplyDataTransformsResult => {
-  // ⚡同构行游标直索引 + 密集状态数组：同构普通行零 Map 查找、零 Object.hasOwn、仅状态变化时写回
-  const describeRows = (inputRows: Array<DataRecord>): DataView => {
-    // 0: 未见有效值, 1: continuous, 2: categorical, 3: 混合或非法(undefined)
-    const keys: Array<string> = [];
-    const states: Array<0 | 1 | 2 | 3> = [];
-    const keyToIndex = new Map<string, number>();
-    let keyCount = 0;
+): ApplyDataTransformsResult | ApplyDataTransformsViewResult {
+  const isNoop = transforms.length === 0 && options.provenance !== true && !options.lineage;
+  if (!Array.isArray(input)) return isNoop ? { dataView: input } : applyToView(input, transforms, options);
+  if (isNoop) return { rows: input };
 
-    for (const row of inputRows) {
-      const proto = Object.getPrototypeOf(row);
-      const isPlain = proto === Object.prototype || proto === null;
-      let cursor = 0;
-
-      for (const key in row) {
-        if (!isPlain && !Object.hasOwn(row, key)) continue;
-        let idx: number;
-        if (cursor < keyCount && keys[cursor] === key) {
-          idx = cursor++;
-        } else {
-          const found = keyToIndex.get(key);
-          if (found === undefined) {
-            idx = keyCount++;
-            keys.push(key);
-            states.push(0);
-            keyToIndex.set(key, idx);
-          } else {
-            idx = found;
-          }
-        }
-        const current = states[idx];
-        if (current === 3) continue;
-        const value = row[key];
-        if (value === undefined) continue;
-        let next: 0 | 1 | 2 | 3;
-        if (typeof value === 'number') {
-          if (Number.isNaN(value)) continue;
-          next = !Number.isFinite(value) || current === 2 ? 3 : 1;
-        } else if (typeof value === 'string') {
-          next = current === 1 ? 3 : 2;
-        } else {
-          next = 3;
-        }
-        if (next !== current) states[idx] = next;
-      }
-    }
-
-    const model: FieldModel = new Array(keyCount);
-    for (let i = 0; i < keyCount; i++) {
-      const name = keys[i];
-      const state = states[i];
-      if (state === 1) model[i] = { name, type: FieldMeasurementType.Continuous };
-      else if (state === 2) model[i] = { name, type: FieldMeasurementType.Categorical };
-      else model[i] = { name };
-    }
-    return { rows: inputRows, model };
-  };
-
-  if (operations.length === 0 && options.provenance !== true && !options.lineage) return { rows };
-
-  const result = applyToView(describeRows(rows), operations, options, true);
+  const result = applyToView(describeRows(input), transforms, options, true);
   return { rows: result.dataView.rows, ...(result.lineage === undefined ? {} : { lineage: result.lineage }) };
-};
+}

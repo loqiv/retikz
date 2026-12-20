@@ -62,7 +62,7 @@ The model and transform operations are serializable. `rows`, custom parser funct
 | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Data contracts   | `DataReferenceSchema`, `DataModelSchema`, `FieldMeasurementType`, and schema-derived `IRDataXxx` types              |
 | Field processing | `resolveFieldTypes`, `resolveFieldFormats`, `applyFieldResolver`, `resolveDataRows`, `assertBoundData`              |
-| Data transforms  | `applyDataTransforms`, `applyDataTransformsToDataView`, `DataTransformSchema`                                       |
+| Data transforms  | `applyDataTransforms`, `DataTransformSchema`                                                                        |
 | Statistics       | reducer and selector schemas, `defineDataReducer`, `defineDataSelector`                                             |
 | Extensions       | `defineFieldFormat`, `defineDataReducer`, `defineDataSelector`, `defineDataTransform`, and their registry resolvers |
 

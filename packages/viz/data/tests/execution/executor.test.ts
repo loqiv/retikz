@@ -10,7 +10,7 @@ import type {
 import {
   createDataTransformExecutor,
   createDataLineageRecorder,
-  applyDataTransformsToDataView,
+  applyDataTransforms,
   createDataView,
   DataTransformDeclarationSchema,
   executeDataTransforms,
@@ -1110,7 +1110,7 @@ it('使用自定义指标和存储聚合入口本地来源执行分层排序和�
       },
     },
   ];
-  const expected = applyDataTransformsToDataView(
+  const expected = applyDataTransforms(
     view,
     declarations.map(declaration => declaration.operation),
     { context: { registries: { reducers: registry } }, dataReducerImplementations: [sync] },

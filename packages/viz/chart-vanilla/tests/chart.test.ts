@@ -2,7 +2,7 @@ import type { IRChartSource } from '@retikz/chart';
 import { defineChartTheme } from '@retikz/chart';
 import { defineTheme } from '@retikz/core';
 import {
-  applyDataTransformsToDataView,
+  applyDataTransforms,
   createDataView,
   resolveDataTransformRegistry,
   defineDataTransformImplementation,
@@ -289,14 +289,14 @@ describe('Chart Vanilla 编写', () => {
     expect(JSON.stringify(sourceOf(chart))).toContain('copy-chart-field');
     expect(JSON.stringify(sourceOf(chart))).not.toMatch(/outputModel|apply/);
 
-    const prepared = applyDataTransformsToDataView(
+    const prepared = applyDataTransforms(
       createDataView(rows, [
         { name: 'x', type: 'continuous' },
         { name: 'y', type: 'continuous' },
       ]),
       [{ kind: 'copy-chart-field', params: { field: 'x', as: 'copiedX' } }],
       {
-        registry: resolveDataTransformRegistry([copyField]),
+        registries: { transforms: resolveDataTransformRegistry([copyField]) },
         dataTransformImplementations: [copyFieldImplementation],
       },
     ).dataView;

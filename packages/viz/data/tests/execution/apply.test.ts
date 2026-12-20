@@ -4,7 +4,6 @@ import { object } from 'zod';
 import type { DataRecord, IRDataTransform } from '../../src';
 import {
   applyDataTransforms,
-  applyDataTransformsToDataView,
   createDataView,
   defineDataTransform,
   defineDataTransformImplementation,
@@ -40,7 +39,7 @@ describe('同步变换入口', () => {
     const transforms = [{ kind: definition.kind, params: {} }];
     const view = createDataView(input, [{ name: 'value', type: 'continuous' }]);
     expect(applyDataTransforms(input, transforms, options).lineage?.events).toEqual(
-      applyDataTransformsToDataView(view, transforms, options).lineage?.events,
+      applyDataTransforms(view, transforms, options).lineage?.events,
     );
     const grouped = applyDataTransforms(
       [],
@@ -57,7 +56,7 @@ describe('同步变换入口', () => {
     const byPath = { kind: 'sort', params: { field: 'payload.value' } };
     expect(applyDataTransforms(nested, [byPath]).rows).toEqual([nested[1], nested[0]]);
     expect(applyDataTransforms([], [byPath]).rows).toEqual([]);
-    expect(() => applyDataTransformsToDataView(createDataView([], []), [byPath])).toThrow(/missing input field/);
+    expect(() => applyDataTransforms(createDataView([], []), [byPath])).toThrow(/missing input field/);
     expect(() =>
       applyDataTransforms(input, [{ kind: 'summarize', params: { metrics: [{ kind: 'count', as: 'total' }] } }, sort]),
     ).toThrow(/missing input field/);
@@ -82,7 +81,7 @@ describe('同步变换入口', () => {
     expect(result.lineage).toBeUndefined();
 
     const view = createDataView(input, [{ name: 'value', type: 'continuous' }]);
-    const viewResult = applyDataTransformsToDataView(view, [], { lineage });
+    const viewResult = applyDataTransforms(view, [], { lineage });
     expect(viewResult.dataView).toBe(view);
     expect(viewResult.lineage).toBeUndefined();
   });
@@ -121,7 +120,7 @@ describe('同步变换入口', () => {
 
   it('空变换链开启 provenance/lineage 时仍建立来源并记录 source 事件', () => {
     const view = createDataView(input, [{ name: 'value', type: 'continuous' }]);
-    const result = applyDataTransformsToDataView(view, [], { provenance: true, lineage: true });
+    const result = applyDataTransforms(view, [], { provenance: true, lineage: true });
     expect(result.dataView.rows.map(readSourceIndex)).toEqual([0, 1]);
     expect(result.dataView.model).toEqual(view.model);
     expect(result.lineage?.events.map(event => event.kind)).toEqual(['source']);
