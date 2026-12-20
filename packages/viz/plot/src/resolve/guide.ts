@@ -71,7 +71,11 @@ const numberIntervalTicks = (scale: PositionScale, step: number, anchor: number 
   const first = base + Math.ceil((lo - base) / step) * step;
   const epsilon = Math.abs(step) * DEFAULT_EPSILON;
 
-  for (let value = first; value <= hi + epsilon; value += step) {
+  for (let index = 0; ; index++) {
+    const raw = first + index * step;
+    if (raw > hi + epsilon) break;
+    const rounded = Number(raw.toPrecision(15));
+    const value = Math.abs(rounded - raw) <= epsilon ? rounded : raw;
     if (values.length >= MAX_INTERVAL_TICKS) {
       throw new RetikzPlotError(`plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`);
     }
@@ -80,7 +84,7 @@ const numberIntervalTicks = (scale: PositionScale, step: number, anchor: number 
       throw new RetikzPlotError('plot: guide tick interval step is too small to make numeric progress');
     }
 
-    values.push(Number(value.toFixed(12)));
+    values.push(value);
   }
 
   return values;

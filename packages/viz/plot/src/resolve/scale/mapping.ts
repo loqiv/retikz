@@ -294,7 +294,10 @@ export const resolveColorMapping = (
     if (mapped === undefined) return undefined;
     if (typeof mapped !== 'string' || (!validRangeColors.has(mapped) && mapped.trim().length === 0))
       throw new RetikzPlotError(`scale "${operation.name}" is not a color scale`);
-    return operation.type === 'sequential' || operation.type === 'diverging' ? toHexColor(mapped) : mapped;
+    return (operation.type === 'sequential' || operation.type === 'diverging') &&
+      /^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/.test(mapped)
+      ? toHexColor(mapped)
+      : mapped;
   };
   return {
     of: value => convert(isBuiltinScaleOperation(operation) && !ordinal ? toNumber(value) : scaleScalarOf(value)),
