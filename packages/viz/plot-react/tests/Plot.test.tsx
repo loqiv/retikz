@@ -307,6 +307,31 @@ describe('<Plot spec data> 薄包装', () => {
     expect(geometry(viaPlot)).toEqual(geometry(viaLayout));
   });
 
+  it.each([false, true])('同名图元的标签回调按实例隔离，第二图覆盖=%s', override => {
+    const svg = renderMountedSvg(
+      <Layout width={480} height={220}>
+        {['first', 'second'].map((id, i) => (
+          <Plot
+            key={id}
+            id={id}
+            position={[i * 240, 0]}
+            width={240}
+            height={220}
+            rows={[{ x: 1, y: 2, name: 'local' }]}
+          >
+            <PointMark
+              id="same"
+              resolveLabel={i === 0 || override ? () => id : undefined}
+              encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, label: { text: 'name' } }}
+            />
+          </Plot>
+        ))}
+      </Layout>,
+    );
+    const root = new DOMParser().parseFromString(svg, 'image/svg+xml');
+    expect(root.documentElement.textContent).toBe(override ? 'firstsecond' : 'firstlocal');
+  });
+
   it('可以作为可嵌入 Tier 2 子组件放进同一个 <Layout>', () => {
     const svg = renderMountedSvg(
       <Layout width={580} height={260}>

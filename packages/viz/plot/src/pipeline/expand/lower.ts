@@ -1533,15 +1533,24 @@ export const createPlotCompositeDefinitions = (
         };
       }
       const loweredNode: IRPlot = { ...node, width, height };
-      const child = context.getOrCreateChild('plot:' + width + ':' + height, () =>
-        lowerPlot(
+      const child = context.getOrCreateChild('plot:' + width + ':' + height, () => {
+        const input = context.runtimeInput as
+          | PreparedPlotData
+          | { resolveLabel: NonNullable<PlotsLoweringOptions['resolveLabel']>; preparedData?: PreparedPlotData }
+          | undefined;
+        const local = input !== undefined && 'resolveLabel' in input;
+        return lowerPlot(
           loweredNode,
           datasets,
-          { ...options, textMeasurer: createPlotTextMeasurer(context) },
+          {
+            ...options,
+            resolveLabel: local ? input.resolveLabel : options.resolveLabel,
+            textMeasurer: createPlotTextMeasurer(context),
+          },
           context.theme,
-          context.runtimeInput as PreparedPlotData | undefined,
-        ),
-      );
+          local ? input.preparedData : input,
+        );
+      });
       const probe = context.tryLayoutChild(child, request.proposal);
       if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
 

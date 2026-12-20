@@ -51,6 +51,49 @@ const baseSpec = (marks: unknown): IRPlot =>
   });
 
 describe('契约标记宿主标签下沉', () => {
+  it('每个标签按自己的时间字段格式化', () => {
+    const spec = baseSpec([
+      {
+        type: 'point',
+        encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, label: [{ text: 'date' }, { text: 'date' }] },
+        properties: { label: [{ displayFormat: '%Y-%m' }, { displayFormat: '%Y' }] },
+      },
+    ]);
+    const root = expandOf(
+      {
+        ...spec,
+        data: {
+          reference: 'd',
+          model: [
+            { name: 'x', type: 'continuous' },
+            { name: 'y', type: 'continuous' },
+            { name: 'date', type: 'temporal' },
+          ],
+        },
+      },
+      { d: [{ x: 1, y: 2, date: Date.UTC(2026, 10, 1) }] },
+    );
+    expect(collectNodes(root)[0].label).toMatchObject([{ text: '2026-11' }, { text: '2026' }]);
+  });
+  it('端点路径优先使用行标签回调', () => {
+    const spec = baseSpec([
+      {
+        id: 'link',
+        type: 'path',
+        encodings: {
+          label: { text: 'label' },
+          from: { x: { field: 'x' }, y: { field: 'y' } },
+          to: { x: { field: 'u' }, y: { field: 'v' } },
+        },
+      },
+    ]);
+    const root = expandOf(
+      spec,
+      { d: [{ x: 0, y: 0, u: 1, v: 1, label: 'source' }] },
+      { ...opts, resolveLabel: { link: () => 'override' } },
+    );
+    expect(collectPaths(root)[0].label).toMatchObject({ text: 'override' });
+  });
   it('path-mark-host-path-label：PathMark label lowering 到 core Path.label', () => {
     const root = expandOf(
       baseSpec([
