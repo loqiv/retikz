@@ -1,16 +1,17 @@
 ---
 title: skill · 技能
-description: 按绘图任务选择 Kernel 包随附的 Agent Skill。
+description: 按绘图任务选择 Retikz 包随附的 Agent Skill。
 ---
 
 Skill 是随 Retikz npm 包发布的 Agent 指南与示例，用来指导 AI 编码助手按规范编写、校验和渲染图形。
 
 ## 选择与安装
 
-| 想让 Agent 做什么          | 加载哪些 Skill                            | 项目依赖                                     |
-| -------------------------- | ----------------------------------------- | -------------------------------------------- |
-| 绘制节点、路径等图形并导出 | `retikz` 调用 CLI，`retikz-core` 编写图形 | `@retikz/cli`、`@retikz/core`                |
-| 在图中排版公式或 LaTeX     | 在上述两个 Skill 的基础上加 `retikz-tex`  | 另加兼容的 `@retikz/tex` 和 `mathjax-full@3` |
+| 想让 Agent 做什么          | 加载哪些 Skill                                                    | 项目依赖                                     |
+| -------------------------- | ----------------------------------------------------------------- | -------------------------------------------- |
+| 绘制节点、路径等图形并导出 | `retikz` 调用 CLI，`retikz-core` 编写图形                         | `@retikz/cli`、`@retikz/core`                |
+| 自动排列面板、标签和图例   | 加载 [retikz-layout](/kernel/tooling/skill/layout) 与基础绘图技能 | 直接安装 `@retikz/layout` 以读取技能目录     |
+| 在图中排版公式或 LaTeX     | 在基础绘图技能上加 `retikz-tex`                                   | 另加兼容的 `@retikz/tex` 和 `mathjax-full@3` |
 
 ## 注册到 Agent 宿主
 
@@ -21,7 +22,7 @@ mkdir -p .agents/skills
 cp -R node_modules/@retikz/core/skills/retikz-core .agents/skills/
 ```
 
-同样注册 CLI 的 `retikz`；只有图中需要公式时，才注册 `retikz-tex`。三个包的目录对照见 [Agent Skill 加载指南](/kernel/packages/cli/skills)。
+同样注册 CLI 的 `retikz`；只有图中需要公式时，才注册 `retikz-tex`。各包的目录对照见 [Agent Skill 加载指南](/kernel/packages/cli/skills)。
 
 ## 运行与结果（圆面积示例）
 

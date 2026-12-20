@@ -21,7 +21,7 @@ export const inspectRuntime = async () => {
     // 缺包或本机二进制不能加载，不影响 SVG
   }
 
-  const names = ['@retikz/cli', '@retikz/core', '@retikz/reconciler', '@retikz/render'];
+  const names = ['@retikz/cli', '@retikz/core', '@retikz/layout', '@retikz/reconciler', '@retikz/render'];
   return {
     node: process.version,
     versions: Object.fromEntries(names.map(name => [name, installedPackage(name).version])),

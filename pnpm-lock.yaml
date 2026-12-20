@@ -523,12 +523,18 @@ importers:
       '@retikz/foundation':
         specifier: workspace:^
         version: link:../../kernel/foundation
+      '@retikz/layout':
+        specifier: workspace:^
+        version: link:../../library/layout
       '@retikz/reconciler':
         specifier: workspace:^
         version: link:../../kernel/reconciler
       '@retikz/render':
         specifier: workspace:^
         version: link:../../kernel/render
+      zod:
+        specifier: 'catalog:'
+        version: 4.4.3
     devDependencies:
       '@retikz/tex':
         specifier: workspace:^

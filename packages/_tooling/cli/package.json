@@ -53,8 +53,10 @@
   "dependencies": {
     "@retikz/core": "workspace:^",
     "@retikz/foundation": "workspace:^",
+    "@retikz/layout": "workspace:^",
     "@retikz/reconciler": "workspace:^",
-    "@retikz/render": "workspace:^"
+    "@retikz/render": "workspace:^",
+    "zod": "catalog:"
   },
   "peerDependencies": {
     "@retikz/tex": "workspace:^"

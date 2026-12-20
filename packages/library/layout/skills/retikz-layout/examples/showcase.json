@@ -1,0 +1,93 @@
+{
+  "type": "scene",
+  "version": 1,
+  "viewBox": { "x": 0, "y": 0, "width": 440, "height": 164 },
+  "children": [
+    {
+      "namespace": "layout",
+      "type": "grid",
+      "size": { "x": { "kind": "fixed", "value": 440 } },
+      "padding": 16,
+      "gap": 12,
+      "columns": [
+        { "kind": "fraction", "factor": 1 },
+        { "kind": "fixed", "value": 112 }
+      ],
+      "children": [
+        {
+          "kind": "grid",
+          "child": {
+            "namespace": "layout",
+            "type": "flex",
+            "gap": 10,
+            "alignItems": "center",
+            "children": [
+              {
+                "kind": "flex",
+                "child": { "type": "node", "position": [0, 0], "text": "Build", "style": { "fill": "#DBEAFE" } }
+              },
+              {
+                "kind": "flex",
+                "child": { "type": "node", "position": [0, 0], "text": "Test", "style": { "fill": "#DBEAFE" } }
+              },
+              {
+                "kind": "flex",
+                "child": { "type": "node", "position": [0, 0], "text": "Deploy", "style": { "fill": "#DBEAFE" } }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "grid",
+          "child": {
+            "namespace": "layout",
+            "type": "overlay",
+            "children": [
+              {
+                "kind": "overlay",
+                "child": {
+                  "type": "node",
+                  "position": [0, 0],
+                  "layout": { "minimumSize": { "width": 104, "height": 42 } },
+                  "cornerRadius": 12,
+                  "style": { "fill": "#D1FAE5", "stroke": "#047857" }
+                }
+              },
+              {
+                "kind": "overlay",
+                "zIndex": 1,
+                "child": { "type": "node", "position": [0, 0], "text": "Live", "style": { "textColor": "#065F46" } }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "grid",
+          "column": { "span": 2 },
+          "child": {
+            "namespace": "layout",
+            "type": "track",
+            "gap": 6,
+            "slotGap": 16,
+            "children": [
+              {
+                "kind": "track",
+                "slots": [
+                  { "type": "node", "position": [0, 0], "text": "Unit tests" },
+                  { "type": "node", "position": [0, 0], "text": "Passed" }
+                ]
+              },
+              {
+                "kind": "track",
+                "slots": [
+                  { "type": "node", "position": [0, 0], "text": "Integration tests" },
+                  { "type": "node", "position": [0, 0], "text": "Passed" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
