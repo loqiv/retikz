@@ -106,9 +106,9 @@ const normalizedRow = {
 
 各类标量的内置转换边界如下：
 
-- **连续值**（<ApiSourceLink label="coerceNumber" path="packages/viz/data/src/model/coerce.ts" startLine={118}>coerceNumber</ApiSourceLink>）：只接受有限 `number`、安全整数范围内的 `bigint`，以及严格十进制/科学计数法字符串（拒绝 `'0x10'`、`'12px'`、空串与 `Infinity`）。
-- **时间值**（<ApiSourceLink label="coerceTimestamp" path="packages/viz/data/src/model/coerce.ts" startLine={158}>coerceTimestamp</ApiSourceLink>）：除 `Date` 与有限时间戳外，对 ISO 字符串会额外走 <ApiSourceLink label="isValidIsoCalendarDate" path="packages/viz/data/src/model/coerce.ts" startLine={27}>isValidIsoCalendarDate</ApiSourceLink> 回校年月日，拦截 `'2023-02-29'` 被 `Date.parse` 静默滚成 3 月 1 日的问题。
-- **分类值**（<ApiSourceLink label="coerceCategory" path="packages/viz/data/src/model/coerce.ts" startLine={139}>coerceCategory</ApiSourceLink>）：保留 `string` 与有限 `number`，把 `boolean` 转为 `'true'` / `'false'`，拒绝 `NaN`、对象与 `null`。
+- **连续值**（<ApiSourceLink label="coerceNumber" path="packages/viz/data/src/model/coerce.ts" startLine={119}>coerceNumber</ApiSourceLink>）：只接受有限 `number`、安全整数范围内的 `bigint`，以及严格十进制/科学计数法字符串（拒绝 `'0x10'`、`'12px'`、空串与 `Infinity`）。
+- **时间值**（<ApiSourceLink label="coerceTimestamp" path="packages/viz/data/src/model/coerce.ts" startLine={159}>coerceTimestamp</ApiSourceLink>）：除 `Date` 与有限时间戳外，对 ISO 字符串会额外走 <ApiSourceLink label="isValidIsoCalendarDate" path="packages/viz/data/src/model/coerce.ts" startLine={27}>isValidIsoCalendarDate</ApiSourceLink> 回校年月日，拦截 `'2023-02-29'` 被 `Date.parse` 静默滚成 3 月 1 日的问题。
+- **分类值**（<ApiSourceLink label="coerceCategory" path="packages/viz/data/src/model/coerce.ts" startLine={140}>coerceCategory</ApiSourceLink>）：保留 `string` 与有限 `number`，把 `boolean` 转为 `'true'` / `'false'`，拒绝 `NaN`、对象与 `null`。
 - **自定义解析器兜底**：即便字段使用了自定义 `format` 或 `resolveField.parse`，返回值仍会经 `asParsedValue` 按目标测量类型校对，防止非法返回值溜入下游计算；解析器抛出的第三方异常统一包装为携带 `path` 与 `cause` 的 `RetikzDataError`。
 
 ## 视图封装与两级数据校验
@@ -122,8 +122,8 @@ const normalizedRow = {
 
 | 入口                                                                                                                                        | 面向输入   | 扫描范围           | 失败条件                                  |
 | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------ | ----------------------------------------- |
-| <ApiSourceLink label="assertBoundData" path="packages/viz/data/src/model/rows.ts" startLine={212}>assertBoundData</ApiSourceLink>           | 原始数据行 | 前 `sampleRows` 行 | 某字段在样本内零有效值（附非法/缺失计数） |
-| <ApiSourceLink label="assertAllValuesValid" path="packages/viz/data/src/model/rows.ts" startLine={250}>assertAllValuesValid</ApiSourceLink> | 已归一化行 | 全量所有行         | 任意行存在缺失值或不符合目标类型的值      |
+| <ApiSourceLink label="assertBoundData" path="packages/viz/data/src/model/rows.ts" startLine={211}>assertBoundData</ApiSourceLink>           | 原始数据行 | 前 `sampleRows` 行 | 某字段在样本内零有效值（附非法/缺失计数） |
+| <ApiSourceLink label="assertAllValuesValid" path="packages/viz/data/src/model/rows.ts" startLine={249}>assertAllValuesValid</ApiSourceLink> | 已归一化行 | 全量所有行         | 任意行存在缺失值或不符合目标类型的值      |
 
 ## 延伸阅读
 

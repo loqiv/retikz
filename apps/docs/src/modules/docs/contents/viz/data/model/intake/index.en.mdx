@@ -9,7 +9,7 @@ Once logical fields are defined in [Field Types](/viz/data/model/field-types), d
 
 When source keys already match logical field names, pass the rows directly. When keys differ or live inside nested objects, supply a `fieldMap` (`FieldSourcePathMap`) mapping logical field names to physical paths. Omitted entries read the same key name.
 
-Physical paths support dot notation (such as `pricing.amount`): lookup checks for an exact top-level own property first, then walks nested segments.
+Physical paths support dot notation (such as `pricing.amount`): lookup checks for an exact top-level own property first, then walks nested segments. An own key named `pricing.amount` with value `undefined` still takes precedence over the nested value.
 
 ```ts
 import type { FieldSourcePathMap } from '@retikz/data';
@@ -37,7 +37,7 @@ Switch between the finance, nested, and matching-key datasets below: finance rem
 
 ## Value parsing and built-in formats
 
-Default coercion handles common JavaScript representations: continuous fields accept finite numbers, safe-integer `bigint`, and strict numeric strings; temporal fields accept `Date`, strict ISO strings, and millisecond timestamps; categorical fields keep strings and finite numbers (booleans become strings).
+Default coercion handles common JavaScript representations: continuous fields accept finite numbers, safe-integer `bigint`, and strict numeric strings; temporal fields accept `Date`, strict ISO strings, and millisecond timestamps; categorical fields keep strings and finite numbers (booleans become strings). ISO years `0000` through `0099` retain their literal year. For example, `0099-01-01` is January 1 of year 99.
 
 For other stored encodings—such as slash dates, comma-grouped numbers, or percentages—declare `format` on the field:
 

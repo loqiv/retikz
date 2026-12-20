@@ -7,7 +7,9 @@ Row organization transforms change row order or which records are retained. `sor
 
 ## sort
 
-`sort` orders records by one field, preserving every row and field. With `groupBy`, sorting runs independently within each group, and groups are expanded in field-list order, retaining first-seen keys within each parent group. Omitted or empty grouping means global sorting. For example, `groupBy: ['team', 'item']` groups by team, then by item within each team. This example outputs A phone, A book, B phone, then B book. Group keys are not implicitly sorted alphabetically or numerically. Equal sort keys retain their relative order within a group. The sort schema is `SortTransformSchema`, with these parameters:
+`sort` orders records by one field, preserving every row and field. With `groupBy`, sorting runs independently within each group, and groups are expanded in field-list order, retaining first-seen keys within each parent group. Omitted or empty grouping means global sorting. For example, `groupBy: ['team', 'item']` groups by team, then by item within each team. This example outputs A phone, A book, B phone, then B book. Group keys are not implicitly sorted alphabetically or numerically. Equal sort keys retain their relative order within a group.
+
+`sort` and selector `orderBy` use the same ordering. Mixed keys sort as `2, 10, '15', null` ascending and `'15', 10, 2, null` descending. Numbers sort numerically and strings lexicographically. Missing values and non-finite numbers always come last.
 
 #### <ApiSourceLink label={"IRDataSortTransform"} path={"packages/viz/data/src/transform/row/schema.ts"} startLine={38}>IRDataSortTransform</ApiSourceLink> / <ApiSourceLink label={"SortTransformSchema"} path={"packages/viz/data/src/transform/row/schema.ts"} startLine={21}>SortTransformSchema</ApiSourceLink> / <ApiSourceLink label={"SortParamsSchema"} path={"packages/viz/data/src/transform/row/schema.ts"} startLine={12}>SortParamsSchema</ApiSourceLink>
 

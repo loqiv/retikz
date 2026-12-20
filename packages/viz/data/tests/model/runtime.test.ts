@@ -24,6 +24,19 @@ describe('数据模型字段读取、值转换与解析', () => {
     expect(readFieldPath({ user: { age: 12 } }, 'user.age')).toBe(12);
     expect(readFieldPath({ user: {} }, 'toString')).toBeUndefined();
     expect(readFieldPath({ user: {} }, 'user.constructor')).toBeUndefined();
+
+    const missing = { ...row, 'user.age': undefined };
+    const types: FieldMeasurementTypeMap = new Map([['age', 'continuous']]);
+    const resolved = resolveDataRows([missing, { user: { age: 12 } }, row], types, { age: 'user.age' });
+    expect(resolved.map(item => item.age)).toEqual([undefined, 12, 42]);
+  });
+
+  it.each(['0000-02-29', '0001-01-01', '0099-12-31', '0100-01-01'])('保留 ISO 低年份 %s 的完整年份', date => {
+    const instant = new Date(`${date}T00:00:00.000Z`);
+    expect(coerceTimestamp(date)).toBe(instant.getTime());
+    expect(coerceTimestamp(instant.toISOString())).toBe(instant.getTime());
+    expect(coerceTimestamp(`${date}T01:00:00+01:00`)).toBe(instant.getTime());
+    expect(coerceTimestamp(instant)).toBe(instant.getTime());
   });
 
   it('未显式映射的字段从自身路径推断，不读取映射对象的同名继承成员', () => {

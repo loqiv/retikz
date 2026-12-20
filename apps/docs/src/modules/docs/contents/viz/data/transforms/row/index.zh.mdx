@@ -9,6 +9,8 @@ description: 使用 sort 重排数据行，使用 select 按组保留原始记�
 
 `sort` 按单个字段升序或降序稳定重排记录，完整保留行数与原有字段。配置 `groupBy` 时只在各组内排序（按字段列表逐层分组，每层保留首次出现顺序）；排序键相等时保持原有相对顺序。
 
+`sort` 和选择器的 `orderBy` 共用排序规则。混合键升序为 `2, 10, '15', null`，降序为 `'15', 10, 2, null`。有限数字按大小比较，字符串按字典序比较。缺失值和非有限数字始终排在最后。
+
 #### <ApiSourceLink label={"IRDataSortTransform"} path={"packages/viz/data/src/transform/row/schema.ts"} startLine={38}>IRDataSortTransform</ApiSourceLink> / <ApiSourceLink label={"SortTransformSchema"} path={"packages/viz/data/src/transform/row/schema.ts"} startLine={21}>SortTransformSchema</ApiSourceLink> / <ApiSourceLink label={"SortParamsSchema"} path={"packages/viz/data/src/transform/row/schema.ts"} startLine={12}>SortParamsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">

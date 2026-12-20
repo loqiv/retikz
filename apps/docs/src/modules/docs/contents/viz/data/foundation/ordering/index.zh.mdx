@@ -49,15 +49,15 @@ description: 解析分类域去重排序、内置比较器预计算（自然序�
 行级排序按调用密度提供三个层次的入口，共用同一套单值比较规则 <ApiSourceLink label="compareValues" path="packages/viz/data/src/order/rows.ts" startLine={11}>compareValues</ApiSourceLink>：
 
 1. **缺失值一律沉底**：经 <ApiSourceLink label="isMissingSortValue" path="packages/viz/data/src/order/rows.ts" startLine={7}>isMissingSortValue</ApiSourceLink> 判定为 `undefined`、`null`、`NaN` 或 `±Infinity` 的值，无论升序还是降序都固定排在所有有效值之后；两个缺失值视为等价（返回 `0`），由 ES2019 稳定排序保留原始相对顺序。
-2. **双有限数字走数值序，其余走码点序**：两侧都是有限数字时返回 `va - vb`，否则转字符串按 `<` / `>` 比较；降序时仅对有效值比较结果取反，不影响缺失值沉底语义。
+2. **混合键按类型排序**。升序先排有限数字，再排字符串。数字按数值大小比较，字符串按 UTF-16 码元顺序比较。降序反转有效值顺序。
 
 三个入口针对不同调用密度做了分工：
 
 | 入口                                                                                                                                           | 典型调用方                      | 预计算与快路径                                                                   |
 | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------- |
-| <ApiSourceLink label="compareRowsByFieldPath" path="packages/viz/data/src/order/rows.ts" startLine={42}>compareRowsByFieldPath</ApiSourceLink> | 公开两行比较 helper             | 按需读取两行指定路径并调用 `compareValues`                                       |
-| <ApiSourceLink label="sortRowsByField" path="packages/viz/data/src/order/rows.ts" startLine={137}>sortRowsByField</ApiSourceLink>              | `sort` 变换（单键全表排序）     | Schwartzian 预提取每行 `value`；若全列为有限数字直接走纯数值快路径               |
-| <ApiSourceLink label="orderRows" path="packages/viz/data/src/order/rows.ts" startLine={233}>orderRows</ApiSourceLink>                          | `first` / `last` / `nth` 选择器 | 为每个 `orderBy` 键预编译 `prepareFieldReader`，浅拷贝行数组后按多键依次短路比较 |
+| <ApiSourceLink label="compareRowsByFieldPath" path="packages/viz/data/src/order/rows.ts" startLine={44}>compareRowsByFieldPath</ApiSourceLink> | 公开两行比较 helper             | 按需读取两行指定路径并调用 `compareValues`                                       |
+| <ApiSourceLink label="sortRowsByField" path="packages/viz/data/src/order/rows.ts" startLine={139}>sortRowsByField</ApiSourceLink>              | `sort` 变换（单键全表排序）     | Schwartzian 预提取每行 `value`；若全列为有限数字直接走纯数值快路径               |
+| <ApiSourceLink label="orderRows" path="packages/viz/data/src/order/rows.ts" startLine={235}>orderRows</ApiSourceLink>                          | `first` / `last` / `nth` 选择器 | 为每个 `orderBy` 键预编译 `prepareFieldReader`，浅拷贝行数组后按多键依次短路比较 |
 
 以开篇的多字段示例为例：`orderRows` 先按 `team` 升序把两条 `'A'` 组行排在 `'B'` 前，再在 `'A'` 组内按 `score` 降序排列——有效分 `20` 排在最前，缺失的 `undefined` 沉到 `'A'` 组末尾而非顶到最前。
 

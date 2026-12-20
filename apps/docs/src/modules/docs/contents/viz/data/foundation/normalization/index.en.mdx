@@ -106,9 +106,9 @@ With `fieldTypeMap` and `parsers` merged, <ApiSourceLink label="resolveDataRows"
 
 Built-in scalar conversion rules cover each measurement type:
 
-- **Continuous (<ApiSourceLink label="coerceNumber" path="packages/viz/data/src/model/coerce.ts" startLine={118}>coerceNumber</ApiSourceLink>)**: Accepts finite `number`, safe-integer `bigint`, and strict decimal/scientific strings (rejecting `'0x10'`, `'12px'`, empty strings, and `Infinity`).
-- **Temporal (<ApiSourceLink label="coerceTimestamp" path="packages/viz/data/src/model/coerce.ts" startLine={158}>coerceTimestamp</ApiSourceLink>)**: Accepts `Date`, finite timestamps, and ISO strings verified by <ApiSourceLink label="isValidIsoCalendarDate" path="packages/viz/data/src/model/coerce.ts" startLine={27}>isValidIsoCalendarDate</ApiSourceLink>, preventing impossible dates like `'2023-02-29'` from silently rolling over to March 1.
-- **Categorical (<ApiSourceLink label="coerceCategory" path="packages/viz/data/src/model/coerce.ts" startLine={139}>coerceCategory</ApiSourceLink>)**: Preserves strings and finite numbers, stringifies booleans (`'true'` / `'false'`), and rejects `NaN`, objects, and `null`.
+- **Continuous (<ApiSourceLink label="coerceNumber" path="packages/viz/data/src/model/coerce.ts" startLine={119}>coerceNumber</ApiSourceLink>)**: Accepts finite `number`, safe-integer `bigint`, and strict decimal/scientific strings (rejecting `'0x10'`, `'12px'`, empty strings, and `Infinity`).
+- **Temporal (<ApiSourceLink label="coerceTimestamp" path="packages/viz/data/src/model/coerce.ts" startLine={159}>coerceTimestamp</ApiSourceLink>)**: Accepts `Date`, finite timestamps, and ISO strings verified by <ApiSourceLink label="isValidIsoCalendarDate" path="packages/viz/data/src/model/coerce.ts" startLine={27}>isValidIsoCalendarDate</ApiSourceLink>, preventing impossible dates like `'2023-02-29'` from silently rolling over to March 1.
+- **Categorical (<ApiSourceLink label="coerceCategory" path="packages/viz/data/src/model/coerce.ts" startLine={140}>coerceCategory</ApiSourceLink>)**: Preserves strings and finite numbers, stringifies booleans (`'true'` / `'false'`), and rejects `NaN`, objects, and `null`.
 - **Custom parser guard**: Output from custom `format` or `resolveField.parse` still passes through `asParsedValue` to verify domain compliance against the target measurement type; third-party exceptions are wrapped in `RetikzDataError` with `path` and `cause`.
 
 ## View packaging and two-tier validation
@@ -122,8 +122,8 @@ Hosts can also run two validation helpers before entering transforms:
 
 | Entry                                                                                                                                       | Target input    | Scan scope         | Failure condition                                               |
 | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ------------------ | --------------------------------------------------------------- |
-| <ApiSourceLink label="assertBoundData" path="packages/viz/data/src/model/rows.ts" startLine={212}>assertBoundData</ApiSourceLink>           | Raw input rows  | First `sampleRows` | A field has zero valid values in the sample (reports counts)    |
-| <ApiSourceLink label="assertAllValuesValid" path="packages/viz/data/src/model/rows.ts" startLine={250}>assertAllValuesValid</ApiSourceLink> | Normalized rows | All rows           | Any row contains a missing value or value outside target domain |
+| <ApiSourceLink label="assertBoundData" path="packages/viz/data/src/model/rows.ts" startLine={211}>assertBoundData</ApiSourceLink>           | Raw input rows  | First `sampleRows` | A field has zero valid values in the sample (reports counts)    |
+| <ApiSourceLink label="assertAllValuesValid" path="packages/viz/data/src/model/rows.ts" startLine={249}>assertAllValuesValid</ApiSourceLink> | Normalized rows | All rows           | Any row contains a missing value or value outside target domain |
 
 ## Further reading
 
