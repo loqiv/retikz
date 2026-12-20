@@ -15,3 +15,8 @@
 - canonical namespace 仅为 `layout`
 - 根入口除作者 API 外只导出跨 owner 稳定的无副作用组合能力，不导出私有中间状态或缓存
 - 第三方布局继续使用 Core CompositeDefinition，不建立 Layout 专用 registry
+
+## CLI 题库
+
+- [排版题](tasks/)检验内容尺寸与换行、网格跨行跨列、叠放定位和缺项时的共享列对齐。按成图验收间距、边界与可读性，接受等价的 Core 手排。
+- 分别记录 Skill 查阅、Schema 查询和最终 IR 中的容器类型。采用率按最终 IR 使用 Layout 的题数占可评题数计算，与首图、终图通过率分开报告。
