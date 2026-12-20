@@ -326,11 +326,19 @@ export const buildLegendLayers = (
   node: IRPlot,
   channelDescriptors: ReadonlyArray<ScaleDescriptor>,
   legendGuides: Array<IRPlotLegendGuide>,
-  fontSize: number,
-  bands: Array<BoundsRect>,
-  channelRegistry: ReadonlyMap<string, AnyChannelDefinition>,
-  scaleRegistry: ReadonlyMap<string, ScaleDefinition>,
-  resolvedTheme: CanonicalPlotGuideTheme,
+  {
+    fontSize,
+    bands,
+    channelRegistry,
+    scaleRegistry,
+    resolvedTheme,
+  }: {
+    fontSize: number;
+    bands: Array<BoundsRect>;
+    channelRegistry: ReadonlyMap<string, AnyChannelDefinition>;
+    scaleRegistry: ReadonlyMap<string, ScaleDefinition>;
+    resolvedTheme: CanonicalPlotGuideTheme;
+  },
 ): Array<IRScope> => {
   const scaleByName = new Map(node.scales.map(scale => [scale.name, scale] as const));
   return legendGuides.flatMap((guide, legendIndex): IRScope | Array<IRScope> => {

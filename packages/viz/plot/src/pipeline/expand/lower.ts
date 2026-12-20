@@ -34,6 +34,7 @@ import type {
 import { PositionScaleContinuity, rootMeta, slug } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import {
+  bindPositionFields,
   isPolarCoordinateFrame,
   resolveCoordinateRegistry,
   lowerMark,
@@ -57,7 +58,6 @@ import type {
 import {
   axisGridApplyToOf,
   axisGridSelectorOf,
-  axisGuideScopeIdOf,
   buildFacetLabelGroups,
   compositionAxisPolicyOf,
   coordinateScopeIdOf,
@@ -191,10 +191,14 @@ const assertPlacementRangeCompatible = (
   plot: IRPlot,
   coordinate: IRPlotCoordinateOperation,
   role: DimensionRole,
-  candidateRange: readonly [number, number],
-  boundaryRange: readonly [number, number] | undefined,
-  scaleRegistry: ReadonlyMap<string, ScaleDefinition>,
-  channels: ReadonlyArray<AnyChannelDefinition> | undefined,
+  {
+    candidateRange,
+    boundaryRange,
+  }: { candidateRange: readonly [number, number]; boundaryRange: readonly [number, number] | undefined },
+  {
+    scaleRegistry,
+    channels,
+  }: { scaleRegistry: ReadonlyMap<string, ScaleDefinition>; channels: ReadonlyArray<AnyChannelDefinition> | undefined },
 ): void => {
   if (boundaryRange === undefined || areRangesEqual(candidateRange, boundaryRange)) return;
 
@@ -366,14 +370,14 @@ export type PlotDataArtifactLowerResult = {
 
 /** 解析并下沉 Plot IR 根节点为带 localNamespace 的 Core IR，同时返回可复用数据产物；启用溯源时写入来源元数据与带 plotId 前缀的内部 ID */
 export const lowerPlotWithDataArtifact = (
-  node: IRPlot,
+  plotSource: IRPlot,
   datasets: Datasets,
   options: PlotLayoutOptions,
   effectiveTheme: CanonicalTheme = DEFAULT_CANONICAL_THEME,
-  lineageOptions?: DataLineageOptions,
-  preparedData?: PreparedPlotData,
+  { lineageOptions, preparedData }: { lineageOptions?: DataLineageOptions; preparedData?: PreparedPlotData } = {},
 ): PlotDataArtifactLowerResult => {
   // 自描述尺寸：节点自带 width/height 优先（组合时各面板本性尺寸），缺省回退全局选项、再回退默认
+  const node = bindPositionFields(plotSource, options.definitions?.channels);
   const width = node.width ?? options.layout?.width ?? DEFAULT_PLOT_WIDTH;
   const height = node.height ?? options.layout?.height ?? DEFAULT_PLOT_HEIGHT;
 
@@ -396,7 +400,11 @@ export const lowerPlotWithDataArtifact = (
     policyContext: compositionPolicyContext,
   } = compositionResolution;
   const { rootDataView, rootTransformResult, rootMarkResults, executeMarkTransform, provenance, registries } =
-    preparePlotDataScopes(node, datasets, options, lineageOptions, preparedData, compositionFacets.length > 0);
+    preparePlotDataScopes(node, datasets, options, {
+      lineageOptions,
+      preparedData,
+      skipRootMarks: compositionFacets.length > 0,
+    });
   const {
     scales: scaleRegistry,
     fieldOrders: fieldOrderRegistry,
@@ -485,7 +493,13 @@ export const lowerPlotWithDataArtifact = (
   };
 
   const markChannelCache = new WeakMap<IRPlotMark, WeakMap<Array<DataRecord>, Map<string, MarkChannels>>>();
-  const resolveCachedMarkChannels = (view: MarkDataView, defaultColor = channelCtx.defaultColor): MarkChannels => {
+  let facetChannelViews: ReadonlyArray<MarkDataView> | undefined;
+  const resolveCachedMarkChannels = (source: MarkDataView): MarkChannels => {
+    const view = facetChannelViews?.[source.markIndex] ?? source;
+    const defaultColor = categoricalColorAt(
+      resolvedTheme.palette.series,
+      defaultColorPaletteIndices[view.markIndex] ?? view.markIndex,
+    );
     let byRows = markChannelCache.get(view.mark);
     if (byRows === undefined) {
       byRows = new WeakMap();
@@ -531,14 +545,12 @@ export const lowerPlotWithDataArtifact = (
       ? createMarkPaddingContext(
           channelCtx,
           (view, frame) =>
-            resolveMarkPlacement(
-              resolveMarkOperation(view.mark, { registry: markRegistry }),
-              view.dataView.rows,
+            resolveMarkPlacement(resolveMarkOperation(view.mark, { registry: markRegistry }), view.dataView.rows, {
               frame,
-              resolveCachedMarkChannels(view),
-              { width, height },
-              positionAdjustmentRegistry,
-            ),
+              channels: resolveCachedMarkChannels(view),
+              dimensions: { width, height },
+              registry: positionAdjustmentRegistry,
+            }),
           view => resolveCachedMarkChannels(view),
         )
       : undefined;
@@ -570,7 +582,7 @@ export const lowerPlotWithDataArtifact = (
     const rangesByScope = new Map<string, Partial<Record<DimensionRole, readonly [number, number]>>>();
 
     for (const view of markDataViews) {
-      const { dataView, mark, markIndex } = view;
+      const { dataView, mark } = view;
       const scopeId = coordinateScopeIdOf(mark, coordinateScopes.defaultScope);
       const frame = frames.get(scopeId);
       if (frame === undefined) continue;
@@ -582,19 +594,15 @@ export const lowerPlotWithDataArtifact = (
         operationResolution.operation.properties.placement === undefined
       )
         continue;
-      const markChannels = resolveCachedMarkChannels(
-        view,
-        categoricalColorAt(resolvedTheme.palette.series, defaultColorPaletteIndices[markIndex] ?? markIndex),
-      );
+      const markChannels = resolveCachedMarkChannels(view);
       const markRanges = calculateMarkPlacementRangeOverrides(
         operationResolution,
         dataView.rows,
-        frame,
-        markChannels,
-        { width, height },
-        positionAdjustmentRegistry,
-        boundaryRangesByScope.get(scopeId),
-        frame.roles.filter(role => markPadding?.protects(frame.roleScales?.[role], mark)),
+        { frame, channels: markChannels, dimensions: { width, height }, registry: positionAdjustmentRegistry },
+        {
+          boundaryRanges: boundaryRangesByScope.get(scopeId),
+          protectedRoles: frame.roles.filter(role => markPadding?.protects(frame.roleScales?.[role], mark)),
+        },
       );
       if (markRanges === undefined) continue;
 
@@ -608,10 +616,8 @@ export const lowerPlotWithDataArtifact = (
             node,
             coordinateScope.coordinate,
             role,
-            candidateRange,
-            boundaryRangesByScope.get(scopeId)?.[role],
-            scaleRegistry,
-            options.definitions?.channels,
+            { candidateRange, boundaryRange: boundaryRangesByScope.get(scopeId)?.[role] },
+            { scaleRegistry, channels: options.definitions?.channels },
           );
         }
 
@@ -645,24 +651,21 @@ export const lowerPlotWithDataArtifact = (
     view: MarkDataView,
     frame: CoordinateFrame,
     dimensions: { width: number; height: number },
-    anchors: AnchorRegistry,
-    targets: MarkTargetResolution | undefined,
-    scopeContext?: JsonObject,
+    {
+      anchors,
+      targets,
+      scopeContext,
+    }: { anchors: AnchorRegistry; targets: MarkTargetResolution | undefined; scopeContext?: JsonObject },
   ): IRChild | null => {
     const { dataView, mark, markIndex } = view;
     const operationResolution = resolveMarkOperation(mark, { registry: markRegistry });
-    const markChannels = resolveCachedMarkChannels(
-      view,
-      categoricalColorAt(resolvedTheme.palette.series, defaultColorPaletteIndices[markIndex] ?? markIndex),
-    );
-    const positions = resolveMarkPlacement(
-      operationResolution,
-      dataView.rows,
+    const markChannels = resolveCachedMarkChannels(view);
+    const positions = resolveMarkPlacement(operationResolution, dataView.rows, {
       frame,
-      markChannels,
+      channels: markChannels,
       dimensions,
-      positionAdjustmentRegistry,
-    );
+      registry: positionAdjustmentRegistry,
+    });
     const layer = lowerMark(
       operationResolution,
       resolveMarkInstances(operationResolution, dataView.rows),
@@ -693,11 +696,13 @@ export const lowerPlotWithDataArtifact = (
       node,
       collectChannelDescriptors(node, channelCtx, views, view => resolveCachedMarkChannels(view)),
       legendGuides,
-      options.layout?.fontSize ?? DEFAULT_FONT_SIZE,
-      reserveLegendBands(legendGuides, width, height, area),
-      channelRegistry,
-      scaleRegistry,
-      resolvedTheme,
+      {
+        fontSize: options.layout?.fontSize ?? DEFAULT_FONT_SIZE,
+        bands: reserveLegendBands(legendGuides, width, height, area),
+        channelRegistry,
+        scaleRegistry,
+        resolvedTheme,
+      },
     ).map(layer => withGuideMasterColor(layer, guideMasterColor));
   };
 
@@ -711,11 +716,17 @@ export const lowerPlotWithDataArtifact = (
       markDataViews,
       frameByCoordinateScopeId: frameByScope,
     };
-    const defaultScope = coordinateScopes.scopes.find(scope => scope.id === coordinateScopes.defaultScope);
-    if (defaultScope === undefined) {
+    if (!coordinateScopes.scopes.some(scope => scope.id === coordinateScopes.defaultScope)) {
       throw new RetikzPlotError(`plot: default coordinate view "${coordinateScopes.defaultScope}" is not registered`);
     }
 
+    const templateOf = (facet: FacetGrid) => {
+      const scope = coordinateScopes.scopes.find(item => item.id === facet.view);
+      if (!scope) throw new RetikzPlotError(`plot: unknown facet view "${facet.view}"`);
+      return scope;
+    };
+    const matchesFacet = (item: { coordinateView?: string }, facet: FacetGrid) =>
+      item.coordinateView === undefined || item.coordinateView === templateOf(facet).id;
     const usedFacetScopeIds = new Set(coordinateScopes.scopes.map(scope => scope.id));
     const panels = facets.flatMap(facet => resolveFacetPanels(facet, rootDataView.rows, usedFacetScopeIds));
     if (
@@ -735,8 +746,8 @@ export const lowerPlotWithDataArtifact = (
       };
     });
     const sharedFacetMarkDataViews: Array<MarkDataView> = node.marks.map((mark, markIndex) => {
-      const scopedDataViews = panelMarkResults.map(
-        panelResult => panelResult.markResults[markIndex].markDataView.dataView,
+      const scopedDataViews = panelMarkResults.flatMap((result, index) =>
+        matchesFacet(mark, panels[index].facet) ? [result.markResults[markIndex].markDataView.dataView] : [],
       );
       const representativeDataView =
         scopedDataViews[0] ??
@@ -752,6 +763,10 @@ export const lowerPlotWithDataArtifact = (
       };
     });
 
+    const sharedViewsByFacet = new Map(
+      facets.map(facet => [facet, sharedFacetMarkDataViews.filter(view => matchesFacet(view.mark, facet))]),
+    );
+    facetChannelViews = sharedFacetMarkDataViews;
     dataArtifact.markDataViews = sharedFacetMarkDataViews;
     if (lineageOptions !== undefined) {
       dataArtifact.markLineages = node.marks.map((_mark, markIndex) => ({
@@ -815,9 +830,7 @@ export const lowerPlotWithDataArtifact = (
       facet: FacetGrid,
       dimension: FacetLabelDimension,
       level: number,
-      startIndex: number,
-      span: number,
-      value: FacetScalar,
+      { startIndex, span, value }: { startIndex: number; span: number; value: FacetScalar },
       rect: BoundsRect,
     ): IRScope => {
       const localStyle = facetHeaderLabelStyleOf(facet, dimension);
@@ -890,9 +903,7 @@ export const lowerPlotWithDataArtifact = (
                 width: group.span * panelWidth + Math.max(0, group.span - 1) * panelGap,
                 height: facetLabelBandSize,
               };
-              labels.push(
-                buildFacetLabelScope(facet, 'column', level, group.startIndex, group.span, group.value, rect),
-              );
+              labels.push(buildFacetLabelScope(facet, 'column', level, group, rect));
             }
           }
 
@@ -906,7 +917,7 @@ export const lowerPlotWithDataArtifact = (
                 width: facetLabelBandSize,
                 height: group.span * panelHeight + Math.max(0, group.span - 1) * panelGap,
               };
-              labels.push(buildFacetLabelScope(facet, 'row', level, group.startIndex, group.span, group.value, rect));
+              labels.push(buildFacetLabelScope(facet, 'row', level, group, rect));
             }
           }
 
@@ -914,15 +925,14 @@ export const lowerPlotWithDataArtifact = (
         })
       : [];
     const facetGuides = withAxisGapOffsets(
-      allGuides.filter(
-        guide => isAxisGuide(guide) && axisGuideScopeIdOf(guide, coordinateScopes.defaultScope) === defaultScope.id,
-      ),
+      allGuides.filter(guide => isAxisGuide(guide) && facets.some(facet => matchesFacet(guide, facet))),
       facetLayout?.axisGap,
     );
 
     const keepOuterSharedAxisForPanel = (guide: IRPlotGuide, panel: FacetPanel): boolean => {
       const resolve = arrangementResolveOf(panel.facet);
       if (!isAxisGuide(guide)) return true;
+      if (!matchesFacet(guide, panel.facet)) return false;
 
       const policy = compositionAxisPolicyOf(resolve, { hasFacets: true, hasScaffolds: false }, guide.dimension);
       if (policy === 'none') return false;
@@ -969,6 +979,7 @@ export const lowerPlotWithDataArtifact = (
     };
 
     const axisGridTargetsFacetPanel = (guide: IRPlotAxisGuide, panel: FacetPanel): boolean => {
+      if (!matchesFacet(guide, panel.facet)) return false;
       const applyTo = axisGridApplyToOf(guide, arrangementResolveOf(panel.facet), {
         hasFacets: true,
         hasScaffolds: false,
@@ -1000,6 +1011,7 @@ export const lowerPlotWithDataArtifact = (
 
       const hasSelectedTarget = panels.some(
         panel =>
+          matchesFacet(guide, panel.facet) &&
           axisGridApplyToOf(guide, arrangementResolveOf(panel.facet), {
             hasFacets: true,
             hasScaffolds: false,
@@ -1018,11 +1030,19 @@ export const lowerPlotWithDataArtifact = (
     const resolveFacetFrameWithPlacement = (
       panel: FacetPanel,
       panelNode: IRPlot,
-      panelDataView: DataView,
-      panelMarkDataViews: Array<MarkDataView>,
-      panelFrameGuides: Array<IRPlotGuide>,
-      panelLayout: CompositionLayout | undefined,
-      roleMarkDataViews: Record<string, Array<MarkDataView>>,
+      {
+        panelDataView,
+        panelMarkDataViews,
+        panelFrameGuides,
+        panelLayout,
+        roleMarkDataViews,
+      }: {
+        panelDataView: DataView;
+        panelMarkDataViews: Array<MarkDataView>;
+        panelFrameGuides: Array<IRPlotGuide>;
+        panelLayout: CompositionLayout | undefined;
+        roleMarkDataViews: Record<string, Array<MarkDataView>>;
+      },
     ): CoordinateFrameResolution => {
       const frameContext = (roleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>) =>
         coordinateResolveContextOf(panelNode, panelDataView, panelFrameGuides, {
@@ -1031,7 +1051,7 @@ export const lowerPlotWithDataArtifact = (
           legendReserve: {},
           margin: mergeCompositionMargin(panelLayout?.padding, options.layout?.margin),
           labelGap: panelLayout?.labelGap,
-          markDataViews: sharedFacetMarkDataViews,
+          markDataViews: sharedViewsByFacet.get(panel.facet),
           domainPaddingScope: panel.id,
           paddingMarkDataViews: panelMarkDataViews,
           roleMarkDataViews,
@@ -1053,7 +1073,7 @@ export const lowerPlotWithDataArtifact = (
         const nextByRole: Partial<Record<DimensionRole, readonly [number, number]>> = {};
 
         for (const view of panelMarkDataViews) {
-          const { dataView, mark, markIndex } = view;
+          const { dataView, mark } = view;
           const operationResolution = resolveMarkOperation(mark, { registry: markRegistry });
           if (
             !operationResolution.operation.properties ||
@@ -1061,19 +1081,22 @@ export const lowerPlotWithDataArtifact = (
             operationResolution.operation.properties.placement === undefined
           )
             continue;
-          const markChannels = resolveCachedMarkChannels(
-            view,
-            categoricalColorAt(resolvedTheme.palette.series, defaultColorPaletteIndices[markIndex] ?? markIndex),
-          );
+          const markChannels = resolveCachedMarkChannels(view);
           const markRanges = calculateMarkPlacementRangeOverrides(
             operationResolution,
             dataView.rows,
-            resolution.frame,
-            markChannels,
-            { width: panelWidth, height: panelHeight },
-            positionAdjustmentRegistry,
-            boundaryRanges,
-            resolution.frame.roles.filter(role => markPadding?.protects(resolution.frame.roleScales?.[role], mark)),
+            {
+              frame: resolution.frame,
+              channels: markChannels,
+              dimensions: { width: panelWidth, height: panelHeight },
+              registry: positionAdjustmentRegistry,
+            },
+            {
+              boundaryRanges,
+              protectedRoles: resolution.frame.roles.filter(role =>
+                markPadding?.protects(resolution.frame.roleScales?.[role], mark),
+              ),
+            },
           );
           if (markRanges === undefined) continue;
 
@@ -1084,10 +1107,8 @@ export const lowerPlotWithDataArtifact = (
                 panelNode,
                 panelNode.coordinate,
                 role,
-                candidateRange,
-                boundaryRanges[role],
-                scaleRegistry,
-                options.definitions?.channels,
+                { candidateRange, boundaryRange: boundaryRanges[role] },
+                { scaleRegistry, channels: options.definitions?.channels },
               );
             }
 
@@ -1125,7 +1146,9 @@ export const lowerPlotWithDataArtifact = (
         const panelFrameGuides = facetFrameGuidesForPanel(panel);
         const panelResult = panelMarkResults[panelIndex];
         const panelDataView = panelResult.panelDataView;
-        const panelMarkDataViews = panelResult.markResults.map(markResult => markResult.markDataView);
+        const panelMarkDataViews = panelResult.markResults
+          .map(markResult => markResult.markDataView)
+          .filter(view => matchesFacet(view.mark, panel.facet));
         const roleMarkDataViews: Record<string, Array<MarkDataView>> = {};
 
         for (const [role, sharing] of Object.entries(arrangementResolveOf(panel.facet)?.scale ?? {})) {
@@ -1134,21 +1157,19 @@ export const lowerPlotWithDataArtifact = (
 
         const panelNode: IRPlot = {
           ...node,
-          coordinate: panel.facet.coordinate ?? defaultScope.coordinate,
+          coordinate: panel.facet.coordinate ?? templateOf(panel.facet).coordinate,
           composition: undefined,
-          marks: node.marks,
+          marks: panelMarkDataViews.map(view => view.mark),
           guides: panelFrameGuides,
         };
         const panelLayout = arrangementLayoutOf(panel.facet);
-        const frameResolution = resolveFacetFrameWithPlacement(
-          panel,
-          panelNode,
+        const frameResolution = resolveFacetFrameWithPlacement(panel, panelNode, {
           panelDataView,
           panelMarkDataViews,
           panelFrameGuides,
           panelLayout,
           roleMarkDataViews,
-        );
+        });
 
         return {
           panel,
@@ -1203,7 +1224,7 @@ export const lowerPlotWithDataArtifact = (
                   margin: mergeCompositionMargin(panelLayout?.padding, options.layout?.margin),
                   labelGap: panelLayout?.labelGap,
                   plotAreaOverride: frameResolution.plotArea,
-                  markDataViews: sharedFacetMarkDataViews,
+                  markDataViews: sharedViewsByFacet.get(panel.facet),
                   domainPaddingScope: panel.id,
                   paddingMarkDataViews: panelMarkDataViews,
                   roleMarkDataViews,
@@ -1231,7 +1252,7 @@ export const lowerPlotWithDataArtifact = (
               margin: mergeCompositionMargin(panelLayout?.padding, options.layout?.margin),
               labelGap: panelLayout?.labelGap,
               plotAreaOverride: frameResolution.plotArea,
-              markDataViews: sharedFacetMarkDataViews,
+              markDataViews: sharedViewsByFacet.get(panel.facet),
               domainPaddingScope: panel.id,
               paddingMarkDataViews: panelMarkDataViews,
               roleMarkDataViews,
@@ -1264,9 +1285,7 @@ export const lowerPlotWithDataArtifact = (
               view,
               frameResolution.frame,
               { width: panelWidth, height: panelHeight },
-              panelAnchors,
-              panelTargets,
-              panelContext,
+              { anchors: panelAnchors, targets: panelTargets, scopeContext: panelContext },
             ),
           )
           .filter((layer): layer is IRChild => layer !== null);
@@ -1319,7 +1338,10 @@ export const lowerPlotWithDataArtifact = (
     const children: Array<IRChild> = [
       ...panelScopes,
       ...facetLabelScopes,
-      ...lowerRootLegends(facetArea, sharedFacetMarkDataViews),
+      ...lowerRootLegends(
+        facetArea,
+        sharedFacetMarkDataViews.filter(view => facets.some(facet => matchesFacet(view.mark, facet))),
+      ),
     ];
     if (node.id === undefined) {
       const base: IRScope = { type: 'scope', localNamespace: true, children };
@@ -1432,9 +1454,11 @@ export const lowerPlotWithDataArtifact = (
         view,
         frame,
         { width, height },
-        anchorRegistry,
-        targetsByScope.get(coordinateScopeId),
-        scope === undefined ? undefined : scopeContextOf(scope),
+        {
+          anchors: anchorRegistry,
+          targets: targetsByScope.get(coordinateScopeId),
+          scopeContext: scope === undefined ? undefined : scopeContextOf(scope),
+        },
       );
       if (semanticLayer === null) return null;
       const declarationOrder = scopeOrderById.get(coordinateScopeId) ?? markIndex;
@@ -1499,7 +1523,7 @@ const lowerPlot = (
   options: PlotLayoutOptions,
   effectiveTheme: CanonicalTheme = DEFAULT_CANONICAL_THEME,
   preparedData?: PreparedPlotData,
-): IRChild => lowerPlotWithDataArtifact(node, datasets, options, effectiveTheme, undefined, preparedData).child;
+): IRChild => lowerPlotWithDataArtifact(node, datasets, options, effectiveTheme, { preparedData }).child;
 
 /**
  * 构造 Plot 与图例的组合节点下沉定义，供 Core 编译选项 `composites` 注入

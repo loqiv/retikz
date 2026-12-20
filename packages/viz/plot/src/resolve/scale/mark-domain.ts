@@ -143,7 +143,7 @@ export const createMarkPaddingContext = (
   channels: ChannelResolveContext,
   place?: (view: MarkDataView, frame: CoordinateFrame) => MarkPositionResolution | undefined,
   resolveChannels?: (view: MarkDataView) => MarkChannels,
-) => {
+): MarkPaddingContext => {
   const resolveViewChannels =
     resolveChannels ??
     ((view: MarkDataView): MarkChannels =>
@@ -291,14 +291,10 @@ export const createMarkPaddingContext = (
       return result;
     },
     scaleOf: (
-      groupKey: string,
-      scopeKey: string,
-      source: IRPlotMarkDomainPadding,
-      samples: () => Array<MarkDomainSample>,
-      mapping: DomainPaddingScale,
-      initialRange: readonly [number, number],
-      minimum: MarkPaddingResolution = { lower: 0, upper: 0 },
-      participants?: ReadonlyArray<IRPlotMark>,
+      { groupKey, scopeKey },
+      source,
+      samples,
+      { mapping, initialRange, minimum = { lower: 0, upper: 0 }, participants },
     ): PositionScale => {
       let group = groups.get(groupKey);
       if (group === undefined) {
@@ -387,14 +383,15 @@ export type MarkPaddingContext = Readonly<{
   protects: (scale: PositionScale | undefined, mark: IRPlotMark) => boolean;
   targetsOf: (view: MarkDataView, roles: ReadonlyArray<string>) => Array<DomainPaddingTarget>;
   scaleOf: (
-    groupKey: string,
-    scopeKey: string,
+    identity: { groupKey: string; scopeKey: string },
     source: IRPlotMarkDomainPadding,
     samples: () => Array<MarkDomainSample>,
-    mapping: DomainPaddingScale,
-    initialRange: readonly [number, number],
-    minimum?: MarkPaddingResolution,
-    participants?: ReadonlyArray<IRPlotMark>,
+    projection: {
+      mapping: DomainPaddingScale;
+      initialRange: readonly [number, number];
+      minimum?: MarkPaddingResolution;
+      participants?: ReadonlyArray<IRPlotMark>;
+    },
   ) => PositionScale;
 }>;
 

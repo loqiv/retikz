@@ -13,7 +13,6 @@ import { createPositionChannelDefinitions, fixedRoleValue } from '../../provider
 import type {
   IRPlot,
   IRPlotAxisGuide,
-  IRPlotChannel,
   IRPlotCoordinateOperation,
   IRPlotMark,
   IRPlotPositionBinding,
@@ -197,7 +196,6 @@ export const resolveCoordinateFrame = (
   const resolveScaleForRole = (
     role: DimensionRole,
     scaleName: string | undefined,
-    pick: (mark: IRPlotMark) => IRPlotChannel | undefined,
     values: Array<unknown>,
   ): IRPlotScaleOperation => {
     const types = roleFieldTypes(role);
@@ -242,15 +240,13 @@ export const resolveCoordinateFrame = (
     return def;
   };
 
-  const roleChannelOf = (role: DimensionRole) => {
+  const assertPositionRole = (role: DimensionRole) => {
     const def = positionChannels.get(role);
     if (def === undefined) {
       throw new RetikzPlotError(
         `plot: ${coordinateOperation.type} coordinate system does not support encoding role "${role}" (valid roles: ${roles.join(', ')})`,
       );
     }
-
-    return def.pickWithOptions();
   };
 
   const automaticPadding = new Map<string, PointPaddingResolution>();
@@ -267,7 +263,8 @@ export const resolveCoordinateFrame = (
       const cached = resolvedScaleCache.get(cacheKey);
       if (cached !== undefined) return cached;
     }
-    const operation = resolveScaleForRole(role, scaleName, roleChannelOf(role), values);
+    assertPositionRole(role);
+    const operation = resolveScaleForRole(role, scaleName, values);
     const cacheAndReturn = (result: IRPlotScaleOperation): IRPlotScaleOperation => {
       if (cacheKey !== undefined) resolvedScaleCache.set(cacheKey, result);
       return result;
@@ -294,13 +291,16 @@ export const resolveCoordinateFrame = (
       markDataViewsForRole(role),
       node.scales,
       role,
-      cartesian,
-      increasing,
-      resolvePositionScaleContinuity(operation, {
-        registry: scaleRegistry,
-        channels: context.channels,
-        role,
-      }) === 'continuous',
+      {
+        cartesian,
+        increasing,
+        continuous:
+          resolvePositionScaleContinuity(operation, {
+            registry: scaleRegistry,
+            channels: context.channels,
+            role,
+          }) === 'continuous',
+      },
       context.markPadding?.maximumRadiusOf,
     );
     automaticPadding.set(role, automatic);
@@ -562,16 +562,13 @@ export const resolveCoordinateFrame = (
       return constraints;
     };
 
-    const scale = markPadding.scaleOf(
-      group,
-      domainPaddingScope ?? 'root',
-      padding,
-      samples,
+    const scale = markPadding.scaleOf({ groupKey: group, scopeKey: domainPaddingScope ?? 'root' }, padding, samples, {
       mapping,
-      'range' in operation && Array.isArray(operation.range) ? (operation.range as [number, number]) : range,
-      automatic?.minimum,
-      automatic?.points.map(({ view }) => view.mark),
-    );
+      initialRange:
+        'range' in operation && Array.isArray(operation.range) ? (operation.range as [number, number]) : range,
+      minimum: automatic?.minimum,
+      participants: automatic?.points.map(({ view }) => view.mark),
+    });
     paddedScales.set(role, scale);
 
     return scale;

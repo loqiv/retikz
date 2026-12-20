@@ -274,6 +274,23 @@ describe('同面板多轴叠加下降', () => {
     expect(temperatureSpan).toBeLessThan(rainfallSpan / 5);
   });
 
+  it('按极坐标的半径绑定共享同名域，独立角度绑定不合并', () => {
+    const spec = parsePlotIR({
+      ...sharedYOverlaySpec,
+      composition: {
+        ...sharedYOverlaySpec.composition,
+        views: sharedYOverlaySpec.composition.views.map(view => ({
+          ...view,
+          coordinate: { type: 'polar2D', angle: view.coordinate.x, radius: view.coordinate.y },
+        })),
+      },
+    });
+    const { dataArtifact } = lowerPlotWithDataArtifact(spec, { weather: rows }, { textMeasurer: measureLabel });
+    const [first, second] = [...dataArtifact.frameByCoordinateScopeId.values()];
+    expect(first.roleScales!.y!.domain()).toEqual(second.roleScales!.y!.domain());
+    expect(first.roleScales!.x!.domain()).not.toEqual(second.roleScales!.x!.domain());
+  });
+
   it('覆盖 zindex 更改标记层顺序', () => {
     const outer = expandOf(parsePlotIR(dualAxisSpec));
     const marks = markLayersOf(outer);

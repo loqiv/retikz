@@ -51,6 +51,26 @@ const baseSpec = (marks: unknown): IRPlot =>
   });
 
 describe('契约标记宿主标签下沉', () => {
+  it('自定义位置通道的字段选择同时决定域与投影', () => {
+    const spec = baseSpec([{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }]);
+    const root = expandOf(
+      spec,
+      {
+        d: [
+          { x: 1, y: 2, reverse: 200 },
+          { x: 2, y: 3, reverse: 100 },
+        ],
+      },
+      {
+        ...opts,
+        definitions: { channels: [{ kind: 'position', channel: 'reverseX', role: 'x', pick: () => 'reverse' }] },
+      },
+    );
+    const [a, b] = collectNodes(root);
+    if (!Array.isArray(a.position) || !Array.isArray(b.position)) throw new Error('expected cartesian positions');
+    expect(a.position[0]).toBeGreaterThan(b.position[0]);
+    expect([a.position[0], b.position[0]]).toEqual([195, 5]);
+  });
   it('每个标签按自己的时间字段格式化', () => {
     const spec = baseSpec([
       {

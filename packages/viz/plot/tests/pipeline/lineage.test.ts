@@ -462,6 +462,18 @@ describe('绘制血缘运行时间', () => {
     expect(locator.resolve(hit?.lineage.locatorAnchor?.address ?? '')?.anchor).toEqual(hit?.anchor);
   });
 
+  it('组合内的极坐标通过角色绑定记录位置比例尺来源', () => {
+    const spec = PlotSchema.parse({
+      ...pointSpec(),
+      coordinate: undefined,
+      composition: {
+        defaultView: 'polar',
+        views: [{ id: 'polar', coordinate: { type: 'polar2D', angle: 'xRegion', radius: 'yRevenue' } }],
+      },
+    });
+    const { lineage } = lowerPlotWithLineage(spec, datasets, { environment: {}, lineage: { scaleMappings: true } });
+    expect(lineage.scales?.map(scale => scale.channels?.[0].channel)).toEqual(['position.x', 'position.y']);
+  });
   it('返回与锚元对齐的定位器血缘', () => {
     const locator = createPlotLineageLocator(pointSpec(), datasets, {
       layout: { width: 480, height: 300 },

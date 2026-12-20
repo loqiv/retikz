@@ -108,6 +108,8 @@ React `<PlotFacet>` 和 Vanilla `facets` 都保留显式绑定的坐标尺度。
   defaultSourceFile="coordinate-composition-facet-multilevel.preview.tsx"
 />
 
+在 JSON 中，分面的 `view` 指向模板视图。面板继承该视图的坐标系，分面自己的 `coordinate` 可以覆盖它。未指定 `coordinateView` 的图元和轴适用于所有分面，指定后只用于对应模板。
+
 ## 共享轨道
 
 共享轨道把同一方向的尺度和坐标轴固定下来，再把另一方向切成多条带。`<PlotScaffold>` 管理共享部分，`<PlotTrack>` 放每条轨道自己的轴和 mark。
@@ -117,6 +119,8 @@ React `<PlotFacet>` 和 Vanilla `facets` 都保留显式绑定的坐标尺度。
 显式指定的 `PlotTrack.view` 是字面量视图 ID，轴绑定应原样引用它。只有省略 `view` 时才会展开 `viewIdTemplate` 中的 `{arrangement}` 和 `{track}`。
 
 骨架的 `header.track` 和单条轨道的 `header` 用来声明轨道标签的可见性。传 `false` 会在 IR 中明确关闭标签；省略则不写入该设置。当前内置布局不会自动绘制轨道标签。
+
+要让另一个坐标视图使用已有轨道的区间，可在该视图中写 `placement: { kind: 'slot', arrangement: 'lanes', slot: 'events' }`。`lanes` 必须是轨道排列的 ID，`events` 必须是其中一条轨道的 ID。
 
 ### 直角坐标轨道
 

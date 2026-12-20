@@ -19,12 +19,24 @@ type MarkPlacementRangeOverrides = Partial<Record<DimensionRole, readonly [numbe
 export const calculateMarkPlacementRangeOverrides = (
   resolution: { definition: AnyMarkDefinition; operation: IRPlotMark },
   rows: Array<DataRecord>,
-  frame: CoordinateFrame,
-  channels: MarkChannels,
-  dimensions: { width: number; height: number },
-  registry: ReadonlyMap<string, AnyPositionAdjustmentDefinition>,
-  boundaryRanges?: Partial<Record<DimensionRole, readonly [number, number]>>,
-  protectedRoles: ReadonlyArray<DimensionRole> = [],
+  {
+    frame,
+    channels,
+    dimensions,
+    registry,
+  }: {
+    frame: CoordinateFrame;
+    channels: MarkChannels;
+    dimensions: { width: number; height: number };
+    registry: ReadonlyMap<string, AnyPositionAdjustmentDefinition>;
+  },
+  {
+    boundaryRanges,
+    protectedRoles = [],
+  }: {
+    boundaryRanges?: Partial<Record<DimensionRole, readonly [number, number]>>;
+    protectedRoles?: ReadonlyArray<DimensionRole>;
+  } = {},
 ): MarkPlacementRangeOverrides | undefined => {
   const assertEnvelopeExtent = (kind: string, role: string, extent: { lower: number; upper: number }): void => {
     if (!Number.isFinite(extent.lower) || extent.lower < 0 || !Number.isFinite(extent.upper) || extent.upper < 0) {
