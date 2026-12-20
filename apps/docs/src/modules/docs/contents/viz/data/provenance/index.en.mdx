@@ -95,7 +95,7 @@ With `lineage: true`, a run records one `source` event and a `transformStep` sum
 
 ## Consuming events
 
-By default, events are returned in `lineage.events`. Supply `sink` to stream events as they happen (which stops retaining `events` unless `retainEvents: true` is set):
+Without a `sink`, events always remain in `lineage.events`. A `sink` streams events without retaining them by default. Set `retainEvents: true` to do both. The recorder ignores return values and does not await promises. A synchronous throw interrupts execution. Errors other than `RetikzDataError` are wrapped with the original error as `cause`.
 
 <ComponentPreview
   mode="showcase"

@@ -143,7 +143,9 @@ const translations: Partial<Record<string, string>> = {
   变换前后的行值样本事件: 'Row value sample event before or after a transform',
   行选择器操作摘要事件: 'Row selector operation summary event',
   本次产生的数据血缘事件: 'Data lineage event emitted for this step',
-  '返回值会被忽略，不影响数据变换执行结果': 'Return value is ignored and does not affect transform execution',
+  '同步抛错会中断执行。记录器直接抛出已有的 `RetikzDataError`，将其他异常包装为 `RetikzDataError` 并保留原异常为 `cause`':
+    'A synchronous throw interrupts execution. The recorder rethrows `RetikzDataError` directly and wraps other errors in `RetikzDataError` with the original error as `cause`.',
+  '记录器忽略返回值，不等待返回的 Promise': 'The recorder ignores return values and does not await promises.',
   原始输入数据来源事件: 'Original input data source event',
   单步数据变换摘要事件: 'Single-step data transform summary event',
   '记录到的来源索引；`summary` 模式为截断后的前缀，`full` 模式为完整列表':

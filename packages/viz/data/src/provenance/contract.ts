@@ -160,8 +160,9 @@ export type DataLineageEvent =
 
 /**
  * 数据血缘事件流式消费回调
+ * @description 同步抛错会中断执行。记录器直接抛出已有的 `RetikzDataError`，将其他异常包装为 `RetikzDataError` 并保留原异常为 `cause`
  * @param event 本次产生的数据血缘事件
- * @returns 返回值会被忽略，不影响数据变换执行结果
+ * @returns 记录器忽略返回值，不等待返回的 Promise
  */
 export type DataLineageSink = (event: DataLineageEvent) => void;
 

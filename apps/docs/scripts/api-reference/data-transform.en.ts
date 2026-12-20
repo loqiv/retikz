@@ -579,6 +579,8 @@ const translations: Partial<Record<string, string>> = {
     'Additional provenance, operator registry, and execution context overrides',
   '为 `true` 时使用默认血缘配置，传对象时自定义配置；为 `false` 或省略时不记录执行事件':
     'Uses default lineage options when `true`, custom options when an object, and disables event recording when `false` or omitted',
+  '传 `true` 使用默认配置，传对象自定义记录。省略或传 `false` 时不主动记录新事件，已有历史仍可随结果返回':
+    'Pass `true` for defaults or an object to customize recording. Omitting this option or passing `false` disables new recording but can leave existing history in the result.',
   '为尚未带来源标记的输入行建立零基索引；已有来源标记始终保留':
     'Assigns zero-based indices to input rows without provenance; existing provenance is always preserved',
   本次变换使用的语义注册表: 'Semantic definition registry used for this transform run',
@@ -609,14 +611,14 @@ const translations: Partial<Record<string, string>> = {
     'Zero-based index of the failing transform stage in the declaration array; omitted for source-level failures',
   可定位的参数或算子路径: 'Locatable parameter or operator path',
   绑定到具体输入的单次执行句柄: 'Single-use execution handle bound to a concrete input',
-  '触发实际计算；单次执行句柄在首次调用即消耗，重复调用将同步抛错':
-    'Triggers actual computation; consumed on the first call, and subsequent calls throw synchronously',
+  '首次调用即消耗执行权。若此时已取消，或重复调用，同步抛错。启动后的计算失败通过 Promise 拒绝报告':
+    'The first call consumes the handle. An already aborted signal or a repeated call throws synchronously. Computation failures after startup reject the promise.',
   '创建数据变换执行器时的默认策略与本地/外部实现配置':
     'Default execution policy and local/external implementation options when creating a data transform executor',
   最低优先级的默认执行策略: 'Lowest-precedence default execution policy',
   按唯一名称引用的外部执行提供者列表: 'External execution providers referenced by unique name',
-  '将原生源句柄物化为规范数据结果的回调，仅在全部预检通过后的本地执行阶段调用':
-    'Callback that materializes a native source handle into a normalized data result, called only during local execution after all preflight checks pass',
+  '原生源由首个本地阶段直接读取或变换链为空时，必须提供此回调。缺少时预检返回 `NO_MATERIALIZER`，通过后仅在执行时物化':
+    'Required when the first stage reads a native source locally or a native source has no stages. Without it preflight returns `NO_MATERIALIZER`. Materialization runs only during execution.',
   额外注册的本地回归拟合实现: 'Additional local regression implementations',
   额外注册的本地行选择实现: 'Additional local row selector implementations',
   额外注册的本地统计归约实现: 'Additional local statistics reducer implementations',
@@ -630,8 +632,8 @@ const translations: Partial<Record<string, string>> = {
   '完成各阶段能力预检并固定实现路由；后续 `bind` 与 `execute` 严格按该计划运行':
     'Completes capability preflight for all stages and fixes implementation routing; subsequent `bind` and `execute` follow this plan strictly',
   外部计算引擎的能力匹配提供者: 'Capability-matching provider for an external computation engine',
-  '仅根据字段模型和源句柄判断能否承接某变换阶段，不在预检期间搬运或计算行数据':
-    'Decides whether a transform stage can be handled using only field models and source handles, without transferring or computing rows during preflight',
+  '预检不读取行数据。支持时实现必须引用 `stage.definition` 本身。仅带非空诊断的 `unsupported` 允许混合模式尝试本地实现。未注册、查询异常、空诊断或定义引用不符会使预检拒绝':
+    'Preflight reads no rows. A supported implementation must reference `stage.definition` itself. Only `unsupported` with nonempty diagnostics allows hybrid mode to try local execution. Missing registration, query errors, empty diagnostics or a definition mismatch reject preflight.',
   '根据阶段参数、子算子、输入形态与来源要求返回支持判定结果':
     'Returns a support decision based on stage parameters, child operators, input shape, and provenance requirements',
   '能力预检阶段使用的输入描述（仅携带源句柄或字段模型，不含实际行数据）':
@@ -663,10 +665,10 @@ const translations: Partial<Record<string, string>> = {
   变换完成后保留的全部字段列表: 'Complete list of fields retained after the transform completes',
   '丢弃原有字段模型，按 `fields` 完整重建输出字段集合':
     'Discards the previous field model and rebuilds the output field set from `fields`',
-  '预检完成后的阶段执行计划，可重复绑定至符合同一模型的实际输入':
-    'Stage execution plan produced by preflight; can be repeatedly bound to concrete inputs matching the same model',
-  将固定计划绑定到实际输入并创建单次执行句柄:
-    'Binds the fixed plan to a concrete input and creates a single-use execution handle',
+  '预检完成后可重复绑定的阶段计划。每次绑定都要满足输入种类、源句柄、模型和来源要求':
+    'Reusable plan after preflight. Each binding must satisfy the input kind, source identity, model and provenance requirements.',
+  '绑定成功后返回单次执行句柄。取消、输入种类或原生源句柄不符、模型或来源不匹配、结果行值非法时同步抛错':
+    'Returns a single-use handle. Cancellation, a different input kind or native source handle, incompatible model or provenance, or invalid result values throw synchronously.',
   '表示全部阶段预检通过、可绑定执行': 'Indicates all stages passed preflight and are ready to bind and execute',
   预检失败的可定位诊断列表: 'List of locatable diagnostics explaining preflight failure',
   表示存在无法承接的阶段: 'Indicates at least one stage cannot be handled',
@@ -677,7 +679,8 @@ const translations: Partial<Record<string, string>> = {
   负责能力预检与阶段计算的外部提供者: 'External provider responsible for capability preflight and stage execution',
   单次变换执行请求的覆盖选项: 'Override options for a single transform execution request',
   本次请求的根执行策略覆写: 'Root execution policy override for this request',
-  是否要求保留本次输入的真实行来源: 'Whether to require preserving actual row provenance on this input',
+  '要求保留已有行来源，不会给未标记的行编号。`executeDataTransforms` 自动识别输入结果的已有标记':
+    'Requests preservation of existing row provenance without numbering untagged rows. `executeDataTransforms` detects existing tags on input results.',
   用于中止本次预检与计算的取消信号: 'Cancellation signal used to abort this preflight and execution',
   语义解析阶段使用的注册表集合: 'Collection of registries used during semantic resolution',
   回归方法语义定义注册表: 'Regression method semantic definition registry',
@@ -685,7 +688,7 @@ const translations: Partial<Record<string, string>> = {
   统计归约语义定义注册表: 'Statistics reducer semantic definition registry',
   内置与自定义数据变换定义的注册表: 'Registry of built-in and custom data transform definitions',
   一次数据变换执行的输出结果: 'Output result of a data transform execution',
-  开启血缘记录时附带的执行事件历史: 'Execution event history attached when lineage recording is enabled',
+  输入保留的历史事件及本次执行保留的新增事件: 'Retained input history and new events retained during this execution.',
   输出数据对应的字段模型与类型信息: 'Field model and type metadata for the output data',
   '规范化后的数据行，可携带运行时来源标记': 'Normalized data rows, which may carry runtime provenance tags',
   '变换定义声明的固定调度元信息，供上层宿主自动编排顺序':
@@ -704,7 +707,7 @@ const translations: Partial<Record<string, string>> = {
     'Clearly distinguishes supported/unsupported outcomes from runtime exceptions during capability queries',
   通过预检的阶段计算入口: 'Stage computation entry that passed preflight',
   表示该阶段可由对应实现承接: 'Indicates this stage can be handled by the returned implementation',
-  无法支持该阶段的可定位诊断原因: 'Locatable diagnostic reasons why this stage cannot be supported',
+  '不支持的原因，必须提供至少一条可定位的诊断': 'At least one diagnostic identifying why the stage is unsupported.',
   表示该阶段无法由当前入口承接: 'Indicates this stage cannot be handled by the current entry',
   '当前数据处理阶段的逻辑字段列表，描述字段名、类型与分类顺序，不包含具体行数据':
     'Logical field list for the current processing stage, describing field names, types, and category ordering without row values',
@@ -902,8 +905,8 @@ const translations: Partial<Record<string, string>> = {
     'Coefficient of determination `rSquared` (`null` when all `y` values are constant) and `meanSquaredError`',
   '观测点少于 2 个、模型预测抛错、返回非有限值或指标溢出':
     'Fewer than 2 observations, model prediction throws or returns a non-finite value, or metric computation overflows',
-  '统一异步变换执行入口：先完成能力预检，确认通过后再绑定并执行一次':
-    'Unified async transform execution entry: completes capability preflight first, then binds and executes once',
+  '预检通过后绑定并执行一次。预检不支持时合并诊断消息，仅取首条的阶段下标。需要每条诊断的错误码与路径时，请直接调用 `executor.prepare`':
+    'Binds and executes once after successful preflight. An unsupported result joins diagnostic messages and uses only the first stage index, if present. Call `executor.prepare` directly for individual codes and paths.',
   本次实际源输入或上游计算结果: 'Actual source input or upstream computation result for this request',
   语义解析完成的变换计划: 'Semantically resolved transform plan',
   承担能力预检与阶段计算的执行器: 'Executor responsible for capability preflight and stage computation',
@@ -1066,11 +1069,11 @@ const translations: Partial<Record<string, string>> = {
     'Builds a synchronous regression implementation registry and verifies a 1-to-1 match with registered semantic definitions',
   '构建行选择器同步计算实现注册表，校验每个实现与已注册语义定义一一对应':
     'Builds a synchronous row selector implementation registry and verifies a 1-to-1 match with registered semantic definitions',
-  '将规范结果或原生数据源绑定解析为变换阶段输入，统一校验模型约束、值域并清除上游行来源标记':
-    'Resolves a canonical result or native source binding into a transform stage input, validating model constraints and value domains while stripping upstream row source markers',
+  '接入 `result` 时校验模型和已定类型的行值，移除上游行来源标记。接入 `source` 时仅检查模型声明，物化或外部阶段返回结果后才校验行值':
+    'For `result`, checks the model and typed row values and strips upstream row tags. For `source`, checks only the model declaration until materialization or an external stage returns rows.',
   '规范结果（`result`）或原生数据源（`source`）输入绑定': 'Canonical `result` or native `source` input binding',
-  '可选声明数据模型；`source` 绑定必须提供完整模型，两者均禁止声明字段 `format`':
-    'Optional declared data model; required as a complete model for `source` bindings, and field `format` is disallowed for both',
+  '`source` 必须声明完整字段集合，`result` 可省略。按名称匹配字段，允许重排和补足未定类型。两者均禁止声明 `format`':
+    'Declare the full field set for `source`. It is optional for `result`. Fields match by name and may be reordered or given previously unspecified types. Neither binding accepts `format`.',
   '可直接传给 `describeDataTransformInput` / `executeDataTransforms` 的阶段输入':
     'Stage input ready to pass to `describeDataTransformInput` or `executeDataTransforms`',
   '模型含源 `format`、`source` 缺少显式模型，或 `result` 与模型/值域不符时抛出':

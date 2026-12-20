@@ -178,7 +178,7 @@ export declare const readSourceIndices: (row: DataRecord) => Array<number> | und
 
 **记录配置**
 
-#### <ApiSourceLink label={"DataLineageOptions"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={169}>DataLineageOptions</ApiSourceLink>
+#### <ApiSourceLink label={"DataLineageOptions"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={170}>DataLineageOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -685,7 +685,9 @@ export type DataLineageSampleEvent = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataLineageSink"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={166}>DataLineageSink</ApiSourceLink>
+#### <ApiSourceLink label={"DataLineageSink"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={167}>DataLineageSink</ApiSourceLink>
+
+同步抛错会中断执行。记录器直接抛出已有的 `RetikzDataError`，将其他异常包装为 `RetikzDataError` 并保留原异常为 `cause`
 
 <DocTabs defaultValue="members">
 
@@ -696,7 +698,7 @@ export type DataLineageSampleEvent = {
 | 类别   | 名称    | 类型 / 签名        | 说明                                   |
 | ------ | ------- | ------------------ | -------------------------------------- |
 | 参数   | `event` | `DataLineageEvent` | 本次产生的数据血缘事件                 |
-| 返回值 | —       | `void`             | 返回值会被忽略，不影响数据变换执行结果 |
+| 返回值 | —       | `void`             | 记录器忽略返回值，不等待返回的 Promise |
 
 </ApiTable>
 
@@ -712,7 +714,7 @@ export type DataLineageSink = (event: DataLineageEvent) => void;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataLineageRun"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={267}>DataLineageRun</ApiSourceLink>
+#### <ApiSourceLink label={"DataLineageRun"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={268}>DataLineageRun</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

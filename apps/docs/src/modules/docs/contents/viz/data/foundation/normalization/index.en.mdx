@@ -93,7 +93,7 @@ A logical field's final measurement type and value parser follow four precedence
 
 ### Sampling bounds for type inference
 
-To avoid full-table scans on large datasets, <ApiSourceLink label="inferFieldType" path="packages/viz/data/src/model/field.ts" startLine={111}>inferFieldType</ApiSourceLink> caps sampling at **1,000 scanned rows** and **100 non-null samples** (skipping `null` and `undefined`):
+To avoid full-table scans on large datasets, <ApiSourceLink label="inferFieldType" path="packages/viz/data/src/model/field.ts" startLine={111}>inferFieldType</ApiSourceLink> caps sampling at **1,000 scanned rows** and **100 classifiable samples**. Nulls, `undefined`, non-finite numbers and plain objects count toward the scan limit but not the sample limit. For example, 100 plain objects followed by the number `7` still yield a continuous field.
 
 - `Date` instances and strict ISO date / timezone-aware datetime strings classify as `temporal`; `bigint` and finite numbers classify as `continuous`; booleans and other strings classify as `categorical`.
 - Whenever more than one measurement type is observed—or no valid sample is found—inference falls back conservatively to `categorical`. Declare `type` explicitly in `model` for sparse columns.

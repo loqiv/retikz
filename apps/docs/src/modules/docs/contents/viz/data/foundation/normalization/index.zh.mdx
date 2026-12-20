@@ -93,7 +93,7 @@ const normalizedRow = {
 
 ### 自动推断的抽样边界
 
-抽样函数 <ApiSourceLink label="inferFieldType" path="packages/viz/data/src/model/field.ts" startLine={111}>inferFieldType</ApiSourceLink> 为了避免在大数据集上全表扫描，设置了双上限：最多扫描前 **1000 行**、最多采集 **100 个非空样本**（跳过 `null` 与 `undefined`）。
+抽样函数 <ApiSourceLink label="inferFieldType" path="packages/viz/data/src/model/field.ts" startLine={111}>inferFieldType</ApiSourceLink> 为了避免在大数据集上全表扫描，设置了双上限：最多扫描前 **1000 行**、最多采集 **100 个能判定类型的样本**。`null`、`undefined`、非有限数和普通对象占用扫描行数，但不计入样本数。例如，前 100 行是普通对象，第 101 行是数值 `7`，仍可推断为连续字段。
 
 - `Date` 实例或严格 ISO 日期/带时区日期时间串判为 `temporal`；`bigint` 与有限数字判为 `continuous`；布尔值与普通字符串判为 `categorical`。
 - 一旦观察到超过一种类型，或者样本全为空，一律保守回退为 `categorical`——因此在高稀疏或前千行全空的数据集上，应在 `model` 中显式声明 `type`。

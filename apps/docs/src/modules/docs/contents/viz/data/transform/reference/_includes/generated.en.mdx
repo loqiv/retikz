@@ -1810,7 +1810,7 @@ export declare const resolveDataRegressionImplementationRegistry: (
 
 ## Field models and stage resolution
 
-#### <ApiSourceLink label={"FieldModel"} path={"packages/viz/data/src/model/contract.ts"} startLine={50}>FieldModel</ApiSourceLink>
+#### <ApiSourceLink label={"FieldModel"} path={"packages/viz/data/src/model/contract.ts"} startLine={52}>FieldModel</ApiSourceLink>
 
 ```ts
 export type FieldModel = Array<DataTransformField<IRDataFieldDefinition>>;
@@ -1868,7 +1868,7 @@ export type DataTransformInputDescriptor<TSource> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformOutputDescriptor"} path={"packages/viz/data/src/model/contract.ts"} startLine={61}>DataTransformOutputDescriptor</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformOutputDescriptor"} path={"packages/viz/data/src/model/contract.ts"} startLine={63}>DataTransformOutputDescriptor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2441,11 +2441,11 @@ Clearly distinguishes supported/unsupported outcomes from runtime exceptions dur
 
 <ApiTable>
 
-| Member                     | Type                             | Default | Description                                                     |
-| -------------------------- | -------------------------------- | ------- | --------------------------------------------------------------- |
-| `TSource` (Type parameter) | `—`                              | —       | Native source-handle type shared by bindings and the executor   |
-| `readonly diagnostics`     | `Array<DataTransformDiagnostic>` | —       | Locatable diagnostic reasons why this stage cannot be supported |
-| `readonly kind`            | `'unsupported'`                  | —       | Indicates this stage cannot be handled by the current entry     |
+| Member                     | Type                             | Default | Description                                                       |
+| -------------------------- | -------------------------------- | ------- | ----------------------------------------------------------------- |
+| `TSource` (Type parameter) | `—`                              | —       | Native source-handle type shared by bindings and the executor     |
+| `readonly diagnostics`     | `Array<DataTransformDiagnostic>` | —       | At least one diagnostic identifying why the stage is unsupported. |
+| `readonly kind`            | `'unsupported'`                  | —       | Indicates this stage cannot be handled by the current entry       |
 
 </ApiTable>
 
@@ -2502,7 +2502,7 @@ export type DataTransformStageImplementation<TSource> = Readonly<{
 
 #### <ApiSourceLink label={"DataTransformImplementationProvider"} path={"packages/viz/data/src/execution/contract.ts"} startLine={137}>DataTransformImplementationProvider</ApiSourceLink>
 
-Decides whether a transform stage can be handled using only field models and source handles, without transferring or computing rows during preflight
+Preflight reads no rows. A supported implementation must reference `stage.definition` itself. Only `unsupported` with nonempty diagnostics allows hybrid mode to try local execution. Missing registration, query errors, empty diagnostics or a definition mismatch reject preflight.
 
 <DocTabs defaultValue="members">
 
@@ -2580,12 +2580,12 @@ export type DataTransformProviderRegistration<TSource> = Readonly<{
 
 <ApiTable>
 
-| Member                    | Type                            | Default | Description                                                                                                                   |
-| ------------------------- | ------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `readonly dataExecution?` | `IRDataExecution`               | —       | Root execution policy override for this request                                                                               |
-| `readonly lineage?`       | `boolean \| DataLineageOptions` | `false` | Uses default lineage options when `true`, custom options when an object, and disables event recording when `false` or omitted |
-| `readonly provenance?`    | `boolean`                       | —       | Whether to require preserving actual row provenance on this input                                                             |
-| `readonly signal?`        | `AbortSignal`                   | —       | Cancellation signal used to abort this preflight and execution                                                                |
+| Member                    | Type                            | Default | Description                                                                                                                                                                |
+| ------------------------- | ------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly dataExecution?` | `IRDataExecution`               | —       | Root execution policy override for this request                                                                                                                            |
+| `readonly lineage?`       | `boolean \| DataLineageOptions` | `false` | Pass `true` for defaults or an object to customize recording. Omitting this option or passing `false` disables new recording but can leave existing history in the result. |
+| `readonly provenance?`    | `boolean`                       | —       | Requests preservation of existing row provenance without numbering untagged rows. `executeDataTransforms` detects existing tags on input results.                          |
+| `readonly signal?`        | `AbortSignal`                   | —       | Cancellation signal used to abort this preflight and execution                                                                                                             |
 
 </ApiTable>
 
@@ -2614,16 +2614,16 @@ export type DataTransformRequestOptions = Readonly<{
 
 <ApiTable>
 
-| Member                                    | Type                                                                                                                                                                                          | Default | Description                                                                                                                                         |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TSource` (Type parameter)                | `—`                                                                                                                                                                                           | —       | Native source-handle type shared by bindings and the executor                                                                                       |
-| `readonly dataExecution?`                 | `IRDataExecution`                                                                                                                                                                             | —       | Lowest-precedence default execution policy                                                                                                          |
-| `readonly dataReducerImplementations?`    | `ReadonlyArray<AnyDataReducerImplementation>`                                                                                                                                                 | —       | Additional local statistics reducer implementations                                                                                                 |
-| `readonly dataRegressionImplementations?` | `ReadonlyArray<AnyDataRegressionImplementation>`                                                                                                                                              | —       | Additional local regression implementations                                                                                                         |
-| `readonly dataSelectorImplementations?`   | `ReadonlyArray<AnyDataSelectorImplementation>`                                                                                                                                                | —       | Additional local row selector implementations                                                                                                       |
-| `readonly dataTransformImplementations?`  | `ReadonlyArray<AnyDataTransformImplementation>`                                                                                                                                               | —       | Additional local transform implementations                                                                                                          |
-| `readonly externalProviders?`             | `ReadonlyArray<DataTransformProviderRegistration<TSource>>`                                                                                                                                   | —       | External execution providers referenced by unique name                                                                                              |
-| `readonly materializeSource?`             | `(source: TSource, model: FieldModel, context: Readonly<{`<br />`requirements: DataTransformExecutionRequirements;`<br />`signal?: AbortSignal;`<br />`}>) => Awaitable<DataTransformResult>` | —       | Callback that materializes a native source handle into a normalized data result, called only during local execution after all preflight checks pass |
+| Member                                    | Type                                                                                                                                                                                          | Default | Description                                                                                                                                                                               |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TSource` (Type parameter)                | `—`                                                                                                                                                                                           | —       | Native source-handle type shared by bindings and the executor                                                                                                                             |
+| `readonly dataExecution?`                 | `IRDataExecution`                                                                                                                                                                             | —       | Lowest-precedence default execution policy                                                                                                                                                |
+| `readonly dataReducerImplementations?`    | `ReadonlyArray<AnyDataReducerImplementation>`                                                                                                                                                 | —       | Additional local statistics reducer implementations                                                                                                                                       |
+| `readonly dataRegressionImplementations?` | `ReadonlyArray<AnyDataRegressionImplementation>`                                                                                                                                              | —       | Additional local regression implementations                                                                                                                                               |
+| `readonly dataSelectorImplementations?`   | `ReadonlyArray<AnyDataSelectorImplementation>`                                                                                                                                                | —       | Additional local row selector implementations                                                                                                                                             |
+| `readonly dataTransformImplementations?`  | `ReadonlyArray<AnyDataTransformImplementation>`                                                                                                                                               | —       | Additional local transform implementations                                                                                                                                                |
+| `readonly externalProviders?`             | `ReadonlyArray<DataTransformProviderRegistration<TSource>>`                                                                                                                                   | —       | External execution providers referenced by unique name                                                                                                                                    |
+| `readonly materializeSource?`             | `(source: TSource, model: FieldModel, context: Readonly<{`<br />`requirements: DataTransformExecutionRequirements;`<br />`signal?: AbortSignal;`<br />`}>) => Awaitable<DataTransformResult>` | —       | Required when the first stage reads a native source locally or a native source has no stages. Without it preflight returns `NO_MATERIALIZER`. Materialization runs only during execution. |
 
 </ApiTable>
 
@@ -2662,11 +2662,11 @@ export type DataTransformExecutionOptions<TSource> = Readonly<{
 
 <ApiTable>
 
-| Member                     | Type                                                                  | Default | Description                                                                        |
-| -------------------------- | --------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------- |
-| `TSource` (Type parameter) | `—`                                                                   | —       | Native source-handle type shared by bindings and the executor                      |
-| `readonly bind`            | `(input: InputDataTransformStage<TSource>) => DataTransformExecution` | —       | Binds the fixed plan to a concrete input and creates a single-use execution handle |
-| `readonly kind`            | `'ready'`                                                             | —       | Indicates all stages passed preflight and are ready to bind and execute            |
+| Member                     | Type                                                                  | Default | Description                                                                                                                                                                |
+| -------------------------- | --------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TSource` (Type parameter) | `—`                                                                   | —       | Native source-handle type shared by bindings and the executor                                                                                                              |
+| `readonly bind`            | `(input: InputDataTransformStage<TSource>) => DataTransformExecution` | —       | Returns a single-use handle. Cancellation, a different input kind or native source handle, incompatible model or provenance, or invalid result values throw synchronously. |
+| `readonly kind`            | `'ready'`                                                             | —       | Indicates all stages passed preflight and are ready to bind and execute                                                                                                    |
 
 </ApiTable>
 
@@ -2712,9 +2712,9 @@ export type DataTransformPreparation<TSource> =
 
 <ApiTable>
 
-| Member             | Type                                 | Default | Description                                                                                       |
-| ------------------ | ------------------------------------ | ------- | ------------------------------------------------------------------------------------------------- |
-| `readonly execute` | `() => Promise<DataTransformResult>` | —       | Triggers actual computation; consumed on the first call, and subsequent calls throw synchronously |
+| Member             | Type                                 | Default | Description                                                                                                                                                   |
+| ------------------ | ------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly execute` | `() => Promise<DataTransformResult>` | —       | The first call consumes the handle. An already aborted signal or a repeated call throws synchronously. Computation failures after startup reject the promise. |
 
 </ApiTable>
 
@@ -2773,11 +2773,11 @@ export type DataTransformExecutor<TSource> = Readonly<{
 
 <ApiTable>
 
-| Member              | Type                | Default | Description                                                        |
-| ------------------- | ------------------- | ------- | ------------------------------------------------------------------ |
-| `readonly lineage?` | `DataLineageRun`    | —       | Execution event history attached when lineage recording is enabled |
-| `readonly model`    | `FieldModel`        | —       | Field model and type metadata for the output data                  |
-| `readonly rows`     | `Array<DataRecord>` | —       | Normalized data rows, which may carry runtime provenance tags      |
+| Member              | Type                | Default | Description                                                           |
+| ------------------- | ------------------- | ------- | --------------------------------------------------------------------- |
+| `readonly lineage?` | `DataLineageRun`    | —       | Retained input history and new events retained during this execution. |
+| `readonly model`    | `FieldModel`        | —       | Field model and type metadata for the output data                     |
+| `readonly rows`     | `Array<DataRecord>` | —       | Normalized data rows, which may carry runtime provenance tags         |
 
 </ApiTable>
 
@@ -2956,13 +2956,13 @@ export declare const executeDataTransforms: <TSource>(
 
 <ApiTable variant="parameters">
 
-| Category        | Name      | Type / signature                                                      | Description                                                                                                                                    |
-| --------------- | --------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Type parameters | `TSource` | —                                                                     | Native source-handle type shared by bindings and the executor                                                                                  |
-| Parameters      | `binding` | `Exclude<DataInputBinding<TSource>, {`<br />`kind: 'rows';`<br />`}>` | Canonical `result` or native `source` input binding                                                                                            |
-|                 | `model?`  | `IRDataModel`                                                         | Optional declared data model; required as a complete model for `source` bindings, and field `format` is disallowed for both                    |
-| Returns         | —         | `InputDataTransformStage<TSource>`                                    | Stage input ready to pass to `describeDataTransformInput` or `executeDataTransforms`                                                           |
-| Throws          | —         | —                                                                     | The model declares source `format`, a `source` binding lacks an explicit model, or a `result` binding does not match its model or value domain |
+| Category        | Name      | Type / signature                                                      | Description                                                                                                                                                                              |
+| --------------- | --------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type parameters | `TSource` | —                                                                     | Native source-handle type shared by bindings and the executor                                                                                                                            |
+| Parameters      | `binding` | `Exclude<DataInputBinding<TSource>, {`<br />`kind: 'rows';`<br />`}>` | Canonical `result` or native `source` input binding                                                                                                                                      |
+|                 | `model?`  | `IRDataModel`                                                         | Declare the full field set for `source`. It is optional for `result`. Fields match by name and may be reordered or given previously unspecified types. Neither binding accepts `format`. |
+| Returns         | —         | `InputDataTransformStage<TSource>`                                    | Stage input ready to pass to `describeDataTransformInput` or `executeDataTransforms`                                                                                                     |
+| Throws          | —         | —                                                                     | The model declares source `format`, a `source` binding lacks an explicit model, or a `result` binding does not match its model or value domain                                           |
 
 </ApiTable>
 

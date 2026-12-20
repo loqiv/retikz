@@ -95,7 +95,7 @@ console.log(details, lineage?.events);
 
 ## 消费事件
 
-默认通过返回值中的 `lineage.events` 读取事件；传入 `sink` 可在执行过程中流式消费（此时默认不再缓存 `events`，需同时保留时设 `retainEvents: true`）：
+未传 `sink` 时，事件始终保留在 `lineage.events` 中。传入 `sink` 后默认仅流式投递，设 `retainEvents: true` 可同时保留事件。记录器忽略回调返回值，不等待 Promise。同步抛错会中断执行。记录器直接抛出已有的 `RetikzDataError`，将其他异常包装为 `RetikzDataError`，原异常可从 `cause` 读取。
 
 <ComponentPreview
   mode="showcase"

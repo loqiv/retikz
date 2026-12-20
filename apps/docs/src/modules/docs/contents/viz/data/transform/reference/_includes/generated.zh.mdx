@@ -1865,7 +1865,7 @@ export declare const resolveDataRegressionImplementationRegistry: (
 
 ## 字段模型与阶段解析
 
-#### <ApiSourceLink label={"FieldModel"} path={"packages/viz/data/src/model/contract.ts"} startLine={50}>FieldModel</ApiSourceLink>
+#### <ApiSourceLink label={"FieldModel"} path={"packages/viz/data/src/model/contract.ts"} startLine={52}>FieldModel</ApiSourceLink>
 
 ```ts
 export type FieldModel = Array<DataTransformField<IRDataFieldDefinition>>;
@@ -1923,7 +1923,7 @@ export type DataTransformInputDescriptor<TSource> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformOutputDescriptor"} path={"packages/viz/data/src/model/contract.ts"} startLine={61}>DataTransformOutputDescriptor</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformOutputDescriptor"} path={"packages/viz/data/src/model/contract.ts"} startLine={63}>DataTransformOutputDescriptor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2506,7 +2506,7 @@ export type DataTransformExecutionRequirements = Readonly<{
 | 成员                   | 类型                             | 默认值 | 说明                                             |
 | ---------------------- | -------------------------------- | ------ | ------------------------------------------------ |
 | `TSource` (泛型)       | `—`                              | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源 |
-| `readonly diagnostics` | `Array<DataTransformDiagnostic>` | —      | 无法支持该阶段的可定位诊断原因                   |
+| `readonly diagnostics` | `Array<DataTransformDiagnostic>` | —      | 不支持的原因，必须提供至少一条可定位的诊断       |
 | `readonly kind`        | `'unsupported'`                  | —      | 表示该阶段无法由当前入口承接                     |
 
 </ApiTable>
@@ -2564,7 +2564,7 @@ export type DataTransformStageImplementation<TSource> = Readonly<{
 
 #### <ApiSourceLink label={"DataTransformImplementationProvider"} path={"packages/viz/data/src/execution/contract.ts"} startLine={137}>DataTransformImplementationProvider</ApiSourceLink>
 
-仅根据字段模型和源句柄判断能否承接某变换阶段，不在预检期间搬运或计算行数据
+预检不读取行数据。支持时实现必须引用 `stage.definition` 本身。仅带非空诊断的 `unsupported` 允许混合模式尝试本地实现。未注册、查询异常、空诊断或定义引用不符会使预检拒绝
 
 <DocTabs defaultValue="members">
 
@@ -2642,12 +2642,12 @@ export type DataTransformProviderRegistration<TSource> = Readonly<{
 
 <ApiTable>
 
-| 成员                      | 类型                            | 默认值  | 说明                                                                                |
-| ------------------------- | ------------------------------- | ------- | ----------------------------------------------------------------------------------- |
-| `readonly dataExecution?` | `IRDataExecution`               | —       | 本次请求的根执行策略覆写                                                            |
-| `readonly lineage?`       | `boolean \| DataLineageOptions` | `false` | 为 `true` 时使用默认血缘配置，传对象时自定义配置；为 `false` 或省略时不记录执行事件 |
-| `readonly provenance?`    | `boolean`                       | —       | 是否要求保留本次输入的真实行来源                                                    |
-| `readonly signal?`        | `AbortSignal`                   | —       | 用于中止本次预检与计算的取消信号                                                    |
+| 成员                      | 类型                            | 默认值  | 说明                                                                                                  |
+| ------------------------- | ------------------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| `readonly dataExecution?` | `IRDataExecution`               | —       | 本次请求的根执行策略覆写                                                                              |
+| `readonly lineage?`       | `boolean \| DataLineageOptions` | `false` | 传 `true` 使用默认配置，传对象自定义记录。省略或传 `false` 时不主动记录新事件，已有历史仍可随结果返回 |
+| `readonly provenance?`    | `boolean`                       | —       | 要求保留已有行来源，不会给未标记的行编号。`executeDataTransforms` 自动识别输入结果的已有标记          |
+| `readonly signal?`        | `AbortSignal`                   | —       | 用于中止本次预检与计算的取消信号                                                                      |
 
 </ApiTable>
 
@@ -2676,16 +2676,16 @@ export type DataTransformRequestOptions = Readonly<{
 
 <ApiTable>
 
-| 成员                                      | 类型                                                                                                                                                                                          | 默认值 | 说明                                                                       |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------- |
-| `TSource` (泛型)                          | `—`                                                                                                                                                                                           | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源                           |
-| `readonly dataExecution?`                 | `IRDataExecution`                                                                                                                                                                             | —      | 最低优先级的默认执行策略                                                   |
-| `readonly dataReducerImplementations?`    | `ReadonlyArray<AnyDataReducerImplementation>`                                                                                                                                                 | —      | 额外注册的本地统计归约实现                                                 |
-| `readonly dataRegressionImplementations?` | `ReadonlyArray<AnyDataRegressionImplementation>`                                                                                                                                              | —      | 额外注册的本地回归拟合实现                                                 |
-| `readonly dataSelectorImplementations?`   | `ReadonlyArray<AnyDataSelectorImplementation>`                                                                                                                                                | —      | 额外注册的本地行选择实现                                                   |
-| `readonly dataTransformImplementations?`  | `ReadonlyArray<AnyDataTransformImplementation>`                                                                                                                                               | —      | 额外注册的本地变换计算实现                                                 |
-| `readonly externalProviders?`             | `ReadonlyArray<DataTransformProviderRegistration<TSource>>`                                                                                                                                   | —      | 按唯一名称引用的外部执行提供者列表                                         |
-| `readonly materializeSource?`             | `(source: TSource, model: FieldModel, context: Readonly<{`<br />`requirements: DataTransformExecutionRequirements;`<br />`signal?: AbortSignal;`<br />`}>) => Awaitable<DataTransformResult>` | —      | 将原生源句柄物化为规范数据结果的回调，仅在全部预检通过后的本地执行阶段调用 |
+| 成员                                      | 类型                                                                                                                                                                                          | 默认值 | 说明                                                                                                               |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------ |
+| `TSource` (泛型)                          | `—`                                                                                                                                                                                           | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源                                                                   |
+| `readonly dataExecution?`                 | `IRDataExecution`                                                                                                                                                                             | —      | 最低优先级的默认执行策略                                                                                           |
+| `readonly dataReducerImplementations?`    | `ReadonlyArray<AnyDataReducerImplementation>`                                                                                                                                                 | —      | 额外注册的本地统计归约实现                                                                                         |
+| `readonly dataRegressionImplementations?` | `ReadonlyArray<AnyDataRegressionImplementation>`                                                                                                                                              | —      | 额外注册的本地回归拟合实现                                                                                         |
+| `readonly dataSelectorImplementations?`   | `ReadonlyArray<AnyDataSelectorImplementation>`                                                                                                                                                | —      | 额外注册的本地行选择实现                                                                                           |
+| `readonly dataTransformImplementations?`  | `ReadonlyArray<AnyDataTransformImplementation>`                                                                                                                                               | —      | 额外注册的本地变换计算实现                                                                                         |
+| `readonly externalProviders?`             | `ReadonlyArray<DataTransformProviderRegistration<TSource>>`                                                                                                                                   | —      | 按唯一名称引用的外部执行提供者列表                                                                                 |
+| `readonly materializeSource?`             | `(source: TSource, model: FieldModel, context: Readonly<{`<br />`requirements: DataTransformExecutionRequirements;`<br />`signal?: AbortSignal;`<br />`}>) => Awaitable<DataTransformResult>` | —      | 原生源由首个本地阶段直接读取或变换链为空时，必须提供此回调。缺少时预检返回 `NO_MATERIALIZER`，通过后仅在执行时物化 |
 
 </ApiTable>
 
@@ -2724,11 +2724,11 @@ export type DataTransformExecutionOptions<TSource> = Readonly<{
 
 <ApiTable>
 
-| 成员             | 类型                                                                  | 默认值 | 说明                                             |
-| ---------------- | --------------------------------------------------------------------- | ------ | ------------------------------------------------ |
-| `TSource` (泛型) | `—`                                                                   | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源 |
-| `readonly bind`  | `(input: InputDataTransformStage<TSource>) => DataTransformExecution` | —      | 将固定计划绑定到实际输入并创建单次执行句柄       |
-| `readonly kind`  | `'ready'`                                                             | —      | 表示全部阶段预检通过、可绑定执行                 |
+| 成员             | 类型                                                                  | 默认值 | 说明                                                                                                 |
+| ---------------- | --------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------- |
+| `TSource` (泛型) | `—`                                                                   | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源                                                     |
+| `readonly bind`  | `(input: InputDataTransformStage<TSource>) => DataTransformExecution` | —      | 绑定成功后返回单次执行句柄。取消、输入种类或原生源句柄不符、模型或来源不匹配、结果行值非法时同步抛错 |
+| `readonly kind`  | `'ready'`                                                             | —      | 表示全部阶段预检通过、可绑定执行                                                                     |
 
 </ApiTable>
 
@@ -2774,9 +2774,9 @@ export type DataTransformPreparation<TSource> =
 
 <ApiTable>
 
-| 成员               | 类型                                 | 默认值 | 说明                                                           |
-| ------------------ | ------------------------------------ | ------ | -------------------------------------------------------------- |
-| `readonly execute` | `() => Promise<DataTransformResult>` | —      | 触发实际计算；单次执行句柄在首次调用即消耗，重复调用将同步抛错 |
+| 成员               | 类型                                 | 默认值 | 说明                                                                                            |
+| ------------------ | ------------------------------------ | ------ | ----------------------------------------------------------------------------------------------- |
+| `readonly execute` | `() => Promise<DataTransformResult>` | —      | 首次调用即消耗执行权。若此时已取消，或重复调用，同步抛错。启动后的计算失败通过 Promise 拒绝报告 |
 
 </ApiTable>
 
@@ -2835,11 +2835,11 @@ export type DataTransformExecutor<TSource> = Readonly<{
 
 <ApiTable>
 
-| 成员                | 类型                | 默认值 | 说明                                   |
-| ------------------- | ------------------- | ------ | -------------------------------------- |
-| `readonly lineage?` | `DataLineageRun`    | —      | 开启血缘记录时附带的执行事件历史       |
-| `readonly model`    | `FieldModel`        | —      | 输出数据对应的字段模型与类型信息       |
-| `readonly rows`     | `Array<DataRecord>` | —      | 规范化后的数据行，可携带运行时来源标记 |
+| 成员                | 类型                | 默认值 | 说明                                       |
+| ------------------- | ------------------- | ------ | ------------------------------------------ |
+| `readonly lineage?` | `DataLineageRun`    | —      | 输入保留的历史事件及本次执行保留的新增事件 |
+| `readonly model`    | `FieldModel`        | —      | 输出数据对应的字段模型与类型信息           |
+| `readonly rows`     | `Array<DataRecord>` | —      | 规范化后的数据行，可携带运行时来源标记     |
 
 </ApiTable>
 
@@ -3018,13 +3018,13 @@ export declare const executeDataTransforms: <TSource>(
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                                                           | 说明                                                                         |
-| ------ | --------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| 泛型   | `TSource` | —                                                                     | 原生数据源句柄类型，关联数据绑定与执行器支持的源                             |
-| 参数   | `binding` | `Exclude<DataInputBinding<TSource>, {`<br />`kind: 'rows';`<br />`}>` | 规范结果（`result`）或原生数据源（`source`）输入绑定                         |
-|        | `model?`  | `IRDataModel`                                                         | 可选声明数据模型；`source` 绑定必须提供完整模型，两者均禁止声明字段 `format` |
-| 返回值 | —         | `InputDataTransformStage<TSource>`                                    | 可直接传给 `describeDataTransformInput` / `executeDataTransforms` 的阶段输入 |
-| 错误   | —         | —                                                                     | 模型含源 `format`、`source` 缺少显式模型，或 `result` 与模型/值域不符时抛出  |
+| 类别   | 名称      | 类型 / 签名                                                           | 说明                                                                                                            |
+| ------ | --------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| 泛型   | `TSource` | —                                                                     | 原生数据源句柄类型，关联数据绑定与执行器支持的源                                                                |
+| 参数   | `binding` | `Exclude<DataInputBinding<TSource>, {`<br />`kind: 'rows';`<br />`}>` | 规范结果（`result`）或原生数据源（`source`）输入绑定                                                            |
+|        | `model?`  | `IRDataModel`                                                         | `source` 必须声明完整字段集合，`result` 可省略。按名称匹配字段，允许重排和补足未定类型。两者均禁止声明 `format` |
+| 返回值 | —         | `InputDataTransformStage<TSource>`                                    | 可直接传给 `describeDataTransformInput` / `executeDataTransforms` 的阶段输入                                    |
+| 错误   | —         | —                                                                     | 模型含源 `format`、`source` 缺少显式模型，或 `result` 与模型/值域不符时抛出                                     |
 
 </ApiTable>
 

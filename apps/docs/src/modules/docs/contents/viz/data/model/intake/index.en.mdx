@@ -50,7 +50,7 @@ For other stored encodings—such as slash dates, comma-grouped numbers, or perc
 | `numberString` | `continuous` | Numeric string allowing whitespace and commas |
 | `percent`      | `continuous` | Percentage string (`'50%'` becomes `0.5`)     |
 
-A format implies its measurement type; any explicit `type` must agree. When a format parser is present, default coercion is not retried on failure—invalid results go straight to validation. When calling `@retikz/data` directly, collect parsers with `resolveFieldFormats()` and pass them to `resolveDataRows()`.
+A format implies its measurement type; any explicit `type` must agree. When a format parser is present, default coercion is not retried on failure—invalid results go straight to validation. When calling `@retikz/data` directly, collect parsers with `resolveFieldFormats()` and pass them to `resolveDataRows()`. With no model, it returns a shallow copy of the base type map and an empty parser map.
 
 Switch between canonical, mixed, and report datasets below:
 
