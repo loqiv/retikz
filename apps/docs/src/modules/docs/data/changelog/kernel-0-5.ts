@@ -2,7 +2,7 @@ import type { Release } from '../types';
 
 export const kernelV05: Release = {
   minor: 'v0.5',
-  stableDate: null,
+  stableDate: '2026-12-20',
   packages: [
     {
       pkg: '@retikz/foundation',
@@ -45,6 +45,23 @@ export const kernelV05: Release = {
         },
       ],
       subVersions: [
+        {
+          version: '0.5.0',
+          date: '2026-12-20',
+          summary: {
+            zh: '正式版发布：新增 Awaitable、收口公开导出与错误构造约束',
+            en: 'Stable release: add Awaitable, tighten public exports, and fix error/color edge cases',
+          },
+          items: [
+            {
+              label: { zh: '新增 Awaitable 工具类型并收口公开出口', en: 'Add Awaitable and tighten public exports' },
+              content: {
+                zh: '导出通用 `Awaitable<T>` 工具类型，并清理冗余或零消费内部导出与命名对齐；修复浮点色彩转换边界与 `RetikzError` 泛型构造约束。',
+                en: 'Exports the `Awaitable<T>` utility type, trims unused exports and aligns naming, and fixes floating-point color conversion edge cases and `RetikzError` generic constructor constraints.',
+              },
+            },
+          ],
+        },
         {
           version: 'rc.1',
           date: '2026-12-16',
@@ -237,6 +254,26 @@ export const kernelV05: Release = {
         },
       ],
       subVersions: [
+        {
+          version: '0.5.0',
+          date: '2026-12-20',
+          summary: {
+            zh: '正式版发布：修复圆弧、投影与退化几何边界并收敛公开出口',
+            en: 'Stable release: fix arc, projection, and degenerate geometry edge cases and tighten exports',
+          },
+          items: [
+            {
+              label: {
+                zh: '修复退化几何求解、圆弧采样与大尺度相似矩阵边界',
+                en: 'Fix degenerate geometry, arc sampling, and large-scale similarity checks',
+              },
+              content: {
+                zh: '修复零跨度圆弧/椭圆弧采样切线、圆弧极值投影、曲线采样迭代终止性与大尺度相似矩阵判断，并收敛公开 API 与同步 JSDoc 文档。',
+                en: 'Fixes zero-span arc and elliptical-arc tangents, arc extremum projection, curve sampling iteration termination, and large-scale similarity matrix checks while trimming public exports and syncing JSDoc.',
+              },
+            },
+          ],
+        },
         {
           version: 'rc.1',
           date: '2026-12-16',
@@ -600,6 +637,36 @@ export const kernelV05: Release = {
         },
       ],
       subVersions: [
+        {
+          version: '0.5.0',
+          date: '2026-12-20',
+          summary: {
+            zh: '正式版发布：Composite 三阶段协议、Node/Path 分阶段编译与公开契约收口',
+            en: 'Stable release: 3-stage Composite protocol, Node/Path layout/emit split, and contract cleanup',
+          },
+          items: [
+            {
+              label: {
+                zh: 'BREAKING：Composite 三阶段与 Node/Path layout/emit 拆分',
+                en: 'BREAKING: 3-stage Composite and Node/Path layout/emit split',
+              },
+              content: {
+                zh: '将 `CompositeDefinition` 拆分为 `prepare` / `layout` / `compose` 三阶段并支持纯布局计算与跨轮事实缓存；将 Node 本体与 `PathDefinition` 拆分为几何 `layout` 与图元 `emit` 阶段。',
+                en: 'Splits `CompositeDefinition` into `prepare`, `layout`, and `compose` with layout fact reuse, and splits Node body and `PathDefinition` into geometry `layout` and primitive `emit` stages.',
+              },
+            },
+            {
+              label: {
+                zh: '公开 API 收口、Schema 契约收窄与多项路径/文本/资源缺陷修复',
+                en: 'Public API tightening, strict schemas, and path/text/resource bugfixes',
+              },
+              content: {
+                zh: '收敛公开导出、收窄静态类型与错误/试算/样式合并契约，并修复无参 `circle` 预设、路径采样位置域、边界投影缓存、路径标签诊断路径、资源校验与文本解析边界问题；补全随包分层 Skill。',
+                en: 'Trims public exports, tightens static types and error/probe/style-merge contracts, fixes parameterless `circle` presets, path sampling domains, boundary caches, label diagnostics, resource validation, and text parsing edge cases, and completes the bundled Skill.',
+              },
+            },
+          ],
+        },
         {
           version: 'rc.1',
           date: '2026-12-16',
@@ -1298,7 +1365,7 @@ export const kernelV05: Release = {
       },
       highlights: [
         {
-          label: { zh: '待发布：复用选中的子项布局', en: 'Unreleased: reuse selected child layouts' },
+          label: { zh: '复用选中的子项布局', en: 'Reuse selected child layouts' },
           content: {
             zh: '用 getOrCreateChild 声明直接子项，按需 tryMeasureChild 或 tryLayoutChild，选中后仅在输出阶段调用 placeChild。空视觉边界返回 undefined。纯尺寸查询不提交资源、名称或图元。',
             en: 'Declare direct children with getOrCreateChild. Use tryMeasureChild or tryLayoutChild on demand, then call placeChild only for selected results during output. Empty visual bounds are undefined. Size queries publish no resources, names or primitives.',
@@ -1313,6 +1380,36 @@ export const kernelV05: Release = {
         },
       ],
       subVersions: [
+        {
+          version: '0.5.0',
+          date: '2026-12-20',
+          summary: {
+            zh: '正式版发布：三阶段复合调度、局部布局复用与增量协调稳定性修复',
+            en: 'Stable release: 3-stage composite scheduling, layout reuse, and incremental stability fixes',
+          },
+          items: [
+            {
+              label: {
+                zh: '三阶段复合调度、跨轮事实缓存与线性复杂度优化',
+                en: '3-stage composite scheduling, layout reuse, and linear-time optimizations',
+              },
+              content: {
+                zh: '实现复合组件 `prepare` / `layout` / `compose` 三阶段调度、未变换局部布局复用、Scope 编译路径复用与重名诊断历史线性化优化。',
+                en: 'Implements 3-stage `prepare`/`layout`/`compose` composite scheduling, unchanged local layout reuse, Scope compilation path reuse, and linear-time duplicate-name diagnostics and recovery.',
+              },
+            },
+            {
+              label: {
+                zh: '修复 Weave 引用依赖、名称隔离与纯绘制回放捕获',
+                en: 'Fix Weave reference dependencies, name isolation, and paint-only replay',
+              },
+              content: {
+                zh: '修复增量提交中的节点引用依赖保留、Scope 子项剥离、命名隔离、试算依赖追踪与纯绘制回放捕获，并收敛公开导出。',
+                en: 'Fixes retained node-reference dependencies during incremental commits, Scope children stripping, namespace isolation, probe dependency tracking, and paint-only replay capture while trimming public exports.',
+              },
+            },
+          ],
+        },
         {
           version: 'rc.1',
           date: '2026-12-16',
@@ -1471,6 +1568,26 @@ export const kernelV05: Release = {
         },
       ],
       subVersions: [
+        {
+          version: '0.5.0',
+          date: '2026-12-20',
+          summary: {
+            zh: '正式版发布：收敛多子路径公开导出并复用 Foundation Awaitable',
+            en: 'Stable release: tighten subpath exports and adopt Foundation Awaitable',
+          },
+          items: [
+            {
+              label: {
+                zh: '收敛子路径公开 API 并清理内部冗余导出',
+                en: 'Tighten subpath public APIs and clean up internal exports',
+              },
+              content: {
+                zh: '收敛 `./svg`、`./canvas`、`./canvas-node` 与 `./runtime` 子路径公开导出，清理死代码并统一复用 `@retikz/foundation` 的 `Awaitable` 类型。',
+                en: 'Tightens public exports across `./svg`, `./canvas`, `./canvas-node`, and `./runtime`, removes dead code, and adopts `Awaitable` from `@retikz/foundation`.',
+              },
+            },
+          ],
+        },
         {
           version: 'rc.1',
           date: '2026-12-16',
@@ -1716,6 +1833,26 @@ export const kernelV05: Release = {
       ],
       subVersions: [
         {
+          version: '0.5.0',
+          date: '2026-12-20',
+          summary: {
+            zh: '正式版发布：收敛公开出口并修复更新期诊断、绑定与自定义路径边界',
+            en: 'Stable release: tighten exports and fix update diagnostics, bindings, and custom paths',
+          },
+          items: [
+            {
+              label: {
+                zh: '修复自定义路径输入、itemKey、显式绑定重绑与更新异常恢复',
+                en: 'Fix custom path input, itemKey, explicit binding rebinding, and error recovery',
+              },
+              content: {
+                zh: '收敛公开导出；修复无步骤自定义路径输入、`itemKey` 契约、根覆盖下显式 Composite 绑定重绑、更新异常恢复与批次值比较，并在 `<Layout>` 首帧预览期间静默临时告警与去重更新期诊断。',
+                en: 'Tightens public exports; fixes step-less custom path input, `itemKey` contracts, explicit Composite rebinding under root overrides, update error recovery, and batch value comparison; silences transient first-frame `<Layout>` preview warnings and deduplicates update diagnostics.',
+              },
+            },
+          ],
+        },
+        {
           version: 'rc.1',
           date: '2026-12-16',
           summary: {
@@ -1937,6 +2074,26 @@ export const kernelV05: Release = {
       ],
       subVersions: [
         {
+          version: '0.5.0',
+          date: '2026-12-20',
+          summary: {
+            zh: '正式版发布：支持无步骤自定义路径并修复层栈隔离与重入保护',
+            en: 'Stable release: support step-less custom paths and fix layer-stack isolation',
+          },
+          items: [
+            {
+              label: {
+                zh: '无步骤自定义路径归一化、层栈隔离修复与公开 API 收口',
+                en: 'Step-less custom path normalization, layer-stack fixes, and export cleanup',
+              },
+              content: {
+                zh: '支持无 `steps` 自定义路径归一化并收紧内置描边路径输入校验；修复层栈释放隔离、重入订阅通知、异常保护与目标清理重入，并收敛公开导出。',
+                en: 'Supports normalizing custom paths without `steps` while validating built-in stroke paths; fixes layer-stack disposal isolation, re-entrant subscription notifications, exception guards, and target cleanup re-entrancy, and trims public exports.',
+              },
+            },
+          ],
+        },
+        {
           version: 'rc.1',
           date: '2026-12-16',
           summary: {
@@ -2136,6 +2293,26 @@ export const kernelV05: Release = {
         },
       ],
       subVersions: [
+        {
+          version: '0.5.0',
+          date: '2026-12-20',
+          summary: {
+            zh: '正式版发布：加固 MathJax 初始化错误封装与 SVG 视觉属性校验',
+            en: 'Stable release: harden MathJax init error wrapping and SVG attribute validation',
+          },
+          items: [
+            {
+              label: {
+                zh: '修复初始化异常封装及 SVG 解析、溢出与视觉属性边界',
+                en: 'Fix init error wrapping and SVG parsing/overflow/visual attribute checks',
+              },
+              content: {
+                zh: '修复 MathJax 初始化错误封装及 SVG 解析、数值溢出与视觉属性校验边界，并同步随包技能与文档说明。',
+                en: 'Fixes MathJax initialization error wrapping as well as SVG parsing, numeric overflow, and visual attribute validation edge cases, and updates bundled Skill documentation.',
+              },
+            },
+          ],
+        },
         {
           version: 'rc.1',
           date: '2026-12-16',

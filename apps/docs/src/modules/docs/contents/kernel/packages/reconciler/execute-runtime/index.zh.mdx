@@ -182,7 +182,7 @@ type CompileContextHost = {
 };
 ```
 
-在 `createCompileRuntime` 创建根运行环境时，Reconciler 用 <ApiSourceLink label="createCachedTextMeasurer" path="packages/kernel/reconciler/src/execute/runtime/text-cache.ts" startLine={15}>`createCachedTextMeasurer`</ApiSourceLink> 为 `host.measureText` 包一层**单次编译内共享、跨编译重置**的缓存。缓存键由字号、字体族、字重、字形样式和文本内容拼接而成，不含节点坐标或名称；写入缓存前还会对宿主返回的度量对象做浅拷贝与合法性守护。
+在 `createCompileRuntime` 创建根运行环境时，Reconciler 用 <ApiSourceLink label="createCachedTextMeasurer" path="packages/kernel/reconciler/src/execute/runtime/text-cache.ts" startLine={21}>`createCachedTextMeasurer`</ApiSourceLink> 为 `host.measureText` 包一层**单次编译内共享、跨编译重置**的缓存。缓存键由字号、字体族、字重、字形样式和文本内容拼接而成，不含节点坐标或名称；写入缓存前还会对宿主返回的度量对象做浅拷贝与合法性守护。
 
 | 接下来的测量请求                                         | 是否再次调用宿主 `measureText`     |
 | -------------------------------------------------------- | ---------------------------------- |
@@ -272,7 +272,7 @@ type ExecutionCompileState = {
 
 ### namespaceStack：作用域遮蔽与阶段保护
 
-名称栈 <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={79}>`NamespaceStack`</ApiSourceLink> 同时维护两套栈与一个阶段标志，下图展示其核心状态、对外方法以及每层名称帧与绑定条目的结构：
+名称栈 <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={142}>`NamespaceStack`</ApiSourceLink> 同时维护两套栈与一个阶段标志，下图展示其核心状态、对外方法以及每层名称帧与绑定条目的结构：
 
 <ComponentPreview files="namespace-stack" mode="simple" type="code" />
 
@@ -288,7 +288,7 @@ type ExecutionCompileState = {
 
 ### scopeTransformComposer：变换链对象复用
 
-变换组合器 <ApiSourceLink label="ScopeTransformComposer" path="packages/kernel/reconciler/src/execute/runtime/state/transform.ts" startLine={9}>`ScopeTransformComposer`</ApiSourceLink> 负责把节点在局部坐标系下的几何投影到全局坐标，但不持有随遍历移动的“当前坐标系”——调用方显式传入当前变换链数组，回溯父层或访问兄弟时天然不会串染：
+变换组合器 <ApiSourceLink label="ScopeTransformComposer" path="packages/kernel/reconciler/src/execute/runtime/state/transform.ts" startLine={5}>`ScopeTransformComposer`</ApiSourceLink> 负责把节点在局部坐标系下的几何投影到全局坐标，但不持有随遍历移动的“当前坐标系”——调用方显式传入当前变换链数组，回溯父层或访问兄弟时天然不会串染：
 
 <ComponentPreview files="transform-composer" mode="simple" type="code" />
 

@@ -91,7 +91,10 @@ export const nodeSchemas = {
   },
   NodeLabelSidePositionSchema: {
     description: '将标签附着在盒状节点一条边上的指定位置',
-    descriptions: { fraction: '水平边从左向右递增，垂直边从上向下递增；缺省为 0.5' },
+    descriptions: {
+      side: '标签附着所在的节点边',
+      fraction: '水平边从左向右递增，垂直边从上向下递增；缺省为 0.5',
+    },
   },
   NodeLabelPinSchema: {
     description: '外侧节点标签的引线样式',
@@ -103,6 +106,8 @@ export const nodeSchemas = {
       dashOffset: '虚线起点偏移，允许正数、零或负数',
       lineCap: '描边端帽形状',
       lineJoin: '描边拐角连接形状',
+      shadow: '引线投影预设或投影配置',
+      blendMode: '引线与下方内容的混合模式',
     },
   },
   CoordinateSchema: {

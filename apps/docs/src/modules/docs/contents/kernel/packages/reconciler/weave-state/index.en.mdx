@@ -124,7 +124,7 @@ const next = session.update({
 | Drawing ID   | `kind: 'id'`<br />`scopeId: string`<br />`id: string`       | Starts at `scopeId` and walks up `parent` through enclosing `localNamespace` scopes and root `ids` tables                       |
 | Scope itself | `kind: 'scope'`<br />`scopeId: string`                      | Targets the Scope entry identified by `scopeId`; root cannot be updated or removed, though its ID is valid as `insert.parentId` |
 
-When applying each patch, <ApiSourceLink label="WeaveEditor.applyPatch" path="packages/kernel/reconciler/src/weave/state/editor.ts" startLine={51}>`WeaveEditor.applyPatch`</ApiSourceLink> enforces index bounds, matching element kinds, and binding constraints. For basic-element `update` patches, when reuse is enabled (not forced full and no diagnostics from the previous run) and the new `origin.own` is structurally equal to the previous one, it takes a fast path that swaps the input reference without scheduling downstream recomputation.
+When applying each patch, <ApiSourceLink label="WeaveEditor.applyPatch" path="packages/kernel/reconciler/src/weave/state/editor.ts" startLine={55}>`WeaveEditor.applyPatch`</ApiSourceLink> enforces index bounds, matching element kinds, and binding constraints. For basic-element `update` patches, when reuse is enabled (not forced full and no diagnostics from the previous run) and the new `origin.own` is structurally equal to the previous one, it takes a fast path that swaps the input reference without scheduling downstream recomputation.
 
 ## Address Index & Initial Affected Set
 

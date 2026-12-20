@@ -4,7 +4,7 @@ Core IR stores declarative animation data only: property names, keyframes, timin
 
 ## Presets and orchestration
 
-#### <ApiSourceLink label={"AnimationPresetOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={5}>AnimationPresetOptions</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationPresetOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={7}>AnimationPresetOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -12,12 +12,12 @@ Core IR stores declarative animation data only: property names, keyframes, timin
 
 <ApiTable>
 
-| Member      | Type                          | Default | Description                                                                            |
-| ----------- | ----------------------------- | ------- | -------------------------------------------------------------------------------------- |
-| `delay?`    | `number`                      | —       | Delay before the first iteration, in milliseconds                                      |
-| `duration?` | `number`                      | —       | Duration of one iteration in milliseconds; each preset supplies its default            |
-| `easing?`   | `IRAnimationTrack['easing']`  | —       | Named easing, cubic-bezier tuple, or registered name; each preset supplies its default |
-| `trigger?`  | `IRAnimationTrack['trigger']` | —       | Playback trigger; defaults to load                                                     |
+| Member      | Type                          | Default  | Description                                                                                                               |
+| ----------- | ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `delay?`    | `number`                      | —        | Delay before first playback in milliseconds                                                                               |
+| `duration?` | `number`                      | —        | Duration of one playback cycle in milliseconds; uses each preset default when omitted                                     |
+| `easing?`   | `IRAnimationTrack['easing']`  | —        | Easing function supporting named presets, cubic-bezier tuples, or registered names; uses each preset default when omitted |
+| `trigger?`  | `IRAnimationTrack['trigger']` | `'load'` | Animation playback trigger                                                                                                |
 
 </ApiTable>
 
@@ -38,7 +38,7 @@ export type AnimationPresetOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CameraToOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={107}>CameraToOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CameraToOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={144}>CameraToOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -46,14 +46,14 @@ export type AnimationPresetOptions = {
 
 <ApiTable>
 
-| Member      | Type                                                                    | Default | Description                                                                            |
-| ----------- | ----------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------- |
-| `delay?`    | `number`                                                                | —       | Delay before the first iteration, in milliseconds                                      |
-| `duration?` | `number`                                                                | —       | Duration of one iteration in milliseconds; each preset supplies its default            |
-| `easing?`   | `IRAnimationTrack['easing']`                                            | —       | Named easing, cubic-bezier tuple, or registered name; each preset supplies its default |
-| `from`      | `[`<br />`number,`<br />`number,`<br />`number,`<br />`number`<br />`]` | —       | Required initial view box [x, y, w, h]                                                 |
-| `to`        | `[`<br />`number,`<br />`number,`<br />`number,`<br />`number`<br />`]` | —       | Required final view box [x, y, w, h]                                                   |
-| `trigger?`  | `IRAnimationTrack['trigger']`                                           | —       | Playback trigger; defaults to load                                                     |
+| Member      | Type                                                                    | Default  | Description                                                                                                               |
+| ----------- | ----------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `delay?`    | `number`                                                                | —        | Delay before first playback in milliseconds                                                                               |
+| `duration?` | `number`                                                                | —        | Duration of one playback cycle in milliseconds; uses each preset default when omitted                                     |
+| `easing?`   | `IRAnimationTrack['easing']`                                            | —        | Easing function supporting named presets, cubic-bezier tuples, or registered names; uses each preset default when omitted |
+| `from`      | `[`<br />`number,`<br />`number,`<br />`number,`<br />`number`<br />`]` | —        | Starting viewport region `[x, y, width, height]`                                                                          |
+| `to`        | `[`<br />`number,`<br />`number,`<br />`number,`<br />`number`<br />`]` | —        | Target viewport region `[x, y, width, height]`                                                                            |
+| `trigger?`  | `IRAnimationTrack['trigger']`                                           | `'load'` | Animation playback trigger                                                                                                |
 
 </ApiTable>
 
@@ -72,7 +72,7 @@ export type CameraToOptions = AnimationPresetOptions & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ColorShiftOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={85}>ColorShiftOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ColorShiftOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={116}>ColorShiftOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -80,15 +80,15 @@ export type CameraToOptions = AnimationPresetOptions & {
 
 <ApiTable>
 
-| Member      | Type                          | Default | Description                                                                            |
-| ----------- | ----------------------------- | ------- | -------------------------------------------------------------------------------------- |
-| `channel?`  | `'fill' \| 'stroke'`          | —       | Color channel; defaults to fill                                                        |
-| `delay?`    | `number`                      | —       | Delay before the first iteration, in milliseconds                                      |
-| `duration?` | `number`                      | —       | Duration of one iteration in milliseconds; each preset supplies its default            |
-| `easing?`   | `IRAnimationTrack['easing']`  | —       | Named easing, cubic-bezier tuple, or registered name; each preset supplies its default |
-| `from`      | `string`                      | —       | Required initial color                                                                 |
-| `to`        | `string`                      | —       | Required final color                                                                   |
-| `trigger?`  | `IRAnimationTrack['trigger']` | —       | Playback trigger; defaults to load                                                     |
+| Member      | Type                          | Default  | Description                                                                                                               |
+| ----------- | ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `channel?`  | `'fill' \| 'stroke'`          | `'fill'` | Target color channel                                                                                                      |
+| `delay?`    | `number`                      | —        | Delay before first playback in milliseconds                                                                               |
+| `duration?` | `number`                      | —        | Duration of one playback cycle in milliseconds; uses each preset default when omitted                                     |
+| `easing?`   | `IRAnimationTrack['easing']`  | —        | Easing function supporting named presets, cubic-bezier tuples, or registered names; uses each preset default when omitted |
+| `from`      | `string`                      | —        | Starting color value                                                                                                      |
+| `to`        | `string`                      | —        | Target color value                                                                                                        |
+| `trigger?`  | `IRAnimationTrack['trigger']` | `'load'` | Animation playback trigger                                                                                                |
 
 </ApiTable>
 
@@ -108,7 +108,7 @@ export type ColorShiftOptions = AnimationPresetOptions & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LoopOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={127}>LoopOptions</ApiSourceLink>
+#### <ApiSourceLink label={"LoopOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={167}>LoopOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -116,10 +116,10 @@ export type ColorShiftOptions = AnimationPresetOptions & {
 
 <ApiTable>
 
-| Member        | Type                             | Default | Description                                    |
-| ------------- | -------------------------------- | ------- | ---------------------------------------------- |
-| `direction?`  | `IRAnimationTrack['direction']`  | —       | Direction of each iteration, such as alternate |
-| `iterations?` | `IRAnimationTrack['iterations']` | —       | Iteration count; defaults to infinite          |
+| Member        | Type                             | Default      | Description                                                                             |
+| ------------- | -------------------------------- | ------------ | --------------------------------------------------------------------------------------- |
+| `direction?`  | `AnimationDirection`             | —            | Playback direction for each iteration (e.g., `'alternate'` for back-and-forth playback) |
+| `iterations?` | `IRAnimationTrack['iterations']` | `'infinite'` | Iteration count                                                                         |
 
 </ApiTable>
 
@@ -130,7 +130,7 @@ export type ColorShiftOptions = AnimationPresetOptions & {
 ```ts
 export type LoopOptions = {
   iterations?: IRAnimationTrack['iterations'];
-  direction?: IRAnimationTrack['direction'];
+  direction?: AnimationDirection;
 };
 ```
 
@@ -138,7 +138,7 @@ export type LoopOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleInOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={48}>ScaleInOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleInOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={62}>ScaleInOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -146,14 +146,14 @@ export type LoopOptions = {
 
 <ApiTable>
 
-| Member      | Type                          | Default | Description                                                                            |
-| ----------- | ----------------------------- | ------- | -------------------------------------------------------------------------------------- |
-| `delay?`    | `number`                      | —       | Delay before the first iteration, in milliseconds                                      |
-| `duration?` | `number`                      | —       | Duration of one iteration in milliseconds; each preset supplies its default            |
-| `easing?`   | `IRAnimationTrack['easing']`  | —       | Named easing, cubic-bezier tuple, or registered name; each preset supplies its default |
-| `from?`     | `number`                      | —       | Initial scale; the final value is always 1 (base); defaults to 0.8                     |
-| `origin?`   | `IRAnimationOrigin`           | —       | Scale origin; defaults to the geometry center                                          |
-| `trigger?`  | `IRAnimationTrack['trigger']` | —       | Playback trigger; defaults to load                                                     |
+| Member      | Type                          | Default  | Description                                                                                                               |
+| ----------- | ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `delay?`    | `number`                      | —        | Delay before first playback in milliseconds                                                                               |
+| `duration?` | `number`                      | —        | Duration of one playback cycle in milliseconds; uses each preset default when omitted                                     |
+| `easing?`   | `IRAnimationTrack['easing']`  | —        | Easing function supporting named presets, cubic-bezier tuples, or registered names; uses each preset default when omitted |
+| `from?`     | `number`                      | `0.8`    | Initial scale factor; final keyframe is fixed at `1`                                                                      |
+| `origin?`   | `IRAnimationOrigin`           | —        | Transform origin for scaling; defaults to the element geometric center when omitted                                       |
+| `trigger?`  | `IRAnimationTrack['trigger']` | `'load'` | Animation playback trigger                                                                                                |
 
 </ApiTable>
 
@@ -172,7 +172,7 @@ export type ScaleInOptions = AnimationPresetOptions & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SlideInOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={67}>SlideInOptions</ApiSourceLink>
+#### <ApiSourceLink label={"SlideInOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={88}>SlideInOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -180,14 +180,14 @@ export type ScaleInOptions = AnimationPresetOptions & {
 
 <ApiTable>
 
-| Member      | Type                          | Default | Description                                                                            |
-| ----------- | ----------------------------- | ------- | -------------------------------------------------------------------------------------- |
-| `axis?`     | `'x' \| 'y'`                  | —       | Slide axis; defaults to x                                                              |
-| `delay?`    | `number`                      | —       | Delay before the first iteration, in milliseconds                                      |
-| `duration?` | `number`                      | —       | Duration of one iteration in milliseconds; each preset supplies its default            |
-| `easing?`   | `IRAnimationTrack['easing']`  | —       | Named easing, cubic-bezier tuple, or registered name; each preset supplies its default |
-| `offset?`   | `number`                      | —       | Initial offset; the final value is always 0 (base); defaults to -20                    |
-| `trigger?`  | `IRAnimationTrack['trigger']` | —       | Playback trigger; defaults to load                                                     |
+| Member      | Type                          | Default  | Description                                                                                                               |
+| ----------- | ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `axis?`     | `'x' \| 'y'`                  | `'x'`    | Slide direction axis                                                                                                      |
+| `delay?`    | `number`                      | —        | Delay before first playback in milliseconds                                                                               |
+| `duration?` | `number`                      | —        | Duration of one playback cycle in milliseconds; uses each preset default when omitted                                     |
+| `easing?`   | `IRAnimationTrack['easing']`  | —        | Easing function supporting named presets, cubic-bezier tuples, or registered names; uses each preset default when omitted |
+| `offset?`   | `number`                      | `-20`    | Initial translation offset; final keyframe settles at `0`                                                                 |
+| `trigger?`  | `IRAnimationTrack['trigger']` | `'load'` | Animation playback trigger                                                                                                |
 
 </ApiTable>
 
@@ -206,7 +206,9 @@ export type SlideInOptions = AnimationPresetOptions & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"cameraTo"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={115}>cameraTo</ApiSourceLink>
+#### <ApiSourceLink label={"cameraTo"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={157}>cameraTo</ApiSourceLink>
+
+Intended for scene-root `animations`
 
 <DocTabs defaultValue="members">
 
@@ -214,10 +216,10 @@ export type SlideInOptions = AnimationPresetOptions & {
 
 <ApiTable variant="parameters">
 
-| Category   | Name   | Type / signature   | Description |
-| ---------- | ------ | ------------------ | ----------- |
-| Parameters | `opts` | `CameraToOptions`  | —           |
-| Returns    | —      | `IRAnimationTrack` | —           |
+| Category   | Name      | Type / signature   | Description                                                                                                            |
+| ---------- | --------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Parameters | `options` | `CameraToOptions`  | Start/target viewport regions and optional animation settings; defaults to `800ms` duration and `'ease-in-out'` easing |
+| Returns    | —         | `IRAnimationTrack` | An `IRAnimationTrack` ready to attach to scene-root `animations`                                                       |
 
 </ApiTable>
 
@@ -226,14 +228,16 @@ export type SlideInOptions = AnimationPresetOptions & {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const cameraTo: (opts: CameraToOptions) => IRAnimationTrack;
+export declare const cameraTo: (options: CameraToOptions) => IRAnimationTrack;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"colorShift"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={95}>colorShift</ApiSourceLink>
+#### <ApiSourceLink label={"colorShift"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={134}>colorShift</ApiSourceLink>
+
+Renderers interpolate colors in OKLCH color space
 
 <DocTabs defaultValue="members">
 
@@ -241,10 +245,10 @@ export declare const cameraTo: (opts: CameraToOptions) => IRAnimationTrack;
 
 <ApiTable variant="parameters">
 
-| Category   | Name   | Type / signature    | Description |
-| ---------- | ------ | ------------------- | ----------- |
-| Parameters | `opts` | `ColorShiftOptions` | —           |
-| Returns    | —      | `IRAnimationTrack`  | —           |
+| Category   | Name      | Type / signature    | Description                                                                                                             |
+| ---------- | --------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Parameters | `options` | `ColorShiftOptions` | Start/target colors and optional animation settings; defaults to `'fill'`, `400ms` duration, and `'ease-in-out'` easing |
+| Returns    | —         | `IRAnimationTrack`  | An `IRAnimationTrack` ready to attach to `animations`                                                                   |
 
 </ApiTable>
 
@@ -253,14 +257,16 @@ export declare const cameraTo: (opts: CameraToOptions) => IRAnimationTrack;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const colorShift: (opts: ColorShiftOptions) => IRAnimationTrack;
+export declare const colorShift: (options: ColorShiftOptions) => IRAnimationTrack;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"drawOn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={38}>drawOn</ApiSourceLink>
+#### <ApiSourceLink label={"drawOn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={52}>drawOn</ApiSourceLink>
+
+Effective only on stroked graphic elements
 
 <DocTabs defaultValue="members">
 
@@ -268,10 +274,10 @@ export declare const colorShift: (opts: ColorShiftOptions) => IRAnimationTrack;
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature         | Description |
-| ---------- | ------- | ------------------------ | ----------- |
-| Parameters | `opts?` | `AnimationPresetOptions` | —           |
-| Returns    | —       | `IRAnimationTrack`       | —           |
+| Category   | Name       | Type / signature         | Description                                                                          |
+| ---------- | ---------- | ------------------------ | ------------------------------------------------------------------------------------ |
+| Parameters | `options?` | `AnimationPresetOptions` | Optional animation settings; defaults to `600ms` duration and `'ease-in-out'` easing |
+| Returns    | —          | `IRAnimationTrack`       | An `IRAnimationTrack` ready to attach to `animations`                                |
 
 </ApiTable>
 
@@ -280,14 +286,14 @@ export declare const colorShift: (opts: ColorShiftOptions) => IRAnimationTrack;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const drawOn: (opts?: AnimationPresetOptions) => IRAnimationTrack;
+export declare const drawOn: (options?: AnimationPresetOptions) => IRAnimationTrack;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"fadeIn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={28}>fadeIn</ApiSourceLink>
+#### <ApiSourceLink label={"fadeIn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={37}>fadeIn</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -295,10 +301,10 @@ export declare const drawOn: (opts?: AnimationPresetOptions) => IRAnimationTrack
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature         | Description |
-| ---------- | ------- | ------------------------ | ----------- |
-| Parameters | `opts?` | `AnimationPresetOptions` | —           |
-| Returns    | —       | `IRAnimationTrack`       | —           |
+| Category   | Name       | Type / signature         | Description                                                                       |
+| ---------- | ---------- | ------------------------ | --------------------------------------------------------------------------------- |
+| Parameters | `options?` | `AnimationPresetOptions` | Optional animation settings; defaults to `400ms` duration and `'ease-out'` easing |
+| Returns    | —          | `IRAnimationTrack`       | An `IRAnimationTrack` ready to attach to `animations`                             |
 
 </ApiTable>
 
@@ -307,14 +313,14 @@ export declare const drawOn: (opts?: AnimationPresetOptions) => IRAnimationTrack
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const fadeIn: (opts?: AnimationPresetOptions) => IRAnimationTrack;
+export declare const fadeIn: (options?: AnimationPresetOptions) => IRAnimationTrack;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"loop"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={135}>loop</ApiSourceLink>
+#### <ApiSourceLink label={"loop"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={183}>loop</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -322,11 +328,11 @@ export declare const fadeIn: (opts?: AnimationPresetOptions) => IRAnimationTrack
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature   | Description |
-| ---------- | ------- | ------------------ | ----------- |
-| Parameters | `track` | `IRAnimationTrack` | —           |
-|            | `opts?` | `LoopOptions`      | —           |
-| Returns    | —       | `IRAnimationTrack` | —           |
+| Category   | Name       | Type / signature   | Description                                                  |
+| ---------- | ---------- | ------------------ | ------------------------------------------------------------ |
+| Parameters | `track`    | `IRAnimationTrack` | Original animation track; left unmutated                     |
+|            | `options?` | `LoopOptions`      | Loop options; defaults to infinite repetition (`'infinite'`) |
+| Returns    | —          | `IRAnimationTrack` | A new `IRAnimationTrack` with loop properties applied        |
 
 </ApiTable>
 
@@ -335,14 +341,14 @@ export declare const fadeIn: (opts?: AnimationPresetOptions) => IRAnimationTrack
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const loop: (track: IRAnimationTrack, opts?: LoopOptions) => IRAnimationTrack;
+export declare const loop: (track: IRAnimationTrack, options?: LoopOptions) => IRAnimationTrack;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"scaleIn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={56}>scaleIn</ApiSourceLink>
+#### <ApiSourceLink label={"scaleIn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={77}>scaleIn</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -350,10 +356,10 @@ export declare const loop: (track: IRAnimationTrack, opts?: LoopOptions) => IRAn
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature   | Description |
-| ---------- | ------- | ------------------ | ----------- |
-| Parameters | `opts?` | `ScaleInOptions`   | —           |
-| Returns    | —       | `IRAnimationTrack` | —           |
+| Category   | Name       | Type / signature   | Description                                                                           |
+| ---------- | ---------- | ------------------ | ------------------------------------------------------------------------------------- |
+| Parameters | `options?` | `ScaleInOptions`   | Optional settings; defaults to `from: 0.8`, `400ms` duration, and `'ease-out'` easing |
+| Returns    | —          | `IRAnimationTrack` | An `IRAnimationTrack` ready to attach to `animations`                                 |
 
 </ApiTable>
 
@@ -362,14 +368,14 @@ export declare const loop: (track: IRAnimationTrack, opts?: LoopOptions) => IRAn
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const scaleIn: (opts?: ScaleInOptions) => IRAnimationTrack;
+export declare const scaleIn: (options?: ScaleInOptions) => IRAnimationTrack;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"slideIn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={75}>slideIn</ApiSourceLink>
+#### <ApiSourceLink label={"slideIn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={106}>slideIn</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -377,10 +383,10 @@ export declare const scaleIn: (opts?: ScaleInOptions) => IRAnimationTrack;
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature   | Description |
-| ---------- | ------- | ------------------ | ----------- |
-| Parameters | `opts?` | `SlideInOptions`   | —           |
-| Returns    | —       | `IRAnimationTrack` | —           |
+| Category   | Name       | Type / signature   | Description                                                                                        |
+| ---------- | ---------- | ------------------ | -------------------------------------------------------------------------------------------------- |
+| Parameters | `options?` | `SlideInOptions`   | Optional settings; defaults to `'x'` axis, `-20` offset, `400ms` duration, and `'ease-out'` easing |
+| Returns    | —          | `IRAnimationTrack` | An `IRAnimationTrack` ready to attach to `animations`                                              |
 
 </ApiTable>
 
@@ -389,16 +395,16 @@ export declare const scaleIn: (opts?: ScaleInOptions) => IRAnimationTrack;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const slideIn: (opts?: SlideInOptions) => IRAnimationTrack;
+export declare const slideIn: (options?: SlideInOptions) => IRAnimationTrack;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"stagger"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={145}>stagger</ApiSourceLink>
+#### <ApiSourceLink label={"stagger"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={203}>stagger</ApiSourceLink>
 
-Overrides existing track delays; this helper owns the staggered timing
+Sets track `i` delay to `startMs + i * stepMs`, overriding existing `delay` without mutating the input array or tracks
 
 <DocTabs defaultValue="members">
 
@@ -406,14 +412,22 @@ Overrides existing track delays; this helper owns the staggered timing
 
 <ApiTable variant="parameters">
 
-| Category   | Name       | Type / signature                  | Description |
-| ---------- | ---------- | --------------------------------- | ----------- |
-| Parameters | `tracks`   | `ReadonlyArray<IRAnimationTrack>` | —           |
-|            | `stepMs`   | `number`                          | —           |
-|            | `startMs?` | `number`                          | —           |
-| Returns    | —          | `Array<IRAnimationTrack>`         | —           |
+| Category   | Name       | Type / signature                  | Description                                                        |
+| ---------- | ---------- | --------------------------------- | ------------------------------------------------------------------ |
+| Parameters | `tracks`   | `ReadonlyArray<IRAnimationTrack>` | List of animation tracks to stagger                                |
+|            | `stepMs`   | `number`                          | Delay step between consecutive tracks in milliseconds              |
+|            | `startMs?` | `number`                          | Initial delay for the first track in milliseconds; defaults to `0` |
+| Returns    | —          | `Array<IRAnimationTrack>`         | New array of animation tracks with staggered delays applied        |
 
 </ApiTable>
+
+**Usage**
+
+```ts
+import { fadeIn, stagger } from '@retikz/core';
+
+const [first, second, third] = stagger([fadeIn(), fadeIn(), fadeIn()], 120);
+```
 
 </DocTab>
 
@@ -433,7 +447,7 @@ export declare const stagger: (
 
 ## Animation declarations
 
-#### <ApiSourceLink label={"IRAnimationTrack"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={194}>IRAnimationTrack</ApiSourceLink> / <ApiSourceLink label={"AnimationTrackSchema"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={166}>AnimationTrackSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRAnimationTrack"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={191}>IRAnimationTrack</ApiSourceLink> / <ApiSourceLink label={"AnimationTrackSchema"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={163}>AnimationTrackSchema</ApiSourceLink>
 
 **Common members**
 
@@ -447,7 +461,7 @@ export declare const stagger: (
 | `easing?`     | `"linear" \| "ease" \| "ease-in" \| "ease-out" \| "ease-in-out" \| [number, number, number, number]`                                     | —       | —           |
 | `fill?`       | `"none" \| "forwards" \| "backwards" \| "both"`                                                                                          | —       | —           |
 | `iterations?` | `number \| "infinite"`                                                                                                                   | —       | —           |
-| `origin?`     | `[number, number] \| "center" \| "top" \| "right" \| "bottom" \| "left" \| "top-right" \| "top-left" \| "bottom-right" \| "bottom-left"` | —       | —           |
+| `origin?`     | `"center" \| "top" \| "right" \| "bottom" \| "left" \| "top-right" \| "top-left" \| "bottom-right" \| "bottom-left" \| [number, number]` | —       | —           |
 | `trigger?`    | `"load" \| "visible" \| "manual" \| { onEvent: string; }`                                                                                | —       | —           |
 
 </ApiTable>
@@ -559,7 +573,7 @@ Property names use `AnimationProperty`; easing presets use `AnimationEasing`. Un
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRKeyframe"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={197}>IRKeyframe</ApiSourceLink>
+#### <ApiSourceLink label={"IRKeyframe"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={194}>IRKeyframe</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -587,7 +601,7 @@ export type IRKeyframe = ZodInfer<typeof KeyframeSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnimationDirection"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={50}>AnimationDirection</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationDirection"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={53}>AnimationDirection</ApiSourceLink>
 
 ```ts
 export const AnimationDirection = {
@@ -600,7 +614,7 @@ export const AnimationDirection = {
 export type AnimationDirection = ValueOf<typeof AnimationDirection>;
 ```
 
-#### <ApiSourceLink label={"AnimationFill"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={58}>AnimationFill</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationFill"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={64}>AnimationFill</ApiSourceLink>
 
 ```ts
 export const AnimationFill = {
@@ -613,7 +627,7 @@ export const AnimationFill = {
 export type AnimationFill = ValueOf<typeof AnimationFill>;
 ```
 
-#### <ApiSourceLink label={"AnimationTrigger"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={66}>AnimationTrigger</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationTrigger"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={75}>AnimationTrigger</ApiSourceLink>
 
 ```ts
 export const AnimationTrigger = { Load: 'load', Visible: 'visible', Manual: 'manual' } as const;
@@ -635,9 +649,9 @@ export const AnimationEasing = {
 export type AnimationEasing = ValueOf<typeof AnimationEasing>;
 ```
 
-#### <ApiSourceLink label={"AnimationProperty"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={22}>AnimationProperty</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationProperty"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={19}>AnimationProperty</ApiSourceLink>
 
-viewBox is valid only at the scene root for camera animation; element-level viewBox tracks are rejected. pathDraw is stroke-reveal progress from 0 to 1. scaleX/scaleY are nonuniform scale; scale is uniform. Transform origins are specified by track.origin and default to the geometry center. SVG maps channels to WAAPI/CSS; Canvas uses animation-frame interpolation.
+`viewBox` is valid only on scene-root animations (camera control); `pathDraw` is stroke reveal progress in `[0, 1]`; `scale` is uniform scaling while `scaleX`/`scaleY` scale a single axis; transform channels (`scale`, `scaleX`, `scaleY`, `rotate`) use track-level `origin`, defaulting to the element geometric center
 
 ```ts
 export const AnimationProperty = {

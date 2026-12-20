@@ -3,7 +3,7 @@ title: 执行 / 复合求值
 description: 深入 Reconciler 如何绑定复合定义、缓存子项测量、在局部求解试算并原子重放选中的布局结果
 ---
 
-[执行 / 遍历组装](/kernel/packages/reconciler/execute-traversal)在遇到复合组件声明时，把控制权转交给 <ApiSourceLink label="compileComposite" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={208}>`compileComposite`</ApiSourceLink>。复合组件的声明契约与布局提案语义由 [元素 / Composite](/kernel/packages/core/composite) 定义；Reconciler 侧聚焦于**执行保障**：怎样安全展开任意嵌套的组件定义、怎样让同一轮里的重复测量走缓存、怎样在隔离沙箱里试算候选布局而不污染正式工作区，以及如何在增量会话中跨轮维持 `memo` 与 `patches` 增量输出。
+[执行 / 遍历组装](/kernel/packages/reconciler/execute-traversal)在遇到复合组件声明时，把控制权转交给 <ApiSourceLink label="compileComposite" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={212}>`compileComposite`</ApiSourceLink>。复合组件的声明契约与布局提案语义由 [元素 / Composite](/kernel/packages/core/composite) 定义；Reconciler 侧聚焦于**执行保障**：怎样安全展开任意嵌套的组件定义、怎样让同一轮里的重复测量走缓存、怎样在隔离沙箱里试算候选布局而不污染正式工作区，以及如何在增量会话中跨轮维持 `memo` 与 `patches` 增量输出。
 
 ## 执行主链：从绑定到分派输出
 

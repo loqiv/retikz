@@ -468,6 +468,8 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'NodeStyleSchema',
         'NodeLayoutSchema',
         'NodeLabelSchema',
+        'NodeLabelSidePositionSchema',
+        'NodeLabelPinSchema',
         'CoordinateSchema',
         'BoundarySchema',
         'BoundaryLabelSchema',
