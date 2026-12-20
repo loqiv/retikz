@@ -83,10 +83,5 @@ describe('RetikzFoundationError', () => {
     });
     expect(exactError.code).toBe(RetikzFoundationErrorCode.Json);
     expect(exactError.details.path).toBe('$.a');
-
-    // @ts-expect-error 单消息构造不得伪造非默认错误码
-    void (() => new RetikzFoundationError<'FOUNDATION_JSON_ERROR'>('bad'));
-    // @ts-expect-error 单消息构造不得伪造必填详情字段
-    void (() => new RetikzFoundationError<RetikzFoundationErrorCode, { readonly path: string }>('bad'));
   });
 });

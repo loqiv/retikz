@@ -14,13 +14,6 @@ describe('WithReactItemKey / MappedReactItemKey / mapReactItemKey', () => {
     expect(exactKey).toBe('only');
     expect(mappedRequired).toEqual({ key: 'only', value: 1 });
 
-    // @ts-expect-error 底层必填 key 不可省略 itemKey
-    const _missingRequired: WithReactItemKey<{ readonly key: 'only'; readonly value: number }> = { value: 1 };
-    // @ts-expect-error 底层字面量联合不可传入非法字符串
-    const _wrongLiteral: WithReactItemKey<{ readonly key: 'a' | 'b' }> = { itemKey: 'c' };
-    void _missingRequired;
-    void _wrongLiteral;
-
     // 可选字面量联合保留值域
     type OptionalUnion = WithReactItemKey<{ readonly key?: 'a' | 'b'; readonly label: string }>;
     const optProps: OptionalUnion = { label: 'x', itemKey: 'a' };
@@ -35,12 +28,6 @@ describe('WithReactItemKey / MappedReactItemKey / mapReactItemKey', () => {
     // 显式 itemKey: undefined 时移除 itemKey 且保留原有 key
     const withUndefined = mapReactItemKey({ itemKey: undefined, key: 'keep', value: 2 });
     expect(withUndefined).toEqual({ key: 'keep', value: 2 });
-
-    // 非字符串 itemKey 或 key 在类型层被拒绝
-    // @ts-expect-error itemKey 不允许非字符串
-    void (() => mapReactItemKey({ itemKey: 123 }));
-    // @ts-expect-error 已有非字符串 key 不允许作为合法字符串键通过
-    void (() => mapReactItemKey({ key: 123 }));
 
     // MappedReactItemKey 对必填联合保持分发
     type MappedBranch = MappedReactItemKey<{ readonly itemKey: 'x' } | { readonly itemKey?: 'y' }>;

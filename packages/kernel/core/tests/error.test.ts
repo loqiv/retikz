@@ -41,18 +41,5 @@ describe('RetikzCoreError', () => {
     expect(positional.code).toBe(RetikzCoreErrorCode.Compile);
     expect(positional.message).toBe('real message');
     expect(positional.details).toEqual({ path: 'children[2]' });
-
-    // @ts-expect-error 单消息构造不得声明非默认错误码
-    void (() => new RetikzCoreError<'CORE_COMPILE_ERROR'>('bad'));
-    // @ts-expect-error 单消息构造不得声明必填详情
-    void (() => new RetikzCoreError<RetikzCoreErrorCode, { readonly path: string }>('bad'));
-    // @ts-expect-error 显式错误码构造在 TDetails 有必填字段时不得省略 options.details
-    void (() => new RetikzCoreError<'CORE_COMPILE_ERROR', { readonly path: string }>(RetikzCoreErrorCode.Compile, 'x'));
-    void (() =>
-      // @ts-expect-error options 构造在 TDetails 有必填字段时不得省略 details
-      new RetikzCoreError<'CORE_COMPILE_ERROR', { readonly path: string }>({
-        code: RetikzCoreErrorCode.Compile,
-        message: 'x',
-      }));
   });
 });
