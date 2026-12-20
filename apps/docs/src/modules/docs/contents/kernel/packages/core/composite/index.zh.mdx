@@ -7,7 +7,7 @@ description: 从定义绑定到子位置声明、按需布局、正式放置与�
 
 ## 数据结构与转换主链
 
-一个复合节点在 Core 中依次经历以下核心契约：作者或上层包产出的 <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={23}>`IRComposite`</ApiSourceLink>、绑定定义并通过 Schema 校验载荷后的 <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={60}>`CompositeResolution`</ApiSourceLink>，以及编译期按阶段返回的 <ApiSourceLink label="CompositeLayoutResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={258}>`CompositeLayoutResult`</ApiSourceLink>（布局答案）与 <ApiSourceLink label="CompositeOutput" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={384}>`CompositeOutput`</ApiSourceLink>（正式输出）：
+一个复合节点在 Core 中依次经历以下核心契约：作者或上层包产出的 <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={102}>`IRComposite`</ApiSourceLink>、绑定定义并通过 Schema 校验载荷后的 <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={60}>`CompositeResolution`</ApiSourceLink>，以及编译期按阶段返回的 <ApiSourceLink label="CompositeLayoutResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={258}>`CompositeLayoutResult`</ApiSourceLink>（布局答案）与 <ApiSourceLink label="CompositeOutput" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={384}>`CompositeOutput`</ApiSourceLink>（正式输出）：
 
 <DocColumns cols={3}>
 <DocColumn title="IRComposite" description="两级路由键加可序列化的领域 JSON 载荷">
@@ -64,12 +64,12 @@ CompositeOutput
 
 ## 声明解析：`bindComposite` 与 `resolveComposite`
 
-一个领域节点由 <ApiSourceLink label="CompositeNodeSchema" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={20}>`CompositeNodeSchema`</ApiSourceLink> 接收（对应 <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={23}>`IRComposite`</ApiSourceLink>，要求非空 `namespace` 与 `type`，其余字段全为 JSON 值）。与图形元素不同，Composite 在 Core 跳过样式继承，直接执行两步纯解析：
+一个领域节点由 <ApiSourceLink label="CompositeNodeSchema" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={99}>`CompositeNodeSchema`</ApiSourceLink> 接收（对应 <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={102}>`IRComposite`</ApiSourceLink>，要求非空 `namespace` 与 `type`，其余字段全为 JSON 值）。与图形元素不同，Composite 在 Core 跳过样式继承，直接执行两步纯解析：
 
 <ComponentPreview files="composite-resolve" mode="simple" type="code" />
 
-1. **两级键查表**（<ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={8}>`bindComposite`</ApiSourceLink>）：按 `namespace` 和 `type` 在注册表中查找组件定义；找不到时返回未注册状态，交给上层按正常编译或试算场景分别处理。
-2. **载荷校验**（<ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={29}>`resolveComposite`</ApiSourceLink>）：找到定义后，先经 `providerElementPayload` 剥离由编译器消费的外层 `paintOnly` / `pointerEvents`，再用组件自带的校验规则解析领域配置；若载荷不合法，按可恢复试算失败处理，避免一次坏候选打断父容器的整体布局试算。
+1. **两级键查表**（<ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={9}>`bindComposite`</ApiSourceLink>）：按 `namespace` 和 `type` 在注册表中查找组件定义；找不到时返回未注册状态，交给上层按正常编译或试算场景分别处理。
+2. **载荷校验**（<ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={33}>`resolveComposite`</ApiSourceLink>）：找到定义后，先经 `providerElementPayload` 剥离由编译器消费的外层 `paintOnly` / `pointerEvents`，再用组件自带的校验规则解析领域配置；若载荷不合法，按可恢复试算失败处理，避免一次坏候选打断父容器的整体布局试算。
 
 ## 声明、布局和输出
 

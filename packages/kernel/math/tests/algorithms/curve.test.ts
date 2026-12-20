@@ -324,6 +324,26 @@ describe('curve.slice', () => {
 });
 
 describe('curve.approximateLength 的等参数折线契约', () => {
+  it.each([
+    [0, 1],
+    [7.9, 7],
+  ])('计数 %s 在测长和距离反解中使用相同取整规则', (value, expected) => {
+    const segment: CurveSegment = { kind: 'quadraticBezier', from: [0, 0], control: [3, 9], to: [10, 0] };
+    expect(curve.approximateLength(segment, { sampleCount: value })).toBe(
+      curve.approximateLength(segment, { sampleCount: expected }),
+    );
+    expect(curve.parameterAtDistance(segment, 3, { bisectionSteps: value })).toBe(
+      curve.parameterAtDistance(segment, 3, { bisectionSteps: expected }),
+    );
+  });
+
+  it.each([NaN, Infinity, 2 ** 53])('不可安全递增的计数 %s 使用默认精度', count => {
+    const segment: CurveSegment = { kind: 'quadraticBezier', from: [0, 0], control: [3, 9], to: [10, 0] };
+    expect(curve.approximateLength(segment, { sampleCount: count })).toBe(curve.approximateLength(segment));
+    expect(curve.parameterAtDistance(segment, 3, { bisectionSteps: count })).toBe(
+      curve.parameterAtDistance(segment, 3),
+    );
+  });
   const segments: Array<CurveSegment> = [
     { kind: 'quadraticBezier', from: [-2, 1], control: [7, -5], to: [3, 9] },
     { kind: 'cubicBezier', from: [1, 2], control1: [-8, 3], control2: [6, -7], to: [12, 4] },
@@ -359,4 +379,39 @@ describe('curve.approximateLength 的等参数折线契约', () => {
       expect(segment).toEqual(original);
     });
   }
+
+  it('W09：零跨度圆弧与椭圆弧采样切线回退为 [1, 0]，非零跨度保持实际前进切线', () => {
+    const zeroCircle = curve.sampleAt(
+      { kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 0, endAngleDeg: 0 },
+      0.5,
+    );
+    expect(zeroCircle.point).toEqual([10, 0]);
+    expect(zeroCircle.tangent).toEqual([1, 0]);
+
+    const zeroEllipse = curve.sampleAt(
+      {
+        kind: 'ellipseArc',
+        center: [2, 3],
+        radiusX: 8,
+        radiusY: 4,
+        rotationDeg: 45,
+        startAngleDeg: 30,
+        endAngleDeg: 30,
+      },
+      0.5,
+    );
+    expect(zeroEllipse.tangent).toEqual([1, 0]);
+
+    const nonZeroCw = curve.sampleAt({ kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 0, endAngleDeg: 90 }, 0);
+    expect(nonZeroCw.tangent[0]).toBeCloseTo(0, 10);
+    expect(nonZeroCw.tangent[1]).toBeCloseTo(1, 10);
+
+    // 极大半径配极小非零扫角（弧长 ~8.73）必须保留真实前进切线 [0, 1]，不能误回退到 [1, 0]
+    const hugeTinyArc = curve.sampleAt(
+      { kind: 'arc', center: [0, 0], radius: 1e12, startAngleDeg: 0, endAngleDeg: 5e-10 },
+      0,
+    );
+    expect(hugeTinyArc.tangent[0]).toBeCloseTo(0, 10);
+    expect(hugeTinyArc.tangent[1]).toBeCloseTo(1, 10);
+  });
 });

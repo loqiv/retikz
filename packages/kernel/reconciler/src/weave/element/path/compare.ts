@@ -136,6 +136,7 @@ export const isPathResolutionEqual = (previous: PathResolution, current: PathRes
   previous === current ||
   (previous.definition === current.definition &&
     isCanonicalPathEqual(previous.canonicalPath, current.canonicalPath) &&
+    isJsonStructurallyEqual(previous.definitionPath, current.definitionPath) &&
     isStrokeBindingsEqual(previous.stroke, current.stroke));
 
 /** 保留等价解析结果；canonicalPath 与以其声明对象为键的绑定 Map 必须成组复用 */
@@ -145,7 +146,12 @@ export const retainPathResolution = (
 ): PathResolution => {
   if (previous == null || previous === current) return current;
   if (isPathResolutionEqual(previous, current))
-    return { ...current, canonicalPath: previous.canonicalPath, stroke: previous.stroke };
+    return {
+      ...current,
+      canonicalPath: previous.canonicalPath,
+      ...(previous.definitionPath === undefined ? {} : { definitionPath: previous.definitionPath }),
+      stroke: previous.stroke,
+    };
   return {
     ...current,
     canonicalPath: {

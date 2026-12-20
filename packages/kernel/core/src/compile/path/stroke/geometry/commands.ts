@@ -50,6 +50,8 @@ export class PathCommandEmitter {
   private lastEnd: IRPosition | null = null;
   /** 最近一次 move 的未舍入起点 */
   private subPathStart: IRPosition | null = null;
+  /** 显式 move 步骤要求下一绘制段强制开启新子路径，即使坐标与上一段终点重合 */
+  private forceMove = false;
 
   /** 创建使用指定数值精度的命令写入器 */
   constructor(round: (value: number) => number) {
@@ -72,8 +74,19 @@ export class PathCommandEmitter {
     return this.subPathStart;
   }
 
+  /** 标记显式 move 边界，阻止下一段与前段按容差静默拼接 */
+  requestNewSubPath(): void {
+    this.forceMove = true;
+  }
+
+  /** 是否存在尚未发出的显式新子路径请求 */
+  hasPendingSubPath(): boolean {
+    return this.forceMove;
+  }
+
   /** 追加 move 并同时更新当前端点和子路径起点 */
   emitMove(p: IRPosition, sourceAutoBoundary = false): void {
+    this.forceMove = false;
     this.noteEndpointSource(sourceAutoBoundary);
     const rp = this.roundPoint(p);
     this.commands.push({ kind: 'move', to: rp });
@@ -177,9 +190,9 @@ export class PathCommandEmitter {
     this.lastEnd = endPt;
   }
 
-  /** 给定点与当前端点不重合时追加 move，否则保留现有子路径 */
+  /** 给定点与当前端点不重合或存在显式 move 边界时追加 move，否则保留现有子路径 */
   startSegment(p: IRPosition, sourceAutoBoundary = false): void {
-    if (isSamePoint(p, this.lastEnd)) return;
+    if (!this.forceMove && isSamePoint(p, this.lastEnd)) return;
     this.emitMove(p, sourceAutoBoundary);
   }
 

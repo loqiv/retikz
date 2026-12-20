@@ -10,7 +10,7 @@ keywords: Array、Map、JSON、data、数据结构、presentation、cell、ancho
 - data 扩展状态：Accepted（2026-09-20）
 - 索引字段与位置决策由 [ADR-033](./033-array-index.md) 替代，其余契约继续生效
 - 嵌套数据展开选择由 [ADR-036](./036-nested-data-expansion.md) 替代原 `dataObjectDisplay` 契约
-- 关联：[roadmap](../../../roadmaps/standard/v0.1.md) · [Standard 设计](../../../architecture/standard-library-design.md) · [ADR-015](./015-presentation-composite-reuse.md) · [ADR-022](./022-arbitrary-child-surface.md) · [Layout ADR-001](../../layout/v0.1/001-layout-package-family.md) · [Core ADR-028](../../../../../kernel/_notes/decisions/v0.5/028-qualified-spatial-handles.md)
+- 关联：[roadmap](../../../roadmaps/standard/v0.1.md) · [Standard 设计](../../../architecture/standard-library-design.md) · [ADR-015](./015-presentation-composite-reuse.md) · [ADR-022](./022-arbitrary-child-surface.md) · [Layout ADR-001](../../layout/v0.1/001-layout-package-family.md) · [Core ADR-028](../../../../../kernel/_notes/decisions/settled/compile-composite.md)
 
 ## 背景与决策
 

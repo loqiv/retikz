@@ -32,6 +32,14 @@ export type PathSelection = {
   outputInput: unknown;
 };
 
+/** 按路径定义契约解析暴露给自定义 PathDefinition 的路径视图 */
+export const resolveExposedPath = (resolution: BoundPathResolution) =>
+  resolution.definitionPath === undefined
+    ? resolution.canonicalPath
+    : resolution.canonicalPath.children === undefined
+      ? resolution.definitionPath
+      : { ...resolution.definitionPath, children: resolution.canonicalPath.children };
+
 /** 创建路径布局与发射阶段共享的目标解析、描边绑定与标签服务 */
 export const createPathServices = (resolution: BoundPathResolution, context: PathLayoutContext) => {
   const {
@@ -156,10 +164,11 @@ export const createPathLayoutContext = (
   };
 
   const { strokeWidth, isStrokeEnabled, lineCap, lineJoin, dashPattern, dashOffset } = canonicalPath;
+  const exposedPath = resolveExposedPath(resolution);
   const definitionContext: PathDefinitionLayoutContext = {
     get path() {
       check();
-      return canonicalPath;
+      return exposedPath;
     },
     get strokeGeometry() {
       check();

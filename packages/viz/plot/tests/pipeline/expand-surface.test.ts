@@ -1,6 +1,6 @@
 import type { IRScene } from '@retikz/core';
 import { CURRENT_IR_VERSION, resolveCoreProviderDependencies, RetikzCoreErrorCode } from '@retikz/core';
-import { BUILTIN_RIBBON_WIDTH_PROFILES, ribbonPathDefinition } from '@retikz/extension';
+import { BuiltinRibbonWidthProfile, ribbonPathDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 
 import type { PlotsLoweringOptions, PlotDefinitions, PlotImplementations } from '../../src/pipeline/expand';
@@ -76,7 +76,9 @@ describe('扩大管线稳定面', () => {
     );
 
     expect(ribbonProvider).toBeDefined();
-    expect(ribbonProvider?.params).toMatchObject({ profiles: [BUILTIN_RIBBON_WIDTH_PROFILES[0]] });
+    expect(ribbonProvider?.params).toMatchObject({
+      profiles: [expect.objectContaining({ name: BuiltinRibbonWidthProfile.Bulge })],
+    });
 
     const definitions = resolveCoreProviderDependencies({ contributions: [contribution] });
     const ribbonDefinitions = definitions.paths?.filter(definition => definition.name === 'ribbon') ?? [];

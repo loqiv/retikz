@@ -7,7 +7,7 @@ description: 使用 @retikz/react 的 Kernel 标记组件、Draw 简写、水合
 
 ## Kernel 标记组件与 Props 派生
 
-所有 Kernel 图元组件都是无副作用的纯函数组件，运行时直接返回 `null`，并挂载静态 `displayName`（统一收口在公开常量 `KernelDisplayName` 中），供收集器同步识别。所有组件的 Props 均优先从 `@retikz/vanilla` 对应选项类型派生，避免另起一套平行契约：
+所有 Kernel 图元组件都是无副作用的纯函数组件，运行时直接返回 `null`，并挂载内部静态 `displayName` 标记，供收集器同步识别。所有组件的 Props 均优先从 `@retikz/vanilla` 对应选项类型派生，避免另起一套平行契约：
 
 | 分组       | 组件           | 对应 Props 类型                 | 说明                                                                                                |
 | ---------- | -------------- | ------------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -51,11 +51,11 @@ export const RichNode = () => (
 
 - **`<Step>` 默认 `kind`**：在 `<Path>` 中，第 1 个 `<Step>` 省略 `kind` 时收集为 `move`（此时只移动游标，不读取边标签），第 2 个及之后省略 `kind` 时收集为 `line`。
 - **`<StepLabel>` 优先级**：如果 `<Step>` 同时写了 `label` prop 与 `<StepLabel>` 子元素，**显式 `label` prop 优先**；同一个 `<Step>` 内放多个 `<StepLabel>` 时，仅首个生效，开发环境会打印告警。
-- **自定义路径 `kind`**：普通 `<Path>`（未传 `kind` 或 `kind="stroke"`）必须至少包含一个 `<Step>`；若使用已注册的自定义路径定义（`kind` 非 `'stroke'`）直接提供几何，可以只放 `<PathLabel>` 或省略 `children`，但此时不可传入字符串简写形式的 `arrow` 或 `authoring` 属性（`authoring` 用于附带可选的作者来源元数据，归一化时会剥离，不会进入 Core IR）。
+- **自定义路径 `kind`**：普通 `<Path>`（未传 `kind` 或 `kind="stroke"`）必须至少包含一个 `<Step>`（空 `children`、`null`、`false` 或空 Fragment 均会拒绝）；若使用已注册的自定义路径定义（`kind` 非 `'stroke'`）直接提供几何，可以只放 `<PathLabel>` 或省略 `children`，并同样支持 `arrow` 简写与 `authoring` 元数据（归一化时统一记录并剥离，不进入 Core IR）。
 
 ## Sugar 组件与自定义函数封装
 
-`<Draw>` 是本包内置的 Sugar 组件（`KernelDisplayName.Draw`）。`way` 为必填属性，收集期会调用 `@retikz/vanilla` 的 `parseWay(way)` 将紧凑算子数组同步展开为 `<Path><Step .../></Path>`，与手写 `<Path>` 经过同一套 Vanilla 归一化后产出完全一致的 Core IR；`<Draw>` 的 `children` 仅用于附着 `<PathLabel>`，不接受 `<Step>`：
+`<Draw>` 是本包内置的 Sugar 组件。`way` 为必填属性，收集期会调用 `@retikz/vanilla` 的 `parseWay(way)` 将紧凑算子数组同步展开为 `<Path><Step .../></Path>`，与手写 `<Path>` 经过同一套 Vanilla 归一化后产出完全一致的 Core IR；`<Draw>` 的 `children` 仅用于附着 `<PathLabel>`，不接受 `<Step>`：
 
 ```tsx
 import { Draw, Layout, Node, PathLabel } from '@retikz/react';
@@ -70,7 +70,7 @@ const ServicePair = ({ x }: { x: number }) => (
       DB
     </Node>
     <Draw way={['api', 'db']} arrow="->">
-      <PathLabel position={0.5} side="above">
+      <PathLabel position={0.5} side="top">
         SQL
       </PathLabel>
     </Draw>

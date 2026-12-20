@@ -22,9 +22,8 @@ import {
 import type { PropertyPath } from '@retikz/foundation';
 import { isJsonStructurallyEqual, encodePropertyPath, readPropertyPath } from '@retikz/foundation';
 
-import type { ProvidedInputs } from '../../runtime';
+import type { LayoutInstance, ProvidedInputs } from '../../runtime';
 import { readBinding } from '../../runtime';
-import type { LayoutInstance } from '../../runtime/state/layout-instance';
 import type { SubtreeCompileRuntime } from '../subtree';
 import { raiseLayoutChildFailure } from './failure';
 import { createCompositeBoundChild, createCompositeScopeChild, readCompositeChild } from './handle';
@@ -369,12 +368,8 @@ export const createCompositeCallbackContext = (
         getOrCreateLayoutFact: (key, inputs, create) => {
           check();
           return instance.getOrCreateFact(
-            key,
-            inputs,
-            create,
-            inheritance,
-            queries!.getEvidence(),
-            probeContext.checkWarning,
+            { key, inputs, create },
+            { inheritance, evidence: queries!.getEvidence(), warn: probeContext.checkWarning },
           );
         },
         raise: failure => {

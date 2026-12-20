@@ -34,10 +34,21 @@ export const RetikzCoreErrorCode = {
 /** Core 包稳定错误码取值 */
 export type RetikzCoreErrorCode = ValueOf<typeof RetikzCoreErrorCode>;
 
+type RetikzCoreErrorDetailsField<TDetails extends Readonly<Record<string, unknown>>> =
+  Record<never, never> extends TDetails
+    ? {
+        /** 失败上下文的结构化详情 */
+        readonly details?: TDetails;
+      }
+    : {
+        /** 失败上下文的结构化详情 */
+        readonly details: TDetails;
+      };
+
 /**
  * Core 包错误的结构化构造参数
  * @template TCode 错误码的字面量类型，默认为 `RetikzCoreErrorCode`
- * @template TDetails 随错误携带的结构化详情类型，默认为只读字符串键值记录
+ * @template TDetails 随错误携带的结构化详情类型，默认为只读字符串键值记录；包含必填字段时必须提供 `details`
  */
 export type RetikzCoreErrorOptions<
   TCode extends RetikzCoreErrorCode = RetikzCoreErrorCode,
@@ -47,15 +58,16 @@ export type RetikzCoreErrorOptions<
   code: TCode;
   /** 面向调用方的错误消息 */
   message: string;
-  /** 失败上下文的结构化详情 */
-  details?: TDetails;
   /** 导致当前失败的原始异常或值 */
   cause?: unknown;
-}>;
+}> &
+  RetikzCoreErrorDetailsField<TDetails>;
 
-type RetikzCoreErrorCauseOptions<TDetails extends Readonly<Record<string, unknown>>> = Readonly<
-  Pick<RetikzCoreErrorOptions<RetikzCoreErrorCode, TDetails>, 'details' | 'cause'>
->;
+type RetikzCoreErrorCauseOptions<TDetails extends Readonly<Record<string, unknown>>> = Readonly<{
+  /** 导致当前失败的原始异常或值 */
+  cause?: unknown;
+}> &
+  RetikzCoreErrorDetailsField<TDetails>;
 
 const EMPTY_DETAILS = Object.freeze({});
 
@@ -69,10 +81,17 @@ export class RetikzCoreError<
   TDetails extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>,
 > extends RetikzError<TCode, TDetails> {
   /**
-   * 使用默认错误码创建 Core 错误
-   * @param message 面向调用方的错误消息
+   * 使用默认错误码与空详情创建 Core 错误
+   * @description 仅当 `TCode` 接受默认错误码且 `TDetails` 允许空对象时可用；否则必须传入完整结构化参数
+   * @param args 面向调用方的错误消息，或完整结构化构造参数
    */
-  constructor(message: string);
+  constructor(
+    ...args: typeof RetikzCoreErrorCode.Default extends TCode
+      ? Record<never, never> extends TDetails
+        ? [message: string]
+        : [options: RetikzCoreErrorOptions<TCode, TDetails>]
+      : [options: RetikzCoreErrorOptions<TCode, TDetails>]
+  );
   /**
    * 使用结构化参数创建 Core 错误
    * @param options 错误码、消息、详情与可选的原始原因
@@ -80,22 +99,31 @@ export class RetikzCoreError<
   constructor(options: RetikzCoreErrorOptions<TCode, TDetails>);
   /**
    * 使用显式错误码与消息创建 Core 错误
-   * @param code 稳定错误码
-   * @param message 面向调用方的错误消息
-   * @param options 可选的详情与原始原因
+   * @description 当 `TDetails` 包含必填字段时，必须通过第三个参数传入 `details`
+   * @param args 错误码、消息以及可选或必填的详情与原始原因
    */
-  constructor(code: TCode, message: string, options?: RetikzCoreErrorCauseOptions<TDetails>);
+  constructor(
+    ...args: Record<never, never> extends TDetails
+      ? [code: TCode, message: string, options?: RetikzCoreErrorCauseOptions<TDetails>]
+      : [code: TCode, message: string, options: RetikzCoreErrorCauseOptions<TDetails>]
+  );
   constructor(
     optionsOrMessageOrCode: RetikzCoreErrorOptions<TCode, TDetails> | string,
     message?: string,
-    causeOptions: RetikzCoreErrorCauseOptions<TDetails> = {},
+    causeOptions?: RetikzCoreErrorCauseOptions<TDetails>,
   ) {
-    const options: RetikzCoreErrorOptions<TCode, TDetails> =
+    const resolvedCauseOptions = causeOptions;
+    const options =
       typeof optionsOrMessageOrCode !== 'string'
-        ? optionsOrMessageOrCode
+        ? (optionsOrMessageOrCode as { code: TCode; message: string; details?: TDetails; cause?: unknown })
         : message === undefined
           ? { code: RetikzCoreErrorCode.Default as TCode, message: optionsOrMessageOrCode }
-          : { code: optionsOrMessageOrCode as TCode, message, ...causeOptions };
+          : {
+              code: optionsOrMessageOrCode as TCode,
+              message,
+              details: resolvedCauseOptions?.details,
+              cause: resolvedCauseOptions?.cause,
+            };
     super({
       code: options.code,
       message: options.message,

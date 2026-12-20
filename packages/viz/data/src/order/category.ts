@@ -41,7 +41,7 @@ export const resolveCategoryDomain = (
   const categories = inferCategoryDomain(values);
   if (Array.isArray(order)) {
     const specified = new Set(order);
-    return [...order, ...categories.filter(value => !specified.has(value))];
+    return [...specified, ...categories.filter(value => !specified.has(value))];
   }
   const name = order ?? BuiltinCategoryOrderMode.Appearance;
   const definition = registry.get(name);

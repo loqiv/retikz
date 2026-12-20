@@ -288,19 +288,20 @@ const executeOutputPhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): void
     writeContribution(
       entry,
       captureWeaveContribution(
-        execution.runtime,
-        execution.executor.output,
-        execution.frame.state,
-        execution.bindings,
-        entry.type === 'composite'
-          ? {
-              paints: runtime.state.workspace.paintRegistry.getResources(),
-              clips: runtime.state.workspace.clipRegistry.getResources(),
-            }
-          : (transaction.readState(entry).compile?.resources ?? { paints: [], clips: [] }),
-        { sourcePath: path, expansionPath: [] },
-        entry.type !== 'composite',
-        execution.semanticOwner,
+        { runtime: execution.runtime, output: execution.executor.output, state: execution.frame.state },
+        {
+          bindings: execution.bindings,
+          resources:
+            entry.type === 'composite'
+              ? {
+                  paints: runtime.state.workspace.paintRegistry.getResources(),
+                  clips: runtime.state.workspace.clipRegistry.getResources(),
+                }
+              : (transaction.readState(entry).compile?.resources ?? { paints: [], clips: [] }),
+          occurrence: { sourcePath: path, expansionPath: [] },
+          isLeaf: entry.type !== 'composite',
+          semanticOwner: execution.semanticOwner,
+        },
       ),
       execution.reads ?? transaction.readState(entry).referenceReads,
     );
@@ -372,10 +373,10 @@ const executePreparePhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): voi
       if (entry.type === 'composite') {
         execution.retained = contribution;
         // 包络只消费准备阶段的局部几何，未核对的旧绘制不进入最终输出
-        frame.state.geometries.push(...contribution.output.geometries);
-        frame.state.publications.push(...contribution.output.publications);
-        frame.state.primitives.push(...contribution.output.primitives);
-        frame.state.artifacts.push(...contribution.output.artifacts);
+        for (const geometry of contribution.output.geometries) frame.state.geometries.push(geometry);
+        for (const publication of contribution.output.publications) frame.state.publications.push(publication);
+        for (const primitive of contribution.output.primitives) frame.state.primitives.push(primitive);
+        for (const artifact of contribution.output.artifacts) frame.state.artifacts.push(artifact);
         return;
       }
       const outputReads = transaction
@@ -574,6 +575,10 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
     source,
     runtime,
     blocks ?? rootExecutor.finishDrawing(rootFrame.state),
-    executionContext.capture,
+    executionContext.capture?.(entry => {
+      const state = run.executions.get(entry)?.frame.state ?? run.assembled.get(entry);
+      const primitive = state?.primitives[0];
+      return primitive?.type === 'group' ? primitive : undefined;
+    }),
   );
 };

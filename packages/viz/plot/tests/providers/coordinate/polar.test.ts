@@ -113,10 +113,10 @@ describe('createPlotCompositeDefinitions polar 投影几何 (contract)', () => {
     ['discrete', PolarInterpolation.Chord],
   ] as const)('使用自定义位置刻度连续性=%s', (continuity, expected) => {
     const customScale = defineScale({
-      type: `custom-${continuity}`,
+      kind: `custom-${continuity}`,
       paramsSchema: strictObject({}),
       isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
-      resolve: context => resolveScale({ type: 'linear', domain: [0, 1] }, context),
+      resolve: context => resolveScale({ kind: 'linear', domain: [0, 1] }, context),
     });
     const spec = PlotSchema.parse({
       namespace: 'plot',
@@ -149,7 +149,7 @@ describe('createPlotCompositeDefinitions polar 投影几何 (contract)', () => {
                 channel: 'custom-x',
                 role: 'x',
                 pick: () => 'angle',
-                scales: { [customScale.type]: { continuity, allowsBaseline: true } },
+                scales: { [customScale.kind]: { continuity, allowsBaseline: true } },
               },
             ],
           },

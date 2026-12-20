@@ -78,22 +78,19 @@ export const createStrokePositionModel = (
   const appendStep = (
     steps: Map<number, Array<StrokePositionSpan>>,
     sourceStep: number,
-    occurrence: StrokeCommandOccurrence,
-    from: number,
-    to: number,
-    weight: number,
+    entry: { occurrence: StrokeCommandOccurrence; from: number; to: number; weight: number },
   ) => {
     let spans = steps.get(sourceStep);
     if (spans === undefined) {
       spans = [];
       steps.set(sourceStep, spans);
     }
-    append(spans, occurrence, from, to, weight);
+    append(spans, entry.occurrence, entry.from, entry.to, entry.weight);
   };
   for (const occurrence of original.occurrences) {
     if (occurrence.metrics.length <= 0) continue;
     append(originalSpans, occurrence, 0, 1, 1);
-    appendStep(originalStepMap, occurrence.sourceStepIndex, occurrence, 0, 1, 1);
+    appendStep(originalStepMap, occurrence.sourceStepIndex, { occurrence, from: 0, to: 1, weight: 1 });
   }
   // ⚡无圆角改写时原始与最终几何完全一致，直接共享查询表并省去双向映射构建
   if (!geometry.hasRoundedCommands) {
@@ -130,14 +127,12 @@ export const createStrokePositionModel = (
   // 闭合路径的首段起始圆角位于命令序列末尾，步骤局部顺序仍按源参数排列
   for (const originalOccurrence of original.occurrences)
     for (const { span, sourceFrom, sourceTo } of mappingMap.get(originalOccurrence.commandIndex) ?? [])
-      appendStep(
-        roundedStepMap,
-        originalOccurrence.sourceStepIndex,
-        span.occurrence,
-        span.from,
-        span.to,
-        sourceTo - sourceFrom,
-      );
+      appendStep(roundedStepMap, originalOccurrence.sourceStepIndex, {
+        occurrence: span.occurrence,
+        from: span.from,
+        to: span.to,
+        weight: sourceTo - sourceFrom,
+      });
   return { original, originalSpans, roundedSpans, originalStepMap, roundedStepMap, mappingMap };
 };
 

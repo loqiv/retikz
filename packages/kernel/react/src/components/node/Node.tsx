@@ -6,7 +6,7 @@ import { Fragment, isValidElement } from 'react';
 
 import { RetikzReactError, RetikzReactErrorCode } from '../../error';
 import type { HydrationEventProps, ReactItemKeyProps } from '../../shared';
-import { KernelDisplayName, getDisplayName, mergeLabels } from '../../shared';
+import { KernelDisplayName, expandNestedComponent, getDisplayName, mergeLabels } from '../../shared';
 import type { NodeLabelProps } from './NodeLabel';
 import { convertTextProps } from './Text';
 import type { TextProps } from './Text';
@@ -90,6 +90,11 @@ const collectNodeContent = (children: ReactNode) => {
       return;
     }
 
+    if (typeof node === 'object' && node !== null && Symbol.iterator in node) {
+      for (const child of node as Iterable<unknown>) visit(child);
+      return;
+    }
+
     if (!isValidElement(node)) return;
     if (node.type === Fragment) {
       visit((node.props as { children?: ReactNode }).children);
@@ -107,7 +112,8 @@ const collectNodeContent = (children: ReactNode) => {
       return;
     }
 
-    if (typeof node.type === 'function') visit((node.type as (props: unknown) => ReactNode)(node.props));
+    const expanded = expandNestedComponent(node, '<Node>');
+    if (expanded !== undefined) visit(expanded);
   };
 
   visit(children);

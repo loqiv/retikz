@@ -3,7 +3,7 @@ import * as data from '@retikz/data';
 import { RetikzPlotError } from '../../error';
 
 /** Plot 消费的内置数据比例尺数学定义集合 */
-export const BUILTIN_PLOT_SCALES = data.BUILTIN_SCALES;
+export const BUILTIN_PLOT_SCALES: ReadonlyArray<data.ScaleDefinition> = [...data.resolveScaleRegistry().values()];
 
 /**
  * 合并内置与自定义比例尺数学定义并构建按类型索引的注册表

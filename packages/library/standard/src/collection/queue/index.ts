@@ -1,2 +1,3 @@
 export * from './composite';
-export * from './schema';
+export { QueueSchema } from './schema';
+export type { IRQueue, IRQueueBorder, IRQueueLayout, IRQueueSkeleton } from './schema';

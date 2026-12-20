@@ -643,7 +643,11 @@ const translations: Partial<Record<string, string>> = {
   变换阶段解析出的子算子及本次请求的语义身份:
     'Resolved child operator of a transform stage and its semantic identity for this request',
   命中的回归方法语义定义: 'Matched regression method semantic definition',
+  命中的统计归约语义定义: 'Matched statistical reducer semantic definition',
+  命中的行选择语义定义: 'Matched row selector semantic definition',
   '经 Schema 精确解析后的回归方法声明': 'Regression method declaration precisely parsed by its schema',
+  '经 Schema 精确解析后的归约操作声明': 'Reducer operation declaration precisely parsed by its schema',
+  '经 Schema 精确解析后的行选择操作声明': 'Row selector operation declaration precisely parsed by its schema',
   按声明顺序排列的子回归算子列表: 'Child regression operators ordered by declaration',
   数据变换算子类别: 'Data transform operator category',
   该算子的精确操作声明: 'Exact operation declaration of this operator',
@@ -785,8 +789,8 @@ const translations: Partial<Record<string, string>> = {
   '对当前分组的数据行执行归约，返回包含声明输出字段的记录':
     'Reduces rows of the current group and returns a record containing the declared output fields',
   变换计算函数可访问的运行时上下文: 'Runtime context accessible to transform computation functions',
-  '提供行级/组级来源标记的读写方法，以及本次运行的算子注册表与血缘记录器。保行数变换通常浅拷贝行对象即可保留 `SOURCE_INDEX`；改行数变换若一条输出行对应多条源行，应通过 `groupProvenance` 挂载组级来源':
-    'Provides row/group provenance helpers alongside operator registries and the lineage recorder for this run. Row-preserving transforms typically shallow-copy rows to preserve `SOURCE_INDEX`; row-changing transforms should attach group provenance via `groupProvenance` when an output row aggregates multiple source rows',
+  '提供行级/组级来源标记的读写方法，以及本次运行的算子注册表与血缘记录器。保行数变换通常浅拷贝行对象即可保留内部行级来源标记；改行数变换若一条输出行对应多条源行，应通过 `groupProvenance` 挂载组级来源':
+    'Provides row/group provenance helpers alongside operator registries and the lineage recorder for this run. Row-preserving transforms typically shallow-copy rows to preserve internal row-level provenance markers; row-changing transforms should attach group provenance via `groupProvenance` when an output row aggregates multiple source rows',
   '为改行数变换的输出行挂载组级来源下标；成员行均无标记时原样返回':
     'Attaches group-level provenance indices to an output row of a row-changing transform; returns unchanged if no member row is tagged',
   '数据血缘记录器；省略时不记录变换、归约或选择事件':
@@ -914,13 +918,12 @@ const translations: Partial<Record<string, string>> = {
   包含规范数据行与字段模型的计算结果: 'Computation result containing normalized rows and field model',
   '校验通过后构造的 `DataView`': '`DataView` constructed after validation succeeds',
   结果字段模型或值域与预期不符时抛出: 'Thrown when the result field model or value domains do not match expectations',
-  '按优先级合并执行策略中的 `mode` 与 `external` 字段，全部继承后再补默认 `builtin` 模式':
-    'Merges `mode` and `external` by precedence and applies the default `builtin` mode after inheritance',
-  '优先级从高到低为：单条声明配置 > 宿主根配置 > 执行器默认配置':
-    'Precedence from highest to lowest: per-declaration config > host root config > executor defaults',
-  '执行器默认配置；省略时无该层覆盖': 'Executor default configuration; no override at this level when omitted',
-  '宿主根级执行配置，优先于 `defaults`': 'Host root-level execution config; overrides `defaults`',
-  '单条变换声明的执行配置，优先于 `root`': 'Per-declaration execution config; overrides `root`',
+  '按从低到高的优先级依次合并执行策略中的 `mode` 与 `external` 字段，全部继承后再补默认 `builtin` 模式':
+    'Merges `mode` and `external` from lowest to highest precedence and applies the default `builtin` mode after inheritance',
+  '后传入的配置覆盖先传入的配置，常见顺序如执行器默认配置 → 宿主根配置 → 单条声明配置':
+    'Later configs override earlier ones, typically ordered from executor defaults to host root config to per-declaration config',
+  '按优先级从低到高排列的执行配置列表；`undefined` 项将被跳过':
+    'Execution configs ordered from lowest to highest precedence; `undefined` entries are skipped',
   "合并后的执行配置，`mode` 最终缺省为 `'builtin'`": "Merged execution config where `mode` defaults to `'builtin'`",
   '根据单阶段的 `outputModel` 语义声明推进完整字段模型':
     'Advances the complete field model according to a single stage `outputModel` declaration',
@@ -1004,11 +1007,86 @@ const translations: Partial<Record<string, string>> = {
   对单组有限数值观测点执行拟合并返回预测模型:
     'Fits a single group of finite numeric observations and returns a prediction model',
   经语义解析并绑定定义的单个回归算子: 'Single regression operator resolved semantically and bound to its definition',
+  经语义解析并绑定定义的单个统计归约算子:
+    'Single statistical reducer operator resolved semantically and bound to its definition',
+  经语义解析并绑定定义的单个行选择算子:
+    'Single row selector operator resolved semantically and bound to its definition',
   '声明回归计算实现，保留语义定义与 `fit` 参数的类型关联':
     'Declares a regression computation implementation while preserving type correlation between the definition and `fit` parameters',
   '回归计算实现；不会自动注册': 'Regression computation implementation; does not register automatically',
   '方法未注册、参数解析失败或缺少本地同步实现；返回入口在计算失败时也会抛出':
     'The method is unregistered, parameter parsing fails, or a local synchronous implementation is missing; the returned entry also throws on computation failure',
+  算子语义定义注册表集合: 'Operator semantic definition registry collection',
+  '统计归约语义定义注册表；省略时使用内置归约定义':
+    'Statistical reducer semantic definition registry; built-in definitions are used when omitted',
+  '行选择器语义定义注册表；省略时使用内置选择器定义':
+    'Row selector semantic definition registry; built-in definitions are used when omitted',
+  '回归方法语义定义注册表；省略时使用内置回归定义':
+    'Regression method semantic definition registry; built-in definitions are used when omitted',
+  数据变换与算子语义定义注册表集合: 'Transform and operator semantic definition registry collection',
+  '数据变换语义定义注册表；省略时使用内置变换定义':
+    'Data transform semantic definition registry; built-in definitions are used when omitted',
+  数据变换运行时可访问的语义定义与同步计算实现注册表集合:
+    'Semantic definition and synchronous implementation registries accessible during transform execution',
+  本次运行使用的语义定义与同步计算实现注册表集合:
+    'Semantic definition and synchronous implementation registries used for the current run',
+  '本次变换使用的语义定义注册表集合（变换与三类算子）':
+    'Semantic definition registries used for this transform run (transforms and all three operator kinds)',
+  '统计归约、行选择与回归语义定义注册表集合': 'Reducer, row selector, and regression semantic definition registries',
+  语义解析阶段使用的选项: 'Options used during semantic resolution',
+  '算子语义定义注册表与可选输入模型；省略时使用内置定义与空模型':
+    'Operator semantic definition registries and optional input model; defaults to built-in definitions and an empty model when omitted',
+  '额外的溯源、`registries` 注册表与计算上下文覆盖项':
+    'Additional provenance, `registries`, and computation context overrides',
+  '请求级语义解析选项，通过 `registries` 注入自定义定义注册表；省略时使用内置定义':
+    'Request-level semantic resolution options injecting custom definition registries via `registries`; defaults to built-in definitions when omitted',
+  对已解析参数执行同步归约计算: 'Executes synchronous reduction with parsed parameters',
+  对已解析参数执行同步回归拟合: 'Executes synchronous regression fitting with parsed parameters',
+  对已解析参数执行同步行选择: 'Executes synchronous row selection with parsed parameters',
+  统计归约算子的同步计算实现: 'Synchronous computation implementation of a statistical reducer operator',
+  '对当前分组的数据行执行同步归约，返回包含声明输出字段的记录':
+    'Synchronously reduces the current group rows and returns a record containing the declared output fields',
+  绑定指定回归语义定义的同步计算实现:
+    'Synchronous computation implementation bound to a regression semantic definition',
+  对单组有限数值观测点执行同步拟合并返回预测模型:
+    'Synchronously fits a single group of finite numeric observations and returns a prediction model',
+  行选择器的同步计算实现: 'Synchronous computation implementation of a row selector',
+  从当前分组候选行中同步筛选出目标行及可选一基排名:
+    'Synchronously selects target rows and optional 1-based ranks from the candidate rows of the current group',
+  '定义统计归约的同步计算实现，保留语义定义与 `reduce` 参数的类型关联':
+    'Defines a synchronous statistical reducer implementation while preserving type correlation between the definition and `reduce` parameters',
+  '声明回归同步计算实现，保留语义定义与 `fit` 参数的类型关联':
+    'Declares a synchronous regression computation implementation while preserving type correlation between the definition and `fit` parameters',
+  '定义行选择器的同步计算实现，保留语义定义与 `select` 参数的类型关联':
+    'Defines a synchronous row selector implementation while preserving type correlation between the definition and `select` parameters',
+  '构建统计归约同步计算实现注册表，校验每个实现与已注册语义定义一一对应':
+    'Builds a synchronous statistical reducer implementation registry and verifies a 1-to-1 match with registered semantic definitions',
+  名称到同步计算实现的映射: 'Map from kind to synchronous computation implementation',
+  '构建回归方法同步计算实现注册表，校验每个实现与已注册语义定义一一对应':
+    'Builds a synchronous regression implementation registry and verifies a 1-to-1 match with registered semantic definitions',
+  '构建行选择器同步计算实现注册表，校验每个实现与已注册语义定义一一对应':
+    'Builds a synchronous row selector implementation registry and verifies a 1-to-1 match with registered semantic definitions',
+  '将规范结果或原生数据源绑定解析为变换阶段输入，统一校验模型约束、值域并清除上游行来源标记':
+    'Resolves a canonical result or native source binding into a transform stage input, validating model constraints and value domains while stripping upstream row source markers',
+  '规范结果（`result`）或原生数据源（`source`）输入绑定': 'Canonical `result` or native `source` input binding',
+  '可选声明数据模型；`source` 绑定必须提供完整模型，两者均禁止声明字段 `format`':
+    'Optional declared data model; required as a complete model for `source` bindings, and field `format` is disallowed for both',
+  '可直接传给 `describeDataTransformInput` / `executeDataTransforms` 的阶段输入':
+    'Stage input ready to pass to `describeDataTransformInput` or `executeDataTransforms`',
+  '模型含源 `format`、`source` 缺少显式模型，或 `result` 与模型/值域不符时抛出':
+    'The model declares source `format`, a `source` binding lacks an explicit model, or a `result` binding does not match its model or value domain',
+  '自定义统计归约定义列表；省略时复用只读内置定义注册表':
+    'Custom statistical reducer definitions; omits to reuse the cached readonly built-in registry',
+  只读的名称到定义映射: 'Readonly map from kind to definition',
+  '自定义回归方法定义列表；省略时复用只读内置定义注册表':
+    'Custom regression definitions; omits to reuse the cached readonly built-in registry',
+  '自定义行选择器定义列表；省略时复用只读内置定义注册表':
+    'Custom row selector definitions; omits to reuse the cached readonly built-in registry',
+  '自定义变换定义列表；省略时复用只读内置定义注册表':
+    'Custom transform definitions; omits to reuse the cached readonly built-in registry',
+  只读的名称到同步计算实现映射: 'Readonly map from kind to synchronous computation implementation',
+  '只读的名称到计算实现映射，保留同步或异步结果类型':
+    'Readonly map from kind to computation implementation preserving sync or async result type',
 };
 const missing = new Set<string>();
 

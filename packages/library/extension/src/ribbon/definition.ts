@@ -31,6 +31,20 @@ const buildRibbonPathDefinition = (
   });
 };
 
+/** 创建流带路径定义或依赖提供者贡献项时的扩展注册选项 */
+export type RibbonExtensionOptions = Readonly<{
+  /**
+   * 追加的自定义宽度函数定义列表，不得以不同定义覆盖内置或已注册的同名函数
+   * @default []
+   */
+  profiles?: ReadonlyArray<RibbonWidthProfileDefinition>;
+  /**
+   * 追加的自定义端帽定义列表，名称不得与内置端帽或其他自定义端帽重复
+   * @default []
+   */
+  caps?: ReadonlyArray<RibbonCapDefinition>;
+}>;
+
 /**
  * 预装配内置能力的流带（`ribbon`）路径定义
  * @description 内置 `bulge` 宽度函数以及 `butt`、`square`、`round`、`arc` 四种端帽，可在图的 `paths` 配置中直接装配使用
@@ -44,17 +58,6 @@ export const ribbonPathDefinition = buildRibbonPathDefinition([], []);
  * @throws 当不同宽度函数定义使用相同名称或端帽名称重复时抛出 `RetikzExtensionError`（错误码 `RegistryConflict`）
  */
 export const createRibbonPathDefinition = (
-  options: Readonly<{
-    /**
-     * 追加的自定义宽度函数定义列表，不得以不同定义覆盖内置或已注册的同名函数
-     * @default []
-     */
-    profiles?: ReadonlyArray<RibbonWidthProfileDefinition>;
-    /**
-     * 追加的自定义端帽定义列表，名称不得与内置端帽或其他自定义端帽重复
-     * @default []
-     */
-    caps?: ReadonlyArray<RibbonCapDefinition>;
-  }> = {},
+  options: RibbonExtensionOptions = {},
 ): PathDefinition<CanonicalRibbonPath, RibbonLayoutOutput> =>
   buildRibbonPathDefinition(options.profiles ?? [], options.caps ?? []);

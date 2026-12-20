@@ -1,4 +1,4 @@
-import { buildImplementationRegistry } from '../../_shared';
+import { buildImplementationRegistry, createDefinitionRegistryResolver } from '../../_shared';
 import { RetikzDataError } from '../../error';
 import type {
   AnyDataRegressionDefinition,
@@ -13,16 +13,21 @@ import { BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS, BUILTIN_DATA_REGRESSIONS } fro
 import type { IRDataRegressionMethod } from './schema';
 
 /** 统一包装回归执行过程中的异常，附带当前方法信息与错误码；已附带方法信息的同类错误直接透传 */
+const throwRegressionError = (method: IRDataRegressionMethod, cause: unknown): never => {
+  if (cause instanceof RetikzDataError && cause.details.regressionMethod !== undefined) throw cause;
+
+  throw new RetikzDataError(
+    `data: regression "${method.kind}" failed${cause instanceof RetikzDataError ? `: ${cause.message}` : ''}`,
+    { cause, regressionMethod: method, ...(cause instanceof RetikzDataError ? { code: cause.code } : {}) },
+  );
+};
+
+/** 同步执行回归回调并在异常边界附带当前方法信息与错误码 */
 const regressionBoundary = <T>(method: IRDataRegressionMethod, action: () => T): T => {
   try {
     return action();
   } catch (cause) {
-    if (cause instanceof RetikzDataError && cause.details.regressionMethod !== undefined) throw cause;
-
-    throw new RetikzDataError(
-      `data: regression "${method.kind}" failed${cause instanceof RetikzDataError ? `: ${cause.message}` : ''}`,
-      { cause, regressionMethod: method, ...(cause instanceof RetikzDataError ? { code: cause.code } : {}) },
-    );
+    return throwRegressionError(method, cause);
   }
 };
 
@@ -38,38 +43,27 @@ const wrapRegressionModel = (method: IRDataRegressionMethod, model: DataRegressi
 
 /**
  * 构建回归方法定义注册表，合并内置与自定义定义并校验名称冲突
- * @param custom 自定义回归方法定义列表；省略时仅包含内置定义
- * @returns 每次调用独立创建的名称到定义映射
+ * @param custom 自定义回归方法定义列表；省略时复用只读内置定义注册表
+ * @returns 只读的名称到定义映射
  * @throws {RetikzDataError} 方法名称重复时抛出
  */
-export const resolveDataRegressionRegistry = (
-  custom?: ReadonlyArray<AnyDataRegressionDefinition>,
-): Map<string, AnyDataRegressionDefinition> => {
-  const registry = new Map(BUILTIN_DATA_REGRESSIONS.map(def => [def.kind, def] as const));
-
-  for (const definition of custom ?? []) {
-    const { kind } = definition;
-    if (registry.has(kind)) throw new RetikzDataError(`data: duplicate regression registration: "${kind}"`);
-    registry.set(kind, definition);
-  }
-
-  return registry;
-};
+export const resolveDataRegressionRegistry = createDefinitionRegistryResolver<AnyDataRegressionDefinition>({
+  builtins: BUILTIN_DATA_REGRESSIONS,
+  getKey: definition => definition.kind,
+  formatDuplicateError: kind => `data: duplicate regression registration: "${kind}"`,
+});
 
 /**
- * 构建回归方法计算实现注册表，校验每个实现与已注册语义定义一一对应
- * @template TImplementation 自定义回归实现类型，默认限定为同步实现
+ * 构建回归方法同步计算实现注册表，校验每个实现与已注册语义定义一一对应
  * @param definitions 已注册的回归语义定义映射；省略时使用 `resolveDataRegressionRegistry()`
  * @param custom 自定义回归计算实现列表；省略时仅包含内置实现
- * @returns 名称到计算实现的映射，保留同步或异步结果类型
+ * @returns 只读的名称到同步计算实现映射
  * @throws {RetikzDataError} 实现重复注册、对应定义未注册，或关联的语义定义对象不一致
  */
-export const resolveDataRegressionImplementationRegistry = <
-  TImplementation extends AnyDataRegressionImplementation = AnyDataRegressionImplementation<DataRegressionModel>,
->(
+export const resolveDataRegressionImplementationRegistry = (
   definitions: ReadonlyMap<string, AnyDataRegressionDefinition> = resolveDataRegressionRegistry(),
-  custom: ReadonlyArray<TImplementation> = [],
-): Map<string, TImplementation | AnyDataRegressionImplementation<DataRegressionModel>> =>
+  custom: ReadonlyArray<AnyDataRegressionImplementation> = [],
+): ReadonlyMap<string, AnyDataRegressionImplementation> =>
   buildImplementationRegistry(definitions, [...BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS, ...custom]);
 
 /** 解析单个原子回归方法并校验参数，绑定命中的语义定义 */
@@ -85,9 +79,9 @@ export const resolveRegressionOperator = (
   });
 
 /** 在单个已解析回归算子上执行同步拟合，应用预测域校验与非有限预测保护 */
-export const fitRegressionOperatorSync = (
+export const fitRegressionOperator = (
   operator: DataRegressionOperator,
-  implementation: AnyDataRegressionImplementation<DataRegressionModel>,
+  implementation: AnyDataRegressionImplementation,
   pairs: ReadonlyArray<DataRegressionPair>,
   options: DataRegressionFitOptions = {},
 ): DataRegressionModel =>
@@ -96,24 +90,6 @@ export const fitRegressionOperatorSync = (
     const model = implementation.fit(pairs, operator.operation as never);
     return wrapRegressionModel(operator.operation, model);
   });
-
-/** 在单个已解析回归算子上执行异步拟合，应用预测域校验与非有限预测保护 */
-export const fitRegressionOperatorAsync = async (
-  operator: DataRegressionOperator,
-  implementation: AnyDataRegressionImplementation,
-  pairs: ReadonlyArray<DataRegressionPair>,
-  options: DataRegressionFitOptions = {},
-): Promise<DataRegressionModel> => {
-  try {
-    if (options.extent !== undefined) operator.definition.assertExtent?.(operator.operation as never, options.extent);
-    const model = await implementation.fit(pairs, operator.operation as never);
-    return wrapRegressionModel(operator.operation, model);
-  } catch (cause) {
-    return regressionBoundary(operator.operation, () => {
-      throw cause;
-    });
-  }
-};
 
 /**
  * 精确解析一次方法参数，返回可供多个分组消费的拟合入口
@@ -126,10 +102,9 @@ export const fitRegressionOperatorAsync = async (
 export const resolveDataRegression = (
   method: IRDataRegressionMethod,
   registry: ReadonlyMap<string, AnyDataRegressionDefinition> = resolveDataRegressionRegistry(),
-  implementations: ReadonlyMap<
-    string,
-    AnyDataRegressionImplementation<DataRegressionModel>
-  > = resolveDataRegressionImplementationRegistry<AnyDataRegressionImplementation<DataRegressionModel>>(registry),
+  implementations: ReadonlyMap<string, AnyDataRegressionImplementation> = resolveDataRegressionImplementationRegistry(
+    registry,
+  ),
 ): DataRegressionResolution => {
   const operator = resolveRegressionOperator(method, registry);
   const implementation = implementations.get(operator.operation.kind);
@@ -138,7 +113,7 @@ export const resolveDataRegression = (
     throw new RetikzDataError(`data: regression "${operator.operation.kind}" references a different Definition`);
 
   return {
-    fit: (pairs, options = {}) => fitRegressionOperatorSync(operator, implementation, pairs, options),
+    fit: (pairs, options = {}) => fitRegressionOperator(operator, implementation, pairs, options),
     assertExtent: extent =>
       regressionBoundary(operator.operation, () =>
         operator.definition.assertExtent?.(operator.operation as never, extent),

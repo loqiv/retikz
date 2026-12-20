@@ -93,7 +93,7 @@ it('六类显式集合格按作者路径传递数据，在测量与回放中继�
 const defaults = { node: { layout: { minimumSize: { width: 180, height: 95 } } } };
 const node = { type: 'node', text: 'X' } as const;
 it.each([
-  createSurface({ namespace: 'standard', type: 'surface', child: node, defaults, overflow: 'clip' }),
+  createSurface({ child: node, defaults, overflow: 'clip' }),
   createLegend({ defaults, content: { kind: 'items', items: [{ key: 'k', sample: node }] } }),
   createLegend({ defaults, content: { kind: 'ramp', sample: node, ticks: [] } }),
 ])('局部默认尺寸在 $type 分配与回放前生效', source => {

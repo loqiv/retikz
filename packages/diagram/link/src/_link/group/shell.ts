@@ -191,8 +191,6 @@ const groupContent = (source: IRLinkGroupShell): IRChild => {
 const lowerGroupSurface = (source: IRLinkGroupShell, theme: CanonicalTheme): IRSurface => {
   const defaults = defaultGroupShellAppearance(theme);
   return createSurface({
-    namespace: 'standard',
-    type: 'surface',
     child: groupContent(source),
     padding: source.padding ?? DEFAULT_GROUP_PADDING,
     overflow: source.overflow ?? LayoutOverflow.Visible,

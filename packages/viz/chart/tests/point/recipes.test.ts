@@ -269,7 +269,7 @@ describe('点 Chart 配方定义', () => {
 
   it('使用自定义缩放 Definition 连续性而不是内置缩放白名单', async () => {
     const customDiscreteScale = defineScale({
-      type: 'custom-discrete',
+      kind: 'custom-discrete',
       paramsSchema: strictObject({}),
       isFieldCompatible: () => true,
       resolve: () => {

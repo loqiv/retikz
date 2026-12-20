@@ -25,6 +25,8 @@ keywords: 'IRNodeLabel、IRNodeLabelSidePosition、IRStepLabel、IRPathLabel、�
 
 标签默认在外侧，也可选择向内放置。中心仍是几何中心；边界比例按指定边界解释。内部标签不能使用外部引线。
 
+`NodeLabel.distance`（及 `labelDistance`，默认 `12`）定义为旋转后标签视觉外框与宿主轮廓之间的净间距，由文本绘制、引线端点、包围盒与 viewBox 共用；`IRNodeLabel.align` 复用 `TextAlignSchema` 控制标签沿附着切向的对齐方式。
+
 ### 沿路径标注
 
 `IRStepLabel` 与 `IRPathLabel` 分别对应步骤上的标签和整条路径的标签。
@@ -33,6 +35,8 @@ keywords: 'IRNodeLabel、IRNodeLabelSidePosition、IRStepLabel、IRPathLabel、�
 
 路径步骤的标签可以指定文字外观，不必继承线条的全部绘制属性。作者没有指定的文字字段才进入相应继承与默认计算。
 
+节点标签与路径标签统一复用 Core `TextBlock` 单盒多行排版与附着模型；路径标签支持沿线描边打断 `interrupt` 与间距 `gap`（默认 `4`），当标签无背景填充且 `side === 'center'` 时自动生效。
+
 带上的标签应附着于产生几何的宿主，不另叠一个脱离来源与命中关系的文本节点。路径定位与文字内容分别处理。
 
 ## 历史记录
@@ -40,3 +44,4 @@ keywords: 'IRNodeLabel、IRNodeLabelSidePosition、IRStepLabel、IRPathLabel、�
 - Kernel v0.1：将标签附着于节点（ADR-003）；引入沿线位置的比例与关键词（ADR-005）。
 - Kernel v0.2：分离文字旋转、附着位置与引线（ADR-011、ADR-021）；独立处理步骤标签的文字样式（ADR-006）。
 - Kernel v0.4：区分内部与外部标签的距离方向（ADR-018）；带状路径复用宿主标签（ADR-019）。
+- Kernel v0.5：定义标签净间距与切向 `align`、统一节点与路径标签的 `TextBlock` 排版模型，并支持路径标签描边打断 `interrupt`/`gap`（ADR-005、ADR-008、ADR-033、ADR-087）。

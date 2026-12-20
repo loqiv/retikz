@@ -7,7 +7,7 @@ keywords: 'Headless、GraphFrame、IRChild、padding、sections'
 
 - 状态：Superseded（由 [Graph ADR-001](../../../../../schematic/_notes/decisions/graph/v0.1/001-graph-package-family.md) 取代；2026-08-15）
 - 决策日期：2026-08-01
-- 关联：[Standard v0.1 roadmap](../../../roadmaps/standard/v0.1.md) · [ADR-016](./016-logic-diagram-profile.md) · [alpha.2 Box Layout](../../../roadmaps/standard/v0.1.md) · [Core layout-aware composite](../../../../../kernel/_notes/decisions/v0.5/007-layout-aware-composite.md)
+- 关联：[Standard v0.1 roadmap](../../../roadmaps/standard/v0.1.md) · [ADR-016](./016-logic-diagram-profile.md) · [alpha.2 Box Layout](../../../roadmaps/standard/v0.1.md) · [Core layout-aware composite](../../../../../kernel/_notes/decisions/settled/compile-composite.md)
 - 后继：[Graph ADR-001](../../../../../schematic/_notes/decisions/graph/v0.1/001-graph-package-family.md) 已把 GraphFrame 迁入 Graph，并继续复用 Layout 公共组合契约
 
 ## 背景与目标

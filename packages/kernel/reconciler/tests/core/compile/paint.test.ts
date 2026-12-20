@@ -192,12 +192,12 @@ describe('去重 + 稳定 id', () => {
       ],
     };
     const scene = compileTestResult(ir).scene;
+    const rects = rectsOf(scene.primitives);
 
     expect([...scene.resources.paints, ...scene.resources.clips]).toHaveLength(2);
-    expect([...scene.resources.paints, ...scene.resources.clips].map(r => r.id)).toEqual([
-      scene.resources.paints[0].id,
-      scene.resources.paints[1].id,
-    ]);
+    expect(scene.resources.paints[0].id).not.toBe(scene.resources.paints[1].id);
+    expect(rects[0].fill).toEqual({ kind: 'resourceRef', id: scene.resources.paints[0].id });
+    expect(rects[1].fill).toEqual({ kind: 'resourceRef', id: scene.resources.paints[1].id });
   });
 
   it('同一 IR 编译两次 → 资源 id 完全一致（确定性）', () => {

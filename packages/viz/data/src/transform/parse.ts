@@ -1,13 +1,21 @@
+import { ZodError } from 'zod';
+
 import { RetikzDataError } from '../error';
 import type { FieldModel } from '../model';
 import { resolveDataReducerRegistry } from '../operators/reducer';
 import { resolveDataRegressionRegistry } from '../operators/regression';
 import { resolveDataSelectorRegistry } from '../operators/selector';
-import type { AnyDataTransformDefinition, DataTransformOutputModel, DataTransformSemanticContext } from './contract';
-import type { IRDataTransformDeclaration } from './declaration';
-import { resolveDataTransformRegistry } from './definitions';
-import type { DataTransformResolution } from './plan';
-import { createStatisticPlanContext } from './statistic-plan';
+import type {
+  AnyDataTransformDefinition,
+  DataOperatorRegistries,
+  DataTransformDefinitionRegistries,
+  DataTransformOperator,
+  DataTransformOutputModel,
+  DataTransformSemanticContext,
+} from './contract';
+import { createOperatorPlanContext } from './operators';
+import { resolveDataTransformRegistry } from './registry';
+import type { IRDataExecution, IRDataTransform, IRDataTransformDeclaration } from './schema';
 
 /** 经对应语义定义 Schema 校验后的变换声明 */
 export type ParsedDataTransformDeclaration = Readonly<{
@@ -32,19 +40,67 @@ export const parseDataTransformDeclarations = (
     try {
       return { definition, declaration: { ...declaration, operation: definition.schema.parse(declaration.operation) } };
     } catch (cause) {
-      throw new RetikzDataError(`data: transform at index ${operationIndex} could not be parsed`, {
-        cause,
-        operationIndex,
-      });
+      const detail =
+        cause instanceof ZodError
+          ? cause.issues[0]?.message
+          : cause instanceof RetikzDataError
+            ? cause.message
+            : undefined;
+      throw new RetikzDataError(
+        `data: transform at index ${operationIndex} could not be parsed${detail === undefined ? '' : `: ${detail}`}`,
+        {
+          cause,
+          operationIndex,
+        },
+      );
     }
   });
 
-/** 语义解析阶段使用的注册表集合 */
-export type DataTransformResolveOptions = Omit<DataTransformSemanticContext, 'model'> &
-  Readonly<{
-    /** 内置与自定义数据变换定义的注册表 */
-    dataTransformRegistry?: ReadonlyMap<string, AnyDataTransformDefinition>;
-  }>;
+/** 按声明顺序解析的单个变换阶段 */
+export type DataTransformStage = Readonly<{
+  /** 当前阶段的唯一语义身份 */
+  definition: AnyDataTransformDefinition;
+  /** 精确 schema 解析后的参数 */
+  operation: IRDataTransform;
+  /** 此声明的稀疏配置 */
+  dataExecution?: IRDataExecution;
+  /** 当前阶段声明的全部解析后子算子 */
+  operators: Array<DataTransformOperator>;
+  /** 当前阶段的完整预期输出模型 */
+  outputModel: FieldModel;
+}>;
+
+/** 不依赖行数据的语义解析结果 */
+export type DataTransformResolution = Readonly<{
+  /** 第一阶段输入模型 */
+  inputModel: FieldModel;
+  /** 固定声明顺序的阶段 */
+  stages: Array<DataTransformStage>;
+}>;
+
+/** 语义解析阶段使用的选项 */
+export type DataTransformResolveOptions = Readonly<{
+  /** 数据变换与算子语义定义注册表集合 */
+  registries?: DataTransformDefinitionRegistries;
+}>;
+
+/** 收集单阶段输出模型中属于新增或重写的派生字段名（排除 `replace` 中原样透传的同名源字段） */
+export const collectDerivedOutputFields = (output: DataTransformOutputModel): Array<string> => {
+  const fields: Array<string> = [];
+
+  for (const descriptor of output.kind === 'preserve' ? output.outputs : output.fields) {
+    if (
+      output.kind === 'preserve' ||
+      descriptor.type === undefined ||
+      typeof descriptor.type === 'string' ||
+      descriptor.type.from !== descriptor.field
+    ) {
+      fields.push(descriptor.field);
+    }
+  }
+
+  return fields;
+};
 
 /**
  * 根据单阶段的 `outputModel` 语义声明推进完整字段模型
@@ -91,15 +147,15 @@ export const resolveParsedDataTransforms = (
   options: DataTransformResolveOptions = {},
 ): DataTransformResolution => {
   let model = inputModel;
-  const registries = {
-    dataReducerRegistry: options.dataReducerRegistry ?? resolveDataReducerRegistry(),
-    dataSelectorRegistry: options.dataSelectorRegistry ?? resolveDataSelectorRegistry(),
-    dataRegressionRegistry: options.dataRegressionRegistry ?? resolveDataRegressionRegistry(),
+  const registries: Required<DataOperatorRegistries> = {
+    reducers: options.registries?.reducers ?? resolveDataReducerRegistry(),
+    selectors: options.registries?.selectors ?? resolveDataSelectorRegistry(),
+    regressions: options.registries?.regressions ?? resolveDataRegressionRegistry(),
   };
   const stages = declarations.map(({ definition, declaration }, operationIndex) => {
     try {
       const operation = declaration.operation;
-      const context = createStatisticPlanContext({ model, ...registries });
+      const context = createOperatorPlanContext({ model, registries });
 
       for (const field of definition.inputFields?.(operation as never, context) ?? []) {
         if (!model.some(candidate => candidate.name === field))
@@ -120,7 +176,18 @@ export const resolveParsedDataTransforms = (
     } catch (cause) {
       throw new RetikzDataError(
         `data: transform at index ${operationIndex} could not be resolved${cause instanceof RetikzDataError ? `: ${cause.message}` : ''}`,
-        { cause, operationIndex },
+        {
+          cause,
+          operationIndex,
+          ...(cause instanceof RetikzDataError
+            ? {
+                code: cause.code,
+                ...(cause.details.regressionMethod === undefined
+                  ? {}
+                  : { regressionMethod: cause.details.regressionMethod }),
+              }
+            : {}),
+        },
       );
     }
   });
@@ -132,7 +199,7 @@ export const resolveParsedDataTransforms = (
  * 解析并校验整条数据变换链的语义与字段模型演进，不执行行级计算
  * @param declarations 按执行顺序排列的变换声明列表
  * @param inputModel 首阶段可见的完整字段模型
- * @param options 请求级语义注册表；省略时使用内置定义
+ * @param options 请求级语义解析选项，通过 `registries` 注入自定义定义注册表；省略时使用内置定义
  * @returns 包含全部阶段、规范操作与预期输出模型的变换计划
  * @throws {RetikzDataError} 变换未注册、参数无效、输入字段缺失或语义校验失败时抛出
  */
@@ -142,7 +209,36 @@ export const resolveDataTransforms = (
   options: DataTransformResolveOptions = {},
 ): DataTransformResolution =>
   resolveParsedDataTransforms(
-    parseDataTransformDeclarations(declarations, options.dataTransformRegistry ?? resolveDataTransformRegistry()),
+    parseDataTransformDeclarations(declarations, options.registries?.transforms ?? resolveDataTransformRegistry()),
     inputModel,
     options,
   );
+
+/**
+ * 收集单个数据变换读取的输入字段与新产出的派生字段，供宿主执行严格字段校验
+ * @param transform 待分析的变换操作
+ * @param registry 变换定义注册表；省略时使用内置定义
+ * @param semantic 算子语义定义注册表与可选输入模型；省略时使用内置定义与空模型
+ * @returns 该变换读取的输入字段集合与新产出的派生字段集合
+ * @throws {RetikzDataError} 变换未注册、参数解析或字段语义回调失败
+ */
+export const collectDataTransformFields = (
+  transform: IRDataTransform,
+  registry: ReadonlyMap<string, AnyDataTransformDefinition> = resolveDataTransformRegistry(),
+  semantic: Partial<DataTransformSemanticContext> = {},
+): { inputFields: Set<string>; derivedOutputs: Set<string> } => {
+  const definition = registry.get(transform.kind);
+  if (definition === undefined) throw new RetikzDataError(`data: transform "${transform.kind}" is not registered`);
+
+  try {
+    const operation = definition.schema.parse(transform) as never;
+    const context = createOperatorPlanContext({ registries: semantic.registries, model: semantic.model ?? [] });
+    const inputFields = new Set(definition.inputFields?.(operation, context) ?? []);
+    const derivedOutputs = new Set(collectDerivedOutputFields(definition.outputModel(operation, context)));
+
+    return { inputFields, derivedOutputs };
+  } catch (cause) {
+    if (cause instanceof RetikzDataError) throw cause;
+    throw new RetikzDataError(`data: could not resolve fields for transform "${transform.kind}"`, { cause });
+  }
+};

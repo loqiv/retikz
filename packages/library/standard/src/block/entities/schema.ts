@@ -356,14 +356,23 @@ export type FunctionBodySection<TChild = IRChild> = Omit<ZodInput<typeof Functio
 export type FunctionBody<TChild = IRChild> =
   | string
   | Array<FunctionBodyItem<TChild>>
-  | { sections: Array<FunctionBodySection<TChild>> };
+  | {
+      /** 按标题分组的函数或逻辑体子分区列表 */
+      sections: Array<FunctionBodySection<TChild>>;
+    };
 
 /** 全部内置代码实体结构块的联合 IR 类型 */
 export type IRCodeEntity =
   | Exclude<RawCodeEntitySource, { type: 'functionBlock' | 'logicBlock' | 'typeBlock' }>
   | (ZodInput<typeof TypeShellSchema> & TypeContents)
-  | (Omit<ZodInput<typeof FunctionBlockSchema>, 'body'> & { body?: FunctionBody })
-  | (Omit<ZodInput<typeof LogicBlockSchema>, 'body'> & { body?: FunctionBody });
+  | (Omit<ZodInput<typeof FunctionBlockSchema>, 'body'> & {
+      /** 可选的函数体内容，支持文本、混合行项或子分区列表 */
+      body?: FunctionBody;
+    })
+  | (Omit<ZodInput<typeof LogicBlockSchema>, 'body'> & {
+      /** 可选的逻辑体内容，支持文本、混合行项或子分区列表 */
+      body?: FunctionBody;
+    });
 
 /** 内置代码实体结构块的类型判别标识联合，对应各实体的 `type` 字段 */
 export type CodeEntityKind = IRCodeEntity['type'];

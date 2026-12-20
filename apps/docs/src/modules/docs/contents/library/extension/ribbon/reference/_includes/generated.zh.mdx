@@ -104,36 +104,6 @@ export type RibbonWidthProfileContext<TParams extends JsonObject = JsonObject> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RibbonProviderParams"} path={"packages/library/extension/src/ribbon/provider.ts"} startLine={13}>RibbonProviderParams</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员                | 类型                                          | 默认值 | 说明                                             |
-| ------------------- | --------------------------------------------- | ------ | ------------------------------------------------ |
-| `readonly caps`     | `ReadonlyArray<RibbonCapDefinition>`          | —      | 参与合并的自定义端帽定义列表                     |
-| `readonly profiles` | `ReadonlyArray<RibbonWidthProfileDefinition>` | —      | 参与合并的宽度函数定义列表（包含内置与追加定义） |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type RibbonProviderParams = Readonly<{
-  profiles: ReadonlyArray<RibbonWidthProfileDefinition>;
-  caps: ReadonlyArray<RibbonCapDefinition>;
-}>;
-```
-
-</DocTab>
-
-</DocTabs>
-
 ## 扩展定义与注册
 
 #### <ApiSourceLink label={"RibbonCapDefinition"} path={"packages/library/extension/src/ribbon/cap-contract.ts"} startLine={40}>RibbonCapDefinition</ApiSourceLink>
@@ -278,7 +248,7 @@ export declare const createRibbonPathDefinition: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createRibbonProviderContribution"} path={"packages/library/extension/src/ribbon/provider.ts"} startLine={43}>createRibbonProviderContribution</ApiSourceLink>
+#### <ApiSourceLink label={"createRibbonProviderContribution"} path={"packages/library/extension/src/ribbon/provider.ts"} startLine={39}>createRibbonProviderContribution</ApiSourceLink>
 
 返回的贡献项包含 `ribbon` 路径根依赖及对应的提供者定义，内置全部默认宽度函数与端帽，并可追加自定义扩展；传入 `resolveCoreProviderDependencies` 后完成装配
 
@@ -392,7 +362,7 @@ export const bulgeRibbonWidthProfileDefinition = defineRibbonWidthProfile({
 });
 ```
 
-#### <ApiSourceLink label={"buttRibbonCapDefinition"} path={"packages/library/extension/src/ribbon/cap.ts"} startLine={102}>buttRibbonCapDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"buttRibbonCapDefinition"} path={"packages/library/extension/src/ribbon/cap.ts"} startLine={78}>buttRibbonCapDefinition</ApiSourceLink>
 
 ```ts
 export const buttRibbonCapDefinition = defineRibbonCap({
@@ -402,7 +372,7 @@ export const buttRibbonCapDefinition = defineRibbonCap({
 });
 ```
 
-#### <ApiSourceLink label={"squareRibbonCapDefinition"} path={"packages/library/extension/src/ribbon/cap.ts"} startLine={109}>squareRibbonCapDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"squareRibbonCapDefinition"} path={"packages/library/extension/src/ribbon/cap.ts"} startLine={85}>squareRibbonCapDefinition</ApiSourceLink>
 
 ```ts
 export const squareRibbonCapDefinition = defineRibbonCap({
@@ -423,7 +393,7 @@ export const roundRibbonCapDefinition = defineRibbonCap({
 });
 ```
 
-#### <ApiSourceLink label={"arcRibbonCapDefinition"} path={"packages/library/extension/src/ribbon/cap.ts"} startLine={124}>arcRibbonCapDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"arcRibbonCapDefinition"} path={"packages/library/extension/src/ribbon/cap.ts"} startLine={100}>arcRibbonCapDefinition</ApiSourceLink>
 
 ```ts
 export const arcRibbonCapDefinition = defineRibbonCap({
@@ -439,7 +409,7 @@ export const arcRibbonCapDefinition = defineRibbonCap({
 });
 ```
 
-#### <ApiSourceLink label={"extensionRibbonCapDefinitions"} path={"packages/library/extension/src/ribbon/cap.ts"} startLine={137}>extensionRibbonCapDefinitions</ApiSourceLink>
+#### <ApiSourceLink label={"extensionRibbonCapDefinitions"} path={"packages/library/extension/src/ribbon/cap.ts"} startLine={113}>extensionRibbonCapDefinitions</ApiSourceLink>
 
 ```ts
 export const extensionRibbonCapDefinitions: ReadonlyArray<RibbonCapDefinition> = [

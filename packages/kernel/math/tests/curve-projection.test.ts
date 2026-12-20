@@ -10,6 +10,43 @@ describe('曲线投影范围', () => {
     ).toEqual({ min: 0, max: 10 });
   });
 
+  it.each([1, -1])('大角度投影只依赖局部扫角，方向 %i', direction => {
+    const startAngleDeg = direction * 360 * 2 ** 53;
+    const endAngleDeg = startAngleDeg + direction * 1024;
+    for (const arc of [
+      { kind: 'arc', radius: 3 },
+      { kind: 'ellipseArc', radiusX: 3, radiusY: 5, rotationDeg: 90 },
+    ] as const) {
+      const segment = { ...arc, center: [0, 0], startAngleDeg, endAngleDeg } satisfies CurveSegment;
+      const range = curve.projectedRange(segment, [0, 1]);
+      expect(range.min).toBeCloseTo(-3, 10);
+      expect(range.max).toBeCloseTo(3, 10);
+    }
+  });
+
+  it.each([360, -360])('小数起角的整圈与零跨度有不同投影，扫角 %i', span => {
+    const arc = { kind: 'arc', center: [0, 0], radius: 1, startAngleDeg: 0.1, endAngleDeg: 0.1 } satisfies CurveSegment;
+    const point = curve.projectedRange(arc, [0, 1]);
+    expect(point.min).toEqual(point.max);
+    const circle = { ...arc, endAngleDeg: arc.startAngleDeg + span };
+    expect(curve.approximateLength(circle)).toBeCloseTo(2 * Math.PI);
+    expect(curve.projectedRange(circle, [0, 1])).toEqual({ min: -1, max: 1 });
+  });
+
+  it.each([NaN, Infinity, -Infinity])('非有限起止角不伪造整圆投影，角 %s', angle => {
+    for (const [startAngleDeg, endAngleDeg] of [
+      [0, angle],
+      [angle, 0],
+    ] as const) {
+      const range = curve.projectedRange(
+        { kind: 'arc', center: [0, 0], radius: 10, startAngleDeg, endAngleDeg },
+        [1, 0],
+      );
+      expect(range.min).toBeNaN();
+      expect(range.max).toBeNaN();
+    }
+  });
+
   it('将圆弧极值限制在指定的扫掠范围内', () => {
     const range = curve.projectedRange(
       { kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 0, endAngleDeg: 90 },

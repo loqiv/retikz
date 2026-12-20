@@ -1,15 +1,15 @@
 import type { DataRecord } from '../../_shared';
 import { FieldMeasurementType } from '../../model';
+import { prepareFieldReader } from '../../model';
 import {
+  calculateExtentWithin,
   calculateFiniteExtent,
-  finiteFieldValuesOf,
   calculateMean,
-  calculateMedian,
   calculateQuantileBandStats,
-  calculateQuantile,
-  calculateSortedQuantile,
+  calculateQuantileInPlace,
+  finiteFieldValuesOf,
+  quickselectInPlace,
   spreadFactorOf,
-  valuesWithin,
 } from '../statistics';
 import type { AnyDataReducerDefinition, AnyDataReducerImplementation } from './contract';
 import { defineDataReducer, defineDataReducerImplementation } from './contract';
@@ -36,12 +36,18 @@ const sumReducerDefinition = defineDataReducer({
   outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
 
-/** `sum` 归约内置实现：累加字段内的全部有限数值（空组返回 `0`） */
+/** ⚡`sum` 归约内置实现：单遍直接累加有限数值，免分配中间数组（空组返回 `0`） */
 const sumReducerImplementation = defineDataReducerImplementation({
   definition: sumReducerDefinition,
-  reduce: (rows, operation) => ({
-    [operation.as]: finiteFieldValuesOf(rows, operation.field).reduce((sum, value) => sum + value, 0),
-  }),
+  reduce: (rows, operation) => {
+    const read = prepareFieldReader(operation.field);
+    let sum = 0;
+    for (const row of rows) {
+      const value = read(row);
+      if (typeof value === 'number' && Number.isFinite(value)) sum += value;
+    }
+    return { [operation.as]: sum };
+  },
 });
 
 /** `mean` 归约语义定义：读取单个数值字段并输出有限值平均数 */
@@ -69,10 +75,25 @@ const medianReducerDefinition = defineDataReducer({
   outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
 
-/** `median` 归约内置实现：对字段内的有限数值求中位数 */
+/** ⚡`median` 归约内置实现：直接在刚提取的有限数值数组上原地 Quickselect，免额外拷贝与排序 */
 const medianReducerImplementation = defineDataReducerImplementation({
   definition: medianReducerDefinition,
-  reduce: (rows, operation) => ({ [operation.as]: calculateMedian(finiteFieldValuesOf(rows, operation.field)) }),
+  reduce: (rows, operation) => {
+    const values = finiteFieldValuesOf(rows, operation.field);
+    const length = values.length;
+    if (length === 0) return { [operation.as]: NaN };
+    if (length === 1) return { [operation.as]: values[0] };
+    const middle = Math.floor(length / 2);
+    const upper = quickselectInPlace(values, middle, 0, length - 1);
+    if (length % 2 === 1) return { [operation.as]: upper };
+    let lower = values[0];
+    for (let i = 1; i < middle; i++) {
+      if (values[i] > lower) lower = values[i];
+    }
+    return {
+      [operation.as]: Math.sign(lower) === Math.sign(upper) ? lower + (upper - lower) / 2 : lower / 2 + upper / 2,
+    };
+  },
 });
 
 /** `min` 归约语义定义：读取单个数值字段并输出有限值最小值 */
@@ -138,11 +159,11 @@ const quantileReducerDefinition = defineDataReducer({
   outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
 
-/** `quantile` 归约内置实现：按线性插值计算目标分位点 */
+/** ⚡`quantile` 归约内置实现：直接在有限数值数组上原地 Quickselect 插值，免拷贝与全排序 */
 const quantileReducerImplementation = defineDataReducerImplementation({
   definition: quantileReducerDefinition,
   reduce: (rows, operation) => ({
-    [operation.as]: calculateQuantile(finiteFieldValuesOf(rows, operation.field), operation.p),
+    [operation.as]: calculateQuantileInPlace(finiteFieldValuesOf(rows, operation.field), operation.p),
   }),
 });
 
@@ -176,18 +197,24 @@ const quantileBandReducerDefinition = defineDataReducer({
   },
 });
 
-/** `quantile-band` 归约内置实现：按一次排序结果同时产出分位区间、极值与须线端点 */
+/** ⚡`quantile-band` 归约内置实现：批量 Quickselect 一次性产出分位区间、附加分位点、极值与须线端点 */
 const quantileBandReducerImplementation = defineDataReducerImplementation({
   definition: quantileBandReducerDefinition,
   reduce: (rows, operation) => {
-    const stats = calculateQuantileBandStats(rows, operation.field, operation.lowerP, operation.upperP);
+    const extraPoints = operation.outputs.points ?? [];
+    const stats = calculateQuantileBandStats(
+      rows,
+      operation.field,
+      operation.lowerP,
+      operation.upperP,
+      extraPoints.map(point => point.p),
+    );
     const out: DataRecord = {
       [operation.outputs.lower]: stats.lower,
       [operation.outputs.upper]: stats.upper,
     };
 
-    for (const point of operation.outputs.points ?? [])
-      out[point.as] = calculateSortedQuantile(stats.sortedValues, point.p);
+    for (let i = 0; i < extraPoints.length; i++) out[extraPoints[i].as] = stats.extraValues[i];
     if (operation.outputs.spread !== undefined) out[operation.outputs.spread] = stats.spread;
     if (operation.outputs.min !== undefined) out[operation.outputs.min] = stats.min;
     if (operation.outputs.max !== undefined) out[operation.outputs.max] = stats.max;
@@ -205,8 +232,7 @@ const quantileBandReducerImplementation = defineDataReducerImplementation({
       if (operation.outputs.lowerFence !== undefined) out[operation.outputs.lowerFence] = lowerFence;
       if (operation.outputs.upperFence !== undefined) out[operation.outputs.upperFence] = upperFence;
       if (operation.outputs.whiskerMin !== undefined || operation.outputs.whiskerMax !== undefined) {
-        const insideFence = valuesWithin(stats.sortedValues, lowerFence, upperFence);
-        const whiskerExtent = calculateFiniteExtent(insideFence);
+        const whiskerExtent = calculateExtentWithin(stats.values, lowerFence, upperFence);
         if (operation.outputs.whiskerMin !== undefined) out[operation.outputs.whiskerMin] = whiskerExtent.min;
         if (operation.outputs.whiskerMax !== undefined) out[operation.outputs.whiskerMax] = whiskerExtent.max;
       }
@@ -230,7 +256,7 @@ export const BUILTIN_DATA_REDUCERS: ReadonlyArray<AnyDataReducerDefinition> = [
 ];
 
 /** 内置统计归约同步计算实现列表 */
-export const BUILTIN_DATA_REDUCER_IMPLEMENTATIONS: ReadonlyArray<AnyDataReducerImplementation<DataRecord>> = [
+export const BUILTIN_DATA_REDUCER_IMPLEMENTATIONS: ReadonlyArray<AnyDataReducerImplementation> = [
   countReducerImplementation,
   sumReducerImplementation,
   meanReducerImplementation,

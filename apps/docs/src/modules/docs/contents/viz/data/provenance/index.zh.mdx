@@ -72,7 +72,7 @@ console.log(details, lineage?.events);
   caption="index 与 indices 分别表示单行与组级来源；- 与 [] 表示对应标记不存在。"
 />
 
-行来源存储在 `SOURCE_INDEX` 与 `SOURCE_INDICES` 两个可枚举 Symbol 键上：字段路径解析与 `JSON.stringify` 会忽略它们，对象展开（`{ ...row }`）会自动保留它们。如果某批变换输出要作为全新数据源重新绑定，使用 `copyRowWithoutSourceIndices(row)` 清除旧数据源的来源标记；若需手动打标，可调用 `tagSourceIndex(rows)`。
+行来源存储在内部可枚举 Symbol 键上：字段路径解析与 `JSON.stringify` 会忽略它们，对象展开（`{ ...row }`）会自动保留它们。如果某批变换输出要作为全新数据源重新绑定，使用 `copyRowWithoutSourceIndices(row)` 清除旧数据源的来源标记；若需批量或逐行显式建立来源，可调用 `tagSourceIndex(rows)`、`attachSourceIndex(row, index)` 或 `attachSourceIndices(row, indices)`。
 
 ## 记录范围与安全白名单
 

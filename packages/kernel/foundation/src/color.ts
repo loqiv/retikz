@@ -242,8 +242,12 @@ const parseHue = (token: string): number | null => {
   if (!Number.isFinite(raw)) return null;
 
   const unit = match.at(2);
-  const degrees =
-    unit === 'turn' ? raw * 360 : unit === 'rad' ? (raw * 180) / Math.PI : unit === 'grad' ? raw * 0.9 : raw;
+  let degrees: number;
+  if (unit === 'turn') degrees = (raw % 1) * 360;
+  else if (unit === 'rad') degrees = ((raw % (2 * Math.PI)) * 180) / Math.PI;
+  else if (unit === 'grad') degrees = (raw % 400) * 0.9;
+  else degrees = raw % 360;
+  if (!Number.isFinite(degrees)) return null;
 
   return ((degrees % 360) + 360) % 360;
 };

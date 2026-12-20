@@ -38,7 +38,7 @@ export const THRESHOLD_COLOR_CELL_VISUAL_SCALE = defineCellVisualScale({
     }
 
     const domain = [...options.thresholds];
-    const mapping = resolveScale({ type: 'threshold', range, params: { breakpoints: domain } }, { values });
+    const mapping = resolveScale({ kind: 'threshold', range, params: { breakpoints: domain } }, { values });
 
     return {
       of: value => {

@@ -17,6 +17,9 @@ keywords: 'CompileWarning、RetikzCoreError、编译诊断与失败边界、comp
 
 自动布局不把非有限坐标纳入范围计算，并报告诊断。默认文字测量在字号为零时返回零尺寸；负数或非数值不是零字号。空路径不应生成可见线段。
 
+诊断路径与来源定位统一复用 `@retikz/foundation` 的 `PropertyPath` 与 `CompileOccurrenceLocator`，早期 `@retikz/inspect` 及只读观察器诊断通道已退役。
+
 ## 历史记录
 
 - Kernel v0.1：区分不可解析的引用与不可绘制的输入（ADR-015、ADR-016）。
+- Kernel v0.5：诊断位置统一基于 `PropertyPath` 与 `CompileOccurrenceLocator`，退役 `@retikz/inspect` 与观察器诊断通道（ADR-007、ADR-021、ADR-039、ADR-077、ADR-078、ADR-079、ADR-090）。

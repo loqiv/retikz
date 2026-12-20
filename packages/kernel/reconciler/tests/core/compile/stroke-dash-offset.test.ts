@@ -150,6 +150,8 @@ describe('描边虚线偏移', () => {
 
     expect(fragments).toHaveLength(2);
     expect(fragments[0].dashOffset).toBe(3);
-    expect(fragments[1].dashOffset).not.toBe(3);
+    const secondStartX = firstMoveX(fragments[1]);
+    expect(secondStartX).toBeGreaterThan(42);
+    expect(fragments[1].dashOffset).toBeCloseTo(3 - secondStartX, 6);
   });
 });

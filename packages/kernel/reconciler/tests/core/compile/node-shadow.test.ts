@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { ScenePrimitive } from '../../../../core/src/contract';
 import { SHADOW_PRESETS } from '../../../../core/src/resolve/style';
-import type { IRScene } from '../../../../core/src/schemas';
+import type { IRNode, IRScene } from '../../../../core/src/schemas';
 import { NodeSchema } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
 import { flattenPrims } from '../../helpers/flatten';
@@ -17,7 +17,7 @@ const findByType = <T extends ScenePrimitive['type']>(
 ): Extract<ScenePrimitive, { type: T }> | undefined =>
   flattenPrims(prims).find((p): p is Extract<ScenePrimitive, { type: T }> => p.type === type);
 
-const compileNode = (n: Record<string, unknown>): ReturnType<typeof compileTestResult>['scene'] =>
+const compileNode = (n: Omit<IRNode, 'type' | 'position'>): ReturnType<typeof compileTestResult>['scene'] =>
   compileTestResult(scene([{ type: 'node', position: [0, 0], ...n }]), silent).scene;
 
 const bottomOf = (layout: { y: number; height: number }): number => layout.y + layout.height;
@@ -29,8 +29,10 @@ describe('[影子]快乐', () => {
     const compiled = compileNode({
       shape: 'rectangle',
       text: 'card',
-      fill: 'white',
-      shadow: { offsetX: 1, offsetY: 2, blur: 4, color: 'rgba(0,0,0,0.4)' },
+      style: {
+        fill: 'white',
+        shadow: { offsetX: 1, offsetY: 2, blur: 4, color: 'rgba(0,0,0,0.4)' },
+      },
     });
     const rect = findByType(compiled.primitives, 'rect');
 
@@ -39,14 +41,14 @@ describe('[影子]快乐', () => {
   });
 
   it('shadow-defaults：仅给 offsetX/Y → blur/color 取默认 rgba(0,0,0,0.5)', () => {
-    const compiled = compileNode({ shape: 'rectangle', text: 'x', shadow: { offsetX: 2, offsetY: 2 } });
+    const compiled = compileNode({ shape: 'rectangle', text: 'x', style: { shadow: { offsetX: 2, offsetY: 2 } } });
     const rect = findByType(compiled.primitives, 'rect');
 
     expect(rect!.shadow).toMatchObject({ offsetX: 2, offsetY: 2, color: 'rgba(0,0,0,0.5)' });
   });
 
   it('shadow-preset-md：shadow="md" → compile 展开为 SHADOW_PRESETS.md', () => {
-    const compiled = compileNode({ shape: 'rectangle', text: 'x', shadow: 'md' });
+    const compiled = compileNode({ shape: 'rectangle', text: 'x', style: { shadow: 'md' } });
     const rect = findByType(compiled.primitives, 'rect');
 
     expect(rect!.shadow).toEqual(SHADOW_PRESETS.md);
@@ -56,7 +58,7 @@ describe('[影子]快乐', () => {
     const compiled = compileNode({
       shape: 'rectangle',
       text: 'x',
-      shadow: { preset: 'md', color: '#3b82f6', opacity: 0.5 },
+      style: { shadow: { preset: 'md', color: '#3b82f6', opacity: 0.5 } },
     });
     const rect = findByType(compiled.primitives, 'rect');
 
@@ -70,7 +72,7 @@ describe('[影子]快乐', () => {
   });
 
   it('node-ellipse-shadow：circle/ellipse 节点 → EllipsePrimitive 带 shadow', () => {
-    const compiled = compileNode({ shape: 'circle', text: 'x', shadow: 'lg' });
+    const compiled = compileNode({ shape: 'circle', text: 'x', style: { shadow: 'lg' } });
     const el = findByType(compiled.primitives, 'ellipse');
 
     expect(el).toBeDefined();
@@ -89,21 +91,32 @@ describe('[shadow] 边界', () => {
   });
 
   it('blur-zero-hard：blur=0 → 硬边（resolved blur=0）', () => {
-    const compiled = compileNode({ shape: 'rectangle', text: 'x', shadow: { offsetX: 1, offsetY: 1, blur: 0 } });
+    const compiled = compileNode({
+      shape: 'rectangle',
+      text: 'x',
+      style: { shadow: { offsetX: 1, offsetY: 1, blur: 0 } },
+    });
     const rect = findByType(compiled.primitives, 'rect');
 
     expect(rect!.shadow!.blur).toBe(0);
   });
 
   it('preset-string-equals-preset-object：shadow="md" ≡ {preset:"md"}（编译逐字一致）', () => {
-    const a = findByType(compileNode({ shape: 'rectangle', text: 'x', shadow: 'md' }).primitives, 'rect');
-    const b = findByType(compileNode({ shape: 'rectangle', text: 'x', shadow: { preset: 'md' } }).primitives, 'rect');
+    const a = findByType(compileNode({ shape: 'rectangle', text: 'x', style: { shadow: 'md' } }).primitives, 'rect');
+    const b = findByType(
+      compileNode({ shape: 'rectangle', text: 'x', style: { shadow: { preset: 'md' } } }).primitives,
+      'rect',
+    );
 
     expect(a!.shadow).toEqual(b!.shadow);
   });
 
   it('override-priority：{preset:"sm", offsetY:99} → offsetY=99、其余取 sm', () => {
-    const compiled = compileNode({ shape: 'rectangle', text: 'x', shadow: { preset: 'sm', offsetY: 99 } });
+    const compiled = compileNode({
+      shape: 'rectangle',
+      text: 'x',
+      style: { shadow: { preset: 'sm', offsetY: 99 } },
+    });
     const rect = findByType(compiled.primitives, 'rect');
 
     expect(rect!.shadow).toEqual({
@@ -115,7 +128,7 @@ describe('[shadow] 边界', () => {
   });
 
   it('preset-none-noop：shadow="none" → 几何图元无 shadow', () => {
-    const compiled = compileNode({ shape: 'rectangle', text: 'x', shadow: 'none' });
+    const compiled = compileNode({ shape: 'rectangle', text: 'x', style: { shadow: 'none' } });
     const rect = findByType(compiled.primitives, 'rect');
 
     expect(rect!.shadow).toBeUndefined();
@@ -157,13 +170,19 @@ describe('[shadow] 错误路径（schema 拒）', () => {
   it('reject-object-with-only-one-offset：{offsetX:1}（缺 offsetY、无 preset）→ refine 拒', () => {
     expect(NodeSchema.safeParse(node({ offsetX: 1 })).success).toBe(false);
   });
+
+  it('reject-top-level-shadow：顶层非法 shadow 字段被 NodeSchema 拒绝', () => {
+    expect(NodeSchema.safeParse({ type: 'node', position: [0, 0], shape: 'rectangle', shadow: 'md' }).success).toBe(
+      false,
+    );
+  });
 });
 
 // ════════════════ 交互 ════════════════
 
 describe('[shadow] 交互', () => {
-  it('shadow-text-not-inherited：Node text + shadow → TextPrimitive 不带 shadow，仅 shape 图元带', () => {
-    const compiled = compileNode({ shape: 'rectangle', text: 'hi', shadow: 'md' });
+  it('shadow-text-not-inherited：Node text + style.shadow → TextPrimitive 不带 shadow，仅 shape 图元带', () => {
+    const compiled = compileNode({ shape: 'rectangle', text: 'hi', style: { shadow: 'md' } });
     const rect = findByType(compiled.primitives, 'rect');
     const text = findByType(compiled.primitives, 'text');
 
@@ -173,7 +192,7 @@ describe('[shadow] 交互', () => {
   });
 
   it('shadow-with-opacity：shadow + 节点 opacity 共存，互不吞没', () => {
-    const compiled = compileNode({ shape: 'rectangle', text: 'x', opacity: 0.6, shadow: 'md' });
+    const compiled = compileNode({ shape: 'rectangle', text: 'x', style: { opacity: 0.6, shadow: 'md' } });
     const rect = findByType(compiled.primitives, 'rect');
 
     expect(rect!.opacity).toBe(0.6);
@@ -185,7 +204,7 @@ describe('[shadow] 交互', () => {
     const shadowed = compileNode({
       shape: 'rectangle',
       text: 'x',
-      shadow: { offsetX: 0, offsetY: 20, blur: 10 },
+      style: { shadow: { offsetX: 0, offsetY: 20, blur: 10 } },
     });
 
     expect(bottomOf(shadowed.layout)).toBeGreaterThan(bottomOf(plain.layout) + 25);

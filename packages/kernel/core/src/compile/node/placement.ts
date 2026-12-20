@@ -35,10 +35,13 @@ const placeAnchorPositionedNode = (
   canon: CanonicalNode,
   position: IRAnchorPosition,
   provisional: CompiledNodeLayout,
-  positionContext: PositionTargetEvaluateContext,
-  transform: ComposedScopeTransform,
-  boundaryState: BoundaryState,
+  env: {
+    positionContext: PositionTargetEvaluateContext;
+    transform: ComposedScopeTransform;
+    boundaryState: BoundaryState;
+  },
 ): NodePlacement => {
+  const { positionContext, transform, boundaryState } = env;
   if (canon.id === position.target.id || canon.aliasIds.includes(position.target.id)) {
     throw new RetikzCoreError(
       RetikzCoreErrorCode.Compile,
@@ -107,13 +110,10 @@ export const placeNode = (
   const { rect, contentCenter } =
     Array.isArray(position) || !('kind' in position)
       ? provisional.geometry
-      : placeAnchorPositionedNode(
-          canon,
-          position,
-          provisional,
-          context.positionContext,
-          context.composedTransform ?? composeScopeTransform(context.scopeChain ?? []),
-          context.boundaryState ?? { warn: context.warn, irPath: context.irPath ?? [] },
-        );
+      : placeAnchorPositionedNode(canon, position, provisional, {
+          positionContext: context.positionContext,
+          transform: context.composedTransform ?? composeScopeTransform(context.scopeChain ?? []),
+          boundaryState: context.boundaryState ?? { warn: context.warn, irPath: context.irPath ?? [] },
+        });
   return { rect, contentCenter };
 };

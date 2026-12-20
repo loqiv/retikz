@@ -31,8 +31,7 @@ import { cloneAndFreezeJson, formatPropertyPath } from '@retikz/foundation';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../../error';
 import type { CompileRuntime, CompositeReplayDeclaration, CompositeReplayWrapper } from '../../runtime';
-import { sameProposal } from '../../runtime/state/layout-history';
-import { LayoutInstance } from '../../runtime/state/layout-instance';
+import { LayoutInstance, sameProposal } from '../../runtime';
 import { createCompileChildPath, formatCompileOccurrence, freezeCompileArtifact } from '../../shared';
 import type { SubtreeCompileRuntime } from '../subtree';
 import { createCompositeCallbackContext } from './context';
@@ -60,16 +59,26 @@ const wrapCompositeCallbackError = (
 
 /** 校验并快照组件 `compose` 回调输出，构建声明列表与重复 key 告警，并复制冻结显式布局及领域产物供后续预检与物化消费 */
 const snapshotCompositeCompileResult = (
-  callbackResult: CompositeOutput<JsonValue, object>,
-  selected: CompositeLayout<unknown>,
-  restore: (probe: CompositeReplayDeclaration, wrapper?: CompositeReplayWrapper) => CompositeCompileChild,
-  verify: (() => void) | undefined,
-  definition: Pick<CompositeResolution, 'artifactSchema' | 'namespace' | 'type'>,
-  { runtime, owner, key, occurrence }: Pick<CompositeProbeContext, 'runtime' | 'owner' | 'key' | 'occurrence'>,
-  { paintOnly }: Pick<SubtreeCompileRuntime['context'], 'paintOnly'>,
+  output: {
+    callbackResult: CompositeOutput<JsonValue, object>;
+    selected: CompositeLayout<unknown>;
+    restore: (probe: CompositeReplayDeclaration, wrapper?: CompositeReplayWrapper) => CompositeCompileChild;
+    verify: (() => void) | undefined;
+  },
+  context: {
+    definition: Pick<CompositeResolution, 'artifactSchema' | 'namespace' | 'type'>;
+    probe: Pick<CompositeProbeContext, 'runtime' | 'owner' | 'key' | 'occurrence'>;
+    paintOnly?: SubtreeCompileRuntime['context']['paintOnly'];
+  },
   memoSlot?: CompositeMemoSlot,
-) =>
-  guardProviderOutput(owner.label, () => {
+) => {
+  const { callbackResult, selected, restore, verify } = output;
+  const {
+    definition,
+    probe: { runtime, owner, key, occurrence },
+    paintOnly,
+  } = context;
+  return guardProviderOutput(owner.label, () => {
     const { allocationBounds, alignmentGuides } = paintOnly ? {} : selected;
     const artifact = !paintOnly && runtime.context.shouldCaptureArtifacts ? callbackResult.artifact : undefined;
     if ('allocationBounds' in callbackResult || 'alignmentGuides' in callbackResult)
@@ -139,19 +148,19 @@ const snapshotCompositeCompileResult = (
       compositeArtifact,
     };
   });
+};
 
 /** 组件三阶段求值完成后的输出快照 */
 export type CompositeCompileSnapshot = ReturnType<typeof snapshotCompositeCompileResult>;
 
 /** 查找并解析组件定义，未注册时告警跳过或终止当前隔离试算 */
 export const resolveCompositeCallable = (
-  ir: IRComposite,
-  irPath: PropertyPath,
   runtime: CompileRuntime,
-  occurrence: CompileOccurrenceLocator,
-  compositeDepth: number,
-  probe?: boolean,
+  target: { ir: IRComposite; irPath: PropertyPath; occurrence: CompileOccurrenceLocator },
+  options: { compositeDepth: number; probe?: boolean },
 ) => {
+  const { ir, irPath, occurrence } = target;
+  const { compositeDepth, probe } = options;
   const binding = bindComposite(ir, runtime.context.registries.compositeRegistry);
   const { key } = binding;
   if (binding.kind === 'unregistered') {
@@ -304,15 +313,19 @@ export const evaluateCompositeCallback = (
     // Scope 转交的局部请求到此结束，不执行未选中子树的输出、产物或补丁
     if (context.runtime.context.layoutOnly === 'bounds')
       return snapshotCompositeCompileResult(
-        { children: [] },
-        selected,
-        () => {
-          throw createContractViolationError('Measurement cannot place a child');
+        {
+          callbackResult: { children: [] },
+          selected,
+          restore: () => {
+            throw createContractViolationError('Measurement cannot place a child');
+          },
+          verify: undefined,
         },
-        undefined,
-        callable,
-        context,
-        frame.context,
+        {
+          definition: callable,
+          probe: context,
+          paintOnly: frame.context.paintOnly,
+        },
       );
     // 局部回调此前只记录诊断，仅在正式采用该答案的工作区发布对应的两组
     instance.promoteLayout(selected);
@@ -331,13 +344,17 @@ export const evaluateCompositeCallback = (
       if (memoSlot) memoSlot.memo = output.memo;
 
       return snapshotCompositeCompileResult(
-        output,
-        selected,
-        stage.queries!.restore,
-        stage.queries!.verify,
-        callable,
-        context,
-        frame.context,
+        {
+          callbackResult: output,
+          selected,
+          restore: stage.queries!.restore,
+          verify: stage.queries!.verify,
+        },
+        {
+          definition: callable,
+          probe: context,
+          paintOnly: frame.context.paintOnly,
+        },
         memoSlot,
       );
     } finally {
@@ -363,7 +380,8 @@ export const prepareCompositeMeasurement = (
   const input = inputs ?? { source: child, bindings: [] };
   const instance = instances.get(input) ?? new LayoutInstance();
   const callable =
-    instance.resolution ?? resolveCompositeCallable(child, irPath, parent.runtime, occurrence, compositeDepth, true);
+    instance.resolution ??
+    resolveCompositeCallable(parent.runtime, { ir: child, irPath, occurrence }, { compositeDepth, probe: true });
   if (!callable) throw createContractViolationError('Missing composite in isolated layout.');
   const { key } = callable;
   const owner = { label: "Composite '" + key + "' at " + formatCompileOccurrence(occurrence) };

@@ -45,7 +45,7 @@ export const ORDINAL_COLOR_CELL_VISUAL_SCALE = defineCellVisualScale({
     }
 
     const range = availableRange.slice(0, domain.length);
-    const mapping = resolveScale({ type: 'ordinal', domain, range, params: { unknown: 'missing' } }, { values });
+    const mapping = resolveScale({ kind: 'ordinal', domain, range, params: { unknown: 'missing' } }, { values });
 
     return {
       of: value => {

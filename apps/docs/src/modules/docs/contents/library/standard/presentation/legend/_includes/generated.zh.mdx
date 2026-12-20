@@ -2,7 +2,7 @@
 
 **组件声明**
 
-#### <ApiSourceLink label={"Legend"} path={"packages/library/standard-react/src/presentation/legend/Legend.tsx"} startLine={113}>Legend</ApiSourceLink> / <ApiSourceLink label={"LegendProps"} path={"packages/library/standard-react/src/presentation/legend/Legend.tsx"} startLine={42}>LegendProps</ApiSourceLink>
+#### <ApiSourceLink label={"Legend"} path={"packages/library/standard-react/src/presentation/legend/Legend.tsx"} startLine={98}>Legend</ApiSourceLink> / <ApiSourceLink label={"LegendProps"} path={"packages/library/standard-react/src/presentation/legend/Legend.tsx"} startLine={42}>LegendProps</ApiSourceLink>
 
 通过 `kind` 显式区分两种互斥形态：
 
@@ -224,7 +224,7 @@ export type LegendTickProps = Readonly<{
 
 **直接调用**
 
-#### <ApiSourceLink label={"InputLegend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={39}>InputLegend</ApiSourceLink>
+#### <ApiSourceLink label={"InputLegend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={38}>InputLegend</ApiSourceLink>
 
 允许在标题、离散图例项的样本与标签、以及连续色带的样本与刻度标签等插槽中直接传入任意 Vanilla 子内容，由场景归一化阶段统一展开为可序列化的子节点
 
@@ -258,7 +258,7 @@ export type InputLegend = Omit<InputLegendConfig, 'title' | 'content'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"legendInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={63}>legendInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"legendInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={59}>legendInputEmbedAdapter</ApiSourceLink>
 
 在 `normalizeScene` 阶段批量归一化标题与主体各内容插槽（离散项的样本与标签，或连续色带的样本与刻度标签），构造图例复合节点并汇总图例及各插槽的编译依赖提供器、路径重映射后的运行时输入绑定与作者定位信息。若未通过 `normalizeScene` 提供 `normalizeChildren`，或任一插槽未能归一化为恰好一个子节点，下沉时会抛出 `RetikzStandardError`
 
@@ -268,7 +268,7 @@ export declare const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend>;
 
 **执行与辅助契约**
 
-#### <ApiSourceLink label={"legend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={243}>legend</ApiSourceLink>
+#### <ApiSourceLink label={"legend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={239}>legend</ApiSourceLink>
 
 返回的嵌入对象在场景归一化阶段通过 `legendInputEmbedAdapter` 下沉为图例复合节点；若 `input.id` 已指定，会同步作为该嵌入对象的标识
 
@@ -353,7 +353,7 @@ export type LegendArtifact = ZodInfer<typeof LegendArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LegendCompileArtifact"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={32}>LegendCompileArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"LegendCompileArtifact"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={38}>LegendCompileArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -382,13 +382,13 @@ export type LegendCompileArtifact = CompositeArtifactOf<typeof legendDefinition>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputLegendConfig"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={11}>InputLegendConfig</ApiSourceLink>
+#### <ApiSourceLink label={"InputLegendConfig"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={17}>InputLegendConfig</ApiSourceLink>
 
 ```ts
 export type InputLegendConfig = Omit<IRLegend, 'namespace' | 'type'>;
 ```
 
-#### <ApiSourceLink label={"createLegend"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={39}>createLegend</ApiSourceLink>
+#### <ApiSourceLink label={"createLegend"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={45}>createLegend</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -549,7 +549,7 @@ export type IRLegendTick = ZodInput<typeof LegendTickSchema>;
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"legendDefinition"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={14}>legendDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"legendDefinition"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={20}>legendDefinition</ApiSourceLink>
 
 ```ts
 export const legendDefinition: CompositeDefinition<
@@ -570,7 +570,7 @@ export const legendDefinition: CompositeDefinition<
 });
 ```
 
-#### <ApiSourceLink label={"legendProvider"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={46}>legendProvider</ApiSourceLink>
+#### <ApiSourceLink label={"legendProvider"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={52}>legendProvider</ApiSourceLink>
 
 ```ts
 export const legendProvider: CoreDependencyProvider = Object.freeze({
@@ -578,4 +578,12 @@ export const legendProvider: CoreDependencyProvider = Object.freeze({
   dependencies: Object.freeze([trackLayoutProvider.key]),
   makeDefinition: () => legendDefinition,
 });
+```
+
+#### <ApiSourceLink label={"legendProviderContribution"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={59}>legendProviderContribution</ApiSourceLink>
+
+图例完整能力贡献，包含图例自身及其依赖的轨道布局提供器。
+
+```ts
+export declare const legendProviderContribution: CoreProviderContribution;
 ```

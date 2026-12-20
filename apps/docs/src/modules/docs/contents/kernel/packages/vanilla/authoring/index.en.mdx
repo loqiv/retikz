@@ -14,14 +14,14 @@ The root entry exports five primitive and container factories. Every factory rea
 | `scene(input)`             | `SceneOptions \| ReadonlyArray<InputChild>` | `InputScene`      | Accepts a child array or scene options; forbids `version` at the type level (`version?: never`) |
 | `node(options)`            | `NodeOptions`                               | `InputNode`       | Node options; omitting `position` resolves to the local origin in Core                          |
 | `coordinate(options)`      | `CoordinateOptions`                         | `InputCoordinate` | Named coordinate anchor                                                                         |
-| `path(options)`            | `PathOptions`                               | `InputPath`       | Path options; `way` and `children` are mutually exclusive                                       |
+| `path(options)`            | `PathOptions`                               | `InputPath`       | Path options; built-in strokes choose `way` or `children`, while custom `kind` may omit steps   |
 | `scope(options, children)` | `ScopeOptions` + child array                | `InputScope`      | Options and children are passed separately without copying the array                            |
 
 ```ts
 import { coordinate, node, path, scene, scope } from '@retikz/vanilla';
 
 const input = scene({
-  theme: { name: 'default', mode: 'light' },
+  theme: { mode: 'light' },
   children: [
     coordinate({ id: 'origin', position: [0, 0] }),
     node({ id: 'a', position: [0, 0], text: 'Start' }),
@@ -33,7 +33,7 @@ const input = scene({
 });
 ```
 
-Factories fill in the `type` discriminator automatically. When placing plain object literals directly inside `children`, include `type` explicitly (except namespaced Core Composite IR nodes—pre-lowered composite primitives from higher-level domain packages—which pass through untouched).
+Factories fill in the `type` discriminator automatically. When placing plain object literals directly inside `children`, include `type` explicitly (namespaced Core Composite IR nodes must likewise include both non-empty `namespace` and `type`; passthrough does not synthesize discriminators).
 
 Both `scene({ theme: { name, mode }, children })` and `scope({ theme }, children)` accept sparse Theme overrides, preserve the reference during normalization, and delegate resolution to Core's shared Theme contract. `node()`, `path()`, `scope()`, and `embed()` below also accept and forward Core's top-level participation flags `paintOnly?: true` and `pointerEvents?: 'none'` (`coordinate()` has no visual or hit output and omits both).
 
@@ -44,7 +44,7 @@ Both `scene({ theme: { name, mode }, children })` and `scope({ theme }, children
 ### Arrow and target shorthands
 
 - **Endpoint arrows**: Besides a full `IRPathArrow` object, `arrow` accepts `'->'` (end), `'<-'` (start), and `'<->'` (both), expanded by `normalizePathArrow()`.
-- **Node and anchor strings**: Target slots in `way` or `InputStep` accept `'A'`, `'A.right'`, `'A.center'`, or polar angles such as `'A.30'` and `'A.-45'` (parsed by `parseNodeTarget()`). Use the object form `{ id, anchor }` for node IDs containing dots or for shape-specific anchors.
+- **Node and anchor strings**: Target slots in `way` or `InputStep` accept `'A'`, `'A.right'`, `'A.center'`, or polar angles such as `'A.30'` and `'A.-45'` (parsed by `parseTargetSugar()`). Use the object form `{ id, anchor }` for node IDs containing dots or for shape-specific anchors.
 - **Relative offset strings and objects**: `'+dx,dy'` expands to non-cumulative `{ relative: [dx, dy] }` (offsets only the current target without advancing the reference point), while `'++dx,dy'` expands to cumulative `{ relativeAccumulate: [dx, dy] }` (offsets the target and advances the reference point for subsequent offsets); both are parsed by `parseTargetSugar()`. For editor autocomplete, you can also write `{ position: [dx, dy], type: DrawWay.Relative }` or `{ position: [dx, dy], type: DrawWay.Accumulate }`.
 
 ### The `way` operator array

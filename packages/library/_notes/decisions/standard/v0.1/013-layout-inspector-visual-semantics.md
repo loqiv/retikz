@@ -7,14 +7,14 @@ keywords: 'Layout、Inspector、colorScope、spacing、distributed、recommended
 
 - 状态：Superseded
 - 日期：2026-07-31
-- 替代：[Kernel ADR-021](../../../../../kernel/_notes/decisions/v0.5/021-extensible-inspector-content.md) 取代专用 Inspector DTO 与 renderer 主题路径；[Layout ADR-001](../../layout/v0.1/001-layout-package-family.md) 接管 Layout owner
-- 关联：[alpha.2 roadmap](../../../roadmaps/standard/v0.1.md) · [ADR-012](./012-layout-inspector.md) · [Kernel ADR-021](../../../../../kernel/_notes/decisions/v0.5/021-extensible-inspector-content.md) · [Core Drawing Complete](../../../../../kernel/_notes/architecture/core-drawing-complete.md)
+- 替代：[Kernel ADR-021](../../../../../kernel/_notes/decisions/settled/scene-rendering.md) 取代专用 Inspector DTO 与 renderer 主题路径；[Layout ADR-001](../../layout/v0.1/001-layout-package-family.md) 接管 Layout owner
+- 关联：[alpha.2 roadmap](../../../roadmaps/standard/v0.1.md) · [ADR-012](./012-layout-inspector.md) · [Kernel ADR-021](../../../../../kernel/_notes/decisions/settled/scene-rendering.md) · [Core Drawing Complete](../../../../../kernel/_notes/architecture/core-drawing-complete.md)
 
 ## 取代关系
 
 本 ADR 冻结的 spacing artifact、bounds 与 spacing 选项拆分、颜色区分 occurrence、纹理区分 spacing、线型区分几何类别、绘制顺序与共线消重目标继续有效
 
-[Kernel ADR-021](../../../../../kernel/_notes/decisions/v0.5/021-extensible-inspector-content.md) 取代本文的 `InspectionPrimitive`、`InspectionTone`、pattern DTO、Core appearance、Render palette 与专用 hatch 执行路径。`@retikz/standard/inspect` 改用普通 Core Path、Node、Text 与 pattern paint 表达相同视觉语义，颜色由 `@retikz/inspect` 分配，Render 只执行普通只读 Scene 图层
+[Kernel ADR-021](../../../../../kernel/_notes/decisions/settled/scene-rendering.md) 取代本文的 `InspectionPrimitive`、`InspectionTone`、pattern DTO、Core appearance、Render palette 与专用 hatch 执行路径。`@retikz/standard/inspect` 改用普通 Core Path、Node、Text 与 pattern paint 表达相同视觉语义，颜色由 `@retikz/inspect` 分配，Render 只执行普通只读 Scene 图层
 
 本文其余专用 DTO 与 renderer 设计仅保留为历史记录，不再作为实施真源
 

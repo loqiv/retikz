@@ -1,3 +1,4 @@
+import type { PropertyPath } from '@retikz/foundation';
 import type { CurveSegmentSample } from '@retikz/math';
 
 import type { PathDefinitionLabel, ScenePrimitive } from '../../../../contract';
@@ -27,22 +28,24 @@ export const layoutStrokeLabels = (
   prepared?: StrokeLabelSlots<PreparedStrokeLabelLayout>,
 ): Required<StrokeLabelSlots<PreparedStrokeLabelLayout>> => {
   const { canonicalPath: path, irPath } = resolution;
-  const labelContext = {
-    round: context.round,
-    measureText: context.measureText ?? fallbackMeasurer,
-    tex: {
-      lowerTex: context.options?.lowerTex,
-      warn: (code: string, message: string) => context.options?.onWarn?.({ code, message, path: [...irPath, 'label'] }),
-    },
-  };
+  const measureText = context.measureText ?? fallbackMeasurer;
   const layoutLabel = (
     label: PathDefinitionLabel,
     cached: PreparedStrokeLabelLayout | undefined,
+    warningPath: PropertyPath,
     locate: () => { visual?: CurveSegmentSample; logical?: StrokeLabelSample },
   ): PreparedStrokeLabelLayout => {
     if (cached?.placement === null) return cached;
     const located = cached?.placement === undefined ? locate() : undefined;
     if (cached?.placement === undefined && located?.visual === undefined) return { ...cached, placement: null };
+    const labelContext = {
+      round: context.round,
+      measureText,
+      tex: {
+        lowerTex: context.options?.lowerTex,
+        warn: (code: string, message: string) => context.options?.onWarn?.({ code, message, path: warningPath }),
+      },
+    };
     const measurement = cached?.measurement ?? measurePathLabel(label, labelContext);
     const placement = cached?.placement ?? {
       ...placePathLabel(label, located!.visual!, measurement, labelContext),
@@ -62,17 +65,21 @@ export const layoutStrokeLabels = (
     steps: (path.children ?? []).map((step, index) => {
       const label = stepLabelOf(step);
       if (label === undefined) return {};
-      return layoutLabel(label, prepared?.steps?.[index], () =>
+      return layoutLabel(label, prepared?.steps?.[index], [...irPath, 'children', index, 'label'], () =>
         positions === undefined
           ? {}
           : (sampleStrokePosition(positions, label.position, label.positionMode, label.positionGeometry, index) ?? {}),
       );
     }),
     host: (path.label ?? []).map((label, index) =>
-      layoutLabel(label, prepared?.host?.[index], () =>
-        positions === undefined
-          ? {}
-          : (sampleStrokePosition(positions, label.position, label.positionMode, label.positionGeometry) ?? {}),
+      layoutLabel(
+        label,
+        prepared?.host?.[index],
+        resolution.isHostLabelArray ? [...irPath, 'label', index] : [...irPath, 'label'],
+        () =>
+          positions === undefined
+            ? {}
+            : (sampleStrokePosition(positions, label.position, label.positionMode, label.positionGeometry) ?? {}),
       ),
     ),
   };

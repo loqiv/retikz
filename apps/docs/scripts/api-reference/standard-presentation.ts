@@ -37,14 +37,16 @@ const pages = {
       'createLegend',
       'legendDefinition',
       'legendProvider',
+      'legendProviderContribution',
       'LegendArtifact',
       'LegendCompileArtifact',
     ],
   },
   Surface: {
     react: ['Surface', 'SurfaceProps'],
-    vanilla: ['surface', 'InputSurface', 'surfaceChild', 'InputSurfaceChild', 'surfaceInputEmbedAdapter'],
+    vanilla: ['surface', 'InputSurface', 'surfaceInputEmbedAdapter'],
     core: [
+      'InputSurfaceConfig',
       'IRSurface',
       'InputSurfaceFrame',
       'calculateSurfaceContentProposal',
@@ -52,6 +54,7 @@ const pages = {
       'createSurface',
       'surfaceDefinition',
       'surfaceProvider',
+      'surfaceProviderContribution',
     ],
   },
   Axes: {
@@ -67,6 +70,14 @@ const pages = {
 } as const;
 
 const translations: Readonly<Partial<Record<string, string>>> = {
+  '图例完整能力贡献，包含图例自身及其依赖的轨道布局提供器':
+    'Complete provider contribution for Legend, including its track layout dependency.',
+  '调用 `createSurface` 创建承托面板时的输入配置，省略固定的 `namespace` 与 `type` 标识字段':
+    'Input configuration for createSurface, omitting the fixed namespace and type discriminators.',
+  '构造标准承托面板的 IR 节点对象，自动填充 `namespace` 与 `type` 标识字段':
+    'Creates a standard Surface IR node, automatically filling namespace and type.',
+  '承托面板完整能力贡献，包含面板自身及其依赖的路径裁剪提供器':
+    'Complete provider contribution for Surface, including its path clip dependency.',
   '绘制静态笛卡尔参考坐标轴的声明式 React 组件，对应 `@retikz/standard/presentation` 的 `axes` 复合图元':
     'React component for the static Cartesian axes composite in @retikz/standard/presentation',
   '静态笛卡尔参考坐标轴组件 `Axes` 的属性配置': 'Props for the Axes component',

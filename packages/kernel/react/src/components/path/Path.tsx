@@ -1,4 +1,4 @@
-import type { IRPathArrow, IRPathBase, IRPathLabel } from '@retikz/core';
+import type { IRPathLabel } from '@retikz/core';
 import { mergeDefinedProperties, pickDefined } from '@retikz/foundation';
 import type { InputPath, InputStep, PathOptions } from '@retikz/vanilla';
 import type { FC, ReactElement, ReactNode } from 'react';
@@ -6,7 +6,7 @@ import { Children, Fragment, isValidElement } from 'react';
 
 import { RetikzReactError, RetikzReactErrorCode } from '../../error';
 import type { HydrationEventProps, ReactItemKeyProps } from '../../shared';
-import { KernelDisplayName, getDisplayName, mergeLabels } from '../../shared';
+import { KernelDisplayName, expandNestedComponent, getDisplayName, mergeLabels } from '../../shared';
 import type { PathLabelProps } from './PathLabel';
 import { convertStepProps } from './Step';
 import type { StepProps } from './Step';
@@ -20,7 +20,6 @@ export type PathProps = Omit<PathOptions, 'way' | 'children' | 'key'> &
     | {
         /** 自定义路径定义直接提供几何，不传步骤来源 */
         kind: string;
-        arrow?: IRPathArrow;
         children?: ReactElement | ReadonlyArray<ReactElement>;
       }
   );
@@ -55,7 +54,8 @@ export const readPathChildren = (children: ReactNode) => {
         return;
       }
 
-      if (typeof child.type === 'function') visit((child.type as (props: unknown) => ReactNode)(child.props));
+      const expanded = expandNestedComponent(child, '<Path>');
+      if (expanded !== undefined) visit(expanded);
     });
   };
 
@@ -65,7 +65,7 @@ export const readPathChildren = (children: ReactNode) => {
 };
 
 /** 把 <Path> props 组装为 Vanilla InputPath */
-export const convertPathProps = (props: PathProps): InputPath | IRPathBase => {
+export const convertPathProps = (props: PathProps): InputPath => {
   const { steps, labels } = readPathChildren(props.children);
   const label = mergeLabels(props.label, labels);
   const path = {
@@ -86,12 +86,14 @@ export const convertPathProps = (props: PathProps): InputPath | IRPathBase => {
       'scale',
       'marks',
       'style',
+      'arrow',
+      'authoring',
     ]),
   };
-  if (props.children === undefined || (labels.length > 0 && steps.length === 0)) {
-    if (!props.kind || props.kind === 'stroke' || typeof props.arrow === 'string' || props.authoring !== undefined)
+  if (steps.length === 0) {
+    if (!props.kind || props.kind === 'stroke')
       throw new RetikzReactError(RetikzReactErrorCode.Kernel, '普通 Path 必须指定 Step 子元素');
-    return { ...path, ...(props.arrow === undefined ? {} : { arrow: props.arrow }) };
+    return { ...path, kind: props.kind };
   }
-  return { ...path, ...pickDefined(props, ['arrow', 'authoring']), children: steps };
+  return { ...path, children: steps };
 };

@@ -1,12 +1,12 @@
 import type { DataRecord } from '../_shared';
 import { RetikzDataError } from '../error';
-import type { DataView } from '../model';
-import { createDataView } from '../model';
+import type { DataView, FieldModel } from '../model';
+import { createDataView, FieldMeasurementType } from '../model';
 import type { AnyDataReducerImplementation } from '../operators/reducer';
 import { resolveDataReducerImplementationRegistry } from '../operators/reducer';
-import type { AnyDataRegressionImplementation, DataRegressionModel } from '../operators/regression';
+import type { AnyDataRegressionImplementation } from '../operators/regression';
 import { resolveDataRegressionImplementationRegistry } from '../operators/regression';
-import type { AnyDataSelectorImplementation, RowSelection } from '../operators/selector';
+import type { AnyDataSelectorImplementation } from '../operators/selector';
 import { resolveDataSelectorImplementationRegistry } from '../operators/selector';
 import type { DataLineageOptions, DataLineageRun } from '../provenance';
 import {
@@ -20,18 +20,21 @@ import {
 import type {
   AnyDataTransformDefinition,
   AnyDataTransformImplementation,
+  DataTransformDefinitionRegistries,
   IRDataTransform,
   ParsedDataTransformDeclaration,
   DataTransformContext,
   DataTransformSemanticContext,
 } from '../transform';
 import {
+  collectDerivedOutputFields,
   parseDataTransformDeclarations,
   resolveParsedDataTransforms,
   resolveDataTransformImplementationRegistry,
   resolveDataTransformRegistry,
+  sortTransformImplementation,
 } from '../transform';
-import { ingestDataTransformResult } from './result';
+import { assertDataTransformResult, ingestDataTransformResult } from './result';
 
 /** 内置默认变换上下文，提供行来源读取与分组溯源工具 */
 export const DEFAULT_DATA_TRANSFORM_CONTEXT: Readonly<DataTransformContext> = Object.freeze({
@@ -52,17 +55,17 @@ export type ApplyDataTransformsOptions = Readonly<{
    * @default false
    */
   lineage?: boolean | DataLineageOptions;
-  /** 本次变换使用的语义注册表 */
-  registry?: ReadonlyMap<string, AnyDataTransformDefinition>;
+  /** 本次变换使用的语义定义注册表集合（变换与三类算子） */
+  registries?: DataTransformDefinitionRegistries;
   /** 显式注册的同步变换实现列表 */
   dataTransformImplementations?: ReadonlyArray<AnyDataTransformImplementation<Array<DataRecord>>>;
   /** 显式注册的同步统计归约实现列表 */
-  dataReducerImplementations?: ReadonlyArray<AnyDataReducerImplementation<DataRecord>>;
+  dataReducerImplementations?: ReadonlyArray<AnyDataReducerImplementation>;
   /** 显式注册的同步行选择实现列表 */
-  dataSelectorImplementations?: ReadonlyArray<AnyDataSelectorImplementation<Array<RowSelection>>>;
+  dataSelectorImplementations?: ReadonlyArray<AnyDataSelectorImplementation>;
   /** 显式注册的同步回归拟合实现列表 */
-  dataRegressionImplementations?: ReadonlyArray<AnyDataRegressionImplementation<DataRegressionModel>>;
-  /** 额外的溯源、统计注册表与计算上下文覆盖项 */
+  dataRegressionImplementations?: ReadonlyArray<AnyDataRegressionImplementation>;
+  /** 额外的溯源、`registries` 注册表与计算上下文覆盖项 */
   context?: Partial<DataTransformContext>;
 }>;
 
@@ -82,29 +85,97 @@ export type ApplyDataTransformsToDataViewResult = Readonly<{
   lineage?: DataLineageRun;
 }>;
 
-/** 构建同步变换上下文并解析全部算子的同步计算实现 */
+/** 仅保留算子语义定义注册表子集，避免向纯语义回调透传同步实现映射 */
+const operatorRegistriesOf = (
+  registries: DataTransformContext['registries'],
+): DataTransformSemanticContext['registries'] =>
+  registries === undefined
+    ? undefined
+    : {
+        reducers: registries.reducers,
+        selectors: registries.selectors,
+        regressions: registries.regressions,
+      };
+
+/** 合并顶层与上下文中的算子语义定义注册表，供纯语义回调消费 */
+const resolveOperatorDefinitions = (
+  options: ApplyDataTransformsOptions,
+): DataTransformSemanticContext['registries'] => {
+  const top = options.registries;
+  const ctx = options.context?.registries;
+  if (top === undefined && ctx === undefined) return undefined;
+  return {
+    reducers: top?.reducers ?? ctx?.reducers,
+    selectors: top?.selectors ?? ctx?.selectors,
+    regressions: top?.regressions ?? ctx?.regressions,
+  };
+};
+
+/** 构建同步变换上下文并解析全部算子的同步计算实现；同一类实现同时在顶层与 `context.registries` 传入时显式报错 */
 const createSyncContext = (
   registry: ReadonlyMap<string, AnyDataTransformDefinition>,
   options: ApplyDataTransformsOptions,
 ): DataTransformContext => {
-  const context = { ...DEFAULT_DATA_TRANSFORM_CONTEXT, ...options.context };
+  const ctxRegistries = options.context?.registries;
+  const assertNoDuplicateChannel = (channel: string, inContext: unknown, atTopLevel: unknown): void => {
+    if (inContext !== undefined && atTopLevel !== undefined)
+      throw new RetikzDataError(`data: pass ${channel} either via options or options.context.registries, not both`);
+  };
+
+  assertNoDuplicateChannel(
+    'transformImplementations',
+    ctxRegistries?.transformImplementations,
+    options.dataTransformImplementations,
+  );
+  assertNoDuplicateChannel(
+    'reducerImplementations',
+    ctxRegistries?.reducerImplementations,
+    options.dataReducerImplementations,
+  );
+  assertNoDuplicateChannel(
+    'selectorImplementations',
+    ctxRegistries?.selectorImplementations,
+    options.dataSelectorImplementations,
+  );
+  assertNoDuplicateChannel(
+    'regressionImplementations',
+    ctxRegistries?.regressionImplementations,
+    options.dataRegressionImplementations,
+  );
+
+  const reducers = options.registries?.reducers ?? ctxRegistries?.reducers;
+  const selectors = options.registries?.selectors ?? ctxRegistries?.selectors;
+  const regressions = options.registries?.regressions ?? ctxRegistries?.regressions;
+
+  const resolvedRegistries =
+    options.registries === undefined &&
+    ctxRegistries?.transformImplementations !== undefined &&
+    ctxRegistries.reducerImplementations !== undefined &&
+    ctxRegistries.selectorImplementations !== undefined &&
+    ctxRegistries.regressionImplementations !== undefined
+      ? ctxRegistries
+      : {
+          ...ctxRegistries,
+          ...(reducers === undefined ? {} : { reducers }),
+          ...(selectors === undefined ? {} : { selectors }),
+          ...(regressions === undefined ? {} : { regressions }),
+          transformImplementations:
+            ctxRegistries?.transformImplementations ??
+            resolveDataTransformImplementationRegistry(registry, options.dataTransformImplementations),
+          reducerImplementations:
+            ctxRegistries?.reducerImplementations ??
+            resolveDataReducerImplementationRegistry(reducers, options.dataReducerImplementations),
+          selectorImplementations:
+            ctxRegistries?.selectorImplementations ??
+            resolveDataSelectorImplementationRegistry(selectors, options.dataSelectorImplementations),
+          regressionImplementations:
+            ctxRegistries?.regressionImplementations ??
+            resolveDataRegressionImplementationRegistry(regressions, options.dataRegressionImplementations),
+        };
   return {
-    ...context,
-    dataTransformImplementationRegistry:
-      context.dataTransformImplementationRegistry ??
-      resolveDataTransformImplementationRegistry(registry, options.dataTransformImplementations),
-    dataReducerImplementationRegistry:
-      context.dataReducerImplementationRegistry ??
-      resolveDataReducerImplementationRegistry(context.dataReducerRegistry, options.dataReducerImplementations),
-    dataSelectorImplementationRegistry:
-      context.dataSelectorImplementationRegistry ??
-      resolveDataSelectorImplementationRegistry(context.dataSelectorRegistry, options.dataSelectorImplementations),
-    dataRegressionImplementationRegistry:
-      context.dataRegressionImplementationRegistry ??
-      resolveDataRegressionImplementationRegistry(
-        context.dataRegressionRegistry,
-        options.dataRegressionImplementations,
-      ),
+    ...DEFAULT_DATA_TRANSFORM_CONTEXT,
+    ...options.context,
+    registries: resolvedRegistries,
   };
 };
 
@@ -114,8 +185,9 @@ const applyToView = (
   operations: Array<IRDataTransform>,
   options: ApplyDataTransformsOptions,
   parsedDeclarations?: ReadonlyArray<ParsedDataTransformDeclaration>,
+  inputValuesVerified = false,
 ): ApplyDataTransformsToDataViewResult => {
-  const registry = options.registry ?? resolveDataTransformRegistry();
+  const registry = options.registries?.transforms ?? resolveDataTransformRegistry();
   const context = createSyncContext(registry, options);
   const inputModel = view.model;
   const resolution = resolveParsedDataTransforms(
@@ -125,21 +197,21 @@ const applyToView = (
         registry,
       ),
     inputModel,
-    { ...context, dataTransformRegistry: registry },
+    { registries: context.registries },
   );
 
   const implementations = resolution.stages.map(stage => {
-    const implementation = context.dataTransformImplementationRegistry?.get(stage.operation.kind);
+    const implementation = context.registries?.transformImplementations?.get(stage.operation.kind);
     if (implementation === undefined || implementation.definition !== stage.definition)
       throw new RetikzDataError(`data: "${stage.operation.kind}" has no matching synchronous implementation`);
 
     for (const operator of stage.operators) {
       const matched =
         operator.type === 'reducer'
-          ? context.dataReducerImplementationRegistry?.get(operator.operation.kind)
+          ? context.registries?.reducerImplementations?.get(operator.operation.kind)
           : operator.type === 'selector'
-            ? context.dataSelectorImplementationRegistry?.get(operator.operation.kind)
-            : context.dataRegressionImplementationRegistry?.get(operator.operation.kind);
+            ? context.registries?.selectorImplementations?.get(operator.operation.kind)
+            : context.registries?.regressionImplementations?.get(operator.operation.kind);
       if (matched === undefined || matched.definition !== operator.definition)
         throw new RetikzDataError(
           `data: ${operator.type} "${operator.operation.kind}" has no matching synchronous implementation`,
@@ -151,55 +223,67 @@ const applyToView = (
 
   const lineageOptions = toDataLineageOptions(options.lineage);
   const lineage = lineageOptions === undefined ? undefined : createDataLineageRecorder(lineageOptions);
-  context.lineage = lineage;
+  if (options.lineage === false) context.lineage = undefined;
+  else if (lineage !== undefined) context.lineage = lineage;
+  const activeLineage = context.lineage;
   let rows = options.provenance === true ? tagSourceIndex(view.rows) : view.rows;
-  lineage?.recordSource(rows);
+  activeLineage?.recordSource(rows);
+
+  // ⚡若输入行刚由 `applyDataTransforms` 的 `describeRows` 全量校验过，且当前阶段为内置纯重排 `sort`（不改写任何字段），
+  // 输出行引用与输入完全同集，无需对全部未改列重复执行值域复检
+  let rowValuesVerified = inputValuesVerified;
 
   for (const [operationIndex, stage] of resolution.stages.entries()) {
     const previous = rows;
+    const implementation = implementations[operationIndex];
 
     try {
-      rows = implementations[operationIndex].apply(rows, stage.operation as never, context);
+      rows = implementation.apply(rows, stage.operation as never, context);
     } catch (cause) {
       throw new RetikzDataError(
         `data: transform at index ${operationIndex} failed${cause instanceof RetikzDataError ? `: ${cause.message}` : ''}`,
-        { cause, operationIndex },
+        {
+          cause,
+          operationIndex,
+          ...(cause instanceof RetikzDataError
+            ? {
+                code: cause.code,
+                ...(cause.details.regressionMethod === undefined
+                  ? {}
+                  : { regressionMethod: cause.details.regressionMethod }),
+              }
+            : {}),
+        },
       );
     }
 
+    rowValuesVerified = rowValuesVerified && implementation === sortTransformImplementation;
     const model = stage.outputModel;
     // ⚡未开启血缘时，最后一个阶段由返回处的 ingestDataTransformResult 统一校验；中间阶段仍在下一阶段消费前校验
-    if (operationIndex < resolution.stages.length - 1 || lineage !== undefined)
-      ingestDataTransformResult({ inputModel: model, stages: [] }, { rows, model });
-    if (lineage === undefined) continue;
+    if (!rowValuesVerified && (operationIndex < resolution.stages.length - 1 || activeLineage !== undefined))
+      assertDataTransformResult(model, { rows, model });
+    if (activeLineage === undefined) continue;
 
     const semantic: DataTransformSemanticContext = {
-      ...context,
+      registries: operatorRegistriesOf(context.registries),
       model: operationIndex === 0 ? inputModel : resolution.stages[operationIndex - 1].outputModel,
     };
     const output = stage.definition.outputModel(stage.operation as never, semantic);
-    lineage.recordTransformStep({
+    activeLineage.recordTransformStep({
       operationIndex,
       operation: stage.operation,
       inputRows: previous,
       outputRows: rows,
       inputFields: stage.definition.inputFields?.(stage.operation as never, semantic) ?? [],
-      outputFields: (output.kind === 'preserve' ? output.outputs : output.fields)
-        .filter(
-          field =>
-            output.kind === 'preserve' ||
-            field.type === undefined ||
-            typeof field.type === 'string' ||
-            field.type.from !== field.field,
-        )
-        .map(field => field.field),
+      outputFields: collectDerivedOutputFields(output),
     });
   }
 
-  const dataView = ingestDataTransformResult(resolution, {
-    rows,
-    model: resolution.stages.at(-1)?.outputModel ?? inputModel,
-  });
+  const finalModel = resolution.stages.at(-1)?.outputModel ?? inputModel;
+  const dataView =
+    rowValuesVerified || (activeLineage !== undefined && resolution.stages.length > 0)
+      ? createDataView(rows, finalModel)
+      : ingestDataTransformResult(resolution, { rows, model: finalModel });
 
   return { dataView, ...(lineage === undefined ? {} : { lineage }) };
 };
@@ -247,14 +331,69 @@ export const applyDataTransforms = (
   operations: Array<IRDataTransform> = [],
   options: ApplyDataTransformsOptions = {},
 ): ApplyDataTransformsResult => {
-  // 无元数据的裸行输入仅依据实际标量值推断字段模型
+  // ⚡同构行游标直索引 + 密集状态数组：同构普通行零 Map 查找、零 Object.hasOwn、仅状态变化时写回
   const describeRows = (inputRows: Array<DataRecord>, fields: ReadonlyArray<string> = []): DataView => {
-    const names = new Set(fields);
-    for (const row of inputRows) for (const key of Object.keys(row)) names.add(key);
-    return createDataView(
-      inputRows,
-      [...names].map(name => ({ name })),
-    );
+    // 0: 未见有效值, 1: continuous, 2: categorical, 3: 混合或非法(undefined)
+    const keys: Array<string> = [];
+    const states: Array<0 | 1 | 2 | 3> = [];
+    const keyToIndex = new Map<string, number>();
+    let keyCount = 0;
+
+    for (const field of fields) {
+      if (!keyToIndex.has(field)) {
+        keyToIndex.set(field, keyCount++);
+        keys.push(field);
+        states.push(0);
+      }
+    }
+
+    for (const row of inputRows) {
+      const proto = Object.getPrototypeOf(row);
+      const isPlain = proto === Object.prototype || proto === null;
+      let cursor = 0;
+
+      for (const key in row) {
+        if (!isPlain && !Object.hasOwn(row, key)) continue;
+        let idx: number;
+        if (cursor < keyCount && keys[cursor] === key) {
+          idx = cursor++;
+        } else {
+          const found = keyToIndex.get(key);
+          if (found === undefined) {
+            idx = keyCount++;
+            keys.push(key);
+            states.push(0);
+            keyToIndex.set(key, idx);
+          } else {
+            idx = found;
+          }
+        }
+        const current = states[idx];
+        if (current === 3) continue;
+        const value = row[key];
+        if (value === undefined) continue;
+        let next: 0 | 1 | 2 | 3;
+        if (typeof value === 'number') {
+          if (Number.isNaN(value)) continue;
+          next = !Number.isFinite(value) || current === 2 ? 3 : 1;
+        } else if (typeof value === 'string') {
+          next = current === 1 ? 3 : 2;
+        } else {
+          next = 3;
+        }
+        if (next !== current) states[idx] = next;
+      }
+    }
+
+    const model: FieldModel = new Array(keyCount);
+    for (let i = 0; i < keyCount; i++) {
+      const name = keys[i];
+      const state = states[i];
+      if (state === 1) model[i] = { name, type: FieldMeasurementType.Continuous };
+      else if (state === 2) model[i] = { name, type: FieldMeasurementType.Categorical };
+      else model[i] = { name };
+    }
+    return { rows: inputRows, model };
   };
 
   // 收集变换显式引用的输入字段，确保空行或缺失列也能出现在初始字段模型中
@@ -262,7 +401,10 @@ export const applyDataTransforms = (
     declarations: ReadonlyArray<ParsedDataTransformDeclaration>,
     transformOptions: ApplyDataTransformsOptions,
   ): Array<string> => {
-    const context: DataTransformSemanticContext = { ...transformOptions.context, model: [] };
+    const context: DataTransformSemanticContext = {
+      registries: resolveOperatorDefinitions(transformOptions),
+      model: [],
+    };
     const fields = new Set<string>();
 
     for (const { declaration, definition } of declarations) {
@@ -276,10 +418,10 @@ export const applyDataTransforms = (
 
   const parsed = parseDataTransformDeclarations(
     operations.map(operation => ({ operation })),
-    options.registry ?? resolveDataTransformRegistry(),
+    options.registries?.transforms ?? resolveDataTransformRegistry(),
   );
   const fields = collectRowInputFields(parsed, options);
 
-  const result = applyToView(describeRows(rows, fields), operations, options, parsed);
+  const result = applyToView(describeRows(rows, fields), operations, options, parsed, true);
   return { rows: result.dataView.rows, ...(result.lineage === undefined ? {} : { lineage: result.lineage }) };
 };

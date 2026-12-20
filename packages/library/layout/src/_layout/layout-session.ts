@@ -37,8 +37,11 @@ export type LayoutRun = {
   evaluation: CompositeLayoutRequest;
 };
 
-/** 在结构阶段按稳定键（冲突键退回位置键）声明容器的直接子项句柄 */
-export const declareItems = (items: ReadonlyArray<{ key?: string }>, context: CompositeStructureContext) => {
+/** 按稳定键（唯一显式 `key` 优先，冲突或缺失时退回位置前缀键）计算容器子项的句柄键序列 */
+export const resolveItemHandleKeys = (
+  items: ReadonlyArray<{ key?: string }>,
+  fallbackPrefix = 'item',
+): Array<string> => {
   const keys = new Set<string>(),
     duplicates = new Set<string>();
   for (const { key } of items)
@@ -47,9 +50,15 @@ export const declareItems = (items: ReadonlyArray<{ key?: string }>, context: Co
       keys.add(key);
     }
   return items.map(({ key }, index) =>
-    context.getOrCreateChild(key !== undefined && !duplicates.has(key) ? 'key:' + key : 'item:' + index, () =>
-      selectLayoutChild(context, ['children', index, 'child']),
-    ),
+    key !== undefined && !duplicates.has(key) ? 'key:' + key : fallbackPrefix + ':' + index,
+  );
+};
+
+/** 在结构阶段按稳定键（冲突键退回位置键）声明容器的直接子项句柄 */
+export const declareItems = (items: ReadonlyArray<{ key?: string }>, context: CompositeStructureContext) => {
+  const handleKeys = resolveItemHandleKeys(items);
+  return items.map((_, index) =>
+    context.getOrCreateChild(handleKeys[index], () => selectLayoutChild(context, ['children', index, 'child'])),
   );
 };
 
@@ -135,7 +144,7 @@ export const intrinsicLayoutProposal = (mode: LayoutIntrinsicMode): LayoutPropos
     : naturalLayoutProposal;
 
 /** 为布局容器创建输出作用域并按需应用溢出裁剪。同时提供产物与辅助线时将辅助线置于 `zIndex: -1` 仅绘制层、内容置于 `zIndex: 0` 层，共用同一裁剪 */
-export const createLayoutScope = (
+const createLayoutScope = (
   context: CompositeOutputContext,
   children: ReadonlyArray<CompositeCompileChild>,
   allocation: BoundsRect,

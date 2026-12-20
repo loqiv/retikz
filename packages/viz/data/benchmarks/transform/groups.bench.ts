@@ -37,4 +37,34 @@ for (const count of rowCounts) {
       });
     }
   }
+
+  dataBench('transform', 'annotate/指标与选择器回填', `rows=${count},groups=10`, () => {
+    const rows = makeRows(count, 10);
+    const apply = prepareTransform({
+      kind: 'annotate',
+      params: {
+        groupBy: ['group'],
+        metrics: [{ kind: 'sum', field: 'x', as: 'groupTotal' }],
+        selectors: [{ selector: { kind: 'max', by: 'x' }, as: 'groupMax' }],
+      },
+    });
+    let expectedTotal = 0;
+    let expectedMax = -Infinity;
+    for (const row of rows) {
+      if (row.group === 'g0') {
+        expectedTotal += row.x;
+        if (row.x > expectedMax) expectedMax = row.x;
+      }
+    }
+    return {
+      run: () => apply(rows),
+      verify: result => {
+        expect(result).toHaveLength(count);
+        const g0Rows = result.filter(row => row.group === 'g0');
+        expect(g0Rows).toHaveLength(count / 10);
+        expect(g0Rows[0]).toMatchObject({ group: 'g0', groupTotal: expectedTotal, groupMax: expectedMax });
+        expect(g0Rows[g0Rows.length - 1]).toMatchObject({ groupTotal: expectedTotal, groupMax: expectedMax });
+      },
+    };
+  });
 }

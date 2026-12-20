@@ -78,8 +78,12 @@ export type LayoutAxisSizeResolution = Readonly<{
   finiteAvailable?: number;
 }>;
 
+/** 判断对齐方式是否为首行或末行基线对齐 */
+export const isBaselineAlignment = (alignment: LayoutAlignmentWithBaseline): boolean =>
+  alignment === LayoutAlignmentWithBaseline.FirstBaseline || alignment === LayoutAlignmentWithBaseline.LastBaseline;
+
 /** 断言数值为有限非负数，否则抛出几何无效错误 */
-export const assertFiniteNonNegative = (value: number, label: string, prefix = ''): void => {
+const assertFiniteNonNegative = (value: number, label: string, prefix = ''): void => {
   if (!Number.isFinite(value) || value < 0) {
     throw new RetikzLayoutError({
       code: RetikzLayoutErrorCode.GeometryInvalid,
@@ -138,7 +142,7 @@ export const positionedLayoutSlotOf = (input: InputPositionedLayoutSlot): Bounds
 };
 
 /** 按作者声明的策略边界限制候选尺寸；固定尺寸策略直接返回固定值 */
-export const clampAuthoredSize = (value: number, policy: IRLayoutAxisSize): number => {
+const clampAuthoredSize = (value: number, policy: IRLayoutAxisSize): number => {
   if (policy.kind === LayoutAxisSizeKind.Fixed) return policy.value;
   const atLeastMinimum = Math.max(value, policy.min ?? 0);
   return policy.max === undefined ? atLeastMinimum : Math.min(atLeastMinimum, policy.max);

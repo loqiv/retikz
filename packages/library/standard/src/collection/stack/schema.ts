@@ -24,19 +24,13 @@ export const StackLayoutSchema = strictObject({
   gap: NonNegativeNumberSchema.default(8).describe('Distance between adjacent cells.'),
 });
 
-/** 校验栈的三边封闭、栈顶开放边框的路径外观配置，复用核心路径样式属性并由栈自身控制边框几何形状 */
-export const StackBorderSchema = OpenBorderSchema;
-
-/** 校验栈的骨架占位输入，支持指定空格数量（`count`）或格内符号文本数组（`labels`），两种方式互斥 */
-export const StackSkeletonSchema = LinearCellSkeletonSchema;
-
 const StackBaseSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Standard collection namespace.'),
   type: literal(StandardType.Stack).describe('Static stack discriminator.'),
   ...ScopePropertiesSchema.shape,
   label: NodeSchema.shape.label,
   arrow: CollectionArrowSchema,
-  border: union([boolean(), StackBorderSchema])
+  border: union([boolean(), OpenBorderSchema])
     .default(true)
     .describe('Open three-sided border; false hides the border without changing padding.'),
   padding: SurfaceSchema.shape.padding
@@ -65,7 +59,7 @@ const StackDataSchema = StackBaseSchema.extend({
 
 /** 栈的骨架占位输入分支 */
 const StackSkeletonInputSchema = StackBaseSchema.extend({
-  skeleton: StackSkeletonSchema,
+  skeleton: LinearCellSkeletonSchema,
   items: never().optional(),
   data: never().optional(),
   dataExpand: never().optional(),
@@ -85,10 +79,10 @@ export const StackSchema: ZodUnion<
 export type IRStackLayout = input<typeof StackLayoutSchema>;
 
 /** 栈的三边开放边框路径外观配置 */
-export type IRStackBorder = input<typeof StackBorderSchema>;
+export type IRStackBorder = input<typeof OpenBorderSchema>;
 
 /** 栈不含真实数据时的骨架占位配置，可按数量生成空白格或按文本生成符号格 */
-export type IRStackSkeleton = input<typeof StackSkeletonSchema>;
+export type IRStackSkeleton = input<typeof LinearCellSkeletonSchema>;
 
 /** 栈（Stack）组件的声明式输入类型，单元格按栈底到栈顶顺序排列（最后一项位于开放端），支持 `items`、`data`、`skeleton` 三种互斥数据源并继承容器作用域属性 */
 export type IRStack = Omit<

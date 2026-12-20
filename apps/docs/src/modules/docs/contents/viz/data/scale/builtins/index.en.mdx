@@ -24,7 +24,7 @@ Scale-specific options live in `params`. Explicit color `range` overrides named 
 ```ts
 import { resolveScale } from '@retikz/data';
 
-const scale = resolveScale({ type: 'pow', domain: [0, 10], range: [0, 100], params: { exponent: 2 } });
+const scale = resolveScale({ kind: 'pow', domain: [0, 10], range: [0, 100], params: { exponent: 2 } });
 
 scale.map(5); // 25
 scale.ticks?.(5); // [0, 2, 4, 6, 8, 10]
@@ -39,7 +39,7 @@ scale.ticks?.(5); // [0, 2, 4, 6, 8, 10]
 ```ts
 import { resolveScale } from '@retikz/data';
 
-const scale = resolveScale({ type: 'ordinal', domain: ['low', 'high'], range: [4, 12] });
+const scale = resolveScale({ kind: 'ordinal', domain: ['low', 'high'], range: [4, 12] });
 
 scale.map('high'); // 12
 scale.map('other'); // undefined
@@ -58,7 +58,7 @@ All three binning scales output numbers or strings defined by `range`:
 ```ts
 import { resolveScale } from '@retikz/data';
 
-const scale = resolveScale({ type: 'threshold', range: [4, 8, 12], params: { breakpoints: [30, 70] } });
+const scale = resolveScale({ kind: 'threshold', range: [4, 8, 12], params: { breakpoints: [30, 70] } });
 
 scale.map(30); // 8 (values equal to a breakpoint fall into the right bin)
 scale.thresholds; // [30, 70]

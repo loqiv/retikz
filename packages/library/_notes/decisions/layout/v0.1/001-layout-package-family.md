@@ -9,7 +9,7 @@ keywords: 'FlexLayout、GridLayout、OverlayLayout、LayoutItem、React 子项�
 - 决策日期：2026-08-09
 - 关联：[alpha.1 roadmap](../../../roadmaps/layout/v0.1.md) · [Layout v0.1 roadmap](../../../roadmaps/layout/v0.1.md) · [Layout 布局库设计](../../../architecture/layout-library-design.md) · [Library 能力库设计](../../../architecture/library-design.md)
 
-> 有关 Inspector 与 /inspect 入口的条款已由 [Kernel ADR-090](../../../../../kernel/_notes/decisions/v0.5/090-remove-inspect.md) 替代；Layout 领域产物保持独立。
+> 有关 Inspector 与 /inspect 入口的条款已由 [Kernel ADR-090](../../../../../kernel/_notes/decisions/settled/scene-rendering.md) 替代；Layout 领域产物保持独立。
 
 > 现行入口：原 `@retikz/layout/compose` 的组合原语已并入包根入口，与作者 API 共用同一公开路径；以下保留原决策正文。
 

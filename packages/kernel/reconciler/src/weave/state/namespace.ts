@@ -148,6 +148,7 @@ export class WeaveNameIndex {
       let authored: WeaveNameBinding | undefined;
       for (const entry of this.declarations.get(query.name) ?? []) {
         if (
+          entry.type === 'path' ||
           publishedNamespaceOf(entry) !== namespace ||
           !withinBoundary(this.paths.get(entry)!) ||
           (authored !== undefined && this.compare(this.paths.get(entry)!, this.paths.get(authored.entry)!) <= 0)

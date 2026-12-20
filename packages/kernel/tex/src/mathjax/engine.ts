@@ -54,13 +54,6 @@ export const createMathJaxEngine = async (options?: MathJaxEngineOptions): Promi
   };
 
   const extensions = resolveMathJaxExtensions(options);
-  let modules: {
-    mathJaxModule: MathJaxModule;
-    tex: TexModule;
-    svg: SvgModule;
-    adaptorModule: AdaptorModule;
-    handlerModule: HandlerModule;
-  };
 
   try {
     const [mathJaxModule, tex, svg, adaptorModule, handlerModule] = await Promise.all([
@@ -71,26 +64,27 @@ export const createMathJaxEngine = async (options?: MathJaxEngineOptions): Promi
       import('mathjax-full/js/handlers/html.js') as unknown as Promise<HandlerModule>,
       loadMathJaxConfigurations(extensions),
     ]);
-    modules = { mathJaxModule, tex, svg, adaptorModule, handlerModule };
+
+    let adaptor = sharedLiteAdaptor;
+    if (adaptor === undefined) {
+      adaptor = adaptorModule.liteAdaptor();
+      handlerModule.RegisterHTMLHandler(adaptor);
+      sharedLiteAdaptor = adaptor;
+    }
+    const texInput = new tex.TeX({ packages: getMathJaxPackages(extensions) });
+    const svgOutput = new svg.SVG({ fontCache: 'none' });
+    const mathDocument = mathJaxModule.mathjax.document('', { InputJax: texInput, OutputJax: svgOutput });
+
+    return {
+      convert: (texSource, convertOptions) =>
+        adaptor.outerHTML(mathDocument.convert(texSource, { display: convertOptions.display })),
+    };
   } catch (error) {
+    if (error instanceof RetikzTexError) throw error;
     throw new RetikzTexError(
       RetikzTexErrorCode.MathJax,
       '@retikz/tex: failed to initialize MathJax; verify that a compatible "mathjax-full" version is installed and inspect the error cause.',
       { cause: error },
     );
   }
-
-  let adaptor = sharedLiteAdaptor;
-  if (adaptor === undefined) {
-    adaptor = modules.adaptorModule.liteAdaptor();
-    modules.handlerModule.RegisterHTMLHandler(adaptor);
-    sharedLiteAdaptor = adaptor;
-  }
-  const texInput = new modules.tex.TeX({ packages: getMathJaxPackages(extensions) });
-  const svgOutput = new modules.svg.SVG({ fontCache: 'none' });
-  const mathDocument = modules.mathJaxModule.mathjax.document('', { InputJax: texInput, OutputJax: svgOutput });
-
-  return {
-    convert: (tex, convertOptions) => adaptor.outerHTML(mathDocument.convert(tex, { display: convertOptions.display })),
-  };
 };

@@ -1,6 +1,5 @@
-import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRTree } from '@retikz/standard/collection';
-import { createTree, treeProvider } from '@retikz/standard/collection';
+import { createTree, treeProviderContribution } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
@@ -13,8 +12,8 @@ export type InputTree = Omit<IRTree, 'namespace' | 'type'>;
 export const treeInputEmbedAdapter: InputEmbedAdapter<InputTree> = {
   kind: STANDARD_TREE_EMBED_KIND,
   lower: props => ({
-    node: createTree({ namespace: STANDARD_NAMESPACE, type: StandardType.Tree, ...props }),
-    providerDependencies: { roots: [treeProvider.key], providers: [treeProvider] },
+    node: createTree(props),
+    providerDependencies: treeProviderContribution,
   }),
 };
 

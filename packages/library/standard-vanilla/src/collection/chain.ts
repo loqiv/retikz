@@ -1,7 +1,5 @@
-import { pathClipProvider } from '@retikz/extension';
-import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRChain, IRChainConnection, IRChainParallel, IRChainItem } from '@retikz/standard/collection';
-import { chainProvider, createChain } from '@retikz/standard/collection';
+import { chainProviderContribution, createChain } from '@retikz/standard/collection';
 import type { InputEmbed, InputEmbedAdapter, InputPath } from '@retikz/vanilla';
 import { embed, normalizePathArrow } from '@retikz/vanilla';
 
@@ -106,8 +104,6 @@ export const chainInputEmbedAdapter: InputEmbedAdapter<InputChain> = {
       ...input
     } = props;
     const common = {
-      namespace: STANDARD_NAMESPACE,
-      type: StandardType.Chain,
       ...input,
       ...(defaultConnection === undefined ? {} : { defaultConnection: normalizeConnection(defaultConnection) }),
     } as const;
@@ -121,11 +117,11 @@ export const chainInputEmbedAdapter: InputEmbedAdapter<InputChain> = {
         }),
         providerDependencies:
           sourceData !== undefined
-            ? resolveDataCellDependencies(chainProvider, dataExpand)
-            : { roots: [chainProvider.key], providers: [chainProvider, pathClipProvider] },
+            ? resolveDataCellDependencies(chainProviderContribution, dataExpand)
+            : chainProviderContribution,
       };
 
-    const normalized = createCellCollector(context, chainProvider);
+    const normalized = createCellCollector(context, chainProviderContribution);
     const rebuild = (items: Array<InputChainItem>, path: ReadonlyArray<string | number>): Array<IRChainItem> =>
       items.map((item, index) => {
         if (typeof item === 'string') return item;

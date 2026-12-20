@@ -4,7 +4,7 @@ Source 保留作者选择的入口；factory 不展开骨架、不填默认值�
 
 **组件声明**
 
-#### <ApiSourceLink label={"Stack"} path={"packages/library/standard-react/src/collection/stack/Stack.tsx"} startLine={73}>Stack</ApiSourceLink> / <ApiSourceLink label={"StackProps"} path={"packages/library/standard-react/src/collection/stack/Stack.tsx"} startLine={17}>StackProps</ApiSourceLink>
+#### <ApiSourceLink label={"Stack"} path={"packages/library/standard-react/src/collection/stack/Stack.tsx"} startLine={41}>Stack</ApiSourceLink> / <ApiSourceLink label={"StackProps"} path={"packages/library/standard-react/src/collection/stack/Stack.tsx"} startLine={17}>StackProps</ApiSourceLink>
 
 data、items、skeleton 与 StackItem children 内容入口互斥；全部省略时生成空栈。dataExpand 仅用于 data 入口
 
@@ -146,7 +146,7 @@ export type StackProps = Omit<IRStack, 'namespace' | 'type' | 'items' | 'data' |
 
 </DocTabs>
 
-#### <ApiSourceLink label={"StackItem"} path={"packages/library/standard-react/src/collection/stack/StackItem.tsx"} startLine={14}>StackItem</ApiSourceLink> / <ApiSourceLink label={"StackItemProps"} path={"packages/library/standard-react/src/collection/stack/StackItem.tsx"} startLine={11}>StackItemProps</ApiSourceLink>
+#### <ApiSourceLink label={"StackItem"} path={"packages/library/standard-react/src/collection/stack/StackItem.tsx"} startLine={19}>StackItem</ApiSourceLink> / <ApiSourceLink label={"StackItemProps"} path={"packages/library/standard-react/src/collection/stack/StackItem.tsx"} startLine={12}>StackItemProps</ApiSourceLink>
 
 text 与 children 互斥；同时省略表示空格，提供 children 时必须产生恰好一个图形。id 标识单元格边框区域，style 与 layout 覆盖 Stack 的对应设置
 
@@ -206,7 +206,7 @@ export type StackItemProps = CellMarkerProps<IRCell['layout']>;
 
 **直接调用**
 
-#### <ApiSourceLink label={"stack"} path={"packages/library/standard-vanilla/src/collection/stack.ts"} startLine={80}>stack</ApiSourceLink> / <ApiSourceLink label={"InputStack"} path={"packages/library/standard-vanilla/src/collection/stack.ts"} startLine={14}>InputStack</ApiSourceLink>
+#### <ApiSourceLink label={"stack"} path={"packages/library/standard-vanilla/src/collection/stack.ts"} startLine={88}>stack</ApiSourceLink> / <ApiSourceLink label={"InputStack"} path={"packages/library/standard-vanilla/src/collection/stack.ts"} startLine={15}>InputStack</ApiSourceLink>
 
 items、data 与 skeleton 三选一；dataExpand 仅用于 data 入口。其余字段沿用 IRStack，namespace 与 type 由 adapter 补齐
 
@@ -319,7 +319,7 @@ export type InputStack = Omit<IRStack, 'namespace' | 'type' | 'items' | 'data' |
 
 </DocTabs>
 
-#### <ApiSourceLink label={"stackInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/stack.ts"} startLine={41}>stackInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"stackInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/stack.ts"} startLine={50}>stackInputEmbedAdapter</ApiSourceLink>
 
 ```ts
 export declare const stackInputEmbedAdapter: InputEmbedAdapter<InputStack>;
@@ -327,7 +327,7 @@ export declare const stackInputEmbedAdapter: InputEmbedAdapter<InputStack>;
 
 **持久化配置**
 
-#### <ApiSourceLink label={"IRStack"} path={"packages/library/standard/src/collection/stack/schema.ts"} startLine={92}>IRStack</ApiSourceLink>
+#### <ApiSourceLink label={"IRStack"} path={"packages/library/standard/src/collection/stack/schema.ts"} startLine={88}>IRStack</ApiSourceLink>
 
 **公共属性**
 
@@ -440,13 +440,13 @@ export type IRStack = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"StackSchema"} path={"packages/library/standard/src/collection/stack/schema.ts"} startLine={73}>StackSchema</ApiSourceLink>
+#### <ApiSourceLink label={"StackSchema"} path={"packages/library/standard/src/collection/stack/schema.ts"} startLine={72}>StackSchema</ApiSourceLink>
 
 <ZodSchema name="StackSchema" description="有序单元格、JSON 数据或示意骨架构成的静态栈" expandNested />
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"stackDefinition"} path={"packages/library/standard/src/collection/stack/composite.ts"} startLine={12}>stackDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"stackDefinition"} path={"packages/library/standard/src/collection/stack/composite.ts"} startLine={19}>stackDefinition</ApiSourceLink>
 
 ```ts
 export const stackDefinition = defineComposite({
@@ -459,15 +459,23 @@ export const stackDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"stackProvider"} path={"packages/library/standard/src/collection/stack/composite.ts"} startLine={21}>stackProvider</ApiSourceLink>
+#### <ApiSourceLink label={"stackProvider"} path={"packages/library/standard/src/collection/stack/composite.ts"} startLine={40}>stackProvider</ApiSourceLink>
 
 ```ts
 export declare const stackProvider: CoreDependencyProvider;
 ```
 
+#### <ApiSourceLink label={"stackProviderContribution"} path={"packages/library/standard/src/collection/stack/composite.ts"} startLine={47}>stackProviderContribution</ApiSourceLink>
+
+栈复合组件的完整能力贡献，包含自身及所需下层依赖提供者。
+
+```ts
+export declare const stackProviderContribution: CoreProviderContribution;
+```
+
 **执行与辅助契约**
 
-#### <ApiSourceLink label={"createStack"} path={"packages/library/standard/src/collection/stack/composite.ts"} startLine={18}>createStack</ApiSourceLink>
+#### <ApiSourceLink label={"createStack"} path={"packages/library/standard/src/collection/stack/composite.ts"} startLine={33}>createStack</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -475,10 +483,10 @@ export declare const stackProvider: CoreDependencyProvider;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名 | 说明 |
-| ------ | ------- | ----------- | ---- |
-| 参数   | `input` | `IRStack`   | —    |
-| 返回值 | —       | `IRStack`   | —    |
+| 类别   | 名称    | 类型 / 签名        | 说明                                     |
+| ------ | ------- | ------------------ | ---------------------------------------- |
+| 参数   | `input` | `InputStackConfig` | 省略 `namespace` 与 `type` 的 栈输入配置 |
+| 返回值 | —       | `IRStack`          | —                                        |
 
 </ApiTable>
 
@@ -487,7 +495,7 @@ export declare const stackProvider: CoreDependencyProvider;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createStack: (input: IRStack) => IRStack;
+export declare const createStack: (input: InputStackConfig) => IRStack;
 ```
 
 </DocTab>

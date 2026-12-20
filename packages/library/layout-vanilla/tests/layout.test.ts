@@ -8,8 +8,17 @@ import {
   LayoutItemKind,
   overlayLayoutDefinition,
   overlayLayoutProvider,
+  RetikzLayoutError,
+  RetikzLayoutErrorCode,
 } from '@retikz/layout';
-import { flexLayout, gridLayout, overlayLayout } from '@retikz/layout-vanilla';
+import {
+  flexLayout,
+  flexLayoutInputEmbedAdapter,
+  gridLayout,
+  overlayLayout,
+  trackLayoutInputEmbedAdapter,
+} from '@retikz/layout-vanilla';
+import type { InputEmbedContext } from '@retikz/vanilla';
 import { compileToScene, normalizeScene, renderToSvg, scene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
@@ -155,5 +164,61 @@ describe('Layout Vanilla 系列', () => {
       roots: [flexLayoutProvider.key, gridLayoutProvider.key],
       providers: [flexLayoutProvider, gridLayoutProvider],
     });
+  });
+
+  it('缺少 normalizeChildren 或子项归一化结果非单一子节点时抛出 AuthoringInvalid', () => {
+    const missingContext = {} as InputEmbedContext;
+    expect(() => flexLayoutInputEmbedAdapter.lower({}, missingContext)).toThrowError(
+      expect.objectContaining({
+        name: RetikzLayoutError.name,
+        code: RetikzLayoutErrorCode.AuthoringInvalid,
+        details: { operation: 'normalizeLayoutItems' },
+      }),
+    );
+    expect(() => trackLayoutInputEmbedAdapter.lower({}, missingContext)).toThrowError(
+      expect.objectContaining({
+        name: RetikzLayoutError.name,
+        code: RetikzLayoutErrorCode.AuthoringInvalid,
+        details: { operation: 'normalizeTrackLayoutItems' },
+      }),
+    );
+
+    const multiChildContext: InputEmbedContext = {
+      id: 'test',
+      kind: 'layout.flex',
+      identityPath: [],
+      normalizeChildren: () => ({
+        children: [
+          { type: 'node', position: [0, 0] },
+          { type: 'node', position: [10, 0] },
+        ],
+        providerDependencies: { roots: [], providers: [] },
+        authoringSites: [],
+      }),
+    };
+    expect(() =>
+      flexLayoutInputEmbedAdapter.lower(
+        { children: [{ kind: LayoutItemKind.Flex, child: { type: 'node', position: [0, 0] } }] },
+        multiChildContext,
+      ),
+    ).toThrowError(
+      expect.objectContaining({
+        name: RetikzLayoutError.name,
+        code: RetikzLayoutErrorCode.AuthoringInvalid,
+        details: { childCount: 2 },
+      }),
+    );
+    expect(() =>
+      trackLayoutInputEmbedAdapter.lower(
+        { children: [{ kind: LayoutItemKind.Track, slots: [{ type: 'node', position: [0, 0] }] }] },
+        multiChildContext,
+      ),
+    ).toThrowError(
+      expect.objectContaining({
+        name: RetikzLayoutError.name,
+        code: RetikzLayoutErrorCode.AuthoringInvalid,
+        details: { childCount: 2, itemIndex: 0, slotIndex: 0 },
+      }),
+    );
   });
 });

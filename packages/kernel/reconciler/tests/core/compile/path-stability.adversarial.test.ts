@@ -374,12 +374,39 @@ describe('ATTACK 7: marks 落各段类型 + 零长段 tangent', () => {
           { type: 'step', kind: 'arc', startAngle: 0, endAngle: 90, radius: 5 },
         ],
         {
-          arrow: { start: { shape: 'stealth' }, end: { shape: 'stealth' } },
+          marks: [
+            { position: 0, shape: 'stealth' },
+            { position: 1, shape: 'stealth' },
+          ],
         },
       ),
     ).scene;
 
     expect(expectAllFinite(scene).ok).toBe(true);
+    // 路径输出组包含主路径 + 2 个带平移与切线旋转的沿线 mark 组
+    const hostGroup = scene.primitives.at(0);
+    expect(hostGroup?.type).toBe('group');
+    const markGroups =
+      hostGroup?.type === 'group'
+        ? hostGroup.children.filter(child => child.type === 'group' && (child.transforms?.length ?? 0) > 0)
+        : [];
+    expect(markGroups).toHaveLength(2);
+    const placements = markGroups.map(group => {
+      if (group.type !== 'group') throw new Error('Expected mark group');
+      const translate = group.transforms?.find(t => t.kind === 'translate');
+      const rotate = group.transforms?.find(t => t.kind === 'rotate');
+      if (!translate || !rotate) {
+        throw new Error('Expected translate + rotate transforms on mark group');
+      }
+      return { x: translate.x, y: translate.y, degrees: rotate.degrees };
+    });
+    // center=(0,0)、radius=5 的 0°→90° 圆弧：pos=0 落于 (5, 0) 切线 90°，pos=1 落于 (0, 5) 切线 180°
+    expect(placements[0].x).toBeCloseTo(5, 3);
+    expect(placements[0].y).toBeCloseTo(0, 3);
+    expect(placements[0].degrees).toBeCloseTo(90, 3);
+    expect(placements[1].x).toBeCloseTo(0, 3);
+    expect(placements[1].y).toBeCloseTo(5, 3);
+    expect(placements[1].degrees).toBeCloseTo(180, 3);
   });
 
   it('mark 落 self-loop cubic 段（from==to bend）→ finite tangent', () => {

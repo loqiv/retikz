@@ -72,6 +72,7 @@ export const apiReferenceMemberGroups: Readonly<Partial<Record<string, ApiRefere
     members: {
       children: 'Main',
       id: 'Main',
+      itemKey: 'Main',
       localNamespace: 'Main',
       paintOnly: 'Main',
       pointerEvents: 'Main',

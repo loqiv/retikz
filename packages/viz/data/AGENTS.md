@@ -12,15 +12,23 @@
 
 新增或迁移数据能力前，先按 [`data-capability-complete.md`](../_notes/architecture/data-capability-complete.md) 确认 Data Complete 的宿主无关边界、扩展闭环和消费方责任。
 
-## 分层
+## 目录与分层
 
 ```text
-shared/       无依赖共享词汇、纯函数、映射和工具类型
-schemas/      Zod schema 与数据 IR 类型真源
-contract/     transform / statistics / format 等扩展契约与公开类型
-providers/    内置 definition、registry resolver、dispatch / apply / resolve
-pipeline/     数据流编排，消费 providers / contract
+_shared/      无依赖共享类型、数据集与注册表工具
+error.ts      统一结构化错误 RetikzDataError 与错误码
+model/        Data IR / FieldModel / 原始值归一化、类型推断与 DataView（含内置 format/order 枚举常量）
+format/       字段格式解析定义与注册表
+order/        分类域排序定义与行级多字段稳定排序
+scale/        通用数学标量映射定义、内置比例尺与解析
+operators/    归约（reducer）、行选择（selector）、回归（regression）算子契约、内置实现与统计计算
+provenance/   行级/组级来源标记与血缘事件记录
+transform/    变换契约、解析、注册表及 6 个语义内置子目录（aggregation/derivation/distribution/relation/row/trend）
+execution/    同步 apply 入口、异步阶段执行器与外部引擎（如 DuckDB/SQLite）接入边界
 ```
+
+- 依赖方向保持单向：`_shared` / `error` → `model` → `format` / `order` / `scale` → `operators` → `provenance` → `transform` → `execution`；子域 barrel 不得转手导出非己所有的 `_shared` 或其他子域。
+- 异步能力仅服务于阶段级外部引擎 / 后端接口（`DataTransformImplementationProvider`、`executeDataTransforms`、`DataTransformImplementation`）；内置算法与本地子算子保持纯同步。
 
 - `@retikz/data` 不依赖 `@retikz/plot`、`@retikz/plot-react`、`@retikz/plot-vanilla` 或未来 chart / table 包。
 - 宿主特有 definition 可以留在宿主包，但必须复用 data 的 contract / registry / pipeline；不依赖视觉语义的 rows / fields / statistics 能力归 data。

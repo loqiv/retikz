@@ -111,6 +111,13 @@ export const gradeSchemaAnswer = <TExpected>(
       passed: !hasInputPath(raw, path.split('.')),
       message: '原始字段必须省略以保留继承/缺省意图',
     });
+  for (const path of testCase.mustInclude ?? [])
+    score.checks.push({
+      path: `$.${path}`,
+      kind: 'selection',
+      passed: hasInputPath(raw, path.split('.')),
+      message: '原始字段必须显式保留，不得依赖投影默认值',
+    });
   const reference: JsonValue = JSON.parse(JSON.stringify(testCase.expected));
   compareFacts(contract.project(reference, reference), contract.project(raw, reference), '$', score.checks, contract);
   score.fieldSelectionCorrect = score.checks.filter(check => check.kind === 'selection').every(check => check.passed);

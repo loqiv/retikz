@@ -45,15 +45,17 @@ const warningsForOccurrence = (warnings: ReadonlyArray<CompileWarning>, occurren
 
 /** 从已完成的局部输出捕获可复用贡献，不执行领域计算 */
 export const captureWeaveContribution = (
-  runtime: CompileRuntime,
-  output: TreeOutputState,
-  state: SubtreeCompileState,
-  bindings: ReadonlyArray<NamespaceFrameChange>,
-  resources: SceneResources,
-  occurrence: CompileOccurrenceLocator,
-  isLeaf: boolean,
-  semanticOwner?: CompileOwnerKey,
+  env: { runtime: CompileRuntime; output: TreeOutputState; state: SubtreeCompileState },
+  payload: {
+    bindings: ReadonlyArray<NamespaceFrameChange>;
+    resources: SceneResources;
+    occurrence: CompileOccurrenceLocator;
+    isLeaf: boolean;
+    semanticOwner?: CompileOwnerKey;
+  },
 ): WeaveContribution => {
+  const { runtime, output, state } = env;
+  const { bindings, resources, occurrence, isLeaf, semanticOwner } = payload;
   const primitives = state.primitives as Array<ScenePrimitive>;
   const workspace = runtime.state.workspace;
   const shouldCaptureProvenance = () => {
@@ -115,7 +117,12 @@ export const materializeWeaveOutput = (
   const primitives =
     provenanceTracker?.materializePrimitives(contribution.output.primitives) ?? contribution.output.primitives;
   if (semanticOwner !== undefined && contribution.provenance !== undefined)
-    provenanceTracker?.importProvenance(contribution.provenance, primitives, semanticOwner, 0, namespace, true);
+    provenanceTracker?.importProvenance(contribution.provenance, primitives, {
+      parent: semanticOwner,
+      index: 0,
+      targetNamespace: namespace,
+      includeRootEmissions: true,
+    });
   if (contribution.zIndices.length > 0) {
     for (const [index, primitive] of primitives.entries()) {
       const zIndex = contribution.zIndices[index];

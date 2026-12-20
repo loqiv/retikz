@@ -23,19 +23,13 @@ export const QueueLayoutSchema = strictObject({
   gap: NonNegativeNumberSchema.default(8).describe('Distance between adjacent cells.'),
 });
 
-/** 校验队列两端开放边框的路径外观配置，复用核心路径样式属性并由队列自身控制边框几何形状 */
-export const QueueBorderSchema = OpenBorderSchema;
-
-/** 校验队列的骨架占位输入，支持指定空格数量（`count`）或格内符号文本数组（`labels`），两种方式互斥 */
-export const QueueSkeletonSchema = LinearCellSkeletonSchema;
-
 const QueueBaseSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Standard collection namespace.'),
   type: literal(StandardType.Queue).describe('Static queue discriminator.'),
   ...ScopePropertiesSchema.shape,
   label: NodeSchema.shape.label,
   arrow: CollectionArrowSchema,
-  border: union([boolean(), QueueBorderSchema])
+  border: union([boolean(), OpenBorderSchema])
     .default(true)
     .describe('Two separate side borders with both ends open; false hides the border without changing padding.'),
   padding: SurfaceSchema.shape.padding
@@ -64,7 +58,7 @@ const QueueDataSchema = QueueBaseSchema.extend({
 
 /** 队列的骨架占位输入分支 */
 const QueueSkeletonInputSchema = QueueBaseSchema.extend({
-  skeleton: QueueSkeletonSchema,
+  skeleton: LinearCellSkeletonSchema,
   items: never().optional(),
   data: never().optional(),
   dataExpand: never().optional(),
@@ -84,10 +78,10 @@ export const QueueSchema: ZodUnion<
 export type IRQueueLayout = input<typeof QueueLayoutSchema>;
 
 /** 队列两侧开放边框的路径外观配置 */
-export type IRQueueBorder = input<typeof QueueBorderSchema>;
+export type IRQueueBorder = input<typeof OpenBorderSchema>;
 
 /** 队列不含真实数据时的骨架占位配置，可按数量生成空白格或按文本生成符号格 */
-export type IRQueueSkeleton = input<typeof QueueSkeletonSchema>;
+export type IRQueueSkeleton = input<typeof LinearCellSkeletonSchema>;
 
 /** 队列（Queue）组件的声明式输入类型，单元格按队首到队尾顺序排列，支持 `items`、`data`、`skeleton` 三种互斥数据源并继承容器作用域属性 */
 export type IRQueue = Omit<

@@ -61,20 +61,18 @@ These foundations and their direct consumers take priority. Unspecified chart ty
 
 The following long-term goals cover the current development version and its subsequent refinement version.
 
-| Group   | Package              | Version       | Content                                                                                      |
-| ------- | -------------------- | ------------- | -------------------------------------------------------------------------------------------- |
-| Kernel  | `@retikz/core`, etc. | `0.5 - 0.6`   | Performance optimization: runtime development, diff algorithms, and incremental rendering    |
-|         |                      | `0.7 - 0.8`   | Build interaction capabilities and refine animation                                          |
-|         |                      | `0.9 - 0.10`  | Build cross-package composition capabilities                                                 |
-|         |                      | `0.11 - 0.12` | LLM incremental rendering, LLM-friendly refinements, and API stabilization                   |
-| Diagram | `@retikz/link`       | `0.1 - 0.2`   | Flowcharts and node-link layout capabilities                                                 |
-|         | `@retikz/lane`       | `0.1 - 0.2`   | Branch diagrams and multi-lane layout capabilities                                           |
-| Viz     | `@retikz/data`       | `0.2`         | Optimize data processing and refine transforms                                               |
-|         | `@retikz/plot`       | `0.2`         | Optimize the grammar of graphics, develop layout algorithms, and refactor coordinate systems |
-|         |                      | `0.3 - 0.4`   | Performance optimization and interaction capabilities                                        |
-|         |                      | `0.5 - 0.6`   | Multi-chart composition                                                                      |
-|         | `@retikz/chart`      | `0.1 - 0.2`   | Common chart abstractions                                                                    |
-|         | `@retikz/table`      | `0.1 - 0.2`   | Build foundational table capabilities                                                        |
+| Group   | Package              | Version     | Content                                                                                         |
+| ------- | -------------------- | ----------- | ----------------------------------------------------------------------------------------------- |
+| Kernel  | `@retikz/core`, etc. | `0.6`       | Build interaction capabilities: hit targeting, interaction contracts, and animation refinements |
+|         |                      | `0.7`       | LLM tuning: generation-friendly contracts, bundled Skills, and authoring ergonomics             |
+| Diagram | `@retikz/link`       | `0.1 - 0.2` | Flowcharts and node-link layout capabilities                                                    |
+|         | `@retikz/lane`       | `0.1 - 0.2` | Branch diagrams and multi-lane layout capabilities                                              |
+| Viz     | `@retikz/data`       | `0.2`       | Optimize data processing and refine transforms                                                  |
+|         | `@retikz/plot`       | `0.2`       | Optimize the grammar of graphics, develop layout algorithms, and refactor coordinate systems    |
+|         |                      | `0.3 - 0.4` | Performance optimization and interaction capabilities                                           |
+|         |                      | `0.5 - 0.6` | Multi-chart composition                                                                         |
+|         | `@retikz/chart`      | `0.1 - 0.2` | Common chart abstractions                                                                       |
+|         | `@retikz/table`      | `0.1 - 0.2` | Build foundational table capabilities                                                           |
 
 Library generally responds to requirements from other packages and has no major standalone plans.
 
@@ -82,18 +80,18 @@ Library generally responds to requirements from other packages and has no major 
 
 The following summarizes completed capabilities from changelogs and their corresponding roadmaps. Versions show major and minor segments only. For versions still in development, entries cover delivered capabilities, not completion or stable release of the entire version.
 
-| Group   | Package              | Version | Content                                                                                                       |
-| ------- | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
-| Kernel  | `@retikz/core`, etc. | `0.1`   | JSON IR and Scene compilation, nodes and paths, relative positioning                                          |
-|         |                      | `0.2`   | Shape, arrow, and path-generator extensions; gradient, pattern, and image fills; style inheritance            |
-|         |                      | `0.3`   | Independent SVG/Canvas rendering, Vanilla integration, hydration, and composite extensions                    |
-|         |                      | `0.4`   | Math geometry foundation, TeX formulas, path enhancements, shadows, and blend modes                           |
-|         |                      | `0.5`   | Anchor alignment, layout-aware composites, runtime transactions, and a local incremental compilation baseline |
-| Library | `@retikz/standard`   | `0.1`   | Grids, axes, legends, Surfaces, parameterized shapes, and endpoint markers                                    |
-|         | `@retikz/layout`     | `0.1`   | Flex/Grid/Overlay arrangement, constraint solving, and public composition APIs                                |
-| Diagram | `@retikz/link`       | `0.1`   | Flow MVP, automatic layered layout, edge routing, and diagram assembly                                        |
-|         | `@retikz/lane`       | `0.1`   | Branch diagrams, shared-node topology, lane allocation, and diagram assembly                                  |
-| Viz     | `@retikz/data`       | `0.1`   | Independent data models, field resolution, transforms/statistics, and data lineage                            |
-|         | `@retikz/plot`       | `0.1`   | Static grammar of graphics: field mappings, scales, coordinates, marks, and composition                       |
-|         | `@retikz/chart`      | `0.1`   | Basic scatter, bubble, regression, and strip chart abstractions                                               |
-|         | `@retikz/table`      | `0.1`   | Semantic table models, two-dimensional constraint layout, cell spans, and content fitting                     |
+| Group   | Package              | Version | Content                                                                                                          |
+| ------- | -------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| Kernel  | `@retikz/core`, etc. | `0.1`   | JSON IR and Scene compilation, nodes and paths, relative positioning                                             |
+|         |                      | `0.2`   | Shape, arrow, and path-generator extensions; gradient, pattern, and image fills; style inheritance               |
+|         |                      | `0.3`   | Independent SVG/Canvas rendering, Vanilla integration, hydration, and composite extensions                       |
+|         |                      | `0.4`   | Math geometry foundation, TeX formulas, path enhancements, shadows, and blend modes                              |
+|         |                      | `0.5`   | Incremental computation via the Reconciler scheduler and compilation and core algorithm performance optimization |
+| Library | `@retikz/standard`   | `0.1`   | Grids, axes, legends, Surfaces, parameterized shapes, and endpoint markers                                       |
+|         | `@retikz/layout`     | `0.1`   | Flex/Grid/Overlay arrangement, constraint solving, and public composition APIs                                   |
+| Diagram | `@retikz/link`       | `0.1`   | Flow MVP, automatic layered layout, edge routing, and diagram assembly                                           |
+|         | `@retikz/lane`       | `0.1`   | Branch diagrams, shared-node topology, lane allocation, and diagram assembly                                     |
+| Viz     | `@retikz/data`       | `0.1`   | Independent data models, field resolution, transforms/statistics, and data lineage                               |
+|         | `@retikz/plot`       | `0.1`   | Static grammar of graphics: field mappings, scales, coordinates, marks, and composition                          |
+|         | `@retikz/chart`      | `0.1`   | Basic scatter, bubble, regression, and strip chart abstractions                                                  |
+|         | `@retikz/table`      | `0.1`   | Semantic table models, two-dimensional constraint layout, cell spans, and content fitting                        |

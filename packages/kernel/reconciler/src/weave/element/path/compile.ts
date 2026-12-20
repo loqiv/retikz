@@ -80,10 +80,11 @@ export const preparePathCompilation = (
   const targetsEqual =
     referencesValid && isPathStepGeometryEqual(old.canonicalPath.children, current.canonicalPath.children);
   if (targetsEqual) prepared.targetMap = previous.compiled.targetMap;
-  // 不调用标准描边的扩展也能保留目标与已求布局，描边启用、线宽和标记输入均为几何事实
+  // 不调用标准描边的扩展也能保留目标与已求布局，描边启用、线宽、扩展原始载荷和标记输入均为几何事实
   if (
     targetsEqual &&
     isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, true, false) &&
+    isJsonStructurallyEqual(old.definitionPath, current.definitionPath) &&
     isStrokeBindingsEqual(old.stroke, current.stroke)
   ) {
     prepared.layout = previous.compiled.layout;

@@ -21,6 +21,9 @@ provider 以 Definition 集合注入，让内置与自定义项遵守同一注�
 
 adapter 只接入底层 Definition，不再为同一 provider 发明框架专用的注册语义。内置和自定义实现使用同一能力入口。
 
+能力提供者支持通过 `ProviderCapability`、`CoreProviderKey`、`CoreDependencyProvider` 与 `CoreProviderContribution` 声明跨能力依赖；`resolveCoreProviderDependencies` 以确定性的“依赖优先”拓扑顺序展开传递闭包，并在遇到重名冲突或循环依赖时显式失败。
+
 ## 历史记录
 
 - Kernel v0.4：统一注册集合、身份、冲突规则与适配器接线（ADR-022、ADR-023、ADR-024、ADR-025）。
+- Kernel v0.5：引入 provider 传递依赖声明与 `resolveCoreProviderDependencies` 确定性闭包解析（ADR-027）。

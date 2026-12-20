@@ -6,7 +6,7 @@ import { createDomainPaddingScale } from '../../../src/resolve/scale/mapping';
 describe('Plot scale padding', () => {
   it('连续留白在非钳位参数空间扩域，重建保留原映射', () => {
     const mapping = resolveScale(
-      { type: 'linear', domain: [0, 10], range: [0, 100], params: { clamp: true } },
+      { kind: 'linear', domain: [0, 10], range: [0, 100], params: { clamp: true } },
       { values: [] },
     );
     const padding = createDomainPaddingScale(mapping, 'test', { continuity: 'continuous', allowsBaseline: true });
@@ -20,7 +20,7 @@ describe('Plot scale padding', () => {
   });
 
   it('平方根留白保留非负域和屏幕外缘', () => {
-    const mapping = resolveScale({ type: 'sqrt', domain: [0, 100], range: [0, 100] }, { values: [] });
+    const mapping = resolveScale({ kind: 'sqrt', domain: [0, 100], range: [0, 100] }, { values: [] });
     const padded = createDomainPaddingScale(mapping, 'test', {
       continuity: 'continuous',
       allowsBaseline: false,
@@ -33,7 +33,7 @@ describe('Plot scale padding', () => {
   });
 
   it('径向留白在面积参数空间求解', () => {
-    const mapping = resolveScale({ type: 'radial', domain: [0, 100], range: [0, 100] }, { values: [] });
+    const mapping = resolveScale({ kind: 'radial', domain: [0, 100], range: [0, 100] }, { values: [] });
     const padding = createDomainPaddingScale(mapping, 'test', {
       continuity: 'continuous',
       allowsBaseline: true,
@@ -45,7 +45,7 @@ describe('Plot scale padding', () => {
   });
 
   it('时间留白保留亚毫秒投影精度和 UTC 刻度语义', () => {
-    const mapping = resolveScale({ type: 'time', domain: [0, 1], range: [0, 100] }, { values: [] });
+    const mapping = resolveScale({ kind: 'time', domain: [0, 1], range: [0, 100] }, { values: [] });
     const padded = createDomainPaddingScale(mapping, 'test', {
       continuity: 'continuous',
       allowsBaseline: true,
@@ -58,7 +58,7 @@ describe('Plot scale padding', () => {
   });
 
   it('分类留白改变范围与带宽，不增加类别', () => {
-    const mapping = resolveScale({ type: 'band', domain: ['a', 'b'], range: [0, 100] }, { values: [] });
+    const mapping = resolveScale({ kind: 'band', domain: ['a', 'b'], range: [0, 100] }, { values: [] });
     const padded = createDomainPaddingScale(mapping, 'test', {
       continuity: 'discrete',
       allowsBaseline: true,

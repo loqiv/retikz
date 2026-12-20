@@ -4,7 +4,17 @@ import type { BoundsInsets, CenteredBox, Position } from '@retikz/math';
 import type { BoundaryDefinition, ConnectionEnvelopeKind, ShapeDefinition } from '../../contract';
 import type { CanonicalNodeBoundary, CanonicalNodeShape } from '../../resolve';
 import type { IRAnchorRef, IRBoundary } from '../../schemas';
-import type { CompileWarningCode } from '../_shared';
+import type { CompileWarningCode, ComposedScopeTransform } from '../_shared';
+
+/** 非平凡仿射投影保留的局部几何与累积变换 */
+export type ProjectedBoundaryFrame = {
+  /** 变换前的局部视觉矩形 */
+  rect: CenteredBox;
+  /** 变换前的局部连接外扩距离 */
+  margin: BoundsInsets;
+  /** 从局部坐标到当前坐标系的完整仿射变换 */
+  transform: ComposedScopeTransform;
+};
 
 /** 边界查询直接消费的编译产物字段，不要求生成独立投影对象 */
 export type CompiledBoundaryGeometry = {
@@ -18,6 +28,8 @@ export type CompiledBoundaryGeometry = {
     rect: CenteredBox;
     /** 连接外扩距离 */
     margin: BoundsInsets;
+    /** 经过仿射变换投影时保留的精确局部几何与变换 */
+    projected?: ProjectedBoundaryFrame;
   };
 };
 

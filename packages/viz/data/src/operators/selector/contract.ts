@@ -1,4 +1,3 @@
-import type { Awaitable } from '@retikz/foundation';
 import type { ZodType } from 'zod';
 
 import type { DataRecord } from '../../_shared';
@@ -40,32 +39,53 @@ export type AnyDataSelectorDefinition = {
   inputFields?: (operation: never) => Array<string>;
 };
 
-/**
- * 行选择器的计算实现
- * @template TOperation schema 解析后传给 `select` 的参数类型
- * @template TResult 选中结果数组或其 Promise 类型
- */
-export type DataSelectorImplementation<
-  TOperation = IRDataSelectorOperation,
-  TResult extends Awaitable<Array<RowSelection>> = Awaitable<Array<RowSelection>>,
-> = Readonly<{
-  /** 关联的行选择器语义定义 */
-  definition: DataSelectorDefinition<TOperation>;
-  /** 从当前分组候选行中筛选出目标行及可选一基排名 */
-  select: (rows: Array<DataRecord>, operation: TOperation) => TResult;
+/** 经语义解析并绑定定义的单个行选择算子 */
+export type DataSelectorOperator = Readonly<{
+  /** 数据变换算子类别 */
+  type: 'selector';
+  /** 经 Schema 精确解析后的行选择操作声明 */
+  operation: IRDataSelectorOperation;
+  /** 命中的行选择语义定义 */
+  definition: AnyDataSelectorDefinition;
 }>;
 
 /**
- * 注册表存放异构行选择器实现时使用的类型
- * @template TResult `select` 回调的返回类型，默认允许同步或异步
+ * 行选择器的同步计算实现
+ * @template TOperation schema 解析后传给 `select` 的参数类型
  */
-export type AnyDataSelectorImplementation<
-  TResult extends Awaitable<Array<RowSelection>> = Awaitable<Array<RowSelection>>,
-> = Readonly<{
+export type DataSelectorImplementation<TOperation = IRDataSelectorOperation> = Readonly<{
+  /** 关联的行选择器语义定义 */
+  definition: DataSelectorDefinition<TOperation>;
+  /** 从当前分组候选行中同步筛选出目标行及可选一基排名 */
+  select: (rows: Array<DataRecord>, operation: TOperation) => Array<RowSelection>;
+}>;
+
+/** 注册表存放异构行选择器实现时使用的类型 */
+export type AnyDataSelectorImplementation = Readonly<{
   /** 关联的行选择器语义定义 */
   definition: AnyDataSelectorDefinition;
-  /** 对已解析参数执行行选择 */
-  select: (rows: Array<DataRecord>, operation: never) => TResult;
+  /** 对已解析参数执行同步行选择 */
+  select: (rows: Array<DataRecord>, operation: never) => Array<RowSelection>;
+}>;
+
+/** 执行单个行选择器时所需的最小运行时上下文（解耦上层变换与血缘子域） */
+export type DataSelectorExecutionContext = Readonly<{
+  /** 可选行选择器语义与同步实现注册表 */
+  registries?: Readonly<{
+    selectors?: ReadonlyMap<string, AnyDataSelectorDefinition>;
+    selectorImplementations?: ReadonlyMap<string, AnyDataSelectorImplementation>;
+  }>;
+  /** 可选血缘记录回调 */
+  lineage?: Readonly<{
+    recordSelectorOperation: (
+      input: Readonly<{
+        operation: IRDataSelectorOperation;
+        rows: Array<DataRecord>;
+        selectedRows: Array<DataRecord>;
+        inputFields: Array<string>;
+      }>,
+    ) => void;
+  }>;
 }>;
 
 /**
@@ -80,12 +100,11 @@ export const defineDataSelector = <const TKind extends string, TOperation>(
 ): DataSelectorDefinition<TOperation, TKind> => definition;
 
 /**
- * 定义行选择器的计算实现，保留语义定义与 `select` 参数的类型关联
+ * 定义行选择器的同步计算实现，保留语义定义与 `select` 参数的类型关联
  * @template TOperation schema 解析后传给 `select` 的参数类型
- * @template TResult 选中结果数组或其 Promise 类型
  * @param implementation 选择器计算实现；不会自动注册
  * @returns 原样返回传入的实现对象
  */
-export const defineDataSelectorImplementation = <TOperation, TResult extends Awaitable<Array<RowSelection>>>(
-  implementation: DataSelectorImplementation<TOperation, TResult>,
-): DataSelectorImplementation<TOperation, TResult> => implementation;
+export const defineDataSelectorImplementation = <TOperation>(
+  implementation: DataSelectorImplementation<TOperation>,
+): DataSelectorImplementation<TOperation> => implementation;

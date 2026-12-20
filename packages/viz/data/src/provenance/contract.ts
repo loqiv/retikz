@@ -3,7 +3,6 @@ import type { ValueOf } from '@retikz/foundation';
 import type { DataRecord } from '../_shared';
 import type { IRDataReducerOperation } from '../operators/reducer';
 import type { IRDataSelectorOperation } from '../operators/selector';
-import type { IRDataTransform } from '../transform';
 
 /** 数据来源索引的记录模式 */
 export const DataSourceIdentityMode = {
@@ -217,7 +216,7 @@ export type InputDataLineageTransformStep = {
   /** 当前变换在声明数组中的零基下标 */
   operationIndex: number;
   /** 本次执行的变换操作声明 */
-  operation: IRDataTransform;
+  operation: Readonly<{ kind: string }>;
   /** 变换前的输入行 */
   inputRows: Array<DataRecord>;
   /** 变换后的输出行 */

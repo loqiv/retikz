@@ -103,14 +103,14 @@ isJsonStructurallyEqual({ value: 0 }, { value: -0 }); // false
 
 Foundation 提供 6 个配套纯函数：
 
-| 函数                                                                                                                                              | 作用                                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| <ApiSourceLink label="isPropertyPathEqual" path="packages/kernel/foundation/src/json.ts" startLine={10}>`isPropertyPathEqual`</ApiSourceLink>     | 逐段比较长度、值与类型（`[0]` 与 `['0']` 不相等）                            |
-| <ApiSourceLink label="hasPropertyPathPrefix" path="packages/kernel/foundation/src/json.ts" startLine={19}>`hasPropertyPathPrefix`</ApiSourceLink> | 判断路径是否落在某个前缀子树内（包含前缀自身）                               |
-| <ApiSourceLink label="comparePropertyPaths" path="packages/kernel/foundation/src/json.ts" startLine={29}>`comparePropertyPaths`</ApiSourceLink>   | 按段排序：数字按数值大小且排在字符串之前，字符串按码点，祖先排在后代之前     |
-| <ApiSourceLink label="encodePropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={46}>`encodePropertyPath`</ApiSourceLink>       | JSON 编码为可用于 `Map` / `Set` 的稳定键，保留数字与字符串段的区别           |
-| <ApiSourceLink label="formatPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={63}>`formatPropertyPath`</ApiSourceLink>       | 转为人类可读表达式：标识符用点号，数字与特殊键用方括号，空路径显示为 `$`     |
-| <ApiSourceLink label="readPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={72}>`readPropertyPath`</ApiSourceLink>           | 沿路径安全读取自身属性；容器与段类型不匹配、越界或非自身属性返回 `undefined` |
+| 函数                                                                                                                                              | 作用                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| <ApiSourceLink label="isPropertyPathEqual" path="packages/kernel/foundation/src/json.ts" startLine={10}>`isPropertyPathEqual`</ApiSourceLink>     | 逐段比较长度、值与类型（`[0]` 与 `['0']` 不相等）                                    |
+| <ApiSourceLink label="hasPropertyPathPrefix" path="packages/kernel/foundation/src/json.ts" startLine={19}>`hasPropertyPathPrefix`</ApiSourceLink> | 判断路径是否落在某个前缀子树内（包含前缀自身）                                       |
+| <ApiSourceLink label="comparePropertyPaths" path="packages/kernel/foundation/src/json.ts" startLine={29}>`comparePropertyPaths`</ApiSourceLink>   | 按段排序：数字按数值大小且排在字符串之前，字符串按 UTF-16 码元顺序，祖先排在后代之前 |
+| <ApiSourceLink label="encodePropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={46}>`encodePropertyPath`</ApiSourceLink>       | JSON 编码为可用于 `Map` / `Set` 的稳定键，保留数字与字符串段的区别                   |
+| <ApiSourceLink label="formatPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={63}>`formatPropertyPath`</ApiSourceLink>       | 转为人类可读表达式：标识符用点号，数字与特殊键用方括号，空路径显示为 `$`             |
+| <ApiSourceLink label="readPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={72}>`readPropertyPath`</ApiSourceLink>           | 沿路径安全读取自身属性；容器与段类型不匹配、越界或非自身属性返回 `undefined`         |
 
 ```ts
 import {
@@ -194,8 +194,8 @@ const subset = pickDefined({ fill: 'blue', stroke: undefined, opacity: 0 }, ['fi
 
 在服务端、Node 基准测试或纯计算阶段，无法读取浏览器的 DOM 与计算样式。如果你需要解析颜色通道，或者把半透明前景色按权重预合成到白底/暗底上得到确定的不透明色值，可以使用这一组静态颜色原子：
 
-- **解析颜色通道**（<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={340}>`parseStaticCssColor(input)`</ApiSourceLink>）：将静态 CSS 颜色解析为归一化的 <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={4}>`ParsedCssColor`</ApiSourceLink>（`{ r, g, b, a }`，各通道均在 `0..1`）；不支持或格式错误时返回 `null`。
-- **不透明预合成**（<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={374}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>）：按闭区间 `0..1` 的权重，把静态前景色预合成到**必须完全不透明**的静态底色上，返回小写六位 `#rrggbb`。
+- **解析颜色通道**（<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={344}>`parseStaticCssColor(input)`</ApiSourceLink>）：将静态 CSS 颜色解析为归一化的 <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={4}>`ParsedCssColor`</ApiSourceLink>（`{ r, g, b, a }`，各通道均在 `0..1`）；不支持或格式错误时返回 `null`。
+- **不透明预合成**（<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={378}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>）：按闭区间 `0..1` 的权重，把静态前景色预合成到**必须完全不透明**的静态底色上，返回小写六位 `#rrggbb`。
 
 ### 支持的语法子集
 
