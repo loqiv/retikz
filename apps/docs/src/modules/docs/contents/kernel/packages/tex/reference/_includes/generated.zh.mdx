@@ -2,7 +2,7 @@
 
 ## 引擎与转换器
 
-#### <ApiSourceLink label={"createMathJaxLowerTex"} path={"packages/kernel/tex/src/lower/create-mathjax.ts"} startLine={30}>createMathJaxLowerTex</ApiSourceLink>
+#### <ApiSourceLink label={"createMathJaxLowerTex"} path={"packages/kernel/tex/src/lower/create-mathjax.ts"} startLine={31}>createMathJaxLowerTex</ApiSourceLink>
 
 自动加载可选依赖 `mathjax-full`、建立同步 SVG 引擎，并返回可直接传给编译配置的 `TexLowerer`。若应用需复用已有引擎实例，请改用 `createLowerTex`
 
@@ -43,7 +43,7 @@ export declare const createMathJaxLowerTex: (options?: MathJaxLowerTexOptions) =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createMathJaxEngine"} path={"packages/kernel/tex/src/mathjax/engine.ts"} startLine={41}>createMathJaxEngine</ApiSourceLink>
+#### <ApiSourceLink label={"createMathJaxEngine"} path={"packages/kernel/tex/src/mathjax/engine.ts"} startLine={43}>createMathJaxEngine</ApiSourceLink>
 
 异步加载并配置 `mathjax-full`，返回可供 `createLowerTex` 反复同步调用的引擎；仅负责将 TeX 转为 SVG，不含路径展开或结果缓存
 
@@ -86,7 +86,7 @@ export declare const createMathJaxEngine: (options?: MathJaxEngineOptions) => Pr
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createLowerTex"} path={"packages/kernel/tex/src/lower/lower-tex.ts"} startLine={23}>createLowerTex</ApiSourceLink>
+#### <ApiSourceLink label={"createLowerTex"} path={"packages/kernel/tex/src/lower/lower-tex.ts"} startLine={24}>createLowerTex</ApiSourceLink>
 
 负责将 TeX 公式经引擎转为 SVG 后展开为字形路径并缓存结果，不负责引擎初始化或最终渲染
 
@@ -259,7 +259,7 @@ export type TexLoweringOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MathJaxLowerTexOptions"} path={"packages/kernel/tex/src/lower/create-mathjax.ts"} startLine={12}>MathJaxLowerTexOptions</ApiSourceLink>
+#### <ApiSourceLink label={"MathJaxLowerTexOptions"} path={"packages/kernel/tex/src/lower/create-mathjax.ts"} startLine={13}>MathJaxLowerTexOptions</ApiSourceLink>
 
 合并 `MathJaxEngineOptions` 的引擎配置与 `TexLoweringOptions` 的诊断回调，作为 `createMathJaxLowerTex` 的单一输入
 
@@ -325,7 +325,7 @@ export type TexLoweringDiagnostic = {
 
 ## React 集成
 
-#### <ApiSourceLink label={"useLowerTex"} path={"packages/kernel/tex/src/react/use-lower-tex.ts"} startLine={91}>useLowerTex</ApiSourceLink>
+#### <ApiSourceLink label={"useLowerTex"} path={"packages/kernel/tex/src/react/use-lower-tex.ts"} startLine={89}>useLowerTex</ApiSourceLink>
 
 接收与根入口工厂一致的 MathJax 配置，复用同一有效扩展集合的引擎，并返回可判别的初始化状态。ready 状态中的 lowerer 应传入 `Layout` 等 React authoring 入口；本 Hook 不渲染公式，也不处理应用级错误界面
 
@@ -463,7 +463,7 @@ export type MathJaxLowerTexState =
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export class RetikzTexError extends RetikzError<RetikzTexErrorCode, Readonly<Record<string, unknown>>> {
+export class RetikzTexError extends RetikzError<RetikzTexErrorCode> {
   constructor(message: string);
   constructor(options: RetikzTexErrorOptions);
   constructor(code: RetikzTexErrorCode, message: string, options?: RetikzTexErrorCauseOptions);

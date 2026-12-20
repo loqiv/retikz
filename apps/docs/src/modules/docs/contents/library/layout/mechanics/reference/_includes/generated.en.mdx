@@ -71,7 +71,7 @@ export type IRLayoutContainerBox = ZodInput<typeof LayoutContainerBoxSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CanonicalLayoutContainerBox"} path={"packages/library/layout/src/\_layout/resolve.ts"} startLine={21}>CanonicalLayoutContainerBox</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalLayoutContainerBox"} path={"packages/library/layout/src/\_layout/resolve.ts"} startLine={18}>CanonicalLayoutContainerBox</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -512,7 +512,7 @@ export type LayoutSelfPointKind = ValueOf<typeof LayoutSelfPointKind>;
 
 ## Sizing resolution and geometry helpers
 
-#### <ApiSourceLink label={"resolveLayoutContainerBox"} path={"packages/library/layout/src/\_layout/resolve.ts"} startLine={65}>resolveLayoutContainerBox</ApiSourceLink>
+#### <ApiSourceLink label={"resolveLayoutContainerBox"} path={"packages/library/layout/src/\_layout/resolve.ts"} startLine={56}>resolveLayoutContainerBox</ApiSourceLink>
 
 Defaults omitted axis sizing policies to content sizing, omitted padding to `0` on all sides, and omitted overflow to visible
 
@@ -541,7 +541,7 @@ export declare const resolveLayoutContainerBox: (source: IRLayoutContainerBox) =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"calculateLayoutAxisSize"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={173}>calculateLayoutAxisSize</ApiSourceLink> / <ApiSourceLink label={"InputLayoutAxisSizeResolution"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={60}>InputLayoutAxisSizeResolution</ApiSourceLink>
+#### <ApiSourceLink label={"calculateLayoutAxisSize"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={170}>calculateLayoutAxisSize</ApiSourceLink> / <ApiSourceLink label={"InputLayoutAxisSizeResolution"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={60}>InputLayoutAxisSizeResolution</ApiSourceLink>
 
 Fixed sizing uses the authored value directly; fill requires a finite parent allocation clamped to authored bounds; content chooses the minimum contribution, natural contribution, or exact proposal value, clamps to authored bounds, and intersects with any parent range
 
@@ -614,7 +614,7 @@ export type LayoutAxisSizeResolution = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"contentRectOf"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={229}>contentRectOf</ApiSourceLink>
+#### <ApiSourceLink label={"contentRectOf"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={226}>contentRectOf</ApiSourceLink>
 
 Clamps width or height to `0` if padding exceeds the allocation size along that axis
 
@@ -645,7 +645,7 @@ export declare const contentRectOf: (allocation: BoundsRect, padding: BoundsInse
 
 </DocTabs>
 
-#### <ApiSourceLink label={"positionedLayoutSlotOf"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={134}>positionedLayoutSlotOf</ApiSourceLink> / <ApiSourceLink label={"InputPositionedLayoutSlot"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={31}>InputPositionedLayoutSlot</ApiSourceLink>
+#### <ApiSourceLink label={"positionedLayoutSlotOf"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={131}>positionedLayoutSlotOf</ApiSourceLink> / <ApiSourceLink label={"InputPositionedLayoutSlot"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={31}>InputPositionedLayoutSlot</ApiSourceLink>
 
 Aligns the slot’s self reference point (named anchor, normalized fraction, or local position) to the target point inside the content box, applies the physical offset, and returns slot bounds in container-local coordinates
 
@@ -697,7 +697,7 @@ export type InputPositionedLayoutSlot = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"compensatedLayoutSum"} path={"packages/library/layout/src/\_layout/distribution.ts"} startLine={39}>compensatedLayoutSum</ApiSourceLink>
+#### <ApiSourceLink label={"compensatedLayoutSum"} path={"packages/library/layout/src/\_layout/distribution.ts"} startLine={34}>compensatedLayoutSum</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -925,7 +925,7 @@ export type LayoutGroupResult<TSelection> = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intrinsicLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={132}>intrinsicLayoutProposal</ApiSourceLink>
+#### <ApiSourceLink label={"intrinsicLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={138}>intrinsicLayoutProposal</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -952,7 +952,7 @@ export declare const intrinsicLayoutProposal: (mode: LayoutIntrinsicMode) => Lay
 
 </DocTabs>
 
-#### <ApiSourceLink label={"exactLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={122}>exactLayoutProposal</ApiSourceLink>
+#### <ApiSourceLink label={"exactLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={128}>exactLayoutProposal</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

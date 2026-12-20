@@ -28,17 +28,23 @@ type CompositeCompileOptions = Pick<SubtreeCompileOptions, 'probe' | 'assembleLa
 
 /** 按分页声明树物化并编译输出子项，支持 provenance 槽位绑定与页级块复用 */
 const compilePagedOutputList = (
-  tree: CompositeOutputList,
-  result: CompositeCompileSnapshot,
-  rootTarget: CompositeOutputTarget,
+  source: {
+    tree: CompositeOutputList;
+    result: CompositeCompileSnapshot;
+    rootTarget: CompositeOutputTarget;
+  },
   context: CompositeExecutionContext & CompositeProbeContext,
-  compileChildren: (
-    outputs: CompositeCompileSnapshot['children'],
-    target: CompositeOutputTarget,
-    offset?: number,
-  ) => void,
-  semanticOwner?: CompileOwnerKey,
+  options: {
+    compileChildren: (
+      outputs: CompositeCompileSnapshot['children'],
+      target: CompositeOutputTarget,
+      offset?: number,
+    ) => void;
+    semanticOwner?: CompileOwnerKey;
+  },
 ): boolean => {
+  const { tree, result, rootTarget } = source;
+  const { compileChildren, semanticOwner } = options;
   const { runtime, host, owner } = context;
   if (semanticOwner && runtime.state.execution.provenanceTracker?.[sceneOutputCapture]) {
     const slotsOf =
@@ -125,16 +131,16 @@ const compilePagedOutputList = (
         cacheablePage(page)
       )
         closed =
-          host.compositeDispatcher.block(
+          host.compositeDispatcher.block({
             runtime,
-            host.output,
-            targetFrame,
-            position(offset),
-            [page],
-            [],
+            output: host.output,
+            frame: targetFrame,
+            occurrence: position(offset),
+            input: [page],
+            layouts: [],
             compile,
             page,
-          ) && closed;
+          }) && closed;
       else {
         closed = false;
         compile(targetFrame);
@@ -186,7 +192,7 @@ const compileCompositeLayout = (
   const tree = result.tree;
   if (!tree) compileChildren(children, rootTarget);
   else {
-    const closed = compilePagedOutputList(tree, result, rootTarget, context, compileChildren, semanticOwner);
+    const closed = compilePagedOutputList({ tree, result, rootTarget }, context, { compileChildren, semanticOwner });
     if (slot) slot.closedChildren = closed && !tree.authors;
   }
 
@@ -229,7 +235,7 @@ export const compileComposite = (
   const input = frame.context.compositeInput;
   const instance = input && runtime.state.composite.layoutInstances.get(input);
   const callable =
-    instance?.resolution ?? resolveCompositeCallable(ir, irPath, runtime, occurrence, compositeDepth, probe);
+    instance?.resolution ?? resolveCompositeCallable(runtime, { ir, irPath, occurrence }, { compositeDepth, probe });
   if (callable === undefined) return;
 
   // 每次回调拥有独立身份，测量、布局试算和输出句柄共享这份归属上下文

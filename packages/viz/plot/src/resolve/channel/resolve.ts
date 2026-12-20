@@ -19,12 +19,13 @@ import type { ChannelResolveContext } from './types';
 /** 查找 legend / guide 消费的 channel definition；具体输出能力由 resolve owner 统一提供 */
 export const findChannelDefinition = (
   channel: string,
-  context: { channelRegistry: ReadonlyMap<string, AnyChannelDefinition> },
-): AnyChannelDefinition | undefined => context.channelRegistry.get(channel);
+  context: { registry: ReadonlyMap<string, AnyChannelDefinition> },
+): AnyChannelDefinition | undefined => context.registry.get(channel);
 
 /** 解析当前 mark 可消费的 channel definition，并组装 values/default/delivery/descriptor */
 export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveContext): MarkChannels => {
-  const operationResolution = resolveMarkOperation(mark, { registry: context.markRegistry });
+  const { channels: channelRegistry, marks: markRegistry } = context.registries;
+  const operationResolution = resolveMarkOperation(mark, { registry: markRegistry });
   const operation = operationResolution.operation;
   const channelKinds = operationResolution.definition.channelKinds?.(operation as never);
 
@@ -48,13 +49,11 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
   ]);
   for (const channel of Object.keys(mark.encodings ?? {})) {
     if (structuredTargets.has(channel)) continue;
-    const definition = context.channelRegistry.get(channel);
+    const definition = channelRegistry.get(channel);
     if (!definition) throw new RetikzPlotError(`plot: channel "${channel}" is not registered`);
     if (
       channelKinds !== undefined &&
-      !context.channelRegistry.definitions.some(
-        candidate => candidate.channel === channel && channelKinds.has(candidate.kind),
-      )
+      !channelRegistry.definitions.some(candidate => candidate.channel === channel && channelKinds.has(candidate.kind))
     )
       throw new RetikzPlotError(`plot: mark "${mark.type}" does not consume channel "${channel}"`);
   }
@@ -96,7 +95,7 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
   const host = operationResolution.definition.labelHost;
   for (const [index, label] of labelEntries<IRPlotLabelEncoding>(labelSource).entries()) {
     for (const [target, binding] of labelEncodingBindings(label)) {
-      const definition = context.channelRegistry.get(`label.${target}`);
+      const definition = channelRegistry.get(`label.${target}`);
       const location = `Mark "${mark.id ?? mark.type}" label[${index}].${target}`;
       if (definition?.kind !== ChannelDefinitionKind.Label)
         throw new RetikzPlotError(`${location}: label channel is not registered`);
@@ -126,7 +125,7 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
     }
   }
 
-  for (const definition of context.channelRegistry.definitions) {
+  for (const definition of channelRegistry.definitions) {
     if (channelKinds !== undefined && !channelKinds.has(definition.kind)) continue;
     if (definition.kind === ChannelDefinitionKind.Mark) {
       const resolution = definition.resolve(definitionContext, mark);

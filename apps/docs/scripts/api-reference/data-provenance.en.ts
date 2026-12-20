@@ -174,6 +174,27 @@ const translations: Partial<Record<string, string>> = {
     'Data row whose provenance is read (such as a bin or summarize output row)',
   '挂在行上的来源下标数组引用；不存在时返回 `undefined`':
     'Reference to the source index array attached to the row, or `undefined` when absent',
+  '为单行数据挂载受控的单行来源下标，不修改输入行对象':
+    'Attaches a validated single-row provenance index to a row without mutating the input row',
+  '写入内部来源标记并清除已有的组级来源标记，适合外部引擎或自定义变换在构造输出行时显式建立溯源':
+    'Writes the internal single-row provenance marker and clears any group-level marker; useful for external engines or custom transforms constructing output rows',
+  目标数据行: 'Target data row',
+  非负整数形式的零基输入下标: 'Non-negative integer zero-based input row index',
+  带有单行来源标记的新行对象: 'New row object carrying the single-row provenance marker',
+  '`index` 不是非负整数时抛出': 'Thrown when `index` is not a non-negative integer',
+  '为单行数据挂载受控的组级来源下标集合，不修改输入行对象':
+    'Attaches a validated group-level provenance index list to a row without mutating the input row',
+  '写入内部组级来源标记并清除已有的单行来源标记；适合外部引擎或自定义改行数变换构造聚合/分箱输出行':
+    'Writes the internal group-level provenance marker and clears any single-row marker; useful for external engines or custom row-changing transforms constructing aggregated or binned output rows',
+  非负整数形式的零基输入下标数组: 'Array of non-negative integer zero-based input row indices',
+  带有组级来源标记的新行对象: 'New row object carrying the group-level provenance marker',
+  '`indices` 包含非非负整数元素时抛出': 'Thrown when `indices` contains an element that is not a non-negative integer',
+  浅拷贝数据行并移除原有的单行与组级来源标记:
+    'Shallow-copies a data row and strips existing single-row and group-level provenance markers',
+  '当某批数据行要作为新数据源重新绑定时调用，避免携带旧数据源的来源下标':
+    'Call when rebinding output rows as a fresh dataset to avoid carrying over source indices from an upstream source',
+  原始数据行: 'Original data row',
+  去除单行与组级来源标记后的新行对象: 'New row object with single-row and group-level provenance markers removed',
 };
 const missing = new Set<string>();
 

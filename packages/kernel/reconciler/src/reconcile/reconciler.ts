@@ -27,6 +27,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
   private weave: WeaveManager<TComposite> | undefined;
   private deferred?: DeferredPreparation;
   private status: ReconcilerStatus = ReconcilerStatus.Idle;
+  private disposing = false;
   /** 输出目标清理是否已成功完成；无清理回调也视为完成，失败时保持 false 以允许重试 */
   private targetDisposed = false;
   /** 已挂载会话等待成功清理的观测记录，清理失败时保留以供重试 */
@@ -111,7 +112,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
         revision: this.nextRevision(),
         compilation,
       };
-      const published = this.publish(candidate, weave, undefined, options, message, deferred);
+      const published = this.publish(candidate, weave, { options, output: message, deferred });
       this.options = options;
       this.reportTrace(phase, 'full', traceUnit, visited);
       return published;
@@ -146,11 +147,9 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
         this.execution.updateStrategy === ReconcilerUpdateStrategy.Full,
         this.execution.target ? this.nextRevision() : undefined,
       );
-      const published = this.publish(
-        { revision: this.nextRevision(), compilation: prepared.compilation },
-        this.weave,
+      const published = this.publish({ revision: this.nextRevision(), compilation: prepared.compilation }, this.weave, {
         prepared,
-      );
+      });
       this.reportTrace(
         ReconcilerLifecyclePhase.Update,
         this.execution.updateStrategy === ReconcilerUpdateStrategy.Full ? 'full' : 'incremental',
@@ -222,16 +221,17 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
    * @throws 在准备或提交进行期间调用时抛出 `RetikzReconcilerError`
    */
   dispose(): void {
-    if (this.targetDisposed) return;
+    if (this.disposing || this.targetDisposed) return;
     if (this.status === ReconcilerStatus.Preparing || this.status === ReconcilerStatus.Committing)
       throw this.contractError('Cannot dispose an active update');
+    this.disposing = true;
     this.status = ReconcilerStatus.Disposed;
     this.pendingUnmount ||= this.current !== undefined;
     this.current = undefined;
     this.weave = undefined;
-    this.deferred?.cancel();
-    this.deferred = undefined;
     try {
+      this.deferred?.cancel();
+      this.deferred = undefined;
       this.execution.target?.dispose?.();
       this.targetDisposed = true;
       if (this.pendingUnmount) {
@@ -246,6 +246,8 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
         message: 'Failed to dispose the output target',
         cause,
       });
+    } finally {
+      this.disposing = false;
     }
   }
 
@@ -253,11 +255,14 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
   private publish(
     candidate: ReconcilerResult<TComposite>,
     weave: WeaveManager<TComposite> | undefined,
-    prepared?: WeavePreparedUpdate<TComposite>,
-    options = this.options,
-    output = prepared?.message,
-    deferred?: DeferredPreparation,
+    commitOptions: {
+      prepared?: WeavePreparedUpdate<TComposite>;
+      options?: CompileOptions<TComposite>;
+      output?: SceneCommit;
+      deferred?: DeferredPreparation;
+    } = {},
   ): ReconcilerResult<TComposite> {
+    const { prepared, options = this.options, output = prepared?.message, deferred } = commitOptions;
     let target: ReconcilerPreparedCommit | undefined;
     try {
       if (this.execution.target !== undefined) {

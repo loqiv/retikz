@@ -27,10 +27,9 @@ export default defineConfig({
         budgets: () => ({
           kind: 'workload',
           metric: 'p50',
-          blocking: false,
           warningMs: 2,
           errorMs: 4,
-          rationale: '规划假设：为一次交互中的输入归一化预留 2–4ms，编译与绘制另计；尚未实测校准。',
+          rationale: '为一次交互中的输入归一化预留 2–4ms，编译与绘制另计。',
         }),
       }),
     ],

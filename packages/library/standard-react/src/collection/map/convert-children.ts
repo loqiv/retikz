@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from 'react';
-import { Children, Fragment, isValidElement } from 'react';
+import { isValidElement } from 'react';
 
+import { visitReactChildren } from '../../react-children';
 import type { CellMarkerProps, DrawableCell } from '../cell';
 import { collectCellMarkers, invalidCellAuthoring, markerCell } from '../cell';
 import { MapEntry, MapKey, MapValue } from './MapMarkers';
@@ -10,28 +11,20 @@ export const collectMapEntries = (children: ReactNode): Array<{ key: DrawableCel
   collectCellMarkers(children, MapEntry, 'Map').map(entry => {
     let key: DrawableCell | undefined;
     let value: DrawableCell | undefined;
-    const visit = (nodes: ReactNode): void =>
-      Children.forEach(nodes, child => {
-        if (child === null || child === undefined || typeof child === 'boolean') return;
-        if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) {
-          visit(child.props.children);
-          return;
-        }
+    visitReactChildren(entry.children, child => {
+      if (!isValidElement(child) || (child.type !== MapKey && child.type !== MapValue)) {
+        return invalidCellAuthoring('MapEntry accepts only MapKey and MapValue.');
+      }
 
-        if (!isValidElement(child) || (child.type !== MapKey && child.type !== MapValue)) {
-          return invalidCellAuthoring('MapEntry accepts only MapKey and MapValue.');
-        }
-
-        const cell = markerCell((child as ReactElement<CellMarkerProps>).props);
-        if (child.type === MapKey) {
-          if (key !== undefined) return invalidCellAuthoring('MapEntry requires exactly one MapKey.');
-          key = cell;
-        } else {
-          if (value !== undefined) return invalidCellAuthoring('MapEntry requires exactly one MapValue.');
-          value = cell;
-        }
-      });
-    visit(entry.children);
+      const cell = markerCell((child as ReactElement<CellMarkerProps>).props);
+      if (child.type === MapKey) {
+        if (key !== undefined) return invalidCellAuthoring('MapEntry requires exactly one MapKey.');
+        key = cell;
+      } else {
+        if (value !== undefined) return invalidCellAuthoring('MapEntry requires exactly one MapValue.');
+        value = cell;
+      }
+    });
     if (key === undefined || value === undefined)
       return invalidCellAuthoring('MapEntry requires one MapKey and one MapValue.');
 

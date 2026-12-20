@@ -3,7 +3,13 @@ import { resolveCoreProviderDependencies } from '@retikz/core';
 import { pathClipDefinition, pathClipProvider } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 
-import { createSurface, surfaceDefinition, surfaceProvider } from '../../../src/presentation';
+import {
+  createSurface,
+  legendProviderContribution,
+  surfaceDefinition,
+  surfaceProvider,
+  surfaceProviderContribution,
+} from '../../../src/presentation';
 import { compileTestResult } from '../../helpers/compilation';
 
 const node: IRChild = {
@@ -25,28 +31,33 @@ const pathsOf = (primitives: ReadonlyArray<ScenePrimitive>): Array<PathPrimitive
 describe('Surface 外观与 Scope', () => {
   it('通过 Surface 提供者图解决路径裁剪依赖关系', () => {
     const definitions = resolveCoreProviderDependencies({
-      contributions: [{ roots: [surfaceProvider.key], providers: [surfaceProvider, pathClipProvider] }],
+      contributions: [surfaceProviderContribution],
     });
     const surface = createSurface({
-      namespace: 'standard',
-      type: 'surface',
       id: 'provider-surface',
       child: { type: 'coordinate', id: 'origin', position: [0, 0] },
       overflow: 'clip',
       cornerRadius: 4,
     });
 
+    expect(surfaceProviderContribution.roots).toEqual([surfaceProvider.key]);
+    expect(surfaceProviderContribution.providers).toEqual([surfaceProvider, pathClipProvider]);
     expect(definitions.clips?.map(definition => definition.kind)).toEqual(['path']);
     expect(definitions).toEqual({ composites: [surfaceDefinition], clips: [pathClipDefinition] });
     expect(() =>
       compileTestResult({ type: 'scene', version: 1, children: [surface] }, { ...definitions, padding: 0 }),
     ).not.toThrow();
+
+    const legendResolved = resolveCoreProviderDependencies({
+      contributions: [legendProviderContribution],
+    });
+    expect(legendResolved.composites?.map(item => `${item.namespace}.${item.type}`)).toEqual(
+      expect.arrayContaining(['standard.legend', 'layout.track']),
+    );
   });
 
   it('将背景、隔离内容和边框保留在固定图层中，而不更改分配', () => {
     const surface = createSurface({
-      namespace: 'standard',
-      type: 'surface',
       id: 'surface-root',
       child: node,
       padding: 2,
@@ -80,8 +91,6 @@ describe('Surface 外观与 Scope', () => {
 
   it('仅裁剪具有圆形边界的内容，同时保留编写的外部裁剪', () => {
     const surface = createSurface({
-      namespace: 'standard',
-      type: 'surface',
       id: 'clipped-surface',
       child: node,
       overflow: 'clip',
@@ -115,8 +124,6 @@ describe('Surface 外观与 Scope', () => {
 
   it('应用完整的外部 Scope 身份并转换一次，同时保持内部风格继承', () => {
     const surface = createSurface({
-      namespace: 'standard',
-      type: 'surface',
       id: 'styled-surface',
       child: node,
       border: { stroke: '#000' },
@@ -161,8 +168,6 @@ describe('Surface 外观与 Scope', () => {
 
   it('使高 z 子级在背景层和边框层之间保持隔离', () => {
     const surface = createSurface({
-      namespace: 'standard',
-      type: 'surface',
       id: 'isolated-surface',
       child: { ...node, zIndex: 99 },
       background: { fill: '#fff' },
@@ -185,8 +190,6 @@ describe('Surface 外观与 Scope', () => {
 
   it('为退化子分配发出有限的圆形裁剪几何形状', () => {
     const surface = createSurface({
-      namespace: 'standard',
-      type: 'surface',
       id: 'degenerate-surface',
       child: { type: 'coordinate', id: 'origin', position: [0, 0] },
       overflow: 'clip',

@@ -51,7 +51,7 @@ export type SelectedPlacement = {
   layoutIdentity?: object;
   defaults: MergedScopeDefaults;
   theme: CanonicalTheme;
-  emit: (chain: ReadonlyArray<Transform>) => CompositeReplayTransaction;
+  emit: (chain: ReadonlyArray<Transform>, shouldCaptureArtifacts: boolean) => CompositeReplayTransaction;
 };
 
 /** 可跨提交保存的重放声明；不含句柄、事务或运行时闭包 */

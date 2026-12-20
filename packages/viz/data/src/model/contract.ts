@@ -1,5 +1,4 @@
 import type { DataRecord } from '../_shared';
-import type { DataLineageRun } from '../provenance';
 import type { FieldMeasurementType } from './constants';
 import type { IRDataFieldDefinition } from './schema';
 
@@ -58,12 +57,15 @@ export type DataView = Readonly<{
   model: FieldModel;
 }>;
 
-/** 一次数据变换执行的输出结果 */
-export type DataTransformResult = Readonly<{
-  /** 规范化后的数据行，可携带运行时来源标记 */
-  rows: Array<DataRecord>;
-  /** 输出数据对应的字段模型与类型信息 */
-  model: FieldModel;
-  /** 开启血缘记录时附带的执行事件历史 */
-  lineage?: DataLineageRun;
+/** 单个变换输出字段的运行时类型描述 */
+export type DataTransformOutputDescriptor = Readonly<{
+  /** 产出的逻辑字段名 */
+  field: string;
+  /** 固定测量类型，或声明继承当前视图中另一个已有字段的类型 */
+  type?:
+    | FieldMeasurementType
+    | Readonly<{
+        /** 继承其测量类型的已有输入字段名 */
+        from: string;
+      }>;
 }>;

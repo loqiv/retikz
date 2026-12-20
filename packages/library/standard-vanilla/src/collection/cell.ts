@@ -1,7 +1,13 @@
-import type { AnyCoreDependencyProvider, CoreProviderKey, IRChild, CompositeInputBinding } from '@retikz/core';
-import { pathClipProvider } from '@retikz/extension';
+import type {
+  AnyCoreDependencyProvider,
+  CompositeInputBinding,
+  CoreProviderContribution,
+  CoreProviderKey,
+  IRChild,
+} from '@retikz/core';
+import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard';
 import type { IRArray, IRCell } from '@retikz/standard/collection';
-import { arrayProvider, mapProvider, RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard/collection';
+import { arrayProviderContribution, mapProviderContribution } from '@retikz/standard/collection';
 import type { InputChild, InputEmbedAuthoringSite, InputEmbedContext } from '@retikz/vanilla';
 
 /**
@@ -19,28 +25,25 @@ export type InputCell<
   content?: string | InputChild;
 };
 
-/** 数据展开模式共用的基础 provider 依赖集合（装配 `arrayProvider`、`mapProvider` 与 `pathClipProvider` 以支持数组与键值表交替嵌套） */
-export const dataCellDependencies = {
-  roots: [arrayProvider.key, mapProvider.key],
-  providers: [arrayProvider, mapProvider, pathClipProvider],
-};
-
-/** 按当前集合 provider 与 `dataExpand` 策略（省略默认 `true`）装配去重后的最小数据展开 provider 依赖集合 */
-export const resolveDataCellDependencies = (provider: AnyCoreDependencyProvider, dataExpand: IRArray['dataExpand']) => {
+/** 按当前集合 provider 贡献与 `dataExpand` 策略（省略默认 `true`）装配去重后的最小数据展开 provider 依赖集合 */
+export const resolveDataCellDependencies = (
+  contribution: CoreProviderContribution,
+  dataExpand: IRArray['dataExpand'],
+) => {
   const expandArray =
     dataExpand === undefined || dataExpand === true || (Array.isArray(dataExpand) && dataExpand.includes('array'));
   const expandMap =
     dataExpand === undefined || dataExpand === true || (Array.isArray(dataExpand) && dataExpand.includes('map'));
-  const roots: Array<CoreProviderKey> = [provider.key];
-  const providers: Array<AnyCoreDependencyProvider> = [provider, pathClipProvider];
-  if (expandArray && provider !== arrayProvider) {
-    roots.push(arrayProvider.key);
-    providers.push(arrayProvider);
-  }
-  if (expandMap && provider !== mapProvider) {
-    roots.push(mapProvider.key);
-    providers.push(mapProvider);
-  }
+  const roots: Array<CoreProviderKey> = [...contribution.roots];
+  const providers: Array<AnyCoreDependencyProvider> = [...contribution.providers];
+  const appendContribution = (extra: CoreProviderContribution) => {
+    roots.push(...extra.roots);
+    for (const provider of extra.providers) {
+      if (!providers.includes(provider)) providers.push(provider);
+    }
+  };
+  if (expandArray && contribution !== arrayProviderContribution) appendContribution(arrayProviderContribution);
+  if (expandMap && contribution !== mapProviderContribution) appendContribution(mapProviderContribution);
   return { roots, providers };
 };
 
@@ -53,7 +56,7 @@ type PendingDrawingCell = {
 };
 
 /** 创建集合单元格归一化收集器（纯文本/空单元格零拷贝透传，嵌入绘图节点在 `flush()` 中批量归一化并重映射路径）；缺少 `context.normalizeChildren` 或单元格归一化结果不为恰好一个子节点时抛出 `AuthoringInvalid` 错误 */
-export const createCellCollector = (context: InputEmbedContext, provider: AnyCoreDependencyProvider) => {
+export const createCellCollector = (context: InputEmbedContext, contribution: CoreProviderContribution) => {
   const normalizeChildren = context.normalizeChildren;
   if (!normalizeChildren)
     throw new RetikzStandardError({
@@ -62,8 +65,8 @@ export const createCellCollector = (context: InputEmbedContext, provider: AnyCor
       details: { operation: 'normalizeCells' },
     });
 
-  const roots: Array<CoreProviderKey> = [provider.key];
-  const providers: Array<AnyCoreDependencyProvider> = [provider, pathClipProvider];
+  const roots: Array<CoreProviderKey> = [...contribution.roots];
+  const providers: Array<AnyCoreDependencyProvider> = [...contribution.providers];
   const authoringSites: Array<InputEmbedAuthoringSite> = [];
   const runtimeInputs: Array<CompositeInputBinding> = [];
   const drawingInputs: Array<InputChild> = [];

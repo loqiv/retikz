@@ -52,8 +52,7 @@ export const prepareScheduledScope = (
   const warningCount = runtime.state.workspace.diagnosticCollector.warnings.length;
   const canon = resolveWeaveScope(
     execution.runtime,
-    own,
-    path,
+    { child: own, path },
     scopeFrame.context,
     canReuse(entry) ? transaction.readState(entry) : undefined,
   );
@@ -89,15 +88,16 @@ export const prepareScheduledScope = (
     (name, referenceEntry, kind) => scopeReads.push({ name, entry: referenceEntry, kind, readiness: 'prepare' }),
     () =>
       prepareScopeExecution(
-        execution.runtime,
-        executor.output,
         {
-          compileChildren: () => {
-            throw createExecutionInvariantError('Authored Scope cannot traverse children during update');
+          runtime: execution.runtime,
+          output: executor.output,
+          host: {
+            compileChildren: () => {
+              throw createExecutionInvariantError('Authored Scope cannot traverse children during update');
+            },
           },
         },
-        { ...own, children: [] },
-        index,
+        { ir: { ...own, children: [] }, index },
         scopeFrame,
         {
           semanticOwner: owner,
@@ -158,11 +158,11 @@ export const projectScheduledScope = (
   const state = transaction.readState(entry);
   const result = executeWeaveScope(
     execution.runtime,
-    state.origin.own,
-    execution.frame.context,
-    steps,
-    execution.scopeDiagnostics ?? [],
-    execution.scopeReads ?? [],
+    { child: state.origin.own, context: execution.frame.context, steps },
+    {
+      preparedDiagnostics: execution.scopeDiagnostics ?? [],
+      preparedReads: execution.scopeReads ?? [],
+    },
     canReuse(entry) ? state : undefined,
   );
   execution.scopeResult = result;

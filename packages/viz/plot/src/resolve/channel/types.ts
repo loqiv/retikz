@@ -7,7 +7,15 @@ import type {
   ChannelScaleResolveContext,
 } from '../../contract';
 import type { AnyMarkDefinition, ChannelRegistry } from '../../providers';
-import type { IRPlot, IRPlotMark, IRPlotScaleOperation } from '../../schemas';
+import type { IRPlot, IRPlotScaleOperation, PlotMark } from '../../schemas';
+
+/** 通道解析所需的只读注册表集合 */
+export type ChannelResolveRegistries = Readonly<{
+  /** 已合并的 channel definitions */
+  channels: ChannelRegistry;
+  /** 内置图元行为定义，供 channel-kind selection 与 operation validation 使用 */
+  marks: Readonly<Record<PlotMark, AnyMarkDefinition>>;
+}>;
 
 /** 通道解析器的窄上下文 */
 export type ChannelResolveContext = {
@@ -19,10 +27,8 @@ export type ChannelResolveContext = {
   rows: Array<DataRecord>;
   /** 当前数据的完整字段模型；未定类型字段仍保留 */
   model: FieldModel;
-  /** 已合并的 channel definitions */
-  channelRegistry: ChannelRegistry;
-  /** 内置图元行为定义，供 channel-kind selection 与 operation validation 使用 */
-  markRegistry: Readonly<Record<IRPlotMark['type'], AnyMarkDefinition>>;
+  /** 通道解析使用的定义注册表集合 */
+  registries: ChannelResolveRegistries;
   /** 当前 mark / series 的默认颜色 */
   defaultColor: string;
   /** 由 resolve/scale 提供的 channel scale resolver */

@@ -46,8 +46,9 @@ export type InputCircleCircle = {
 const lineLine = ({ a1, a2, b1, b2 }: InputLineLine): Position | null => {
   const da: Position = [a2[0] - a1[0], a2[1] - a1[1]];
   const db: Position = [b2[0] - b1[0], b2[1] - b1[1]];
+  const scale = Math.hypot(da[0], da[1]) * Math.hypot(db[0], db[1]);
   const det = vector2.cross(da, db);
-  if (Math.abs(det) < DEFAULT_EPSILON) return null;
+  if (scale === 0 || Math.abs(det) <= DEFAULT_EPSILON * scale) return null;
 
   const dx = b1[0] - a1[0];
   const dy = b1[1] - a1[1];
@@ -124,8 +125,9 @@ const circleCircle = ({ centerA, radiusA, centerB, radiusB }: InputCircleCircle)
 const segmentSegment = ({ a1, a2, b1, b2 }: InputLineLine): Position | null => {
   const da: Position = [a2[0] - a1[0], a2[1] - a1[1]];
   const db: Position = [b2[0] - b1[0], b2[1] - b1[1]];
+  const scale = Math.hypot(da[0], da[1]) * Math.hypot(db[0], db[1]);
   const det = vector2.cross(da, db);
-  if (Math.abs(det) < DEFAULT_EPSILON) return null;
+  if (scale === 0 || Math.abs(det) <= DEFAULT_EPSILON * scale) return null;
 
   const dx = b1[0] - a1[0];
   const dy = b1[1] - a1[1];
@@ -136,8 +138,5 @@ const segmentSegment = ({ a1, a2, b1, b2 }: InputLineLine): Position | null => {
   return [a1[0] + da[0] * t, a1[1] + da[1] * t];
 };
 
-/**
- * 基础几何求交运算集（直线、圆与线段），统一返回交点坐标
- * @description 射线与圆弧求交返回沿射线的标量参数数组，请使用 `intersectRayWithArc`
- */
+/** 基础几何求交运算集（直线、圆与线段），统一返回交点坐标 */
 export const intersect = { lineLine, lineCircle, circleCircle, segmentSegment };

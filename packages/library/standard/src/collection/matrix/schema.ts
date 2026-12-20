@@ -11,21 +11,17 @@ import { CellSchema, CellDefaultSchema } from '../_cell/schema';
 import type { IRCell } from '../_cell/schema';
 import { CollectionIndexOptionsSchema } from '../_index';
 
-/** 校验矩阵单条轴（行轴或列轴）的外侧索引配置，支持自动递增编号或自定义标签列表 */
-export const MatrixAxisIndexSchema = CollectionIndexOptionsSchema;
-
 /**
- * 校验矩阵的行索引与列索引显示配置
- * @description 为 `false` 时隐藏两轴索引，为 `true` 时同时启用两轴默认索引；传入对象时可独立控制行轴（`row`）与列轴（`column`），未指定的轴不显示
+ * 校验矩阵的行索引与列索引显示配置（`false` 隐藏、`true` 双轴启用，对象可分别配置行轴与列轴）
  * @default false
  */
-export const MatrixIndexSchema = union([
+const MatrixIndexSchema = union([
   boolean(),
   strictObject({
-    row: union([boolean(), MatrixAxisIndexSchema])
+    row: union([boolean(), CollectionIndexOptionsSchema])
       .optional()
       .describe('Row labels on the left or right; omitted hides this axis.'),
-    column: union([boolean(), MatrixAxisIndexSchema])
+    column: union([boolean(), CollectionIndexOptionsSchema])
       .optional()
       .describe('Column labels above or below; omitted hides this axis.'),
   }),
@@ -39,7 +35,7 @@ export const MatrixLayoutSchema = strictObject({
 });
 
 /** 校验矩阵的骨架占位输入，支持按行列数（`rows`、`columns`）生成空白网格，或按二维文本数组（`labels`）填写格内符号，两种方式互斥 */
-export const MatrixSkeletonSchema = union([
+const MatrixSkeletonSchema = union([
   strictObject({
     rows: NonNegativeIntegerSchema.describe('Number of rows, including zero.'),
     columns: NonNegativeIntegerSchema.describe('Number of columns, including zero.'),
@@ -150,7 +146,7 @@ export const MatrixSchema = union([
   .describe('Rectangular cells from explicit items, JSON data, or a schematic skeleton.');
 
 /** 矩阵单条轴（行轴或列轴）的外侧索引配置，支持自动编号或显式标签数组 */
-export type IRMatrixAxisIndex = input<typeof MatrixAxisIndexSchema>;
+export type IRMatrixAxisIndex = input<typeof CollectionIndexOptionsSchema>;
 
 /** 矩阵（Matrix）组件的声明式输入类型，支持 `items`、`data`、`skeleton` 三种互斥数据源并继承容器作用域属性 */
 export type IRMatrix = Omit<

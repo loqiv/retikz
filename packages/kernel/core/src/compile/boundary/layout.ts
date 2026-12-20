@@ -1,5 +1,5 @@
 import type { PropertyPath } from '@retikz/foundation';
-import { formatPropertyPath } from '@retikz/foundation';
+import { formatPropertyPath, isJsonStructurallyEqual } from '@retikz/foundation';
 import type { CenteredBox, Position } from '@retikz/math';
 import { DEFAULT_EPSILON, DEG_TO_RAD, lerp, point } from '@retikz/math';
 
@@ -19,7 +19,12 @@ import {
 import type { IRAnchorRef, IRBoundary, IRPosition } from '../../schemas';
 import type { Side } from '../../shared';
 import { boundsConnectionEnvelope, CenterAnchor, isAnchor, rect } from '../../shared';
-import { BuiltinCompileWarningCode, snapshotProviderPosition } from '../_shared';
+import {
+  applyScopeTransform,
+  BuiltinCompileWarningCode,
+  inverseScopeTransform,
+  snapshotProviderPosition,
+} from '../_shared';
 import { calculateExpandedBoundaryRect } from './projection';
 import type { BoundaryResolution, BoundaryState, BoundaryVisualResolution, CompiledBoundaryGeometry } from './types';
 
@@ -185,6 +190,16 @@ export type BoundaryEvaluateOptions = {
   state?: BoundaryState;
 };
 
+/** 还原仿射投影前的局部几何以进行精确连接面求值 */
+const localBoundaryGeometryOf = (layout: CompiledBoundaryGeometry): CompiledBoundaryGeometry => {
+  const projected = layout.geometry.projected!;
+  return {
+    shape: layout.shape,
+    boundary: layout.boundary,
+    geometry: { rect: projected.rect, margin: projected.margin },
+  };
+};
+
 /** 选取已绑定的连接面配置并结合布局几何求值 */
 const bindLayoutBoundary = (layout: CompiledBoundaryGeometry, options: BoundaryEvaluateOptions = {}) => {
   const { boundary, canonicalBoundary, warn, state } = options;
@@ -193,8 +208,10 @@ const bindLayoutBoundary = (layout: CompiledBoundaryGeometry, options: BoundaryE
     (boundary === 'shape'
       ? shapeBoundaryResolutionOf(layout)
       : boundary === undefined ||
-          boundary === layout.boundary.name ||
-          boundaryKey(boundary) === boundaryKey({ type: layout.boundary.name, params: layout.boundary.params })
+          (typeof boundary === 'string'
+            ? boundary === layout.boundary.name
+            : boundary.type === layout.boundary.name &&
+              isJsonStructurallyEqual(boundary.params ?? {}, layout.boundary.params))
         ? layout.boundary
         : undefined);
   if (resolution === undefined) {
@@ -217,6 +234,13 @@ export const evaluateBoundaryPoint = (
   toward: Position,
   options: Omit<BoundaryEvaluateOptions, 'applyMargin'> = {},
 ): Position => {
+  const projected = layout.geometry.projected;
+  if (projected !== undefined && projected.transform.inverse !== null) {
+    const localToward = inverseScopeTransform(toward, projected.transform);
+    const localPoint = evaluateBoundaryPoint(localBoundaryGeometryOf(layout), localToward, options);
+    return applyScopeTransform(localPoint, projected.transform);
+  }
+
   const { definition, rect: boundaryRect, params } = bindLayoutBoundary(layout, options);
   const raw = definition.computeBoundaryPoint(
     calculateExpandedBoundaryRect(boundaryRect, layout.geometry.margin),
@@ -281,6 +305,14 @@ export const clipBoundaryPolyline = (
   points: ReadonlyArray<Position>,
   options: Omit<BoundaryEvaluateOptions, 'applyMargin'> = {},
 ): Array<Position> => {
+  const projected = layout.geometry.projected;
+  if (projected !== undefined && projected.transform.inverse !== null) {
+    const localPoints = points.map(p => inverseScopeTransform(p, projected.transform));
+    return clipBoundaryPolyline(localBoundaryGeometryOf(layout), localPoints, options).map(p =>
+      applyScopeTransform(p, projected.transform),
+    );
+  }
+
   const { boundary } = options;
   const { definition, rect: boundaryRect, params } = bindLayoutBoundary(layout, options);
   const outer = calculateExpandedBoundaryRect(boundaryRect, layout.geometry.margin);
@@ -326,6 +358,14 @@ export const evaluateNamedBoundaryAnchor = (
   name: string,
   options: Omit<BoundaryEvaluateOptions, 'warn'> = {},
 ): Position => {
+  const projected = layout.geometry.projected;
+  if (projected !== undefined) {
+    return applyScopeTransform(
+      evaluateNamedBoundaryAnchor(localBoundaryGeometryOf(layout), name, options),
+      projected.transform,
+    );
+  }
+
   const { boundary, applyMargin = false } = options;
   if (isAnchor(name)) {
     if (name === CenterAnchor.Center) {
@@ -375,6 +415,14 @@ export const evaluateAngleBoundaryPoint = (
   angleDeg: number,
   options: Omit<BoundaryEvaluateOptions, 'warn'> = {},
 ): Position => {
+  const projected = layout.geometry.projected;
+  if (projected !== undefined) {
+    return applyScopeTransform(
+      evaluateAngleBoundaryPoint(localBoundaryGeometryOf(layout), angleDeg, options),
+      projected.transform,
+    );
+  }
+
   const { boundary, applyMargin = false } = options;
   const rad = angleDeg * DEG_TO_RAD;
   const lx = Math.cos(rad);
@@ -422,6 +470,14 @@ const evaluateNamedAnchor = (
 
 /** 不经过 WeakMap 缓存解析视觉 shape 的边上比例点 */
 const calculateEdgePoint = (layout: CompiledBoundaryGeometry, side: Side, fraction: number): IRPosition => {
+  const projected = layout.geometry.projected;
+  if (projected !== undefined) {
+    return applyScopeTransform(
+      calculateEdgePoint(localBoundaryGeometryOf(layout), side, fraction),
+      projected.transform,
+    );
+  }
+
   const { computeEdgePoint: edgePoint } = layout.shape.definition;
   if (!edgePoint) {
     throw new RetikzCoreError(

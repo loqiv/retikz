@@ -248,6 +248,39 @@ const [
   RectangleStepSchema,
 ] = IR.StepSchema.options;
 
+const [
+  SortTransformSchema,
+  SummarizeTransformSchema,
+  SelectTransformSchema,
+  AnnotateTransformSchema,
+  StackTransformSchema,
+  BinTransformSchema,
+  NormalizeTransformSchema,
+  DeriveIntervalTransformSchema,
+  RelateTransformSchema,
+  JitterTransformSchema,
+  DensityTransformSchema,
+  SmoothTransformSchema,
+] = DataIR.DataTransformSchema.options[0].options;
+const QuantileBandReducerOperationSchema = DataIR.ReducerOperationSchema.options[0].options[8];
+const QuantileBandOutputsSchema = QuantileBandReducerOperationSchema.shape.outputs;
+const QuantileBandPointOutputSchema = QuantileBandOutputsSchema.shape.points.unwrap().element;
+const QuantileBandWhiskerSchema = QuantileBandReducerOperationSchema.shape.whisker.unwrap();
+const OutsideQuantileBandSelectorOperationSchema = DataIR.SelectorOperationSchema.options[0].options[7];
+const OutsideQuantileBandBoundarySchema = OutsideQuantileBandSelectorOperationSchema.shape.boundary.unwrap();
+const AnnotateSelectorSchema = AnnotateTransformSchema.shape.params.shape.selectors.unwrap().element;
+const EndpointProjectionSchema = RelateTransformSchema.shape.params.shape.source;
+const PairMeasureOperationSchema = RelateTransformSchema.shape.params.shape.measures.unwrap().element;
+const DensityBandwidthSchema = DensityTransformSchema.shape.params.shape.bandwidth.unwrap();
+const [
+  LinearRegressionMethodSchema,
+  QuadraticRegressionMethodSchema,
+  PolynomialRegressionMethodSchema,
+  LogarithmicRegressionMethodSchema,
+  ExponentialRegressionMethodSchema,
+  PowerRegressionMethodSchema,
+] = DataIR.DataRegressionMethodSchema.options[0].options;
+
 export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   LineChartSchema: { schema: LineChartSchema, label: 'LineChartSchema' },
   SlopeChartSchema: { schema: SlopeChartSchema, label: 'SlopeChartSchema' },
@@ -1523,46 +1556,55 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     schema: StandardBlock.CodeBlockFieldsSchema,
     label: 'CodeBlockProps',
     url: '/library/standard/block/reference',
+    localizations: { zh: standardSchemaLocalizations.CodeBlockFieldsSchema },
   },
   CodeParameterSchema: {
     schema: StandardBlock.CodeParameterSchema,
     label: 'CodeParameter',
     url: '/library/standard/block/reference',
+    localizations: { zh: standardSchemaLocalizations.CodeParameterSchema },
   },
   CodeSignatureSchema: {
     schema: StandardBlock.CodeSignatureSchema,
     label: 'CodeSignature',
     url: '/library/standard/block/reference',
+    localizations: { zh: standardSchemaLocalizations.CodeSignatureSchema },
   },
   CodePropertySchema: {
     schema: StandardBlock.CodePropertySchema,
     label: 'CodeProperty',
     url: '/library/standard/block/reference',
+    localizations: { zh: standardSchemaLocalizations.CodePropertySchema },
   },
   CodeMethodSchema: {
     schema: StandardBlock.CodeMethodSchema,
     label: 'CodeMethod',
     url: '/library/standard/block/reference',
+    localizations: { zh: standardSchemaLocalizations.CodeMethodSchema },
   },
   CodeLogicSchema: {
     schema: StandardBlock.CodeLogicSchema,
     label: 'CodeLogic',
     url: '/library/standard/block/reference',
+    localizations: { zh: standardSchemaLocalizations.CodeLogicSchema },
   },
   BlockSchema: {
     schema: StandardBlock.BlockSchema,
     label: 'Block',
     url: '/library/standard/block/reference',
+    localizations: { zh: standardSchemaLocalizations.BlockSchema },
   },
   BlockHeaderSchema: {
     schema: StandardBlock.BlockHeaderSchema,
     label: 'BlockHeader',
     url: '/library/standard/block/reference',
+    localizations: { zh: standardSchemaLocalizations.BlockHeaderSchema },
   },
   BlockSectionSchema: {
     schema: StandardBlock.BlockSectionSchema,
     label: 'BlockSection',
     url: '/library/standard/block/reference',
+    localizations: { zh: standardSchemaLocalizations.BlockSectionSchema },
   },
   TableSchema: {
     schema: IRTable.TableSchema,
@@ -1841,22 +1883,22 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     url: '/viz/data/transform/reference#customdatatransformschema',
   },
   QuantileBandReducerOperationSchema: {
-    schema: DataIR.QuantileBandReducerOperationSchema,
+    schema: QuantileBandReducerOperationSchema,
     label: 'QuantileBandReducerOperation',
     url: '/viz/data/operators/reducer',
   },
   QuantileBandOutputsSchema: {
-    schema: DataIR.QuantileBandOutputsSchema,
+    schema: QuantileBandOutputsSchema,
     label: 'QuantileBandOutputs',
     url: '/viz/data/operators/reducer',
   },
   QuantileBandPointOutputSchema: {
-    schema: DataIR.QuantileBandPointOutputSchema,
+    schema: QuantileBandPointOutputSchema,
     label: 'QuantileBandPointOutput',
     url: '/viz/data/operators/reducer',
   },
   QuantileBandWhiskerSchema: {
-    schema: DataIR.QuantileBandWhiskerSchema,
+    schema: QuantileBandWhiskerSchema,
     label: 'QuantileBandWhisker',
     url: '/viz/data/operators/reducer',
   },
@@ -1866,12 +1908,12 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     url: '/viz/data/operators/selector',
   },
   OutsideQuantileBandSelectorOperationSchema: {
-    schema: DataIR.OutsideQuantileBandSelectorOperationSchema,
+    schema: OutsideQuantileBandSelectorOperationSchema,
     label: 'OutsideQuantileBandSelectorOperation',
     url: '/viz/data/operators/selector',
   },
   OutsideQuantileBandBoundarySchema: {
-    schema: DataIR.OutsideQuantileBandBoundarySchema,
+    schema: OutsideQuantileBandBoundarySchema,
     label: 'OutsideQuantileBandBoundary',
     url: '/viz/data/operators/selector',
   },
@@ -1891,84 +1933,84 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     url: '/viz/data/transform/reference#irdatatransform--datatransformschema',
   },
   SortParamsSchema: {
-    schema: DataIR.SortParamsSchema,
+    schema: SortTransformSchema.shape.params,
     label: 'SortParams',
-    url: '/viz/data/transforms/row-organization',
+    url: '/viz/data/transforms/row',
   },
   SummarizeParamsSchema: {
-    schema: DataIR.SummarizeParamsSchema,
+    schema: SummarizeTransformSchema.shape.params,
     label: 'SummarizeParams',
-    url: '/viz/data/transforms/aggregation-annotation',
+    url: '/viz/data/transforms/aggregation',
   },
   SelectParamsSchema: {
-    schema: DataIR.SelectParamsSchema,
+    schema: SelectTransformSchema.shape.params,
     label: 'SelectParams',
-    url: '/viz/data/transforms/row-organization',
+    url: '/viz/data/transforms/row',
   },
   AnnotateParamsSchema: {
-    schema: DataIR.AnnotateParamsSchema,
+    schema: AnnotateTransformSchema.shape.params,
     label: 'AnnotateParams',
-    url: '/viz/data/transforms/aggregation-annotation',
+    url: '/viz/data/transforms/aggregation',
   },
   StackParamsSchema: {
-    schema: DataIR.StackParamsSchema,
+    schema: StackTransformSchema.shape.params,
     label: 'StackParams',
-    url: '/viz/data/transforms/numeric-derivation',
+    url: '/viz/data/transforms/derivation',
   },
   BinParamsSchema: {
-    schema: DataIR.BinParamsSchema,
+    schema: BinTransformSchema.shape.params,
     label: 'BinParams',
-    url: '/viz/data/transforms/bin-density',
+    url: '/viz/data/transforms/distribution',
   },
   NormalizeParamsSchema: {
-    schema: DataIR.NormalizeParamsSchema,
+    schema: NormalizeTransformSchema.shape.params,
     label: 'NormalizeParams',
-    url: '/viz/data/transforms/numeric-derivation',
+    url: '/viz/data/transforms/derivation',
   },
   DeriveIntervalParamsSchema: {
-    schema: DataIR.DeriveIntervalParamsSchema,
+    schema: DeriveIntervalTransformSchema.shape.params,
     label: 'DeriveIntervalParams',
-    url: '/viz/data/transforms/numeric-derivation',
+    url: '/viz/data/transforms/derivation',
   },
   RelateParamsSchema: {
-    schema: DataIR.RelateParamsSchema,
+    schema: RelateTransformSchema.shape.params,
     label: 'RelateParams',
-    url: '/viz/data/transforms/relation-generation',
+    url: '/viz/data/transforms/relation',
   },
   JitterParamsSchema: {
-    schema: DataIR.JitterParamsSchema,
+    schema: JitterTransformSchema.shape.params,
     label: 'JitterParams',
-    url: '/viz/data/transforms/numeric-derivation',
+    url: '/viz/data/transforms/derivation',
   },
   DensityParamsSchema: {
-    schema: DataIR.DensityParamsSchema,
+    schema: DensityTransformSchema.shape.params,
     label: 'DensityParams',
-    url: '/viz/data/transforms/bin-density',
+    url: '/viz/data/transforms/distribution',
   },
   SmoothParamsSchema: {
     schema: DataIR.SmoothParamsSchema,
     label: 'SmoothParams',
-    url: '/viz/data/transforms/trend-sampling',
+    url: '/viz/data/transforms/trend',
   },
   SortTransformSchema: {
-    schema: DataIR.SortTransformSchema,
+    schema: SortTransformSchema,
     label: 'SortTransform',
-    url: '/viz/data/transforms/row-organization',
+    url: '/viz/data/transforms/row',
   },
   SummarizeTransformSchema: {
-    schema: DataIR.SummarizeTransformSchema,
+    schema: SummarizeTransformSchema,
     label: 'SummarizeTransform',
-    url: '/viz/data/transforms/aggregation-annotation',
+    url: '/viz/data/transforms/aggregation',
   },
   SelectTransformSchema: {
-    schema: DataIR.SelectTransformSchema,
+    schema: SelectTransformSchema,
     label: 'SelectTransform',
-    url: '/viz/data/transforms/row-organization',
+    url: '/viz/data/transforms/row',
   },
   AnnotateTransformSchema: {
-    schema: DataIR.AnnotateTransformSchema,
+    schema: AnnotateTransformSchema,
     label: 'AnnotateTransform',
-    url: '/viz/data/transforms/aggregation-annotation',
+    url: '/viz/data/transforms/aggregation',
   },
   ReducerMetricsSchema: {
     schema: DataIR.ReducerMetricsSchema,
@@ -2061,39 +2103,39 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     url: '/viz/data/operators/reducer#irdatareduceroperation--reduceroperationschemaquantile',
   },
   'BuiltinRegression.linear': {
-    schema: DataIR.BUILTIN_DATA_REGRESSIONS.find(definition => definition.kind === 'linear')!.schema,
+    schema: LinearRegressionMethodSchema,
     label: 'BuiltinRegression.linear',
     url: '/viz/data/operators/regression#builtin_regression_method_schemaslinear',
   },
   'BuiltinRegression.quadratic': {
-    schema: DataIR.BUILTIN_DATA_REGRESSIONS.find(definition => definition.kind === 'quadratic')!.schema,
+    schema: QuadraticRegressionMethodSchema,
     label: 'BuiltinRegression.quadratic',
     url: '/viz/data/operators/regression#builtin_regression_method_schemasquadratic',
   },
   'BuiltinRegression.polynomial': {
-    schema: DataIR.BUILTIN_DATA_REGRESSIONS.find(definition => definition.kind === 'polynomial')!.schema,
+    schema: PolynomialRegressionMethodSchema,
     label: 'BuiltinRegression.polynomial',
     url: '/viz/data/operators/regression#builtin_regression_method_schemaspolynomial',
   },
   'BuiltinRegression.logarithmic': {
-    schema: DataIR.BUILTIN_DATA_REGRESSIONS.find(definition => definition.kind === 'logarithmic')!.schema,
+    schema: LogarithmicRegressionMethodSchema,
     label: 'BuiltinRegression.logarithmic',
     url: '/viz/data/operators/regression#builtin_regression_method_schemaslogarithmic',
   },
   'BuiltinRegression.exponential': {
-    schema: DataIR.BUILTIN_DATA_REGRESSIONS.find(definition => definition.kind === 'exponential')!.schema,
+    schema: ExponentialRegressionMethodSchema,
     label: 'BuiltinRegression.exponential',
     url: '/viz/data/operators/regression#builtin_regression_method_schemasexponential',
   },
   'BuiltinRegression.power': {
-    schema: DataIR.BUILTIN_DATA_REGRESSIONS.find(definition => definition.kind === 'power')!.schema,
+    schema: PowerRegressionMethodSchema,
     label: 'BuiltinRegression.power',
     url: '/viz/data/operators/regression#builtin_regression_method_schemaspower',
   },
   AnnotateSelectorSchema: {
-    schema: DataIR.AnnotateSelectorSchema,
+    schema: AnnotateSelectorSchema,
     label: 'AnnotateSelector',
-    url: '/viz/data/transforms/aggregation-annotation',
+    url: '/viz/data/transforms/aggregation',
   },
 
   PlotSchema: {
@@ -2224,59 +2266,59 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     url: '/viz/plot/mark/path#markpathlabelschema',
   },
   StackTransformSchema: {
-    schema: DataIR.StackTransformSchema,
+    schema: StackTransformSchema,
     label: 'StackTransform',
-    url: '/viz/data/transforms/numeric-derivation',
+    url: '/viz/data/transforms/derivation',
   },
   BinTransformSchema: {
-    schema: DataIR.BinTransformSchema,
+    schema: BinTransformSchema,
     label: 'BinTransform',
-    url: '/viz/data/transforms/bin-density',
+    url: '/viz/data/transforms/distribution',
   },
   RelateTransformSchema: {
-    schema: DataIR.RelateTransformSchema,
+    schema: RelateTransformSchema,
     label: 'RelateTransform',
-    url: '/viz/data/transforms/relation-generation',
+    url: '/viz/data/transforms/relation',
   },
   EndpointProjectionSchema: {
-    schema: DataIR.EndpointProjectionSchema,
+    schema: EndpointProjectionSchema,
     label: 'EndpointProjection',
-    url: '/viz/data/transforms/relation-generation',
+    url: '/viz/data/transforms/relation',
   },
   PairMeasureOperationSchema: {
-    schema: DataIR.PairMeasureOperationSchema,
+    schema: PairMeasureOperationSchema,
     label: 'PairMeasureOperation',
-    url: '/viz/data/transforms/relation-generation',
+    url: '/viz/data/transforms/relation',
   },
   NormalizeTransformSchema: {
-    schema: DataIR.NormalizeTransformSchema,
+    schema: NormalizeTransformSchema,
     label: 'NormalizeTransform',
-    url: '/viz/data/transforms/numeric-derivation',
+    url: '/viz/data/transforms/derivation',
   },
   DeriveIntervalTransformSchema: {
-    schema: DataIR.DeriveIntervalTransformSchema,
+    schema: DeriveIntervalTransformSchema,
     label: 'DeriveIntervalTransform',
-    url: '/viz/data/transforms/numeric-derivation',
+    url: '/viz/data/transforms/derivation',
   },
   JitterTransformSchema: {
-    schema: DataIR.JitterTransformSchema,
+    schema: JitterTransformSchema,
     label: 'JitterTransform',
-    url: '/viz/data/transforms/numeric-derivation',
+    url: '/viz/data/transforms/derivation',
   },
   DensityTransformSchema: {
-    schema: DataIR.DensityTransformSchema,
+    schema: DensityTransformSchema,
     label: 'DensityTransform',
-    url: '/viz/data/transforms/bin-density',
+    url: '/viz/data/transforms/distribution',
   },
   DensityBandwidthSchema: {
-    schema: DataIR.DensityBandwidthSchema,
+    schema: DensityBandwidthSchema,
     label: 'DensityBandwidth',
-    url: '/viz/data/transforms/bin-density',
+    url: '/viz/data/transforms/distribution',
   },
   SmoothTransformSchema: {
-    schema: DataIR.SmoothTransformSchema,
+    schema: SmoothTransformSchema,
     label: 'SmoothTransform',
-    url: '/viz/data/transforms/trend-sampling',
+    url: '/viz/data/transforms/trend',
   },
   DataRegressionMethodSchema: {
     schema: DataIR.DataRegressionMethodSchema,

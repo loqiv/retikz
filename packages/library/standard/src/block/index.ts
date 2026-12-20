@@ -2,6 +2,7 @@ export * from './builders';
 export * from './code';
 export {
   blockDefinitions,
+  blockProviderContribution,
   blockProviders,
   createBlock,
   createBlockConstructorSection,

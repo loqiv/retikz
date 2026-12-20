@@ -20,12 +20,12 @@ import type { IRPlot } from '../../../src/schemas';
 import { BUILTIN_SCALE_TYPES, PlotSchema } from '../../../src/schemas';
 import { measureLabel } from '../../helpers/text-measurement';
 
-/** 自定义 position scale：把内置 linear 包一层，仅验证 registry 分派（type 'unit'，固定 domain [0,1]） */
+/** 自定义 position scale：把内置 linear 包一层，仅验证 registry 分派（kind 'unit'，固定 domain [0,1]） */
 const unitScale = defineScale({
-  type: 'unit',
+  kind: 'unit',
   paramsSchema: strictObject({}),
   isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
-  resolve: context => resolveScale({ type: 'linear', domain: [0, 1] }, context),
+  resolve: context => resolveScale({ kind: 'linear', domain: [0, 1] }, context),
 });
 
 const channels = [
@@ -39,10 +39,10 @@ const channels = [
 ];
 
 const monoScale = defineScale({
-  type: 'mono',
+  kind: 'mono',
   paramsSchema: strictObject({}),
   isFieldCompatible: fieldType => fieldType === undefined || fieldType === FieldMeasurementType.Categorical,
-  resolve: context => resolveScale({ type: 'ordinal', range: ['#111111', '#eeeeee'] }, context),
+  resolve: context => resolveScale({ kind: 'ordinal', range: ['#111111', '#eeeeee'] }, context),
 });
 
 const channelCtx = (over: Partial<ChannelScaleResolveContext> = {}): ChannelScaleResolveContext => ({
@@ -75,8 +75,8 @@ const expandOf = (
 ): IRScope => lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 describe('比例尺登记（契约规格）', () => {
-  it('defineScale 保留 schema 推导出的注册 type 与 family', () => {
-    expect(unitScale.type).toBe('unit');
+  it('defineScale 保留 schema 推导出的注册 kind 与 family', () => {
+    expect(unitScale.kind).toBe('unit');
     expect(unitScale.isFieldCompatible(FieldMeasurementType.Continuous)).toBe(true);
     expect(monoScale.isFieldCompatible(FieldMeasurementType.Categorical)).toBe(true);
   });
@@ -89,7 +89,7 @@ describe('比例尺登记（契约规格）', () => {
   });
 
   it('内置秤覆盖公共内置类型', () => {
-    expect(BUILTIN_PLOT_SCALES.map(def => def.type).sort()).toEqual([...BUILTIN_SCALE_TYPES].sort());
+    expect(BUILTIN_PLOT_SCALES.map(def => def.kind).sort()).toEqual([...BUILTIN_SCALE_TYPES].sort());
   });
 
   it('位置比例尺定义声明封闭的连续性元数据', () => {
@@ -110,7 +110,7 @@ describe('比例尺登记（契约规格）', () => {
   it('duplicate_scale_type_throws（自定义撞内置）', () => {
     const collide = {
       ...unitScale,
-      type: 'linear',
+      kind: 'linear',
     };
 
     expect(() => resolvePlotScaleRegistry([collide])).toThrow(/invalid scale registry/);

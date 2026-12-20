@@ -12,10 +12,15 @@ type SurfaceAxis = 'x' | 'y';
 
 /** 面板外框定位结果：包含外框占位边界、内容平移以及可选背景、边框与裁剪路径 */
 export type SurfaceFrame = Readonly<{
+  /** 原点位于左上角的面板外框最终分配边界 */
   allocationBounds: Readonly<BoundsRect>;
+  /** 将已选内容原点对齐至内边距内容区所需的二维平移量 */
   translation: Readonly<{ x: number; y: number }>;
+  /** 可选的背景圆角矩形路径，仅在配置 `background` 时产出 */
   background?: IRPath;
+  /** 可选的边框圆角矩形路径，仅在配置 `border` 时产出 */
   border?: IRPath;
+  /** 可选的圆角矩形裁剪区，仅在 `overflow` 为 `'clip'` 时产出 */
   clip?: IRClip;
 }>;
 
@@ -66,7 +71,7 @@ export const surfaceAxisSize = (proposal: LayoutAxisProposal, childSlotSize: num
 
 /**
  * 从父提案扣除内边距，得到内容提案
- * @param frame 面板配置
+ * @param frame 面板盒模型与装饰配置（仅读取内边距参与扣减）
  * @param proposal 外框的双轴约束
  * @returns 扣除内边距后的双轴约束
  * @throws 当精确尺寸或上限不能容纳内边距时抛出面板错误
@@ -113,6 +118,7 @@ export const positionSurfaceContent = (
  * @param proposal 外框提案，不是已扣除内边距的内容提案
  * @param content 已选内容的实际占位及其槽尺寸
  * @returns 原点在左上角的外框、内容平移以及可选装饰声明
+ * @throws 当精确提案或范围上限小于面板内边距时抛出 `RetikzStandardError`（错误码 `PipelineInvariant`）
  */
 export const layoutSurfaceFrame = (
   frame: InputSurfaceFrame,

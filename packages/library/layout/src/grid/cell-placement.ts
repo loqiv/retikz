@@ -70,7 +70,7 @@ export const assignGridCells = (
   const resolved: Array<CompiledGridPlacement> = Array.from({ length: items.length });
 
   // 按行优先维护已占用的最末单元格。候选起点越过它时不可能重叠；
-  // 回填、乱序及跨行仍按登记顺序返回首个冲突，保持游标跳转语义。
+  // 回填、乱序及跨行仍按登记顺序返回首个冲突，保持游标跳转语义
   let lastRow = -1;
   let lastColumnEnd = 0;
   const firstOverlap = (candidate: OccupiedRect): OccupiedRect | undefined => {

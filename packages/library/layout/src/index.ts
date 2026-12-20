@@ -1,37 +1,6 @@
-export * from './errors';
 export type {
-  FlexCrossItem,
-  FlexLayoutArtifact,
-  FlexLayoutCompileArtifact,
-  FlexLineCrossMetrics,
-  FlexLineMainProfile,
-  FlexMainDistribution,
-  FlexMainItem,
-  IRFlexLayout,
-  IRFlexLayoutItem,
-  InputFlexLayoutConfig,
-} from './flex';
-export {
-  FlexLayoutArtifactSchema,
-  FlexLayoutDirection,
-  FlexLayoutItemSchema,
-  FlexLayoutSchema,
-  FlexLayoutWrap,
-  FlexMainDistributionSchema,
-  calculateFlexLayout,
-  createFlexLayout,
-  flexLayoutDefinition,
-  flexLayoutProvider,
-  calculateFlexLineCrossMetrics,
-  calculateFlexLineMainProfile,
-} from './flex';
-export * from './grid';
-export * from './overlay';
-export * from './schema';
-export * from './track';
-export type {
-  LayoutGuideConfig,
   InputLayoutGuides,
+  LayoutGuideConfig,
   LayoutGuideLayer,
   LayoutGuideOptions,
   LayoutGuides,
@@ -47,11 +16,16 @@ export type {
   IRLayoutTrackBreadth,
   IRLayoutTrackSize,
   InputLayoutAxisSizeResolution,
+  InputLayoutItem,
   InputPositionedLayoutSlot,
   LayoutArtifactContainer,
   LayoutArtifactItemBase,
   LayoutArtifactRect,
   LayoutAxisSizeResolution,
+  LayoutGroupCalculator,
+  LayoutGroupContext,
+  LayoutGroupResult,
+  LayoutItemPlacement,
   LayoutSpacingArtifact,
   LayoutTrackArtifact,
 } from './_layout';
@@ -85,20 +59,37 @@ export {
   LayoutTrackBreadthSchema,
   LayoutTrackSizeSchema,
   LayoutType,
+  calculateLayoutAxisSize,
   compensatedLayoutSum,
   contentRectOf,
   exactLayoutProposal,
   intrinsicLayoutProposal,
+  layoutItemPlacementsKey,
   positionedLayoutSlotOf,
-  calculateLayoutAxisSize,
   resolveLayoutContainerBox,
 } from './_layout';
-
+export * from './errors';
 export type {
-  LayoutItemPlacement,
-  InputLayoutItem,
-  LayoutGroupResult,
-  LayoutGroupContext,
-  LayoutGroupCalculator,
-} from './_layout/group';
-export { layoutItemPlacementsKey } from './_layout/group';
+  FlexLayoutArtifact,
+  FlexLayoutCompileArtifact,
+  FlexMainDistribution,
+  IRFlexLayout,
+  IRFlexLayoutItem,
+  InputFlexLayoutConfig,
+} from './flex';
+export {
+  FlexLayoutArtifactSchema,
+  FlexLayoutDirection,
+  FlexLayoutItemSchema,
+  FlexLayoutSchema,
+  FlexLayoutWrap,
+  FlexMainDistributionSchema,
+  calculateFlexLayout,
+  createFlexLayout,
+  flexLayoutDefinition,
+  flexLayoutProvider,
+} from './flex';
+export * from './grid';
+export * from './overlay';
+export * from './schema';
+export * from './track';

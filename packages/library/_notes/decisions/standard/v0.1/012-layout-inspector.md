@@ -8,14 +8,14 @@ keywords: 'Layout、Inspector、inspect、CompileResult、InputScope.inspect、i
 - 状态：Superseded by [Layout ADR-001](../../layout/v0.1/001-layout-package-family.md)（2026-08-09）
 - 日期：2026-07-31
 - 范围：Core inspection contract、Render frame、React / Vanilla authoring、Standard Flex / Grid / Overlay inspector
-- 关联：[alpha.2 roadmap](../../../roadmaps/standard/v0.1.md) · [ADR-011](./011-layout-artifacts-capabilities-adapters.md) · [Kernel ADR-021](../../../../../kernel/_notes/decisions/v0.5/021-extensible-inspector-content.md)
+- 关联：[alpha.2 roadmap](../../../roadmaps/standard/v0.1.md) · [ADR-011](./011-layout-artifacts-capabilities-adapters.md) · [Kernel ADR-021](../../../../../kernel/_notes/decisions/settled/scene-rendering.md)
 - 后继：[Layout ADR-001](../../layout/v0.1/001-layout-package-family.md) 接管当前 Layout Inspector owner；本 ADR 保留 Standard 验证期历史
 
-> 有关 Inspector 与 /inspect 入口的条款已由 [Kernel ADR-090](../../../../../kernel/_notes/decisions/v0.5/090-remove-inspect.md) 替代；Layout 领域产物保持独立。
+> 有关 Inspector 与 /inspect 入口的条款已由 [Kernel ADR-090](../../../../../kernel/_notes/decisions/settled/scene-rendering.md) 替代；Layout 领域产物保持独立。
 
 ## 后续演进
 
-[Kernel ADR-021](../../../../../kernel/_notes/decisions/v0.5/021-extensible-inspector-content.md) 进一步取代本 ADR 中由 Core、Render 与基础 adapter 内置 Inspector 的归属。Core 只保留最终 occurrence 观测与隔离片段编译；Inspector contract、选择策略、辅助平面和宿主接线迁入可选 `@retikz/inspect`，Layout 实现迁入 `@retikz/standard/inspect`
+[Kernel ADR-021](../../../../../kernel/_notes/decisions/settled/scene-rendering.md) 进一步取代本 ADR 中由 Core、Render 与基础 adapter 内置 Inspector 的归属。Core 只保留最终 occurrence 观测与隔离片段编译；Inspector contract、选择策略、辅助平面和宿主接线迁入可选 `@retikz/inspect`，Layout 实现迁入 `@retikz/standard/inspect`
 
 本 ADR 冻结的运行时选择、最终 occurrence、最终 replay、独立辅助平面、主 Scene 不受辅助内容影响以及完整帧原子提交语义继续有效。它们由可选 Inspect 编译驱动和 Render 的普通只读图层能力实现，不再要求 `CompileResult`、基础 adapter 或 Render 公共面包含 inspection 专用字段
 

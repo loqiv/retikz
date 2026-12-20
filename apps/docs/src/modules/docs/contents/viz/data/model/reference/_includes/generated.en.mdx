@@ -8,7 +8,7 @@ These schemas describe serializable configuration only. Data rows, parsers, and 
 
 #### <ApiSourceLink label={"Datasets"} path={"packages/viz/data/src/\_shared/types.ts"} startLine={11}>Datasets</ApiSourceLink>
 
-Maps dataset names to row arrays; data.reference looks up a dataset by name
+Maps dataset names to their row arrays for lookup by `IRDataReference.reference`
 
 <DocTabs defaultValue="members">
 
@@ -36,7 +36,7 @@ export type Datasets = Record<string, Array<DataRecord>>;
 
 #### <ApiSourceLink label={"DataRecord"} path={"packages/viz/data/src/\_shared/types.ts"} startLine={5}>DataRecord</ApiSourceLink>
 
-A record shape shared by inputs and transform results; properties may be nested and parsed fields hold canonical values
+Shared shape for input and transformed rows; raw records may nest objects while normalized fields are stored as canonical values under top-level logical names
 
 <DocTabs defaultValue="members">
 
@@ -62,9 +62,9 @@ export type DataRecord = Record<string, unknown>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FieldResolution"} path={"packages/viz/data/src/model/contract.ts"} startLine={26}>FieldResolution</ApiSourceLink>
+#### <ApiSourceLink label={"FieldResolution"} path={"packages/viz/data/src/model/contract.ts"} startLine={25}>FieldResolution</ApiSourceLink>
 
-`type` overrides the resolved measurement type; `parse` overrides built-in coercion and returns undefined for an unusable value
+`type` overrides the final field type; `parse` replaces built-in coercion and returning `undefined` marks the value invalid
 
 <DocTabs defaultValue="members">
 
@@ -72,10 +72,10 @@ export type DataRecord = Record<string, unknown>;
 
 <ApiTable>
 
-| Member   | Type                                    | Default | Description                                                                                       |
-| -------- | --------------------------------------- | ------- | ------------------------------------------------------------------------------------------------- |
-| `parse?` | `(raw: unknown) => CanonicalFieldValue` | —       | Overrides built-in coercion from raw values to normalized field values; undefined skips the value |
-| `type?`  | `FieldMeasurementType`                  | —       | Overrides the resolved field type; when omitted, uses the model declaration or inference          |
+| Member   | Type                                    | Default | Description                                                                                                 |
+| -------- | --------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------- |
+| `parse?` | `(raw: unknown) => CanonicalFieldValue` | —       | Replaces built-in coercion to parse raw values into canonical values; returning `undefined` skips the value |
+| `type?`  | `FieldMeasurementType`                  | —       | Overrides the final field measurement type; omitting keeps the declared or inferred type                    |
 
 </ApiTable>
 
@@ -94,7 +94,7 @@ export type FieldResolution = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataFieldDefinition"} path={"packages/viz/data/src/model/schema.ts"} startLine={78}>IRDataFieldDefinition</ApiSourceLink> / <ApiSourceLink label={"FieldDefinitionSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={34}>FieldDefinitionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataFieldDefinition"} path={"packages/viz/data/src/model/schema.ts"} startLine={78}>IRDataFieldDefinition</ApiSourceLink> / <ApiSourceLink label={"FieldDefinitionSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={35}>FieldDefinitionSchema</ApiSourceLink>
 
 **Common members**
 
@@ -117,7 +117,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 | Member   | Type                                                                                                                                 | Default | Description                                                     |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------- | --------------------------------------------------------------- |
-| `order?` | `string & {} \| "ascending" \| "descending" \| "appearance" \| "naturalAscending" \| "naturalDescending" \| Array<string \| number>` | —       | Category order; omitted means appearance order                  |
+| `order?` | `"ascending" \| "descending" \| string & {} \| "appearance" \| "naturalAscending" \| "naturalDescending" \| Array<string \| number>` | —       | Category order; omitted means appearance order                  |
 | `type?`  | `"categorical"`                                                                                                                      | —       | Categorical measurement type; omit to infer from format or data |
 
 </ApiTable>
@@ -159,7 +159,7 @@ Field declarations branch by `type`: `categorical` supports category `order`; `c
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataModel"} path={"packages/viz/data/src/model/schema.ts"} startLine={84}>IRDataModel</ApiSourceLink> / <ApiSourceLink label={"DataModelSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={50}>DataModelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataModel"} path={"packages/viz/data/src/model/schema.ts"} startLine={84}>IRDataModel</ApiSourceLink> / <ApiSourceLink label={"DataModelSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={51}>DataModelSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -179,7 +179,7 @@ export type IRDataModel = ZodInfer<typeof DataModelSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataReference"} path={"packages/viz/data/src/model/schema.ts"} startLine={87}>IRDataReference</ApiSourceLink> / <ApiSourceLink label={"DataReferenceSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={68}>DataReferenceSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataReference"} path={"packages/viz/data/src/model/schema.ts"} startLine={87}>IRDataReference</ApiSourceLink> / <ApiSourceLink label={"DataReferenceSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={69}>DataReferenceSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -212,15 +212,15 @@ export type IRDataReference = ZodInfer<typeof DataReferenceSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CanonicalFieldValue"} path={"packages/viz/data/src/model/contract.ts"} startLine={20}>CanonicalFieldValue</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalFieldValue"} path={"packages/viz/data/src/model/contract.ts"} startLine={19}>CanonicalFieldValue</ApiSourceLink>
 
 ```ts
 export type CanonicalFieldValue = string | number | undefined;
 ```
 
-#### <ApiSourceLink label={"FieldResolver"} path={"packages/viz/data/src/model/contract.ts"} startLine={40}>FieldResolver</ApiSourceLink>
+#### <ApiSourceLink label={"FieldResolver"} path={"packages/viz/data/src/model/contract.ts"} startLine={39}>FieldResolver</ApiSourceLink>
 
-Returns a type override and optional parser by field name; undefined preserves the existing model or format resolution
+Returning `undefined` preserves the declared model, format definition, or inferred result
 
 <DocTabs defaultValue="members">
 
@@ -228,11 +228,11 @@ Returns a type override and optional parser by field name; undefined preserves t
 
 <ApiTable variant="parameters">
 
-| Category   | Name      | Type / signature                                                                       | Description                                                                                                                                    |
-| ---------- | --------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Parameters | `field`   | `string`                                                                               | The current logical field name                                                                                                                 |
-|            | `context` | `{ dataReference: string; declaredType?: FieldMeasurementType; physicalPath: string }` | The dataset name, mapped physical path, and type explicitly declared in the model                                                              |
-| Returns    | —         | `FieldResolution \| undefined`                                                         | A field override, or undefined to preserve the existing resolution. A parse override requires either a returned type or an explicit model type |
+| Category   | Name      | Type / signature                                                                       | Description                                                                                                                                            |
+| ---------- | --------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Parameters | `field`   | `string`                                                                               | The current logical field name                                                                                                                         |
+|            | `context` | `{ dataReference: string; declaredType?: FieldMeasurementType; physicalPath: string }` | Dataset name, mapped physical path, and the type explicitly declared in the model                                                                      |
+| Returns    | —         | `FieldResolution \| undefined`                                                         | Parsing override for the field, or `undefined` to leave unchanged; providing `parse` requires either returning `type` or declaring `type` in the model |
 
 </ApiTable>
 
@@ -277,7 +277,7 @@ export type FieldFormat = NonNullable<IRDataFieldDefinition['format']>;
 
 #### <ApiSourceLink label={"FieldFormatDefinition"} path={"packages/viz/data/src/format/contract.ts"} startLine={7}>FieldFormatDefinition</ApiSourceLink>
 
-Definitions are runtime objects outside JSON IR; IRDataFieldDefinition.format stores only the format name
+Parses raw strings or numbers into canonical field values; registered at runtime only while JSON IR references the format name in `IRDataFieldDefinition.format`
 
 <DocTabs defaultValue="members">
 
@@ -285,11 +285,11 @@ Definitions are runtime objects outside JSON IR; IRDataFieldDefinition.format st
 
 <ApiTable>
 
-| Member  | Type                                    | Default | Description                                                                                                                 |
-| ------- | --------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `name`  | `string`                                | —       | The registry key stored in IRDataFieldDefinition.format; must be nonempty and must not conflict with a built-in format name |
-| `parse` | `(raw: unknown) => CanonicalFieldValue` | —       | Converts a raw value to a normalized runtime field value; undefined marks the value as invalid                              |
-| `type`  | `FieldMeasurementType`                  | —       | The field measurement type of this format; takes precedence over inference when the field omits type                        |
+| Member  | Type                                    | Default | Description                                                                                                                   |
+| ------- | --------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `name`  | `string`                                | —       | Registered format name matching `IRDataFieldDefinition.format`; must be non-empty and must not collide with a built-in format |
+| `parse` | `(raw: unknown) => CanonicalFieldValue` | —       | Parses a raw value into a canonical runtime value; return `undefined` when the value cannot be parsed                         |
+| `type`  | `FieldMeasurementType`                  | —       | Measurement type associated with this format; determines the final field type when `type` is omitted in the declaration       |
 
 </ApiTable>
 
@@ -309,19 +309,6 @@ export type FieldFormatDefinition = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BUILTIN_FORMATS"} path={"packages/viz/data/src/format/definitions.ts"} startLine={117}>BUILTIN_FORMATS</ApiSourceLink>
-
-```ts
-export const BUILTIN_FORMATS: ReadonlyArray<FieldFormatDefinition> = freezeDefinitions([
-  isoFormat,
-  epochSecondsFormat,
-  epochMillisFormat,
-  slashDateFormat,
-  numberStringFormat,
-  percentFormat,
-]);
-```
-
 #### <ApiSourceLink label={"BuiltinDataFieldFormat"} path={"packages/viz/data/src/model/constants.ts"} startLine={28}>BuiltinDataFieldFormat</ApiSourceLink>
 
 ```ts
@@ -337,9 +324,7 @@ export const BuiltinDataFieldFormat = {
 export type BuiltinDataFieldFormat = ValueOf<typeof BuiltinDataFieldFormat>;
 ```
 
-#### <ApiSourceLink label={"defineFieldFormat"} path={"packages/viz/data/src/format/contract.ts"} startLine={22}>defineFieldFormat</ApiSourceLink>
-
-Built-in and custom formats use the same registry dispatch; specifications contain only `{ name, format }` JSON
+#### <ApiSourceLink label={"defineFieldFormat"} path={"packages/viz/data/src/format/contract.ts"} startLine={32}>defineFieldFormat</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -347,28 +332,41 @@ Built-in and custom formats use the same registry dispatch; specifications conta
 
 <ApiTable variant="parameters">
 
-| Category   | Name  | Type / signature        | Description                                                                 |
-| ---------- | ----- | ----------------------- | --------------------------------------------------------------------------- |
-| Parameters | `def` | `FieldFormatDefinition` | A named format with its type and parser; registration checks name conflicts |
-| Returns    | —     | `FieldFormatDefinition` | Returns the definition unchanged without registering it                     |
+| Category   | Name         | Type / signature        | Description                                                                                          |
+| ---------- | ------------ | ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| Parameters | `definition` | `FieldFormatDefinition` | Format name, field measurement type, and parse function; checked for name collisions on registration |
+| Returns    | —            | `FieldFormatDefinition` | Returns the definition object unchanged without auto-registering it                                  |
 
 </ApiTable>
+
+**Usage**
+
+```ts
+import { defineFieldFormat, FieldMeasurementType, resolveFormatRegistry } from '@retikz/data';
+
+const yuanFormat = defineFieldFormat({
+  name: 'yuan',
+  type: FieldMeasurementType.Continuous,
+  parse: raw => (typeof raw === 'string' && raw.endsWith('元') ? Number(raw.slice(0, -1)) : undefined),
+});
+const registry = resolveFormatRegistry([yuanFormat]);
+```
 
 </DocTab>
 
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const defineFieldFormat: (def: FieldFormatDefinition) => FieldFormatDefinition;
+export declare const defineFieldFormat: (definition: FieldFormatDefinition) => FieldFormatDefinition;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveFormatRegistry"} path={"packages/viz/data/src/format/definitions.ts"} startLine={136}>resolveFormatRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveFormatRegistry"} path={"packages/viz/data/src/format/definitions.ts"} startLine={139}>resolveFormatRegistry</ApiSourceLink>
 
-Built-ins are registered first; custom definitions cannot override built-in names or duplicate each other
+Includes all built-in formats by default; custom formats cannot override built-in names or duplicate each other
 
 <DocTabs defaultValue="members">
 
@@ -376,11 +374,11 @@ Built-ins are registered first; custom definitions cannot override built-in name
 
 <ApiTable variant="parameters">
 
-| Category   | Name      | Type / signature                       | Description                                                             |
-| ---------- | --------- | -------------------------------------- | ----------------------------------------------------------------------- |
-| Parameters | `custom?` | `ReadonlyArray<FieldFormatDefinition>` | Custom format definitions; omitting this includes only built-in formats |
-| Returns    | —         | `Map<string, FieldFormatDefinition>`   | A fresh name-to-definition map created for each call                    |
-| Throws     | —         | —                                      | A format name duplicates a built-in or custom name                      |
+| Category   | Name      | Type / signature                        | Description                                                                            |
+| ---------- | --------- | --------------------------------------- | -------------------------------------------------------------------------------------- |
+| Parameters | `custom?` | `readonly Array<FieldFormatDefinition>` | Custom format definitions; omits to reuse the cached readonly built-in format registry |
+| Returns    | —         | `ReadonlyMap<string, TDefinition>`      | Readonly map from format name to definition                                            |
+| Throws     | —         | —                                       | A custom format name duplicates a built-in or another custom format                    |
 
 </ApiTable>
 
@@ -389,9 +387,9 @@ Built-ins are registered first; custom definitions cannot override built-in name
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const resolveFormatRegistry: (
-  custom?: ReadonlyArray<FieldFormatDefinition>,
-) => Map<string, FieldFormatDefinition>;
+export declare const resolveFormatRegistry: {
+  (custom?: ReadonlyArray<FieldFormatDefinition> | undefined): ReadonlyMap<string, FieldFormatDefinition>;
+};
 ```
 
 </DocTab>
@@ -408,9 +406,9 @@ export declare const resolveFormatRegistry: (
 
 <ApiTable>
 
-| Member            | Type                              | Default | Description                                         |
-| ----------------- | --------------------------------- | ------- | --------------------------------------------------- |
-| `readonly values` | `ReadonlyArray<string \| number>` | —       | Distinct valid categories in first-appearance order |
+| Member            | Type                              | Default | Description                                             |
+| ----------------- | --------------------------------- | ------- | ------------------------------------------------------- |
+| `readonly values` | `ReadonlyArray<string \| number>` | —       | Deduplicated valid categories in first-appearance order |
 
 </ApiTable>
 
@@ -436,10 +434,10 @@ export type FieldOrderContext = Readonly<{
 
 <ApiTable>
 
-| Member             | Type                                                                               | Default | Description                                                                   |
-| ------------------ | ---------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------- |
-| `readonly compare` | `(a: string \| number, b: string \| number, context: FieldOrderContext) => number` | —       | Returns a finite number; zero means equal ordering without merging categories |
-| `readonly name`    | `string`                                                                           | —       | Built-in or custom order name                                                 |
+| Member             | Type                                                                               | Default | Description                                                                                                                    |
+| ------------------ | ---------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `readonly compare` | `(a: string \| number, b: string \| number, context: FieldOrderContext) => number` | —       | Compares two categories; negative puts `a` first, positive puts `b` first, and `0` keeps equal rank without merging categories |
+| `readonly name`    | `string`                                                                           | —       | Unique order name matching `order` in a field declaration                                                                      |
 
 </ApiTable>
 
@@ -457,22 +455,6 @@ export type FieldOrderDefinition = Readonly<{
 </DocTab>
 
 </DocTabs>
-
-#### <ApiSourceLink label={"BUILTIN_FIELD_ORDERS"} path={"packages/viz/data/src/order/definitions.ts"} startLine={48}>BUILTIN_FIELD_ORDERS</ApiSourceLink>
-
-```ts
-export const BUILTIN_FIELD_ORDERS: ReadonlyArray<FieldOrderDefinition> = freezeDefinitions([
-  defineFieldOrder({ name: BuiltinCategoryOrderMode.Appearance, compare: () => 0 }),
-  defineFieldOrder({ name: BuiltinCategoryOrderMode.Ascending, compare: compareAscending }),
-  defineFieldOrder({
-    name: BuiltinCategoryOrderMode.Descending,
-    compare: (a, b, context) =>
-      -compareAscending(a, b, context) || context.values.indexOf(b) - context.values.indexOf(a),
-  }),
-  defineFieldOrder({ name: BuiltinCategoryOrderMode.NaturalAscending, compare: compareNatural }),
-  defineFieldOrder({ name: BuiltinCategoryOrderMode.NaturalDescending, compare: (a, b) => -compareNatural(a, b) }),
-]);
-```
 
 #### <ApiSourceLink label={"BuiltinCategoryOrderMode"} path={"packages/viz/data/src/model/constants.ts"} startLine={14}>BuiltinCategoryOrderMode</ApiSourceLink>
 
@@ -498,8 +480,8 @@ export type BuiltinCategoryOrderMode = ValueOf<typeof BuiltinCategoryOrderMode>;
 
 | Category   | Name         | Type / signature       | Description                                                         |
 | ---------- | ------------ | ---------------------- | ------------------------------------------------------------------- |
-| Parameters | `definition` | `FieldOrderDefinition` | A named comparator that must remain pure and return a finite number |
-| Returns    | —            | `FieldOrderDefinition` | Returns the definition unchanged without registering it             |
+| Parameters | `definition` | `FieldOrderDefinition` | Named category comparator; must be pure and return finite numbers   |
+| Returns    | —            | `FieldOrderDefinition` | Returns the definition object unchanged without auto-registering it |
 
 </ApiTable>
 
@@ -515,7 +497,7 @@ export declare const defineFieldOrder: (definition: FieldOrderDefinition) => Fie
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveCategoryDomain"} path={"packages/viz/data/src/order/category.ts"} startLine={28}>resolveCategoryDomain</ApiSourceLink>
+#### <ApiSourceLink label={"resolveCategoryDomain"} path={"packages/viz/data/src/order/category.ts"} startLine={36}>resolveCategoryDomain</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -549,7 +531,7 @@ export declare const resolveCategoryDomain: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveFieldOrderRegistry"} path={"packages/viz/data/src/order/definitions.ts"} startLine={66}>resolveFieldOrderRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveFieldOrderRegistry"} path={"packages/viz/data/src/order/definitions.ts"} startLine={96}>resolveFieldOrderRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -557,11 +539,11 @@ export declare const resolveCategoryDomain: (
 
 <ApiTable variant="parameters">
 
-| Category   | Name           | Type / signature                            | Description                                                           |
-| ---------- | -------------- | ------------------------------------------- | --------------------------------------------------------------------- |
-| Parameters | `definitions?` | `ReadonlyArray<FieldOrderDefinition>`       | Custom order definitions; omitting this includes only built-in orders |
-| Returns    | —              | `ReadonlyMap<string, FieldOrderDefinition>` | A readonly name-to-definition map for the current request             |
-| Throws     | —              | —                                           | A name is blank or duplicates a built-in or custom name               |
+| Category   | Name      | Type / signature                                                                                                                        | Description                                                                          |
+| ---------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Parameters | `custom?` | `readonly Array<Readonly<{ compare: (a: string \| number, b: string \| number, context: FieldOrderContext) => number; name: string }>>` | Custom order definitions; omits to reuse the cached readonly built-in order registry |
+| Returns    | —         | `ReadonlyMap<string, TDefinition>`                                                                                                      | A readonly name-to-definition map for the current request                            |
+| Throws     | —         | —                                                                                                                                       | Thrown when a name duplicates a built-in or another custom name                      |
 
 </ApiTable>
 
@@ -570,9 +552,32 @@ export declare const resolveCategoryDomain: (
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const resolveFieldOrderRegistry: (
-  definitions?: ReadonlyArray<FieldOrderDefinition>,
-) => ReadonlyMap<string, FieldOrderDefinition>;
+export declare const resolveFieldOrderRegistry: {
+  (
+    custom?:
+      | ReadonlyArray<
+          Readonly<{
+            name: string;
+            compare: (
+              a: string | number,
+              b: string | number,
+              context: Readonly<{ values: ReadonlyArray<string | number> }>,
+            ) => number;
+          }>
+        >
+      | undefined,
+  ): ReadonlyMap<
+    string,
+    Readonly<{
+      name: string;
+      compare: (
+        a: string | number,
+        b: string | number,
+        context: Readonly<{ values: ReadonlyArray<string | number> }>,
+      ) => number;
+    }>
+  >;
+};
 ```
 
 </DocTab>

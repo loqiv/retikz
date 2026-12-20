@@ -1,0 +1,57 @@
+---
+title: Foundation
+description: Understand @retikz/data's acyclic layered architecture, four-state data pipeline, and foundational normalization, ordering, and registry contracts
+---
+
+`@retikz/data` is the shared data foundation for the visualization layer, serving Plot, Table, Chart, and external computation engines alike. Internally it enforces a strict acyclic dependency chain: starting from dependency-free shared utilities and a unified error class, it builds upward through field normalization, formats and ordering, mathematical scales and operators, provenance and lineage, static transform resolution, and finally execution scheduling.
+
+This section targets domain-package authors and maintainers digging into internal mechanics, covering the three foundational pillars: field normalization, ordering mechanics, and unified registries with structured errors. If you only need to declare fields, author transforms, or look up public signatures, start with [Data Model](/viz/data/model) or [Data transforms](/viz/data/transforms).
+
+<ComponentPreview files={['data-package-overview', 'data-package-overview.i18n.ts']} mode="simple" type="code" />
+
+## Responsibilities at a glance
+
+Source files inside `@retikz/data` follow a single-direction DAG; this group covers the foundational input preparation and shared contract layer:
+
+| Topic                                                     | Source directories                | Core problem solved                                                                                       | When to read                                                                  |
+| --------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [Field normalization](/viz/data/foundation/normalization) | `model/`, `format/`               | Safely read nested rows, decide measurement types, coerce via formats/resolvers, and construct `DataView` | Debugging type inference, nested path lookup, or null handling                |
+| [Ordering mechanics](/viz/data/foundation/ordering)       | `order/`                          | Compute category domains (with precomputed natural tokens) and stable multi-field row sorting             | Checking category deduplication, missing-value placement, or sort performance |
+| [Registries and errors](/viz/data/foundation/registry)    | `_shared/registry.ts`, `error.ts` | Unify cached readonly registries across 7 domains, identity checks, and `RetikzDataError` propagation     | Extending custom capabilities or tracing cross-layer error codes              |
+
+## Four-state data pipeline
+
+Whether called synchronously via `applyDataTransforms` or dispatched asynchronously to an external engine, data flows through the same four states. Notice the three highlighted pipeline states and the runtime resources injected from below via dashed edges:
+
+<ComponentPreview files={['data-state-pipeline', 'data-state-pipeline.i18n.ts']} mode="simple" type="flow" />
+
+1. **Raw input → Canonical view (`DataView`)**: Application rows may contain nested objects, formatted strings (such as `"50%"` or `"2026/01/01"`), or missing values. Normalization combines `IRDataModel`, format registries, and field resolvers to write canonical scalars under top-level logical keys and produce a readonly `DataView` (`rows` + `FieldModel`).
+2. **Canonical view → Semantic plan (`DataTransformResolution`)**: Before touching a single data row, resolution validates every stage's parameters, input field references, and output model evolution purely from `FieldModel` and definition registries.
+3. **Semantic plan → Final output (`DataTransformResult`)**: Either the synchronous pipeline or the async executor runs the fixed plan stage by stage, converging local synchronous algorithms and external engine providers into a validated result with optional lineage.
+
+This layering upholds two invariants: **persisted IR stays 100% JSON-serializable** (runtime functions live only in registries and options), and **all built-in algorithms and sub-operators remain strictly synchronous**, reserving async boundaries exclusively for stage-level external engine providers.
+
+## Contents
+
+<LinkedSections
+  items={[
+    {
+      title: 'Field normalization',
+      href: '/viz/data/foundation/normalization',
+      description:
+        'Walk through safe nested path reading, four-level type precedence, scalar coercion, and DataView creation.',
+    },
+    {
+      title: 'Ordering mechanics',
+      href: '/viz/data/foundation/ordering',
+      description:
+        'Trace category deduplication, precomputed built-in comparators (natural tokens and indices), and stable row sorting.',
+    },
+    {
+      title: 'Registries and errors',
+      href: '/viz/data/foundation/registry',
+      description:
+        'Inspect the 7-domain cached readonly registry factory, Definition/Implementation identity checks, and error-code propagation.',
+    },
+  ]}
+/>

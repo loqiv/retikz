@@ -395,17 +395,14 @@ export const lowerPlotWithDataArtifact = (
     scaffolds: compositionScaffolds,
     policyContext: compositionPolicyContext,
   } = compositionResolution;
+  const { rootDataView, rootTransformResult, rootMarkResults, executeMarkTransform, provenance, registries } =
+    preparePlotDataScopes(node, datasets, options, lineageOptions, preparedData, compositionFacets.length > 0);
   const {
-    rootDataView,
-    rootTransformResult,
-    rootMarkResults,
-    executeMarkTransform,
-    provenance,
-    scaleRegistry,
-    fieldOrderRegistry,
-    markRegistry,
-    positionAdjustmentRegistry,
-  } = preparePlotDataScopes(node, datasets, options, lineageOptions, preparedData, compositionFacets.length > 0);
+    scales: scaleRegistry,
+    fieldOrders: fieldOrderRegistry,
+    marks: markRegistry,
+    positionAdjustments: positionAdjustmentRegistry,
+  } = registries;
   const resolveColorScheme = createColorSchemeResolver(options.colorSchemes);
 
   const rootMarkDataViews = rootMarkResults.map(result => result.markDataView);
@@ -430,6 +427,12 @@ export const lowerPlotWithDataArtifact = (
 
   assertFieldOrders(rootDataView.model, fieldOrderRegistry);
   const coordinateRegistry = resolveCoordinateRegistry(options.definitions?.coordinates);
+  const coordinateRegistries = {
+    coordinates: coordinateRegistry,
+    marks: markRegistry,
+    fieldOrders: fieldOrderRegistry,
+    scales: scaleRegistry,
+  };
   const coordinateResolveContextOf = (
     source: IRPlot,
     frameDataView: DataView,
@@ -447,10 +450,7 @@ export const lowerPlotWithDataArtifact = (
     margin: options.layout?.margin,
     textMeasurer: options.textMeasurer,
     provenance,
-    coordinateRegistry,
-    markRegistry,
-    fieldOrderRegistry,
-    scaleRegistry,
+    registries: coordinateRegistries,
     legendReserve: legendReserveOf(guides.filter(isLegendGuide)),
     lowerGuide: (guide, ctx, guideProvenance) =>
       lowerGuide(guide, { ...ctx, textMeasurer: options.textMeasurer }, guideProvenance),
@@ -472,8 +472,10 @@ export const lowerPlotWithDataArtifact = (
     node,
     rows: rootDataView.rows,
     model: rootDataView.model,
-    channelRegistry,
-    markRegistry,
+    registries: {
+      channels: channelRegistry,
+      marks: markRegistry,
+    },
     defaultColor: categoricalColorAt(resolvedTheme.palette.series, 0),
     resolveChannelScale: (operation, values, context) =>
       resolveChannelScale(operation, values, context, { registry: scaleRegistry }),

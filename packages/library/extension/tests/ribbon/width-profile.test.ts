@@ -1,13 +1,9 @@
 import type { IRScene, PathCommand, PathPrimitive, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import {
-  BUILTIN_RIBBON_WIDTH_PROFILES,
-  createRibbonPathDefinition,
-  defineRibbonWidthProfile,
-  ribbonPathDefinition,
-} from '../../src/ribbon';
+import { createRibbonPathDefinition, defineRibbonWidthProfile, ribbonPathDefinition } from '../../src/ribbon';
 import { widthFunction } from '../../src/ribbon/geometry/width';
+import { BUILTIN_RIBBON_WIDTH_PROFILES } from '../../src/ribbon/profile-registry';
 import { compileTestResult } from '../helpers/compilation';
 
 const scene = (children: IRScene['children']): IRScene => ({

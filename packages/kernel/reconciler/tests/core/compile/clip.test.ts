@@ -279,7 +279,7 @@ describe('退化裁剪区手搓 IR 编译期守卫', () => {
     expect(() => compileTestResult(ir).scene).toThrow();
   });
 
-  it('polygon 仅 2 点（绕过 schema）→ 编译期抛', () => {
+  it('未注册的 polygon clip → 编译期按未注册定义抛出', () => {
     const ir = scene([
       {
         type: 'scope',
@@ -289,6 +289,7 @@ describe('退化裁剪区手搓 IR 编译期守卫', () => {
             points: [
               [0, 0],
               [10, 0],
+              [5, 10],
             ],
           },
         },
@@ -296,6 +297,6 @@ describe('退化裁剪区手搓 IR 编译期守卫', () => {
       },
     ]);
 
-    expect(() => compileTestResult(ir).scene).toThrow();
+    expect(() => compileTestResult(ir).scene).toThrow(/polygon/i);
   });
 });

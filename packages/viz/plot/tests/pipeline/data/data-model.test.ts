@@ -1,4 +1,4 @@
-import { inferFieldType, isIsoDateString, resolveFieldTypes } from '@retikz/data';
+import { inferFieldType, resolveFieldTypes } from '@retikz/data';
 import { FieldMeasurementType } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
@@ -76,18 +76,6 @@ describe('inferFieldType — 缺省推断（contract）', () => {
     const rows = Array.from({ length: 2000 }, (_, i) => ({ f: i < 1500 ? i : 'late-string' }));
 
     expect(inferFieldType(rows, 'f')).toBe(FieldMeasurementType.Continuous);
-  });
-});
-
-describe('isIsoDateString — 严格 ISO guard（contract）', () => {
-  it('iso 接受拒绝', () => {
-    expect(isIsoDateString('2024-01-01')).toBe(true);
-    expect(isIsoDateString('2024-01-01T08:30:00Z')).toBe(true);
-    expect(isIsoDateString('2024-01-01T08:30:00+08:00')).toBe(true);
-    expect(isIsoDateString('2024/01/01')).toBe(false);
-    expect(isIsoDateString('2024-01-01T08:30:00')).toBe(false); // 无时区
-    expect(isIsoDateString('5')).toBe(false);
-    expect(isIsoDateString('hello')).toBe(false);
   });
 });
 

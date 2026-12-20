@@ -19,27 +19,21 @@ Beta 优化通常是中型任务；执行前按根规则一次确认 scope、步
 
 | #   | 阶段         | 执行                                                                              | 通过条件                                              |
 | --- | ------------ | --------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| 0   | 全局入口审计 | [完备性检查标准](../../develop/feature/architecture.md#能力完备审计) `code-audit` | 三能力域结论完成；候选 TODO scope 经人工确认          |
+| 0   | 全局入口审计 | [完备性检查标准](../../develop/feature/architecture.md#能力完备审计) `code-audit` | 目标能力域结论完成；候选 TODO scope 经人工确认        |
 | 1   | 实现         | [实现标准](../../develop/feature/SKILL.md#实施) 简化路径                          | 受影响模块 lint / tsc / 测试全过                      |
 | 2   | TODO 评估    | 主 agent 或计划内单 reviewer                                                      | BLOCKING 清空，WARNING 经人工裁决                     |
 | 3   | TODO 收尾    | [收尾标准](../../develop/feature/wrapup.md) 简化路径                              | plan TODO 有完成证据；按需 changelog；人工授权 commit |
-| 4   | 全局出口复审 | [完备性检查标准](../../develop/feature/architecture.md#能力完备审计) `code-audit` | 最新三能力域结论均 PASS；或熔断后等待人工裁决         |
+| 4   | 全局出口复审 | [完备性检查标准](../../develop/feature/architecture.md#能力完备审计) `code-audit` | 最新目标能力域结论均 PASS；或熔断后等待人工裁决       |
 
 beta 不开新功能 ADR，不走 alpha 的设计 / adversarial 自测 / 必选文档阶段。用户可见改动仍按 docs skills 补文档。Stage 0 / 4 是 milestone 级门禁，不替代每条 TODO 的 Stage 2。
 
 ## Stage 0 全局入口审计
 
-按本轮范围用[包就绪性](../../develop/reference/package-readiness.md)逐包盘点工程配套与机制接入，缺口列为候选 TODO；与能力完备性分列，不改变三能力域的门禁。
+按本轮范围用[包就绪性](../../develop/reference/package-readiness.md)逐包盘点工程配套与机制接入，缺口列为候选 TODO；与能力完备性分列，不改变能力域门禁。
 
-milestone 入口或批量计划需要检查三个能力域；执行已有获批 TODO 时复用该 milestone 的有效入口证据，只在相关范围变化时补查，不为局部 TODO 重跑全仓：
+milestone 入口或批量计划按[能力域范围](../../develop/feature/architecture.md#能力域范围)检查本轮涉及的能力域（参数：`code-audit` + `beta-entry` + `<能力域>`）；执行已有获批 TODO 时复用该 milestone 的有效入口证据，只在相关范围变化时补查，不为局部 TODO 重跑全仓。
 
-| 能力域        | [完备性检查标准](../../develop/feature/architecture.md#能力完备审计) 参数 | 范围                                          |
-| ------------- | ------------------------------------------------------------------------- | --------------------------------------------- |
-| Drawing       | `code-audit` + `beta-entry` + `Drawing`                                   | math / core / render / react / vanilla / tex  |
-| Data          | `code-audit` + `beta-entry` + `Data`                                      | data 及其消费边界                             |
-| Visualization | `code-audit` + `beta-entry` + `Visualization`                             | plot / plot-react / plot-vanilla 及上下游接口 |
-
-默认由主 agent 基于同一 HEAD 审计三个能力域。中型执行计划已授权常规 reviewer 时，只派一个只读 subagent 审计全部三个域，修订后由主 agent 自审和验证，不调度 reviewer 复核；不为能力域分别派 agent。报告保持 ignored，不修改产品文件、roadmap 或暂存区。主 agent 汇总：
+默认由主 agent 基于同一 HEAD 审计目标能力域。中型执行计划已授权常规 reviewer 时，只派一个只读 subagent 审计本轮全部目标域，修订后由主 agent 自审和验证，不调度 reviewer 复核；不为能力域分别派 agent。报告保持 ignored，不修改产品文件、roadmap 或暂存区。主 agent 汇总：
 
 - 能力矩阵与 `BLOCKING / WARNING / INFO / ESCALATE_ALPHA`。
 - 跨域重复所有权、依赖方向和 public surface 问题。
@@ -86,10 +80,10 @@ beta 允许调整既有契约的 breaking，不允许用 breaking 包装净新�
 
 所有获批 TODO 完成并集成到同一 beta milestone 分支后：
 
-1. 记录当前 milestone HEAD，由主 agent 对同一快照复核 Drawing、Data、Visualization；执行计划已授权 reviewer 时，交同一个只读 subagent 做三域复核。
+1. 记录当前 milestone HEAD，由主 agent 对同一快照复核本轮全部目标能力域；执行计划已授权 reviewer 时，交同一个只读 subagent 做全域复核。
 2. 任一能力域为 `ESCALATE_ALPHA` 时立即停止，交人工决定退回 Alpha 或延期。
 3. 有 BLOCKING 时，仅在已批准 TODO scope 与实现授权内修复，重新执行 Stage 1 验证和 Stage 2 评估；计划有 reviewer 时复用同一 reviewer 检查新快照。
-4. 三个能力域都为 `PASS` 且 WARNING 已处置时通过；达到计划循环上限、报告冲突或需要扩大 beta 边界时停止交人工。
+4. 全部目标能力域都为 `PASS` 且 WARNING 已处置时通过；达到计划循环上限、报告冲突或需要扩大 beta 边界时停止交人工。
 
 Beta 不提供自动 subagent 权限。只有用户明确要求交叉验证时才使用多模型交叉评审；普通 Beta 收尾不自动升级为多模型评审。
 
@@ -106,11 +100,11 @@ Beta 不提供自动 subagent 权限。只有用户明确要求交叉验证时�
 
 ## 完成标准
 
-- Stage 0 三能力域入口结论已完成，候选 TODO scope 已获人工确认。
+- Stage 0 目标能力域入口结论已完成，候选 TODO scope 已获人工确认。
 - 实现和必要测试已落。
 - 受影响模块验证通过。
 - 评估 / 自审合并，BLOCKING 清空，WARNING 已裁决。
 - 实施 plan TODO 有完成证据，未把进度和验收记录回填 roadmap。
 - breaking 有 changelog + 迁移路径；visible 按需文档同步。
-- Stage 4 最新 Drawing / Data / Visualization 结论均 PASS；或已熔断并停止等待人工，未伪装完成。
+- Stage 4 最新目标能力域结论均 PASS；或已熔断并停止等待人工，未伪装完成。
 - commit 按明确授权执行；已获批计划内的下一条 TODO 不重复请求授权。

@@ -18,6 +18,7 @@ import {
   calculateSpaceDistribution,
   compensatedLayoutSum,
   exactLayoutProposal,
+  isBaselineAlignment,
   outsetLayoutRect,
   selectItem,
   structuralGuideOffsetOf,
@@ -85,7 +86,7 @@ type PlacedReplayEntry = Readonly<{
 }>;
 
 /** Track 布局输出阶段生成产物所需的行、槽位与条目几何快照 */
-export type TrackLayoutCapture = {
+type TrackLayoutCapture = {
   lines: Array<CompiledTrackLayoutLine>;
   itemTracks: Array<Array<LayoutTrackArtifact>>;
   items: Array<TrackLayoutArtifactItem>;
@@ -97,10 +98,6 @@ export type PlacedTrackLayout = {
   alignmentGuides: Array<LayoutAlignmentGuide> | undefined;
   capture: TrackLayoutCapture;
 };
-
-/** 判断对齐方式是否为首行或末行基线对齐 */
-export const isBaselineAlignment = (align: LayoutAlignmentWithBaseline): boolean =>
-  align === LayoutAlignmentWithBaseline.FirstBaseline || align === LayoutAlignmentWithBaseline.LastBaseline;
 
 /** 读取槽位布局结果中的真实水平基线偏移；缺失真实基线时返回 `undefined` 以统一回退 `start` */
 export const realSlotBaselineOffset = (

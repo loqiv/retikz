@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { createContractViolationError, isContractViolationError } from '../../../../../core/src';
 import type {
   ScenePrimitive,
   PatternResource,
@@ -54,6 +55,69 @@ const compilePattern = (spec: IRPaint, opts?: CompileOptions): void => {
 // 攻击面 1：输入边界与生成几何约束
 // ─────────────────────────────────────────────────────────────────────────────
 describe('图案输入边界', () => {
+  it('Pattern 抛出的致命错误中止试算并保留身份', () => {
+    const failure = createContractViolationError('stop');
+    expect(() =>
+      compilePattern(
+        { kind: 'pattern', shape: 'fatal' },
+        {
+          patterns: [
+            {
+              name: 'fatal',
+              emit: () => {
+                throw failure;
+              },
+            },
+          ],
+        },
+      ),
+    ).toThrow(expect.toSatisfy(error => error === failure));
+  });
+
+  it('只读取一次实际登记的周期值', () => {
+    let reads = 0;
+    const tile = tileOf(
+      { kind: 'pattern', shape: 'dynamic' },
+      {
+        patterns: [
+          {
+            name: 'dynamic',
+            emit: () => ({
+              get tileSize() {
+                return ++reads === 1 ? 12 : -1;
+              },
+              motif: [],
+            }),
+          },
+        ],
+      },
+    );
+    expect(tile?.size).toBe(12);
+    expect(reads).toBe(1);
+  });
+
+  it('读取图案周期失败属于输出契约违规', () => {
+    const cause = new Error('tile');
+    expect(() =>
+      compilePattern(
+        { kind: 'pattern', shape: 'broken' },
+        {
+          patterns: [
+            {
+              name: 'broken',
+              emit: () => ({
+                get tileSize(): number {
+                  throw cause;
+                },
+                motif: [],
+              }),
+            },
+          ],
+        },
+      ),
+    ).toThrow(expect.toSatisfy(error => isContractViolationError(error) && error.cause === cause));
+  });
+
   it.each([NaN, Infinity, -Infinity, 0, -8])('定义入口拒绝非法默认尺寸 %s', defaultSize => {
     expect(() => definePattern({ name: 'custom', defaultSize, emit: () => [] })).toThrow(
       /defaultSize.*finite.*greater than 0/,
@@ -104,7 +168,7 @@ describe('ADV — JSON 往返', () => {
 // 攻击面 3：合法尺寸经过计算后溢出
 // ─────────────────────────────────────────────────────────────────────────────
 describe('ADV — 极端尺寸计算溢出', () => {
-  it('size_huge_overflow：size=1e308 + emit 做 size×1e10 溢出 Infinity 坐标 → finite 栅栏抛', () => {
+  it('size_huge_overflow：size=1e300 + emit 做 size×1e10 溢出 Infinity 坐标 → finite 栅栏抛', () => {
     const overflowPattern: PatternDefinition = {
       name: 'overflowPattern',
       emit: ({ size }): Array<ScenePrimitive> => [{ type: 'rect', x: 0, y: 0, width: size * 1e10, height: size }],
@@ -112,12 +176,37 @@ describe('ADV — 极端尺寸计算溢出', () => {
 
     expect(() =>
       compilePattern(
-        { kind: 'pattern', shape: 'huge', size: 1e308 },
+        { kind: 'pattern', shape: 'huge', size: 1e300 },
         {
           patterns: [{ ...overflowPattern, name: 'huge' }],
         },
       ),
     ).toThrow(/non-finite number/i);
+  });
+
+  it('size_round_degenerate：size 舍入后退化为 0 或溢出 Infinity（即使 motif 为空）也在编译期拒绝', () => {
+    const emptyEmit = vi.fn((): Array<ScenePrimitive> => []);
+    const emptyPattern: PatternDefinition = { name: 'empty', emit: emptyEmit };
+
+    expect(() =>
+      compilePattern({ kind: 'pattern', shape: 'empty', size: 1e308 }, { patterns: [emptyPattern] }),
+    ).toThrow(/non-finite number/i);
+    expect(() => compilePattern({ kind: 'pattern', shape: 'empty', size: 1e-6 }, { patterns: [emptyPattern] })).toThrow(
+      /greater than 0/i,
+    );
+    expect(emptyEmit).not.toHaveBeenCalled();
+  });
+
+  it('tile_size_round_degenerate：emit 返回舍入后退化为 0 或溢出 Infinity 的 tileSize（含空 motif）拒绝', () => {
+    const zeroTile: PatternDefinition = { name: 'zeroTile', emit: () => ({ tileSize: 1e-6, motif: [] }) };
+    const infTile: PatternDefinition = { name: 'infTile', emit: () => ({ tileSize: 1e308, motif: [] }) };
+
+    expect(() => compilePattern({ kind: 'pattern', shape: 'zeroTile', size: 10 }, { patterns: [zeroTile] })).toThrow(
+      /greater than 0/i,
+    );
+    expect(() => compilePattern({ kind: 'pattern', shape: 'infTile', size: 10 }, { patterns: [infTile] })).toThrow(
+      /non-finite number/i,
+    );
   });
 });
 
@@ -199,23 +288,25 @@ describe('ADV — emit 产物栅栏', () => {
     expect(tile?.size).toBeGreaterThan(0);
   });
 
-  it('emit_throws：emit 内部 throw → 包成含 pattern 名 + cause 的清晰错', () => {
+  it('emit_throws：emit 内部 throw → 包成含 pattern 名 + 原始 cause 的清晰错', () => {
+    const original = new Error('internal xyz123');
     const throwPattern: PatternDefinition = {
-      name: 'throwPattern',
+      name: 'customBoom',
       emit: () => {
-        throw new Error('internal boom xyz123');
+        throw original;
       },
     };
     let err: unknown;
 
     try {
-      compilePattern({ kind: 'pattern', shape: 'boom' }, { patterns: [{ ...throwPattern, name: 'boom' }] });
+      compilePattern({ kind: 'pattern', shape: 'customBoom' }, { patterns: [throwPattern] });
     } catch (e) {
       err = e;
     }
 
     expect(err).toBeInstanceOf(Error);
-    expect(String((err as Error).message)).toMatch(/boom/);
+    expect(String((err as Error).message)).toContain('customBoom');
+    expect((err as Error & { cause?: unknown }).cause).toBe(original);
   });
 });
 

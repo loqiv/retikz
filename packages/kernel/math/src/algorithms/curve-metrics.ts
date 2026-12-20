@@ -198,12 +198,19 @@ const parameterAt = (model: CurveLengthModel, distance: number): number => {
 
 /**
  * 高精度曲线弧长建表与正反查询工具集
- * @description 与 `curve.approximateLength` 的单次折线近似不同，本工具集先通过自适应积分预建累计表，再支持对同一曲线进行 O(log n) 的高精度距离/参数互查
+ * @description 与 `curve.approximateLength` 的单次折线近似不同，本工具集先通过自适应积分预建累计表，再支持对同一曲线进行 O(log n) 的高精度距离/参数互查。调用方须在模型生命周期内保持输入曲线不变；`prepare` 在非有限结果或细分预算耗尽时返回 `null`，`distanceAt` / `parameterAt` 会钳制越界输入并在零长度曲线上返回 `0`
  * @example
  * ```ts
+ * import type { CurveSegment } from '@retikz/math';
  * import { curve, curveMetrics } from '@retikz/math';
  *
- * const segment = { kind: 'cubicBezier', from: [0, 0], control1: [20, 60], control2: [80, 60], to: [100, 0] } as const;
+ * const segment: CurveSegment = {
+ *   kind: 'cubicBezier',
+ *   from: [0, 0],
+ *   control1: [20, 60],
+ *   control2: [80, 60],
+ *   to: [100, 0],
+ * };
  * const model = curveMetrics.prepare(segment);
  * if (model) {
  *   const midParam = curveMetrics.parameterAt(model, model.length / 2);

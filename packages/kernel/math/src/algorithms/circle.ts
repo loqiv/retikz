@@ -17,7 +17,7 @@ const createCircleFromDiameterPoints = (a: Position, b: Position): Circle => ({
   radius: vector2.length([a[0] - b[0], a[1] - b[1]]) / 2,
 });
 
-/** 以三点构造候选最小圆，共线或近似共线时退化为三组两点直径圆中半径最大者 */
+/** 以三点构造候选最小圆，共线或近似共线时退化为三组两点直径圆中半径最大者并确保覆盖三点 */
 const createCircleFromThreePoints = (a: Position, b: Position, c: Position): Circle => {
   const circumcircle = triangle.circumCircle(a, b, c);
   if (circumcircle) return circumcircle;
@@ -28,7 +28,15 @@ const createCircleFromThreePoints = (a: Position, b: Position, c: Position): Cir
   if (circleAC.radius > largestCircle.radius) largestCircle = circleAC;
   if (circleBC.radius > largestCircle.radius) largestCircle = circleBC;
 
-  return largestCircle;
+  const { center } = largestCircle;
+  const radius = Math.max(
+    largestCircle.radius,
+    Math.hypot(a[0] - center[0], a[1] - center[1]),
+    Math.hypot(b[0] - center[0], b[1] - center[1]),
+    Math.hypot(c[0] - center[0], c[1] - center[1]),
+  );
+
+  return { center, radius };
 };
 
 /** 判断点是否落在圆内或圆边界上，使用 epsilon 扩张半径抵消浮点误差 */

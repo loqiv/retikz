@@ -246,13 +246,19 @@ export class LayoutInstance {
 
   /** 嵌套工厂命中时也将真实读取转交外围，失败不留下半成品 */
   getOrCreateFact<TValue>(
-    key: CompositeContextKey<TValue>,
-    inputs: ReadonlyArray<unknown>,
-    create: () => TValue,
-    inheritance: CanonicalScopeInheritance,
-    evidence: LayoutEvidence,
-    warn?: (warning: CompileWarning) => void,
+    request: {
+      key: CompositeContextKey<TValue>;
+      inputs: ReadonlyArray<unknown>;
+      create: () => TValue;
+    },
+    env: {
+      inheritance: CanonicalScopeInheritance;
+      evidence: LayoutEvidence;
+      warn?: (warning: CompileWarning) => void;
+    },
   ): TValue {
+    const { key, inputs, create } = request;
+    const { inheritance, evidence, warn } = env;
     assertCompositeContextKey(key);
     const prior = findMatchingFact({ key, inputs, inheritance, strict: true }, evidence, this.factLookup());
     if (prior) {

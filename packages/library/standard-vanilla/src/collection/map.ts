@@ -1,7 +1,5 @@
-import { pathClipProvider } from '@retikz/extension';
-import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRMap } from '@retikz/standard/collection';
-import { createMap, mapProvider } from '@retikz/standard/collection';
+import { createMap, mapProviderContribution } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
@@ -61,18 +59,18 @@ export const mapInputEmbedAdapter: InputEmbedAdapter<InputMap> = {
   lower: (props, context) => {
     if (props.skeleton !== undefined)
       return {
-        node: createMap({ namespace: STANDARD_NAMESPACE, type: StandardType.Map, ...props }),
-        providerDependencies: { roots: [mapProvider.key], providers: [mapProvider, pathClipProvider] },
+        node: createMap(props),
+        providerDependencies: mapProviderContribution,
       };
 
     if (props.data !== undefined)
       return {
-        node: createMap({ namespace: STANDARD_NAMESPACE, type: StandardType.Map, ...props }),
-        providerDependencies: resolveDataCellDependencies(mapProvider, props.dataExpand),
+        node: createMap(props),
+        providerDependencies: resolveDataCellDependencies(mapProviderContribution, props.dataExpand),
       };
 
     const { entries, ...input } = props;
-    const normalized = createCellCollector(context, mapProvider);
+    const normalized = createCellCollector(context, mapProviderContribution);
     const normalizedEntries = entries.map((entry, index) => ({
       key: normalized.normalize(entry.key, () => ['entries', index, 'key']),
       value: normalized.normalize(entry.value, () => ['entries', index, 'value']),
@@ -80,8 +78,6 @@ export const mapInputEmbedAdapter: InputEmbedAdapter<InputMap> = {
     normalized.flush();
     return {
       node: createMap({
-        namespace: STANDARD_NAMESPACE,
-        type: StandardType.Map,
         ...input,
         entries: normalizedEntries,
       }),

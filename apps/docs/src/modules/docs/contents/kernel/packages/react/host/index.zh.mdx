@@ -22,6 +22,8 @@ description: 配置 @retikz/react 的 Layout 宿主容器、Theme / Renderer / A
 | `onCompileResult` | `(result: CompileResult) => void`                       | 客户端成功提交后触发，交付 `CompileResult`（含 `scene`，仅开启 `shouldCaptureArtifacts` 时含 `artifacts`），不在 SSR 期间调用 |
 | `onDiagnostic`    | `(diagnostic: ReconcilerDiagnostic) => void`            | 客户端挂载或每次更新后，读出并清空本次新产生的结构化诊断并逐条交付（不会跨次重复上报）                                        |
 
+传入 `ir` 和 `compile.compositeInputs` 时，用原始 `ir` 创建绑定。`<Layout>` 会在叠加主题、视框或动画后保留各复合组件的输入路径。切换到另一份结构不同的 `ir` 时，请为新场景重新创建绑定。根配置覆盖时，绑定与原场景不匹配会使首帧编译抛错。若发生在同一宿主的后续更新中，组件会保留旧帧，并通过 `onDiagnostic` 报告错误。
+
 ### 资源前缀 `idPrefix`
 
 SVG 渲染会为渐变、图案、阴影、箭头与裁剪生成 `<defs>` 引用 ID。`<Layout>` 默认基于 React `useId()` 去掉非字母数字字符作为 `idPrefix`，因此同页并排渲染多个 `<Layout>` 不会发生 ID 冲突；需要稳定可预测的前缀（例如配合 SSR 或自动化快照）时，直接传显式 `idPrefix`。
@@ -30,7 +32,7 @@ SVG 渲染会为渐变、图案、阴影、箭头与裁剪生成 `<defs>` 引用
 
 当应用中有多张图形需要统一主题、默认渲染后端或动画策略时，可以在祖先层包裹对应 Provider；所有 Provider 都遵循“就近覆盖、`<Layout>` 显式 prop 最高优先级”的规则。
 
-### 主题：`ThemeProvider`、`ThemeContext`、`useTheme`、`useThemeDefinitions`
+### 主题：`ThemeProvider`、`useTheme`、`useThemeDefinitions`
 
 `ThemeProvider` 接收可选的 `theme`（稀疏 `IRTheme` 覆盖）与 `themeDefinitions`（自定义主题定义列表），支持任意深度嵌套：
 
@@ -45,8 +47,8 @@ import { Layout, Node, ThemeProvider } from '@retikz/react';
 const brandTheme = defineTheme({
   name: 'brand',
   resolve: ({ mode }) => ({
-    defaults: {
-      node: { style: { stroke: mode === 'dark' ? '#93c5fd' : '#1d4ed8' } },
+    semantic: {
+      guide: mode === 'dark' ? '#93c5fd' : '#1d4ed8',
     },
   }),
 });
@@ -54,13 +56,14 @@ const brandTheme = defineTheme({
 export const App = ({ dark }: { dark: boolean }) => (
   <ThemeProvider theme={{ name: 'brand', mode: dark ? 'dark' : 'light' }} themeDefinitions={[brandTheme]}>
     <Layout>
-      <Node id="a" position={[0, 0]}>
+      {/* Theme 提供 semantic / categorical 令牌供领域组件与主题解析消费；基础图元默认样式通过 Scope defaults 或显式 CSS 颜色指定 */}
+      <Node id="a" position={[0, 0]} style={{ stroke: '#1d4ed8' }}>
         Follows Provider
       </Node>
     </Layout>
     {/* 仅局部覆盖 mode，继续继承 name: 'brand' 与 brandTheme */}
     <Layout theme={{ mode: 'dark' }}>
-      <Node id="b" position={[0, 0]}>
+      <Node id="b" position={[0, 0]} style={{ stroke: '#93c5fd' }}>
         Always Dark
       </Node>
     </Layout>
@@ -68,11 +71,11 @@ export const App = ({ dark }: { dark: boolean }) => (
 );
 ```
 
-### 渲染后端：`RendererModeProvider`、`RendererModeContext`、`useRendererMode`
+### 渲染后端：`RendererModeProvider`、`useRendererMode`
 
 统一为子树中未显式指定 `renderer` 的 `<Layout>` 设定默认渲染后端（`'svg' | 'canvas'`）。解析优先级为：`<Layout renderer>` → 最近 `RendererModeProvider` → `'svg'`。在自定义组件中可调用 `useRendererMode()` 读取最近一层注入的模式（无 Provider 时返回 `undefined`）。
 
-### 动画策略：`AnimationModeProvider`、`AnimationModeContext`、`useAnimationMode`
+### 动画策略：`AnimationModeProvider`、`useAnimationMode`
 
 为子树注入默认动画开关策略，`AnimationMode` 取值为 `'system' | 'enabled' | 'disabled'`：
 

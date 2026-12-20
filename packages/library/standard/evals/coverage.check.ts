@@ -6,7 +6,13 @@ import { ZodObject, ZodDefault, ZodType, ZodUnion } from 'zod';
 import { inspectSchemaEvalCoverage, isJsonObject } from '../../../../scripts/evals';
 import * as block from '../src/block';
 import * as collection from '../src/collection';
+import { ArrayLayoutSchema } from '../src/collection/array/schema';
+import { ChainLayoutSchema } from '../src/collection/chain/schema';
+import { QueueLayoutSchema } from '../src/collection/queue/schema';
+import { StackLayoutSchema } from '../src/collection/stack/schema';
+import { TreeLayoutSchema } from '../src/collection/tree/schema';
 import * as presentation from '../src/presentation';
+import { LegendItemsContentSchema, LegendRampContentSchema } from '../src/presentation/legend/schema';
 import * as shape from '../src/shape';
 import { suites } from './suites';
 
@@ -110,17 +116,12 @@ function checkMembers(name: string, schema: ZodType, samples: Array<JsonValue>) 
   const variants = input instanceof ZodUnion ? input.options : [input];
   const fields = new Set<string>();
   const direct = new Set<string>();
-  const pathHost =
-    schema === collection.ChainPathSchema ||
-    schema === collection.QueueBorderSchema ||
-    schema === collection.StackBorderSchema;
   for (const option of variants) {
     if (!(option instanceof ZodType)) throw Error(name);
     const matches = samples.filter(value => option.safeParse(value).success);
     expect(matches.length, name).toBeGreaterThan(0);
     if (!(option instanceof ZodObject)) continue;
     for (const key of Object.keys(option.shape)) {
-      if (pathHost && key !== 'style' && Object.hasOwn(PathSchema.shape, key)) continue;
       fields.add(key);
       if (matches.some(value => isJsonObject(value) && Object.hasOwn(value, key))) direct.add(key);
     }
@@ -131,12 +132,7 @@ function checkMembers(name: string, schema: ZodType, samples: Array<JsonValue>) 
   ).toEqual([]);
 }
 
-const artifacts = new Set<ZodType>([
-  presentation.LegendArtifactSchema,
-  presentation.LegendItemsArtifactSchema,
-  presentation.LegendRampArtifactSchema,
-  presentation.LegendPlacedChildArtifactSchema,
-]);
+const artifacts = new Set<ZodType>([presentation.LegendArtifactSchema]);
 
 for (const [family, api] of Object.entries(families))
   for (const [name, schema] of Object.entries(api)) {
@@ -440,13 +436,13 @@ it('判分能区分方向、路由和对齐策略', () => {
   choices(shape.CircleSchema, ['closed'], shape.CircleSchema.options[0].shape.closed.unwrap().options);
   choices(shape.CircleSchema, ['fit'], shape.CircleSchema.options[3].shape.fit.unwrap().options);
   choices(shape.EllipseSchema, ['closed'], shape.EllipseSchema.options[0].shape.closed.unwrap().options);
-  choices(collection.ArraySchema, ['layout.direction'], collection.ArrayLayoutSchema.shape.direction.unwrap().options);
+  choices(collection.ArraySchema, ['layout.direction'], ArrayLayoutSchema.shape.direction.unwrap().options);
   choices(collection.ArraySchema, ['cellIdMode'], Object.values(collection.ArrayCellIdMode));
-  choices(collection.ChainSchema, ['layout.direction'], collection.ChainLayoutSchema.shape.direction.unwrap().options);
+  choices(collection.ChainSchema, ['layout.direction'], ChainLayoutSchema.shape.direction.unwrap().options);
   choices(
     collection.ChainSchema,
     ['layout.spacing', 'items.*.layout.spacing'],
-    collection.ChainLayoutSchema.shape.spacing.unwrap().options,
+    ChainLayoutSchema.shape.spacing.unwrap().options,
   );
   const axis = presentation.AxesSchema.shape.x.shape;
   const ticks = axis.ticks.unwrap().options[1].shape;
@@ -456,12 +452,12 @@ it('判分能区分方向、路由和对齐策略', () => {
   axes('ticks.side', ticks.side.unwrap().options);
   axes('ticks.source.extent', ticks.source.options[0].shape.extent.unwrap().options);
   axes('label.end', axis.label.unwrap().options[2].shape.end.unwrap().options);
-  const items = presentation.LegendItemsContentSchema.shape;
+  const items = LegendItemsContentSchema.shape;
   choices(presentation.LegendSchema, ['content.direction'], items.direction.unwrap().options, 'items');
   choices(
     presentation.LegendSchema,
     ['content.direction'],
-    presentation.LegendRampContentSchema.shape.direction.unwrap().options,
+    LegendRampContentSchema.shape.direction.unwrap().options,
     'ramp',
   );
   choices(presentation.LegendSchema, ['content.wrap'], items.wrap.unwrap().options, 'items');
@@ -470,12 +466,12 @@ it('判分能区分方向、路由和对齐策略', () => {
   choices(
     collection.ChainSchema,
     ['layout.branchAlign', 'items.*.layout.branchAlign'],
-    collection.ChainLayoutSchema.shape.branchAlign.unwrap().options[0].options,
+    ChainLayoutSchema.shape.branchAlign.unwrap().options[0].options,
   );
   choices(
     collection.ChainSchema,
     ['layout.justify', 'items.*.layout.justify'],
-    collection.ChainLayoutSchema.shape.justify.unwrap().options,
+    ChainLayoutSchema.shape.justify.unwrap().options,
   );
   choices(
     collection.ChainSchema,
@@ -487,7 +483,7 @@ it('判分能区分方向、路由和对齐策略', () => {
     ['defaultConnection.route', 'root.children.*.connection.route'],
     ['straight', '-|', '|-', '-|-', '|-|'],
   );
-  choices(collection.TreeSchema, ['layout.direction'], collection.TreeLayoutSchema.shape.direction.unwrap().options);
-  choices(collection.QueueSchema, ['layout.direction'], collection.QueueLayoutSchema.shape.direction.unwrap().options);
-  choices(collection.StackSchema, ['layout.direction'], collection.StackLayoutSchema.shape.direction.unwrap().options);
+  choices(collection.TreeSchema, ['layout.direction'], TreeLayoutSchema.shape.direction.unwrap().options);
+  choices(collection.QueueSchema, ['layout.direction'], QueueLayoutSchema.shape.direction.unwrap().options);
+  choices(collection.StackSchema, ['layout.direction'], StackLayoutSchema.shape.direction.unwrap().options);
 });

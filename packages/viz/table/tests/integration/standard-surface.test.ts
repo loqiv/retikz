@@ -25,8 +25,6 @@ describe('Standard Surface 里面的 Table', () => {
       ],
     });
     const surface = createSurface({
-      namespace: 'standard',
-      type: 'surface',
       id: 'table-panel',
       padding: 4,
       child: table,

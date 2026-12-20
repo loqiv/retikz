@@ -7,6 +7,7 @@
 - 定义 `XxxDefinition`、必要的 `InputXxxDefinition`、`AnyXxxDefinition`。
 - 提供作者侧入口 `defineXxx()`。
 - 定义能力函数 context：`XxxResolveContext`、`XxxEmitContext`、`XxxCompileContext` 等。
+- 上下文或解析选项承载多个已建表的 `ReadonlyMap` 注册表时，统一收归单个 `registries` 子对象（可复用共享子集类型），不在顶层平铺多个 `*Registry` 字段；`definitions` / `implementations` 仅用于输入数组选项，不与 `registries` 混用。
 - 放能力无关、无具体内置绑定的 helper。
 
 不放内置 definition、registry 合并 / 诊断、pipeline / compile 状态或 IR schema 本身。

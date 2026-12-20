@@ -10,7 +10,7 @@ import { CellSchema, CellDefaultSchema } from '../_cell/schema';
 import type { IRCell } from '../_cell/schema';
 
 /** 链式自动连接可覆盖的路径表现属性 schema，排除路径类型、标识、子步骤与几何形态等结构字段 */
-export const ChainPathSchema = PathSchema.omit({ type: true, id: true, children: true, kind: true, kindOptions: true });
+const ChainPathSchema = PathSchema.omit({ type: true, id: true, children: true, kind: true, kindOptions: true });
 
 /** 链式自动连接配置的校验 schema，支持自动通道、直线、两段折线与带折点比例的三段折线（默认路由为 `'auto'`） */
 export const ChainConnectionSchema = union([
@@ -53,10 +53,10 @@ export const ChainLayoutSchema = strictObject({
 });
 
 /** 链式结构单个单元格的校验 schema，在通用单元格结构上要求通过 `kind: 'cell'` 与并行块区分 */
-export const ChainCellSchema = CellSchema.extend({ kind: literal('cell') });
+const ChainCellSchema = CellSchema.extend({ kind: literal('cell') });
 
 /** 链式结构递归并行分支块的校验 schema，要求至少包含两条非空分支，并允许按层级局部覆盖布局与连接配置 */
-export const ChainParallelSchema = strictObject({
+const ChainParallelSchema = strictObject({
   kind: literal('parallel'),
   get branches(): ZodArray<
     ZodObject<{
@@ -82,17 +82,17 @@ export const ChainParallelSchema = strictObject({
 });
 
 /** 链式序列中单个步骤项的校验 schema，支持纯文本简写、显式单元格对象或嵌套并行分支块 */
-export const ChainItemSchema = union([string(), ChainCellSchema, ChainParallelSchema]);
+const ChainItemSchema = union([string(), ChainCellSchema, ChainParallelSchema]);
 
 /** 链式示意骨架中递归并行分支的校验 schema，要求至少包含两条由纯文本标签或嵌套分支组成的非空支路 */
-export const ChainSkeletonBranchSchema = strictObject({
+const ChainSkeletonBranchSchema = strictObject({
   get branches(): ZodArray<ZodArray<ZodUnion<readonly [ZodString, typeof ChainSkeletonBranchSchema]>>> {
     return array(array(union([string(), ChainSkeletonBranchSchema])).min(1)).min(2);
   },
 });
 
 /** 链式示意骨架的校验 schema，在空单元格计数 `count`、线性标签列表 `labels` 与含并行分支的递归结构 `items` 三种形态间互斥 */
-export const ChainSkeletonSchema = union([
+const ChainSkeletonSchema = union([
   strictObject({ count: NonNegativeIntegerSchema, labels: never().optional(), items: never().optional() }),
   strictObject({ labels: array(string()), count: never().optional(), items: never().optional() }),
   strictObject({

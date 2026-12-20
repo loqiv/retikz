@@ -1,33 +1,32 @@
 import type { IRChild, CompositeInputBinding } from '@retikz/core';
-import { trackLayoutProvider } from '@retikz/layout';
+import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard';
 import type { IRLegendItem, IRLegendTick, InputLegendConfig } from '@retikz/standard/presentation';
-import {
-  RetikzStandardError,
-  RetikzStandardErrorCode,
-  createLegend,
-  legendProvider,
-} from '@retikz/standard/presentation';
+import { createLegend, legendProviderContribution } from '@retikz/standard/presentation';
 import { embed } from '@retikz/vanilla';
 import type { InputChild, InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
 import { STANDARD_LEGEND_EMBED_KIND } from '../constants';
 
-type InputLegendChild = InputChild;
-
 type InputLegendItemsContent = Omit<Extract<InputLegendConfig['content'], { kind: 'items' }>, 'items'> & {
+  /** 按声明顺序排列的离散图例项列表，每项的样本与可选标签支持传入任意 Vanilla 子内容 */
   items: Array<
     Omit<IRLegendItem, 'sample' | 'label'> & {
-      sample: InputLegendChild;
-      label?: InputLegendChild;
+      /** 用于直观展示该条目样式的 Vanilla 子内容 */
+      sample: InputChild;
+      /** 紧随样本显示的可选 Vanilla 说明标签子内容 */
+      label?: InputChild;
     }
   >;
 };
 
 type InputLegendRampContent = Omit<Extract<InputLegendConfig['content'], { kind: 'ramp' }>, 'sample' | 'ticks'> & {
-  sample: InputLegendChild;
+  /** 呈现连续渐变或标尺样式的 Vanilla 视觉样本子内容 */
+  sample: InputChild;
+  /** 沿色带主轴排列的归一化刻度列表，各刻度可选标签支持传入任意 Vanilla 子内容 */
   ticks: Array<
     Omit<IRLegendTick, 'label'> & {
-      label?: InputLegendChild;
+      /** 标注该刻度含义的可选 Vanilla 说明标签子内容 */
+      label?: InputChild;
     }
   >;
 };
@@ -38,7 +37,7 @@ type InputLegendRampContent = Omit<Extract<InputLegendConfig['content'], { kind:
  */
 export type InputLegend = Omit<InputLegendConfig, 'title' | 'content'> & {
   /** 可选的图例标题，接受任意可归一化为单个子节点的文本或绘制内容 */
-  title?: InputLegendChild;
+  title?: InputChild;
   /** 图例主体内容，按 `kind` 互斥选择离散图例项列表（`'items'`）或连续色带（`'ramp'`） */
   content: InputLegendItemsContent | InputLegendRampContent;
 };
@@ -51,10 +50,7 @@ type PendingLegendSlot = Readonly<{
   createLabel: () => string;
 }>;
 
-const STATIC_LEGEND_PROVIDER_DEPENDENCIES = {
-  roots: [legendProvider.key],
-  providers: [legendProvider, trackLayoutProvider],
-};
+const STATIC_LEGEND_PROVIDER_DEPENDENCIES = legendProviderContribution;
 
 /**
  * 图例在 Vanilla 场景中的嵌入适配器
@@ -64,11 +60,11 @@ export const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend> = {
   kind: STANDARD_LEGEND_EMBED_KIND,
   lower: (props, context) => {
     const { title: sourceTitle, content: sourceContent, ...sourceProps } = props;
-    const slotInputs: Array<InputLegendChild> = [];
+    const slotInputs: Array<InputChild> = [];
     const slotMeta: Array<PendingLegendSlot> = [];
 
     const registerSlot = (
-      child: InputLegendChild,
+      child: InputChild,
       createLabel: () => string,
       createPath: () => ReadonlyArray<string | number>,
     ): number => {
@@ -225,8 +221,8 @@ export const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend> = {
         childRoots.length === 0 && childProviders.length === 0
           ? STATIC_LEGEND_PROVIDER_DEPENDENCIES
           : {
-              roots: [legendProvider.key, ...childRoots],
-              providers: [legendProvider, trackLayoutProvider, ...childProviders],
+              roots: [...legendProviderContribution.roots, ...childRoots],
+              providers: [...legendProviderContribution.providers, ...childProviders],
             },
       ...(runtimeInputs === undefined ? {} : { runtimeInputs }),
       ...(normalized.authoringSites.length === 0 ? {} : { authoringSites: normalized.authoringSites }),

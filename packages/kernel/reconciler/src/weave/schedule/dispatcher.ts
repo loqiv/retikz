@@ -73,7 +73,7 @@ export const createCompositeElementDispatcher = (
     block:
       placement === 'probe'
         ? undefined
-        : (runtime, output, frame, occurrence, input, layouts, compile, page) => {
+        : ({ runtime, output, frame, occurrence, input, layouts, compile, page }) => {
             const pageKey = page ? formatCompileOccurrence(occurrence) : undefined;
             const slot = pageKey === undefined ? getOrCreateSlot(occurrence) : undefined;
             const scopeBlock = slot?.current?.scopeBlock;
@@ -154,13 +154,8 @@ export const createCompositeElementDispatcher = (
                     });
                 }
                 const contribution = captureWeaveContribution(
-                  runtime,
-                  output,
-                  state,
-                  bindings,
-                  resources,
-                  occurrence,
-                  false,
+                  { runtime, output, state },
+                  { bindings, resources, occurrence, isLeaf: false },
                 );
                 store({ input, layouts, context, contribution });
                 reusable = true;
@@ -209,12 +204,22 @@ export const createCompositeElementDispatcher = (
       slot.next.path = result;
       return result.compile.value;
     },
-    resolveScope(local, occurrence, { children: _children, ...props }, irPath, frame, themePath) {
-      return resolveWeaveScope(local, props, irPath, frame, getOrCreateSlot(occurrence).current?.scope, themePath);
+    resolveScope(local, { occurrence, ir: { children: _children, ...props }, path: irPath }, frame, themePath) {
+      return resolveWeaveScope(
+        local,
+        { child: props, path: irPath, themePath },
+        frame,
+        getOrCreateSlot(occurrence).current?.scope,
+      );
     },
-    compileScope(local, occurrence, { children: _children, ...props }, frame, steps, diagnostics) {
+    compileScope(local, { occurrence, ir: { children: _children, ...props } }, frame, { steps, diagnostics }) {
       const slot = getOrCreateSlot(occurrence);
-      const result = executeWeaveScope(local, props, frame, steps, diagnostics, [], slot.current?.scope);
+      const result = executeWeaveScope(
+        local,
+        { child: props, context: frame, steps },
+        { preparedDiagnostics: diagnostics, preparedReads: [] },
+        slot.current?.scope,
+      );
       slot.next.scope = result;
       return result.compile.value;
     },

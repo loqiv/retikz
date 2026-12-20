@@ -21,8 +21,8 @@ export const layoutV01: Release = {
         },
         {
           label: {
-            zh: '待发布（BREAKING）：收窄轨道布局入口',
-            en: 'Unreleased (breaking): Simplified track layout API',
+            zh: 'BREAKING：收窄轨道布局入口',
+            en: 'BREAKING: simplified track layout API',
           },
           content: {
             zh: '移除独立的 `TrackFlow` 主轴查询、定位、平移与相关类型。使用 `TrackLayout` 排列子项并从其产物读取槽位。',
@@ -97,6 +97,36 @@ export const layoutV01: Release = {
       ],
       subVersions: [
         {
+          version: 'beta.1',
+          date: '2026-12-20',
+          summary: {
+            zh: '进入 Beta：新增 TrackLayout 与实例 guides、三阶段布局求解器与公开面收敛，适配 Kernel 0.5.0',
+            en: 'Enter Beta: add TrackLayout and guides, 3-stage solvers, export tightening, and Kernel 0.5.0 alignment',
+          },
+          items: [
+            {
+              label: {
+                zh: '新增 TrackLayout、实例 guides 与 Overlay self 支点',
+                en: 'Add TrackLayout, per-instance guides, and Overlay self point',
+              },
+              content: {
+                zh: '新增多槽轨道流容器 `TrackLayout`（提升共享 `LayoutTrack*` 契约并移除旧 `PairedFlow` / 独立 `TrackFlow`），新增按容器/子树开启的 `layoutGuides` / `createLayoutGuides`，并将 `OverlayLayout` 坐标定位支点由 `anchor` 升级为 `LayoutSelfPoint`（`self`）。',
+                en: 'Adds multi-slot `TrackLayout` (promoting shared `LayoutTrack*` contracts and removing `PairedFlow`/`TrackFlow`), adds opt-in `layoutGuides`/`createLayoutGuides`, and upgrades Overlay positioned pivots from `anchor` to `LayoutSelfPoint` (`self`).',
+              },
+            },
+            {
+              label: {
+                zh: 'BREAKING：三阶段布局求解、组合入口并根与公开类型收敛',
+                en: 'BREAKING: 3-stage layout solvers, root-merged composition, and API tightening',
+              },
+              content: {
+                zh: '适配 Kernel 三阶段 Composite 并开放 `calculateFlexLayout`、`calculateGridLayout` 与 `layoutItemPlacementsKey`；组合原语并入包根入口并移除 `/inspect`、`LayoutRect`/`LayoutInsets`（改用 Math `BoundsRect`/`BoundsInsets`）与旧 `compile*Layout`；拆分 `LayoutAlignment` 与 `LayoutAlignmentWithBaseline`；按依赖裁剪嵌套布局测量并收敛内部导出。',
+                en: 'Adopts Kernel 3-stage composites with `calculateFlexLayout`, `calculateGridLayout`, and `layoutItemPlacementsKey`; merges composition primitives into the root entry; removes `/inspect`, `LayoutRect`/`LayoutInsets` (use Math `BoundsRect`/`BoundsInsets`), and legacy `compile*Layout`; splits `LayoutAlignment` from `LayoutAlignmentWithBaseline`; prunes nested measurements and trims internal exports.',
+              },
+            },
+          ],
+        },
+        {
           version: 'alpha.3',
           date: '2026-10-08',
           summary: {
@@ -170,11 +200,31 @@ export const layoutV01: Release = {
       pkg: '@retikz/layout-vanilla',
       version: 'v0.1',
       description: {
-        zh: 'Layout 的无框架 authoring：提供三类 builder、显式 adapter、全量便利目录与可选检查驱动。',
-        en: 'Framework-free Layout authoring with three builders, explicit adapters, a convenience catalog, and optional inspection wiring.',
+        zh: 'Layout 的无框架 authoring：提供 Flex、Grid、Overlay、Track 四类 builder 与显式 adapter。',
+        en: 'Framework-free Layout authoring with Flex, Grid, Overlay, and Track builders and explicit adapters.',
       },
       highlights: [],
       subVersions: [
+        {
+          version: 'beta.1',
+          date: '2026-12-20',
+          summary: {
+            zh: '进入 Beta：新增 trackLayout、支持 guides 与 Overlay self 支点并移除 /inspect',
+            en: 'Enter Beta: add trackLayout, support guides and Overlay self point, and remove /inspect',
+          },
+          items: [
+            {
+              label: {
+                zh: '新增 trackLayout 与 guides / Overlay self 透传',
+                en: 'Add trackLayout and forward guides / Overlay self',
+              },
+              content: {
+                zh: '新增 `trackLayout` 与 `trackLayoutInputEmbedAdapter`；支持 `guides` 实例/子树配置、`OverlayLayout` `placement.self` 与 `paintOnly`/`pointerEvents`；移除 `/inspect` 子入口并修复 Track 显式 `item.key` 透传。',
+                en: 'Adds `trackLayout` and `trackLayoutInputEmbedAdapter`; supports `guides`, Overlay `placement.self`, and `paintOnly`/`pointerEvents`; removes `/inspect` subpath and preserves explicit Track `item.key`.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.3',
           date: '2026-10-08',
@@ -238,8 +288,8 @@ export const layoutV01: Release = {
       pkg: '@retikz/layout-react',
       version: 'v0.1',
       description: {
-        zh: 'Layout 的 React authoring：提供 FlexLayout、GridLayout、OverlayLayout、各自的专属子项。',
-        en: 'React authoring for Layout with FlexLayout, GridLayout, OverlayLayout, their dedicated item components.',
+        zh: 'Layout 的 React authoring：提供 FlexLayout、GridLayout、OverlayLayout、TrackLayout 及专属子项。',
+        en: 'React authoring for Layout with FlexLayout, GridLayout, OverlayLayout, TrackLayout, and dedicated item components.',
       },
       highlights: [
         {
@@ -251,6 +301,26 @@ export const layoutV01: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'beta.1',
+          date: '2026-12-20',
+          summary: {
+            zh: '进入 Beta：新增 TrackLayout 组件族、支持 guides 与 Overlay self 支点并移除 /inspect',
+            en: 'Enter Beta: add TrackLayout components, support guides and Overlay self, and remove /inspect',
+          },
+          items: [
+            {
+              label: {
+                zh: '新增 TrackLayout / TrackLayoutItem / TrackLayoutSlot 与 guides 透传',
+                en: 'Add TrackLayout / TrackLayoutItem / TrackLayoutSlot and guides forwarding',
+              },
+              content: {
+                zh: '新增 `TrackLayout`、`TrackLayoutItem`、`TrackLayoutSlot` 组件；容器统一支持 `guides` 与 `itemKey` 映射；同步 `OverlayLayoutItem` `placement.self` 并移除 `/inspect` 子入口。',
+                en: 'Adds `TrackLayout`, `TrackLayoutItem`, and `TrackLayoutSlot`; supports `guides` and `itemKey` mapping across containers; aligns `OverlayLayoutItem` `placement.self` and removes `/inspect`.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.3',
           date: '2026-10-08',

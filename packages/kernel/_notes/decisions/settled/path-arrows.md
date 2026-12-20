@@ -21,8 +21,13 @@ keywords: 'IRPathArrow、ArrowDefinition、路径端点与箭头几何、path、
 
 openStealth 是空心箭头，区别于用背景色填充的实心箭头。在不透明或透明背景上，线身与箭头的接触都应一致；SVG、Canvas 不应各猜一种遮盖方式。
 
+`ArrowDefinition` 约束 `backX <= lineContactX <= tipX` 几何不变量，并支持 `[0, 1]` 区间端点 `overlap` 在接触点与视觉后缘之间插值调整线身重叠量。
+
+端点箭头与沿线标记职责分离：`Path.arrow`（`{ start?, end? }`）专司首尾端点裁切与方向对齐，字符串箭头简写仅留在 Vanilla 层；沿线任意位置的标记由 `Path.marks` 承载，通过 `MarkDefinition`、`defineMark` 与含 `strokeWidth` 的 `MarkEmitContext` 统一扩展，内置 `times`、`plus`、`check`、`star`。
+
 ## 历史记录
 
 - Kernel v0.1：由路径方向和箭头接触位置决定端点几何（ADR-021、ADR-022）。
 - Kernel v0.2：统一内置与扩展箭头定义（ADR-023）。
 - Kernel v0.3：明确空心箭头和线身裁切（ADR-023）。
+- Kernel v0.5：建立箭头后缘/接触点几何不变量与 `overlap` 插值，拆分 `Path.arrow` 与可扩展 `Path.marks` / `MarkDefinition`（ADR-034、ADR-075）。

@@ -39,6 +39,65 @@ const draw = (props: CompositeCompileScopeProperties, children: Array<IRChild> =
 };
 
 describe('Composite 输出参与策略', () => {
+  it.each(['full', 'incremental'] as const)('放置回放按父级绘制策略授予产物权限，%s', mode => {
+    const seen: Array<boolean> = [];
+    const read = vi.fn(() => ({ role: 'drawing' as const }));
+    const child = defineComposite({
+      namespace: 'test',
+      type: 'capture',
+      schema: strictObject({ namespace: literal('test'), type: literal('capture') }),
+      artifactSchema: strictObject({ role: literal('drawing') }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (_, chosen, ctx) => {
+        seen.push(ctx.shouldCaptureArtifacts);
+        return {
+          children: [line],
+          get artifact() {
+            return read();
+          },
+        };
+      },
+    });
+    const parent = defineComposite({
+      namespace: 'test',
+      type: 'outer',
+      schema: strictObject({ namespace: literal('test'), type: literal('outer') }),
+      prepare: source => source,
+      layout: (_, request, ctx) => {
+        const probe = ctx.tryLayoutChild(
+          ctx.getOrCreateChild('child', () => ({ namespace: 'test', type: 'capture' })),
+          naturalLayoutProposal,
+        );
+        if (probe.kind === 'failed') return ctx.raise(probe.failure);
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: ctx.getAllocationBounds(probe.result),
+            placements: [{ layout: probe.result }],
+            outputInput: undefined,
+          },
+        };
+      },
+      compose: (_, chosen, ctx) => ({ children: [ctx.placeChild(chosen.placements![0].layout)] }),
+    });
+    for (const paintOnly of [true, false]) {
+      const session = new SceneReconciler({ composites: [child, parent] }, { mode, shouldCaptureArtifacts: true });
+      try {
+        const result = session.mount({
+          type: 'scene',
+          version: 1,
+          children: [{ namespace: 'test', type: 'outer', paintOnly: paintOnly || undefined }],
+        }).compilation.result;
+        expect(seen.splice(0)).toEqual([!paintOnly]);
+        expect(read).toHaveBeenCalledTimes(paintOnly ? 0 : 1);
+        expect(result.artifacts).toHaveLength(paintOnly ? 0 : 1);
+      } finally {
+        session.dispose();
+      }
+    }
+  });
+
   it('纯绘制的相对游标和局部插值与普通路径相同', () => {
     const path: IRPathBase = {
       type: 'path',

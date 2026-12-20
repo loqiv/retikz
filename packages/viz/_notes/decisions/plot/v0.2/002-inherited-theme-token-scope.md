@@ -7,16 +7,16 @@ keywords: 'Plot、Theme、owner、shared、categorical、projection、plotTheme�
 
 - 状态：Accepted
 - 决策日期：2026-08-07
-- 关联：[alpha.1 roadmap](../../../roadmaps/plot/v0.2.md) · [plot v0.2 roadmap](../../../roadmaps/plot/v0.2.md) · [ADR-001：Plot 主题 token 所有权与 Chart 消费边界](./001-chart-layering.md) · [Core ADR-022：Theme Token Namespace Context 与共享颜色](../../../../../kernel/_notes/decisions/v0.5/022-theme-token-namespace-context.md) · [Plot 可视化完备设计](../../../architecture/plot-visualization-complete.md)
+- 关联：[alpha.1 roadmap](../../../roadmaps/plot/v0.2.md) · [plot v0.2 roadmap](../../../roadmaps/plot/v0.2.md) · [ADR-001：Plot 主题 token 所有权与 Chart 消费边界](./001-chart-layering.md) · [Core ADR-022：Theme Token Namespace Context 与共享颜色](../../../../../kernel/_notes/decisions/settled/theme-colors.md) · [Plot 可视化完备设计](../../../architecture/plot-visualization-complete.md)
 - Supersedes：本 ADR 取代 ADR-001 中关于 inherited token scope、局部 token 输入名称与 Core namespace context 的冲突边界；ADR-001 其余 Plot / Chart 主题所有权与消费边界继续有效
-- Superseded in part by：[Core ADR-024：轻量 Theme IR 与可扩展 Style 解析](../../../../../kernel/_notes/decisions/v0.5/024-lightweight-theme-resolution.md) 已移除持久化 namespace bag、Theme token Definition / Contribution 与 Core token registry。本文保留 Plot token owner、shared categorical projection、本地覆盖、级联和最终消费决策
+- Superseded in part by：[Core ADR-024：轻量 Theme IR 与可扩展 Style 解析](../../../../../kernel/_notes/decisions/settled/theme-colors.md) 已移除持久化 namespace bag、Theme token Definition / Contribution 与 Core token registry。本文保留 Plot token owner、shared categorical projection、本地覆盖、级联和最终消费决策
 - Superseded in part by：[ADR-011：Plot Source 默认片段与 Axis 规则](./011-theme-source-fragments.md) 以 `plotDefaults` / `plotRules` 取代 `plotThemeTokens`、`plotThemeTokenRules`、`plotTheme` 与无消费者 sector palette；Core 环境、shared categorical baseline、Plot owner 和实际消费边界继续有效
 
 ## 背景与目标
 
 Plot ADR-001 已把 Plot surface、guide、label 与 palette 的语义 owner 收回 Plot，但早期输入名称仍把局部 token、native theme 与 Core effective Theme 分散在 IRPlot 和 Chart forwarding 字段中。直接 Plot、Chart 内部 Plot 与嵌套 Scope 因此缺少同一条 inherited token context；颜色默认也可能在 Plot 与 Core shared colors 之间形成两套 active categorical array。
 
-本 ADR 冻结 Plot 如何把 Core shared categorical 投影到 Plot 领域、如何应用 owner-local style definition 与本地输入，以及哪些颜色能力继续留在 Plot。它不改变 ADR-001 已接受的 Plot / Chart owner 分界。早期 namespace bag 与 token contribution 入口由 [Core v0.5 ADR-024](../../../../../kernel/_notes/decisions/v0.5/024-lightweight-theme-resolution.md) 取代。
+本 ADR 冻结 Plot 如何把 Core shared categorical 投影到 Plot 领域、如何应用 owner-local style definition 与本地输入，以及哪些颜色能力继续留在 Plot。它不改变 ADR-001 已接受的 Plot / Chart owner 分界。早期 namespace bag 与 token contribution 入口由 [Core v0.5 ADR-024](../../../../../kernel/_notes/decisions/settled/theme-colors.md) 取代。
 
 ## 决策：Plot 在 Core effective Theme 上解析自己的 token 与颜色主链
 
@@ -43,7 +43,7 @@ type IRPlot = Readonly<{
 
 `plotThemeTokens` 是 Plot strict、flat、dot-namespaced 的 sparse vocabulary；`plotTheme` 是 Plot native structured theme。二者都属于 Plot owner，不进入 Core Theme IR，也不能写入 Chart、Table 或其它 owner 的输入。Layout / Scope 只继承 `style` 与 `mode` selector；Plot 在消费位置通过同名 runtime style definition 构建 baseline，再应用局部 Plot 输入。
 
-以下早期 Theme token Definition / Contribution 形态已由 [Core v0.5 ADR-024](../../../../../kernel/_notes/decisions/v0.5/024-lightweight-theme-resolution.md) supersede：
+以下早期 Theme token Definition / Contribution 形态已由 [Core v0.5 ADR-024](../../../../../kernel/_notes/decisions/settled/theme-colors.md) supersede：
 
 ```ts
 type PlotThemeTokenDefinition = ThemeTokenDefinition<'plot', IRPlotThemeTokenOverrides>;

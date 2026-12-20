@@ -136,7 +136,7 @@ const legendRampTickScale = (
   domain: readonly [number, number],
   fieldType: FieldMeasurementType | undefined,
 ): PositionScale => {
-  const mapping = resolveScale({ type: 'linear', domain: [...domain], range: [0, 1] }, { values: [] });
+  const mapping = resolveScale({ kind: 'linear', domain: [...domain], range: [0, 1] }, { values: [] });
   const scale = createPositionScale(mapping, 'linear', { continuity: 'continuous', allowsBaseline: true });
   return { ...scale, tickKind: fieldType === FieldMeasurementType.Temporal ? 'time' : 'number' };
 };
@@ -429,7 +429,7 @@ export const buildLegendLayers = (
       );
     }
 
-    const channelDefinition = findChannelDefinition(guide.channel, { channelRegistry });
+    const channelDefinition = findChannelDefinition(guide.channel, { registry: channelRegistry });
     const legendForm =
       channelDefinition !== undefined && 'legend' in channelDefinition ? channelDefinition.legend : undefined;
     const channelOutput =

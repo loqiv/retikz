@@ -30,16 +30,10 @@ description: 定义并注册自定义数据变换、选择器、归约器与拟�
 <DocSteps>
 <DocStep title="定义参数与字段变化">
 
-`defineDataTransform` 自动把 `kind` 与 `paramsSchema` 组装成完整操作 schema，同时声明输入字段、`outputModel`（`preserve` 保留并扩展，或 `replace` 重建）以及可选的 `schedule`、`assert` 与 `operators`：
+`defineDataTransform` 自动把 `kind` 与 `paramsSchema` 组装成完整操作 schema，同时声明输入字段、`outputModel`（`preserve` 保留并扩展，或 `replace` 重建）以及可选的 `assert` 与 `operators`：
 
 ```ts
-import {
-  DataTransformBindingClass,
-  DataTransformFieldEffect,
-  DataTransformPhase,
-  defineDataTransform,
-  FieldMeasurementType,
-} from '@retikz/data';
+import { defineDataTransform, FieldMeasurementType } from '@retikz/data';
 import { z } from 'zod';
 
 const scaleField = defineDataTransform({
@@ -54,11 +48,6 @@ const scaleField = defineDataTransform({
     kind: 'preserve',
     outputs: [{ field: operation.params.as, type: FieldMeasurementType.Continuous }],
   }),
-  schedule: {
-    phase: DataTransformPhase.FieldDerive,
-    bindingClass: DataTransformBindingClass.Field,
-    fieldEffect: DataTransformFieldEffect.Preserve,
-  },
 });
 ```
 
@@ -387,13 +376,13 @@ const trend = applyDataTransforms(
     },
   ],
   {
-    context: { dataRegressionRegistry: resolveDataRegressionRegistry([throughOrigin]) },
+    registries: { regressions: resolveDataRegressionRegistry([throughOrigin]) },
     dataRegressionImplementations: [throughOriginImplementation],
   },
 ).rows;
 ```
 
-回归实现提供单个 `fit` 回调（可同步返回 `DataRegressionModel`，或在异步执行器中返回 `Promise<DataRegressionModel>`）；注册后的自定义原子方法可直接列入 `smooth` 变换 `{ kind: 'auto', candidates }` 参与自动择优。
+回归实现提供单个同步 `fit` 回调（返回 `DataRegressionModel`）；注册后的自定义原子方法可直接列入 `smooth` 变换 `{ kind: 'auto', candidates }` 参与自动择优。
 
 </DocStep>
 </DocSteps>

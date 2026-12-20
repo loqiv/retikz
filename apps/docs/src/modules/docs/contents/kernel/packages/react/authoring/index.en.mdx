@@ -7,7 +7,7 @@ Authoring diagrams in `@retikz/react` describes a `@retikz/vanilla` `InputScene`
 
 ## Kernel marker components and derived props
 
-Every Kernel primitive component is a side-effect-free function component that returns `null` and carries a static `displayName` from the public `KernelDisplayName` constant so the collector can recognize it synchronously. Component props are derived from the matching `@retikz/vanilla` option types rather than defining a parallel contract:
+Every Kernel primitive component is a side-effect-free function component that returns `null` and carries an internal static `displayName` marker so the collector can recognize it synchronously. Component props are derived from the matching `@retikz/vanilla` option types rather than defining a parallel contract:
 
 | Group      | Component      | Props type                      | Purpose                                                                                                                               |
 | ---------- | -------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -51,11 +51,11 @@ export const RichNode = () => (
 
 - **Default `<Step>` `kind`**: Inside `<Path>`, omitting `kind` on the first `<Step>` collects as `move` (which only moves the cursor and ignores segment labels); omitting `kind` on subsequent steps collects as `line`.
 - **`<StepLabel>` precedence**: If a `<Step>` specifies both `label` and `<StepLabel>`, the **explicit `label` prop wins**. Multiple `<StepLabel>` children inside one `<Step>` keep only the first and emit a development warning.
-- **Custom path `kind`**: Standard `<Path>` declarations (omitted `kind` or `kind="stroke"`) require at least one `<Step>`. Registered custom path definitions (`kind !== 'stroke'`) may supply geometry without steps (allowing only `<PathLabel>` or empty `children`), but cannot combine with string `arrow` shorthands or the `authoring` prop (`authoring` carries optional source-provenance metadata that normalization strips before Core IR).
+- **Custom path `kind`**: Standard `<Path>` declarations (omitted `kind` or `kind="stroke"`) require at least one `<Step>` (empty `children`, `null`, `false`, or empty fragments are rejected consistently). Registered custom path definitions (`kind !== 'stroke'`) may supply geometry without steps (allowing only `<PathLabel>` or empty `children`) and support string `arrow` shorthands and `authoring` metadata on par with Vanilla (`authoring` is recorded and stripped before Core IR).
 
 ## Sugar components and custom function wrappers
 
-`<Draw>` is the built-in Sugar component (`KernelDisplayName.Draw`). Its `way` prop is required: during collection it calls `@retikz/vanilla`'s `parseWay(way)` and expands synchronously into `<Path><Step .../></Path>`, producing the exact same Core IR as hand-written `<Path>` steps. `<Draw>` accepts only `<PathLabel>` in `children`, not `<Step>`:
+`<Draw>` is the built-in Sugar component. Its `way` prop is required: during collection it calls `@retikz/vanilla`'s `parseWay(way)` and expands synchronously into `<Path><Step .../></Path>`, producing the exact same Core IR as hand-written `<Path>` steps. `<Draw>` accepts only `<PathLabel>` in `children`, not `<Step>`:
 
 ```tsx
 import { Draw, Layout, Node, PathLabel } from '@retikz/react';
@@ -70,7 +70,7 @@ const ServicePair = ({ x }: { x: number }) => (
       DB
     </Node>
     <Draw way={['api', 'db']} arrow="->">
-      <PathLabel position={0.5} side="above">
+      <PathLabel position={0.5} side="top">
         SQL
       </PathLabel>
     </Draw>

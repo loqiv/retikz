@@ -70,9 +70,23 @@ export const resolveNodeBoundary = (
   );
 };
 
-/** 将连接面声明序列化为锚点缓存键，省略值与 shape 使用相同键 */
+/** 按键名排序序列化 JSON 值，并保留 `-0` 与 `+0` 区分 */
+const serializeBoundaryValue = (value: unknown): string => {
+  if (typeof value === 'number') return Object.is(value, -0) ? '-0' : String(value);
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(serializeBoundaryValue).join(',')}]`;
+  const entries: Array<string> = [];
+  for (const key of Object.keys(value).sort()) {
+    const entry = (value as Record<string, unknown>)[key];
+    if (entry !== undefined) entries.push(`${JSON.stringify(key)}:${serializeBoundaryValue(entry)}`);
+  }
+  return `{${entries.join(',')}}`;
+};
+
+/** 将连接面声明序列化为带类型标识的锚点缓存键，区分省略值、视觉形状、字符串名与对象参数（保留 `-0` 语义） */
 export const boundaryKey = (boundary: IRBoundary | undefined): string => {
-  if (boundary === undefined) return 'shape';
-  if (typeof boundary === 'string') return boundary;
-  return `${boundary.type}:${JSON.stringify(boundary.params ?? {})}`;
+  if (boundary === undefined) return 'd';
+  if (boundary === 'shape') return 's';
+  if (typeof boundary === 'string') return `n:${boundary.length}:${boundary}`;
+  return `o:${boundary.type.length}:${boundary.type}:${serializeBoundaryValue(boundary.params ?? {})}`;
 };

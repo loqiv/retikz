@@ -41,12 +41,12 @@ describe('Node API 公开范围', () => {
 
     expect(inputNode).toContain("`IRNode['position']`");
     expect(inputNode).toContain('`position?`');
-    expect(inputNode).toContain('`[0, 0]`');
+    expect(inputNode).toContain('`[0,0]`');
 
     const irNode = source.split('### IRNode\n')[1]?.split('\n### ')[0] ?? '';
 
     expect(irNode).toContain('`position?`');
-    expect(irNode).toContain('`[0, 0]`');
+    expect(irNode).toContain('`[0,0]`');
     expect(irNode).toContain('`text?`');
     expect(inputNode).toContain('`Array<IRAnimationTrack>`');
     expect(inputNode).toContain('| Returns |');
@@ -68,7 +68,7 @@ describe('Node API 公开范围', () => {
 
       expect(members).toContain('| Category | Name | Type / signature | Description |');
       expect(members).toContain('| Type parameters | `TParams` | `extends JsonObject` |');
-      expect(members).toContain('| Parameters | `def` | `Input' + definitionName + '<TParams>` |');
+      expect(members).toContain('| Parameters | `definition` | `Input' + definitionName + '<TParams>` |');
       expect(members).toContain('| Returns | — | `' + definitionName + '` |');
       expect(members).not.toContain('| Throws |');
       expect(members).not.toMatch(/#### (Parameters|Returns|Type parameters)/);

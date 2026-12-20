@@ -91,7 +91,7 @@ export declare const resolveUniqueId: (baseId: string, occupied: ReadonlySet<str
 
 ## Error contracts
 
-#### <ApiSourceLink label={"RetikzError"} path={"packages/kernel/foundation/src/error.ts"} startLine={29}>RetikzError</ApiSourceLink>
+#### <ApiSourceLink label={"RetikzError"} path={"packages/kernel/foundation/src/error.ts"} startLine={27}>RetikzError</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -99,14 +99,14 @@ export declare const resolveUniqueId: (baseId: string, occupied: ReadonlySet<str
 
 <ApiTable>
 
-| Member                      | Type                                                                            | Default     | Description                                                                                                                                             |
-| --------------------------- | ------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TCode` (Type parameter)    | `extends string = string`                                                       | —           | String type of the error classification code                                                                                                            |
-| `TDetails` (Type parameter) | `extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>` | —           | Structured detail type associated with the error code                                                                                                   |
-| `constructor`               | `(options: RetikzErrorOptions<TCode, TDetails>)`                                | —           | Creates a domain error from structured options, preserving the original cause<br />`options`: Error code, message, details, and optional original cause |
-| `readonly cause?`           | `unknown`                                                                       | `undefined` | Original exception or value that caused this error                                                                                                      |
-| `readonly code`             | `TCode`                                                                         | —           | Classification code of the structured error                                                                                                             |
-| `readonly details`          | `TDetails`                                                                      | —           | Structured error details associated with the error code                                                                                                 |
+| Member                      | Type                                                                            | Default | Description                                                                                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TCode` (Type parameter)    | `extends string = string`                                                       | —       | String type for the error category code, defaulting to `string`                                                                                                   |
+| `TDetails` (Type parameter) | `extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>` | —       | Structured details type associated with the error code, defaulting to a readonly string-keyed record                                                              |
+| `constructor`               | `(options: RetikzErrorOptions<TCode, TDetails>)`                                | —       | Creates an error instance from structured options while preserving the original `cause`<br />`options`: Error code, message, details, and optional original cause |
+| `readonly cause?`           | `unknown`                                                                       | —       | Original exception or value that caused this error                                                                                                                |
+| `readonly code`             | `TCode`                                                                         | —       | Error category code                                                                                                                                               |
+| `readonly details`          | `TDetails`                                                                      | —       | Structured details associated with the error code                                                                                                                 |
 
 </ApiTable>
 
@@ -130,7 +130,7 @@ export class RetikzError<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RetikzFoundationError"} path={"packages/kernel/foundation/src/error.ts"} startLine={81}>RetikzFoundationError</ApiSourceLink>
+#### <ApiSourceLink label={"RetikzFoundationError"} path={"packages/kernel/foundation/src/error.ts"} startLine={77}>RetikzFoundationError</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -138,12 +138,12 @@ export class RetikzError<
 
 <ApiTable variant="methods">
 
-| Member                      | Signature                                                                       | Description                                                    |
-| --------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `TCode` (Type parameter)    | `extends RetikzFoundationErrorCode = RetikzFoundationErrorCode`                 | Concrete literal type of a Foundation error code               |
-| `TDetails` (Type parameter) | `extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>` | Structured detail type associated with a Foundation error code |
-| `constructor`               | `(message: string)`                                                             | Creates a Foundation error with the default error code         |
-|                             | `(options: RetikzErrorOptions<TCode, TDetails>)`                                | Creates a Foundation error from structured options             |
+| Member                      | Signature                                                                       | Description                                                                                                                                                                                                                                                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `TCode` (Type parameter)    | `extends RetikzFoundationErrorCode = RetikzFoundationErrorCode`                 | Literal type for the Foundation error code, defaulting to `RetikzFoundationErrorCode`                                                                                                                                                                                                                              |
+| `TDetails` (Type parameter) | `extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>` | Structured details type associated with the error code, defaulting to a readonly string-keyed record                                                                                                                                                                                                               |
+| `constructor`               | `(...args: conditional)`                                                        | Creates a Foundation error with the default error code and empty details<br />Available only when `TCode` accepts the default error code and `TDetails` permits an empty object; otherwise full structured options are required<br />`...args`: Caller-facing error message or full structured constructor options |
+|                             | `(options: RetikzErrorOptions<TCode, TDetails>)`                                | Creates a Foundation error from structured options<br />`options`: Error code, message, details, and optional original cause                                                                                                                                                                                       |
 
 </ApiTable>
 
@@ -156,7 +156,13 @@ export class RetikzFoundationError<
   TCode extends RetikzFoundationErrorCode = RetikzFoundationErrorCode,
   TDetails extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>,
 > extends RetikzError<TCode, TDetails> {
-  constructor(message: string);
+  constructor(
+    ...args: typeof RetikzFoundationErrorCode.Default extends TCode
+      ? Record<never, never> extends TDetails
+        ? [message: string]
+        : [options: RetikzErrorOptions<TCode, TDetails>]
+      : [options: RetikzErrorOptions<TCode, TDetails>]
+  );
   constructor(options: RetikzErrorOptions<TCode, TDetails>);
 }
 ```
@@ -173,14 +179,14 @@ export class RetikzFoundationError<
 
 <ApiTable>
 
-| Member                      | Type                                                                            | Default     | Description                                                                                    |
-| --------------------------- | ------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
-| `TCode` (Type parameter)    | `extends string = string`                                                       | —           | String type of the error classification code, defaults to `string`                             |
-| `TDetails` (Type parameter) | `extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>` | —           | Structured detail type associated with the error code, defaults to a readonly string-keyed map |
-| `readonly cause?`           | `unknown`                                                                       | `undefined` | Original exception or value that caused this error                                             |
-| `readonly code`             | `TCode`                                                                         | —           | Classification code of the structured error                                                    |
-| `readonly details`          | `TDetails`                                                                      | —           | Structured error details associated with the error code                                        |
-| `readonly message`          | `string`                                                                        | —           | Error message for the caller                                                                   |
+| Member                      | Type                                                                            | Default | Description                                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
+| `TCode` (Type parameter)    | `extends string = string`                                                       | —       | String type for the error category code, defaulting to `string`                                      |
+| `TDetails` (Type parameter) | `extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>` | —       | Structured details type associated with the error code, defaulting to a readonly string-keyed record |
+| `readonly cause?`           | `unknown`                                                                       | —       | Original exception or value that caused this error                                                   |
+| `readonly code`             | `TCode`                                                                         | —       | Error category code                                                                                  |
+| `readonly details`          | `TDetails`                                                                      | —       | Structured details associated with the error code                                                    |
+| `readonly message`          | `string`                                                                        | —       | Error message for the caller                                                                         |
 
 </ApiTable>
 
@@ -218,7 +224,7 @@ export const RetikzFoundationErrorCode = {
 export type RetikzFoundationErrorCode = ValueOf<typeof RetikzFoundationErrorCode>;
 ```
 
-#### <ApiSourceLink label={"isRetikzError"} path={"packages/kernel/foundation/src/error.ts"} startLine={109}>isRetikzError</ApiSourceLink>
+#### <ApiSourceLink label={"isRetikzError"} path={"packages/kernel/foundation/src/error.ts"} startLine={116}>isRetikzError</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -226,10 +232,10 @@ export type RetikzFoundationErrorCode = ValueOf<typeof RetikzFoundationErrorCode
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature       | Description                                                             |
-| ---------- | ------- | ---------------------- | ----------------------------------------------------------------------- |
-| Parameters | `value` | `unknown`              | Dynamic value to inspect                                                |
-| Returns    | —       | `value is RetikzError` | Whether the value is a RetikzError instance; narrows the type when true |
+| Category   | Name    | Type / signature       | Description                                                                    |
+| ---------- | ------- | ---------------------- | ------------------------------------------------------------------------------ |
+| Parameters | `value` | `unknown`              | Value to check                                                                 |
+| Returns    | —       | `value is RetikzError` | Returns `true` and narrows the type when the value is a `RetikzError` instance |
 
 </ApiTable>
 
@@ -247,7 +253,7 @@ export declare const isRetikzError: (value: unknown) => value is RetikzError;
 
 ## Type utilities
 
-#### <ApiSourceLink label={"AssertEqual"} path={"packages/kernel/foundation/src/types.ts"} startLine={24}>AssertEqual</ApiSourceLink>
+#### <ApiSourceLink label={"AssertEqual"} path={"packages/kernel/foundation/src/types.ts"} startLine={22}>AssertEqual</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -330,7 +336,7 @@ export type NonEmptyReadonlyArray<T> = readonly [T, ...Array<T>];
 
 </DocTabs>
 
-#### <ApiSourceLink label={"OpenString"} path={"packages/kernel/foundation/src/types.ts"} startLine={35}>OpenString</ApiSourceLink>
+#### <ApiSourceLink label={"OpenString"} path={"packages/kernel/foundation/src/types.ts"} startLine={32}>OpenString</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -356,7 +362,7 @@ export type OpenString<T extends string> = T | (string & {});
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ValueOf"} path={"packages/kernel/foundation/src/types.ts"} startLine={10}>ValueOf</ApiSourceLink>
+#### <ApiSourceLink label={"ValueOf"} path={"packages/kernel/foundation/src/types.ts"} startLine={9}>ValueOf</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -382,7 +388,7 @@ export type ValueOf<T extends object> = T[keyof T];
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RequireExactlyOne"} path={"packages/kernel/foundation/src/types.ts"} startLine={57}>RequireExactlyOne</ApiSourceLink>
+#### <ApiSourceLink label={"RequireExactlyOne"} path={"packages/kernel/foundation/src/types.ts"} startLine={52}>RequireExactlyOne</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -416,7 +422,7 @@ export type RequireExactlyOne<T extends object> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"WithOptionalProperties"} path={"packages/kernel/foundation/src/types.ts"} startLine={51}>WithOptionalProperties</ApiSourceLink>
+#### <ApiSourceLink label={"WithOptionalProperties"} path={"packages/kernel/foundation/src/types.ts"} startLine={46}>WithOptionalProperties</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -443,7 +449,7 @@ export type WithOptionalProperties<T, TKey extends keyof T> = Omit<T, TKey> & Pa
 
 </DocTabs>
 
-#### <ApiSourceLink label={"WithRequiredProperties"} path={"packages/kernel/foundation/src/types.ts"} startLine={43}>WithRequiredProperties</ApiSourceLink>
+#### <ApiSourceLink label={"WithRequiredProperties"} path={"packages/kernel/foundation/src/types.ts"} startLine={39}>WithRequiredProperties</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -470,7 +476,7 @@ export type WithRequiredProperties<T, TKey extends keyof T> = T & Required<Pick<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createOpenStringSchema"} path={"packages/kernel/foundation/src/schema.ts"} startLine={26}>createOpenStringSchema</ApiSourceLink>
+#### <ApiSourceLink label={"createOpenStringSchema"} path={"packages/kernel/foundation/src/schema.ts"} startLine={40}>createOpenStringSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -478,11 +484,11 @@ export type WithRequiredProperties<T, TKey extends keyof T> = T & Required<Pick<
 
 <ApiTable variant="parameters">
 
-| Category        | Name      | Type / signature                                                      | Description                                                    |
-| --------------- | --------- | --------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Type parameters | `TValues` | `extends Readonly<Record<string, string>>`                            | Const-object enum type of known string values                  |
-| Parameters      | `values`  | `TValues`                                                             | Enum object providing known string values                      |
-| Returns         | —         | `ZodType<OpenString<ValueOf<TValues>>, OpenString<ValueOf<TValues>>>` | Schema accepting known enum values or custom non-blank strings |
+| Category        | Name      | Type / signature                                                      | Description                                                |
+| --------------- | --------- | --------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Type parameters | `TValues` | `extends Readonly<Record<string, string>>`                            | Const-object enum type of known string values              |
+| Parameters      | `values`  | `TValues`                                                             | Enum object providing known string values                  |
+| Returns         | —         | `ZodType<OpenString<ValueOf<TValues>>, OpenString<ValueOf<TValues>>>` | Schema accepting known enum values or any non-blank string |
 
 </ApiTable>
 
@@ -502,7 +508,7 @@ export declare const createOpenStringSchema: <const TValues extends Readonly<Rec
 
 ## Data containers
 
-#### <ApiSourceLink label={"JsonObject"} path={"packages/kernel/foundation/src/types.ts"} startLine={16}>JsonObject</ApiSourceLink> / <ApiSourceLink label={"JsonObjectSchema"} path={"packages/kernel/foundation/src/schema.ts"} startLine={12}>JsonObjectSchema</ApiSourceLink>
+#### <ApiSourceLink label={"JsonObject"} path={"packages/kernel/foundation/src/types.ts"} startLine={15}>JsonObject</ApiSourceLink> / <ApiSourceLink label={"JsonObjectSchema"} path={"packages/kernel/foundation/src/schema.ts"} startLine={12}>JsonObjectSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -534,7 +540,7 @@ export type JsonObject = ZodInfer<typeof JsonObjectSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"JsonValue"} path={"packages/kernel/foundation/src/types.ts"} startLine={13}>JsonValue</ApiSourceLink>
+#### <ApiSourceLink label={"JsonValue"} path={"packages/kernel/foundation/src/types.ts"} startLine={12}>JsonValue</ApiSourceLink>
 
 ```ts
 export type JsonValue =
@@ -548,7 +554,9 @@ export type JsonValue =
     };
 ```
 
-#### <ApiSourceLink label={"assertPlainDataContainers"} path={"packages/kernel/foundation/src/json.ts"} startLine={215}>assertPlainDataContainers</ApiSourceLink>
+#### <ApiSourceLink label={"assertPlainDataContainers"} path={"packages/kernel/foundation/src/json.ts"} startLine={238}>assertPlainDataContainers</ApiSourceLink>
+
+Rejects custom prototypes, accessors, symbol keys, sparse or extra-property arrays, and cycles before reading values; leaf scalar domains remain validated by the caller schema
 
 <DocTabs defaultValue="members">
 
@@ -556,15 +564,14 @@ export type JsonValue =
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature | Description                                                               |
-| ---------- | ------- | ---------------- | ------------------------------------------------------------------------- |
-| Parameters | `value` | `unknown`        | External data tree to inspect                                             |
-|            | `path?` | `string`         | Path used to locate the root value in error messages; defaults to 'value' |
-| Returns    | —       | `void`           | —                                                                         |
+| Category   | Name    | Type / signature | Description                                                                                         |
+| ---------- | ------- | ---------------- | --------------------------------------------------------------------------------------------------- |
+| Parameters | `value` | `unknown`        | External data tree to inspect                                                                       |
+|            | `path?` | `string`         | Root path label used in error messages, defaulting to `'value'`                                     |
+| Returns    | —       | `void`           | —                                                                                                   |
+| Throws     | —       | —                | Throws `RetikzFoundationError` when an invalid container, property descriptor, or cycle is detected |
 
 </ApiTable>
-
-> **Notes:** The caller schema validates leaf values. This function only excludes prototype objects, accessors, symbols, exotic arrays, and cycles before reading properties.
 
 </DocTab>
 
@@ -578,7 +585,7 @@ export declare const assertPlainDataContainers: (value: unknown, path?: string) 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"cloneAndFreezeJson"} path={"packages/kernel/foundation/src/json.ts"} startLine={227}>cloneAndFreezeJson</ApiSourceLink>
+#### <ApiSourceLink label={"cloneAndFreezeJson"} path={"packages/kernel/foundation/src/json.ts"} startLine={250}>cloneAndFreezeJson</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -586,12 +593,13 @@ export declare const assertPlainDataContainers: (value: unknown, path?: string) 
 
 <ApiTable variant="parameters">
 
-| Category        | Name    | Type / signature | Description                                                                           |
-| --------------- | ------- | ---------------- | ------------------------------------------------------------------------------------- |
-| Type parameters | `T`     | —                | Static type of the input value                                                        |
-| Parameters      | `value` | `T`              | JSON-safe data to copy                                                                |
-|                 | `path?` | `string`         | Path used to locate the current value in error messages; defaults to 'value'          |
-| Returns         | —       | `T`              | Deeply frozen copy with the same structure as the input but no shared mutable objects |
+| Category        | Name    | Type / signature | Description                                                                                                                         |
+| --------------- | ------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Type parameters | `T`     | —                | Static type of the input value                                                                                                      |
+| Parameters      | `value` | `T`              | JSON data to validate and clone                                                                                                     |
+|                 | `path?` | `string`         | Root path label used in error messages, defaulting to `'value'`                                                                     |
+| Returns         | —       | `T`              | Deeply frozen copy with the same structure and no shared mutable containers                                                         |
+| Throws          | —       | —                | Throws `RetikzFoundationError` on non-finite numbers, non-JSON scalars, non-plain objects/arrays, accessors, symbol keys, or cycles |
 
 </ApiTable>
 
@@ -607,9 +615,9 @@ export declare const cloneAndFreezeJson: <T>(value: T, path?: string) => T;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"isJsonStructurallyEqual"} path={"packages/kernel/foundation/src/json.ts"} startLine={239}>isJsonStructurallyEqual</ApiSourceLink>
+#### <ApiSourceLink label={"isJsonStructurallyEqual"} path={"packages/kernel/foundation/src/json.ts"} startLine={259}>isJsonStructurallyEqual</ApiSourceLink>
 
-Ignores object property order, compares arrays in order, and uses Object.is for scalars, so 0 and -0 differ; does not mutate inputs
+Ignores object key order, compares arrays by index, and uses `Object.is` for scalars (so `0` and `-0` differ) without mutating inputs. Callers must pass valid JSON trees; performs no validation and does not support cycles, `Date`, `Map`, or class instances
 
 <DocTabs defaultValue="members">
 
@@ -617,15 +625,13 @@ Ignores object property order, compares arrays in order, and uses Object.is for 
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature | Description                                           |
-| ---------- | ------- | ---------------- | ----------------------------------------------------- |
-| Parameters | `left`  | `unknown`        | Left JSON data tree                                   |
-|            | `right` | `unknown`        | Right JSON data tree                                  |
-| Returns    | —       | `boolean`        | Whether both trees have the same structure and values |
+| Category   | Name    | Type / signature | Description                                                        |
+| ---------- | ------- | ---------------- | ------------------------------------------------------------------ |
+| Parameters | `left`  | `unknown`        | Left JSON data tree                                                |
+|            | `right` | `unknown`        | Right JSON data tree                                               |
+| Returns    | —       | `boolean`        | Returns `true` when both sides have identical structure and values |
 
 </ApiTable>
-
-> **Notes:** Callers must provide valid JSON data trees; does not validate inputs or support cycles, Date, Map, or class instances
 
 </DocTab>
 
@@ -705,7 +711,7 @@ export declare const hasPropertyPathPrefix: (path: PropertyPath, prefix: Propert
 
 #### <ApiSourceLink label={"comparePropertyPaths"} path={"packages/kernel/foundation/src/json.ts"} startLine={29}>comparePropertyPaths</ApiSourceLink>
 
-Numeric segments compare numerically and sort before string segments; string segments compare by code point, and ancestors sort before descendants when sharing a prefix.
+Numeric segments compare numerically and sort before string segments; string segments compare by UTF-16 code unit order, and ancestors sort before descendants when sharing a prefix.
 
 <DocTabs defaultValue="members">
 
@@ -760,7 +766,7 @@ export declare const encodePropertyPath: (path: PropertyPath) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"formatPropertyPath"} path={"packages/kernel/foundation/src/json.ts"} startLine={53}>formatPropertyPath</ApiSourceLink>
+#### <ApiSourceLink label={"formatPropertyPath"} path={"packages/kernel/foundation/src/json.ts"} startLine={63}>formatPropertyPath</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -787,7 +793,9 @@ export declare const formatPropertyPath: (path: PropertyPath) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"readPropertyPath"} path={"packages/kernel/foundation/src/json.ts"} startLine={69}>readPropertyPath</ApiSourceLink>
+#### <ApiSourceLink label={"readPropertyPath"} path={"packages/kernel/foundation/src/json.ts"} startLine={72}>readPropertyPath</ApiSourceLink>
+
+Arrays accept only non-negative safe integer indices and plain objects accept only own string keys; returns `undefined` on segment mismatch or missing properties
 
 <DocTabs defaultValue="members">
 
@@ -795,11 +803,11 @@ export declare const formatPropertyPath: (path: PropertyPath) => string;
 
 <ApiTable variant="parameters">
 
-| Category   | Name   | Type / signature | Description                                                                                                                                                   |
-| ---------- | ------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Parameters | `root` | `unknown`        | Root value to read from                                                                                                                                       |
-|            | `path` | `PropertyPath`   | Property path relative to the root object                                                                                                                     |
-| Returns    | —      | `unknown`        | Value at the target location; arrays accept only non-negative safe integer indices and plain objects accept only own string keys, otherwise returns undefined |
+| Category   | Name   | Type / signature | Description                                                                     |
+| ---------- | ------ | ---------------- | ------------------------------------------------------------------------------- |
+| Parameters | `root` | `unknown`        | Root value to read from                                                         |
+|            | `path` | `PropertyPath`   | Property path relative to the root object                                       |
+| Returns    | —      | `unknown`        | Value at the target location, or `undefined` when the path is invalid or absent |
 
 </ApiTable>
 
@@ -825,15 +833,15 @@ export declare const readPropertyPath: (root: unknown, path: PropertyPath) => un
 
 <ApiTable>
 
-| Member             | Type     | Default | Description                                        |
-| ------------------ | -------- | ------- | -------------------------------------------------- |
-| `readonly changed` | `number` | —       | Number of entity occurrences changed in this phase |
-| `readonly outcome` | `string` | —       | Outcome describing how the phase completed         |
-| `readonly owner`   | `string` | —       | Owner that emitted the record                      |
-| `readonly phase`   | `string` | —       | Observed execution phase                           |
-| `readonly reused`  | `number` | —       | Number of entity occurrences reused in this phase  |
-| `readonly unit`    | `string` | —       | Counting unit used by the phase                    |
-| `readonly visited` | `number` | —       | Number of entity occurrences visited in this phase |
+| Member             | Type     | Default | Description                                                                              |
+| ------------------ | -------- | ------- | ---------------------------------------------------------------------------------------- |
+| `readonly changed` | `number` | —       | Number of object occurrences changed in this phase                                       |
+| `readonly outcome` | `string` | —       | Completion outcome of the phase (such as cache hit, incremental update, or full rebuild) |
+| `readonly owner`   | `string` | —       | Identifier of the module or subsystem emitting the record                                |
+| `readonly phase`   | `string` | —       | Name of the observed execution phase                                                     |
+| `readonly reused`  | `number` | —       | Number of object occurrences reused in this phase                                        |
+| `readonly unit`    | `string` | —       | Counting unit for workload (such as node, path, or primitive)                            |
+| `readonly visited` | `number` | —       | Number of object occurrences visited in this phase                                       |
 
 </ApiTable>
 
@@ -859,16 +867,18 @@ export type PerformanceTraceRecord = Readonly<{
 
 #### <ApiSourceLink label={"PerformanceTraceSink"} path={"packages/kernel/foundation/src/trace.ts"} startLine={24}>PerformanceTraceSink</ApiSourceLink>
 
+Invoked synchronously without blocking; exceptions thrown by the callback are isolated by the caller
+
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Members">
 
 <ApiTable variant="parameters">
 
-| Category   | Name     | Type / signature         | Description                                            |
-| ---------- | -------- | ------------------------ | ------------------------------------------------------ |
-| Parameters | `record` | `PerformanceTraceRecord` | Performance trace record emitted by an owner           |
-| Returns    | —        | `void`                   | No return value; exceptions are isolated by the caller |
+| Category   | Name     | Type / signature         | Description                                  |
+| ---------- | -------- | ------------------------ | -------------------------------------------- |
+| Parameters | `record` | `PerformanceTraceRecord` | Workload record for a single execution phase |
+| Returns    | —        | `void`                   | —                                            |
 
 </ApiTable>
 
@@ -886,7 +896,7 @@ export type PerformanceTraceSink = (record: PerformanceTraceRecord) => void;
 
 ## Validation and collection utilities
 
-#### <ApiSourceLink label={"MergePropertiesOptions"} path={"packages/kernel/foundation/src/objects.ts"} startLine={87}>MergePropertiesOptions</ApiSourceLink>
+#### <ApiSourceLink label={"MergePropertiesOptions"} path={"packages/kernel/foundation/src/objects.ts"} startLine={16}>MergePropertiesOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -894,10 +904,10 @@ export type PerformanceTraceSink = (record: PerformanceTraceRecord) => void;
 
 <ApiTable>
 
-| Member                     | Type                                               | Default     | Description                                                                                                        |
-| -------------------------- | -------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------ |
-| `T` (Type parameter)       | `extends object`                                   | —           | Object type being merged                                                                                           |
-| `readonly shouldOverride?` | `(value: T[keyof T], key: PropertyKey) => boolean` | `undefined` | Decides whether a source property is written; also runs for initial writes, and false preserves any existing value |
+| Member                     | Type                                               | Default | Description                                                                                                                                                                                |
+| -------------------------- | -------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `T` (Type parameter)       | `extends object`                                   | —       | Object type being merged                                                                                                                                                                   |
+| `readonly shouldOverride?` | `(value: T[keyof T], key: PropertyKey) => boolean` | —       | Decides whether a source property is written to the target; also called on first write, skipping and keeping any existing value when returning `false`; writes all properties when omitted |
 
 </ApiTable>
 
@@ -923,9 +933,9 @@ export type MergePropertiesOptions<T extends object> = Readonly<{
 
 <ApiTable>
 
-| Member            | Type     | Default | Description                                                                                                 |
-| ----------------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------- |
-| `readonly depth?` | `number` | `1`     | Maximum levels of plain objects or arrays to expand; a non-negative safe integer. Zero uses only Object.is. |
+| Member            | Type     | Default | Description                                                                                                                  |
+| ----------------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `readonly depth?` | `number` | `1`     | Maximum recursion depth for plain objects and arrays (must be a non-negative safe integer); 0 compares with `Object.is` only |
 
 </ApiTable>
 
@@ -943,38 +953,9 @@ export type ObjectPropertiesEqualOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"isRecord"} path={"packages/kernel/foundation/src/objects.ts"} startLine={9}>isRecord</ApiSourceLink>
+#### <ApiSourceLink label={"isObjectPropertiesEqual"} path={"packages/kernel/foundation/src/objects.ts"} startLine={93}>isObjectPropertiesEqual</ApiSourceLink>
 
-Checks whether a value is a non-`null`, non-array object value. Excludes primitives, `null`, and arrays without checking the prototype chain; object instances such as `Date` and `Map` also return `true`.
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable variant="parameters">
-
-| Category   | Name    | Type / signature                   | Description                                                                             |
-| ---------- | ------- | ---------------------------------- | --------------------------------------------------------------------------------------- |
-| Parameters | `value` | `unknown`                          | Value to check                                                                          |
-| Returns    | —       | `value is Record<string, unknown>` | Returns `true` and narrows the type to `Record<string, unknown>` for non-`null` objects |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export declare const isRecord: (value: unknown) => value is Record<string, unknown>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"isObjectPropertiesEqual"} path={"packages/kernel/foundation/src/objects.ts"} startLine={18}>isObjectPropertiesEqual</ApiSourceLink>
-
-Expands one level when options are omitted. Uses Object.is at the depth limit and for other object types. Includes string and symbol keys, array length and holes; ignores the difference between Object.prototype and null prototypes on plain objects. Does not mutate inputs.
+Falls back to `Object.is` at the depth limit or on non-plain objects; checks string and symbol keys, array length and holes, ignores `Object.prototype` vs `null` prototype differences, ignores key order, and does not mutate inputs
 
 <DocTabs defaultValue="members">
 
@@ -982,17 +963,17 @@ Expands one level when options are omitted. Uses Object.is at the depth limit an
 
 <ApiTable variant="parameters">
 
-| Category   | Name       | Type / signature               | Description                                                                                                               |
-| ---------- | ---------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| Parameters | `previous` | `unknown`                      | —                                                                                                                         |
-|            | `current`  | `unknown`                      | —                                                                                                                         |
-|            | `options?` | `ObjectPropertiesEqualOptions` | —                                                                                                                         |
-| Returns    | —          | `boolean`                      | —                                                                                                                         |
-| Throws     | —          | —                              | Throws RetikzFoundationError for invalid depth or failed property inspection or access, preserving access errors as cause |
+| Category   | Name       | Type / signature               | Description                                                                                                           |
+| ---------- | ---------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Parameters | `previous` | `unknown`                      | Left value to compare                                                                                                 |
+|            | `current`  | `unknown`                      | Right value to compare                                                                                                |
+|            | `options?` | `ObjectPropertiesEqualOptions` | Comparison options; defaults to 1 level of expansion (`{ depth: 1 }`) when omitted                                    |
+| Returns    | —          | `boolean`                      | Returns `true` when both values are equal within the specified depth                                                  |
+| Throws     | —          | —                              | Throws `RetikzFoundationError` with the original exception as `cause` if `depth` is invalid or property access throws |
 
 </ApiTable>
 
-> **Notes:** Cycles also stop at the depth limit; no unbounded recursion or cyclic structural equivalence is provided. Accessors are read when reached; property order does not affect equality.
+> **Notes:** Cycles are truncated at the depth limit rather than graph-compared; accessors are evaluated only when visited
 
 </DocTab>
 
@@ -1010,7 +991,9 @@ export declare const isObjectPropertiesEqual: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"assertNonEmptyString"} path={"packages/kernel/foundation/src/assert.ts"} startLine={12}>assertNonEmptyString</ApiSourceLink>
+#### <ApiSourceLink label={"isRecord"} path={"packages/kernel/foundation/src/objects.ts"} startLine={80}>isRecord</ApiSourceLink>
+
+Excludes primitives, `null`, and arrays without checking the prototype chain; object instances such as `Date` and `Map` also return `true`
 
 <DocTabs defaultValue="members">
 
@@ -1018,13 +1001,40 @@ export declare const isObjectPropertiesEqual: (
 
 <ApiTable variant="parameters">
 
-| Category   | Name                | Type / signature    | Description                                                                                                                                 |
-| ---------- | ------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Parameters | `value`             | `string`            | String to validate                                                                                                                          |
-|            | `label`             | `string`            | Field name used in error messages                                                                                                           |
-|            | `createOwnerError?` | `() => RetikzError` | Domain error factory called exactly once on validation failure; its result is thrown unchanged. Defaults to a Foundation error when omitted |
-| Returns    | —                   | `void`              | —                                                                                                                                           |
-| Throws     | —                   | —                   | Throws the factory result or RetikzFoundationError on validation failure; exceptions thrown by the factory propagate unchanged              |
+| Category   | Name    | Type / signature                   | Description                                                                                        |
+| ---------- | ------- | ---------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Parameters | `value` | `unknown`                          | Value to check                                                                                     |
+| Returns    | —       | `value is Record<string, unknown>` | Returns `true` and narrows the type to `Record<string, unknown>` for non-`null`, non-array objects |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const isRecord: (value: unknown) => value is Record<string, unknown>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"assertNonEmptyString"} path={"packages/kernel/foundation/src/assert.ts"} startLine={13}>assertNonEmptyString</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name                | Type / signature    | Description                                                                           |
+| ---------- | ------------------- | ------------------- | ------------------------------------------------------------------------------------- |
+| Parameters | `value`             | `string`            | String to validate                                                                    |
+|            | `label`             | `string`            | Field name used in error messages                                                     |
+|            | `createOwnerError?` | `() => RetikzError` | Custom error factory invoked on failure; throws `RetikzFoundationError` when omitted  |
+| Returns    | —                   | `void`              | —                                                                                     |
+| Throws     | —                   | —                   | Throws the error returned by `createOwnerError` or `RetikzFoundationError` on failure |
 
 </ApiTable>
 
@@ -1040,7 +1050,7 @@ export declare const assertNonEmptyString: (value: string, label: string, create
 
 </DocTabs>
 
-#### <ApiSourceLink label={"assertPositiveNumber"} path={"packages/kernel/foundation/src/assert.ts"} startLine={32}>assertPositiveNumber</ApiSourceLink>
+#### <ApiSourceLink label={"assertPositiveNumber"} path={"packages/kernel/foundation/src/assert.ts"} startLine={33}>assertPositiveNumber</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1048,13 +1058,13 @@ export declare const assertNonEmptyString: (value: string, label: string, create
 
 <ApiTable variant="parameters">
 
-| Category   | Name                | Type / signature    | Description                                                                                                                                 |
-| ---------- | ------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Parameters | `value`             | `number`            | Number to validate                                                                                                                          |
-|            | `label`             | `string`            | Field name used in error messages                                                                                                           |
-|            | `createOwnerError?` | `() => RetikzError` | Domain error factory called exactly once on validation failure; its result is thrown unchanged. Defaults to a Foundation error when omitted |
-| Returns    | —                   | `void`              | —                                                                                                                                           |
-| Throws     | —                   | —                   | Throws the factory result or RetikzFoundationError on validation failure; exceptions thrown by the factory propagate unchanged              |
+| Category   | Name                | Type / signature    | Description                                                                           |
+| ---------- | ------------------- | ------------------- | ------------------------------------------------------------------------------------- |
+| Parameters | `value`             | `number`            | Number to validate                                                                    |
+|            | `label`             | `string`            | Field name used in error messages                                                     |
+|            | `createOwnerError?` | `() => RetikzError` | Custom error factory invoked on failure; throws `RetikzFoundationError` when omitted  |
+| Returns    | —                   | `void`              | —                                                                                     |
+| Throws     | —                   | —                   | Throws the error returned by `createOwnerError` or `RetikzFoundationError` on failure |
 
 </ApiTable>
 
@@ -1072,7 +1082,7 @@ export declare const assertPositiveNumber: (value: number, label: string, create
 
 #### <ApiSourceLink label={"createReadonlyMap"} path={"packages/kernel/foundation/src/collections.ts"} startLine={9}>createReadonlyMap</ApiSourceLink>
 
-Copies input entries into independent storage while preserving native Map iteration and lookup semantics; the `forEach` owner argument is the readonly snapshot itself.
+Copies input entries into private storage; preserves native Map lookup and iteration semantics with `forEach` passing the readonly snapshot as its third argument
 
 <DocTabs defaultValue="members">
 
@@ -1080,12 +1090,12 @@ Copies input entries into independent storage while preserving native Map iterat
 
 <ApiTable variant="parameters">
 
-| Category        | Name      | Type / signature                                           | Description                                                                                                  |
-| --------------- | --------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Type parameters | `TKey`    | —                                                          | Map key type                                                                                                 |
-|                 | `TValue`  | —                                                          | Map value type                                                                                               |
-| Parameters      | `entries` | `Iterable<readonly [`<br />`TKey,`<br />`TValue`<br />`]>` | Key-value entries used to create the snapshot                                                                |
-| Returns         | —         | `ReadonlyMap<TKey, TValue>`                                | Independent readonly Map wrapper; keys and values retain their original references and are not deeply frozen |
+| Category        | Name      | Type / signature                                           | Description                                                                                    |
+| --------------- | --------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Type parameters | `TKey`    | —                                                          | Map key type                                                                                   |
+|                 | `TValue`  | —                                                          | Map value type                                                                                 |
+| Parameters      | `entries` | `Iterable<readonly [`<br />`TKey,`<br />`TValue`<br />`]>` | Key-value entries used to initialize the snapshot                                              |
+| Returns         | —         | `ReadonlyMap<TKey, TValue>`                                | Frozen readonly Map view; keys and values keep their original references without deep freezing |
 
 </ApiTable>
 
@@ -1103,7 +1113,9 @@ export declare const createReadonlyMap: <TKey, TValue>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"pickDefined"} path={"packages/kernel/foundation/src/objects.ts"} startLine={141}>pickDefined</ApiSourceLink>
+#### <ApiSourceLink label={"pickDefined"} path={"packages/kernel/foundation/src/objects.ts"} startLine={184}>pickDefined</ApiSourceLink>
+
+Skips fields whose value is `undefined` while preserving `null`, `false`, `0`, and empty strings
 
 <DocTabs defaultValue="members">
 
@@ -1111,14 +1123,14 @@ export declare const createReadonlyMap: <TKey, TValue>(
 
 <ApiTable variant="parameters">
 
-| Category        | Name      | Type / signature               | Description                                                                                          |
-| --------------- | --------- | ------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Type parameters | `TSource` | `extends object`               | —                                                                                                    |
-|                 | `TKey`    | `extends keyof TSource`        | —                                                                                                    |
-| Parameters      | `source`  | `TSource`                      | Source object to read                                                                                |
-|                 | `fields`  | `ReadonlyArray<TKey>`          | Property keys to read                                                                                |
-| Returns         | —         | `Partial<Pick<TSource, TKey>>` | A new object containing only selected properties with defined values                                 |
-| Throws          | —         | —                              | Throws RetikzFoundationError if reading a property fails, preserving the original exception as cause |
+| Category        | Name      | Type / signature               | Description                                                                                    |
+| --------------- | --------- | ------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Type parameters | `TSource` | `extends object`               | Source object type                                                                             |
+|                 | `TKey`    | `extends keyof TSource`        | Property key union to pick                                                                     |
+| Parameters      | `source`  | `TSource`                      | Source object to read                                                                          |
+|                 | `fields`  | `ReadonlyArray<TKey>`          | List of property keys to read                                                                  |
+| Returns         | —         | `Partial<Pick<TSource, TKey>>` | New object containing only the picked keys whose values are not `undefined`                    |
+| Throws          | —         | —                              | Throws `RetikzFoundationError` with the original exception as `cause` if property access fails |
 
 </ApiTable>
 
@@ -1137,9 +1149,9 @@ export declare const pickDefined: <TSource extends object, TKey extends keyof TS
 
 </DocTabs>
 
-#### <ApiSourceLink label={"mergeDefinedProperties"} path={"packages/kernel/foundation/src/objects.ts"} startLine={79}>mergeDefinedProperties</ApiSourceLink>
+#### <ApiSourceLink label={"mergeDefinedProperties"} path={"packages/kernel/foundation/src/objects.ts"} startLine={171}>mergeDefinedProperties</ApiSourceLink>
 
-Skips undefined sources and property values while retaining null, false, 0, and empty strings; later defined values win, without recursive merging or input mutation
+Skips `undefined` sources and `undefined` values while preserving `null`, `false`, `0`, and empty strings; later values win without deep merging or input mutation
 
 <DocTabs defaultValue="members">
 
@@ -1147,12 +1159,12 @@ Skips undefined sources and property values while retaining null, false, 0, and 
 
 <ApiTable variant="parameters">
 
-| Category        | Name      | Type / signature                          | Description                                                                                          |
-| --------------- | --------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Type parameters | `T`       | `extends object`                          | Object type being shallowly merged                                                                   |
-| Parameters      | `sources` | `ReadonlyArray<Readonly<T> \| undefined>` | Source objects ordered from lowest to highest priority                                               |
-| Returns         | —         | `Partial<T>`                              | New object with undefined properties omitted                                                         |
-| Throws          | —         | —                                         | Throws RetikzFoundationError if reading a property fails, preserving the original exception as cause |
+| Category        | Name      | Type / signature                          | Description                                                                                    |
+| --------------- | --------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Type parameters | `T`       | `extends object`                          | Object type being shallowly merged                                                             |
+| Parameters      | `sources` | `ReadonlyArray<Readonly<T> \| undefined>` | Source objects ordered from lowest to highest priority                                         |
+| Returns         | —         | `Partial<T>`                              | New object containing the merged defined properties                                            |
+| Throws          | —         | —                                         | Throws `RetikzFoundationError` with the original exception as `cause` if property access fails |
 
 </ApiTable>
 
@@ -1170,9 +1182,9 @@ export declare const mergeDefinedProperties: <T extends object>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"mergeProperties"} path={"packages/kernel/foundation/src/objects.ts"} startLine={103}>mergeProperties</ApiSourceLink>
+#### <ApiSourceLink label={"mergeProperties"} path={"packages/kernel/foundation/src/objects.ts"} startLine={131}>mergeProperties</ApiSourceLink>
 
-Includes string and symbol keys and skips undefined sources; preserves all property values by default without recursively merging or mutating inputs
+Includes string and symbol keys, skips `undefined` sources, overwrites all properties by default, and neither deep-merges nor mutates inputs
 
 <DocTabs defaultValue="members">
 
@@ -1180,13 +1192,13 @@ Includes string and symbol keys and skips undefined sources; preserves all prope
 
 <ApiTable variant="parameters">
 
-| Category        | Name       | Type / signature                          | Description                                                                                                                   |
-| --------------- | ---------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Type parameters | `T`        | `extends object`                          | Object type being shallowly merged                                                                                            |
-| Parameters      | `sources`  | `ReadonlyArray<Readonly<T> \| undefined>` | Source objects ordered from lowest to highest priority                                                                        |
-|                 | `options?` | `MergePropertiesOptions<NoInfer<T>>`      | Property write strategy; defaults to &#123;&#125;, retaining all source properties                                            |
-| Returns         | —          | `Partial<T>`                              | A new, potentially filtered object, hence the `Partial<T>` return type                                                        |
-| Throws          | —          | —                                         | Throws RetikzFoundationError when reading a property or invoking the policy fails, preserving the original exception as cause |
+| Category        | Name       | Type / signature                          | Description                                                                                                       |
+| --------------- | ---------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Type parameters | `T`        | `extends object`                          | Object type being shallowly merged                                                                                |
+| Parameters      | `sources`  | `ReadonlyArray<Readonly<T> \| undefined>` | Source objects ordered from lowest to highest priority                                                            |
+|                 | `options?` | `MergePropertiesOptions<NoInfer<T>>`      | Property write policy; defaults to `{}` without filtering source keys                                             |
+| Returns         | —          | `Partial<T>`                              | Newly merged object                                                                                               |
+| Throws          | —          | —                                         | Throws `RetikzFoundationError` with the original exception as `cause` if property access or policy callback fails |
 
 </ApiTable>
 
@@ -1215,12 +1227,12 @@ export declare const mergeProperties: <T extends object>(
 
 <ApiTable>
 
-| Member | Type     | Default | Description                    |
-| ------ | -------- | ------- | ------------------------------ |
-| `a`    | `number` | —       | Opacity in the range 0–1       |
-| `b`    | `number` | —       | Blue channel in the range 0–1  |
-| `g`    | `number` | —       | Green channel in the range 0–1 |
-| `r`    | `number` | —       | Red channel in the range 0–1   |
+| Member | Type     | Default | Description               |
+| ------ | -------- | ------- | ------------------------- |
+| `a`    | `number` | —       | Opacity in `[0, 1]`       |
+| `b`    | `number` | —       | Blue channel in `[0, 1]`  |
+| `g`    | `number` | —       | Green channel in `[0, 1]` |
+| `r`    | `number` | —       | Red channel in `[0, 1]`   |
 
 </ApiTable>
 
@@ -1241,24 +1253,9 @@ export type ParsedCssColor = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"staticCssNamedColorHexByName"} path={"packages/kernel/foundation/src/color.ts"} startLine={171}>staticCssNamedColorHexByName</ApiSourceLink>
+#### <ApiSourceLink label={"compositeOpaqueColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={378}>compositeOpaqueColor</ApiSourceLink>
 
-Contains only named colors supported by `parseStaticCssColor()`; excludes transparent, functions, and hexadecimal notation.
-
-```ts
-export const staticCssNamedColorHexByName: Readonly<Record<string, `#${string}`>> = Object.freeze(
-  Object.fromEntries(
-    Object.entries(CSS_NAMED_COLOR_HEX).map(([name, colorHex]): [string, `#${string}`] => [
-      name,
-      `#${colorHex.toString(16).padStart(6, '0')}`,
-    ]),
-  ),
-);
-```
-
-#### <ApiSourceLink label={"compositeOpaqueColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={395}>compositeOpaqueColor</ApiSourceLink>
-
-Multiplies the foreground alpha by weight, then uses source-over sRGB compositing to produce a deterministic opaque color.
+Multiplies foreground opacity by `weight` to obtain effective alpha, then blends over `backdrop` using sRGB source-over into an opaque color
 
 <DocTabs defaultValue="members">
 
@@ -1266,13 +1263,13 @@ Multiplies the foreground alpha by weight, then uses source-over sRGB compositin
 
 <ApiTable variant="parameters">
 
-| Category   | Name         | Type / signature | Description                                                                                            |
-| ---------- | ------------ | ---------------- | ------------------------------------------------------------------------------------------------------ |
-| Parameters | `foreground` | `string`         | Static CSS foreground color, optionally with alpha                                                     |
-|            | `backdrop`   | `string`         | Static CSS backdrop that must be fully opaque                                                          |
-|            | `weight`     | `number`         | Finite compositing weight in the inclusive range 0..1                                                  |
-| Returns    | —            | `#${string}`     | Opaque color in six-digit lowercase hexadecimal notation                                               |
-| Throws     | —            | —                | Throws RetikzFoundationError for unsupported colors, a translucent backdrop, or an out-of-range weight |
+| Category   | Name         | Type / signature | Description                                                                                                           |
+| ---------- | ------------ | ---------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Parameters | `foreground` | `string`         | Static CSS foreground color (may include alpha)                                                                       |
+|            | `backdrop`   | `string`         | Static CSS backdrop that must be fully opaque                                                                         |
+|            | `weight`     | `number`         | Finite blending weight in the closed interval `[0, 1]`                                                                |
+| Returns    | —            | `#${string}`     | Opaque color in six-digit lowercase hexadecimal notation                                                              |
+| Throws     | —            | —                | Throws `RetikzFoundationError` when a color is unsupported, the backdrop is non-opaque, or the weight is out of range |
 
 </ApiTable>
 
@@ -1288,9 +1285,9 @@ export declare const compositeOpaqueColor: (foreground: string, backdrop: string
 
 </DocTabs>
 
-#### <ApiSourceLink label={"parseStaticCssColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={349}>parseStaticCssColor</ApiSourceLink>
+#### <ApiSourceLink label={"parseStaticCssColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={344}>parseStaticCssColor</ApiSourceLink>
 
-Supports named colors, transparent, hexadecimal notation, comma-separated rgb/rgba/hsl/hsla, and space-separated rgb/hsl; does not resolve environment-dependent expressions such as currentColor or var
+Supports named colors, `transparent`, hex, comma-separated `rgb`/`rgba`/`hsl`/`hsla`, and space-separated `rgb`/`hsl`; does not resolve runtime-dependent expressions such as `currentColor` or `var(...)`
 
 <DocTabs defaultValue="members">
 
@@ -1298,10 +1295,10 @@ Supports named colors, transparent, hexadecimal notation, comma-separated rgb/rg
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature         | Description                                                                        |
-| ---------- | ------- | ------------------------ | ---------------------------------------------------------------------------------- |
-| Parameters | `input` | `string`                 | Static CSS color string                                                            |
-| Returns    | —       | `ParsedCssColor \| null` | Normalized sRGB channels and alpha; returns null for invalid or unsupported colors |
+| Category   | Name    | Type / signature         | Description                                                                 |
+| ---------- | ------- | ------------------------ | --------------------------------------------------------------------------- |
+| Parameters | `input` | `string`                 | Static CSS color string                                                     |
+| Returns    | —       | `ParsedCssColor \| null` | Normalized sRGB channels and opacity, or `null` when invalid or unsupported |
 
 </ApiTable>
 
@@ -1327,22 +1324,22 @@ export declare const parseStaticCssColor: (input: string) => ParsedCssColor | nu
 
 <ZodSchema name="NonBlankStringSchema" />
 
-#### <ApiSourceLink label={"PositiveNumberSchema"} path={"packages/kernel/foundation/src/schema.ts"} startLine={34}>PositiveNumberSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PositiveNumberSchema"} path={"packages/kernel/foundation/src/schema.ts"} startLine={20}>PositiveNumberSchema</ApiSourceLink>
 
 <ZodSchema name="PositiveNumberSchema" />
 
-#### <ApiSourceLink label={"NonNegativeNumberSchema"} path={"packages/kernel/foundation/src/schema.ts"} startLine={37}>NonNegativeNumberSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NonNegativeNumberSchema"} path={"packages/kernel/foundation/src/schema.ts"} startLine={23}>NonNegativeNumberSchema</ApiSourceLink>
 
 <ZodSchema name="NonNegativeNumberSchema" />
 
-#### <ApiSourceLink label={"PositiveIntegerSchema"} path={"packages/kernel/foundation/src/schema.ts"} startLine={40}>PositiveIntegerSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PositiveIntegerSchema"} path={"packages/kernel/foundation/src/schema.ts"} startLine={26}>PositiveIntegerSchema</ApiSourceLink>
 
 <ZodSchema name="PositiveIntegerSchema" />
 
-#### <ApiSourceLink label={"NonNegativeIntegerSchema"} path={"packages/kernel/foundation/src/schema.ts"} startLine={43}>NonNegativeIntegerSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NonNegativeIntegerSchema"} path={"packages/kernel/foundation/src/schema.ts"} startLine={29}>NonNegativeIntegerSchema</ApiSourceLink>
 
 <ZodSchema name="NonNegativeIntegerSchema" />
 
-#### <ApiSourceLink label={"NormalizedFractionSchema"} path={"packages/kernel/foundation/src/schema.ts"} startLine={46}>NormalizedFractionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NormalizedFractionSchema"} path={"packages/kernel/foundation/src/schema.ts"} startLine={32}>NormalizedFractionSchema</ApiSourceLink>
 
 <ZodSchema name="NormalizedFractionSchema" />

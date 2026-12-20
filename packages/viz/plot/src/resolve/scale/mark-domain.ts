@@ -264,7 +264,7 @@ export const createMarkPaddingContext = (
       const previous = byRoles.get(roleKey);
       if (previous !== undefined) return previous;
 
-      const resolved = resolveMarkOperation(view.mark, { registry: channels.markRegistry });
+      const resolved = resolveMarkOperation(view.mark, { registry: channels.registries.marks });
       if (resolved.definition.domainPadding === undefined)
         throw new RetikzPlotError(`mark "${view.mark.id}" has no domainPadding capability`);
 

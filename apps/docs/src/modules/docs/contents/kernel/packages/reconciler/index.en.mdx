@@ -102,9 +102,9 @@ The three sparse scenes below use textless rectangular nodes, with one connectin
 
 | Scene                     | Full mount | Incremental mount | Incremental single-node move |
 | ------------------------- | ---------: | ----------------: | ---------------------------: |
-| 100 nodes, 10 paths       |    2.19 ms |           3.26 ms |                      0.32 ms |
-| 1,000 nodes, 100 paths    |   19.32 ms |          29.25 ms |                      0.20 ms |
-| 10,000 nodes, 1,000 paths |  195.55 ms |         320.13 ms |                      0.41 ms |
+| 100 nodes, 10 paths       |    1.90 ms |           2.65 ms |                      0.24 ms |
+| 1,000 nodes, 100 paths    |   17.16 ms |          28.02 ms |                      0.22 ms |
+| 10,000 nodes, 1,000 paths |  178.47 ms |         303.71 ms |                      0.30 ms |
 
 Both modes compile the full scene on mount, and incremental mode also builds the Weave tree and read indices, incurring extra initial mount overhead compared to full mode. Once mounted, localized updates are very fast—performing only necessary recomputation and patching—so most operations stay `O(1)` relative to total scene size.
 

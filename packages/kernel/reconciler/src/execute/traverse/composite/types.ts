@@ -14,9 +14,9 @@ import type {
   CompositeCompileOwner,
   CompositeReplay,
   CompositeRuntimeOutputChild,
+  LayoutHistory,
   SelectedPlacement,
 } from '../../runtime';
-import type { LayoutHistory } from '../../runtime/state/layout-history';
 import type { PreparedChildContext, TreeOutputState } from '../_shared';
 import type { ScopeExecutionOptions } from '../scope';
 import type { SubtreeCompileRuntime, SubtreeOutputContribution, SubtreeCompileHost } from '../subtree';

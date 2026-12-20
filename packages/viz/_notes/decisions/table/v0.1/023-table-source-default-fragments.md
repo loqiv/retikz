@@ -8,7 +8,7 @@ keywords: 'Table、Source、appearanceDefaults、layout.borders、visualDefaults
 - 状态：Accepted
 - 决策日期：2026-09-06
 - 主责：Table，目标版本 0.1.0-alpha.3
-- 关联：[alpha.3 roadmap](../../../roadmaps/table/v0.1.md) · [Table style preset 与 token resolution](./021-style-preset-and-token-resolution.md) · [Table 完备设计](../../../architecture/table-visualization-complete.md) · [Core 默认协议](../../../../../kernel/_notes/decisions/v0.5/037-theme-source-fragments.md)
+- 关联：[alpha.3 roadmap](../../../roadmaps/table/v0.1.md) · [Table style preset 与 token resolution](./021-style-preset-and-token-resolution.md) · [Table 完备设计](../../../architecture/table-visualization-complete.md) · [Core 默认协议](../../../../../kernel/_notes/decisions/settled/theme-colors.md)
 
 ## 背景与目标
 

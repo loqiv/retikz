@@ -126,8 +126,6 @@ const compileSurface = (
     },
   });
   const surface = createSurface({
-    namespace: 'standard',
-    type: 'surface',
     child,
     padding,
     ...appearance,
@@ -233,8 +231,6 @@ describe('Surface 布局编译', () => {
       compose: (_, { outputInput }, context) => ({ children: [context.placeChild(outputInput)] }),
     });
     const surface = createSurface({
-      namespace: 'standard',
-      type: 'surface',
       child: leaf(),
       padding: { left: 3, right: 5 },
     });
@@ -268,8 +264,6 @@ describe('Surface 布局编译', () => {
 
 it('Surface 完整 Scope 属性透传独立外框', () => {
   const surface = createSurface({
-    namespace: 'standard',
-    type: 'surface',
     padding: 8,
     background: { fill: 'red' },
     meta: { owner: 'surface' },

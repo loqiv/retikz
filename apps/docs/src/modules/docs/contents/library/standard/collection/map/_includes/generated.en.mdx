@@ -4,7 +4,7 @@
 
 **Component declarations**
 
-#### <ApiSourceLink label={"Map"} path={"packages/library/standard-react/src/collection/map/Map.tsx"} startLine={84}>Map</ApiSourceLink> / <ApiSourceLink label={"MapProps"} path={"packages/library/standard-react/src/collection/map/Map.tsx"} startLine={14}>MapProps</ApiSourceLink>
+#### <ApiSourceLink label={"Map"} path={"packages/library/standard-react/src/collection/map/Map.tsx"} startLine={87}>Map</ApiSourceLink> / <ApiSourceLink label={"MapProps"} path={"packages/library/standard-react/src/collection/map/Map.tsx"} startLine={18}>MapProps</ApiSourceLink>
 
 **Common members**
 
@@ -144,7 +144,7 @@ export type MapProps = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | '
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MapEntry"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={19}>MapEntry</ApiSourceLink> / <ApiSourceLink label={"MapEntryProps"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={7}>MapEntryProps</ApiSourceLink>
+#### <ApiSourceLink label={"MapEntry"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={30}>MapEntry</ApiSourceLink> / <ApiSourceLink label={"MapEntryProps"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={8}>MapEntryProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -174,7 +174,7 @@ export type MapEntryProps = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MapKey"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={22}>MapKey</ApiSourceLink> / <ApiSourceLink label={"MapKeyProps"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={13}>MapKeyProps</ApiSourceLink>
+#### <ApiSourceLink label={"MapKey"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={37}>MapKey</ApiSourceLink> / <ApiSourceLink label={"MapKeyProps"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={17}>MapKeyProps</ApiSourceLink>
 
 **Common members**
 
@@ -230,7 +230,7 @@ export type MapKeyProps = CellMarkerProps;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MapValue"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={25}>MapValue</ApiSourceLink> / <ApiSourceLink label={"MapValueProps"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={16}>MapValueProps</ApiSourceLink>
+#### <ApiSourceLink label={"MapValue"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={44}>MapValue</ApiSourceLink> / <ApiSourceLink label={"MapValueProps"} path={"packages/library/standard-react/src/collection/map/MapMarkers.tsx"} startLine={23}>MapValueProps</ApiSourceLink>
 
 **Common members**
 
@@ -288,7 +288,7 @@ export type MapValueProps = CellMarkerProps;
 
 **Direct calls**
 
-#### <ApiSourceLink label={"map"} path={"packages/library/standard-vanilla/src/collection/map.ts"} startLine={84}>map</ApiSourceLink> / <ApiSourceLink label={"InputMap"} path={"packages/library/standard-vanilla/src/collection/map.ts"} startLine={11}>InputMap</ApiSourceLink>
+#### <ApiSourceLink label={"map"} path={"packages/library/standard-vanilla/src/collection/map.ts"} startLine={97}>map</ApiSourceLink> / <ApiSourceLink label={"InputMap"} path={"packages/library/standard-vanilla/src/collection/map.ts"} startLine={16}>InputMap</ApiSourceLink>
 
 **Common members**
 
@@ -397,7 +397,7 @@ export type InputMap = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | '
 
 </DocTabs>
 
-#### <ApiSourceLink label={"mapInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/map.ts"} startLine={43}>mapInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"mapInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/map.ts"} startLine={57}>mapInputEmbedAdapter</ApiSourceLink>
 
 ```ts
 export declare const mapInputEmbedAdapter: InputEmbedAdapter<InputMap>;
@@ -405,7 +405,7 @@ export declare const mapInputEmbedAdapter: InputEmbedAdapter<InputMap>;
 
 **Persistent configuration**
 
-#### <ApiSourceLink label={"IRMap"} path={"packages/library/standard/src/collection/map/schema.ts"} startLine={91}>IRMap</ApiSourceLink>
+#### <ApiSourceLink label={"IRMap"} path={"packages/library/standard/src/collection/map/schema.ts"} startLine={95}>IRMap</ApiSourceLink>
 
 **Common members**
 
@@ -518,13 +518,13 @@ export type IRMap = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MapSchema"} path={"packages/library/standard/src/collection/map/schema.ts"} startLine={53}>MapSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MapSchema"} path={"packages/library/standard/src/collection/map/schema.ts"} startLine={57}>MapSchema</ApiSourceLink>
 
 <ZodSchema name="MapSchema" expandNested />
 
 **Extension definitions and registration**
 
-#### <ApiSourceLink label={"mapDefinition"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={12}>mapDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"mapDefinition"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={19}>mapDefinition</ApiSourceLink>
 
 ```ts
 export const mapDefinition = defineComposite({
@@ -537,15 +537,23 @@ export const mapDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"mapProvider"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={21}>mapProvider</ApiSourceLink>
+#### <ApiSourceLink label={"mapProvider"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={40}>mapProvider</ApiSourceLink>
 
 ```ts
 export declare const mapProvider: CoreDependencyProvider;
 ```
 
+#### <ApiSourceLink label={"mapProviderContribution"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={47}>mapProviderContribution</ApiSourceLink>
+
+Complete provider contribution for Map, bundling its provider and required transitive dependencies.
+
+```ts
+export declare const mapProviderContribution: CoreProviderContribution;
+```
+
 **Execution and supporting contracts**
 
-#### <ApiSourceLink label={"createMap"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={18}>createMap</ApiSourceLink>
+#### <ApiSourceLink label={"createMap"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={33}>createMap</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -553,10 +561,10 @@ export declare const mapProvider: CoreDependencyProvider;
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature | Description |
-| ---------- | ------- | ---------------- | ----------- |
-| Parameters | `input` | `IRMap`          | —           |
-| Returns    | —       | `IRMap`          | —           |
+| Category   | Name    | Type / signature | Description                                             |
+| ---------- | ------- | ---------------- | ------------------------------------------------------- |
+| Parameters | `input` | `InputMapConfig` | Map input configuration omitting `namespace` and `type` |
+| Returns    | —       | `IRMap`          | —                                                       |
 
 </ApiTable>
 
@@ -565,7 +573,7 @@ export declare const mapProvider: CoreDependencyProvider;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createMap: (input: IRMap) => IRMap;
+export declare const createMap: (input: InputMapConfig) => IRMap;
 ```
 
 </DocTab>

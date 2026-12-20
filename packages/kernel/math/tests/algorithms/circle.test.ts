@@ -117,6 +117,19 @@ describe('circle.minimalEnclosing', () => {
     expect(c.radius).toBeLessThan(5.2); // 半径接近 5（最长边半），远小于外接圆
   });
 
+  it.each([1e-5, 1, 1e4])('多尺度锐角三角形的最小包围圆严格包含全部输入点，尺度 %s', scale => {
+    const pts: Array<[number, number]> = [
+      [0, 0],
+      [scale, 0],
+      [0.5 * scale, 0.8 * scale],
+    ];
+    const c = circle.minimalEnclosing(pts, 0)!;
+    for (const p of pts) {
+      expect(Math.hypot(p[0] - c.center[0], p[1] - c.center[1])).toBeLessThanOrEqual(c.radius * (1 + 1e-12));
+    }
+    expect(c.radius).toBeCloseTo(((0.5 ** 2 + 0.8 ** 2) / (2 * 0.8)) * scale, 10);
+  });
+
   it('随机一批点全部被覆盖', () => {
     const pts: Array<[number, number]> = [
       [1, 2],

@@ -182,7 +182,7 @@ type CompileContextHost = {
 };
 ```
 
-When `createCompileRuntime` initializes a root run, Reconciler wraps `host.measureText` with <ApiSourceLink label="createCachedTextMeasurer" path="packages/kernel/reconciler/src/execute/runtime/text-cache.ts" startLine={15}>`createCachedTextMeasurer`</ApiSourceLink>. The cache is **shared across subtrees and probes within one root compilation, and reset on the next run**. Its key combines font size, family, weight, style, and text string—excluding node names or coordinates—and guards/copies the returned metrics snapshot.
+When `createCompileRuntime` initializes a root run, Reconciler wraps `host.measureText` with <ApiSourceLink label="createCachedTextMeasurer" path="packages/kernel/reconciler/src/execute/runtime/text-cache.ts" startLine={21}>`createCachedTextMeasurer`</ApiSourceLink>. The cache is **shared across subtrees and probes within one root compilation, and reset on the next run**. Its key combines font size, family, weight, style, and text string—excluding node names or coordinates—and guards/copies the returned metrics snapshot.
 
 | Subsequent Measurement Request                                                 | Calls Host `measureText` Again?                  |
 | ------------------------------------------------------------------------------ | ------------------------------------------------ |
@@ -272,7 +272,7 @@ The latter two members are straightforward: <ApiSourceLink label="withWarningOcc
 
 ### namespaceStack: Lexical Shadowing and Phase Guards
 
-The stack <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={79}>`NamespaceStack`</ApiSourceLink> manages two stacks and a phase guard. The diagram below shows its internal state, key methods, and the shape of each namespace frame and entry:
+The stack <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={142}>`NamespaceStack`</ApiSourceLink> manages two stacks and a phase guard. The diagram below shows its internal state, key methods, and the shape of each namespace frame and entry:
 
 <ComponentPreview files="namespace-stack" mode="simple" type="code" />
 
@@ -288,7 +288,7 @@ The diagram below shows three nested frames where both inner `frame[2]` and root
 
 ### scopeTransformComposer: Transform-Chain Identity Caching
 
-The composer <ApiSourceLink label="ScopeTransformComposer" path="packages/kernel/reconciler/src/execute/runtime/state/transform.ts" startLine={9}>`ScopeTransformComposer`</ApiSourceLink> projects local coordinates into global space without storing a mutable "current coordinate system"—callers pass the active transform chain explicitly, so backtracking to a parent or sibling never leaks child transforms:
+The composer <ApiSourceLink label="ScopeTransformComposer" path="packages/kernel/reconciler/src/execute/runtime/state/transform.ts" startLine={5}>`ScopeTransformComposer`</ApiSourceLink> projects local coordinates into global space without storing a mutable "current coordinate system"—callers pass the active transform chain explicitly, so backtracking to a parent or sibling never leaks child transforms:
 
 <ComponentPreview files="transform-composer" mode="simple" type="code" />
 

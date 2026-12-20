@@ -4,6 +4,7 @@ import type {
   AnyDataReducerDefinition,
   AnyDataTransformDefinition,
   ApplyDataTransformsOptions,
+  DataTransformContext,
   FieldFormatDefinition,
   FieldOrderDefinition,
   FieldResolver,
@@ -20,6 +21,8 @@ import type {
   PlotThemeDefinition,
   LabelResolver,
 } from '../../contract';
+import type { AnyMarkDefinition } from '../../providers';
+import type { PlotMark } from '../../schemas';
 import type { PlotLabelMeasure } from '../../shared';
 
 export type { CoordinateFrameResolution, MarkDataView } from '../../resolve/coordinate';
@@ -144,4 +147,20 @@ export type PlotsLoweringOptions = {
 export type PlotLayoutOptions = PlotsLoweringOptions & {
   /** 当前 Core 编译环境的文字测量 */
   textMeasurer: PlotLabelMeasure;
+};
+
+/** 同步 lowering 与异步数据准备共用的 Plot 领域注册表集合 */
+export type PreparedPlotRegistries = {
+  /** 数据变换语义定义注册表 */
+  dataTransforms: ReadonlyMap<string, AnyDataTransformDefinition>;
+  /** 数据变换运行时上下文（含算子定义与同步实现注册表） */
+  transformContext: Partial<DataTransformContext>;
+  /** Plot 比例尺定义注册表 */
+  scales: ReadonlyMap<string, ScaleDefinition>;
+  /** 内置图元行为定义注册表 */
+  marks: Readonly<Record<PlotMark, AnyMarkDefinition>>;
+  /** 位置调整定义注册表 */
+  positionAdjustments: ReadonlyMap<string, AnyPositionAdjustmentDefinition>;
+  /** 分类字段顺序定义注册表 */
+  fieldOrders: ReadonlyMap<string, FieldOrderDefinition>;
 };

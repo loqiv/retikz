@@ -2,7 +2,7 @@
 
 ## 组件
 
-#### <ApiSourceLink label={"Block"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={107}>Block</ApiSourceLink>
+#### <ApiSourceLink label={"Block"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={109}>Block</ApiSourceLink>
 
 按声明顺序纵向堆叠 `BlockHeader`、`BlockContent`、`BlockFooter` 或其他绘图子元素，并可通过 `color` 与 `note` 为直接头部提供主题强调色与标题旁附注
 
@@ -31,7 +31,7 @@ export declare const Block: (props: BlockProps) => Element;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockHeader"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={113}>BlockHeader</ApiSourceLink>
+#### <ApiSourceLink label={"BlockHeader"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={115}>BlockHeader</ApiSourceLink>
 
 横向排布可选的 `prefix` 前置装饰、中间纵向堆叠的标题与说明 `children`，以及可选的 `suffix` 后置装饰；`prefix` 与 `suffix` 插槽各须解析为单个绘图元素
 
@@ -118,7 +118,7 @@ export declare const BlockDescription: (__namedParameters: BlockTextProps) => El
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockContent"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={119}>BlockContent</ApiSourceLink>
+#### <ApiSourceLink label={"BlockContent"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={121}>BlockContent</ApiSourceLink>
 
 按声明顺序纵向堆叠 `BlockSection`、`BlockField` 或其他嵌入式绘图子元素，支持 `BlockRegionOptions` 中的外观与弹性布局配置
 
@@ -147,7 +147,7 @@ export declare const BlockContent: (props: WithChildren<BlockRegionOptions<React
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockSection"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={133}>BlockSection</ApiSourceLink>
+#### <ApiSourceLink label={"BlockSection"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={135}>BlockSection</ApiSourceLink>
 
 用于将一组字段或绘图归类并可选展示标题、行内摘要 `summary` 与底部附注 `footnote`；设置 `id` 后可作为连接线的起止目标
 
@@ -205,7 +205,7 @@ export declare const BlockField: (props: BlockFieldOptions) => Element;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockFooter"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={126}>BlockFooter</ApiSourceLink>
+#### <ApiSourceLink label={"BlockFooter"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={128}>BlockFooter</ApiSourceLink>
 
 默认横向排列并靠末端对齐放置操作项、状态标记或附加子图，支持 `BlockRegionOptions` 中的外观与弹性布局配置
 
@@ -234,7 +234,7 @@ export declare const BlockFooter: (props: WithChildren<BlockRegionOptions<ReactN
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ObjectBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={106}>ObjectBlock</ApiSourceLink>
+#### <ApiSourceLink label={"ObjectBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={118}>ObjectBlock</ApiSourceLink>
 
 对应 `@retikz/standard/block` 的 `objectBlock` 复合图元
 
@@ -262,7 +262,7 @@ export declare const ObjectBlock: StandardEmbeddableComponent<CodeEntityOptions<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"TypeBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={115}>TypeBlock</ApiSourceLink>
+#### <ApiSourceLink label={"TypeBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={127}>TypeBlock</ApiSourceLink>
 
 支持通过 `definition` 展示类型表达式，或通过 `attributes` 与 `methods` 展示结构成员，两种形态互斥
 
@@ -290,7 +290,7 @@ export declare const TypeBlock: StandardEmbeddableComponent<CodeEntityOptions<'t
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ClassBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={124}>ClassBlock</ApiSourceLink>
+#### <ApiSourceLink label={"ClassBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={136}>ClassBlock</ApiSourceLink>
 
 支持泛型参数、实例与静态成员、访问修饰符以及构造函数重载
 
@@ -318,7 +318,7 @@ export declare const ClassBlock: StandardEmbeddableComponent<CodeEntityOptions<'
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InstanceBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={133}>InstanceBlock</ApiSourceLink>
+#### <ApiSourceLink label={"InstanceBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={145}>InstanceBlock</ApiSourceLink>
 
 支持呈现所属类名、实际属性值、构造调用记录及成员方法
 
@@ -346,7 +346,7 @@ export declare const InstanceBlock: StandardEmbeddableComponent<CodeEntityOption
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FunctionBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={160}>FunctionBlock</ApiSourceLink>
+#### <ApiSourceLink label={"FunctionBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={172}>FunctionBlock</ApiSourceLink>
 
 支持呈现泛型参数、形参列表、返回值与 `body` 逻辑区；`body` 可为纯文本、混合行项数组或分组子区，并允许直接嵌入 React 绘图元素
 
@@ -374,7 +374,7 @@ export declare const FunctionBlock: StandardEmbeddableComponent<FunctionBlockPro
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PackageBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={142}>PackageBlock</ApiSourceLink>
+#### <ApiSourceLink label={"PackageBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={154}>PackageBlock</ApiSourceLink>
 
 支持呈现上游依赖、子路径入口、内部子模块以及包级公开导出
 
@@ -402,7 +402,7 @@ export declare const PackageBlock: StandardEmbeddableComponent<CodeEntityOptions
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ModuleBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={151}>ModuleBlock</ApiSourceLink>
+#### <ApiSourceLink label={"ModuleBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={163}>ModuleBlock</ApiSourceLink>
 
 支持呈现外部导入、嵌套子模块、公开导出以及内部实现成员
 
@@ -430,7 +430,7 @@ export declare const ModuleBlock: StandardEmbeddableComponent<CodeEntityOptions<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockProps"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={28}>BlockProps</ApiSourceLink>
+#### <ApiSourceLink label={"BlockProps"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={29}>BlockProps</ApiSourceLink>
 
 继承 `@retikz/standard/block` 的 `BlockOptions`，支持通过 `color` 指定头部主题强调色、通过 `note` 在直接头部标题旁显示附注，并将子项槽位映射为支持 `Fragment` 展开的 React `children`
 
@@ -483,7 +483,7 @@ export type BlockProps = WithChildren<BlockOptions<ReactNode>>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockSectionProps"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={40}>BlockSectionProps</ApiSourceLink>
+#### <ApiSourceLink label={"BlockSectionProps"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={41}>BlockSectionProps</ApiSourceLink>
 
 继承 `@retikz/standard/block` 的 `BlockSectionOptions`，支持配置分区标题、行内摘要 `summary`、底部附注 `footnote`、直接子字段默认排版以及 React `children`
 
@@ -540,7 +540,7 @@ export type BlockSectionProps = WithChildren<BlockSectionOptions<ReactNode>>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockFieldProps"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={46}>BlockFieldProps</ApiSourceLink>
+#### <ApiSourceLink label={"BlockFieldProps"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={47}>BlockFieldProps</ApiSourceLink>
 
 直接对应 `@retikz/standard/block` 的 `BlockFieldOptions`，用于配置必填 `value`、可选 `label`、双列比例、排列方向与首行连线锚点外延距离
 
@@ -597,7 +597,7 @@ export type BlockFieldProps = BlockFieldOptions;
 
 ## 编写函数
 
-#### <ApiSourceLink label={"block"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={72}>block</ApiSourceLink>
+#### <ApiSourceLink label={"block"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={91}>block</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -626,7 +626,7 @@ export declare const block: {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockHeader"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={75}>blockHeader</ApiSourceLink>
+#### <ApiSourceLink label={"blockHeader"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={94}>blockHeader</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -655,7 +655,7 @@ export declare const blockHeader: {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockTitle"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={84}>blockTitle</ApiSourceLink>
+#### <ApiSourceLink label={"blockTitle"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={103}>blockTitle</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -684,7 +684,7 @@ export declare const blockTitle: {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockDescription"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={87}>blockDescription</ApiSourceLink>
+#### <ApiSourceLink label={"blockDescription"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={106}>blockDescription</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -713,7 +713,7 @@ export declare const blockDescription: {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockContent"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={78}>blockContent</ApiSourceLink>
+#### <ApiSourceLink label={"blockContent"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={97}>blockContent</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -742,7 +742,7 @@ export declare const blockContent: {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockSection"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={90}>blockSection</ApiSourceLink>
+#### <ApiSourceLink label={"blockSection"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={109}>blockSection</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -771,7 +771,7 @@ export declare const blockSection: {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockField"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={93}>blockField</ApiSourceLink>
+#### <ApiSourceLink label={"blockField"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={112}>blockField</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -800,7 +800,7 @@ export declare const blockField: {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockFooter"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={81}>blockFooter</ApiSourceLink>
+#### <ApiSourceLink label={"blockFooter"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={100}>blockFooter</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -829,7 +829,7 @@ export declare const blockFooter: {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"objectBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={219}>objectBlock</ApiSourceLink>
+#### <ApiSourceLink label={"objectBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={194}>objectBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -858,7 +858,7 @@ export declare const objectBlock: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"typeBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={227}>typeBlock</ApiSourceLink>
+#### <ApiSourceLink label={"typeBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={202}>typeBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -885,7 +885,7 @@ export declare const typeBlock: (props: CodeEntityOptions<'typeBlock'>) => Input
 
 </DocTabs>
 
-#### <ApiSourceLink label={"classBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={235}>classBlock</ApiSourceLink>
+#### <ApiSourceLink label={"classBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={210}>classBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -914,7 +914,7 @@ export declare const classBlock: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"instanceBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={243}>instanceBlock</ApiSourceLink>
+#### <ApiSourceLink label={"instanceBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={218}>instanceBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -943,7 +943,7 @@ export declare const instanceBlock: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"functionBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={252}>functionBlock</ApiSourceLink>
+#### <ApiSourceLink label={"functionBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={228}>functionBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -970,7 +970,7 @@ export declare const functionBlock: (props: FunctionBlockOptions) => InputEmbed<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"packageBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={268}>packageBlock</ApiSourceLink>
+#### <ApiSourceLink label={"packageBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={244}>packageBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -999,7 +999,7 @@ export declare const packageBlock: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"moduleBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={276}>moduleBlock</ApiSourceLink>
+#### <ApiSourceLink label={"moduleBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={252}>moduleBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1030,7 +1030,7 @@ export declare const moduleBlock: (
 
 ## 持久化契约
 
-#### <ApiSourceLink label={"IRBlock"} path={"packages/library/standard/src/block/schema.ts"} startLine={229}>IRBlock</ApiSourceLink>
+#### <ApiSourceLink label={"IRBlock"} path={"packages/library/standard/src/block/schema.ts"} startLine={226}>IRBlock</ApiSourceLink>
 
 ```ts
 export type IRBlock = {
@@ -1038,7 +1038,7 @@ export type IRBlock = {
 } & BlockPart<IRChild>;
 ```
 
-#### <ApiSourceLink label={"BlockOptions"} path={"packages/library/standard/src/block/schema.ts"} startLine={182}>BlockOptions</ApiSourceLink>
+#### <ApiSourceLink label={"BlockOptions"} path={"packages/library/standard/src/block/schema.ts"} startLine={179}>BlockOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1404,7 +1404,7 @@ export type IRCodeBlock = IRCodeBlockFields & {
 
 ## 代码卡片
 
-#### <ApiSourceLink label={"createObjectBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={442}>createObjectBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createObjectBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={488}>createObjectBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1436,7 +1436,7 @@ export declare const createObjectBlock: (options: CodeEntityOptions<typeof Stand
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createTypeBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={455}>createTypeBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createTypeBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={501}>createTypeBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1468,7 +1468,7 @@ export declare const createTypeBlock: (options: CodeEntityOptions<typeof Standar
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createClassBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={468}>createClassBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createClassBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={514}>createClassBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1500,7 +1500,7 @@ export declare const createClassBlock: (options: CodeEntityOptions<typeof Standa
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createInstanceBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={481}>createInstanceBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createInstanceBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={527}>createInstanceBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1532,7 +1532,7 @@ export declare const createInstanceBlock: (options: CodeEntityOptions<typeof Sta
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createFunctionBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={494}>createFunctionBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createFunctionBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={540}>createFunctionBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1564,7 +1564,7 @@ export declare const createFunctionBlock: (options: CodeEntityOptions<typeof Sta
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createPackageBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={520}>createPackageBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createPackageBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={566}>createPackageBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1596,7 +1596,7 @@ export declare const createPackageBlock: (options: CodeEntityOptions<typeof Stan
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createModuleBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={533}>createModuleBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createModuleBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={579}>createModuleBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1628,7 +1628,15 @@ export declare const createModuleBlock: (options: CodeEntityOptions<typeof Stand
 
 </DocTabs>
 
-#### <ApiSourceLink label={"codeEntityProviderContribution"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={443}>codeEntityProviderContribution</ApiSourceLink>
+#### <ApiSourceLink label={"blockProviderContribution"} path={"packages/library/standard/src/block/composite.ts"} startLine={76}>blockProviderContribution</ApiSourceLink>
+
+Block 部件家族的完整 Core 能力贡献，包含全部 Block 部件、表面、弹性/网格布局与路径裁剪提供者。
+
+```ts
+export declare const blockProviderContribution: CoreProviderContribution;
+```
+
+#### <ApiSourceLink label={"codeEntityProviderContribution"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={472}>codeEntityProviderContribution</ApiSourceLink>
 
 打包全部 8 种内置代码实体（对象、类型、类、实例、函数、逻辑、包、模块）的复合组件提供者，
 以及它们依赖的 Block 部件、网格布局、弹性布局、表面与路径裁剪提供者
@@ -1770,7 +1778,7 @@ export declare const defineCodeBlock: <TSource extends IRCodeBlock>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCodeBlockProviderContribution"} path={"packages/library/standard/src/block/code/composite.ts"} startLine={72}>createCodeBlockProviderContribution</ApiSourceLink>
+#### <ApiSourceLink label={"createCodeBlockProviderContribution"} path={"packages/library/standard/src/block/code/composite.ts"} startLine={84}>createCodeBlockProviderContribution</ApiSourceLink>
 
 返回的贡献中会一并声明该实体根组件以及其依赖的 Block 部件、表面、弹性布局、网格布局和路径裁剪提供者，
 供宿主装配管线按需注册并检测注册冲突

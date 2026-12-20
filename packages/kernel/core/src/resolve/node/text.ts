@@ -19,14 +19,21 @@ import type {
   NodeResolveContext,
 } from './types';
 
-/** 判断节点正文是否需要继承节点文字色 */
+/** 判断节点正文是否需要继承节点文字色或消费其作为数值混色主色 */
 const bodyInheritsNodeTextColor = (text: IRNode['text']): boolean => {
   if (text === undefined) return false;
   if (typeof text === 'string') return true;
   return text.some(line => {
     if (typeof line === 'string') return true;
-    if ('segments' in line) return line.segments.some(segment => segment.fill === undefined);
-    return line.fill === undefined;
+    if ('segments' in line) {
+      return (
+        typeof line.fill === 'number' ||
+        line.segments.some(
+          segment => (segment.fill === undefined && line.fill === undefined) || typeof segment.fill === 'number',
+        )
+      );
+    }
+    return line.fill === undefined || typeof line.fill === 'number';
   });
 };
 
@@ -38,12 +45,14 @@ const hasNodeTextColorConsumer = (node: IRNode, labelDefault: IRNodeLabelDefault
   const labels = Array.isArray(node.label) ? node.label : [node.label];
 
   return labels.some(label => {
-    if (label.textColor !== undefined || labelDefault.textColor !== undefined || labelDefault.color !== undefined) {
+    if (label.textColor !== undefined || labelDefault.textColor !== undefined) {
       return false;
     }
 
     const textInherits = bodyInheritsNodeTextColor(label.text);
-    const pinInherits = label.pin === true || (typeof label.pin === 'object' && label.pin.stroke === undefined);
+    const pinInherits =
+      label.pin === true ||
+      (typeof label.pin === 'object' && (label.pin.stroke === undefined || typeof label.pin.stroke === 'number'));
 
     return textInherits || pinInherits;
   });

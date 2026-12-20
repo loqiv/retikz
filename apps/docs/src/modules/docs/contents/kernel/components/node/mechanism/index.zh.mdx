@@ -53,7 +53,7 @@ description: 解释节点尺寸、连接面、文字处理与引用时序
 
 ### 命名表保存布局记录
 
-编译器通过 <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={79}>`NamespaceStack`</ApiSourceLink> 管理命名引用。它把命名表按从外到内的层级组织起来，每一层称为一个 **frame**（命名帧），用 `Map<string, NamespaceEntry>` 保存这一层的 `id → 布局记录`。
+编译器通过 <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={142}>`NamespaceStack`</ApiSourceLink> 管理命名引用。它把命名表按从外到内的层级组织起来，每一层称为一个 **frame**（命名帧），用 `Map<string, NamespaceEntry>` 保存这一层的 `id → 布局记录`。
 
 这些 frame 存在内部数组 `frames` 中：首项是始终保留的根 frame，末项是当前栈顶。初始时只有根 frame；进入独立命名空间时在末尾压入新 frame，离开时弹出。`register` 只写入栈顶的 Map，查询则从栈顶向外逐层查找。
 
@@ -67,7 +67,7 @@ Map 的 key 是 `id`，value 包含 `layout` 和 `state`。`layout` 是已解析
 
 ### 定位即时查询，路径延迟消费
 
-查询 `a` 时，<ApiSourceLink label="lookupEntry" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={476}>`lookupEntry`</ApiSourceLink> 从栈顶 Map 向栈底依次查找，命中后立即返回条目。定位解析器读取这份布局的几何视图：取中心可以得到 `[40, 0]`，取无旋转矩形的 `right` 锚点则得到 `[70, 0]`。自动贴边连接还需要另一端的方向，才能求出连接面上的交点；不是查到 id 就总返回同一个点。
+查询 `a` 时，<ApiSourceLink label="lookupEntry" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={553}>`lookupEntry`</ApiSourceLink> 从栈顶 Map 向栈底依次查找，命中后立即返回条目。定位解析器读取这份布局的几何视图：取中心可以得到 `[40, 0]`，取无旋转矩形的 `right` 锚点则得到 `[70, 0]`。自动贴边连接还需要另一端的方向，才能求出连接面上的交点；不是查到 id 就总返回同一个点。
 
 下图使用同一作用域内的声明数组 `[Path(a, b), Node a, Node b]`。路径写在两个节点之前，但遍历到它时只入队，不立刻查询端点。
 
@@ -114,7 +114,7 @@ Map 的 key 是 `id`，value 包含 `layout` 和 `state`。`layout` 是已解析
 
 <ComponentPreview files="text-contrast-flow" mode="simple" type="flow" />
 
-当 Node 使用 `NodeTextColor.Contrast` 时，Core 在样式级联后读取最终 `fill`。只有静态且有效不透明度为 1 的颜色参与黑白文字与背景的对比度计算（WCAG 相对明度），并解析成 `#000000` 或 `#ffffff`；缺省、半透明、gradient、`var()` 等无法闭合求值的背景使用固定 `currentColor`，同时发出 <ApiSourceLink label="TEXT_AUTO_CONTRAST_UNRESOLVED" path="packages/kernel/core/src/resolve/node/text.ts" startLine={56}>`TEXT_AUTO_CONTRAST_UNRESOLVED`</ApiSourceLink>。Node 的整体 `opacity` 不参与背景判断。
+当 Node 使用 `NodeTextColor.Contrast` 时，Core 在样式级联后读取最终 `fill`。只有静态且有效不透明度为 1 的颜色参与黑白文字与背景的对比度计算（WCAG 相对明度），并解析成 `#000000` 或 `#ffffff`；缺省、半透明、gradient、`var()` 等无法闭合求值的背景使用固定 `currentColor`，同时发出 <ApiSourceLink label="TEXT_AUTO_CONTRAST_UNRESOLVED" path="packages/kernel/core/src/resolve/node/text.ts" startLine={65}>`TEXT_AUTO_CONTRAST_UNRESOLVED`</ApiSourceLink>。Node 的整体 `opacity` 不参与背景判断。
 
 行级 `font` 仍参与当前行的宽度测量；换行、`textAlign` 与 `lineHeight` 继续由 Node 的块级配置负责。同一行需要多段样式时，使用 `text` prop 的 `{ segments }` IRLine。
 

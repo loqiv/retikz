@@ -1,5 +1,6 @@
 import { defineComposite } from '@retikz/core';
-import type { CoreDependencyProvider, IRChild } from '@retikz/core';
+import type { CoreDependencyProvider, CoreProviderContribution, IRChild } from '@retikz/core';
+import { pathClipProvider } from '@retikz/extension';
 import { mergeDefinedProperties } from '@retikz/foundation';
 import { flexLayoutProvider, gridLayoutProvider } from '@retikz/layout';
 
@@ -70,6 +71,12 @@ export const blockProviders: Array<CoreDependencyProvider> = [
     makeDefinition: () => definition,
   })),
 ];
+
+/** Block 部件家族的完整 Core 能力贡献，包含全部 Block 部件、表面、弹性/网格布局与路径裁剪提供者 */
+export const blockProviderContribution: CoreProviderContribution = Object.freeze({
+  roots: Object.freeze(blockProviders.map(provider => provider.key)),
+  providers: Object.freeze([...blockProviders, ...blockPresentationProviders, pathClipProvider]),
+});
 
 const blockBuilders = createBlockBuilders(createBlockPart);
 

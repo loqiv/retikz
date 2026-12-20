@@ -1,7 +1,5 @@
-import { pathClipProvider } from '@retikz/extension';
-import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRStack, IRCell } from '@retikz/standard/collection';
-import { createStack, stackProvider } from '@retikz/standard/collection';
+import { createStack, stackProviderContribution } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
@@ -54,25 +52,23 @@ export const stackInputEmbedAdapter: InputEmbedAdapter<InputStack> = {
   lower: (props, context) => {
     if (props.skeleton !== undefined)
       return {
-        node: createStack({ namespace: STANDARD_NAMESPACE, type: StandardType.Stack, ...props }),
-        providerDependencies: { roots: [stackProvider.key], providers: [stackProvider, pathClipProvider] },
+        node: createStack(props),
+        providerDependencies: stackProviderContribution,
       };
 
     if (props.data !== undefined)
       return {
-        node: createStack({ namespace: STANDARD_NAMESPACE, type: StandardType.Stack, ...props }),
-        providerDependencies: resolveDataCellDependencies(stackProvider, props.dataExpand),
+        node: createStack(props),
+        providerDependencies: resolveDataCellDependencies(stackProviderContribution, props.dataExpand),
       };
 
     const { items, ...input } = props;
-    const normalized = createCellCollector(context, stackProvider);
+    const normalized = createCellCollector(context, stackProviderContribution);
     const normalizedItems = items.map((cell, index) => normalized.normalize(cell, () => ['items', index]));
     normalized.flush();
 
     return {
       node: createStack({
-        namespace: STANDARD_NAMESPACE,
-        type: StandardType.Stack,
         ...input,
         items: normalizedItems,
       }),

@@ -3,10 +3,11 @@ import { mapReactItemKey } from '@retikz/react';
 import type { InputChain, InputChainItem } from '@retikz/standard-vanilla/collection';
 import { chainInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { FC, ReactNode, ReactElement } from 'react';
-import { Children, Fragment, isValidElement } from 'react';
+import { isValidElement } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
 import type { StandardEmbeddableComponent } from '../../embeddable-component';
+import { visitReactChildren } from '../../react-children';
 import { collectCellMarkers, createCellsInput, markerCell, invalidCellAuthoring } from '../cell';
 import type { DrawableCell } from '../cell';
 import { ChainBranch } from './ChainBranch';
@@ -91,13 +92,7 @@ const createChainInput = (props: Readonly<Record<string, unknown>>, context: Rea
 
   const collect = (nodes: ReactNode): Array<InputChainItem> => {
     const result: Array<InputChainItem> = [];
-    Children.forEach(nodes, child => {
-      if (child === null || child === undefined || typeof child === 'boolean') return;
-      if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) {
-        result.push(...collect(child.props.children));
-        return;
-      }
-
+    visitReactChildren(nodes, child => {
       if (isValidElement(child) && child.type === ChainCell) {
         cells.push(markerCell((child as ReactElement<ChainCellProps>).props));
         result.push({ kind: 'cell' });
