@@ -1,0 +1,102 @@
+---
+title: Provenance & lineage
+description: Trace invisible Symbol-based row and group provenance, controlled stripping on rebind, privacy-safe whitelist lineage recording, and async multi-stage prefix deduplication
+---
+
+Interactive visualizations often need to map a rendered mark back to its source rows (for example, clicking an aggregated bar to highlight all contributing raw records), while debugging and auditing require tracking which fields each stage read, how many rows changed, and which reducers ran. Storing tracking metadata as plain string properties (such as `_sourceIndex`) would pollute `JSON.stringify`, field inference, and path lookup; recording full row payloads by default would balloon memory and risk leaking sensitive columns.
+
+**Provenance** uses internal Symbols to track individual rows and groups. **Lineage** records events on request. Field lists and row limits control which sample values appear in those events.
+
+We trace three input rows through the full lifecycle:
+
+```ts
+const rows = [
+  { region: 'East', sales: 10 }, // index 0
+  { region: 'West', sales: 30 }, // index 1
+  { region: 'East', sales: 20 }, // index 2
+];
+// Flows through sort (row-preserving) → summarize by region (row-changing) → rebind as fresh dataset
+```
+
+## Why Symbol-keyed provenance
+
+Provenance defines two dedicated internal Symbol keys: <ApiSourceLink label="SOURCE_INDEX" path="packages/viz/data/src/provenance/source.ts" startLine={14}>SOURCE_INDEX</ApiSourceLink> for 1-to-1 row origin (read via <ApiSourceLink label="readSourceIndex" path="packages/viz/data/src/provenance/source.ts" startLine={21}>readSourceIndex</ApiSourceLink>) and <ApiSourceLink label="SOURCE_INDICES" path="packages/viz/data/src/provenance/source.ts" startLine={30}>SOURCE_INDICES</ApiSourceLink> for many-to-1 aggregated or binned rows (read via <ApiSourceLink label="readSourceIndices" path="packages/viz/data/src/provenance/source.ts" startLine={50}>readSourceIndices</ApiSourceLink>).
+
+Using enumerable Symbols instead of string fields or an external `WeakMap` provides three advantages at once:
+
+1. **Invisible to serialization and field readers**: `JSON.stringify`, `Object.keys`, and string-based field path readers ignore Symbol keys automatically without special-casing `_sourceIndex`.
+2. **Automatic survival across shallow copies and reorders**: Derived-column row-preserving transforms (`normalize`, `stack`) produce new rows via object spread (`{ ...row, share: ... }`), which automatically copies enumerable Symbol properties (whereas an external `WeakMap` would lose the mapping as soon as shallow copying creates a new object reference); pure-reorder `sort` reuses the original row references directly, keeping Symbols intact with zero glue code.
+3. **Existing tags can propagate**. Turning off `provenance` does not strip existing tags. With no tagged members, <ApiSourceLink label="withGroupProvenance" path="packages/viz/data/src/provenance/source.ts" startLine={74}>withGroupProvenance</ApiSourceLink> still collects indices into an empty array and returns the output row without copying it.
+
+<ComponentPreview
+  files={['provenance-symbol-flow', 'provenance-symbol-flow.i18n.ts']}
+  mode="simple"
+  type="illustration"
+/>
+
+### Controlled writes, nested flattening, and rebind stripping
+
+To guarantee that no row carries conflicting single-row and group-level tags—or invalid negative/fractional indices—all mutations flow through controlled helpers:
+
+| Entry                                                                                                                                                           | Typical use                          | Invariant and mutual-exclusion rule                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| <ApiSourceLink label="tagSourceIndex" path="packages/viz/data/src/provenance/source.ts" startLine={115}>tagSourceIndex</ApiSourceLink>                          | Initial tagging entering a pipeline  | Shallow-copies rows; **preserves existing row/group tags**, tagging only untagged rows with index  |
+| <ApiSourceLink label="attachSourceIndex" path="packages/viz/data/src/provenance/source.ts" startLine={87}>attachSourceIndex</ApiSourceLink>                     | External or custom 1-to-1 transforms | Validates non-negative integer, sets `SOURCE_INDEX`, and **deletes any `SOURCE_INDICES`**          |
+| <ApiSourceLink label="attachSourceIndices" path="packages/viz/data/src/provenance/source.ts" startLine={102}>attachSourceIndices</ApiSourceLink>                | External or custom many-to-1 stages  | Validates every non-negative integer, clones into `SOURCE_INDICES`, and **deletes `SOURCE_INDEX`** |
+| <ApiSourceLink label="readSourceIndicesOf" path="packages/viz/data/src/provenance/source.ts" startLine={56}>readSourceIndicesOf</ApiSourceLink>                 | Multi-stage nested aggregation       | Flattens member `SOURCE_INDICES` and `SOURCE_INDEX` so chained aggregations trace to raw input     |
+| <ApiSourceLink label="copyRowWithoutSourceIndices" path="packages/viz/data/src/provenance/source.ts" startLine={38}>copyRowWithoutSourceIndices</ApiSourceLink> | Rebinding a result as a new dataset  | Shallow-copies and removes both Symbols so stale upstream indices never leak into the new dataset  |
+
+## On-demand lineage recorder and whitelist guardrails
+
+Request-level flags are normalized by <ApiSourceLink label="toDataLineageOptions" path="packages/viz/data/src/provenance/recorder.ts" startLine={123}>toDataLineageOptions</ApiSourceLink> (`false` or omitted → `undefined` with no recorder created; `true` → `{}` safe defaults), and populated inside <ApiSourceLink label="createDataLineageRecorder" path="packages/viz/data/src/provenance/recorder.ts" startLine={149}>createDataLineageRecorder</ApiSourceLink>:
+
+### Safe defaults and mandatory field whitelists
+
+| Option                                                   | Default                               | Privacy & memory guardrail                                                             |
+| -------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------- |
+| `transformSteps`                                         | `true`                                | Records stage index, kind, row counts, and field names only—never raw cell values      |
+| `sourceIdentity`                                         | `{ mode: 'summary', maxIndices: 20 }` | Caps retained indices at 20 with `truncated: true` so large tables stay bounded        |
+| `fieldFlow` / `reducerOperations` / `selectorOperations` | `false`                               | Fine-grained field and operator summaries stay opt-in to keep default logs compact     |
+| `rowSamples` / `calculationDetails`                      | `false`                               | **Requires positive integer `maxRows` and non-empty `fields` whitelist**—no full dumps |
+
+### Streaming `sink` and `retainEvents` memory control
+
+Keeping every lineage event in memory is undesirable for large or streaming pipelines, so `retainEvents` is coupled with `sink`:
+
+- **Without `sink`**: `retainEvents` is forced to `true` (even if explicitly passed as `false`, preventing events from being silently dropped with no consumer), accumulating events in the returned `lineage.events`.
+- **With `sink(event)`**, new events stream to the callback. Set `retainEvents: true` to retain them too. The recorder ignores return values and does not await promises. A synchronous throw interrupts execution. It rethrows `RetikzDataError` directly and wraps other errors with the original `cause`.
+
+## Multi-stage async sanitization and prefix deduplication
+
+In hybrid async runs, an external provider's `result.lineage.events` poses two hazards: a provider may echo back upstream history events before appending its own stage events, or emit event kinds and unwhitelisted fields that the caller disabled.
+
+The async executor enforces a two-step gate after every stage:
+
+<ComponentPreview files={['lineage-import-flow', 'lineage-import-flow.i18n.ts']} mode="simple" type="flow" />
+
+1. **Structural prefix deduplication**: Local stages use a fresh per-stage recorder that emits only new events and skip prefix scanning. External stages advance a prefix cursor with <ApiSourceLink label="isLineageEventEqual" path="packages/viz/data/src/execution/run.ts" startLine={43}>isLineageEventEqual</ApiSourceLink> (deep structural equality skipping `undefined` keys without `JSON.stringify`), then guard with a `Set` to filter out any reused historical references appearing out of order or past the prefix.
+2. **Filter new events**. <ApiSourceLink label="importDataLineageEvents" path="packages/viz/data/src/provenance/recorder.ts" startLine={260}>importDataLineageEvents</ApiSourceLink> applies event switches and caps source indices with `maxIndices`. `fields` limits only the columns in `rowSample.rows` and `detailRows`. Operator settings and input and output field names remain visible. When importing stage results, only `transformStep`, `fieldFlow` and `rowSample` receive the current `operationIndex`.
+
+Existing `result.lineage.events` are history. The executor neither filters them again nor replays them to `sink`. History can remain even with `lineage` off. When recording with a `sink`, set `retainEvents: true` to include history alongside retained new events in the result.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Async executor',
+      href: '/viz/data/runtime/async',
+      description: 'Review how bind validates provenance requirements and how run coordinates multi-stage lineage.',
+    },
+    {
+      title: 'Sync pipeline',
+      href: '/viz/data/runtime/sync',
+      description: 'See how the sync track skips recorder allocation when off and strips Symbols on rebind.',
+    },
+    {
+      title: 'Provenance & Lineage Guide',
+      href: '/viz/data/provenance',
+      description: 'Return to the user guide for practical examples of provenance and lineage options.',
+    },
+  ]}
+/>

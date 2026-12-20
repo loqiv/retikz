@@ -351,6 +351,52 @@ export const vizSection: Array<Section> = [
           },
         ],
       },
+      {
+        id: 'runtime',
+        label: 'viz.dataRuntime',
+        sidebarGroup: 'common.internals',
+        meta: {
+          pageType: 'group',
+          audience: 'maintainer',
+          capability: 'data.runtime',
+          sourceOfTruth: 'runtime',
+        },
+        children: [
+          {
+            id: 'sync',
+            label: 'viz.dataRuntimeSync',
+            difficulty: DocDifficulty.Internals,
+            meta: {
+              pageType: 'architecture',
+              audience: 'maintainer',
+              capability: 'data.runtime.sync',
+              sourceOfTruth: 'runtime',
+            },
+          },
+          {
+            id: 'async',
+            label: 'viz.dataRuntimeAsync',
+            difficulty: DocDifficulty.Internals,
+            meta: {
+              pageType: 'architecture',
+              audience: 'maintainer',
+              capability: 'data.runtime.async',
+              sourceOfTruth: 'runtime',
+            },
+          },
+          {
+            id: 'lineage',
+            label: 'viz.dataRuntimeLineage',
+            difficulty: DocDifficulty.Internals,
+            meta: {
+              pageType: 'architecture',
+              audience: 'maintainer',
+              capability: 'data.runtime.lineage',
+              sourceOfTruth: 'runtime',
+            },
+          },
+        ],
+      },
     ],
   },
   {

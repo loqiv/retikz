@@ -1,0 +1,133 @@
+---
+title: Async executor
+description: Trace why the async executor splits prepare, bind, and one-shot execute, along with policy inheritance, single-stage pushdown, lazy materialization, and cancellation
+---
+
+When data lives in DuckDB, SQLite, a Web Worker, or a remote query engine, pulling an entire table back into the main thread before aggregating wastes the external engine's power; conversely, if the external engine does not support a custom regression stage, that stage should fall back cleanly to local synchronous computation.
+
+The **async executor** solves hybrid dispatch through `createDataTransformExecutor` and `executeDataTransforms`. Rather than naively wrapping stages in `async`, it turns logical two-phase execution (preflight planning followed by bound execution) into three explicit steps—**capability preflight (`prepare`)**, **input binding (`bind`)**, and **one-shot execution (`execute`)**—locking down every stage's route before a single row moves.
+
+We trace one hybrid two-stage pipeline throughout this page:
+
+```ts
+// Native source handle (e.g. a DuckDB table) with default policy { mode: 'hybrid', external: 'duckdb' }
+// Stage 0: summarize (supported by DuckDB → pushed down externally, returns canonical rows)
+// Stage 1: smooth (unsupported by DuckDB → hybrid falls back to local sync execution)
+```
+
+## Why split `prepare → bind → execute`
+
+Querying external capability lazily mid-execution causes two major problems: spending seconds querying a database on stage 0 only to fail on an unsupported stage 1, and being unable to reuse one capability routing plan across multiple inputs sharing the same schema.
+
+Splitting the lifecycle into three steps gives each phase clear invariants:
+
+<DocColumns cols={3}>
+
+```text
+Descriptor (prepare)
+├─ kind: 'source' | 'result'
+├─ source? (stage 0 handle)
+└─ model: FieldModel
+```
+
+```text
+PreparedPlan (reusable)
+├─ resolution (semantic plan)
+├─ selected[] (fixed routes)
+├─ localStages (local indices)
+└─ bind(input) reusable
+```
+
+```text
+Execution (one-shot)
+├─ consumed: boolean
+├─ plan (readonly view)
+├─ input (verified input)
+└─ execute() runs once
+```
+
+</DocColumns>
+
+<ComponentPreview files={['async-lifecycle-flow', 'async-lifecycle-flow.i18n.ts']} mode="simple" type="flow" />
+
+- **Preflight (`prepare`)**: Accepts only a row-free `DataTransformInputDescriptor` (projected from real inputs via <ApiSourceLink label="describeDataTransformInput" path="packages/viz/data/src/execution/executor.ts" startLine={46}>describeDataTransformInput</ApiSourceLink>) and routes every stage with zero data movement. If any stage cannot run, it returns structured `{ kind: 'unsupported', diagnostics }` instead of failing mid-run.
+- **Binding (`bind`)**: Verifies that the real input matches the prepared descriptor, `FieldModel`, and provenance requirements, returning an isolated one-shot execution handle.
+- **Execution (`execute`)**: Runs the locked `selected[]` implementations in order without ever re-routing. The shorthand <ApiSourceLink label="executeDataTransforms" path="packages/viz/data/src/execution/executor.ts" startLine={231}>executeDataTransforms</ApiSourceLink> simply chains `prepare → bind → execute` and throws a joined `RetikzDataError` when `prepare` returns `unsupported`.
+
+To display each code and path, read `diagnostics` from the `unsupported` result of `prepare`. See the [worked example](/viz/data/transform/computation).
+
+## Constructor indexing and three-tier policy routing
+
+Calling <ApiSourceLink label="createDataTransformExecutor" path="packages/viz/data/src/execution/executor.ts" startLine={217}>createDataTransformExecutor</ApiSourceLink> constructs an internal <ApiSourceLink label="TransformExecutor" path="packages/viz/data/src/execution/executor.ts" startLine={52}>TransformExecutor</ApiSourceLink>, rejects duplicate external provider names, and runs <ApiSourceLink label="createLocalImplementationIndex" path="packages/viz/data/src/execution/local.ts" startLine={40}>createLocalImplementationIndex</ApiSourceLink> once to index all built-in and custom local transform and operator implementations by `kind`.
+
+### Three-tier sparse policy inheritance
+
+Each stage's policy is merged by <ApiSourceLink label="mergeDataExecution" path="packages/viz/data/src/execution/executor.ts" startLine={26}>mergeDataExecution</ApiSourceLink> in ascending precedence: **executor default < request override < stage `dataExecution`**. Only after all three layers merge does an omitted `mode` default to `'builtin'`—so a stage overriding only `external: 'sqlite'` naturally inherits `mode: 'hybrid'` from above.
+
+### Per-stage capability routing and diagnostics
+
+During `prepare`, each stage routes according to `policy.mode`, then advances `inputDescriptor` to `{ kind: 'result', model: stage.outputModel }`:
+
+| `policy.mode` | Routing behavior                                                                               | Failure outcome                                                      |
+| ------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `builtin`     | Skips external providers and checks local implementations directly                             | Returns local diagnostics if impl, operator, or materializer missing |
+| `external`    | Calls named `provider.resolve`; if `unsupported`, **stops immediately without local fallback** | Returns provider diagnostics verbatim (must be non-empty, or throws) |
+| `hybrid`      | Queries `provider.resolve` first; falls back to local preflight if `unsupported` (stage 1)     | Returns local diagnostics if neither external nor local works        |
+
+On the local fallback path, alongside checking `implementation.definition === stage.definition`, <ApiSourceLink label="prepareLocalTransformStage" path="packages/viz/data/src/execution/local.ts" startLine={62}>prepareLocalTransformStage</ApiSourceLink> verifies reference identity for every sub-operator declared on the stage and pre-builds its reusable operator registries. Local preflight failures emit standardized diagnostic codes: `NO_LOCAL_IMPLEMENTATION`, `NO_LOCAL_OPERATOR`, or `NO_MATERIALIZER` (when a native source has a local first stage or no stages and `materializeSource` is missing).
+
+> [!NOTE]
+> **Single-stage pushdown boundary**: After every stage, `inputDescriptor` becomes `{ kind: 'result', model: stage.outputModel }`—so in the opening example, once DuckDB finishes stage 0 and returns canonical rows, stage 1 (`smooth`) falls back locally with a `result` input and never triggers `materializeSource`. The native `source` handle is visible only to stage 0; multi-stage query fusion remains outside the current single-stage provider contract.
+
+`prepare` rejects if the provider is unregistered, the capability query throws or rejects, `unsupported` has no diagnostics, or the implementation references a different `definition` object. Even a copy with the same `kind` fails the identity check. Only an explicit `unsupported` result with nonempty diagnostics triggers local preflight in `hybrid` mode.
+
+## Binding invariants, lazy materialization, and one-shot execution
+
+When preflight succeeds, `prepare` returns a readonly <ApiSourceLink label="PreparedTransformPlan" path="packages/viz/data/src/execution/plan.ts" startLine={146}>PreparedTransformPlan</ApiSourceLink>; calling `bind(input)` creates a <ApiSourceLink label="TransformExecution" path="packages/viz/data/src/execution/run.ts" startLine={47}>TransformExecution</ApiSourceLink> instance implementing the public `DataTransformExecution` handle:
+
+<ComponentPreview files={['executor-plan-class', 'executor-plan-class.i18n.ts']} mode="simple" type="code" />
+
+### Keeping plan and run acyclic
+
+`TransformExecution` depends only on the narrow readonly interface `TransformExecutionPlan` (`resolution`, `selected`, `localStages`, `requirements`, `signal`, and `materialize`) implemented by `PreparedTransformPlan`, avoiding any circular dependency between planning and running.
+
+### Four consistency checks at `bind` time
+
+Because one `PreparedTransformPlan` can be bound repeatedly, every `bind(input)` call enforces four checks:
+
+1. The cancellation signal is not aborted (checked via <ApiSourceLink label="assertDataExecutionActive" path="packages/viz/data/src/execution/result.ts" startLine={213}>assertDataExecutionActive</ApiSourceLink>);
+2. The input kind must match the descriptor. A `source` must reuse the same handle. Fields match by name, with known types and category order preserved. Binding may supply missing types. Local execution and lineage use the input fields and output rules established during preflight.
+3. If preflight requirements (from <ApiSourceLink label="createExecutionRequirements" path="packages/viz/data/src/execution/plan.ts" startLine={31}>createExecutionRequirements</ApiSourceLink>, enabled when `request.provenance === true` or when `executeDataTransforms` detects provenance on the input) did not request `preserveProvenance`, yet <ApiSourceLink label="hasDataProvenance" path="packages/viz/data/src/execution/result.ts" startLine={218}>hasDataProvenance</ApiSourceLink> detects provenance Symbols on the bound input, `bind` throws immediately so external engines never silently drop provenance;
+4. Result bindings pass full value validation against the prepared model.
+
+### Lazy materialization, one-shot consumption, and cancellation
+
+- **One-shot execution right**: `execute()` synchronously sets `this.consumed = true` before invoking `this.run()`. If cancellation occurs after binding and before execution, even the first call throws synchronously. Calling `execute()` again also throws synchronously, and neither failure nor cancellation restores the right—call `plan.bind(input)` again for a fresh run.
+- **Lazy source materialization**: <ApiSourceLink label="materializeDataSource" path="packages/viz/data/src/execution/plan.ts" startLine={42}>materializeDataSource</ApiSourceLink> never runs during `prepare` or `bind`. It runs only when a local stage (wrapped via <ApiSourceLink label="bindLocalTransformStage" path="packages/viz/data/src/execution/plan.ts" startLine={74}>bindLocalTransformStage</ApiSourceLink>) actually needs rows from a native `source` handle, or when `stages.length === 0` and the input is still `source`, validating model, values, and provenance right after materialization.
+- **End-to-end `AbortSignal` guards**: `assertDataExecutionActive(signal)` runs around every stage in `prepare`, at `bind` and `execute` entry, before/after materialization, and before/after each stage's execution and validation, throwing synchronously (in `bind`/`execute`) or rejecting the `Promise` (in async `prepare`/`run`) with a `RetikzDataError` carrying `signal.reason` as `cause`.
+
+### Where row indices come from
+
+Sort `[{ value: 2 }, { value: 1 }]` in ascending order. The sync entry point with `provenance: true` tags the input first, so the output indices are `1` and `0`. The same option on `executeDataTransforms` requests preservation only. For untagged `result.rows`, `readSourceIndex` returns `undefined` on both rows. Pass `tagSourceIndex(rows)` instead and the indices are `1` and `0`. The async helper detects existing tags even with the option off. For a native `source`, the external implementation or `materializeSource` must supply the real indices.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Sync pipeline',
+      href: '/viz/data/runtime/sync',
+      description: 'Compare how the in-memory sync fast path skips preflight and Promise overhead.',
+    },
+    {
+      title: 'Provenance & lineage',
+      href: '/viz/data/runtime/lineage',
+      description: 'Trace how multi-stage async runs deduplicate and sanitize external provider lineage events.',
+    },
+    {
+      title: 'Computation Architecture',
+      href: '/viz/data/transform/computation',
+      description: 'Return to the user guide for registering external providers and configuring dataExecution.',
+    },
+  ]}
+/>
