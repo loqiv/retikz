@@ -47,6 +47,7 @@ export const blockApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
       ...parts.map(name => name + 'Schema'),
       ...cards.map(name => 'create' + name),
       ...cards.map(name => name + 'Schema'),
+      'blockProviderContribution',
       'codeEntityProviderContribution',
       'IRCodeBlock',
       'CodeBlockDefinition',

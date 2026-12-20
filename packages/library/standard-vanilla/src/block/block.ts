@@ -1,20 +1,19 @@
 import type { IRChild } from '@retikz/core';
-import { pathClipProvider } from '@retikz/extension';
 import type { PropertyPath } from '@retikz/foundation';
-import { flexLayoutProvider, gridLayoutProvider } from '@retikz/layout';
 import { RetikzStandardError, RetikzStandardErrorCode, STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
-import { blockProviders, createBlockPart, createBlockBuilders, mapBlockChildren } from '@retikz/standard/block';
+import {
+  blockProviderContribution,
+  createBlockBuilders,
+  createBlockPart,
+  mapBlockChildren,
+} from '@retikz/standard/block';
 import type { BlockPart } from '@retikz/standard/block';
-import { surfaceProvider } from '@retikz/standard/presentation';
 import { embed } from '@retikz/vanilla';
 import type { InputChild, InputEmbedAdapter } from '@retikz/vanilla';
 
-const BLOCK_PROVIDER_ROOTS = blockProviders.map(provider => provider.key);
-const BLOCK_PROVIDERS = [...blockProviders, surfaceProvider, flexLayoutProvider, gridLayoutProvider, pathClipProvider];
-const STATIC_BLOCK_PROVIDER_DEPENDENCIES = {
-  roots: BLOCK_PROVIDER_ROOTS,
-  providers: BLOCK_PROVIDERS,
-};
+const BLOCK_PROVIDER_ROOTS = blockProviderContribution.roots;
+const BLOCK_PROVIDERS = blockProviderContribution.providers;
+const STATIC_BLOCK_PROVIDER_DEPENDENCIES = blockProviderContribution;
 
 /**
  * 将通用结构块（`BlockPart`）输入下沉为 Standard Block 持久化节点的 Vanilla 嵌入适配器

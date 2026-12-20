@@ -1,10 +1,9 @@
-import { pathClipProvider } from '@retikz/extension';
 import {
   createGrid,
   createSurface,
   gridDefinition,
   gridProvider,
-  surfaceProvider,
+  surfaceProviderContribution,
 } from '@retikz/standard/presentation';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { embed, normalizeScene, compileToScene, scene } from '@retikz/vanilla';
@@ -56,16 +55,11 @@ describe('表面（）', () => {
 
     expect(normalized.ir.children[0]).toEqual(
       createSurface({
-        namespace: 'standard',
-        type: 'surface',
         padding: 4,
         child: { type: 'node', position: [0, 0], text: 'A' },
       }),
     );
-    expect(normalized.contributions[0]).toEqual({
-      roots: [surfaceProvider.key],
-      providers: [surfaceProvider, pathClipProvider],
-    });
+    expect(normalized.contributions[0]).toEqual(surfaceProviderContribution);
     expect(normalized.ir.children[0]).not.toHaveProperty('id');
 
     const explicit = normalizeScene(scene({ children: [surface({ id: 'surface-model', padding: 4, child })] }));
@@ -77,8 +71,8 @@ describe('表面（）', () => {
     const childEmbed = grid({ bounds: { start: [0, 0], end: [20, 20] }, line: { spacing: 10 } });
     const normalized = normalizeScene(scene({ children: [surface({ child: childEmbed })] }));
 
-    expect(normalized.contributions[0]?.roots).toEqual([surfaceProvider.key, gridProvider.key]);
-    expect(normalized.contributions[0]?.providers).toEqual([surfaceProvider, pathClipProvider, gridProvider]);
+    expect(normalized.contributions[0]?.roots).toEqual([...surfaceProviderContribution.roots, gridProvider.key]);
+    expect(normalized.contributions[0]?.providers).toEqual([...surfaceProviderContribution.providers, gridProvider]);
   });
 
   it('通过公共 Vanilla 嵌入进行规范化，而不会将运行时子元数据泄漏到 IR 中', () => {
@@ -90,8 +84,6 @@ describe('表面（）', () => {
 
     expect(result.ir.children[0]).toEqual(
       createSurface({
-        namespace: 'standard',
-        type: 'surface',
         child: { type: 'node', position: [0, 0] },
       }),
     );

@@ -193,4 +193,30 @@ describe('内置代码实体主责包编译契约', () => {
     );
     expect(warnings).toContain('COMPOSITE_NOT_REGISTERED');
   });
+
+  it('内置代码实体保留 ADR-047 四色默认强调色并允许显式 color 覆盖', () => {
+    const resolved = resolveCoreProviderDependencies({ contributions: [codeEntityProviderContribution] });
+    const cases: Array<[IRScene['children'][number], string]> = [
+      [createObjectBlock({ name: 'obj' }), '#2563eb'],
+      [createTypeBlock({ name: 'T' }), '#2563eb'],
+      [createClassBlock({ name: 'Cls' }), '#15803d'],
+      [createInstanceBlock({ name: 'inst' }), '#15803d'],
+      [createFunctionBlock({ name: 'fn' }), '#c2410c'],
+      [createLogicBlock({ name: 'rule' }), '#7c3aed'],
+      [createPackageBlock({ name: 'pkg' }), '#7c3aed'],
+      [createModuleBlock({ name: 'mod' }), '#7c3aed'],
+    ];
+
+    for (const [node, expectedColor] of cases) {
+      const result = compileTestResult({ type: 'scene', version: 1, children: [node] }, resolved);
+      expect(JSON.stringify(result.scene)).toContain(expectedColor);
+    }
+
+    const overridden = compileTestResult(
+      { type: 'scene', version: 1, children: [createClassBlock({ name: 'Custom', color: '#0f766e' })] },
+      resolved,
+    );
+    expect(JSON.stringify(overridden.scene)).toContain('#0f766e');
+    expect(JSON.stringify(overridden.scene)).not.toContain('#15803d');
+  });
 });

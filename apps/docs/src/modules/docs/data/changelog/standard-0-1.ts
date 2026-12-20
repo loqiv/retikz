@@ -14,6 +14,16 @@ export const standardV01: Release = {
       highlights: [
         {
           label: {
+            zh: 'BREAKING：统一工厂函数签名与自包含 ProviderContribution',
+            en: 'BREAKING: unify factory signatures and self-contained ProviderContributions',
+          },
+          content: {
+            zh: "`createSurface` 以及 `createArray`、`createChain`、`createMap`、`createMatrix`、`createQueue`、`createStack`、`createTree` 统一省略 `namespace` 与 `type` 并自动补齐 `'standard'` 与对应类型标识，与 `createGrid`/`createAxes`/`createLegend` 保持一致；同时导出 `surfaceProviderContribution`、`legendProviderContribution`、`blockProviderContribution` 与各集合 `*ProviderContribution`，让 `@retikz/standard-vanilla` 不再直接依赖 `@retikz/extension` 与 `@retikz/layout`。",
+            en: "`createSurface` and all seven collection factories (`createArray`, `createChain`, `createMap`, `createMatrix`, `createQueue`, `createStack`, `createTree`) now omit `namespace` and `type` and auto-fill `'standard'` and their composite type, matching `createGrid`/`createAxes`/`createLegend`. `@retikz/standard` also exports self-contained `*ProviderContribution` objects so `@retikz/standard-vanilla` no longer depends directly on `@retikz/extension` or `@retikz/layout`.",
+          },
+        },
+        {
+          label: {
             zh: 'BREAKING：直接计算面板外框',
             en: 'BREAKING: compute Surface frames directly',
           },

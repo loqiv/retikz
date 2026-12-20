@@ -2,7 +2,7 @@
 
 **Component declarations**
 
-#### <ApiSourceLink label={"Surface"} path={"packages/library/standard-react/src/presentation/surface/Surface.tsx"} startLine={55}>Surface</ApiSourceLink> / <ApiSourceLink label={"SurfaceProps"} path={"packages/library/standard-react/src/presentation/surface/Surface.tsx"} startLine={16}>SurfaceProps</ApiSourceLink>
+#### <ApiSourceLink label={"Surface"} path={"packages/library/standard-react/src/presentation/surface/Surface.tsx"} startLine={49}>Surface</ApiSourceLink> / <ApiSourceLink label={"SurfaceProps"} path={"packages/library/standard-react/src/presentation/surface/Surface.tsx"} startLine={16}>SurfaceProps</ApiSourceLink>
 
 The surface composite in @retikz/standard/presentation requires children to resolve to exactly one drawing element.
 
@@ -43,7 +43,7 @@ export type SurfaceProps = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'key
 
 **Direct calls**
 
-#### <ApiSourceLink label={"InputSurface"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={22}>InputSurface</ApiSourceLink>
+#### <ApiSourceLink label={"InputSurface"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={13}>InputSurface</ApiSourceLink>
 
 Specifies the background, border, padding, clipping and single child. An explicit ID can be persisted on the node and its underlying scope.
 
@@ -77,7 +77,7 @@ export type InputSurface = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'id'
 
 </DocTabs>
 
-#### <ApiSourceLink label={"surfaceInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={58}>surfaceInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"surfaceInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={53}>surfaceInputEmbedAdapter</ApiSourceLink>
 
 Normalizes the single child during normalizeScene, generates the composite and collects dependencies and runtime inputs.
 
@@ -87,7 +87,7 @@ export declare const surfaceInputEmbedAdapter: InputEmbedAdapter<InputSurface>;
 
 **Execution and supporting contracts**
 
-#### <ApiSourceLink label={"surface"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={83}>surface</ApiSourceLink>
+#### <ApiSourceLink label={"surface"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={78}>surface</ApiSourceLink>
 
 The embed is expanded by surfaceInputEmbedAdapter during scene normalization.
 
@@ -116,7 +116,7 @@ export declare const surface: (input: InputSurface) => InputEmbed<InputSurface>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createSurface"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={25}>createSurface</ApiSourceLink>
+#### <ApiSourceLink label={"createSurface"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={28}>createSurface</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -124,10 +124,10 @@ export declare const surface: (input: InputSurface) => InputEmbed<InputSurface>;
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature | Description                                            |
-| ---------- | ------- | ---------------- | ------------------------------------------------------ |
-| Parameters | `input` | `IRSurface`      | Complete Surface IR configuration                      |
-| Returns    | —       | `IRSurface`      | Surface IR for serialization or use in a document tree |
+| Category   | Name    | Type / signature     | Description                                                 |
+| ---------- | ------- | -------------------- | ----------------------------------------------------------- |
+| Parameters | `input` | `InputSurfaceConfig` | Surface input configuration omitting `namespace` and `type` |
+| Returns    | —       | `IRSurface`          | Surface IR for serialization or use in a document tree      |
 
 </ApiTable>
 
@@ -136,7 +136,7 @@ export declare const surface: (input: InputSurface) => InputEmbed<InputSurface>;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createSurface: (input: IRSurface) => IRSurface;
+export declare const createSurface: (input: InputSurfaceConfig) => IRSurface;
 ```
 
 </DocTab>
@@ -157,7 +157,7 @@ export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProper
 export type InputSurfaceFrame = Pick<IRSurface, 'padding' | 'cornerRadius' | 'background' | 'border' | 'overflow'>;
 ```
 
-#### <ApiSourceLink label={"calculateSurfaceContentProposal"} path={"packages/library/standard/src/presentation/surface/frame.ts"} startLine={73}>calculateSurfaceContentProposal</ApiSourceLink>
+#### <ApiSourceLink label={"calculateSurfaceContentProposal"} path={"packages/library/standard/src/presentation/surface/frame.ts"} startLine={79}>calculateSurfaceContentProposal</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -189,7 +189,7 @@ export declare const calculateSurfaceContentProposal: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"layoutSurfaceFrame"} path={"packages/library/standard/src/presentation/surface/frame.ts"} startLine={122}>layoutSurfaceFrame</ApiSourceLink>
+#### <ApiSourceLink label={"layoutSurfaceFrame"} path={"packages/library/standard/src/presentation/surface/frame.ts"} startLine={123}>layoutSurfaceFrame</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -236,7 +236,7 @@ export declare const layoutSurfaceFrame: (
 
 **Extension definitions and registration**
 
-#### <ApiSourceLink label={"surfaceDefinition"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={11}>surfaceDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"surfaceDefinition"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={14}>surfaceDefinition</ApiSourceLink>
 
 ```ts
 export const surfaceDefinition = defineComposite({
@@ -249,7 +249,7 @@ export const surfaceDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"surfaceProvider"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={28}>surfaceProvider</ApiSourceLink>
+#### <ApiSourceLink label={"surfaceProvider"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={35}>surfaceProvider</ApiSourceLink>
 
 ```ts
 export const surfaceProvider: CoreDependencyProvider = Object.freeze({
@@ -257,4 +257,12 @@ export const surfaceProvider: CoreDependencyProvider = Object.freeze({
   dependencies: Object.freeze([pathClipProvider.key]),
   makeDefinition: () => surfaceDefinition,
 });
+```
+
+#### <ApiSourceLink label={"surfaceProviderContribution"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={42}>surfaceProviderContribution</ApiSourceLink>
+
+Complete provider contribution for Surface, including its path clip dependency.
+
+```ts
+export declare const surfaceProviderContribution: CoreProviderContribution;
 ```

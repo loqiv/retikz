@@ -110,19 +110,17 @@ function author(family: (typeof families)[number], values: Array<string>): IRSce
       ];
     }
     case 'array':
-      return [createArray({ namespace: 'standard', type: 'array', id: 'row', cellIdMode: 'index', items: values })];
+      return [createArray({ id: 'row', cellIdMode: 'index', items: values })];
     case 'matrix': {
       let cols = Math.ceil(Math.sqrt(values.length));
       while (values.length % cols !== 0) cols += 1;
       const rows = Array.from({ length: values.length / cols }, (_, row) => values.slice(row * cols, (row + 1) * cols));
-      return [createMatrix({ namespace: 'standard', type: 'matrix', index: true, items: rows })];
+      return [createMatrix({ index: true, items: rows })];
     }
     case 'chain': {
       const mid = Math.floor(values.length / 2);
       return [
         createChain({
-          namespace: 'standard',
-          type: 'chain',
           items: [
             values[0],
             {
@@ -135,7 +133,7 @@ function author(family: (typeof families)[number], values: Array<string>): IRSce
       ];
     }
     case 'tree':
-      return [createTree({ namespace: 'standard', type: 'tree', root: buildBalancedTree(values) })];
+      return [createTree({ root: buildBalancedTree(values) })];
     case 'block':
       return [createBlock({ id: 'card', children: values.map(value => createBlockField({ value })) })];
     case 'codeEntity': {
@@ -164,8 +162,6 @@ function author(family: (typeof families)[number], values: Array<string>): IRSce
     case 'surface':
       return values.map(value =>
         createSurface({
-          namespace: 'standard',
-          type: 'surface',
           id: value,
           padding: 2,
           background: { fill: 'white' },

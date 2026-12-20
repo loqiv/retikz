@@ -1,7 +1,5 @@
-import { pathClipProvider } from '@retikz/extension';
-import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRQueue, IRCell } from '@retikz/standard/collection';
-import { createQueue, queueProvider } from '@retikz/standard/collection';
+import { createQueue, queueProviderContribution } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
@@ -54,25 +52,23 @@ export const queueInputEmbedAdapter: InputEmbedAdapter<InputQueue> = {
   lower: (props, context) => {
     if (props.skeleton !== undefined)
       return {
-        node: createQueue({ namespace: STANDARD_NAMESPACE, type: StandardType.Queue, ...props }),
-        providerDependencies: { roots: [queueProvider.key], providers: [queueProvider, pathClipProvider] },
+        node: createQueue(props),
+        providerDependencies: queueProviderContribution,
       };
 
     if (props.data !== undefined)
       return {
-        node: createQueue({ namespace: STANDARD_NAMESPACE, type: StandardType.Queue, ...props }),
-        providerDependencies: resolveDataCellDependencies(queueProvider, props.dataExpand),
+        node: createQueue(props),
+        providerDependencies: resolveDataCellDependencies(queueProviderContribution, props.dataExpand),
       };
 
     const { items, ...input } = props;
-    const normalized = createCellCollector(context, queueProvider);
+    const normalized = createCellCollector(context, queueProviderContribution);
     const normalizedItems = items.map((cell, index) => normalized.normalize(cell, () => ['items', index]));
     normalized.flush();
 
     return {
       node: createQueue({
-        namespace: STANDARD_NAMESPACE,
-        type: StandardType.Queue,
         ...input,
         items: normalizedItems,
       }),

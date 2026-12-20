@@ -1,7 +1,5 @@
-import { pathClipProvider } from '@retikz/extension';
-import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRArray, IRArrayCell } from '@retikz/standard/collection';
-import { createArray, arrayProvider } from '@retikz/standard/collection';
+import { arrayProviderContribution, createArray } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
@@ -34,25 +32,23 @@ export const arrayInputEmbedAdapter: InputEmbedAdapter<InputArray> = {
   lower: (props, context) => {
     if (props.skeleton !== undefined)
       return {
-        node: createArray({ namespace: STANDARD_NAMESPACE, type: StandardType.Array, ...props }),
-        providerDependencies: { roots: [arrayProvider.key], providers: [arrayProvider, pathClipProvider] },
+        node: createArray(props),
+        providerDependencies: arrayProviderContribution,
       };
 
     if (props.data !== undefined)
       return {
-        node: createArray({ namespace: STANDARD_NAMESPACE, type: StandardType.Array, ...props }),
-        providerDependencies: resolveDataCellDependencies(arrayProvider, props.dataExpand),
+        node: createArray(props),
+        providerDependencies: resolveDataCellDependencies(arrayProviderContribution, props.dataExpand),
       };
 
     const { items, ...input } = props;
-    const normalized = createCellCollector(context, arrayProvider);
+    const normalized = createCellCollector(context, arrayProviderContribution);
     const normalizedItems = items.map((cell, index) => normalized.normalize(cell, () => ['items', index]));
     normalized.flush();
 
     return {
       node: createArray({
-        namespace: STANDARD_NAMESPACE,
-        type: StandardType.Array,
         ...input,
         items: normalizedItems,
       }),
