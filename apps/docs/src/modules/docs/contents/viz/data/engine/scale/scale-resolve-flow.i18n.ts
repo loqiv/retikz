@@ -2,7 +2,7 @@ export const scaleResolveFlowI18n = {
   zh: {
     op: ['比例尺声明与上下文', 'IRDataScaleOperation + ScaleResolveContext'],
     reg: ['比例尺定义注册表', 'resolveScaleRegistry（只读缓存）'],
-    entry: ['入口解析与参数收窄', 'resolveScale（合并 domain/range + paramsSchema.parse）'],
+    entry: ['入口解析与参数收窄', 'resolveScale（合并 domain/range，复用或解析参数）'],
     cont: ['连续与时间家族', 'linear / log / pow / sqrt / time ...'],
     disc: ['离散与分档家族', 'ordinal / band / point / quantize ...'],
     grad: ['渐变家族', 'sequential / diverging'],
@@ -12,7 +12,7 @@ export const scaleResolveFlowI18n = {
   en: {
     op: ['Operation & resolve context', 'IRDataScaleOperation + ScaleResolveContext'],
     reg: ['Scale definition registry', 'resolveScaleRegistry (cached readonly)'],
-    entry: ['Entry & parameter parsing', 'resolveScale (merge domain/range + paramsSchema.parse)'],
+    entry: ['Entry & parameter parsing', 'resolveScale (merge domain/range, reuse or parse params)'],
     cont: ['Continuous & time', 'linear / log / pow / sqrt / time ...'],
     disc: ['Discrete & binning', 'ordinal / band / point / quantize ...'],
     grad: ['Gradient', 'sequential / diverging'],

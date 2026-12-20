@@ -11,8 +11,8 @@ description: 解析比例尺的两段校验入口、连续（含时间）、离�
 
 外部 JSON 校验与运行期构建分为两个职责明确的入口：
 
-- **外部边界预检**（<ApiSourceLink label="parseScaleOperation" path="packages/viz/data/src/scale/resolve.ts" startLine={74}>parseScaleOperation</ApiSourceLink>）：接收未知 JSON 输入，先用公共 `ScaleOperationSchema` 校验外层结构，再从注册表取出对应比例尺的 `paramsSchema` 填充专有参数默认值（缺省 `params` 视为 `{}`）。
-- **运行期构建**（<ApiSourceLink label="resolveScale" path="packages/viz/data/src/scale/resolve.ts" startLine={107}>resolveScale</ApiSourceLink>）：接收已类型化的声明与上下文（样本 `values`、默认范围 `defaultRange`、命名插值器 `interpolators`），内部同样执行 `paramsSchema.parse` 补齐专有参数默认值（即使跳过 `parseScaleOperation` 直接调用也能保证参数完整），再按 **`operation.domain/range` 优先于 `context.domain/range`** 合并输入、调用命中的定义 `resolve`，最后经 <ApiSourceLink label="protectScaleResolution" path="packages/viz/data/src/scale/resolve.ts" startLine={24}>protectScaleResolution</ApiSourceLink> 封装返回。
+- **外部边界预检**（<ApiSourceLink label="parseScaleOperation" path="packages/viz/data/src/scale/resolve.ts" startLine={77}>parseScaleOperation</ApiSourceLink>）：接收未知 JSON 输入，先用公共 `ScaleOperationSchema` 校验外层结构，再从注册表取出对应比例尺的 `paramsSchema` 填充专有参数默认值（缺省 `params` 视为 `{}`）。
+- **运行期构建**（<ApiSourceLink label="resolveScale" path="packages/viz/data/src/scale/resolve.ts" startLine={112}>resolveScale</ApiSourceLink>）：接收已类型化的声明与上下文（样本 `values`、默认范围 `defaultRange`、命名插值器 `interpolators`），直接传入声明时按 `paramsSchema` 校验参数并补齐默认值。若沿用 `parseScaleOperation` 经同一 schema 解析的 `params` 对象，则直接使用其结果。随后按 **`operation.domain/range` 优先于 `context.domain/range`** 合并输入、调用命中的定义 `resolve`，最后经 <ApiSourceLink label="protectScaleResolution" path="packages/viz/data/src/scale/resolve.ts" startLine={27}>protectScaleResolution</ApiSourceLink> 封装返回。
 
 <ComponentPreview files={['scale-resolve-flow', 'scale-resolve-flow.i18n.ts']} mode="simple" type="flow" />
 
@@ -49,9 +49,9 @@ description: 解析比例尺的两段校验入口、连续（含时间）、离�
 
 离散家族包含三组不同语义的映射：
 
-- **有序离散映射**（<ApiSourceLink label="ordinalDefinition" path="packages/viz/data/src/scale/builtins/discrete.ts" startLine={98}>ordinalDefinition</ApiSourceLink>）：`unknown: 'missing'`（默认）显式配置 `scale.unknown(undefined)`，防止未见过的类别被 D3 自动塞进 `domain`；`unknown: 'extend'` 才允许动态扩展，因此 `domain` 以实时 getter 暴露。还支持按 `(index * step + offset) % range.length` 对输出色板做步进错位采样。
-- **区间与点位置映射**（<ApiSourceLink label="categoryResolution" path="packages/viz/data/src/scale/builtins/discrete.ts" startLine={57}>categoryResolution</ApiSourceLink>）：`band` 比例尺在返回坐标时刻意加上 `bandwidth / 2`，使 `map(category)` 统一返回**带宽中心点**（与 `point` 保持同一锚点语义），同时额外暴露 `bandwidth` 与 `step` 供柱状图布局使用。
-- **数值分档映射**（<ApiSourceLink label="binsResolution" path="packages/viz/data/src/scale/builtins/discrete.ts" startLine={86}>binsResolution</ApiSourceLink>）：`quantize` 与 `quantile` 校验显式 `count` 必须等于 `range.length`，`threshold` 校验 `breakpoints` 严格递增且 `range.length === breakpoints.length + 1`；三者统一暴露内部切分边界 `thresholds`（`quantile` 无有效样本时省略 `thresholds`）。
+- **有序离散映射**（<ApiSourceLink label="ordinalDefinition" path="packages/viz/data/src/scale/builtins/discrete.ts" startLine={93}>ordinalDefinition</ApiSourceLink>）：`unknown: 'missing'`（默认）显式配置 `scale.unknown(undefined)`，防止未见过的类别被 D3 自动塞进 `domain`；`unknown: 'extend'` 才允许动态扩展，因此 `domain` 以实时 getter 暴露。还支持按 `(index * step + offset) % range.length` 对输出色板做步进错位采样。
+- **区间与点位置映射**（<ApiSourceLink label="categoryResolution" path="packages/viz/data/src/scale/builtins/discrete.ts" startLine={52}>categoryResolution</ApiSourceLink>）：`band` 比例尺在返回坐标时刻意加上 `bandwidth / 2`，使 `map(category)` 统一返回**带宽中心点**（与 `point` 保持同一锚点语义），同时额外暴露 `bandwidth` 与 `step` 供柱状图布局使用。
+- **数值分档映射**（<ApiSourceLink label="binsResolution" path="packages/viz/data/src/scale/builtins/discrete.ts" startLine={81}>binsResolution</ApiSourceLink>）：`quantize` 与 `quantile` 校验显式 `count` 必须等于 `range.length`，`threshold` 校验 `breakpoints` 严格递增且 `range.length === breakpoints.length + 1`；三者统一暴露内部切分边界 `thresholds`（`quantile` 无有效样本时省略 `thresholds`）。
 
 ## 渐变比例尺的优先级与退化保护
 
