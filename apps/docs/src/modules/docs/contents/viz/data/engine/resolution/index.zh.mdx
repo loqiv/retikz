@@ -68,7 +68,7 @@ const declarations = [
 
 ## 第一遍：逐项参数收窄与报错收敛
 
-总入口 <ApiSourceLink label="resolveDataTransforms" path="packages/viz/data/src/transform/parse.ts" startLine={206}>resolveDataTransforms</ApiSourceLink> 启动后，第一步先由 <ApiSourceLink label="parseDataTransformDeclarations" path="packages/viz/data/src/transform/parse.ts" startLine={29}>parseDataTransformDeclarations</ApiSourceLink> 扫描整条 `declarations` 数组。对每一项 `(declaration, operationIndex)`，它依次做三件具体的事：
+总入口 <ApiSourceLink label="resolveDataTransforms" path="packages/viz/data/src/transform/parse.ts" startLine={226}>resolveDataTransforms</ApiSourceLink> 启动后，第一步先由 <ApiSourceLink label="parseDataTransformDeclarations" path="packages/viz/data/src/transform/parse.ts" startLine={29}>parseDataTransformDeclarations</ApiSourceLink> 扫描整条 `declarations` 数组。对每一项 `(declaration, operationIndex)`，它依次做三件具体的事：
 
 1. **按 `kind` 查注册表**：用 `declaration.operation.kind` 查出对应的变换定义对象。如果没注册（比如把 `'normalize'` 拼成了 `'normlize'`），立刻抛出带 `operationIndex: 1` 的 `RetikzDataError`，整条链立即中止。
 2. **用严格外壳跑 Schema 校验并补默认值**：无论是内置还是自定义变换，通过 <ApiSourceLink label="defineDataTransform" path="packages/viz/data/src/transform/contract.ts" startLine={165}>defineDataTransform</ApiSourceLink> 注册时都会由 <ApiSourceLink label="createTransformSchema" path="packages/viz/data/src/transform/contract.ts" startLine={131}>createTransformSchema</ApiSourceLink> 自动套上一层严格的 `{ kind, params }` 对象 Schema。跑完 `definition.schema.parse` 后，多出来的未知拼写键会被拒绝，省略的可选参数会被填上默认值（例如阶段 1 省略的归一化方式会补齐默认行为），并连同 `definition` 一起打包成 `ParsedDataTransformDeclaration`。
@@ -84,7 +84,9 @@ const declarations = [
 
 ## 第二遍：零行推进字段模型
 
-拿到全链合法的 `Parsed` 数组后，<ApiSourceLink label="resolveParsedDataTransforms" path="packages/viz/data/src/transform/parse.ts" startLine={144}>resolveParsedDataTransforms</ApiSourceLink> 开始第二遍推演。它手里只维护一个会随阶段不断更新的变量 `model`（初始等于 `inputModel`），一行数据也不读，按顺序走完每个阶段。
+拿到全链合法的 `Parsed` 数组后，<ApiSourceLink label="resolveParsedDataTransforms" path="packages/viz/data/src/transform/parse.ts" startLine={158}>resolveParsedDataTransforms</ApiSourceLink> 开始第二遍推演。它手里只维护一个会随阶段不断更新的变量 `model`（初始等于 `inputModel`），一行数据也不读，按顺序走完每个阶段。
+
+预检会保存 `inputFields` 和 `outputModel` 回调返回的字段规则。执行与血缘记录复用这份结果。绑定数据补足了未定类型时，继承该字段的输出也会获得实际类型，输出列名保持不变。
 
 ### 贯穿示例：看 `model` 如何一步步变化
 
@@ -119,7 +121,7 @@ const declarations = [
 
 ### 保留模式、替换模式与类型继承
 
-每一步如何从旧 `model` 算出新 `model`，由 <ApiSourceLink label="resolveDataTransformOutputModel" path="packages/viz/data/src/transform/parse.ts" startLine={112}>resolveDataTransformOutputModel</ApiSourceLink> 统一处理。每个变换的 `outputModel` 回调只需声明 `{ kind: 'preserve', outputs }` 或 `{ kind: 'replace', fields }` 两种形态之一：
+每一步如何从旧 `model` 算出新 `model`，由 <ApiSourceLink label="resolveDataTransformOutputModel" path="packages/viz/data/src/transform/parse.ts" startLine={126}>resolveDataTransformOutputModel</ApiSourceLink> 统一处理。每个变换的 `outputModel` 回调只需声明 `{ kind: 'preserve', outputs }` 或 `{ kind: 'replace', fields }` 两种形态之一：
 
 | 输出形态   | 对旧 `model` 的处理                | 典型变换                     | 类型与 `order` 演进规则                                        |
 | ---------- | ---------------------------------- | ---------------------------- | -------------------------------------------------------------- |
@@ -135,7 +137,7 @@ const declarations = [
 
 宿主在开始归一化原始数据前，要核对用户传入的原始表是否缺列。回到开篇示例：整条链读过的字段是 `{ dept, sales, total }`——可用户原始数据里根本没有 `total`（它是阶段 0 算出来的），宿主不能因为原始表缺 `total` 就报错！
 
-函数 <ApiSourceLink label="collectDataTransformFields" path="packages/viz/data/src/transform/parse.ts" startLine={225}>collectDataTransformFields</ApiSourceLink> 配合 <ApiSourceLink label="collectDerivedOutputFields" path="packages/viz/data/src/transform/parse.ts" startLine={88}>collectDerivedOutputFields</ApiSourceLink> 正是用来算清哪些列是变换自己造出来的**派生列**（`derivedOutputs`）：
+函数 <ApiSourceLink label="collectDataTransformFields" path="packages/viz/data/src/transform/parse.ts" startLine={245}>collectDataTransformFields</ApiSourceLink> 配合 <ApiSourceLink label="collectDerivedOutputFields" path="packages/viz/data/src/transform/parse.ts" startLine={102}>collectDerivedOutputFields</ApiSourceLink> 正是用来算清哪些列是变换自己造出来的**派生列**（`derivedOutputs`）：
 
 - `preserve` 模式下，`outputs` 里每一列都是新增或覆写，全部算派生列（如阶段 1 的 `share`）。
 - `replace` 模式下，像阶段 0 的 `dept` 虽然出现在输出表 `fields` 中，但它写的是 `{ field: 'dept', type: { from: 'dept' } }`——本质上是把原始分组列原封不动透传下来，**不算派生列**；而新增的 `total`、改名列或改变类型的列才计入 `derivedOutputs`。

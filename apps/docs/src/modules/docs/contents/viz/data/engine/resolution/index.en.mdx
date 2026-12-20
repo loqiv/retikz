@@ -68,7 +68,7 @@ Semantic stage
 
 ## Pass 1: Per-stage narrowing and readable errors
 
-When <ApiSourceLink label="resolveDataTransforms" path="packages/viz/data/src/transform/parse.ts" startLine={206}>resolveDataTransforms</ApiSourceLink> starts, it first runs <ApiSourceLink label="parseDataTransformDeclarations" path="packages/viz/data/src/transform/parse.ts" startLine={29}>parseDataTransformDeclarations</ApiSourceLink> across the entire `declarations` array. For each `(declaration, operationIndex)`, it performs three concrete actions:
+When <ApiSourceLink label="resolveDataTransforms" path="packages/viz/data/src/transform/parse.ts" startLine={226}>resolveDataTransforms</ApiSourceLink> starts, it first runs <ApiSourceLink label="parseDataTransformDeclarations" path="packages/viz/data/src/transform/parse.ts" startLine={29}>parseDataTransformDeclarations</ApiSourceLink> across the entire `declarations` array. For each `(declaration, operationIndex)`, it performs three concrete actions:
 
 1. **Registry lookup by `kind`**: Finds the transform definition matching `declaration.operation.kind`. If missing (for example `'normlize'` instead of `'normalize'`), it throws `RetikzDataError` with `operationIndex: 1` and stops immediately.
 2. **Strict schema narrowing and default filling**: Both built-in and custom transforms registered via <ApiSourceLink label="defineDataTransform" path="packages/viz/data/src/transform/contract.ts" startLine={165}>defineDataTransform</ApiSourceLink> are wrapped by <ApiSourceLink label="createTransformSchema" path="packages/viz/data/src/transform/contract.ts" startLine={131}>createTransformSchema</ApiSourceLink> into a strict `{ kind, params }` object schema. Running `definition.schema.parse` rejects unknown typo keys, populates optional defaults, and pairs the parsed declaration with `definition`.
@@ -84,7 +84,9 @@ When <ApiSourceLink label="resolveDataTransforms" path="packages/viz/data/src/tr
 
 ## Pass 2: Zero-row FieldModel evolution
 
-With every stage narrowed, <ApiSourceLink label="resolveParsedDataTransforms" path="packages/viz/data/src/transform/parse.ts" startLine={144}>resolveParsedDataTransforms</ApiSourceLink> steps a single live `model` variable (initialized to `inputModel`) through each stage in order without reading any rows.
+With every stage narrowed, <ApiSourceLink label="resolveParsedDataTransforms" path="packages/viz/data/src/transform/parse.ts" startLine={158}>resolveParsedDataTransforms</ApiSourceLink> steps a single live `model` variable (initialized to `inputModel`) through each stage in order without reading any rows.
+
+Preflight records the field rules returned by `inputFields` and `outputModel`. Execution and lineage reuse those rules. When binding supplies a previously unknown type, outputs that inherit it receive the actual type and keep their planned names.
 
 ### Walkthrough: Watching `model` evolve step by step
 
@@ -119,7 +121,7 @@ If any step throws (for instance stage 1 referencing the dropped `sales` field),
 
 ### Preserve mode, replace mode, and type inheritance
 
-Each stage's model transition is executed by <ApiSourceLink label="resolveDataTransformOutputModel" path="packages/viz/data/src/transform/parse.ts" startLine={112}>resolveDataTransformOutputModel</ApiSourceLink>. Every transform's `outputModel` hook returns either `{ kind: 'preserve', outputs }` or `{ kind: 'replace', fields }`:
+Each stage's model transition is executed by <ApiSourceLink label="resolveDataTransformOutputModel" path="packages/viz/data/src/transform/parse.ts" startLine={126}>resolveDataTransformOutputModel</ApiSourceLink>. Every transform's `outputModel` hook returns either `{ kind: 'preserve', outputs }` or `{ kind: 'replace', fields }`:
 
 | Output shape | Effect on prior `model`                        | Typical transforms           | Type & `order` propagation                                           |
 | ------------ | ---------------------------------------------- | ---------------------------- | -------------------------------------------------------------------- |
@@ -135,7 +137,7 @@ Two invariants apply to every output descriptor:
 
 Before normalizing raw rows, hosts check whether the user's raw table is missing required columns. In our example, stages read `{ dept, sales, total }`—yet the user's raw table has no `total` column because stage 0 creates it.
 
-The helpers <ApiSourceLink label="collectDataTransformFields" path="packages/viz/data/src/transform/parse.ts" startLine={225}>collectDataTransformFields</ApiSourceLink> and <ApiSourceLink label="collectDerivedOutputFields" path="packages/viz/data/src/transform/parse.ts" startLine={88}>collectDerivedOutputFields</ApiSourceLink> isolate which outputs are genuinely **derived (`derivedOutputs`)**:
+The helpers <ApiSourceLink label="collectDataTransformFields" path="packages/viz/data/src/transform/parse.ts" startLine={245}>collectDataTransformFields</ApiSourceLink> and <ApiSourceLink label="collectDerivedOutputFields" path="packages/viz/data/src/transform/parse.ts" startLine={102}>collectDerivedOutputFields</ApiSourceLink> isolate which outputs are genuinely **derived (`derivedOutputs`)**:
 
 - Under `preserve`, every entry in `outputs` adds or overwrites a column, so all count as derived (e.g. `share` in stage 1).
 - Under `replace`, a pass-through grouping column like `{ field: 'dept', type: { from: 'dept' } }` is intentionally **excluded** from `derivedOutputs` because raw data must still provide `dept`; only new (`total`), renamed, or re-typed columns enter `derivedOutputs`.

@@ -1369,7 +1369,7 @@ export type DataRegressionScore = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"evaluateDataRegression"} path={"packages/viz/data/src/operators/regression/evaluate.ts"} startLine={32}>evaluateDataRegression</ApiSourceLink>
+#### <ApiSourceLink label={"evaluateDataRegression"} path={"packages/viz/data/src/operators/regression/evaluate.ts"} startLine={19}>evaluateDataRegression</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2006,7 +2006,7 @@ export type DataTransformOperator = DataReducerOperator | DataSelectorOperator |
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformStage"} path={"packages/viz/data/src/transform/parse.ts"} startLine={60}>DataTransformStage</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformStage"} path={"packages/viz/data/src/transform/parse.ts"} startLine={74}>DataTransformStage</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2042,7 +2042,7 @@ export type DataTransformStage = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformResolution"} path={"packages/viz/data/src/transform/parse.ts"} startLine={74}>DataTransformResolution</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformResolution"} path={"packages/viz/data/src/transform/parse.ts"} startLine={88}>DataTransformResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2072,7 +2072,7 @@ export type DataTransformResolution = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformResolveOptions"} path={"packages/viz/data/src/transform/parse.ts"} startLine={82}>DataTransformResolveOptions</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformResolveOptions"} path={"packages/viz/data/src/transform/parse.ts"} startLine={96}>DataTransformResolveOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2100,7 +2100,7 @@ export type DataTransformResolveOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"collectDataTransformFields"} path={"packages/viz/data/src/transform/parse.ts"} startLine={225}>collectDataTransformFields</ApiSourceLink>
+#### <ApiSourceLink label={"collectDataTransformFields"} path={"packages/viz/data/src/transform/parse.ts"} startLine={245}>collectDataTransformFields</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2167,7 +2167,7 @@ export declare const describeDataTransformInput: <TSource>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataTransforms"} path={"packages/viz/data/src/transform/parse.ts"} startLine={206}>resolveDataTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataTransforms"} path={"packages/viz/data/src/transform/parse.ts"} startLine={226}>resolveDataTransforms</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2948,7 +2948,7 @@ export declare const executeDataTransforms: <TSource>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveCanonicalDataInput"} path={"packages/viz/data/src/execution/result.ts"} startLine={89}>resolveCanonicalDataInput</ApiSourceLink>
+#### <ApiSourceLink label={"resolveCanonicalDataInput"} path={"packages/viz/data/src/execution/result.ts"} startLine={184}>resolveCanonicalDataInput</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2988,9 +2988,9 @@ export declare const resolveCanonicalDataInput: <TSource>(
 
 ## Synchronous calls
 
-#### <ApiSourceLink label={"applyDataTransforms"} path={"packages/viz/data/src/execution/apply.ts"} startLine={321}>applyDataTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"applyDataTransforms"} path={"packages/viz/data/src/execution/apply.ts"} startLine={297}>applyDataTransforms</ApiSourceLink>
 
-Runs full semantic preflight for all transforms before any computation starts, then executes each stage once in order
+Infers the field model from the input rows and checks the whole chain one stage at a time. Each stage can read fields produced by earlier stages. Once preflight succeeds, each stage runs once in order.
 
 <DocTabs defaultValue="members">
 
@@ -3110,7 +3110,7 @@ export type ApplyDataTransformsResult = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"applyDataTransformsToDataView"} path={"packages/viz/data/src/execution/apply.ts"} startLine={291}>applyDataTransformsToDataView</ApiSourceLink>
+#### <ApiSourceLink label={"applyDataTransformsToDataView"} path={"packages/viz/data/src/execution/apply.ts"} startLine={267}>applyDataTransformsToDataView</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

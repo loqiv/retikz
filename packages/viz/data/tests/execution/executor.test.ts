@@ -944,6 +944,85 @@ it('不将血缘摘要视为行级来源追溯证据', async () => {
   expect(result.lineage).toEqual(lineage);
 });
 
+it.each([true, false])('外部阶段不向下一阶段或最终结果传递未保留的样本，流式接收=%s', async streaming => {
+  const received: Array<string> = [];
+  const seen: Array<unknown> = [];
+  const provider: DataTransformImplementationProvider<never> = {
+    resolve: (stage, { operationIndex }) => ({
+      kind: 'supported',
+      implementation: {
+        definition: stage.definition,
+        execute: current => {
+          if (current.kind !== 'result') throw new Error('expected result');
+          if (operationIndex === 1) seen.push(...(current.result.lineage?.events ?? []));
+          return {
+            ...current.result,
+            lineage: {
+              events: [
+                {
+                  kind: 'rowSample',
+                  phase: 'output',
+                  operationKind: 'sort',
+                  operationIndex,
+                  rows: [{ privateValue: 1 }],
+                },
+              ],
+            },
+          };
+        },
+      },
+    }),
+  };
+  const executor = createDataTransformExecutor({
+    dataExecution: { mode: 'external', external: 'test' },
+    externalProviders: [{ name: 'test', provider }],
+  });
+  const sort = { operation: { kind: 'sort', params: { field: 'value' } } };
+  const result = await executeDataTransforms(input([1]), resolveDataTransforms([sort, sort], model), executor, {
+    lineage: streaming ? { sink: event => received.push(event.kind), retainEvents: false, rowSamples: false } : false,
+  });
+  expect(seen).toEqual([]);
+  expect(received).not.toContain('rowSample');
+  expect(result.lineage).toEqual(streaming ? { events: [] } : undefined);
+});
+
+it('绑定时补足类型和裁剪注册表不改变预检固定的输出列和血缘', async () => {
+  const selector = defineDataSelector({
+    kind: 'custom-first',
+    schema: strictObject({ kind: literal('custom-first') }),
+  });
+  const definition = defineDataTransform({
+    kind: 'fixedColumns',
+    paramsSchema: strictObject({}),
+    inputFields: (_, context) =>
+      context.registries?.selectors?.has(selector.kind) ? context.model.map(field => field.name) : [],
+    outputModel: (_, context) => ({
+      kind: 'preserve',
+      outputs: [{ field: context.model[0].type ? 'typed' : 'planned', type: 'continuous' }],
+    }),
+  });
+  const resolution = resolveDataTransforms(
+    [{ operation: { kind: definition.kind, params: {} } }],
+    [{ name: 'value' }],
+    {
+      registries: {
+        transforms: resolveDataTransformRegistry([definition]),
+        selectors: resolveDataSelectorRegistry([selector]),
+      },
+    },
+  );
+  const executor = createDataTransformExecutor({
+    dataTransformImplementations: [
+      defineDataTransformImplementation({ definition, apply: rows => rows.map(row => ({ ...row, planned: 1 })) }),
+    ],
+  });
+  const result = await executeDataTransforms(input([2]), resolution, executor, { lineage: true });
+  expect(result.model).toEqual([...model, { name: 'planned', type: 'continuous' }]);
+  expect(result.lineage?.events).toContainEqual(
+    expect.objectContaining({ kind: 'transformStep', inputFields: ['value'], outputFields: ['planned'] }),
+  );
+});
+
 it('外部执行器返回键序不同的历史副本时不向 sink 重发', async () => {
   const executor = createDataTransformExecutor({
     dataExecution: { mode: 'external', external: 'engine' },

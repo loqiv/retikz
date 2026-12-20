@@ -91,7 +91,7 @@ console.log(details, lineage?.events);
   caption="事件开关只改变记录内容，不改变计算结果；样本行严格按白名单字段裁剪。"
 />
 
-`rowSamples` 与 `calculationDetails` 强制要求正整数 `maxRows` 与非空字段白名单 `fields`，防止无意中把整表敏感数据写入日志。`calculationDetails` 需搭配 `reducerOperations` 或 `selectorOperations` 才会生效。
+`rowSamples` 与 `calculationDetails` 强制要求正整数 `maxRows` 与非空字段白名单 `fields`，防止无意中把整表敏感数据写入日志。`calculationDetails` 需搭配 `reducerOperations` 或 `selectorOperations` 才会生效。外部阶段新增的事件也受这些限制。下一阶段和最终结果只接收允许保留的事件，即使过滤后为空，也不会带回原始样本。
 
 ## 消费事件
 

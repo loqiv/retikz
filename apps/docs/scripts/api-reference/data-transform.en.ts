@@ -835,8 +835,8 @@ const translations: Partial<Record<string, string>> = {
   '内置默认变换上下文，提供行来源读取与分组溯源工具':
     'Built-in default transform context providing row provenance readers and group provenance helpers',
   同步对裸数据行数组执行一系列数据变换: 'Synchronously applies a sequence of data transforms to a raw array of rows',
-  '所有变换会在首个计算前完成完整语义预检，确认通过后按顺序执行一次':
-    'Runs full semantic preflight for all transforms before any computation starts, then executes each stage once in order',
+  '先从输入行推断字段模型，再按阶段预检整条变换链。每个阶段都能读取前序阶段产生的字段，预检通过后各阶段依次执行一次':
+    'Infers the field model from the input rows and checks the whole chain one stage at a time. Each stage can read fields produced by earlier stages. Once preflight succeeds, each stage runs once in order.',
   已规范化的输入数据行数组: 'Array of normalized input rows',
   '按顺序执行的变换操作列表；省略时为空数组': 'Transform operations to execute in order; defaults to an empty array',
   '语义注册表、同步计算实现及可选的来源追踪与血缘配置':
@@ -894,8 +894,8 @@ const translations: Partial<Record<string, string>> = {
     'Projects a concrete stage input into a preflight descriptor containing only the source handle or field model',
   实际源输入或上游计算结果: 'Concrete source input or upstream computation result',
   '供 `prepare` 使用的预检输入描述': 'Preflight input descriptor for `prepare`',
-  '在原始观测点上评估回归模型的拟合优度，不丢弃观测也不依赖采样曲线':
-    'Evaluates goodness of fit on original observations without dropping points or depending on sampled curves',
+  '⚡在原始观测点上评估回归模型的拟合优度：保持 Kahan 补偿求和精度，同时消除 4 份 `pairs.map` 中间数组分配':
+    'Evaluates goodness of fit on the original observations using Kahan summation without allocating four intermediate `pairs.map` arrays',
   '原始 `(x, y)` 有限观测点列表，至少需要 2 个点': 'Original finite `(x, y)` observations; requires at least 2 points',
   待评估的回归预测模型: 'Regression prediction model to evaluate',
   '决定系数 `rSquared`（所有 `y` 恒相等时为 `null`）与均方误差 `meanSquaredError`':

@@ -1424,7 +1424,7 @@ export type DataRegressionScore = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"evaluateDataRegression"} path={"packages/viz/data/src/operators/regression/evaluate.ts"} startLine={32}>evaluateDataRegression</ApiSourceLink>
+#### <ApiSourceLink label={"evaluateDataRegression"} path={"packages/viz/data/src/operators/regression/evaluate.ts"} startLine={19}>evaluateDataRegression</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2061,7 +2061,7 @@ export type DataTransformOperator = DataReducerOperator | DataSelectorOperator |
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformStage"} path={"packages/viz/data/src/transform/parse.ts"} startLine={60}>DataTransformStage</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformStage"} path={"packages/viz/data/src/transform/parse.ts"} startLine={74}>DataTransformStage</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2097,7 +2097,7 @@ export type DataTransformStage = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformResolution"} path={"packages/viz/data/src/transform/parse.ts"} startLine={74}>DataTransformResolution</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformResolution"} path={"packages/viz/data/src/transform/parse.ts"} startLine={88}>DataTransformResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2127,7 +2127,7 @@ export type DataTransformResolution = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformResolveOptions"} path={"packages/viz/data/src/transform/parse.ts"} startLine={82}>DataTransformResolveOptions</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformResolveOptions"} path={"packages/viz/data/src/transform/parse.ts"} startLine={96}>DataTransformResolveOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2155,7 +2155,7 @@ export type DataTransformResolveOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"collectDataTransformFields"} path={"packages/viz/data/src/transform/parse.ts"} startLine={225}>collectDataTransformFields</ApiSourceLink>
+#### <ApiSourceLink label={"collectDataTransformFields"} path={"packages/viz/data/src/transform/parse.ts"} startLine={245}>collectDataTransformFields</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2222,7 +2222,7 @@ export declare const describeDataTransformInput: <TSource>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataTransforms"} path={"packages/viz/data/src/transform/parse.ts"} startLine={206}>resolveDataTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataTransforms"} path={"packages/viz/data/src/transform/parse.ts"} startLine={226}>resolveDataTransforms</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3010,7 +3010,7 @@ export declare const executeDataTransforms: <TSource>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveCanonicalDataInput"} path={"packages/viz/data/src/execution/result.ts"} startLine={89}>resolveCanonicalDataInput</ApiSourceLink>
+#### <ApiSourceLink label={"resolveCanonicalDataInput"} path={"packages/viz/data/src/execution/result.ts"} startLine={184}>resolveCanonicalDataInput</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3050,9 +3050,9 @@ export declare const resolveCanonicalDataInput: <TSource>(
 
 ## 同步调用
 
-#### <ApiSourceLink label={"applyDataTransforms"} path={"packages/viz/data/src/execution/apply.ts"} startLine={321}>applyDataTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"applyDataTransforms"} path={"packages/viz/data/src/execution/apply.ts"} startLine={297}>applyDataTransforms</ApiSourceLink>
 
-所有变换会在首个计算前完成完整语义预检，确认通过后按顺序执行一次
+先从输入行推断字段模型，再按阶段预检整条变换链。每个阶段都能读取前序阶段产生的字段，预检通过后各阶段依次执行一次
 
 <DocTabs defaultValue="members">
 
@@ -3172,7 +3172,7 @@ export type ApplyDataTransformsResult = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"applyDataTransformsToDataView"} path={"packages/viz/data/src/execution/apply.ts"} startLine={291}>applyDataTransformsToDataView</ApiSourceLink>
+#### <ApiSourceLink label={"applyDataTransformsToDataView"} path={"packages/viz/data/src/execution/apply.ts"} startLine={267}>applyDataTransformsToDataView</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
