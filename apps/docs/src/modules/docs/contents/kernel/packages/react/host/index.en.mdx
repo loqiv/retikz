@@ -22,6 +22,8 @@ While [JSX Authoring](/kernel/packages/react/authoring) covers how to declare pr
 | `onCompileResult` | `(result: CompileResult) => void`                       | Fires after a client commit with `CompileResult` (`scene`, plus `artifacts` only when `shouldCaptureArtifacts: true`); never called during SSR |
 | `onDiagnostic`    | `(diagnostic: ReconcilerDiagnostic) => void`            | Drains and forwards each newly recorded structured diagnostic after client mount or update without repeating earlier ones                      |
 
+When passing `ir` and `compile.compositeInputs`, create the bindings from the original `ir`. `<Layout>` preserves each composite input path when applying a theme, view box, or animations. Create new bindings when switching to a structurally different `ir`. With root overrides, a binding that does not match the original scene throws during initial compilation. On later updates to the same host, the component keeps the previous frame and reports the error through `onDiagnostic`.
+
 ### Resource prefix (`idPrefix`)
 
 SVG rendering emits `<defs>` IDs for gradients, patterns, shadows, arrows, and clip paths. By default, `<Layout>` strips non-alphanumeric characters from React's `useId()` to generate `idPrefix`, preventing collisions across multiple `<Layout>` instances on the same page. Pass an explicit `idPrefix` when you need deterministic IDs (for example in snapshot tests or SSR pairing).
@@ -30,7 +32,7 @@ SVG rendering emits `<defs>` IDs for gradients, patterns, shadows, arrows, and c
 
 Wrap an ancestor subtree with the corresponding Provider to share defaults across multiple diagrams. Every provider follows nearest-provider-wins inheritance, with explicit `<Layout>` props taking highest precedence.
 
-### Theme: `ThemeProvider`, `ThemeContext`, `useTheme`, `useThemeDefinitions`
+### Theme: `ThemeProvider`, `useTheme`, `useThemeDefinitions`
 
 `ThemeProvider` accepts optional sparse `theme` (`IRTheme`) overlays and `themeDefinitions` lists and supports arbitrary nesting:
 
@@ -45,8 +47,8 @@ import { Layout, Node, ThemeProvider } from '@retikz/react';
 const brandTheme = defineTheme({
   name: 'brand',
   resolve: ({ mode }) => ({
-    defaults: {
-      node: { style: { stroke: mode === 'dark' ? '#93c5fd' : '#1d4ed8' } },
+    semantic: {
+      guide: mode === 'dark' ? '#93c5fd' : '#1d4ed8',
     },
   }),
 });
@@ -54,13 +56,14 @@ const brandTheme = defineTheme({
 export const App = ({ dark }: { dark: boolean }) => (
   <ThemeProvider theme={{ name: 'brand', mode: dark ? 'dark' : 'light' }} themeDefinitions={[brandTheme]}>
     <Layout>
-      <Node id="a" position={[0, 0]}>
+      {/* Themes supply semantic and categorical tokens for domain components and theme resolvers; set primitive defaults via Scope defaults or explicit CSS colors */}
+      <Node id="a" position={[0, 0]} style={{ stroke: '#1d4ed8' }}>
         Follows Provider
       </Node>
     </Layout>
     {/* Overrides mode locally while keeping name: 'brand' and brandTheme */}
     <Layout theme={{ mode: 'dark' }}>
-      <Node id="b" position={[0, 0]}>
+      <Node id="b" position={[0, 0]} style={{ stroke: '#93c5fd' }}>
         Always Dark
       </Node>
     </Layout>
@@ -68,11 +71,11 @@ export const App = ({ dark }: { dark: boolean }) => (
 );
 ```
 
-### Renderer backend: `RendererModeProvider`, `RendererModeContext`, `useRendererMode`
+### Renderer backend: `RendererModeProvider`, `useRendererMode`
 
 Sets the default render backend (`'svg' | 'canvas'`) for descendant `<Layout>` instances that omit `renderer`. Resolution order: `<Layout renderer>` → nearest `RendererModeProvider` → `'svg'`. Call `useRendererMode()` to read the inherited mode (`undefined` when no provider is present).
 
-### Animation policy: `AnimationModeProvider`, `AnimationModeContext`, `useAnimationMode`
+### Animation policy: `AnimationModeProvider`, `useAnimationMode`
 
 Injects the default animation policy (`AnimationMode = 'system' | 'enabled' | 'disabled'`) for descendant `<Layout>` instances:
 

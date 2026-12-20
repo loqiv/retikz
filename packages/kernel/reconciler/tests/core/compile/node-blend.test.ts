@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ScenePrimitive } from '../../../../core/src/contract';
-import type { IRScene } from '../../../../core/src/schemas';
+import type { IRNode, IRScene } from '../../../../core/src/schemas';
 import { BlendMode, NodeSchema } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
 import { flattenPrims } from '../../helpers/flatten';
@@ -16,14 +16,14 @@ const findByType = <T extends ScenePrimitive['type']>(
 ): Extract<ScenePrimitive, { type: T }> | undefined =>
   flattenPrims(prims).find((p): p is Extract<ScenePrimitive, { type: T }> => p.type === type);
 
-const compileNode = (n: Record<string, unknown>): ReturnType<typeof compileTestResult>['scene'] =>
+const compileNode = (n: Omit<IRNode, 'type' | 'position'>): ReturnType<typeof compileTestResult>['scene'] =>
   compileTestResult(scene([{ type: 'node', position: [0, 0], ...n }]), silent).scene;
 
 // ════════════════ Happy ════════════════
 
 describe('[混合]快乐', () => {
-  it('node-blend：Node + blendMode="multiply" → shape 图元带 blendMode', () => {
-    const compiled = compileNode({ shape: 'circle', text: 'x', fill: 'magenta', blendMode: 'multiply' });
+  it('node-blend：Node + style.blendMode="multiply" → shape 图元带 blendMode', () => {
+    const compiled = compileNode({ shape: 'circle', text: 'x', style: { fill: 'magenta', blendMode: 'multiply' } });
     const el = findByType(compiled.primitives, 'ellipse');
 
     expect(el).toBeDefined();
@@ -31,7 +31,7 @@ describe('[混合]快乐', () => {
   });
 
   it('node-blend-rect：rectangle 节点 → RectPrimitive 带 blendMode', () => {
-    const compiled = compileNode({ shape: 'rectangle', text: 'x', blendMode: 'screen' });
+    const compiled = compileNode({ shape: 'rectangle', text: 'x', style: { blendMode: 'screen' } });
     const rect = findByType(compiled.primitives, 'rect');
 
     expect(rect!.blendMode).toBe('screen');
@@ -61,9 +61,9 @@ describe('[blend] 边界', () => {
     expect(rect!.blendMode).toBeUndefined();
   });
 
-  it('blend-normal-equals-omitted：blendMode="normal" 与省略编译等价', () => {
+  it('blend-normal-equals-omitted：style.blendMode="normal" 与省略编译等价', () => {
     const withNormal = findByType(
-      compileNode({ shape: 'rectangle', text: 'x', blendMode: 'normal' }).primitives,
+      compileNode({ shape: 'rectangle', text: 'x', style: { blendMode: 'normal' } }).primitives,
       'rect',
     );
     const omitted = findByType(compileNode({ shape: 'rectangle', text: 'x' }).primitives, 'rect');
@@ -90,13 +90,19 @@ describe('[blend] 错误路径（schema 拒）', () => {
     expect(NodeSchema.safeParse(node(3)).success).toBe(false);
     expect(NodeSchema.safeParse(node(null)).success).toBe(false);
   });
+
+  it('reject-top-level-blendMode：顶层非法 blendMode 字段被 NodeSchema 拒绝', () => {
+    expect(
+      NodeSchema.safeParse({ type: 'node', position: [0, 0], shape: 'rectangle', blendMode: 'multiply' }).success,
+    ).toBe(false);
+  });
 });
 
 // ════════════════ 交互 ════════════════
 
 describe('[blend] 交互', () => {
-  it('blend-text-not-inherited：Node text + blendMode → text 图元不带', () => {
-    const compiled = compileNode({ shape: 'rectangle', text: 'hi', blendMode: 'multiply' });
+  it('blend-text-not-inherited：Node text + style.blendMode → text 图元不带', () => {
+    const compiled = compileNode({ shape: 'rectangle', text: 'hi', style: { blendMode: 'multiply' } });
     const rect = findByType(compiled.primitives, 'rect');
     const text = findByType(compiled.primitives, 'text');
 
@@ -109,9 +115,11 @@ describe('[blend] 交互', () => {
     const compiled = compileNode({
       shape: 'rectangle',
       text: 'x',
-      opacity: 0.7,
-      shadow: 'md',
-      blendMode: 'multiply',
+      style: {
+        opacity: 0.7,
+        shadow: 'md',
+        blendMode: 'multiply',
+      },
     });
     const rect = findByType(compiled.primitives, 'rect');
 

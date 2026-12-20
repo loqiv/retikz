@@ -45,6 +45,18 @@ export type RetainedProbeOutput = {
   contribution: Omit<CompositeReplayTransaction, 'owner' | 'originOccurrence' | 'used'>;
 };
 
+/** 局部坐标系块复用调度的结构化请求 */
+export type CompositeBlockDispatchRequest = {
+  runtime: CompileRuntime;
+  output: TreeOutputState;
+  frame: SubtreeCompileRuntime;
+  occurrence: CompileOccurrenceLocator;
+  input: ReadonlyArray<unknown>;
+  layouts: ReadonlyArray<object>;
+  compile: (frame: SubtreeCompileRuntime) => void;
+  page?: object;
+};
+
 /** 增量驱动按生成位置选择基础阶段；遍历器仍负责发布、命名与排序 */
 export type CompositeElementDispatcher = {
   // 嵌套作者只发布不可写的 id 集合，不共享声明基线
@@ -52,17 +64,7 @@ export type CompositeElementDispatcher = {
   /** 将本轮位置关联到同父稳定身份；公开来源始终使用原位置 */
   identify: (occurrence: CompileOccurrenceLocator, key: string | null) => void;
   /** 在已闭合的局部坐标系中复用绘制与名称发布，未命中时按原顺序求值 */
-  block?: (
-    runtime: CompileRuntime,
-    output: TreeOutputState,
-    frame: SubtreeCompileRuntime,
-    occurrence: CompileOccurrenceLocator,
-    input: ReadonlyArray<unknown>,
-    layouts: ReadonlyArray<object>,
-    compile: (frame: SubtreeCompileRuntime) => void,
-    page?: object,
-    range?: boolean,
-  ) => boolean;
+  block?: (request: CompositeBlockDispatchRequest) => boolean;
   /** 在变换后的环境重新物化试算结果，不覆盖原始试算阶段 */
   probe: (
     occurrence: CompileOccurrenceLocator,
@@ -88,19 +90,15 @@ export type CompositeElementDispatcher = {
   path: (runtime: CompileRuntime, pending: PendingPathEmission) => CompiledPath;
   resolveScope: (
     runtime: CompileRuntime,
-    occurrence: CompileOccurrenceLocator,
-    ir: IRScope,
-    path: PropertyPath,
+    target: { occurrence: CompileOccurrenceLocator; ir: IRScope; path: PropertyPath },
     frame: SubtreeCompileContext,
     themePath: string,
   ) => CanonicalScope;
   compileScope: (
     runtime: CompileRuntime,
-    occurrence: CompileOccurrenceLocator,
-    ir: IRScope,
+    target: { occurrence: CompileOccurrenceLocator; ir: IRScope },
     frame: SubtreeCompileContext,
-    steps: ScopeExecutionSteps,
-    diagnostics: ReadonlyArray<CompileWarning>,
+    state: { steps: ScopeExecutionSteps; diagnostics: ReadonlyArray<CompileWarning> },
   ) => CompiledScope;
 };
 

@@ -22,6 +22,78 @@ const source = () => [
   layer({ name: 'background', scene: normalizeScene(scene([node({ id: 'box', position: [0, 0] })])).ir }),
 ];
 describe('独立图层会话', () => {
+  it.each(['replace', 'dispose'])('后层更新中拒绝 %s，保留所有旧会话与顺序', operation => {
+    const stack = new LayerStack([contents('first', 0), contents('last', 10)]);
+    const first = stack.get('first');
+    const last = stack.get('last');
+    const previous = stack.current;
+    const listener = vi.fn();
+    stack.subscribe(listener);
+    const attempt = vi.fn(() => (operation === 'replace' ? stack.replace([]) : stack.dispose()));
+    let during: typeof previous | undefined;
+    try {
+      last.replace(scene([path({ way: [[0, 0], 'missing'] })]), {
+        onWarn: () => {
+          try {
+            attempt();
+          } catch {
+            during = stack.current;
+          }
+        },
+      });
+      expect(attempt).toHaveBeenCalledOnce();
+      expect(during).toBe(previous);
+      expect(listener).toHaveBeenCalledExactlyOnceWith(stack.current);
+      expect(stack.get('first')).toBe(first);
+      expect(stack.get('last')).toBe(last);
+      first.replace(scene([]));
+      expect(stack.current.map(entry => entry.name)).toEqual(['first', 'last']);
+      stack.replace([]);
+      expect(stack.current).toHaveLength(0);
+    } finally {
+      stack.dispose();
+    }
+  });
+
+  it('借出会话通知中替换同层时内容与层序一次发布', () => {
+    const stack = new LayerStack([contents('overlay', 0)]);
+    const runtime = stack.get('overlay');
+    const seen: Array<[number, number]> = [];
+    stack.subscribe(([entry]) => seen.push([entry.result.revision, entry.zIndex]));
+    runtime.subscribe(result => {
+      if (result.revision === 1) {
+        stack.replaceLayer({ ...contents('overlay', 20), zIndex: 110 });
+        stack.replaceLayer({ ...contents('overlay', 30), zIndex: 120 });
+      }
+    });
+    try {
+      runtime.replace(scene([]));
+      expect(seen).toEqual([
+        [1, 100],
+        [2, 110],
+        [3, 120],
+      ]);
+      expect(stack.current[0].result).toBe(runtime.current);
+    } finally {
+      stack.dispose();
+    }
+  });
+
+  it('层序监听器重入时按提交顺序通知后续监听器', () => {
+    const stack = new LayerStack(source());
+    const orders: Array<number> = [];
+    stack.subscribe(layers => {
+      if (layers[1].zIndex === 110) stack.setLayerOrder('overlay', 120);
+    });
+    stack.subscribe(layers => orders.push(layers[1].zIndex));
+    try {
+      stack.setLayerOrder('overlay', 110);
+      expect(orders).toEqual([110, 120]);
+    } finally {
+      stack.dispose();
+    }
+  });
+
   it('整栈替换失败时保留已发布的快照，不通知已编译的兄弟层', () => {
     const stack = new LayerStack(source());
     const previous = stack.current;

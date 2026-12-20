@@ -14,8 +14,18 @@ export const standardV01: Release = {
       highlights: [
         {
           label: {
-            zh: '待发布（BREAKING）：直接计算面板外框',
-            en: 'Unreleased (BREAKING): compute Surface frames directly',
+            zh: 'BREAKING：统一工厂函数签名与自包含 ProviderContribution',
+            en: 'BREAKING: unify factory signatures and self-contained ProviderContributions',
+          },
+          content: {
+            zh: "`createSurface` 以及 `createArray`、`createChain`、`createMap`、`createMatrix`、`createQueue`、`createStack`、`createTree` 统一省略 `namespace` 与 `type` 并自动补齐 `'standard'` 与对应类型标识，与 `createGrid`/`createAxes`/`createLegend` 保持一致；同时导出 `surfaceProviderContribution`、`legendProviderContribution`、`blockProviderContribution` 与各集合 `*ProviderContribution`，让 `@retikz/standard-vanilla` 不再直接依赖 `@retikz/extension` 与 `@retikz/layout`。",
+            en: "`createSurface` and all seven collection factories (`createArray`, `createChain`, `createMap`, `createMatrix`, `createQueue`, `createStack`, `createTree`) now omit `namespace` and `type` and auto-fill `'standard'` and their composite type, matching `createGrid`/`createAxes`/`createLegend`. `@retikz/standard` also exports self-contained `*ProviderContribution` objects so `@retikz/standard-vanilla` no longer depends directly on `@retikz/extension` or `@retikz/layout`.",
+          },
+        },
+        {
+          label: {
+            zh: 'BREAKING：直接计算面板外框',
+            en: 'BREAKING: compute Surface frames directly',
           },
           content: {
             zh: '移除 compileSurface 和 compileSurfaceContent。InputSurfaceFrame 只描述盒模型与装饰。先用 calculateSurfaceContentProposal 扣除边距，再把选中内容的占位与槽尺寸交给 layoutSurfaceFrame，不需要额外包装组件。',
@@ -24,8 +34,8 @@ export const standardV01: Release = {
         },
         {
           label: {
-            zh: '待发布（BREAKING）：离散图例组合布局',
-            en: 'Unreleased (breaking): Discrete legend composition',
+            zh: 'BREAKING：离散图例组合布局',
+            en: 'BREAKING: discrete legend composition',
           },
           content: {
             zh: '离散图例采用 Flex 排标题、Track 排正文。直接编译非空离散图例需同时注册 `trackLayoutDefinition`；`items` 仅保留 key 和 sourceIndex，逐槽几何改由 Track 产物提供。Plot 的 `createPlotCompositeDefinitions` 追加 Track 定义。',
@@ -33,7 +43,7 @@ export const standardV01: Release = {
           },
         },
         {
-          label: { zh: '待发布：匿名树节点 ID', en: 'Unreleased: anonymous tree node IDs' },
+          label: { zh: '匿名树节点 ID', en: 'Anonymous tree node IDs' },
           content: {
             zh: '树内匿名节点的 ID 与显式 ID 冲突时，改用 `:1`、`:2` 等数字后缀，不再重复追加 `-`。外部引用请使用显式 ID。',
             en: 'When an anonymous tree node ID conflicts with an explicit ID, it now uses `:1`, `:2`, and so on instead of repeated hyphens. Use explicit IDs for external references.',
@@ -146,6 +156,36 @@ export const standardV01: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'beta.1',
+          date: '2026-12-20',
+          summary: {
+            zh: '进入 Beta：新增可组合 Block 与代码实体、三阶段 Surface、离散图例重构与导出面收敛，适配 Kernel 0.5.0',
+            en: 'Enter Beta: add composable Block and code entities, 3-stage Surface, Track-based discrete legends, and export tightening for Kernel 0.5.0',
+          },
+          items: [
+            {
+              label: {
+                zh: '新增 `/block` 可组合结构块与代码卡片实体',
+                en: 'Add `/block` composable blocks and code entity cards',
+              },
+              content: {
+                zh: '新增 `@retikz/standard/block` 子入口，提供 `Block` / `BlockHeader` / `BlockContent` / `BlockFooter` / `BlockSection` / `BlockField`（支持 `in`/`out` 首行连线锚点）及 `TypeBlock`、`ObjectBlock`、`ClassBlock`、`InstanceBlock`、`FunctionBlock`、`PackageBlock`、`ModuleBlock` 代码实体。',
+                en: 'Adds the `@retikz/standard/block` subpath with `Block`, `BlockHeader`, `BlockContent`, `BlockFooter`, `BlockSection`, `BlockField` (supporting `in`/`out` first-line anchors), and `TypeBlock`, `ObjectBlock`, `ClassBlock`, `InstanceBlock`, `FunctionBlock`, `PackageBlock`, and `ModuleBlock` code entities.',
+              },
+            },
+            {
+              label: {
+                zh: 'BREAKING：统一 defaultXxx 命名、离散图例改用 Track、移除 Frame 与旧 Surface 入口',
+                en: 'BREAKING: unify defaultXxx naming, compose legends with Track, and remove Frame / legacy Surface APIs',
+              },
+              content: {
+                zh: '集合与树默认配置统一改为 `defaultCell` / `defaultNode` / `defaultConnection`；离散图例改由 Flex + `TrackLayout` 组合；适配 Kernel 三阶段并以 `calculateSurfaceContentProposal`/`layoutSurfaceFrame` 替代 `compileSurface`/`compileSurfaceContent`；移除 `Frame`、`surfaceChild` 及冗余导出，树匿名节点冲突改用 `:N` 后缀。',
+                en: 'Renames collection/tree defaults to `defaultCell`/`defaultNode`/`defaultConnection`; composes discrete legends via Flex + `TrackLayout`; adopts Kernel 3-stage layout with `calculateSurfaceContentProposal`/`layoutSurfaceFrame` replacing `compileSurface`/`compileSurfaceContent`; removes `Frame`, `surfaceChild`, and unused exports; uses `:N` suffixes for colliding anonymous tree IDs.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.6',
           date: '2026-10-08',
@@ -551,6 +591,26 @@ export const standardV01: Release = {
       ],
       subVersions: [
         {
+          version: 'beta.1',
+          date: '2026-12-20',
+          summary: {
+            zh: '进入 Beta：新增 /block 作者入口、移除 Frame/surfaceChild 并对齐 defaultXxx 与导出收敛',
+            en: 'Enter Beta: add /block authoring, remove Frame/surfaceChild, and align defaultXxx and exports',
+          },
+          items: [
+            {
+              label: {
+                zh: '新增 `/block` Vanilla 构造器并同步移除 Frame / surfaceChild',
+                en: 'Add `/block` Vanilla builders and remove Frame / surfaceChild',
+              },
+              content: {
+                zh: '新增 `@retikz/standard-vanilla/block` 子入口（含 `block`、各分区、字段及 7 类代码实体构造器与适配器）；同步移除 `frame`、`surfaceChild` 及多余导出，并透传 `defaultCell`/`defaultNode`/`defaultConnection` 与 `paintOnly`/`pointerEvents`。',
+                en: 'Adds `@retikz/standard-vanilla/block` builders and adapters (including all 7 code entities); removes `frame`, `surfaceChild`, and unused exports; aligns `defaultCell`/`defaultNode`/`defaultConnection` and `paintOnly`/`pointerEvents`.',
+              },
+            },
+          ],
+        },
+        {
           version: 'alpha.6',
           date: '2026-10-08',
           summary: {
@@ -717,6 +777,26 @@ export const standardV01: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'beta.1',
+          date: '2026-12-20',
+          summary: {
+            zh: '进入 Beta：新增 /block React 组件、移除 Frame 并对齐 itemKey、defaultXxx 与导出收敛',
+            en: 'Enter Beta: add /block React components, remove Frame, and align itemKey, defaultXxx, and exports',
+          },
+          items: [
+            {
+              label: {
+                zh: '新增 `/block` React 组件并同步移除 Frame 与冗余导出',
+                en: 'Add `/block` React components and remove Frame and unused exports',
+              },
+              content: {
+                zh: '新增 `@retikz/standard-react/block` 子入口（含 `Block`、分区/字段与 7 类代码卡片组件）；同步移除 `Frame`、收敛公开导出并统一 `itemKey`、`defaultCell`/`defaultNode`/`defaultConnection` 与 `paintOnly`/`pointerEvents` 透传。',
+                en: 'Adds `@retikz/standard-react/block` components (including all 7 code entity cards); removes `Frame`, trims exports, and aligns `itemKey`, `defaultCell`/`defaultNode`/`defaultConnection`, and `paintOnly`/`pointerEvents`.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.6',
           date: '2026-10-08',

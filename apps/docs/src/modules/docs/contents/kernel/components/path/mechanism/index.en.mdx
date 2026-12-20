@@ -7,7 +7,7 @@ Read [Usage](/kernel/components/path/usage) first. This page explains local draw
 
 ## Where the two forms meet
 
-`<Draw way={['a', '-|', 'b']}>` describes the same route as a move to a followed by a fold to b. Both Draw and Vanilla `path({ way })` call <ApiSourceLink label="parseWay" path="packages/kernel/vanilla/src/normalize/element/path/way.ts" startLine={392}>`parseWay`</ApiSourceLink> to expand shorthand into an ordered step sequence.
+`<Draw way={['a', '-|', 'b']}>` describes the same route as a move to a followed by a fold to b. Both Draw and Vanilla `path({ way })` call <ApiSourceLink label="parseWay" path="packages/kernel/vanilla/src/normalize/element/path/way.ts" startLine={393}>`parseWay`</ApiSourceLink> to expand shorthand into an ordered step sequence.
 
 - Author input: convenient `way` values and string targets
 - Source IR: JSON-serializable Path, Step, and marks, still containing node references

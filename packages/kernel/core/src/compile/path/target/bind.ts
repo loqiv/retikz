@@ -1,6 +1,5 @@
 import type { PropertyPath } from '@retikz/foundation';
 import { encodePropertyPath } from '@retikz/foundation';
-import { pointAtArcAngle } from '@retikz/math';
 
 import type { Transform } from '../../../contract';
 import type { CanonicalPathStep, PathResolution } from '../../../resolve';
@@ -65,13 +64,14 @@ const bindPathStepTargets = (
   for (let index = 0; index < steps.length; index += 1) {
     const step = steps[index];
     if (step.kind === 'cycle' || step.kind === 'circlePath' || step.kind === 'ellipsePath') {
+      deferRelative = true;
       out.push(step);
       continue;
     }
 
     if (step.kind === 'axis-line') {
-      deferRelative = true;
       const { value } = bindStepTarget(step.to, `${childrenKey},${index},"to"]`);
+      deferRelative = true;
       out.push({ ...step, to: value as typeof step.to });
       continue;
     }
@@ -79,10 +79,8 @@ const bindPathStepTargets = (
     if (step.kind === 'arc') {
       const center =
         step.center === undefined ? undefined : bindStepTarget(step.center, `${childrenKey},${index},"center"]`).value;
+      deferRelative = true;
       out.push(center === undefined ? step : { ...step, center });
-      if (previous && typeof step.radius === 'number' && step.center === undefined) {
-        previous = pointAtArcAngle(previous, step.radius, step.endAngle);
-      }
       continue;
     }
 
@@ -118,6 +116,7 @@ const bindPathStepTargets = (
     if (step.kind === 'rectangle') {
       const from = bindStepTarget(step.from, `${childrenKey},${index},"from"]`).value;
       const to = bindStepTarget(step.to, `${childrenKey},${index},"to"]`).value;
+      deferRelative = true;
       out.push({ ...step, from, to });
       continue;
     }

@@ -1,6 +1,6 @@
 import type { BoundsInsets } from '@retikz/math';
 
-import type { CanonicalLayoutContainerBox, IRLayoutContainerBox } from '../_layout';
+import type { CanonicalLayoutContainerBox } from '../_layout';
 import { resolveLayoutContainerBox, resolveLayoutItemMargin } from '../_layout';
 import { FlexLayoutItemSchema, FlexLayoutSchema } from './schema';
 import type { IRFlexLayout, IRFlexLayoutItem } from './schema';
@@ -20,16 +20,6 @@ export type CanonicalFlexLayoutItem = Omit<IRFlexLayoutItem, 'basis' | 'grow' | 
   Required<Pick<IRFlexLayoutItem, 'basis' | 'grow' | 'shrink'>> & {
     /** 已展开为四边数值的子项外边距 */
     margin: BoundsInsets;
-  };
-
-/** 供 Flex 布局求解管线使用的完整规范化容器配置 */
-export type CanonicalFlexLayout = Omit<IRFlexLayout, keyof IRLayoutContainerBox | 'children' | 'gap'> &
-  CanonicalLayoutContainerBox &
-  Required<Pick<IRFlexLayout, 'direction' | 'wrap' | 'justifyContent' | 'alignItems' | 'alignContent'>> & {
-    /** 已展开为独立行列数值的间距配置 */
-    gap: Exclude<NonNullable<IRFlexLayout['gap']>, number>;
-    /** 按原始输入顺序排列的已规范化 Flex 子项列表 */
-    children: Array<CanonicalFlexLayoutItem>;
   };
 
 /** Flex 数值分组求解器接收的容器盒模型配置 */
@@ -70,11 +60,4 @@ export const resolveFlexGroup = (source: FlexBox, items: ReadonlyArray<Omit<IRFl
       shrink: item.shrink ?? DEFAULT_FLEX_ITEM_SHRINK,
     })),
   };
-};
-
-/** 解析含作者子项的完整容器，分配算法与数值入口共用 */
-export const resolveFlexLayout = (source: IRFlexLayout): CanonicalFlexLayout => {
-  const children = source.children ?? [];
-  const group = resolveFlexGroup(source, children);
-  return { ...source, ...group, children: group.children.map((config, index) => ({ ...children[index], ...config })) };
 };

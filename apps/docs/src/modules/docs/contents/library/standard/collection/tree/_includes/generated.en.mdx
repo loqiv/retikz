@@ -4,7 +4,7 @@ Source retains strings or configured nodes and sparse overrides; the factory doe
 
 **Component declarations**
 
-#### <ApiSourceLink label={"Tree"} path={"packages/library/standard-react/src/collection/tree/Tree.tsx"} startLine={12}>Tree</ApiSourceLink> / <ApiSourceLink label={"TreeProps"} path={"packages/library/standard-react/src/collection/tree/Tree.tsx"} startLine={8}>TreeProps</ApiSourceLink>
+#### <ApiSourceLink label={"Tree"} path={"packages/library/standard-react/src/collection/tree/Tree.tsx"} startLine={20}>Tree</ApiSourceLink> / <ApiSourceLink label={"TreeProps"} path={"packages/library/standard-react/src/collection/tree/Tree.tsx"} startLine={13}>TreeProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -54,7 +54,7 @@ export type TreeProps = InputTree & {
 
 **Direct calls**
 
-#### <ApiSourceLink label={"tree"} path={"packages/library/standard-vanilla/src/collection/tree.ts"} startLine={18}>tree</ApiSourceLink> / <ApiSourceLink label={"InputTree"} path={"packages/library/standard-vanilla/src/collection/tree.ts"} startLine={8}>InputTree</ApiSourceLink>
+#### <ApiSourceLink label={"tree"} path={"packages/library/standard-vanilla/src/collection/tree.ts"} startLine={26}>tree</ApiSourceLink> / <ApiSourceLink label={"InputTree"} path={"packages/library/standard-vanilla/src/collection/tree.ts"} startLine={9}>InputTree</ApiSourceLink>
 
 ```ts
 export declare const tree: (input: InputTree) => InputEmbed<InputTree>;
@@ -62,7 +62,7 @@ export declare const tree: (input: InputTree) => InputEmbed<InputTree>;
 export type InputTree = Omit<IRTree, 'namespace' | 'type'>;
 ```
 
-#### <ApiSourceLink label={"treeInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/tree.ts"} startLine={10}>treeInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"treeInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/tree.ts"} startLine={12}>treeInputEmbedAdapter</ApiSourceLink>
 
 ```ts
 export declare const treeInputEmbedAdapter: InputEmbedAdapter<InputTree>;
@@ -70,13 +70,13 @@ export declare const treeInputEmbedAdapter: InputEmbedAdapter<InputTree>;
 
 **Persistent configuration**
 
-#### <ApiSourceLink label={"IRTree"} path={"packages/library/standard/src/collection/tree/schema.ts"} startLine={136}>IRTree</ApiSourceLink>
+#### <ApiSourceLink label={"IRTree"} path={"packages/library/standard/src/collection/tree/schema.ts"} startLine={149}>IRTree</ApiSourceLink>
 
 ```ts
 export type IRTree = Omit<input<typeof TreeSchema>, keyof IRScopeProperties> & IRScopeProperties;
 ```
 
-#### <ApiSourceLink label={"TreeSchema"} path={"packages/library/standard/src/collection/tree/schema.ts"} startLine={92}>TreeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"TreeSchema"} path={"packages/library/standard/src/collection/tree/schema.ts"} startLine={98}>TreeSchema</ApiSourceLink>
 
 <ZodSchema
   name="TreeSchema"
@@ -86,7 +86,7 @@ export type IRTree = Omit<input<typeof TreeSchema>, keyof IRScopeProperties> & I
 
 **Extension definitions and registration**
 
-#### <ApiSourceLink label={"treeDefinition"} path={"packages/library/standard/src/collection/tree/composite.ts"} startLine={10}>treeDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"treeDefinition"} path={"packages/library/standard/src/collection/tree/composite.ts"} startLine={13}>treeDefinition</ApiSourceLink>
 
 ```ts
 export const treeDefinition = defineComposite({
@@ -99,15 +99,23 @@ export const treeDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"treeProvider"} path={"packages/library/standard/src/collection/tree/composite.ts"} startLine={20}>treeProvider</ApiSourceLink>
+#### <ApiSourceLink label={"treeProvider"} path={"packages/library/standard/src/collection/tree/composite.ts"} startLine={34}>treeProvider</ApiSourceLink>
 
 ```ts
 export declare const treeProvider: CoreDependencyProvider;
 ```
 
+#### <ApiSourceLink label={"treeProviderContribution"} path={"packages/library/standard/src/collection/tree/composite.ts"} startLine={40}>treeProviderContribution</ApiSourceLink>
+
+Complete provider contribution for Tree, bundling its provider and required transitive dependencies.
+
+```ts
+export declare const treeProviderContribution: CoreProviderContribution;
+```
+
 **Execution and supporting contracts**
 
-#### <ApiSourceLink label={"createTree"} path={"packages/library/standard/src/collection/tree/composite.ts"} startLine={17}>createTree</ApiSourceLink>
+#### <ApiSourceLink label={"createTree"} path={"packages/library/standard/src/collection/tree/composite.ts"} startLine={27}>createTree</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -115,10 +123,10 @@ export declare const treeProvider: CoreDependencyProvider;
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature | Description |
-| ---------- | ------- | ---------------- | ----------- |
-| Parameters | `input` | `IRTree`         | —           |
-| Returns    | —       | `IRTree`         | —           |
+| Category   | Name    | Type / signature  | Description                                              |
+| ---------- | ------- | ----------------- | -------------------------------------------------------- |
+| Parameters | `input` | `InputTreeConfig` | Tree input configuration omitting `namespace` and `type` |
+| Returns    | —       | `IRTree`          | —                                                        |
 
 </ApiTable>
 
@@ -127,7 +135,7 @@ export declare const treeProvider: CoreDependencyProvider;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createTree: (input: IRTree) => IRTree;
+export declare const createTree: (input: InputTreeConfig) => IRTree;
 ```
 
 </DocTab>

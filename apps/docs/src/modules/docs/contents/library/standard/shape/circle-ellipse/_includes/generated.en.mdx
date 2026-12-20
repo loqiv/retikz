@@ -2,7 +2,7 @@
 
 **Component declarations**
 
-#### <ApiSourceLink label={"Circle"} path={"packages/library/standard-react/src/shape/Circle.tsx"} startLine={19}>Circle</ApiSourceLink> / <ApiSourceLink label={"CircleProps"} path={"packages/library/standard-react/src/shape/Circle.tsx"} startLine={10}>CircleProps</ApiSourceLink>
+#### <ApiSourceLink label={"Circle"} path={"packages/library/standard-react/src/shape/Circle.tsx"} startLine={26}>Circle</ApiSourceLink> / <ApiSourceLink label={"CircleProps"} path={"packages/library/standard-react/src/shape/Circle.tsx"} startLine={14}>CircleProps</ApiSourceLink>
 
 **Common members**
 
@@ -128,7 +128,7 @@ export type CircleProps = InputCircle &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"Ellipse"} path={"packages/library/standard-react/src/shape/Ellipse.tsx"} startLine={19}>Ellipse</ApiSourceLink> / <ApiSourceLink label={"EllipseProps"} path={"packages/library/standard-react/src/shape/Ellipse.tsx"} startLine={10}>EllipseProps</ApiSourceLink>
+#### <ApiSourceLink label={"Ellipse"} path={"packages/library/standard-react/src/shape/Ellipse.tsx"} startLine={26}>Ellipse</ApiSourceLink> / <ApiSourceLink label={"EllipseProps"} path={"packages/library/standard-react/src/shape/Ellipse.tsx"} startLine={14}>EllipseProps</ApiSourceLink>
 
 **Common members**
 
@@ -242,7 +242,7 @@ export type EllipseProps = InputEllipse &
 
 **Direct calls**
 
-#### <ApiSourceLink label={"InputCircle"} path={"packages/library/standard-vanilla/src/shape/circle.ts"} startLine={9}>InputCircle</ApiSourceLink>
+#### <ApiSourceLink label={"InputCircle"} path={"packages/library/standard-vanilla/src/shape/circle.ts"} startLine={13}>InputCircle</ApiSourceLink>
 
 **Common members**
 
@@ -352,7 +352,7 @@ export type InputCircle = InputShape<IRCircle>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputEllipse"} path={"packages/library/standard-vanilla/src/shape/ellipse.ts"} startLine={9}>InputEllipse</ApiSourceLink>
+#### <ApiSourceLink label={"InputEllipse"} path={"packages/library/standard-vanilla/src/shape/ellipse.ts"} startLine={13}>InputEllipse</ApiSourceLink>
 
 **Common members**
 
@@ -448,13 +448,13 @@ export type InputEllipse = InputShape<IREllipse>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"circleInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/circle.ts"} startLine={12}>circleInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"circleInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/circle.ts"} startLine={19}>circleInputEmbedAdapter</ApiSourceLink>
 
 ```ts
 export declare const circleInputEmbedAdapter: InputEmbedAdapter<InputCircle & { id?: string }>;
 ```
 
-#### <ApiSourceLink label={"ellipseInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/ellipse.ts"} startLine={12}>ellipseInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"ellipseInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/ellipse.ts"} startLine={19}>ellipseInputEmbedAdapter</ApiSourceLink>
 
 ```ts
 export declare const ellipseInputEmbedAdapter: InputEmbedAdapter<InputEllipse & { id?: string }>;
@@ -462,7 +462,7 @@ export declare const ellipseInputEmbedAdapter: InputEmbedAdapter<InputEllipse & 
 
 **Persistent configuration**
 
-#### <ApiSourceLink label={"IRCircle"} path={"packages/library/standard/src/shape/circle/schema.ts"} startLine={58}>IRCircle</ApiSourceLink>
+#### <ApiSourceLink label={"IRCircle"} path={"packages/library/standard/src/shape/circle/schema.ts"} startLine={90}>IRCircle</ApiSourceLink>
 
 **Common members**
 
@@ -574,7 +574,7 @@ export type IRCircle = ZodInput<typeof CircleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IREllipse"} path={"packages/library/standard/src/shape/ellipse/schema.ts"} startLine={49}>IREllipse</ApiSourceLink>
+#### <ApiSourceLink label={"IREllipse"} path={"packages/library/standard/src/shape/ellipse/schema.ts"} startLine={69}>IREllipse</ApiSourceLink>
 
 **Common members**
 
@@ -672,11 +672,11 @@ export type IREllipse = ZodInput<typeof EllipseSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CircleSchema"} path={"packages/library/standard/src/shape/circle/schema.ts"} startLine={28}>CircleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CircleSchema"} path={"packages/library/standard/src/shape/circle/schema.ts"} startLine={49}>CircleSchema</ApiSourceLink>
 
 <ZodSchema name="CircleSchema" />
 
-#### <ApiSourceLink label={"EllipseSchema"} path={"packages/library/standard/src/shape/ellipse/schema.ts"} startLine={25}>EllipseSchema</ApiSourceLink>
+#### <ApiSourceLink label={"EllipseSchema"} path={"packages/library/standard/src/shape/ellipse/schema.ts"} startLine={33}>EllipseSchema</ApiSourceLink>
 
 <ZodSchema name="EllipseSchema" />
 
@@ -695,7 +695,7 @@ export const circleDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"circleProvider"} path={"packages/library/standard/src/shape/circle/composite.ts"} startLine={25}>circleProvider</ApiSourceLink>
+#### <ApiSourceLink label={"circleProvider"} path={"packages/library/standard/src/shape/circle/composite.ts"} startLine={33}>circleProvider</ApiSourceLink>
 
 ```ts
 export const circleProvider: CoreDependencyProvider = Object.freeze({
@@ -717,7 +717,7 @@ export const ellipseDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"ellipseProvider"} path={"packages/library/standard/src/shape/ellipse/composite.ts"} startLine={25}>ellipseProvider</ApiSourceLink>
+#### <ApiSourceLink label={"ellipseProvider"} path={"packages/library/standard/src/shape/ellipse/composite.ts"} startLine={33}>ellipseProvider</ApiSourceLink>
 
 ```ts
 export const ellipseProvider: CoreDependencyProvider = Object.freeze({
@@ -728,7 +728,7 @@ export const ellipseProvider: CoreDependencyProvider = Object.freeze({
 
 **Execution and supporting contracts**
 
-#### <ApiSourceLink label={"createCircle"} path={"packages/library/standard/src/shape/circle/composite.ts"} startLine={18}>createCircle</ApiSourceLink>
+#### <ApiSourceLink label={"createCircle"} path={"packages/library/standard/src/shape/circle/composite.ts"} startLine={26}>createCircle</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -755,7 +755,7 @@ export declare const createCircle: (input: ShapeProperties<IRCircle>) => IRCircl
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createEllipse"} path={"packages/library/standard/src/shape/ellipse/composite.ts"} startLine={18}>createEllipse</ApiSourceLink>
+#### <ApiSourceLink label={"createEllipse"} path={"packages/library/standard/src/shape/ellipse/composite.ts"} startLine={26}>createEllipse</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

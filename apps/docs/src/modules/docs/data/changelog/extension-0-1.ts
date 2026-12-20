@@ -14,10 +14,17 @@ export const extensionV01: Release = {
       },
       highlights: [
         {
-          label: { zh: '待发布：流带布局与输出分离', en: 'Unreleased: separate Ribbon layout and output' },
+          label: { zh: '流带布局与输出分离', en: 'Separate Ribbon layout and output' },
           content: {
             zh: 'Ribbon 沿用现有 IR。测量时计算轮廓与标签布局，选中后才生成绘制图元。',
             en: 'Ribbon keeps the same IR. Measurement computes its outline and label layout, and only selected results produce primitives.',
+          },
+        },
+        {
+          label: { zh: '补齐 Boundary、Mark 与 Pattern 扩展', en: 'Add Boundary, Mark, and Pattern extensions' },
+          content: {
+            zh: '新增 9 种连接面（`cardinal`、`horizontalPorts`、`verticalPorts`、`compass`、`capsule`、`roundedRect`、`sidePorts`、`paddedRect`、`center`）、14 种沿线标记与 9 种无缝平铺图案，统一从包根按需导入并与既有扩展零名称冲突。',
+            en: 'Adds 9 connection boundaries (`cardinal`, `horizontalPorts`, `verticalPorts`, `compass`, `capsule`, `roundedRect`, `sidePorts`, `paddedRect`, `center`), 14 path marks, and 9 seamless tile patterns, all exported from the root with zero name collisions.',
           },
         },
         {
@@ -78,41 +85,41 @@ export const extensionV01: Release = {
       ],
       subVersions: [
         {
-          version: 'alpha.3',
-          date: '2026-12-04',
+          version: 'beta.1',
+          date: '2026-12-20',
           summary: {
-            zh: 'BREAKING：流带标签迁入 kindOptions.label；内置名称、错误码与 IRPolarPosition 统一；PathClipCommandSchema 独立导出；流带端帽与采样修复',
-            en: 'BREAKING: Ribbon labels move to kindOptions.label; BuiltinXxx, error code, and IRPolarPosition alignment; exported PathClipCommandSchema; Ribbon cap and sampling fixes',
+            zh: '进入 Beta：新增 Boundary/Mark/Pattern 32 项扩展、Ribbon layout/emit 分离与导出面收敛，适配 Kernel 0.5.0',
+            en: 'Enter Beta: add 32 Boundary/Mark/Pattern extensions, split Ribbon layout/emit, tighten exports, and align with Kernel 0.5.0',
           },
           items: [
             {
               label: {
-                zh: 'BREAKING：流带标签迁入 kindOptions.label',
-                en: 'BREAKING: Ribbon centerline labels under kindOptions.label',
+                zh: '新增 9 种 Boundary、14 种 Mark 与 9 种 Pattern 官方扩展',
+                en: 'Add 9 Boundary, 14 Mark, and 9 Pattern official extensions',
               },
               content: {
-                zh: 'Ribbon 中心线标签改由 kindOptions.label 持有，支持单个对象或非空数组并独立设置 placement（inside / outside），顶层 Path.label 不再接受；同步对齐通用路径标签 side="center" 居中语义。',
-                en: 'Ribbon centerline labels move to kindOptions.label, accepting a single label or non-empty array with independent inside / outside placement. Top-level Path.label is rejected, aligning with generic path label side="center" centering.',
+                zh: '导出 `BuiltinExtensionBoundaryName` / `extensionBoundaryDefinitions`、`BuiltinExtensionMarkName` / `extensionMarkDefinitions`、`BuiltinExtensionPatternName` / `extensionPatternDefinitions` 及单项 Definition、Provider 与严格参数 Schema。',
+                en: 'Exports `BuiltinExtensionBoundaryName` / `extensionBoundaryDefinitions`, `BuiltinExtensionMarkName` / `extensionMarkDefinitions`, `BuiltinExtensionPatternName` / `extensionPatternDefinitions`, plus per-item definitions, providers, and strict parameter schemas.',
               },
             },
             {
               label: {
-                zh: 'BREAKING：内置名称、错误码与极坐标类型统一',
-                en: 'BREAKING: Builtin names, error codes, and IRPolarPosition alignment',
+                zh: 'BREAKING：Ribbon 分离 layout/emit、标签迁入 kindOptions.label 并收敛内部导出',
+                en: 'BREAKING: split Ribbon layout/emit, move labels to kindOptions.label, and trim exports',
               },
               content: {
-                zh: '内置名称常量统一为 BuiltinExtensionShapeName、BuiltinExtensionArrowName、BuiltinRibbonCap 与 BuiltinRibbonWidthProfile；RetikzExtensionErrorCode 按模块统一错误码；Ribbon 极坐标方向同步改用 IRPolarPosition；路径裁剪输入命令由独立导出的 PathClipCommandSchema 校验。',
-                en: 'Built-in name constants standardize on BuiltinExtensionShapeName, BuiltinExtensionArrowName, BuiltinRibbonCap, and BuiltinRibbonWidthProfile. RetikzExtensionErrorCode aligns across packages, Ribbon polar directions adopt IRPolarPosition, and path clip inputs validate with exported PathClipCommandSchema.',
+                zh: 'Ribbon 路径定义适配 Core `layout`/`emit` 两阶段分离；中心线标签改由 `kindOptions.label` 持有（拒绝顶层 `Path.label`）；收敛 Ribbon 内部导出与死代码。',
+                en: 'Adapts Ribbon path definition to Core `layout`/`emit` stages, moves centerline labels to `kindOptions.label` (rejecting top-level `Path.label`), and trims internal Ribbon exports and dead code.',
               },
             },
             {
               label: {
-                zh: '流带端帽校验与几何采样修复',
-                en: 'Ribbon cap validation and sampling fixes',
+                zh: 'BREAKING：内置名称、错误码与极坐标类型统一，并修复端帽与采样校验',
+                en: 'BREAKING: align Builtin names, error codes, and IRPolarPosition; fix cap and sampling checks',
               },
               content: {
-                zh: '修正流带端点宽度与方向校验并简化几何采样；按旋转后的弧端点和包络校验 Ribbon 端帽；适配 Kernel 统一绘制属性、渐进式透明度及新版元素编译上下文。',
-                en: 'Fixes Ribbon endpoint width and direction validation while simplifying geometric sampling, validates Ribbon caps against rotated arc endpoints and envelopes, and adapts to updated Core paint, opacity, and compile-context contracts.',
+                zh: '内置名称常量统一为 `BuiltinExtensionShapeName`、`BuiltinExtensionArrowName`、`BuiltinRibbonCap` 与 `BuiltinRibbonWidthProfile`；统一 `RetikzExtensionErrorCode` 与 `IRPolarPosition`；导出 `PathClipCommandSchema` 并修复旋转/偏移场景下的端帽校验与几何采样。',
+                en: 'Aligns built-in constants (`BuiltinExtensionShapeName`, `BuiltinExtensionArrowName`, `BuiltinRibbonCap`, `BuiltinRibbonWidthProfile`), `RetikzExtensionErrorCode`, and `IRPolarPosition`; exports `PathClipCommandSchema` and fixes rotated/offset cap validation and geometric sampling.',
               },
             },
           ],

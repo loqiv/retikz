@@ -9,7 +9,7 @@ keywords: Data、transform、Definition、executor、outputModel、statistics、
 - 决策日期：2026-10-02
 - 关联：[data v0 roadmap](../../../roadmaps/data/v0.md) · [Data 设计](../../../architecture/data-design.md) · [Data 能力边界](../../../architecture/data-capability-complete.md)
 - 前置：[Data v0.2 ADR-001](./001-shared-transforms.md)
-- 实例结果接入：[Kernel ADR-048](../../../../../kernel/_notes/decisions/v0.5/048-composite-runtime-input.md)，运行时视图绑定真实 Source 位置，嵌套及生成子项显式转交，不重复执行变换
+- 实例结果接入：[Kernel ADR-048](../../../../../kernel/_notes/decisions/settled/compile-composite.md)，运行时视图绑定真实 Source 位置，嵌套及生成子项显式转交，不重复执行变换
 - 修订：ADR-001 中 Definition 同时拥有计算的契约，以及 [Data v0.1 ADR-002](../settled/data-model.md) 的统计 Definition 执行绑定；其能力归属继续有效
 
 > 操作外壳与 Definition 作者接口由 [ADR-004](./004-transform-parameters.md) 替代：统一使用 `{ kind, params }` 和 `kind/paramsSchema` 定义。下文关于保留既有操作配置形态的决策不再适用，其余数据语义和执行职责保持。

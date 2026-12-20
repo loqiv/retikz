@@ -387,7 +387,8 @@ describe('布局感知的复契约束和边界', () => {
       },
     },
   ])('在调度子项前拒绝 $label 并报告复合组件键及实例', ({ proposal }) => {
-    let dispatched = false;
+    let prepareCalls = 0;
+    let layoutCalls = 0;
     const dispatchSentinel = defineComposite({
       namespace: 'test',
       type: 'dispatchSentinel',
@@ -395,43 +396,55 @@ describe('布局感知的复契约束和边界', () => {
         namespace: literal('test'),
         type: literal('dispatchSentinel'),
       }),
-      prepare: source => source,
-      layout: emptyFixtureLayout,
-      compose: () => {
-        dispatched = true;
-        return { children: [] };
+      prepare: source => {
+        prepareCalls += 1;
+        return source;
       },
-    });
-    const definition = defineComposite({
-      namespace: 'test',
-      type: 'invalidConstraint',
-      schema: CompositeBaseSchema.extend({
-        namespace: literal('test'),
-        type: literal('invalidConstraint'),
-      }),
-      prepare: source => source,
-      layout: (_, request, context) => {
-        context.tryLayoutChild(
-          context.getOrCreateChild('child:0', () => ({
-            namespace: 'test',
-            type: 'dispatchSentinel',
-          })),
-          proposal,
-        );
-        return {
-          kind: 'layout',
-          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
-        };
+      layout: () => {
+        layoutCalls += 1;
+        return emptyFixtureLayout();
       },
-      compose: (_source, _chosen, _context) => ({ children: [] }),
+      compose: () => ({ children: [] }),
     });
+    const makeParent = (testedProposal: LayoutProposal) =>
+      defineComposite({
+        namespace: 'test',
+        type: 'invalidConstraint',
+        schema: CompositeBaseSchema.extend({
+          namespace: literal('test'),
+          type: literal('invalidConstraint'),
+        }),
+        prepare: source => source,
+        layout: (_, _request, context) => {
+          context.tryLayoutChild(
+            context.getOrCreateChild('child:0', () => ({
+              namespace: 'test',
+              type: 'dispatchSentinel',
+            })),
+            testedProposal,
+          );
+          return {
+            kind: 'layout',
+            layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+          };
+        },
+        compose: (_source, _chosen, _context) => ({ children: [] }),
+      });
 
     expect(() =>
       compileTestResult(sceneOf({ namespace: 'test', type: 'invalidConstraint' }), {
-        composites: [definition, dispatchSentinel],
+        composites: [makeParent(proposal), dispatchSentinel],
       }),
     ).toThrow(/test\.invalidConstraint.*children\[0\]/i);
-    expect(dispatched).toBe(false);
+    expect(prepareCalls).toBe(0);
+    expect(layoutCalls).toBe(0);
+
+    // 阳性对照：合法提案会真实进入子组件 prepare 与 layout
+    compileTestResult(sceneOf({ namespace: 'test', type: 'invalidConstraint' }), {
+      composites: [makeParent(naturalLayoutProposal), dispatchSentinel],
+    });
+    expect(prepareCalls).toBe(1);
+    expect(layoutCalls).toBe(1);
   });
 
   it('父级丢弃探测结果时嵌套复合组件的无效布局提议仍为致命错误', () => {

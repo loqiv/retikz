@@ -24,7 +24,7 @@ Relation 是带稳定端点和 Graph 语义、最终下沉为一个 Core Path �
 
 Relation 保存两个有序 Core `NodeTarget` endpoint。source / target 确定记录和 route 的稳定顺序；有效语义方向依次取显式 direction、kind refinement 或 role default，不从页面位置、Path 顺序、marker 或布局方向反推
 
-Relation 可以独立出现在任意 Core 内容树。它直接保存 Core-compatible route、labels 与允许的 Path 实例字段，不保存 routing provider、布局状态、marker geometry 或 renderer 对象。`labels` 的每项就是 Core `GeometryLabel`；其 `text` 按 [Core v0.5 ADR-033](../../../../../kernel/_notes/decisions/v0.5/033-stroke-path-label-interruption.md) 复用完整 `TextBlock`，Graph Relation 原生支持硬换行、行数组、逐行样式和混排文字 / 数学行。Graph 不新增 Relation text、line 或 bbox 模型。省略 route 时生成 source → target 的直接 Core Path；需要普通无 Graph 语义的线时直接使用 Core Path
+Relation 可以独立出现在任意 Core 内容树。它直接保存 Core-compatible route、labels 与允许的 Path 实例字段，不保存 routing provider、布局状态、marker geometry 或 renderer 对象。`labels` 的每项就是 Core `GeometryLabel`；其 `text` 按 [Core v0.5 ADR-033](../../../../../kernel/_notes/decisions/settled/label-placement.md) 复用完整 `TextBlock`，Graph Relation 原生支持硬换行、行数组、逐行样式和混排文字 / 数学行。Graph 不新增 Relation text、line 或 bbox 模型。省略 route 时生成 source → target 的直接 Core Path；需要普通无 Graph 语义的线时直接使用 Core Path
 
 ### role、kind、predicate 与 direction
 

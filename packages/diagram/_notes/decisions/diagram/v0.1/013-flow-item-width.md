@@ -7,7 +7,7 @@ keywords: 'Flow、itemWidth、FlowLayout、layout.width、minimumSize'
 
 - 状态：Accepted
 - 决策日期：2026-09-12
-- 关联：[所属 roadmap](../../../roadmaps/diagram/v0.1.md) · [Flow 平级 Source、Group 与 Layout](./007-flow-catalog-source-layout-groups.md) · [Flow Grid 二维对齐布局](./010-flow-grid-layout.md) · [Core Node 固定宽度与内容重排](../../../../../kernel/_notes/decisions/v0.5/038-node-fixed-width.md) · [能力完备性](../../../architecture/schematic-graph-complete.md)
+- 关联：[所属 roadmap](../../../roadmaps/diagram/v0.1.md) · [Flow 平级 Source、Group 与 Layout](./007-flow-catalog-source-layout-groups.md) · [Flow Grid 二维对齐布局](./010-flow-grid-layout.md) · [Core Node 固定宽度与内容重排](../../../../../kernel/_notes/decisions/settled/node-shapes.md) · [能力完备性](../../../architecture/schematic-graph-complete.md)
 
 ## 背景与目标
 

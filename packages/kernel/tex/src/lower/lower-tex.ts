@@ -35,16 +35,7 @@ export const createLowerTex = (engine: MathJaxSvgEngine, options?: TexLoweringOp
 
     try {
       const svg = engine.convert(content.tex, { display: content.displayMode ?? false });
-      if (svg.includes('data-mml-node="merror"')) {
-        const message = /data-mjx-error=(["'])(.*?)\1/.exec(svg)?.[2] ?? 'MathJax returned an error node';
-        result = {
-          ok: false,
-          diagnostic: { kind: 'mathjax-error', source: content.tex, message },
-          isCacheable: true,
-        };
-      } else {
-        result = lowerMathJaxSvg(svg, style.fontSize, content.tex);
-      }
+      result = lowerMathJaxSvg(svg, style.fontSize, content.tex);
     } catch (error) {
       result = {
         ok: false,

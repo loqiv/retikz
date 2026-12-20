@@ -1,11 +1,27 @@
 # @retikz/extension
 
-Optional node shapes, arrows, clips, Ribbon definitions, and animation effect presets for Retikz.
+Optional Core capability definitions and presets for Retikz:
+
+- **Node shapes**: `contour`, `cross`, `sector`, `star`, `trapezoid`, `parallelogram`, `hexagon`, `cylinder`, `ellipticCapsule`
+- **Arrows**: `diamond`, `openDiamond`, `bar`, `crowFoot`, `straightBarb`, `kite`, `openKite`, `square`, `openSquare`
+- **Boundaries & Marks**: named path boundaries (`boundary`) and path marks (`mark`)
+- **Clips & Patterns**: `pathClipDefinition` / `pathClipProvider` and repeatable fill `pattern` definitions
+- **Ribbons**: variable-width `ribbon` path definitions, width profiles, and custom caps
+- **Animation presets**: `grow`, `growUp`, `pulse`, `spin`, `flash`, `blink`, `wiggle`
+
+## Install
+
+```bash
+pnpm add @retikz/extension @retikz/core
+```
+
+This package is ESM-only and requires Node.js 22.12 or newer.
+本包仅发布 ES modules，要求 Node.js 22.12 或更高版本。
 
 ```ts
 import { crossShapeDefinition, diamondArrowDefinition, pulse } from '@retikz/extension';
 ```
 
-Pass the selected definitions explicitly to your drawing host's `shapes`, `arrows`, `clips` or `paths` options. Importing this package does not register anything globally.
+Pass the selected definitions explicitly to your drawing host's `shapes`, `arrows`, `boundaries`, `marks`, `clips`, `patterns`, or `paths` options. Importing this package does not mutate global state.
 
-Documentation: https://pionpill.github.io/retikz/library/extension
+See the [Extension documentation](https://pionpill.github.io/retikz/library/extension) for the complete catalog and provider examples.

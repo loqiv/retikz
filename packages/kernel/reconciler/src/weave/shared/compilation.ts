@@ -1,4 +1,5 @@
 import type { ScenePrimitive, SceneResources } from '@retikz/core';
+import { isObjectPropertiesEqual } from '@retikz/foundation';
 
 import type { CompileRuntime } from '../../execute';
 import { importSceneResources } from '../../execute';
@@ -13,7 +14,10 @@ export const retainWeaveReads = (
   for (const read of previous)
     if (
       !reads.some(
-        current => current.name === read.name && current.kind === read.kind && current.readiness === read.readiness,
+        current =>
+          current.name === read.name &&
+          current.readiness === read.readiness &&
+          isObjectPropertiesEqual(current.kind, read.kind, { depth: 2 }),
       )
     )
       reads.push(read);

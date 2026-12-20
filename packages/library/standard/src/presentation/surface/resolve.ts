@@ -31,11 +31,7 @@ export type CanonicalSurface = Omit<IRSurface, 'padding' | 'overflow' | 'cornerR
     padding: BoundsInsets;
   };
 
-/**
- * 补齐承托面板的默认盒模型属性，并将内边距简写展开为四边数值对象
- * @param source 原始承托面板 IR 配置
- * @returns 已展开四边内边距并确定溢出行为与圆角半径的规范化配置
- */
+/** 补齐承托面板的默认盒模型属性，并将内边距简写展开为四边数值对象 */
 export const resolveSurface = (source: IRSurface): CanonicalSurface => ({
   ...source,
   ...resolveSurfaceFrame(source),

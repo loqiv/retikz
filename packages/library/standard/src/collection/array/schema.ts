@@ -8,47 +8,42 @@ import type { ZodType, input, output } from 'zod';
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellStyleSchema, CellLayoutSchema, LinearCellSkeletonSchema } from '../_cell/schema';
-import { CollectionIndexOptionsSchema, CollectionIndexStyleSchema } from '../_index';
+import type { CollectionIndexStyleSchema } from '../_index';
+import { CollectionIndexOptionsSchema } from '../_index';
 
 /** 数组单元格的主轴排列方向枚举，支持按行水平排列或按列垂直排列 */
 export const ArrayDirection = { Row: 'row', Column: 'column' } as const;
 
+/** 数组单元格的主轴排列方向取值联合类型 */
 export type ArrayDirection = ValueOf<typeof ArrayDirection>;
 
 /** 数组外置索引带相对于单元格排列轴的放置位置枚举；行排列时对应上方或下方，列排列时对应左侧或右侧 */
 export const ArrayIndexPosition = { Before: 'before', After: 'after' } as const;
 
+/** 数组外置索引带放置位置的取值联合类型 */
 export type ArrayIndexPosition = ValueOf<typeof ArrayIndexPosition>;
 
 /** 数组直属单元格的标识生成模式枚举，分别对应仅用显式标识、将字符串项兼作标识，以及按父数组标识与零基下标自动派生 */
 export const ArrayCellIdMode = { Explicit: 'explicit', String: 'string', Index: 'index' } as const;
 
+/** 数组直属单元格标识生成模式的取值联合类型 */
 export type ArrayCellIdMode = ValueOf<typeof ArrayCellIdMode>;
 
-/** 数组外置索引文本的样式 schema，复用集合通用索引文本样式约束且不继承单元格样式 */
-export const ArrayIndexStyleSchema = CollectionIndexStyleSchema;
-
-/** 数组外置索引带的配置 schema，校验显示位置、文本样式，以及互斥的自动起始编号或显式标签数组 */
-export const ArrayIndexOptionsSchema = CollectionIndexOptionsSchema;
-
-/** 数组示意骨架的校验 schema，允许指定空单元格数量或按顺序提供纯文本标签 */
-export const ArraySkeletonSchema = LinearCellSkeletonSchema;
-
 /** 数组单元格的布局配置 schema，在通用单元格布局基础上额外支持按当前格内容自适应宽度的 `'content'` 模式 */
-export const ArrayCellLayoutSchema = CellLayoutSchema.extend({
+const ArrayCellLayoutSchema = CellLayoutSchema.extend({
   width: union([CellLayoutSchema.shape.width.unwrap(), literal('content')])
     .optional()
     .describe('Fixed border-box width, shared maximum auto width, or this cell content width plus padding.'),
 });
 
 /** 数组单个单元格的校验 schema，使用支持 `'content'` 宽度模式的数组单元格布局配置 */
-export const ArrayCellSchema = CellSchema.extend({
+const ArrayCellSchema = CellSchema.extend({
   layout: ArrayCellLayoutSchema.optional().describe('Sparse cell dimensions, padding and overflow overrides.'),
   style: CellStyleSchema.optional().describe('Sparse visual overrides for a Array or Map cell.'),
 });
 
 /** 数组全局默认单元格配置的校验 schema，用于为所有单元格统一提供默认样式与布局 */
-export const ArrayCellDefaultSchema = ArrayCellSchema.pick({ style: true, layout: true }).describe(
+const ArrayCellDefaultSchema = ArrayCellSchema.pick({ style: true, layout: true }).describe(
   'Shared Array cell style and layout defaults.',
 );
 
@@ -62,7 +57,7 @@ const ArrayBaseSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   type: literal(StandardType.Array).describe('Composite type for the array presentation.'),
   ...ScopePropertiesSchema.shape,
-  skeleton: ArraySkeletonSchema.optional().describe(
+  skeleton: LinearCellSkeletonSchema.optional().describe(
     'Schematic structure without real data; excludes other content inputs.',
   ),
   items: array(union([string(), ArrayCellSchema]))
@@ -78,7 +73,7 @@ const ArrayBaseSchema = CompositeBaseSchema.extend({
     .optional()
     .describe('JSON array rendered recursively without inferred cell ids; mutually exclusive with items.'),
   label: NodeSchema.shape.label,
-  index: union([boolean(), ArrayIndexOptionsSchema])
+  index: union([boolean(), CollectionIndexOptionsSchema])
     .default(false)
     .describe('False hides indices; true or an object enables the index strip.'),
   layout: ArrayLayoutSchema.optional(),
@@ -169,10 +164,10 @@ export const ArraySchema: typeof ArraySourcesSchema &
 type ArrayIdentity = { cellIdMode: 'index'; id: string } | { cellIdMode: 'string' | 'explicit' };
 
 /** 启用数组外置索引带时的配置类型，包含放置位置、文本样式及自动编号或显式标签设置 */
-export type IRArrayIndexOptions = input<typeof ArrayIndexOptionsSchema>;
+export type IRArrayIndexOptions = input<typeof CollectionIndexOptionsSchema>;
 
 /** 数组外置索引文本的样式覆盖类型，仅作用于索引文本而不受单元格样式影响 */
-export type IRArrayIndexStyle = input<typeof ArrayIndexStyleSchema>;
+export type IRArrayIndexStyle = input<typeof CollectionIndexStyleSchema>;
 
 /** 数组单个单元格的输入声明类型，支持固定宽度、共享最大宽度或 `'content'` 独立内容宽度模式 */
 export type IRArrayCell = Omit<input<typeof ArrayCellSchema>, 'content'> & {

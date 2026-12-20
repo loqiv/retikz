@@ -19,6 +19,26 @@ const TEXT_TEX_PARSE_ERROR = 'TEXT_TEX_PARSE_ERROR';
 /** 边界标签的静态默认值，模块初始化时从权威 Schema 读取一次 */
 export const DEFAULT_BOUNDARY_LABEL = BoundaryLabelSchema.parse({ text: '' });
 
+/** 提取行级显式字体字段并换算字号，不写入值为 `undefined` 的属性以免覆盖块字体 */
+const resolveExplicitFont = (
+  sourceFont: Exclude<TextLineColorSource, string>['font'],
+  context: TextLineResolveContext,
+): TextContentLineStyle['font'] => {
+  if (sourceFont === undefined) return undefined;
+  const font: NonNullable<TextContentLineStyle['font']> = {};
+  if (sourceFont.family !== undefined) font.family = sourceFont.family;
+  if (sourceFont.style !== undefined) font.style = sourceFont.style;
+  const weight = resolveFontWeight(sourceFont.weight);
+  if (weight !== undefined) font.weight = weight;
+  if (sourceFont.size !== undefined) {
+    font.size = resolveFontSize(sourceFont.size, {
+      rootFontSize: context.rootFontSize,
+      inheritedFontSize: context.inheritedFont.size,
+    });
+  }
+  return font;
+};
+
 /** 提取行级显式样式并换算字号，未声明的字段不补入继承值 */
 const resolveExplicitStyle = (
   source: Exclude<TextLineColorSource, string>,
@@ -26,20 +46,7 @@ const resolveExplicitStyle = (
 ): TextContentLineStyle => ({
   fill: source.fill,
   opacity: source.opacity,
-  font:
-    source.font === undefined
-      ? undefined
-      : {
-          ...source.font,
-          weight: resolveFontWeight(source.font.weight),
-          size:
-            source.font.size === undefined
-              ? undefined
-              : resolveFontSize(source.font.size, {
-                  rootFontSize: context.rootFontSize,
-                  inheritedFontSize: context.inheritedFont.size,
-                }),
-        },
+  font: resolveExplicitFont(source.font, context),
 });
 
 /** 让文字或公式片段继承行级字体，并将字号换算为数值 */

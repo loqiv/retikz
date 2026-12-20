@@ -6,7 +6,7 @@ Vanilla normalizes `way` into steps. `arrow` and `marks` share the same structur
 
 ## Component declarations
 
-#### <ApiSourceLink label={"Path"} path={"packages/kernel/react/src/components/path/Path.tsx"} startLine={32}>Path</ApiSourceLink> / <ApiSourceLink label={"PathProps"} path={"packages/kernel/react/src/components/path/Path.tsx"} startLine={15}>PathProps</ApiSourceLink>
+#### <ApiSourceLink label={"Path"} path={"packages/kernel/react/src/components/path/Path.tsx"} startLine={31}>Path</ApiSourceLink> / <ApiSourceLink label={"PathProps"} path={"packages/kernel/react/src/components/path/Path.tsx"} startLine={15}>PathProps</ApiSourceLink>
 
 Describes a path with child steps, or uses geometry supplied by a custom path definition
 
@@ -17,10 +17,11 @@ Describes a path with child steps, or uses geometry supplied by a custom path de
 | Member              | Type                                  | Default | Description                                                                                                                                                  |
 | ------------------- | ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `animations?`       | `PathOptions['animations']`           | —       | Passed to emitted primitives without affecting layout or bounds. Not inherited across scopes.                                                                |
+| `arrow?`            | `InputPathArrow`                      | —       | Endpoint arrow configuration, or a direction shorthand enabling the start, end, or both arrows                                                               |
 | `authoring?`        | `unknown`                             | —       | Authoring metadata retained during normalization; excluded from Core IR                                                                                      |
 | `cornerRadius?`     | `number`                              | —       | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints.        |
 | `id?`               | `string`                              | —       | Stable reference ID for the emitted primitive.                                                                                                               |
-| `readonly itemKey?` | `string`                              | —       | Stable sibling identity mapped to the IR `key` field, independent of React’s reserved `key` prop                                                             |
+| `readonly itemKey?` | `string`                              | —       | Stable declaration identity among siblings, mapped to IR `key`; does not read React’s reserved `key` prop                                                    |
 | `kindOptions?`      | `Record<string, JsonValue>`           | —       | JSON-safe option object consumed by the selected path provider.                                                                                              |
 | `label?`            | `PathOptions['label']`                | —       | Host label attached to this path-like relation.                                                                                                              |
 | `marks?`            | `PathOptions['marks']`                | —       | Marks placed by step parameters or cumulative length on original or rounded geometry; direction follows the path tangent.                                    |
@@ -51,11 +52,10 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member     | Type                            | Default | Description                                                                                    |
-| ---------- | ------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
-| `arrow?`   | `InputPathArrow`                | —       | Endpoint arrow configuration, or a direction shorthand enabling the start, end, or both arrows |
-| `children` | `Exclude<ReactNode, undefined>` | —       | —                                                                                              |
-| `kind?`    | `string & {} \| "stroke"`       | —       | Path provider name. Omitted means built-in `stroke`.                                           |
+| Member     | Type                            | Default | Description                                          |
+| ---------- | ------------------------------- | ------- | ---------------------------------------------------- |
+| `children` | `Exclude<ReactNode, undefined>` | —       | —                                                    |
+| `kind?`    | `string \| string & {}`         | —       | Path provider name. Omitted means built-in `stroke`. |
 
 </ApiTable>
 
@@ -65,11 +65,10 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member      | Type                                          | Default | Description                                                                                    |
-| ----------- | --------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
-| `arrow?`    | `PathOptions['arrow']`                        | —       | Endpoint arrow configuration, or a direction shorthand enabling the start, end, or both arrows |
-| `children?` | `ReactElement \| ReadonlyArray<ReactElement>` | —       | —                                                                                              |
-| `kind`      | `string`                                      | —       | Path provider name. Omitted means built-in `stroke`.                                           |
+| Member      | Type                                          | Default | Description                                          |
+| ----------- | --------------------------------------------- | ------- | ---------------------------------------------------- |
+| `children?` | `ReactElement \| ReadonlyArray<ReactElement>` | —       | —                                                    |
+| `kind`      | `string`                                      | —       | Path provider name. Omitted means built-in `stroke`. |
 
 </ApiTable>
 
@@ -89,7 +88,6 @@ export type PathProps = Omit<PathOptions, 'way' | 'children' | 'key'> &
       }
     | {
         kind: string;
-        arrow?: IRPathArrow;
         children?: ReactElement | ReadonlyArray<ReactElement>;
       }
   );
@@ -112,12 +110,12 @@ Declares a complete path using way
 | Member                     | Type                                          | Default | Description                                                                                                                                                  |
 | -------------------------- | --------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `readonly animations?`     | `PathProps['animations']`                     | —       | Passed to emitted primitives without affecting layout or bounds. Not inherited across scopes.                                                                |
-| `readonly arrow?`          | `PathProps['arrow']`                          | —       | Endpoint arrow configuration, or a direction shorthand enabling the start, end, or both arrows                                                               |
+| `readonly arrow?`          | `InputPathArrow`                              | —       | Endpoint arrow configuration, or a direction shorthand enabling the start, end, or both arrows                                                               |
 | `readonly authoring?`      | `unknown`                                     | —       | Authoring metadata retained during normalization; excluded from Core IR                                                                                      |
 | `readonly children?`       | `ReactElement \| ReadonlyArray<ReactElement>` | —       | Additional whole-path labels; extra steps are not accepted                                                                                                   |
 | `readonly cornerRadius?`   | `number`                                      | —       | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints.        |
 | `readonly id?`             | `string`                                      | —       | Stable reference ID for the emitted primitive.                                                                                                               |
-| `readonly itemKey?`        | `string`                                      | —       | Stable sibling identity mapped to the IR `key` field, independent of React’s reserved `key` prop                                                             |
+| `readonly itemKey?`        | `string`                                      | —       | Stable declaration identity among siblings, mapped to IR `key`; does not read React’s reserved `key` prop                                                    |
 | `readonly kind?`           | `string \| string & {}`                       | —       | Path provider name. Omitted means built-in `stroke`.                                                                                                         |
 | `readonly kindOptions?`    | `Record<string, JsonValue>`                   | —       | JSON-safe option object consumed by the selected path provider.                                                                                              |
 | `readonly label?`          | `PathProps['label']`                          | —       | Host label attached to this path-like relation.                                                                                                              |
@@ -687,7 +685,7 @@ export type SmoothStepProps = StepFields<InputSmoothStep> & StepLabelChildren;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CanonicalPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={44}>CanonicalPathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={45}>CanonicalPathLabelPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -708,7 +706,7 @@ export type SmoothStepProps = StepFields<InputSmoothStep> & StepLabelChildren;
 | `side`             | `NonNullable<IRPathLabel['side']>`                                          | —       | Side relative to the host                                                             |
 | `sloped?`          | `false \| true`                                                             | —       | Rotate along the sampled tangent.                                                     |
 | `textAlign?`       | `"start" \| "middle" \| "end"`                                              | —       | Multi-line text alignment within the text block. Omitted fields use middle.           |
-| `textOverflow?`    | `{ mode: "clip" \| "trim" \| "ellipsis"; maxLines?: number \| undefined; }` | —       | Visible line overflow policy and optional physical line count limit.                  |
+| `textOverflow?`    | `{ mode: "trim" \| "clip" \| "ellipsis"; maxLines?: number \| undefined; }` | —       | Visible line overflow policy and optional physical line count limit.                  |
 | `textWrap?`        | `"wrap" \| "nowrap"`                                                        | —       | Automatic line wrapping; hard breaks are always preserved. Defaults to wrap.          |
 
 </ApiTable>
@@ -736,7 +734,7 @@ export type CanonicalPathLabelPlacement = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathLabelGeometryOptions"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={41}>PathLabelGeometryOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PathLabelGeometryOptions"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={42}>PathLabelGeometryOptions</ApiSourceLink>
 
 ```ts
 export type PathLabelGeometryOptions = Omit<IRPathLabel, 'text' | 'textColor' | 'font' | 'opacity'>;
@@ -764,7 +762,7 @@ export const PathPositionGeometry = {
 export type PathPositionGeometry = ValueOf<typeof PathPositionGeometry>;
 ```
 
-#### <ApiSourceLink label={"InputPathBoundaryLabel"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={113}>InputPathBoundaryLabel</ApiSourceLink>
+#### <ApiSourceLink label={"InputPathBoundaryLabel"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={115}>InputPathBoundaryLabel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -798,7 +796,7 @@ export type InputPathBoundaryLabel = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinitionLayoutContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={145}>PathDefinitionLayoutContext</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinitionLayoutContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={158}>PathDefinitionLayoutContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -845,7 +843,7 @@ export type PathDefinitionLayoutContext<TPath extends IRPathBase = IRPathBase> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinitionEmitContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={168}>PathDefinitionEmitContext</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinitionEmitContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={181}>PathDefinitionEmitContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -880,7 +878,7 @@ export type PathDefinitionEmitContext<TPath extends IRPathBase = IRPathBase> = R
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinitionLayout"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={183}>PathDefinitionLayout</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinitionLayout"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={196}>PathDefinitionLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -911,7 +909,7 @@ export type PathDefinitionLayout<TOutputInput> = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathLayoutPart"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={130}>PathLayoutPart</ApiSourceLink>
+#### <ApiSourceLink label={"PathLayoutPart"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={132}>PathLayoutPart</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -922,7 +920,7 @@ export type PathDefinitionLayout<TOutputInput> = Readonly<{
 | Member                    | Type                           | Default | Description                                     |
 | ------------------------- | ------------------------------ | ------- | ----------------------------------------------- |
 | `TKind` (Type parameter)  | `extends 'stroke' \| 'labels'` | —       | Part kind (`'stroke'` or `'labels'`)            |
-| `__@pathPartBrand@107004` | `TKind`                        | —       | —                                               |
+| `__@pathPartBrand@284389` | `TKind`                        | —       | —                                               |
 | `readonly boundsPoints`   | `ReadonlyArray<IRPosition>`    | —       | Complete allocation points in local coordinates |
 
 </ApiTable>
@@ -942,7 +940,7 @@ export type PathLayoutPart<TKind extends 'stroke' | 'labels'> = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathStrokeGeometry"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={137}>PathStrokeGeometry</ApiSourceLink>
+#### <ApiSourceLink label={"PathStrokeGeometry"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={139}>PathStrokeGeometry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -950,14 +948,14 @@ export type PathLayoutPart<TKind extends 'stroke' | 'labels'> = Readonly<{
 
 <ApiTable>
 
-| Member                     | Type                            | Default | Description                                                            |
-| -------------------------- | ------------------------------- | ------- | ---------------------------------------------------------------------- |
-| `readonly dashOffset`      | `number`                        | —       | —                                                                      |
-| `readonly dashPattern`     | `Array<number>`                 | —       | —                                                                      |
-| `readonly isStrokeEnabled` | `boolean`                       | —       | Whether the host requests a stroke before the default width is applied |
-| `readonly lineCap`         | `"round" \| "butt" \| "square"` | —       | —                                                                      |
-| `readonly lineJoin`        | `"round" \| "miter" \| "bevel"` | —       | —                                                                      |
-| `readonly strokeWidth`     | `number`                        | —       | Stroke width with defaults applied                                     |
+| Member                     | Type                | Default | Description                                                         |
+| -------------------------- | ------------------- | ------- | ------------------------------------------------------------------- |
+| `readonly dashOffset`      | `number`            | —       | Starting dash offset                                                |
+| `readonly dashPattern`     | `StrokeDashPattern` | —       | Dash pattern lengths; empty array for a solid stroke                |
+| `readonly isStrokeEnabled` | `boolean`           | —       | Whether the host declares a visible stroke or positive stroke width |
+| `readonly lineCap`         | `PathLineCap`       | —       | Stroke line cap style                                               |
+| `readonly lineJoin`        | `PathLineJoin`      | —       | Stroke line join style                                              |
+| `readonly strokeWidth`     | `number`            | —       | Stroke width with defaults applied                                  |
 
 </ApiTable>
 
@@ -966,9 +964,14 @@ export type PathLayoutPart<TKind extends 'stroke' | 'labels'> = Readonly<{
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type PathStrokeGeometry = Readonly<
-  Pick<CanonicalPath, 'strokeWidth' | 'isStrokeEnabled' | 'lineCap' | 'lineJoin' | 'dashPattern' | 'dashOffset'>
->;
+export type PathStrokeGeometry = Readonly<{
+  strokeWidth: number;
+  isStrokeEnabled: boolean;
+  lineCap: PathLineCap;
+  lineJoin: PathLineJoin;
+  dashPattern: StrokeDashPattern;
+  dashOffset: number;
+}>;
 ```
 
 </DocTab>
@@ -1067,7 +1070,7 @@ export const DrawWay = {
 export type DrawWay = ValueOf<typeof DrawWay>;
 ```
 
-#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={145}>resolvePathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={144}>resolvePathLabelPlacement</ApiSourceLink>
 
 Defaults position to `0.5`, distance and gap clearance to `4`; when `side` is omitted, sloped labels default to center and others default to top
 
@@ -1100,7 +1103,7 @@ export declare const resolvePathLabelPlacement: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"samplePathRoute"} path={"packages/kernel/core/src/compile/path/stroke/geometry/path.ts"} startLine={353}>samplePathRoute</ApiSourceLink>
+#### <ApiSourceLink label={"samplePathRoute"} path={"packages/kernel/core/src/compile/path/stroke/geometry/path.ts"} startLine={354}>samplePathRoute</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1108,12 +1111,13 @@ export declare const resolvePathLabelPlacement: (
 
 <ApiTable variant="parameters">
 
-| Category   | Name           | Type / signature                  | Description |
-| ---------- | -------------- | --------------------------------- | ----------- |
-| Parameters | `commands`     | `ReadonlyArray<PathCommand>`      | —           |
-|            | `cornerRadius` | `number`                          | —           |
-|            | `position`     | `number`                          | —           |
-| Returns    | —              | `CurveSegmentSample \| undefined` | —           |
+| Category   | Name           | Type / signature                  | Description                                                                                                                  |
+| ---------- | -------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Parameters | `commands`     | `ReadonlyArray<PathCommand>`      | Commands that define the reference path                                                                                      |
+|            | `cornerRadius` | `number`                          | Corner radius. Positive values enable rounding.                                                                              |
+|            | `position`     | `number`                          | Normalized position. Finite values are clamped to `[0, 1]`.                                                                  |
+| Returns    | —              | `CurveSegmentSample \| undefined` | The sample, or `undefined` if the position is nonfinite, the path has no drawing segments, or the rounded path is too short. |
+| Throws     | —              | —                                 | Throws `RetikzCoreError` if curve measurement fails to converge or the accumulated length is nonfinite.                      |
 
 </ApiTable>
 
@@ -1135,7 +1139,7 @@ export declare const samplePathRoute: (
 
 ## Direct calls
 
-#### <ApiSourceLink label={"path"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={38}>path</ApiSourceLink> / <ApiSourceLink label={"InputPath"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={118}>InputPath</ApiSourceLink>
+#### <ApiSourceLink label={"path"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={38}>path</ApiSourceLink> / <ApiSourceLink label={"InputPath"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={128}>InputPath</ApiSourceLink>
 
 **Common members**
 
@@ -1149,7 +1153,6 @@ export declare const samplePathRoute: (
 | `cornerRadius?`  | `number`                              | —       | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints. |
 | `id?`            | `string`                              | —       | Stable reference ID for the emitted primitive.                                                                                                        |
 | `key?`           | `string`                              | —       | Sibling identity for reconciliation, defaulting to the string index.                                                                                  |
-| `kind?`          | `string & {} \| "stroke"`             | —       | Path provider name. Omitted means built-in `stroke`.                                                                                                  |
 | `kindOptions?`   | `Record<string, JsonValue>`           | —       | JSON-safe option object consumed by the selected path provider.                                                                                       |
 | `label?`         | `PathOptions['label']`                | —       | Host label attached to this path-like relation.                                                                                                       |
 | `marks?`         | `PathOptions['marks']`                | —       | Marks placed by step parameters or cumulative length on original or rounded geometry; direction follows the path tangent.                             |
@@ -1172,10 +1175,11 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member     | Type                       | Default | Description                             |
-| ---------- | -------------------------- | ------- | --------------------------------------- |
-| `children` | `ReadonlyArray<InputStep>` | —       | Path steps; mutually exclusive with way |
-| `way?`     | `never`                    | —       | TikZ-style route shorthand              |
+| Member     | Type                       | Default | Description                                          |
+| ---------- | -------------------------- | ------- | ---------------------------------------------------- |
+| `children` | `ReadonlyArray<InputStep>` | —       | Path steps; mutually exclusive with way              |
+| `kind?`    | `string & {} \| "stroke"`  | —       | Path provider name. Omitted means built-in `stroke`. |
+| `way?`     | `never`                    | —       | TikZ-style route shorthand                           |
 
 </ApiTable>
 
@@ -1185,10 +1189,25 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member      | Type     | Default | Description                             |
-| ----------- | -------- | ------- | --------------------------------------- |
-| `children?` | `never`  | —       | Path steps; mutually exclusive with way |
-| `way`       | `WayDSL` | —       | TikZ-style route shorthand              |
+| Member      | Type                      | Default | Description                                          |
+| ----------- | ------------------------- | ------- | ---------------------------------------------------- |
+| `children?` | `never`                   | —       | Path steps; mutually exclusive with way              |
+| `kind?`     | `string & {} \| "stroke"` | —       | Path provider name. Omitted means built-in `stroke`. |
+| `way`       | `WayDSL`                  | —       | TikZ-style route shorthand                           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="kind" label="Members · Custom path kind">
+
+<ApiTable>
+
+| Member      | Type        | Default | Description                                          |
+| ----------- | ----------- | ------- | ---------------------------------------------------- |
+| `children?` | `undefined` | —       | —                                                    |
+| `kind`      | `string`    | —       | Path provider name. Omitted means built-in `stroke`. |
+| `way?`      | `undefined` | —       | —                                                    |
 
 </ApiTable>
 
@@ -1206,19 +1225,26 @@ export type InputPath = Pick<IRPath, 'type'> & PathOptions;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathOptions"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={105}>PathOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PathOptions"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={107}>PathOptions</ApiSourceLink>
 
 ```ts
 export type PathOptions = Omit<IRPath, 'type' | 'children' | 'arrow'> & {
   arrow?: InputPathArrow;
   authoring?: unknown;
-} & RequireExactlyOne<{
-    children: ReadonlyArray<InputStep>;
-    way: WayDSL;
-  }>;
+} & (
+    | RequireExactlyOne<{
+        children: ReadonlyArray<InputStep>;
+        way: WayDSL;
+      }>
+    | {
+        kind: string;
+        children?: undefined;
+        way?: undefined;
+      }
+  );
 ```
 
-#### <ApiSourceLink label={"InputStep"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={86}>InputStep</ApiSourceLink>
+#### <ApiSourceLink label={"InputStep"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={88}>InputStep</ApiSourceLink>
 
 ```ts
 export type InputStep =
@@ -1376,7 +1402,7 @@ export type MarkEmitContext = Pick<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinition"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={195}>PathDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinition"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={208}>PathDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1412,7 +1438,7 @@ export type PathDefinition<TPath extends IRPathBase = IRPathBase, TOutputInput =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"definePath"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={225}>definePath</ApiSourceLink>
+#### <ApiSourceLink label={"definePath"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={238}>definePath</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1499,7 +1525,7 @@ export declare const defineMark: (definition: MarkDefinition) => MarkDefinition;
 
 ## Configuration and validation
 
-#### <ApiSourceLink label={"PathSchema"} path={"packages/kernel/core/src/schemas/path/path.ts"} startLine={109}>PathSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathSchema"} path={"packages/kernel/core/src/schemas/path/path.ts"} startLine={117}>PathSchema</ApiSourceLink>
 
 A paint-only path can draw from existing anchors without publishing a name or affecting layout. Set `pointerEvents="none"` independently to disable pointer targeting.
 

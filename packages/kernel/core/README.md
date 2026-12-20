@@ -1,4 +1,4 @@
-﻿# @retikz/core
+# @retikz/core
 
 Framework-agnostic core of [retikz](https://pionpill.github.io/retikz/) — a TikZ-inspired diagramming library. Provides the zod-typed **IR**, atomic resolution, layout, and emission stages, geometry helpers, and the provider registries used by core compilation. Runtime dependencies are `@retikz/foundation`, `@retikz/math`, and `zod`; IR remains 100% JSON-serializable.
 
@@ -14,35 +14,48 @@ Start with the [Core Skill](skills/retikz-core/SKILL.md) for a complete JSON sce
 pnpm add @retikz/core @retikz/reconciler
 ```
 
-This package is ESM-only and requires Node.js 24 or newer.
-本包仅发布 ES modules，要求 Node.js 24 或更高版本。
+This package is ESM-only and requires Node.js 22.12.0 or newer.
+本包仅发布 ES modules，要求 Node.js 22.12.0 或更高版本。
 
 ## Usage
 
 `@retikz/core` is renderer-agnostic: it supplies drawing contracts and atomic compilation products. `@retikz/reconciler` assembles these into a serializable `Scene` and typed artifacts. A backend (`@retikz/render`) or runtime (`@retikz/react` / `@retikz/vanilla`) then renders the Scene.
 
 ```ts
-import { compileToScene } from '@retikz/vanilla';
+import type { IRScene } from '@retikz/core';
+import { SceneReconciler } from '@retikz/reconciler';
 
-const { scene, artifacts } = compileToScene(ir);
-// Pass drawing providers and host options through options.compile
-// hand `scene` to @retikz/render/svg, @retikz/render/canvas, or a runtime
-// inspect `artifacts` when composite definitions publish domain results
+const ir: IRScene = {
+  version: 1,
+  type: 'scene',
+  children: [{ type: 'node', id: 'a', position: [0, 0], text: 'A' }],
+};
+
+const reconciler = new SceneReconciler({}, { shouldCaptureArtifacts: true });
+try {
+  const { scene, artifacts } = reconciler.mount(ir).compilation.result;
+  // Pass drawing providers and host options through SceneReconciler's first argument
+  // hand `scene` to @retikz/render/svg, @retikz/render/canvas, or a runtime
+  // `artifacts` is omitted by default unless `shouldCaptureArtifacts: true` is enabled
+  console.log(scene, artifacts);
+} finally {
+  reconciler.dispose();
+}
 ```
 
-Most users consume core indirectly through [`@retikz/react`](https://www.npmjs.com/package/@retikz/react) or [`@retikz/vanilla`](https://www.npmjs.com/package/@retikz/vanilla). Use core directly when you build IR programmatically, persist/transport scenes, or write a custom renderer.
+If you prefer authoring shorthands (`scene`, `node`, `path`, `compileToScene`), also install `@retikz/vanilla`. Most users consume core indirectly through [`@retikz/react`](https://www.npmjs.com/package/@retikz/react) or [`@retikz/vanilla`](https://www.npmjs.com/package/@retikz/vanilla). Use core directly when you build IR programmatically, persist/transport scenes, or write a custom renderer.
 
 ## Exports
 
 - Atomic stages: `resolveNode`, `compileNode`, `projectNodeGeometry`, `resolveCoordinate`, `compileCoordinate`, `compilePath`, and `compileScope`
 - The `SceneReconciler` compilation entry and result types are exported by `@retikz/reconciler`
-- `computeLayoutFromBounds` — axis-aligned bounds → `BoundsRect`; `fallbackMeasurer` — dependency-free default `TextMeasurer`
-- Layout-aware composite authoring — `layoutChild(child, proposal)` evaluates two-axis `minimum` / `natural` / `range` / `exact` proposals and returns a resolved `slotSize`, real allocation / visual bounds, alignment guides, or an isolated failure; `context.replay()` / `context.raise()` select one callback-local transaction without adding runtime handles to IR or Scene
-- IR & `Scene` zod schemas + inferred types
-- Authoring parsers `parseWay` / `parseNodeTarget` / `parseTargetSugar` are provided by `@retikz/vanilla`; Core consumes their structured IR output
-- `rect` / `polar` — Core geometry helpers; general calculations are provided by `@retikz/math`
-- Provider registries and definition helpers for `shapes`, `boundaries`, `clips`, `arrows`, `patterns`, `paths`, and `composites`
-- `resolveShapeRegistry`, `resolveBoundaryRegistry`, `resolveClipRegistry`, `resolveArrowRegistry`, `resolvePatternRegistry`, and `resolvePathRegistry` combine built-in and custom definitions; optional kinds such as Ribbon come from `@retikz/extension` and are injected through `paths` or a provider contribution
+- `calculateLayoutFromBounds` — axis-aligned bounds → `BoundsRect`; `fallbackMeasurer` — dependency-free default `TextMeasurer`
+- Layout-aware composite authoring (callback-local methods on `CompositeLayoutContext` and `CompositeOutputContext`, not root barrel exports) — `tryLayoutChild(child, proposal, environment?)`, `getSlotSize(layout)`, and `tryMeasureVisualBounds(layout)` evaluate two-axis `minimum` / `natural` / `range` / `exact` proposals and return a resolved slot size, allocation/visual bounds, alignment guides, or an isolated failure; `placeChild(layout)` / `raise(failure)` commit or escalate callback-local decisions without adding runtime handles to IR or Scene
+- Input IR zod schemas (`SceneSchema`, `NodeSchema`, `PathSchema`, `ScopeSchema`, …) + inferred IR types; renderer-agnostic output `Scene` / `ScenePrimitive` contracts
+- Authoring parsers `parseWay` / `parseTargetSugar` are provided by `@retikz/vanilla`; Core consumes their structured IR output
+- `rect` / `polar` — Core geometry helpers; general geometry calculations are provided by `@retikz/math`
+- Provider registries and definition helpers for `shapes`, `boundaries`, `clips`, `arrows`, `marks`, `patterns`, `paths`, and `composites`
+- `resolveShapeRegistry`, `resolveBoundaryRegistry`, `resolveClipRegistry`, `resolveArrowRegistry`, `resolveMarkRegistry`, `resolvePatternRegistry`, and `resolvePathRegistry` combine built-in and custom definitions; optional kinds such as Ribbon come from `@retikz/extension` and are injected through `paths` or a provider contribution
 
 ## Docs
 

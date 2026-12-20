@@ -134,11 +134,14 @@ export class CompileProvenanceTracker {
   importProvenance(
     provenance: CompileProvenanceSnapshot,
     primitives: ReadonlyArray<ScenePrimitive>,
-    parent: CompileOwnerKey,
-    index: number,
-    targetNamespace: CompileNamespaceKey,
-    includeRootEmissions = false,
+    target: {
+      parent: CompileOwnerKey;
+      index: number;
+      targetNamespace: CompileNamespaceKey;
+      includeRootEmissions?: boolean;
+    },
   ): void {
+    const { parent, index, targetNamespace, includeRootEmissions = false } = target;
     // 仅在此次导入中映射实体键；试算根由提交位置的父实体替代
     const ownerKeyMap = new Map<CompileOwnerKey, CompileOwnerKey>([[provenance.root, parent]]);
     // 试算根命名空间接入当前空间，其余局部空间每次导入独立分配

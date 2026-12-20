@@ -224,7 +224,7 @@ scene({
 | **试算可恢复失败** | 节点超出固定宽度、引用尚未就绪等候选排布失败 | 由试算求解器安全捕获，丢弃当前候选并切换备选方案   | <ApiSourceLink label="createLayoutProbeRecoverableError" path="packages/kernel/core/src/resolve/diagnostics.ts" startLine={27}>`createLayoutProbeRecoverableError`</ApiSourceLink> |
 | **非致命编译警告** | 重复 id、未注册的复合组件等可降级问题        | 收集到诊断通道中继续完成编译，由调用方决定展示方式 | <ApiSourceLink label="BuiltinCompileWarningCode" path="packages/kernel/core/src/compile/_shared/diagnostics.ts" startLine={7}>`BuiltinCompileWarningCode`</ApiSourceLink>          |
 
-所有结构化 Core 异常都继承自 <ApiSourceLink label="RetikzCoreError" path="packages/kernel/core/src/error.ts" startLine={67}>`RetikzCoreError`</ApiSourceLink> 并携带稳定的机器可读错误码 <ApiSourceLink label="RetikzCoreErrorCode" path="packages/kernel/core/src/error.ts" startLine={5}>`RetikzCoreErrorCode`</ApiSourceLink>（覆盖 `Schema`、`Provider`、`Resolve`、`Compile` 等阶段）。内部对致命错误与可恢复试算失败的判定（如 <ApiSourceLink label="isFatalProbeError" path="packages/kernel/core/src/resolve/diagnostics.ts" startLine={72}>`isFatalProbeError`</ApiSourceLink>）按对象身份追踪而非轻信外部抛出的任意属性，确保第三方扩展即使抛出异常对象，错误分类自身也稳定可靠。
+所有结构化 Core 异常都继承自 <ApiSourceLink label="RetikzCoreError" path="packages/kernel/core/src/error.ts" startLine={79}>`RetikzCoreError`</ApiSourceLink> 并携带稳定的机器可读错误码 <ApiSourceLink label="RetikzCoreErrorCode" path="packages/kernel/core/src/error.ts" startLine={5}>`RetikzCoreErrorCode`</ApiSourceLink>（覆盖 `Schema`、`Provider`、`Resolve`、`Compile` 等阶段）。内部对致命错误与可恢复试算失败的判定（如 <ApiSourceLink label="isFatalProbeError" path="packages/kernel/core/src/resolve/diagnostics.ts" startLine={72}>`isFatalProbeError`</ApiSourceLink>）按对象身份追踪而非轻信外部抛出的任意属性，确保第三方扩展即使抛出异常对象，错误分类自身也稳定可靠。
 
 ## 延伸阅读
 

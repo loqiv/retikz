@@ -107,6 +107,18 @@ describe('path.label：stroke host label 几何', () => {
     expect(findLabelGroupPrim(scene.primitives)).toBeUndefined();
     expect(resolvePathLabelPlacement({ side: 'center', sloped: false }, true).interrupt).toBe(true);
   });
+  it.each([0, 1])('路径采样限制端点并排除非有限位置，圆角 %i', radius => {
+    const commands: Parameters<typeof samplePathRoute>[0] = [
+      { kind: 'move', to: [0, 0] },
+      { kind: 'line', to: [10, 0] },
+    ];
+    expect(samplePathRoute(commands, radius, -0.1)?.point).toEqual([0, 0]);
+    expect(samplePathRoute(commands, radius, 1.1)?.point).toEqual([10, 0]);
+    for (const position of [NaN, Infinity, -Infinity])
+      expect(samplePathRoute(commands, radius, position)).toBeUndefined();
+    expect(samplePathRoute([], radius, 0)).toBeUndefined();
+  });
+
   it('公共圆角路由采样与显式长度宿主标签采样匹配', () => {
     const commands = [
       { kind: 'move' as const, to: [0, 0] as [number, number] },

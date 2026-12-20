@@ -17,17 +17,55 @@ export type ReactItemKeyProps = Readonly<{
   itemKey?: string;
 }>;
 
-/**
- * 对（含联合类型的）属性类型逐分支移除底层 IR 的 `key` 并补充 React 侧的 `itemKey`
- * @template TProps 原始 Vanilla / IR 输入属性类型
- */
-export type WithReactItemKey<TProps> = TProps extends unknown ? Omit<TProps, 'key'> & ReactItemKeyProps : never;
+/** 根据底层 `key` 字段的必填性与值域构造 React 侧 `itemKey` 字段 */
+type ReactItemKeyProperty<TProps> = string extends keyof TProps
+  ? ReactItemKeyProps
+  : 'key' extends keyof TProps
+    ? Record<never, never> extends Pick<TProps, 'key'>
+      ? { readonly itemKey?: TProps['key'] }
+      : { readonly itemKey: TProps['key'] }
+    : ReactItemKeyProps;
 
 /**
- * 对（含联合类型的）React 属性逐分支将 `itemKey` 还原为 Vanilla / IR 的 `key` 字段
+ * 对（含联合类型的）属性类型逐分支移除底层 IR 的 `key` 并补充 React 侧的 `itemKey`，保留原 `key` 的必填性与值域
+ * @template TProps 原始 Vanilla / IR 输入属性类型
+ */
+export type WithReactItemKey<TProps> = TProps extends unknown
+  ? Omit<TProps, 'key'> & ReactItemKeyProperty<TProps>
+  : never;
+
+/** 允许 `mapReactItemKey` 保留强类型映射的输入形状 */
+type ReactItemKeyMapInput = Readonly<Record<string, unknown>> & {
+  readonly itemKey?: string;
+  readonly key?: string;
+};
+
+/** 根据 React 侧 `itemKey` 与已有 `key` 的必填性与值域构造还原后的 `key` 字段 */
+type MappedKeyProperty<TProps> = 'itemKey' extends keyof TProps
+  ? Record<never, never> extends Pick<TProps, 'itemKey'>
+    ? 'key' extends keyof TProps
+      ? Record<never, never> extends Pick<TProps, 'key'>
+        ? { readonly key?: TProps['key'] | Exclude<TProps['itemKey'], undefined> }
+        : { readonly key: TProps['key'] | Exclude<TProps['itemKey'], undefined> }
+      : { readonly key?: Exclude<TProps['itemKey'], undefined> }
+    : undefined extends TProps['itemKey']
+      ? 'key' extends keyof TProps
+        ? Record<never, never> extends Pick<TProps, 'key'>
+          ? { readonly key?: TProps['key'] | Exclude<TProps['itemKey'], undefined> }
+          : { readonly key: TProps['key'] | Exclude<TProps['itemKey'], undefined> }
+        : { readonly key?: Exclude<TProps['itemKey'], undefined> }
+      : { readonly key: TProps['itemKey'] }
+  : 'key' extends keyof TProps
+    ? Pick<TProps, 'key'>
+    : Record<never, never>;
+
+/**
+ * 对（含联合类型的）React 属性逐分支将 `itemKey` 还原为 Vanilla / IR 的 `key` 字段，保留必填性与值域
  * @template TProps 原始 React 组件属性类型
  */
-export type MappedReactItemKey<TProps> = TProps extends unknown ? Omit<TProps, 'itemKey'> & { key?: string } : never;
+export type MappedReactItemKey<TProps> = TProps extends unknown
+  ? Omit<TProps, 'itemKey' | 'key'> & MappedKeyProperty<TProps>
+  : never;
 
 /** 组件类型上可读取的可嵌入静态属性形状 */
 type MaybeEmbeddableType = {
@@ -49,17 +87,33 @@ const asMaybeEmbeddable = (type: ReactElement['type']): MaybeEmbeddableType | nu
 
 /**
  * 将 React 组件属性中的 `itemKey` 转换为 Vanilla / IR 的 `key` 字段（幂等，未传 `itemKey` 时直接返回原对象）
- * @template TProps 原始 React 组件属性类型
+ * @template TProps 原始 React 组件属性类型；若显式声明 `itemKey` 或 `key`，其值域必须为 `string | undefined`
  * @param props React 组件属性对象
  * @returns 剥离 `itemKey` 并在有值时写入 `key` 的输入属性对象
+ * @throws {RetikzReactError} 显式传入了非字符串且非 `undefined` 的 `itemKey` 时抛出
  */
-export const mapReactItemKey = <TProps extends Readonly<Record<string, unknown>>>(
-  props: TProps,
-): MappedReactItemKey<TProps> => {
-  if (!Object.hasOwn(props, 'itemKey')) return props as MappedReactItemKey<TProps>;
+export function mapReactItemKey<TProps extends ReactItemKeyMapInput>(props: TProps): MappedReactItemKey<TProps>;
+/**
+ * 将动态键值记录中的 `itemKey` 转换为 `key` 字段（幂等，返回只读动态记录）
+ * @param props 动态键值属性对象
+ * @returns 剥离 `itemKey` 并在有值时写入 `key` 的只读记录
+ * @throws {RetikzReactError} 显式传入了非字符串且非 `undefined` 的 `itemKey` 时抛出
+ */
+export function mapReactItemKey<TProps extends Readonly<Record<string, unknown>>>(
+  props: TProps & (string extends keyof TProps ? unknown : never),
+): Readonly<Record<string, unknown>>;
+export function mapReactItemKey(props: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
+  if (!Object.hasOwn(props, 'itemKey')) return props;
   const { itemKey, ...rest } = props;
-  return (itemKey === undefined ? rest : { ...rest, key: itemKey as string }) as MappedReactItemKey<TProps>;
-};
+  if (itemKey === undefined) return rest;
+  if (typeof itemKey !== 'string') {
+    throw new RetikzReactError(
+      RetikzReactErrorCode.Kernel,
+      `[retikz] itemKey 必须为字符串或 undefined，收到 ${typeof itemKey}`,
+    );
+  }
+  return { ...rest, key: itemKey };
+}
 
 /**
  * 解析组件对应的 Vanilla 嵌入适配器

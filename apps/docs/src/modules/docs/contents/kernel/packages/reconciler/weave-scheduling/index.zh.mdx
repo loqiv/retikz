@@ -85,7 +85,7 @@ const centerStart = { type: 'step', kind: 'move', to: { id: 'a', anchor: 'center
 const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 ```
 
-首次编译时，路径是**消费者**，节点 `A` 是**生产者**。两条路径都按名字 `a` 经 `NamespaceStack.lookupReference` 查名称（在增量模式下由后文 `BindingFlow.lookup` 接管），但传入的读取粒度（`ReferenceReadKind`）不同：显式中心锚点传 `{ anchor: 'center', boundary: undefined }`，隐式边界连接传 `'boundary'`。Weave 不靠静态扫描路径声明来猜测依赖，而是用 <ApiSourceLink label="NamespaceStack.observeReferences" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={151}>`observeReferences`</ApiSourceLink> 包裹编译过程，把**真实发生过的每一次名称读取**原样录制下来。
+首次编译时，路径是**消费者**，节点 `A` 是**生产者**。两条路径都按名字 `a` 经 `NamespaceStack.lookupReference` 查名称（在增量模式下由后文 `BindingFlow.lookup` 接管），但传入的读取粒度（`ReferenceReadKind`）不同：显式中心锚点传 `{ anchor: 'center', boundary: undefined }`，隐式边界连接传 `'boundary'`。Weave 不靠静态扫描路径声明来猜测依赖，而是用 <ApiSourceLink label="NamespaceStack.observeReferences" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={214}>`observeReferences`</ApiSourceLink> 包裹编译过程，把**真实发生过的每一次名称读取**原样录制下来。
 
 <ComponentPreview files="path-starts" mode="simple" type="illustration" />
 
@@ -134,7 +134,7 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 | 消费者路径   | 读取粒度               | 新旧几何比对结果 | 调度动作                                                                                                                                                                                          |
 | ------------ | ---------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 中心起点路径 | `{ anchor: 'center' }` | 中心坐标未变     | **止停传播**：不入队、不重编，直接沿用旧输出                                                                                                                                                      |
-| 边界起点路径 | `'boundary'`           | 矩形尺寸变化     | 通知入队；执行时 <ApiSourceLink label="doReferencesMatch" path="packages/kernel/reconciler/src/execute/shared/reference.ts" startLine={55}>`doReferencesMatch`</ApiSourceLink> 确认失效并重算路径 |
+| 边界起点路径 | `'boundary'`           | 矩形尺寸变化     | 通知入队；执行时 <ApiSourceLink label="doReferencesMatch" path="packages/kernel/reconciler/src/execute/shared/reference.ts" startLine={71}>`doReferencesMatch`</ApiSourceLink> 确认失效并重算路径 |
 
 此外，`notifyConsumers` 还有两处高收益止停优化：
 
@@ -145,7 +145,7 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 
 ### 局部贡献捕获与 32 项根输出分块
 
-每个完成计算的条目都会通过 <ApiSourceLink label="captureWeaveContribution" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={47}>`captureWeaveContribution`</ApiSourceLink> 把图元、`zIndex`、名称绑定、领域产物（`artifacts`）、仅与图元关联的局部资源、按来源路径索引的诊断和可选来源快照（开启 `shouldCaptureProvenance` 时捕获）保存为 `WeaveContribution`。重装祖先 Scope 或根场景时，未变化的兄弟条目通过 <ApiSourceLink label="materializeWeaveOutput" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={95}>`materializeWeaveOutput`</ApiSourceLink> 直接复用其已物化的图元与资源。
+每个完成计算的条目都会通过 <ApiSourceLink label="captureWeaveContribution" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={47}>`captureWeaveContribution`</ApiSourceLink> 把图元、`zIndex`、名称绑定、领域产物（`artifacts`）、仅与图元关联的局部资源、按来源路径索引的诊断和可选来源快照（开启 `shouldCaptureProvenance` 时捕获）保存为 `WeaveContribution`。重装祖先 Scope 或根场景时，未变化的兄弟条目通过 <ApiSourceLink label="materializeWeaveOutput" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={97}>`materializeWeaveOutput`</ApiSourceLink> 直接复用其已物化的图元与资源。
 
 对于包含大量顶层元素的场景，<ApiSourceLink label="collectWeaveRootBlocks" path="packages/kernel/reconciler/src/weave/schedule/root-output.ts" startLine={13}>`collectWeaveRootBlocks`</ApiSourceLink> 还会把根 `children` 按每块 **32 个条目**缓存为 `outputBlocks`（虚线为干净分块直接复用，实线为脏块局部重建）：
 

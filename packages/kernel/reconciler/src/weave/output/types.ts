@@ -1,7 +1,10 @@
 import type { GroupPrimitive, Scene, ScenePrimitive } from '@retikz/core';
 
 import type { SceneIdentity } from '../../execute';
-import type { WeaveEntry } from '../shared';
+import type { WeaveEntry, WeaveScopeEntry } from '../shared';
+
+/** 从本次已组装的输出读取 Scope 自身，空匿名组可能没有图元。 */
+export type ReadScopeGroup = (entry: WeaveScopeEntry) => GroupPrimitive | undefined;
 
 /** 一个最终图元在提交会话中的身份与事件归属 */
 export type SceneBinding = Readonly<{

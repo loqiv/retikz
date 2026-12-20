@@ -161,9 +161,12 @@ describe('Path 三层复用', () => {
     });
     extra.commit();
     extra.finish();
-    const current = readWeaveCurrent(fresh.root).children[0];
-    if (current.type !== 'path') throw new Error('Expected path');
-    expect(readWeaveCurrent(current).compile!.value.stroke!.layout!.marks![1].visual!.resources).toHaveLength(1);
+    const sessionPath = readWeaveCurrent(session.root).children[0];
+    const freshPath = readWeaveCurrent(fresh.root).children[0];
+    if (sessionPath.type !== 'path' || freshPath.type !== 'path') throw new Error('Expected path');
+    expect(readWeaveCurrent(sessionPath).compile!.value.stroke!.layout!.marks![1].visual!.resources).toHaveLength(1);
+    expect(extra.compilation.result).toEqual(compileTestResult({ ...source, children: [{ ...path, marks: both }] }));
+    expect(readWeaveCurrent(freshPath).compile!.value.stroke!.layout!.marks![1].visual!.resources).toHaveLength(1);
     for (const marks of [
       [{ shape: 'star', position: 0.3, fill: gradient('#ff0000') }],
       [{ shape: 'star', position: 0.6, fill: gradient('#0000ff') }],

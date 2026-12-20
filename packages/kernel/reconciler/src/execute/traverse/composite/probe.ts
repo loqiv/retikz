@@ -5,6 +5,11 @@ import type {
   CompileWarning,
   CompositeInputScope,
   IRChild,
+  IRTarget,
+  IRTransform,
+  IRAnchorPosition,
+  IRAtPosition,
+  IRScopePosition,
   LayoutMeasurementAxis,
   LayoutProposal,
   PathTargetQuery,
@@ -12,7 +17,12 @@ import type {
   SceneResources,
   Transform,
 } from '@retikz/core';
-import { BuiltinCompileWarningCode, calculateBoundsOfPrimitives, createContractViolationError } from '@retikz/core';
+import {
+  BuiltinPath,
+  BuiltinCompileWarningCode,
+  calculateBoundsOfPrimitives,
+  createContractViolationError,
+} from '@retikz/core';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
 import { isFiniteBoundsRect } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
@@ -121,19 +131,38 @@ export type CompositeEvaluateOptions = {
   observeDependencies?: boolean;
 };
 
+const readsName = (
+  target: IRTarget | IRTransform | IRAnchorPosition | IRAtPosition | IRScopePosition | string | undefined,
+): boolean => {
+  if (target === undefined || Array.isArray(target)) return false;
+  if (typeof target === 'string' || 'id' in target) return true;
+  if ('target' in target) return readsName(target.target);
+  if ('of' in target) return readsName(target.of);
+  if ('origin' in target) return readsName(target.origin);
+  return 'between' in target && target.between.some(readsName);
+};
+
 /** 只有具名引用可能消费局部定义生成的名称，纯数值路径不要求展开兄弟输出 */
 const needsPublishedTargets = (child: IRChild): boolean => {
   if ('namespace' in child) return false;
-  if (child.type === 'scope') return child.children.some(needsPublishedTargets);
-  if (child.type === 'path')
+  if (child.type === 'scope')
+    return (
+      readsName(child.position) || !!child.transforms?.some(readsName) || child.children.some(needsPublishedTargets)
+    );
+  if (child.type === 'path') {
+    // 自定义布局可在回调中生成指向兄弟名称的新步骤。
+    if (child.kind !== undefined && child.kind !== BuiltinPath.Stroke) return true;
     return (
       child.children?.some(
         step =>
-          ('to' in step && !Array.isArray(step.to)) ||
-          ('points' in step && step.points.some(point => !Array.isArray(point))),
+          ('to' in step && readsName(step.to)) ||
+          ('from' in step && readsName(step.from)) ||
+          ('center' in step && readsName(step.center)) ||
+          ('points' in step && step.points.some(readsName)),
       ) ?? false
     );
-  return child.position !== undefined && !Array.isArray(child.position);
+  }
+  return readsName(child.position);
 };
 
 /** 仅查询态可以保留名称环境；正式交付的借用帧不得逃逸。 */
@@ -218,7 +247,7 @@ export const evaluateCompositeLayout = (
       ...runtime.context,
       ...(isMeasurement ? { shouldCaptureArtifacts: false } : {}),
       layoutOnly: isMeasurement
-        ? needsPublishedTargets(child)
+        ? !('namespace' in child) && child.type === 'scope' && child.children.some(needsPublishedTargets)
           ? 'names'
           : 'bounds'
         : options.committing && runtime.context.layoutOnly === 'names'

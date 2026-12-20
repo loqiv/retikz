@@ -89,11 +89,17 @@ Beta 代码审计默认由主控执行；Feature 设计门禁必须有已授权�
 
 ### 能力域范围
 
-| 能力域        | 主责与协作包                                       | 完备目标               |
-| ------------- | -------------------------------------------------- | ---------------------- |
-| Drawing       | math / core / render / react / vanilla / tex       | Drawing Complete       |
-| Data          | data 及其 plot 等消费边界                          | Data Complete          |
-| Visualization | plot / plot-react / plot-vanilla 及 data/core 接口 | Visualization Complete |
+以[全仓能力设计原则](../../../../notes/architecture/capability-design.md#4-当前能力域与包角色)为准，当前涵盖以下能力域（`library` 与 `cli` 等协作/工具包按协作边界与[包就绪性](../reference/package-readiness.md)核验，不单设能力域完备目标）：
+
+| 能力域        | 主责与协作包                                                                                                   | 完备目标                       |
+| ------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| Drawing       | `core` 及 `math` / `reconciler` / `render` / `react` / `vanilla` / `tex` / `extension` / `standard` / `layout` | Drawing Complete               |
+| Data          | `data` 及 `plot` / `chart` / `table` 消费边界                                                                  | Data Complete                  |
+| Visualization | `plot` / `plot-react` / `plot-vanilla` 及 `data` / `standard` / `core`                                         | Visualization Complete         |
+| Chart         | `chart` / `chart-react` / `chart-vanilla` 及 `plot` / `layout` / `standard`                                    | Chart Encapsulation Complete   |
+| Table         | `table` / `table-react` / `table-vanilla` 及 `data` / `standard` / `core`                                      | Tabular Visualization Complete |
+| Diagram Link  | `link` / `link-react` / `link-vanilla` 及 `standard` / `layout` / `core`                                       | Diagram Link Complete          |
+| Diagram Lane  | `lane` / `lane-react` / `lane-vanilla` 及 `standard` / `layout` / `core`                                       | Diagram Lane Complete          |
 
 Beta 调用方还必须传入阶段：`beta-entry` 或 `beta-exit`。每个能力域独立审计，主 AI负责汇总跨域重复所有权和依赖方向。
 
@@ -102,7 +108,7 @@ Beta 调用方还必须传入阶段：`beta-entry` 或 `beta-exit`。每个能�
 写入：
 
 ```text
-notes/reports/[完备性检查标准](architecture.md#能力完备审计)-YYYY-MM-DD-<domain>-<beta-entry-or-beta-exit>.md
+notes/reports/completeness-audit-YYYY-MM-DD-<domain>-<beta-entry-or-beta-exit>.md
 ```
 
 报告必须包含：

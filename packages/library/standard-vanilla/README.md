@@ -1,8 +1,11 @@
 # @retikz/standard-vanilla
 
-Framework-neutral Input bindings for [`@retikz/standard`](../standard). It
-provides Grid, Axes, Legend, and Surface Input helpers plus explicit
-InputEmbed adapters for normalization, SSR, and mount workflows.
+Framework-free Vanilla Input bindings for `@retikz/standard`, organized across four subpaths:
+
+- `@retikz/standard-vanilla/shape`: `shape` (`shape.rectangle`, `shape.circle`, `shape.ellipse`, `shape.polygon`, `shape.star`, `shape.arc`, `shape.sector`)
+- `@retikz/standard-vanilla/presentation`: `grid`, `axes`, `legend`, `surface`
+- `@retikz/standard-vanilla/collection`: `array`, `map`, `matrix`, `stack`, `queue`, `chain`, `tree`
+- `@retikz/standard-vanilla/block`: `block`, `blockHeader`, `blockContent`, `blockFooter`, `blockSection`, `blockField`, and built-in code entity builders (`objectBlock`, `classBlock`, `functionBlock`, etc.)
 
 ## Install
 
@@ -10,23 +13,19 @@ InputEmbed adapters for normalization, SSR, and mount workflows.
 pnpm add @retikz/standard-vanilla @retikz/vanilla
 ```
 
-This package is ESM-only and requires Node.js 24 or newer.
-本包仅发布 ES modules，要求 Node.js 24 或更高版本。
+This package is ESM-only and requires Node.js 22.12 or newer.
+本包仅发布 ES modules，要求 Node.js 22.12 或更高版本。
 
 ```ts
-import { surface, surfaceChild } from '@retikz/standard-vanilla/presentation';
+import { surface } from '@retikz/standard-vanilla/presentation';
 
 const panel = surface({
   padding: 12,
   border: { stroke: 'currentColor' },
-  child: surfaceChild({ type: 'node', position: [0, 0], text: 'defineXxx()' }),
+  child: { type: 'node', position: [0, 0], text: 'defineXxx()' },
 });
 ```
 
-`standardInputEmbedAdapters` is an explicit all-adapters convenience array.
-Callers can still pass only the adapters they use. Direct persisted IR uses
-the selected `Definition` values from `@retikz/standard` through Core compile
-options.
+Each builder returns an `InputEmbed` that automatically contributes the required `@retikz/standard` provider graph during `normalizeScene`, without global registration.
 
-See the [Standard documentation](https://pionpill.github.io/retikz/standard/introduction)
-for complete examples.
+See the [Standard documentation](https://pionpill.github.io/retikz/library/standard) for complete examples.

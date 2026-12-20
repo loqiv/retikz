@@ -3,8 +3,7 @@ import type { IRPath, IRScope } from '@retikz/core';
 import { enumerateLattice } from '../_shared/lattice';
 import type { IRStandardPathBorderStyle, IRStandardPathStrokeStyle } from '../_shared/path-style';
 import type { GridNumericBounds } from './bounds';
-import type { CanonicalGridLine } from './resolve';
-import type { CanonicalGrid } from './resolve';
+import type { CanonicalGrid, CanonicalGridLine } from './resolve';
 import { resolveGrid } from './resolve';
 import { GridBorderOrder } from './schema';
 import type { IRGrid } from './schema';
@@ -23,10 +22,8 @@ type GridLineBounds = GridBounds & {
   lineMaxY: number;
 };
 
-type GridLineConfig = CanonicalGridLine;
-
 /** 使用非负取模判断格点序号是否命中主网格线周期；无序号的补入边界线返回 `false` */
-const isMajorLine = (index: number | undefined, major: GridLineConfig['major']): boolean => {
+const isMajorLine = (index: number | undefined, major: CanonicalGridLine['major']): boolean => {
   if (major === undefined || index === undefined) return false;
   return (((index - major.offset) % major.every) + major.every) % major.every === 0;
 };
@@ -55,7 +52,7 @@ const appendGridLines = (
   axis: 'vertical' | 'horizontal',
   canonical: GridNumericBounds,
   bounds: GridLineBounds,
-  line: GridLineConfig,
+  line: CanonicalGridLine,
 ): void => {
   const isVertical = axis === 'vertical';
   const lattice = enumerateLattice({

@@ -2,6 +2,7 @@ export * from './artifact';
 export * from './constants';
 export * from './distribution';
 export * from './geometry';
+export * from './group';
 export * from './layout-session';
 export * from './measurement';
 export * from './provider';

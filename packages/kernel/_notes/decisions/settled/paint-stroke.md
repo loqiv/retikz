@@ -29,8 +29,13 @@ stroke 与 fill 一样可以是基础颜色或结构化 paint。相同绘制资�
 
 dashOffset 表示虚线序列的起始相位，可以是有限负数；它不改变段长序列。SVG 与 Canvas 应得到相同相位，不以 CSS 或 Canvas 属性名作为作者词汇。
 
+`GraphicOpacitySchema` 采用渐进式表达（标量数值或 `{ overall?, fill?, stroke? }`），最终填充与描边透明度按 `overall` 乘性合成，移除旧的平铺 `fillOpacity`/`strokeOpacity` 字段。`GraphicStrokeSchema` 统一覆盖 Node、Path、Pin、Arrow 与 Scene 描边（含 `lineCap`/`lineJoin`/`dashOffset`），并支持图元级 `shadow`/`blendMode` 与 `TextContentLineStyle`。
+
+宏属性 `color` 与 `opacity` 延后至默认值继承完成后解析，Path 的 `color` 优先级高于沿线 mark 自身 `color`；各域在发射前即解析最终绘制属性，不做发射后二次重涂。全量原子绘制属性统一穿透 Shape、Arrow、Mark、Pattern、Pin 与 TeX（`strokeWidth` 统一替代 `lineWidth`，Pattern 支持 `radius`，箭头透明度按三因子乘性合成）。
+
 ## 历史记录
 
 - Kernel v0.1：以数值序列表达虚线（ADR-023）。
 - Kernel v0.2：区分颜色、图案资源与外部图片（ADR-019、ADR-022、ADR-026）。
 - Kernel v0.4：共用描边与填充资源，明确虚线相位（ADR-014、ADR-032）。
+- Kernel v0.5：引入渐进式 `GraphicOpacitySchema`、统一 `GraphicStrokeSchema` 与延迟宏属性解析，打通全原子绘制属性传递（ADR-051、ADR-066、ADR-071、ADR-072）。

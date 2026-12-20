@@ -16,4 +16,4 @@
 - React 入口必须与 Vanilla 对同一 Standard 输入得到等价的 Core contribution；不得在 adapter 私有 schema、registry、layout 或 lowering
 - 正式初始化后 `react` / `react-dom` 保持 peerDependencies
 
-- 公开家族入口为 `/shape`、`/presentation`、`/collection`；根入口不转导出这些家族
+- 公开家族入口为 `/shape`、`/presentation`、`/collection`、`/block`；根入口不转导出这些家族

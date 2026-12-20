@@ -167,6 +167,143 @@ const translations: Partial<Record<string, string>> = {
   是否在播放: 'Whether playback is active',
   '跳到指定时刻（毫秒）并渲染该帧': 'Seek to a time in milliseconds and render that frame',
   '当前时刻（毫秒）': 'Current time in milliseconds',
+  可注册的填充图案定义: 'Registrable fill pattern definition',
+  '描述默认单元尺寸与局部重复图元生成逻辑；定义本身不进入 IR':
+    'Describes the default tile size and local repeating motif emission logic; the definition itself is not stored in IR',
+  '图案名称，由 IR 图案填充的 `shape` 字段引用': 'Pattern name referenced by the IR pattern fill `shape` field',
+  '`pattern.size` 省略时的默认尺寸（绘图坐标单位），必须为有限正数；最终周期可由 `emit` 结果改写':
+    'Default size in drawing units when `pattern.size` is omitted; must be a finite positive number and may be overridden by `emit`',
+  生成局部单元坐标系内的重复图元: 'Emits repeating primitives in local tile coordinates',
+  填充图案生成图元时的运行时上下文: 'Runtime context passed when emitting pattern primitives',
+  '提供基础尺寸、基础样式、可选方向/周期样式与精度取整函数，供图案定义生成单元（tile）内的重复图元':
+    'Provides base size, base style, optional directional/cyclic line styles, and rounding helper for emitting repeating primitives inside a tile',
+  '解析后的基础尺寸或间距（绘图坐标单位）；最终单元周期可由 `PatternEmitResult.tileSize` 覆盖':
+    'Resolved base size or spacing in drawing units; final tile period may be overridden by `PatternEmitResult.tileSize`',
+  "图案主色（CSS 颜色字符串，默认 `'currentColor'`）":
+    "Primary pattern color (CSS color string, defaulting to `'currentColor'`)",
+  '单元背景填充色（CSS 颜色字符串）；省略时背景透明':
+    'Tile background fill color (CSS color string); transparent when omitted',
+  '图案线条描边宽度，与圆点半径相互独立': 'Stroke width for pattern lines, independent of dot radius',
+  '仅当用户在 `pattern.strokeWidth` 显式指定时存在；省略时由各图案自行决定默认值':
+    'Present only when explicitly specified via `pattern.strokeWidth`; otherwise each pattern picks its own default',
+  '已解析的描边虚线模式（已按显式值与 `dashed`/`dotted` 预设优先级合并）':
+    'Resolved stroke dash pattern after merging explicit values with `dashed`/`dotted` presets',
+  描边虚线起始偏移: 'Starting dash offset for pattern strokes',
+  描边端帽形状: 'Stroke line cap style',
+  描边拐角连接形状: 'Stroke line join style',
+  已继承基础字段并解析预设的横向线条样式: 'Resolved horizontal line style inheriting base fields and presets',
+  已继承基础字段并解析预设的纵向线条样式: 'Resolved vertical line style inheriting base fields and presets',
+  已按索引展开并解析继承关系的线条样式周期: 'Expanded line style cycle with resolved inheritance by index',
+  与当前编译共享的精度取整函数: 'Precision rounding helper shared with the active compilation',
+  填充图案的扩展单元输出: 'Extended tile output from a pattern definition',
+  '用于实际重复周期不同于 `context.size` 的图案（如多线周期）；编译器会校验并写入最终场景单元':
+    'Used by patterns whose effective repeat period differs from `context.size` (such as multi-line cycles); validated and written to the scene tile by the compiler',
+  '最终重复单元周期（绘图坐标单位），必须为有限正数':
+    'Final repeating tile period in drawing units; must be a finite positive number',
+  局部单元坐标系内的重复图元: 'Repeating primitives in local tile coordinates',
+  '图案定义可返回默认周期的图元集合，或显式指定重复周期的 `PatternEmitResult`':
+    'Pattern definitions may return primitives using the default period or a `PatternEmitResult` with an explicit tile period',
+  校验默认尺寸并声明填充图案定义: 'Validates `defaultSize` and declares a fill pattern definition',
+  '填充图案名称、默认尺寸与绘制回调': 'Pattern name, default size, and emission callback',
+  原样返回图案定义: 'Returns the pattern definition unchanged',
+  '显式 `defaultSize` 不是有限正数时抛出 `RetikzCoreError`':
+    'Throws `RetikzCoreError` when an explicit `defaultSize` is not a finite positive number',
+  "混合模式；省略或 `'normal'` 等价于普通 source-over 混合":
+    "Blend mode; omitted or `'normal'` is equivalent to standard source-over blending",
+  '填充绘制值（纯色、场景绘制资源引用或继承宿主描边）；省略表示不填充':
+    'Fill paint value (solid color, scene paint resource reference, or inherited host stroke); omitted means no fill',
+  '填充不透明度，范围 `[0, 1]`': 'Fill opacity in `[0, 1]`',
+  '整体不透明度，范围 `[0, 1]`': 'Overall opacity in `[0, 1]`',
+  '已解析的投影配置（预设已展开并与显式字段合并）；省略表示无投影':
+    'Resolved drop shadow configuration (preset expanded and merged with explicit fields); omitted means no shadow',
+  '描边绘制值（纯色、场景绘制资源引用或继承宿主描边）':
+    'Stroke paint value (solid color, scene paint resource reference, or inherited host stroke)',
+  '描边不透明度，范围 `[0, 1]`': 'Stroke opacity in `[0, 1]`',
+  "预设字符串（如 `'md'`）等价于 `{ preset: 'md' }`；`'none'` 表示显式关闭阴影":
+    "A preset string such as `'md'` is equivalent to `{ preset: 'md' }`; `'none'` explicitly disables shadow",
+  'W3C 分离式混合模式集合（16 种）': 'W3C separable blend modes (16 modes)',
+  "为 SVG `mix-blend-mode` 与 Canvas `globalCompositeOperation` 的共有交集；`'normal'` 等价于省略，用于显式覆盖外层设置":
+    "Shared intersection of SVG `mix-blend-mode` and Canvas `globalCompositeOperation`; `'normal'` equals omission and explicitly overrides inherited settings",
+  '动画预设的公共配置项，各预设会在此基础上提供各自的默认时长与缓动':
+    'Shared options for animation presets, each supplying its own default duration and easing',
+  '首次播放前的延迟时长（毫秒）': 'Delay before first playback in milliseconds',
+  '单次播放时长（毫秒）；省略时使用各预设默认值':
+    'Duration of one playback cycle in milliseconds; uses each preset default when omitted',
+  '缓动函数，支持具名预设、cubic-bezier 四元组或自定义注册名；省略时使用各预设默认值':
+    'Easing function supporting named presets, cubic-bezier tuples, or registered names; uses each preset default when omitted',
+  动画触发方式: 'Animation playback trigger',
+  '`cameraTo` 镜头过渡预设的配置项': 'Options for the `cameraTo` camera transition preset',
+  '起始视口区域 `[x, y, width, height]`': 'Starting viewport region `[x, y, width, height]`',
+  '目标视口区域 `[x, y, width, height]`': 'Target viewport region `[x, y, width, height]`',
+  '`colorShift` 变色预设的配置项': 'Options for the `colorShift` color transition preset',
+  生效的颜色通道: 'Target color channel',
+  起始颜色值: 'Starting color value',
+  目标颜色值: 'Target color value',
+  '渲染无关、可 JSON 序列化的时间轴动画轨道；关键帧使用绝对属性值':
+    'Renderer-agnostic, JSON-serializable timeline animation track using absolute keyframe property values',
+  '`loop` 循环包装函数的配置项': 'Options for the `loop` wrapper helper',
+  "每次循环的播放方向（如 `'alternate'` 往返播放）":
+    "Playback direction for each iteration (e.g., `'alternate'` for back-and-forth playback)",
+  循环次数: 'Iteration count',
+  '`scaleIn` 缩放入场预设的配置项': 'Options for the `scaleIn` scale-entrance preset',
+  '起始缩放倍率，末帧固定为 `1`': 'Initial scale factor; final keyframe is fixed at `1`',
+  '缩放变换支点；省略时默认以元素几何中心为支点':
+    'Transform origin for scaling; defaults to the element geometric center when omitted',
+  '`slideIn` 滑入预设的配置项': 'Options for the `slideIn` slide-entrance preset',
+  滑入方向轴: 'Slide direction axis',
+  '起始位移量，末帧固定归位到 `0`': 'Initial translation offset; final keyframe settles at `0`',
+  '每次迭代的播放方向（与 Web Animations / CSS `animation-direction` 语义一致）':
+    'Playback direction per iteration, matching Web Animations / CSS `animation-direction`',
+  '具名缓动预设（与 CSS 缓动关键字一致）；轨道或关键帧也可使用三次贝塞尔四元组':
+    'Named easing presets matching CSS keywords; tracks and keyframes may also specify a cubic-bezier tuple',
+  '动画活动区间外的取值保持方式（与 Web Animations / CSS `animation-fill-mode` 语义一致）':
+    'Value retention outside the active interval, matching Web Animations / CSS `animation-fill-mode`',
+  内置可动画属性通道: 'Built-in animatable property channels',
+  '`viewBox` 仅可用于场景根级动画（控制镜头）；`pathDraw` 表示 `[0, 1]` 路径绘制进度；`scale` 为均匀缩放，`scaleX` / `scaleY` 为单轴缩放；变换类通道（`scale`、`scaleX`、`scaleY`、`rotate`）的支点由轨道级 `origin` 指定，默认取元素几何中心':
+    '`viewBox` is valid only on scene-root animations (camera control); `pathDraw` is stroke reveal progress in `[0, 1]`; `scale` is uniform scaling while `scaleX`/`scaleY` scale a single axis; transform channels (`scale`, `scaleX`, `scaleY`, `rotate`) use track-level `origin`, defaulting to the element geometric center',
+  内置动画播放触发方式关键字: 'Built-in animation playback trigger keywords',
+  '创建场景镜头过渡动画轨道，将根 `viewBox` 从 `from` 平滑移动到 `to`':
+    'Creates a camera transition track that animates the root `viewBox` from `from` to `to`',
+  '应挂在场景根级 `animations` 上使用': 'Intended for scene-root `animations`',
+  "起止视口区域与可选动画配置；默认时长 `800ms`、缓动 `'ease-in-out'`":
+    "Start/target viewport regions and optional animation settings; defaults to `800ms` duration and `'ease-in-out'` easing",
+  '可直接挂入场景根 `animations` 的 `IRAnimationTrack`':
+    'An `IRAnimationTrack` ready to attach to scene-root `animations`',
+  '创建颜色过渡动画轨道，将填充或描边色从 `from` 过渡到 `to`':
+    'Creates a color transition track animating fill or stroke color from `from` to `to`',
+  '渲染层按 OKLCH 空间执行颜色插值': 'Renderers interpolate colors in OKLCH color space',
+  "颜色起止值与可选动画配置；默认作用于 `'fill'` 通道、时长 `400ms`、缓动 `'ease-in-out'`":
+    "Start/target colors and optional animation settings; defaults to `'fill'`, `400ms` duration, and `'ease-in-out'` easing",
+  '可直接挂入 `animations` 的 `IRAnimationTrack`': 'An `IRAnimationTrack` ready to attach to `animations`',
+  '创建描边绘制动画轨道，将路径绘制进度从 `0` 过渡到 `1`':
+    'Creates a stroke-reveal track animating path draw progress from `0` to `1`',
+  仅对带有描边的图形元素有效: 'Effective only on stroked graphic elements',
+  "可选动画配置；默认时长 `600ms`、缓动 `'ease-in-out'`":
+    "Optional animation settings; defaults to `600ms` duration and `'ease-in-out'` easing",
+  '创建淡入动画轨道，将不透明度从 `0` 过渡到 `1`': 'Creates a fade-in track animating opacity from `0` to `1`',
+  "可选动画配置；默认时长 `400ms`、缓动 `'ease-out'`":
+    "Optional animation settings; defaults to `400ms` duration and `'ease-out'` easing",
+  '为动画轨道叠加循环次数与播放方向，返回新轨道对象':
+    'Wraps an animation track with iteration count and direction, returning a new track object',
+  '原始动画轨道，不会被修改': 'Original animation track; left unmutated',
+  "循环配置；默认无限循环（`'infinite'`）": "Loop options; defaults to infinite repetition (`'infinite'`)",
+  '叠加循环属性后的新 `IRAnimationTrack`': 'A new `IRAnimationTrack` with loop properties applied',
+  '创建缩放入场动画轨道，将缩放倍率从 `from` 均匀过渡到 `1`':
+    'Creates a scale-in track animating uniform scale from `from` to `1`',
+  "可选配置；默认 `from: 0.8`、时长 `400ms`、缓动 `'ease-out'`":
+    "Optional settings; defaults to `from: 0.8`, `400ms` duration, and `'ease-out'` easing",
+  '创建滑入动画轨道，沿水平或垂直方向从 `offset` 平移至 `0`':
+    'Creates a slide-in track translating horizontally or vertically from `offset` to `0`',
+  "可选配置；默认沿 `'x'` 轴、起始位移 `-20`、时长 `400ms`、缓动 `'ease-out'`":
+    "Optional settings; defaults to `'x'` axis, `-20` offset, `400ms` duration, and `'ease-out'` easing",
+  '为一组动画轨道按等差步长依次设置延迟，实现多元素错峰入场':
+    'Applies arithmetic-step delays across a list of tracks for staggered entrances',
+  '第 `i` 条轨道的延迟设为 `startMs + i * stepMs`，会覆盖各轨道原有的 `delay`，不修改输入数组与原轨道对象':
+    'Sets track `i` delay to `startMs + i * stepMs`, overriding existing `delay` without mutating the input array or tracks',
+  待编排的动画轨道列表: 'List of animation tracks to stagger',
+  '相邻轨道之间的延迟间隔（毫秒）': 'Delay step between consecutive tracks in milliseconds',
+  '第一条轨道的起始延迟（毫秒），默认 `0`': 'Initial delay for the first track in milliseconds; defaults to `0`',
+  设置好延迟的新动画轨道数组: 'New array of animation tracks with staggered delays applied',
 };
 
 /** 缺少审阅后的中文说明翻译时阻止生成 */

@@ -3,13 +3,14 @@ import { CompositeBaseSchema, defineComposite } from '@retikz/core';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import type { FC } from 'react';
 import { Fragment, useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { act } from 'react-dom/test-utils';
 import { describe, expect, it } from 'vitest';
 import { literal, string } from 'zod';
 
 import { Layout } from '../../../src';
 import { convertReactToInputScene, convertReactToInputSceneWithHandlers } from '../../../src/container';
 import { emptyFixtureLayout } from '../../helpers/layout-fixture';
-import { mountedMarkup } from '../../helpers/mounted-markup';
 
 /**
  * 端到端回归护栏：可嵌入 Tier2 子组件的函数体在静态遍历期间「绝不被调用 / 渲染」
@@ -118,7 +119,8 @@ const StatefulHost: FC<{ label: string; bump?: number }> = props => {
 };
 
 describe('可嵌入 Tier2 回归护栏：函数体绝不被静态遍历调用 / 渲染', () => {
-  it('重渲染护栏：含抛错可嵌入 + 有状态宿主兄弟的 <Layout>，初次渲染与重渲染都不抛、composite 输出两次都在', () => {
+  it('重渲染护栏：同一 root 上含抛错可嵌入 + 有状态宿主兄弟的 <Layout>，初次渲染与重渲染都不抛且保留输出', () => {
+    (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const Throwing = makeThrowingFixture();
     const tree = (label: string, bump: number) => (
       <Fragment>
@@ -129,22 +131,36 @@ describe('可嵌入 Tier2 回归护栏：函数体绝不被静态遍历调用 / 
       </Fragment>
     );
 
-    let first = '';
-    let second = '';
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+      expect(() => {
+        act(() => {
+          root.render(tree('initial', 0));
+        });
+      }).not.toThrow();
+      const firstSvg = container.querySelector('svg');
+      expect(firstSvg).not.toBeNull();
+      expect(container.innerHTML).toContain('data-retikz-id="panel-guard"');
+      expect(container.innerHTML).toContain('data-host-label="initial"');
 
-    expect(() => {
-      first = mountedMarkup(tree('initial', 0));
-    }).not.toThrow();
+      // 在同一 root 上触发状态与 prop 变更后的真实重渲染
+      expect(() => {
+        act(() => {
+          root.render(tree('initial', 1));
+        });
+      }).not.toThrow();
 
-    // 模拟一次 state 变更后的重渲染（bump 变化 + 同一子树）
-    expect(() => {
-      second = mountedMarkup(tree('initial', 1));
-    }).not.toThrow();
-
-    expect(first).toContain('data-retikz-id="panel-guard"');
-    expect(second).toContain('data-retikz-id="panel-guard"');
-    expect(first).toContain('data-host-label="initial"');
-    expect(second).toContain('data-host-label="initial"');
+      expect(container.querySelector('svg')).toBe(firstSvg);
+      expect(container.innerHTML).toContain('data-retikz-id="panel-guard"');
+      expect(container.innerHTML).toContain('data-host-label="initial"');
+    } finally {
+      act(() => {
+        root.unmount();
+      });
+      container.remove();
+    }
   });
 
   it('两条遍历链都 hook-free：convertReactToInputScene 与 collectHydrationHandlers 直接喂抛错可嵌入元素都不抛', () => {
@@ -162,7 +178,8 @@ describe('可嵌入 Tier2 回归护栏：函数体绝不被静态遍历调用 / 
     expect(children[0]).toMatchObject({ type: 'embed', id: 'probe' });
   });
 
-  it('模拟语言切换：同一 <Layout> 子树以变更后的无关 prop（locale 文案）重渲染，仍不抛、输出稳定', () => {
+  it('模拟语言切换：同一 root 下变更无关 prop（locale 文案）重渲染，不抛且宿主 SVG 与复合输出稳定', () => {
+    (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const Throwing = makeThrowingFixture();
     const tree = (label: string) => (
       <Fragment>
@@ -173,20 +190,32 @@ describe('可嵌入 Tier2 回归护栏：函数体绝不被静态遍历调用 / 
       </Fragment>
     );
 
-    let zh = '';
-    let en = '';
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+      expect(() => {
+        act(() => {
+          root.render(tree('你好'));
+        });
+      }).not.toThrow();
+      const panelBefore = container.querySelector('[data-retikz-id="panel-guard"]');
+      expect(panelBefore).not.toBeNull();
+      expect(container.innerHTML).toContain('data-host-label="你好"');
 
-    expect(() => {
-      zh = mountedMarkup(tree('你好'));
-    }).not.toThrow();
-    expect(() => {
-      en = mountedMarkup(tree('hello'));
-    }).not.toThrow();
+      expect(() => {
+        act(() => {
+          root.render(tree('hello'));
+        });
+      }).not.toThrow();
 
-    // 可嵌入展开输出与语言无关，保持稳定
-    expect(zh).toContain('data-retikz-id="panel-guard"');
-    expect(en).toContain('data-retikz-id="panel-guard"');
-    expect(zh).toContain('data-host-label="你好"');
-    expect(en).toContain('data-host-label="hello"');
+      expect(container.querySelector('[data-retikz-id="panel-guard"]')).not.toBeNull();
+      expect(container.innerHTML).toContain('data-host-label="hello"');
+    } finally {
+      act(() => {
+        root.unmount();
+      });
+      container.remove();
+    }
   });
 });

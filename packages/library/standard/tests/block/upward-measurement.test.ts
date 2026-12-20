@@ -21,7 +21,7 @@ const grid = createGridLayout({
   children: [{ kind: 'grid', child: { type: 'node', text: 'A', position: [0, 0], layout: { padding: 0 } } }],
 });
 const cases: Array<[string, IRChild, boolean]> = [
-  ['Surface', createSurface({ namespace: 'standard', type: 'surface', padding: 4, child: grid }), false],
+  ['Surface', createSurface({ padding: 4, child: grid }), false],
   ['单值字段', createBlockField({ value: 'Value' }), false],
   ['两列字段', namedField, true],
   ['指定尺寸字段', createBlockField({ value: 'Value', size: { x: { kind: 'fixed', value: 80 } } }), false],
@@ -155,8 +155,6 @@ it('面板不向双轴请求透传单轴下限，变换溢出也不改变自然�
     layout: (_node, _, ctx) => {
       const panel = (padding: number) =>
         createSurface({
-          namespace: 'standard',
-          type: 'surface',
           padding,
           child: { namespace: 'measurement', type: 'large' },
         });

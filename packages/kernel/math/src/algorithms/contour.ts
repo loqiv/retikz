@@ -5,7 +5,7 @@ import {
   RAD_TO_DEG,
   alignAngleSweep,
   isAngleWithinArcSweep,
-  normalizeSignedDegrees,
+  normalizeDegrees,
   pointAtArcAngle,
   vector2,
 } from '../primitives';
@@ -131,20 +131,22 @@ const fractionAlong = (seg: ContourSegment, p: Position, fromStart: boolean): nu
     return fromStart ? t : 1 - t;
   }
 
-  // arc：p 相对圆心的角，量 |从端点到 p 的扫描角| / |总跨度|
+  // arc：p 相对圆心的角，按有向规约跨度量 |从端点到 p 的扫描角| / |总跨度|
   const angle = Math.atan2(p[1] - seg.center[1], p[0] - seg.center[0]) * RAD_TO_DEG;
-  const span = Math.abs(seg.endAngleDeg - seg.startAngleDeg);
+  const ccw = seg.counterClockwise ?? false;
+  const aligned = alignAngleSweep(seg.startAngleDeg, seg.endAngleDeg, ccw);
+  const span = Math.abs(aligned.end - aligned.start);
   if (span < DEFAULT_EPSILON) return 0;
 
-  const ccw = seg.counterClockwise ?? false;
-  const referenceAngle = fromStart ? seg.startAngleDeg : seg.endAngleDeg;
+  const referenceAngle = fromStart ? aligned.start : aligned.end;
 
-  // 从 referenceAngle 出发、沿（fromStart ? 扫描方向 : 反扫描方向）量到 angle 的非负角差
+  // 从 referenceAngle 出发、沿（fromStart ? 扫描方向 : 反扫描方向）量到 angle 的有向角差
   const goingCcw = fromStart ? ccw : !ccw;
   const raw = goingCcw ? referenceAngle - angle : angle - referenceAngle;
-  const swept = normalizeSignedDegrees(raw);
+  const swept = normalizeDegrees(raw);
+  const directed = swept > 180 + span / 2 ? swept - 360 : swept;
 
-  return swept / span;
+  return directed / span;
 };
 
 /** 将段朝 fillet 圆心侧（由 `turnSign` 决定）偏移 r；圆弧仅返回 `radius - r` 主候选，另一候选由 `offsetSegmentAlt` 补齐 */
@@ -244,12 +246,13 @@ const tangentPointOn = (
   let best: Position | undefined;
   let bestError = Infinity;
 
+  const aligned = alignAngleSweep(seg.startAngleDeg, seg.endAngleDeg, seg.counterClockwise ?? false);
   for (const candidate of candidates) {
     const angle = Math.atan2(candidate[1] - seg.center[1], candidate[0] - seg.center[0]) * RAD_TO_DEG;
     if (
       !isAngleWithinArcSweep({
-        startAngleDeg: seg.startAngleDeg,
-        endAngleDeg: seg.endAngleDeg,
+        startAngleDeg: aligned.start,
+        endAngleDeg: aligned.end,
         angleDeg: angle,
         toleranceDeg: 1e-6,
       })
@@ -448,18 +451,18 @@ const emitSegmentBody = (
     return;
   }
 
-  const originalSweep = Math.abs(seg.endAngleDeg - seg.startAngleDeg);
+  const alignedOriginal = alignAngleSweep(seg.startAngleDeg, seg.endAngleDeg, seg.counterClockwise ?? false);
+  const originalSweep = Math.abs(alignedOriginal.end - alignedOriginal.start);
   if (
     originalSweep >= 360 - DEFAULT_EPSILON &&
     vector2.length([start[0] - end[0], start[1] - end[1]]) < DEFAULT_EPSILON
   ) {
-    const adjusted = alignAngleSweep(seg.startAngleDeg, seg.endAngleDeg, seg.counterClockwise ?? false);
     commands.push({
       kind: 'arc',
       center: seg.center,
       radius: seg.radius,
-      startAngleDeg: adjusted.start,
-      endAngleDeg: adjusted.end,
+      startAngleDeg: alignedOriginal.start,
+      endAngleDeg: alignedOriginal.end,
       counterClockwise: seg.counterClockwise,
     });
 

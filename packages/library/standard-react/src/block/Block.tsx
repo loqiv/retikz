@@ -1,5 +1,6 @@
 import { convertReactToInputScene, mapReactItemKey } from '@retikz/react';
 import type { ReactInputEmbedContext, ReactItemKeyProps, WithReactItemKey } from '@retikz/react';
+import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard';
 import { blockInputEmbedAdapter } from '@retikz/standard-vanilla/block';
 import { createBlockBuilders, mapBlockChildren } from '@retikz/standard/block';
 import type {
@@ -11,11 +12,11 @@ import type {
   BlockSectionOptions,
   BlockTextOptions,
 } from '@retikz/standard/block';
-import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard/presentation';
-import { Children, Fragment, isValidElement } from 'react';
+import { isValidElement } from 'react';
 import type { FC, ReactNode } from 'react';
 
 import type { StandardEmbeddableComponent } from '../embeddable-component';
+import { visitReactChildren } from '../react-children';
 
 type PartProps = { part: BlockPart<ReactNode> };
 
@@ -51,7 +52,18 @@ export type BlockFieldProps = WithReactItemKey<BlockFieldOptions>;
  */
 export type BlockTextProps = Omit<BlockTextOptions, 'text' | 'key'> &
   ReactItemKeyProps &
-  ({ text: BlockTextOptions['text']; children?: never } | { children: string; text?: never });
+  (
+    | {
+        /** 标题或说明文本内容（支持富文本块），与 `children` 互斥 */
+        text: BlockTextOptions['text'];
+        children?: never;
+      }
+    | {
+        /** 纯字符串形式的标题或说明文本内容，与 `text` 互斥 */
+        children: string;
+        text?: never;
+      }
+  );
 
 const PartComponent: FC<PartProps> = () => null;
 
@@ -77,10 +89,8 @@ const builders = createBlockBuilders((part: BlockPart<ReactNode>) => <Part part=
 /** 递归展开 React `Fragment` 并按声明顺序收集有效 React 元素，忽略纯文本与空节点 */
 const collectDrawings = (children: ReactNode): Array<ReactNode> => {
   const result: Array<ReactNode> = [];
-  Children.forEach(children, child => {
-    if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment)
-      result.push(...collectDrawings(child.props.children));
-    else if (isValidElement(child)) result.push(child);
+  visitReactChildren(children, child => {
+    if (isValidElement(child)) result.push(child);
   });
 
   return result;

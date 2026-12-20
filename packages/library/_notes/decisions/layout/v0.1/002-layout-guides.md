@@ -7,7 +7,7 @@ keywords: layoutGuides、guides、LayoutArtifact、辅助框、FlexLayout、Grid
 
 - 状态：Accepted（2026-12-07，已实现）
 - 提案日期：2026-12-07
-- 关联：[Layout v0.1 roadmap](../../../roadmaps/layout/v0.1.md) · [Layout 包家族](./001-layout-package-family.md) · [Layout 架构](../../../architecture/layout-library-design.md) · [Kernel 元素参与策略](../../../../../kernel/_notes/decisions/v0.5/096-paint-only-composite-scope.md) · [Kernel ADR-090：删除通用 Inspect](../../../../../kernel/_notes/decisions/v0.5/090-remove-inspect.md)
+- 关联：[Layout v0.1 roadmap](../../../roadmaps/layout/v0.1.md) · [Layout 包家族](./001-layout-package-family.md) · [Layout 架构](../../../architecture/layout-library-design.md) · [Kernel 元素参与策略](../../../../../kernel/_notes/decisions/settled/scope-boundaries.md) · [Kernel ADR-090：删除通用 Inspect](../../../../../kernel/_notes/decisions/settled/scene-rendering.md)
 
 ## 背景与目标
 
@@ -57,7 +57,7 @@ export type LayoutGuideOptions = Readonly<{
 export function createLayoutGuides(options?: LayoutGuideOptions): LayoutGuides;
 ```
 
-scope 默认 self，非法作用域或非函数 draw 为 Core 契约错误。subtree 在测量和布局各源子项前绑定 Layout 私有 Context 键。中间组件无需转发；self 覆盖不影响更深后代，subtree 覆盖仅影响该分支。每个容器使用自身的产物与主题色，不继承祖先几何。见 [Kernel ADR-097](../../../../../kernel/_notes/decisions/v0.5/097-composite-subtree-context.md)。
+scope 默认 self，非法作用域或非函数 draw 为 Core 契约错误。subtree 在测量和布局各源子项前绑定 Layout 私有 Context 键。中间组件无需转发；self 覆盖不影响更深后代，subtree 覆盖仅影响该分支。每个容器使用自身的产物与主题色，不继承祖先几何。见 [Kernel ADR-097](../../../../../kernel/_notes/decisions/settled/compile-composite.md)。
 
 base 默认 all；未指定的层沿用 base。true 使用实例颜色，false 跳过该层，颜色对象开启该层并覆盖主题色；没有对应几何的层不产生图元。原有 layoutGuides 等价于无参数工厂结果。
 

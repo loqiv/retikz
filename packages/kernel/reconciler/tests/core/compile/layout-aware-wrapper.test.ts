@@ -17,6 +17,8 @@ import {
   ChildSchema,
   CompositeBaseSchema,
   defineClip,
+  definePath,
+  PathSchema,
   defineComposite,
   LayoutAxisProposalKind,
   LayoutChildProbeKind,
@@ -141,6 +143,117 @@ describe('布局感知复合运行时包装树', () => {
     expect(Object.isFrozen(receivedProposal)).toBe(true);
     expect(Object.isFrozen(receivedProposal?.x)).toBe(true);
     expect(Object.isFrozen(receivedProposal?.y)).toBe(true);
+  });
+
+  const derivedPath = definePath({
+    name: 'derived',
+    schema: PathSchema.extend({ kind: literal('derived') }),
+    layout: ctx => {
+      const part = ctx.layoutStroke({
+        type: 'path',
+        children: [
+          { type: 'step', kind: 'move', to: [0, 0] },
+          { type: 'step', kind: 'line', to: { id: 'A' } },
+        ],
+      });
+      return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
+    },
+    emit: (ctx, part) => ctx.emitPart(part),
+  });
+  const namedConsumers: Array<[string, IRChild]> = [
+    [
+      'derived path',
+      {
+        type: 'path',
+        kind: 'derived',
+        children: [
+          { type: 'step', kind: 'move', to: [0, 0] },
+          { type: 'step', kind: 'line', to: [2, 0] },
+        ],
+      },
+    ],
+    [
+      'arc.center',
+      {
+        type: 'path',
+        children: [
+          { type: 'step', kind: 'move', to: [0, 0] },
+          { type: 'step', kind: 'arc', center: { id: 'A' }, startAngle: 0, endAngle: 90, radius: 5 },
+        ],
+      },
+    ],
+    [
+      'rectangle.from',
+      {
+        type: 'path',
+        children: [
+          { type: 'step', kind: 'move', to: [0, 0] },
+          { type: 'step', kind: 'rectangle', from: { id: 'A' }, to: [40, 10] },
+        ],
+      },
+    ],
+    ['position.target', { type: 'scope', position: { kind: 'anchor', target: { id: 'A' } }, children: [node('box')] }],
+    [
+      'offset-translate.of',
+      { type: 'scope', transforms: [{ kind: 'offset-translate', of: 'A' }], children: [node('box')] },
+    ],
+    [
+      'at-translate.of',
+      { type: 'scope', transforms: [{ kind: 'at-translate', of: 'A', direction: 'right' }], children: [node('box')] },
+    ],
+    [
+      'polar-translate.origin',
+      {
+        type: 'scope',
+        transforms: [{ kind: 'polar-translate', origin: { origin: 'A', angle: 30, radius: 2 }, angle: 60, radius: 5 }],
+        children: [node('box')],
+      },
+    ],
+    [
+      'between-translate.between',
+      {
+        type: 'scope',
+        transforms: [{ kind: 'between-translate', between: [[0, 0], { id: 'A' }], fraction: 0.5 }],
+        children: [node('box')],
+      },
+    ],
+  ];
+  it.each(namedConsumers)('单轴测量和布局试算能读取兄弟生成的名称，%s', (_field, consumer) => {
+    const producer = defineComposite({
+      namespace: 'test',
+      type: 'producer',
+      schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('producer') }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [{ type: 'coordinate', id: 'A', position: [20, 0] }] }),
+    });
+    const child: IRChild = { type: 'scope', children: [{ namespace: 'test', type: 'producer' }, consumer] };
+    const parent = defineComposite({
+      namespace: 'test',
+      type: 'probe',
+      schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('probe') }),
+      prepare: source => source,
+      layout: (_, request, ctx) => {
+        const slot = ctx.getOrCreateChild('child', () => child);
+        const measure = ctx.tryMeasureChild(slot, naturalLayoutProposal, 'x');
+        if (measure.kind === 'failed') return ctx.raise(measure.failure);
+        const probe = ctx.tryLayoutChild(slot, naturalLayoutProposal);
+        if (probe.kind === 'failed') return ctx.raise(probe.failure);
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: ctx.getAllocationBounds(probe.result),
+            placements: [{ layout: probe.result }],
+            outputInput: undefined,
+          },
+        };
+      },
+      compose: (_, chosen, ctx) => ({ children: [ctx.placeChild(chosen.placements![0].layout)] }),
+    });
+    const options = { composites: [producer, parent], paths: [derivedPath] };
+    const direct = compileTestResult(scene([child]), options);
+    const replay = compileTestResult(scene([{ namespace: 'test', type: 'probe' }]), options);
+    expect(replay.scene.primitives).toEqual(direct.scene.primitives);
   });
 
   it('将外部裁剪/元框架与内部数字放置框架分开', () => {
@@ -805,22 +918,29 @@ describe('布局感知复合运行时包装树', () => {
         return { children: [foreignHandle] };
       },
     });
+    let consumerComposeCalls = 0;
     const consumer = defineComposite({
       namespace: 'test',
       type: 'consumer',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('consumer') }),
       prepare: source => source,
-      layout: (_value, request, context) => ({
-        kind: 'layout',
-        layout: {
-          allocationBounds: context.getAllocationBounds(foreignResult!),
-          placements: [{ layout: foreignResult! }],
-          outputInput: undefined,
-        },
-      }),
-      compose: (_value, chosen, context) => ({
-        children: [context.createScope({}, [foreignHandle ?? context.placeChild(chosen.placements![0].layout)])],
-      }),
+      layout: (_value, _request, context) => {
+        const localResult = resolvedResultOf(context, 'child:0', node('local'));
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(localResult),
+            placements: [{ layout: localResult }],
+            outputInput: undefined,
+          },
+        };
+      },
+      compose: (_value, _chosen, context) => {
+        consumerComposeCalls += 1;
+        return {
+          children: [context.createScope({}, [foreignHandle!])],
+        };
+      },
     });
 
     expect(() =>
@@ -831,7 +951,9 @@ describe('布局感知复合运行时包装树', () => {
         ]),
         { composites: [producer, consumer] },
       ),
-    ).toThrow(/another callback|callback owner/i);
+    ).toThrow(/output child that does not belong to this composite callback/i);
+    expect(foreignHandle).toBeDefined();
+    expect(consumerComposeCalls).toBe(1);
   });
 
   it('拒绝同一编译中另一个回调的布局结果', () => {

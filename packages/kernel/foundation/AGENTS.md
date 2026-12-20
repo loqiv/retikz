@@ -12,12 +12,12 @@
 
 ## 硬约束
 
-通用 ID 分配属于 Foundation 的原子工具契约：输入字符串前缀，输出实例级递增字符串 ID；不拥有领域身份、跨实例唯一性或宿主状态
+Foundation 提供实例级 ID 分配和指定集合内的 ID 冲突避让。领域身份、跨实例唯一性和宿主状态由调用方负责
 
 - 唯一允许的生产依赖是 `zod`；不得依赖其它外部运行时库、peer dependency 或 Retikz 上层包
 - 只提供根入口；`./types`、`./assert`、`./error` 与其它 subpath 不属于公开 API
 - `src/` 固定为 `types.ts`、`schema.ts`、`assert.ts`、`collections.ts`、`objects.ts`、`color.ts`、`trace.ts`、`error.ts`、`id.ts`、`json.ts`、`index.ts`；不得新增 `shared`、`utils`、`helpers` 或领域目录
-- `id.ts` 只提供固定前缀与实例级递增序号的通用 ID 分配器，不使用全局状态；前缀命名域、实例身份与生命周期由调用方负责
+- `id.ts` 不使用全局状态。`createIdAllocator` 按固定前缀和实例级递增序号分配 ID。`resolveUniqueId` 从候选 ID 开始，遇到冲突依次尝试 `:1`、`:2` 等后缀，返回首个可用 ID。需要保留该 ID 时，由调用方将其登记到占用集合中
 - `index.ts` 按[导入导出规范](../../../.agents/skills/standard/organization/imports-exports.md)的可见性规则聚合 owner 文件，不写业务逻辑、包装或重命名
 - `objects.ts` 承载无领域的按键选取、可枚举自身属性浅合并与有限深度比较；包含字符串和 symbol 键。比较只展开普通对象与数组，其他实例按引用比较；不处理领域继承、重置或默认值，不递归合并
 - `types.ts` 只承载无领域、无运行时代码的 TypeScript 类型投影；递归 `JsonValue` 同时作为 Zod JSON schema 的输出类型，`JsonObject` 由对象 schema 推导，不得引入领域模型、运行时 helper 或重复上层 owner 语义

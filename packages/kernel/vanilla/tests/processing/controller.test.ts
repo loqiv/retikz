@@ -9,6 +9,82 @@ import { scene, node, normalizeScene, renderToSvg, embed, SceneRuntime, compileT
 import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 describe('Vanilla 处理', () => {
+  it('同步嵌套替换时所有订阅者依次收到两个已提交版本', () => {
+    const runtime = SceneRuntime.fromInput(scene([]));
+    const revisions: Array<number> = [];
+    const initial = runtime.current.revision;
+    runtime.subscribe(result => {
+      if (result.revision === initial + 1) runtime.replace(scene([]));
+    });
+    runtime.subscribe(result => revisions.push(result.revision));
+    try {
+      runtime.replace(scene([]));
+      expect(revisions).toEqual([initial + 1, initial + 2]);
+    } finally {
+      runtime.dispose();
+    }
+  });
+
+  it('嵌套提交后新增和重新注册的订阅者从下一次提交开始接收通知', () => {
+    const runtime = SceneRuntime.fromInput(scene([]));
+    const late = vi.fn();
+    const listener = vi.fn(() => {
+      if (listener.mock.calls.length !== 1) return;
+      runtime.replace(scene([]));
+      unsubscribe();
+      runtime.subscribe(listener);
+      runtime.subscribe(late);
+    });
+    const unsubscribe = runtime.subscribe(listener);
+    try {
+      runtime.replace(scene([]));
+      expect(listener).toHaveBeenCalledOnce();
+      expect(late).not.toHaveBeenCalled();
+      runtime.replace(scene([]));
+      expect(listener).toHaveBeenCalledTimes(2);
+      expect(late).toHaveBeenCalledExactlyOnceWith(runtime.current);
+    } finally {
+      runtime.dispose();
+    }
+  });
+
+  it('隔离无法转为字符串的订阅异常并保留原始原因', () => {
+    const runtime = SceneRuntime.fromInput(scene([]));
+    const cause: unknown = Object.create(null);
+    const listener = vi.fn();
+    runtime.subscribe(() => {
+      throw cause;
+    });
+    runtime.subscribe(listener);
+    try {
+      runtime.replace(scene([]));
+      expect(listener).toHaveBeenCalledExactlyOnceWith(runtime.current);
+      const failures = runtime.diagnostics();
+      expect(failures).toHaveLength(1);
+      expect(failures[0].cause).toBe(cause);
+      expect(runtime.diagnostics()).toEqual([]);
+    } finally {
+      runtime.dispose();
+    }
+  });
+
+  it('目标清理重入仅执行一次，失败后仍可重试', () => {
+    const dispose = vi.fn<() => void>();
+    const runtime = SceneRuntime.fromInput(scene([]), {
+      createTarget: () => ({ prepare: () => ({ commit: () => {}, rollback: () => {}, dispose: () => {} }), dispose }),
+    });
+    dispose.mockImplementationOnce(() => {
+      runtime.dispose();
+      throw new Error('retry');
+    });
+    runtime.dispose();
+    expect(dispose).toHaveBeenCalledTimes(1);
+    expect(runtime.diagnostics()).toMatchObject([{ phase: 'dispose' }]);
+    runtime.dispose();
+    runtime.dispose();
+    expect(dispose).toHaveBeenCalledTimes(2);
+  });
+
   it('单图可替换为 IR；批次只接受当前版本，导出不再次编译或发布', () => {
     const runtime = SceneRuntime.fromInput(scene([]), {
       reconciler: { mode: ReconcilerMode.Incremental },

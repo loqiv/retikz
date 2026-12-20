@@ -188,7 +188,7 @@ During scene normalization, converts direct items in `GridLayoutOptions` to Core
 export declare const gridLayoutInputEmbedAdapter: InputEmbedAdapter<GridLayoutOptions>;
 ```
 
-#### <ApiSourceLink label={"createGridLayout"} path={"packages/library/layout/src/grid/composite.ts"} startLine={39}>createGridLayout</ApiSourceLink> / <ApiSourceLink label={"InputGridLayoutConfig"} path={"packages/library/layout/src/grid/composite.ts"} startLine={10}>InputGridLayoutConfig</ApiSourceLink>
+#### <ApiSourceLink label={"createGridLayout"} path={"packages/library/layout/src/grid/composite.ts"} startLine={40}>createGridLayout</ApiSourceLink> / <ApiSourceLink label={"InputGridLayoutConfig"} path={"packages/library/layout/src/grid/composite.ts"} startLine={11}>InputGridLayoutConfig</ApiSourceLink>
 
 Validation and resolution supply defaults for omitted optional fields
 
@@ -301,7 +301,7 @@ export const GridOverlap = {
 export type GridOverlap = ValueOf<typeof GridOverlap>;
 ```
 
-#### <ApiSourceLink label={"calculateGridLayout"} path={"packages/library/layout/src/grid/pipeline.ts"} startLine={526}>calculateGridLayout</ApiSourceLink>
+#### <ApiSourceLink label={"calculateGridLayout"} path={"packages/library/layout/src/grid/pipeline.ts"} startLine={494}>calculateGridLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -437,7 +437,7 @@ export type IRGridLayoutItem = ZodInput<typeof GridLayoutItemSchema>;
 
 ## Extension definitions and registration
 
-#### <ApiSourceLink label={"gridLayoutDefinition"} path={"packages/library/layout/src/grid/composite.ts"} startLine={13}>gridLayoutDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"gridLayoutDefinition"} path={"packages/library/layout/src/grid/composite.ts"} startLine={14}>gridLayoutDefinition</ApiSourceLink>
 
 ```ts
 export const gridLayoutDefinition: CompositeDefinition<
@@ -458,7 +458,7 @@ export const gridLayoutDefinition: CompositeDefinition<
 });
 ```
 
-#### <ApiSourceLink label={"gridLayoutProvider"} path={"packages/library/layout/src/grid/composite.ts"} startLine={46}>gridLayoutProvider</ApiSourceLink>
+#### <ApiSourceLink label={"gridLayoutProvider"} path={"packages/library/layout/src/grid/composite.ts"} startLine={47}>gridLayoutProvider</ApiSourceLink>
 
 ```ts
 export const gridLayoutProvider: CoreDependencyProvider = createLayoutCompositeProvider(gridLayoutDefinition);

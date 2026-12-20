@@ -2,7 +2,7 @@
 
 > **状态：未排期的产品方向，不是当前编译契约。** 分面对齐、派生图与跨图选择仍是待解决的场景。下文记录当时的候选机制及其取舍，不是恢复 Runtime 或通用空间索引的实施计划。
 >
-> [ADR-028](../../packages/kernel/_notes/decisions/v0.5/028-qualified-spatial-handles.md) 的空间句柄已由 [ADR-077](../../packages/kernel/_notes/decisions/v0.5/077-compile-output-contract.md) 移除。[ADR-090](../../packages/kernel/_notes/decisions/v0.5/090-remove-inspect.md) 也未提供通用检查或世界坐标查询接口。当前编译返回 Scene 与 Composite 领域产物；如要推进贴附功能，须重新验证领域结果是否足够，而不是按旧路线续做。
+> [ADR-028](../../packages/kernel/_notes/decisions/settled/compile-composite.md) 的空间句柄已由 [ADR-077](../../packages/kernel/_notes/decisions/settled/reconciler-weave.md) 移除。[ADR-090](../../packages/kernel/_notes/decisions/settled/scene-rendering.md) 也未提供通用检查或世界坐标查询接口。当前编译返回 Scene 与 Composite 领域产物；如要推进贴附功能，须重新验证领域结果是否足够，而不是按旧路线续做。
 
 ## 1. 背景
 

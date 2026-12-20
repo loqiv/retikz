@@ -148,7 +148,9 @@ export const buildElementBatch = (
         if (
           !isJsonStructurallyEqual(prior, child) ||
           bindings.length !== old.length ||
-          bindings.some((value, j) => value.input !== old[j].input || !isPropertyPathEqual(value.path, old[j].path))
+          bindings.some(
+            (value, j) => !Object.is(value.input, old[j].input) || !isPropertyPathEqual(value.path, old[j].path),
+          )
         ) {
           patched.push({ kind: 'update', target: childTarget(parentId, i), input: child, bindings });
         }

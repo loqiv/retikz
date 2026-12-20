@@ -7,7 +7,14 @@ import { Children, Fragment, isValidElement } from 'react';
 import type { CoordinateProps, NodeProps, PathProps, ScopeProps } from '../components';
 import { convertCoordinateProps, convertNodeProps, convertPathProps, convertScopeProps } from '../components';
 import { RetikzReactError, RetikzReactErrorCode } from '../error';
-import { KernelDisplayName, createInputEmbedProps, getDisplayName, readInputEmbedAdapter } from '../shared';
+import {
+  KernelDisplayName,
+  componentLabel,
+  createInputEmbedProps,
+  getDisplayName,
+  isClassComponent,
+  readInputEmbedAdapter,
+} from '../shared';
 import { collectElementHydrationHandlers, EMPTY_HYDRATION_HANDLERS } from './hydration';
 
 /** 局部 JSX 收集时为匿名嵌入分配稳定 identity 的选项 */
@@ -15,19 +22,6 @@ export type InputSceneCreationOptions = Readonly<{
   /** 父嵌入提供的身份前缀，避免局部收集器之间的匿名 id 冲突 */
   embedIdPrefix?: string;
 }>;
-
-/** 判断一个函数 type 是否为 React class 组件 */
-const isClassComponent = (type: unknown): boolean =>
-  typeof type === 'function' &&
-  (type as { prototype?: { isReactComponent?: unknown } }).prototype?.isReactComponent !== undefined;
-
-/** 取得 React 元素用于诊断的可读名称 */
-const componentLabel = (element: ReactElement): string => {
-  const displayName = getDisplayName(element);
-  if (displayName !== undefined) return displayName;
-  if (typeof element.type === 'function') return element.type.name;
-  return typeof element.type === 'symbol' ? String(element.type) : 'Unknown';
-};
 
 /** React JSX traversal 期间共享的 Tier 2 bridge */
 type SceneCollectContext = {

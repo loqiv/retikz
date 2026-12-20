@@ -30,7 +30,7 @@ describe('Standard Surface 文档', () => {
       )),
     );
 
-    expect(vanilla.code).toContain('surfaceChild(grid(');
+    expect(vanilla.code).toContain('child: grid(');
     expect(vanilla.code).not.toContain('gridInputEmbedAdapter');
     expect(vanilla.code).not.toContain('surfaceInputEmbedAdapter');
     expect(vanilla.svg).toContain('<svg');
@@ -60,7 +60,6 @@ describe('Standard Surface 文档', () => {
         'surfaceDefinition',
         'surfaceProvider',
         'surfaceInputEmbedAdapter',
-        'surfaceChild',
         'surface-basic',
         'surface-overflow',
       ]) {
@@ -95,7 +94,7 @@ describe('Standard Surface 文档', () => {
       const vanilla = buildVanillaPreview(preview);
 
       expect(vanilla.code).toContain('surface(');
-      expect(vanilla.code).toContain('surfaceChild(');
+      expect(vanilla.code).not.toContain('surfaceChild(');
       expect(vanilla.svg).toContain('<svg');
     },
   );

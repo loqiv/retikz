@@ -182,7 +182,7 @@ for (const anchorDepth of [3, 24] as const) {
       const fixture = createNodeBenchmarkFixture('plain', 32, { anchorDepth });
       const prepared = prepareNodeBenchmarkReuse(fixture.expected, 'body')?.layout;
       const width = 160;
-      const expectedX = anchorDepth === 3 ? (-106 - width) / 2 : (240 - 8806 + 128 * width) / 1296;
+      const expectedX = anchorDepth === 3 ? (-106 - width) / 2 : (240 - 8806 + 648 * width) / 1296;
       const expectedY = anchorDepth === 3 ? -224 / 3 : (100 + 9842) / 1296;
       return {
         run: () => layoutNode(fixture.canon, fixture.context, prepared),

@@ -119,7 +119,8 @@ export class WeaveTracker {
       // Composite 内部生成名称由实例自身完成，不建立实例级自依赖
       if (producer === undefined || producer === entry) continue;
       const kinds = dependencies.get(producer) ?? [];
-      if (!kinds.includes(read.kind)) dependencies.set(producer, [...kinds, read.kind]);
+      if (!kinds.some(existing => isObjectPropertiesEqual(existing, read.kind, { depth: 2 })))
+        dependencies.set(producer, [...kinds, read.kind]);
       this.transaction.editStateAttribute(producer, 'consumers').add(entry);
     }
   }

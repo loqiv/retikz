@@ -110,7 +110,7 @@ export const distributeWeightedLayoutSizes = (
 };
 
 /** 剩余空间在单轴上产生的起始偏移与附加项间距 */
-export type SpaceDistributionOffsets = {
+type SpaceDistributionOffsets = {
   /** 首项之前分配的附加空间 */
   leading: number;
   /** 相邻两项之间由分布规则额外产生的间距 */

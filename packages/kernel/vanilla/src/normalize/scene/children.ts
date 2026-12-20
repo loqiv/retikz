@@ -29,6 +29,7 @@ const isInputPath = (child: Exclude<InputChild, { namespace: string }>): child i
   ('authoring' in child ||
     'way' in child ||
     typeof child.arrow === 'string' ||
+    (child.children === undefined && (child.kind === undefined || child.kind === 'stroke')) ||
     child.children?.some(hasTargetShorthand) === true);
 
 /** 将嵌入 slot 的 Input child 在当前 Scene traversal 中归一化 */

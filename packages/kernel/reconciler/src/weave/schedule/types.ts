@@ -13,6 +13,7 @@ import type {
   SubtreeCompileState,
 } from '../../execute';
 import type { WeaveScopeExecutionResult } from '../element';
+import type { ReadScopeGroup } from '../output';
 import type {
   InputWeavePending,
   WeaveContribution,
@@ -68,7 +69,7 @@ export type WeaveElementExecution = {
 /** 一个候选批次的执行能力与条目事实 */
 export type WeaveExecutionContext = {
   /** 输出收尾时提交受影响贡献，无输出目标时不接线 */
-  capture?: SceneProvenanceCapture;
+  capture?: (readScopeGroup: ReadScopeGroup) => SceneProvenanceCapture;
   /** 完整来源快照需要重放全部条目的来源 */
   shouldCaptureProvenance: boolean;
   /** 结构、名称或命名空间已变动，旧声明与输出地址不可复用 */

@@ -95,6 +95,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'Scope-level visual overrides cascade declared fields to descendant Composites',
   '为后代 Node、Path、Label 与 Arrow 提供默认样式；元素显式值优先，reset 可阻断指定外层通道':
     'Default styles for descendant Nodes, Paths, Labels, and Arrows; explicit element values win and `reset` blocks selected outer channels',
+  '当前元素在同级列表中的稳定声明身份，映射到 IR 的 `key` 字段；不会读取 React 保留的 `key` 属性':
+    'Stable declaration identity among siblings, mapped to IR `key`; does not read React’s reserved `key` prop',
 };
 
 /** 缺少新增中文说明的翻译时阻止生成 */
