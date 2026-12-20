@@ -77,7 +77,7 @@ const lowerTex = await createMathJaxLowerTex({
 `@retikz/tex` 区分**异步初始化失败**与**同步转换失败**两类边界，便于宿主分别处理“引擎不可用”与“单条公式语法有误”：
 
 - **引擎初始化失败**：`createMathJaxEngine()` 会拒绝 Promise 并抛出 `RetikzTexError`（`code: RetikzTexErrorCode.MathJax`，原始加载异常保留在 `cause`）。`createMathJaxLowerTex()` 会在拒绝前先回调一次 `onDiagnostic`（`kind: 'engine-error'`、`source: ''`）；`useLowerTex()` 则把初始化错误收敛到 `{ status: 'error', diagnostic }` 状态，同时对同一失败批次触发一次 `onDiagnostic`，避免未捕获的 Promise 异常打断组件渲染。
-- **单条公式转换失败**：同步调用 `lowerTex()` 时不会抛异常，而是返回 `null` 并回调 `onDiagnostic(diagnostic)`，同时 Core 侧会发出统一警告 `TEX_INVALID` 并跳过该公式片段（同一行其余文字继续渲染）。`RetikzTexErrorCode.SvgUnsupported` 与 `RetikzTexErrorCode.SvgMalformed` 是底层 SVG 校验内部使用的结构化错误码，经 `createLowerTex()` 捕获后会映射为下表中的 `unsupported-svg` / `malformed-svg` 诊断。
+- **单条公式转换失败**：同步调用 `lowerTex()` 不会抛出引擎或 SVG 转换异常，而是返回 `null` 并回调 `onDiagnostic(diagnostic)`（调用方须确保 `onDiagnostic` 回调本身不抛错，否则用户回调异常会直接向外传播），同时 Core 侧会发出统一警告 `TEX_INVALID` 并跳过该公式片段（同一行其余文字继续渲染）。`RetikzTexErrorCode.SvgUnsupported` 与 `RetikzTexErrorCode.SvgMalformed` 是底层 SVG 校验内部使用的结构化错误码，经 `createLowerTex()` 捕获后会映射为下表中的 `unsupported-svg` / `malformed-svg` 诊断。
 
 | `diagnostic.kind` | 触发原因                                                                 | 是否缓存                   |
 | ----------------- | ------------------------------------------------------------------------ | -------------------------- |

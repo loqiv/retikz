@@ -298,7 +298,7 @@ export const paintCases: Array<NodeEvalCase> = [
           kind: 'pattern',
           shape: 'dots',
           size: 15,
-          strokeWidth: 2,
+          radius: 2,
         },
       },
     },

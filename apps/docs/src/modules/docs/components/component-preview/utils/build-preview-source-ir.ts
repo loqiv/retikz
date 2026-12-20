@@ -99,13 +99,7 @@ const sourceCoreChildOf = (
     };
   }
 
-  if ('way' in input && input.way !== undefined) {
-    return normalizeScene({ type: 'scene', children: [input] }).ir.children[0];
-  }
-  if (input.children !== undefined) {
-    return normalizeScene({ type: 'scene', children: [{ ...input, children: input.children }] }).ir.children[0];
-  }
-  return input;
+  return normalizeScene({ type: 'scene', children: [input] }).ir.children[0];
 };
 
 const sourceDiagramEmbedOf = (input: AnyInputEmbed): IRChild | undefined => {

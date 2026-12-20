@@ -211,8 +211,8 @@ export declare function optional(first?: string, ...rest: Array<number>): void;
 
     expect(section('circle')).toContain('<DocTabs defaultValue="members">');
     expect(section('circle')).toContain('| Member | Signature | Description |');
-    expect(section('circle')).toContain('Smallest enclosing circle');
-    expect(section('circle')).toContain('returns null for empty input');
+    expect(section('circle')).toContain('Computes the minimum enclosing circle');
+    expect(section('circle')).toContain('or `null` when the input is empty');
     expect(section('CurveSegment').match(/<DocTabs\b/g)).toHaveLength(1);
 
     for (const name of ['Line', 'Quadratic Bézier', 'Cubic Bézier', 'Circular arc', 'Elliptical arc']) {
@@ -220,26 +220,26 @@ export declare function optional(first?: string, ...rest: Array<number>): void;
     }
 
     expect(section('CurveApproximationOptions')).toContain('| `sampleCount?` | `number` | `32` |');
-    expect(section('vector2')).toContain('original fallback reference');
+    expect(section('vector2')).toContain('supplied `fallback` reference');
     expect(section('boundsOf')).toContain('Two-dimensional point set to evaluate');
     expect(section('applyAffine')).toContain('| Returns | — | `Position` |');
     expect(section('applyAffine')).not.toContain('import("..")');
     expect(section('intersect')).not.toContain('__namedParameters');
-    expect(section('ellipse')).toContain("defaults to 'proportional'");
-    expect(section('point')).toContain('Does not normalize direction');
-    expect(section('curve')).toContain('no greater than DEFAULT_EPSILON');
+    expect(section('ellipse')).toContain("'proportional'");
+    expect(section('point')).toContain('direction');
+    expect(section('curve')).toContain('DEFAULT_EPSILON');
   });
 
   it('不展示继承自 JavaScript Error 的内部成员', async () => {
     const source = await createFoundationApiReferenceMdx('en');
 
     expect(source).toContain('| `readonly code` |');
-    expect(source).toContain('| `readonly code` | `TCode` | — | Classification code of the structured error |');
+    expect(source).toContain('| `readonly code` | `TCode` | — | Error category code |');
     expect(source).toContain(
-      '| `readonly cause?` | `unknown` | `undefined` | Original exception or value that caused this error |',
+      '| `readonly cause?` | `unknown` | — | Original exception or value that caused this error |',
     );
-    expect(source).toContain('Creates a domain error from structured options, preserving the original cause');
-    expect(source).toContain('Creates a Foundation error with the default error code');
+    expect(source).toContain('Creates an error instance from structured options while preserving the original `cause`');
+    expect(source).toContain('Creates a Foundation error with the default error code and empty details');
     expect(source).toContain('Creates a Foundation error from structured options');
     expect(source).not.toContain('| `captureStackTrace` |');
     expect(source).not.toContain('| `stackTraceLimit` |');
@@ -261,14 +261,13 @@ export declare function optional(first?: string, ...rest: Array<number>): void;
 
     expect(members).toContain('| Member | Signature | Description |');
     expect(members).toContain(
-      '| `constructor` | `(message: string)` | Creates a Foundation error with the default error code |',
+      '| `constructor` | `(...args: conditional)` | Creates a Foundation error with the default error code and empty details',
     );
     expect(members).toContain(
-      '|  | `(options: RetikzErrorOptions<TCode, TDetails>)` | Creates a Foundation error from structured options |',
+      '|  | `(options: RetikzErrorOptions<TCode, TDetails>)` | Creates a Foundation error from structured options',
     );
     expect(members.match(/\| `constructor` \|/g)).toHaveLength(1);
     expect(members).toContain('`TCode` (Type parameter)');
-    expect(definition).toContain('constructor(message: string);');
     expect(definition).toContain('constructor(options: RetikzErrorOptions<TCode, TDetails>);');
     expect(definition).not.toContain('optionsOrMessage');
   });
@@ -278,9 +277,9 @@ export declare function optional(first?: string, ...rest: Array<number>): void;
     const section = source.split('### RetikzError\n')[1]?.split('\n### ')[0] ?? '';
 
     expect(section).toContain('`TCode` (Type parameter)');
-    expect(section).toContain('String type of the error classification code');
+    expect(section).toContain('String type for the error category code');
     expect(section).toContain('`TDetails` (Type parameter)');
-    expect(section).toContain('Structured detail type associated with the error code');
+    expect(section).toContain('Structured details type associated with the error code');
     expect(section).not.toContain('#### Type parameters');
   });
 

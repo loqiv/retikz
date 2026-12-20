@@ -8,7 +8,7 @@ keywords: 'Plot、Source、Axis、plotDefaults、plotTheme、axis、plotArea'
 - 状态：Proposed
 - 决策日期：2026-09-05
 - 主责：Plot，目标版本 0.2.0-alpha.1
-- 关联：[alpha.1 roadmap](../../../roadmaps/plot/v0.2.md) · [Core 默认协议](../../../../../kernel/_notes/decisions/v0.5/037-theme-source-fragments.md) · [Plot 绘图区背景](./004-plot-area-background.md) · [Axis 主题作用域](./005-axis-theme-token-rules.md) · [Axis grid 端点默认](./007-axis-grid-theme-domain-endpoints.md) · [Chart Source 默认片段](../../chart/v0.1/015-theme-source-fragments.md)
+- 关联：[alpha.1 roadmap](../../../roadmaps/plot/v0.2.md) · [Core 默认协议](../../../../../kernel/_notes/decisions/settled/theme-colors.md) · [Plot 绘图区背景](./004-plot-area-background.md) · [Axis 主题作用域](./005-axis-theme-token-rules.md) · [Axis grid 端点默认](./007-axis-grid-theme-domain-endpoints.md) · [Chart Source 默认片段](../../chart/v0.1/015-theme-source-fragments.md)
 
 ## 背景与目标
 

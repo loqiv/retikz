@@ -32,13 +32,13 @@ import type {
 import type { AxisAlignedBounds } from '@retikz/math';
 
 import type {
+  CompositeMemoSlot,
   CompositeOutputList,
   ReferenceRead,
   RetainedProbeOutput,
   SharedCompileContext,
   SubtreeCompileState,
 } from '../../execute';
-import type { LayoutHistory } from '../../execute/runtime/state/layout-history';
 import type { WeaveChangeKind, WeaveChangeSource, WeaveElementPatchKind } from './constants';
 import type { WeaveContribution } from './contribution';
 
@@ -333,7 +333,7 @@ export type WeaveCompositeStage = {
 
 /** Composite 独立保存实例状态与输出贡献，生成元素阶段仅在该实例内部可见 */
 type WeaveCompositeState = WeaveElementStateBase & {
-  layoutHistory?: LayoutHistory;
+  layoutHistory?: CompositeMemoSlot['history'];
   /** 自身输入与有效上下文 */
   origin: Readonly<InputWeave<IRComposite>>;
   /** 本实例上次提交的领域私有状态 */

@@ -127,8 +127,6 @@ export const resolveChartPresentation = (
       ? { content: plot, slots: [ChartPresentationSlot.Plot] as const }
       : flexOf(source.presentation, plot, defaults, id);
   const surface: IRSurface = createSurface({
-    namespace: 'standard',
-    type: 'surface',
     ...(id === undefined ? {} : { id }),
     child: resolved.content,
     padding: source.layout?.padding ?? defaults.layout?.padding,

@@ -26,12 +26,11 @@ import { updateWeaveScopeEnvelope } from './envelope';
 /** 在后代执行前，按自身输入与继承上下文复用或解析 Scope 配置 */
 export const resolveWeaveScope = (
   runtime: CompileRuntime,
-  child: Omit<IRScope, 'children'>,
-  path: PropertyPath,
+  target: { child: Omit<IRScope, 'children'>; path: PropertyPath; themePath?: string },
   context: SubtreeCompileContext,
   previous?: WeaveStages<WeaveScopeState>,
-  themePath?: string,
 ) => {
+  const { child, path, themePath } = target;
   // 1. 输入与继承上下文相同且旧编译无诊断时，复用供后代继承的 canon
   if (
     previous?.resolve?.value !== undefined &&
@@ -65,13 +64,15 @@ export type WeaveScopeExecutionResult = {
 /** 子布局就绪后，按 Scope 配置、编译上下文与引用依赖复用或重新计算包络 */
 export const executeWeaveScope = (
   runtime: CompileRuntime,
-  child: Omit<IRScope, 'children'>,
-  context: SubtreeCompileContext,
-  steps: ScopeExecutionSteps,
-  preparedDiagnostics: ReadonlyArray<CompileWarning>,
-  preparedReads: ReadonlyArray<WeaveReferenceRead>,
+  target: { child: Omit<IRScope, 'children'>; context: SubtreeCompileContext; steps: ScopeExecutionSteps },
+  evidence: {
+    preparedDiagnostics: ReadonlyArray<CompileWarning>;
+    preparedReads: ReadonlyArray<WeaveReferenceRead>;
+  },
   previous?: WeaveStages<WeaveScopeState>,
 ): WeaveScopeExecutionResult => {
+  const { child, context, steps } = target;
+  const { preparedDiagnostics, preparedReads } = evidence;
   // 1. 以已完成的准备结果、子布局和变换等通道作为编译复用依据
   const compileInputs = {
     preparation: steps.preparation,

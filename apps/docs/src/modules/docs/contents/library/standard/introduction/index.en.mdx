@@ -51,6 +51,8 @@ React bindings live in `@retikz/standard-react`, Vanilla factories in `@retikz/s
 - **React + JSX / Vanilla API**: components and factories automatically collect their required `Definition` and provider dependencies.
 - **React + IR / Vanilla + IR**: suited for persistence, transport, and codegen; pass the required `Definition` or `Provider` explicitly at compile time.
 
+> **Incremental update note**: Standard composite definitions currently omit Core's partial patch hook (`canPatch`). During incremental Reconciler updates, changing a composite's own props triggers full recomputation and lowering for that composite, while unchanged sibling or nested subtrees remain cached by identity in Kernel.
+
 <ComponentAlert
   type="tip"
   title="Self-contained reading"

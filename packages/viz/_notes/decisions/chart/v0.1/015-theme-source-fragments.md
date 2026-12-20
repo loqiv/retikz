@@ -8,7 +8,7 @@ keywords: 'Chart、Source、Plot、chartDefaults、plotExtension.plotDefaults、
 - 状态：Proposed
 - 决策日期：2026-09-05
 - 主责：Chart，目标版本 0.1.0-alpha.1
-- 关联：[alpha.1 roadmap](../../../roadmaps/chart/v0.1.md) · [精确 Chart Source](./009-family-recipe-chart-schema.md) · [Core 默认协议](../../../../../kernel/_notes/decisions/v0.5/037-theme-source-fragments.md) · [Plot 默认片段](../../plot/v0.2/011-theme-source-fragments.md)
+- 关联：[alpha.1 roadmap](../../../roadmaps/chart/v0.1.md) · [精确 Chart Source](./009-family-recipe-chart-schema.md) · [Core 默认协议](../../../../../kernel/_notes/decisions/settled/theme-colors.md) · [Plot 默认片段](../../plot/v0.2/011-theme-source-fragments.md)
 
 ## 背景与目标
 

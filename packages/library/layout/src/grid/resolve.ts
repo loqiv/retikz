@@ -1,7 +1,7 @@
 import type { WithRequiredProperties } from '@retikz/foundation';
 import type { BoundsInsets } from '@retikz/math';
 
-import type { CanonicalLayoutContainerBox, IRLayoutContainerBox } from '../_layout';
+import type { CanonicalLayoutContainerBox } from '../_layout';
 import { resolveLayoutContainerBox, resolveLayoutItemMargin } from '../_layout';
 import { GridLayoutSchema, GridPlacementSchema } from './schema';
 import type { IRGridLayout, IRGridLayoutItem, IRGridPlacement } from './schema';
@@ -19,7 +19,7 @@ const DEFAULT_GRID_JUSTIFY_CONTENT = GridLayoutSchema.shape.justifyContent.parse
 const DEFAULT_GRID_ALIGN_CONTENT = GridLayoutSchema.shape.alignContent.parse(undefined);
 
 /** 已补齐默认跨度的单轴网格放置配置 */
-export type CanonicalGridPlacement = WithRequiredProperties<IRGridPlacement, 'span'>;
+type CanonicalGridPlacement = WithRequiredProperties<IRGridPlacement, 'span'>;
 
 /** 已展开外边距并补齐行列放置默认跨度的网格子项配置 */
 export type CanonicalGridLayoutItem = Omit<IRGridLayoutItem, 'margin' | 'column' | 'row'> & {
@@ -30,18 +30,6 @@ export type CanonicalGridLayoutItem = Omit<IRGridLayoutItem, 'margin' | 'column'
   /** 已补齐默认跨度的行放置配置 */
   row: CanonicalGridPlacement;
 };
-
-/** 供网格布局求解器直接消费的完整容器配置，所有省略字段均已补齐默认值 */
-export type CanonicalGridLayout = Pick<IRGridLayout, 'id' | 'key'> &
-  Required<
-    Omit<IRGridLayout, keyof IRLayoutContainerBox | 'children' | 'gap' | 'id' | 'key' | 'paintOnly' | 'pointerEvents'>
-  > &
-  CanonicalLayoutContainerBox & {
-    /** 已展开为独立行列数值的轨道间距配置 */
-    gap: Exclude<NonNullable<IRGridLayout['gap']>, number>;
-    /** 按作者顺序排列的已解析网格子项列表 */
-    children: Array<CanonicalGridLayoutItem>;
-  };
 
 /** 补齐单轴网格放置配置的默认跨度，省略起点时保持为空以交由自动放置 */
 const resolveGridPlacement = (source: IRGridPlacement | undefined): CanonicalGridPlacement => ({
@@ -116,11 +104,4 @@ export const resolveGridGroup = (source: GridBox, items: ReadonlyArray<Omit<IRGr
       row: resolveGridPlacement(item.row),
     })),
   };
-};
-
-/** 解析含作者子项的完整容器，分配算法与数值入口共用 */
-export const resolveGridLayout = (source: IRGridLayout): CanonicalGridLayout => {
-  const children = source.children ?? [];
-  const group = resolveGridGroup(source, children);
-  return { ...source, ...group, children: group.children.map((config, index) => ({ ...children[index], ...config })) };
 };

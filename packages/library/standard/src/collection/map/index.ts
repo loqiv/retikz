@@ -1,2 +1,3 @@
 export * from './composite';
-export * from './schema';
+export { MapSchema } from './schema';
+export type { IRMap } from './schema';

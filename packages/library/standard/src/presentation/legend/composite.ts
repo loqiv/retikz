@@ -1,4 +1,9 @@
-import type { CompositeDefinition, CoreDependencyProvider, CompositeArtifactOf } from '@retikz/core';
+import type {
+  CompositeArtifactOf,
+  CompositeDefinition,
+  CoreDependencyProvider,
+  CoreProviderContribution,
+} from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 import { trackLayoutProvider } from '@retikz/layout';
 
@@ -48,4 +53,10 @@ export const legendProvider: CoreDependencyProvider = Object.freeze({
   key: Object.freeze({ capability: 'composite', namespace: legendDefinition.namespace, type: legendDefinition.type }),
   dependencies: Object.freeze([trackLayoutProvider.key]),
   makeDefinition: () => legendDefinition,
+});
+
+/** 图例完整能力贡献，包含图例自身及其依赖的轨道布局提供器 */
+export const legendProviderContribution: CoreProviderContribution = Object.freeze({
+  roots: Object.freeze([legendProvider.key]),
+  providers: Object.freeze([legendProvider, trackLayoutProvider]),
 });

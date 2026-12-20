@@ -23,7 +23,7 @@ const view = mountSceneView(document.querySelector('#diagram')!, diagram, {
   width: 480,
   compile: { padding: 12 },
   handlers: {
-    a: { onClick: () => console.log('clicked node a') },
+    a: { click: () => console.log('clicked node a') },
   },
 });
 ```
@@ -80,12 +80,12 @@ view.replace(nextDiagram, { snapshotAt: 500 });
 
 ### 增量事件水合
 
-初始挂载配置中的 `handlers` 从首帧生效；后续还可以随时通过 `view.hydrate({ handlers })` 注册额外交互，事件上下文始终跟随当前已提交的场景：
+初始挂载配置中的 `handlers` 从首帧生效；后续还可以随时通过 `view.hydrate({ handlers })` 注册额外交互，事件上下文始终跟随当前已提交的场景。注意 Vanilla `handlers` 键使用底层 `RetikzEvent` 名称（如 `click`、`pointerEnter`），与 React JSX 侧的 `onClick` / `onPointerEnter` 属性名不同：
 
 ```ts
 const handle = view.hydrate({
   handlers: {
-    b: { onPointerEnter: () => console.log('hover b') },
+    b: { pointerEnter: () => console.log('hover b') },
   },
 });
 

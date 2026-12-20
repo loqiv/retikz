@@ -2,7 +2,7 @@
 
 ## Engine and lowerer
 
-#### <ApiSourceLink label={"createMathJaxLowerTex"} path={"packages/kernel/tex/src/lower/create-mathjax.ts"} startLine={30}>createMathJaxLowerTex</ApiSourceLink>
+#### <ApiSourceLink label={"createMathJaxLowerTex"} path={"packages/kernel/tex/src/lower/create-mathjax.ts"} startLine={31}>createMathJaxLowerTex</ApiSourceLink>
 
 Automatically loads the optional `mathjax-full` peer, sets up a synchronous SVG engine, and returns a `TexLowerer` ready for compilation options. Use `createLowerTex` instead when reusing an existing engine instance.
 
@@ -43,7 +43,7 @@ export declare const createMathJaxLowerTex: (options?: MathJaxLowerTexOptions) =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createMathJaxEngine"} path={"packages/kernel/tex/src/mathjax/engine.ts"} startLine={41}>createMathJaxEngine</ApiSourceLink>
+#### <ApiSourceLink label={"createMathJaxEngine"} path={"packages/kernel/tex/src/mathjax/engine.ts"} startLine={43}>createMathJaxEngine</ApiSourceLink>
 
 Asynchronously loads and configures `mathjax-full`, returning an engine that `createLowerTex` can invoke synchronously and repeatedly; handles TeX-to-SVG only, without path lowering or result caching.
 
@@ -86,7 +86,7 @@ export declare const createMathJaxEngine: (options?: MathJaxEngineOptions) => Pr
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createLowerTex"} path={"packages/kernel/tex/src/lower/lower-tex.ts"} startLine={23}>createLowerTex</ApiSourceLink>
+#### <ApiSourceLink label={"createLowerTex"} path={"packages/kernel/tex/src/lower/lower-tex.ts"} startLine={24}>createLowerTex</ApiSourceLink>
 
 Converts TeX formulas to SVG via the engine, lowers them to glyph paths, and caches results; does not initialize the engine or perform final rendering.
 
@@ -259,7 +259,7 @@ export type TexLoweringOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MathJaxLowerTexOptions"} path={"packages/kernel/tex/src/lower/create-mathjax.ts"} startLine={12}>MathJaxLowerTexOptions</ApiSourceLink>
+#### <ApiSourceLink label={"MathJaxLowerTexOptions"} path={"packages/kernel/tex/src/lower/create-mathjax.ts"} startLine={13}>MathJaxLowerTexOptions</ApiSourceLink>
 
 Combines engine options from `MathJaxEngineOptions` with the diagnostic callback from `TexLoweringOptions` as the single input to `createMathJaxLowerTex`.
 
@@ -325,7 +325,7 @@ export type TexLoweringDiagnostic = {
 
 ## React integration
 
-#### <ApiSourceLink label={"useLowerTex"} path={"packages/kernel/tex/src/react/use-lower-tex.ts"} startLine={91}>useLowerTex</ApiSourceLink>
+#### <ApiSourceLink label={"useLowerTex"} path={"packages/kernel/tex/src/react/use-lower-tex.ts"} startLine={89}>useLowerTex</ApiSourceLink>
 
 Accepts the same MathJax configuration as the root-entry factories, reuses an engine for the same effective extension set, and returns a discriminated initialization state. Pass the lowerer in ready state to React authoring entry points such as `Layout`; this Hook does not render formulas or handle application-level error UI.
 
@@ -463,7 +463,7 @@ export type MathJaxLowerTexState =
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export class RetikzTexError extends RetikzError<RetikzTexErrorCode, Readonly<Record<string, unknown>>> {
+export class RetikzTexError extends RetikzError<RetikzTexErrorCode> {
   constructor(message: string);
   constructor(options: RetikzTexErrorOptions);
   constructor(code: RetikzTexErrorCode, message: string, options?: RetikzTexErrorCauseOptions);

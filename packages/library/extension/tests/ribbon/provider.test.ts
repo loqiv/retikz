@@ -2,12 +2,10 @@ import type { IRScene } from '@retikz/core';
 import { CURRENT_IR_VERSION, resolveCoreProviderDependencies } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { RibbonWidthProfileDefinition } from '../../src/ribbon';
-import {
-  BUILTIN_RIBBON_WIDTH_PROFILES,
-  createRibbonProviderContribution,
-  defineRibbonWidthProfile,
-} from '../../src/ribbon';
+import type { RibbonCapDefinition, RibbonWidthProfileDefinition } from '../../src/ribbon';
+import { createRibbonProviderContribution, defineRibbonCap, defineRibbonWidthProfile } from '../../src/ribbon';
+import { extensionRibbonCapDefinitions } from '../../src/ribbon/cap';
+import { BUILTIN_RIBBON_WIDTH_PROFILES } from '../../src/ribbon/profile-registry';
 import { compileTestResult } from '../helpers/compilation';
 
 const profile = (name: string, width: number): RibbonWidthProfileDefinition =>
@@ -98,6 +96,44 @@ describe('扩展功能区提供者的贡献', () => {
         message: expect.stringContaining('provider path:ribbon failed to create its definition'),
         cause: expect.objectContaining({ message: expect.stringMatching(/profile '__proto__'.*more than once/i) }),
       }),
+    );
+  });
+
+  it('端帽注册表对同引用重复定义保持幂等去重，不同对象重名时抛出 RegistryConflict', () => {
+    const sameCap: RibbonCapDefinition = extensionRibbonCapDefinitions[0];
+    const first = createRibbonProviderContribution({ caps: [sameCap] });
+    const second = createRibbonProviderContribution({ caps: [sameCap] });
+    expect(() => resolveCoreProviderDependencies({ contributions: [first, second] })).not.toThrow();
+
+    const customCap = defineRibbonCap({
+      name: 'custom-cap',
+      paramsSchema: sameCap.paramsSchema,
+      resolve: sameCap.resolve,
+    });
+    const customFirst = createRibbonProviderContribution({ caps: [customCap] });
+    const customSecond = createRibbonProviderContribution({ caps: [customCap] });
+    expect(() => resolveCoreProviderDependencies({ contributions: [customFirst, customSecond] })).not.toThrow();
+
+    const conflictCap = defineRibbonCap({
+      name: 'custom-cap',
+      paramsSchema: sameCap.paramsSchema,
+      resolve: sameCap.resolve,
+    });
+    const conflict = createRibbonProviderContribution({ caps: [conflictCap] });
+    expect(() => resolveCoreProviderDependencies({ contributions: [customFirst, conflict] })).toThrow(
+      expect.objectContaining({
+        message: expect.stringContaining('provider path:ribbon failed to create its definition'),
+        cause: expect.objectContaining({ message: expect.stringMatching(/cap 'custom-cap'.*more than once/i) }),
+      }),
+    );
+
+    const builtinConflict = defineRibbonCap({
+      name: sameCap.name,
+      paramsSchema: sameCap.paramsSchema,
+      resolve: sameCap.resolve,
+    });
+    expect(() => createRibbonProviderContribution({ caps: [builtinConflict] })).toThrow(
+      expect.objectContaining({ message: expect.stringMatching(/cap 'butt'.*more than once/i) }),
     );
   });
 });

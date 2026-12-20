@@ -76,14 +76,13 @@ const registerScopeLayoutPlaceholder = (
 
 /** 编排单个 scope 子树，处理命名空间、局部输出容器、延迟 path 和 scope group 输出 */
 export const prepareScopeExecution = (
-  runtime: CompileRuntime,
-  output: TreeOutputState,
-  host: ScopeVisitHost,
-  ir: IRScope,
-  index: number,
+  env: { runtime: CompileRuntime; output: TreeOutputState; host: ScopeVisitHost },
+  target: { ir: IRScope; index: number },
   frame: SubtreeCompileRuntime,
   options: ScopeExecutionOptions = {},
 ): ScopeExecutionSteps => {
+  const { runtime, output, host } = env;
+  const { ir, index } = target;
   const {
     captureScopeTargets,
     compositeDepth = 0,
@@ -116,7 +115,12 @@ export const prepareScopeExecution = (
   const canon =
     resolvedScope ??
     (generatedOccurrence &&
-      output.compositeDispatcher?.resolveScope(runtime, generatedOccurrence, ir, irPath, frame.context, themePath)) ??
+      output.compositeDispatcher?.resolveScope(
+        runtime,
+        { occurrence: generatedOccurrence, ir, path: irPath },
+        frame.context,
+        themePath,
+      )) ??
     resolveScope(ir, {
       nodeDistance: runtime.context.layout.nodeDistance,
       parent: inheritedStyle,
@@ -216,7 +220,7 @@ export const prepareScopeExecution = (
         : scopeTransforms.slice(0, scopeTransforms.length - preliminaryTransforms.length);
 
     if (postTransforms.length === 0) {
-      if (state.publications.length > 0) frameState.publications.push(...state.publications);
+      for (const publication of state.publications) frameState.publications.push(publication);
     } else if (state.publications.length === 1) {
       const layout = state.publications[0];
       const projected = projectPublishedReference(layout, transformChains, postTransforms);
@@ -232,7 +236,7 @@ export const prepareScopeExecution = (
       runtime.state.execution.namespaceStack.replacePublishedGeometries(replacements);
     }
 
-    frameState.artifacts.push(...state.artifacts);
+    for (const artifact of state.artifacts) frameState.artifacts.push(artifact);
 
     if (postTransforms.length > 0) {
       for (const pendingPath of state.paths) {
@@ -245,11 +249,12 @@ export const prepareScopeExecution = (
     }
 
     if ((!paintOnly && !frame.context.skipGeometries) || frame.context.collectPaintGeometry) {
-      if (ir.id === undefined && scopeTransforms.length === 0) frameState.geometries.push(...state.geometries);
-      else if (ir.id !== undefined || state.geometries.length > 0)
-        frameState.geometries.push(
-          ...projectScopeCompileLayouts(ir, intrinsicLayout, state.geometries, scopeTransforms),
-        );
+      if (ir.id === undefined && scopeTransforms.length === 0) {
+        for (const geometry of state.geometries) frameState.geometries.push(geometry);
+      } else if (ir.id !== undefined || state.geometries.length > 0) {
+        for (const geometry of projectScopeCompileLayouts(ir, intrinsicLayout, state.geometries, scopeTransforms))
+          frameState.geometries.push(geometry);
+      }
     }
     if (!paintOnly && ir.id !== undefined) {
       const finalEnvelope =
@@ -297,7 +302,9 @@ export const prepareScopeExecution = (
       const transformedGuides = transformAlignmentGuides(structuralGuides, scopeTransforms, chain =>
         runtime.state.execution.scopeTransformComposer.compose(chain),
       );
-      if (transformedGuides !== undefined) frameState.alignmentGuides.push(...transformedGuides);
+      if (transformedGuides !== undefined) {
+        for (const guide of transformedGuides) frameState.alignmentGuides.push(guide);
+      }
     }
   };
 
@@ -331,16 +338,16 @@ export const prepareScopeExecution = (
 
     if (paintOnly || frame.context.skipBounds || state.bounds.length === 0) return;
     if (clipRef === undefined && scopeTransforms.length === 0 && !state.bounds.some(item => item.isDecoration)) {
-      frameState.bounds.push(...state.bounds);
+      for (const item of state.bounds) frameState.bounds.push(item);
       return;
     }
-    frameState.bounds.push(
-      ...projectScopeOutputBounds(
-        state.bounds,
-        { type: 'group', transforms: scopeTransforms, ...(clipRef === undefined ? {} : { clipRef }) },
-        { paints: [], clips: clipRef === undefined ? [] : runtime.state.workspace.clipRegistry.getResources() },
-      ),
-    );
+    for (const item of projectScopeOutputBounds(
+      state.bounds,
+      { type: 'group', transforms: scopeTransforms, ...(clipRef === undefined ? {} : { clipRef }) },
+      { paints: [], clips: clipRef === undefined ? [] : runtime.state.workspace.clipRegistry.getResources() },
+    )) {
+      frameState.bounds.push(item);
+    }
   };
 
   return {
@@ -365,25 +372,27 @@ export const prepareScopeExecution = (
 
 /** 完整构建按语义顺序执行 Scope，增量更新将实际阶段操作交给驱动 */
 const compileScopeTree = (
-  runtime: CompileRuntime,
-  output: TreeOutputState,
-  host: ScopeVisitHost,
-  ir: IRScope,
-  index: number,
+  env: { runtime: CompileRuntime; output: TreeOutputState; host: ScopeVisitHost },
+  target: { ir: IRScope; index: number },
   frame: SubtreeCompileRuntime,
   options: ScopeExecutionOptions = {},
 ): void => {
+  const { runtime, output } = env;
+  const { ir } = target;
   const occurrence = options.generatedOccurrence;
   const warnings = runtime.state.workspace.diagnosticCollector.warnings;
   const start = warnings.length;
-  const steps = prepareScopeExecution(runtime, output, host, ir, index, frame, options);
+  const steps = prepareScopeExecution(env, target, frame, options);
   try {
     steps.children();
     const layoutOnly = runtime.context.layoutOnly !== undefined;
     // 子项已处理，此处复用的是 Scope 自身的编译阶段，而非整块输出
     const compiled =
       (!layoutOnly && occurrence
-        ? output.compositeDispatcher?.compileScope(runtime, occurrence, ir, frame.context, steps, warnings.slice(start))
+        ? output.compositeDispatcher?.compileScope(runtime, { occurrence, ir }, frame.context, {
+            steps,
+            diagnostics: warnings.slice(start),
+          })
         : undefined) ??
       compileScope(steps.canon, steps.compileContext, {
         layout: { preparation: steps.preparation, envelope: steps.unusedEnvelope },
@@ -399,14 +408,13 @@ const compileScopeTree = (
 
 /** 仅对输出阶段独立、已闭合的基础子树尝试整块复用 */
 export const visitScope = (
-  runtime: CompileRuntime,
-  output: TreeOutputState,
-  host: ScopeVisitHost,
-  ir: IRScope,
-  index: number,
+  env: { runtime: CompileRuntime; output: TreeOutputState; host: ScopeVisitHost },
+  target: { ir: IRScope; index: number },
   frame: SubtreeCompileRuntime,
   options: ScopeExecutionOptions = {},
 ): void => {
+  const { runtime, output } = env;
+  const { ir } = target;
   const occurrence = options.generatedOccurrence;
   const dispatcher = output.compositeDispatcher;
   const tracker = runtime.state.execution.provenanceTracker;
@@ -417,7 +425,7 @@ export const visitScope = (
     options.captureScopeTargets ||
     (tracker !== undefined && !tracker[sceneOutputCapture]?.capture)
   ) {
-    compileScopeTree(runtime, output, host, ir, index, frame, options);
+    compileScopeTree(env, target, frame, options);
     return;
   }
   const blockStage =
@@ -426,10 +434,16 @@ export const visitScope = (
       ? { input: [ir], layouts: [] }
       : undefined);
   if (!blockStage) {
-    compileScopeTree(runtime, output, host, ir, index, frame, options);
+    compileScopeTree(env, target, frame, options);
     return;
   }
-  dispatcher.block(runtime, output, frame, occurrence, blockStage.input, blockStage.layouts, local =>
-    compileScopeTree(runtime, output, host, ir, index, local, options),
-  );
+  dispatcher.block({
+    runtime,
+    output,
+    frame,
+    occurrence,
+    input: blockStage.input,
+    layouts: blockStage.layouts,
+    compile: local => compileScopeTree(env, target, local, options),
+  });
 };

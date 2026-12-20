@@ -36,7 +36,7 @@ description: 深入 Coordinate、Node、Path、Scope 四类基础元素如何沿
 
 ## Node 阶段复用
 
-节点的计算开销集中在文本测量、形状外框求解与标签排版。<ApiSourceLink label="executeWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={90}>`executeWeaveNode`</ApiSourceLink> 与 <ApiSourceLink label="compileWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={23}>`compileWeaveNode`</ApiSourceLink> 按三层漏斗逐级判定可复用的阶段与切片。先看单个 Node 的缓存结果受哪些外部因素影响：
+节点的计算开销集中在文本测量、形状外框求解与标签排版。<ApiSourceLink label="executeWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={96}>`executeWeaveNode`</ApiSourceLink> 与 <ApiSourceLink label="compileWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={23}>`compileWeaveNode`</ApiSourceLink> 按三层漏斗逐级判定可复用的阶段与切片。先看单个 Node 的缓存结果受哪些外部因素影响：
 
 | 外部影响因素 | 具体输入                                                | 影响的阶段                          |
 | ------------ | ------------------------------------------------------- | ----------------------------------- |
@@ -93,7 +93,7 @@ description: 深入 Coordinate、Node、Path、Scope 四类基础元素如何沿
 
 ## Path 阶段复用
 
-路径执行器 <ApiSourceLink label="executeWeavePath" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={185}>`executeWeavePath`</ApiSourceLink> 与 <ApiSourceLink label="preparePathCompilation" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={70}>`preparePathCompilation`</ApiSourceLink> 同样沿三层漏斗逐级短路，只是求值推迟到所有命名目标就绪后的 `output` 阶段。下图展示 Path 的整条复用主链：
+路径执行器 <ApiSourceLink label="executeWeavePath" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={186}>`executeWeavePath`</ApiSourceLink> 与 <ApiSourceLink label="preparePathCompilation" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={70}>`preparePathCompilation`</ApiSourceLink> 同样沿三层漏斗逐级短路，只是求值推迟到所有命名目标就绪后的 `output` 阶段。下图展示 Path 的整条复用主链：
 
 <ComponentPreview files="path-reuse-flow" mode="simple" type="flow" />
 
@@ -126,7 +126,7 @@ Scope 的计算天然分成“进入子项前（合并并下发继承配置）�
 ### 进入前 resolve 与返回后 compile / prepare 复用
 
 1. **进入前 `resolve` 复用**：<ApiSourceLink label="resolveWeaveScope" path="packages/kernel/reconciler/src/weave/element/scope/compile.ts" startLine={27}>`resolveWeaveScope`</ApiSourceLink> 在遍历后代前核对 Scope 自身配置与父级继承样式；未变时直接沿用旧解析结果（重算时也为未变子成员保留旧对象引用），确保后代拿到稳定的继承上下文。
-2. **返回后 `compile` 整体与切片复用**：<ApiSourceLink label="executeWeaveScope" path="packages/kernel/reconciler/src/weave/element/scope/compile.ts" startLine={66}>`executeWeaveScope`</ApiSourceLink> 在子项算完返回后，先核对自身配置、子项几何输入、外层变换、裁剪与外部引用是否全部等价，命中则直接复用整块包络与裁剪结果；未命中时再独立检查两项局部切片：
+2. **返回后 `compile` 整体与切片复用**：<ApiSourceLink label="executeWeaveScope" path="packages/kernel/reconciler/src/weave/element/scope/compile.ts" startLine={65}>`executeWeaveScope`</ApiSourceLink> 在子项算完返回后，先核对自身配置、子项几何输入、外层变换、裁剪与外部引用是否全部等价，命中则直接复用整块包络与裁剪结果；未命中时再独立检查两项局部切片：
    - **包络几何复用**（`layout`）：不依赖外部名称引用，且包络形状、变换、标识配置与子项几何均未变时，直接复用旧的容器包络与定位结果；
    - **裁剪图元复用**（`emit.clip`）：裁剪配置与预解析裁剪路径未变时，复用旧裁剪图元并按需恢复其裁剪资源。
 

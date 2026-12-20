@@ -1,2 +1,10 @@
 export * from './composite';
-export * from './schema';
+export { ChainSchema } from './schema';
+export type {
+  IRChain,
+  IRChainConnection,
+  IRChainItem,
+  IRChainLayout,
+  IRChainParallel,
+  IRChainSkeleton,
+} from './schema';

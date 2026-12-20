@@ -68,10 +68,10 @@ export const registerFatalProbeError = (error: object): void => {
   additionalFatalProbeErrors.add(error);
 };
 
-/** 判断错误是否必须中止布局试算，检查时不访问对象属性或原型 */
-export const isFatalProbeError = (error: unknown): error is Error =>
+/** 判断错误是否必须中止布局试算，按已登记的对象身份识别，不访问对象属性或原型 */
+export const isFatalProbeError = (error: unknown): boolean =>
   error !== null &&
-  typeof error === 'object' &&
+  (typeof error === 'object' || typeof error === 'function') &&
   (contractViolationErrors.has(error) || additionalFatalProbeErrors.has(error));
 
 /** 检查原型链是否包含 Error.prototype；原型读取失败或出现循环时返回 false */

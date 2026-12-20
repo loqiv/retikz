@@ -48,14 +48,6 @@ const StarShapeParamsSchema = strictObject({
  */
 export type StarShapeParams = ZodInfer<typeof StarShapeParamsSchema>;
 
-/** 星形的派生局部几何信息 */
-type StarGeometry = {
-  /** 按外尖与内凹交替顺序排列的局部顶点数组 */
-  vertices: Array<Position>;
-  /** 对称轴对齐包围盒的半宽与半高 */
-  aabbHalfAxes: BoundsHalfAxes;
-};
-
 /** 计算单个星形顶点的局部坐标，偶数序号对应外尖、奇数序号对应内凹 */
 const starVertex = (params: StarShapeParams, index: number): Position => {
   const angle = ((params.rotate ?? 0) + index * (180 / params.points) - 90) * DEG_TO_RAD;
@@ -80,23 +72,12 @@ const starHalfAxes = (params: StarShapeParams): BoundsHalfAxes => {
   return { halfWidth: maxAbsX, halfHeight: maxAbsY };
 };
 
-/** 计算星形的全部局部顶点及关于中心对称的轴对齐包围盒半轴 */
-const starGeometry = (params: StarShapeParams): StarGeometry => {
+/** 计算星形按外尖与内凹交替排列的全部局部顶点 */
+const starLocalVertices = (params: StarShapeParams): Array<Position> => {
   const count = 2 * params.points;
   const vertices = new Array<Position>(count);
-  let maxAbsX = 0;
-  let maxAbsY = 0;
-
-  for (let index = 0; index < count; index += 1) {
-    const vertex = starVertex(params, index);
-    vertices[index] = vertex;
-    const absX = Math.abs(vertex[0]);
-    const absY = Math.abs(vertex[1]);
-    if (absX > maxAbsX) maxAbsX = absX;
-    if (absY > maxAbsY) maxAbsY = absY;
-  }
-
-  return { vertices, aabbHalfAxes: { halfWidth: maxAbsX, halfHeight: maxAbsY } };
+  for (let index = 0; index < count; index += 1) vertices[index] = starVertex(params, index);
+  return vertices;
 };
 
 /** 将星形各顶点直接变换到节点所在的世界坐标系 */
@@ -137,7 +118,7 @@ export const starShapeDefinition = defineShape<StarShapeParams>({
 
     return undefined;
   },
-  computeConnectionEnvelope: (_rect, kind, params) => pointsConnectionEnvelope(starGeometry(params).vertices, kind),
+  computeConnectionEnvelope: (_rect, kind, params) => pointsConnectionEnvelope(starLocalVertices(params), kind),
   *emit(rect, style, round, params): Iterable<ScenePrimitive> {
     const commands = contourToPathCommands(
       contourCommands(verticesToSegments(worldVertices(rect, params)), params.cornerRadius),

@@ -343,12 +343,21 @@ export const sliceOccurrenceCommand = (
   }
 };
 
-/** 按绘制段均分参数采样参考路径；圆角路径按最终几何弧长采样 */
+/**
+ * 按绘制段均分参数采样参考路径，圆角路径按最终几何弧长采样
+ * @param commands 参考路径命令
+ * @param cornerRadius 圆角半径，大于零时应用圆角
+ * @param position 归一化位置，有限值夹紧到 `[0, 1]`
+ * @returns 采样结果。位置非有限、无绘制段或圆角路径总长过短时返回 `undefined`
+ * @throws 曲线测量未收敛或累计长度非有限时抛出 `RetikzCoreError`
+ */
 export const samplePathRoute = (
   commands: ReadonlyArray<PathCommand>,
   cornerRadius: number,
   position: number,
 ): CurveSegmentSample | undefined => {
+  if (!Number.isFinite(position)) return undefined;
+  const t = clampUnit(position);
   const sourceStepIndexes = commands.map((_, index) => index);
   if (cornerRadius > 0) {
     const rounded = applyRoundedCorners({
@@ -358,15 +367,12 @@ export const samplePathRoute = (
       radius: cornerRadius,
       round: coordinate => coordinate,
     });
-    return sampleStrokePathGeometry(createStrokePathGeometry(rounded.commands, rounded.sourceStepIndexes), position)
-      ?.sample;
+    return sampleStrokePathGeometry(createStrokePathGeometry(rounded.commands, rounded.sourceStepIndexes), t)?.sample;
   }
   const geometry = createStrokePathGeometry(commands, sourceStepIndexes);
   if (geometry.occurrences.length === 0) return undefined;
-  const scaled = position * geometry.occurrences.length;
+  const scaled = t * geometry.occurrences.length;
   const index = Math.min(Math.floor(scaled), geometry.occurrences.length - 1);
-  return createStrokeStepSampler(geometry)(
-    geometry.occurrences[index].sourceStepIndex,
-    position === 1 ? 1 : scaled - index,
-  )?.sample;
+  return createStrokeStepSampler(geometry)(geometry.occurrences[index].sourceStepIndex, t === 1 ? 1 : scaled - index)
+    ?.sample;
 };

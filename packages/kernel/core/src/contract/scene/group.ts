@@ -46,7 +46,7 @@ export type ScaleTransform = {
 
 /**
  * 分组的结构化变换联合类型
- * @description 按数组顺序依次应用，与 SVG `transform` 列表语义一致
+ * @description 与 SVG `transform` 列表矩阵复合语义一致：数组按外层到内层排列（左乘顺序），对局部点实际先作用末项、再依次作用前项
  */
 export type Transform = TranslateTransform | RotateTransform | ScaleTransform;
 
@@ -71,7 +71,7 @@ export type ClipResource = {
 /** 分组图元的子图元、变换与裁剪引用 */
 export type GroupPrimitiveContent = {
   /**
-   * 结构化变换序列，按数组顺序应用；省略或空数组表示无变换
+   * 结构化变换序列，与 SVG `transform` 列表一致按矩阵左乘复合（对点先作用末项、再依次作用前项）；省略或空数组表示无变换
    * @default []
    */
   transforms?: Array<Transform>;

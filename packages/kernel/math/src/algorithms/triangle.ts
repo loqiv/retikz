@@ -14,17 +14,25 @@ export const triangle = {
    * @remarks 复杂度：时间 O(1)，空间 O(1)
    */
   circumCircle: (a: Position, b: Position, c: Position): Circle | null => {
-    const d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
-    if (Math.abs(d) < DEFAULT_EPSILON) return null;
+    const bx = b[0] - a[0];
+    const by = b[1] - a[1];
+    const cx = c[0] - a[0];
+    const cy = c[1] - a[1];
+    const b2 = bx * bx + by * by;
+    const c2 = cx * cx + cy * cy;
+    const bcx = cx - bx;
+    const bcy = cy - by;
+    const scaleSq = Math.max(b2, c2, bcx * bcx + bcy * bcy);
+    if (scaleSq === 0) return null;
 
-    const a2 = a[0] * a[0] + a[1] * a[1];
-    const b2 = b[0] * b[0] + b[1] * b[1];
-    const c2 = c[0] * c[0] + c[1] * c[1];
-    const ux = (a2 * (b[1] - c[1]) + b2 * (c[1] - a[1]) + c2 * (a[1] - b[1])) / d;
-    const uy = (a2 * (c[0] - b[0]) + b2 * (a[0] - c[0]) + c2 * (b[0] - a[0])) / d;
-    const center: Position = [ux, uy];
+    const d = 2 * (bx * cy - by * cx);
+    if (Math.abs(d) <= DEFAULT_EPSILON * scaleSq) return null;
 
-    return { center, radius: vector2.length([a[0] - ux, a[1] - uy]) };
+    const ux = (cy * b2 - by * c2) / d;
+    const uy = (bx * c2 - cx * b2) / d;
+    if (!Number.isFinite(ux) || !Number.isFinite(uy)) return null;
+
+    return { center: [a[0] + ux, a[1] + uy], radius: Math.hypot(ux, uy) };
   },
   /**
    * 计算三角形的内切圆（与三条边相切的圆）
@@ -39,10 +47,10 @@ export const triangle = {
     const sideLengthB = vector2.length([c[0] - a[0], c[1] - a[1]]);
     const sideLengthC = vector2.length([a[0] - b[0], a[1] - b[1]]);
     const perimeter = sideLengthA + sideLengthB + sideLengthC;
-    if (perimeter < DEFAULT_EPSILON) return null;
+    if (perimeter === 0) return null;
 
     const area = Math.abs(vector2.cross([b[0] - a[0], b[1] - a[1]], [c[0] - a[0], c[1] - a[1]])) / 2;
-    if (area < DEFAULT_EPSILON) return null;
+    if (area <= DEFAULT_EPSILON * perimeter * perimeter) return null;
 
     const center: Position = [
       (sideLengthA * a[0] + sideLengthB * b[0] + sideLengthC * c[0]) / perimeter,

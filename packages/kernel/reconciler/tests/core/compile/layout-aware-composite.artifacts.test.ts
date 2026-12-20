@@ -190,40 +190,76 @@ describe('布局感知的复合事务和产物', () => {
   });
 
   it('丢弃探测警告，直到选择相应的回放', () => {
-    const warnings: Array<{ code: string }> = [];
-    const definition = defineComposite({
-      namespace: 'test',
-      type: 'warningProbe',
-      schema: CompositeBaseSchema.extend({
-        namespace: literal('test'),
-        type: literal('warningProbe'),
-      }),
-      prepare: source => source,
-      layout: (_, request, context) => {
-        context.tryLayoutChild(
-          context.getOrCreateChild('child:0', () => ({
-            type: 'node',
-            position: [0, 0],
-            text: [{ segments: [{ tex: 'x' }] }],
-          })),
-          naturalLayoutProposal,
-        );
-        return {
-          kind: 'layout',
-          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
-        };
-      },
-      compose: (_source, _chosen, _context) => ({ children: [] }),
-    });
+    const makeWarningProbe = (selectChild: boolean) =>
+      defineComposite({
+        namespace: 'test',
+        type: 'warningProbe',
+        schema: CompositeBaseSchema.extend({
+          namespace: literal('test'),
+          type: literal('warningProbe'),
+        }),
+        prepare: source => source,
+        layout: (_, _request, context) => {
+          const probed = context.tryLayoutChild(
+            context.getOrCreateChild('child:0', () => ({
+              type: 'node',
+              position: [0, 0],
+              text: [{ segments: [{ tex: 'x' }] }],
+            })),
+            naturalLayoutProposal,
+          );
+          if (probed.kind !== 'resolved') throw new Error('expected resolved tex node probe');
+          const visual = context.tryMeasureVisualBounds(probed.result);
+          if (visual.kind === 'failed') return context.raise(visual.failure);
+          return {
+            kind: 'layout',
+            layout: {
+              allocationBounds: { x: 0, y: 0, width: 0, height: 0 },
+              placements: selectChild ? [{ layout: probed.result }] : undefined,
+              outputInput: undefined,
+            },
+          };
+        },
+        compose: (_source, chosen, context) => ({
+          children: chosen.placements?.length ? [context.placeChild(chosen.placements[0].layout)] : [],
+        }),
+      });
 
+    const discardedWarnings: Array<{ code: string; message?: string; path?: unknown }> = [];
     compileTestResult(scene([{ namespace: 'test', type: 'warningProbe' }]), {
-      composites: [definition],
-      onWarn: warning => warnings.push(warning),
+      composites: [makeWarningProbe(false)],
+      onWarn: warning => discardedWarnings.push(warning),
     });
+    expect(discardedWarnings).not.toContainEqual(
+      expect.objectContaining({ code: BuiltinCompileWarningCode.TexLowererMissing }),
+    );
 
-    expect(warnings).not.toContainEqual({
-      code: BuiltinCompileWarningCode.TexLowererMissing,
+    // 确认丢弃分支确实通过视觉试算进入公式降级流程（lowerTex 被真实调用且告警被丢弃）
+    const lowerTexCalls: Array<string> = [];
+    const discardedInvalidWarnings: Array<{ code: string }> = [];
+    compileTestResult(scene([{ namespace: 'test', type: 'warningProbe' }]), {
+      composites: [makeWarningProbe(false)],
+      lowerTex: request => {
+        lowerTexCalls.push(request.tex);
+        return null;
+      },
+      onWarn: warning => discardedInvalidWarnings.push(warning),
     });
+    expect(lowerTexCalls.length).toBeGreaterThanOrEqual(1);
+    expect(lowerTexCalls.every(tex => tex === 'x')).toBe(true);
+    expect(discardedInvalidWarnings).not.toContainEqual(
+      expect.objectContaining({ code: BuiltinCompileWarningCode.TexInvalid }),
+    );
+
+    // 阳性对照：真正选中并放置该子项时，TexLowererMissing 警告应被保留并送达
+    const selectedWarnings: Array<{ code: string; message?: string; path?: unknown }> = [];
+    compileTestResult(scene([{ namespace: 'test', type: 'warningProbe' }]), {
+      composites: [makeWarningProbe(true)],
+      onWarn: warning => selectedWarnings.push(warning),
+    });
+    expect(selectedWarnings).toContainEqual(
+      expect.objectContaining({ code: BuiltinCompileWarningCode.TexLowererMissing }),
+    );
   });
 
   it('丢弃在失败的子项之前创建的资源、警告、身份和产物', () => {

@@ -55,9 +55,14 @@ SVG 和 Canvas 共享 Render 包，通过后端子路径分别导入。选择 Ca
 
 `@napi-rs/canvas` 是 optional peer，仅由 Node 子入口动态加载；浏览器入口不引用它，未安装时调用导出应明确提示安装。字体需在绘制前注册，只影响字形，不重新度量已编译的布局，也不保证跨平台逐像素一致。
 
+Render 后端以会话模型消费 `SceneCommit`（`snapshot` / `patch`）并返回 `RendererReceipt`：SVG 会话执行原地 DOM 变更与 SSR adopt，Canvas 会话执行脏区重绘；通过 `defineRenderer` 声明后端能力降级，保证帧、资源、hydration 与动画的原子提交以及可重试 `dispose`。
+
+`SceneResources` 统一收敛为 `{ paints, clips }`，彻底移除 `MarkerPrimitive`：Arrow、Mark 与 Pattern 均直接发射为标准 `ScenePrimitive` / `PaintValue` 并保持资源、命中与 id 隔离。`RenderToSvgOptions.reusePaths` 提供按需开启的 SVG `<defs>` / `<use>` 路径定义去重。早期只读 overlay 帧与 `@retikz/inspect` 渲染接入已整体退役。
+
 ## 历史记录
 
 - Kernel v0.1：结构化命令、变换与布局边界（ADR-004、ADR-008、ADR-019）；明确公开联合、字段清单和行为验证边界（ADR-009、ADR-013、ADR-017、ADR-018）。
 - Kernel v0.2：区分图形布局与显式视窗（ADR-029）；稳定保留声明顺序并允许显式层叠顺序（ADR-008、ADR-009）。
 - Kernel v0.3：引入与渲染无关的来源元数据（ADR-016）；分离 SVG 描述符、Canvas 单帧绘制和 Node 图像导出（ADR-001、ADR-002、ADR-005、ADR-025）。
 - Kernel v0.4：统一图元公开参考边界（ADR-031）；以能力归属组织绘图契约与编译阶段（ADR-028、ADR-035）。
+- Kernel v0.5：确立会话级 `SceneCommit`/`RendererReceipt` 增量渲染与 `defineRenderer`、收敛 `SceneResources { paints, clips }` 并移除 `MarkerPrimitive`、支持 `reusePaths` 路径复用并退役 `@retikz/inspect` overlay（ADR-014、ADR-021、ADR-039、ADR-070、ADR-078、ADR-085、ADR-090、ADR-092、ADR-099）。

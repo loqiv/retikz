@@ -1,17 +1,14 @@
 # @retikz/standard
 
-`@retikz/standard` provides retikz's official, framework-agnostic drawing
-composites. Its JSON-serializable Tier 2 inputs lower through
-`@retikz/core`'s public composite registry to ordinary Core IR.
+`@retikz/standard` provides Retikz's official, framework-agnostic Tier 2 drawing composites. Its JSON-serializable inputs lower through `@retikz/core`'s composite registry to ordinary Core IR.
 
-The first release includes:
+Subpath entries:
 
-- `Grid` for rule-based reference grids
-- `Axes` for static mathematical coordinate axes
-- `Legend` for discrete items and continuous ramps with shared layout artifacts
-- `Surface` for wrapping any Core child with box appearance and layout semantics
-- per-composite `Definition` exports for explicit Core compilation
-- a `shape` subpath for persistent shape composites
+- `@retikz/standard`: shared namespace/type constants and `RetikzStandardError`
+- `@retikz/standard/shape`: `Rectangle`, `Circle`, `Ellipse`, `Polygon`, `Star`, `Arc`, `Sector`
+- `@retikz/standard/presentation`: `Grid`, `Axes`, `Legend`, `Surface`
+- `@retikz/standard/collection`: `Array`, `Map`, `Matrix`, `Stack`, `Queue`, `Chain`, `Tree`
+- `@retikz/standard/block`: `Block`, `Block*` structural parts, built-in code entities (`ObjectBlock`, `TypeBlock`, `ClassBlock`, `InstanceBlock`, `FunctionBlock`, `LogicBlock`, `PackageBlock`, `ModuleBlock`), and `defineCodeBlock`
 
 ## Install
 
@@ -23,13 +20,11 @@ This package is ESM-only and requires Node.js 22.12 or newer.
 本包仅发布 ES modules，要求 Node.js 22.12 或更高版本。
 
 ```ts
-import { createGrid, gridDefinition } from '@retikz/standard';
+import { createGrid, gridDefinition } from '@retikz/standard/presentation';
 ```
 
-Imports do not mutate a global registry. Pass only the definitions selected for
-the current figure directly through Core compile options such as `composites`.
+Imports do not mutate a global registry. Pass the selected `Definition` or `*ProviderContribution` values explicitly through Core compile options.
 
-Optional node shapes, arrows, clips, ribbons, and animation effect presets are provided by `@retikz/extension`.
+Optional node shapes, arrows, boundaries, marks, clips, patterns, ribbons, and animation presets are provided by `@retikz/extension`.
 
-See the [Standard documentation](https://pionpill.github.io/retikz/library/standard)
-for components, persisted IR, and direct-definition loading examples.
+See the [Standard documentation](https://pionpill.github.io/retikz/library/standard) for components, persisted IR, and direct-definition loading examples.

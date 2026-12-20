@@ -62,7 +62,7 @@ export const Example = () => <Layout ir={ir} composites={[surfaceDefinition]} />
 <DocTab value="vanilla-api" label="Vanilla API">
 
 ```ts
-import { surface, surfaceChild } from '@retikz/standard-vanilla/presentation';
+import { surface } from '@retikz/standard-vanilla/presentation';
 import { compileToScene, scene, node, renderToSvg } from '@retikz/vanilla';
 
 const input = scene({
@@ -70,7 +70,7 @@ const input = scene({
     surface({
       padding: 16,
       border: { stroke: 'currentColor', opacity: { stroke: 0.65 } },
-      child: surfaceChild(node({ position: [0, 0], text: 'A' })),
+      child: node({ position: [0, 0], text: 'A' }),
     }),
   ],
 });

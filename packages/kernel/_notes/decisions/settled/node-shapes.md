@@ -33,8 +33,13 @@ keywords: 'IRShapeRef、ShapeDefinition、节点形状与参数几何、node、S
 
 contour 用至少三个局部点定义隐式闭合环，可倒圆角。以顶点包围盒中心对齐节点位置；连接与绘制共享轮廓，不因局部点原点不同产生位移。
 
+`IRNodeLayout.width` 精确控制未缩放边框宽度，与自动折行、`minimumSize` 及 `maxTextWidth` 协同求值。形状外接内容几何统一通过 `computeCircumscribedGeometry` 返回 `{ halfWidth, halfHeight, offset? }`。
+
+节点本体拆分为测量与布局阶段（`measureNodeBody`、`layoutNodeBody`），`PreparedNodeLayout.allocationPoints` 与 `CompiledNode.layout` 向上层组合布局提供稳定的本征尺寸、占位点位与对齐信息。
+
 ## 历史记录
 
 - Kernel v0.2：通过统一定义注册形状（ADR-007）。
 - Kernel v0.3：参数化内置形状与轮廓圆角（ADR-009、ADR-010、ADR-011、ADR-012、ADR-013、ADR-015）。
 - Kernel v0.4：开放可复用的几何轮廓输入（ADR-008）。
+- Kernel v0.5：明确 `IRNodeLayout.width` 边框宽语义、统一 `computeCircumscribedGeometry` 外接几何计算，并将节点本体拆分为测量/布局与发射阶段（ADR-038、ADR-076、ADR-103）。

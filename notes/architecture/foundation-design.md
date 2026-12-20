@@ -2,7 +2,7 @@
 
 > **状态：Foundation 已提供基础类型、Zod 原子 schema 与静态颜色能力。** 本文定义跨包基础能力的所有权、依赖边界和最小公开契约；当前公开面以已 Accepted ADR、包文档、manifest 与测试为准。当前包拓扑以 [`包拓扑`](./package-topology.md) 和机器可读的 release-group 配置为准。
 >
-> 关联设计：[`能力完备性与模块边界`](./capability-design.md) · [`原子契约与组合设计`](./atomic-contract-design.md) · [`性能与增量运行时设计`](./performance-design.md) · [`Kernel v0.5 roadmap`](../../packages/kernel/_notes/roadmaps/v0.5.md) · [`Foundation ADR-023`](../../packages/kernel/_notes/decisions/v0.5/023-foundation-package.md) · [`Foundation Schema ADR-026`](../../packages/kernel/_notes/decisions/v0.5/026-foundation-schema-primitives.md) · [`Contextual Color ADR-032`](../../packages/kernel/_notes/decisions/v0.5/032-contextual-color-resolution.md)
+> 关联设计：[`能力完备性与模块边界`](./capability-design.md) · [`原子契约与组合设计`](./atomic-contract-design.md) · [`性能与增量运行时设计`](./performance-design.md) · [`Kernel v0.5 roadmap`](../../packages/kernel/_notes/roadmaps/v0.5.md) · [`Foundation ADR-023`](../../packages/kernel/_notes/decisions/settled/foundation-contracts.md) · [`Foundation Schema ADR-026`](../../packages/kernel/_notes/decisions/settled/foundation-contracts.md) · [`Contextual Color ADR-032`](../../packages/kernel/_notes/decisions/settled/theme-colors.md)
 
 ---
 

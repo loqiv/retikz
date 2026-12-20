@@ -3,7 +3,7 @@ import type { CanonicalLayoutContainerBox } from '@retikz/layout';
 import type { IRLegend, IRLegendItemsContent, IRLegendRampContent } from '../schema';
 
 /** 已补齐所有默认值并展开行列间距的离散图例内容配置 */
-export type CanonicalLegendItemsContent = Required<Omit<IRLegendItemsContent, 'gap'>> & {
+type CanonicalLegendItemsContent = Required<Omit<IRLegendItemsContent, 'gap'>> & {
   /** 已展开为独立行距与列距的图例项间距 */
   gap: Exclude<NonNullable<IRLegendItemsContent['gap']>, number>;
 };

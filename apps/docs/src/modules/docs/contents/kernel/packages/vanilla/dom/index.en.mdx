@@ -23,7 +23,7 @@ const view = mountSceneView(document.querySelector('#diagram')!, diagram, {
   width: 480,
   compile: { padding: 12 },
   handlers: {
-    a: { onClick: () => console.log('clicked node a') },
+    a: { click: () => console.log('clicked node a') },
   },
 });
 ```
@@ -80,12 +80,12 @@ If normalization, compilation, or target commit throws, `SceneView` restores the
 
 ### Incremental event hydration
 
-Handlers supplied in `mountSceneView` take effect on the initial frame. Additional registrations can be added and removed independently at any time via `view.hydrate({ handlers })`, with event context tracking the current scene:
+Handlers supplied in `mountSceneView` take effect on the initial frame. Additional registrations can be added and removed independently at any time via `view.hydrate({ handlers })`, with event context tracking the current scene. Note that Vanilla `handlers` use underlying `RetikzEvent` names (`click`, `pointerEnter`), unlike React JSX event props (`onClick`, `onPointerEnter`):
 
 ```ts
 const handle = view.hydrate({
   handlers: {
-    b: { onPointerEnter: () => console.log('hover b') },
+    b: { pointerEnter: () => console.log('hover b') },
   },
 });
 

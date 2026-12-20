@@ -253,7 +253,7 @@ export type InputOverlayLayoutItem = InputLayoutItem<IROverlayLayoutItem>;
 export declare const overlayLayoutInputEmbedAdapter: InputEmbedAdapter<OverlayLayoutOptions>;
 ```
 
-#### <ApiSourceLink label={"createOverlayLayout"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={39}>createOverlayLayout</ApiSourceLink> / <ApiSourceLink label={"InputOverlayLayoutConfig"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={10}>InputOverlayLayoutConfig</ApiSourceLink>
+#### <ApiSourceLink label={"createOverlayLayout"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={40}>createOverlayLayout</ApiSourceLink> / <ApiSourceLink label={"InputOverlayLayoutConfig"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={11}>InputOverlayLayoutConfig</ApiSourceLink>
 
 未填写的可选字段会在后续校验与解析阶段补齐默认值
 
@@ -512,7 +512,7 @@ export type OverlayPlacementKind = ValueOf<typeof OverlayPlacementKind>;
 
 ## 扩展定义与注册
 
-#### <ApiSourceLink label={"overlayLayoutDefinition"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={13}>overlayLayoutDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"overlayLayoutDefinition"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={14}>overlayLayoutDefinition</ApiSourceLink>
 
 ```ts
 export const overlayLayoutDefinition: CompositeDefinition<
@@ -533,7 +533,7 @@ export const overlayLayoutDefinition: CompositeDefinition<
 });
 ```
 
-#### <ApiSourceLink label={"overlayLayoutProvider"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={46}>overlayLayoutProvider</ApiSourceLink>
+#### <ApiSourceLink label={"overlayLayoutProvider"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={47}>overlayLayoutProvider</ApiSourceLink>
 
 ```ts
 export const overlayLayoutProvider: CoreDependencyProvider = createLayoutCompositeProvider(overlayLayoutDefinition);

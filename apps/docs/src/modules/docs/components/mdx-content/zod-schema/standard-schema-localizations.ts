@@ -740,6 +740,8 @@ const shapeDescriptions: Record<string, string> = {
   id: '图形的可选引用身份',
   key: '同级子项的协调身份',
   meta: '透传至 Scene 的 JSON 元数据，编译器不解释其内容',
+  paintOnly: '为 true 时仅参与绘制，不计入布局包围盒与空间索引',
+  pointerEvents: '指针命中行为，可设为 auto 或 none',
   animations: '作用于图形的声明式动画，不参与布局且不跨作用域继承',
   zIndex: '同级图形的绘制层级，数值越大越靠上',
   cornerRadius: '几何圆角半径；矩形按短边长度的一半限制，折线按相邻线段长度限制',
@@ -800,7 +802,7 @@ for (const name of ['AxesSchema', 'SurfaceSchema']) {
   };
 }
 standardSchemaLocalizations.ArcSchema = shapeLocalization(
-  'id key meta animations zIndex cornerRadius rotate scale label arrow marks style namespace type center radius startAngle endAngle sweepAngle close',
+  'id key meta paintOnly pointerEvents animations zIndex cornerRadius rotate scale label arrow marks style namespace type center radius startAngle endAngle sweepAngle close',
 );
 standardSchemaLocalizations.CircleSchema = shapeLocalization(
   'id key meta animations zIndex cornerRadius rotate scale label arrow marks style namespace type startAngle endAngle sweepAngle closed center radius diameter from to inset outset fit corner1 corner2 box',
@@ -874,3 +876,132 @@ standardSchemaLocalizations.StackSchema = stackSchemaLocalization;
 standardSchemaLocalizations.QueueSchema = queueSchemaLocalization;
 
 standardSchemaLocalizations.TreeSchema = treeSchemaLocalization;
+
+const blockBorderDescriptions = Object.fromEntries(
+  Object.entries(standardStrokeDescriptions)
+    .filter(([key]) => key !== 'zIndex')
+    .map(([key, value]) => [`border.${key}`, value]),
+);
+
+const blockSurfaceDescriptions: Record<string, string> = {
+  ...scopeDescriptions,
+  padding: '内边距，接受统一数值或分边间距对象',
+  overflow: '内容溢出保持可见或按外框裁切',
+  background: '外框背景填充配置',
+  border: '外框描边配置',
+  ...blockBorderDescriptions,
+  cornerRadius: '外框背景、边框与内容裁切共用的圆角半径',
+  size: '块容器在 x/y 轴上的尺寸策略',
+  'size.x': '水平轴尺寸策略（content、fill 或 fixed）',
+  'size.y': '垂直轴尺寸策略（content、fill 或 fixed）',
+  gap: '直接子项之间的间距',
+  alignItems: '交叉轴对齐方式',
+  justifyContent: '主轴分布方式',
+};
+
+const codeSignatureDescriptions: Record<string, string> = {
+  parameters: '按顺序排列的参数列表；省略表示未声明，空数组表示无参',
+  returnType: '描述性返回类型表达式；省略表示未声明',
+  description: '签名说明文字',
+};
+
+standardSchemaLocalizations.CodeBlockFieldsSchema = {
+  description: '代码块实体共用的块外框与基础元信息字段',
+  descriptions: {
+    ...blockSurfaceDescriptions,
+    color: '头部前后缀与默认装饰使用的强调色',
+    note: '附着于块外框底部的补充注释',
+    name: '代码实体名称',
+    description: '可选的代码实体说明文字',
+    icon: '头部前置图标；省略使用默认标记，null 隐藏',
+    trail: '头部后置装饰；省略使用默认标记，null 隐藏',
+  },
+};
+
+standardSchemaLocalizations.CodeParameterSchema = {
+  description: '可调用成员单个参数的描述性声明',
+  descriptions: {
+    name: '参数名称',
+    typeText: '描述性类型表达式',
+    optional: '是否为可选参数；省略视为 false',
+    description: '参数说明文字',
+  },
+};
+
+standardSchemaLocalizations.CodeSignatureSchema = {
+  description: '可调用成员的描述性签名',
+  descriptions: codeSignatureDescriptions,
+};
+
+standardSchemaLocalizations.CodePropertySchema = {
+  description: '属性成员声明（不含运行时值）',
+  descriptions: {
+    id: '用于外部连线的可选字段标识',
+    name: '属性名称',
+    typeText: '描述性类型表达式',
+    optional: '是否为可选属性；省略视为 false',
+    readonly: '是否为只读属性；省略视为 false',
+    description: '属性说明文字',
+  },
+};
+
+standardSchemaLocalizations.CodeMethodSchema = {
+  description: '方法成员声明，包含签名与可选逻辑说明',
+  descriptions: {
+    id: '用于外部连线的可选方法标识',
+    name: '方法名称',
+    signature: '方法参数与返回值的描述性签名',
+    ...Object.fromEntries(Object.entries(codeSignatureDescriptions).map(([key, value]) => [`signature.${key}`, value])),
+    logic: '方法内部可选的描述性逻辑区',
+  },
+};
+
+standardSchemaLocalizations.CodeLogicSchema = {
+  description: '用于展示行为说明的描述性逻辑区域',
+  descriptions: {
+    id: '用于外部连线的可选逻辑区标识',
+    title: '可选的逻辑区标题',
+    body: '描述性逻辑内容，支持纯文本段落或有序步骤列表',
+  },
+};
+
+standardSchemaLocalizations.BlockSchema = {
+  description: '基础结构块外壳组件，按纵向堆叠子区域并传递主题强调色',
+  descriptions: {
+    ...blockSurfaceDescriptions,
+    namespace: 'Standard 复合组件命名空间',
+    type: '结构块根容器类型标识',
+    children: '块内按顺序排布的区域或图形子节点',
+    color: '头部前后缀与装饰使用的强调色',
+    note: '可选的块级补充注释',
+  },
+};
+
+standardSchemaLocalizations.BlockHeaderSchema = {
+  description: '结构块头部区域，横向排布前置装饰、标题内容栈与后置装饰',
+  descriptions: {
+    ...blockSurfaceDescriptions,
+    namespace: 'Standard 复合组件命名空间',
+    type: '结构块头部区域类型标识',
+    children: '头部中间纵向栈中的标题或说明子节点',
+    prefix: '头部左侧前置装饰子节点',
+    suffix: '头部右侧后置装饰子节点',
+    contentGap: '中间标题栈内各子项之间的纵向间距',
+  },
+};
+
+standardSchemaLocalizations.BlockSectionSchema = {
+  description: '结构块内容分区，支持标题、行内摘要、脚注与默认字段排布',
+  descriptions: {
+    ...blockSurfaceDescriptions,
+    namespace: 'Standard 复合组件命名空间',
+    type: '结构块分区类型标识',
+    children: '分区内排布的字段行或图形子节点',
+    columnRatio: '双列行字段的标签列与值列宽度比例',
+    fieldDirection: '分区内字段行的默认排布方向（row 或 column）',
+    title: '可选的分区标题',
+    hideTitle: '为 true 时隐藏分区标题行',
+    summary: '紧邻分区标题显示的行内摘要文字',
+    footnote: '显示在分区底部的补充脚注文字',
+  },
+};

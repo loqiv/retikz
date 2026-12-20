@@ -14,14 +14,14 @@ description: 用 @retikz/vanilla 工厂函数、路径简写、主题继承与 T
 | `scene(input)`             | `SceneOptions \| ReadonlyArray<InputChild>` | `InputScene`      | 接收子图元数组或完整场景选项；类型层禁止传入 `version`（`version?: never`） |
 | `node(options)`            | `NodeOptions`                               | `InputNode`       | 节点配置；省略 `position` 时在 Core 解析为局部原点                          |
 | `coordinate(options)`      | `CoordinateOptions`                         | `InputCoordinate` | 命名坐标锚点                                                                |
-| `path(options)`            | `PathOptions`                               | `InputPath`       | 路径配置；`way` 与 `children` 必须二选一                                    |
+| `path(options)`            | `PathOptions`                               | `InputPath`       | 路径配置；内置描边在 `way` 与 `children` 中二选一，自定义 `kind` 可省略步骤 |
 | `scope(options, children)` | `ScopeOptions` + 子数组                     | `InputScope`      | 作用域配置与子图元分开传入，不复制子数组                                    |
 
 ```ts
 import { coordinate, node, path, scene, scope } from '@retikz/vanilla';
 
 const input = scene({
-  theme: { name: 'default', mode: 'light' },
+  theme: { mode: 'light' },
   children: [
     coordinate({ id: 'origin', position: [0, 0] }),
     node({ id: 'a', position: [0, 0], text: 'Start' }),
@@ -33,7 +33,7 @@ const input = scene({
 });
 ```
 
-使用工厂函数时会自动填入 `type` 字段；如果直接往 `children` 中写普通对象字面量，必须显式带上 `type`（已带 `namespace` 的 Core Composite IR 节点——即各高层领域包预下沉的复合图元节点——除外，它们会原样透传）。
+使用工厂函数时会自动填入 `type` 字段；如果直接往 `children` 中写普通对象字面量，必须显式带上 `type`（已带 `namespace` 的 Core Composite IR 节点同样必须同时提供非空 `namespace` 与 `type`，归一化仅原样透传、不会自动补齐判别字段）。
 
 `scene({ theme: { name, mode }, children })` 与 `scope({ theme }, children)` 支持稀疏 Theme 覆盖，归一化会原样保留引用并交给 Core 的 Theme 与编译契约处理。`node()`、`path()`、`scope()` 及下文的 `embed()` 均透传 Core 的顶层参与策略 `paintOnly?: true` 与 `pointerEvents?: 'none'`（`coordinate()` 无绘制与命中输出，不接收这两个字段）。
 
@@ -44,7 +44,7 @@ const input = scene({
 ### 箭头与目标简写
 
 - **端点箭头**：`arrow` 除了接收完整的 `IRPathArrow` 对象外，还支持 `'->'`（终点）、`'<-'`（起点）与 `'<->'`（两端），由 `normalizePathArrow()` 转为标准箭头对象。
-- **节点与锚点字符串**：在 `way` 或显式 `InputStep` 的目标位置可以直接写 `'A'`、`'A.right'`、`'A.center'` 或极角 `'A.30'` / `'A.-45'`（由 `parseNodeTarget()` 解析）。如果节点 ID 本身包含小数点，或要引用形状专属锚点，请改用对象形式 `{ id, anchor }`。
+- **节点与锚点字符串**：在 `way` 或显式 `InputStep` 的目标位置可以直接写 `'A'`、`'A.right'`、`'A.center'` 或极角 `'A.30'` / `'A.-45'`（由 `parseTargetSugar()` 解析）。如果节点 ID 本身包含小数点，或要引用形状专属锚点，请改用对象形式 `{ id, anchor }`。
 - **相对偏移字符串与对象项**：`'+dx,dy'` 转为非累积偏移 `{ relative: [dx, dy] }`（只偏移当前点，不改变后续相对基准），`'++dx,dy'` 转为累积偏移 `{ relativeAccumulate: [dx, dy] }`（偏移同时把后续相对基准推进到新点），均由 `parseTargetSugar()` 解析。需要编辑器补全时，也可以写成 `{ position: [dx, dy], type: DrawWay.Relative }` 或 `{ position: [dx, dy], type: DrawWay.Accumulate }`。
 
 ### `way` 算子数组

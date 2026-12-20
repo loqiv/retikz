@@ -1,5 +1,7 @@
 /** Block 专属说明译文 */
 const translations: Readonly<Partial<Record<string, string>>> = {
+  'Block 部件家族的完整 Core 能力贡献，包含全部 Block 部件、表面、弹性/网格布局与路径裁剪提供者':
+    'Complete Core provider contribution for the Block part family, including all Block parts, Surface, Flex/Grid layouts, and path clipping',
   '按声明顺序进入 Row 横向布局的任意 children':
     'Arbitrary children entering the Row layout horizontally in authored order',
   '行的便捷内容入口，与显式 children 互斥': 'Shorthand row content, mutually exclusive with explicit children',

@@ -123,7 +123,24 @@ describe('CompiledNodeLayout 边界/形状', () => {
         state: context.getOrCreateState(moved.shape),
       })[0],
     ).toBe(first[0] + 10);
+    // 纯平移投影走快路径不附加 projected，按平移后几何独立缓存
     expect(envelope).toHaveBeenCalledTimes(2);
+
+    // 局部几何本身发生变化时，连接面缓存必须按几何区分并重新计算
+    const shiftedLocal = {
+      ...layout,
+      geometry: {
+        ...layout.geometry,
+        rect: { ...layout.geometry.rect, x: layout.geometry.rect.x + 20 },
+      },
+    };
+    expect(
+      evaluateBoundaryPoint(shiftedLocal, [100, 0], {
+        boundary: 'circle',
+        state: context.getOrCreateState(shiftedLocal.shape),
+      })[0],
+    ).toBe(first[0] + 20);
+    expect(envelope).toHaveBeenCalledTimes(3);
   });
 
   it('同一节点变换后的 tight fallback 警告只发一次，不同编译上下文独立', () => {

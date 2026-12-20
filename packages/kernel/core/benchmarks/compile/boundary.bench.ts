@@ -65,9 +65,9 @@ defineBenchmark(
     return {
       run: () => projectLayoutWithTransform(geometry, transform),
       verify: result => {
-        verifyRect(result.geometry.rect, { x: 21766, y: 16078, width: 20480, height: 393660, rotate: Math.PI * 4 });
+        verifyRect(result.geometry.rect, { x: 21766, y: 16078, width: 103680, height: 77760, rotate: 0 });
         verifyPosition(result.geometry.contentCenter, [26950, 23854]);
-        expect(result.geometry.margin).toEqual({ top: 13122, right: 1024, bottom: 39366, left: 2048 });
+        expect(result.geometry.margin).toEqual({ top: 2592, right: 5184, bottom: 7776, left: 10368 });
         expect(result.shape).toBe(geometry.shape);
         expect(geometry.geometry).toEqual(before);
       },

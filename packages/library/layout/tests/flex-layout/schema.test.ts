@@ -13,7 +13,7 @@ import {
   LayoutDistribution,
   LayoutItemKind,
 } from '../../src';
-import { resolveFlexLayout } from '../../src/flex/resolve';
+import { resolveFlexGroup } from '../../src/flex/resolve';
 
 const child: IRChild = { type: 'node', position: [0, 0], text: 'Revenue' };
 
@@ -33,14 +33,15 @@ describe('FlexLayout schema 和工厂', () => {
     const source = createFlexLayout(input);
 
     expect(source).toEqual({ namespace: 'layout', type: 'flex', ...input });
-    expect(parseFlexLayout(input)).toMatchObject({ direction: 'row', wrap: 'nowrap', gap: 0 });
-    expect(resolveFlexLayout(parseFlexLayout(input))).toEqual(resolveFlexLayout(source));
+    const parsedSource = parseFlexLayout(input);
+    expect(parsedSource).toMatchObject({ direction: 'row', wrap: 'nowrap', gap: 0 });
+    expect(resolveFlexGroup(parsedSource, parsedSource.children)).toEqual(
+      resolveFlexGroup(source, source.children ?? []),
+    );
 
-    const parsed = resolveFlexLayout(source);
+    const parsed = resolveFlexGroup(source, source.children ?? []);
 
     expect(parsed).toEqual({
-      namespace: 'layout',
-      type: 'flex',
       size: { x: { kind: 'content' }, y: { kind: 'content' } },
       padding: { top: 0, right: 0, bottom: 0, left: 0 },
       overflow: 'visible',
@@ -54,7 +55,6 @@ describe('FlexLayout schema 和工厂', () => {
         {
           kind: 'flex',
           key: 'label',
-          child,
           margin: { top: 0, right: 0, bottom: 0, left: 0 },
           basis: 'content',
           grow: 0,
@@ -62,7 +62,7 @@ describe('FlexLayout schema 和工厂', () => {
         },
       ],
     });
-    expect(ChildSchema.safeParse(parsed.children[0]?.child).success).toBe(true);
+    expect(ChildSchema.safeParse(source.children?.[0]?.child).success).toBe(true);
   });
 
   it('标准化均匀间隙简写，同时保留独立的物理轴', () => {
@@ -71,10 +71,10 @@ describe('FlexLayout schema 和工厂', () => {
     const zero = parseFlexLayout({ gap: 0 });
 
     expect(uniform.gap).toBe(6);
-    expect(resolveFlexLayout(uniform).gap).toEqual({ column: 6, row: 6 });
+    expect(resolveFlexGroup(uniform, []).gap).toEqual({ column: 6, row: 6 });
     expect(independent.gap).toEqual({ column: 4, row: 8 });
     expect(zero.gap).toBe(0);
-    expect(resolveFlexLayout(zero).gap).toEqual({ column: 0, row: 0 });
+    expect(resolveFlexGroup(zero, []).gap).toEqual({ column: 0, row: 0 });
   });
 
   it('将省略的项目键保留在 Source IR 之外', () => {

@@ -1,4 +1,4 @@
-import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard/presentation';
+import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard';
 import type { FC, ReactNode } from 'react';
 
 import { StandardDisplayName } from '../../display-name';

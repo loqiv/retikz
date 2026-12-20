@@ -70,10 +70,13 @@ const stubReducedMotion = (initialMatches: boolean): { setMatches: (matches: boo
   };
 };
 
+let originalAnimateDescriptor: PropertyDescriptor | undefined;
+
 beforeEach(() => {
-  (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  originalAnimateDescriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'animate');
   animateSpy = vi.fn(() => ({ play: vi.fn(), pause: vi.fn(), cancel: vi.fn(), currentTime: 0, playState: 'idle' }));
-  (Element.prototype as unknown as { animate: unknown }).animate = animateSpy;
+  Object.defineProperty(Element.prototype, 'animate', { value: animateSpy, configurable: true, writable: true });
 });
 
 afterEach(async () => {
@@ -83,6 +86,11 @@ afterEach(async () => {
 
   roots.clear();
   document.body.replaceChildren();
+  if (originalAnimateDescriptor === undefined) {
+    delete (Element.prototype as unknown as { animate?: unknown }).animate;
+  } else {
+    Object.defineProperty(Element.prototype, 'animate', originalAnimateDescriptor);
+  }
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });

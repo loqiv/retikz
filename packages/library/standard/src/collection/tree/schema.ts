@@ -7,7 +7,7 @@ import type { ZodType, input as ZodInput } from 'zod';
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 
 /** 校验树节点的稀疏外观覆盖，允许覆盖节点形状（`shape`）、描边填充样式（`style`）与文字排布布局（`layout`） */
-export const TreeNodeSchema = strictObject({
+const TreeNodeSchema = strictObject({
   shape: NodeSchema.shape.shape.describe('Node shape; defaults to circle after merging overrides.'),
   style: NodeSchema.shape.style,
   layout: NodeSchema.shape.layout,
@@ -31,11 +31,8 @@ export const TreeNodeDefaultsSchema = TreeNodeSchema.extend({
 /** 父子连线复用的核心路径外观配置，路径端点与折线几何由树布局生成 */
 const TreePathSchema = PathSchema.omit({ type: true, id: true, children: true, kind: true, kindOptions: true });
 
-/**
- * 校验树父子连线的稀疏覆盖配置，支持直线（`'straight'`）、两段直角折线（`'-|'`、`'|-'`）与三段折线（`'-|-'`、`'|-|'`）
- * @description 中间转折比例 `fraction` 仅在三段折线分支中接受
- */
-export const TreeConnectionSchema = union([
+/** 校验树父子连线的稀疏覆盖配置（直线、两段直角折线与三段折线；`fraction` 仅在三段折线分支中接受） */
+const TreeConnectionSchema = union([
   strictObject({
     route: zodEnum(['straight', '-|', '|-']).optional(),
     fraction: never().optional(),
@@ -85,7 +82,7 @@ const TreeItemFieldsSchema = strictObject({
 });
 
 /** 校验递归树节点声明，支持纯文本叶节点字符串，或带局部配置及有序子节点列表（允许 `null` 空占位槽）的节点对象 */
-export const TreeItemSchema: ZodType<IRTreeItem, IRTreeItem> = union([
+const TreeItemSchema: ZodType<IRTreeItem, IRTreeItem> = union([
   string(),
   TreeItemFieldsSchema.extend({
     get children() {

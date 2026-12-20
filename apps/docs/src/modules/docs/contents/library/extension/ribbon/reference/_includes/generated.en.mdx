@@ -2,7 +2,7 @@
 
 ## Execution and supporting contracts
 
-#### <ApiSourceLink label={"RibbonCapContext"} path={"packages/library/extension/src/ribbon/cap-types.ts"} startLine={10}>RibbonCapContext</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonCapContext"} path={"packages/library/extension/src/ribbon/cap-contract.ts"} startLine={10}>RibbonCapContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -41,7 +41,7 @@ export type RibbonCapContext<TParams extends JsonObject = JsonObject> = Readonly
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RibbonCapGeometry"} path={"packages/library/extension/src/ribbon/cap-types.ts"} startLine={26}>RibbonCapGeometry</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonCapGeometry"} path={"packages/library/extension/src/ribbon/cap-contract.ts"} startLine={26}>RibbonCapGeometry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -71,7 +71,7 @@ export type RibbonCapGeometry = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RibbonWidthProfileContext"} path={"packages/library/extension/src/ribbon/profile-types.ts"} startLine={8}>RibbonWidthProfileContext</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonWidthProfileContext"} path={"packages/library/extension/src/ribbon/profile-contract.ts"} startLine={8}>RibbonWidthProfileContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -104,39 +104,9 @@ export type RibbonWidthProfileContext<TParams extends JsonObject = JsonObject> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RibbonProviderParams"} path={"packages/library/extension/src/ribbon/provider.ts"} startLine={14}>RibbonProviderParams</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable>
-
-| Member              | Type                                          | Default | Description               |
-| ------------------- | --------------------------------------------- | ------- | ------------------------- |
-| `readonly caps`     | `ReadonlyArray<RibbonCapDefinition>`          | —       | Custom cap definitions    |
-| `readonly profiles` | `ReadonlyArray<RibbonWidthProfileDefinition>` | —       | Width profile definitions |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type RibbonProviderParams = Readonly<{
-  profiles: ReadonlyArray<RibbonWidthProfileDefinition>;
-  caps: ReadonlyArray<RibbonCapDefinition>;
-}>;
-```
-
-</DocTab>
-
-</DocTabs>
-
 ## Extension definitions and registration
 
-#### <ApiSourceLink label={"RibbonCapDefinition"} path={"packages/library/extension/src/ribbon/cap-types.ts"} startLine={40}>RibbonCapDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonCapDefinition"} path={"packages/library/extension/src/ribbon/cap-contract.ts"} startLine={40}>RibbonCapDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -169,7 +139,7 @@ export type RibbonCapDefinition<TParams extends JsonObject = JsonObject> = Reado
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputRibbonWidthProfileDefinition"} path={"packages/library/extension/src/ribbon/profile-types.ts"} startLine={21}>InputRibbonWidthProfileDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"InputRibbonWidthProfileDefinition"} path={"packages/library/extension/src/ribbon/profile-contract.ts"} startLine={22}>InputRibbonWidthProfileDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -203,7 +173,7 @@ export type InputRibbonWidthProfileDefinition<TParams extends JsonObject = JsonO
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RibbonWidthProfileDefinition"} path={"packages/library/extension/src/ribbon/profile-types.ts"} startLine={34}>RibbonWidthProfileDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonWidthProfileDefinition"} path={"packages/library/extension/src/ribbon/profile-contract.ts"} startLine={32}>RibbonWidthProfileDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -235,7 +205,7 @@ export type RibbonWidthProfileDefinition = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ribbonPathDefinition"} path={"packages/library/extension/src/ribbon/definition.ts"} startLine={47}>ribbonPathDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ribbonPathDefinition"} path={"packages/library/extension/src/ribbon/definition.ts"} startLine={52}>ribbonPathDefinition</ApiSourceLink>
 
 Must be explicitly supplied through paths for the current drawing; not automatically registered
 
@@ -243,7 +213,7 @@ Must be explicitly supplied through paths for the current drawing; not automatic
 export const ribbonPathDefinition = createDefinition([], []);
 ```
 
-#### <ApiSourceLink label={"createRibbonPathDefinition"} path={"packages/library/extension/src/ribbon/definition.ts"} startLine={55}>createRibbonPathDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"createRibbonPathDefinition"} path={"packages/library/extension/src/ribbon/definition.ts"} startLine={60}>createRibbonPathDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -311,7 +281,7 @@ export declare const createRibbonProviderContribution: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineRibbonCap"} path={"packages/library/extension/src/ribbon/cap-define.ts"} startLine={11}>defineRibbonCap</ApiSourceLink>
+#### <ApiSourceLink label={"defineRibbonCap"} path={"packages/library/extension/src/ribbon/cap-contract.ts"} startLine={56}>defineRibbonCap</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -341,7 +311,7 @@ export declare const defineRibbonCap: <TParams extends JsonObject>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineRibbonWidthProfile"} path={"packages/library/extension/src/ribbon/profile-define.ts"} startLine={11}>defineRibbonWidthProfile</ApiSourceLink>
+#### <ApiSourceLink label={"defineRibbonWidthProfile"} path={"packages/library/extension/src/ribbon/profile-contract.ts"} startLine={48}>defineRibbonWidthProfile</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -371,7 +341,7 @@ export declare const defineRibbonWidthProfile: <TParams extends JsonObject = Jso
 
 </DocTabs>
 
-#### <ApiSourceLink label={"bulgeRibbonWidthProfileDefinition"} path={"packages/library/extension/src/ribbon/bulge.ts"} startLine={8}>bulgeRibbonWidthProfileDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"bulgeRibbonWidthProfileDefinition"} path={"packages/library/extension/src/ribbon/profile-registry.ts"} startLine={13}>bulgeRibbonWidthProfileDefinition</ApiSourceLink>
 
 ```ts
 export const bulgeRibbonWidthProfileDefinition = defineRibbonWidthProfile({
@@ -384,7 +354,7 @@ export const bulgeRibbonWidthProfileDefinition = defineRibbonWidthProfile({
 });
 ```
 
-#### <ApiSourceLink label={"buttRibbonCapDefinition"} path={"packages/library/extension/src/ribbon/cap.ts"} startLine={83}>buttRibbonCapDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"buttRibbonCapDefinition"} path={"packages/library/extension/src/ribbon/cap.ts"} startLine={78}>buttRibbonCapDefinition</ApiSourceLink>
 
 ```ts
 export const buttRibbonCapDefinition = defineRibbonCap({
@@ -394,7 +364,7 @@ export const buttRibbonCapDefinition = defineRibbonCap({
 });
 ```
 
-#### <ApiSourceLink label={"squareRibbonCapDefinition"} path={"packages/library/extension/src/ribbon/cap.ts"} startLine={90}>squareRibbonCapDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"squareRibbonCapDefinition"} path={"packages/library/extension/src/ribbon/cap.ts"} startLine={85}>squareRibbonCapDefinition</ApiSourceLink>
 
 ```ts
 export const squareRibbonCapDefinition = defineRibbonCap({
@@ -404,7 +374,7 @@ export const squareRibbonCapDefinition = defineRibbonCap({
 });
 ```
 
-#### <ApiSourceLink label={"roundRibbonCapDefinition"} path={"packages/library/extension/src/ribbon/cap.ts"} startLine={97}>roundRibbonCapDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"roundRibbonCapDefinition"} path={"packages/library/extension/src/ribbon/cap.ts"} startLine={92}>roundRibbonCapDefinition</ApiSourceLink>
 
 ```ts
 export const roundRibbonCapDefinition = defineRibbonCap({
@@ -415,7 +385,7 @@ export const roundRibbonCapDefinition = defineRibbonCap({
 });
 ```
 
-#### <ApiSourceLink label={"arcRibbonCapDefinition"} path={"packages/library/extension/src/ribbon/cap.ts"} startLine={105}>arcRibbonCapDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"arcRibbonCapDefinition"} path={"packages/library/extension/src/ribbon/cap.ts"} startLine={100}>arcRibbonCapDefinition</ApiSourceLink>
 
 ```ts
 export const arcRibbonCapDefinition = defineRibbonCap({
@@ -431,7 +401,7 @@ export const arcRibbonCapDefinition = defineRibbonCap({
 });
 ```
 
-#### <ApiSourceLink label={"extensionRibbonCapDefinitions"} path={"packages/library/extension/src/ribbon/cap.ts"} startLine={118}>extensionRibbonCapDefinitions</ApiSourceLink>
+#### <ApiSourceLink label={"extensionRibbonCapDefinitions"} path={"packages/library/extension/src/ribbon/cap.ts"} startLine={113}>extensionRibbonCapDefinitions</ApiSourceLink>
 
 ```ts
 export const extensionRibbonCapDefinitions: ReadonlyArray<RibbonCapDefinition> = [
@@ -444,7 +414,7 @@ export const extensionRibbonCapDefinitions: ReadonlyArray<RibbonCapDefinition> =
 
 ## Constants and enums
 
-#### <ApiSourceLink label={"RibbonMode"} path={"packages/library/extension/src/ribbon/constants.ts"} startLine={12}>RibbonMode</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonMode"} path={"packages/library/extension/src/ribbon/constants.ts"} startLine={15}>RibbonMode</ApiSourceLink>
 
 ```ts
 export const RibbonMode = {
@@ -455,7 +425,7 @@ export const RibbonMode = {
 export type RibbonMode = ValueOf<typeof RibbonMode>;
 ```
 
-#### <ApiSourceLink label={"RibbonAlignment"} path={"packages/library/extension/src/ribbon/constants.ts"} startLine={20}>RibbonAlignment</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonAlignment"} path={"packages/library/extension/src/ribbon/constants.ts"} startLine={23}>RibbonAlignment</ApiSourceLink>
 
 ```ts
 export const RibbonAlignment = {
@@ -478,7 +448,7 @@ export const RibbonLabelPlacement = {
 export type RibbonLabelPlacement = ValueOf<typeof RibbonLabelPlacement>;
 ```
 
-#### <ApiSourceLink label={"BuiltinRibbonCap"} path={"packages/library/extension/src/ribbon/constants.ts"} startLine={30}>BuiltinRibbonCap</ApiSourceLink>
+#### <ApiSourceLink label={"BuiltinRibbonCap"} path={"packages/library/extension/src/ribbon/constants.ts"} startLine={33}>BuiltinRibbonCap</ApiSourceLink>
 
 ```ts
 export const BuiltinRibbonCap = {
@@ -491,7 +461,7 @@ export const BuiltinRibbonCap = {
 export type BuiltinRibbonCap = ValueOf<typeof BuiltinRibbonCap>;
 ```
 
-#### <ApiSourceLink label={"RibbonArcCapSweep"} path={"packages/library/extension/src/ribbon/constants.ts"} startLine={42}>RibbonArcCapSweep</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonArcCapSweep"} path={"packages/library/extension/src/ribbon/constants.ts"} startLine={45}>RibbonArcCapSweep</ApiSourceLink>
 
 ```ts
 export const RibbonArcCapSweep = {
@@ -502,7 +472,7 @@ export const RibbonArcCapSweep = {
 export type RibbonArcCapSweep = ValueOf<typeof RibbonArcCapSweep>;
 ```
 
-#### <ApiSourceLink label={"RibbonWidthInterpolation"} path={"packages/library/extension/src/ribbon/constants.ts"} startLine={50}>RibbonWidthInterpolation</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonWidthInterpolation"} path={"packages/library/extension/src/ribbon/constants.ts"} startLine={53}>RibbonWidthInterpolation</ApiSourceLink>
 
 ```ts
 export const RibbonWidthInterpolation = {
@@ -514,7 +484,7 @@ export const RibbonWidthInterpolation = {
 export type RibbonWidthInterpolation = ValueOf<typeof RibbonWidthInterpolation>;
 ```
 
-#### <ApiSourceLink label={"RibbonTaperInterpolation"} path={"packages/library/extension/src/ribbon/constants.ts"} startLine={60}>RibbonTaperInterpolation</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonTaperInterpolation"} path={"packages/library/extension/src/ribbon/constants.ts"} startLine={63}>RibbonTaperInterpolation</ApiSourceLink>
 
 ```ts
 export const RibbonTaperInterpolation = {
@@ -525,7 +495,7 @@ export const RibbonTaperInterpolation = {
 export type RibbonTaperInterpolation = ValueOf<typeof RibbonTaperInterpolation>;
 ```
 
-#### <ApiSourceLink label={"BuiltinRibbonWidthProfile"} path={"packages/library/extension/src/ribbon/constants.ts"} startLine={68}>BuiltinRibbonWidthProfile</ApiSourceLink>
+#### <ApiSourceLink label={"BuiltinRibbonWidthProfile"} path={"packages/library/extension/src/ribbon/constants.ts"} startLine={71}>BuiltinRibbonWidthProfile</ApiSourceLink>
 
 ```ts
 export const BuiltinRibbonWidthProfile = {
@@ -537,7 +507,7 @@ export type BuiltinRibbonWidthProfile = ValueOf<typeof BuiltinRibbonWidthProfile
 
 ## Configuration and validation
 
-#### <ApiSourceLink label={"RibbonPathSchema"} path={"packages/library/extension/src/ribbon/path-schema.ts"} startLine={7}>RibbonPathSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonPathSchema"} path={"packages/library/extension/src/ribbon/path-schema.ts"} startLine={12}>RibbonPathSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -545,7 +515,7 @@ export type BuiltinRibbonWidthProfile = ValueOf<typeof BuiltinRibbonWidthProfile
   description="Complete Ribbon Path input; mode determines the centerline or boundary constraints."
 />
 
-#### <ApiSourceLink label={"RibbonPathOptionsSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={182}>RibbonPathOptionsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonPathOptionsSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={266}>RibbonPathOptionsSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -555,7 +525,7 @@ export type BuiltinRibbonWidthProfile = ValueOf<typeof BuiltinRibbonWidthProfile
 
 `centerline` requires a `width` object discriminated by `kind`. `boundary` requires `upper` and `lower` and excludes centerline width fields.
 
-#### <ApiSourceLink label={"RibbonLabelSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={148}>RibbonLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonLabelSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={196}>RibbonLabelSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -563,7 +533,7 @@ export type BuiltinRibbonWidthProfile = ValueOf<typeof BuiltinRibbonWidthProfile
   description="Ribbon centerline label reusing Path text and visual fields, without stroke interruption options."
 />
 
-#### <ApiSourceLink label={"CenterlineRibbonPathOptionsSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={157}>CenterlineRibbonPathOptionsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CenterlineRibbonPathOptionsSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={208}>CenterlineRibbonPathOptionsSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -571,7 +541,7 @@ export type BuiltinRibbonWidthProfile = ValueOf<typeof BuiltinRibbonWidthProfile
   description="Centerline mode: width is required; endpoints can set direction, cap, and label. Mode may be omitted."
 />
 
-#### <ApiSourceLink label={"BoundaryRibbonPathOptionsSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={175}>BoundaryRibbonPathOptionsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BoundaryRibbonPathOptionsSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={256}>BoundaryRibbonPathOptionsSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -579,7 +549,7 @@ export type BuiltinRibbonWidthProfile = ValueOf<typeof BuiltinRibbonWidthProfile
   description="Boundary mode requires mode, upper, and lower and rejects centerline-only fields."
 />
 
-#### <ApiSourceLink label={"RibbonWidthSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={81}>RibbonWidthSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonWidthSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={109}>RibbonWidthSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -587,7 +557,7 @@ export type BuiltinRibbonWidthProfile = ValueOf<typeof BuiltinRibbonWidthProfile
   description="Discriminated union of fixed, taper, stops, and profile. Strict branches reject mixed fields."
 />
 
-#### <ApiSourceLink label={"FixedRibbonWidthSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={67}>FixedRibbonWidthSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FixedRibbonWidthSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={86}>FixedRibbonWidthSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -595,7 +565,7 @@ export type BuiltinRibbonWidthProfile = ValueOf<typeof BuiltinRibbonWidthProfile
   description="kind is fixed; value is the required nonnegative constant width."
 />
 
-#### <ApiSourceLink label={"TaperRibbonWidthSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={73}>TaperRibbonWidthSchema</ApiSourceLink>
+#### <ApiSourceLink label={"TaperRibbonWidthSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={94}>TaperRibbonWidthSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -603,15 +573,15 @@ export type BuiltinRibbonWidthProfile = ValueOf<typeof BuiltinRibbonWidthProfile
   description="kind is taper; start and end are required nonnegative widths. Interpolation defaults to linear and also supports smooth."
 />
 
-#### <ApiSourceLink label={"StopsRibbonWidthSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={49}>StopsRibbonWidthSchema</ApiSourceLink>
+#### <ApiSourceLink label={"StopsRibbonWidthSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={61}>StopsRibbonWidthSchema</ApiSourceLink>
 
 <ZodSchema shallow name="StopsRibbonWidthSchema" description="A width curve defined by position and width stops." />
 
-#### <ApiSourceLink label={"RibbonWidthStopSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={43}>RibbonWidthStopSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonWidthStopSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={53}>RibbonWidthStopSchema</ApiSourceLink>
 
 <ZodSchema shallow name="RibbonWidthStopSchema" description="One normalized offset and non-negative width stop." />
 
-#### <ApiSourceLink label={"ProfileRibbonWidthSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={60}>ProfileRibbonWidthSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ProfileRibbonWidthSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={76}>ProfileRibbonWidthSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -627,7 +597,7 @@ export type BuiltinRibbonWidthProfile = ValueOf<typeof BuiltinRibbonWidthProfile
   description="Open string schema shared by built-in bulge and custom registered width profile names."
 />
 
-#### <ApiSourceLink label={"RibbonEndpointSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={112}>RibbonEndpointSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonEndpointSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={143}>RibbonEndpointSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -635,7 +605,7 @@ export type BuiltinRibbonWidthProfile = ValueOf<typeof BuiltinRibbonWidthProfile
   description="One ribbon endpoint: optional section direction, cap, and boundary label; direction defaults to auto."
 />
 
-#### <ApiSourceLink label={"RibbonCapSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={37}>RibbonCapSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonCapSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={43}>RibbonCapSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -647,7 +617,7 @@ export type BuiltinRibbonWidthProfile = ValueOf<typeof BuiltinRibbonWidthProfile
 
 <ZodSchema shallow name="RibbonArcCapSchema" description="An explicit circular arc cap closing an endpoint." />
 
-#### <ApiSourceLink label={"RibbonSamplingSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={140}>RibbonSamplingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonSamplingSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={188}>RibbonSamplingSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -655,17 +625,17 @@ export type BuiltinRibbonWidthProfile = ValueOf<typeof BuiltinRibbonWidthProfile
   description="Discriminated union of fixed and adaptive base sampling strategies; feature points are preserved separately."
 />
 
-#### <ApiSourceLink label={"RibbonFixedSamplingSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={123}>RibbonFixedSamplingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonFixedSamplingSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={163}>RibbonFixedSamplingSchema</ApiSourceLink>
 
 <ZodSchema shallow name="RibbonFixedSamplingSchema" description="A fixed number of cross-section samples." />
 
-#### <ApiSourceLink label={"RibbonAdaptiveSamplingSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={133}>RibbonAdaptiveSamplingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonAdaptiveSamplingSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={175}>RibbonAdaptiveSamplingSchema</ApiSourceLink>
 
 <ZodSchema shallow name="RibbonAdaptiveSamplingSchema" description="Choose samples from path length and tolerance." />
 
 Endpoint `label` directly uses Kernel [BoundaryLabelSchema](/kernel/components/node/reference#boundarylabelschema), alongside `cap`. Endpoint labels need no Ribbon-specific schema.
 
-#### <ApiSourceLink label={"RibbonDirectionSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={89}>RibbonDirectionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonDirectionSchema"} path={"packages/library/extension/src/ribbon/schema.ts"} startLine={120}>RibbonDirectionSchema</ApiSourceLink>
 
 <ZodSchema
   shallow

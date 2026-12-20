@@ -8,7 +8,7 @@ blendMode uses the string values of the public `BlendMode` constant and has no s
 
 ## Patterns
 
-#### <ApiSourceLink label={"IRPatternLineStyle"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={236}>IRPatternLineStyle</ApiSourceLink>
+#### <ApiSourceLink label={"IRPatternLineStyle"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={235}>IRPatternLineStyle</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -47,40 +47,7 @@ export type IRPatternLineStyle = ZodInfer<typeof PatternLineFieldsSchema> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPatternLineStyleCycle"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={248}>IRPatternLineStyleCycle</ApiSourceLink> / <ApiSourceLink label={"PatternLineStyleCycleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={167}>PatternLineStyleCycleSchema</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable>
-
-| Member      | Type                                                              | Default | Description |
-| ----------- | ----------------------------------------------------------------- | ------- | ----------- |
-| `overrides` | `ZodInfer<typeof PatternLineStyleCycleSchema.shape["overrides"]>` | —       | —           |
-| `period`    | `number`                                                          | —       | —           |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type IRPatternLineStyleCycle = ZodInfer<typeof PatternLineStyleCycleSchema>;
-```
-
-</DocTab>
-
-<DocTab value="schema" label="Schema">
-
-<ZodSchema name="PatternLineStyleCycleSchema" />
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"IRPatternPaint"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={239}>IRPatternPaint</ApiSourceLink>
+#### <ApiSourceLink label={"IRPatternPaint"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={238}>IRPatternPaint</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -142,7 +109,7 @@ export type IRPatternPaint = ZodInfer<typeof PatternFieldsSchema> & {
 
 #### <ApiSourceLink label={"PatternDefinition"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={89}>PatternDefinition</ApiSourceLink>
 
-Defines the default base size and motif geometry generator; the definition itself does not enter IR
+Describes the default tile size and local repeating motif emission logic; the definition itself is not stored in IR
 
 <DocTabs defaultValue="members">
 
@@ -150,11 +117,11 @@ Defines the default base size and motif geometry generator; the definition itsel
 
 <ApiTable>
 
-| Member         | Type                                             | Default | Description                                                                                                              |
-| -------------- | ------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `defaultSize?` | `number`                                         | `8`     | Finite positive base size in user units when `pattern.size` is omitted; the emit result may change the final tile period |
-| `emit`         | `(ctx: PatternEmitContext) => PatternEmitOutput` | —       | Motif geometry in local tile coordinates                                                                                 |
-| `name`         | `string`                                         | —       | Pattern name referenced by the IR pattern paint `shape`                                                                  |
+| Member         | Type                                                 | Default | Description                                                                                                                    |
+| -------------- | ---------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `defaultSize?` | `number`                                             | `8`     | Default size in drawing units when `pattern.size` is omitted; must be a finite positive number and may be overridden by `emit` |
+| `emit`         | `(context: PatternEmitContext) => PatternEmitOutput` | —       | Emits repeating primitives in local tile coordinates                                                                           |
+| `name`         | `string`                                             | —       | Pattern name referenced by the IR pattern fill `shape` field                                                                   |
 
 </ApiTable>
 
@@ -166,7 +133,7 @@ Defines the default base size and motif geometry generator; the definition itsel
 export type PatternDefinition = {
   name: string;
   defaultSize?: number;
-  emit: (ctx: PatternEmitContext) => PatternEmitOutput;
+  emit: (context: PatternEmitContext) => PatternEmitOutput;
 };
 ```
 
@@ -176,7 +143,7 @@ export type PatternDefinition = {
 
 #### <ApiSourceLink label={"PatternEmitContext"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={36}>PatternEmitContext</ApiSourceLink>
 
-Provides base size, base style, optional directional/cyclic styles, and rounding for motif generation
+Provides base size, base style, optional directional/cyclic line styles, and rounding helper for emitting repeating primitives inside a tile
 
 <DocTabs defaultValue="members">
 
@@ -184,29 +151,29 @@ Provides base size, base style, optional directional/cyclic styles, and rounding
 
 <ApiTable>
 
-| Member             | Type                             | Default     | Description                                                                                                                                             |
-| ------------------ | -------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `background?`      | `string`                         | `undefined` | Tile background fill as a CSS string; omitted means transparent                                                                                         |
-| `blendMode?`       | `BlendMode`                      | `'normal'`  | Resolved blend mode; omitted or normal uses source-over                                                                                                 |
-| `color`            | `string`                         | —           | Motif primary color as a CSS string; defaults to `currentColor`                                                                                         |
-| `dashOffset?`      | `IRPatternPaint['dashOffset']`   | —           | Stroke dash offset                                                                                                                                      |
-| `dashPattern?`     | `IRPatternPaint['dashPattern']`  | —           | Resolved stroke dash pattern after applying explicit values and dashed/dotted preset precedence                                                         |
-| `fill?`            | `PaintValue`                     | —           | Fill paint: a color, registered resource, or context stroke                                                                                             |
-| `fillOpacity?`     | `number`                         | `1`         | Fill opacity from 0 to 1                                                                                                                                |
-| `fillRule?`        | `PathFillRule`                   | `'nonzero'` | Fill rule: nonzero (default) or evenodd for holes                                                                                                       |
-| `horizontalStyle?` | `CanonicalPatternLineStyle`      | —           | Horizontal line style with inherited base fields and resolved presets                                                                                   |
-| `lineCap?`         | `IRPatternPaint['lineCap']`      | —           | Stroke endpoint cap                                                                                                                                     |
-| `lineJoin?`        | `IRPatternPaint['lineJoin']`     | —           | Stroke corner join                                                                                                                                      |
-| `lineStyleCycle?`  | `CanonicalPatternLineStyleCycle` | —           | Line-style cycle expanded by index with inheritance resolved                                                                                            |
-| `opacity?`         | `number`                         | `1`         | Overall opacity from 0 to 1                                                                                                                             |
-| `radius?`          | `number`                         | —           | Dot radius, independent of line style overrides                                                                                                         |
-| `round`            | `(n: number) => number`          | —           | Precision rounding function shared with compile/render for consistent geometry                                                                          |
-| `shadow?`          | `CanonicalDropShadow`            | —           | Resolved shadow with preset and explicit overrides merged; omitted means no shadow                                                                      |
-| `size`             | `number`                         | —           | Resolved base size or spacing in user units; PatternEmitResult.tileSize may override the final period                                                   |
-| `stroke?`          | `PaintValue`                     | —           | Stroke paint: a color, registered resource, or context stroke                                                                                           |
-| `strokeOpacity?`   | `number`                         | `1`         | Stroke opacity from 0 to 1                                                                                                                              |
-| `strokeWidth?`     | `IRPatternPaint['strokeWidth']`  | `undefined` | Motif stroke width, independent of the dot radius<br />Present only when `pattern.strokeWidth` is explicit; otherwise the motif chooses its own default |
-| `verticalStyle?`   | `CanonicalPatternLineStyle`      | —           | Vertical line style with inherited base fields and resolved presets                                                                                     |
+| Member             | Type                             | Default     | Description                                                                                                                                                                   |
+| ------------------ | -------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `background?`      | `string`                         | —           | Tile background fill color (CSS color string); transparent when omitted                                                                                                       |
+| `blendMode?`       | `BlendMode`                      | `'normal'`  | Blend mode; omitted or `'normal'` is equivalent to standard source-over blending                                                                                              |
+| `color`            | `string`                         | —           | Primary pattern color (CSS color string, defaulting to `'currentColor'`)                                                                                                      |
+| `dashOffset?`      | `number`                         | —           | Starting dash offset for pattern strokes                                                                                                                                      |
+| `dashPattern?`     | `StrokeDashPattern`              | —           | Resolved stroke dash pattern after merging explicit values with `dashed`/`dotted` presets                                                                                     |
+| `fill?`            | `PaintValue`                     | —           | Fill paint value (solid color, scene paint resource reference, or inherited host stroke); omitted means no fill                                                               |
+| `fillOpacity?`     | `number`                         | `1`         | Fill opacity in `[0, 1]`                                                                                                                                                      |
+| `fillRule?`        | `PathFillRule`                   | `'nonzero'` | Fill rule: nonzero (default) or evenodd for holes                                                                                                                             |
+| `horizontalStyle?` | `CanonicalPatternLineStyle`      | —           | Resolved horizontal line style inheriting base fields and presets                                                                                                             |
+| `lineCap?`         | `PathLineCap`                    | —           | Stroke line cap style                                                                                                                                                         |
+| `lineJoin?`        | `PathLineJoin`                   | —           | Stroke line join style                                                                                                                                                        |
+| `lineStyleCycle?`  | `CanonicalPatternLineStyleCycle` | —           | Expanded line style cycle with resolved inheritance by index                                                                                                                  |
+| `opacity?`         | `number`                         | `1`         | Overall opacity in `[0, 1]`                                                                                                                                                   |
+| `radius?`          | `number`                         | —           | Dot radius, independent of line style overrides                                                                                                                               |
+| `round`            | `(n: number) => number`          | —           | Precision rounding helper shared with the active compilation                                                                                                                  |
+| `shadow?`          | `CanonicalDropShadow`            | —           | Resolved drop shadow configuration (preset expanded and merged with explicit fields); omitted means no shadow                                                                 |
+| `size`             | `number`                         | —           | Resolved base size or spacing in drawing units; final tile period may be overridden by `PatternEmitResult.tileSize`                                                           |
+| `stroke?`          | `PaintValue`                     | —           | Stroke paint value (solid color, scene paint resource reference, or inherited host stroke)                                                                                    |
+| `strokeOpacity?`   | `number`                         | `1`         | Stroke opacity in `[0, 1]`                                                                                                                                                    |
+| `strokeWidth?`     | `number`                         | —           | Stroke width for pattern lines, independent of dot radius<br />Present only when explicitly specified via `pattern.strokeWidth`; otherwise each pattern picks its own default |
+| `verticalStyle?`   | `CanonicalPatternLineStyle`      | —           | Resolved vertical line style inheriting base fields and presets                                                                                                               |
 
 </ApiTable>
 
@@ -222,12 +189,12 @@ export type PatternEmitContext = Pick<
   size: number;
   color: string;
   background?: string;
-  strokeWidth?: IRPatternPaint['strokeWidth'];
+  strokeWidth?: number;
   radius?: number;
-  dashPattern?: IRPatternPaint['dashPattern'];
-  dashOffset?: IRPatternPaint['dashOffset'];
-  lineCap?: IRPatternPaint['lineCap'];
-  lineJoin?: IRPatternPaint['lineJoin'];
+  dashPattern?: StrokeDashPattern;
+  dashOffset?: number;
+  lineCap?: PathLineCap;
+  lineJoin?: PathLineJoin;
   horizontalStyle?: CanonicalPatternLineStyle;
   verticalStyle?: CanonicalPatternLineStyle;
   lineStyleCycle?: CanonicalPatternLineStyleCycle;
@@ -247,7 +214,7 @@ export type PatternEmitOutput = Iterable<ScenePrimitive> | PatternEmitResult;
 
 #### <ApiSourceLink label={"PatternEmitResult"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={75}>PatternEmitResult</ApiSourceLink>
 
-For patterns whose period differs from `context.size`; the compiler validates and writes the final Scene tile
+Used by patterns whose effective repeat period differs from `context.size` (such as multi-line cycles); validated and written to the scene tile by the compiler
 
 <DocTabs defaultValue="members">
 
@@ -255,10 +222,10 @@ For patterns whose period differs from `context.size`; the compiler validates an
 
 <ApiTable>
 
-| Member     | Type                       | Default | Description                                                  |
-| ---------- | -------------------------- | ------- | ------------------------------------------------------------ |
-| `motif`    | `Iterable<ScenePrimitive>` | —       | Motif geometry in local tile coordinates                     |
-| `tileSize` | `number`                   | —       | Final tile period in user units; must be finite and positive |
+| Member     | Type                       | Default | Description                                                                    |
+| ---------- | -------------------------- | ------- | ------------------------------------------------------------------------------ |
+| `motif`    | `Iterable<ScenePrimitive>` | —       | Repeating primitives in local tile coordinates                                 |
+| `tileSize` | `number`                   | —       | Final repeating tile period in drawing units; must be a finite positive number |
 
 </ApiTable>
 
@@ -277,7 +244,7 @@ export type PatternEmitResult = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BuiltinPatternShape"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={31}>BuiltinPatternShape</ApiSourceLink>
+#### <ApiSourceLink label={"BuiltinPatternShape"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={30}>BuiltinPatternShape</ApiSourceLink>
 
 ```ts
 export const BuiltinPatternShape = {
@@ -297,11 +264,11 @@ export type BuiltinPatternShape = ValueOf<typeof BuiltinPatternShape>;
 
 <ApiTable variant="parameters">
 
-| Category   | Name  | Type / signature    | Description                                                                |
-| ---------- | ----- | ------------------- | -------------------------------------------------------------------------- |
-| Parameters | `def` | `PatternDefinition` | —                                                                          |
-| Returns    | —     | `PatternDefinition` | —                                                                          |
-| Throws     | —     | —                   | RetikzCoreError if an explicit defaultSize is not a finite positive number |
+| Category   | Name         | Type / signature    | Description                                                                             |
+| ---------- | ------------ | ------------------- | --------------------------------------------------------------------------------------- |
+| Parameters | `definition` | `PatternDefinition` | Pattern name, default size, and emission callback                                       |
+| Returns    | —            | `PatternDefinition` | Returns the pattern definition unchanged                                                |
+| Throws     | —            | —                   | Throws `RetikzCoreError` when an explicit `defaultSize` is not a finite positive number |
 
 </ApiTable>
 
@@ -310,7 +277,7 @@ export type BuiltinPatternShape = ValueOf<typeof BuiltinPatternShape>;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const definePattern: (def: PatternDefinition) => PatternDefinition;
+export declare const definePattern: (definition: PatternDefinition) => PatternDefinition;
 ```
 
 </DocTab>
@@ -319,7 +286,7 @@ export declare const definePattern: (def: PatternDefinition) => PatternDefinitio
 
 ## Shadows
 
-#### <ApiSourceLink label={"IRDropShadow"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={67}>IRDropShadow</ApiSourceLink> / <ApiSourceLink label={"DropShadowSchema"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={67}>DropShadowSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDropShadow"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={67}>IRDropShadow</ApiSourceLink> / <ApiSourceLink label={"DropShadowSchema"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={51}>DropShadowSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -356,9 +323,9 @@ export type IRDropShadow = ZodInfer<typeof DropShadowSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ShadowPreset"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={13}>ShadowPreset</ApiSourceLink>
+#### <ApiSourceLink label={"ShadowPreset"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={12}>ShadowPreset</ApiSourceLink>
 
-The preset string `shadow="md"` is equivalent to `{ preset: 'md' }`. `none` explicitly disables shadow (described here as equivalent to omission, reserving scope cascading).
+A preset string such as `'md'` is equivalent to `{ preset: 'md' }`; `'none'` explicitly disables shadow
 
 ```ts
 export const ShadowPreset = {
@@ -375,9 +342,9 @@ export type ShadowPreset = ValueOf<typeof ShadowPreset>;
 
 ## Blending
 
-#### <ApiSourceLink label={"BlendMode"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={41}>BlendMode</ApiSourceLink>
+#### <ApiSourceLink label={"BlendMode"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={28}>BlendMode</ApiSourceLink>
 
-Shared SVG mix-blend-mode and Canvas globalCompositeOperation modes using W3C compositing mathematics. `normal` is an explicit value equivalent to omission for overriding.
+Shared intersection of SVG `mix-blend-mode` and Canvas `globalCompositeOperation`; `'normal'` equals omission and explicitly overrides inherited settings
 
 ```ts
 export const BlendMode = {
@@ -404,18 +371,22 @@ export type BlendMode = ValueOf<typeof BlendMode>;
 
 ## Configuration and validation
 
-#### <ApiSourceLink label={"PatternPaintSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={202}>PatternPaintSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternPaintSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={201}>PatternPaintSchema</ApiSourceLink>
 
 <ZodSchema name="PatternPaintSchema" />
 
-#### <ApiSourceLink label={"PatternShapeNameSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={54}>PatternShapeNameSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternShapeNameSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={53}>PatternShapeNameSchema</ApiSourceLink>
 
 <ZodSchema name="PatternShapeNameSchema" />
 
-#### <ApiSourceLink label={"PatternLineStyleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={158}>PatternLineStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternLineStyleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={157}>PatternLineStyleSchema</ApiSourceLink>
 
 <ZodSchema name="PatternLineStyleSchema" />
 
-#### <ApiSourceLink label={"PatternLineStyleOverrideSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={161}>PatternLineStyleOverrideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternLineStyleOverrideSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={160}>PatternLineStyleOverrideSchema</ApiSourceLink>
 
 <ZodSchema name="PatternLineStyleOverrideSchema" />
+
+#### <ApiSourceLink label={"PatternLineStyleCycleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={166}>PatternLineStyleCycleSchema</ApiSourceLink>
+
+<ZodSchema name="PatternLineStyleCycleSchema" />

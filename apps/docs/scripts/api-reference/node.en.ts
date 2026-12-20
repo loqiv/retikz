@@ -225,6 +225,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'Runtime capability contract shared by third-party and built-in shapes; the definition itself is not stored in IR. Each capability function receives instance-level `params` as its last argument.',
   '内置 shape provider 注册项；circle / diamond 是 IR 内置 shape preset，不占独立 provider key':
     'Built-in shape provider definitions; circle and diamond are IR shape presets without separate provider keys',
+  '当前元素在同级列表中的稳定声明身份，映射到 IR 的 `key` 字段；不会读取 React 保留的 `key` 属性':
+    'Stable declaration identity among siblings, mapped to IR `key`; does not read React’s reserved `key` prop',
 };
 
 /** 新增中文说明缺译时阻止生成 */

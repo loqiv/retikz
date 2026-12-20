@@ -17,8 +17,26 @@ import { pickBlockSurface } from '../surface';
 import type { CodeBlockDefinition } from './contract';
 import type { IRCodeBlock } from './schema';
 
-/** 将自定义代码块定义包装为 Core 复合组件定义，解析作用域主题后用根 `block` 包裹组合结果；组合抛错时统一包装为 `AuthoringInvalid` 错误 */
-const createCodeBlockDefinition = <TSource extends IRCodeBlock>(
+/** 将代码块组合期间抛出的异常统一包装为 `RetikzStandardError`（`AuthoringInvalid`） */
+export const wrapCodeBlockComposeError = (
+  namespace: string,
+  type: string,
+  nodeId: string | undefined,
+  cause: unknown,
+): RetikzStandardError =>
+  new RetikzStandardError({
+    code: RetikzStandardErrorCode.AuthoringInvalid,
+    message: `Code block '${namespace}.${type}' composition failed.`,
+    details: {
+      capability: 'code-block-compose',
+      key: `${namespace}.${type}`,
+      nodeId,
+    },
+    cause,
+  });
+
+/** 将代码块定义包装为 Core 复合组件定义，解析作用域主题后用根 `block` 包裹组合结果；组合抛错时统一包装为 `AuthoringInvalid` 错误 */
+export const createCodeBlockDefinition = <TSource extends IRCodeBlock>(
   definition: CodeBlockDefinition<TSource>,
 ): CompositeDefinition<TSource, CompositeChildHandle, LayoutChildHandle> =>
   defineComposite({
@@ -37,23 +55,17 @@ const createCodeBlockDefinition = <TSource extends IRCodeBlock>(
           codeFontFamily: 'monospace',
           ...mergeDefinedProperties([definition.resolveTokens?.(theme)]),
         };
+        const accentColor = codeBlockTokens.accentColor;
+        const resolvedColor = source.color ?? (typeof accentColor === 'string' ? accentColor : undefined);
         return context.getOrCreateChild('code', () =>
           createBlock({
             ...pickBlockSurface(source),
+            ...(resolvedColor === undefined ? {} : { color: resolvedColor }),
             children: [...definition.compose(source, { theme, codeBlockTokens })],
           }),
         );
       } catch (cause) {
-        throw new RetikzStandardError({
-          code: RetikzStandardErrorCode.AuthoringInvalid,
-          message: `Code block '${definition.namespace}.${definition.type}' composition failed.`,
-          details: {
-            capability: 'code-block-compose',
-            key: `${definition.namespace}.${definition.type}`,
-            nodeId: source.id,
-          },
-          cause,
-        });
+        throw wrapCodeBlockComposeError(definition.namespace, definition.type, source.id, cause);
       }
     },
   });

@@ -11,10 +11,7 @@ const DEFAULT_LAYOUT_BOX_SIZE = LayoutContainerBoxSchema.shape.size.parse(undefi
 const DEFAULT_LAYOUT_PADDING = LayoutContainerBoxSchema.shape.padding.parse(undefined);
 const DEFAULT_LAYOUT_OVERFLOW = LayoutContainerBoxSchema.shape.overflow.parse(undefined);
 
-/**
- * 具备容器局部唯一有效键的布局项类型
- * @template TItem 包含可选 `key` 字段的原始布局项类型
- */
+/** 为包含可选 `key` 字段的布局项补全容器局部唯一必填 `key` */
 export type KeyedLayoutItem<TItem extends { key?: string }> = WithRequiredProperties<TItem, 'key'>;
 
 /** 补全默认策略并展开四边内边距后的规范化布局容器盒模型配置 */

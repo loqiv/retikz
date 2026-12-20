@@ -4,6 +4,7 @@ import type { AxisAlignedBounds, CenteredBox } from '@retikz/math';
 import type { CanonicalScope } from '../../resolve';
 import { ScopeBoundingShape } from '../../schemas';
 import type { IRPosition } from '../../schemas';
+import { applyScopeTransform } from '../_shared';
 import { calculateOuterBoundaryRect } from '../boundary';
 import type { CompiledReferenceGeometry } from '../reference';
 import type { CompiledScopeGeometry } from './types';
@@ -16,6 +17,38 @@ const visitScopeCornerPoints = (
   for (const layout of layouts) {
     if ('position' in layout) {
       include(layout.position[0], layout.position[1]);
+      continue;
+    }
+    const projected = layout.geometry.projected;
+    if (projected !== undefined) {
+      const { rect: baseRect, margin: baseMargin, transform } = projected;
+      const localOuter = calculateOuterBoundaryRect({ geometry: { rect: baseRect, margin: baseMargin } });
+      const { x, y, width, height } = localOuter;
+      const halfWidth = width / 2;
+      const halfHeight = height / 2;
+      const angle = localOuter.rotate ?? 0;
+      const emitWorld = (lx: number, ly: number): void => {
+        if (transform.canApplyForwardMatrix) {
+          const [a, b, c, d, e, f] = transform.forward;
+          include(a * lx + c * ly + e, b * lx + d * ly + f);
+          return;
+        }
+        const world = applyScopeTransform([lx, ly], transform);
+        include(world[0], world[1]);
+      };
+      if (angle === 0) {
+        emitWorld(x - halfWidth, y - halfHeight);
+        emitWorld(x + halfWidth, y - halfHeight);
+        emitWorld(x - halfWidth, y + halfHeight);
+        emitWorld(x + halfWidth, y + halfHeight);
+      } else {
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        emitWorld(x + -halfWidth * cos - -halfHeight * sin, y + -halfWidth * sin + -halfHeight * cos);
+        emitWorld(x + halfWidth * cos - -halfHeight * sin, y + halfWidth * sin + -halfHeight * cos);
+        emitWorld(x + -halfWidth * cos - halfHeight * sin, y + -halfWidth * sin + halfHeight * cos);
+        emitWorld(x + halfWidth * cos - halfHeight * sin, y + halfWidth * sin + halfHeight * cos);
+      }
       continue;
     }
     const outerRect = calculateOuterBoundaryRect(layout);

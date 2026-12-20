@@ -35,11 +35,10 @@ const measureVisiblePieces = (
 const fitPrefix = (
   layout: CompiledTextLineLayout,
   source: TextContentLine,
-  budget: number,
-  marker: string,
+  options: { budget: number; marker: string; segmenter: Intl.Segmenter },
   context: TextLayoutContext,
-  segmenter: Intl.Segmenter,
 ): CompiledTextLineLayout => {
+  const { budget, marker, segmenter } = options;
   const lineFont = source.style?.font;
   const fontSize = lineFont?.size ?? context.font.size;
   // ⚡零预算不可能容纳可见字素或标记，在测量省略号标记前直接返回空行槽
@@ -150,10 +149,8 @@ export const applyTextOverflow = (
       lineLayout = fitPrefix(
         original,
         source[sourceLineIndex],
-        budget,
-        policy.mode === 'ellipsis' ? '…' : '',
+        { budget, marker: policy.mode === 'ellipsis' ? '…' : '', segmenter: getOrCreateGraphemeSegmenter() },
         context,
-        getOrCreateGraphemeSegmenter(),
       );
     }
     const slot = Math.max(options.lineHeight, lineLayout.ascent + lineLayout.descent);

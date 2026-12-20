@@ -4,7 +4,7 @@ Source retains the chosen input form. Factories do not expand skeletons or fill 
 
 **Component declarations**
 
-#### <ApiSourceLink label={"Queue"} path={"packages/library/standard-react/src/collection/queue/Queue.tsx"} startLine={73}>Queue</ApiSourceLink> / <ApiSourceLink label={"QueueProps"} path={"packages/library/standard-react/src/collection/queue/Queue.tsx"} startLine={17}>QueueProps</ApiSourceLink>
+#### <ApiSourceLink label={"Queue"} path={"packages/library/standard-react/src/collection/queue/Queue.tsx"} startLine={41}>Queue</ApiSourceLink> / <ApiSourceLink label={"QueueProps"} path={"packages/library/standard-react/src/collection/queue/Queue.tsx"} startLine={17}>QueueProps</ApiSourceLink>
 
 The data, items, skeleton, and QueueItem children inputs are mutually exclusive; omitting all inputs creates an empty queue. dataExpand applies only to data
 
@@ -146,7 +146,7 @@ export type QueueProps = Omit<IRQueue, 'namespace' | 'type' | 'items' | 'data' |
 
 </DocTabs>
 
-#### <ApiSourceLink label={"QueueItem"} path={"packages/library/standard-react/src/collection/queue/QueueItem.tsx"} startLine={14}>QueueItem</ApiSourceLink> / <ApiSourceLink label={"QueueItemProps"} path={"packages/library/standard-react/src/collection/queue/QueueItem.tsx"} startLine={11}>QueueItemProps</ApiSourceLink>
+#### <ApiSourceLink label={"QueueItem"} path={"packages/library/standard-react/src/collection/queue/QueueItem.tsx"} startLine={19}>QueueItem</ApiSourceLink> / <ApiSourceLink label={"QueueItemProps"} path={"packages/library/standard-react/src/collection/queue/QueueItem.tsx"} startLine={12}>QueueItemProps</ApiSourceLink>
 
 Text and children are mutually exclusive; omitting both leaves an empty cell, and provided children must produce exactly one drawable. id identifies the cell border box, while style and layout override the corresponding Queue settings
 
@@ -206,7 +206,7 @@ export type QueueItemProps = CellMarkerProps<IRCell['layout']>;
 
 **Direct calls**
 
-#### <ApiSourceLink label={"queue"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={80}>queue</ApiSourceLink> / <ApiSourceLink label={"InputQueue"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={14}>InputQueue</ApiSourceLink>
+#### <ApiSourceLink label={"queue"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={88}>queue</ApiSourceLink> / <ApiSourceLink label={"InputQueue"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={15}>InputQueue</ApiSourceLink>
 
 Choose items, data, or skeleton; dataExpand applies only to data. Other fields follow IRQueue, and the adapter supplies namespace and type
 
@@ -319,7 +319,7 @@ export type InputQueue = Omit<IRQueue, 'namespace' | 'type' | 'items' | 'data' |
 
 </DocTabs>
 
-#### <ApiSourceLink label={"queueInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={41}>queueInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"queueInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={50}>queueInputEmbedAdapter</ApiSourceLink>
 
 ```ts
 export declare const queueInputEmbedAdapter: InputEmbedAdapter<InputQueue>;
@@ -327,7 +327,7 @@ export declare const queueInputEmbedAdapter: InputEmbedAdapter<InputQueue>;
 
 **Persistent configuration**
 
-#### <ApiSourceLink label={"IRQueue"} path={"packages/library/standard/src/collection/queue/schema.ts"} startLine={91}>IRQueue</ApiSourceLink>
+#### <ApiSourceLink label={"IRQueue"} path={"packages/library/standard/src/collection/queue/schema.ts"} startLine={87}>IRQueue</ApiSourceLink>
 
 **Common members**
 
@@ -440,13 +440,13 @@ export type IRQueue = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"QueueSchema"} path={"packages/library/standard/src/collection/queue/schema.ts"} startLine={72}>QueueSchema</ApiSourceLink>
+#### <ApiSourceLink label={"QueueSchema"} path={"packages/library/standard/src/collection/queue/schema.ts"} startLine={71}>QueueSchema</ApiSourceLink>
 
 <ZodSchema name="QueueSchema" description="Static queue from ordered cells, JSON data or a skeleton" expandNested />
 
 **Extension definitions and registration**
 
-#### <ApiSourceLink label={"queueDefinition"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={12}>queueDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"queueDefinition"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={19}>queueDefinition</ApiSourceLink>
 
 ```ts
 export const queueDefinition = defineComposite({
@@ -459,15 +459,23 @@ export const queueDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"queueProvider"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={21}>queueProvider</ApiSourceLink>
+#### <ApiSourceLink label={"queueProvider"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={40}>queueProvider</ApiSourceLink>
 
 ```ts
 export declare const queueProvider: CoreDependencyProvider;
 ```
 
+#### <ApiSourceLink label={"queueProviderContribution"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={47}>queueProviderContribution</ApiSourceLink>
+
+Complete provider contribution for Queue, bundling its provider and required transitive dependencies.
+
+```ts
+export declare const queueProviderContribution: CoreProviderContribution;
+```
+
 **Execution and supporting contracts**
 
-#### <ApiSourceLink label={"createQueue"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={18}>createQueue</ApiSourceLink>
+#### <ApiSourceLink label={"createQueue"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={33}>createQueue</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -475,10 +483,10 @@ export declare const queueProvider: CoreDependencyProvider;
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature | Description |
-| ---------- | ------- | ---------------- | ----------- |
-| Parameters | `input` | `IRQueue`        | —           |
-| Returns    | —       | `IRQueue`        | —           |
+| Category   | Name    | Type / signature   | Description                                               |
+| ---------- | ------- | ------------------ | --------------------------------------------------------- |
+| Parameters | `input` | `InputQueueConfig` | Queue input configuration omitting `namespace` and `type` |
+| Returns    | —       | `IRQueue`          | —                                                         |
 
 </ApiTable>
 
@@ -487,7 +495,7 @@ export declare const queueProvider: CoreDependencyProvider;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createQueue: (input: IRQueue) => IRQueue;
+export declare const createQueue: (input: InputQueueConfig) => IRQueue;
 ```
 
 </DocTab>

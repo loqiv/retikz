@@ -19,8 +19,8 @@ type StrokeSegmentStep = Extract<
 
 /** 普通 segment step 降级所需的共享上下文 */
 type SegmentStepLoweringContext = Pick<StrokeLoweringContext, 'targetView' | 'scopeChain' | 'commandEmitter'> & {
-  /** 最近一个有效目标 step */
-  previous: StrokePreviousTarget;
+  /** 最近一个有效目标 step；首步自包含图形接续时可为空并由 `penOverride` 提供起点 */
+  previous: StrokePreviousTarget | null;
   /** 当前 step 预解析后的目标 anchor */
   currentAnchor: IRPosition;
   /** 特殊形状留下且将由当前 segment 消费的笔位覆盖 */
@@ -41,44 +41,46 @@ export const lowerSegmentStep = (step: StrokeSegmentStep, context: SegmentStepLo
   const { targetView, scopeChain, previous, currentAnchor, penOverride, commandEmitter } = context;
   const targetContext = { targetView, scopeChain };
 
+  const sourceAuto = penOverride === null && previous !== null && isAutoBoundaryTarget(previous.step.to);
+
   if (step.kind === 'line') {
-    const fromClip = penOverride ?? clipTarget(previous.step.to, currentAnchor, targetContext);
-    const toClip = clipTarget(step.to, penOverride ?? previous.anchor, targetContext);
+    const fromClip = penOverride ?? clipTarget(previous!.step.to, currentAnchor, targetContext);
+    const toClip = clipTarget(step.to, penOverride ?? previous!.anchor, targetContext);
     if (!fromClip || !toClip) return false;
 
-    commandEmitter.startSegment(fromClip, penOverride === null && isAutoBoundaryTarget(previous.step.to));
+    commandEmitter.startSegment(fromClip, sourceAuto);
     commandEmitter.emitLine(toClip, isAutoBoundaryTarget(step.to));
 
     return true;
   }
 
   if (step.kind === 'axis-line') {
-    const fromClip = penOverride ?? clipTarget(previous.step.to, currentAnchor, targetContext);
+    const fromClip = penOverride ?? clipTarget(previous!.step.to, currentAnchor, targetContext);
     if (!fromClip) return false;
 
-    commandEmitter.startSegment(fromClip, penOverride === null && isAutoBoundaryTarget(previous.step.to));
+    commandEmitter.startSegment(fromClip, sourceAuto);
     commandEmitter.emitLine(currentAnchor);
 
     return true;
   }
 
   if (step.kind === 'curve') {
-    const fromClip = penOverride ?? clipTarget(previous.step.to, step.control, targetContext);
+    const fromClip = penOverride ?? clipTarget(previous!.step.to, step.control, targetContext);
     const toClip = clipTarget(step.to, step.control, targetContext);
     if (!fromClip || !toClip) return false;
 
-    commandEmitter.startSegment(fromClip, penOverride === null && isAutoBoundaryTarget(previous.step.to));
+    commandEmitter.startSegment(fromClip, sourceAuto);
     commandEmitter.emitQuad(step.control, toClip, isAutoBoundaryTarget(step.to));
 
     return true;
   }
 
   if (step.kind === 'cubic') {
-    const fromClip = penOverride ?? clipTarget(previous.step.to, step.control1, targetContext);
+    const fromClip = penOverride ?? clipTarget(previous!.step.to, step.control1, targetContext);
     const toClip = clipTarget(step.to, step.control2, targetContext);
     if (!fromClip || !toClip) return false;
 
-    commandEmitter.startSegment(fromClip, penOverride === null && isAutoBoundaryTarget(previous.step.to));
+    commandEmitter.startSegment(fromClip, sourceAuto);
     commandEmitter.emitCubic({
       control1: step.control1,
       control2: step.control2,
@@ -90,7 +92,7 @@ export const lowerSegmentStep = (step: StrokeSegmentStep, context: SegmentStepLo
   }
 
   if (step.kind === 'bend') {
-    const fromReference = penOverride ?? previous.anchor;
+    const fromReference = penOverride ?? previous!.anchor;
     const [control1, control2] =
       step.outAngle !== undefined || step.inAngle !== undefined
         ? outInControlPoints(
@@ -101,11 +103,11 @@ export const lowerSegmentStep = (step: StrokeSegmentStep, context: SegmentStepLo
             step.looseness ?? DEFAULT_BEND_LOOSENESS,
           )
         : bendControlPoints(fromReference, currentAnchor, step.bendDirection, step.bendAngle);
-    const fromClip = penOverride ?? clipTarget(previous.step.to, control1, targetContext);
+    const fromClip = penOverride ?? clipTarget(previous!.step.to, control1, targetContext);
     const toClip = clipTarget(step.to, control2, targetContext);
     if (!fromClip || !toClip) return false;
 
-    commandEmitter.startSegment(fromClip, penOverride === null && isAutoBoundaryTarget(previous.step.to));
+    commandEmitter.startSegment(fromClip, sourceAuto);
     commandEmitter.emitCubic({
       control1,
       control2,
@@ -116,13 +118,13 @@ export const lowerSegmentStep = (step: StrokeSegmentStep, context: SegmentStepLo
     return true;
   }
 
-  const fromReference = penOverride ?? previous.anchor;
+  const fromReference = penOverride ?? previous!.anchor;
   const corners =
     step.via === '-|-' || step.via === '|-|'
       ? foldCornersOf(fromReference, currentAnchor, step.via, step.fraction)
       : foldCornersOf(fromReference, currentAnchor, step.via);
   let points = [fromReference, ...corners, currentAnchor];
-  const sourceAutoBoundary = penOverride === null && isAutoBoundaryTarget(previous.step.to);
+  const sourceAutoBoundary = sourceAuto;
   const targetAutoBoundary = isAutoBoundaryTarget(step.to);
 
   if (sourceAutoBoundary) points = targetView.clipPolylineTarget(previous.step.to, points, scopeChain);
@@ -133,7 +135,7 @@ export const lowerSegmentStep = (step: StrokeSegmentStep, context: SegmentStepLo
   const toToward = points.findLast(candidate => !isSamePoint(candidate, points.at(-1)!)) ?? fromReference;
   const fromClip = sourceAutoBoundary
     ? points[0]
-    : (penOverride ?? clipTarget(previous.step.to, fromToward, targetContext));
+    : (penOverride ?? clipTarget(previous!.step.to, fromToward, targetContext));
   const toClip = targetAutoBoundary ? points.at(-1)! : clipTarget(step.to, toToward, targetContext);
   if (!fromClip || !toClip) return false;
 

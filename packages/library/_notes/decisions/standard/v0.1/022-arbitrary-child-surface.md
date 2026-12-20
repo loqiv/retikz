@@ -7,7 +7,7 @@ keywords: 'Standard、Surface、Core、child、IRSurface、allocationBounds、vi
 
 - 状态：Accepted
 - 决策日期：2026-08-11
-- 关联：[Standard v0.1 roadmap](../../../roadmaps/standard/v0.1.md) · [alpha.3 roadmap](../../../roadmaps/standard/v0.1.md) · [Standard 拓展库设计](../../../architecture/standard-library-design.md) · [Core Drawing Complete](../../../../../kernel/_notes/architecture/core-drawing-complete.md) · [Core ADR-028](../../../../../kernel/_notes/decisions/v0.5/028-qualified-spatial-handles.md) · [Chart ADR-003](../../../../../viz/_notes/decisions/chart/v0.1/003-presentation-standard-layout.md)
+- 关联：[Standard v0.1 roadmap](../../../roadmaps/standard/v0.1.md) · [alpha.3 roadmap](../../../roadmaps/standard/v0.1.md) · [Standard 拓展库设计](../../../architecture/standard-library-design.md) · [Core Drawing Complete](../../../../../kernel/_notes/architecture/core-drawing-complete.md) · [Core ADR-028](../../../../../kernel/_notes/decisions/settled/compile-composite.md) · [Chart ADR-003](../../../../../viz/_notes/decisions/chart/v0.1/003-presentation-standard-layout.md)
 
 ## 背景与目标
 
@@ -85,7 +85,7 @@ Surface 完整复用 Core `IRScopeProperties`：`id`、local namespace、theme�
 
 Surface 以 authored Scope 作为最终 output root；内部 background、content replay 与 border 只承担绘制与布局职责。显式 `id` 仍注册为 Surface 外层 identity，placement / transform / theme / clip 作用于完整结果。生成的内部路径使用 owner-local identity，不抢占 authored child id，也不把 child 的 namespace、locator 或 provenance 改写成 Standard。
 
-Surface 通过 [Core v0.5 ADR-028](../../../../../kernel/_notes/decisions/v0.5/028-qualified-spatial-handles.md) 声明一个 owner-local `surface` spatial handle，bounds 为 allocation box，role 为 `surface`。嵌套 child 的 handles 由 Core owner path 自动加上 Surface 前缀，Surface 不复制或重命名 descendant handles。若 [Core v0.5 ADR-028](../../../../../kernel/_notes/decisions/v0.5/028-qualified-spatial-handles.md) 尚未实现，Surface 不能以 artifact、透明 Node 或 renderer metadata 建立临时空间旁路。
+Surface 通过 [Core v0.5 ADR-028](../../../../../kernel/_notes/decisions/settled/compile-composite.md) 声明一个 owner-local `surface` spatial handle，bounds 为 allocation box，role 为 `surface`。嵌套 child 的 handles 由 Core owner path 自动加上 Surface 前缀，Surface 不复制或重命名 descendant handles。若 [Core v0.5 ADR-028](../../../../../kernel/_notes/decisions/settled/compile-composite.md) 尚未实现，Surface 不能以 artifact、透明 Node 或 renderer metadata 建立临时空间旁路。
 
 ## Definition 与 authoring
 

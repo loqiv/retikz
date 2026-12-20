@@ -7,8 +7,8 @@ keywords: 'Table、style、preset、inherited、token、resolution、tableThemeT
 
 - 状态：Superseded by [ADR-023](./023-table-source-default-fragments.md)
 - 决策日期：2026-08-07
-- 关联：[alpha.3 roadmap](../../../roadmaps/table/v0.1.md) · [ADR-018 presentation](./018-presentation-context-and-cell-appearance.md) · [ADR-019 rules](./019-cell-selector-and-rule-cascade.md) · [ADR-020 visual encoding](./020-conditional-visual-encoding-and-scale.md) · [Core ADR-022：Theme Token Namespace Context 与共享颜色](../../../../../kernel/_notes/decisions/v0.5/022-theme-token-namespace-context.md) · [Table 表格可视化完备设计](../../../architecture/table-visualization-complete.md)
-- Superseded in part by：[Core ADR-024：轻量 Theme IR 与可扩展 Style 解析](../../../../../kernel/_notes/decisions/v0.5/024-lightweight-theme-resolution.md) 已移除持久化 namespace bag、Theme token Definition / Contribution 与 Core token registry。本文保留 Table token owner、shared categorical projection、本地覆盖、级联和最终消费决策
+- 关联：[alpha.3 roadmap](../../../roadmaps/table/v0.1.md) · [ADR-018 presentation](./018-presentation-context-and-cell-appearance.md) · [ADR-019 rules](./019-cell-selector-and-rule-cascade.md) · [ADR-020 visual encoding](./020-conditional-visual-encoding-and-scale.md) · [Core ADR-022：Theme Token Namespace Context 与共享颜色](../../../../../kernel/_notes/decisions/settled/theme-colors.md) · [Table 表格可视化完备设计](../../../architecture/table-visualization-complete.md)
+- Superseded in part by：[Core ADR-024：轻量 Theme IR 与可扩展 Style 解析](../../../../../kernel/_notes/decisions/settled/theme-colors.md) 已移除持久化 namespace bag、Theme token Definition / Contribution 与 Core token registry。本文保留 Table token owner、shared categorical projection、本地覆盖、级联和最终消费决策
 
 ## 背景与目标
 
@@ -29,7 +29,7 @@ type IRTable = Readonly<{
 
 `tableThemeTokens` 是 Table strict、flat、dot-namespaced、JSON-safe vocabulary。它只覆盖 Table 已拥有的 Cell appearance、header、border 与 data encoding 语义，不注册未知 token、行为 provider 或 Table 外部 token。Table 不复制 Core shared colors schema，也不创建第二套 `ThemeMode`。
 
-以下早期 Theme token Definition / Contribution 形态已被 [Core v0.5 ADR-024](../../../../../kernel/_notes/decisions/v0.5/024-lightweight-theme-resolution.md) supersede：
+以下早期 Theme token Definition / Contribution 形态已被 [Core v0.5 ADR-024](../../../../../kernel/_notes/decisions/settled/theme-colors.md) supersede：
 
 ```ts
 type TableThemeTokenDefinition = ThemeTokenDefinition<'table', IRTableThemeTokenOverrides>;

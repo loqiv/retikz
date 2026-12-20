@@ -8,7 +8,7 @@ keywords: 'Graph、Defaults、Rules、Theme、structure.dashPattern、graphRules
 - 状态：Accepted
 - 决策日期：2026-09-05
 - 主责：Graph，目标版本 0.1.0-alpha.2
-- 关联：[alpha.2 roadmap](../../../roadmaps/graph/v0.1.md) · [容器主题](./014-container-theme-inheritance.md) · [语义状态](./016-graph-status.md) · [Core Theme 协议](../../../../../kernel/_notes/decisions/v0.5/037-theme-source-fragments.md)
+- 关联：[alpha.2 roadmap](../../../roadmaps/graph/v0.1.md) · [容器主题](./014-container-theme-inheritance.md) · [语义状态](./016-graph-status.md) · [Core Theme 协议](../../../../../kernel/_notes/decisions/settled/theme-colors.md)
 
 ## 背景与目标
 

@@ -1,7 +1,5 @@
-import { pathClipProvider } from '@retikz/extension';
-import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRMatrix } from '@retikz/standard/collection';
-import { createMatrix, matrixProvider } from '@retikz/standard/collection';
+import { createMatrix, matrixProviderContribution } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
@@ -55,26 +53,24 @@ export const matrixInputEmbedAdapter: InputEmbedAdapter<InputMatrix> = {
   lower: (props, context) => {
     if (props.skeleton !== undefined)
       return {
-        node: createMatrix({ namespace: STANDARD_NAMESPACE, type: StandardType.Matrix, ...props }),
-        providerDependencies: { roots: [matrixProvider.key], providers: [matrixProvider, pathClipProvider] },
+        node: createMatrix(props),
+        providerDependencies: matrixProviderContribution,
       };
 
     if (props.data !== undefined)
       return {
-        node: createMatrix({ namespace: STANDARD_NAMESPACE, type: StandardType.Matrix, ...props }),
-        providerDependencies: resolveDataCellDependencies(matrixProvider, props.dataExpand),
+        node: createMatrix(props),
+        providerDependencies: resolveDataCellDependencies(matrixProviderContribution, props.dataExpand),
       };
 
     const { items, ...input } = props;
-    const normalized = createCellCollector(context, matrixProvider);
+    const normalized = createCellCollector(context, matrixProviderContribution);
     const normalizedItems = items.map((row, r) =>
       row.map((cell, c) => normalized.normalize(cell, () => ['items', r, c])),
     );
     normalized.flush();
     return {
       node: createMatrix({
-        namespace: STANDARD_NAMESPACE,
-        type: StandardType.Matrix,
         ...input,
         items: normalizedItems,
       }),

@@ -9,6 +9,7 @@ export const DataExpandComponent = {
   Array: 'array',
 } as const;
 
+/** 在解析嵌套 JSON 数据时支持递归展开的集合组件类型取值联合 */
 export type DataExpandComponent = ValueOf<typeof DataExpandComponent>;
 
 /**

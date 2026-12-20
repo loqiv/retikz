@@ -32,6 +32,54 @@ const scene: IRScene = {
 };
 
 describe('Weave 编译构建', () => {
+  it('绘制路径的作者 id 可寻址但不遮蔽外层坐标', () => {
+    const path: IRPathBase = {
+      type: 'path',
+      id: 'A',
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [5, 0] },
+      ],
+    };
+    const edge: IRPathBase = {
+      type: 'path',
+      children: [
+        { type: 'step', kind: 'move', to: { id: 'A' } },
+        { type: 'step', kind: 'line', to: [100, 20] },
+      ],
+    };
+    const source = (drawing: IRPathBase): IRScene => ({
+      type: 'scene',
+      version: 1,
+      children: [
+        { type: 'coordinate', id: 'A', position: [10, 20] },
+        { type: 'scope', localNamespace: true, children: [drawing, edge] },
+      ],
+    });
+    const manager = new WeaveManager(source(path), {});
+    expect(manager.mount().compilation.result).toEqual(compileTestResult(source(path)));
+    const renamed = { ...path, id: 'B' };
+    const update = manager.prepareUpdate({
+      patched: [{ kind: 'update', target: { kind: 'id', scopeId: manager.getScopeId([1]), id: 'A' }, input: renamed }],
+    });
+    expect(update.compilation.result).toEqual(compileTestResult(source(renamed)));
+    update.commit();
+    update.finish();
+  });
+
+  it('纯绘制 Scope 和后代不产生几何重名诊断', () => {
+    const source: IRScene = {
+      type: 'scene',
+      version: 1,
+      children: [
+        { type: 'node', id: 'A' },
+        { type: 'scope', id: 'A', paintOnly: true, children: [{ type: 'scope', id: 'A', children: [] }] },
+      ],
+    };
+    const actual = new WeaveManager(source).mount().compilation;
+    expect(actual.diagnostics).toEqual(compileTestSnapshot(source).diagnostics);
+  });
+
   it.each([0, 7])('外层 Scene 留白 %s 与全量编译一致', padding => {
     const prepared = new WeaveManager(scene, { padding }).mount();
     expect(prepared.compilation.result).toEqual(compileTestResult(scene, { padding }));
@@ -59,19 +107,46 @@ describe('Weave 编译构建', () => {
     expect(scene.children[1]).not.toHaveProperty('id');
   });
 
-  it('失败的新候选不改变此前树、索引和已完成输出', () => {
+  it('同一 manager 失败的新候选不改变此前树、索引和已完成输出，且允许后续有效重试', () => {
     const previousManager = new WeaveManager(scene, {}, { shouldCaptureProvenance: true });
     const previous = previousManager.mount();
     const output = JSON.stringify(previous.compilation.result);
     const nodes = [...readWeaveCurrent(previousManager.root).scopeIds.values()];
+    const rootScopeId = previousManager.getScopeId([]);
     expect(() =>
-      new WeaveManager({
-        ...scene,
-        children: [{ type: 'coordinate', id: 'bad', position: { direction: 'right', of: 'absent' } }],
-      }).mount(),
+      previousManager.prepareUpdate({
+        patched: [
+          {
+            kind: 'insert',
+            parentId: rootScopeId,
+            index: 0,
+            elements: [{ type: 'coordinate', id: 'bad', position: { direction: 'right', of: 'absent' } }],
+          },
+        ],
+      }),
     ).toThrow();
+    expect(previousManager.root.pending).toBeNull();
     expect(JSON.stringify(previous.compilation.result)).toBe(output);
     expect([...readWeaveCurrent(previousManager.root).scopeIds.values()]).toEqual(nodes);
+
+    // 同一 manager 在失败回滚后可以继续接受有效更新并提交
+    const validUpdate = previousManager.prepareUpdate({
+      patched: [
+        {
+          kind: 'insert',
+          parentId: rootScopeId,
+          index: 0,
+          elements: [{ type: 'coordinate', id: 'ok', position: [12, 34] }],
+        },
+      ],
+    });
+    const expectedAfterRetry: IRScene = {
+      ...scene,
+      children: [{ type: 'coordinate', id: 'ok', position: [12, 34] }, ...scene.children],
+    };
+    expect(validUpdate.compilation.result).toEqual(compileTestResult(expectedAfterRetry));
+    validUpdate.commit();
+    validUpdate.finish();
   });
 
   it('Scope 局部名称与匿名包络使用 Core 规则', () => {
@@ -411,13 +486,14 @@ it.each(['opacity', 'viewBox'] as const)('Path 可见性变化更新 Scope 动�
       { type: 'step', kind: 'line', to: [10, 0] },
     ],
   };
-  for (const path of [visible, empty, visible]) {
+  const expectedPrimitiveCounts = [1, 0, 1];
+  for (const [stepIndex, path] of [visible, empty, visible].entries()) {
     const candidate = session.prepareUpdate({
       patched: [{ kind: 'update', target: { kind: 'child', scopeId: session.getScopeId([0]), index: 0 }, input: path }],
     });
-    expect(candidate.compilation).toEqual(
-      compileTestSnapshot({ ...source, children: [{ ...scope, children: [path] }] }, options),
-    );
+    const full = compileTestSnapshot({ ...source, children: [{ ...scope, children: [path] }] }, options);
+    expect(candidate.compilation).toEqual(full);
+    expect(candidate.compilation.result.scene.primitives).toHaveLength(expectedPrimitiveCounts[stepIndex]);
     candidate.commit();
     candidate.finish();
   }

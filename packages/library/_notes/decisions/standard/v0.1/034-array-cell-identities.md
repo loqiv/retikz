@@ -7,7 +7,7 @@ keywords: Array、cellIdMode、data、items、getArrayCellId、下标、单元�
 
 - 状态：Accepted
 - 决策日期：2026-09-23
-- 关联：[roadmap](../../../roadmaps/standard/v0.1.md) · [ADR-030](./030-array-map-presentation.md) · [ADR-033](./033-array-index.md) · [Core ADR-046](../../../../../kernel/_notes/decisions/v0.5/046-reference-and-spatial-handle-aliases.md)
+- 关联：[roadmap](../../../roadmaps/standard/v0.1.md) · [ADR-030](./030-array-map-presentation.md) · [ADR-033](./033-array-index.md) · [Core ADR-046](../../../../../kernel/_notes/decisions/settled/node-anchors.md)
 
 ## 背景与目标
 

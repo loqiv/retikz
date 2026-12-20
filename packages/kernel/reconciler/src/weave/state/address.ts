@@ -17,12 +17,19 @@ export class WeaveAddressIndex {
   constructor(
     root: WeaveRoot,
     transaction: WeaveTransaction,
-    previous?: WeaveAddressIndex,
-    changed: ReadonlySet<WeaveEntry> = new Set(),
-    removed: ReadonlySet<WeaveEntry> = new Set(),
-    structure?: { parent: WeaveRoot | WeaveScopeEntry; index: number },
-    moved?: (entry: WeaveEntry) => void,
+    delta?: {
+      previous?: WeaveAddressIndex;
+      changed?: ReadonlySet<WeaveEntry>;
+      removed?: ReadonlySet<WeaveEntry>;
+      structure?: { parent: WeaveRoot | WeaveScopeEntry; index: number };
+      moved?: (entry: WeaveEntry) => void;
+    },
   ) {
+    const previous = delta?.previous;
+    const changed = delta?.changed ?? new Set();
+    const removed = delta?.removed ?? new Set();
+    const structure = delta?.structure;
+    const moved = delta?.moved;
     this.paths = new WeaveLookup(previous?.paths);
     const touched = new Set(changed);
     for (const entry of removed) this.paths.delete(entry);
