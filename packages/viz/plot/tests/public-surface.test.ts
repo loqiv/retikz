@@ -25,6 +25,16 @@ describe('@retikz/plot 公开接口', () => {
     expect(publicSurface.PlotFacetOptionsSchema).toBeDefined();
   });
 
+  it('配色扩展按请求隔离，内部实现不经包根暴露', () => {
+    for (const key of ['INTERPOLATOR_BY_COLOR_SCHEME', 'lowerPoint', 'safeExtent'])
+      expect(plot).not.toHaveProperty(key);
+    const first = plot.createColorSchemeResolver({ custom: () => '#111111' });
+    const second = plot.createColorSchemeResolver({ custom: () => '#222222' });
+    expect(first('custom')(0.5)).toBe('#111111');
+    expect(second('custom')(0.5)).toBe('#222222');
+    expect(() => plot.builtinColorSchemeInterpolator('custom')).toThrow(/unknown color scheme/);
+  });
+
   it('将点字形组装助手保留在内部以下沉标记', () => {
     const publicSurface = plot as Record<string, unknown>;
 

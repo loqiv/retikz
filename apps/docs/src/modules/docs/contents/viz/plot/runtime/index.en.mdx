@@ -32,7 +32,7 @@ const spec = PlotSchema.parse({
 const svg = renderPlot(spec, { orders: rows });
 ```
 
-Both points use the green in `defaultPlot.palette.series`. Change this palette to style just this plot. Explicit paints and field bindings take precedence. Supply custom interpolators through `colorSchemes` for each render.
+Both points use the green in `defaultPlot.palette.series`. Change this palette to style just this plot. Explicit paints and field bindings take precedence. Supply custom interpolators through `colorSchemes` for each render. The package root no longer exports `INTERPOLATOR_BY_COLOR_SCHEME`, `lowerPoint` or `safeExtent`. The compiler handles point marks and empty domains internally.
 
 ## Render asynchronously or reuse prepared data
 

@@ -32,7 +32,7 @@ const spec = PlotSchema.parse({
 const svg = renderPlot(spec, { orders: rows });
 ```
 
-两个点沿用 `defaultPlot.palette.series` 的绿色。只想改这张图的默认色，可以替换色板，显式颜色和字段编码仍优先。自定义配色插值器通过本次渲染的 `colorSchemes` 选项传入。
+两个点沿用 `defaultPlot.palette.series` 的绿色。只想改这张图的默认色，可以替换色板，显式颜色和字段编码仍优先。自定义配色插值器通过本次渲染的 `colorSchemes` 选项传入。包根已收回 `INTERPOLATOR_BY_COLOR_SCHEME`、`lowerPoint` 和 `safeExtent`，点图元与空域处理由编译器执行。
 
 ## 异步渲染或复用准备结果
 
