@@ -448,6 +448,20 @@ describe('绘制血缘运行时间', () => {
     expect(() => lowerPlotWithLineage(spec, datasets, { environment: {}, lineage: {} })).toThrow(/not registered/);
   });
 
+  it('带视图限定的血缘地址回读同一图元和位置', () => {
+    const base = pointSpec();
+    const spec = PlotSchema.parse({
+      ...base,
+      coordinate: undefined,
+      composition: { defaultView: 'a', views: ['a', 'b'].map(id => ({ id, coordinate: base.coordinate })) },
+      marks: [base.marks[0], { ...base.marks[0], id: 'other', coordinateView: 'b' }],
+    });
+    const locator = createPlotLineageLocator(spec, datasets, { environment: {}, lineage: { locatorAnchors: true } });
+    const hit = locator.datum(0, { coordinateView: 'b' });
+    expect(hit?.anchor.meta.coordinateView).toBe('b');
+    expect(locator.resolve(hit?.lineage.locatorAnchor?.address ?? '')?.anchor).toEqual(hit?.anchor);
+  });
+
   it('返回与锚元对齐的定位器血缘', () => {
     const locator = createPlotLineageLocator(pointSpec(), datasets, {
       layout: { width: 480, height: 300 },

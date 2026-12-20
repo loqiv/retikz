@@ -375,12 +375,13 @@ export const createPlotLineageLocator = (
 
   const withLocatorAnchor = <T extends PlotDatumLineage | PlotSeriesLineage>(
     value: T,
-    address: string,
+    address: string | undefined,
     anchor: NonNullable<ReturnType<typeof locator.datum>>,
-  ): T => (!lineageOptions.locatorAnchors ? value : { ...value, locatorAnchor: { address, anchor } });
+  ): T =>
+    !lineageOptions.locatorAnchors || address === undefined ? value : { ...value, locatorAnchor: { address, anchor } };
 
   const wrapDatum = (
-    address: string,
+    address: string | undefined,
     anchor: ReturnType<typeof locator.datum> | null,
   ): PlotLineageAnchorResolution | null => {
     if (anchor === null) return null;
@@ -400,7 +401,7 @@ export const createPlotLineageLocator = (
   };
 
   const wrapSeries = (
-    address: string,
+    address: string | undefined,
     seriesValue: string | number,
     anchor: ReturnType<typeof locator.series> | null,
   ): PlotLineageAnchorResolution | null => {
@@ -426,11 +427,41 @@ export const createPlotLineageLocator = (
     return rest.length === 2 && rest[0] === 'series' ? rest[1] : undefined;
   };
 
+  // 地址语法不能表达所有组合条件，仅记录能回读原目标的地址
+  const qualifiedAddress = (address: string, anchor: ReturnType<typeof locator.datum>): string | undefined => {
+    if (!lineageOptions.locatorAnchors || anchor === null) return undefined;
+    const resolved = locator.resolve(address);
+    return resolved !== null &&
+      resolved.meta.markIndex === anchor.meta.markIndex &&
+      resolved.meta.coordinateView === anchor.meta.coordinateView &&
+      resolved.meta.facet === anchor.meta.facet &&
+      resolved.meta.track === anchor.meta.track
+      ? address
+      : undefined;
+  };
+
   return {
-    datum: (transformedIndex, locatorOptions) =>
-      wrapDatum(`${prefix}datum.${transformedIndex}`, locator.datum(transformedIndex, locatorOptions)),
-    series: (value, locatorOptions) =>
-      wrapSeries(`${prefix}series.${String(value)}`, value, locator.series(value, locatorOptions)),
+    datum: (transformedIndex, opts) => {
+      const anchor = locator.datum(transformedIndex, opts);
+      const facet = opts?.facet;
+      const qualifier =
+        opts?.coordinateView !== undefined
+          ? `view.${opts.coordinateView}.`
+          : opts?.track !== undefined
+            ? `track.${opts.track}.`
+            : typeof facet?.row === 'string'
+              ? `facet.${facet.id}.row.${facet.row}.`
+              : typeof facet?.column === 'string'
+                ? `facet.${facet.id}.column.${facet.column}.`
+                : '';
+      const address = `${prefix}${qualifier}datum.${transformedIndex}`;
+      return wrapDatum(opts === undefined ? address : qualifiedAddress(address, anchor), anchor);
+    },
+    series: (value, opts) => {
+      const anchor = locator.series(value, opts);
+      const address = `${prefix}series.${String(value)}`;
+      return wrapSeries(opts === undefined ? address : qualifiedAddress(address, anchor), value, anchor);
+    },
     resolve: address => {
       const seriesValue = seriesValueOfAddress(address);
       return seriesValue === undefined
