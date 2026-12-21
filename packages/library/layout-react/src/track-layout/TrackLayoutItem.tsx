@@ -1,14 +1,14 @@
-import type { IRTrackLayoutItem } from '@retikz/layout';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '@retikz/layout';
+import type { InputTrackLayoutItem } from '@retikz/layout-vanilla';
+import type { ReactItemKeyProps } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 
-import { LayoutDisplayName } from '../display-name';
+import { LayoutDisplayName } from '../_shared';
 
 /** `TrackLayoutItem` 的组件属性，包含条目的稳定标识、外边距、条目级纵轴对齐及按序对应槽位的子元素 */
-export type TrackLayoutItemProps = Omit<IRTrackLayoutItem, 'key' | 'kind' | 'slots'> &
+export type TrackLayoutItemProps = Omit<InputTrackLayoutItem, 'key' | 'slots'> &
+  ReactItemKeyProps &
   Readonly<{
-    /** 当前条目在轨道容器内的稳定标识，对应 IR 的 `key` 字段；省略时由布局引擎按位置自动生成，不会读取 React 保留的 `key` 属性 */
-    itemKey?: string;
     /** 按从左到右顺序映射到槽位 `0..k-1` 的直接 JSX 子元素（透明展开 `Fragment` 与数组，忽略直接 `null`/`undefined`/布尔值；显式空槽或单槽覆写使用 `TrackLayoutSlot`） */
     children?: ReactNode;
   }>;

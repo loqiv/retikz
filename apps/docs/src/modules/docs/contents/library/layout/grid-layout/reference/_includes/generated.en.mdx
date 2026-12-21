@@ -2,7 +2,7 @@
 
 ## Component declarations
 
-#### <ApiSourceLink label={"GridLayout"} path={"packages/library/layout-react/src/grid-layout/GridLayout.tsx"} startLine={40}>GridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutProps"} path={"packages/library/layout-react/src/grid-layout/GridLayout.tsx"} startLine={13}>GridLayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"GridLayout"} path={"packages/library/layout-react/src/grid-layout/GridLayout.tsx"} startLine={41}>GridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutProps"} path={"packages/library/layout-react/src/grid-layout/GridLayout.tsx"} startLine={11}>GridLayoutProps</ApiSourceLink>
 
 Place it inside `<Layout>` from `@retikz/react` or inside another layout item. Wrap each direct child in `GridLayoutItem`
 
@@ -44,7 +44,7 @@ export type GridLayoutProps = Omit<GridLayoutOptions, 'children' | 'key'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"GridLayoutItem"} path={"packages/library/layout-react/src/layout-item/GridLayoutItem.tsx"} startLine={22}>GridLayoutItem</ApiSourceLink> / <ApiSourceLink label={"GridLayoutItemProps"} path={"packages/library/layout-react/src/layout-item/GridLayoutItem.tsx"} startLine={9}>GridLayoutItemProps</ApiSourceLink>
+#### <ApiSourceLink label={"GridLayoutItem"} path={"packages/library/layout-react/src/grid-layout/GridLayoutItem.tsx"} startLine={20}>GridLayoutItem</ApiSourceLink> / <ApiSourceLink label={"GridLayoutItemProps"} path={"packages/library/layout-react/src/grid-layout/GridLayoutItem.tsx"} startLine={10}>GridLayoutItemProps</ApiSourceLink>
 
 Pass exactly one drawable JSX element via `children` or a prebuilt Core IR node via `ir`. Set the row, column, spans and alignment within the slot on the item
 
@@ -52,17 +52,17 @@ Pass exactly one drawable JSX element via `children` or a prebuilt Core IR node 
 
 <ApiTable>
 
-| Member                 | Type                                                                                                                                                                                                               | Default | Description                                                                                                                                                               |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `alignSelf?`           | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | —       | Optional vertical alignment within the grid area.                                                                                                                         |
-| `column?`              | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —       | Optional explicit column placement.                                                                                                                                       |
-| `readonly itemKey?`    | `string`                                                                                                                                                                                                           | —       | Stable identifier within the grid container, mapped to the IR `key`. If omitted, the layout engine generates a positional key without reading React’s reserved `key` prop |
-| `justifySelf?`         | `"center" \| "end" \| "start" \| "stretch"`                                                                                                                                                                        | —       | Optional horizontal alignment within the grid area.                                                                                                                       |
-| `margin?`              | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`     | Item margin outside the parent allocation slot.                                                                                                                           |
-| `row?`                 | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —       | Optional explicit row placement.                                                                                                                                          |
-| `props` (Parameter)    | `P`                                                                                                                                                                                                                | —       | —                                                                                                                                                                         |
-| `context?` (Parameter) | `any`                                                                                                                                                                                                              | —       | —                                                                                                                                                                         |
-| Throws                 | `—`                                                                                                                                                                                                                | —       | Thrown when rendered directly outside `GridLayout`                                                                                                                        |
+| Member                 | Type                                                                                                                                                                                                               | Default | Description                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------- |
+| `alignSelf?`           | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | —       | Optional vertical alignment within the grid area.                                               |
+| `column?`              | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —       | Optional explicit column placement.                                                             |
+| `readonly itemKey?`    | `string`                                                                                                                                                                                                           | —       | Stable sibling identity mapped to the IR `key` field; does not read React’s reserved `key` prop |
+| `justifySelf?`         | `"center" \| "end" \| "start" \| "stretch"`                                                                                                                                                                        | —       | Optional horizontal alignment within the grid area.                                             |
+| `margin?`              | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`     | Item margin outside the parent allocation slot.                                                 |
+| `row?`                 | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —       | Optional explicit row placement.                                                                |
+| `props` (Parameter)    | `P`                                                                                                                                                                                                                | —       | —                                                                                               |
+| `context?` (Parameter) | `any`                                                                                                                                                                                                              | —       | —                                                                                               |
+| Throws                 | `—`                                                                                                                                                                                                                | —       | Thrown when rendered directly outside `GridLayout`                                              |
 
 </ApiTable>
 
@@ -101,10 +101,8 @@ Common members apply to every branch; a value must also satisfy at least one bra
 ```ts
 export declare const GridLayoutItem: FC<GridLayoutItemProps>;
 
-export type GridLayoutItemProps = Omit<IRGridLayoutItem, 'child' | 'key' | 'kind'> &
-  Readonly<{
-    itemKey?: string;
-  }> &
+export type GridLayoutItemProps = Omit<InputGridLayoutItem, 'child' | 'key'> &
+  ReactItemKeyProps &
   LayoutItemChildSource;
 ```
 

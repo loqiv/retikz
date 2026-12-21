@@ -2,7 +2,7 @@
 
 ## 组件声明
 
-#### <ApiSourceLink label={"FlexLayout"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={40}>FlexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutProps"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={13}>FlexLayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayout"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={41}>FlexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutProps"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={11}>FlexLayoutProps</ApiSourceLink>
 
 可直接放入 `@retikz/react` 的 `<Layout>` 或其他布局子项中；直属子元素须使用 `FlexLayoutItem` 包裹
 
@@ -44,7 +44,7 @@ export type FlexLayoutProps = Omit<FlexLayoutOptions, 'children' | 'key'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlexLayoutItem"} path={"packages/library/layout-react/src/layout-item/FlexLayoutItem.tsx"} startLine={22}>FlexLayoutItem</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutItemProps"} path={"packages/library/layout-react/src/layout-item/FlexLayoutItem.tsx"} startLine={9}>FlexLayoutItemProps</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayoutItem"} path={"packages/library/layout-react/src/flex-layout/FlexLayoutItem.tsx"} startLine={20}>FlexLayoutItem</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutItemProps"} path={"packages/library/layout-react/src/flex-layout/FlexLayoutItem.tsx"} startLine={10}>FlexLayoutItemProps</ApiSourceLink>
 
 通过 `children` 传入恰好一个可绘制 JSX 元素，或通过 `ir` 直接传入已构建的 Core IR 节点，
 并在属性上配置该子项的伸缩比例、尺寸范围与对齐方式
@@ -53,19 +53,19 @@ export type FlexLayoutProps = Omit<FlexLayoutOptions, 'children' | 'key'> &
 
 <ApiTable>
 
-| 成员                | 类型                                                                                                                                                                                                               | 默认值      | 说明                                                                                                                        |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `alignSelf?`        | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | —           | 覆盖当前子项的交叉轴对齐                                                                                                    |
-| `basis?`            | `number \| "content"`                                                                                                                                                                                              | `"content"` | 自然主轴贡献，或作者给出的有限非负基础分配尺寸                                                                              |
-| `grow?`             | `number`                                                                                                                                                                                                           | `0`         | 接收正剩余空间的有限非负系数                                                                                                |
-| `readonly itemKey?` | `string`                                                                                                                                                                                                           | —           | 当前子项在弹性布局容器内的稳定标识，对应 IR 的 `key` 字段；省略时由布局引擎按位置自动生成，不会读取 React 保留的 `key` 属性 |
-| `margin?`           | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`         | 分配区域外边距；不进入子图形的空间提案                                                                                      |
-| `max?`              | `number`                                                                                                                                                                                                           | —           | 作者给出的主轴分配尺寸硬上限                                                                                                |
-| `min?`              | `number`                                                                                                                                                                                                           | —           | 显式值替代自动最小值；子图形拒绝时以真实占用溢出表达                                                                        |
-| `shrink?`           | `number`                                                                                                                                                                                                           | `1`         | 与未约束基础尺寸相乘，用于回收负剩余空间                                                                                    |
-| `props` (参数)      | `P`                                                                                                                                                                                                                | —           | —                                                                                                                           |
-| `context?` (参数)   | `any`                                                                                                                                                                                                              | —           | —                                                                                                                           |
-| 错误                | `—`                                                                                                                                                                                                                | —           | 被直接渲染在 `FlexLayout` 之外时抛出                                                                                        |
+| 成员                | 类型                                                                                                                                                                                                               | 默认值      | 说明                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------------------------- |
+| `alignSelf?`        | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | —           | 覆盖当前子项的交叉轴对齐                                                                      |
+| `basis?`            | `number \| "content"`                                                                                                                                                                                              | `"content"` | 自然主轴贡献，或作者给出的有限非负基础分配尺寸                                                |
+| `grow?`             | `number`                                                                                                                                                                                                           | `0`         | 接收正剩余空间的有限非负系数                                                                  |
+| `readonly itemKey?` | `string`                                                                                                                                                                                                           | —           | 当前元素在同级列表中的稳定声明身份，映射到 IR 的 `key` 字段；不会读取 React 保留的 `key` 属性 |
+| `margin?`           | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`         | 分配区域外边距；不进入子图形的空间提案                                                        |
+| `max?`              | `number`                                                                                                                                                                                                           | —           | 作者给出的主轴分配尺寸硬上限                                                                  |
+| `min?`              | `number`                                                                                                                                                                                                           | —           | 显式值替代自动最小值；子图形拒绝时以真实占用溢出表达                                          |
+| `shrink?`           | `number`                                                                                                                                                                                                           | `1`         | 与未约束基础尺寸相乘，用于回收负剩余空间                                                      |
+| `props` (参数)      | `P`                                                                                                                                                                                                                | —           | —                                                                                             |
+| `context?` (参数)   | `any`                                                                                                                                                                                                              | —           | —                                                                                             |
+| 错误                | `—`                                                                                                                                                                                                                | —           | 被直接渲染在 `FlexLayout` 之外时抛出                                                          |
 
 </ApiTable>
 
@@ -104,10 +104,8 @@ export type FlexLayoutProps = Omit<FlexLayoutOptions, 'children' | 'key'> &
 ```ts
 export declare const FlexLayoutItem: FC<FlexLayoutItemProps>;
 
-export type FlexLayoutItemProps = Omit<IRFlexLayoutItem, 'child' | 'key' | 'kind'> &
-  Readonly<{
-    itemKey?: string;
-  }> &
+export type FlexLayoutItemProps = Omit<InputFlexLayoutItem, 'child' | 'key'> &
+  ReactItemKeyProps &
   LayoutItemChildSource;
 ```
 

@@ -1,16 +1,14 @@
-import type { IRGridLayoutItem } from '@retikz/layout';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '@retikz/layout';
+import type { InputGridLayoutItem } from '@retikz/layout-vanilla';
+import type { ReactItemKeyProps } from '@retikz/react';
 import type { FC } from 'react';
 
-import { LayoutDisplayName } from '../display-name';
-import type { LayoutItemChildSource } from './types';
+import type { LayoutItemChildSource } from '../_shared';
+import { LayoutDisplayName } from '../_shared';
 
 /** `GridLayoutItem` 的组件属性，包含网格子项的行列起点与跨度、外边距及槽位对齐配置，以及内容来源 */
-export type GridLayoutItemProps = Omit<IRGridLayoutItem, 'child' | 'key' | 'kind'> &
-  Readonly<{
-    /** 当前子项在网格布局容器内的稳定标识，对应 IR 的 `key` 字段；省略时由布局引擎按位置自动生成，不会读取 React 保留的 `key` 属性 */
-    itemKey?: string;
-  }> &
+export type GridLayoutItemProps = Omit<InputGridLayoutItem, 'child' | 'key'> &
+  ReactItemKeyProps &
   LayoutItemChildSource;
 
 /**
@@ -22,7 +20,7 @@ export type GridLayoutItemProps = Omit<IRGridLayoutItem, 'child' | 'key' | 'kind
 export const GridLayoutItem: FC<GridLayoutItemProps> = () => {
   throw new RetikzLayoutError({
     code: RetikzLayoutErrorCode.AuthoringInvalid,
-    message: 'GridLayoutItem must be a direct child of GridLayout or InspectGridLayout',
+    message: 'GridLayoutItem must be a direct child of GridLayout',
     details: { component: 'GridLayoutItem' },
   });
 };

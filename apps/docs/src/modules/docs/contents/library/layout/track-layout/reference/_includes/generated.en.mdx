@@ -2,7 +2,7 @@
 
 ## Component declarations
 
-#### <ApiSourceLink label={"TrackLayout"} path={"packages/library/layout-react/src/track-layout/TrackLayout.tsx"} startLine={131}>TrackLayout</ApiSourceLink> / <ApiSourceLink label={"TrackLayoutProps"} path={"packages/library/layout-react/src/track-layout/TrackLayout.tsx"} startLine={16}>TrackLayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"TrackLayout"} path={"packages/library/layout-react/src/track-layout/TrackLayout.tsx"} startLine={108}>TrackLayout</ApiSourceLink> / <ApiSourceLink label={"TrackLayoutProps"} path={"packages/library/layout-react/src/track-layout/TrackLayout.tsx"} startLine={15}>TrackLayoutProps</ApiSourceLink>
 
 Wrap each direct child in `TrackLayoutItem`; direct item children map sequentially to slots, and use `TrackLayoutSlot` for explicit empty slots or per-slot horizontal alignment overrides
 
@@ -44,23 +44,23 @@ export type TrackLayoutProps = Omit<TrackLayoutOptions, 'children' | 'key'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"TrackLayoutItem"} path={"packages/library/layout-react/src/layout-item/TrackLayoutItem.tsx"} startLine={20}>TrackLayoutItem</ApiSourceLink> / <ApiSourceLink label={"TrackLayoutItemProps"} path={"packages/library/layout-react/src/layout-item/TrackLayoutItem.tsx"} startLine={8}>TrackLayoutItemProps</ApiSourceLink>
+#### <ApiSourceLink label={"TrackLayoutItem"} path={"packages/library/layout-react/src/track-layout/TrackLayoutItem.tsx"} startLine={20}>TrackLayoutItem</ApiSourceLink> / <ApiSourceLink label={"TrackLayoutItemProps"} path={"packages/library/layout-react/src/track-layout/TrackLayoutItem.tsx"} startLine={9}>TrackLayoutItemProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
-<DocTab value="members" label="Direct members">
-
-The remaining members are inherited from `IRTrackLayoutItem`, with `'key'`, `'kind'`, `'slots'` removed. See “Type definition” for the complete composition.
+<DocTab value="members" label="Members">
 
 <ApiTable>
 
-| Member                 | Type        | Default | Description                                                                                                                                                                                                          |
-| ---------------------- | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly children?`   | `ReactNode` | —       | Direct JSX children mapped left-to-right to slots `0..k-1` (`Fragment` and arrays flatten transparently; direct nullish and boolean values are ignored; use `TrackLayoutSlot` for empty slots or per-slot overrides) |
-| `readonly itemKey?`    | `string`    | —       | Stable identifier within the track container, mapped to the IR `key`. If omitted, the layout engine generates a positional key without reading React’s reserved `key` prop                                           |
-| `props` (Parameter)    | `P`         | —       | —                                                                                                                                                                                                                    |
-| `context?` (Parameter) | `any`       | —       | —                                                                                                                                                                                                                    |
-| Throws                 | `—`         | —       | Thrown when rendered directly outside `TrackLayout`                                                                                                                                                                  |
+| Member                 | Type                                                                                                                                                                                                               | Default | Description                                                                                                                                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `alignSelf?`           | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | —       | Optional vertical alignment override for slots within this item.                                                                                                                                                     |
+| `readonly children?`   | `ReactNode`                                                                                                                                                                                                        | —       | Direct JSX children mapped left-to-right to slots `0..k-1` (`Fragment` and arrays flatten transparently; direct nullish and boolean values are ignored; use `TrackLayoutSlot` for empty slots or per-slot overrides) |
+| `readonly itemKey?`    | `string`                                                                                                                                                                                                           | —       | Stable sibling identity mapped to the IR `key` field; does not read React’s reserved `key` prop                                                                                                                      |
+| `margin?`              | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`     | Item margin outside the outer bounds of all item slots.                                                                                                                                                              |
+| `props` (Parameter)    | `P`                                                                                                                                                                                                                | —       | —                                                                                                                                                                                                                    |
+| `context?` (Parameter) | `any`                                                                                                                                                                                                              | —       | —                                                                                                                                                                                                                    |
+| Throws                 | `—`                                                                                                                                                                                                                | —       | Thrown when rendered directly outside `TrackLayout`                                                                                                                                                                  |
 
 </ApiTable>
 
@@ -71,9 +71,9 @@ The remaining members are inherited from `IRTrackLayoutItem`, with `'key'`, `'ki
 ```ts
 export declare const TrackLayoutItem: FC<TrackLayoutItemProps>;
 
-export type TrackLayoutItemProps = Omit<IRTrackLayoutItem, 'key' | 'kind' | 'slots'> &
+export type TrackLayoutItemProps = Omit<InputTrackLayoutItem, 'key' | 'slots'> &
+  ReactItemKeyProps &
   Readonly<{
-    itemKey?: string;
     children?: ReactNode;
   }>;
 ```
@@ -82,7 +82,7 @@ export type TrackLayoutItemProps = Omit<IRTrackLayoutItem, 'key' | 'kind' | 'slo
 
 </DocTabs>
 
-#### <ApiSourceLink label={"TrackLayoutSlot"} path={"packages/library/layout-react/src/layout-item/TrackLayoutSlot.tsx"} startLine={39}>TrackLayoutSlot</ApiSourceLink> / <ApiSourceLink label={"TrackLayoutSlotProps"} path={"packages/library/layout-react/src/layout-item/TrackLayoutSlot.tsx"} startLine={9}>TrackLayoutSlotProps</ApiSourceLink>
+#### <ApiSourceLink label={"TrackLayoutSlot"} path={"packages/library/layout-react/src/track-layout/TrackLayoutSlot.tsx"} startLine={28}>TrackLayoutSlot</ApiSourceLink> / <ApiSourceLink label={"TrackLayoutSlotProps"} path={"packages/library/layout-react/src/track-layout/TrackLayoutSlot.tsx"} startLine={9}>TrackLayoutSlotProps</ApiSourceLink>
 
 Omit both `children` and `ir` for an explicit empty slot; provide slot content with optional `justify` to override horizontal alignment
 
@@ -120,10 +120,10 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member              | Type        | Default | Description                                                             |
-| ------------------- | ----------- | ------- | ----------------------------------------------------------------------- |
-| `readonly children` | `ReactNode` | —       | A single drawable JSX child for this slot. Mutually exclusive with `ir` |
-| `readonly ir?`      | `never`     | —       | Mutually exclusive with `children`                                      |
+| Member              | Type        | Default | Description                                                                                                            |
+| ------------------- | ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `readonly children` | `ReactNode` | —       | A single drawable JSX child in this slot, such as `<Node>`, `<Scope>` or a nested layout. Mutually exclusive with `ir` |
+| `readonly ir?`      | `never`     | —       | A prebuilt Core IR node for this item. Mutually exclusive with `children`                                              |
 
 </ApiTable>
 
@@ -133,10 +133,10 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member               | Type                             | Default | Description                                                               |
-| -------------------- | -------------------------------- | ------- | ------------------------------------------------------------------------- |
-| `readonly children?` | `never`                          | —       | Mutually exclusive with `ir`                                              |
-| `readonly ir`        | `InputEmbedContribution['node']` | —       | A prebuilt Core IR node for this item. Mutually exclusive with `children` |
+| Member               | Type                             | Default | Description                                                                                                            |
+| -------------------- | -------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `readonly children?` | `never`                          | —       | A single drawable JSX child in this slot, such as `<Node>`, `<Scope>` or a nested layout. Mutually exclusive with `ir` |
+| `readonly ir`        | `InputEmbedContribution['node']` | —       | A prebuilt Core IR node for this item. Mutually exclusive with `children`                                              |
 
 </ApiTable>
 
@@ -155,14 +155,7 @@ export type TrackLayoutSlotProps = Readonly<{
         children?: never;
         ir?: never;
       }>
-    | Readonly<{
-        children: ReactNode;
-        ir?: never;
-      }>
-    | Readonly<{
-        children?: never;
-        ir: InputEmbedContribution['node'];
-      }>
+    | LayoutItemChildSource
   );
 ```
 

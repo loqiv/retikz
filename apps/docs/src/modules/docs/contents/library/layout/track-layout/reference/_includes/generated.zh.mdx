@@ -2,7 +2,7 @@
 
 ## 组件声明
 
-#### <ApiSourceLink label={"TrackLayout"} path={"packages/library/layout-react/src/track-layout/TrackLayout.tsx"} startLine={131}>TrackLayout</ApiSourceLink> / <ApiSourceLink label={"TrackLayoutProps"} path={"packages/library/layout-react/src/track-layout/TrackLayout.tsx"} startLine={16}>TrackLayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"TrackLayout"} path={"packages/library/layout-react/src/track-layout/TrackLayout.tsx"} startLine={108}>TrackLayout</ApiSourceLink> / <ApiSourceLink label={"TrackLayoutProps"} path={"packages/library/layout-react/src/track-layout/TrackLayout.tsx"} startLine={15}>TrackLayoutProps</ApiSourceLink>
 
 直属子元素须使用 `TrackLayoutItem` 包裹；条目内直接子元素按序映射为槽位，显式空槽或单槽对齐覆写使用 `TrackLayoutSlot`
 
@@ -44,23 +44,23 @@ export type TrackLayoutProps = Omit<TrackLayoutOptions, 'children' | 'key'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"TrackLayoutItem"} path={"packages/library/layout-react/src/layout-item/TrackLayoutItem.tsx"} startLine={20}>TrackLayoutItem</ApiSourceLink> / <ApiSourceLink label={"TrackLayoutItemProps"} path={"packages/library/layout-react/src/layout-item/TrackLayoutItem.tsx"} startLine={8}>TrackLayoutItemProps</ApiSourceLink>
+#### <ApiSourceLink label={"TrackLayoutItem"} path={"packages/library/layout-react/src/track-layout/TrackLayoutItem.tsx"} startLine={20}>TrackLayoutItem</ApiSourceLink> / <ApiSourceLink label={"TrackLayoutItemProps"} path={"packages/library/layout-react/src/track-layout/TrackLayoutItem.tsx"} startLine={9}>TrackLayoutItemProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
-<DocTab value="members" label="直接属性">
-
-其余属性继承自 `IRTrackLayoutItem`，并移除 `'key'`、`'kind'`、`'slots'`。完整组合关系见“类型定义”
+<DocTab value="members" label="属性">
 
 <ApiTable>
 
-| 成员                 | 类型        | 默认值 | 说明                                                                                                                                                            |
-| -------------------- | ----------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly children?` | `ReactNode` | —      | 按从左到右顺序映射到槽位 `0..k-1` 的直接 JSX 子元素（透明展开 `Fragment` 与数组，忽略直接 `null`/`undefined`/布尔值；显式空槽或单槽覆写使用 `TrackLayoutSlot`） |
-| `readonly itemKey?`  | `string`    | —      | 当前条目在轨道容器内的稳定标识，对应 IR 的 `key` 字段；省略时由布局引擎按位置自动生成，不会读取 React 保留的 `key` 属性                                         |
-| `props` (参数)       | `P`         | —      | —                                                                                                                                                               |
-| `context?` (参数)    | `any`       | —      | —                                                                                                                                                               |
-| 错误                 | `—`         | —      | 被直接渲染在 `TrackLayout` 之外时抛出                                                                                                                           |
+| 成员                 | 类型                                                                                                                                                                                                               | 默认值 | 说明                                                                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `alignSelf?`         | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | —      | 覆写当前条目内槽位的垂直对齐方式                                                                                                                                |
+| `readonly children?` | `ReactNode`                                                                                                                                                                                                        | —      | 按从左到右顺序映射到槽位 `0..k-1` 的直接 JSX 子元素（透明展开 `Fragment` 与数组，忽略直接 `null`/`undefined`/布尔值；显式空槽或单槽覆写使用 `TrackLayoutSlot`） |
+| `readonly itemKey?`  | `string`                                                                                                                                                                                                           | —      | 当前元素在同级列表中的稳定声明身份，映射到 IR 的 `key` 字段；不会读取 React 保留的 `key` 属性                                                                   |
+| `margin?`            | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`    | 包裹全部槽位外边界的条目外边距                                                                                                                                  |
+| `props` (参数)       | `P`                                                                                                                                                                                                                | —      | —                                                                                                                                                               |
+| `context?` (参数)    | `any`                                                                                                                                                                                                              | —      | —                                                                                                                                                               |
+| 错误                 | `—`                                                                                                                                                                                                                | —      | 被直接渲染在 `TrackLayout` 之外时抛出                                                                                                                           |
 
 </ApiTable>
 
@@ -71,9 +71,9 @@ export type TrackLayoutProps = Omit<TrackLayoutOptions, 'children' | 'key'> &
 ```ts
 export declare const TrackLayoutItem: FC<TrackLayoutItemProps>;
 
-export type TrackLayoutItemProps = Omit<IRTrackLayoutItem, 'key' | 'kind' | 'slots'> &
+export type TrackLayoutItemProps = Omit<InputTrackLayoutItem, 'key' | 'slots'> &
+  ReactItemKeyProps &
   Readonly<{
-    itemKey?: string;
     children?: ReactNode;
   }>;
 ```
@@ -82,7 +82,7 @@ export type TrackLayoutItemProps = Omit<IRTrackLayoutItem, 'key' | 'kind' | 'slo
 
 </DocTabs>
 
-#### <ApiSourceLink label={"TrackLayoutSlot"} path={"packages/library/layout-react/src/layout-item/TrackLayoutSlot.tsx"} startLine={39}>TrackLayoutSlot</ApiSourceLink> / <ApiSourceLink label={"TrackLayoutSlotProps"} path={"packages/library/layout-react/src/layout-item/TrackLayoutSlot.tsx"} startLine={9}>TrackLayoutSlotProps</ApiSourceLink>
+#### <ApiSourceLink label={"TrackLayoutSlot"} path={"packages/library/layout-react/src/track-layout/TrackLayoutSlot.tsx"} startLine={28}>TrackLayoutSlot</ApiSourceLink> / <ApiSourceLink label={"TrackLayoutSlotProps"} path={"packages/library/layout-react/src/track-layout/TrackLayoutSlot.tsx"} startLine={9}>TrackLayoutSlotProps</ApiSourceLink>
 
 省略 `children` 与 `ir` 时表示显式空槽占位；提供单槽内容时可附带 `justify` 覆写该槽的水平对齐方式
 
@@ -120,10 +120,10 @@ export type TrackLayoutItemProps = Omit<IRTrackLayoutItem, 'key' | 'kind' | 'slo
 
 <ApiTable>
 
-| 成员                | 类型        | 默认值 | 说明                                              |
-| ------------------- | ----------- | ------ | ------------------------------------------------- |
-| `readonly children` | `ReactNode` | —      | 放入当前槽位的单个可绘制 JSX 子元素，与 `ir` 互斥 |
-| `readonly ir?`      | `never`     | —      | 与 `children` 互斥                                |
+| 成员                | 类型        | 默认值 | 说明                                                                                       |
+| ------------------- | ----------- | ------ | ------------------------------------------------------------------------------------------ |
+| `readonly children` | `ReactNode` | —      | 放入当前布局槽位的单个可绘制 JSX 子元素（如 `<Node>`、`<Scope>` 或嵌套布局），与 `ir` 互斥 |
+| `readonly ir?`      | `never`     | —      | 直接传入已构建的 Core IR 子图形节点，与 `children` 互斥                                    |
 
 </ApiTable>
 
@@ -133,10 +133,10 @@ export type TrackLayoutItemProps = Omit<IRTrackLayoutItem, 'key' | 'kind' | 'slo
 
 <ApiTable>
 
-| 成员                 | 类型                             | 默认值 | 说明                                                    |
-| -------------------- | -------------------------------- | ------ | ------------------------------------------------------- |
-| `readonly children?` | `never`                          | —      | 与 `ir` 互斥                                            |
-| `readonly ir`        | `InputEmbedContribution['node']` | —      | 直接传入已构建的 Core IR 子图形节点，与 `children` 互斥 |
+| 成员                 | 类型                             | 默认值 | 说明                                                                                       |
+| -------------------- | -------------------------------- | ------ | ------------------------------------------------------------------------------------------ |
+| `readonly children?` | `never`                          | —      | 放入当前布局槽位的单个可绘制 JSX 子元素（如 `<Node>`、`<Scope>` 或嵌套布局），与 `ir` 互斥 |
+| `readonly ir`        | `InputEmbedContribution['node']` | —      | 直接传入已构建的 Core IR 子图形节点，与 `children` 互斥                                    |
 
 </ApiTable>
 
@@ -155,14 +155,7 @@ export type TrackLayoutSlotProps = Readonly<{
         children?: never;
         ir?: never;
       }>
-    | Readonly<{
-        children: ReactNode;
-        ir?: never;
-      }>
-    | Readonly<{
-        children?: never;
-        ir: InputEmbedContribution['node'];
-      }>
+    | LayoutItemChildSource
   );
 ```
 

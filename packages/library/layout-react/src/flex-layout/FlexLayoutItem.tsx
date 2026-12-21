@@ -1,16 +1,14 @@
-import type { IRFlexLayoutItem } from '@retikz/layout';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '@retikz/layout';
+import type { InputFlexLayoutItem } from '@retikz/layout-vanilla';
+import type { ReactItemKeyProps } from '@retikz/react';
 import type { FC } from 'react';
 
-import { LayoutDisplayName } from '../display-name';
-import type { LayoutItemChildSource } from './types';
+import type { LayoutItemChildSource } from '../_shared';
+import { LayoutDisplayName } from '../_shared';
 
 /** `FlexLayoutItem` 的组件属性，包含弹性子项的基础尺寸、伸缩系数、尺寸上下限、外边距与交叉轴对齐配置，以及内容来源 */
-export type FlexLayoutItemProps = Omit<IRFlexLayoutItem, 'child' | 'key' | 'kind'> &
-  Readonly<{
-    /** 当前子项在弹性布局容器内的稳定标识，对应 IR 的 `key` 字段；省略时由布局引擎按位置自动生成，不会读取 React 保留的 `key` 属性 */
-    itemKey?: string;
-  }> &
+export type FlexLayoutItemProps = Omit<InputFlexLayoutItem, 'child' | 'key'> &
+  ReactItemKeyProps &
   LayoutItemChildSource;
 
 /**
@@ -22,7 +20,7 @@ export type FlexLayoutItemProps = Omit<IRFlexLayoutItem, 'child' | 'key' | 'kind
 export const FlexLayoutItem: FC<FlexLayoutItemProps> = () => {
   throw new RetikzLayoutError({
     code: RetikzLayoutErrorCode.AuthoringInvalid,
-    message: 'FlexLayoutItem must be a direct child of FlexLayout or InspectFlexLayout',
+    message: 'FlexLayoutItem must be a direct child of FlexLayout',
     details: { component: 'FlexLayoutItem' },
   });
 };

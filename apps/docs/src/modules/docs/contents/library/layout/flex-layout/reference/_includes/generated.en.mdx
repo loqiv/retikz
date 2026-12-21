@@ -2,7 +2,7 @@
 
 ## Component declarations
 
-#### <ApiSourceLink label={"FlexLayout"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={40}>FlexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutProps"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={13}>FlexLayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayout"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={41}>FlexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutProps"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={11}>FlexLayoutProps</ApiSourceLink>
 
 Place it inside `<Layout>` from `@retikz/react` or inside another layout item. Wrap each direct child in `FlexLayoutItem`
 
@@ -44,7 +44,7 @@ export type FlexLayoutProps = Omit<FlexLayoutOptions, 'children' | 'key'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlexLayoutItem"} path={"packages/library/layout-react/src/layout-item/FlexLayoutItem.tsx"} startLine={22}>FlexLayoutItem</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutItemProps"} path={"packages/library/layout-react/src/layout-item/FlexLayoutItem.tsx"} startLine={9}>FlexLayoutItemProps</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayoutItem"} path={"packages/library/layout-react/src/flex-layout/FlexLayoutItem.tsx"} startLine={20}>FlexLayoutItem</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutItemProps"} path={"packages/library/layout-react/src/flex-layout/FlexLayoutItem.tsx"} startLine={10}>FlexLayoutItemProps</ApiSourceLink>
 
 Pass exactly one drawable JSX element via `children` or a prebuilt Core IR node via `ir`. Set flex factors, size limits and alignment on the item
 
@@ -52,19 +52,19 @@ Pass exactly one drawable JSX element via `children` or a prebuilt Core IR node 
 
 <ApiTable>
 
-| Member                 | Type                                                                                                                                                                                                               | Default     | Description                                                                                                                                                               |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `alignSelf?`           | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | —           | Optional cross-axis alignment overriding the container alignment.                                                                                                         |
-| `basis?`               | `number \| "content"`                                                                                                                                                                                              | `"content"` | Natural content contribution or authored main-axis base slot.                                                                                                             |
-| `grow?`                | `number`                                                                                                                                                                                                           | `0`         | Non-negative factor for receiving positive free space.                                                                                                                    |
-| `readonly itemKey?`    | `string`                                                                                                                                                                                                           | —           | Stable identifier within the flex container, mapped to the IR `key`. If omitted, the layout engine generates a positional key without reading React’s reserved `key` prop |
-| `margin?`              | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`         | Item margin outside the parent allocation slot.                                                                                                                           |
-| `max?`                 | `number`                                                                                                                                                                                                           | —           | Optional authored hard maximum main-axis slot.                                                                                                                            |
-| `min?`                 | `number`                                                                                                                                                                                                           | —           | Optional authored hard minimum main-axis slot.                                                                                                                            |
-| `shrink?`              | `number`                                                                                                                                                                                                           | `1`         | Non-negative factor applied to the base slot for shrink.                                                                                                                  |
-| `props` (Parameter)    | `P`                                                                                                                                                                                                                | —           | —                                                                                                                                                                         |
-| `context?` (Parameter) | `any`                                                                                                                                                                                                              | —           | —                                                                                                                                                                         |
-| Throws                 | `—`                                                                                                                                                                                                                | —           | Thrown when rendered directly outside `FlexLayout`                                                                                                                        |
+| Member                 | Type                                                                                                                                                                                                               | Default     | Description                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | ----------------------------------------------------------------------------------------------- |
+| `alignSelf?`           | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | —           | Optional cross-axis alignment overriding the container alignment.                               |
+| `basis?`               | `number \| "content"`                                                                                                                                                                                              | `"content"` | Natural content contribution or authored main-axis base slot.                                   |
+| `grow?`                | `number`                                                                                                                                                                                                           | `0`         | Non-negative factor for receiving positive free space.                                          |
+| `readonly itemKey?`    | `string`                                                                                                                                                                                                           | —           | Stable sibling identity mapped to the IR `key` field; does not read React’s reserved `key` prop |
+| `margin?`              | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`         | Item margin outside the parent allocation slot.                                                 |
+| `max?`                 | `number`                                                                                                                                                                                                           | —           | Optional authored hard maximum main-axis slot.                                                  |
+| `min?`                 | `number`                                                                                                                                                                                                           | —           | Optional authored hard minimum main-axis slot.                                                  |
+| `shrink?`              | `number`                                                                                                                                                                                                           | `1`         | Non-negative factor applied to the base slot for shrink.                                        |
+| `props` (Parameter)    | `P`                                                                                                                                                                                                                | —           | —                                                                                               |
+| `context?` (Parameter) | `any`                                                                                                                                                                                                              | —           | —                                                                                               |
+| Throws                 | `—`                                                                                                                                                                                                                | —           | Thrown when rendered directly outside `FlexLayout`                                              |
 
 </ApiTable>
 
@@ -103,10 +103,8 @@ Common members apply to every branch; a value must also satisfy at least one bra
 ```ts
 export declare const FlexLayoutItem: FC<FlexLayoutItemProps>;
 
-export type FlexLayoutItemProps = Omit<IRFlexLayoutItem, 'child' | 'key' | 'kind'> &
-  Readonly<{
-    itemKey?: string;
-  }> &
+export type FlexLayoutItemProps = Omit<InputFlexLayoutItem, 'child' | 'key'> &
+  ReactItemKeyProps &
   LayoutItemChildSource;
 ```
 

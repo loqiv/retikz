@@ -50,6 +50,8 @@ const translations: Readonly<Record<string, string>> = {
     'Props for `FlexLayoutItem`, including basis, growth and shrink factors, size limits, margins, cross-axis alignment and content source',
   '通过 `children` 传入恰好一个可绘制 JSX 元素，或通过 `ir` 直接传入已构建的 Core IR 节点，\n并在属性上配置该子项的伸缩比例、尺寸范围与对齐方式':
     'Pass exactly one drawable JSX element via `children` or a prebuilt Core IR node via `ir`. Set flex factors, size limits and alignment on the item',
+  '当前元素在同级列表中的稳定声明身份，映射到 IR 的 `key` 字段；不会读取 React 保留的 `key` 属性':
+    'Stable sibling identity mapped to the IR `key` field; does not read React’s reserved `key` prop',
   '当前子项在弹性布局容器内的稳定标识，对应 IR 的 `key` 字段；省略时由布局引擎按位置自动生成，不会读取 React 保留的 `key` 属性':
     'Stable identifier within the flex container, mapped to the IR `key`. If omitted, the layout engine generates a positional key without reading React’s reserved `key` prop',
   '被直接渲染在 `FlexLayout` 之外时抛出': 'Thrown when rendered directly outside `FlexLayout`',

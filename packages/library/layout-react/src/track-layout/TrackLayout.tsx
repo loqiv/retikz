@@ -2,14 +2,14 @@ import { RetikzLayoutError, RetikzLayoutErrorCode } from '@retikz/layout';
 import type { InputTrackLayoutItem, InputTrackLayoutSlot, TrackLayoutOptions } from '@retikz/layout-vanilla';
 import { trackLayoutInputEmbedAdapter } from '@retikz/layout-vanilla';
 import type { ReactEmbeddableComponent, ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
-import { convertReactToInputScene, mapReactItemKey } from '@retikz/react';
-import type { FC, ReactElement, ReactNode } from 'react';
+import { mapReactItemKey } from '@retikz/react';
+import type { ReactElement, ReactNode } from 'react';
 import { isValidElement } from 'react';
 
-import { visitLayoutChildren } from '../_shared';
-import { LayoutDisplayName } from '../display-name';
-import type { TrackLayoutItemProps, TrackLayoutSlotProps } from '../layout-item';
-import { TrackLayoutItem, TrackLayoutSlot } from '../layout-item';
+import { LayoutDisplayName, collectDirectLayoutItems, convertSingleLayoutChild, visitLayoutChildren } from '../_shared';
+import { TrackLayoutItem } from './TrackLayoutItem';
+import type { TrackLayoutSlotProps } from './TrackLayoutSlot';
+import { TrackLayoutSlot } from './TrackLayoutSlot';
 
 /** `TrackLayout` 的组件属性，继承 `TrackLayoutOptions` 的方向、折列、轨道作用域、轨道定义、间距、对齐与辅助参考线配置 */
 export type TrackLayoutProps = Omit<TrackLayoutOptions, 'children' | 'key'> &
@@ -24,19 +24,6 @@ export type TrackLayoutProps = Omit<TrackLayoutOptions, 'children' | 'key'> &
     children?: ReactNode;
   }>;
 
-/** 将单个槽位对应的 JSX 子节点解析为恰好一个 Vanilla 输入节点 */
-const convertSingleSlotChild = (node: ReactNode, embedIdPrefix: string, itemIndex: number, slotIndex: number) => {
-  const input = convertReactToInputScene(node, { embedIdPrefix });
-  if (input.children.length !== 1) {
-    throw new RetikzLayoutError({
-      code: RetikzLayoutErrorCode.AuthoringInvalid,
-      message: 'TrackLayout slot must contain exactly one authoring child',
-      details: { childCount: input.children.length, itemIndex, slotIndex },
-    });
-  }
-  return input.children[0];
-};
-
 /** 收集并校验 `TrackLayoutItem` 内部的所有有序槽位 */
 const collectTrackItemSlots = (
   itemChildren: ReactNode,
@@ -47,6 +34,7 @@ const collectTrackItemSlots = (
   let nonNullCount = 0;
 
   visitLayoutChildren(itemChildren, (slotNode, slotIndex) => {
+    const slotPrefix = `${context.id}:items:${itemIndex}:slots:${slotIndex}`;
     if (isValidElement(slotNode) && slotNode.type === TrackLayoutSlot) {
       const slotProps = (slotNode as ReactElement<TrackLayoutSlotProps>).props;
       const hasChildren = slotProps.children !== undefined;
@@ -67,11 +55,11 @@ const collectTrackItemSlots = (
       nonNullCount += 1;
       const childInput = hasIr
         ? slotProps.ir
-        : convertSingleSlotChild(
+        : convertSingleLayoutChild(
             slotProps.children,
-            `${context.id}:items:${itemIndex}:slots:${slotIndex}`,
-            itemIndex,
-            slotIndex,
+            slotPrefix,
+            'TrackLayout slot must contain exactly one authoring child',
+            { itemIndex, slotIndex },
           );
       slots.push(slotProps.justify === undefined ? childInput : { child: childInput, justify: slotProps.justify });
       return;
@@ -79,7 +67,10 @@ const collectTrackItemSlots = (
 
     nonNullCount += 1;
     slots.push(
-      convertSingleSlotChild(slotNode, `${context.id}:items:${itemIndex}:slots:${slotIndex}`, itemIndex, slotIndex),
+      convertSingleLayoutChild(slotNode, slotPrefix, 'TrackLayout slot must contain exactly one authoring child', {
+        itemIndex,
+        slotIndex,
+      }),
     );
   });
 
@@ -99,37 +90,24 @@ const createTrackLayoutInput = (props: Readonly<Record<string, unknown>>, contex
   const { authoring: _authoring, children, ...input } = mapReactItemKey(props as TrackLayoutProps);
   void _authoring;
 
-  const collected: Array<InputTrackLayoutItem> = [];
-  visitLayoutChildren(children, (child, itemIndex) => {
-    if (!isValidElement(child) || child.type !== TrackLayoutItem) {
-      throw new RetikzLayoutError({
-        code: RetikzLayoutErrorCode.AuthoringInvalid,
-        message: `Layout container expects ${LayoutDisplayName.TrackLayoutItem} as a direct child`,
-        details: { expectedComponent: LayoutDisplayName.TrackLayoutItem, index: itemIndex },
-      });
-    }
-
-    const itemProps = (child as ReactElement<TrackLayoutItemProps>).props;
-    const { children: itemChildren, itemKey, ...rest } = itemProps;
-    collected.push({
+  const collected = collectDirectLayoutItems(children, TrackLayoutItem, (itemProps, itemIndex) => {
+    const { children: itemChildren, ...rest } = mapReactItemKey(itemProps);
+    return {
       ...rest,
-      ...(itemKey === undefined ? {} : { key: itemKey }),
       slots: collectTrackItemSlots(itemChildren, itemIndex, context),
-    });
+    } satisfies InputTrackLayoutItem;
   });
 
   return { ...input, children: collected } satisfies TrackLayoutOptions;
 };
 
-const TrackLayoutComponent: FC<TrackLayoutProps> = () => null;
-
 /**
  * 声明多槽轨道布局容器的 React 组件，按轨道同步多槽条目宽度并支持整条自动折列或折行
  * @description 直属子元素须使用 `TrackLayoutItem` 包裹；条目内直接子元素按序映射为槽位，显式空槽或单槽对齐覆写使用 `TrackLayoutSlot`
  */
-export const TrackLayout = TrackLayoutComponent as ReactEmbeddableComponent<TrackLayoutProps>;
-
-TrackLayout.displayName = LayoutDisplayName.TrackLayout;
-TrackLayout.isTier2Embeddable = true;
-TrackLayout.inputEmbedAdapter = trackLayoutInputEmbedAdapter;
-TrackLayout.createInputEmbedProps = createTrackLayoutInput;
+export const TrackLayout: ReactEmbeddableComponent<TrackLayoutProps> = Object.assign(() => null, {
+  displayName: LayoutDisplayName.TrackLayout,
+  isTier2Embeddable: true as const,
+  inputEmbedAdapter: trackLayoutInputEmbedAdapter,
+  createInputEmbedProps: createTrackLayoutInput,
+});
