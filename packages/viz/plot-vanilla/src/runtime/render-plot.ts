@@ -1,5 +1,5 @@
 import type { IRScene, ThemeDefinition } from '@retikz/core';
-import type { DataLineageEvent, Datasets } from '@retikz/data';
+import type { Datasets } from '@retikz/data';
 import type {
   IRPlot,
   PlotsLoweringOptions,
@@ -11,6 +11,7 @@ import { preparePlotLineageData, readPreparedPlotLineage } from '@retikz/plot';
 import { scene, embed, compileToScene, renderToSvg } from '@retikz/vanilla';
 
 import { plotInputEmbedAdapter } from '../adapter';
+import { deferLineageSink } from './lineage';
 
 /** `renderPlot` 两种返回模式共享的根场景主题选项 */
 type PlotRenderThemeOptions = {
@@ -77,16 +78,8 @@ const renderPlotImpl = (
   // 同一份就绪数据同时供编译与血缘读取；若配置了流式 sink，先暂存事件并在渲染成功后统一回放
   const hasLineage = isLineageOptions(options);
   const dataLineage = hasLineage ? (options.lineage.data ?? {}) : undefined;
-  const sink = dataLineage?.sink;
-  const pendingEvents: Array<DataLineageEvent> | undefined = sink === undefined ? undefined : [];
-  const prepared = hasLineage
-    ? preparePlotLineageData(
-        spec,
-        data,
-        options,
-        sink === undefined ? dataLineage! : { ...dataLineage, sink: event => pendingEvents!.push(event) },
-      )
-    : undefined;
+  const deferred = deferLineageSink(dataLineage);
+  const prepared = hasLineage ? preparePlotLineageData(spec, data, options, deferred.options ?? {}) : undefined;
   const result = compileToScene(
     scene({
       ...(options.theme === undefined ? {} : { theme: options.theme }),
@@ -106,15 +99,14 @@ const renderPlotImpl = (
   const svg = renderToSvg(result.scene, { output: { width: options.layout?.width, height: options.layout?.height } });
   if (!hasLineage) return svg;
   const lineage = readPreparedPlotLineage(spec, prepared!, options);
-  if (sink !== undefined && pendingEvents !== undefined) {
-    for (const event of pendingEvents) sink(event);
-  }
+  deferred.flush?.();
   return { svg, lineage };
 };
 
 /**
  * 将 `IRPlot` 与外部行数据集同步渲染为 SVG 字符串，或在启用血缘时返回 `{ svg, lineage }`
- * @description 可在无 DOM 环境下运行；`layout.width` 与 `layout.height` 同时控制运行时布局与 SVG 输出尺寸
+ * @description 支持无 DOM 渲染。每个方向优先按 `spec` 尺寸布局，缺省时采用 `layout`。`layout.width` 和 `layout.height` 另行指定 SVG 输出尺寸，可与内部布局不同
+ * @throws {RetikzDataError} 血缘事件回调失败时抛出，原始异常保存在 `cause` 中，已有同类错误原样传递
  * @throws 缺少引用的数据集或编译下沉失败时透传对应错误
  */
 export const renderPlot = renderPlotImpl as PlotRenderer;

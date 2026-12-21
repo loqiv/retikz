@@ -1,9 +1,11 @@
 import type { IRPlot } from '@retikz/plot';
 import { createPlotCompositeDefinitions, PlotSchema } from '@retikz/plot';
 import { normalizePlot } from '@retikz/plot-vanilla';
+import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { buildPlotIR } from '../../../src/adapter';
+import { collectPlotDeclarations } from '../../../src/adapter/collector';
 import { PlotFacet, PlotScaffold, PlotTrack } from '../../../src/components/composition';
 import { PlotAxis } from '../../../src/components/guides';
 import { IntervalMark, PathMark, PointMark } from '../../../src/components/marks';
@@ -17,6 +19,16 @@ const compilePlot = (spec: IRPlot, datasets: Parameters<typeof createPlotComposi
   );
 
 describe('React 与 framework-neutral authoring parity', () => {
+  it('只可迭代一次的轨道子项和数组产出相同声明与路径', () => {
+    const tracks = [
+      <PlotTrack key="a" id="a" band={{ role: 'y', start: 0, end: 1 }}>
+        <PointMark encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } } }} />
+      </PlotTrack>,
+    ];
+    const collect = (children: Iterable<(typeof tracks)[number]>) =>
+      collectPlotDeclarations(createElement(PlotScaffold, { id: 's', sharedRoles: ['x'], children }));
+    expect(collect(tracks.values())).toEqual(collect(tracks));
+  });
   it('图元目标端点在 React 与 Vanilla 中等价并完成 Core 编译', () => {
     const position = { x: { field: 'x' }, y: { field: 'y' } };
     const endpoints = {

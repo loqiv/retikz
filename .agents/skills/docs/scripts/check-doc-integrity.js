@@ -5,7 +5,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import GithubSlugger from 'github-slugger';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { API } from 'typescript/sync';
 
 const exists = async target => {
   try {
@@ -181,7 +182,7 @@ const objectProperty = (object, name) => {
   return item && ts.isObjectLiteralExpression(item.initializer) ? item.initializer : undefined;
 };
 
-const collectDocsData = async repoRoot => {
+const collectDocsData = async (repoRoot, api) => {
   const dataRoot = path.join(repoRoot, 'apps/docs/src/modules/docs/data');
   if (!(await exists(dataRoot))) {
     return { registeredRoutes: new Set(), showcaseDataErrors: new Map(), showcasePages: new Map() };
@@ -203,7 +204,7 @@ const collectDocsData = async repoRoot => {
   for (const file of files) {
     const moduleId = path.basename(file, '.ts');
     const source = await readFile(file, 'utf8');
-    const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+    const { sourceFile } = api.createSourceFile(file, source);
     const dataLabel = relativeLabel(repoRoot, file);
     routes.add(`/${moduleId}`);
 
@@ -236,7 +237,7 @@ const collectDocsData = async repoRoot => {
     };
 
     const visit = node => {
-      if (ts.isVariableDeclaration(node) && ts.isArrayLiteralExpression(node.initializer)) {
+      if (ts.isVariableDeclaration(node) && node.initializer && ts.isArrayLiteralExpression(node.initializer)) {
         for (const section of node.initializer.elements.filter(ts.isObjectLiteralExpression)) {
           const sectionId = stringProperty(section, 'id');
           const sectionBase = sectionId ? `/${moduleId}/${sectionId}` : `/${moduleId}`;
@@ -246,7 +247,7 @@ const collectDocsData = async repoRoot => {
         }
       }
 
-      ts.forEachChild(node, visit);
+      node.forEachChild(visit);
     };
 
     visit(sourceFile);
@@ -351,14 +352,8 @@ const expressionAttribute = (tag, name) => {
   return end < 0 ? undefined : tag.slice(start + 1, end);
 };
 
-const parseExpression = expression => {
-  const sourceFile = ts.createSourceFile(
-    'showcase-expression.ts',
-    `const value = ${expression};`,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+const parseExpression = (expression, api) => {
+  const { sourceFile } = api.createSourceFile('showcase-expression.ts', `const value = ${expression};`);
   const statement = sourceFile.statements.find(ts.isVariableStatement);
 
   return statement?.declarationList.declarations[0]?.initializer;
@@ -395,13 +390,13 @@ const collectPreviewFiles = (preview, fieldPath) => {
   return { errors, files };
 };
 
-const collectShowcaseExamples = content => {
+const collectShowcaseExamples = (content, api) => {
   const examples = [];
   const errors = [];
 
   for (const tag of collectShowcaseTags(content)) {
     const expression = expressionAttribute(tag, 'examples');
-    const initializer = expression === undefined ? undefined : parseExpression(expression);
+    const initializer = expression === undefined ? undefined : parseExpression(expression, api);
     if (!initializer || !ts.isArrayLiteralExpression(initializer)) {
       errors.push('ShowcaseGallery.examples: static array is required');
       continue;
@@ -463,7 +458,7 @@ const constObjectValues = (sourceFile, name) => {
       }
     }
 
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
 
   visit(sourceFile);
@@ -471,12 +466,12 @@ const constObjectValues = (sourceFile, name) => {
   return values;
 };
 
-const collectShowcaseTaxonomy = async repoRoot => {
+const collectShowcaseTaxonomy = async (repoRoot, api) => {
   const file = path.join(repoRoot, 'apps/docs/src/modules/docs/components/showcase/frontmatter.ts');
   if (!(await exists(file))) return undefined;
 
   const source = await readFile(file, 'utf8');
-  const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const { sourceFile } = api.createSourceFile(file, source);
 
   return {
     family: constObjectValues(sourceFile, 'ShowcaseFamily'),
@@ -671,6 +666,7 @@ const collectBoldFullwidthParenIssues = (content, language) => {
 };
 
 const validateFile = async ({
+  api,
   contentsRoot,
   file,
   registeredRoutes,
@@ -777,7 +773,7 @@ const validateFile = async ({
   if (showcase !== undefined) {
     const directory = path.dirname(file);
     const frontmatter = collectFrontmatter(content);
-    const showcaseExamples = collectShowcaseExamples(content);
+    const showcaseExamples = collectShowcaseExamples(content, api);
     const { examples } = showcaseExamples;
     errors.push(...showcaseExamples.errors.map(error => `${label}: ${error}`));
 
@@ -854,13 +850,22 @@ const comparePeers = (repoRoot, directory, zh, en) => {
 /**
  * Audit retikz docs files that can be validated deterministically.
  */
-export const auditDocs = async ({ contentsRoot, repoRoot, scope = '.' }) => {
+export const auditDocs = async options => {
+  const api = new API();
+  try {
+    return await auditWithCompiler(options, api);
+  } finally {
+    api.close();
+  }
+};
+
+const auditWithCompiler = async ({ contentsRoot, repoRoot, scope = '.' }, api) => {
   const scopeRoot = path.resolve(contentsRoot, scope);
   const files = (await walk(scopeRoot)).filter(file => /index\.(?:zh|en)\.mdx$/.test(file));
   const directories = [...new Set(files.map(file => path.dirname(file)))].sort();
   const errors = [];
-  const { registeredRoutes, showcaseDataErrors, showcasePages } = await collectDocsData(repoRoot);
-  const showcaseTaxonomy = await collectShowcaseTaxonomy(repoRoot);
+  const { registeredRoutes, showcaseDataErrors, showcasePages } = await collectDocsData(repoRoot, api);
+  const showcaseTaxonomy = await collectShowcaseTaxonomy(repoRoot, api);
   const sourceLinesCache = new Map();
   let checkedPages = 0;
 
@@ -884,6 +889,7 @@ export const auditDocs = async ({ contentsRoot, repoRoot, scope = '.' }) => {
     errors.push(...(showcaseDataErrors.get(route) ?? []));
     const zh = hasZh
       ? await validateFile({
+          api,
           contentsRoot,
           file: zhFile,
           registeredRoutes,
@@ -895,6 +901,7 @@ export const auditDocs = async ({ contentsRoot, repoRoot, scope = '.' }) => {
       : undefined;
     const en = hasEn
       ? await validateFile({
+          api,
           contentsRoot,
           file: enFile,
           registeredRoutes,

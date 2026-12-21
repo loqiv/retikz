@@ -103,7 +103,7 @@ const classifyFieldType = (value: unknown): FieldMeasurementType | undefined => 
 
 /**
  * 从数据行抽样推断指定字段的测量类型
- * @description 最多扫描前 1000 行、采集 100 个非空样本；无有效样本或混有多种类型时回退为 `FieldMeasurementType.Categorical`
+ * @description 最多扫描前 1000 行，只将能判定测量类型的值计入 100 个样本的上限；无有效样本或混有多种类型时回退为 `FieldMeasurementType.Categorical`
  * @param rows 原始数据行数组
  * @param path 字段名或点分路径
  * @returns 推断得到的字段测量类型

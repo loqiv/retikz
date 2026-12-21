@@ -22,6 +22,29 @@ const ORDERS: Array<DataRecord> = [
 ];
 
 describe('sort 变换', () => {
+  it.each(['ascending', 'descending'] as const)('混合键 %s 排序与首尾及中位选择对所有排列一致', order => {
+    const keys = [2, 10, '15'];
+    const expected = order === 'ascending' ? keys : [...keys].reverse();
+    for (const first of keys) {
+      for (const last of keys) {
+        if (first === last) continue;
+        const rows = [first, keys.find(key => key !== first && key !== last), last].map(value => ({ value }));
+        const sorted = applyDataTransforms(rows, [{ kind: 'sort', params: { field: 'value', order } }]);
+        expect(sorted.rows.map(row => row.value)).toEqual(expected);
+        const orderBy = [{ field: 'value', order }];
+        const selectors = [
+          { kind: 'first', orderBy },
+          { kind: 'nth', index: 1, orderBy },
+          { kind: 'last', orderBy },
+        ] as const;
+        const selected = selectors.map(
+          selector => applyDataTransforms(rows, [{ kind: 'select', params: { selector } }]).rows[0].value,
+        );
+        expect(selected).toEqual(expected);
+      }
+    }
+  });
+
   it('支持升序、降序与稳定排序，并在两个方向上均将缺失与非有限值排在最后', () => {
     expect(
       applyDataTransforms([{ m: 3 }, { m: 1 }, { m: 2 }], [{ kind: 'sort', params: { field: 'm' } }]).rows.map(

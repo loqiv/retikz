@@ -735,6 +735,12 @@ const translations: Readonly<Record<string, string>> = {
   '将世界坐标转换为形状本地坐标（`localToWorld` 的逆变换）':
     'Converts world coordinates to shape-local coordinates (the inverse of `localToWorld`)',
   以形状中心和旋转为基准的本地坐标: 'Local coordinates relative to the shape center and rotation',
+  '计算曲线沿给定向量的精确标量投影极值范围（`min` 与 `max`）':
+    'Computes the exact scalar projection range (`min` and `max`) of the curve along the given vector',
+  '曲线上所有点与 `axis` 点积的最小值和最大值': 'Minimum and maximum dot products of points on the curve with `axis`',
+  '用向心 Catmull-Rom 样条（`α = 0.5`）穿过给定控制点序列，转换为连续三次贝塞尔段链':
+    'Interpolates the knots with a centripetal Catmull-Rom spline (`α = 0.5`) and converts it into a continuous chain of cubic Bézier segments',
+  '长度为 `knots.length - 1` 的三次贝塞尔段数组': 'An array of `knots.length - 1` cubic Bézier segments',
 };
 
 /** 将中文 JSDoc 投影为英文文案，缺少审阅后的映射时终止生成 */

@@ -50,7 +50,6 @@ export {
   PLOT_SHAPE_PALETTE,
   POINT_DEFAULT_RADIUS,
   POLAR_COORDINATES,
-  INTERPOLATOR_BY_COLOR_SCHEME,
   SIZE_MAX_RADIUS,
   applyNodeChannelDeliveries,
   applyPathChannelDeliveries,
@@ -87,7 +86,6 @@ export {
   isPolarCoordinateFrame,
   jitterPositionAdjustmentDefinition,
   labelOf,
-  lowerPoint,
   createColorChannelDefinition,
   createColorSchemeResolver,
   createMarkValueResolver,
@@ -107,7 +105,6 @@ export {
   resolvePositionAdjustmentRegistry,
   roleAnchor,
   roleValues,
-  safeExtent,
   sampleSchemeColors,
   toHexColor,
 } from './providers';

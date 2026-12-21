@@ -219,7 +219,7 @@ export const createDataTransformExecutor = <TSource = never>(
 ): DataTransformExecutor<TSource> => new TransformExecutor(options);
 
 /**
- * 统一异步变换执行入口：先完成能力预检，确认通过后再绑定并执行一次
+ * 预检通过后绑定并执行一次。预检不支持时合并诊断消息，仅取首条的阶段下标。需要每条诊断的错误码与路径时，请直接调用 `executor.prepare`
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源
  * @param input 本次实际源输入或上游计算结果
  * @param resolution 语义解析完成的变换计划

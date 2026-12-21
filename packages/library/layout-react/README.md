@@ -14,8 +14,8 @@ This package is ESM-only and requires Node.js 22.12 or newer.
 本包仅发布 ES modules，要求 Node.js 22.12 或更高版本。
 
 ```tsx
-import { Layout, Node } from '@retikz/react';
 import { FlexLayout, FlexLayoutItem } from '@retikz/layout-react';
+import { Layout, Node } from '@retikz/react';
 ```
 
 See the [Layout documentation](https://pionpill.github.io/retikz/library/layout) for usage examples.

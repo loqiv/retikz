@@ -56,7 +56,7 @@ const parseIsoUtcMillisFast = (value: string): number | undefined => {
     const year = y0 * 1000 + y1 * 100 + y2 * 10 + y3;
     const month = m0 * 10 + m1;
     const day = d0 * 10 + d1;
-    return isValidCalendarDate(year, month, day) ? Date.UTC(year, month - 1, day) : undefined;
+    return year >= 100 && isValidCalendarDate(year, month, day) ? Date.UTC(year, month - 1, day) : undefined;
   }
 
   if (
@@ -94,7 +94,8 @@ const parseIsoUtcMillisFast = (value: string): number | undefined => {
     const minute = mi0 * 10 + mi1;
     const second = s0 * 10 + s1;
     const ms = ms0 * 100 + ms1 * 10 + ms2;
-    if (hour > 23 || minute > 59 || second > 59 || !isValidCalendarDate(year, month, day)) return undefined;
+    if (year < 100 || hour > 23 || minute > 59 || second > 59 || !isValidCalendarDate(year, month, day))
+      return undefined;
     return Date.UTC(year, month - 1, day, hour, minute, second, ms);
   }
 

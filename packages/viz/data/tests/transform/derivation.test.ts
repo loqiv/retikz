@@ -11,6 +11,25 @@ const SALES: Array<DataRecord> = [
   { month: 'Feb', product: 'B', revenue: 4 },
 ];
 
+it('有限正数之和溢出时保留份额、分组百分比和堆叠边界', () => {
+  const rows = [
+    { g: 'a', v: 1e308 },
+    { g: 'a', v: 1e308 },
+  ];
+  const shares = applyDataTransforms(rows, [{ kind: 'normalize', params: { field: 'v' } }]);
+  expect(shares.rows.map(row => row.v)).toEqual([0.5, 0.5]);
+  const groups = applyDataTransforms(
+    [...rows, { g: 'b', v: 3 }],
+    [{ kind: 'normalize', params: { field: 'v', groupBy: ['g'], basis: 'percent' } }],
+  );
+  expect(groups.rows.map(row => row.v)).toEqual([50, 50, 100]);
+  const stack = applyDataTransforms(rows, [{ kind: 'stack', params: { y: 'v', offset: 'normalize' } }]);
+  expect(stack.rows.map(row => [row.y0, row.y1])).toEqual([
+    [0, 0.5],
+    [0.5, 1],
+  ]);
+});
+
 describe('stack 变换', () => {
   it('按分组累积 y0/y1、处理单链累积、自定义输出字段与重复行引用', () => {
     const out = applyDataTransforms(SALES, [
@@ -139,6 +158,20 @@ describe('stack 变换', () => {
 });
 
 describe('normalize 变换', () => {
+  it('与汇总共用缺失键和对象键规则，按原行序回填多字段分组占比', () => {
+    const keys = [undefined, { a: 1 }, NaN, '{"a":1}', null, { a: 1 }, Infinity, -Infinity];
+    const rows = keys.map((key, id) => ({ id, region: 'A', key, v: 1 }));
+    rows.push({ id: 8, region: 'B', key: null, v: 1 });
+    const groupBy = ['region', 'key'];
+    const summary = applyDataTransforms(rows, [
+      { kind: 'summarize', params: { groupBy, metrics: [{ kind: 'count', as: 'n' }] } },
+    ]);
+    expect(summary.rows.map(row => row.n)).toEqual([5, 2, 1, 1]);
+    const result = applyDataTransforms(rows, [{ kind: 'normalize', params: { groupBy, field: 'v', as: 'share' } }]);
+    expect(result.rows.map(row => row.id)).toEqual(rows.map(row => row.id));
+    expect(result.rows.map(row => row.share)).toEqual([0.2, 0.5, 0.2, 1, 0.2, 0.5, 0.2, 0.2, 1]);
+  });
+
   const REVENUE: Array<DataRecord> = [
     { quarter: 'Q1', product: 'A', amount: 3 },
     { quarter: 'Q1', product: 'B', amount: 1 },

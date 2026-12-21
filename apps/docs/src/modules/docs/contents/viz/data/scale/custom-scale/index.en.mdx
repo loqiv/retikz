@@ -47,7 +47,7 @@ To bind a custom scale to Plot position channels, see [Custom Channel](/viz/plot
 ## Errors and limitations
 
 - Duplicate or built-in-colliding `kind` names throw `RetikzDataError` in `resolveScaleRegistry`; unregistered kinds throw in `parseScaleOperation` and `resolveScale`.
-- Validate untrusted JSON at the boundary with `parseScaleOperation`; `resolveScale` assumes typed inputs.
+- Validate untrusted JSON at the boundary with `parseScaleOperation`; `resolveScale` assumes typed inputs. Pass the parsed result directly to avoid repeating custom conversions. For storage or transport, keep the original JSON declaration and parse it on receipt.
 - Exceptions thrown inside custom `resolve` or returned scale methods are wrapped in `RetikzDataError` preserving `cause`.
 
 ## Related props

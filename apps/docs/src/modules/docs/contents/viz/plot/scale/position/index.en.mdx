@@ -25,9 +25,9 @@ In JSX, use `<PlotScale dimension="x" … />` to set the scale for a built-in co
 
 `linear`, `log`, `sqrt`, and `symlog` share one interactive chart. Choose a dataset in the controls, then switch the scale and tune its parameters to inspect the mapping directly.
 
-Plot uses the inferred continuous domain directly and adds no implicit boundary padding. Set `domainPadding` explicitly when a particular graphic needs room; higher-level Chart recipes can provide their own mark-aware defaults.
+When `domainPadding` is omitted on a continuous position scale, point marks reserve the largest radius at both ends by default (`max-radius`). Set `domainPadding: 0` on the scale to remove both gaps. To exclude just one point layer, set `autoPadding: false` on that mark (`properties.autoPadding` in IR). Other layers can still contribute.
 
-A bare number and an object without `kind` use scale-range output units, so x and y receive the same physical gap; for example, `10` reserves 10 user units at each end. Only `{ kind: 'ratio', lower?, upper? }` explicitly uses a fraction of the source-domain span, with every ratio constrained to `0 <= value < 1`. An object may set one end only; the omitted end remains `0`.
+A bare number and an object without `kind` use scale-range output units, so x and y receive the same physical gap; for example, `10` reserves 10 user units at each end. Only `{ kind: 'ratio', lower?, upper? }` explicitly uses a fraction of the source-domain span, with every ratio constrained to `0 <= value < 1`. If you set only one end, `range` still allows automatic padding at the other end. With `ratio`, the other end is `0`.
 
 <ComponentPreview
   mode="showcase"
@@ -115,8 +115,14 @@ Both discrete position scales expose a positive `step` for the final range. Poin
 A categorical line can opt into point positions:
 
 ```tsx
-<Plot rows={rows} model={[{ name: 'segment', type: 'categorical' }]}>
-  <PathMark encodings={{ order: 'segment', position: { x: 'segment', y: 'revenue' } }} />
+<Plot
+  rows={rows}
+  model={[
+    { name: 'segment', type: 'categorical' },
+    { name: 'revenue', type: 'continuous' },
+  ]}
+>
+  <PathMark encodings={{ order: 'segment', position: { x: { field: 'segment' }, y: { field: 'revenue' } } }} />
   <PlotScale dimension="x" type="point" />
   <PlotAxis dimension="x" />
 </Plot>

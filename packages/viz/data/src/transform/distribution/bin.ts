@@ -73,29 +73,22 @@ const binEdges = (
     return { edges: [domainMin, ...interior, domainMax] };
   }
 
-  if (operation.params.step !== undefined) {
-    const step = operation.params.step;
-    const span = domainMax - domainMin;
-    const binCount = Math.max(1, Math.ceil(span / step - DEFAULT_EPSILON));
-    const edges = Array.from({ length: binCount + 1 }, (_, i) => domainMin + i * step);
-    if (span > 0) edges[binCount] = domainMax;
-
-    return { edges, uniformWidth: step };
-  }
-
-  const count = operation.params.count ?? DEFAULT_BIN_COUNT;
-  const nice = operation.params.nice ?? true;
+  const { step, count = DEFAULT_BIN_COUNT, nice = true } = operation.params;
   let [lo, hi] = [domainMin, domainMax];
-  if (nice && operation.params.extent === undefined) {
-    [lo, hi] = d3ScaleLinear().domain([domainMin, domainMax]).nice(count).domain() as [number, number];
+  if (step === undefined && operation.params.extent === undefined) {
+    if (nice) [lo, hi] = d3ScaleLinear().domain([lo, hi]).nice(count).domain() as [number, number];
+    if (hi === lo) hi = lo + 1;
   }
 
-  if (hi - lo < 1e-12) hi = lo + 1;
-  const width = (hi - lo) / count;
-  const edges = Array.from({ length: count + 1 }, (_, i) => lo + i * width);
-  edges[count] = hi;
+  // 跨度溢出时在半尺度上计算边界，按边界二分，避免落箱时再次求差溢出。
+  const scale = Number.isFinite(hi - lo) ? 1 : 2;
+  const span = hi / scale - lo / scale;
+  const width = step === undefined ? span / count : step / scale;
+  const binCount = step === undefined ? count : Math.max(1, Math.ceil(span / width - DEFAULT_EPSILON));
+  const edges = Array.from({ length: binCount + 1 }, (_, i) => (lo / scale + i * width) * scale);
+  if (span > 0) edges[binCount] = hi;
 
-  return { edges, uniformWidth: width };
+  return scale === 1 ? { edges, uniformWidth: width } : { edges };
 };
 
 /** ⚡同步按指定策略分箱并计算每箱统计指标：预编译字段 reader，等宽 `count`/`step` 策略走 O(1) 算术落箱并校验浮点边界 */
@@ -123,7 +116,7 @@ export const applyBin = (
       if (typeof value !== 'number' || !Number.isFinite(value) || value < firstEdge || value > lastEdge) continue;
 
       let low: number;
-      if (invWidth !== undefined) {
+      if (invWidth !== undefined && Number.isFinite(invWidth)) {
         // 等宽分箱直接 O(1) 算术定位，并用相邻边界微调消除浮点舍入偏差
         low = Math.floor((value - firstEdge) * invWidth);
         if (low < 0) low = 0;
@@ -148,11 +141,12 @@ export const applyBin = (
       const members = buckets[i];
       const start = edges[i];
       const end = edges[i + 1];
+      const sum = start + end;
       const out: DataRecord = {
         ...group.values,
         [startField]: start,
         [endField]: end,
-        [operation.params.field]: (start + end) / 2,
+        [operation.params.field]: Number.isFinite(sum) ? sum / 2 : start / 2 + end / 2,
       };
       for (const reduce of reducers) Object.assign(out, reduce(members));
       output.push(context.groupProvenance(out, members));

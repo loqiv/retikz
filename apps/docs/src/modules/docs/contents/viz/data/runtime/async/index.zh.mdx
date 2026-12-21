@@ -1,0 +1,133 @@
+---
+title: 异步执行调度
+description: 解析异步执行器为何拆分为 prepare、bind、execute 三段生命周期，以及策略继承、单阶段下推、延迟物化与一次性执行权
+---
+
+当数据存放在 DuckDB、SQLite、Web Worker 或远程查询服务中时，如果直接把整张大表拉回主线程再做聚合，会彻底丧失外部引擎的算力优势；反过来，如果外部引擎不支持某个自定义回归变换，又希望该阶段能平滑回退到本地同步计算。
+
+**异步执行调度**通过 `createDataTransformExecutor` 与 `executeDataTransforms` 解决这一混合调度问题。它的核心设计不是“把每个阶段简单包成 `async`”，而是把逻辑上的“预检规划 + 绑定执行”两阶段模型，细化为 **能力预检**（`prepare`）、**输入绑定**（`bind`）与 **一次性执行**（`execute`）三步 API，在拉取任何一行数据前就把整条链的执行路由锁死。
+
+下文用一条典型的混合两阶段链路贯穿拆解：
+
+```ts
+// 原生数据源句柄（例如一张 DuckDB 远程表），执行器默认策略 { mode: 'hybrid', external: 'duckdb' }
+// 阶段 0：summarize（DuckDB 支持 → 外部下推执行，输出规范结果行）
+// 阶段 1：smooth（DuckDB 不支持 → hybrid 自动回退到本地同步计算）
+```
+
+## 为什么要拆成 `prepare → bind → execute`
+
+如果在单次 `execute` 调用里边跑边查外部引擎能不能做，会产生两个致命问题：一是阶段 0 已经花几秒查完数据库，跑到阶段 1 才发现外部引擎不支持且缺少本地实现；二是同结构的多批输入无法复用同一份能力路由结果。
+
+把生命周期拆成三段后，每一段都有清晰的不变量与数据边界：
+
+<DocColumns cols={3}>
+
+```text
+预检描述（Descriptor）
+├─ kind: 'source' | 'result'
+├─ source?（仅首阶段句柄）
+└─ model: FieldModel
+```
+
+```text
+固定计划（PreparedPlan）
+├─ resolution（语义计划）
+├─ selected[]（已定路由）
+├─ localStages（本地集合）
+└─ bind(input) 可多次调用
+```
+
+```text
+单次执行（Execution）
+├─ consumed: boolean
+├─ plan（只读计划视图）
+├─ input（已验真实输入）
+└─ execute() 仅可调一次
+```
+
+</DocColumns>
+
+<ComponentPreview files={['async-lifecycle-flow', 'async-lifecycle-flow.i18n.ts']} mode="simple" type="flow" />
+
+- **预检阶段**（`prepare`）：只接收不含行数据的 `DataTransformInputDescriptor`（可由 <ApiSourceLink label="describeDataTransformInput" path="packages/viz/data/src/execution/executor.ts" startLine={46}>describeDataTransformInput</ApiSourceLink> 从真实输入投影），零数据搬运地完成所有阶段路由。若任一阶段无法承接，直接返回结构化 `{ kind: 'unsupported', diagnostics }` 供上层 UI 提示，不抛未预期的中途崩溃。
+- **绑定阶段**（`bind`）：核对真实输入与预检描述、字段模型及溯源要求完全匹配，返回一个独立的一次性执行句柄。
+- **执行阶段**（`execute`）：严格按预检锁定的 `selected[]` 顺序推进，永不在运行期重新做路由决策；快捷入口 <ApiSourceLink label="executeDataTransforms" path="packages/viz/data/src/execution/executor.ts" startLine={231}>executeDataTransforms</ApiSourceLink> 内部就是按序串联 `prepare → bind → execute`，并在预检为 `unsupported` 时把所有诊断消息拼接后抛出 `RetikzDataError`。
+
+要按错误码和路径展示每条诊断，直接读取 `prepare` 返回的 `unsupported.diagnostics`，见[完整示例](/viz/data/transform/computation)。
+
+## 构造期预索引与三层策略路由
+
+调用 <ApiSourceLink label="createDataTransformExecutor" path="packages/viz/data/src/execution/executor.ts" startLine={217}>createDataTransformExecutor</ApiSourceLink> 创建内部 <ApiSourceLink label="TransformExecutor" path="packages/viz/data/src/execution/executor.ts" startLine={52}>TransformExecutor</ApiSourceLink> 时，先拦截重名外部提供者，再经 <ApiSourceLink label="createLocalImplementationIndex" path="packages/viz/data/src/execution/local.ts" startLine={40}>createLocalImplementationIndex</ApiSourceLink> 把内置与自定义的本地变换及三类子算子实现按 `kind` 一次性索引完毕，后续每次 `prepare` 直接复用这份索引。
+
+### 三层稀疏策略继承
+
+每个阶段的执行策略由 <ApiSourceLink label="mergeDataExecution" path="packages/viz/data/src/execution/executor.ts" startLine={26}>mergeDataExecution</ApiSourceLink> 按从低到高的优先级依次合并：**执行器默认配置 ＜ 本次请求覆盖 ＜ 单阶段 `stage.dataExecution`**。只有三个层次全部合并完且 `mode` 仍未指定时，才回落为默认 `'builtin'`——这样单阶段只覆写 `external: 'sqlite'` 时，仍可自然继承上层设定的 `mode: 'hybrid'`。
+
+### 逐阶段能力路由与诊断码
+
+在 `prepare` 循环遍历每个阶段时，调度器按合并后的 `policy.mode` 分流，并在预检结束前把 `inputDescriptor` 推进为 `{ kind: 'result', model: stage.outputModel }`：
+
+| `policy.mode` | 路由行为                                                                               | 失败时的返回方式                                      |
+| ------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `builtin`     | 跳过外部提供者，直接走本地实现预检                                                     | 缺实现、缺算子或原生源缺 `materializeSource` 返回诊断 |
+| `external`    | 调用命名 `provider.resolve`；外部返回 `unsupported` 时**立即中止，不回退本地**         | 原样返回外部诊断（强制要求非空，否则抛错）            |
+| `hybrid`      | 先询问外部 `provider.resolve`；外部 `unsupported` 时平滑回退到本地预检（如开篇阶段 1） | 外部与本地都无法承接时返回本地结构化诊断              |
+
+落到本地回退分支时，除了核对变换实现与 `stage.definition` 的引用身份外，还经 <ApiSourceLink label="prepareLocalTransformStage" path="packages/viz/data/src/execution/local.ts" startLine={62}>prepareLocalTransformStage</ApiSourceLink> 逐一确认该阶段所有子算子的本地实现与定义引用完全一致，并预先组装好该阶段复用的算子注册表。本地预检失败时会产出标准化的诊断码：`NO_LOCAL_IMPLEMENTATION`（缺变换实现）、`NO_LOCAL_OPERATOR`（缺子算子实现）或 `NO_MATERIALIZER`（原生源的首阶段在本地运行或变换链为空，却未提供 `materializeSource`）。
+
+> [!NOTE]
+> **当前单阶段下推边界**：每通过一个阶段，`inputDescriptor` 都会立即切换为 `{ kind: 'result', model: stage.outputModel }`——在开篇示例中，阶段 0 由 DuckDB 执行完毕后产出规范结果行，阶段 1（`smooth`）回退到本地时看到的是 `result` 而非原生 `source`，因此完全不会触发 `materializeSource`。这也意味着原生数据源句柄仅在阶段 0 可见，跨多阶段查询融合属于未来更细粒度下推扩展的演进空间。
+
+提供者未注册、能力查询抛错或拒绝、`unsupported` 的诊断列表为空、实现引用了另一份 `definition` 时，`prepare` 都会拒绝 Promise。即使 `kind` 相同，复制的定义对象也不匹配。`hybrid` 仅在提供者明确返回带非空诊断的 `unsupported` 时转入本地预检。
+
+## 计划绑定、延迟物化与一次性执行权
+
+预检全部通过后，`prepare` 返回只读的 <ApiSourceLink label="PreparedTransformPlan" path="packages/viz/data/src/execution/plan.ts" startLine={146}>PreparedTransformPlan</ApiSourceLink>；调用其 `bind(input)` 则产出实现公开 `DataTransformExecution` 句柄的 <ApiSourceLink label="TransformExecution" path="packages/viz/data/src/execution/run.ts" startLine={47}>TransformExecution</ApiSourceLink> 实例：
+
+<ComponentPreview files={['executor-plan-class', 'executor-plan-class.i18n.ts']} mode="simple" type="code" />
+
+### 为什么 `TransformExecution` 只依赖只读接口
+
+`TransformExecution` 并不直接持有 `PreparedTransformPlan` 类类型，而是只依赖窄接口 `TransformExecutionPlan`（包含 `resolution`、`selected`、`localStages`、`requirements`、`signal` 与 `materialize`），从根源上避免计划模块与运行模块之间出现循环依赖。
+
+### 绑定期的四项一致性核对
+
+因为 `PreparedTransformPlan` 允许对多批输入反复 `bind`，每次 `bind(input)` 必须确认传入的真实输入没有违背预检时的假设：
+
+1. 取消信号尚未触发（经 <ApiSourceLink label="assertDataExecutionActive" path="packages/viz/data/src/execution/result.ts" startLine={213}>assertDataExecutionActive</ApiSourceLink> 检查 `signal.aborted`）；
+2. 输入形态与预检描述一致。对于 `source`，还要使用同一个源句柄。字段按名称匹配，已知类型与分类顺序必须一致。绑定可以补足未定类型，本地执行和血缘记录沿用预检确定的输入字段与输出规则。
+3. 若预检未声明 `preserveProvenance`（在 `prepare` 请求传入 `provenance: true` 或由 `executeDataTransforms` 自动探测输入带标记时开启，经 <ApiSourceLink label="createExecutionRequirements" path="packages/viz/data/src/execution/plan.ts" startLine={31}>createExecutionRequirements</ApiSourceLink> 固化），而实际输入经 <ApiSourceLink label="hasDataProvenance" path="packages/viz/data/src/execution/result.ts" startLine={218}>hasDataProvenance</ApiSourceLink> 检出带有来源标记，立即报错拦截（避免外部引擎在不知情下丢失溯源）；
+4. 若输入为 `result`，校验其行值域符合预期模型。
+
+### 延迟物化、一次性执行权与取消检查
+
+- **一次性消费**：`execute()` 在进入异步 `run()` **之前**同步将 `this.consumed` 置为 `true`。如果绑定后、首次执行前已取消，第一次调用就会同步抛错。重复调用同一句柄也会立刻同步抛错，且无论执行失败还是被取消，执行权都不会恢复；若需重跑，须重新 `plan.bind(input)` 创建新实例。
+- **原生源延迟物化**：<ApiSourceLink label="materializeDataSource" path="packages/viz/data/src/execution/plan.ts" startLine={42}>materializeDataSource</ApiSourceLink> 在 `prepare` 与 `bind` 期间绝对不会触发。只有当首阶段落到本地执行（经 <ApiSourceLink label="bindLocalTransformStage" path="packages/viz/data/src/execution/plan.ts" startLine={74}>bindLocalTransformStage</ApiSourceLink> 包装），或者整条变换链为空（`stages.length === 0`）且输入仍是原生源时，才会真正调用宿主提供的 `materializeSource` 把原生源拉成规范数据行，并立刻校验结果模型、值域与溯源要求。
+- **全链路 `AbortSignal` 守卫**：在 `prepare` 每阶段前后、`bind` 入口、`execute` 入口、物化前后以及每阶段计算与结果校验前后，都会显式调用 `assertDataExecutionActive(signal)`，一旦取消立即以原始 `signal.reason` 作为 `cause` 抛出 `RetikzDataError`。
+
+### 同一批行，来源标记从哪里来
+
+对 `[{ value: 2 }, { value: 1 }]` 升序排序时，同步入口的 `provenance: true` 会先给输入行编号，输出来源依次为 `1`、`0`。异步 `executeDataTransforms` 的同名选项只要求保留已有来源。直接传入未标记的 `result.rows`，两行的 `readSourceIndex` 都返回 `undefined`。先用 `tagSourceIndex(rows)` 打标再传入，则输出来源为 `1`、`0`。便捷入口会自动识别已有标记，关闭选项不会主动清除它们。原生 `source` 的真实索引需要由外部实现或 `materializeSource` 提供。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '同步执行管线',
+      href: '/viz/data/runtime/sync',
+      description: '对比纯内存同步路径如何省去预检与 Promise 包装直接运行变换链。',
+    },
+    {
+      title: '溯源与血缘',
+      href: '/viz/data/runtime/lineage',
+      description: '查看异步多阶段执行器如何对外部引擎回传的血缘事件做前缀去重与白名单净化。',
+    },
+    {
+      title: '计算架构指南',
+      href: '/viz/data/transform/computation',
+      description: '回到用户侧指南，查看注册自定义外部 Provider 与配置 dataExecution 的完整示例。',
+    },
+  ]}
+/>

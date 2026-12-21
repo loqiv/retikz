@@ -3,7 +3,7 @@ import { literal, strictObject, string } from 'zod';
 
 import type { IRDataTransform } from '../../src';
 import {
-  applyDataTransformsToDataView,
+  applyDataTransforms,
   assertDataTransformModel,
   createDataView,
   defineDataReducer,
@@ -83,10 +83,10 @@ describe('变换结果校验与规范输入解析', () => {
       model: resolution.stages[0].outputModel,
     });
     expect(view.model.find(field => field.name === 'payload')).toBeUndefined();
-    expect(applyDataTransformsToDataView(view, [{ kind: 'sort', params: { field: 'group' } }]).dataView.model).toEqual(
+    expect(applyDataTransforms(view, [{ kind: 'sort', params: { field: 'group' } }]).dataView.model).toEqual(
       resolution.stages[0].outputModel,
     );
-    expect(() => applyDataTransformsToDataView(view, [{ kind: 'sort', params: { field: 'payload' } }])).toThrow(
+    expect(() => applyDataTransforms(view, [{ kind: 'sort', params: { field: 'payload' } }])).toThrow(
       /missing input field/,
     );
 
@@ -95,7 +95,7 @@ describe('变换结果校验与规范输入解析', () => {
       rows: [],
       model: valueModel,
     });
-    const root = applyDataTransformsToDataView(
+    const root = applyDataTransforms(
       emptyInput,
       [
         {
@@ -105,7 +105,7 @@ describe('变换结果校验与规范输入解析', () => {
       ],
       valuesOptions,
     ).dataView;
-    const mark = applyDataTransformsToDataView(root, [{ kind: 'sort', params: { field: 'range' } }]).dataView;
+    const mark = applyDataTransforms(root, [{ kind: 'sort', params: { field: 'range' } }]).dataView;
     expect(mark.rows).toEqual([]);
     expect(mark.model).toEqual([{ name: 'value', type: 'continuous' }, { name: 'range' }]);
   });
@@ -133,20 +133,20 @@ describe('变换结果校验与规范输入解析', () => {
       { name: 'high', type: 'continuous' },
     ];
 
-    const view = applyDataTransformsToDataView(input, [operation]).dataView;
+    const view = applyDataTransforms(input, [operation]).dataView;
     expect(view.model).toEqual(expectedModel);
     expect(view.rows).toEqual([
       { group: 'A', low: 1, high: 4 },
       { group: 'B', low: 2, high: 2 },
     ]);
 
-    const sorted = applyDataTransformsToDataView(view, [{ kind: 'sort', params: { field: 'high' } }]).dataView;
+    const sorted = applyDataTransforms(view, [{ kind: 'sort', params: { field: 'high' } }]).dataView;
     expect(sorted.rows).toEqual([
       { group: 'B', low: 2, high: 2 },
       { group: 'A', low: 1, high: 4 },
     ]);
 
-    const empty = applyDataTransformsToDataView(createDataView([], model), [operation]).dataView;
+    const empty = applyDataTransforms(createDataView([], model), [operation]).dataView;
     expect(empty.rows).toEqual([]);
     expect(empty.model).toEqual(expectedModel);
 

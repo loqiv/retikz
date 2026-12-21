@@ -11,17 +11,12 @@ import {
 import { array, enum as zodEnum, number, strictObject } from 'zod';
 
 import { RetikzDataError } from '../../error';
+import { FieldMeasurementType } from '../../model';
 import type { IRDataScalarValue } from '../../model';
 import { BuiltinDataScale } from '../constants';
 import { defineScale } from '../contract';
 import type { ScaleResolution, ScaleResolveContext, ScaleValue } from '../contract';
-import {
-  isCategoryFieldCompatible,
-  isContinuousFieldCompatible,
-  numericDomain,
-  numericRange,
-  outputRange,
-} from './shared';
+import { numericDomain, numericRange, outputRange } from './shared';
 
 const ordinalParamsSchema = strictObject({
   unknown: zodEnum(['missing', 'extend']).default('missing'),
@@ -98,7 +93,7 @@ const binsResolution = (
 export const ordinalDefinition = defineScale({
   kind: BuiltinDataScale.Ordinal,
   paramsSchema: ordinalParamsSchema,
-  isFieldCompatible: isCategoryFieldCompatible,
+  isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Temporal,
   resolve: (context, params) => {
     const domain = categoryDomain(context);
     const range = outputRange(context);
@@ -120,7 +115,7 @@ export const ordinalDefinition = defineScale({
 export const bandDefinition = defineScale({
   kind: BuiltinDataScale.Band,
   paramsSchema: bandParamsSchema,
-  isFieldCompatible: isCategoryFieldCompatible,
+  isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Temporal,
   resolve: (context, params) =>
     categoryResolution(
       d3ScaleBand<string | number | boolean>()
@@ -136,7 +131,7 @@ export const bandDefinition = defineScale({
 export const pointDefinition = defineScale({
   kind: BuiltinDataScale.Point,
   paramsSchema: pointParamsSchema,
-  isFieldCompatible: isCategoryFieldCompatible,
+  isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Temporal,
   resolve: (context, params) =>
     categoryResolution(
       d3ScalePoint<string | number | boolean>()
@@ -151,7 +146,7 @@ export const pointDefinition = defineScale({
 export const quantizeDefinition = defineScale({
   kind: BuiltinDataScale.Quantize,
   paramsSchema: binsParamsSchema,
-  isFieldCompatible: isContinuousFieldCompatible,
+  isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => {
     const range = outputRange(context);
     if (params.count !== undefined && params.count !== range.length)
@@ -164,7 +159,7 @@ export const quantizeDefinition = defineScale({
 export const quantileDefinition = defineScale({
   kind: BuiltinDataScale.Quantile,
   paramsSchema: binsParamsSchema,
-  isFieldCompatible: isContinuousFieldCompatible,
+  isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => {
     const range = outputRange(context);
     if (params.count !== undefined && params.count !== range.length)
@@ -180,7 +175,7 @@ export const quantileDefinition = defineScale({
 export const thresholdDefinition = defineScale({
   kind: BuiltinDataScale.Threshold,
   paramsSchema: thresholdParamsSchema,
-  isFieldCompatible: isContinuousFieldCompatible,
+  isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => {
     const range = outputRange(context);
     const edges = params.breakpoints;

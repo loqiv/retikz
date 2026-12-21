@@ -56,6 +56,20 @@ export const parseDataTransformDeclarations = (
     }
   });
 
+/** 仅执行层使用的预检结果，保留覆盖列与类型继承关系，避免绑定后重新运行语义回调。 */
+const stageSemantics = Symbol('stage semantics');
+
+type StageSemantics = Readonly<{ inputFields: Array<string>; output: DataTransformOutputModel }>;
+
+/** 读取解析阶段固定的字段语义。 */
+export const readStageSemantics = (
+  stage: DataTransformStage & { [stageSemantics]?: StageSemantics },
+): StageSemantics => {
+  const semantics = stage[stageSemantics];
+  if (semantics === undefined) throw new RetikzDataError('data: unresolved transform stage');
+  return semantics;
+};
+
 /** 按声明顺序解析的单个变换阶段 */
 export type DataTransformStage = Readonly<{
   /** 当前阶段的唯一语义身份 */
@@ -145,6 +159,7 @@ export const resolveParsedDataTransforms = (
   declarations: ReadonlyArray<ParsedDataTransformDeclaration>,
   inputModel: FieldModel,
   options: DataTransformResolveOptions = {},
+  inferMissingFields = false,
 ): DataTransformResolution => {
   let model = inputModel;
   const registries: Required<DataOperatorRegistries> = {
@@ -155,21 +170,26 @@ export const resolveParsedDataTransforms = (
   const stages = declarations.map(({ definition, declaration }, operationIndex) => {
     try {
       const operation = declaration.operation;
-      const context = createOperatorPlanContext({ model, registries });
-
-      for (const field of definition.inputFields?.(operation as never, context) ?? []) {
-        if (!model.some(candidate => candidate.name === field))
-          throw new RetikzDataError(`data: missing input field "${field}"`);
+      let context = createOperatorPlanContext({ model, registries });
+      const inputFields = definition.inputFields?.(operation as never, context) ?? [];
+      for (const field of inputFields) {
+        if (context.model.some(candidate => candidate.name === field)) continue;
+        if (!inferMissingFields) throw new RetikzDataError(`data: missing input field "${field}"`);
+        if (context.model === model) context = { ...context, model: [...model] };
+        context.model.push({ name: field });
       }
 
       definition.assert?.(operation as never, context);
       const operators = definition.operators?.(operation as never, context) ?? [];
-      model = resolveDataTransformOutputModel(model, definition.outputModel(operation as never, context));
+      const output = definition.outputModel(operation as never, context);
+      model = resolveDataTransformOutputModel(context.model, output);
+      if (output.kind === 'replace') inferMissingFields = false;
 
       return {
         definition,
         operation,
         operators,
+        [stageSemantics]: { inputFields, output },
         outputModel: model,
         ...(declaration.dataExecution === undefined ? {} : { dataExecution: declaration.dataExecution }),
       };

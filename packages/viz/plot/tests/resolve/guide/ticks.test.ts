@@ -22,6 +22,11 @@ const scaleOf = (
 });
 
 describe('resolveGuideTicks 间隔和密度', () => {
+  it('保留微小数值刻度及其标签', () => {
+    const ticks = resolveGuideTicks(scaleOf('number', [0, 4e-13], []), { interval: { kind: 'number', step: 1e-13 } });
+    expect(ticks.values).toEqual([0, 1e-13, 2e-13, 3e-13, 4e-13]);
+    expect(new Set(ticks.labels).size).toBe(5);
+  });
   it('数字间隔生成固定步长刻度', () => {
     const scale = scaleOf('number', [0, 50], [0, 25, 50]);
     const ticks = resolveGuideTicks(scale, { interval: { kind: 'number', step: 10 } });

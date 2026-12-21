@@ -150,7 +150,7 @@ export const densifyCellContour = (
       const primary = from[0] + (to[0] - from[0]) * t;
       const secondary = from[1] + (to[1] - from[1]) * t;
       const point = projectFn(primary, secondary);
-      if (point) points.push(point);
+      if (point && Number.isFinite(point[0]) && Number.isFinite(point[1])) points.push(point);
     }
   };
 

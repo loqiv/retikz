@@ -6,7 +6,6 @@ import { DEFAULT_EPSILON, isFiniteNumber } from '@retikz/math';
 import type {
   CoordinateCell,
   CellGeometry,
-  ChannelValueResolver,
   CoordinateFrame,
   DimensionRole,
   PlotFieldCollector,
@@ -279,10 +278,17 @@ const boundOutputInterval = (
   bound: IRPlotIntervalBound,
   axis: 'primary' | 'secondary',
   scale: PositionScale,
-  mark: IRPlotIntervalMark,
-  row: DataRecord | undefined,
-  frame: CartesianCoordinateFrame | PolarCoordinateFrame,
-  ctx: IntervalContext,
+  {
+    mark,
+    row,
+    frame,
+    ctx,
+  }: {
+    mark: IRPlotIntervalMark;
+    row: DataRecord | undefined;
+    frame: CartesianCoordinateFrame | PolarCoordinateFrame;
+    ctx: IntervalContext;
+  },
 ): [number, number] | null => {
   const role = axis === 'primary' ? 'x' : 'y';
   const bandCtx = ctx.byRole[role];
@@ -335,18 +341,20 @@ export const intervalCell = (
   frame: CartesianCoordinateFrame | PolarCoordinateFrame,
   ctx: IntervalContext,
 ): CoordinateCell | null => {
-  const primary = boundOutputInterval(resolveIntervalBound(mark, 'x'), 'primary', frame.primary, mark, row, frame, ctx);
-  if (primary === null) return null;
-
-  const secondary = boundOutputInterval(
-    resolveIntervalBound(mark, 'y'),
-    'secondary',
-    frame.secondary,
+  const primary = boundOutputInterval(resolveIntervalBound(mark, 'x'), 'primary', frame.primary, {
     mark,
     row,
     frame,
     ctx,
-  );
+  });
+  if (primary === null) return null;
+
+  const secondary = boundOutputInterval(resolveIntervalBound(mark, 'y'), 'secondary', frame.secondary, {
+    mark,
+    row,
+    frame,
+    ctx,
+  });
   if (secondary === null) return null;
   if (frame.type === BuiltinPlotCoordinate.Polar2D) {
     if (Math.abs(primary[1] - primary[0]) < DEFAULT_EPSILON) return null;
@@ -360,10 +368,12 @@ export const intervalCell = (
 const genericBoundOutputInterval = (
   bound: IRPlotIntervalBound,
   role: DimensionRole,
-  mark: IRPlotIntervalMark,
-  row: DataRecord | undefined,
-  frame: CoordinateFrame,
-  ctx?: IntervalContext,
+  {
+    mark,
+    row,
+    frame,
+    ctx,
+  }: { mark: IRPlotIntervalMark; row: DataRecord | undefined; frame: CoordinateFrame; ctx?: IntervalContext },
 ): [number, number] | null => {
   const scale = frame.roleScales?.[role];
   if (!scale) {
@@ -428,7 +438,7 @@ const genericIntervalCell = (
   const intervals: CoordinateCell['intervals'] = {};
 
   for (const role of frame.roles) {
-    const interval = genericBoundOutputInterval(resolveIntervalBound(mark, role), role, mark, row, frame, ctx);
+    const interval = genericBoundOutputInterval(resolveIntervalBound(mark, role), role, { mark, row, frame, ctx });
     if (interval === null) return null;
     intervals[role] = interval;
   }
@@ -560,13 +570,13 @@ const lowerCells = (
   mark: IRPlotIntervalMark,
   instances: InputMarkInstance,
   frame: CoordinateFrame,
-  intervalContext: IntervalContext | undefined,
-  colorOf: ChannelValueResolver<string> | undefined,
-  defaultColor: string | undefined,
   channels: MarkChannels,
   markContext: MarkLoweringContext | undefined,
-  labelOf: ChannelValueResolver<IRNodeLabel['text']> | undefined,
 ): IRScope | null => {
+  const intervalContext = buildIntervalContext(mark, frame, instances.kind === 'rows' ? instances.rows : []);
+  const colorOf = channelValueOf<string>(channels, 'color');
+  const defaultColor = channelDefaultOf<string>(channels, 'color');
+  const labelOf = channelValueOf<IRNodeLabel['text']>(channels, 'label');
   const placed: Array<{ color: string | undefined; node: IRNode }> = [];
   const fillOf =
     mark.encodings?.fill !== undefined && !colorOf ? channelValueOf<IRPaintValue>(channels, 'fill') : undefined;
@@ -639,7 +649,7 @@ const lowerCells = (
 
   return placed.length === 0 || kind === undefined
     ? null
-    : cellLayer(placed, kind, mark, colorOf, defaultFill, defaultStroke);
+    : cellLayer(placed, kind, mark, { colorOf, defaultFill, defaultStroke });
 };
 
 /** 将区间图元下沉为 Core IR 图层 Scope；非区间图元或无可绘制图元时返回 null，坐标帧缺少 projectCell 时抛出错误 */
@@ -657,18 +667,7 @@ export const lowerIntervalLayer = (
     throw new RetikzPlotError(failLoudMessage(mark.type, frame.type));
   }
 
-  const intervalContext = buildIntervalContext(mark, frame, instances.kind === 'rows' ? instances.rows : []);
-  const layer = lowerCells(
-    mark,
-    instances,
-    frame,
-    intervalContext,
-    channelValueOf<string>(channels, 'color'),
-    channelDefaultOf<string>(channels, 'color'),
-    channels,
-    ctx,
-    channelValueOf<IRNodeLabel['text']>(channels, 'label'),
-  );
+  const layer = lowerCells(mark, instances, frame, channels, ctx);
 
   return layer === null ? null : attachMarkLayer(layer, mark, ctx);
 };

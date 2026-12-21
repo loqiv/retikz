@@ -126,7 +126,11 @@ export class TransformExecution<TSource> implements DataTransformExecution {
       events.push(...recorded);
       current = {
         kind: 'result',
-        result: { ...result, ...(events.length === 0 ? {} : { lineage: { events: [...events] } }) },
+        result: {
+          rows: result.rows,
+          model: result.model,
+          ...(events.length === 0 ? {} : { lineage: { events: [...events] } }),
+        },
       };
     }
 
@@ -154,7 +158,8 @@ export class TransformExecution<TSource> implements DataTransformExecution {
     assertDataExecutionActive(signal);
 
     return {
-      ...result,
+      rows: result.rows,
+      model: result.model,
       ...(events.length === 0 && lineageOptions === undefined ? {} : { lineage: { events } }),
     };
   }

@@ -49,9 +49,11 @@ export const cellLayer = (
   placed: Array<{ color: string | undefined; node: IRNode }>,
   kind: CellGeometry['kind'],
   mark: IRPlotMark,
-  colorOf: ChannelValueResolver<string> | undefined,
-  defaultFill: IRPaintValue = DEFAULT_FILL,
-  defaultStroke?: IRPaintValue,
+  {
+    colorOf,
+    defaultFill = DEFAULT_FILL,
+    defaultStroke,
+  }: { colorOf: ChannelValueResolver<string> | undefined; defaultFill?: IRPaintValue; defaultStroke?: IRPaintValue },
 ): IRScope => {
   const styleFor = styleForGeometry(kind, mark);
   return colorOf

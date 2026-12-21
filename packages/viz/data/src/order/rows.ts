@@ -19,6 +19,8 @@ const compareValues = (va: unknown, vb: unknown, order: DataSortOrder): number =
   let compared: number;
   if (typeof va === 'number' && typeof vb === 'number') {
     compared = va - vb;
+  } else if (typeof va === 'number' || typeof vb === 'number') {
+    compared = typeof va === 'number' ? -1 : 1;
   } else if (typeof va === 'string' && typeof vb === 'string') {
     compared = va < vb ? -1 : va > vb ? 1 : 0;
   } else {
@@ -32,7 +34,7 @@ const compareValues = (va: unknown, vb: unknown, order: DataSortOrder): number =
 
 /**
  * 按指定字段路径和排序方向比较两行数据
- * @description 缺失值与非有限数字（如 `NaN`、`Infinity`）始终排在有效值之后；两个有限数字按数值大小比较，其余按字符串序比较
+ * @description 缺失值与非有限数字（如 `NaN`、`Infinity`）始终排在有效值之后；升序时有限数字按数值排列在字符串之前，字符串按字典序排列，降序反转有效值的顺序
  * @param a 左侧数据行
  * @param b 右侧数据行
  * @param path 字段名或点分路径

@@ -76,10 +76,17 @@ const assertKeysAndNulls = <T extends { key: string }>(
 export const resolveMarkPlacement = (
   resolution: { definition: AnyMarkDefinition; operation: IRPlotMark },
   rows: Array<DataRecord>,
-  frame: CoordinateFrame,
-  channels: MarkChannels,
-  dimensions: { width: number; height: number },
-  registry: ReadonlyMap<string, AnyPositionAdjustmentDefinition>,
+  {
+    frame,
+    channels,
+    dimensions,
+    registry,
+  }: {
+    frame: CoordinateFrame;
+    channels: MarkChannels;
+    dimensions: { width: number; height: number };
+    registry: ReadonlyMap<string, AnyPositionAdjustmentDefinition>;
+  },
 ): MarkPositionResolution | undefined => {
   const placement = (resolution.operation.properties as { placement?: IRPlotMarkPlacement } | undefined)?.placement;
   if (placement === undefined) return undefined;

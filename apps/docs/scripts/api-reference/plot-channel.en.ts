@@ -334,7 +334,61 @@ const translations: Partial<Record<string, string>> = {
   '字段类型限制、值解析与常量处理策略': 'Field type constraints, value parsing, and constant handling policy',
   '逐行解析器与字段元数据；未绑定或跳过常量时返回 undefined':
     'Row resolver and field metadata; undefined when unbound or when constants are skipped',
-  '已知字段类型与 expectedFieldType 不一致': 'Known field type does not match expectedFieldType',
+  '图例呈现形式（如 `size` 对应分级符号、`opacity` 对应连续色带、`shape` 对应符号）；无图例时省略':
+    'Legend form, such as graduated symbols for `size`, a continuous ramp for `opacity`, or symbols for `shape`. Omit when there is no legend.',
+  输出空间与默认范围或调色板: 'Output space and default range or palette',
+  '图例呈现形式（如 `opacity` 对应连续色带、`strokeWidth` 对应分级符号）；无图例时省略':
+    'Legend form, such as a continuous ramp for `opacity` or graduated symbols for `strokeWidth`. Omit when there is no legend.',
+  通道的输出空间定义: 'Channel output space',
+  '按输出值类型区分默认区间或符号调色板，避免不兼容的值域组合':
+    'Selects a default range or symbol palette that matches the output value type',
+  颜色输出空间: 'Color output space',
+  是否将连续映射结果限制在输出区间内: 'Whether to clamp continuous mappings to the output range',
+  数值输出空间: 'Numeric output space',
+  符号形状输出空间: 'Symbol shape output space',
+  布尔输出空间: 'Boolean output space',
+  数组输出空间: 'Array output space',
+  对象输出空间: 'Object output space',
+  '任意 JSON 值输出空间': 'Output space for arbitrary JSON values',
+  '单个 Node 通道的交付项：读取固定值或真实数据行，再把值落到 core IRNode':
+    'Reads a constant or a data row and applies the resulting Node channel value to a core IRNode',
+  '省略 row 时仅固定属性可产生值；返回 undefined 时不应用该通道':
+    'Only fixed properties produce values when row is omitted. Returning undefined skips the channel.',
+  '当前真实数据行；独立实例没有数据行': 'Current data row. Standalone instances have no data row.',
+  '字段收集器：把 mark 声明中引用外部数据源的字段加入集合':
+    'Collects fields that the mark references in external data sources',
+  '批量加入多个字段名；其中的 `undefined` 会被自动忽略': 'Adds multiple field names and skips `undefined` entries',
+  获取字段通道绑定的字段路径: 'Reads the field path from a channel binding',
+  '通道绑定（字段名字符串或 `{ field, scale }` 对象）':
+    'Channel binding as a field name or a `{ field, scale }` object',
+  对应的数据字段路径: 'Data field path',
+  获取字段通道绑定中显式指定的比例尺名称: 'Reads the explicit scale name from a field binding',
+  '显式绑定的比例尺名称；使用字段名简写时返回 `undefined`':
+    'Explicit scale name, or `undefined` for the field name shorthand',
+  '创建颜色类图元通道定义（如 `color`、`fill`、`stroke`）': 'Creates a mark channel for `color`, `fill`, or `stroke`',
+  '存在字段编码时经通道比例尺取色（连续或时间字段须显式引用颜色比例尺）；未绑定编码时回退读取固定属性':
+    'Maps fields through a channel scale. Continuous and temporal fields require an explicit color scale. Without a binding, the channel reads the fixed property.',
+  '通道名称、绑定读取函数与固定 paint 属性读取函数': 'Channel name, binding reader, and fixed paint property reader',
+  使用颜色比例尺解析字段的图元通道定义: 'Mark channel definition that maps fields through a color scale',
+  '将图元视觉通道的字段编码解析为逐行属性值函数，供内置图元与通道定义复用':
+    'Creates a per-row property resolver from a visual channel field binding for built-in marks and channel definitions',
+  '逐行解析器与字段元数据；未绑定时返回 `undefined`': 'Row resolver and field metadata, or `undefined` when unbound',
+  '当编码绑定了比例尺，或已知字段类型与 `expectedFieldType` 不一致时抛出':
+    'Throws if the binding specifies a scale or the known field type differs from `expectedFieldType`.',
+  '定义通用通道，按 `kind` 决定解析后进入 position、label、mark、scope、node 或 path 消费路径':
+    'Defines a channel whose `kind` selects position, label, mark, scope, node, or path handling',
+  原样返回传入的通道定义对象: 'The input channel definition, unchanged',
+  '定义标签字段通道，复用统一通道注册、解析与投递链路':
+    'Defines a label field channel using the shared registration, resolution, and delivery process',
+  '标签通道定义；`kind` 可省略，返回时固定为 `ChannelDefinitionKind.Label`':
+    'Label channel definition. The optional `kind` is always `ChannelDefinitionKind.Label` in the result.',
+  补充种类判别后的标签通道定义对象: 'Label channel definition with its kind set',
+  '读取图元指定视觉目标的字段编码，其中透明度因子映射到 `opacity` 的子成员':
+    'Reads a visual target’s field encoding, mapping opacity factors to members of `opacity`',
+  待读取的图元声明: 'Mark declaration to read',
+  '视觉目标通道名（如 `fill`、`opacity`、`fillOpacity`、`strokeOpacity`）':
+    'Visual target name such as `fill`, `opacity`, `fillOpacity`, or `strokeOpacity`',
+  '对应的字段编码；未声明时返回 `undefined`': 'Field binding, or `undefined` if omitted',
   '解析通道 registry：内置 definition 先注册，自定义 definition 再合并':
     'Resolves a channel registry: built-in definitions are registered first, then custom definitions are merged',
   '名称索引保留首个同名内置定义；definitions 保留全部定义和注册顺序':

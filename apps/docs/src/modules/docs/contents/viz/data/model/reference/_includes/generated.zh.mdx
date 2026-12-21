@@ -62,7 +62,7 @@ export type DataRecord = Record<string, unknown>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FieldResolution"} path={"packages/viz/data/src/model/contract.ts"} startLine={25}>FieldResolution</ApiSourceLink>
+#### <ApiSourceLink label={"FieldResolution"} path={"packages/viz/data/src/model/contract.ts"} startLine={27}>FieldResolution</ApiSourceLink>
 
 `type` 用于覆盖最终字段类型；`parse` 用于替代内置值转换，返回 `undefined` 表示该值无效
 
@@ -233,13 +233,13 @@ export type IRDataReference = ZodInfer<typeof DataReferenceSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CanonicalFieldValue"} path={"packages/viz/data/src/model/contract.ts"} startLine={19}>CanonicalFieldValue</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalFieldValue"} path={"packages/viz/data/src/model/contract.ts"} startLine={21}>CanonicalFieldValue</ApiSourceLink>
 
 ```ts
 export type CanonicalFieldValue = string | number | undefined;
 ```
 
-#### <ApiSourceLink label={"FieldResolver"} path={"packages/viz/data/src/model/contract.ts"} startLine={39}>FieldResolver</ApiSourceLink>
+#### <ApiSourceLink label={"FieldResolver"} path={"packages/viz/data/src/model/contract.ts"} startLine={41}>FieldResolver</ApiSourceLink>
 
 返回 `undefined` 时保留已有的模型声明、格式定义或自动推断结果
 
@@ -345,7 +345,7 @@ export const BuiltinDataFieldFormat = {
 export type BuiltinDataFieldFormat = ValueOf<typeof BuiltinDataFieldFormat>;
 ```
 
-#### <ApiSourceLink label={"defineFieldFormat"} path={"packages/viz/data/src/format/contract.ts"} startLine={32}>defineFieldFormat</ApiSourceLink>
+#### <ApiSourceLink label={"defineFieldFormat"} path={"packages/viz/data/src/format/contract.ts"} startLine={38}>defineFieldFormat</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -368,7 +368,13 @@ import { defineFieldFormat, FieldMeasurementType, resolveFormatRegistry } from '
 const yuanFormat = defineFieldFormat({
   name: 'yuan',
   type: FieldMeasurementType.Continuous,
-  parse: raw => (typeof raw === 'string' && raw.endsWith('元') ? Number(raw.slice(0, -1)) : undefined),
+  parse: raw => {
+    if (typeof raw !== 'string' || !raw.endsWith('元')) return undefined;
+    const amount = raw.slice(0, -1).trim();
+    if (!amount) return undefined;
+    const value = Number(amount);
+    return Number.isFinite(value) ? value : undefined;
+  },
 });
 const registry = resolveFormatRegistry([yuanFormat]);
 ```

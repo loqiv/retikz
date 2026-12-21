@@ -80,6 +80,10 @@ export type IRDataStackTransform = ZodInfer<typeof StackTransformSchema>;
 
 `normalize` 将每行非负数值除以所在组的总和，输出组内占比（`fraction` 为 `0–1`，`percent` 为 `0–100`）并保持原行序。省略 `as` 时覆盖原字段；遇到有限负值报错，缺失值按 `0` 处理，组总和为 `0` 时输出 `0`。
 
+`groupBy` 与 `summarize` 使用相同的分组规则。`null`、`undefined`、`NaN` 和正负无穷归入同一缺失组。对象按 `JSON.stringify` 的结果分组，与内容相同的字符串分开。各组交错出现时，输出仍按输入行序排列。
+
+两个 `1e308` 的和超出有限数值范围时，`normalize` 仍会给每行分配 `0.5`（百分比为 `50`）。`stack` 使用 `offset: 'normalize'` 时，两段的区间依次为 `[0, 0.5]` 和 `[0.5, 1]`。
+
 #### <ApiSourceLink label={"IRDataNormalizeTransform"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={209}>IRDataNormalizeTransform</ApiSourceLink> / <ApiSourceLink label={"NormalizeTransformSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={97}>NormalizeTransformSchema</ApiSourceLink> / <ApiSourceLink label={"NormalizeParamsSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={76}>NormalizeParamsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">

@@ -1,19 +1,16 @@
 import { readFileSync } from 'node:fs';
 
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import * as compiler from 'typescript/sync';
 
 /** 从 Schema 页读取已有的字面量翻译，供 API 参考复用同一说明真源 */
 export const readSchemaDescriptions = (sourcePath: string, schemaName: string): Readonly<Record<string, string>> => {
   const source = readFileSync(sourcePath, 'utf8');
 
+  using api = new compiler.API();
   for (const tag of source.matchAll(/<ZodSchema\b[\s\S]*?\/>/g)) {
-    const file = ts.createSourceFile(
-      'schema.tsx',
-      `const schema = (${tag[0]});`,
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TSX,
-    );
+    using retained = api.createSourceFile('schema.tsx', `const schema = (${tag[0]});`);
+    const file = retained.sourceFile;
     const statement = file.statements[0];
     if (!ts.isVariableStatement(statement)) continue;
 

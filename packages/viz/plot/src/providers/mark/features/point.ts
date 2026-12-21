@@ -80,7 +80,7 @@ const textStyle = (textColor: string, mark: IRPlotPointMark): IRNodeDefault => {
  * @returns 下沉生成的图元图层 Scope；无可绘制节点时返回 `null`
  * @throws {RetikzPlotError} 当坐标定向配置了坐标系不支持的角色、缺少切向/两段投影能力或单点实例无法有效投影时抛出
  */
-export const lowerPoint = (
+const lowerPoint = (
   mark: IRPlotMark,
   instances: InputMarkInstance,
   frame: CoordinateFrame,

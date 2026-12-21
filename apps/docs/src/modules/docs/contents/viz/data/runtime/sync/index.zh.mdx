@@ -1,0 +1,95 @@
+---
+title: 同步执行管线
+description: 解析同步入口的裸行自动推导、双通道实现互斥拦截、校验去重与行主序热路径校验，以及宿主规范输入绑定
+---
+
+在纯内存、纯同步的计算场景里，调用方不需要 `Promise` 包装，也不需要外部引擎能力预检。**同步执行管线**通过单一重载入口 `applyDataTransforms` 同时支持直接传裸行数组与传入已归一化 `DataView`，兼顾“零配置开箱即用”与“全链执行前预检”。
+
+下文以对输入执行降序排序 `[{ kind: 'sort', params: { field: 'sales', order: 'descending' } }]` 贯穿说明：
+
+```ts
+// 直接传入裸行数组（不传 model 时内部自动推导）
+const rawRows = [
+  { city: '杭州', sales: 120 },
+  { city: '上海', sales: 260 },
+];
+// 若需保留 temporal / 自定义分类 order 或延续 FieldModel，可直接传入 DataView
+```
+
+## 输入处理与裸行推导
+
+同步入口 <ApiSourceLink label="applyDataTransforms" path="packages/viz/data/src/execution/apply.ts" startLine={338}>applyDataTransforms</ApiSourceLink> 提供两种调用形态：传入裸行数组返回 `{ rows, lineage? }`，传入 `DataView` 返回 `{ dataView, lineage? }`。入口先检查一次空操作短路：若变换列表为空、未要求打来源标且未开启血缘，直接原样返回输入引用，零拷贝零遍历。
+
+<ComponentPreview files={['sync-pipeline-flow', 'sync-pipeline-flow.i18n.ts']} mode="simple" type="flow" />
+
+下游语义解析层统一依赖 `FieldModel` 来核对输入字段与推导输出类型。传入 `DataView` 时直接沿用给定 `model` 进入核心函数 <ApiSourceLink label="applyToView" path="packages/viz/data/src/execution/apply.ts" startLine={214}>applyToView</ApiSourceLink>；若只传裸行数组（未显式提供 `model`），入口会先通过内部辅助 <ApiSourceLink label="describeRows" path="packages/viz/data/src/execution/apply.ts" startLine={157}>describeRows</ApiSourceLink> 自动推导一份初始模型再进入同一条执行链（出口再解包为 `{ rows, lineage? }`）：
+
+- **观察输入列**。`describeRows` 从裸行推断初始模型，例如将 `city` 判为分类字段、`sales` 判为连续字段（因此裸行推断不包含 `temporal` 与自定义分类 `order`，需要这类元信息或下游接力 `model` 时直接传 `DataView` 即可）。对于键序一致的普通对象，扫描时按游标直接匹配列，减少重复哈希查找。
+- **逐阶段检查字段**。`inputFields` 可读取当前模型及前序阶段产出的列。仅在裸行自动推导模式下，空表或尚未观测到的嵌套路径允许将显式引用的输入列补为未定类型；经 `replace` 重建模型后只认新模型中的列。传入 `DataView` 时始终按给定模型严格校验。
+
+## 上下文构建与执行前全量实现预检
+
+进入 `applyToView` 后，在真正执行第 0 阶段计算之前，管线会先做两道严格检查，避免跑完前几个阶段才发现后半段缺实现：
+
+### 双通道注册冲突拦截
+
+同步入口允许在顶层选项（如 `options.dataTransformImplementations`）或自定义上下文（`options.context.registries.transformImplementations`）传入本地实现。如果调用方不慎在两处同时传了同一类实现，静默覆盖会掩盖配置错误，因此 <ApiSourceLink label="createSyncContext" path="packages/viz/data/src/execution/apply.ts" startLine={88}>createSyncContext</ApiSourceLink> 会对四类实现（变换、归约、选择、回归）逐一执行互斥校验，任一通道重复传参立即抛错。
+
+### 阶段与子算子引用身份预检
+
+完成静态解析拿到 `resolution` 后，`applyToView` 会在循环开始前一次性校验：
+
+1. 每个阶段的变换本地同步实现必须存在，且 `implementation.definition === stage.definition`（对象引用严格一致）；
+2. 每个阶段引用的全部子算子（`reducer` / `selector` / `regression`）同样必须存在本地同步实现且引用身份一致。
+
+全部确认通过后才开始按顺序执行 `implementation.apply(rows, operation, context)`，并在阶段边界把任意异常包装为附带 `operationIndex`、保留内层 `code` 与 `regressionMethod` 的 `RetikzDataError`。
+
+## 校验去重与行主序热路径
+
+每个变换阶段产出的行数组都必须符合预期 `FieldModel`（连续/时间列只能是有限数或缺失值，分类列只能是字符串、有限数或缺失值）。如果每个阶段结束都全表扫一遍，返回前再全表扫一遍，就会产生大量重复遍历。
+
+### 避免重复扫描的两项去重规则
+
+1. **中间阶段 vs 末阶段去重**：未开启血缘时，只有中间阶段（`operationIndex < stages.length - 1`）在交给下一阶段前调用 <ApiSourceLink label="assertDataTransformResult" path="packages/viz/data/src/execution/result.ts" startLine={68}>assertDataTransformResult</ApiSourceLink>；最后一个阶段跳过循环内校验，统一交由出口处的 <ApiSourceLink label="ingestDataTransformResult" path="packages/viz/data/src/execution/result.ts" startLine={167}>ingestDataTransformResult</ApiSourceLink> 一次性校验并封装为 `DataView`。开启血缘时因为必须在落盘末阶段血缘事件前确认数据合法，改为循环内校验、出口处直接 `createDataView`。
+2. **纯重排 `sort` 免复检快路径**：传入裸行 `rawRows` 刚由 `describeRows` 全量扫过，紧接着执行内置纯重排实现 `sort`（只调整行顺序、不改写任何列值），输出行引用与输入完全同集，管线直接跳过全表值域复检；而直接传入外部构造的 `DataView` 时，仍会在出口照常执行一次结果值域校验。
+
+### 行主序快路径与确定性冷路径报错
+
+在 `assertDataTransformResult` 内部，先由 <ApiSourceLink label="assertDataTransformModel" path="packages/viz/data/src/execution/result.ts" startLine={23}>assertDataTransformModel</ApiSourceLink> 核对字段集合、测量类型与分类 `order`（数组逐项比较，避免 `JSON.stringify`），再把带确定类型的字段拆成平键与带点路径两组：
+
+- **平键行主序遍历**：外层按行遍历、每行只判断一次原型（`Object.prototype` 或 `null`），内层顺序检查该行所有连续列与分类列，充分利用 CPU 缓存局部性；含 `.` 的带点路径字段则在其后通过预编译路径读取器逐列校验。
+- **冷路径按模型顺序精准报错**：一旦行主序扫描撞见任意非法值，再进入冷路径按 `FieldModel` 字段声明顺序重新扫描定位**首个不合法字段**并抛错——既保住了热路径性能，又让报错字段始终具备确定性，不随平键分组顺序飘移。
+
+## 宿主规范输入绑定
+
+上层宿主（如 Plot / Table）对接执行层时，会复用上述同一套同步模型与值域校验规则，把运行期数据统一转为下一页异步执行器也能消费的 `InputDataTransformStage`。宿主接入存在三种绑定形态：原始行（`rows`）走字段归一化，而上游计算结果（`result`）与原生数据源句柄（`source`）统一由 <ApiSourceLink label="resolveCanonicalDataInput" path="packages/viz/data/src/execution/result.ts" startLine={184}>resolveCanonicalDataInput</ApiSourceLink> 校验转换（可选的 `model` 参数使用用户侧 `IRDataModel` 形态，不含 `format` 时与 `FieldModel` 同构）：
+
+<ComponentPreview files={['canonical-binding-block', 'canonical-binding-block.i18n.ts']} mode="simple" type="code" />
+
+这里守住三条边界：
+
+- **禁止源 `format`**：规范结果与原生源已经处于规范标量域，若 `model` 中仍声明了原始字符串解析 `format`，直接抛错。
+- **`source` 必须显式提供完整模型**：原生源在预检阶段不会拉取行数据，无法靠抽样推断类型，因此省略 `model` 时立即报错。
+- **`result` 重绑定必须剥离旧 `Symbol`**：上游结果行上可能挂着旧数据集的 `SOURCE_INDEX` / `SOURCE_INDICES`；当它被当作一个全新命名数据集重新绑定时，通过 `copyRowWithoutSourceIndices` 清除旧标记，避免下游溯源把旧数据源的下标误当成当前表的行号。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '异步执行调度',
+      href: '/viz/data/runtime/async',
+      description: '查看同样消费 InputDataTransformStage 与 DataTransformResolution 的异步预检与外推调度机制。',
+    },
+    {
+      title: '溯源与血缘',
+      href: '/viz/data/runtime/lineage',
+      description: '深入理解 copyRowWithoutSourceIndices 为何要剥离 Symbol，以及血缘事件的采集规则。',
+    },
+    {
+      title: '变换链解析',
+      href: '/viz/data/engine/resolution',
+      description: '回看同步管线前置消费的 DataTransformResolution 是如何在零行状态下生成的。',
+    },
+  ]}
+/>

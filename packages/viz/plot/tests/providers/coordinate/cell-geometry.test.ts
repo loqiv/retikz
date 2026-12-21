@@ -556,6 +556,12 @@ const firstIntervalMark = (spec: IRPlot): IRPlotIntervalMark => {
 };
 
 describe('densifyCellContour + 曲线 frame → contour 全链路', () => {
+  it('忽略投影的非有限坐标且保留有效顶点', () => {
+    expect(densifyCellContour({ intervals: { x: [0, 1], y: [0, 1] } }, (x, y) => (x ? [NaN, y] : [x, y]))).toEqual([
+      [0, 1],
+      [0, 0],
+    ]);
+  });
   it('单元格轮廓加密后保持密集且闭合', () => {
     const cell: CoordinateCell = { intervals: { x: [0, 200], y: [200, 100] } };
     const projectFn = (px: number, py: number): [number, number] => [px, py + 20 * Math.sin((px / 200) * Math.PI)];

@@ -12,7 +12,7 @@ description: 追踪输出行对应的原始输入记录，并按需记录变换�
 
 ## 接入方式
 
-在 `applyDataTransforms`（或 `applyDataTransformsToDataView`）中开启 `provenance: true` 建立行来源，开启 `lineage: true` 记录默认执行事件：
+在 `applyDataTransforms` 中开启 `provenance: true` 建立行来源，开启 `lineage: true` 记录默认执行事件：
 
 ```ts
 import type { IRDataTransform } from '@retikz/data';
@@ -91,11 +91,11 @@ console.log(details, lineage?.events);
   caption="事件开关只改变记录内容，不改变计算结果；样本行严格按白名单字段裁剪。"
 />
 
-`rowSamples` 与 `calculationDetails` 强制要求正整数 `maxRows` 与非空字段白名单 `fields`，防止无意中把整表敏感数据写入日志。`calculationDetails` 需搭配 `reducerOperations` 或 `selectorOperations` 才会生效。
+`rowSamples` 与 `calculationDetails` 强制要求正整数 `maxRows` 与非空字段白名单 `fields`，防止无意中把整表敏感数据写入日志。`calculationDetails` 需搭配 `reducerOperations` 或 `selectorOperations` 才会生效。外部阶段新增的事件也受这些限制。下一阶段和最终结果只接收允许保留的事件，即使过滤后为空，也不会带回原始样本。
 
 ## 消费事件
 
-默认通过返回值中的 `lineage.events` 读取事件；传入 `sink` 可在执行过程中流式消费（此时默认不再缓存 `events`，需同时保留时设 `retainEvents: true`）：
+未传 `sink` 时，事件始终保留在 `lineage.events` 中。传入 `sink` 后默认仅流式投递，设 `retainEvents: true` 可同时保留事件。记录器忽略回调返回值，不等待 Promise。同步抛错会中断执行。记录器直接抛出已有的 `RetikzDataError`，将其他异常包装为 `RetikzDataError`，原异常可从 `cause` 读取。
 
 <ComponentPreview
   mode="showcase"

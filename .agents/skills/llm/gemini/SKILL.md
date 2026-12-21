@@ -20,3 +20,7 @@
 - 新写、实质重写与文档重构均按[独立读者评审](../../docs/flow/review.md)安排获批 reviewer；主笔据源码裁决并修正。
 
 Gemini 调度由 Carbon 或 Neon 主控；Neon 需要已授权的复杂诊断时优先 Carbon。文档重写规则也适用于单模型任务。
+
+## Learnings
+
+- `agy` 非交互评审用 `--print "$promptText"` 直接传入脱敏材料。遇到 `print_timeout` 时，先核对原会话 ID，再用 `--conversation <ID>` 恢复同一轮评审。仅以实际返回的评审意见为准。

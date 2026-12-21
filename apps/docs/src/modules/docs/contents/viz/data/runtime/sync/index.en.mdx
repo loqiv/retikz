@@ -1,0 +1,96 @@
+---
+title: Sync pipeline
+description: Trace bare-row model inference, dual-channel registry guards, validation deduplication, row-major checks, and canonical bindings in the sync pipeline
+---
+
+For in-memory synchronous workloads, callers need neither `Promise` wrapping nor external capability preflight. The **sync pipeline** exposes a single overloaded entry point `applyDataTransforms` that accepts either bare row arrays or a normalized `DataView`, combining zero-config convenience with upfront full-chain validation.
+
+We trace sorting an input descending by `sales` (`[{ kind: 'sort', params: { field: 'sales', order: 'descending' } }]`):
+
+```ts
+// Pass bare rows directly (model is inferred automatically when omitted)
+const rawRows = [
+  { city: 'Hangzhou', sales: 120 },
+  { city: 'Shanghai', sales: 260 },
+];
+// Pass a DataView directly when you need temporal types, custom categorical order, or the evolved model
+```
+
+## Input handling and bare-row inference
+
+The synchronous entry <ApiSourceLink label="applyDataTransforms" path="packages/viz/data/src/execution/apply.ts" startLine={338}>applyDataTransforms</ApiSourceLink> returns `{ rows, lineage? }` for bare rows and `{ dataView, lineage? }` for a `DataView`. It first takes an empty-op shortcut: when no transforms are given and both `provenance` and `lineage` are disabled, it returns the input reference immediately with zero copying or scanning.
+
+<ComponentPreview files={['sync-pipeline-flow', 'sync-pipeline-flow.i18n.ts']} mode="simple" type="flow" />
+
+Downstream semantic resolution uniformly requires a `FieldModel` to verify input fields and evolve output types. A `DataView` passes its declared `model` straight into <ApiSourceLink label="applyToView" path="packages/viz/data/src/execution/apply.ts" startLine={214}>applyToView</ApiSourceLink>; when bare rows are supplied without a `model`, internal <ApiSourceLink label="describeRows" path="packages/viz/data/src/execution/apply.ts" startLine={157}>describeRows</ApiSourceLink> automatically infers an initial model first (and unwraps back to `{ rows, lineage? }` on exit):
+
+- **Observe the input columns.** `describeRows` infers an initial model from bare rows—for example, `city` as categorical and `sales` as continuous (so bare-row inference does not capture `temporal` types or custom categorical `order`; pass a `DataView` whenever you need that metadata or want to carry the evolved model forward). For plain objects with a consistent key order, a column cursor avoids repeated map lookups.
+- **Check fields stage by stage.** `inputFields` sees the current model, including columns produced by earlier stages. Only in bare-row inference mode may empty tables or unobserved dotted paths backfill explicitly referenced inputs as untyped; after `replace`, only columns in the new model are available. Passing a `DataView` always enforces its declared model strictly.
+
+## Context setup and upfront implementation checks
+
+Inside `applyToView`, two guards execute before stage 0 runs so failures never happen mid-pipeline due to missing implementations:
+
+### Blocking dual-channel registry conflicts
+
+Callers may supply local sync implementations either via top-level options (such as `options.dataTransformImplementations`) or via `options.context.registries.transformImplementations`. Allowing both channels simultaneously with silent precedence would hide wiring bugs, so <ApiSourceLink label="createSyncContext" path="packages/viz/data/src/execution/apply.ts" startLine={88}>createSyncContext</ApiSourceLink> checks all four families (transforms, reducers, selectors, and regressions) and throws if any family is supplied in both places.
+
+### Upfront reference-identity verification
+
+After static resolution produces `resolution`, `applyToView` verifies before stage 0 runs that:
+
+1. Every stage's transform implementation exists locally and satisfies `implementation.definition === stage.definition` by reference identity;
+2. Every sub-operator (`reducer`, `selector`, `regression`) declared by every stage also has a matching synchronous implementation with identical definition reference.
+
+Only then does each stage run `implementation.apply(rows, operation, context)`, wrapping any thrown error with `operationIndex` while forwarding the inner `RetikzDataError`'s `code` and `regressionMethod`.
+
+## Validation deduplication and row-major hot paths
+
+Every stage output must conform to its expected `FieldModel` (finite numbers or missing values for continuous/temporal fields; strings, finite numbers, or missing values for categorical fields). Checking every stage in-loop and again at exit would duplicate full-table scans.
+
+### Deduplicating redundant scans
+
+1. **Intermediate vs. final stage**: When `lineage` is off, only intermediate stages (`operationIndex < stages.length - 1`) run <ApiSourceLink label="assertDataTransformResult" path="packages/viz/data/src/execution/result.ts" startLine={68}>assertDataTransformResult</ApiSourceLink> in-loop; the final stage delegates validation to <ApiSourceLink label="ingestDataTransformResult" path="packages/viz/data/src/execution/result.ts" startLine={167}>ingestDataTransformResult</ApiSourceLink> at exit. When `lineage` is enabled, validation happens in-loop before emitting the final lineage event, and exit calls `createDataView` directly.
+2. **Pure-reorder `sort` fast path**: When bare `rawRows` were just scanned by `describeRows` and a stage runs the built-in `sort` implementation (which only reorders row references without mutating any column), the pipeline skips redundant full-column value re-validation; passing a pre-built `DataView` still runs its exit check normally.
+
+### Row-major hot path with deterministic cold-path errors
+
+Inside `assertDataTransformResult`, <ApiSourceLink label="assertDataTransformModel" path="packages/viz/data/src/execution/result.ts" startLine={23}>assertDataTransformModel</ApiSourceLink> first verifies field names, types, and categorical `order` (element-by-element array comparison without `JSON.stringify`), then splits typed fields into flat keys and dotted paths:
+
+- **Row-major flat checks**: Loops outer by row, checks the row prototype once (`Object.prototype` or `null`), and validates all flat continuous and categorical columns in cache-friendly order; dotted-path fields then run column by column via pre-compiled field readers.
+- **Deterministic cold-path error**: On the first invalid value, a cold-path rescan walks columns in `FieldModel` declaration order to throw on the deterministic first invalid field—keeping hot paths fast without letting error messages depend on internal flat-key bucketing.
+
+## Canonical host input bindings
+
+Host packages (Plot, Table) reuse the same synchronous model and value assertions above to normalize runtime inputs into the `InputDataTransformStage` consumed by the async executor on the next page. While raw `rows` go through field normalization, upstream `result` and native `source` bindings both enter <ApiSourceLink label="resolveCanonicalDataInput" path="packages/viz/data/src/execution/result.ts" startLine={184}>resolveCanonicalDataInput</ApiSourceLink> (its optional `model` parameter uses the user-facing `IRDataModel` shape, which matches `FieldModel` once `format` is omitted):
+
+<ComponentPreview files={['canonical-binding-block', 'canonical-binding-block.i18n.ts']} mode="simple" type="code" />
+
+Three boundaries are enforced here:
+
+- **No source `format`**: Canonical results and native sources already carry canonical scalars; declaring raw string `format` rules on `model` throws immediately.
+- **Complete `model` required for `source`**: Native sources are never sampled during preflight, so omitting `model` throws immediately.
+- **Strip stale Symbols on `result` rebinding**: Upstream results may still carry `SOURCE_INDEX` / `SOURCE_INDICES` from an earlier table; rebinding them as a fresh dataset runs `copyRowWithoutSourceIndices` so downstream provenance never mistakes upstream indices for local row positions.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Async executor',
+      href: '/viz/data/runtime/async',
+      description:
+        'See how the async executor consumes InputDataTransformStage and DataTransformResolution for pushdown.',
+    },
+    {
+      title: 'Provenance & lineage',
+      href: '/viz/data/runtime/lineage',
+      description: 'Understand why rebinding strips Symbols and how lineage events are collected.',
+    },
+    {
+      title: 'Transform resolution',
+      href: '/viz/data/engine/resolution',
+      description: 'Review how DataTransformResolution is built with zero row reads before execution.',
+    },
+  ]}
+/>

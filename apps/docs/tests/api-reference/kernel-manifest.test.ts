@@ -201,7 +201,7 @@ export declare function optional(first?: string, ...rest: Array<number>): void;
     const section = source.split('### circle\n')[1]?.split('\n### ')[0] ?? '';
 
     expect(section).toContain('export declare const circle: {');
-    expect(section).toContain('minimalEnclosing: (points: Array<Vector2>, epsilon?: number) => Circle | null');
+    expect(section).toContain('minimalEnclosing: (points: Array<Position>, epsilon?: number) => Circle | null');
     expect(section).not.toContain('const n = points.length');
   });
 

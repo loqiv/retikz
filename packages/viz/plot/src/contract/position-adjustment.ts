@@ -127,6 +127,7 @@ export type PositionAdjustmentEnvelope = RolePositionAdjustmentEnvelope | Screen
 /**
  * 在角色坐标空间调整位置的能力定义
  * @template TOperation schema 校验后用于角色空间位移初始化及包络测量的操作类型
+ * @template TKind 位置调整注册键，默认取操作的 `kind`
  */
 export type RolePositionAdjustmentDefinition<
   TOperation extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation,
@@ -155,6 +156,7 @@ export type RolePositionAdjustmentDefinition<
 /**
  * 在屏幕坐标空间调整位置的能力定义
  * @template TOperation schema 校验后用于屏幕空间位移初始化及包络测量的操作类型
+ * @template TKind 位置调整注册键，默认取操作的 `kind`
  */
 export type ScreenPositionAdjustmentDefinition<
   TOperation extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation,
@@ -183,6 +185,7 @@ export type ScreenPositionAdjustmentDefinition<
 /**
  * Runtime Position Adjustment Definition；不进入 Plot IR
  * @template TOperation 位移定义 schema 与初始化回调共享的操作类型
+ * @template TKind 位置调整注册键，默认取操作的 `kind`
  */
 export type PositionAdjustmentDefinition<
   TOperation extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation,
