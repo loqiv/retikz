@@ -1,4 +1,3 @@
-import type { IRAnimationOrigin } from '@retikz/core';
 import { grow, growUp } from '@retikz/extension';
 import { Layout, Node } from '@retikz/react';
 import type { FC } from 'react';
@@ -13,8 +12,8 @@ export const previewControls = previewControlContract.controls;
 const controlledPreview = defineControlledPreview(previewControlContract, values => {
   const track =
     values.effect === 'grow'
-      ? grow({ duration: values.duration, origin: values.origin as IRAnimationOrigin })
-      : growUp({ duration: values.duration, origin: values.origin as IRAnimationOrigin });
+      ? grow({ duration: values.duration, origin: values.origin })
+      : growUp({ duration: values.duration, origin: values.origin });
   return (
     <Layout key={JSON.stringify(values)} viewBox={{ x: -110, y: -75, width: 220, height: 150 }}>
       <Node

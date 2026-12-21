@@ -1,4 +1,3 @@
-import type { IRAnimationOrigin, IRAnimationTrack } from '@retikz/core';
 import { scaleIn } from '@retikz/core';
 import { Layout, Node } from '@retikz/react';
 
@@ -17,8 +16,8 @@ export const AnimationPlaygroundPreview = (values: AnimationPlaygroundPreviewVal
     from: values.from,
     duration: values.duration,
     delay: values.delay,
-    easing: values.easing as IRAnimationTrack['easing'],
-    origin: values.origin as IRAnimationOrigin,
+    easing: values.easing,
+    origin: values.origin,
   });
   const replayKey = `${values.from}-${values.duration}-${values.delay}-${values.easing}-${values.origin}`;
 
