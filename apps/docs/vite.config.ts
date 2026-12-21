@@ -97,7 +97,7 @@ export default defineConfig(({ command, mode }) => ({
     ...(mode === 'test' ? [] : [llmsTxtPlugin()]),
   ],
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         // mathjax-full 仅经 @retikz/tex 与含公式页面的 MDX 动态 import() 触达——单独成块，让它按需懒加载，
         // 不被打进每页都加载的主 chunk

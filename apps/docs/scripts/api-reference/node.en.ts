@@ -221,7 +221,7 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'Scales the parsed parameters and returns the same output type without running Source field transforms again',
   '适用于 params 含角度等非长度字段的 shape': 'Use for shapes whose params include angles or other non-length fields',
   '可注册的 shape 定义': 'A registrable shape definition',
-  '描述第三方作者和内置 shape 共同实现的运行时能力契约；定义本身不进入 IR。\n  每个能力函数都以实例级 `params` 作为末位参数':
+  '描述第三方作者和内置 shape 共同实现的运行时能力契约；定义本身不进入 IR。\n每个能力函数都以实例级 `params` 作为末位参数':
     'Runtime capability contract shared by third-party and built-in shapes; the definition itself is not stored in IR. Each capability function receives instance-level `params` as its last argument.',
   '内置 shape provider 注册项；circle / diamond 是 IR 内置 shape preset，不占独立 provider key':
     'Built-in shape provider definitions; circle and diamond are IR shape presets without separate provider keys',

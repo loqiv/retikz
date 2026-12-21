@@ -71,8 +71,7 @@
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",
-    "vite": "catalog:",
-    "vite-plugin-dts": "catalog:"
+    "vite": "catalog:"
   },
   "optionalDependencies": {
     "@napi-rs/canvas": "catalog:"
