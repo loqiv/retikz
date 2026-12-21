@@ -1,5 +1,6 @@
 import type { IRNode } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
+import type { Position, Vector2 } from '@retikz/math';
 
 import type { IRPlotAxisGuide } from '../../schemas';
 import { AxisTickLabelHideStrategy, AxisTickLabelOverflow } from '../../schemas';
@@ -30,7 +31,7 @@ type TickLabelLayoutOptions = {
   mode: TickLabelLayoutMode;
   axis: TickLabelLayoutAxis;
   axisRange?: readonly [number, number];
-  sideNormal?: readonly [number, number];
+  sideNormal?: Readonly<Vector2>;
 };
 
 const axisTickLabelsTokenOf = (guide: IRPlotAxisGuide): AxisTickLabelsToken | undefined =>
@@ -52,7 +53,7 @@ export const rotatedLabelSizeOf = (
 };
 
 /** 提取节点的二维数值坐标，非数值坐标时回退 `[0, 0]` */
-export const nodePointOf = (node: IRNode): [number, number] => {
+export const nodePointOf = (node: IRNode): Position => {
   const position = node.position;
   return Array.isArray(position) && typeof position[0] === 'number' && typeof position[1] === 'number'
     ? [position[0], position[1]]
@@ -168,7 +169,7 @@ const flushTickLabelBounds = (
   range: readonly [number, number],
 ): IRNode => {
   const [lo, hi] = range[0] <= range[1] ? [range[0], range[1]] : [range[1], range[0]];
-  const position: [number, number] = nodePointOf(box.node);
+  const position: Position = nodePointOf(box.node);
   if (axis === 'x') {
     const width = box.x1 - box.x0;
     if (width >= hi - lo) position[0] = (lo + hi) / 2;
@@ -275,7 +276,7 @@ const alignRotatedTickLabelEndpoint = (
   node: IRNode,
   fontSize: number,
   rotate: number,
-  sideNormal: readonly [number, number] | undefined,
+  sideNormal: Readonly<Vector2> | undefined,
   measure: PlotLabelMeasure,
 ): IRNode => {
   if (sideNormal === undefined || rotate === 0) return node;

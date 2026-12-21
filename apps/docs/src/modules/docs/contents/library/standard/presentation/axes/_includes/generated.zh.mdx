@@ -145,7 +145,7 @@ export type IRAxes = Omit<ZodInput<typeof AxesSchema>, keyof IRScopeProperties> 
 ```ts
 export const axesDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Axes,
+  type: StandardPresentationType.Axes,
   schema: AxesSchema,
   prepare: (axes, context) => context.getOrCreateChild('body', () => lowerAxes(axes)),
   layout: layoutSingleChild,
@@ -155,7 +155,7 @@ export const axesDefinition = defineComposite({
   CompositeChildHandle,
   LayoutChildHandle,
   typeof STANDARD_NAMESPACE,
-  typeof StandardType.Axes
+  typeof StandardPresentationType.Axes
 >);
 ```
 

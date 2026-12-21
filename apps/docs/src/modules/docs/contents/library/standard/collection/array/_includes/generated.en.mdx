@@ -565,10 +565,10 @@ export const arrayDefinition: CompositeDefinition<
   CanonicalArray,
   CellOutput,
   typeof STANDARD_NAMESPACE,
-  typeof StandardType.Array
+  typeof StandardCollectionType.Array
 > = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Array,
+  type: StandardCollectionType.Array,
   schema: ArraySchema,
   prepare: prepareArray,
   layout: layoutArray,

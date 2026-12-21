@@ -3,15 +3,15 @@ import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { literal, strictObject, union, number } from 'zod';
 import type { input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
-import { ShapePathSchema, ShapeVertexAngleSchema } from '../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
+import { StandardShapeType, ShapePathSchema, ShapeVertexAngleSchema } from '../_shared';
 
 const properties = {
   ...ShapePathSchema.shape,
   /** 所属标准图形命名空间，固定为 `'standard'` */
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   /** 复合图形类型标记，固定为 `'polygon'` */
-  type: literal(StandardType.Polygon).describe('Composite type for the polygon shape.'),
+  type: literal(StandardShapeType.Polygon).describe('Composite type for the polygon shape.'),
   /** 正多边形中心的笛卡尔坐标 */
   center: PositionSchema.describe('Polygon center coordinates.'),
   /** 边数，必须为不小于 `3` 的整数 */

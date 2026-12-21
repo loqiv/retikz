@@ -1,7 +1,6 @@
-import type { LayoutProps, ReactInputEmbedContext } from '@retikz/react';
+import type { LayoutProps } from '@retikz/react';
 import type { CompileOptions } from '@retikz/reconciler';
-import type { AnyInputEmbedAdapter } from '@retikz/vanilla';
-import type { FC, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Children, Fragment, isValidElement } from 'react';
 
 /** Lane 独立渲染模式接管的 Layout 属性，包含宿主 style */
@@ -34,13 +33,6 @@ export const laneLayoutHostPropKeys = [
   'onArtifacts',
   'onCompileResult',
 ] as const;
-
-/** Lane 图入口必须实现的宿主嵌入静态协议 */
-export type LaneEmbeddableComponent<TProps> = FC<TProps> & {
-  isTier2Embeddable: true;
-  inputEmbedAdapter: AnyInputEmbedAdapter;
-  createInputEmbedProps: (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => unknown;
-};
 
 /** 独立渲染入口共用的宿主属性 */
 export type LaneLayoutHostProps = Pick<LayoutProps & CompileOptions, (typeof laneLayoutHostPropKeys)[number]>;

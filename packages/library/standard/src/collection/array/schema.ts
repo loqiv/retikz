@@ -5,11 +5,12 @@ import type { ValueOf } from '@retikz/foundation';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
 import type { ZodType, input, output } from 'zod';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellStyleSchema, CellLayoutSchema, LinearCellSkeletonSchema } from '../_cell/schema';
 import type { CollectionIndexStyleSchema } from '../_index';
 import { CollectionIndexOptionsSchema } from '../_index';
+import { CollectionCellIdMode, CollectionIndexPosition, StandardCollectionType } from '../constants';
 
 /** 数组单元格的主轴排列方向枚举，支持按行水平排列或按列垂直排列 */
 export const ArrayDirection = { Row: 'row', Column: 'column' } as const;
@@ -18,13 +19,13 @@ export const ArrayDirection = { Row: 'row', Column: 'column' } as const;
 export type ArrayDirection = ValueOf<typeof ArrayDirection>;
 
 /** 数组外置索引带相对于单元格排列轴的放置位置枚举；行排列时对应上方或下方，列排列时对应左侧或右侧 */
-export const ArrayIndexPosition = { Before: 'before', After: 'after' } as const;
+export const ArrayIndexPosition = CollectionIndexPosition;
 
 /** 数组外置索引带放置位置的取值联合类型 */
 export type ArrayIndexPosition = ValueOf<typeof ArrayIndexPosition>;
 
 /** 数组直属单元格的标识生成模式枚举，分别对应仅用显式标识、将字符串项兼作标识，以及按父数组标识与零基下标自动派生 */
-export const ArrayCellIdMode = { Explicit: 'explicit', String: 'string', Index: 'index' } as const;
+export const ArrayCellIdMode = CollectionCellIdMode;
 
 /** 数组直属单元格标识生成模式的取值联合类型 */
 export type ArrayCellIdMode = ValueOf<typeof ArrayCellIdMode>;
@@ -55,7 +56,7 @@ export const ArrayLayoutSchema = strictObject({
 
 const ArrayBaseSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
-  type: literal(StandardType.Array).describe('Composite type for the array presentation.'),
+  type: literal(StandardCollectionType.Array).describe('Composite type for the array presentation.'),
   ...ScopePropertiesSchema.shape,
   skeleton: LinearCellSkeletonSchema.optional().describe(
     'Schematic structure without real data; excludes other content inputs.',

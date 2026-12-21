@@ -1,6 +1,6 @@
 import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
-import type { BoundsRect } from '@retikz/math';
+import type { BoundsRect, Position, Vector2 } from '@retikz/math';
 
 import type { GuideContext, LoweredGuide, PositionScale, ProvenanceContext, TickSet } from '../../contract';
 import { RetikzPlotError } from '../../error';
@@ -85,7 +85,7 @@ const shouldHideCrossingTickLabel = (guide: IRPlotAxisGuide, value: AxisGuideVal
 const shouldUseCrossingCornerLabel = (guide: IRPlotAxisGuide, value: AxisGuideValue): boolean =>
   axisCrossingTokenOf(guide)?.label === AxisCrossingLabelPolicy.Corner && isCrossingTickValue(guide, value);
 
-const crossingCornerVectorOf = (corner: AxisCrossingToken['corner']): readonly [number, number] => {
+const crossingCornerVectorOf = (corner: AxisCrossingToken['corner']): Readonly<Vector2> => {
   switch (corner) {
     case AxisCrossingCorner.TopLeft:
       return [-1, -1];
@@ -139,7 +139,7 @@ const shouldHideEndpointTickLabel = (
   axisTickEndpointPolicyOf(guide)?.affect === AxisTickEndpointAffect.MarkAndLabel &&
   shouldHideEndpointTickMark(guide, projected, range, tickLength);
 
-const unitVectorOf = (vector: readonly [number, number]): [number, number] => {
+const unitVectorOf = (vector: Readonly<Vector2>): Vector2 => {
   const length = Math.hypot(vector[0], vector[1]) || 1;
   return [vector[0] / length, vector[1] / length];
 };
@@ -403,7 +403,7 @@ export const lowerCartesianGuide = (
           const p = entry.projected;
           const text = entry.label;
           const isCornerLabel = shouldUseCrossingCornerLabel(guide, entry.value);
-          const position: [number, number] = (() => {
+          const position: Position = (() => {
             if (isCornerLabel) {
               const vector = crossingCornerVectorOf(axisCrossingTokenOf(guide)?.corner);
               const distance = tickLength + tickLabelGap + fontSize / 2;
@@ -484,8 +484,8 @@ export const lowerCartesianGuide = (
     const placementRatio = axisTitlePlacementRatioOf(title.placement);
     const baseX = axisLine[0][0] + (axisLine[1][0] - axisLine[0][0]) * placementRatio;
     const baseY = axisLine[0][1] + (axisLine[1][1] - axisLine[0][1]) * placementRatio;
-    const axisNormal: [number, number] = isX ? [0, tickDirection] : [tickDirection, 0];
-    const basePosition: [number, number] = isX
+    const axisNormal: Vector2 = isX ? [0, tickDirection] : [tickDirection, 0];
+    const basePosition: Position = isX
       ? [baseX, baseY + tickDirection * labelOffset]
       : [baseX + tickDirection * labelOffset, baseY];
     const position = shiftedAxisTitlePosition(basePosition, axisTangent, axisNormal, title.shift);

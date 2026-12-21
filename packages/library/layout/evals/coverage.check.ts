@@ -8,6 +8,21 @@ import { suite as grid } from './grid/suite';
 import { suite as overlay } from './overlay/suite';
 import { suite as track } from './track/suite';
 
+it('每个公开布局定义均绑定到同命名空间、同类型的评测契约', () => {
+  const suites = [flex, grid, overlay, track];
+  const definitions = Object.values(layout).filter(
+    value =>
+      typeof value === 'object' && 'namespace' in value && 'type' in value && 'schema' in value && 'compose' in value,
+  );
+  expect(definitions.map(d => [d.namespace, d.type]).sort()).toEqual(
+    suites.map(s => [s.cases[0].expected.namespace, s.cases[0].expected.type]).sort(),
+  );
+  for (const { type, schema } of definitions) {
+    const suite = suites.find(s => s.cases[0].expected.type === type);
+    expect(suite?.schema, type).toBe(schema);
+  }
+});
+
 it('完整容器、子项及组合输入覆盖包根公开作者 schema', () => {
   const flexItems = flex.cases.flatMap(c => c.expected.children ?? []);
   const gridItems = grid.cases.flatMap(c => c.expected.children ?? []);

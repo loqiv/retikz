@@ -1,4 +1,4 @@
-import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import type { ReactEmbeddableComponent, ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
 import type { InputMap } from '@retikz/standard-vanilla/collection';
 import { mapInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
@@ -6,7 +6,6 @@ import type { IRMap } from '@retikz/standard/collection';
 import type { FC, ReactNode } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
-import type { StandardEmbeddableComponent } from '../../embeddable-component';
 import type { CollectionCellItem } from '../cell';
 import { convertDrawableCell } from '../cell';
 import { collectMapEntries } from './convert-children';
@@ -84,7 +83,7 @@ const MapComponent: FC<MapProps> = () => null;
  * 绘制两列有序键值对映射结构容器，支持通过 `entries`、`data`、`skeleton` 属性或直属 `MapEntry` 子组件声明映射条目
  * @description 使用 JSX 子节点入口时，直属子节点仅接受 `MapEntry`，且每条 `MapEntry` 内必须恰好包含一个 `MapKey` 和一个 `MapValue`
  */
-export const Map = MapComponent as StandardEmbeddableComponent<MapProps>;
+export const Map = MapComponent as ReactEmbeddableComponent<MapProps>;
 Map.displayName = StandardDisplayName.Map;
 Map.isTier2Embeddable = true;
 Map.inputEmbedAdapter = mapInputEmbedAdapter;

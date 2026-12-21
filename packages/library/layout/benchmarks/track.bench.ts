@@ -46,16 +46,15 @@ for (const count of [16, 128])
         });
         if (!('artifact' in diagnostic) || !diagnostic.artifact) throw Error('缺少 Track 产物');
         expect(diagnostic.artifact.lines.map(line => line.tracks)).toEqual(tracks);
-        expect(diagnostic.artifact.items.map(item => item.slots.map(slot => slot?.allocationBounds))).toEqual(
-          widths.map((row, i) =>
-            row.map((width, j) => ({
-              x: tracks[Math.floor(i / 8)][j].start + (j === 1 ? 2 : 0),
-              y: (i % 8) * 8,
-              width,
-              height: 8,
-            })),
-          ),
+        const expected = widths.map((row, i) =>
+          row.map((width, j) => ({
+            x: tracks[Math.floor(i / 8)][j].start + (j === 1 ? 2 : 0),
+            y: (i % 8) * 8,
+            width,
+            height: 8,
+          })),
         );
+        expect(diagnostic.artifact.items.map(item => item.slots.map(slot => slot?.allocationBounds))).toEqual(expected);
         const probe = runContainer(trackLayoutDefinition, node, {
           ...observeContext(context, observations),
           placeChild: observePlacement(context, observations).placeChild,
@@ -70,9 +69,10 @@ for (const count of [16, 128])
           observations,
           run: () => runContainer(trackLayoutDefinition, node, context),
           verify: output => {
-            expect(output).toMatchObject({ allocationBounds: { width: totalWidth, height: 64 } });
-            expect(output).not.toHaveProperty('artifact');
             expect(output).toEqual(probe);
+            expect(output.placements?.map(item => item.environment?.transforms)).toEqual(
+              expected.flat().map(({ x, y }) => [{ kind: 'translate', x, y }]),
+            );
           },
         };
       },

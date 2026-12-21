@@ -5,10 +5,11 @@ import { LayoutRowColumnGapSchema } from '@retikz/layout';
 import { array, literal, never, strictObject, string, union } from 'zod';
 import type { input } from 'zod';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellDefaultSchema } from '../_cell/schema';
 import type { IRCell } from '../_cell/schema';
+import { StandardCollectionType } from '../constants';
 
 /** 键值映射全局单元格默认配置的校验 schema，支持设置所有单元格共享的默认样式与布局，并分别针对键列与值列覆盖默认值 */
 const MapCellDefaultSchema = CellDefaultSchema.extend({
@@ -36,7 +37,7 @@ const MapSkeletonSchema = strictObject({
 
 const MapBaseSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
-  type: literal(StandardType.Map).describe('Composite type for the map presentation.'),
+  type: literal(StandardCollectionType.Map).describe('Composite type for the map presentation.'),
   ...ScopePropertiesSchema.shape,
   skeleton: MapSkeletonSchema.optional().describe(
     'Schematic structure without real data; excludes other content inputs.',

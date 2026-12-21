@@ -1,5 +1,5 @@
 import type { IRNode } from '@retikz/core';
-import type { BoundsInsets } from '@retikz/math';
+import type { BoundsInsets, Position } from '@retikz/math';
 
 import type { PlotLabelMeasure } from '../../../../shared';
 
@@ -16,7 +16,7 @@ export type PolarAngularLabel = {
 /** 极坐标角向标签的屏幕空间布局结果 */
 export type PolarAngularLabelLayout = {
   /** 标签视觉盒中心 */
-  position: [number, number];
+  position: Position;
   /** 随象限变化的默认文字对齐 */
   align: 'start' | 'middle' | 'end';
 };
@@ -43,7 +43,7 @@ export type PolarLayoutContext = {
 /** layoutPolarCoordinate 结果：圆心（屏幕坐标）+ 外半径（user units） */
 export type PolarLayout = {
   /** 圆心（显式留白后的可用区域中心，屏幕坐标） */
-  center: [number, number];
+  center: Position;
   /** 外半径（user units，满足圆与角向标签包围盒约束） */
   outerRadius: number;
 };

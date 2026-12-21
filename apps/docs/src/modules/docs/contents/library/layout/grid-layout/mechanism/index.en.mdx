@@ -3,7 +3,7 @@ title: Implementation
 description: Understand measurement, allocation, and final placement
 ---
 
-Read [Usage](/library/layout/grid-layout/usage) first. `GridLayout` registers as a layout-aware composite through <ApiSourceLink label="gridLayoutDefinition" path="packages/library/layout/src/grid/composite.ts" startLine={14}>`gridLayoutDefinition`</ApiSourceLink> and runs <ApiSourceLink label="layoutGrid" path="packages/library/layout/src/grid/pipeline.ts" startLine={520}>`layoutGrid`</ApiSourceLink> to resolve occupancy, two-axis track sizing, and final replay. This page explains why the layout result holds; callers do not invoke these internal stages directly.
+Read [Usage](/library/layout/grid-layout/usage) first. `GridLayout` registers as a layout-aware composite through <ApiSourceLink label="gridLayoutDefinition" path="packages/library/layout/src/grid/composite.ts" startLine={14}>`gridLayoutDefinition`</ApiSourceLink> and runs <ApiSourceLink label="layoutGrid" path="packages/library/layout/src/grid/pipeline.ts" startLine={521}>`layoutGrid`</ApiSourceLink> to resolve occupancy, two-axis track sizing, and final replay. This page explains why the layout result holds; callers do not invoke these internal stages directly.
 
 ## Resolve occupancy before materializing tracks
 

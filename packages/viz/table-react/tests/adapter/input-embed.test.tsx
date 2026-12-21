@@ -1,3 +1,4 @@
+import type { ReactEmbeddableComponent } from '@retikz/react';
 import { createManualTableIR } from '@retikz/table';
 import type { InputTableEmbed } from '@retikz/table-vanilla';
 import { tableInputEmbedAdapter } from '@retikz/table-vanilla';
@@ -6,21 +7,15 @@ import { describe, expect, it } from 'vitest';
 
 import { DetailTable, ManualTable, Table } from '../../src';
 
-type InputEmbeddableTableComponent = {
-  /** 将 Table 输入接入 Core 的领域 adapter */
-  inputEmbedAdapter?: InputEmbedAdapter<InputTableEmbed>;
-  /** 将作者属性转换为 Vanilla Table 输入 */
-  createInputEmbedProps?: (props: Readonly<Record<string, unknown>>) => InputTableEmbed;
-};
-
 /** 读取 React Table 组件交给 Vanilla 的唯一输入 */
-const inputOf = <TProps,>(component: InputEmbeddableTableComponent, props: TProps): InputTableEmbed => {
+const inputOf = <TProps,>(
+  component: ReactEmbeddableComponent<TProps, InputTableEmbed, InputEmbedAdapter<InputTableEmbed>> & {
+    createInputEmbedProps: (props: Readonly<Record<string, unknown>>) => InputTableEmbed;
+  },
+  props: TProps,
+): InputTableEmbed => {
   if (component.inputEmbedAdapter !== tableInputEmbedAdapter) {
     throw new Error('expected the shared Table Vanilla adapter');
-  }
-
-  if (component.createInputEmbedProps === undefined) {
-    throw new Error('expected a React-to-Vanilla input factory');
   }
 
   return component.createInputEmbedProps(props as Readonly<Record<string, unknown>>);

@@ -1,3 +1,5 @@
+import type { Position } from '@retikz/math';
+
 import type { ClipResource, PathCommand, SceneClipPath } from '../../contract';
 import {
   guardProviderOutput,
@@ -40,7 +42,7 @@ const canonicalizeClipPath = (path: SceneClipPath, owner: string, round: (n: num
       }
       return rounded;
     };
-    const roundPoint = ([x, y]: [number, number], field: string): [number, number] => [
+    const roundPoint = ([x, y]: Position, field: string): Position => [
       roundFinite(x, `${field}[0]`),
       roundFinite(y, `${field}[1]`),
     ];

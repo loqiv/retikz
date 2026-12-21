@@ -1,4 +1,5 @@
 import type { DataRecord } from '@retikz/data';
+import type { Position } from '@retikz/math';
 
 import type {
   AnyPositionAdjustmentDefinition,
@@ -36,7 +37,7 @@ const readonlyProjectedTargets = (
       ...target,
       roleValues: Object.freeze([...target.roleValues]),
       mappedRoles: target.mappedRoles === null ? null : Object.freeze([...target.mappedRoles]),
-      position: target.position === null ? null : (Object.freeze([...target.position]) as [number, number]),
+      position: target.position === null ? null : (Object.freeze([...target.position]) as Position),
     }),
   );
 

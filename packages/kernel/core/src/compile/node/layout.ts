@@ -1,4 +1,5 @@
 import { DEG_TO_RAD } from '@retikz/math';
+import type { Position } from '@retikz/math';
 
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { CanonicalNode } from '../../resolve';
@@ -75,7 +76,7 @@ const prepareNodeLayout = (canon: CanonicalNode, context: NodePlacementContext, 
   const aabbOffset = offset;
   const rectCenterX = initialPlacement?.rect.x ?? center[0] + paddingOffsetX + (aabbOffset?.[0] ?? 0);
   const rectCenterY = initialPlacement?.rect.y ?? center[1] + paddingOffsetY + (aabbOffset?.[1] ?? 0);
-  const contentCenter: [number, number] = initialPlacement?.contentCenter ?? [
+  const contentCenter: Position = initialPlacement?.contentCenter ?? [
     rectCenterX - paddingOffsetX,
     rectCenterY - paddingOffsetY,
   ];

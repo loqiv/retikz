@@ -1,11 +1,12 @@
 import type { IRChild } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
-import { RetikzStandardError, RetikzStandardErrorCode, STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
+import { RetikzStandardError, RetikzStandardErrorCode, STANDARD_NAMESPACE } from '@retikz/standard';
 import {
   blockProviderContribution,
   createBlockBuilders,
   createBlockPart,
   mapBlockChildren,
+  StandardBlockType,
 } from '@retikz/standard/block';
 import type { BlockPart } from '@retikz/standard/block';
 import { embed } from '@retikz/vanilla';
@@ -22,7 +23,7 @@ const STATIC_BLOCK_PROVIDER_DEPENDENCIES = blockProviderContribution;
  * 当调用上下文缺少 `normalizeChildren` 时，会抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
  */
 export const blockInputEmbedAdapter: InputEmbedAdapter<BlockPart<InputChild>> = {
-  kind: `${STANDARD_NAMESPACE}.${StandardType.Block}`,
+  kind: `${STANDARD_NAMESPACE}.${StandardBlockType.Block}`,
   /** 将单个 Block 部件及其槽位内的 Vanilla 子图元下沉为 Standard Block 节点与依赖集合；缺少 `context.normalizeChildren` 时抛出 `AuthoringInvalid` 错误 */
   lower(part, context) {
     if (!context.normalizeChildren) {

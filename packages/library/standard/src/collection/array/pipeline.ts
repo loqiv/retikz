@@ -1,7 +1,5 @@
-import type { CompositeLayoutContext, CompositeLayoutRequest } from '@retikz/core';
-
 import { layoutCells, measureCell } from '../_cell';
-import type { CellAnswer, CellExtra, CellPlacement, CellRun, MeasuredCell, SelectedCellContent } from '../_cell';
+import type { CellExtra, CellLayout, CellPlacement, CellRun, MeasuredCell, SelectedCellContent } from '../_cell';
 import { measureCollectionIndex, measureCollectionIndexSize } from '../_index';
 import type { CanonicalArray } from './resolve';
 import { resolveArray } from './resolve';
@@ -12,11 +10,7 @@ import type { IRArray } from './schema';
 export const prepareArray = (source: IRArray): CanonicalArray => resolveArray(source);
 
 /** 计算数组集合的尺寸贡献或单元格与索引标签的最终布局 */
-export const layoutArray = (
-  structure: CanonicalArray,
-  request: CompositeLayoutRequest,
-  base: CompositeLayoutContext,
-): CellAnswer => {
+export const layoutArray: CellLayout<CanonicalArray> = (structure, request, base) => {
   const context: CellRun = { context: base, request, ordinal: 0 };
 
   const {

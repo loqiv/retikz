@@ -4,7 +4,8 @@ import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { array, literal, never, strictObject, string, union, enum as zodEnum } from 'zod';
 import type { ZodType, input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
+import { CollectionDirection, StandardCollectionType } from '../constants';
 
 /** 校验树节点的稀疏外观覆盖，允许覆盖节点形状（`shape`）、描边填充样式（`style`）与文字排布布局（`layout`） */
 const TreeNodeSchema = strictObject({
@@ -66,7 +67,9 @@ export const TreeConnectionDefaultsSchema = union([
 
 /** 校验树的整体布局配置，包含生长方向（`direction` 默认 `'down'`）、相邻层级间距（`levelGap` 默认 `32`）与兄弟子树包络间距（`siblingGap` 默认 `24`） */
 export const TreeLayoutSchema = strictObject({
-  direction: zodEnum(['down', 'up', 'right', 'left']).default('down').describe('Direction from root to descendants.'),
+  direction: zodEnum(CollectionDirection)
+    .default(CollectionDirection.Down)
+    .describe('Direction from root to descendants.'),
   levelGap: NonNegativeNumberSchema.default(32).describe('Clearance between adjacent levels.'),
   siblingGap: NonNegativeNumberSchema.default(24).describe('Clearance between sibling subtree envelopes.'),
 });
@@ -97,7 +100,7 @@ const TreeItemSchema: ZodType<IRTreeItem, IRTreeItem> = union([
  */
 export const TreeSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Standard composite namespace.'),
-  type: literal(StandardType.Tree).describe('Tree composite discriminator.'),
+  type: literal(StandardCollectionType.Tree).describe('Tree composite discriminator.'),
   ...ScopePropertiesSchema.shape,
   defaultNode: TreeNodeSchema.optional().describe('Sparse node shape, style, and layout overrides.'),
   defaultConnection: union([literal(false), TreeConnectionSchema])

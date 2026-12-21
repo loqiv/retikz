@@ -111,7 +111,7 @@ description: 查阅 retikz 全部子命令参数、--json 机器回执协议、�
 不传 `--json` 时：
 
 - `errors` 与 `warnings` 逐条写到 stderr，格式为 `code: path: message`（无 `path` 时省略该段）。
-- 命令成功时，`render` 不向 stdout 输出内容；`doctor`、`schema`、`validate` 以缩进 JSON 打印 `data`；`--help` 打印纯文本用法说明。
+- 命令成功时，`doctor`、`schema`、`validate` 只将回执中的 `data` 以单行紧凑 JSON 写入 stdout；`render` 不向 stdout 输出内容；`--help` 打印纯文本用法说明。
 
 </DocTab>
 </DocTabs>

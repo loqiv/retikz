@@ -183,8 +183,8 @@ export const PACKAGE_SKILLS = {
       title: 'placement.md',
       packagePath: '@retikz/layout/skills/retikz-layout/references/placement.md',
       description: {
-        zh: '选择尺寸、间距、对齐方式和子项位置。',
-        en: 'Choose sizing, gaps, alignment and item placement.',
+        zh: '查阅间距优先级、槽位对齐、容器注册和宿主辅助线。',
+        en: 'Check spacing precedence, slot alignment, container registration and host guides.',
       },
       content: layoutPlacement,
     },

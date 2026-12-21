@@ -1,5 +1,6 @@
 import type { IRPaint, PaintResource, CompiledPatternTile } from '@retikz/core';
 import { DEFAULT_EPSILON, pointAtArcAngle } from '@retikz/math';
+import type { Position } from '@retikz/math';
 
 import { gradientLineFromAngle, parsePaintColor } from '../../_shared';
 import type { SvgNode } from '../types';
@@ -72,7 +73,7 @@ const interpolateParsedStops = (
 };
 
 const buildConicGradient = (spec: Extract<IRPaint, { kind: 'conicGradient' }>, id: string): SvgNode => {
-  const center: [number, number] = spec.center ?? [0.5, 0.5];
+  const center: Position = spec.center ?? [0.5, 0.5];
   const [cx, cy] = center;
   const radius =
     Math.max(Math.hypot(cx, cy), Math.hypot(1 - cx, cy), Math.hypot(cx, 1 - cy), Math.hypot(1 - cx, 1 - cy)) * 1.02;

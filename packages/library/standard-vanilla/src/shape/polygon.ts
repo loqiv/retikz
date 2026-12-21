@@ -1,14 +1,15 @@
-import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
+import { STANDARD_NAMESPACE } from '@retikz/standard';
 import type { IRPolygon } from '@retikz/standard/shape';
-import { polygonProvider, createPolygon } from '@retikz/standard/shape';
-import type { InputEmbedAdapter } from '@retikz/vanilla';
+import { StandardShapeType, polygonProvider, createPolygon } from '@retikz/standard/shape';
+import { embed } from '@retikz/vanilla';
+import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
 import type { InputShape } from './shared';
 import { normalizeShapeInput } from './shared';
 
 /**
  * 在 Vanilla 场景中创建正多边形的输入配置
- * @description 基于 `IRPolygon` 保留按外接圆半径或边长描述尺寸的互斥分支并省略固定的 `namespace` 与 `type` 字段，保留中心字面坐标约束并支持路径箭头 `arrow` 简写，供 `shape.polygon` 与 `polygonInputEmbedAdapter` 使用
+ * @description 基于 `IRPolygon` 保留按外接圆半径或边长描述尺寸的互斥分支并省略固定的 `namespace` 与 `type` 字段，保留中心字面坐标约束并支持路径箭头 `arrow` 简写，供 `polygon` 与 `polygonInputEmbedAdapter` 使用
  */
 export type InputPolygon = InputShape<IRPolygon>;
 
@@ -17,9 +18,22 @@ export type InputPolygon = InputShape<IRPolygon>;
  * @description 在场景归一化阶段归一化中心坐标与路径箭头简写，将输入转为标准正多边形复合节点并自动附带正多边形编译所需的依赖提供器
  */
 export const polygonInputEmbedAdapter: InputEmbedAdapter<InputPolygon & { id?: string }> = {
-  kind: `${STANDARD_NAMESPACE}.${StandardType.Polygon}`,
+  kind: `${STANDARD_NAMESPACE}.${StandardShapeType.Polygon}`,
   lower: props => ({
     node: createPolygon(normalizeShapeInput<IRPolygon>(props)),
     providerDependencies: { roots: [polygonProvider.key], providers: [polygonProvider] },
   }),
 };
+
+/**
+ * 创建可嵌入 Vanilla 场景的正多边形图元
+ * @description 若 `input.id` 已指定，会同时作为该嵌入对象与最终编译路径的标识
+ * @param input 正多边形的中心坐标、边数、尺寸、朝向、样式及可选标识配置
+ * @returns 可直接作为 Vanilla 场景子节点的正多边形嵌入对象
+ */
+export const polygon = (input: InputPolygon): InputEmbed<InputPolygon> =>
+  embed({
+    adapter: polygonInputEmbedAdapter,
+    ...(input.id === undefined ? {} : { id: input.id }),
+    props: input,
+  });

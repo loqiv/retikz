@@ -1,5 +1,5 @@
 import type { PropertyPath, WithRequiredProperties } from '@retikz/foundation';
-import type { BoundsInsets, CenteredBox, Position } from '@retikz/math';
+import type { BoundsInsets, CenteredBox, Position, Vector2 } from '@retikz/math';
 
 import type {
   CanonicalDropShadow,
@@ -68,7 +68,7 @@ export type NodeLabelLayout = MeasuredNodeLabel & {
   /** 最终 label 自旋角 */
   rotateDeg: number;
   /** 相对最终 Node rect 几何中心的局部偏移 */
-  centerOffset: [number, number];
+  centerOffset: Vector2;
 };
 
 /** 节点测量、定位和标签排版的计算结果 */

@@ -1,4 +1,4 @@
-import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import type { ReactEmbeddableComponent, ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { convertReactToInputScene, mapReactItemKey } from '@retikz/react';
 import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard';
 import type { InputSurface } from '@retikz/standard-vanilla/presentation';
@@ -7,7 +7,6 @@ import type { IRSurface } from '@retikz/standard/presentation';
 import type { FC, ReactNode } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
-import type { StandardEmbeddableComponent } from '../../embeddable-component';
 
 /**
  * 承托面板组件 `Surface` 的属性配置
@@ -46,7 +45,7 @@ const SurfaceComponent: FC<SurfaceProps> = () => null;
  * 为单个子画布或图元提供背景填充、边框描边、内边距、圆角与溢出裁剪包装的承托面板组件
  * @description 对应 `@retikz/standard/presentation` 的 `surface` 复合图元，要求 `children` 恰好解析为单个绘图子元素
  */
-export const Surface = SurfaceComponent as StandardEmbeddableComponent<SurfaceProps>;
+export const Surface = SurfaceComponent as ReactEmbeddableComponent<SurfaceProps>;
 
 Surface.displayName = StandardDisplayName.Surface;
 Surface.isTier2Embeddable = true;

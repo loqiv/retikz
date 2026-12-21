@@ -25,7 +25,7 @@ import type {
   MarkTransformShortcutDefinition,
 } from '@retikz/plot-vanilla';
 import { plotInputEmbedAdapter } from '@retikz/plot-vanilla';
-import type { LayoutProps } from '@retikz/react';
+import type { LayoutProps, ReactEmbeddableComponent } from '@retikz/react';
 import { Layout } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 import { useMemo } from 'react';
@@ -155,20 +155,14 @@ const createPlotInput = (props: Readonly<Record<string, unknown>>): InputPlotEmb
   };
 };
 
-type InputEmbeddablePlotComponent = FC<PlotProps> & {
-  isTier2Embeddable: true;
-  inputEmbedAdapter: typeof plotInputEmbedAdapter;
-  createInputEmbedProps: (props: Readonly<Record<string, unknown>>) => InputPlotEmbed;
-  displayName?: string;
-};
-
 /** Plot React 组件 */
 const PlotContent: FC<InputPlotEmbed> = () => null;
 
-const EmbeddablePlotContent = Object.assign(PlotContent, {
-  isTier2Embeddable: true as const,
-  inputEmbedAdapter: plotInputEmbedAdapter,
-});
+const EmbeddablePlotContent: ReactEmbeddableComponent<InputPlotEmbed, InputPlotEmbed, typeof plotInputEmbedAdapter> =
+  Object.assign(PlotContent, {
+    isTier2Embeddable: true as const,
+    inputEmbedAdapter: plotInputEmbedAdapter,
+  });
 
 const DEFAULT_LINEAGE: PlotLineageOptions = {};
 const EMPTY_EXTRA: Readonly<Record<string, unknown>> = Object.freeze({});
@@ -379,7 +373,13 @@ const PlotComponent: FC<PlotProps> = props => {
  * @description 嵌入时将 `className`、`style`、`renderer` 交给外层布局，将 `themeDefinitions` 放入外层 `compile`，移除 `lineage`、`hostLineageMetadata`、`onLineage`
  * @throws {RetikzPlotReactError} 嵌入时传入上述任一独立属性就会报错，即使值是 `undefined`
  */
-export const Plot = PlotComponent as InputEmbeddablePlotComponent;
+export const Plot = PlotComponent as ReactEmbeddableComponent<
+  PlotProps,
+  InputPlotEmbed,
+  typeof plotInputEmbedAdapter
+> & {
+  createInputEmbedProps: (props: Readonly<Record<string, unknown>>) => InputPlotEmbed;
+};
 
 Plot.displayName = PlotDisplayName.Plot;
 Plot.isTier2Embeddable = true;

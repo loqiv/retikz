@@ -1,15 +1,15 @@
 import type { AnyPathDefinition, IRPathBase, IRPosition } from '@retikz/core';
 import { resolveCoreProviderDependencies } from '@retikz/core';
-import { describe, expect, it } from 'vitest';
-import { strictObject } from 'zod';
-
 import {
   createRibbonPathDefinition,
   createRibbonProviderContribution,
   defineRibbonCap,
   ribbonPathDefinition,
   RibbonPathOptionsSchema,
-} from '../../src/ribbon';
+} from '@retikz/extension';
+import { describe, expect, it } from 'vitest';
+import { strictObject } from 'zod';
+
 import { compileTestResult } from '../helpers/compilation';
 
 const compile = (kindOptions: IRPathBase['kindOptions'], definition: AnyPathDefinition = ribbonPathDefinition) => {

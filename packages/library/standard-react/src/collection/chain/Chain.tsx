@@ -1,4 +1,4 @@
-import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import type { ReactEmbeddableComponent, ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
 import type { InputChain, InputChainItem } from '@retikz/standard-vanilla/collection';
 import { chainInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
@@ -6,7 +6,6 @@ import type { FC, ReactNode, ReactElement } from 'react';
 import { isValidElement } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
-import type { StandardEmbeddableComponent } from '../../embeddable-component';
 import { visitReactChildren } from '../../react-children';
 import { collectCellMarkers, createCellsInput, markerCell, invalidCellAuthoring } from '../cell';
 import type { DrawableCell } from '../cell';
@@ -139,7 +138,7 @@ const ChainComponent: FC<ChainProps> = () => null;
  * 绘制支持串行连接与并行分叉汇合的链式结构容器，可通过 `items`、`data`、`skeleton` 属性或 JSX 子组件声明结构
  * @description 使用 JSX 子节点入口时，直属子节点仅接受 `ChainCell` 与 `ChainParallel`（允许通过 `Fragment` 分组），并行块内部由 `ChainBranch` 划分各条有序支路；每个并行块前后都必须紧邻单元格
  */
-export const Chain = ChainComponent as StandardEmbeddableComponent<ChainProps>;
+export const Chain = ChainComponent as ReactEmbeddableComponent<ChainProps>;
 Chain.displayName = StandardDisplayName.Chain;
 Chain.isTier2Embeddable = true;
 Chain.inputEmbedAdapter = chainInputEmbedAdapter;

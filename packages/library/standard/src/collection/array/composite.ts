@@ -2,9 +2,10 @@ import type { CompositeDefinition, CoreDependencyProvider, CoreProviderContribut
 import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { composeCells } from '../_cell';
 import type { CellOutput } from '../_cell';
+import { StandardCollectionType } from '../constants';
 import { prepareArray, layoutArray } from './pipeline';
 import type { CanonicalArray } from './resolve';
 import { ArraySchema } from './schema';
@@ -23,10 +24,10 @@ export const arrayDefinition: CompositeDefinition<
   CanonicalArray,
   CellOutput,
   typeof STANDARD_NAMESPACE,
-  typeof StandardType.Array
+  typeof StandardCollectionType.Array
 > = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Array,
+  type: StandardCollectionType.Array,
   schema: ArraySchema,
   prepare: prepareArray,
   layout: layoutArray,
@@ -41,12 +42,12 @@ export const arrayDefinition: CompositeDefinition<
 export const createArray = (input: InputArrayConfig): IRArray => ({
   ...input,
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Array,
+  type: StandardCollectionType.Array,
 });
 
 /** 数组复合组件的按需依赖提供者，供能力解析器自动注册 `standard:array` 及其单元格裁剪所需的路径裁剪扩展 */
 export const arrayProvider: CoreDependencyProvider = {
-  key: { capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardType.Array },
+  key: { capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardCollectionType.Array },
   dependencies: [pathClipProvider.key],
   makeDefinition: () => arrayDefinition,
 };

@@ -1,4 +1,5 @@
 import type { IRCoordinate, IRNodeTarget } from '@retikz/core';
+import type { Position } from '@retikz/math';
 
 import type { IRPlotAnchorId, IRPlotMarkTarget } from '../schemas';
 import type { MarkInstance } from './mark';
@@ -49,7 +50,7 @@ export type AnchorRegistry = {
   /** 登记锚点归属，并拒绝重复标识 */
   register: (id: string, owner: AnchorOwner) => void;
   /** 登记锚点并生成给定位置的 Core Coordinate */
-  coordinate: (id: string, position: [number, number], owner: AnchorOwner) => IRCoordinate;
+  coordinate: (id: string, position: Position, owner: AnchorOwner) => IRCoordinate;
 };
 
 /** 单个视图内的 Mark 目标解析能力 */

@@ -1,5 +1,10 @@
 import { convertReactToInputScene, mapReactItemKey } from '@retikz/react';
-import type { ReactInputEmbedContext, WithReactItemKey } from '@retikz/react';
+import type {
+  ReactEmbeddableComponent,
+  ReactInputEmbedContext,
+  ReactInputEmbedPropsFactory,
+  WithReactItemKey,
+} from '@retikz/react';
 import {
   classBlockInputEmbedAdapter,
   functionBlockInputEmbedAdapter,
@@ -16,7 +21,6 @@ import { isValidElement } from 'react';
 import type { FC, ReactElement } from 'react';
 
 import { StandardDisplayName } from '../display-name';
-import type { StandardEmbeddableComponent } from '../embeddable-component';
 
 /** 代码实体 React 组件的通用属性，移除底层 IR 的 `key` 并补充 React 侧 `itemKey` */
 type CodeEntityReactProps<TKind extends CodeEntityKind> = WithReactItemKey<CodeEntityOptions<TKind>>;
@@ -99,10 +103,10 @@ const createBodyEmbedProps = (props: Readonly<Record<string, unknown>>, context:
 const createEntityComponent = <TProps>(
   displayName: string,
   adapter: InputEmbedAdapter<TProps>,
-  createInputEmbedProps?: StandardEmbeddableComponent<TProps>['createInputEmbedProps'],
-): StandardEmbeddableComponent<TProps> => {
+  createInputEmbedProps?: ReactInputEmbedPropsFactory,
+): ReactEmbeddableComponent<TProps> => {
   const Component: FC<TProps> = () => null;
-  const embeddable = Component as StandardEmbeddableComponent<TProps>;
+  const embeddable = Component as ReactEmbeddableComponent<TProps>;
   embeddable.displayName = displayName;
   embeddable.isTier2Embeddable = true;
   embeddable.inputEmbedAdapter = adapter;
@@ -115,7 +119,7 @@ const createEntityComponent = <TProps>(
  * 展示具体对象实例属性、当前值及可选方法与泛型参数的结构块组件
  * @description 对应 `@retikz/standard/block` 的 `objectBlock` 复合图元
  */
-export const ObjectBlock: StandardEmbeddableComponent<CodeEntityReactProps<'objectBlock'>> = createEntityComponent(
+export const ObjectBlock: ReactEmbeddableComponent<CodeEntityReactProps<'objectBlock'>> = createEntityComponent(
   StandardDisplayName.ObjectBlock,
   objectBlockInputEmbedAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'objectBlock'>>,
 );
@@ -124,7 +128,7 @@ export const ObjectBlock: StandardEmbeddableComponent<CodeEntityReactProps<'obje
  * 展示类型声明的结构块组件，对应 `@retikz/standard/block` 的 `typeBlock` 复合图元
  * @description 支持通过 `definition` 展示类型表达式，或通过 `attributes` 与 `methods` 展示结构成员，两种形态互斥
  */
-export const TypeBlock: StandardEmbeddableComponent<CodeEntityReactProps<'typeBlock'>> = createEntityComponent(
+export const TypeBlock: ReactEmbeddableComponent<CodeEntityReactProps<'typeBlock'>> = createEntityComponent(
   StandardDisplayName.TypeBlock,
   typeBlockInputEmbedAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'typeBlock'>>,
 );
@@ -133,7 +137,7 @@ export const TypeBlock: StandardEmbeddableComponent<CodeEntityReactProps<'typeBl
  * 展示类定义的结构块组件，对应 `@retikz/standard/block` 的 `classBlock` 复合图元
  * @description 支持泛型参数、实例与静态成员、访问修饰符以及构造函数重载
  */
-export const ClassBlock: StandardEmbeddableComponent<CodeEntityReactProps<'classBlock'>> = createEntityComponent(
+export const ClassBlock: ReactEmbeddableComponent<CodeEntityReactProps<'classBlock'>> = createEntityComponent(
   StandardDisplayName.ClassBlock,
   classBlockInputEmbedAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'classBlock'>>,
 );
@@ -142,7 +146,7 @@ export const ClassBlock: StandardEmbeddableComponent<CodeEntityReactProps<'class
  * 展示类实例运行时状态的结构块组件，对应 `@retikz/standard/block` 的 `instanceBlock` 复合图元
  * @description 支持呈现所属类名、实际属性值、构造调用记录及成员方法
  */
-export const InstanceBlock: StandardEmbeddableComponent<CodeEntityReactProps<'instanceBlock'>> = createEntityComponent(
+export const InstanceBlock: ReactEmbeddableComponent<CodeEntityReactProps<'instanceBlock'>> = createEntityComponent(
   StandardDisplayName.InstanceBlock,
   instanceBlockInputEmbedAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'instanceBlock'>>,
 );
@@ -151,7 +155,7 @@ export const InstanceBlock: StandardEmbeddableComponent<CodeEntityReactProps<'in
  * 展示分发包结构的结构块组件，对应 `@retikz/standard/block` 的 `packageBlock` 复合图元
  * @description 支持呈现上游依赖、子路径入口、内部子模块以及包级公开导出
  */
-export const PackageBlock: StandardEmbeddableComponent<CodeEntityReactProps<'packageBlock'>> = createEntityComponent(
+export const PackageBlock: ReactEmbeddableComponent<CodeEntityReactProps<'packageBlock'>> = createEntityComponent(
   StandardDisplayName.PackageBlock,
   packageBlockInputEmbedAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'packageBlock'>>,
 );
@@ -160,7 +164,7 @@ export const PackageBlock: StandardEmbeddableComponent<CodeEntityReactProps<'pac
  * 展示模块或目录结构的结构块组件，对应 `@retikz/standard/block` 的 `moduleBlock` 复合图元
  * @description 支持呈现外部导入、嵌套子模块、公开导出以及内部实现成员
  */
-export const ModuleBlock: StandardEmbeddableComponent<CodeEntityReactProps<'moduleBlock'>> = createEntityComponent(
+export const ModuleBlock: ReactEmbeddableComponent<CodeEntityReactProps<'moduleBlock'>> = createEntityComponent(
   StandardDisplayName.ModuleBlock,
   moduleBlockInputEmbedAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'moduleBlock'>>,
 );
@@ -169,7 +173,7 @@ export const ModuleBlock: StandardEmbeddableComponent<CodeEntityReactProps<'modu
  * 展示函数签名与逻辑区的结构块组件，对应 `@retikz/standard/block` 的 `functionBlock` 复合图元
  * @description 支持呈现泛型参数、形参列表、返回值与 `body` 逻辑区；`body` 可为纯文本、混合行项数组或分组子区，并允许直接嵌入 React 绘图元素
  */
-export const FunctionBlock: StandardEmbeddableComponent<FunctionBlockProps> = createEntityComponent(
+export const FunctionBlock: ReactEmbeddableComponent<FunctionBlockProps> = createEntityComponent(
   StandardDisplayName.FunctionBlock,
   functionBlockInputEmbedAdapter as unknown as InputEmbedAdapter<FunctionBlockProps>,
   createBodyEmbedProps,
@@ -179,7 +183,7 @@ export const FunctionBlock: StandardEmbeddableComponent<FunctionBlockProps> = cr
  * 展示独立逻辑规则、处理阶段或状态流转的结构块组件，对应 `@retikz/standard/block` 的 `logicBlock` 复合图元
  * @description 通过 `body` 组织纯文本、结构化键值字段、分组子区或直接嵌入的 React 绘图元素
  */
-export const LogicBlock: StandardEmbeddableComponent<LogicBlockProps> = createEntityComponent(
+export const LogicBlock: ReactEmbeddableComponent<LogicBlockProps> = createEntityComponent(
   StandardDisplayName.LogicBlock,
   logicBlockInputEmbedAdapter as unknown as InputEmbedAdapter<LogicBlockProps>,
   createBodyEmbedProps,

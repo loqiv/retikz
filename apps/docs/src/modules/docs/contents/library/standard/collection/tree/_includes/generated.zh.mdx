@@ -87,7 +87,7 @@ export type IRTree = Omit<input<typeof TreeSchema>, keyof IRScopeProperties> & I
 ```ts
 export const treeDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Tree,
+  type: StandardCollectionType.Tree,
   schema: TreeSchema,
   prepare: prepareTree,
   layout: layoutTree,

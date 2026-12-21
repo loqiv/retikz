@@ -1,5 +1,5 @@
 import type { AnyInputEmbedAdapter } from '@retikz/vanilla';
-import type { ReactElement } from 'react';
+import type { FC, ReactElement } from 'react';
 
 import { RetikzReactError, RetikzReactErrorCode } from '../error';
 
@@ -10,6 +10,39 @@ export type ReactInputEmbedContext = Readonly<{
   /** 当前嵌入组件匹配的 Vanilla adapter kind */
   kind: string;
 }>;
+
+/**
+ * 将映射后的 React 组件属性与当前嵌入上下文转换为 Vanilla 嵌入适配器输入的函数签名
+ * @template TInput 传递给 `InputEmbedAdapter.lower` 的领域输入类型，默认为 `unknown`
+ * @param props 已经过 `mapReactItemKey` 映射的只读 React 属性对象
+ * @param context 当前嵌入组件在场景中的稳定上下文（含 `id` 与 `kind`）
+ * @returns 交给 Vanilla 嵌入适配器的输入对象
+ */
+export type ReactInputEmbedPropsFactory<TInput = unknown> = (
+  props: Readonly<Record<string, unknown>>,
+  context: ReactInputEmbedContext,
+) => TInput;
+
+/**
+ * 声明符合 Retikz Tier 2 静态嵌入协议的 React 组件类型
+ * @description 携带 `isTier2Embeddable: true` 与静态 `inputEmbedAdapter` 的函数组件在 JSX 场景收集阶段会被识别为 Tier 2 嵌入节点，
+ * 由 Kernel React 跳过普通组件展开并直接交由对应的 Vanilla 适配器下沉；可选的 `createInputEmbedProps` 用于在进入适配器前转换 React 属性
+ * @template TProps React 组件对外接受的属性类型
+ * @template TInput 传递给 Vanilla 嵌入适配器的领域输入类型，默认为 `unknown`
+ * @template TAdapter 绑定的 Vanilla 嵌入适配器类型，默认为 `AnyInputEmbedAdapter`
+ */
+export type ReactEmbeddableComponent<
+  TProps,
+  TInput = unknown,
+  TAdapter extends AnyInputEmbedAdapter = AnyInputEmbedAdapter,
+> = FC<TProps> & {
+  /** 静态协议标记；为 `true` 时，JSX 收集器将其按 Tier 2 嵌入组件处理而不展开组件函数 */
+  isTier2Embeddable: true;
+  /** 将领域输入下沉为 Core Source IR 与编译依赖的 Vanilla 嵌入适配器 */
+  inputEmbedAdapter: TAdapter;
+  /** 可选的属性转换工厂，根据 React props 与嵌入上下文构造适配器输入；省略时直接透传映射后的 props */
+  createInputEmbedProps?: ReactInputEmbedPropsFactory<TInput>;
+};
 
 /** 将底层 IR 的 `key` 身份属性统一暴露为 React 侧的 `itemKey`，避免与 React 保留的 `key` 冲突 */
 export type ReactItemKeyProps = Readonly<{
@@ -74,7 +107,7 @@ type MaybeEmbeddableType = {
   /** 将组件输入转换为场景节点及编译依赖的 Vanilla 适配器；声明可嵌入时必须提供 */
   inputEmbedAdapter?: AnyInputEmbedAdapter;
   /** 根据 React props 和当前嵌入位置构造适配器输入；省略时直接传递原 props */
-  createInputEmbedProps?: (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => unknown;
+  createInputEmbedProps?: ReactInputEmbedPropsFactory;
   /** 缺少适配器时，错误消息优先使用的组件显示名 */
   displayName?: string;
   /** 未设置 displayName 时用于错误消息的组件函数名 */

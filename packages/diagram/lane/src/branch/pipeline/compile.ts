@@ -1,10 +1,8 @@
 import type {
+  CompositeDefinition,
   CompositeLayoutContext,
   CompositeLayoutRequest,
   CompositeLayoutResult,
-  CompositeLayout,
-  CompositeOutputContext,
-  CompositeOutput,
   IRChild,
   IRPath,
   IRPathStyle,
@@ -263,11 +261,14 @@ export const layoutBranchDiagram = (
 };
 
 /** 按分支图选定布局组装最终外框作用域并在开启产物收集时生成 `BranchDiagramArtifact` */
-export const composeBranchDiagram = (
-  source: IRBranchDiagram,
-  { outputInput }: CompositeLayout<BranchOutput>,
-  context: CompositeOutputContext,
-): CompositeOutput<BranchDiagramArtifact> => {
+export const composeBranchDiagram: CompositeDefinition<
+  IRBranchDiagram,
+  IRBranchDiagram,
+  BranchOutput,
+  string,
+  string,
+  BranchDiagramArtifact
+>['compose'] = (source, { outputInput }, context) => {
   try {
     const { bounds, output, measurements, positions, definitionName } = outputInput.data;
     const foundation = buildLaneFoundation(outputInput.panel, context);

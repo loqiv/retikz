@@ -7,7 +7,7 @@ description: 声明 FlexLayout 容器与子项，控制方向、尺寸间距、�
 
 ## 接入方式
 
-容器的 `children` 是一组子项，每项通过 `child` 承载图形。React 用 `FlexLayoutItem` 表达子项，Vanilla 与 IR 使用 `{ kind: 'flex', child: ... }`。下面先展示分配空间后的效果，四种接入代码则从两个内容尺寸的子项开始，说明最小组合关系。
+容器的 `children` 是一组子项，每项通过 `child` 承载图形。React 用 `FlexLayoutItem` 表达子项，Vanilla 使用 `{ child: ... }`（`kind` 由 `flexLayout()` 自动补齐），IR 使用 `{ kind: 'flex', child: ... }`。下面先展示分配空间后的效果，四种接入代码则从两个内容尺寸的子项开始，说明最小组合关系。
 
 <ComponentPreview files="/library/layout/flex-layout/entry" mode="simple" />
 
@@ -80,10 +80,7 @@ const input = scene({
   children: [
     flexLayout({
       gap: 12,
-      children: [
-        { kind: 'flex', child: node({ text: 'A' }) },
-        { kind: 'flex', child: node({ text: 'B' }) },
-      ],
+      children: [{ child: node({ text: 'A' }) }, { child: node({ text: 'B' }) }],
     }),
   ],
 });
@@ -322,10 +319,7 @@ const input = scene({
       gap: 12,
       justifyContent: 'space-between',
       guides: spacingGuides,
-      children: [
-        { kind: 'flex', child: { type: 'node', text: 'A' } },
-        { kind: 'flex', child: { type: 'node', text: 'B' } },
-      ],
+      children: [{ child: { type: 'node', text: 'A' } }, { child: { type: 'node', text: 'B' } }],
     }),
   ],
 });

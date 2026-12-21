@@ -1,4 +1,5 @@
 import type { IRAxisLineTarget, IRStep, IRTarget } from '@retikz/core';
+import type { Position } from '@retikz/math';
 
 import type { CoordinateFrame, MarkInstance, MarkLoweringContext } from '../../../contract';
 import { mapPositionInput } from '../../../contract';
@@ -12,7 +13,7 @@ export const lowerPathSteps = (
   frame: CoordinateFrame,
   context?: MarkLoweringContext,
 ): Array<IRStep> => {
-  const project = (position: IRPlotPositionEncoding): [number, number] => {
+  const project = (position: IRPlotPositionEncoding): Position => {
     const mapped = frame.roles.map(role => {
       const scale = frame.roleScales?.[role];
       const input = position[role as keyof IRPlotPositionEncoding];
