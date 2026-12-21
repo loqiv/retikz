@@ -95,6 +95,51 @@ describe('normalizePlot', () => {
     expect(spec.dataExecution).toEqual({ root: { mode: 'hybrid', external: 'sql' }, marks: { mode: 'builtin' } });
     expect(PlotSchema.parse(spec).dataExecution).toEqual(spec.dataExecution);
   });
+  it('cartesian1D 在 normalizePlot 与 normalizePlotDeclarations 中等价透传 direction（含 0）及轴文本方向', () => {
+    for (const direction of ['horizontal', 'vertical', 0, 30] as const) {
+      const fromPlain = normalizePlot({
+        data: { reference: 'rows' },
+        scales: [],
+        coordinate: { type: 'cartesian1D', direction },
+        marks: [{ type: 'point', encodings: { position: { x: { field: 'value' } } } }],
+        guides: [
+          {
+            type: 'axis',
+            dimension: 'x',
+            tickLabels: { orientation: 'vertical' },
+            title: { text: 'T', orientation: 'vertical' },
+          },
+        ],
+      });
+      const { fragment } = normalizePlotDeclarations(
+        {
+          declarations: [
+            { kind: 'point-mark', path: [0], props: { encodings: { position: { x: { field: 'value' } } } } },
+            {
+              kind: 'axis',
+              path: [1],
+              props: {
+                dimension: 'x',
+                tickLabels: { orientation: 'vertical' },
+                title: { text: 'T', orientation: 'vertical' },
+              },
+            },
+          ],
+          runtimeSources: [],
+        },
+        {
+          mode: 'plot-root',
+          data: { reference: 'rows' },
+          coordinate: { value: { type: 'cartesian1D', direction }, path: ['coordinate'] },
+        },
+      );
+
+      expect(fromPlain.coordinate).toEqual({ type: 'cartesian1D', direction });
+      expect(fragment.coordinate).toEqual({ type: 'cartesian1D', direction });
+      expect(fromPlain.guides).toEqual(fragment.guides);
+      expect(PlotSchema.parse(fromPlain).coordinate).toEqual({ type: 'cartesian1D', direction });
+    }
+  });
   it('保持 Polar Source 稀疏并保留显式零值', () => {
     const source = normalizePlot({
       data: { reference: 'polar' },

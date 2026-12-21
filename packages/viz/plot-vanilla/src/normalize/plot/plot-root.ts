@@ -100,18 +100,18 @@ export const normalizePlotRoot = (
         : []),
     ];
   } else if (coordKind === 'cartesian1D') {
-    // 单维直线：orientation 取对象配置；单一位置 scale 可由 <PlotScale dimension="x"> 覆盖（rug 默认 linear、timeline 可 time）
-    const orientation =
+    // 单维直线：direction 取对象配置；单一位置 scale 可由 <PlotScale dimension="x"> 覆盖（rug 默认 linear、timeline 可 time）
+    const direction =
       typeof coordinateInput === 'object' && coordinateInput.type === 'cartesian1D'
-        ? coordinateInput.orientation
+        ? coordinateInput.direction
         : undefined;
     coordinate = shouldDeferPositionScales
       ? {
           type: BuiltinPlotCoordinate.Cartesian1D,
           ...(explicitScales.x !== undefined ? { x: AUTO_X } : {}),
-          ...(orientation !== undefined ? { orientation } : {}),
+          ...(direction !== undefined ? { direction } : {}),
         }
-      : { type: BuiltinPlotCoordinate.Cartesian1D, x: AUTO_X, ...(orientation !== undefined ? { orientation } : {}) };
+      : { type: BuiltinPlotCoordinate.Cartesian1D, x: AUTO_X, ...(direction !== undefined ? { direction } : {}) };
     scales =
       !shouldDeferPositionScales || explicitScales.x !== undefined
         ? [buildCartesianXScale(false, explicitScales.x)]

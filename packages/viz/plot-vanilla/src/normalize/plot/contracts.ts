@@ -1,6 +1,7 @@
 import type { IRDataModel, IRDataReference, IRDataTransform, IRDataTransformDeclaration } from '@retikz/data';
 import type { PropertyPath, JsonObject } from '@retikz/foundation';
 import type {
+  Cartesian1DDirection,
   IRPlot,
   IRPlotCoordinateOperation,
   IRPlotGuide,
@@ -44,10 +45,10 @@ export type InputPlotCoordinate =
       /** 1D 笛卡尔直线 */
       type: 'cartesian1D';
       /**
-       * 轴向，`horizontal` 沿 x，`vertical` 沿 y
+       * 直线方向，`horizontal`（`0°`）、`vertical`（`-90°`）或任意有限角度（度，屏幕顺时针）
        * @default 'horizontal'
        */
-      orientation?: 'horizontal' | 'vertical';
+      direction?: Cartesian1DDirection;
     }
   | {
       /** 1D 极坐标圆周 */
