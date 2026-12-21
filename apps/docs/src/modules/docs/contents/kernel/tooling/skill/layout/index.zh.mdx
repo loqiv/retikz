@@ -14,6 +14,8 @@ pnpm exec retikz render node_modules/@retikz/layout/skills/retikz-layout/example
 
 打开 `layout.svg`，上方是横排的三个流程标签和右侧的状态徽章，下方两行测试结果的 `Passed` 应当左对齐。修改标签长度时，用 `size.x` 限定容器宽度，场景的 `viewBox` 只控制取景范围。
 
-查询子项时，先区分容器的放置规则和子图元自身的字段。Grid 的列位置查 `retikz schema layout grid --path children.column`。如果子图元是节点，内边距查 `retikz schema core node --path layout.padding`。直接展开 `children.child.children` 会同时列出路径步骤和分组子项，输出可能超过终端上限。
+查询子项时，先区分容器的放置规则和子图元自身的字段。Grid 的列位置查 `retikz schema layout grid --path children.column`。如果子图元是节点，内边距查 `retikz schema core node --path layout.padding`。`children.child.children` 同时包含路径步骤和分组子项，按图元查询更容易定位。
+
+下方的 `placement.md` 说明了单边间距如何覆盖轴向设置，以及如何只改槽位对齐而保留默认宽度。宿主示例通过运行时输入开启布局辅助线，不要把辅助线函数写入场景 JSON。
 
 <PackageSkill skill="retikz-layout" />
