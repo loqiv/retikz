@@ -1,11 +1,10 @@
 import { BuiltinLayoutAlignmentGuideName, naturalLayoutProposal, resolveBoxSpacing } from '@retikz/core';
 import type {
   CompositeChildHandle,
+  CompositeDefinition,
   CompositeStructureContext,
   CompositeLayoutContext,
   CompositeLayoutResult,
-  CompositeLayout,
-  CompositeOutputContext,
   CompositeLayoutRequest,
   LayoutChildHandle,
   CompositeSlotTransfer,
@@ -679,8 +678,10 @@ const lowerBlock = (source: IRBlock, path: PropertyPath, inherited: string, note
   return layoutPart(mapped, color, note);
 };
 
+type BlockComposite = CompositeDefinition<IRBlock, BlockStructure, BlockLayoutOutput>;
+
 /** 准备 Block 或 BlockField 复合组件的稳定子项结构 */
-export const prepareBlock = (source: IRBlock, context: CompositeStructureContext): BlockStructure => {
+export const prepareBlock: BlockComposite['prepare'] = (source, context) => {
   if (source.type === StandardType.BlockField) {
     const { namespace: _namespace, type: _type, ...props } = source;
     return buildField(props, context);
@@ -690,21 +691,13 @@ export const prepareBlock = (source: IRBlock, context: CompositeStructureContext
 };
 
 /** 计算 Block 或 BlockField 的尺寸贡献与最终布局 */
-export const layoutBlock = (
-  structure: BlockStructure,
-  request: CompositeLayoutRequest,
-  context: CompositeLayoutContext,
-): CompositeLayoutResult<BlockLayoutOutput> =>
+export const layoutBlock: BlockComposite['layout'] = (structure, request, context) =>
   structure.kind === 'field'
     ? layoutField(structure, request, context)
     : layoutSingleChild(structure.child, request, context);
 
 /** 按选定布局组装 Block 或 BlockField 的最终输出节点 */
-export const composeBlock = (
-  structure: BlockStructure,
-  { outputInput }: CompositeLayout<BlockLayoutOutput>,
-  context: CompositeOutputContext,
-) => {
+export const composeBlock: BlockComposite['compose'] = (structure, { outputInput }, context) => {
   if (!('frame' in outputInput)) return { children: [context.placeChild(outputInput)] };
   if (structure.kind !== 'field') {
     throw new RetikzStandardError({

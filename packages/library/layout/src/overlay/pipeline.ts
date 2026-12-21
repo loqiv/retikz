@@ -1,13 +1,4 @@
-import type {
-  CompositeChildHandle,
-  CompositeStructureContext,
-  CompositeOutputContext,
-  CompositeLayoutContext,
-  CompositeLayout,
-  CompositeLayoutResult,
-  CompositeOutput,
-  CompositeLayoutRequest,
-} from '@retikz/core';
+import type { CompositeChildHandle, CompositeDefinition } from '@retikz/core';
 import type { LayoutAlignmentGuide, LayoutAxisProposal } from '@retikz/core';
 import {
   BuiltinLayoutAlignmentGuideName,
@@ -487,18 +478,23 @@ const calculateOverlayAllocation = (node: CanonicalOverlayLayout, context: Layou
   return { allocation, content, placedBySource, alignmentGuides };
 };
 
+type OverlayComposite = CompositeDefinition<
+  IROverlayLayout,
+  OverlayStructure,
+  OverlayLayoutOutput,
+  string,
+  string,
+  OverlayLayoutArtifact
+>;
+
 /** 规范化 Overlay 容器配置并声明稳定的直接子项句柄 */
-export const prepareOverlay = (source: IROverlayLayout, context: CompositeStructureContext): OverlayStructure => ({
+export const prepareOverlay: OverlayComposite['prepare'] = (source, context) => ({
   node: resolveOverlayLayout(source),
   children: declareItems(source.children ?? [], context),
 });
 
 /** 按父级请求求解 Overlay 容器的尺寸贡献或完整局部布局 */
-export const layoutOverlay = (
-  { node, children }: OverlayStructure,
-  request: CompositeLayoutRequest,
-  context: CompositeLayoutContext,
-): CompositeLayoutResult<OverlayLayoutOutput> => {
+export const layoutOverlay: OverlayComposite['layout'] = ({ node, children }, request, context) => {
   const result = calculateOverlayAllocation(node, {
     context,
     children,
@@ -519,11 +515,7 @@ export const layoutOverlay = (
 };
 
 /** 按绘制层级放置已选 Overlay 子项并按需生成辅助线与布局产物 */
-export const composeOverlay = (
-  { node }: OverlayStructure,
-  { outputInput: result }: CompositeLayout<OverlayLayoutOutput>,
-  context: CompositeOutputContext,
-): CompositeOutput<OverlayLayoutArtifact> => {
+export const composeOverlay: OverlayComposite['compose'] = ({ node }, { outputInput: result }, context) => {
   const { allocation, content, placedBySource } = result;
   const paintOrder = sortOverlayPaintOrder(
     placedBySource.map(item => ({ sourceIndex: item.sourceIndex, zIndex: item.authored.zIndex })),

@@ -1,11 +1,8 @@
 import { LayoutAxisProposalKind } from '@retikz/core';
 import type {
   CompositeChildHandle,
-  CompositeStructureContext,
-  CompositeLayoutContext,
-  CompositeLayoutRequest,
+  CompositeDefinition,
   CompositeLayoutResult,
-  CompositeLayout,
   CompositeOutputContext,
   CompositeOutput,
   CompositeOutputChild,
@@ -149,19 +146,17 @@ export const surfaceContribution = (
   };
 };
 
+type SurfaceComposite = CompositeDefinition<IRSurface, SurfaceStructure, InputSurfaceOutput>;
+
 /** 解析面板配置并准备唯一内容子项的结构句柄 */
-export const prepareSurface = (source: IRSurface, context: CompositeStructureContext): SurfaceStructure => {
+export const prepareSurface: SurfaceComposite['prepare'] = (source, context) => {
   const { namespace: _namespace, type: _type, child: _child, ...surface } = resolveSurface(source);
   const next = context.withScope(surface);
   return { surface, child: next.getOrCreateChild('content', () => next.selectSourceChild(['child'])) };
 };
 
 /** 计算承托面板的尺寸贡献或最终布局与内容平移 */
-export const layoutSurface = (
-  { surface, child }: SurfaceStructure,
-  request: CompositeLayoutRequest,
-  context: CompositeLayoutContext,
-): CompositeLayoutResult<InputSurfaceOutput> => {
+export const layoutSurface: SurfaceComposite['layout'] = ({ surface, child }, request, context) => {
   const { proposal } = request;
   if (request.kind === 'contribution')
     return surfaceContribution(surface, proposal, request.axis, (inner, axis) => {
@@ -190,8 +185,8 @@ export const layoutSurface = (
 };
 
 /** 按已选定的外框与内容布局组装承托面板的最终 Scope 输出 */
-export const composeSurface = (
-  { surface }: SurfaceStructure,
-  { outputInput: { content, frame } }: CompositeLayout<InputSurfaceOutput>,
-  context: CompositeOutputContext,
+export const composeSurface: SurfaceComposite['compose'] = (
+  { surface },
+  { outputInput: { content, frame } },
+  context,
 ) => buildSurfaceLayers(context.withScope(surface), surface, frame, [context.placeChild(content)]);

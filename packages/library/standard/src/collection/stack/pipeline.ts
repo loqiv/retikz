@@ -1,7 +1,7 @@
-import type { CompositeLayoutContext, CompositeLayoutRequest, IRPath } from '@retikz/core';
+import type { IRPath } from '@retikz/core';
 
 import { layoutCells, createOperationArrow, layoutLinearCells, linearDirectionVector } from '../_cell';
-import type { CellAnswer, CellExtra, CellRun } from '../_cell';
+import type { CellExtra, CellLayout, CellRun } from '../_cell';
 import type { CanonicalStack } from './resolve';
 import { resolveStack } from './resolve';
 import type { IRStack } from './schema';
@@ -10,11 +10,7 @@ import type { IRStack } from './schema';
 export const prepareStack = (source: IRStack): CanonicalStack => resolveStack(source);
 
 /** 计算栈集合的尺寸贡献或单元格、三边开口边框与出入栈箭头布局 */
-export const layoutStack = (
-  structure: CanonicalStack,
-  request: CompositeLayoutRequest,
-  base: CompositeLayoutContext,
-): CellAnswer => {
+export const layoutStack: CellLayout<CanonicalStack> = (structure, request, base) => {
   const context: CellRun = { context: base, request, ordinal: 0 };
 
   const { namespace, type, items, layout, defaultCell, label, arrow, border, padding, ...scope } = structure;

@@ -1,13 +1,4 @@
-import type {
-  CompositeChildHandle,
-  CompositeStructureContext,
-  CompositeContextKey,
-  CompositeOutputContext,
-  CompositeLayoutContext,
-  CompositeLayout,
-  CompositeLayoutResult,
-  CompositeOutput,
-} from '@retikz/core';
+import type { CompositeChildHandle, CompositeContextKey, CompositeDefinition } from '@retikz/core';
 import { createCompositeContextKey } from '@retikz/core';
 import type { CompositeLayoutRequest, LayoutContribution } from '@retikz/core';
 import type { LayoutAlignmentGuide, LayoutProposal } from '@retikz/core';
@@ -526,18 +517,23 @@ export type FlexLayoutOutput = {
   alignmentGuides: Array<LayoutAlignmentGuide> | undefined;
 };
 
+type FlexComposite = CompositeDefinition<
+  IRFlexLayout,
+  FlexStructure,
+  FlexLayoutOutput,
+  string,
+  string,
+  FlexLayoutArtifact
+>;
+
 /** 规范化 Flex 容器配置并声明稳定的直接子项句柄 */
-export const prepareFlex = (source: IRFlexLayout, context: CompositeStructureContext): FlexStructure => ({
+export const prepareFlex: FlexComposite['prepare'] = (source, context) => ({
   node: resolveFlexGroup(source, source.children ?? []),
   children: declareItems(source.children ?? [], context),
 });
 
 /** 按父级请求求解 Flex 容器的单轴/双轴尺寸贡献或完整局部布局 */
-export const layoutFlex = (
-  { node, children }: FlexStructure,
-  request: CompositeLayoutRequest,
-  context: CompositeLayoutContext,
-): CompositeLayoutResult<FlexLayoutOutput> => {
+export const layoutFlex: FlexComposite['layout'] = ({ node, children }, request, context) => {
   const result = calculateFlexAllocation(
     node,
     createDefinitionDemand({ context, children, proposal: request.proposal, evaluation: request }, 'Flex'),
@@ -565,11 +561,7 @@ export const layoutFlex = (
 };
 
 /** 放置已选 Flex 子项并按需生成辅助线与布局产物 */
-export const composeFlex = (
-  { node }: FlexStructure,
-  { outputInput: result }: CompositeLayout<FlexLayoutOutput>,
-  context: CompositeOutputContext,
-): CompositeOutput<FlexLayoutArtifact> => {
+export const composeFlex: FlexComposite['compose'] = ({ node }, { outputInput: result }, context) => {
   const {
     measured,
     allocation,

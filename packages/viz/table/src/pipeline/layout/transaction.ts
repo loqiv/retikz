@@ -1,5 +1,6 @@
 import type {
   CompositeCompileChild,
+  CompositeDefinition,
   CompositeLayoutContext,
   IRChild,
   LayoutAxisProposal,
@@ -7,9 +8,7 @@ import type {
   LayoutChildHandle,
   CompositeLayoutRequest,
   CompositeLayoutResult,
-  CompositeLayout,
   CompositeOutputContext,
-  CompositeOutput,
 } from '@retikz/core';
 import {
   LayoutAxisProposalKind,
@@ -738,11 +737,14 @@ const compilePresentedTableTransaction = (
 };
 
 /** 按表格选定布局组装根作用域、单元格背景、内容与边框，并在需要时生成布局清单产物 */
-export const composeTable = (
-  _: unknown,
-  { allocationBounds, outputInput }: CompositeLayout<TableLayoutOutput>,
-  context: CompositeOutputContext,
-): CompositeOutput<TableLayoutManifestOutput> => {
+export const composeTable: CompositeDefinition<
+  never,
+  unknown,
+  TableLayoutOutput,
+  string,
+  string,
+  TableLayoutManifestOutput
+>['compose'] = (_, { allocationBounds, outputInput }, context) => {
   const { input, rows, columns, probes, boxes, graph, borderResult, backgrounds } = outputInput;
   const { tableId, meta, presented, theme, defaultTable, plan } = input;
   const semantic = presented.semantic;
