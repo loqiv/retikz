@@ -1,17 +1,14 @@
 import type { ClipDefinition, IRScene, PathCommand } from '@retikz/core';
 import { defineClip } from '@retikz/core';
-import { describe, expect, it } from 'vitest';
-import { literal, number, strictObject } from 'zod';
-
 import {
   circleClipDefinition,
   compoundClipDefinition,
-  compoundClipProvider,
   CompoundClipSchema,
   ellipseClipDefinition,
-  pathClipDefinition,
-  polygonClipDefinition,
-} from '../../src/clip';
+} from '@retikz/extension';
+import { describe, expect, it } from 'vitest';
+import { literal, number, strictObject } from 'zod';
+
 import { compileTestResult } from '../helpers/compilation';
 
 const roundedRectClip = (): ClipDefinition =>
@@ -43,34 +40,6 @@ const roundedRectClip = (): ClipDefinition =>
   });
 
 describe('扩展复合裁剪定义', () => {
-  it('提供多边形和路径定义作为显式扩展扩展', () => {
-    expect(polygonClipDefinition.kind).toBe('polygon');
-    expect(pathClipDefinition.kind).toBe('path');
-
-    const scene: IRScene = {
-      type: 'scene',
-      version: 1,
-      children: [
-        {
-          type: 'scope',
-          clip: {
-            kind: 'polygon',
-            params: {
-              points: [
-                [0, 0],
-                [20, 0],
-                [10, 20],
-              ],
-            },
-          },
-          children: [],
-        },
-      ],
-    };
-
-    expect(() => compileTestResult(scene, { clips: [polygonClipDefinition] })).not.toThrow();
-  });
-
   it('解析递归复合子项并将自定义子项委托给 Core 注册表解析', () => {
     const clip = CompoundClipSchema.parse({
       kind: 'compound',
@@ -108,11 +77,6 @@ describe('扩展复合裁剪定义', () => {
       'line',
       'close',
     ]);
-  });
-
-  it('具体化一种完整的复合定义，无需形状依赖性', () => {
-    expect(compoundClipProvider.makeDefinition([])).toBe(compoundClipDefinition);
-    expect(compoundClipProvider.dependencies ?? []).toEqual([]);
   });
 
   it('要求活动裁剪注册表中存在第三方子定义', () => {

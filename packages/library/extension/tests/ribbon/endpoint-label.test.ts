@@ -1,13 +1,13 @@
 import type { AnyPathDefinition, IRBoundaryLabel, IRScene, ScenePrimitive } from '@retikz/core';
-import { describe, expect, it } from 'vitest';
-import { strictObject } from 'zod';
-
 import {
   createRibbonPathDefinition,
   defineRibbonCap,
   ribbonPathDefinition,
   RibbonPathOptionsSchema,
-} from '../../src/ribbon';
+} from '@retikz/extension';
+import { describe, expect, it } from 'vitest';
+import { strictObject } from 'zod';
+
 import { compileTestResult } from '../helpers/compilation';
 
 const textsOf = (items: ReadonlyArray<ScenePrimitive>): Array<string> =>

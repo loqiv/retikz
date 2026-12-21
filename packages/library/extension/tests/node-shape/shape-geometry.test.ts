@@ -1,15 +1,14 @@
 import type { PathPrimitive, ShapeDefinition } from '@retikz/core';
-import type { JsonObject } from '@retikz/foundation';
-import type { CenteredBox } from '@retikz/math';
-import { describe, expect, it } from 'vitest';
-
 import {
   cylinderShapeDefinition,
   ellipticCapsuleShapeDefinition,
   hexagonShapeDefinition,
   parallelogramShapeDefinition,
   trapezoidShapeDefinition,
-} from '../../src/node-shape';
+} from '@retikz/extension';
+import type { JsonObject } from '@retikz/foundation';
+import type { CenteredBox } from '@retikz/math';
+import { describe, expect, it } from 'vitest';
 
 const identity = (value: number): number => value;
 

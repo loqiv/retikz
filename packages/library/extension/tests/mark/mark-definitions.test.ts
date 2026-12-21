@@ -1,42 +1,26 @@
 import type { GroupPrimitive, IRPathMark, IRScene, MarkEmitContext, ScenePrimitive } from '@retikz/core';
 import { resolveCoreProviderDependencies } from '@retikz/core';
-import { describe, expect, it } from 'vitest';
-
-import { extensionArrowDefinitions } from '../../src/arrow';
-import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../src/errors';
 import {
+  extensionArrowDefinitions,
+  RetikzExtensionError,
+  RetikzExtensionErrorCode,
   BuiltinExtensionMarkName,
   asteriskMarkDefinition,
-  asteriskMarkProvider,
   breakMarkDefinition,
-  breakMarkProvider,
   bullseyeMarkDefinition,
-  bullseyeMarkProvider,
   chevronsMarkDefinition,
-  chevronsMarkProvider,
   dashMarkDefinition,
-  dashMarkProvider,
   extensionMarkDefinitions,
   extensionMarkProviders,
   halfCircleMarkDefinition,
-  halfCircleMarkProvider,
-  openPentagonMarkDefinition,
-  openPentagonMarkProvider,
   openStarMarkDefinition,
-  openStarMarkProvider,
-  openTriangleMarkDefinition,
-  openTriangleMarkProvider,
   oplusMarkDefinition,
-  oplusMarkProvider,
   otimesMarkDefinition,
-  otimesMarkProvider,
-  pentagonMarkDefinition,
-  pentagonMarkProvider,
   ticksMarkDefinition,
-  ticksMarkProvider,
   triangleMarkDefinition,
-  triangleMarkProvider,
-} from '../../src/mark';
+} from '@retikz/extension';
+import { describe, expect, it } from 'vitest';
+
 import { compileTestResult } from '../helpers/compilation';
 
 const firstGroup = (primitives: ReadonlyArray<ScenePrimitive>): GroupPrimitive | undefined =>
@@ -137,26 +121,63 @@ describe('扩展可选路径标记定义', () => {
     expect(moves.map(c => c.to[0])).toEqual([3, 5, 7]);
 
     const slanted = [...ticksMarkDefinition.emit(createContext({ angle: 30 }))];
-    const commands = slanted[0]?.type === 'path' ? slanted[0].commands : [];
-    expect(commands[0]?.kind === 'move' ? commands[0].to[0] : 0).not.toBe(5);
-    expect(commands[1]?.kind === 'line' ? commands[1].to[0] : 0).not.toBe(5);
+    expect(slanted).toMatchObject([
+      {
+        type: 'path',
+        commands: [
+          { kind: 'move', to: [3, 1.54] },
+          { kind: 'line', to: [7, 8.46] },
+        ],
+      },
+    ]);
   });
 
   it('chevrons 支持 1 到 3 个折角和 spacing', () => {
+    const one = [...chevronsMarkDefinition.emit(createContext({ count: 1 }))];
+    expect(one).toMatchObject([
+      {
+        type: 'path',
+        commands: [
+          { kind: 'move', to: [3.5, 1.5] },
+          { kind: 'line', to: [6.5, 5] },
+          { kind: 'line', to: [3.5, 8.5] },
+        ],
+      },
+    ]);
     const defaultTwo = [...chevronsMarkDefinition.emit(createContext())];
     expect(defaultTwo[0]?.type === 'path' ? defaultTwo[0].commands.filter(c => c.kind === 'move').length : 0).toBe(2);
 
     const three = [...chevronsMarkDefinition.emit(createContext({ count: 3, spacing: 2.5 }))];
-    expect(three[0]?.type === 'path' ? three[0].commands.filter(c => c.kind === 'move').length : 0).toBe(3);
+    expect(three).toMatchObject([
+      {
+        type: 'path',
+        commands: [1, 3.5, 6].flatMap(x => [
+          { kind: 'move', to: [x, 1.5] },
+          { kind: 'line', to: [x + 3, 5] },
+          { kind: 'line', to: [x, 8.5] },
+        ]),
+      },
+    ]);
   });
 
-  it('halfCircle 支持四个方向且产出圆环与半侧填充', () => {
-    for (const side of ['left', 'right', 'top', 'bottom'] as const) {
-      const primitives = [...halfCircleMarkDefinition.emit(createContext({ side }))];
-      expect(primitives).toHaveLength(2);
-      expect(primitives[0]).toMatchObject({ type: 'path', fill: '#38bdf8' });
-      expect(primitives[1]).toMatchObject({ type: 'ellipse', fill: 'none', stroke: '#1e293b' });
-    }
+  it.each([
+    { side: 'left', start: [5, 9.25], startAngle: 90 },
+    { side: 'right', start: [5, 0.75], startAngle: -90 },
+    { side: 'top', start: [0.75, 5], startAngle: 180 },
+    { side: 'bottom', start: [9.25, 5], startAngle: 0 },
+  ])('halfCircle 在 $side 侧填充半圆并绘制完整外环', ({ side, start, startAngle }) => {
+    expect([...halfCircleMarkDefinition.emit(createContext({ side }))]).toMatchObject([
+      {
+        type: 'path',
+        fill: '#38bdf8',
+        commands: [
+          { kind: 'move', to: start },
+          { kind: 'arc', center: [5, 5], radius: 4.25, startAngle, endAngle: startAngle + 180 },
+          { kind: 'close' },
+        ],
+      },
+      { type: 'ellipse', fill: 'none', stroke: '#1e293b' },
+    ]);
   });
 
   it('breakMark 支持 wave 与 zigzag 两种风格', () => {
@@ -233,30 +254,6 @@ describe('扩展可选路径标记定义', () => {
       expect(err.code).toBe(RetikzExtensionErrorCode.AuthoringInvalid);
       expect(err.message).toContain(markName);
       if (field !== undefined) expect(err.message).toContain(`.${field}`);
-    }
-  });
-
-  it('每个静态 provider 返回精确的 Definition 实例', () => {
-    const pairs = [
-      [oplusMarkProvider, oplusMarkDefinition],
-      [otimesMarkProvider, otimesMarkDefinition],
-      [asteriskMarkProvider, asteriskMarkDefinition],
-      [dashMarkProvider, dashMarkDefinition],
-      [openStarMarkProvider, openStarMarkDefinition],
-      [ticksMarkProvider, ticksMarkDefinition],
-      [chevronsMarkProvider, chevronsMarkDefinition],
-      [triangleMarkProvider, triangleMarkDefinition],
-      [openTriangleMarkProvider, openTriangleMarkDefinition],
-      [pentagonMarkProvider, pentagonMarkDefinition],
-      [openPentagonMarkProvider, openPentagonMarkDefinition],
-      [halfCircleMarkProvider, halfCircleMarkDefinition],
-      [bullseyeMarkProvider, bullseyeMarkDefinition],
-      [breakMarkProvider, breakMarkDefinition],
-    ] as const;
-
-    for (const [provider, definition] of pairs) {
-      expect(provider.key).toEqual({ capability: 'mark', name: definition.name });
-      expect(provider.makeDefinition([])).toBe(definition);
     }
   });
 });

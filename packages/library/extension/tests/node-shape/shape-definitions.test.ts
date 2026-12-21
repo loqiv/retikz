@@ -1,21 +1,15 @@
 import type { IRScene, ScenePrimitive } from '@retikz/core';
+import {
+  BuiltinExtensionShapeName,
+  extensionShapeDefinitions,
+  hexagonShapeDefinition,
+  contourShapeDefinition,
+  crossShapeDefinition,
+  sectorShapeDefinition,
+  starShapeDefinition,
+} from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 
-import {
-  contourShapeDefinition,
-  contourShapeProvider,
-  crossShapeDefinition,
-  crossShapeProvider,
-  ellipticCapsuleShapeDefinition,
-  ellipticCapsuleShapeProvider,
-  sectorShapeDefinition,
-  sectorShapeProvider,
-  extensionShapeDefinitions,
-  BuiltinExtensionShapeName,
-  extensionShapeProviders,
-  starShapeDefinition,
-  starShapeProvider,
-} from '../../src/node-shape';
 import { compileTestResult } from '../helpers/compilation';
 
 const scene = (children: IRScene['children']): IRScene => ({ type: 'scene', version: 1, children });
@@ -40,6 +34,10 @@ const pathsOf = (primitives: ReadonlyArray<ScenePrimitive>): Array<Extract<Scene
   );
 
 describe('扩展可选形状定义', () => {
+  it('形状集合覆盖所有公开名称', () => {
+    expect(extensionShapeDefinitions.map(shape => shape.name)).toEqual(Object.values(BuiltinExtensionShapeName));
+  });
+
   it('解决横向宽度和高度覆盖的边、轴，然后默认', () => {
     const compiled = compileTestResult(
       scene([
@@ -292,14 +290,33 @@ describe('扩展可选形状定义', () => {
     ]);
   });
 
-  it('通过独立的静态 Core 提供者导出每个形状', () => {
-    expect(crossShapeProvider.makeDefinition([])).toBe(crossShapeDefinition);
-    expect(sectorShapeProvider.makeDefinition([])).toBe(sectorShapeDefinition);
-    expect(starShapeProvider.makeDefinition([])).toBe(starShapeDefinition);
-    expect(contourShapeProvider.makeDefinition([])).toBe(contourShapeDefinition);
-    expect(ellipticCapsuleShapeProvider.makeDefinition([])).toBe(ellipticCapsuleShapeDefinition);
-    expect(ellipticCapsuleShapeDefinition.name).toBe(BuiltinExtensionShapeName.EllipticCapsule);
-    expect(extensionShapeDefinitions).toContain(ellipticCapsuleShapeDefinition);
-    expect(extensionShapeProviders).toContain(ellipticCapsuleShapeProvider);
+  it('非等轴缩放六边形时，斜边与自动连接点共享缩放后的肩深', () => {
+    const compiled = compileTestResult(
+      scene([
+        {
+          type: 'node',
+          id: 'box',
+          position: [0, 0],
+          shape: { type: 'hexagon', params: { shoulderDepth: 4 } },
+          layout: { minimumSize: { width: 60, height: 20 } },
+          scale: { x: 2, y: 8 },
+        },
+        {
+          type: 'path',
+          children: [
+            { type: 'step', kind: 'move', to: { id: 'box' } },
+            { type: 'step', kind: 'line', to: [130, 100] },
+          ],
+        },
+      ]),
+      { shapes: [hexagonShapeDefinition] },
+    );
+    const [box, link] = pathsOf(compiled.scene.primitives);
+    // 肩深按几何平均比例放大到 16，连线穿过右下斜边中点。
+    expect(box.commands.slice(2, 4)).toEqual([
+      { kind: 'line', to: [60, 0] },
+      { kind: 'line', to: [44, 80] },
+    ]);
+    expect(link.commands[0]).toEqual({ kind: 'move', to: [52, 40] });
   });
 });
