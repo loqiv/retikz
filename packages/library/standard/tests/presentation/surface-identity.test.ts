@@ -181,6 +181,15 @@ describe('Surface 外观、裁剪与 Scope 身份契约', () => {
     );
     const clip = clippedResult.scene.resources.clips[0];
     expect(clip.path).toMatchObject({ fillRule: 'nonzero', commands: expect.any(Array) });
-    expect(JSON.stringify(clip.path.commands)).not.toMatch(/NaN|Infinity/);
+    expect(clip.path.commands.length).toBeGreaterThan(0);
+    let coordinates = 0;
+    const checkFinite = (value: unknown): void => {
+      if (typeof value === 'number') {
+        coordinates++;
+        expect(Number.isFinite(value)).toBe(true);
+      } else if (value && typeof value === 'object') Object.values(value).forEach(checkFinite);
+    };
+    checkFinite(clip.path.commands);
+    expect(coordinates).toBeGreaterThan(0);
   });
 });

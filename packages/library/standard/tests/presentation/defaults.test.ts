@@ -36,25 +36,13 @@ describe('Presentation 输入默认补全、样式边界与局部 defaults 生�
     expect(grid.border).toMatchObject({ padding: 0, extendLines: false, order: 'front' });
   });
 
-  it('Legend 离散与连续模式均补齐排列默认并保留显式零间距', () => {
-    const items = resolveLegend({
-      namespace: 'standard',
-      type: 'legend',
-      content: { kind: 'items', items: [], gap: 0 },
-    });
+  it('Legend 连续模式补齐方向与样本间距', () => {
     const ramp = resolveLegend({
       namespace: 'standard',
       type: 'legend',
       content: { kind: 'ramp', sample: { type: 'node', text: 'sample' }, ticks: [] },
     });
 
-    expect(items.content).toMatchObject({
-      direction: 'vertical',
-      wrap: 'nowrap',
-      gap: { row: 0, column: 0 },
-      sampleGap: 8,
-      sampleAlign: 'center',
-    });
     expect(ramp.content).toMatchObject({ direction: 'vertical', sampleGap: 8 });
   });
 

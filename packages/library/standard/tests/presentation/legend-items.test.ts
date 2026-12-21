@@ -33,7 +33,7 @@ import {
 import type { LegendItemsArtifact } from '../../src/presentation/legend/schema';
 import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 import { compileWithLayoutHarnessArtifacts } from '../helpers/layout-harness';
-import { groupsOf, pathsOf, textsOf } from '../helpers/scene-primitives';
+import { groupsOf, leafPrimitives, pathsOf, textsOf } from '../helpers/scene-primitives';
 import { fullScopeProps } from '../helpers/scope-props';
 
 const LeafSchema = CompositeBaseSchema.extend({
@@ -227,7 +227,7 @@ describe('Legend 离散条目（items）编译契约', () => {
         .scene.primitives,
     ).find(group => group.id === 'empty-legend');
     expect(emptyRoot).toBeDefined();
-    expect(emptyRoot?.children).not.toContainEqual(expect.objectContaining({ type: 'node', text: '' }));
+    expect(leafPrimitives(emptyRoot!.children)).toEqual([]);
 
     const ordered = compileTestResult(
       {

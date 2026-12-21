@@ -27,6 +27,7 @@ import {
 } from '../../src/collection';
 import { compileTestResult } from '../helpers/compilation';
 import { compileMeasured } from '../helpers/compile-measured';
+import { textsOf } from '../helpers/scene-primitives';
 
 const collectionOptions = resolveCoreProviderDependencies({
   contributions: [
@@ -98,7 +99,16 @@ const collectionCases: Array<{ name: string; before: IRChild; after: IRChild }> 
 ];
 
 describe('全集合增量更新等价性与父容器 contribution 测量契约', () => {
-  it.each(collectionCases)('$name 在增量更新后与独立全量编译结果完全等价', ({ before, after }) => {
+  it.each([
+    ...collectionCases,
+    {
+      name: 'array items → data',
+      before: createArray({ items: [{ id: 'removed', content: 'obsolete' }, 'B'] }),
+      after: createArray({ data: ['replacement'] }),
+      removedText: 'obsolete',
+    },
+  ])('$name 在增量更新后与独立全量编译结果完全等价', example => {
+    const { before, after } = example;
     const sceneOf = (child: IRChild): IRScene => ({
       type: 'scene',
       version: 1,
@@ -115,6 +125,12 @@ describe('全集合增量更新等价性与父容器 contribution 测量契约',
         ],
       });
       const updated = session.read().compilation.result.scene;
+      if ('removedText' in example) {
+        const labels = (scene: typeof initial) =>
+          textsOf(scene.primitives).flatMap(text => text.lines.map(line => line.text));
+        expect(labels(initial)).toContain(example.removedText);
+        expect(labels(updated)).not.toContain(example.removedText);
+      }
       expect(updated).not.toEqual(initial);
       expect(updated).toEqual(compileTestResult(sceneOf(after), collectionOptions).scene);
     } finally {
