@@ -19,7 +19,8 @@ PowerShell: `.\node_modules\.bin\retikz.cmd`. Repeat `-o` to emit multiple targe
 
 ## Diagnose a problem
 
-- **Unknown field:** follow the error pointer into the IR. A missing pointer is not the root. Query the nearest known component once: `retikz schema <package> <component> --path <field> --json` (comma-separate or repeat `--path` for multiple fields on one component, or pass multiple components `retikz schema <package> <c1> <c2> --json`). Use dotted field names without array indices. Resolve `$ref` from `data.schema` (or each entry under `data.paths` / `data.schemas`), keep local descriptions alongside `allOf`, and stop at recursive references.
+- **Unknown field:** follow the error pointer into the IR. A missing pointer is not the root. Reuse fields already retrieved. Query missing fields on the component that owns them. For Path step kinds inside a Grid, run `retikz schema core path --path children.kind --json` rather than following `children.child.children.kind` from Grid.
+- **Schema queries:** use dotted field names without array indices. Comma-separate fields or repeat `--path` on one component, or query multiple components with `retikz schema <package> <c1> <c2> --json`. Resolve `$ref` from `data.schema` (or each entry under `data.paths` / `data.schemas`), keep local descriptions alongside `allOf`, and stop at recursive references.
 - **Unavailable output:** run `retikz doctor --json`. Native Canvas provides PNG and accurate text metrics. With `data.measurer: "fallback"`, SVG uses estimated metrics. For PNG or native metrics, install the matching optional dependencies and recheck.
 
 Render accepts `--theme light|dark` (or another registered theme), PNG also accepts `--dpr` and `--bg`. Use `-` for UTF-8 JSON on stdin.
