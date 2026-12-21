@@ -10,7 +10,11 @@ import {
   blockProviders,
   codeEntityProviderContribution,
   createBlock,
+  createBlockContent,
   createBlockField,
+  createBlockHeader,
+  createBlockSection,
+  createBlockTitle,
   createClassBlock,
 } from '../src/block';
 import {
@@ -20,6 +24,7 @@ import {
   createChain,
   createMatrix,
   createTree,
+  mapProvider,
   matrixProvider,
   treeProvider,
 } from '../src/collection';
@@ -34,7 +39,7 @@ import {
   legendProvider,
   surfaceProvider,
 } from '../src/presentation';
-import { createCircle, circleProvider } from '../src/shape';
+import { circleProvider, createCircle } from '../src/shape';
 
 const providers = [
   circleProvider,
@@ -43,6 +48,7 @@ const providers = [
   legendProvider,
   trackLayoutProvider,
   arrayProvider,
+  mapProvider,
   matrixProvider,
   chainProvider,
   treeProvider,
@@ -57,20 +63,33 @@ const definitions = resolveCoreProviderDependencies({
 });
 const leaves = (items: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> =>
   items.flatMap(p => (p.type === 'group' ? leaves(p.children) : [p]));
+const clippedGroupCount = (items: ReadonlyArray<ScenePrimitive>): number =>
+  items.reduce(
+    (sum, p) => (p.type === 'group' ? sum + (p.clipRef !== undefined ? 1 : 0) + clippedGroupCount(p.children) : sum),
+    0,
+  );
 
 const families = [
   'circle',
+  'surface',
   'grid',
   'axes',
   'array',
+  'array-data',
   'matrix',
   'chain',
   'tree',
   'block',
   'codeEntity',
   'legend',
-  'surface',
+  'legend-wrap',
+  'legend-ramp',
 ] as const;
+
+type Family = (typeof families)[number];
+
+/** 区分多实体批处理调度与单实体内部规模扩容 */
+const isMultiEntity = (family: Family): boolean => family === 'circle' || family === 'surface';
 
 /** 构造包含指定总节点数的平衡二叉树输入 */
 const buildBalancedTree = (
@@ -85,32 +104,62 @@ const buildBalancedTree = (
   return children.length === 0 ? { content: values[index] } : { content: values[index], children };
 };
 
-function author(family: (typeof families)[number], values: Array<string>): IRScene['children'] {
+function author(family: Family, values: Array<string>): IRScene['children'] {
   switch (family) {
     case 'circle':
       return values.map((id, i) => createCircle({ id, center: [i * 12, 0], radius: 5 }));
+    case 'surface':
+      return values.map(value =>
+        createSurface({
+          id: value,
+          padding: 4,
+          cornerRadius: 6,
+          overflow: 'clip',
+          background: { fill: 'white' },
+          border: { stroke: 'blue' },
+          child: { type: 'node', position: [0, 0], text: value },
+        }),
+      );
     case 'grid': {
       const span = values.length * 10;
-      return [createGrid({ bounds: { start: [0, 0], end: [span, span] }, line: { spacing: 10 } })];
+      return [createGrid({ bounds: { start: [0, 0], end: [span, span] }, line: { spacing: 10, major: { every: 4 } } })];
     }
     case 'axes': {
       const span = values.length * 10;
+      const entries = values.map((text, i) => ({ value: (i + 1) * 10, text }));
       return [
         createAxes({
           origin: { position: [0, 0], label: '0' },
           x: {
             extent: { negative: 0, positive: span },
-            ticks: { source: { kind: 'spacing', spacing: 10 }, endpointGap: 0 },
+            grid: { spacing: 10 },
+            ticks: {
+              source: { kind: 'spacing', spacing: 10, extent: 'positive' },
+              endpointGap: 0,
+              labels: { entries },
+            },
           },
           y: {
             extent: { negative: 0, positive: span },
-            ticks: { source: { kind: 'spacing', spacing: 10 }, endpointGap: 0 },
+            grid: { spacing: 10 },
+            ticks: {
+              source: { kind: 'spacing', spacing: 10, extent: 'positive' },
+              endpointGap: 0,
+              labels: { entries },
+            },
           },
         }),
       ];
     }
     case 'array':
       return [createArray({ id: 'row', cellIdMode: 'index', items: values })];
+    case 'array-data': {
+      const pairs = Array.from({ length: values.length / 2 }, (_, i) => ({
+        a: values[i * 2],
+        b: values[i * 2 + 1],
+      }));
+      return [createArray({ data: pairs, dataExpand: true })];
+    }
     case 'matrix': {
       let cols = Math.ceil(Math.sqrt(values.length));
       while (values.length % cols !== 0) cols += 1;
@@ -135,7 +184,23 @@ function author(family: (typeof families)[number], values: Array<string>): IRSce
     case 'tree':
       return [createTree({ root: buildBalancedTree(values) })];
     case 'block':
-      return [createBlock({ id: 'card', children: values.map(value => createBlockField({ value })) })];
+      return [
+        createBlock({
+          id: 'card',
+          size: { x: { kind: 'fixed', value: 240 } },
+          children: [
+            createBlockHeader({ children: [createBlockTitle({ text: 'Card' })] }),
+            createBlockContent({
+              children: [
+                createBlockSection({
+                  title: 'Fields',
+                  children: values.map(value => createBlockField({ label: 'k_' + value, value })),
+                }),
+              ],
+            }),
+          ],
+        }),
+      ];
     case 'codeEntity': {
       const half = Math.floor(values.length / 2);
       return [
@@ -159,26 +224,57 @@ function author(family: (typeof families)[number], values: Array<string>): IRSce
           },
         }),
       ];
-    case 'surface':
-      return values.map(value =>
-        createSurface({
-          id: value,
-          padding: 2,
-          background: { fill: 'white' },
-          border: { stroke: 'blue' },
-          child: { type: 'node', position: [0, 0], text: value },
+    case 'legend-wrap':
+      return [
+        createLegend({
+          size: { x: { kind: 'fixed', value: 220 } },
+          content: {
+            kind: 'items',
+            direction: 'horizontal',
+            wrap: 'wrap',
+            items: values.map(value => ({
+              key: value,
+              sample: createCircle({ id: value, center: [0, 0], radius: 3 }),
+              label: { type: 'node', position: [0, 0], text: value },
+            })),
+          },
         }),
-      );
+      ];
+    case 'legend-ramp':
+      return [
+        createLegend({
+          content: {
+            kind: 'ramp',
+            direction: 'horizontal',
+            sample: {
+              type: 'path',
+              children: [
+                { type: 'step', kind: 'move', to: [0, 0] },
+                { type: 'step', kind: 'line', to: [240, 0] },
+                { type: 'step', kind: 'line', to: [240, 12] },
+                { type: 'step', kind: 'line', to: [0, 12] },
+                { type: 'step', kind: 'cycle' },
+              ],
+            },
+            ticks: values.map((value, i) => ({
+              key: value,
+              offset: i / (values.length - 1),
+              label: { type: 'node', position: [0, 0], text: value },
+            })),
+          },
+        }),
+      ];
   }
 }
 
-// 同一个输入重复首次挂载，不复用上一轮的协调器、布局结果或产物。
+// 同一输入重复首次挂载，每轮重建协调器，不复用上一轮的布局结果或产物。
 for (const count of [8, 64]) {
   for (const family of families) {
+    const unit = family === 'grid' || family === 'axes' ? ' 格/轴' : isMultiEntity(family) ? ' 实例' : ' 项';
     defineBenchmark(
       {
         id: 'mount/' + family + '/n=' + count,
-        dimensions: ['首次 mount', family, count + (family === 'grid' || family === 'axes' ? ' 格/轴' : ' 项')],
+        dimensions: [isMultiEntity(family) ? '首次 mount（多实体）' : '首次 mount（单实体）', family, count + unit],
       },
       () => {
         const values = Array.from({ length: count }, (_, i) => 'v' + i);
@@ -189,37 +285,68 @@ for (const count of [8, 64]) {
         };
         const warnings: Array<string> = [];
         const fresh = () => new SceneReconciler({ ...definitions, padding: 0, onWarn: w => warnings.push(w.code) });
-        let session: ReturnType<typeof fresh>;
+        let session: ReturnType<typeof fresh> | undefined;
         return {
           beforeEach: () => {
-            warnings.length = 0;
             session = fresh();
           },
-          run: () => session.mount(source),
+          run: () => session!.mount(source),
           afterEach: () => {
-            session.dispose();
-            expect(warnings).toEqual([]);
+            session?.dispose();
+            session = undefined;
+          },
+          dispose: () => {
+            session?.dispose();
+            session = undefined;
           },
           verify: output => {
-            const primitives = leaves(output.compilation.result.scene.primitives);
+            expect(warnings).toEqual([]);
+            const scene = output.compilation.result.scene;
+            const primitives = leaves(scene.primitives);
             const paths = primitives.filter(p => p.type === 'path');
             const texts = primitives.flatMap(p => (p.type === 'text' ? p.lines.map(line => line.text) : []));
+
             if (family === 'circle') expect(paths.map(p => p.id)).toEqual(values);
-            else if (family === 'grid') expect(paths).toHaveLength(2 * (count + 1));
-            else if (family === 'axes') {
+            else if (family === 'surface') {
               expect(paths.length).toBeGreaterThanOrEqual(2 * count);
+              expect(scene.resources.clips.length).toBeGreaterThanOrEqual(1);
+              expect(clippedGroupCount(scene.primitives)).toBe(count);
+              expect(texts).toEqual(values);
+            } else if (family === 'grid') {
+              expect(paths).toHaveLength(2 * (count + 1));
+            } else if (family === 'axes') {
+              expect(paths.length).toBeGreaterThanOrEqual(4 * count);
               expect(texts).toContain('0');
               expect(texts).toContain('x');
               expect(texts).toContain('y');
-            } else if (family === 'matrix' || family === 'codeEntity') {
+              expect(texts.filter(text => text === values[0])).toHaveLength(2);
+            } else if (family === 'array-data') {
+              for (const value of values) expect(texts).toContain(JSON.stringify(value));
+            } else if (family === 'matrix') {
+              expect(paths.length).toBeGreaterThanOrEqual(2 * count);
               for (const value of values) expect(texts).toContain(value);
+            } else if (family === 'chain') {
+              // 每个单元 2 条路径 + 分叉/分支内/汇合共 count 条连线 = 3 * count
+              expect(paths).toHaveLength(3 * count);
+              expect(texts).toEqual(values);
             } else if (family === 'tree') {
               expect(paths.length).toBeGreaterThanOrEqual(count - 1);
               expect(texts).toHaveLength(count);
+            } else if (family === 'block') {
+              expect(paths.length).toBeGreaterThan(0);
+              expect(texts).toContain('Card');
+              for (const value of values) expect(texts).toContain(value);
+            } else if (family === 'codeEntity') {
+              expect(paths.length).toBeGreaterThan(0);
+              expect(texts).toContain('Repository');
+              for (const value of values) expect(texts).toContain(value);
+            } else if (family === 'legend' || family === 'legend-wrap') {
+              expect(paths.filter(p => p.id !== undefined).map(p => p.id)).toEqual(values);
+              expect(texts).toEqual(values);
+            } else if (family === 'legend-ramp') {
+              expect(paths).toHaveLength(1);
+              expect(texts).toEqual(values);
             } else {
-              if (family === 'chain') expect(paths.length).toBeGreaterThan(2 * count);
-              if (family === 'legend') expect(paths.filter(p => p.id !== undefined).map(p => p.id)).toEqual(values);
-              if (family === 'surface') expect(paths.length).toBeGreaterThanOrEqual(2 * count);
               expect(texts).toEqual(values);
             }
           },
