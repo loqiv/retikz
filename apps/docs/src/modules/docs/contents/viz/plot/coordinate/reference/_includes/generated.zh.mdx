@@ -158,7 +158,7 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
 
 ## 坐标配置
 
-#### <ApiSourceLink label={"InputPlotCoordinate"} path={"packages/viz/plot-vanilla/src/normalize/plot/contracts.ts"} startLine={18}>InputPlotCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"InputPlotCoordinate"} path={"packages/viz/plot-vanilla/src/normalize/plot/contracts.ts"} startLine={19}>InputPlotCoordinate</ApiSourceLink>
 
 ```ts
 export type InputPlotCoordinate =
@@ -174,7 +174,7 @@ export type InputPlotCoordinate =
     }
   | {
       type: 'cartesian1D';
-      orientation?: 'horizontal' | 'vertical';
+      direction?: Cartesian1DDirection;
     }
   | {
       type: 'polar1D';
@@ -190,7 +190,7 @@ export type InputPlotCoordinate =
     };
 ```
 
-#### <ApiSourceLink label={"IRPlotCoordinate"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={178}>IRPlotCoordinate</ApiSourceLink> / <ApiSourceLink label={"PlotCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={165}>PlotCoordinateSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCoordinate"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={187}>IRPlotCoordinate</ApiSourceLink> / <ApiSourceLink label={"PlotCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={174}>PlotCoordinateSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -210,13 +210,13 @@ export type IRPlotCoordinate = ZodInput<typeof PlotCoordinateSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCoordinateOperation"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={184}>IRPlotCoordinateOperation</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCoordinateOperation"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={193}>IRPlotCoordinateOperation</ApiSourceLink>
 
 ```ts
 export type IRPlotCoordinateOperation = IRPlotCoordinate | IRPlotCustomCoordinate;
 ```
 
-#### <ApiSourceLink label={"IRPlotCartesian1DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={187}>IRPlotCartesian1DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Cartesian1DSchema"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={108}>Cartesian1DSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCartesian1DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={196}>IRPlotCartesian1DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Cartesian1DSchema"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={114}>Cartesian1DSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -232,11 +232,11 @@ export type IRPlotCartesian1DCoordinate = ZodInfer<typeof Cartesian1DSchema>;
 
 <ZodSchema
   name="Cartesian1DSchema"
-  description="固定在一条直线上的一维直角坐标系。"
+  description="沿任意方向在可用矩形中居中内接的一维直角坐标系。"
   descriptions={{
     type: '一维直角坐标判别值。',
     x: '唯一位置维度的比例尺名；省略时自动派生。',
-    orientation: '水平或垂直方向；省略时为水平。',
+    direction: '直线方向：horizontal（0°）、vertical（-90°）或任意有限角度（度，顺时针）；省略时为 horizontal。',
   }}
 />
 
@@ -244,7 +244,7 @@ export type IRPlotCartesian1DCoordinate = ZodInfer<typeof Cartesian1DSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPolar1DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={190}>IRPlotPolar1DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Polar1DSchema"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={125}>Polar1DSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPolar1DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={199}>IRPlotPolar1DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Polar1DSchema"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={134}>Polar1DSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -274,7 +274,7 @@ export type IRPlotPolar1DCoordinate = ZodInfer<typeof Polar1DSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPolar2DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={193}>IRPlotPolar2DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Polar2DSchema"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={77}>Polar2DSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPolar2DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={202}>IRPlotPolar2DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Polar2DSchema"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={83}>Polar2DSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -306,7 +306,7 @@ export type IRPlotPolar2DCoordinate = ZodInput<typeof Polar2DSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCustomCoordinate"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={181}>IRPlotCustomCoordinate</ApiSourceLink> / <ApiSourceLink label={"CustomCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={160}>CustomCoordinateSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCustomCoordinate"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={190}>IRPlotCustomCoordinate</ApiSourceLink> / <ApiSourceLink label={"CustomCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={169}>CustomCoordinateSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -342,11 +342,11 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PlotCoordinateOperationSchema"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={173}>PlotCoordinateOperationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotCoordinateOperationSchema"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={182}>PlotCoordinateOperationSchema</ApiSourceLink>
 
 <ZodSchema name="PlotCoordinateOperationSchema" description="内置坐标配置或自定义坐标操作的联合。" />
 
-#### <ApiSourceLink label={"Cartesian2DSchema"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={64}>Cartesian2DSchema</ApiSourceLink>
+#### <ApiSourceLink label={"Cartesian2DSchema"} path={"packages/viz/plot/src/schemas/coordinate.ts"} startLine={70}>Cartesian2DSchema</ApiSourceLink>
 
 <ZodSchema
   name="Cartesian2DSchema"
@@ -503,11 +503,11 @@ operation，并调用 definition.resolve 得到运行时 frame
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                              | 说明                                       |
-| ------ | --------- | ---------------------------------------- | ------------------------------------------ |
-| 参数   | `custom?` | `ReadonlyArray<AnyCoordinateDefinition>` | 自定义坐标定义；省略时仅注册内置坐标系     |
-| 返回值 | —         | `Map<string, AnyCoordinateDefinition>`   | 按坐标类型索引的完整定义表                 |
-| 错误   | —         | —                                        | 位置角色重复、命中保留类型名或注册类型冲突 |
+| 类别   | 名称      | 类型 / 签名                              | 说明                                   |
+| ------ | --------- | ---------------------------------------- | -------------------------------------- |
+| 参数   | `custom?` | `ReadonlyArray<AnyCoordinateDefinition>` | 自定义坐标定义；省略时仅注册内置坐标系 |
+| 返回值 | —         | `Map<string, AnyCoordinateDefinition>`   | 按坐标类型索引的完整定义表             |
+| 错误   | —         | —                                        | 位置角色重复或注册类型冲突             |
 
 </ApiTable>
 
@@ -825,20 +825,20 @@ export declare const bindCoordinateScaleNames: (
 
 <ApiTable>
 
-| 成员                  | 类型                                                                                  | 默认值 | 说明                                                                                                                                                             |
-| --------------------- | ------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mapRoles?`           | `(values: ReadonlyArray<unknown>) => ReadonlyArray<number> \| null`                   | —      | 原始角色值经各角色位置比例尺映射；支持角色空间位置调整时必须提供                                                                                                 |
-| `placementBoundary?`  | `CoordinateFrame["placementBoundary"]`                                                | —      | 角色空间边界约束所需的坐标边界度量；未提供时不支持要求自动约束的位置调整                                                                                         |
-| `project`             | `(primaryValue: unknown, secondaryValue: unknown) => Position \| null`                | —      | 二维通道投影便捷方法，委托 `projectRoles`；不适用时返回 `null`                                                                                                   |
-| `projectCell?`        | `(cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry`             | —      | 将正交单元投影为可绘制几何形态（可选），提供后才支持区间类图元<br />曲线或自定义坐标帧可借助 `densifyCellContour` 密采样为轮廓；未提供时区间类图元将报错         |
-| `projectMappedRoles?` | `(values: ReadonlyArray<number>) => Position \| null`                                 | —      | 已映射角色值投影为屏幕坐标；支持角色空间位置调整时必须提供                                                                                                       |
-| `projectRoles`        | `(values: ReadonlyArray<unknown>) => Position \| null`                                | —      | 按 `roles` 顺序将原始角色值投影为屏幕坐标；遇到非有限值时返回 `null`                                                                                             |
-| `projectSegment?`     | `(from: ReadonlyArray<number>, to: ReadonlyArray<number>) => Array<Position> \| null` | —      | 沿坐标几何连接两个已映射角色端点；无法投影时返回 `null`                                                                                                          |
-| `roles`               | `ReadonlyArray<DimensionRole>`                                                        | —      | 位置角色顺序，决定从编码提取并传入 `projectRoles` 的参数顺序                                                                                                     |
-| `roleScales?`         | `Partial<Record<DimensionRole, PositionScale>>`                                       | —      | 各角色的位置比例尺（可选），供引导组件绘制坐标轴<br />自定义轴沿当前角色的刻度采样，其他角色固定在各自的首个刻度，缺少对应比例尺时取零。省略此表时不绘制自定义轴 |
-| `supportsPlotArea?`   | `boolean`                                                                             | `true` | 是否支持绘图区背景、边框和区域锚点                                                                                                                               |
-| `tangentAt?`          | `(role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Position \| null`       | —      | 映射后角色参数递增时的屏幕切向量，与 `mapRoles`、`projectMappedRoles` 同源<br />返回有限非零向量，奇点或尖点返回 `null`；显式节点定向要求提供此能力              |
-| `type`                | `string`                                                                              | —      | 坐标系注册类型标识（内置如 `cartesian2D`，自定义为其注册的 `type`）                                                                                              |
+| 成员                  | 类型                                                                                                                                                                                                                                                                                                         | 默认值 | 说明                                                                                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mapRoles?`           | `(values: ReadonlyArray<unknown>) => ReadonlyArray<number> \| null`                                                                                                                                                                                                                                          | —      | 原始角色值经各角色位置比例尺映射；支持角色空间位置调整时必须提供                                                                                                 |
+| `placementBoundary?`  | `{`<br />`isCyclic: (role: DimensionRole) => boolean;`<br />`unitNormal: (role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Readonly<Vector2> \| null;`<br />`glyphExtentInRoleUnits: (role: DimensionRole, mappedRoles: ReadonlyArray<number>, screenExtent: number) => number \| null;`<br />`}` | —      | 角色空间边界约束所需的坐标边界度量；未提供时不支持要求自动约束的位置调整                                                                                         |
+| `project`             | `(primaryValue: unknown, secondaryValue: unknown) => Position \| null`                                                                                                                                                                                                                                       | —      | 二维通道投影便捷方法，委托 `projectRoles`；不适用时返回 `null`                                                                                                   |
+| `projectCell?`        | `(cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry`                                                                                                                                                                                                                                    | —      | 将正交单元投影为可绘制几何形态（可选），提供后才支持区间类图元<br />曲线或自定义坐标帧可借助 `densifyCellContour` 密采样为轮廓；未提供时区间类图元将报错         |
+| `projectMappedRoles?` | `(values: ReadonlyArray<number>) => Position \| null`                                                                                                                                                                                                                                                        | —      | 已映射角色值投影为屏幕坐标；支持角色空间位置调整时必须提供                                                                                                       |
+| `projectRoles`        | `(values: ReadonlyArray<unknown>) => Position \| null`                                                                                                                                                                                                                                                       | —      | 按 `roles` 顺序将原始角色值投影为屏幕坐标；遇到非有限值时返回 `null`                                                                                             |
+| `projectSegment?`     | `(from: ReadonlyArray<number>, to: ReadonlyArray<number>) => Array<Position> \| null`                                                                                                                                                                                                                        | —      | 沿坐标几何连接两个已映射角色端点；无法投影时返回 `null`                                                                                                          |
+| `roles`               | `ReadonlyArray<DimensionRole>`                                                                                                                                                                                                                                                                               | —      | 位置角色顺序，决定从编码提取并传入 `projectRoles` 的参数顺序                                                                                                     |
+| `roleScales?`         | `Partial<Record<DimensionRole, PositionScale>>`                                                                                                                                                                                                                                                              | —      | 各角色的位置比例尺（可选），供引导组件绘制坐标轴<br />自定义轴沿当前角色的刻度采样，其他角色固定在各自的首个刻度，缺少对应比例尺时取零。省略此表时不绘制自定义轴 |
+| `supportsPlotArea?`   | `boolean`                                                                                                                                                                                                                                                                                                    | `true` | 是否支持绘图区背景、边框和区域锚点                                                                                                                               |
+| `tangentAt?`          | `(role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Position \| null`                                                                                                                                                                                                                              | —      | 映射后角色参数递增时的屏幕切向量，与 `mapRoles`、`projectMappedRoles` 同源<br />返回有限非零向量，奇点或尖点返回 `null`；显式节点定向要求提供此能力              |
+| `type`                | `string`                                                                                                                                                                                                                                                                                                     | —      | 坐标系注册类型标识（内置如 `cartesian2D`，自定义为其注册的 `type`）                                                                                              |
 
 </ApiTable>
 
@@ -857,7 +857,7 @@ export type CoordinateFrame = {
   projectMappedRoles?: (values: ReadonlyArray<number>) => Position | null;
   placementBoundary?: {
     isCyclic: (role: DimensionRole) => boolean;
-    unitNormal: (role: DimensionRole, mappedRoles: ReadonlyArray<number>) => readonly [number, number] | null;
+    unitNormal: (role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Readonly<Vector2> | null;
     glyphExtentInRoleUnits: (
       role: DimensionRole,
       mappedRoles: ReadonlyArray<number>,
@@ -1141,7 +1141,7 @@ export type CellProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CellProjectableCoordinate"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={128}>CellProjectableCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"CellProjectableCoordinate"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={163}>CellProjectableCoordinate</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1149,20 +1149,20 @@ export type CellProjectionOptions = {
 
 <ApiTable>
 
-| 成员                  | 类型                                                                                                                                                    | 默认值 | 说明                                                                                                                                                                                                     |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mapRoles?`           | `(values: ReadonlyArray<unknown>) => ReadonlyArray<number> \| null`                                                                                     | —      | 原始角色值经各角色位置比例尺映射；支持角色空间位置调整时必须提供                                                                                                                                         |
-| `placementBoundary?`  | `CoordinateFrame['placementBoundary']`                                                                                                                  | —      | 角色空间边界约束所需的坐标边界度量；未提供时不支持要求自动约束的位置调整                                                                                                                                 |
-| `project`             | `(primaryValue: unknown, secondaryValue: unknown) => Position \| null`                                                                                  | —      | 二维通道投影便捷方法，委托 `projectRoles`；不适用时返回 `null`                                                                                                                                           |
-| `projectCell`         | `((cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry) & ((cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry)` | —      | 将正交单元投影为可绘制几何形态（可选），提供后才支持区间类图元<br />将各角色的尺度输出区间投影为可绘制单元几何<br />曲线或自定义坐标帧可借助 `densifyCellContour` 密采样为轮廓；未提供时区间类图元将报错 |
-| `projectMappedRoles?` | `(values: ReadonlyArray<number>) => Position \| null`                                                                                                   | —      | 已映射角色值投影为屏幕坐标；支持角色空间位置调整时必须提供                                                                                                                                               |
-| `projectRoles`        | `(values: ReadonlyArray<unknown>) => Position \| null`                                                                                                  | —      | 按 `roles` 顺序将原始角色值投影为屏幕坐标；遇到非有限值时返回 `null`                                                                                                                                     |
-| `projectSegment?`     | `(from: ReadonlyArray<number>, to: ReadonlyArray<number>) => Array<Position> \| null`                                                                   | —      | 沿坐标几何连接两个已映射角色端点；无法投影时返回 `null`                                                                                                                                                  |
-| `roles`               | `ReadonlyArray<DimensionRole>`                                                                                                                          | —      | 位置角色顺序，决定从编码提取并传入 `projectRoles` 的参数顺序                                                                                                                                             |
-| `roleScales?`         | `Partial<Record<DimensionRole, PositionScale>>`                                                                                                         | —      | 各角色的位置比例尺（可选），供引导组件绘制坐标轴<br />自定义轴沿当前角色的刻度采样，其他角色固定在各自的首个刻度，缺少对应比例尺时取零。省略此表时不绘制自定义轴                                         |
-| `supportsPlotArea?`   | `boolean`                                                                                                                                               | `true` | 是否支持绘图区背景、边框和区域锚点                                                                                                                                                                       |
-| `tangentAt?`          | `(role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Position \| null`                                                                         | —      | 映射后角色参数递增时的屏幕切向量，与 `mapRoles`、`projectMappedRoles` 同源<br />返回有限非零向量，奇点或尖点返回 `null`；显式节点定向要求提供此能力                                                      |
-| `type`                | `string`                                                                                                                                                | —      | 坐标系注册类型标识（内置如 `cartesian2D`，自定义为其注册的 `type`）                                                                                                                                      |
+| 成员                  | 类型                                                                                                                                                                                                                                                                                                         | 默认值 | 说明                                                                                                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mapRoles?`           | `(values: ReadonlyArray<unknown>) => ReadonlyArray<number> \| null`                                                                                                                                                                                                                                          | —      | 原始角色值经各角色位置比例尺映射；支持角色空间位置调整时必须提供                                                                                                                                         |
+| `placementBoundary?`  | `{`<br />`isCyclic: (role: DimensionRole) => boolean;`<br />`unitNormal: (role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Readonly<Vector2> \| null;`<br />`glyphExtentInRoleUnits: (role: DimensionRole, mappedRoles: ReadonlyArray<number>, screenExtent: number) => number \| null;`<br />`}` | —      | 角色空间边界约束所需的坐标边界度量；未提供时不支持要求自动约束的位置调整                                                                                                                                 |
+| `project`             | `(primaryValue: unknown, secondaryValue: unknown) => Position \| null`                                                                                                                                                                                                                                       | —      | 二维通道投影便捷方法，委托 `projectRoles`；不适用时返回 `null`                                                                                                                                           |
+| `projectCell`         | `((cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry) & ((cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry)`                                                                                                                                                      | —      | 将正交单元投影为可绘制几何形态（可选），提供后才支持区间类图元<br />将各角色的尺度输出区间投影为可绘制单元几何<br />曲线或自定义坐标帧可借助 `densifyCellContour` 密采样为轮廓；未提供时区间类图元将报错 |
+| `projectMappedRoles?` | `(values: ReadonlyArray<number>) => Position \| null`                                                                                                                                                                                                                                                        | —      | 已映射角色值投影为屏幕坐标；支持角色空间位置调整时必须提供                                                                                                                                               |
+| `projectRoles`        | `(values: ReadonlyArray<unknown>) => Position \| null`                                                                                                                                                                                                                                                       | —      | 按 `roles` 顺序将原始角色值投影为屏幕坐标；遇到非有限值时返回 `null`                                                                                                                                     |
+| `projectSegment?`     | `(from: ReadonlyArray<number>, to: ReadonlyArray<number>) => Array<Position> \| null`                                                                                                                                                                                                                        | —      | 沿坐标几何连接两个已映射角色端点；无法投影时返回 `null`                                                                                                                                                  |
+| `roles`               | `ReadonlyArray<DimensionRole>`                                                                                                                                                                                                                                                                               | —      | 位置角色顺序，决定从编码提取并传入 `projectRoles` 的参数顺序                                                                                                                                             |
+| `roleScales?`         | `Partial<Record<DimensionRole, PositionScale>>`                                                                                                                                                                                                                                                              | —      | 各角色的位置比例尺（可选），供引导组件绘制坐标轴<br />自定义轴沿当前角色的刻度采样，其他角色固定在各自的首个刻度，缺少对应比例尺时取零。省略此表时不绘制自定义轴                                         |
+| `supportsPlotArea?`   | `boolean`                                                                                                                                                                                                                                                                                                    | `true` | 是否支持绘图区背景、边框和区域锚点                                                                                                                                                                       |
+| `tangentAt?`          | `(role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Position \| null`                                                                                                                                                                                                                              | —      | 映射后角色参数递增时的屏幕切向量，与 `mapRoles`、`projectMappedRoles` 同源<br />返回有限非零向量，奇点或尖点返回 `null`；显式节点定向要求提供此能力                                                      |
+| `type`                | `string`                                                                                                                                                                                                                                                                                                     | —      | 坐标系注册类型标识（内置如 `cartesian2D`，自定义为其注册的 `type`）                                                                                                                                      |
 
 </ApiTable>
 

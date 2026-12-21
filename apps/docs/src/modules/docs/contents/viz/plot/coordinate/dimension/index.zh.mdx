@@ -66,18 +66,21 @@ description: 根据位置字段的数量选择直角或极坐标投影，在平�
 
 ### 直线投影
 
-`cartesian1D` 把位置映射到一条直线上。`orientation` 控制直线方向，默认横向；切换为纵向后，字段仍绑定到 `x`。
+`cartesian1D` 把位置映射到一条在可用布局矩形中居中内接的直线上。`direction` 控制直线方向，支持 `'horizontal'`（`0°`，左 → 右）、`'vertical'`（`-90°`，下 → 上）或任意有限角度（度，屏幕 y 向下顺时针增角），默认 `'horizontal'`；无论方向如何，位置字段始终绑定到 `x`。
 
-| 方向 | 坐标配置                                                        |
-| ---- | --------------------------------------------------------------- |
-| 横向 | `coordinate="cartesian1D"`                                      |
-| 纵向 | `coordinate={{ type: 'cartesian1D', orientation: 'vertical' }}` |
+| 方向 | 坐标配置                                                      |
+| ---- | ------------------------------------------------------------- |
+| 横向 | `coordinate="cartesian1D"`                                    |
+| 纵向 | `coordinate={{ type: 'cartesian1D', direction: 'vertical' }}` |
+| 斜向 | `coordinate={{ type: 'cartesian1D', direction: -30 }}`        |
+
+刻度与标签默认沿轴的右手法向放置，并在任意角度下保持屏幕水平；可通过 `<PlotAxis placement={{ kind: 'edge', edge: 'negative' }} />` 翻转到轴的另一侧。
 
 <ComponentPreview
   mode="showcase"
   files={['coordinate-1d-playground', 'coordinate-1d-playground.preview.tsx', 'coordinate-1d-playground.data.ts']}
   size="sm"
-  caption="切换横向与纵向，观察相同事件时刻沿直线排列；数据和比例尺保持不变。"
+  caption="切换横向、纵向与斜向，观察相同事件时刻沿居中直线排列；数据和比例尺保持不变。"
   defaultSourceFile="coordinate-1d-playground.preview.tsx"
 />
 
@@ -113,10 +116,10 @@ description: 根据位置字段的数量选择直角或极坐标投影，在平�
 <ComponentProps
   items={[
     {
-      name: 'coordinate.orientation',
+      name: 'coordinate.direction',
       kind: 'property',
-      type: "'horizontal' | 'vertical'",
-      description: 'cartesian1D 的直线方向；位置字段始终绑定 x',
+      type: "'horizontal' | 'vertical' | number",
+      description: 'cartesian1D 的直线方向：horizontal (= 0°)、vertical (= -90°) 或任意有限度数；位置字段始终绑定 x',
       defaultValue: 'horizontal',
     },
     {

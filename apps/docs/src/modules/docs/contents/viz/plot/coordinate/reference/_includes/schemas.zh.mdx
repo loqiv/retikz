@@ -38,11 +38,11 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
 
 <ZodSchema
   name="Cartesian1DSchema"
-  description="固定在一条直线上的一维直角坐标系。"
+  description="沿任意方向在可用矩形中居中内接的一维直角坐标系。"
   descriptions={{
     type: '一维直角坐标判别值。',
     x: '唯一位置维度的比例尺名；省略时自动派生。',
-    orientation: '水平或垂直方向；省略时为水平。',
+    direction: '直线方向：horizontal（0°）、vertical（-90°）或任意有限角度（度，顺时针）；省略时为 horizontal。',
   }}
 />
 

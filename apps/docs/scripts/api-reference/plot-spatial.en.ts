@@ -164,6 +164,8 @@ const translations: Partial<Record<string, string>> = {
   'position scale 的拓扑连续性': 'Topological continuity of a position scale',
   'Plot 坐标系编写输入：字符串简写、内置对象配置或自定义坐标配置':
     'Plot coordinate authoring input: string shorthand, built-in object configuration, or custom coordinate configuration',
+  '直线方向，`horizontal`（`0°`）、`vertical`（`-90°`）或任意有限角度（度，屏幕顺时针）':
+    'Line direction: `horizontal` (`0°`), `vertical` (`-90°`), or any finite angle in degrees (clockwise in screen coordinates)',
   '不同 definition 的 schema 泛型不同，registry 只负责执行 parse':
     'Definitions have different schema types; the registry only executes parse',
   坐标系唯一注册键: 'Unique registration key of the coordinate system',
@@ -237,8 +239,7 @@ const translations: Partial<Record<string, string>> = {
     'Custom coordinate configuration whose projection behavior is supplied by a runtime `CoordinateDefinition`',
   '一维极坐标圆周坐标系配置（polar1D）': 'One-dimensional polar circular coordinate configuration (polar1D)',
   '二维极坐标系配置（polar2D）': 'Two-dimensional polar coordinate configuration (polar2D)',
-  '位置角色重复、命中保留类型名或注册类型冲突':
-    'Position roles are duplicated, hit a reserved type name, or conflict with an existing registered type',
+  位置角色重复或注册类型冲突: 'Position roles are duplicated or conflict with an existing registered type',
   '`<Plot coordinate>` 入口形态：字符串简写、内置对象配置或自定义坐标配置':
     '`<Plot coordinate>` input: string shorthand, built-in object configuration, or custom coordinate configuration',
   'registry 内部使用的宽类型': 'Wide type used by the registry',

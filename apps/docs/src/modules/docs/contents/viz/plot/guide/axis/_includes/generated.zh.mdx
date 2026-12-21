@@ -98,7 +98,7 @@ export type PlotAxisProps = InputPlotAxis;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotAxisGuide"} path={"packages/viz/plot/src/schemas/guide/types.ts"} startLine={37}>IRPlotAxisGuide</ApiSourceLink> / <ApiSourceLink label={"AxisGuideSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={615}>AxisGuideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotAxisGuide"} path={"packages/viz/plot/src/schemas/guide/types.ts"} startLine={41}>IRPlotAxisGuide</ApiSourceLink> / <ApiSourceLink label={"AxisGuideSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={616}>AxisGuideSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -139,7 +139,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
 
 <ZodSchema name="AxisPlacementSchema" description="自动、图区侧边、坐标原生边或直角原点轴放置联合。" />
 
-#### <ApiSourceLink label={"AxisLineSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={233}>AxisLineSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisLineSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={231}>AxisLineSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisLineSchema"
@@ -159,7 +159,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisTicksSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={316}>AxisTicksSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTicksSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={314}>AxisTicksSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTicksSchema"
@@ -176,18 +176,18 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisTickDensitySchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={243}>AxisTickDensitySchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickDensitySchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={241}>AxisTickDensitySchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickDensitySchema" description="显示全部候选刻度，或按最大数量与最小投影间隔确定性采样。" />
 
-#### <ApiSourceLink label={"AxisTickMarkSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={308}>AxisTickMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickMarkSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={306}>AxisTickMarkSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTickMarkSchema"
   description="隐藏刻度 mark、使用线 mark、内置 shape mark 或自定义 Core shape mark。"
 />
 
-#### <ApiSourceLink label={"AxisTickLabelsSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={402}>AxisTickLabelsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelsSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={400}>AxisTickLabelsSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTickLabelsSchema"
@@ -195,7 +195,9 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   descriptions={{
     format: '数值 d3-format 或 UTC d3-time-format 格式字符串。',
     gap: '刻度末端到标签中心的距离。',
-    rotate: '标签绕中心的旋转角。',
+    orientation:
+      '刻度标签显式方向策略（horizontal 水平 0°、vertical 垂直 -90°、axis 沿轴切向）；省略时默认水平并允许自适应旋转。',
+    rotate: '标签绕中心的显式旋转角，优先级高于 orientation。',
     anchor: '供主题 / 布局 resolver 消费的语义锚点提示。',
     layout: '自动旋转、重叠隐藏与轴范围边界处理。',
     font: '刻度标签字体。',
@@ -209,11 +211,11 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisTickLabelLayoutSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={375}>AxisTickLabelLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelLayoutSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={373}>AxisTickLabelLayoutSchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickLabelLayoutSchema" description="关闭自适应处理，或声明旋转、隐藏、边界与采样策略。" />
 
-#### <ApiSourceLink label={"AxisTickLabelAutoRotateSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={348}>AxisTickLabelAutoRotateSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelAutoRotateSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={346}>AxisTickLabelAutoRotateSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTickLabelAutoRotateSchema"
@@ -224,7 +226,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisTickLabelAutoHideSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={356}>AxisTickLabelAutoHideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelAutoHideSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={354}>AxisTickLabelAutoHideSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTickLabelAutoHideSchema"
@@ -236,7 +238,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisTickLabelBoundsSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={367}>AxisTickLabelBoundsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelBoundsSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={365}>AxisTickLabelBoundsSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTickLabelBoundsSchema"
@@ -244,7 +246,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   descriptions={{ overflow: '超出轴跨度的标签处理方式，默认 flush。', tolerance: '边界容差，默认 1 个用户单位。' }}
 />
 
-#### <ApiSourceLink label={"AxisTitleSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={470}>AxisTitleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTitleSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={471}>AxisTitleSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTitleSchema"
@@ -253,8 +255,8 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
     text: '不得为空的标题文本块。',
     padding: '刻度标签带到标题中心的距离。',
     placement: '标题沿轴基线的关键词或归一化位置。',
-    orientation: '标题旋转策略。',
-    rotate: '绕标题中心的显式旋转角。',
+    orientation: '标题旋转策略（auto 自动、horizontal 水平 0°、vertical 垂直 -90°、axis 沿轴切向）。',
+    rotate: '绕标题中心的显式旋转角，优先级高于 orientation。',
     anchor: '相对标题位置的锚点。',
     shift: '轴切向 / 法向局部偏移。',
     'shift.along': '沿轴正方向的附加偏移，单位为用户坐标。',
@@ -271,7 +273,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisGridSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={598}>AxisGridSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisGridSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={599}>AxisGridSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisGridSchema"
@@ -282,7 +284,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisGridComponentSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={603}>AxisGridComponentSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisGridComponentSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={604}>AxisGridComponentSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisGridComponentSchema"
@@ -305,7 +307,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"GuideTargetSelectorSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={551}>GuideTargetSelectorSchema</ApiSourceLink>
+#### <ApiSourceLink label={"GuideTargetSelectorSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={552}>GuideTargetSelectorSchema</ApiSourceLink>
 
 <ZodSchema
   name="GuideTargetSelectorSchema"

@@ -181,6 +181,8 @@ After the basic roles are clear, tune the complete configuration in a Cartesian 
 
 Label margins and collision handling use Core text layout, including font family, weight, wrapping, and line height. A host measurer supplied through `CompileOptions.measureText` serves both Plot layout and final text rendering; without one, Core's default measurement applies. Polar angular-label radius reserves and legend text spacing use the same measurement path.
 
+Both tick labels and axis titles support explicit text direction via `orientation`: `tickLabels.orientation` accepts `'horizontal'` (`0°`), `'vertical'` (`-90°`), and `'axis'` (along the local axis tangent); `title.orientation` also supports `'vertical'` (`-90°`) alongside `'auto'`, `'horizontal'`, and `'axis'`. Omitting `tickLabels.orientation` keeps labels screen-horizontal with optional `layout.rotate` auto-rotation; an explicit `orientation` fixes the text orientation and suppresses auto-rotation, while an explicit `rotate` always takes highest precedence.
+
 Explicit `em` sizes on axis and legend labels inherit the enclosing font size. For example, with an enclosing size of `16`, `1.5em` is measured and rendered at `24`; Plot does not introduce a separate relative-size baseline.
 
 In the origin scene, both axes use `placement.kind="origin"` to cross the other dimension at 0. Placement does not expand the domain; `crossing` controls the intersection label, while `line.arrow` and `ticks.endpoint` control endpoint arrows and nearby tick avoidance.
@@ -195,7 +197,7 @@ In the origin scene, both axes use `placement.kind="origin"` to cross the other 
 
 ## Errors and limitations
 
-The dimension must belong to the current coordinate system. Cartesian origin placement and endpoint arrows should not be applied to polar axes. Origin placement does not expand the scale domain; the crossing value must lie in the visible range.
+The dimension must belong to the current coordinate system. Cartesian origin placement and endpoint arrows should not be applied to polar axes; `cartesian1D` axes accept only `auto` or `edge` (`'positive' | 'negative'`) placement and reject 2D `side` and `origin` placement. Origin placement does not expand the scale domain; the crossing value must lie in the visible range.
 
 ## Implementation
 

@@ -79,7 +79,9 @@
   descriptions={{
     format: '数值 d3-format 或 UTC d3-time-format 格式字符串。',
     gap: '刻度末端到标签中心的距离。',
-    rotate: '标签绕中心的旋转角。',
+    orientation:
+      '刻度标签显式方向策略（horizontal 水平 0°、vertical 垂直 -90°、axis 沿轴切向）；省略时默认水平并允许自适应旋转。',
+    rotate: '标签绕中心的显式旋转角，优先级高于 orientation。',
     anchor: '供主题 / 布局 resolver 消费的语义锚点提示。',
     layout: '自动旋转、重叠隐藏与轴范围边界处理。',
     font: '刻度标签字体。',
@@ -137,8 +139,8 @@
     text: '不得为空的标题文本块。',
     padding: '刻度标签带到标题中心的距离。',
     placement: '标题沿轴基线的关键词或归一化位置。',
-    orientation: '标题旋转策略。',
-    rotate: '绕标题中心的显式旋转角。',
+    orientation: '标题旋转策略（auto 自动、horizontal 水平 0°、vertical 垂直 -90°、axis 沿轴切向）。',
+    rotate: '绕标题中心的显式旋转角，优先级高于 orientation。',
     anchor: '相对标题位置的锚点。',
     shift: '轴切向 / 法向局部偏移。',
     'shift.along': '沿轴正方向的附加偏移，单位为用户坐标。',

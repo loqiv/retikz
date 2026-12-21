@@ -25,19 +25,20 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
           controls: [
             {
               kind: 'select',
-              id: 'orientation',
-              label: text.orientation,
+              id: 'direction',
+              label: text.direction,
               defaultValue: 'horizontal',
               options: [
                 { value: 'horizontal', label: text.horizontal },
                 { value: 'vertical', label: text.vertical },
+                { value: '-30', label: text.slanted },
               ],
             },
           ],
         },
       ],
     }),
-    canonicalValues: { orientation: 'horizontal' } as const,
-    relatedApis: ['Plot.coordinate.orientation'],
+    canonicalValues: { direction: 'horizontal' } as const,
+    relatedApis: ['Plot.coordinate.direction'],
   } satisfies PreviewControlContract;
 };

@@ -3,13 +3,13 @@ import { Plot, PlotAxis, PlotScale, PointMark } from '@retikz/plot-react';
 import { oneDimensionalEvents } from './coordinate-1d-playground.data';
 
 /** 一维投影参数 */
-export type Coordinate1DPlaygroundValues = { orientation: 'horizontal' | 'vertical' };
+export type Coordinate1DPlaygroundValues = { direction: 'horizontal' | 'vertical' | '-30' };
 
 /** 投影事件时刻 */
 export const renderCoordinate1DPlayground = (values: Coordinate1DPlaygroundValues) => (
   <Plot
     rows={oneDimensionalEvents}
-    coordinate={{ type: 'cartesian1D', orientation: values.orientation }}
+    coordinate={{ type: 'cartesian1D', direction: values.direction === '-30' ? -30 : values.direction }}
     width={270}
     height={270}
   >

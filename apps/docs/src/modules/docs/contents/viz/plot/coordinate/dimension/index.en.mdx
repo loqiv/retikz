@@ -66,18 +66,21 @@ The positional field remains bound to `x` and can use linear, log, time, and oth
 
 ### Linear projection
 
-`cartesian1D` maps positions onto a straight line. `orientation` controls its direction and defaults to horizontal. The field remains bound to `x` when the line is vertical.
+`cartesian1D` maps positions onto a straight line centered and inscribed inside the available layout rectangle. `direction` controls its heading: `'horizontal'` (`0°`, left to right), `'vertical'` (`-90°`, bottom to top), or any finite angle in degrees (clockwise in screen coordinates), defaulting to `'horizontal'`. The positional field remains bound to `x` at every angle.
 
-| Direction  | Coordinate configuration                                        |
-| ---------- | --------------------------------------------------------------- |
-| Horizontal | `coordinate="cartesian1D"`                                      |
-| Vertical   | `coordinate={{ type: 'cartesian1D', orientation: 'vertical' }}` |
+| Direction  | Coordinate configuration                                      |
+| ---------- | ------------------------------------------------------------- |
+| Horizontal | `coordinate="cartesian1D"`                                    |
+| Vertical   | `coordinate={{ type: 'cartesian1D', direction: 'vertical' }}` |
+| Slanted    | `coordinate={{ type: 'cartesian1D', direction: -30 }}`        |
+
+Ticks and labels are placed on the axis's right-hand normal by default while tick labels stay screen-horizontal; flip to the opposite side with `<PlotAxis placement={{ kind: 'edge', edge: 'negative' }} />`.
 
 <ComponentPreview
   mode="showcase"
   files={['coordinate-1d-playground', 'coordinate-1d-playground.preview.tsx', 'coordinate-1d-playground.data.ts']}
   size="sm"
-  caption="Switch between horizontal and vertical to see the same event times arranged along a line. The data and scale stay fixed."
+  caption="Switch between horizontal, vertical, and slanted directions to see the same event times arranged along a centered line. The data and scale stay fixed."
   defaultSourceFile="coordinate-1d-playground.preview.tsx"
 />
 
@@ -113,10 +116,11 @@ These properties configure the projections used here. See the [coordinate refere
 <ComponentProps
   items={[
     {
-      name: 'coordinate.orientation',
+      name: 'coordinate.direction',
       kind: 'property',
-      type: "'horizontal' | 'vertical'",
-      description: 'Line direction for cartesian1D; the positional field remains bound to x',
+      type: "'horizontal' | 'vertical' | number",
+      description:
+        'Line direction for cartesian1D: horizontal (= 0°), vertical (= -90°), or any finite angle in degrees; the positional field remains bound to x',
       defaultValue: 'horizontal',
     },
     {
