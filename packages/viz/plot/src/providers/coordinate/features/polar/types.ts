@@ -1,7 +1,7 @@
-import type { IRNode } from '@retikz/core';
+import type { TextBlockMeasurer } from '@retikz/core';
 import type { BoundsInsets } from '@retikz/math';
 
-import type { PlotLabelMeasure } from '../../../../shared';
+import type { IRPlotGuideTextStyle } from '../../../../schemas';
 
 /** 极坐标角向标签的布局输入 */
 export type PolarAngularLabel = {
@@ -10,7 +10,7 @@ export type PolarAngularLabel = {
   /** 标签文本 */
   text: string;
   /** 标签字体与换行配置 */
-  node?: IRNode;
+  style?: IRPlotGuideTextStyle;
 };
 
 /** 极坐标角向标签的屏幕空间布局结果 */
@@ -27,8 +27,8 @@ export type PolarLayoutContext = {
   size: { width: number; height: number };
   /** 与实绘一致的文字测量环境 */
   text: {
-    /** Core 提供的文字测量能力 */
-    measure: PlotLabelMeasure;
+    /** Core 提供的文本块逻辑尺寸测量能力 */
+    measure: TextBlockMeasurer;
     /** 标签缺省字号 */
     fontSize: number;
   };

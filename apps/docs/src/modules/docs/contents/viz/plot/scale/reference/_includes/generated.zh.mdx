@@ -19,7 +19,38 @@
 
 公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
 
-<DocTabs defaultValue="log">
+<DocTabs defaultValue="band">
+
+<DocTab value="band" label="属性 · 分类带宽">
+
+<ApiTable>
+
+| 成员            | 类型                              | 默认值 | 说明                                                                          |
+| --------------- | --------------------------------- | ------ | ----------------------------------------------------------------------------- |
+| `align?`        | `IRPlotBandScale['align']`        | `0.5`  | 首尾留白在范围两端的分配比例                                                  |
+| `domain?`       | `IRPlotBandScale['domain']`       | —      | 显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重 |
+| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1`  | 相邻带宽间距占步长的比例                                                      |
+| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —      | 首尾外侧留白占步长的比例；省略时等于 `paddingInner`                           |
+| `type`          | `'band'`                          | —      | 分类带宽比例尺类型                                                            |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="point" label="属性 · 分类点位">
+
+<ApiTable>
+
+| 成员       | 类型                          | 默认值 | 说明                                                                          |
+| ---------- | ----------------------------- | ------ | ----------------------------------------------------------------------------- |
+| `align?`   | `IRPlotPointScale['align']`   | `0.5`  | 首尾留白在范围两端的分配比例                                                  |
+| `domain?`  | `IRPlotPointScale['domain']`  | —      | 显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重 |
+| `padding?` | `IRPlotPointScale['padding']` | `0.5`  | 首尾外侧留白占步长的比例                                                      |
+| `type`     | `'point'`                     | —      | 分类点位比例尺类型                                                            |
+
+</ApiTable>
+
+</DocTab>
 
 <DocTab value="log" label="属性 · 对数">
 
@@ -64,37 +95,6 @@
 | `domain?`          | `[`<br />`number,`<br />`number`<br />`]`                          | —      | 显式数值或时间定义域；省略时从绑定数据推断       |
 | `singleValueSpan?` | `number`                                                           | —      | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
 | `type`             | `Exclude<InputPlotContinuousPositionScaleType, 'log' \| 'symlog'>` | —      | 除 `log` 与 `symlog` 外的连续位置比例尺          |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="band" label="属性 · 分类带宽">
-
-<ApiTable>
-
-| 成员            | 类型                              | 默认值 | 说明                                                                          |
-| --------------- | --------------------------------- | ------ | ----------------------------------------------------------------------------- |
-| `align?`        | `IRPlotBandScale['align']`        | `0.5`  | 首尾留白在范围两端的分配比例                                                  |
-| `domain?`       | `IRPlotBandScale['domain']`       | —      | 显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重 |
-| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1`  | 相邻带宽间距占步长的比例                                                      |
-| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —      | 首尾外侧留白占步长的比例；省略时等于 `paddingInner`                           |
-| `type`          | `'band'`                          | —      | 分类带宽比例尺类型                                                            |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="point" label="属性 · 分类点位">
-
-<ApiTable>
-
-| 成员       | 类型                          | 默认值 | 说明                                                                          |
-| ---------- | ----------------------------- | ------ | ----------------------------------------------------------------------------- |
-| `align?`   | `IRPlotPointScale['align']`   | `0.5`  | 首尾留白在范围两端的分配比例                                                  |
-| `domain?`  | `IRPlotPointScale['domain']`  | —      | 显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重 |
-| `padding?` | `IRPlotPointScale['padding']` | `0.5`  | 首尾外侧留白占步长的比例                                                      |
-| `type`     | `'point'`                     | —      | 分类点位比例尺类型                                                            |
 
 </ApiTable>
 
@@ -127,7 +127,38 @@ export type PlotScaleProps = InputPlotScale;
 
 公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
 
-<DocTabs defaultValue="log">
+<DocTabs defaultValue="band">
+
+<DocTab value="band" label="属性 · 分类带宽">
+
+<ApiTable>
+
+| 成员            | 类型                              | 默认值 | 说明                                                                          |
+| --------------- | --------------------------------- | ------ | ----------------------------------------------------------------------------- |
+| `align?`        | `IRPlotBandScale['align']`        | `0.5`  | 首尾留白在范围两端的分配比例                                                  |
+| `domain?`       | `IRPlotBandScale['domain']`       | —      | 显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重 |
+| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1`  | 相邻带宽间距占步长的比例                                                      |
+| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —      | 首尾外侧留白占步长的比例；省略时等于 `paddingInner`                           |
+| `type`          | `'band'`                          | —      | 分类带宽比例尺类型                                                            |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="point" label="属性 · 分类点位">
+
+<ApiTable>
+
+| 成员       | 类型                          | 默认值 | 说明                                                                          |
+| ---------- | ----------------------------- | ------ | ----------------------------------------------------------------------------- |
+| `align?`   | `IRPlotPointScale['align']`   | `0.5`  | 首尾留白在范围两端的分配比例                                                  |
+| `domain?`  | `IRPlotPointScale['domain']`  | —      | 显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重 |
+| `padding?` | `IRPlotPointScale['padding']` | `0.5`  | 首尾外侧留白占步长的比例                                                      |
+| `type`     | `'point'`                     | —      | 分类点位比例尺类型                                                            |
+
+</ApiTable>
+
+</DocTab>
 
 <DocTab value="log" label="属性 · 对数">
 
@@ -172,37 +203,6 @@ export type PlotScaleProps = InputPlotScale;
 | `domain?`          | `[`<br />`number,`<br />`number`<br />`]`                          | —      | 显式数值或时间定义域；省略时从绑定数据推断       |
 | `singleValueSpan?` | `number`                                                           | —      | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
 | `type`             | `Exclude<InputPlotContinuousPositionScaleType, 'log' \| 'symlog'>` | —      | 除 `log` 与 `symlog` 外的连续位置比例尺          |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="band" label="属性 · 分类带宽">
-
-<ApiTable>
-
-| 成员            | 类型                              | 默认值 | 说明                                                                          |
-| --------------- | --------------------------------- | ------ | ----------------------------------------------------------------------------- |
-| `align?`        | `IRPlotBandScale['align']`        | `0.5`  | 首尾留白在范围两端的分配比例                                                  |
-| `domain?`       | `IRPlotBandScale['domain']`       | —      | 显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重 |
-| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1`  | 相邻带宽间距占步长的比例                                                      |
-| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —      | 首尾外侧留白占步长的比例；省略时等于 `paddingInner`                           |
-| `type`          | `'band'`                          | —      | 分类带宽比例尺类型                                                            |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="point" label="属性 · 分类点位">
-
-<ApiTable>
-
-| 成员       | 类型                          | 默认值 | 说明                                                                          |
-| ---------- | ----------------------------- | ------ | ----------------------------------------------------------------------------- |
-| `align?`   | `IRPlotPointScale['align']`   | `0.5`  | 首尾留白在范围两端的分配比例                                                  |
-| `domain?`  | `IRPlotPointScale['domain']`  | —      | 显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重 |
-| `padding?` | `IRPlotPointScale['padding']` | `0.5`  | 首尾外侧留白占步长的比例                                                      |
-| `type`     | `'point'`                     | —      | 分类点位比例尺类型                                                            |
 
 </ApiTable>
 

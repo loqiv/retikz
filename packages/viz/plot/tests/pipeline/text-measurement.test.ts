@@ -1,10 +1,19 @@
-import type { ScenePrimitive, TextMeasurer } from '@retikz/core';
+import type { ScenePrimitive, TexLowerer, TextMeasurer } from '@retikz/core';
 import { TrackLayoutArtifactSchema } from '@retikz/layout';
 import { describe, expect, it } from 'vitest';
+import { literal, strictObject } from 'zod';
 
-import { createPlotLineageLocator, createPlotLocator, lowerPlotWithLineage } from '../../src';
+import type { GuideLowerer } from '../../src';
+import {
+  createCoordinateFrame,
+  createPlotLineageLocator,
+  createPlotLocator,
+  defineCoordinate,
+  lowerPlotWithLineage,
+} from '../../src';
 import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
 import { PlotSchema } from '../../src/schemas';
+import { nodeTextMeasurementOf } from '../../src/shared';
 import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 
 /** 收集最终绘制的叶子图元，忽略分组层级 */
@@ -241,5 +250,220 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
       guides: [{ type: 'axis', dimension: 'y', tickLabels: { font: { family: 'Wide', weight: 'bold' } } }],
     }).filter(p => p.type === 'ellipse');
     expect(wide[0].cx).toBeGreaterThan(small[0].cx);
+  });
+
+  it('无字形路径但具正逻辑尺寸的 TeX 标题参与轴布局，显式空串占用逻辑行高，缺省正文跳过测量', () => {
+    expect(nodeTextMeasurementOf({ type: 'node', position: [0, 0] }, 12)).toBeUndefined();
+
+    const emptyLabelHeight = (lineHeight: number) => {
+      const plot = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        width: 480,
+        height: 300,
+        data: { reference: 'd' },
+        scales: [
+          { name: 'x', type: 'band' },
+          { name: 'y', type: 'linear', domain: [0, 1], domainPadding: 0 },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+        guides: [
+          { type: 'axis', dimension: 'x', tickLabels: { lineHeight } },
+          { type: 'axis', dimension: 'y', tickLabels: false },
+        ],
+      });
+      const points = leaves(
+        compileTestResult(
+          { version: 1, type: 'scene', children: [plot] },
+          {
+            composites: createPlotCompositeDefinitions({
+              d: [
+                { x: '', y: 0 },
+                { x: '', y: 1 },
+              ],
+            }),
+            measureText: text => ({ width: text.length * 6, height: 10 }),
+            padding: 0,
+          },
+        ).scene.primitives,
+      ).filter(p => p.type === 'ellipse');
+      return points[0].cy;
+    };
+    expect(emptyLabelHeight(40)).toBeLessThan(emptyLabelHeight(12));
+
+    const texTitleY = (texHeight: number) => {
+      const lowerTex: TexLowerer = () => ({ paths: [], width: 40, height: texHeight, depth: 2 });
+      const plot = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        width: 480,
+        height: 300,
+        data: { reference: 'd' },
+        scales: [
+          { name: 'x', type: 'linear', domain: [0, 1], domainPadding: 0 },
+          { name: 'y', type: 'linear', domain: [0, 1], domainPadding: 0 },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+        guides: [
+          { type: 'axis', dimension: 'x', title: { text: [{ segments: [{ tex: 'x^2' }] }] } },
+          { type: 'axis', dimension: 'y' },
+        ],
+      });
+      const result = lowerPlotWithLineage(
+        plot,
+        {
+          d: [
+            { x: 0, y: 0 },
+            { x: 1, y: 1 },
+          ],
+        },
+        { environment: { compile: { lowerTex, padding: 0 } } },
+      );
+      const findTitleNode = (children: ReadonlyArray<unknown>): number | undefined => {
+        for (const child of children) {
+          if (!child || typeof child !== 'object') continue;
+          const record = child as {
+            type?: string;
+            text?: unknown;
+            position?: [number, number];
+            children?: Array<unknown>;
+          };
+          if (record.type === 'node' && Array.isArray(record.text)) return record.position?.[1];
+          if (record.type === 'scope' && Array.isArray(record.children)) {
+            const nested = findTitleNode(record.children);
+            if (nested !== undefined) return nested;
+          }
+        }
+        return undefined;
+      };
+      return findTitleNode(result.children)!;
+    };
+    expect(texTitleY(36)).toBeGreaterThan(texTitleY(12));
+  });
+
+  it('第三方 defineCoordinate 经入口作用域绑定的 textMeasurer 测量并调用 lowerGuide、lowerCustomAxis 与自定义 GuideLowerer', () => {
+    const observed: { entryWidth?: number; syncedWidth?: number; customLoweredWidth?: number } = {};
+    const customGuideLowerer: GuideLowerer = (_guide, ctx) => {
+      const entryMeasured = ctx.textMeasurer({ text: 'custom' });
+      const syncedMeasured = ctx.textMeasurer({ text: 'custom', font: { size: 30 } });
+      observed.customLoweredWidth = entryMeasured.width;
+      return {
+        gridLayer: null,
+        axisLayer: {
+          type: 'scope',
+          // 嵌套 Scope 覆写不会改变已绑定的入口 textMeasurer；显式同步字号后测量与输出保持一致
+          defaults: { node: { style: { font: { size: 30 } } } },
+          children: [
+            { type: 'node', position: [syncedMeasured.width, 0], text: 'custom', style: { font: { size: 30 } } },
+          ],
+        },
+      };
+    };
+
+    const customCoord = defineCoordinate({
+      type: 'customProbeCoord',
+      schema: strictObject({ type: literal('customProbeCoord') }),
+      roles: ['x', 'y'],
+      resolve: (_op, ctx) => {
+        observed.entryWidth = ctx.textMeasurer({ text: 'ab' }).width;
+        observed.syncedWidth = ctx.textMeasurer({ text: 'ab', font: { size: 30 } }).width;
+        const xScale = ctx.buildPositionScale(
+          ctx.resolveScaleForRole('x', undefined, ctx.collectRoleValues('x')),
+          ctx.collectRoleValues('x'),
+          [40, ctx.width - 20],
+        );
+        const yScale = ctx.buildPositionScale(
+          ctx.resolveScaleForRole('y', undefined, ctx.collectRoleValues('y')),
+          ctx.collectRoleValues('y'),
+          [ctx.height - 40, 20],
+        );
+        const frame = createCoordinateFrame(
+          'customProbeCoord',
+          ['x', 'y'],
+          values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+          { roleScales: { x: xScale, y: yScale } },
+        );
+        const plotArea = { x: 40, y: 20, width: ctx.width - 60, height: ctx.height - 60 };
+        const guideCtx = {
+          textMeasurer: ctx.textMeasurer,
+          plotArea,
+          projectX: xScale,
+          projectY: yScale,
+          xTicks: xScale.ticks(),
+          yTicks: yScale.ticks(),
+          fontSize: ctx.fontSize,
+        };
+        const builtinGuide = ctx.lowerGuide(ctx.axisGuides[0], guideCtx, ctx.provenance);
+        const customAxis = ctx.lowerCustomAxis(frame, ctx.axisGuides[1], ctx.fontSize, ctx.provenance);
+        const manualGuide = customGuideLowerer(ctx.axisGuides[0], guideCtx, ctx.provenance);
+        return {
+          frame,
+          plotArea,
+          gridLayers: [],
+          axisLayers: [builtinGuide.axisLayer, customAxis.axisLayer, manualGuide.axisLayer].filter(
+            (layer): layer is NonNullable<typeof layer> => layer !== null,
+          ),
+        };
+      },
+    });
+
+    const plot = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      width: 400,
+      height: 260,
+      data: { reference: 'd' },
+      scales: [],
+      coordinate: { type: 'customProbeCoord' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+      guides: [
+        { type: 'axis', dimension: 'x' },
+        { type: 'axis', dimension: 'y' },
+      ],
+    });
+    const measureText: TextMeasurer = (text, font) => ({ width: text.length * font.size, height: font.size });
+    const compiled = compileTestResult(
+      {
+        version: 1,
+        type: 'scene',
+        children: [
+          {
+            type: 'scope',
+            defaults: { node: { style: { font: { size: 20 } } } },
+            children: [plot],
+          },
+        ],
+      },
+      {
+        composites: createPlotCompositeDefinitions(
+          {
+            d: [
+              { x: 0, y: 0 },
+              { x: 1, y: 1 },
+            ],
+          },
+          { definitions: { coordinates: [customCoord] } },
+        ),
+        measureText,
+        padding: 0,
+      },
+    );
+
+    // 继承 Plot 入口作用域 defaults.node.style.font.size = 20
+    expect(observed.entryWidth).toBe(40);
+    // 显式同步字号 30 时按 30 测量，不受嵌套 Scope 隐式影响
+    expect(observed.syncedWidth).toBe(60);
+    expect(observed.customLoweredWidth).toBe('custom'.length * 20);
+    // 验证显式同步字号后的正式输出图元与显式测量宽度严格一致
+    const customTextPrimitive = leaves(compiled.scene.primitives).find(
+      primitive => primitive.type === 'text' && primitive.lines.some(line => line.text === 'custom'),
+    );
+    expect(customTextPrimitive?.type).toBe('text');
+    if (customTextPrimitive?.type === 'text') {
+      expect(customTextPrimitive.fontSize).toBe(30);
+      expect(customTextPrimitive.measuredWidth).toBe('custom'.length * 30);
+    }
   });
 });

@@ -1,10 +1,9 @@
-import type { IRNode, IRScope } from '@retikz/core';
+import type { IRNode, IRScope, TextBlockMeasurer } from '@retikz/core';
 import type { AffineMatrix, AxisAlignedBounds, BoundsInsets } from '@retikz/math';
 import { applyAffine, boundsOf, cornersOfBounds, DEG_TO_RAD, mergeBounds } from '@retikz/math';
 
 import type { CoordinateDefinitionResolveContext, LoweredGuide } from '../../../../contract';
-import { isIRNode, isIRScope } from '../../../../shared';
-import type { PlotLabelMeasure } from '../../../../shared';
+import { isIRNode, isIRScope, nodeTextMeasurementOf } from '../../../../shared';
 
 /** 将 TextBlock 投影为与 guide 标签布局一致的测量字符串 */
 const textBlockMeasureText = (text: IRNode['text']): string => {
@@ -24,16 +23,16 @@ const textBlockMeasureText = (text: IRNode['text']): string => {
 const textNodeBoundsOf = (
   node: IRNode,
   fallbackFontSize: number,
-  measure: PlotLabelMeasure,
+  measure: TextBlockMeasurer,
 ): AxisAlignedBounds | undefined => {
   if (node.text === undefined || !Array.isArray(node.position)) return undefined;
 
   const [x, y] = node.position;
   if (typeof x !== 'number' || typeof y !== 'number') return undefined;
 
-  const authoredFontSize = node.style?.font?.size;
-  const fontSize = typeof authoredFontSize === 'number' ? authoredFontSize : fallbackFontSize;
-  const { width, height } = measure(node, fontSize);
+  const measurement = nodeTextMeasurementOf(node, fallbackFontSize);
+  if (measurement === undefined) return undefined;
+  const { width, height } = measure(measurement);
   const localMinX = node.layout?.textAlign === 'start' ? 0 : node.layout?.textAlign === 'end' ? -width : -width / 2;
   const localMaxX = node.layout?.textAlign === 'start' ? width : node.layout?.textAlign === 'end' ? 0 : width / 2;
   const localMinY = -height / 2;

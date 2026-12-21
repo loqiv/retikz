@@ -210,7 +210,7 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 
 ## Definitions and registration
 
-#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={135}>CoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={134}>CoordinateDefinition</ApiSourceLink>
 
 A definition is a runtime object containing functions and is not stored in JSON IR; IR stores only the coordinate operation as `{ type, ...config }`
 
@@ -255,7 +255,7 @@ export type CoordinateDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={290}>AnyCoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={289}>AnyCoordinateDefinition</ApiSourceLink>
 
 The registry stores definitions with different operation types. Each schema narrows its operation before invocation; never prevents calling resolve directly through the wide registry type.
 
@@ -299,7 +299,7 @@ export type AnyCoordinateDefinition = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={223}>defineCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={222}>defineCoordinate</ApiSourceLink>
 
 The shared registration unit for built-in and custom coordinates. schema defines permitted IR operations, roles defines required position channels, and resolve produces the runtime frame and guide layers.
 
@@ -371,7 +371,7 @@ export declare const resolveCoordinateRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDefinitionResolveContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={50}>CoordinateDefinitionResolveContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDefinitionResolveContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={49}>CoordinateDefinitionResolveContext</ApiSourceLink>
 
 Exposes coordinate-independent canvas sizing, data collection, scale resolution, guide lowering, and provenance helpers
 
@@ -381,34 +381,34 @@ Exposes coordinate-independent canvas sizing, data collection, scale resolution,
 
 <ApiTable>
 
-| Member                           | Type                                                                                                                                                          | Default | Description                                                                                                                                               |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `assertBaselineScaleCompatible`  | `(scaleType: string, marks: ReadonlyArray<IRPlotMark>, role?: DimensionRole) => void`                                                                         | —       | Checks whether baseline-dependent marks such as intervals and areas can safely use the scale type, including custom types                                 |
-| `axisGuides`                     | `ReadonlyArray<IRPlotAxisGuide>`                                                                                                                              | —       | All axis guides in the current plot; the definition controls lowering into grid and axis layers                                                           |
-| `buildPositionScale`             | `(def: IRPlotScaleOperation, values: Array<unknown>, range: readonly [`<br />`number,`<br />`number`<br />`]) => PositionScale`                               | —       | Combines a scale operation, data domain, and screen range into a position scale                                                                           |
-| `collectAxisTicks`               | `(role: DimensionRole) => TickSet \| undefined`                                                                                                               | —       | Overrides axis ticks for marks whose role positions are derived from interval bounds                                                                      |
-| `collectPositionValues`          | `(role: DimensionRole, opts?: {`<br />`axis?: 'primary' \| 'secondary';`<br />`includeBaseline?: boolean;`<br />`}) => Array<unknown>`                        | —       | Collects position values using built-in coordinate semantics, preserving interval-bound and baseline contributions to the domain                          |
-| `collectRoleValues`              | `(role: DimensionRole, opts?: {`<br />`includeBaseline?: boolean;`<br />`}) => Array<unknown>`                                                                | —       | Collects raw mark channel values by position role; includeBaseline adds the baseline to continuous value-axis domains                                     |
-| `fontSize`                       | `number`                                                                                                                                                      | —       | Base font size for guides and labels                                                                                                                      |
-| `guideRoleRangeOverrides?`       | `Partial<Record<DimensionRole, readonly [`<br />`number,`<br />`number`<br />`]>>`                                                                            | —       | Role boundary overrides for axes and grids; an empty object uses layout bounds, omission uses the final role range, and ticks still use the mapping scale |
-| `height`                         | `number`                                                                                                                                                      | —       | Canvas height                                                                                                                                             |
-| `labelGap?`                      | `number`                                                                                                                                                      | —       | Fixed spacing for guide titles and composition labels                                                                                                     |
-| `layoutReserve?`                 | `Partial<BoundsInsets>`                                                                                                                                       | —       | Automatic space reserved by plot layout or decorations; built-in coordinates add it to automatic plot-area margins                                        |
-| `legendReserve`                  | `Partial<BoundsInsets>`                                                                                                                                       | —       | Legend reservation area; built-in coordinates narrow the plot area accordingly, while custom coordinates may consume it as needed                         |
-| `lowerCustomAxis`                | `(frame: CoordinateFrame, guide: IRPlotAxisGuide, fontSize: number, provenance?: ProvenanceContext) => LoweredGuide`                                          | —       | Curved-axis lowering using frame.roleScales and frame.projectRoles                                                                                        |
-| `lowerGuide`                     | `(guide: IRPlotAxisGuide, ctx: GuideContext, provenance?: ProvenanceContext) => LoweredGuide`                                                                 | —       | Shared lowering entry for straight and built-in guides                                                                                                    |
-| `margin?`                        | `Partial<BoundsInsets>`                                                                                                                                       | —       | User margin overrides; custom coordinates may choose whether to consume them                                                                              |
-| `marks`                          | `ReadonlyArray<IRPlotMark>`                                                                                                                                   | —       | Marks in the current plot, primarily for scale compatibility and coordinate-specific validation                                                           |
-| `plotAreaOverride?`              | `BoundsRect`                                                                                                                                                  | —       | Target plot area shared by overlay scopes; coordinates still train scales independently but use this rectangle as their range                             |
-| `provenance?`                    | `ProvenanceContext`                                                                                                                                           | —       | Provenance context passed into guide lowering to retain diagnostic sources                                                                                |
-| `resolveGuideTicks`              | `(scale: PositionScale, source?: NonNullable<IRPlotAxisGuide['ticks']>, labelFormat?: Exclude<IRPlotAxisGuide['tickLabels'], false \| undefined>) => TickSet` | —       | Resolves candidate axis and grid ticks; injected by the resolve layer so providers do not depend directly on guide resolvers                              |
-| `resolvePositionScaleContinuity` | `(operation: IRPlotScaleOperation) => PositionScaleContinuity`                                                                                                | —       | Reads the continuity of a registered position scale definition; channel scales and unregistered types fail explicitly                                     |
-| `resolveScaleForRole`            | `(role: DimensionRole, scaleName: string \| undefined, values: Array<unknown>) => IRPlotScaleOperation`                                                       | —       | Resolves the scale operation for a position role; an omitted scaleName derives a default from the data, including custom types                            |
-| `roleRangeOverrides?`            | `Partial<Record<DimensionRole, readonly [`<br />`number,`<br />`number`<br />`]>>`                                                                            | —       | Final range for a role, allowing scaffold tracks to map local roles into their track band                                                                 |
-| `rows`                           | `Array<DataRecord>`                                                                                                                                           | —       | Resolved external data rows available to advanced coordinates                                                                                             |
-| `sampleVisibleGuideTicks`        | `(ticks: TickSet, source: NonNullable<IRPlotAxisGuide['ticks']> \| undefined, coordinate: (value: IRDataScalarValue) => number) => TickSet`                   | —       | Filters candidate ticks by guide density; injected by the resolve layer                                                                                   |
-| `textMeasurer`                   | `PlotLabelMeasure`                                                                                                                                            | —       | Label measurement from the current Core compile environment                                                                                               |
-| `width`                          | `number`                                                                                                                                                      | —       | Canvas width                                                                                                                                              |
+| Member                           | Type                                                                                                                                                          | Default | Description                                                                                                                                                           |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `assertBaselineScaleCompatible`  | `(scaleType: string, marks: ReadonlyArray<IRPlotMark>, role?: DimensionRole) => void`                                                                         | —       | Checks whether baseline-dependent marks such as intervals and areas can safely use the scale type, including custom types                                             |
+| `axisGuides`                     | `ReadonlyArray<IRPlotAxisGuide>`                                                                                                                              | —       | All axis guides in the current plot; the definition controls lowering into grid and axis layers                                                                       |
+| `buildPositionScale`             | `(def: IRPlotScaleOperation, values: Array<unknown>, range: readonly [`<br />`number,`<br />`number`<br />`]) => PositionScale`                               | —       | Combines a scale operation, data domain, and screen range into a position scale                                                                                       |
+| `collectAxisTicks`               | `(role: DimensionRole) => TickSet \| undefined`                                                                                                               | —       | Overrides axis ticks for marks whose role positions are derived from interval bounds                                                                                  |
+| `collectPositionValues`          | `(role: DimensionRole, opts?: {`<br />`axis?: 'primary' \| 'secondary';`<br />`includeBaseline?: boolean;`<br />`}) => Array<unknown>`                        | —       | Collects position values using built-in coordinate semantics, preserving interval-bound and baseline contributions to the domain                                      |
+| `collectRoleValues`              | `(role: DimensionRole, opts?: {`<br />`includeBaseline?: boolean;`<br />`}) => Array<unknown>`                                                                | —       | Collects raw mark channel values by position role; includeBaseline adds the baseline to continuous value-axis domains                                                 |
+| `fontSize`                       | `number`                                                                                                                                                      | —       | Base font size for guides and labels                                                                                                                                  |
+| `guideRoleRangeOverrides?`       | `Partial<Record<DimensionRole, readonly [`<br />`number,`<br />`number`<br />`]>>`                                                                            | —       | Role boundary overrides for axes and grids; an empty object uses layout bounds, omission uses the final role range, and ticks still use the mapping scale             |
+| `height`                         | `number`                                                                                                                                                      | —       | Canvas height                                                                                                                                                         |
+| `labelGap?`                      | `number`                                                                                                                                                      | —       | Fixed spacing for guide titles and composition labels                                                                                                                 |
+| `layoutReserve?`                 | `Partial<BoundsInsets>`                                                                                                                                       | —       | Automatic space reserved by plot layout or decorations; built-in coordinates add it to automatic plot-area margins                                                    |
+| `legendReserve`                  | `Partial<BoundsInsets>`                                                                                                                                       | —       | Legend reservation area; built-in coordinates narrow the plot area accordingly, while custom coordinates may consume it as needed                                     |
+| `lowerCustomAxis`                | `(frame: CoordinateFrame, guide: IRPlotAxisGuide, fontSize: number, provenance?: ProvenanceContext) => LoweredGuide`                                          | —       | Curved-axis lowering using frame.roleScales and frame.projectRoles                                                                                                    |
+| `lowerGuide`                     | `(guide: IRPlotAxisGuide, ctx: GuideContext, provenance?: ProvenanceContext) => LoweredGuide`                                                                 | —       | Shared lowering entry for straight and built-in guides                                                                                                                |
+| `margin?`                        | `Partial<BoundsInsets>`                                                                                                                                       | —       | User margin overrides; custom coordinates may choose whether to consume them                                                                                          |
+| `marks`                          | `ReadonlyArray<IRPlotMark>`                                                                                                                                   | —       | Marks in the current plot, primarily for scale compatibility and coordinate-specific validation                                                                       |
+| `plotAreaOverride?`              | `BoundsRect`                                                                                                                                                  | —       | Target plot area shared by overlay scopes; coordinates still train scales independently but use this rectangle as their range                                         |
+| `provenance?`                    | `ProvenanceContext`                                                                                                                                           | —       | Provenance context passed into guide lowering to retain diagnostic sources                                                                                            |
+| `resolveGuideTicks`              | `(scale: PositionScale, source?: NonNullable<IRPlotAxisGuide['ticks']>, labelFormat?: Exclude<IRPlotAxisGuide['tickLabels'], false \| undefined>) => TickSet` | —       | Resolves candidate axis and grid ticks; injected by the resolve layer so providers do not depend directly on guide resolvers                                          |
+| `resolvePositionScaleContinuity` | `(operation: IRPlotScaleOperation) => PositionScaleContinuity`                                                                                                | —       | Reads the continuity of a registered position scale definition; channel scales and unregistered types fail explicitly                                                 |
+| `resolveScaleForRole`            | `(role: DimensionRole, scaleName: string \| undefined, values: Array<unknown>) => IRPlotScaleOperation`                                                       | —       | Resolves the scale operation for a position role; an omitted scaleName derives a default from the data, including custom types                                        |
+| `roleRangeOverrides?`            | `Partial<Record<DimensionRole, readonly [`<br />`number,`<br />`number`<br />`]>>`                                                                            | —       | Final range for a role, allowing scaffold tracks to map local roles into their track band                                                                             |
+| `rows`                           | `Array<DataRecord>`                                                                                                                                           | —       | Resolved external data rows available to advanced coordinates                                                                                                         |
+| `sampleVisibleGuideTicks`        | `(ticks: TickSet, source: NonNullable<IRPlotAxisGuide['ticks']> \| undefined, coordinate: (value: IRDataScalarValue) => number) => TickSet`                   | —       | Filters candidate ticks by guide density; injected by the resolve layer                                                                                               |
+| `textMeasurer`                   | `TextBlockMeasurer`                                                                                                                                           | —       | Core slotless text-block logical size measurer bound to the Plot entry scope; sync font or text-width fields explicitly on nodes if a nested Scope overrides defaults |
+| `width`                          | `number`                                                                                                                                                      | —       | Canvas width                                                                                                                                                          |
 
 </ApiTable>
 
@@ -418,7 +418,7 @@ Exposes coordinate-independent canvas sizing, data collection, scale resolution,
 
 ```ts
 export type CoordinateDefinitionResolveContext = {
-  textMeasurer: PlotLabelMeasure;
+  textMeasurer: TextBlockMeasurer;
   width: number;
   height: number;
   fontSize: number;
@@ -483,7 +483,7 @@ export type CoordinateDefinitionResolveContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateResolution"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={19}>CoordinateResolution</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateResolution"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={18}>CoordinateResolution</ApiSourceLink>
 
 frame projects marks; plotArea supports layout, clipping, and locators. gridLayers and axisLayers are guide layers lowered during coordinate resolution, keeping marks and guides on the same projection state.
 
@@ -529,7 +529,7 @@ Built-in coordinates use x and y; custom definitions may declare any nonempty ro
 export type DimensionRole = string;
 ```
 
-#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={31}>CoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={30}>CoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -555,7 +555,7 @@ export type CoordinateScaleNames = Readonly<Partial<Record<DimensionRole, string
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateScaleBinding"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={39}>CoordinateScaleBinding</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleBinding"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={38}>CoordinateScaleBinding</ApiSourceLink>
 
 read maps operation-specific fields to position roles; bind writes roles back to those fields. When omitted, Plot reads and writes operation fields with the same names as the roles.
 
@@ -588,7 +588,7 @@ export type CoordinateScaleBinding<TCoordinateOperation extends IRPlotCoordinate
 
 </DocTabs>
 
-#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={169}>readCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={168}>readCoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -620,7 +620,7 @@ export declare const readCoordinateScaleNames: <TCoordinateOperation extends IRP
 
 </DocTabs>
 
-#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={192}>bindCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={191}>bindCoordinateScaleNames</ApiSourceLink>
 
 Receives the raw Source operation and writes bindings through the custom hook or same-name fields without applying field transforms
 
@@ -717,7 +717,7 @@ export type CoordinateFrame = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={231}>CoordinateFrameOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={230}>CoordinateFrameOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -759,7 +759,7 @@ export type CoordinateFrameOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={266}>createCoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={265}>createCoordinateFrame</ApiSourceLink>
 
 Wraps the registered type, roles, and projectRoles into a CoordinateFrame, preserving the actual type rather than replacing it with custom. Marks project through projectRoles. Options declare role scales, split projection, placement boundaries, tangents, coordinate paths, and cell projection. Plot-area support defaults to enabled and can be disabled explicitly; undeclared capabilities remain unavailable and consumers fail explicitly when they require them.
 

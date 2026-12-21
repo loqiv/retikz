@@ -16,7 +16,7 @@ import {
   AxisPlacementKind,
   AxisTickEndpointAffect,
 } from '../../schemas';
-import { DEFAULT_AXIS_LABEL_GAP, guideTextSourceProps } from '../../shared';
+import { DEFAULT_AXIS_LABEL_GAP, guideTextMeasurementOf, guideTextSourceProps } from '../../shared';
 import type { Segment, AxisLineToken, AxisTicksToken } from './axis-shared';
 import {
   axisLineStyleOf,
@@ -41,7 +41,7 @@ import {
   segmentsToPath,
   guideScopeProps,
 } from './axis-shared';
-import { rotatedLabelSizeOf, nodePointOf, layoutTickLabelNodes } from './tick-label';
+import { rotatedLabelSizeOf, rotatedSizeOf, nodePointOf, layoutTickLabelNodes } from './tick-label';
 
 /** 将显式启用的坐标轴端点转换为 Core 箭头 */
 const axisLineArrowsOf = (guide: IRPlotAxisGuide): IRPath['arrow'] => {
@@ -418,18 +418,14 @@ export const lowerCartesianGuide = (
                     tickDirection *
                       (tickLength +
                         tickLabelGap +
-                        measure({ type: 'node', text, ...guideTextSourceProps(tickLabelStyle, fontSize) }, fontSize)
-                          .height /
-                          2),
+                        measure(guideTextMeasurementOf(text, tickLabelStyle, fontSize)).height / 2),
                 ]
               : [
                   axisX +
                     tickDirection *
                       (tickLength +
                         tickLabelGap +
-                        measure({ type: 'node', text, ...guideTextSourceProps(tickLabelStyle, fontSize) }, fontSize)
-                          .width /
-                          2),
+                        measure(guideTextMeasurementOf(text, tickLabelStyle, fontSize)).width / 2),
                   p,
                 ];
           })();
@@ -464,12 +460,10 @@ export const lowerCartesianGuide = (
     const rotate = axisTitleRotateOf(title, isX ? undefined : cartesianYAxisTitleRotateOf(side), axisTangent);
     const titleStyle = axisTitleTextStyleOf(title, axisTangent);
     const titlePadding = title.padding ?? labelGap;
-    const titleSize = rotatedLabelSizeOf(
-      { type: 'node', text: title.text, ...guideTextSourceProps(titleStyle, fontSize) },
-      fontSize,
-      rotate ?? 0,
-      measure,
-    );
+    const titleSize =
+      title.text === undefined
+        ? { width: 0, height: 0 }
+        : rotatedSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
     const labelBand = Math.max(
       0,
       ...labels.map(node => {

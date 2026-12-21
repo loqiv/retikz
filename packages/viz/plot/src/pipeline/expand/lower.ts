@@ -109,7 +109,7 @@ import {
   PlotSchema,
   PlotType,
 } from '../../schemas';
-import { createPlotTextMeasurer, DEFAULT_FONT_SIZE, DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../../shared';
+import { DEFAULT_FONT_SIZE, DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../../shared';
 import { createAnchorRegistry } from '../anchors';
 import { lowerCustomAxis, lowerGuide } from '../guide';
 import { resolveMarkPlacement, calculateMarkPlacementRangeOverrides } from '../placement';
@@ -1569,7 +1569,7 @@ export const createPlotCompositeDefinitions = (
           {
             ...options,
             resolveLabel: local ? input.resolveLabel : options.resolveLabel,
-            textMeasurer: createPlotTextMeasurer(context),
+            textMeasurer: context.measureTextBlock,
           },
           context.theme,
           local ? input.preparedData : input,

@@ -5,7 +5,7 @@ import { DEG_TO_RAD, pointAtArcAngle } from '@retikz/math';
 import type { GuideContext, LoweredGuide, PolarCoordinateFrame, ProvenanceContext, TickSet } from '../../contract';
 import { layoutPolarAngularLabel, polarFixedRadiusSteps } from '../../providers';
 import type { IRPlotAxisGuide } from '../../schemas';
-import { DEFAULT_AXIS_LABEL_GAP, guideTextSourceProps } from '../../shared';
+import { DEFAULT_AXIS_LABEL_GAP, guideTextMeasurementOf, guideTextSourceProps } from '../../shared';
 import type { Segment } from './axis-shared';
 import {
   axisLineStyleOf,
@@ -29,7 +29,7 @@ import {
   segmentsToPath,
   guideScopeProps,
 } from './axis-shared';
-import { rotatedLabelSizeOf, layoutTickLabelNodes } from './tick-label';
+import { rotatedLabelSizeOf, rotatedSizeOf, layoutTickLabelNodes } from './tick-label';
 
 /** 极坐标点投影的窄返回值 helper；角度或半径非有限时返回 [NaN, NaN] 使上游契约破坏显性暴露 */
 const finitePolarPoint = (center: Position, angleDeg: number, radius: number): Position =>
@@ -232,7 +232,7 @@ export const lowerAngularAxis = (
           const text = ticks.labels[index] ?? '';
           const labelLayout = layoutPolarAngularLabel(
             { center: frame.center, outerRadius: outer },
-            { angle: theta, text, node: { type: 'node', ...guideTextSourceProps(tickLabelStyle, fontSize) } },
+            { angle: theta, text, style: tickLabelStyle },
             fontSize,
             tickLength + tickLabelGap,
             measure,
@@ -262,12 +262,10 @@ export const lowerAngularAxis = (
     const axisNormal: [number, number] = [Math.cos(titleRadians), Math.sin(titleRadians)];
     const rotate = axisTitleRotateOf(title, undefined, axisTangent);
     const titleStyle = axisTitleTextStyleOf(title, axisTangent);
-    const titleSize = rotatedLabelSizeOf(
-      { type: 'node', text: title.text, ...guideTextSourceProps(titleStyle, fontSize) },
-      fontSize,
-      rotate ?? 0,
-      measure,
-    );
+    const titleSize =
+      title.text === undefined
+        ? { width: 0, height: 0 }
+        : rotatedSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
     const labelBand = Math.max(
       0,
       ...labels.map(node => {
@@ -387,7 +385,7 @@ export const lowerRadialAxis = (
           const text = ticks.labels[index];
 
           // 标签在刻度外侧（与刻度同侧、沿 -tangent），偏移 = 刻度长 + gap + 半字高
-          const size = measure({ type: 'node', text, ...guideTextSourceProps(tickLabelStyle, fontSize) }, fontSize);
+          const size = measure(guideTextMeasurementOf(text, tickLabelStyle, fontSize));
           const offset =
             tickLength + tickLabelGap + (Math.abs(tangent[0]) * size.width + Math.abs(tangent[1]) * size.height) / 2;
           const position: [number, number] = [point[0] - tangent[0] * offset, point[1] - tangent[1] * offset];
@@ -406,12 +404,10 @@ export const lowerRadialAxis = (
     const axisNormal: [number, number] = [-tangent[0], -tangent[1]];
     const rotate = axisTitleRotateOf(title, undefined, axisTangent);
     const titleStyle = axisTitleTextStyleOf(title, axisTangent);
-    const titleSize = rotatedLabelSizeOf(
-      { type: 'node', text: title.text, ...guideTextSourceProps(titleStyle, fontSize) },
-      fontSize,
-      rotate ?? 0,
-      measure,
-    );
+    const titleSize =
+      title.text === undefined
+        ? { width: 0, height: 0 }
+        : rotatedSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
     const labelBand = Math.max(
       0,
       ...labels.map(node => {

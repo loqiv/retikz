@@ -1,55 +1,48 @@
-import type { CompositeLayoutContext, IRNode, LabelVisualStyleSchema } from '@retikz/core';
-import { LayoutChildProbeKind, naturalLayoutProposal } from '@retikz/core';
-import type { BoundsRect } from '@retikz/math';
+import type { InputTextBlockMeasurement, IRNode, IRTextBlock, LabelVisualStyleSchema } from '@retikz/core';
 import type { infer as ZodInfer } from 'zod';
 
-/** 使用当前 Core 编译环境测量标签的未旋转尺寸，保留字体、富文本和换行配置 */
-export type PlotLabelMeasure = (node: IRNode, fontSize: number) => Pick<BoundsRect, 'width' | 'height'>;
+type GuideTextVisualInput = ZodInfer<typeof LabelVisualStyleSchema> & Pick<IRNode, 'rotate'>;
 
-/** 隔离标签身份、位置和外框颜色，只测量文字几何 */
-const textProbeOf = (node: IRNode, fontSize: number): IRNode => ({
-  type: 'node',
-  position: [0, 0],
-  text: node.text,
-  style: {
-    font: { ...node.style?.font, size: node.style?.font?.size ?? fontSize },
-    color: 'black',
-    textColor: 'black',
-    stroke: 'none',
-    fill: 'none',
-    strokeWidth: 0,
-  },
-  layout: { ...node.layout, padding: 0, minimumSize: 0 },
-});
+/** 将轴或图例的文本外观配置投影为 Core 无槽位文本块测量输入，未指定字号时回退到给定字号 */
+export const guideTextMeasurementOf = (
+  text: IRTextBlock,
+  value: GuideTextVisualInput,
+  fontSize?: number,
+): InputTextBlockMeasurement => {
+  const { font, lineHeight, maxTextWidth, textWrap, textOverflow } = value;
+  const resolvedFont = fontSize === undefined ? font : { ...font, size: font?.size ?? fontSize };
+  return {
+    text,
+    ...(resolvedFont === undefined ? {} : { font: resolvedFont }),
+    ...(lineHeight === undefined ? {} : { lineHeight }),
+    ...(maxTextWidth === undefined ? {} : { maxTextWidth }),
+    ...(textWrap === undefined ? {} : { textWrap }),
+    ...(textOverflow === undefined ? {} : { textOverflow }),
+  };
+};
 
-/** 创建绑定当前编译环境与宿主测量器的未旋转标签尺寸测量函数，并按文本与样式键缓存结果 */
-export const createPlotTextMeasurer = (context: CompositeLayoutContext): PlotLabelMeasure => {
-  const cache = new Map<string, Pick<BoundsRect, 'width' | 'height'>>();
-
-  return (node, fontSize) => {
-    const font = node.style?.font;
-    const layout = node.layout;
-    const key =
-      typeof node.text === 'string' && font === undefined && layout === undefined
-        ? `s:${fontSize}:${node.text}`
-        : JSON.stringify([node.text, font === undefined ? fontSize : { ...font, size: font.size ?? fontSize }, layout]);
-    const cached = cache.get(key);
-    if (cached !== undefined) return cached;
-
-    const sample = context.getOrCreateChild('text-sample:' + key, () => textProbeOf(node, fontSize));
-    const probe = context.tryLayoutChild(sample, naturalLayoutProposal);
-    if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-    const visual = context.tryMeasureVisualBounds(probe.result);
-    if (visual.kind === 'failed') return context.raise(visual.failure);
-    const bounds = visual.result ?? { width: 0, height: 0 };
-    cache.set(key, bounds);
-    return bounds;
+/** 从已构造的节点提取 Core 无槽位文本块测量输入；无正文时返回 `undefined`，未指定字号时按给定回退字号补齐 */
+export const nodeTextMeasurementOf = (
+  node: IRNode,
+  fallbackFontSize?: number,
+): InputTextBlockMeasurement | undefined => {
+  if (node.text === undefined) return undefined;
+  const font = node.style?.font;
+  const resolvedFont = fallbackFontSize === undefined ? font : { ...font, size: font?.size ?? fallbackFontSize };
+  const layout = node.layout;
+  return {
+    text: node.text,
+    ...(resolvedFont === undefined ? {} : { font: resolvedFont }),
+    ...(layout?.lineHeight === undefined ? {} : { lineHeight: layout.lineHeight }),
+    ...(layout?.maxTextWidth === undefined ? {} : { maxTextWidth: layout.maxTextWidth }),
+    ...(layout?.textWrap === undefined ? {} : { textWrap: layout.textWrap }),
+    ...(layout?.textOverflow === undefined ? {} : { textOverflow: layout.textOverflow }),
   };
 };
 
 /** 将轴或图例的文本外观配置转换为 Core Node 的样式、布局与旋转字段，未指定字号时回退到给定字号 */
 export const guideTextSourceProps = (
-  value: ZodInfer<typeof LabelVisualStyleSchema> & Pick<IRNode, 'rotate'>,
+  value: GuideTextVisualInput,
   fontSize?: number,
 ): Pick<IRNode, 'style' | 'layout' | 'rotate'> => {
   const { rotate, textAlign, lineHeight, textWrap, textOverflow, maxTextWidth, ...style } = value;

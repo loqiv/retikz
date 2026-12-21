@@ -1,8 +1,8 @@
+import type { TextBlockMeasurer } from '@retikz/core';
 import type { BoundsInsets } from '@retikz/math';
 
 import { RetikzPlotError } from '../../../../error';
-import type { PlotLabelMeasure } from '../../../../shared';
-import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../../shared';
+import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH, guideTextMeasurementOf } from '../../../../shared';
 import type { PolarAngularLabel, PolarAngularLabelLayout, PolarLayout, PolarLayoutContext } from './types';
 
 /** 极坐标方向分量视为轴向的误差阈值 */
@@ -24,7 +24,7 @@ export const layoutPolarAngularLabel = (
   label: PolarAngularLabel,
   fontSize: number,
   radialOffset = DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP,
-  measure: PlotLabelMeasure,
+  measure: TextBlockMeasurer,
 ): PolarAngularLabelLayout => {
   const radians = (label.angle * Math.PI) / 180;
   const horizontal = Math.cos(radians);
@@ -33,7 +33,7 @@ export const layoutPolarAngularLabel = (
   const verticalSign = polarDirectionSign(vertical);
   const projectedHorizontal = horizontalSign === 0 ? 0 : horizontal;
   const projectedVertical = verticalSign === 0 ? 0 : vertical;
-  const { width, height } = measure({ type: 'node', ...label.node, text: label.text }, fontSize);
+  const { width, height } = measure(guideTextMeasurementOf(label.text, label.style ?? {}, fontSize));
   const support = polarLabelRadialSupport(projectedHorizontal, projectedVertical, width, height);
   const labelRadius = outerRadius + radialOffset + support;
 
@@ -85,8 +85,7 @@ export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout 
     const projectedHorizontal = horizontalSign === 0 ? 0 : horizontal;
     const projectedVertical = verticalSign === 0 ? 0 : vertical;
     const { width: labelWidth, height: labelHeight } = measure(
-      { type: 'node', ...label.node, text: label.text },
-      fontSize,
+      guideTextMeasurementOf(label.text, label.style ?? {}, fontSize),
     );
     const support = polarLabelRadialSupport(projectedHorizontal, projectedVertical, labelWidth, labelHeight);
 

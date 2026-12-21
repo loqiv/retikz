@@ -361,7 +361,8 @@ const translations: Partial<Record<string, string>> = {
   '指定 role 的最终 range；用于 scaffold track 把局部 role 映射进 track band':
     'Final range for a role, allowing scaffold tracks to map local roles into their track band',
   '已解析的外部数据行；高级坐标系可按需读取完整数据': 'Resolved external data rows available to advanced coordinates',
-  '当前 Core 编译环境的标签测量': 'Label measurement from the current Core compile environment',
+  '当前 Plot 入口作用域绑定的 Core 无槽位文本块逻辑尺寸测量器；生成嵌套 Scope 覆写字体或宽度默认时需在节点上显式同步':
+    'Core slotless text-block logical size measurer bound to the Plot entry scope; sync font or text-width fields explicitly on nodes if a nested Scope overrides defaults',
   画布宽度: 'Canvas width',
   'Coordinate 提供各角色的绘图区边界度量': 'Plot-area boundary metrics provided by a coordinate for each role',
   '将屏幕外缘及净空转成两端 role range 距离；循环角色返回 null，不制造接缝':
@@ -461,11 +462,16 @@ const translations: Partial<Record<string, string>> = {
   'Schema 缺少非空字面量 type、位置角色重复或注册类型冲突':
     'The schema lacks a nonempty literal type, position roles are duplicated, or registered types conflict',
 };
+const normalizedTranslations = new Map<string, string>();
+for (const [key, value] of Object.entries(translations)) {
+  if (value !== undefined) normalizedTranslations.set(key.replace(/\r?\n[ \t]+/g, '\n'), value);
+}
 const missing = new Set<string>();
 /** 只翻译说明，代码标识符保持原样 */
 export const translatePlotSpatial = (source: string): string => {
   const text = source.trim();
-  if (translations[text] !== undefined) return translations[text];
+  const matched = translations[text] ?? normalizedTranslations.get(text.replace(/\r?\n[ \t]+/g, '\n'));
+  if (matched !== undefined) return matched;
   if (/\p{Script=Han}/u.test(text)) missing.add(text);
   return text;
 };

@@ -19,7 +19,38 @@ Scales are named mappings from data values to positions or visual values. Coordi
 
 Common members apply to every branch; a value must also satisfy at least one branch.
 
-<DocTabs defaultValue="log">
+<DocTabs defaultValue="band">
+
+<DocTab value="band" label="Members · Category bands">
+
+<ApiTable>
+
+| Member          | Type                              | Default | Description                                                                                                      |
+| --------------- | --------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `align?`        | `IRPlotBandScale['align']`        | `0.5`   | Distribution ratio of outer padding between the two range ends                                                   |
+| `domain?`       | `IRPlotBandScale['domain']`       | —       | An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance. |
+| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1`   | Gap between adjacent bands as a fraction of the step                                                             |
+| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —       | Outer padding as a fraction of the step; defaults to `paddingInner` when omitted                                 |
+| `type`          | `'band'`                          | —       | Categorical band scale type                                                                                      |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="point" label="Members · Category points">
+
+<ApiTable>
+
+| Member     | Type                          | Default | Description                                                                                                      |
+| ---------- | ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `align?`   | `IRPlotPointScale['align']`   | `0.5`   | Distribution ratio of outer padding between the two range ends                                                   |
+| `domain?`  | `IRPlotPointScale['domain']`  | —       | An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance. |
+| `padding?` | `IRPlotPointScale['padding']` | `0.5`   | Outer padding as a fraction of the step                                                                          |
+| `type`     | `'point'`                     | —       | Categorical point scale type                                                                                     |
+
+</ApiTable>
+
+</DocTab>
 
 <DocTab value="log" label="Members · Logarithmic">
 
@@ -64,37 +95,6 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | `domain?`          | `[`<br />`number,`<br />`number`<br />`]`                          | —       | Explicit numeric or temporal domain; inferred from bound data when omitted    |
 | `singleValueSpan?` | `number`                                                           | —       | Expansion span for a single-value domain; defaults by scale type when omitted |
 | `type`             | `Exclude<InputPlotContinuousPositionScaleType, 'log' \| 'symlog'>` | —       | Continuous position scale other than `log` and `symlog`                       |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="band" label="Members · Category bands">
-
-<ApiTable>
-
-| Member          | Type                              | Default | Description                                                                                                      |
-| --------------- | --------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
-| `align?`        | `IRPlotBandScale['align']`        | `0.5`   | Distribution ratio of outer padding between the two range ends                                                   |
-| `domain?`       | `IRPlotBandScale['domain']`       | —       | An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance. |
-| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1`   | Gap between adjacent bands as a fraction of the step                                                             |
-| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —       | Outer padding as a fraction of the step; defaults to `paddingInner` when omitted                                 |
-| `type`          | `'band'`                          | —       | Categorical band scale type                                                                                      |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="point" label="Members · Category points">
-
-<ApiTable>
-
-| Member     | Type                          | Default | Description                                                                                                      |
-| ---------- | ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
-| `align?`   | `IRPlotPointScale['align']`   | `0.5`   | Distribution ratio of outer padding between the two range ends                                                   |
-| `domain?`  | `IRPlotPointScale['domain']`  | —       | An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance. |
-| `padding?` | `IRPlotPointScale['padding']` | `0.5`   | Outer padding as a fraction of the step                                                                          |
-| `type`     | `'point'`                     | —       | Categorical point scale type                                                                                     |
 
 </ApiTable>
 
@@ -127,7 +127,38 @@ export type PlotScaleProps = InputPlotScale;
 
 Common members apply to every branch; a value must also satisfy at least one branch.
 
-<DocTabs defaultValue="log">
+<DocTabs defaultValue="band">
+
+<DocTab value="band" label="Members · Category bands">
+
+<ApiTable>
+
+| Member          | Type                              | Default | Description                                                                                                      |
+| --------------- | --------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `align?`        | `IRPlotBandScale['align']`        | `0.5`   | Distribution ratio of outer padding between the two range ends                                                   |
+| `domain?`       | `IRPlotBandScale['domain']`       | —       | An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance. |
+| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1`   | Gap between adjacent bands as a fraction of the step                                                             |
+| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —       | Outer padding as a fraction of the step; defaults to `paddingInner` when omitted                                 |
+| `type`          | `'band'`                          | —       | Categorical band scale type                                                                                      |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="point" label="Members · Category points">
+
+<ApiTable>
+
+| Member     | Type                          | Default | Description                                                                                                      |
+| ---------- | ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `align?`   | `IRPlotPointScale['align']`   | `0.5`   | Distribution ratio of outer padding between the two range ends                                                   |
+| `domain?`  | `IRPlotPointScale['domain']`  | —       | An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance. |
+| `padding?` | `IRPlotPointScale['padding']` | `0.5`   | Outer padding as a fraction of the step                                                                          |
+| `type`     | `'point'`                     | —       | Categorical point scale type                                                                                     |
+
+</ApiTable>
+
+</DocTab>
 
 <DocTab value="log" label="Members · Logarithmic">
 
@@ -172,37 +203,6 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | `domain?`          | `[`<br />`number,`<br />`number`<br />`]`                          | —       | Explicit numeric or temporal domain; inferred from bound data when omitted    |
 | `singleValueSpan?` | `number`                                                           | —       | Expansion span for a single-value domain; defaults by scale type when omitted |
 | `type`             | `Exclude<InputPlotContinuousPositionScaleType, 'log' \| 'symlog'>` | —       | Continuous position scale other than `log` and `symlog`                       |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="band" label="Members · Category bands">
-
-<ApiTable>
-
-| Member          | Type                              | Default | Description                                                                                                      |
-| --------------- | --------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
-| `align?`        | `IRPlotBandScale['align']`        | `0.5`   | Distribution ratio of outer padding between the two range ends                                                   |
-| `domain?`       | `IRPlotBandScale['domain']`       | —       | An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance. |
-| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1`   | Gap between adjacent bands as a fraction of the step                                                             |
-| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —       | Outer padding as a fraction of the step; defaults to `paddingInner` when omitted                                 |
-| `type`          | `'band'`                          | —       | Categorical band scale type                                                                                      |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="point" label="Members · Category points">
-
-<ApiTable>
-
-| Member     | Type                          | Default | Description                                                                                                      |
-| ---------- | ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
-| `align?`   | `IRPlotPointScale['align']`   | `0.5`   | Distribution ratio of outer padding between the two range ends                                                   |
-| `domain?`  | `IRPlotPointScale['domain']`  | —       | An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance. |
-| `padding?` | `IRPlotPointScale['padding']` | `0.5`   | Outer padding as a fraction of the step                                                                          |
-| `type`     | `'point'`                     | —       | Categorical point scale type                                                                                     |
 
 </ApiTable>
 

@@ -1,3 +1,4 @@
+import type { TextBlockMeasurer } from '@retikz/core';
 import type {
   AnyDataRegressionDefinition,
   AnyDataSelectorDefinition,
@@ -23,7 +24,6 @@ import type {
 } from '../../contract';
 import type { AnyMarkDefinition } from '../../providers';
 import type { PlotMark } from '../../schemas';
-import type { PlotLabelMeasure } from '../../shared';
 
 export type { CoordinateFrameResolution, MarkDataView } from '../../resolve/coordinate';
 
@@ -145,8 +145,8 @@ export type PlotsLoweringOptions = {
 
 /** 本次下沉使用的布局环境，不写入 Plot IR */
 export type PlotLayoutOptions = PlotsLoweringOptions & {
-  /** 当前 Core 编译环境的文字测量 */
-  textMeasurer: PlotLabelMeasure;
+  /** 当前 Core 编译环境的文本块逻辑尺寸测量器 */
+  textMeasurer: TextBlockMeasurer;
 };
 
 /** 同步 lowering 与异步数据准备共用的 Plot 领域注册表集合 */

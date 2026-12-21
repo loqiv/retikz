@@ -1,4 +1,4 @@
-import type { IRScope } from '@retikz/core';
+import type { IRScope, TextBlockMeasurer } from '@retikz/core';
 import type {
   DataRecord,
   DataView,
@@ -22,7 +22,6 @@ import type {
 } from '../../contract';
 import type { AnyMarkDefinition } from '../../providers';
 import type { IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotMark, PlotMark } from '../../schemas';
-import type { PlotLabelMeasure } from '../../shared';
 import type { MarkPaddingContext } from '../scale';
 
 /** 单个图元及其当前可见数据行的 lowering 视图 */
@@ -59,8 +58,8 @@ export type CoordinateResolveRegistries = Readonly<{
 export type CoordinateResolveContext = {
   /** 位置通道对自定义数学映射的消费策略 */
   channels?: ReadonlyArray<AnyChannelDefinition>;
-  /** 当前 Core 编译环境的标签测量 */
-  textMeasurer: PlotLabelMeasure;
+  /** 当前 Plot 入口作用域绑定的 Core 文本块逻辑尺寸测量器 */
+  textMeasurer: TextBlockMeasurer;
   /** 当前 lowering 共享的逐点留白求解状态 */
   markPadding?: MarkPaddingContext;
   /** 面板或坐标 scope 的稳定身份 */

@@ -1,10 +1,9 @@
-import type { IRScope } from '@retikz/core';
+import type { IRScope, TextBlockMeasurer } from '@retikz/core';
 import type { DataRecord, IRDataScalarValue } from '@retikz/data';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 import type { ZodType } from 'zod';
 
 import type { IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotMark, IRPlotScaleOperation } from '../../schemas';
-import type { PlotLabelMeasure } from '../../shared';
 import type { CoordinateDomainPaddingCapability } from '../domain-padding';
 import type { GuideContext, LoweredGuide } from '../guide';
 import type { ProvenanceContext } from '../provenance';
@@ -48,8 +47,8 @@ export type CoordinateScaleBinding<TCoordinateOperation extends IRPlotCoordinate
  * @description 暴露坐标系无关的画布尺寸、数据收集、比例尺解析、引导组件下沉与来源追踪能力
  */
 export type CoordinateDefinitionResolveContext = {
-  /** 当前 Core 编译环境的标签测量 */
-  textMeasurer: PlotLabelMeasure;
+  /** 当前 Plot 入口作用域绑定的 Core 无槽位文本块逻辑尺寸测量器；生成嵌套 Scope 覆写字体或宽度默认时需在节点上显式同步 */
+  textMeasurer: TextBlockMeasurer;
   /** 画布宽度 */
   width: number;
   /** 画布高度 */

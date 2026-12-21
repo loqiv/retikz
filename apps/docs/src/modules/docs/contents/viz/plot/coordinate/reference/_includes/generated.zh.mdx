@@ -360,7 +360,7 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 
 ## 定义与注册
 
-#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={135}>CoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={134}>CoordinateDefinition</ApiSourceLink>
 
 definition 是含函数的运行时对象，不进入 JSON IR；IR 只保存 `{ type, ...config }` 形态的 coordinate operation
 
@@ -405,7 +405,7 @@ export type CoordinateDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={290}>AnyCoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={289}>AnyCoordinateDefinition</ApiSourceLink>
 
 registry 需要存放不同 operation 泛型的 definition；取出后由具体 schema parse 收窄，因此 resolve 入参在表内用 never 防止误调
 
@@ -449,7 +449,7 @@ export type AnyCoordinateDefinition = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={223}>defineCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={222}>defineCoordinate</ApiSourceLink>
 
 这是坐标系扩展的唯一注册单元：schema 决定 IR 中允许的 coordinate operation，
 roles 决定 mark 必填位置通道，resolve 把 JSON operation 解析成运行时 frame 与 guide 层。内置坐标系和
@@ -525,7 +525,7 @@ export declare const resolveCoordinateRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDefinitionResolveContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={50}>CoordinateDefinitionResolveContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDefinitionResolveContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={49}>CoordinateDefinitionResolveContext</ApiSourceLink>
 
 暴露坐标系无关的画布尺寸、数据收集、比例尺解析、引导组件下沉与来源追踪能力
 
@@ -535,34 +535,34 @@ export declare const resolveCoordinateRegistry: (
 
 <ApiTable>
 
-| 成员                             | 类型                                                                                                                                                          | 默认值 | 说明                                                                                              |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------- |
-| `assertBaselineScaleCompatible`  | `(scaleType: string, marks: ReadonlyArray<IRPlotMark>, role?: DimensionRole) => void`                                                                         | —      | 校验 interval / area 等依赖 baseline 的 mark 是否可安全使用当前 scale 类型（type 串，含自定义）   |
-| `axisGuides`                     | `ReadonlyArray<IRPlotAxisGuide>`                                                                                                                              | —      | 当前 plot 内所有 axis guide；definition 决定如何将其下沉到 grid / axis 层                         |
-| `buildPositionScale`             | `(def: IRPlotScaleOperation, values: Array<unknown>, range: readonly [`<br />`number,`<br />`number`<br />`]) => PositionScale`                               | —      | 把 scale operation 与数据域、屏幕 range 组合成可投影的位置 scale                                  |
-| `collectAxisTicks`               | `(role: DimensionRole) => TickSet \| undefined`                                                                                                               | —      | 为角色位置由区间边界推导的标记覆盖坐标轴刻度                                                      |
-| `collectPositionValues`          | `(role: DimensionRole, opts?: {`<br />`axis?: 'primary' \| 'secondary';`<br />`includeBaseline?: boolean;`<br />`}) => Array<unknown>`                        | —      | 按内置坐标系语义收集定位值；会保留 interval bounds / baseline 的既有特殊域贡献                    |
-| `collectRoleValues`              | `(role: DimensionRole, opts?: {`<br />`includeBaseline?: boolean;`<br />`}) => Array<unknown>`                                                                | —      | 按定位角色收集 mark 通道原始值；includeBaseline 用于需要把 baseline 纳入连续域的值轴              |
-| `fontSize`                       | `number`                                                                                                                                                      | —      | guide / label 使用的基础字号                                                                      |
-| `guideRoleRangeOverrides?`       | `Partial<Record<DimensionRole, readonly [`<br />`number,`<br />`number`<br />`]>>`                                                                            | —      | 坐标轴与网格的 role 边界覆盖；空对象使用布局范围，省略时沿用最终 role range，刻度仍使用映射比例尺 |
-| `height`                         | `number`                                                                                                                                                      | —      | 画布高度                                                                                          |
-| `labelGap?`                      | `number`                                                                                                                                                      | —      | guide title / composition label 固定间距                                                          |
-| `layoutReserve?`                 | `Partial<BoundsInsets>`                                                                                                                                       | —      | plot layout / decoration 触发的自动预留；内置坐标系把它叠加到自动 plotArea 边距                   |
-| `legendReserve`                  | `Partial<BoundsInsets>`                                                                                                                                       | —      | 图例预留区域；内置坐标系据此收窄绘图区，自定义坐标系可按需决定是否消费                            |
-| `lowerCustomAxis`                | `(frame: CoordinateFrame, guide: IRPlotAxisGuide, fontSize: number, provenance?: ProvenanceContext) => LoweredGuide`                                          | —      | 下沉曲线坐标轴的入口，依赖 frame.roleScales 与 frame.projectRoles                                 |
-| `lowerGuide`                     | `(guide: IRPlotAxisGuide, ctx: GuideContext, provenance?: ProvenanceContext) => LoweredGuide`                                                                 | —      | 下沉直线 / 内置 guide 的通用入口                                                                  |
-| `margin?`                        | `Partial<BoundsInsets>`                                                                                                                                       | —      | 用户传入的边距覆盖；自定义坐标系可选择是否消费                                                    |
-| `marks`                          | `ReadonlyArray<IRPlotMark>`                                                                                                                                   | —      | 当前 plot 的 mark 列表；主要用于 scale 兼容性与坐标系特定校验                                     |
-| `plotAreaOverride?`              | `BoundsRect`                                                                                                                                                  | —      | overlay scope 共享的目标 plotArea；给定时坐标系仍独立训练 scale，但使用该矩形作为 range           |
-| `provenance?`                    | `ProvenanceContext`                                                                                                                                           | —      | provenance 上下文，透传给 guide 下沉以保留诊断来源                                                |
-| `resolveGuideTicks`              | `(scale: PositionScale, source?: NonNullable<IRPlotAxisGuide['ticks']>, labelFormat?: Exclude<IRPlotAxisGuide['tickLabels'], false \| undefined>) => TickSet` | —      | 解析轴 / 网格候选刻度；由 resolve 层注入，provider 不直接依赖 guide resolver                      |
-| `resolvePositionScaleContinuity` | `(operation: IRPlotScaleOperation) => PositionScaleContinuity`                                                                                                | —      | 读取已注册 position scale definition 的拓扑连续性；channel scale 与未注册 type 会 fail-loud       |
-| `resolveScaleForRole`            | `(role: DimensionRole, scaleName: string \| undefined, values: Array<unknown>) => IRPlotScaleOperation`                                                       | —      | 解析某个定位角色的 scale operation；未指定 scaleName 时按数据推导默认 scale（含自定义 type）      |
-| `roleRangeOverrides?`            | `Partial<Record<DimensionRole, readonly [`<br />`number,`<br />`number`<br />`]>>`                                                                            | —      | 指定 role 的最终 range；用于 scaffold track 把局部 role 映射进 track band                         |
-| `rows`                           | `Array<DataRecord>`                                                                                                                                           | —      | 已解析的外部数据行；高级坐标系可按需读取完整数据                                                  |
-| `sampleVisibleGuideTicks`        | `(ticks: TickSet, source: NonNullable<IRPlotAxisGuide['ticks']> \| undefined, coordinate: (value: IRDataScalarValue) => number) => TickSet`                   | —      | 按 guide density 从候选刻度中筛出可见刻度；由 resolve 层注入                                      |
-| `textMeasurer`                   | `PlotLabelMeasure`                                                                                                                                            | —      | 当前 Core 编译环境的标签测量                                                                      |
-| `width`                          | `number`                                                                                                                                                      | —      | 画布宽度                                                                                          |
+| 成员                             | 类型                                                                                                                                                          | 默认值 | 说明                                                                                                              |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------- |
+| `assertBaselineScaleCompatible`  | `(scaleType: string, marks: ReadonlyArray<IRPlotMark>, role?: DimensionRole) => void`                                                                         | —      | 校验 interval / area 等依赖 baseline 的 mark 是否可安全使用当前 scale 类型（type 串，含自定义）                   |
+| `axisGuides`                     | `ReadonlyArray<IRPlotAxisGuide>`                                                                                                                              | —      | 当前 plot 内所有 axis guide；definition 决定如何将其下沉到 grid / axis 层                                         |
+| `buildPositionScale`             | `(def: IRPlotScaleOperation, values: Array<unknown>, range: readonly [`<br />`number,`<br />`number`<br />`]) => PositionScale`                               | —      | 把 scale operation 与数据域、屏幕 range 组合成可投影的位置 scale                                                  |
+| `collectAxisTicks`               | `(role: DimensionRole) => TickSet \| undefined`                                                                                                               | —      | 为角色位置由区间边界推导的标记覆盖坐标轴刻度                                                                      |
+| `collectPositionValues`          | `(role: DimensionRole, opts?: {`<br />`axis?: 'primary' \| 'secondary';`<br />`includeBaseline?: boolean;`<br />`}) => Array<unknown>`                        | —      | 按内置坐标系语义收集定位值；会保留 interval bounds / baseline 的既有特殊域贡献                                    |
+| `collectRoleValues`              | `(role: DimensionRole, opts?: {`<br />`includeBaseline?: boolean;`<br />`}) => Array<unknown>`                                                                | —      | 按定位角色收集 mark 通道原始值；includeBaseline 用于需要把 baseline 纳入连续域的值轴                              |
+| `fontSize`                       | `number`                                                                                                                                                      | —      | guide / label 使用的基础字号                                                                                      |
+| `guideRoleRangeOverrides?`       | `Partial<Record<DimensionRole, readonly [`<br />`number,`<br />`number`<br />`]>>`                                                                            | —      | 坐标轴与网格的 role 边界覆盖；空对象使用布局范围，省略时沿用最终 role range，刻度仍使用映射比例尺                 |
+| `height`                         | `number`                                                                                                                                                      | —      | 画布高度                                                                                                          |
+| `labelGap?`                      | `number`                                                                                                                                                      | —      | guide title / composition label 固定间距                                                                          |
+| `layoutReserve?`                 | `Partial<BoundsInsets>`                                                                                                                                       | —      | plot layout / decoration 触发的自动预留；内置坐标系把它叠加到自动 plotArea 边距                                   |
+| `legendReserve`                  | `Partial<BoundsInsets>`                                                                                                                                       | —      | 图例预留区域；内置坐标系据此收窄绘图区，自定义坐标系可按需决定是否消费                                            |
+| `lowerCustomAxis`                | `(frame: CoordinateFrame, guide: IRPlotAxisGuide, fontSize: number, provenance?: ProvenanceContext) => LoweredGuide`                                          | —      | 下沉曲线坐标轴的入口，依赖 frame.roleScales 与 frame.projectRoles                                                 |
+| `lowerGuide`                     | `(guide: IRPlotAxisGuide, ctx: GuideContext, provenance?: ProvenanceContext) => LoweredGuide`                                                                 | —      | 下沉直线 / 内置 guide 的通用入口                                                                                  |
+| `margin?`                        | `Partial<BoundsInsets>`                                                                                                                                       | —      | 用户传入的边距覆盖；自定义坐标系可选择是否消费                                                                    |
+| `marks`                          | `ReadonlyArray<IRPlotMark>`                                                                                                                                   | —      | 当前 plot 的 mark 列表；主要用于 scale 兼容性与坐标系特定校验                                                     |
+| `plotAreaOverride?`              | `BoundsRect`                                                                                                                                                  | —      | overlay scope 共享的目标 plotArea；给定时坐标系仍独立训练 scale，但使用该矩形作为 range                           |
+| `provenance?`                    | `ProvenanceContext`                                                                                                                                           | —      | provenance 上下文，透传给 guide 下沉以保留诊断来源                                                                |
+| `resolveGuideTicks`              | `(scale: PositionScale, source?: NonNullable<IRPlotAxisGuide['ticks']>, labelFormat?: Exclude<IRPlotAxisGuide['tickLabels'], false \| undefined>) => TickSet` | —      | 解析轴 / 网格候选刻度；由 resolve 层注入，provider 不直接依赖 guide resolver                                      |
+| `resolvePositionScaleContinuity` | `(operation: IRPlotScaleOperation) => PositionScaleContinuity`                                                                                                | —      | 读取已注册 position scale definition 的拓扑连续性；channel scale 与未注册 type 会 fail-loud                       |
+| `resolveScaleForRole`            | `(role: DimensionRole, scaleName: string \| undefined, values: Array<unknown>) => IRPlotScaleOperation`                                                       | —      | 解析某个定位角色的 scale operation；未指定 scaleName 时按数据推导默认 scale（含自定义 type）                      |
+| `roleRangeOverrides?`            | `Partial<Record<DimensionRole, readonly [`<br />`number,`<br />`number`<br />`]>>`                                                                            | —      | 指定 role 的最终 range；用于 scaffold track 把局部 role 映射进 track band                                         |
+| `rows`                           | `Array<DataRecord>`                                                                                                                                           | —      | 已解析的外部数据行；高级坐标系可按需读取完整数据                                                                  |
+| `sampleVisibleGuideTicks`        | `(ticks: TickSet, source: NonNullable<IRPlotAxisGuide['ticks']> \| undefined, coordinate: (value: IRDataScalarValue) => number) => TickSet`                   | —      | 按 guide density 从候选刻度中筛出可见刻度；由 resolve 层注入                                                      |
+| `textMeasurer`                   | `TextBlockMeasurer`                                                                                                                                           | —      | 当前 Plot 入口作用域绑定的 Core 无槽位文本块逻辑尺寸测量器；生成嵌套 Scope 覆写字体或宽度默认时需在节点上显式同步 |
+| `width`                          | `number`                                                                                                                                                      | —      | 画布宽度                                                                                                          |
 
 </ApiTable>
 
@@ -572,7 +572,7 @@ export declare const resolveCoordinateRegistry: (
 
 ```ts
 export type CoordinateDefinitionResolveContext = {
-  textMeasurer: PlotLabelMeasure;
+  textMeasurer: TextBlockMeasurer;
   width: number;
   height: number;
   fontSize: number;
@@ -637,7 +637,7 @@ export type CoordinateDefinitionResolveContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateResolution"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={19}>CoordinateResolution</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateResolution"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={18}>CoordinateResolution</ApiSourceLink>
 
 frame 负责 mark 投影；plotArea 供布局 / clipping / locator 使用；gridLayers 与 axisLayers
 是坐标系在解析阶段同步下沉出的 guide 层，避免 mark 与 guide 使用不同的临时投影状态
@@ -685,7 +685,7 @@ schema 只保留 JSON 形状，角色是否被坐标系支持由 definition.role
 export type DimensionRole = string;
 ```
 
-#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={31}>CoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={30}>CoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -711,7 +711,7 @@ export type CoordinateScaleNames = Readonly<Partial<Record<DimensionRole, string
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateScaleBinding"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={39}>CoordinateScaleBinding</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleBinding"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={38}>CoordinateScaleBinding</ApiSourceLink>
 
 read 把 operation 自有字段投影为统一 role；bind 将统一 role 写回 operation 自有字段。
 省略该契约时，Plot 默认读取和写入与 role 同名的 operation 字段
@@ -745,7 +745,7 @@ export type CoordinateScaleBinding<TCoordinateOperation extends IRPlotCoordinate
 
 </DocTabs>
 
-#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={169}>readCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={168}>readCoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -777,7 +777,7 @@ export declare const readCoordinateScaleNames: <TCoordinateOperation extends IRP
 
 </DocTabs>
 
-#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={192}>bindCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={191}>bindCoordinateScaleNames</ApiSourceLink>
 
 消费原始 Source operation；自定义 hook 与默认同名字段路径直接返回类型化绑定结果，不重复解析
 
@@ -875,7 +875,7 @@ export type CoordinateFrame = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={231}>CoordinateFrameOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={230}>CoordinateFrameOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -917,7 +917,7 @@ export type CoordinateFrameOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={266}>createCoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={265}>createCoordinateFrame</ApiSourceLink>
 
 把 definition 注册 type、roles 与 projectRoles 包成 CoordinateFrame。`type` 会保留调用方注册的真实判别值，
 不会压成 `custom`；point/path/region 等按 `projectRoles` 投影。第四参 options 逐项声明额外能力：

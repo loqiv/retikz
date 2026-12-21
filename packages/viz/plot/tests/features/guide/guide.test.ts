@@ -188,7 +188,7 @@ describe('lowerGuide（契约）', () => {
     const title = nodeByText(axisLayer as IRScope, 'Revenue');
 
     expect(title.rotate).toBe(90);
-    expect((title.position as [number, number])[0]).toBeCloseTo(8.47, 6);
+    expect((title.position as [number, number])[0]).toBeCloseTo(8.466, 6);
     expect((title.position as [number, number])[1]).toBe(135);
   });
 
@@ -200,7 +200,7 @@ describe('lowerGuide（契约）', () => {
     const title = nodeByText(axisLayer as IRScope, 'Revenue');
 
     expect(title.rotate).toBe(-90);
-    expect((title.position as [number, number])[0]).toBeCloseTo(471.53, 6);
+    expect((title.position as [number, number])[0]).toBeCloseTo(471.534, 6);
     expect((title.position as [number, number])[1]).toBe(135);
   });
 
@@ -377,16 +377,16 @@ describe('lowerGuide（契约）', () => {
     const top = nodeByText(axisLayer as IRScope, 'Top');
 
     expect(right.layout?.textAlign).toBe('start');
-    expect(right.position).toEqual([310 + measureLabel(right, 10).width / 2, 200]);
+    expect(right.position).toEqual([310 + measureLabel({ text: right.text!, font: { size: 10 } }).width / 2, 200]);
     expect(diagonal.layout?.textAlign).toBe('start');
-    const { width, height } = measureLabel(diagonal, 10);
+    const { width, height } = measureLabel({ text: diagonal.text!, font: { size: 10 } });
     const diagonalRadius = 110 + (Math.cos(Math.PI / 6) * width + Math.sin(Math.PI / 6) * height) / 2;
     expect((diagonal.position as [number, number])[0]).toBeCloseTo(200 + Math.cos(Math.PI / 6) * diagonalRadius, 6);
     expect((diagonal.position as [number, number])[1]).toBeCloseTo(200 + Math.sin(Math.PI / 6) * diagonalRadius, 6);
     expect(bottom.layout?.textAlign).toBe('middle');
     expect(bottom.position).toEqual([200, 316]);
     expect(left.layout?.textAlign).toBe('end');
-    expect(left.position).toEqual([90 - measureLabel(left, 10).width / 2, 200]);
+    expect(left.position).toEqual([90 - measureLabel({ text: left.text!, font: { size: 10 } }).width / 2, 200]);
     expect(top.layout?.textAlign).toBe('middle');
     expect(top.position).toEqual([200, 84]);
   });

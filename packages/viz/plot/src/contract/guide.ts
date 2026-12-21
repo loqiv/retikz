@@ -1,8 +1,7 @@
-import type { IRScope } from '@retikz/core';
+import type { IRScope, TextBlockMeasurer } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
 import type { IRPlotAxisGuide } from '../schemas';
-import type { PlotLabelMeasure } from '../shared';
 import type { PolarCoordinateFrame } from './coordinate';
 import type { ProvenanceContext } from './provenance';
 import type { PositionScale, TickSet } from './scale';
@@ -12,8 +11,8 @@ import type { PositionScale, TickSet } from './scale';
  * @description 笛卡尔坐标系使用 `plotArea`、`projectX`、`projectY` 与对应刻度集；极坐标系由 `frame` 驱动圆心、半径与角度几何
  */
 export type GuideContext = {
-  /** 当前 Core 编译环境的标签测量函数 */
-  textMeasurer: PlotLabelMeasure;
+  /** 当前 Plot 入口作用域绑定的 Core 无槽位文本块逻辑尺寸测量器 */
+  textMeasurer: TextBlockMeasurer;
   /** 缩进后的绘图区矩形，用于笛卡尔坐标轴线与网格框 */
   plotArea: BoundsRect;
   /** x 维位置比例尺（含 band 中心），供笛卡尔坐标轴使用 */

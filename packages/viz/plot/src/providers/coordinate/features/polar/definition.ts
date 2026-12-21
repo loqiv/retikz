@@ -17,7 +17,6 @@ import {
   Polar2DSchema,
   PolarInterpolation,
 } from '../../../../schemas';
-import { guideTextSourceProps } from '../../../../shared';
 import { assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
 import { createPolarCoordinate, isPolarDirectionEqual, createPolar1DCoordinate } from './frame';
 import { layoutPolarCoordinate } from './layout';
@@ -159,7 +158,7 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
         angularAxis && angularAxis.tickLabels !== false
           ? polarAngularLayoutLabelsOf(angleScale, layoutAngularTicks).map(label => ({
               ...label,
-              node: { type: 'node' as const, ...guideTextSourceProps(angularAxis.tickLabels || {}) },
+              style: angularAxis.tickLabels || {},
             }))
           : [],
       text: { fontSize: ctx.fontSize, measure: ctx.textMeasurer },
@@ -270,7 +269,7 @@ const polar1DCoordinateDefinition: CoordinateDefinition<IRPlotPolar1DCoordinate>
         angularAxis && angularAxis.tickLabels !== false
           ? polarAngularLayoutLabelsOf(angleScale, visibleAngularTicks).map(label => ({
               ...label,
-              node: { type: 'node' as const, ...guideTextSourceProps(angularAxis.tickLabels || {}) },
+              style: angularAxis.tickLabels || {},
             }))
           : [],
       text: { fontSize: ctx.fontSize, measure: ctx.textMeasurer },

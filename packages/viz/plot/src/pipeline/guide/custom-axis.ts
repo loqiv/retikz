@@ -1,4 +1,4 @@
-import type { IRNode, IRPath, IRScope, IRStep } from '@retikz/core';
+import type { IRNode, IRPath, IRScope, IRStep, TextBlockMeasurer } from '@retikz/core';
 import { vector2 } from '@retikz/math';
 
 import type { CoordinateFrame, DimensionRole, LoweredGuide, ProvenanceContext } from '../../contract';
@@ -6,8 +6,7 @@ import { RetikzPlotError } from '../../error';
 import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
 import type { IRPlotAxisGuide } from '../../schemas';
 import { AxisPlacementKind } from '../../schemas';
-import type { PlotLabelMeasure } from '../../shared';
-import { DEFAULT_AXIS_LABEL_GAP, guideTextSourceProps } from '../../shared';
+import { DEFAULT_AXIS_LABEL_GAP, guideTextMeasurementOf, guideTextSourceProps } from '../../shared';
 import type { Segment, TickShapePlacement } from './axis-shared';
 import {
   axisLineStyleOf,
@@ -26,7 +25,7 @@ import {
   segmentsToPath,
   guideScopeProps,
 } from './axis-shared';
-import { rotatedLabelSizeOf, layoutTickLabelNodes } from './tick-label';
+import { rotatedLabelSizeOf, rotatedSizeOf, layoutTickLabelNodes } from './tick-label';
 
 /** 把一串屏幕点连成一条折线 Path（move + line steps）；点数 < 2 返回 null */
 const polylinePath = (points: ReadonlyArray<readonly [number, number]>): IRPath | null => {
@@ -49,7 +48,7 @@ export const lowerCustomAxis = (
   guide: IRPlotAxisGuide,
   fontSize: number,
   context: ProvenanceContext | undefined,
-  measure: PlotLabelMeasure,
+  measure: TextBlockMeasurer,
 ): LoweredGuide => {
   assertNoCartesianOnlyAxisLineGeometry(guide);
   if (guide.placement?.kind === AxisPlacementKind.Origin) {
@@ -150,10 +149,7 @@ export const lowerCustomAxis = (
         tickShapePlacements.push({ point, normal, tangent: unitTangent });
       }
       if (showLabels) {
-        const size = measure(
-          { type: 'node', text: tick.label, ...guideTextSourceProps(tickLabelStyle, fontSize) },
-          fontSize,
-        );
+        const size = measure(guideTextMeasurementOf(tick.label, tickLabelStyle, fontSize));
         const offset =
           tickLength + tickLabelGap + (Math.abs(normal[0]) * size.width + Math.abs(normal[1]) * size.height) / 2;
         tickLabelNodes.push({
@@ -182,12 +178,10 @@ export const lowerCustomAxis = (
       const normal = vector2.normal(unitTangent);
       const rotate = axisTitleRotateOf(title, undefined, unitTangent);
       const titleStyle = axisTitleTextStyleOf(title, unitTangent);
-      const titleSize = rotatedLabelSizeOf(
-        { type: 'node', text: title.text, ...guideTextSourceProps(titleStyle, fontSize) },
-        fontSize,
-        rotate ?? 0,
-        measure,
-      );
+      const titleSize =
+        title.text === undefined
+          ? { width: 0, height: 0 }
+          : rotatedSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
       const labelBand = Math.max(
         0,
         ...labels.map(node => {

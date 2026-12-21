@@ -1,48 +1,59 @@
-import type { IRNode } from '@retikz/core';
+import type { TextBlockMeasurer } from '@retikz/core';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import { RetikzPlotError } from '../../../../error';
-import type { PlotLabelMeasure } from '../../../../shared';
-import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH, guideTextSourceProps } from '../../../../shared';
+import type { IRPlotGuideTextStyle } from '../../../../schemas';
+import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH, guideTextMeasurementOf } from '../../../../shared';
 import type { PlotAreaLayout, PlotAreaLayoutContext } from './types';
 
-/** 一组 label 中最宽的测量像素宽（空集 0） */
-const maxLabelWidth = (
+/** 单遍汇总一组刻度标签的最大宽、最大高与末标签宽，避免重复测量与中间数组分配 */
+const measureLabelBand = (
   labels: ReadonlyArray<string>,
   fontSize: number,
-  measure: PlotLabelMeasure,
-  node?: IRNode,
-): number =>
-  labels.length === 0 ? 0 : Math.max(...labels.map(text => measure({ type: 'node', ...node, text }, fontSize).width));
+  measure: TextBlockMeasurer,
+  style: IRPlotGuideTextStyle,
+): { maxWidth: number; maxHeight: number; lastWidth: number } => {
+  let maxWidth = 0;
+  let maxHeight = 0;
+  let lastWidth = 0;
+
+  for (const text of labels) {
+    const { width, height } = measure(guideTextMeasurementOf(text, style, fontSize));
+    if (width > maxWidth) maxWidth = width;
+    if (height > maxHeight) maxHeight = height;
+    lastWidth = width;
+  }
+
+  return { maxWidth, maxHeight, lastWidth };
+};
 
 /** 根据整图尺寸、坐标轴刻度占位、额外预留与用户边距覆盖计算绘图区矩形和最终四边留白；任一边留白非法或超出画布尺寸时抛出错误 */
 export const layoutPlotArea = (context: PlotAreaLayoutContext): PlotAreaLayout => {
   const { width, height } = context.size;
   const xAxis = context.axes.find(axis => axis.guide.dimension === 'x');
   const yAxis = context.axes.find(axis => axis.guide.dimension === 'y');
-  const xLabels = xAxis?.ticks.labels ?? [];
-  const yLabels = yAxis?.ticks.labels ?? [];
-  const xLabelNode: IRNode = { type: 'node', ...guideTextSourceProps(xAxis?.guide.tickLabels || {}) };
-  const yLabelNode: IRNode = { type: 'node', ...guideTextSourceProps(yAxis?.guide.tickLabels || {}) };
   const fontSize = context.text.fontSize;
   const measure = context.text.measure;
-  const xLabelHeight = Math.max(0, ...xLabels.map(text => measure({ ...xLabelNode, text }, fontSize).height));
-  const yLabelHeight = Math.max(0, ...yLabels.map(text => measure({ ...yLabelNode, text }, fontSize).height));
+  const xBand =
+    xAxis !== undefined
+      ? measureLabelBand(xAxis.ticks.labels, fontSize, measure, xAxis.guide.tickLabels || {})
+      : { maxWidth: 0, maxHeight: 0, lastWidth: 0 };
+  const yBand =
+    yAxis !== undefined
+      ? measureLabelBand(yAxis.ticks.labels, fontSize, measure, yAxis.guide.tickLabels || {})
+      : { maxWidth: 0, maxHeight: 0, lastWidth: 0 };
   const reserve = context.reserve ?? {};
 
   // 额外预留叠加在基础轴留白之外，显式 margin 仍逐边覆盖最终结果
   const auto: BoundsInsets = {
-    top: (yAxis !== undefined ? yLabelHeight * 0.5 : 0) + (reserve.top ?? 0),
-    right:
-      (xAxis !== undefined ? maxLabelWidth(xLabels.slice(-1), fontSize, measure, xLabelNode) * 0.5 : 0) +
-      (reserve.right ?? 0),
+    top: (yAxis !== undefined ? yBand.maxHeight * 0.5 : 0) + (reserve.top ?? 0),
+    right: (xAxis !== undefined ? xBand.lastWidth * 0.5 : 0) + (reserve.right ?? 0),
     bottom:
-      (xAxis !== undefined ? DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP + xLabelHeight : 0) +
+      (xAxis !== undefined ? DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP + xBand.maxHeight : 0) +
       (reserve.bottom ?? 0),
     left:
-      (yAxis !== undefined
-        ? DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP + maxLabelWidth(yLabels, fontSize, measure, yLabelNode)
-        : 0) + (reserve.left ?? 0),
+      (yAxis !== undefined ? DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP + yBand.maxWidth : 0) +
+      (reserve.left ?? 0),
   };
   const margins: BoundsInsets = { ...auto, ...context.margin };
 

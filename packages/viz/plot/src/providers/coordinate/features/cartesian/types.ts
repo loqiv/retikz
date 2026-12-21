@@ -1,8 +1,8 @@
+import type { TextBlockMeasurer } from '@retikz/core';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import type { TickSet } from '../../../../contract';
 import type { IRPlotAxisGuide } from '../../../../schemas';
-import type { PlotLabelMeasure } from '../../../../shared';
 
 /** 单根轴参与绘图区布局的上下文 */
 type PlotAxisLayoutContext = {
@@ -29,8 +29,8 @@ export type PlotAreaLayoutContext = {
   margin?: Partial<BoundsInsets>;
   /** 与实绘一致的文字测量环境 */
   text: {
-    /** Core 提供的文字测量能力 */
-    measure: PlotLabelMeasure;
+    /** Core 提供的文本块逻辑尺寸测量能力 */
+    measure: TextBlockMeasurer;
     /** 标签缺省字号 */
     fontSize: number;
   };
