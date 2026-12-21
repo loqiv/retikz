@@ -1,0 +1,20 @@
+{
+  "components": {
+    "flex": {
+      "schema": "FlexLayoutSchema",
+      "description": "Arrange items along a row or column, distributing space and optionally wrapping lines."
+    },
+    "grid": {
+      "schema": "GridLayoutSchema",
+      "description": "Place items in two-dimensional tracks with optional row and column spans."
+    },
+    "overlay": {
+      "schema": "OverlayLayoutSchema",
+      "description": "Layer aligned or positioned items in a shared box, controlling paint order."
+    },
+    "track": {
+      "schema": "TrackLayoutSchema",
+      "description": "Align corresponding slots across repeated items, including sparse rows and wrapped groups."
+    }
+  }
+}

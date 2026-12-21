@@ -6,7 +6,16 @@ import {
   SceneSchema,
 } from '@retikz/core';
 import type { IRScene, Scene, TexLowerer, ThemeMode } from '@retikz/core';
+import {
+  flexLayoutDefinition,
+  gridLayoutDefinition,
+  overlayLayoutDefinition,
+  trackLayoutDefinition,
+  RetikzLayoutError,
+  RetikzLayoutErrorCode,
+} from '@retikz/layout';
 import { SceneReconciler } from '@retikz/reconciler';
+import { ZodError } from 'zod';
 
 import { RetikzCliError, RetikzCliErrorCode } from './error.js';
 import type { Diagnostic } from './error.js';
@@ -128,9 +137,20 @@ const inputErrorCodes = new Set<RetikzCoreErrorCode>([
   RetikzCoreErrorCode.Schema,
 ]);
 
+const layoutInputErrorCodes = new Set<RetikzLayoutErrorCode>([
+  RetikzLayoutErrorCode.AuthoringInvalid,
+  RetikzLayoutErrorCode.PlacementInvalid,
+  RetikzLayoutErrorCode.GeometryInvalid,
+]);
+
 /** 每份已校验 IR 独占一个编译会话；快照诊断为唯一告警来源 */
 const compileIR = (ir: IRScene, lowerTex?: TexLowerer): PreparedDiagram => {
-  const session = new SceneReconciler({ measureText, lowerTex, onWarn: () => {} });
+  const session = new SceneReconciler({
+    measureText,
+    lowerTex,
+    composites: [flexLayoutDefinition, gridLayoutDefinition, overlayLayoutDefinition, trackLayoutDefinition],
+    onWarn: () => {},
+  });
   try {
     const { compilation } = session.mount(ir);
     return {
@@ -145,8 +165,17 @@ const compileIR = (ir: IRScene, lowerTex?: TexLowerer): PreparedDiagram => {
     };
   } catch (error) {
     // 布局试算会包装节点字段错误；只解开已知的试算包装，不把任意内部异常归为输入错误
-    const failure = isLayoutProbeRecoverableError(error) ? error.cause : error;
-    if (failure instanceof RetikzCoreError && inputErrorCodes.has(failure.code)) {
+    let failure = error;
+    while (isLayoutProbeRecoverableError(failure)) {
+      if (failure.cause instanceof ZodError && failure.details.providerKey?.startsWith('layout.')) {
+        throw createInputError([{ code: 'IR_SCHEMA', message: failure.message }], error);
+      }
+      failure = failure.cause;
+    }
+    if (
+      (failure instanceof RetikzCoreError && inputErrorCodes.has(failure.code)) ||
+      (failure instanceof RetikzLayoutError && layoutInputErrorCodes.has(failure.code))
+    ) {
       const diagnostic: Diagnostic = { code: failure.code, message: failure.message };
       const path = failure.details.fieldPath;
       if (isPath(path)) {
