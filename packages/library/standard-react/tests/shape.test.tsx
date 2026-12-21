@@ -1,6 +1,6 @@
 import { convertReactToInputScene } from '@retikz/react';
 import { Circle, Ellipse, Rectangle, Polygon, Star, Arc, Sector } from '@retikz/standard-react/shape';
-import { shape } from '@retikz/standard-vanilla/shape';
+import { arc, circle, ellipse, polygon, rectangle, sector, star } from '@retikz/standard-vanilla/shape';
 import { normalizeScene, scene } from '@retikz/vanilla';
 import { expect, it } from 'vitest';
 
@@ -28,12 +28,12 @@ it('通过 Path 编写便利，在适配器之间保持整个系列的等效性'
   const vanilla = normalizeScene(
     scene({
       children: [
-        shape.ellipse({ id: 'e', center: 'origin', radius: { x: 20, y: 10 }, ...visual }),
-        shape.rectangle({ id: 'r', corner1: 'origin', corner2: [40, 20], ...visual }),
-        shape.polygon({ id: 'p', center: [0, 0], sides: 5, radius: 20, ...visual }),
-        shape.star({ id: 's', center: [0, 0], points: 5, outerRadius: 20, ...visual }),
-        shape.arc({ id: 'a', center: 'origin', radius: 20, startAngle: 0, endAngle: 90, ...visual }),
-        shape.sector({ id: 'w', center: [0, 0], radius: 20, innerRadius: 10, startAngle: 0, endAngle: 90, ...visual }),
+        ellipse({ id: 'e', center: 'origin', radius: { x: 20, y: 10 }, ...visual }),
+        rectangle({ id: 'r', corner1: 'origin', corner2: [40, 20], ...visual }),
+        polygon({ id: 'p', center: [0, 0], sides: 5, radius: 20, ...visual }),
+        star({ id: 's', center: [0, 0], points: 5, outerRadius: 20, ...visual }),
+        arc({ id: 'a', center: 'origin', radius: 20, startAngle: 0, endAngle: 90, ...visual }),
+        sector({ id: 'w', center: [0, 0], radius: 20, innerRadius: 10, startAngle: 0, endAngle: 90, ...visual }),
       ],
     }),
   );
@@ -49,7 +49,7 @@ it('通过 Path 编写便利，在适配器之间保持整个系列的等效性'
 it('在 React 和 Vanilla 之间共享 Circle Source 和提供者贡献', () => {
   const input = convertReactToInputScene(<Circle id="c1" center="origin" radius={20} />);
   const react = normalizeScene(input);
-  const vanilla = normalizeScene(scene({ children: [shape.circle({ id: 'c1', center: 'origin', radius: 20 })] }));
+  const vanilla = normalizeScene(scene({ children: [circle({ id: 'c1', center: 'origin', radius: 20 })] }));
 
   expect(react.ir.children).toEqual(vanilla.ir.children);
   expect(react.contributions).toEqual(vanilla.contributions);

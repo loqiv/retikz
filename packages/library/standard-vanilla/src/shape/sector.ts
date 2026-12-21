@@ -1,14 +1,15 @@
 import { STANDARD_NAMESPACE } from '@retikz/standard';
 import type { IRSector } from '@retikz/standard/shape';
 import { StandardShapeType, sectorProvider, createSector } from '@retikz/standard/shape';
-import type { InputEmbedAdapter } from '@retikz/vanilla';
+import { embed } from '@retikz/vanilla';
+import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
 import type { InputShape } from './shared';
 import { normalizeShapeInput } from './shared';
 
 /**
  * 在 Vanilla 场景中创建实心扇形或环形扇区的输入配置
- * @description 基于 `IRSector` 保留圆形、椭圆及实心与环形分支并省略固定的 `namespace` 与 `type` 字段，支持路径箭头 `arrow` 简写，并在实心扇形分支为 `center` 开放目标简写（环形分支保留字面坐标约束），供 `shape.sector` 与 `sectorInputEmbedAdapter` 使用
+ * @description 基于 `IRSector` 保留圆形、椭圆及实心与环形分支并省略固定的 `namespace` 与 `type` 字段，支持路径箭头 `arrow` 简写，并在实心扇形分支为 `center` 开放目标简写（环形分支保留字面坐标约束），供 `sector` 与 `sectorInputEmbedAdapter` 使用
  */
 export type InputSector = InputShape<IRSector>;
 
@@ -23,3 +24,16 @@ export const sectorInputEmbedAdapter: InputEmbedAdapter<InputSector & { id?: str
     providerDependencies: { roots: [sectorProvider.key], providers: [sectorProvider] },
   }),
 };
+
+/**
+ * 创建可嵌入 Vanilla 场景的实心扇形或环形扇区图元
+ * @description 若 `input.id` 已指定，会同时作为该嵌入对象与最终编译路径的标识
+ * @param input 扇形的中心、内外半径、角度、样式及可选标识配置
+ * @returns 可直接作为 Vanilla 场景子节点的扇形嵌入对象
+ */
+export const sector = (input: InputSector): InputEmbed<InputSector> =>
+  embed({
+    adapter: sectorInputEmbedAdapter,
+    ...(input.id === undefined ? {} : { id: input.id }),
+    props: input,
+  });

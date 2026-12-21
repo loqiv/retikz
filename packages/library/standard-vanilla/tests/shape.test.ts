@@ -1,4 +1,4 @@
-import { shape } from '@retikz/standard-vanilla/shape';
+import { circle } from '@retikz/standard-vanilla/shape';
 import { circleProvider } from '@retikz/standard/shape';
 import { normalizeScene, scene } from '@retikz/vanilla';
 import { expect, it } from 'vitest';
@@ -6,7 +6,7 @@ import { expect, it } from 'vitest';
 import * as rootEntry from '../src';
 
 it('通过 Vanilla 规范化保留循环意图、编写 ID 和确切的提供者', () => {
-  const result = normalizeScene(scene({ children: [shape.circle({ id: 'c1', center: 'origin', radius: 20 })] }));
+  const result = normalizeScene(scene({ children: [circle({ id: 'c1', center: 'origin', radius: 20 })] }));
 
   expect(result.ir.children[0]).toMatchObject({
     namespace: 'standard',
@@ -19,11 +19,12 @@ it('通过 Vanilla 规范化保留循环意图、编写 ID 和确切的提供者
 });
 
 it('使形状族远离根条目', () => {
+  expect(rootEntry).not.toHaveProperty('circle');
   expect(rootEntry).not.toHaveProperty('shape');
 });
 
 it('标准化后保持匿名形状匿名', () => {
-  const input = shape.circle({ center: [0, 0], radius: 20 });
+  const input = circle({ center: [0, 0], radius: 20 });
   const result = normalizeScene(scene([input]));
 
   expect(input).not.toHaveProperty('id');

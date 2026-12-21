@@ -2439,7 +2439,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '直接调用',
         en: 'Direct calls',
       },
-      members: ['InputArc', 'InputSector', 'arcInputEmbedAdapter', 'sectorInputEmbedAdapter'],
+      members: ['arc', 'sector', 'InputArc', 'InputSector', 'arcInputEmbedAdapter', 'sectorInputEmbedAdapter'],
       schemas: [],
     },
     {
@@ -2481,7 +2481,14 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '直接调用',
         en: 'Direct calls',
       },
-      members: ['InputCircle', 'InputEllipse', 'circleInputEmbedAdapter', 'ellipseInputEmbedAdapter'],
+      members: [
+        'circle',
+        'ellipse',
+        'InputCircle',
+        'InputEllipse',
+        'circleInputEmbedAdapter',
+        'ellipseInputEmbedAdapter',
+      ],
       schemas: [],
     },
     {
@@ -2523,7 +2530,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '直接调用',
         en: 'Direct calls',
       },
-      members: ['InputPolygon', 'polygonInputEmbedAdapter'],
+      members: ['polygon', 'InputPolygon', 'polygonInputEmbedAdapter'],
       schemas: [],
     },
     {
@@ -2565,7 +2572,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '直接调用',
         en: 'Direct calls',
       },
-      members: ['InputRectangle', 'rectangleInputEmbedAdapter'],
+      members: ['rectangle', 'InputRectangle', 'rectangleInputEmbedAdapter'],
       schemas: [],
     },
     {
@@ -2607,7 +2614,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '直接调用',
         en: 'Direct calls',
       },
-      members: ['InputStar', 'starInputEmbedAdapter'],
+      members: ['star', 'InputStar', 'starInputEmbedAdapter'],
       schemas: [],
     },
     {

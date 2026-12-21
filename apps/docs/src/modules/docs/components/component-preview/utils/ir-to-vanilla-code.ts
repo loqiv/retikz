@@ -356,7 +356,7 @@ const STANDARD_HELPER_ORDER: ReadonlyArray<string> = [
   'array',
   'map',
   'legend',
-  'shape',
+  ...STANDARD_SHAPE_KINDS,
 ];
 
 const LAYOUT_HELPER_ORDER: ReadonlyArray<string> = ['flexLayout', 'gridLayout', 'overlayLayout', 'trackLayout'];
@@ -625,7 +625,7 @@ const standardCompositeCode = (child: IRChild, indent: number, ctx: Ctx): string
 
   const count = (ctx.standardCounts.get(record.type) ?? 0) + 1;
   ctx.standardCounts.set(record.type, count);
-  ctx.standardHelpers.add(STANDARD_SHAPE_KINDS.includes(record.type) ? 'shape' : record.type);
+  ctx.standardHelpers.add(record.type);
   if (isBlockPart(child)) {
     const props = mapBlockChildren(child, item => new NestedDrawingCode(childCode(item, indent + 1, ctx)));
     return record.type + '(' + formatObject(stripKeys(props, ['namespace', 'type']), indent) + ')';
@@ -722,11 +722,6 @@ const standardCompositeCode = (child: IRChild, indent: number, ctx: Ctx): string
     const surfaceChildCode = childCode(surface.child, indent + 1, ctx);
 
     return `surface(${formatObject({ ...input, child: '__SURFACE_CHILD__' }, indent).replace("'__SURFACE_CHILD__'", surfaceChildCode)})`;
-  }
-
-  if (STANDARD_SHAPE_KINDS.includes(record.type)) {
-    const input = stripKeys(record, ['namespace', 'type']);
-    return `shape.${record.type}(${formatObject(input, indent)})`;
   }
 
   const input = stripKeys(record, ['namespace', 'type']);
@@ -935,11 +930,12 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
   );
   if (standardHelpers.length > 0) {
     const members = standardHelpers;
-    const shapeMembers = members.filter(name => name === 'shape');
+    const shapeMemberNames = new Set<string>(STANDARD_SHAPE_KINDS);
+    const shapeMembers = members.filter(name => shapeMemberNames.has(name));
     const collectionMemberNames = new Set<string>(['queue', 'tree', 'stack', 'chain', 'matrix', 'array', 'map']);
     const collectionMembers = members.filter(name => collectionMemberNames.has(name));
     const presentationMembers = members.filter(
-      name => name !== 'shape' && !collectionMemberNames.has(name) && !BLOCK_HELPERS.has(name),
+      name => !shapeMemberNames.has(name) && !collectionMemberNames.has(name) && !BLOCK_HELPERS.has(name),
     );
     const blockMembers = members.filter(name => BLOCK_HELPERS.has(name));
     if (blockMembers.length)
