@@ -6,6 +6,7 @@ import {
   PathDecorationSchema,
 } from '@retikz/core';
 import { NonNegativeNumberSchema, PositiveNumberSchema } from '@retikz/foundation';
+import type { Position } from '@retikz/math';
 import { enum as zodEnum, number, strictObject } from 'zod';
 import type { RefinementCtx, input as ZodInput } from 'zod';
 
@@ -133,8 +134,8 @@ export const refineShapeAngles = (input: ShapeAngles & { closed?: string }, ctx:
 export const refineShapeBox = (
   input: ZodInput<typeof ShapeBoxAdjustmentSchema> & {
     box?: ShapeBox;
-    corner1?: [number, number];
-    corner2?: [number, number];
+    corner1?: Position;
+    corner2?: Position;
   },
   ctx: RefinementCtx,
 ): void => {

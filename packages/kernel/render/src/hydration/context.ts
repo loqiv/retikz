@@ -3,7 +3,7 @@ import type { Scene, ScenePrimitive } from '@retikz/core';
 import { readPropertyPath } from '@retikz/foundation';
 import type { JsonObject, PropertyPath } from '@retikz/foundation';
 import { AFFINE_IDENTITY, applyAffine, DEG_TO_RAD, multiplyAffine } from '@retikz/math';
-import type { AffineMatrix, BoundsRect } from '@retikz/math';
+import type { AffineMatrix, BoundsRect, Position } from '@retikz/math';
 
 import type { IdClockRegistry } from '../animation/_internal';
 import type { RenderMode } from '../runtime';
@@ -49,7 +49,7 @@ export type HydrationGeometry = {
     height: number;
   };
   /** 并集包围盒中心坐标 */
-  center: [number, number];
+  center: Position;
 };
 
 /**
@@ -156,11 +156,7 @@ const transformsToMatrix = (
 };
 
 /** 把一组局部点经矩阵映射后并入 bbox（in-place 返回新 bbox / 初始 undefined） */
-const includePoints = (
-  bbox: BBox | undefined,
-  matrix: AffineMatrix,
-  points: Array<[number, number]>,
-): BBox | undefined => {
+const includePoints = (bbox: BBox | undefined, matrix: AffineMatrix, points: Array<Position>): BBox | undefined => {
   let out = bbox;
 
   for (const [px, py] of points) {
@@ -181,12 +177,12 @@ const includePoints = (
 };
 
 /** 单个叶子图元（rect/ellipse/text/path）的局部角点 */
-const leafCorners = (prim: ScenePrimitive): Array<[number, number]> => {
+const leafCorners = (prim: ScenePrimitive): Array<Position> => {
   switch (prim.type) {
     case 'rect':
       return allocationPointsOf(prim);
     case 'ellipse': {
-      const corners: Array<[number, number]> = [
+      const corners: Array<Position> = [
         [prim.cx - prim.rx, prim.cy - prim.ry],
         [prim.cx + prim.rx, prim.cy - prim.ry],
         [prim.cx + prim.rx, prim.cy + prim.ry],
@@ -200,7 +196,7 @@ const leafCorners = (prim: ScenePrimitive): Array<[number, number]> => {
       const cos = Math.cos(rad);
       const sin = Math.sin(rad);
 
-      return corners.map(([x, y]): [number, number] => {
+      return corners.map(([x, y]): Position => {
         const dx = x - prim.cx;
         const dy = y - prim.cy;
         return [prim.cx + dx * cos - dy * sin, prim.cy + dx * sin + dy * cos];

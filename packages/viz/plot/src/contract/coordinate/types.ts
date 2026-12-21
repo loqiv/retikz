@@ -1,4 +1,4 @@
-import type { Position } from '@retikz/math';
+import type { Position, Vector2 } from '@retikz/math';
 
 import type { BuiltinPlotCoordinate, CoordinateConnection, PolarInterpolation } from '../../schemas';
 import type { PositionScale } from '../scale';
@@ -45,7 +45,7 @@ export type CoordinateFrame = {
     /** 判断该角色是否循环闭合；循环角色不产生首尾边界接缝 */
     isCyclic: (role: DimensionRole) => boolean;
     /** 计算指定目标上该角色正向的屏幕单位法向量 */
-    unitNormal: (role: DimensionRole, mappedRoles: ReadonlyArray<number>) => readonly [number, number] | null;
+    unitNormal: (role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Readonly<Vector2> | null;
     /** 将屏幕图元外缘尺寸换算为该角色比例尺输出单位；无法保证约束时返回 `null` */
     glyphExtentInRoleUnits: (
       role: DimensionRole,

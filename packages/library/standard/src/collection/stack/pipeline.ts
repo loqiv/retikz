@@ -1,4 +1,5 @@
 import type { IRPath } from '@retikz/core';
+import type { Position } from '@retikz/math';
 
 import { layoutCells, createOperationArrow, layoutLinearCells, linearDirectionVector } from '../_cell';
 import type { CellExtra, CellLayout, CellRun } from '../_cell';
@@ -23,7 +24,7 @@ export const layoutStack: CellLayout<CanonicalStack> = (structure, request, base
   const extra: Array<CellExtra> = [];
   if (border !== undefined) {
     // 从开放端一侧开始，连续经过封闭端两角，再到另一侧
-    const corners: Record<typeof direction, Array<[number, number]>> = {
+    const corners: Record<typeof direction, Array<Position>> = {
       up: [
         [0, 0],
         [0, height],
@@ -64,7 +65,7 @@ export const layoutStack: CellLayout<CanonicalStack> = (structure, request, base
     const half = dx === 0 ? height / 2 : width / 2;
     const separation = (dx === 0 ? width : height) / 4;
     const sideSign = reverseArrows ? -1 : 1;
-    const point = (side: number, outward: number): [number, number] => [
+    const point = (side: number, outward: number): Position => [
       width / 2 + dx * (half + outward) - dy * side * sideSign,
       height / 2 + dy * (half + outward) + dx * side * sideSign,
     ];

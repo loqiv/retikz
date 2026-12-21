@@ -14,9 +14,9 @@ export const contourToPathCommands = (
   commands: Array<ContourCommand>,
   round: (value: number) => number,
 ): Array<PathCommand> => {
-  const roundPoint = (point: Position): [number, number] => [round(point[0]), round(point[1])];
+  const roundPoint = (point: Position): Position => [round(point[0]), round(point[1])];
   const output: Array<PathCommand> = [];
-  let moveTo: [number, number] | undefined;
+  let moveTo: Position | undefined;
   commands.forEach((command, index) => {
     switch (command.kind) {
       case 'move': {

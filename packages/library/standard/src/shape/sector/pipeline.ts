@@ -1,6 +1,7 @@
 import type { IRPath } from '@retikz/core';
 import { pickDefined } from '@retikz/foundation';
 import { pointAtEllipseArcAngle } from '@retikz/math';
+import type { Position } from '@retikz/math';
 
 import { SHAPE_PATH_KEYS, shapeAngles } from '../_shared';
 import type { IRSector } from './schema';
@@ -48,7 +49,7 @@ export const lowerSector = (source: IRSector): IRPath => {
     };
 
   // 正内半径分支已在 Schema 中限定 center 为字面笛卡尔坐标
-  const center = sourceCenter as [number, number];
+  const center = sourceCenter as Position;
   const radius = sourceRadius;
   const outerStart = pointAtEllipseArcAngle({
     center,

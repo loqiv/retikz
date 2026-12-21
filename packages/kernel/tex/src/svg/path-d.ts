@@ -1,10 +1,10 @@
 import type { PathCommand } from '@retikz/core';
-import type { AffineMatrix } from '@retikz/math';
+import type { AffineMatrix, Position } from '@retikz/math';
 
 import { RetikzTexError, RetikzTexErrorCode } from '../error';
 
 /** 把一个点经矩阵变换 + 归一化函数（viewBox 平移 + 缩放）映射成最终用户坐标 */
-export type PointMapper = (x: number, y: number) => [number, number];
+export type PointMapper = (x: number, y: number) => Position;
 
 /** MathJax SVG 字形解析实际支持的 Core 路径命令 */
 export type SvgPathCommand = Extract<PathCommand, { kind: 'move' | 'line' | 'quad' | 'cubic' | 'close' }>;
@@ -59,7 +59,7 @@ export const parsePathD = (d: string): Array<SvgPathCommand> => {
     return value;
   };
 
-  const finitePoint = (x: number, y: number): [number, number] => [ensureFinite(x), ensureFinite(y)];
+  const finitePoint = (x: number, y: number): Position => [ensureFinite(x), ensureFinite(y)];
 
   const readNumber = (): number => {
     const token = tokens[tokenIndex++];
@@ -244,7 +244,7 @@ export const transformSvgPathCommands = (
   pointMapper: PointMapper,
 ): Array<SvgPathCommand> => {
   const [m0, m1, m2, m3, m4, m5] = matrix;
-  const mapPoint = (x: number, y: number): [number, number] => {
+  const mapPoint = (x: number, y: number): Position => {
     const tx = m0 * x + m2 * y + m4;
     const ty = m1 * x + m3 * y + m5;
     if (!Number.isFinite(tx) || !Number.isFinite(ty))
