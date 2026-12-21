@@ -1,6 +1,6 @@
-import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
+import { STANDARD_NAMESPACE } from '@retikz/standard';
 import type { IRStar } from '@retikz/standard/shape';
-import { starProvider, createStar } from '@retikz/standard/shape';
+import { StandardShapeType, starProvider, createStar } from '@retikz/standard/shape';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 
 import type { InputShape } from './shared';
@@ -17,7 +17,7 @@ export type InputStar = InputShape<IRStar>;
  * @description 在场景归一化阶段归一化中心坐标与路径箭头简写，将输入转为标准星形复合节点并自动附带星形编译所需的依赖提供器
  */
 export const starInputEmbedAdapter: InputEmbedAdapter<InputStar & { id?: string }> = {
-  kind: `${STANDARD_NAMESPACE}.${StandardType.Star}`,
+  kind: `${STANDARD_NAMESPACE}.${StandardShapeType.Star}`,
   lower: props => ({
     node: createStar(normalizeShapeInput<IRStar>(props)),
     providerDependencies: { roots: [starProvider.key], providers: [starProvider] },

@@ -2,8 +2,9 @@ import { defineComposite } from '@retikz/core';
 import type { CoreDependencyProvider, CoreProviderContribution } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { composeCells } from '../_cell';
+import { StandardCollectionType } from '../constants';
 import { prepareQueue, layoutQueue } from './pipeline';
 import { QueueSchema } from './schema';
 import type { IRQueue } from './schema';
@@ -18,7 +19,7 @@ export type InputQueueConfig = IRQueue extends infer TItem
 /** 队列（Queue）复合组件的注册定义，关联 `QueueSchema` 输入校验与线性队列布局编译流程 */
 export const queueDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Queue,
+  type: StandardCollectionType.Queue,
   schema: QueueSchema,
   prepare: prepareQueue,
   layout: layoutQueue,
@@ -33,12 +34,12 @@ export const queueDefinition = defineComposite({
 export const createQueue = (input: InputQueueConfig): IRQueue => ({
   ...input,
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Queue,
+  type: StandardCollectionType.Queue,
 });
 
 /** 队列复合组件的依赖提供者，供宿主按需注册队列定义及其单元格裁切所需的路径裁切扩展 */
 export const queueProvider: CoreDependencyProvider = {
-  key: { capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardType.Queue },
+  key: { capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardCollectionType.Queue },
   dependencies: [pathClipProvider.key],
   makeDefinition: () => queueDefinition,
 };

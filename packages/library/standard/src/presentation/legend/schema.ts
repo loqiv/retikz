@@ -13,7 +13,8 @@ import {
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject } from 'zod';
 import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
+import { StandardPresentationType } from '../_shared/constants';
 import { LegendContentKind, LegendDirection, LegendSampleAlignment, LegendWrap } from './constants';
 
 /** 校验离散条目或连续刻度的 `key` 在当前图例内不存在重复 */
@@ -161,7 +162,7 @@ export const LegendSchema = CompositeBaseSchema.extend({
   /** 复合节点命名空间，固定为标准库命名空间 */
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   /** 复合节点类型标识，固定为 `'legend'` */
-  type: literal(StandardType.Legend).describe('Composite type for an already-resolved visual legend.'),
+  type: literal(StandardPresentationType.Legend).describe('Composite type for an already-resolved visual legend.'),
   ...ScopePropertiesSchema.shape,
   /** 显示在图例正文上方的可选标题子元素 */
   title: ChildSchema.optional().describe('Optional JSON-safe Core child displayed above the legend body.'),

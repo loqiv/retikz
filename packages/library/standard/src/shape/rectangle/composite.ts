@@ -1,8 +1,9 @@
 import { defineComposite } from '@retikz/core';
 import type { CoreDependencyProvider } from '@retikz/core';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
+import { StandardShapeType } from '../_shared';
 import type { ShapeProperties } from '../_shared';
 import { lowerRectangle } from './pipeline';
 import { RectangleSchema } from './schema';
@@ -11,7 +12,7 @@ import type { IRRectangle } from './schema';
 /** 矩形（`standard:rectangle`）的 Core 复合图形定义，负责按 `RectangleSchema` 校验输入并编译为单一路径 */
 export const rectangleDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Rectangle,
+  type: StandardShapeType.Rectangle,
   schema: RectangleSchema,
   prepare: (source: IRRectangle, context) => context.getOrCreateChild('body', () => lowerRectangle(source)),
   layout: layoutSingleChild,
@@ -26,11 +27,11 @@ export const rectangleDefinition = defineComposite({
 export const createRectangle = (input: ShapeProperties<IRRectangle>): IRRectangle => ({
   ...input,
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Rectangle,
+  type: StandardShapeType.Rectangle,
 });
 
 /** 矩形复合能力的按需依赖提供者，供 Core 编译注册表按 `standard:rectangle` 键延迟加载 `rectangleDefinition` */
 export const rectangleProvider: CoreDependencyProvider = Object.freeze({
-  key: Object.freeze({ capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardType.Rectangle }),
+  key: Object.freeze({ capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardShapeType.Rectangle }),
   makeDefinition: () => rectangleDefinition,
 });

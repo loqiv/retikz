@@ -1,8 +1,9 @@
 import { defineComposite } from '@retikz/core';
 import type { CoreDependencyProvider } from '@retikz/core';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
+import { StandardShapeType } from '../_shared';
 import type { ShapeProperties } from '../_shared';
 import { lowerSector } from './pipeline';
 import { SectorSchema } from './schema';
@@ -11,7 +12,7 @@ import type { IRSector } from './schema';
 /** 扇形（`standard:sector`）的 Core 复合图形定义，负责按 `SectorSchema` 校验输入并编译为单一路径 */
 export const sectorDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Sector,
+  type: StandardShapeType.Sector,
   schema: SectorSchema,
   prepare: (source: IRSector, context) => context.getOrCreateChild('body', () => lowerSector(source)),
   layout: layoutSingleChild,
@@ -26,11 +27,11 @@ export const sectorDefinition = defineComposite({
 export const createSector = (input: ShapeProperties<IRSector>): IRSector => ({
   ...input,
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Sector,
+  type: StandardShapeType.Sector,
 });
 
 /** 扇形复合能力的按需依赖提供者，供 Core 编译注册表按 `standard:sector` 键延迟加载 `sectorDefinition` */
 export const sectorProvider: CoreDependencyProvider = Object.freeze({
-  key: Object.freeze({ capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardType.Sector }),
+  key: Object.freeze({ capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardShapeType.Sector }),
   makeDefinition: () => sectorDefinition,
 });

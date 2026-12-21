@@ -7,7 +7,8 @@ import type {
 import { defineComposite } from '@retikz/core';
 import { trackLayoutProvider } from '@retikz/layout';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
+import { StandardPresentationType } from '../_shared/constants';
 import { prepareLegend, layoutLegend, composeLegend } from './pipeline';
 import type { LegendLayoutOutput, LegendStructure } from './pipeline';
 import { LegendArtifactSchema, LegendSchema } from './schema';
@@ -22,11 +23,11 @@ export const legendDefinition: CompositeDefinition<
   LegendStructure,
   LegendLayoutOutput,
   typeof STANDARD_NAMESPACE,
-  typeof StandardType.Legend,
+  typeof StandardPresentationType.Legend,
   LegendArtifact
 > = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Legend,
+  type: StandardPresentationType.Legend,
   schema: LegendSchema,
   prepare: prepareLegend,
   layout: layoutLegend,
@@ -44,7 +45,7 @@ export type LegendCompileArtifact = CompositeArtifactOf<typeof legendDefinition>
  */
 export const createLegend = (input: InputLegendConfig): IRLegend => ({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Legend,
+  type: StandardPresentationType.Legend,
   ...input,
 });
 

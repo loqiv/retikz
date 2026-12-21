@@ -1,6 +1,7 @@
 export type { IRCell } from './_cell/schema';
 export * from './array';
 export * from './chain';
+export { StandardCollectionType } from './constants';
 export * from './map';
 export * from './matrix';
 export * from './queue';

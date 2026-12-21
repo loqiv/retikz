@@ -7,7 +7,9 @@ import { describe, expect, it } from 'vitest';
 import * as standardExports from '../src';
 import { RetikzStandardError } from '../src';
 import * as blockExports from '../src/block';
+import { StandardBlockType } from '../src/block';
 import * as collectionExports from '../src/collection';
+import { StandardCollectionType } from '../src/collection';
 import * as presentationExports from '../src/presentation';
 import {
   axesDefinition,
@@ -17,9 +19,11 @@ import {
   LegendArtifactSchema,
   legendDefinition,
   LegendSchema,
+  StandardPresentationType,
   surfaceDefinition,
 } from '../src/presentation';
 import * as shapeExports from '../src/shape';
+import { StandardShapeType } from '../src/shape';
 import { compileTestResult } from './helpers/compilation';
 
 type PackageManifest = {
@@ -44,12 +48,21 @@ describe('@retikz/standard 公开出口与直接定义加载', () => {
     expect(Object.keys(manifest.publishConfig.exports)).toEqual(entries);
   });
 
-  it('各家族入口保持职责隔离，不跨家族或向根入口泄漏定义', () => {
+  it('各家族入口保持职责隔离，不跨家族或向根入口泄漏定义，且跨家族类型标识在 standard 命名空间内全局唯一', () => {
     expect(standardExports).toHaveProperty('RetikzStandardError', RetikzStandardError);
+    expect(standardExports).not.toHaveProperty('StandardType');
     expect(standardExports).not.toHaveProperty('gridDefinition');
     expect(collectionExports).not.toHaveProperty('gridDefinition');
     expect(shapeExports).not.toHaveProperty('gridDefinition');
     expect(blockExports).toHaveProperty('createBlock');
+
+    const allTypes = [
+      ...Object.values(StandardBlockType),
+      ...Object.values(StandardCollectionType),
+      ...Object.values(StandardPresentationType),
+      ...Object.values(StandardShapeType),
+    ];
+    expect(new Set(allTypes).size).toBe(allTypes.length);
 
     expect(axesDefinition).toBe(presentationExports.axesDefinition);
     expect(surfaceDefinition).toBe(presentationExports.surfaceDefinition);

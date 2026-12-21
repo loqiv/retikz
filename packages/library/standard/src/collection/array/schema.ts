@@ -5,11 +5,12 @@ import type { ValueOf } from '@retikz/foundation';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
 import type { ZodType, input, output } from 'zod';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellStyleSchema, CellLayoutSchema, LinearCellSkeletonSchema } from '../_cell/schema';
 import type { CollectionIndexStyleSchema } from '../_index';
 import { CollectionIndexOptionsSchema } from '../_index';
+import { StandardCollectionType } from '../constants';
 
 /** 数组单元格的主轴排列方向枚举，支持按行水平排列或按列垂直排列 */
 export const ArrayDirection = { Row: 'row', Column: 'column' } as const;
@@ -55,7 +56,7 @@ export const ArrayLayoutSchema = strictObject({
 
 const ArrayBaseSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
-  type: literal(StandardType.Array).describe('Composite type for the array presentation.'),
+  type: literal(StandardCollectionType.Array).describe('Composite type for the array presentation.'),
   ...ScopePropertiesSchema.shape,
   skeleton: LinearCellSkeletonSchema.optional().describe(
     'Schematic structure without real data; excludes other content inputs.',

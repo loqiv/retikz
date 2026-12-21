@@ -3,8 +3,14 @@ import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { literal, strictObject, union } from 'zod';
 import type { input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
-import { ShapePathSchema, ShapeAnglesSchema, hasRequiredShapeAngles, ShapeRadiusAxesSchema } from '../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
+import {
+  StandardShapeType,
+  ShapePathSchema,
+  ShapeAnglesSchema,
+  hasRequiredShapeAngles,
+  ShapeRadiusAxesSchema,
+} from '../_shared';
 import type { RequiredShapeAngles } from '../_shared';
 
 const properties = {
@@ -12,7 +18,7 @@ const properties = {
   /** 所属标准图形命名空间，固定为 `'standard'` */
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   /** 复合图形类型标记，固定为 `'sector'` */
-  type: literal(StandardType.Sector).describe('Composite type for the sector shape.'),
+  type: literal(StandardShapeType.Sector).describe('Composite type for the sector shape.'),
   ...ShapeAnglesSchema.shape,
   /** 附着在外弧或扇形步骤上的可选标注配置 */
   label: PathLabelSchema.optional(),

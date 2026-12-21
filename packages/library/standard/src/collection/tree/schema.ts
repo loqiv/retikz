@@ -4,7 +4,8 @@ import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { array, literal, never, strictObject, string, union, enum as zodEnum } from 'zod';
 import type { ZodType, input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
+import { StandardCollectionType } from '../constants';
 
 /** 校验树节点的稀疏外观覆盖，允许覆盖节点形状（`shape`）、描边填充样式（`style`）与文字排布布局（`layout`） */
 const TreeNodeSchema = strictObject({
@@ -97,7 +98,7 @@ const TreeItemSchema: ZodType<IRTreeItem, IRTreeItem> = union([
  */
 export const TreeSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Standard composite namespace.'),
-  type: literal(StandardType.Tree).describe('Tree composite discriminator.'),
+  type: literal(StandardCollectionType.Tree).describe('Tree composite discriminator.'),
   ...ScopePropertiesSchema.shape,
   defaultNode: TreeNodeSchema.optional().describe('Sparse node shape, style, and layout overrides.'),
   defaultConnection: union([literal(false), TreeConnectionSchema])

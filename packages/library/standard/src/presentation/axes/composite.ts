@@ -6,8 +6,9 @@ import type {
 } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
+import { StandardPresentationType } from '../_shared/constants';
 import { lowerAxes } from './pipeline';
 import { AxesSchema } from './schema';
 import type { IRAxes } from './schema';
@@ -18,7 +19,7 @@ export type InputAxes = Omit<IRAxes, 'namespace' | 'type'>;
 /** 坐标轴复合图元的核心能力定义，关联校验模式与下沉编译入口 */
 export const axesDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Axes,
+  type: StandardPresentationType.Axes,
   schema: AxesSchema,
   prepare: (axes, context) => context.getOrCreateChild('body', () => lowerAxes(axes)),
   layout: layoutSingleChild,
@@ -28,7 +29,7 @@ export const axesDefinition = defineComposite({
   CompositeChildHandle,
   LayoutChildHandle,
   typeof STANDARD_NAMESPACE,
-  typeof StandardType.Axes
+  typeof StandardPresentationType.Axes
 >);
 
 /**
@@ -38,7 +39,7 @@ export const axesDefinition = defineComposite({
  */
 export const createAxes = (input: InputAxes): IRAxes => ({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Axes,
+  type: StandardPresentationType.Axes,
   ...input,
 });
 

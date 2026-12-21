@@ -1,6 +1,6 @@
-import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
+import { STANDARD_NAMESPACE } from '@retikz/standard';
 import type { IRCircle } from '@retikz/standard/shape';
-import { circleProvider, createCircle } from '@retikz/standard/shape';
+import { StandardShapeType, circleProvider, createCircle } from '@retikz/standard/shape';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 
 import type { InputShape } from './shared';
@@ -17,7 +17,7 @@ export type InputCircle = InputShape<IRCircle>;
  * @description 在场景归一化阶段展开目标坐标与箭头简写，将输入转为标准圆形复合节点并自动附带圆形编译所需的依赖提供器
  */
 export const circleInputEmbedAdapter: InputEmbedAdapter<InputCircle & { id?: string }> = {
-  kind: `${STANDARD_NAMESPACE}.${StandardType.Circle}`,
+  kind: `${STANDARD_NAMESPACE}.${StandardShapeType.Circle}`,
   lower: props => ({
     node: createCircle(normalizeShapeInput<IRCircle>(props)),
     providerDependencies: { roots: [circleProvider.key], providers: [circleProvider] },

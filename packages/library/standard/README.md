@@ -4,7 +4,7 @@
 
 Subpath entries:
 
-- `@retikz/standard`: shared namespace/type constants and `RetikzStandardError`
+- `@retikz/standard`: shared namespace constant and `RetikzStandardError`
 - `@retikz/standard/shape`: `Rectangle`, `Circle`, `Ellipse`, `Polygon`, `Star`, `Arc`, `Sector`
 - `@retikz/standard/presentation`: `Grid`, `Axes`, `Legend`, `Surface`
 - `@retikz/standard/collection`: `Array`, `Map`, `Matrix`, `Stack`, `Queue`, `Chain`, `Tree`

@@ -4,9 +4,10 @@ import { pathClipProvider } from '@retikz/extension';
 import { mergeDefinedProperties } from '@retikz/foundation';
 import { flexLayoutProvider, gridLayoutProvider } from '@retikz/layout';
 
-import { STANDARD_NAMESPACE, StandardType } from '../_shared';
+import { STANDARD_NAMESPACE } from '../_shared';
 import { surfaceProvider } from '../presentation';
 import { createBlockBuilders } from './builders';
+import { StandardBlockType } from './constants';
 import { blockFieldShapeProvider } from './field-shape';
 import { prepareBlock, layoutBlock, composeBlock } from './pipeline';
 import type { BlockLayoutOutput, BlockStructure } from './pipeline';
@@ -33,10 +34,10 @@ const sparseText = <TText extends BlockTextOptions>(input: TText): TText => {
 export const createBlockPart = (part: BlockPart<IRChild>): IRBlock => {
   // 嵌套复合组件的公开输入必须可序列化为 JSON，显式传入 undefined 与省略可选字段等价
   const source = mergeDefinedProperties<BlockPart<IRChild>>([part]) as BlockPart<IRChild>;
-  if (source.type === StandardType.BlockTitle || source.type === StandardType.BlockDescription)
+  if (source.type === StandardBlockType.BlockTitle || source.type === StandardBlockType.BlockDescription)
     return { ...sparseText(source), namespace: STANDARD_NAMESPACE };
 
-  if (source.type === StandardType.BlockField) {
+  if (source.type === StandardBlockType.BlockField) {
     if (typeof source.label === 'object') source.label = sparseText(source.label);
     if (typeof source.value === 'object') source.value = sparseText(source.value);
   }
@@ -66,7 +67,7 @@ export const blockProviders: Array<CoreDependencyProvider> = [
     key: { capability: 'composite', namespace: definition.namespace, type: definition.type },
     dependencies: [
       ...blockPresentationProviders.map(provider => provider.key),
-      ...(definition.type === StandardType.BlockField ? [blockFieldShapeProvider.key] : []),
+      ...(definition.type === StandardBlockType.BlockField ? [blockFieldShapeProvider.key] : []),
     ],
     makeDefinition: () => definition,
   })),

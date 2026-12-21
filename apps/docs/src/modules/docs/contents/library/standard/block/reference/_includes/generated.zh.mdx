@@ -1084,7 +1084,7 @@ export const BlockPartSchema = discriminatedUnion('type', [
 
 ```ts
 export const BlockSchema = BlockRegionSchema.extend({
-  type: literal(StandardType.Block),
+  type: literal(StandardBlockType.Block),
   color: CssColorSchema.optional(),
   note: string()
     .optional()
@@ -1096,7 +1096,7 @@ export const BlockSchema = BlockRegionSchema.extend({
 
 ```ts
 export const BlockHeaderSchema = BlockRegionSchema.extend({
-  type: literal(StandardType.BlockHeader),
+  type: literal(StandardBlockType.BlockHeader),
   prefix: BlockDrawingSchema.optional(),
   suffix: BlockDrawingSchema.optional(),
   contentGap: flexShape.gap.unwrap().optional(),
@@ -1106,9 +1106,10 @@ export const BlockHeaderSchema = BlockRegionSchema.extend({
 #### <ApiSourceLink label={"BlockTitleSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={134}>BlockTitleSchema</ApiSourceLink>
 
 ```ts
-export const BlockTitleSchema = strictObject({ ...BlockTextShape, type: literal(StandardType.BlockTitle) }).describe(
-  'Primary title text for a card, styled with a default font weight of 600.',
-);
+export const BlockTitleSchema = strictObject({
+  ...BlockTextShape,
+  type: literal(StandardBlockType.BlockTitle),
+}).describe('Primary title text for a card, styled with a default font weight of 600.');
 ```
 
 #### <ApiSourceLink label={"BlockDescriptionSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={139}>BlockDescriptionSchema</ApiSourceLink>
@@ -1116,14 +1117,14 @@ export const BlockTitleSchema = strictObject({ ...BlockTextShape, type: literal(
 ```ts
 export const BlockDescriptionSchema = strictObject({
   ...BlockTextShape,
-  type: literal(StandardType.BlockDescription),
+  type: literal(StandardBlockType.BlockDescription),
 }).describe('Secondary text for a short description, typically placed after the card title.');
 ```
 
 #### <ApiSourceLink label={"BlockContentSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={83}>BlockContentSchema</ApiSourceLink>
 
 ```ts
-export const BlockContentSchema = BlockRegionSchema.extend({ type: literal(StandardType.BlockContent) }).describe(
+export const BlockContentSchema = BlockRegionSchema.extend({ type: literal(StandardBlockType.BlockContent) }).describe(
   'Body of a card that stacks sections and other drawings in declaration order.',
 );
 ```
@@ -1132,7 +1133,7 @@ export const BlockContentSchema = BlockRegionSchema.extend({ type: literal(Stand
 
 ```ts
 export const BlockSectionSchema = BlockRegionSchema.extend({
-  type: literal(StandardType.BlockSection),
+  type: literal(StandardBlockType.BlockSection),
   columnRatio: BlockColumnRatioSchema.describe('Default label and value weights for direct field children.'),
   fieldDirection: BlockFieldDirectionSchema.describe(
     "Default label and value layout direction for direct field children ('row' or 'column').",
@@ -1153,7 +1154,7 @@ export const BlockSectionSchema = BlockRegionSchema.extend({
 ```ts
 export const BlockFieldSchema = BlockRegionSchema.omit({ children: true })
   .extend({
-    type: literal(StandardType.BlockField),
+    type: literal(StandardBlockType.BlockField),
     columnRatio: BlockColumnRatioSchema.describe(
       'Positive label and value weights after the gap. Defaults to the section ratio or [1, 2].',
     ),
@@ -1178,7 +1179,7 @@ export const BlockFieldSchema = BlockRegionSchema.omit({ children: true })
 #### <ApiSourceLink label={"BlockFooterSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={88}>BlockFooterSchema</ApiSourceLink>
 
 ```ts
-export const BlockFooterSchema = BlockRegionSchema.extend({ type: literal(StandardType.BlockFooter) }).describe(
+export const BlockFooterSchema = BlockRegionSchema.extend({ type: literal(StandardBlockType.BlockFooter) }).describe(
   'Footer row for actions or other drawings, aligned to the end by default.',
 );
 ```
@@ -1187,7 +1188,7 @@ export const BlockFooterSchema = BlockRegionSchema.extend({ type: literal(Standa
 
 ```ts
 export const ObjectBlockSchema = EntityTemplateBaseSchema.extend({
-  type: literal(StandardType.ObjectBlock),
+  type: literal(StandardBlockType.ObjectBlock),
   attributes: AttributesSchema,
   methods: MethodsSchema,
   ...createSectionFields('templates', 'attributes', 'methods'),
@@ -1216,7 +1217,7 @@ export const ClassBlockSchema = union([
 
 ```ts
 export const InstanceBlockSchema = EntityTemplateBaseSchema.extend({
-  type: literal(StandardType.InstanceBlock),
+  type: literal(StandardBlockType.InstanceBlock),
   className: EntityNameSchema.optional(),
   ...ClassMembersShape,
   constructors: ConstructorRowsSchema.optional(),
@@ -1228,7 +1229,7 @@ export const InstanceBlockSchema = EntityTemplateBaseSchema.extend({
 
 ```ts
 export const FunctionBlockSchema = EntityTemplateBaseSchema.extend({
-  type: literal(StandardType.FunctionBlock),
+  type: literal(StandardBlockType.FunctionBlock),
   params: ParamsSchema,
   returns: union([TextRowSchema, strictObject({ fields: array(AttributeSchema.omit({ value: true })) })])
     .optional()
@@ -1248,7 +1249,7 @@ export const FunctionBlockSchema = EntityTemplateBaseSchema.extend({
 
 ```ts
 export const PackageBlockSchema = EntityBaseSchema.extend({
-  type: literal(StandardType.PackageBlock),
+  type: literal(StandardBlockType.PackageBlock),
   dependencies: ModuleEntriesSchema.describe('Upstream packages this package depends on.'),
   entries: ModuleEntriesSchema.describe('Subpath entry points or concrete entry modules exposed by the package.'),
   modules: ModuleEntriesSchema.describe(
@@ -1263,7 +1264,7 @@ export const PackageBlockSchema = EntityBaseSchema.extend({
 
 ```ts
 export const ModuleBlockSchema = EntityBaseSchema.extend({
-  type: literal(StandardType.ModuleBlock),
+  type: literal(StandardBlockType.ModuleBlock),
   imports: ModuleEntriesSchema.describe('External packages or sibling modules imported by this module.'),
   modules: ModuleEntriesSchema.describe('Nested child modules or folders.'),
   exports: ModuleEntriesSchema.describe('Public members exported by this module (functions, types, classes, values).'),
@@ -1412,10 +1413,10 @@ export type IRCodeBlock = IRCodeBlockFields & {
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                                                        | 说明                                       |
-| ------ | --------- | ------------------------------------------------------------------ | ------------------------------------------ |
-| 参数   | `options` | `CodeEntityOptions<typeof StandardType.ObjectBlock>`               | 对象结构块的名称、属性、方法及分区外观配置 |
-| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardType.ObjectBlock }>` | 完整的 `objectBlock` IR 节点               |
+| 类别   | 名称      | 类型 / 签名                                                             | 说明                                       |
+| ------ | --------- | ----------------------------------------------------------------------- | ------------------------------------------ |
+| 参数   | `options` | `CodeEntityOptions<typeof StandardBlockType.ObjectBlock>`               | 对象结构块的名称、属性、方法及分区外观配置 |
+| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardBlockType.ObjectBlock }>` | 完整的 `objectBlock` IR 节点               |
 
 </ApiTable>
 
@@ -1424,10 +1425,10 @@ export type IRCodeBlock = IRCodeBlockFields & {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createObjectBlock: (options: CodeEntityOptions<typeof StandardType.ObjectBlock>) => Extract<
+export declare const createObjectBlock: (options: CodeEntityOptions<typeof StandardBlockType.ObjectBlock>) => Extract<
   IRCodeEntity,
   {
-    type: typeof StandardType.ObjectBlock;
+    type: typeof StandardBlockType.ObjectBlock;
   }
 >;
 ```
@@ -1444,10 +1445,10 @@ export declare const createObjectBlock: (options: CodeEntityOptions<typeof Stand
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                                                      | 说明                                                 |
-| ------ | --------- | ---------------------------------------------------------------- | ---------------------------------------------------- |
-| 参数   | `options` | `CodeEntityOptions<typeof StandardType.TypeBlock>`               | 类型结构块的名称、表达式定义或结构成员及分区外观配置 |
-| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardType.TypeBlock }>` | 完整的 `typeBlock` IR 节点                           |
+| 类别   | 名称      | 类型 / 签名                                                           | 说明                                                 |
+| ------ | --------- | --------------------------------------------------------------------- | ---------------------------------------------------- |
+| 参数   | `options` | `CodeEntityOptions<typeof StandardBlockType.TypeBlock>`               | 类型结构块的名称、表达式定义或结构成员及分区外观配置 |
+| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardBlockType.TypeBlock }>` | 完整的 `typeBlock` IR 节点                           |
 
 </ApiTable>
 
@@ -1456,10 +1457,10 @@ export declare const createObjectBlock: (options: CodeEntityOptions<typeof Stand
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createTypeBlock: (options: CodeEntityOptions<typeof StandardType.TypeBlock>) => Extract<
+export declare const createTypeBlock: (options: CodeEntityOptions<typeof StandardBlockType.TypeBlock>) => Extract<
   IRCodeEntity,
   {
-    type: typeof StandardType.TypeBlock;
+    type: typeof StandardBlockType.TypeBlock;
   }
 >;
 ```
@@ -1476,10 +1477,10 @@ export declare const createTypeBlock: (options: CodeEntityOptions<typeof Standar
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                                                       | 说明                                                   |
-| ------ | --------- | ----------------------------------------------------------------- | ------------------------------------------------------ |
-| 参数   | `options` | `CodeEntityOptions<typeof StandardType.ClassBlock>`               | 类结构块的名称、实例与静态成员、构造函数及分区外观配置 |
-| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardType.ClassBlock }>` | 完整的 `classBlock` IR 节点                            |
+| 类别   | 名称      | 类型 / 签名                                                            | 说明                                                   |
+| ------ | --------- | ---------------------------------------------------------------------- | ------------------------------------------------------ |
+| 参数   | `options` | `CodeEntityOptions<typeof StandardBlockType.ClassBlock>`               | 类结构块的名称、实例与静态成员、构造函数及分区外观配置 |
+| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardBlockType.ClassBlock }>` | 完整的 `classBlock` IR 节点                            |
 
 </ApiTable>
 
@@ -1488,10 +1489,10 @@ export declare const createTypeBlock: (options: CodeEntityOptions<typeof Standar
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createClassBlock: (options: CodeEntityOptions<typeof StandardType.ClassBlock>) => Extract<
+export declare const createClassBlock: (options: CodeEntityOptions<typeof StandardBlockType.ClassBlock>) => Extract<
   IRCodeEntity,
   {
-    type: typeof StandardType.ClassBlock;
+    type: typeof StandardBlockType.ClassBlock;
   }
 >;
 ```
@@ -1508,10 +1509,10 @@ export declare const createClassBlock: (options: CodeEntityOptions<typeof Standa
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                                                          | 说明                                                         |
-| ------ | --------- | -------------------------------------------------------------------- | ------------------------------------------------------------ |
-| 参数   | `options` | `CodeEntityOptions<typeof StandardType.InstanceBlock>`               | 实例结构块的名称、所属类名、状态属性、构造信息及分区外观配置 |
-| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardType.InstanceBlock }>` | 完整的 `instanceBlock` IR 节点                               |
+| 类别   | 名称      | 类型 / 签名                                                               | 说明                                                         |
+| ------ | --------- | ------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| 参数   | `options` | `CodeEntityOptions<typeof StandardBlockType.InstanceBlock>`               | 实例结构块的名称、所属类名、状态属性、构造信息及分区外观配置 |
+| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardBlockType.InstanceBlock }>` | 完整的 `instanceBlock` IR 节点                               |
 
 </ApiTable>
 
@@ -1520,10 +1521,12 @@ export declare const createClassBlock: (options: CodeEntityOptions<typeof Standa
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createInstanceBlock: (options: CodeEntityOptions<typeof StandardType.InstanceBlock>) => Extract<
+export declare const createInstanceBlock: (
+  options: CodeEntityOptions<typeof StandardBlockType.InstanceBlock>,
+) => Extract<
   IRCodeEntity,
   {
-    type: typeof StandardType.InstanceBlock;
+    type: typeof StandardBlockType.InstanceBlock;
   }
 >;
 ```
@@ -1540,10 +1543,10 @@ export declare const createInstanceBlock: (options: CodeEntityOptions<typeof Sta
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                                                          | 说明                                                       |
-| ------ | --------- | -------------------------------------------------------------------- | ---------------------------------------------------------- |
-| 参数   | `options` | `CodeEntityOptions<typeof StandardType.FunctionBlock>`               | 函数结构块的名称、泛型、形参、逻辑区、返回值及分区外观配置 |
-| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardType.FunctionBlock }>` | 完整的 `functionBlock` IR 节点                             |
+| 类别   | 名称      | 类型 / 签名                                                               | 说明                                                       |
+| ------ | --------- | ------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| 参数   | `options` | `CodeEntityOptions<typeof StandardBlockType.FunctionBlock>`               | 函数结构块的名称、泛型、形参、逻辑区、返回值及分区外观配置 |
+| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardBlockType.FunctionBlock }>` | 完整的 `functionBlock` IR 节点                             |
 
 </ApiTable>
 
@@ -1552,10 +1555,12 @@ export declare const createInstanceBlock: (options: CodeEntityOptions<typeof Sta
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createFunctionBlock: (options: CodeEntityOptions<typeof StandardType.FunctionBlock>) => Extract<
+export declare const createFunctionBlock: (
+  options: CodeEntityOptions<typeof StandardBlockType.FunctionBlock>,
+) => Extract<
   IRCodeEntity,
   {
-    type: typeof StandardType.FunctionBlock;
+    type: typeof StandardBlockType.FunctionBlock;
   }
 >;
 ```
@@ -1572,10 +1577,10 @@ export declare const createFunctionBlock: (options: CodeEntityOptions<typeof Sta
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                                                         | 说明                                                   |
-| ------ | --------- | ------------------------------------------------------------------- | ------------------------------------------------------ |
-| 参数   | `options` | `CodeEntityOptions<typeof StandardType.PackageBlock>`               | 包结构块的名称、依赖、入口、子模块、导出及分区外观配置 |
-| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardType.PackageBlock }>` | 完整的 `packageBlock` IR 节点                          |
+| 类别   | 名称      | 类型 / 签名                                                              | 说明                                                   |
+| ------ | --------- | ------------------------------------------------------------------------ | ------------------------------------------------------ |
+| 参数   | `options` | `CodeEntityOptions<typeof StandardBlockType.PackageBlock>`               | 包结构块的名称、依赖、入口、子模块、导出及分区外观配置 |
+| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardBlockType.PackageBlock }>` | 完整的 `packageBlock` IR 节点                          |
 
 </ApiTable>
 
@@ -1584,10 +1589,10 @@ export declare const createFunctionBlock: (options: CodeEntityOptions<typeof Sta
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createPackageBlock: (options: CodeEntityOptions<typeof StandardType.PackageBlock>) => Extract<
+export declare const createPackageBlock: (options: CodeEntityOptions<typeof StandardBlockType.PackageBlock>) => Extract<
   IRCodeEntity,
   {
-    type: typeof StandardType.PackageBlock;
+    type: typeof StandardBlockType.PackageBlock;
   }
 >;
 ```
@@ -1604,10 +1609,10 @@ export declare const createPackageBlock: (options: CodeEntityOptions<typeof Stan
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                                                        | 说明                                                         |
-| ------ | --------- | ------------------------------------------------------------------ | ------------------------------------------------------------ |
-| 参数   | `options` | `CodeEntityOptions<typeof StandardType.ModuleBlock>`               | 模块结构块的名称、导入、子模块、导出、内部成员及分区外观配置 |
-| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardType.ModuleBlock }>` | 完整的 `moduleBlock` IR 节点                                 |
+| 类别   | 名称      | 类型 / 签名                                                             | 说明                                                         |
+| ------ | --------- | ----------------------------------------------------------------------- | ------------------------------------------------------------ |
+| 参数   | `options` | `CodeEntityOptions<typeof StandardBlockType.ModuleBlock>`               | 模块结构块的名称、导入、子模块、导出、内部成员及分区外观配置 |
+| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardBlockType.ModuleBlock }>` | 完整的 `moduleBlock` IR 节点                                 |
 
 </ApiTable>
 
@@ -1616,10 +1621,10 @@ export declare const createPackageBlock: (options: CodeEntityOptions<typeof Stan
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createModuleBlock: (options: CodeEntityOptions<typeof StandardType.ModuleBlock>) => Extract<
+export declare const createModuleBlock: (options: CodeEntityOptions<typeof StandardBlockType.ModuleBlock>) => Extract<
   IRCodeEntity,
   {
-    type: typeof StandardType.ModuleBlock;
+    type: typeof StandardBlockType.ModuleBlock;
   }
 >;
 ```

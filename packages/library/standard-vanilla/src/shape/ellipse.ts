@@ -1,6 +1,6 @@
-import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
+import { STANDARD_NAMESPACE } from '@retikz/standard';
 import type { IREllipse } from '@retikz/standard/shape';
-import { ellipseProvider, createEllipse } from '@retikz/standard/shape';
+import { StandardShapeType, ellipseProvider, createEllipse } from '@retikz/standard/shape';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 
 import type { InputShape } from './shared';
@@ -17,7 +17,7 @@ export type InputEllipse = InputShape<IREllipse>;
  * @description 在场景归一化阶段展开目标坐标与箭头简写，将输入转为标准椭圆复合节点并自动附带椭圆编译所需的依赖提供器
  */
 export const ellipseInputEmbedAdapter: InputEmbedAdapter<InputEllipse & { id?: string }> = {
-  kind: `${STANDARD_NAMESPACE}.${StandardType.Ellipse}`,
+  kind: `${STANDARD_NAMESPACE}.${StandardShapeType.Ellipse}`,
   lower: props => ({
     node: createEllipse(normalizeShapeInput<IREllipse>(props)),
     providerDependencies: { roots: [ellipseProvider.key], providers: [ellipseProvider] },

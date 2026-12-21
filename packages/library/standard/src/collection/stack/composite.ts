@@ -2,8 +2,9 @@ import { defineComposite } from '@retikz/core';
 import type { CoreDependencyProvider, CoreProviderContribution } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { composeCells } from '../_cell';
+import { StandardCollectionType } from '../constants';
 import { prepareStack, layoutStack } from './pipeline';
 import { StackSchema } from './schema';
 import type { IRStack } from './schema';
@@ -18,7 +19,7 @@ export type InputStackConfig = IRStack extends infer TItem
 /** 栈（Stack）复合组件的注册定义，关联 `StackSchema` 输入校验与线性堆叠布局编译流程 */
 export const stackDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Stack,
+  type: StandardCollectionType.Stack,
   schema: StackSchema,
   prepare: prepareStack,
   layout: layoutStack,
@@ -33,12 +34,12 @@ export const stackDefinition = defineComposite({
 export const createStack = (input: InputStackConfig): IRStack => ({
   ...input,
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Stack,
+  type: StandardCollectionType.Stack,
 });
 
 /** 栈复合组件的依赖提供者，供宿主按需注册栈定义及其单元格裁切所需的路径裁切扩展 */
 export const stackProvider: CoreDependencyProvider = {
-  key: { capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardType.Stack },
+  key: { capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardCollectionType.Stack },
   dependencies: [pathClipProvider.key],
   makeDefinition: () => stackDefinition,
 };

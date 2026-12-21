@@ -4,10 +4,11 @@ import { JsonValueSchema, NonNegativeIntegerSchema, PositiveNumberSchema } from 
 import { strictObject, enum as zodEnum, union, literal, string, array, never } from 'zod';
 import type { ZodArray, ZodObject, ZodUnion, ZodString, input } from 'zod';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellDefaultSchema } from '../_cell/schema';
 import type { IRCell } from '../_cell/schema';
+import { StandardCollectionType } from '../constants';
 
 /** 链式自动连接可覆盖的路径表现属性 schema，排除路径类型、标识、子步骤与几何形态等结构字段 */
 const ChainPathSchema = PathSchema.omit({ type: true, id: true, children: true, kind: true, kindOptions: true });
@@ -104,7 +105,7 @@ const ChainSkeletonSchema = union([
 
 const ChainBaseSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Standard collection namespace.'),
-  type: literal(StandardType.Chain).describe('Series-parallel chain discriminator.'),
+  type: literal(StandardCollectionType.Chain).describe('Series-parallel chain discriminator.'),
   ...ScopePropertiesSchema.shape,
   defaultConnection: ChainConnectionSchema.optional().describe('Connection routing and path presentation.'),
   label: NodeSchema.shape.label,

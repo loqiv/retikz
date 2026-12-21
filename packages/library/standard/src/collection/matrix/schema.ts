@@ -5,11 +5,12 @@ import { LayoutRowColumnGapSchema } from '@retikz/layout';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
 import type { input } from 'zod';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellDefaultSchema } from '../_cell/schema';
 import type { IRCell } from '../_cell/schema';
 import { CollectionIndexOptionsSchema } from '../_index';
+import { StandardCollectionType } from '../constants';
 
 /**
  * 校验矩阵的行索引与列索引显示配置（`false` 隐藏、`true` 双轴启用，对象可分别配置行轴与列轴）
@@ -53,7 +54,7 @@ const MatrixSkeletonSchema = union([
 
 const MatrixBaseSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Standard composite namespace.'),
-  type: literal(StandardType.Matrix).describe('Rectangular cell presentation.'),
+  type: literal(StandardCollectionType.Matrix).describe('Rectangular cell presentation.'),
   ...ScopePropertiesSchema.shape,
   label: NodeSchema.shape.label,
   index: MatrixIndexSchema,

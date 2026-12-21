@@ -1,3 +1,4 @@
+export { StandardShapeType } from './_shared';
 export * from './arc';
 export * from './circle';
 export * from './ellipse';

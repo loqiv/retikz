@@ -3,8 +3,9 @@ import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { enum as zodEnum, literal, strictObject, union } from 'zod';
 import type { input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import {
+  StandardShapeType,
   ShapeAnglesSchema,
   ShapeBoxAdjustmentSchema,
   ShapeBoxSchema,
@@ -27,7 +28,7 @@ const properties = {
   /** 所属标准图形命名空间，固定为 `'standard'` */
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   /** 复合图形类型标记，固定为 `'circle'` */
-  type: literal(StandardType.Circle).describe('Composite type for the circle shape.'),
+  type: literal(StandardShapeType.Circle).describe('Composite type for the circle shape.'),
   ...ShapeAnglesSchema.shape,
   /** 局部圆弧的闭合策略；仅在提供角度字段时允许指定，提供角度但省略本字段时按 `'chord'` 闭合 */
   closed: ShapeClosedSchema.unwrap().optional().describe('Closure of a partial outline: open, chord, or sector.'),

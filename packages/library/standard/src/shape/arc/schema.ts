@@ -3,8 +3,14 @@ import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { enum as zodEnum, literal, strictObject, union } from 'zod';
 import type { input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
-import { ShapePathSchema, ShapeAnglesSchema, hasRequiredShapeAngles, ShapeRadiusAxesSchema } from '../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
+import {
+  StandardShapeType,
+  ShapePathSchema,
+  ShapeAnglesSchema,
+  hasRequiredShapeAngles,
+  ShapeRadiusAxesSchema,
+} from '../_shared';
 import type { RequiredShapeAngles } from '../_shared';
 
 const arcRadiusSchema = union([NonNegativeNumberSchema, ShapeRadiusAxesSchema]);
@@ -22,7 +28,7 @@ export const ArcSchema = strictObject({
   /** 所属标准图形命名空间，固定为 `'standard'` */
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   /** 复合图形类型标记，固定为 `'arc'` */
-  type: literal(StandardType.Arc).describe('Composite type for the arc shape.'),
+  type: literal(StandardShapeType.Arc).describe('Composite type for the arc shape.'),
   /** 圆弧或椭圆弧的中心目标，支持坐标点或命名锚点引用 */
   center: TargetSchema.describe('Arc center target.'),
   /** 半径长度（用户单位）；传入 `{ x, y }` 时表示椭圆弧的水平与垂直半轴 */
