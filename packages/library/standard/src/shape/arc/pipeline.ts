@@ -1,7 +1,6 @@
 import type { IRPath } from '@retikz/core';
-import { pickDefined } from '@retikz/foundation';
 
-import { SHAPE_PATH_KEYS, ShapeCloseMode, shapeAngles } from '../_shared';
+import { ShapeCloseMode, pickShapePathProperties, shapeAngles } from '../_shared';
 import type { IRArc } from './schema';
 
 /**
@@ -13,7 +12,7 @@ import type { IRArc } from './schema';
 export const lowerArc = (source: IRArc): IRPath => {
   const angles = shapeAngles(source);
   const close = source.close ?? ShapeCloseMode.Open;
-  const { label: _hostLabel, ...properties } = pickDefined(source, SHAPE_PATH_KEYS);
+  const { label: _hostLabel, ...properties } = pickShapePathProperties(source);
   void _hostLabel;
   const { label, center, radius } = source;
   const arcLabel = label === undefined ? {} : { label };

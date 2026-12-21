@@ -70,21 +70,6 @@ export const ShapeRadiusAxesSchema = strictObject({
   y: NonNegativeNumberSchema,
 });
 
-/** 标准几何图形下沉为 Core Path 时需要提取并透传的路径字段键列表 */
-export const SHAPE_PATH_KEYS = ShapePathSchema.keyof().options;
-
-/**
- * 局部圆弧或椭圆弧轮廓的默认闭合策略
- * @default 'chord'
- */
-export const DEFAULT_SHAPE_CLOSED = ShapeCloseMode.Chord;
-
-/**
- * 多边形与星形首个外顶点的默认方向角（度）
- * @default -90
- */
-export const DEFAULT_SHAPE_VERTEX_ANGLE = ShapeVertexAngleSchema.parse(undefined);
-
 /** 标准几何图形可透传到 Core Path 的公共属性集合 */
 export type ShapePathProperties = ZodInput<typeof ShapePathSchema>;
 

@@ -1,9 +1,8 @@
 import type { IRPath } from '@retikz/core';
-import { pickDefined } from '@retikz/foundation';
 import { pointAtEllipseArcAngle } from '@retikz/math';
 import type { Position } from '@retikz/math';
 
-import { SHAPE_PATH_KEYS, shapeAngles } from '../_shared';
+import { pickShapePathProperties, shapeAngles } from '../_shared';
 import type { IRSector } from './schema';
 
 /**
@@ -14,7 +13,7 @@ import type { IRSector } from './schema';
  */
 export const lowerSector = (source: IRSector): IRPath => {
   const { startAngle, endAngle } = shapeAngles(source);
-  const { label: _hostLabel, ...properties } = pickDefined(source, SHAPE_PATH_KEYS);
+  const { label: _hostLabel, ...properties } = pickShapePathProperties(source);
   void _hostLabel;
 
   const { label, innerRadius: inner, radius: sourceRadius, center: sourceCenter } = source;

@@ -1,9 +1,11 @@
 import type { IRPath } from '@retikz/core';
 import { pickDefined } from '@retikz/foundation';
-import type { Position } from '@retikz/math';
+import type { CenteredBox, Position } from '@retikz/math';
 
-import { SHAPE_PATH_KEYS } from './schema';
+import { ShapePathSchema } from './schema';
 import type { RequiredShapeAngles, ShapeAngles, ShapeBox, ShapePathProperties } from './schema';
+
+const SHAPE_PATH_KEYS = Object.keys(ShapePathSchema.shape) as Array<keyof ShapePathProperties>;
 
 /** 计算图形轴对齐边界盒中心与有效尺寸的输入 */
 type InputShapeBoxGeometry = Readonly<{
@@ -19,9 +21,12 @@ type InputShapeBoxGeometry = Readonly<{
   outset?: number;
 }>;
 
+/** 从几何图形输入中提取已定义的公共 Core `IRPath` 字段 */
+export const pickShapePathProperties = (source: ShapePathProperties) => pickDefined(source, SHAPE_PATH_KEYS);
+
 /** 将按轮廓顺序排列的顶点串联为闭合 Core `IRPath`，并剥离 `rotate` 避免路径层重复施加旋转变换 */
 export const shapeVertexPath = (source: ShapePathProperties, vertices: Array<Position>): IRPath => {
-  const { rotate, ...properties } = pickDefined(source, SHAPE_PATH_KEYS);
+  const { rotate, ...properties } = pickShapePathProperties(source);
   void rotate;
 
   return {
@@ -52,9 +57,7 @@ export function shapeAngles(source: ShapeAngles): { startAngle: number; endAngle
 }
 
 /** 计算经 `inset`/`outset` 调整后的轴对齐边界盒中心与有效尺寸（优先使用 `box`，否则由 `corner1`/`corner2` 推导） */
-export const shapeBoxGeometry = (
-  input: InputShapeBoxGeometry,
-): { center: Position; width: number; height: number } => {
+export const shapeBoxGeometry = (input: InputShapeBoxGeometry): CenteredBox => {
   const { box, corner1 = [0, 0], corner2 = [0, 0], outset, inset } = input;
   const origin = box ? [box.x, box.y] : [Math.min(corner1[0], corner2[0]), Math.min(corner1[1], corner2[1])];
   const width = box?.width ?? Math.abs(corner2[0] - corner1[0]);
@@ -62,7 +65,8 @@ export const shapeBoxGeometry = (
   const delta = outset ?? -(inset ?? 0);
 
   return {
-    center: [origin[0] + width / 2, origin[1] + height / 2],
+    x: origin[0] + width / 2,
+    y: origin[1] + height / 2,
     width: width + delta * 2,
     height: height + delta * 2,
   };
