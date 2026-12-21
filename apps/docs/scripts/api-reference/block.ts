@@ -14,6 +14,7 @@ const cards = [
   'ClassBlock',
   'InstanceBlock',
   'FunctionBlock',
+  'LogicBlock',
   'PackageBlock',
   'ModuleBlock',
 ];
