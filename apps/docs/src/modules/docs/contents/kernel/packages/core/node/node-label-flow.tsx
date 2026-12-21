@@ -4,6 +4,7 @@ import type { FC } from 'react';
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
+  logicFigureEndpoint,
   logicFigureFlowProps,
   logicFigureNodeStyle,
   logicFigureEdgeStyle,
@@ -92,13 +93,13 @@ const NodeLabelFlow: FC<NodeLabelFlowProps> = props => {
           { source: 'entry', target: 'measure' },
           {
             source: { id: 'hit-meas', side: 'right' },
-            target: { id: 'measured', anchor: { side: 'top', fraction: 0.35 } },
+            target: logicFigureEndpoint('measured', 'top', 0.35),
             routing: { kind: '-|' },
             style: logicFigureEdgeStyle.secondary,
           },
           { source: 'measure', target: 'measured' },
           {
-            source: { id: 'measured', anchor: { side: 'top', fraction: 0.65 } },
+            source: logicFigureEndpoint('measured', 'top', 0.65),
             target: { id: 'hit-place', side: 'left' },
             routing: { kind: '|-' },
             style: logicFigureEdgeStyle.secondary,

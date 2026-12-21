@@ -4,6 +4,7 @@ import type { FC } from 'react';
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
+  logicFigureEndpoint,
   logicFigureFlowProps,
   logicFigureNodeStyle,
   logicFigureEdgeStyle,
@@ -116,13 +117,13 @@ const NodePreparedFlow: FC<NodePreparedFlowProps> = props => {
           { source: 'hit-place', target: 'hit-labels-l' },
           {
             source: { id: 'hit-layout-all', side: 'right' },
-            target: { id: 'layout-overall', anchor: { side: 'top', fraction: 0.35 } },
+            target: logicFigureEndpoint('layout-overall', 'top', 0.35),
             routing: { kind: '-|' },
             style: logicFigureEdgeStyle.secondary,
           },
           { source: 'layout-group', target: 'layout-overall' },
           {
-            source: { id: 'layout-overall', anchor: { side: 'top', fraction: 0.65 } },
+            source: logicFigureEndpoint('layout-overall', 'top', 0.65),
             target: { id: 'hit-emit-all', side: 'left' },
             routing: { kind: '|-' },
             style: logicFigureEdgeStyle.secondary,
