@@ -1,12 +1,11 @@
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '@retikz/layout';
 import type { InputTrackLayoutItem, InputTrackLayoutSlot, TrackLayoutOptions } from '@retikz/layout-vanilla';
 import { trackLayoutInputEmbedAdapter } from '@retikz/layout-vanilla';
-import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import type { ReactEmbeddableComponent, ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { convertReactToInputScene, mapReactItemKey } from '@retikz/react';
 import type { FC, ReactElement, ReactNode } from 'react';
 import { isValidElement } from 'react';
 
-import type { LayoutEmbeddableComponent } from '../_shared';
 import { visitLayoutChildren } from '../_shared';
 import { LayoutDisplayName } from '../display-name';
 import type { TrackLayoutItemProps, TrackLayoutSlotProps } from '../layout-item';
@@ -128,7 +127,7 @@ const TrackLayoutComponent: FC<TrackLayoutProps> = () => null;
  * 声明多槽轨道布局容器的 React 组件，按轨道同步多槽条目宽度并支持整条自动折列或折行
  * @description 直属子元素须使用 `TrackLayoutItem` 包裹；条目内直接子元素按序映射为槽位，显式空槽或单槽对齐覆写使用 `TrackLayoutSlot`
  */
-export const TrackLayout = TrackLayoutComponent as LayoutEmbeddableComponent<TrackLayoutProps>;
+export const TrackLayout = TrackLayoutComponent as ReactEmbeddableComponent<TrackLayoutProps>;
 
 TrackLayout.displayName = LayoutDisplayName.TrackLayout;
 TrackLayout.isTier2Embeddable = true;

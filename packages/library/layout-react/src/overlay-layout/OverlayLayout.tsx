@@ -1,11 +1,10 @@
 import { LayoutItemKind } from '@retikz/layout';
 import type { OverlayLayoutOptions } from '@retikz/layout-vanilla';
 import { overlayLayoutInputEmbedAdapter } from '@retikz/layout-vanilla';
-import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import type { ReactEmbeddableComponent, ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 
-import type { LayoutEmbeddableComponent } from '../_shared';
 import { createInputLayoutItems } from '../_shared';
 import { LayoutDisplayName } from '../display-name';
 
@@ -37,7 +36,7 @@ const OverlayLayoutComponent: FC<OverlayLayoutProps> = () => null;
  * 声明叠放布局容器的 React 组件，在同一内容区域内按对齐或局部坐标叠加排布多个子项
  * @description 可直接放入 `@retikz/react` 的 `<Layout>` 或其他布局子项中；直属子元素须使用 `OverlayLayoutItem` 包裹
  */
-export const OverlayLayout = OverlayLayoutComponent as LayoutEmbeddableComponent<OverlayLayoutProps>;
+export const OverlayLayout = OverlayLayoutComponent as ReactEmbeddableComponent<OverlayLayoutProps>;
 
 OverlayLayout.displayName = LayoutDisplayName.OverlayLayout;
 OverlayLayout.isTier2Embeddable = true;

@@ -1,10 +1,9 @@
-import type { HydrationEventProps, WithReactItemKey } from '@retikz/react';
+import type { HydrationEventProps, ReactEmbeddableComponent, WithReactItemKey } from '@retikz/react';
 import type { InputCircle } from '@retikz/standard-vanilla/shape';
 import { circleInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
 
 import { StandardDisplayName } from '../display-name';
-import type { StandardEmbeddableComponent } from '../embeddable-component';
 import { shapeEmbedProps } from './shared';
 
 /**
@@ -23,7 +22,7 @@ const CircleComponent: FC<CircleProps> = () => null;
  * 绘制圆形或局部圆弧的声明式 React 组件，对应 `@retikz/standard/shape` 的 `circle` 复合图元
  * @description 省略角度字段时绘制完整圆形，在 `startAngle`、`endAngle` 与 `sweepAngle` 中恰好提供两项时绘制局部圆弧并支持通过 `closed` 控制闭合方式，同时支持宿主交互事件
  */
-export const Circle = CircleComponent as StandardEmbeddableComponent<CircleProps>;
+export const Circle = CircleComponent as ReactEmbeddableComponent<CircleProps>;
 Circle.displayName = StandardDisplayName.Circle;
 Circle.isTier2Embeddable = true;
 Circle.inputEmbedAdapter = circleInputEmbedAdapter;

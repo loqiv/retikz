@@ -1,11 +1,10 @@
 import { LayoutItemKind } from '@retikz/layout';
 import type { FlexLayoutOptions } from '@retikz/layout-vanilla';
 import { flexLayoutInputEmbedAdapter } from '@retikz/layout-vanilla';
-import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import type { ReactEmbeddableComponent, ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 
-import type { LayoutEmbeddableComponent } from '../_shared';
 import { createInputLayoutItems } from '../_shared';
 import { LayoutDisplayName } from '../display-name';
 
@@ -37,7 +36,7 @@ const FlexLayoutComponent: FC<FlexLayoutProps> = () => null;
  * 声明一维弹性布局容器的 React 组件，按主轴方向排列子项并支持换行、伸缩与对齐
  * @description 可直接放入 `@retikz/react` 的 `<Layout>` 或其他布局子项中；直属子元素须使用 `FlexLayoutItem` 包裹
  */
-export const FlexLayout = FlexLayoutComponent as LayoutEmbeddableComponent<FlexLayoutProps>;
+export const FlexLayout = FlexLayoutComponent as ReactEmbeddableComponent<FlexLayoutProps>;
 
 FlexLayout.displayName = LayoutDisplayName.FlexLayout;
 FlexLayout.isTier2Embeddable = true;

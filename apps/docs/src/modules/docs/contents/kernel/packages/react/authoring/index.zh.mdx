@@ -147,10 +147,12 @@ const svg = renderToSvg(scene, { output: { idPrefix: 'report' } });
 
 - `isTier2Embeddable: true`：告诉收集器将其作为嵌入节点短路处理，不再调用组件函数展开内部 JSX。
 - `inputEmbedAdapter`：对应的 Vanilla `InputEmbedAdapter`（标记了 `isTier2Embeddable` 时必填，否则收集器抛错）。
-- `createInputEmbedProps?: (props, context: ReactInputEmbedContext) => unknown`（可选）：将 React props 转换为适配器期望的输入对象（例如把 `children` 插槽递归收集为 `InputScene`）；省略时原样透传 React `props`。`context` 提供 `{ id, kind }`。收集器在调用该函数前会自动剥离外层 `paintOnly` 与 `pointerEvents` 并挂到 Vanilla `embed()` 上，同时 `createInputEmbedProps` 会先通过 `mapReactItemKey` 将 React 的 `itemKey` 映射为底层 IR `key`，领域组件无需手工转发参与策略。
+- `createInputEmbedProps?: ReactInputEmbedPropsFactory<TInput>`（可选，签名 `(props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => TInput`）：将 React props 转换为适配器期望的输入对象（例如把 `children` 插槽递归收集为 `InputScene`）；省略时原样透传 React `props`。`context` 提供 `{ id, kind }`。收集器在调用该函数前会自动剥离外层 `paintOnly` 与 `pointerEvents` 并挂到 Vanilla `embed()` 上，同时 `createInputEmbedProps` 会先通过 `mapReactItemKey` 将 React 的 `itemKey` 映射为底层 IR `key`，领域组件无需手工转发参与策略。
+
+为组件标注类型时，直接使用包根导出的 `ReactEmbeddableComponent<TProps, TInput?, TAdapter?>` 与 `ReactInputEmbedPropsFactory<TInput?>`，无需在各领域包重复定义嵌入组件类型：
 
 ```tsx
-import type { HydrationEventProps, ReactInputEmbedContext } from '@retikz/react';
+import type { HydrationEventProps, ReactEmbeddableComponent, ReactInputEmbedPropsFactory } from '@retikz/react';
 import { Layout } from '@retikz/react';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { node } from '@retikz/vanilla';
@@ -162,7 +164,9 @@ type BadgeProps = HydrationEventProps & {
   x?: number;
 };
 
-const badgeAdapter: InputEmbedAdapter<{ label: string; x: number }> = {
+type BadgeInput = { label: string; x: number };
+
+const badgeAdapter: InputEmbedAdapter<BadgeInput> = {
   kind: 'badge',
   lower: (props, context) => ({
     node: node({ id: `${context.id}/box`, position: [props.x, 0], text: props.label }),
@@ -170,16 +174,22 @@ const badgeAdapter: InputEmbedAdapter<{ label: string; x: number }> = {
   }),
 };
 
+const createBadgeInput: ReactInputEmbedPropsFactory<BadgeInput> = (props, _context) => ({
+  label: String(props.label ?? ''),
+  x: typeof props.x === 'number' ? props.x : 0,
+});
+
 const Badge: FC<BadgeProps> = () => null;
 Badge.displayName = 'Badge';
 
-export const EmbedBadge = Object.assign(Badge, {
+export const EmbedBadge: ReactEmbeddableComponent<
+  BadgeProps,
+  BadgeInput,
+  InputEmbedAdapter<BadgeInput>
+> = Object.assign(Badge, {
   isTier2Embeddable: true as const,
   inputEmbedAdapter: badgeAdapter,
-  createInputEmbedProps: (props: Readonly<Record<string, unknown>>, _context: ReactInputEmbedContext) => ({
-    label: String(props.label ?? ''),
-    x: typeof props.x === 'number' ? props.x : 0,
-  }),
+  createInputEmbedProps: createBadgeInput,
 });
 
 export const Demo = () => (
@@ -189,7 +199,7 @@ export const Demo = () => (
 );
 ```
 
-编写可嵌入组件与属性桥接工具时，可以直接复用包根导出的类型（`ReactInputEmbedContext`、`ReactItemKeyProps`、`WithReactItemKey`、`MappedReactItemKey`）与辅助函数：
+编写可嵌入组件与属性桥接工具时，可以直接复用包根导出的类型（`ReactEmbeddableComponent`、`ReactInputEmbedPropsFactory`、`ReactInputEmbedContext`、`ReactItemKeyProps`、`WithReactItemKey`、`MappedReactItemKey`）与辅助函数：
 
 - `mapReactItemKey(props)`：将 React 侧的 `itemKey` 幂等转换为底层 Vanilla / IR 的 `key` 字段（未传 `itemKey` 时原样返回）。
 

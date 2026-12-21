@@ -1,11 +1,10 @@
-import type { ReactInputEmbedContext } from '@retikz/react';
+import type { ReactEmbeddableComponent, ReactInputEmbedContext } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
 import type { InputStack } from '@retikz/standard-vanilla/collection';
 import { stackInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { FC } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
-import type { StandardEmbeddableComponent } from '../../embeddable-component';
 import type { LinearCollectionProps } from '../cell';
 import { createLinearCellsInput } from '../cell';
 import { StackItem } from './StackItem';
@@ -38,7 +37,7 @@ const StackComponent: FC<StackProps> = () => null;
  * 绘制按栈底到栈顶顺序堆叠的栈结构容器，支持通过 `items`、`data`、`skeleton` 属性或直属 `StackItem` 子组件声明栈元素
  * @description 使用 JSX 子节点入口时，直属子节点仅接受 `StackItem`（允许通过 `Fragment` 分组），最后一项位于开放栈顶端
  */
-export const Stack = StackComponent as StandardEmbeddableComponent<StackProps>;
+export const Stack = StackComponent as ReactEmbeddableComponent<StackProps>;
 Stack.displayName = StandardDisplayName.Stack;
 Stack.isTier2Embeddable = true;
 Stack.inputEmbedAdapter = stackInputEmbedAdapter;

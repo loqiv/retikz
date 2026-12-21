@@ -1,11 +1,10 @@
 import { LayoutItemKind } from '@retikz/layout';
 import type { GridLayoutOptions } from '@retikz/layout-vanilla';
 import { gridLayoutInputEmbedAdapter } from '@retikz/layout-vanilla';
-import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import type { ReactEmbeddableComponent, ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 
-import type { LayoutEmbeddableComponent } from '../_shared';
 import { createInputLayoutItems } from '../_shared';
 import { LayoutDisplayName } from '../display-name';
 
@@ -37,7 +36,7 @@ const GridLayoutComponent: FC<GridLayoutProps> = () => null;
  * 声明二维网格布局容器的 React 组件，按行列轨道排布子项并支持跨行跨列与自动放置
  * @description 可直接放入 `@retikz/react` 的 `<Layout>` 或其他布局子项中；直属子元素须使用 `GridLayoutItem` 包裹
  */
-export const GridLayout = GridLayoutComponent as LayoutEmbeddableComponent<GridLayoutProps>;
+export const GridLayout = GridLayoutComponent as ReactEmbeddableComponent<GridLayoutProps>;
 
 GridLayout.displayName = LayoutDisplayName.GridLayout;
 GridLayout.isTier2Embeddable = true;
