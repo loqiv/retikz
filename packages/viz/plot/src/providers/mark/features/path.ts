@@ -289,14 +289,9 @@ const applyNullConnectionStyle = (path: IRPath, segment: PathStepSegment, mark: 
   if (!segment.bridgesNulls) return path;
   const overrides =
     typeof mark.properties?.connectNulls === 'object' ? mark.properties.connectNulls : defaultNullConnectionStyle;
-  const { strokeOpacity, ...styleOverrides } = { ...defaultNullConnectionStyle, ...overrides };
   return {
     ...path,
-    style: mergeGraphicStyle(
-      path.style,
-      styleOverrides,
-      strokeOpacity === undefined ? {} : { opacity: { stroke: strokeOpacity } },
-    ),
+    style: mergeGraphicStyle(path.style, defaultNullConnectionStyle, overrides),
   };
 };
 

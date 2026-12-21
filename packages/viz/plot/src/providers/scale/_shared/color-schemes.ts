@@ -1,3 +1,4 @@
+import { clamp } from '@retikz/math';
 import { extent as d3Extent } from 'd3-array';
 import {
   interpolateBlues as d3InterpolateBlues,
@@ -119,7 +120,7 @@ export const toHexColor = (color: string): string => {
   if (!match) return color;
 
   const channel = (text: string): string =>
-    Math.max(0, Math.min(255, Math.round(Number(text))))
+    clamp(Math.round(Number(text)), 0, 255)
       .toString(16)
       .padStart(2, '0');
 

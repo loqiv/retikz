@@ -1,4 +1,5 @@
 import type { JsonObject } from '@retikz/foundation';
+import type { Position } from '@retikz/math';
 
 /**
  * 逻辑地址解析结果
@@ -6,7 +7,7 @@ import type { JsonObject } from '@retikz/foundation';
  */
 export type PlotAnchorResolution = {
   /** 该 datum / series 的锚点屏幕位置（user units） */
-  position: [number, number];
+  position: Position;
   /** 来源 meta */
   meta: JsonObject;
   /** 若给该元素绑定了具名 id，则回填；否则省略 */

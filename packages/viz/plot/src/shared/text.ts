@@ -1,6 +1,7 @@
-import type { IRNode, CompositeLayoutContext } from '@retikz/core';
+import type { CompositeLayoutContext, IRNode, LabelVisualStyleSchema } from '@retikz/core';
 import { LayoutChildProbeKind, naturalLayoutProposal } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
+import type { infer as ZodInfer } from 'zod';
 
 /** 使用当前 Core 编译环境测量标签的未旋转尺寸，保留字体、富文本和换行配置 */
 export type PlotLabelMeasure = (node: IRNode, fontSize: number) => Pick<BoundsRect, 'width' | 'height'>;
@@ -46,25 +47,9 @@ export const createPlotTextMeasurer = (context: CompositeLayoutContext): PlotLab
   };
 };
 
-/** 轴与图例共用的文字外观配置 */
-export type GuideTextStyle = Partial<
-  Pick<
-    NonNullable<IRNode['style']> & NonNullable<IRNode['layout']> & Pick<IRNode, 'rotate'>,
-    | 'font'
-    | 'textColor'
-    | 'opacity'
-    | 'textAlign'
-    | 'lineHeight'
-    | 'maxTextWidth'
-    | 'textWrap'
-    | 'textOverflow'
-    | 'rotate'
-  >
->;
-
 /** 将轴或图例的文本外观配置转换为 Core Node 的样式、布局与旋转字段，未指定字号时回退到给定字号 */
 export const guideTextSourceProps = (
-  value: GuideTextStyle,
+  value: ZodInfer<typeof LabelVisualStyleSchema> & Pick<IRNode, 'rotate'>,
   fontSize?: number,
 ): Pick<IRNode, 'style' | 'layout' | 'rotate'> => {
   const { rotate, textAlign, lineHeight, textWrap, textOverflow, maxTextWidth, ...style } = value;

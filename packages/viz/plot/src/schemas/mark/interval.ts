@@ -1,8 +1,8 @@
 import {
-  CssColorSchema,
-  PaintValueSchema,
-  GraphicOpacityValueSchema,
+  GraphicColorSchema,
   GraphicEffectsSchema,
+  GraphicFillSchema,
+  GraphicOpacitySchema,
   NodeLayoutSchema,
   NodeSchema,
   NodeStrokeSchema,
@@ -87,20 +87,21 @@ export const IntervalBoundsSchema = strictObject({
 /** 校验由各角色区间与坐标系共同确定几何的区间标记 */
 export const IntervalPropertiesSchema = strictObject({
   ...NodeStrokeSchema.shape,
+  ...GraphicColorSchema.shape,
+  ...GraphicFillSchema.shape,
+  ...GraphicOpacitySchema.shape,
   ...GraphicEffectsSchema.shape,
   ...TextLayoutSchema.shape,
   connection: zodEnum(CoordinateConnection).default(CoordinateConnection.Coordinate).optional(),
-  color: CssColorSchema.optional(),
   bounds: IntervalBoundsSchema.optional().describe(
     'Per-role interval bounds keyed by coordinate role; omit to infer from the coordinate role',
   ),
   interpolation: zodEnum(PolarInterpolation)
     .optional()
     .describe('Polar2D cell-boundary override; omit to inherit the resolved coordinate interpolation'),
-  fill: PaintValueSchema.optional().describe(
+  fill: GraphicFillSchema.shape.fill.describe(
     'Interval cell fill: fixed CSS color, master color weight, or structured paint',
   ),
-  opacity: GraphicOpacityValueSchema.optional(),
   padAngle: NonNegativeNumberSchema.optional().describe(
     'Angular gap in degrees applied to polar cells; each cell shrinks by half this angle on both sides before sector or chord-contour projection. Cartesian cells ignore it',
   ),

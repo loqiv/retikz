@@ -1,4 +1,4 @@
-import { CompositeBaseSchema } from '@retikz/core';
+import { BoxSpacingSchema, CompositeBaseSchema } from '@retikz/core';
 import { DataReferenceSchema, DataExecutionSchema, DataTransformDeclarationSchema } from '@retikz/data';
 import {
   JsonObjectSchema,
@@ -231,11 +231,11 @@ export const PlotDataExecutionSchema = union([DataExecutionSchema, PlotScopedDat
 );
 
 /** 校验绘图组合边框周围的可选四边内边距 */
-export const BoxPaddingSchema = strictObject({
-  top: NonNegativeNumberSchema.optional().describe('Top padding in user units'),
-  right: NonNegativeNumberSchema.optional().describe('Right padding in user units'),
-  bottom: NonNegativeNumberSchema.optional().describe('Bottom padding in user units'),
-  left: NonNegativeNumberSchema.optional().describe('Left padding in user units'),
+export const BoxPaddingSchema = BoxSpacingSchema.pick({
+  top: true,
+  right: true,
+  bottom: true,
+  left: true,
 }).describe('Optional per-side padding around a plot composition frame');
 
 /** 校验绘图组合中面板、轨道、坐标轴、标签及外缘间距 */

@@ -1,16 +1,18 @@
 import {
-  CssColorSchema,
+  DrawableInstanceSchema,
+  GraphicColorSchema,
   GraphicEffectsSchema,
+  GraphicElementOpacitySchema,
   GraphicFillSchema,
-  GraphicOpacityValueSchema,
+  GraphicOpacitySchema,
   GraphicStrokeSchema,
-  OpacitySchema,
   PathDecorationSchema,
   PathFillSchema,
+  PathGeometrySchema,
   PathTransformSchema,
 } from '@retikz/core';
 import { CenterlineRibbonPathOptionsSchema, RibbonLabelSchema } from '@retikz/extension';
-import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
+import { NonBlankStringSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import {
   array,
@@ -130,9 +132,9 @@ export const PathMarkAppearanceEncodingSchema = PathEncodingSchema.extend({
 });
 
 /** 开放轨迹跨缺值连接段的常量描边覆盖 */
-export const PlotPathConnectNullsStyleSchema = GraphicStrokeSchema.extend({
-  stroke: CssColorSchema.optional(),
-  strokeOpacity: OpacitySchema.optional(),
+export const PlotPathConnectNullsStyleSchema = strictObject({
+  ...GraphicStrokeSchema.shape,
+  ...GraphicElementOpacitySchema.shape,
   dashPattern: GraphicStrokeSchema.shape.dashPattern.unwrap().default([6, 4]).optional(),
 }).describe('Stroke overrides for bridges across missing projected points in an open unfilled path');
 
@@ -151,8 +153,10 @@ export const PathPropertiesSchema = strictObject({
   ribbon: PlotPathRibbonSchema.optional(),
   ...PathTransformSchema.shape,
   ...PathDecorationSchema.shape,
+  ...GraphicColorSchema.shape,
   ...GraphicFillSchema.shape,
   ...GraphicStrokeSchema.shape,
+  ...GraphicOpacitySchema.shape,
   ...GraphicEffectsSchema.shape,
   ...PathFillSchema.shape,
   connection: zodEnum(CoordinateConnection)
@@ -160,7 +164,6 @@ export const PathPropertiesSchema = strictObject({
     .describe(
       'Coordinate interpolation for coordinate endpoints; straight connection when an endpoint references a mark',
     ),
-  color: CssColorSchema.optional(),
   closed: boolean()
     .optional()
     .describe(
@@ -178,11 +181,10 @@ export const PathPropertiesSchema = strictObject({
   interpolation: zodEnum(PolarInterpolation)
     .optional()
     .describe('Polar2D connection-space override; omit to inherit the resolved coordinate interpolation'),
-  opacity: GraphicOpacityValueSchema.optional(),
-  cornerRadius: NonNegativeNumberSchema.optional().describe(
+  cornerRadius: PathGeometrySchema.shape.cornerRadius.describe(
     'Path geometric corner radius: fixed core Path cornerRadius',
   ),
-  zIndex: number().int().optional(),
+  zIndex: DrawableInstanceSchema.shape.zIndex,
   anchorId: AnchorIdSchema.optional().describe(
     'Stable id rule for generated per-datum core Coordinates along this path',
   ),

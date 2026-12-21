@@ -1,4 +1,5 @@
 import type { IRNode, IRPath, IRScope, IRStep } from '@retikz/core';
+import { vector2 } from '@retikz/math';
 
 import type { CoordinateFrame, DimensionRole, LoweredGuide, ProvenanceContext } from '../../contract';
 import { RetikzPlotError } from '../../error';
@@ -140,9 +141,8 @@ export const lowerCustomAxis = (
       if (!resolved) continue;
 
       const [point, tangent] = resolved;
-      const length = Math.hypot(tangent[0], tangent[1]) || 1;
-      const normal: [number, number] = [-tangent[1] / length, tangent[0] / length];
-      const unitTangent: [number, number] = [tangent[0] / length, tangent[1] / length];
+      const unitTangent = vector2.normalize(tangent, [0, 0]);
+      const normal = vector2.normal(unitTangent);
       if (tickLineStyle !== false) {
         tickSegments.push([point, [point[0] + normal[0] * tickLength, point[1] + normal[1] * tickLength]]);
       }
@@ -178,9 +178,8 @@ export const lowerCustomAxis = (
     const resolved = pointAndTangent(lo + span * placementRatio);
     if (resolved) {
       const [point, tangent] = resolved;
-      const length = Math.hypot(tangent[0], tangent[1]) || 1;
-      const normal: [number, number] = [-tangent[1] / length, tangent[0] / length];
-      const unitTangent: [number, number] = [tangent[0] / length, tangent[1] / length];
+      const unitTangent = vector2.normalize(tangent, [0, 0]);
+      const normal = vector2.normal(unitTangent);
       const rotate = axisTitleRotateOf(title, undefined, unitTangent);
       const titleStyle = axisTitleTextStyleOf(title, unitTangent);
       const titleSize = rotatedLabelSizeOf(

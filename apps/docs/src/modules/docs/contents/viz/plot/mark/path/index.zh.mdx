@@ -284,11 +284,11 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 闭合、设置了 `closure` 或带填充的路径只接受 boolean，此时 `true` 将有效点连成整体，不另画虚线桥接。下面的填充开关叠加了一个基线闭合图层：填充区域按整体连接，原来的开放描边仍用虚线标记缺口。
 
-| 属性                        | 含义           | 说明                                                                                                                          |
-| --------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `connectNulls`              | 跨缺值连接     | 默认 `false`。开放无填充路径中，`true` 或 `{}` 使用默认虚线 `[6, 4]` 桥接缺口                                                 |
-| `connectNulls` 描边对象     | 缺口样式       | 可设置 `stroke`、`strokeWidth`、`strokeOpacity`、`dashPattern`、`dashOffset`、`lineCap`、`lineJoin`；仅用于开放且无填充的路径 |
-| `closed`、`closure`、`fill` | 连接行为的条件 | 闭合、配置闭合边界或带填充时，`connectNulls` 只接受 boolean，连接全部有效点而不另画桥接段                                     |
+| 属性                        | 含义           | 说明                                                                                                                    |
+| --------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `connectNulls`              | 跨缺值连接     | 默认 `false`。开放无填充路径中，`true` 或 `{}` 使用默认虚线 `[6, 4]` 桥接缺口                                           |
+| `connectNulls` 描边对象     | 缺口样式       | 可设置 `stroke`、`strokeWidth`、`opacity`、`dashPattern`、`dashOffset`、`lineCap`、`lineJoin`；仅用于开放且无填充的路径 |
+| `closed`、`closure`、`fill` | 连接行为的条件 | 闭合、配置闭合边界或带填充时，`connectNulls` 只接受 boolean，连接全部有效点而不另画桥接段                               |
 
 <ComponentPreview
   mode="showcase"

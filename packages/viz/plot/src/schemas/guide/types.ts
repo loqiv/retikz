@@ -4,6 +4,7 @@ import type {
   AxisGuideSchema,
   GuideLineStyleSchema,
   GuideSchema,
+  GuideTextStyleSchema,
   GuideTickLabelFormatSchema,
   GuideTickSourceSchema,
   LegendGuideSchema,
@@ -23,6 +24,9 @@ export type GuideDimensionName = string;
 
 /** 引导组件的共享辅助线样式配置 */
 export type IRPlotGuideLineStyle = ZodInfer<typeof GuideLineStyleSchema>;
+
+/** 引导组件的共享辅助文字样式配置 */
+export type IRPlotGuideTextStyle = ZodInfer<typeof GuideTextStyleSchema>;
 
 /** 引导组件 IR，可为坐标轴或图例 */
 export type IRPlotGuide = ZodInfer<typeof GuideSchema>;

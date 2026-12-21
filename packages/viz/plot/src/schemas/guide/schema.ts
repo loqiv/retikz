@@ -5,12 +5,11 @@ import {
   GraphicFillSchema,
   GraphicOpacitySchema,
   GraphicStrokeSchema,
+  LabelVisualStyleSchema,
   PaintValueSchema,
   PathLabelPosition,
   ShapeValueSchema,
   TextBlockSchema,
-  TextLayoutSchema,
-  TextVisualSchema,
 } from '@retikz/core';
 import {
   NonBlankStringSchema,
@@ -154,15 +153,13 @@ export const GuideLineStyleSchema = strictObject({
   ...GraphicElementOpacitySchema.shape,
 }).describe('Shared guide line style fields composed from Core stroke and opacity fragments');
 
-/** 校验复用 Core 节点文本词汇的辅助文字样式 */
+/** 校验复用 Core 标签视觉样式的辅助文字样式 */
 export const GuideTextStyleSchema = strictObject({
-  ...TextVisualSchema.shape,
-  ...TextLayoutSchema.shape,
-  ...GraphicElementOpacitySchema.shape,
-  textColor: TextVisualSchema.shape.textColor.describe(
+  ...LabelVisualStyleSchema.shape,
+  textColor: LabelVisualStyleSchema.shape.textColor.describe(
     'Guide text color or weight resolved from the Plot typography foreground; omit to inherit currentColor',
   ),
-}).describe('Shared guide text style fields mapped to core node text vocabulary');
+}).describe('Shared guide text style fields composed from Core label visual style');
 
 /** 校验固定间隔的候选刻度来源，优先级低于显式值、高于数量提示 */
 export const GuideTickIntervalSchema = discriminatedUnion('kind', [

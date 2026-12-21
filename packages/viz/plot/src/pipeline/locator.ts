@@ -1,7 +1,8 @@
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { readSourceIndex, readSourceIndices, readFieldPath } from '@retikz/data';
 import type { Datasets, DataRecord } from '@retikz/data';
-import type { JsonObject, JsonValue } from '@retikz/foundation';
+import { isJsonStructurallyEqual, isRecord } from '@retikz/foundation';
+import type { JsonObject } from '@retikz/foundation';
 
 import { cellGeometryAnchor, isRenderableCellGeometry, datumMeta } from '../contract';
 import type {
@@ -151,14 +152,11 @@ const collectRenderSeriesEntries = (
 const hasContextOptions = (opts: PlotLocatorOptions | undefined): boolean =>
   opts?.coordinateView !== undefined || opts?.facet !== undefined || opts?.track !== undefined;
 
-const isJsonObject = (value: JsonValue): value is JsonObject =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
-
 const doesFacetMatch = (meta: JsonObject, facet: PlotFacetLocatorOptions | undefined): boolean => {
   if (facet === undefined) return true;
 
   const found = meta.facet;
-  if (!isJsonObject(found)) return false;
+  if (!isRecord(found)) return false;
 
   const facetMeta = found;
   if (facetMeta.id !== facet.id) return false;
@@ -167,10 +165,10 @@ const doesFacetMatch = (meta: JsonObject, facet: PlotFacetLocatorOptions | undef
     const foundValues = Array.isArray(foundValue) ? foundValue : [foundValue];
     const expectedValues = Array.isArray(expected) ? expected : [expected];
     if (Array.isArray(expected)) {
-      return JSON.stringify(foundValues) === JSON.stringify(expectedValues);
+      return isJsonStructurallyEqual(foundValues, expectedValues);
     }
 
-    return foundValues.some(value => JSON.stringify(value) === JSON.stringify(expected));
+    return foundValues.some(value => isJsonStructurallyEqual(value, expected));
   };
 
   if (facet.row !== undefined && !doesFacetValueMatch(facetMeta.row, facet.row)) return false;

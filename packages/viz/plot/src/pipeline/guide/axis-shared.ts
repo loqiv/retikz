@@ -1,6 +1,8 @@
 import { PathLabelPosition } from '@retikz/core';
 import type { IRNode, IRPath, IRStep } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
+import { RAD_TO_DEG } from '@retikz/math';
+import type { Position } from '@retikz/math';
 
 import { guideLayerId, guideLayerMeta } from '../../contract';
 import type { PositionScale, ProvenanceContext, TickSet } from '../../contract';
@@ -15,12 +17,11 @@ import {
   AxisTitleOrientation,
   PlotLayerZIndex,
 } from '../../schemas';
-import type { IRPlotAxisGuide, IRPlotGuideLineStyle } from '../../schemas';
+import type { IRPlotAxisGuide, IRPlotGuideLineStyle, IRPlotGuideTextStyle } from '../../schemas';
 import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../shared';
-import type { GuideTextStyle } from '../../shared';
 
 /** 一段直线（首尾两点） */
-export type Segment = [readonly [number, number], readonly [number, number]];
+export type Segment = [Readonly<Position>, Readonly<Position>];
 
 /** 启用状态下的坐标轴主线配置 */
 export type AxisLineToken = Exclude<NonNullable<IRPlotAxisGuide['line']>, false>;
@@ -30,10 +31,12 @@ export type AxisTicksToken = NonNullable<IRPlotAxisGuide['ticks']>;
 
 /** 单个形状刻度标记的锚点、法向与切向 */
 export type TickShapePlacement = {
-  point: readonly [number, number];
-  normal: readonly [number, number];
-  tangent: readonly [number, number];
+  point: Readonly<Position>;
+  normal: Readonly<Position>;
+  tangent: Readonly<Position>;
 };
+
+type AxisTextStyle = IRPlotGuideTextStyle & Pick<IRNode, 'rotate'>;
 
 type AxisTickMarkToken = Exclude<NonNullable<AxisTicksToken['mark']>, false>;
 
@@ -59,13 +62,13 @@ type AxisTitleConfig = {
   anchor?: AxisTitleTokenAnchor;
   shift?: AxisTitleShiftValue;
   layout?: AxisTitleLayoutValue;
-} & GuideTextStyle;
+} & AxisTextStyle;
 
 type AxisMinorGridToken = Exclude<NonNullable<AxisGridConfig['minor']>, false>;
 
 type AxisGridTickOptions = Pick<AxisGridConfig, 'ticks' | 'density' | 'includeDomain' | 'bandPosition'>;
 
-const textStyleProps = (style: GuideTextStyle | undefined): GuideTextStyle => ({
+const textStyleProps = (style: AxisTextStyle | undefined): AxisTextStyle => ({
   ...(style?.font !== undefined ? { font: style.font } : {}),
   ...(style?.textColor !== undefined ? { textColor: style.textColor } : {}),
   ...(style?.opacity !== undefined ? { opacity: style.opacity } : {}),
@@ -77,7 +80,7 @@ const textStyleProps = (style: GuideTextStyle | undefined): GuideTextStyle => ({
   ...(style?.rotate !== undefined ? { rotate: style.rotate } : {}),
 });
 
-const angleOf = (vector: readonly [number, number]): number => (Math.atan2(vector[1], vector[0]) * 180) / Math.PI;
+const angleOf = (vector: Readonly<Position>): number => Math.atan2(vector[1], vector[0]) * RAD_TO_DEG;
 
 const axisShapeTickMarkOf = (guide: IRPlotAxisGuide): AxisShapeTickMarkToken | null => {
   const mark = guide.ticks?.mark;
@@ -105,8 +108,8 @@ const axisTitleAnchorAlignTokenOf = (
 
 const axisTitleAlignOf = (
   title: AxisTitleConfig,
-  tangent: readonly [number, number],
-): GuideTextStyle['textAlign'] | undefined => {
+  tangent: Readonly<Position>,
+): IRPlotGuideTextStyle['textAlign'] | undefined => {
   const align = axisTitleAnchorAlignTokenOf(title.anchor);
   if (align === undefined) return undefined;
   if (align === AxisTitleAnchor.Center) return 'middle';
@@ -279,7 +282,7 @@ export const axisTitleOf = (guide: IRPlotAxisGuide): AxisTitleConfig | null => {
 export const axisTitleRotateOf = (
   title: AxisTitleConfig,
   fallback: number | undefined,
-  axisTangent: readonly [number, number] | undefined,
+  axisTangent: Readonly<Position> | undefined,
 ): number | undefined => {
   if (title.rotate !== undefined) return title.rotate;
   if (title.orientation === AxisTitleOrientation.Horizontal) return 0;
@@ -290,11 +293,11 @@ export const axisTitleRotateOf = (
 
 /** 按切向与法向偏移计算轴标题最终锚点坐标 */
 export const shiftedAxisTitlePosition = (
-  position: readonly [number, number],
-  tangent: readonly [number, number],
-  normal: readonly [number, number],
+  position: Readonly<Position>,
+  tangent: Readonly<Position>,
+  normal: Readonly<Position>,
   shift: AxisTitleShiftValue | undefined,
-): [number, number] => {
+): Position => {
   const along = shift?.along ?? 0;
   const outward = shift?.normal ?? 0;
 
@@ -305,7 +308,7 @@ export const shiftedAxisTitlePosition = (
 };
 
 /** 结合锚点方向与切向解析轴标题文字样式 */
-export const axisTitleTextStyleOf = (title: AxisTitleConfig, tangent: readonly [number, number]): GuideTextStyle => {
+export const axisTitleTextStyleOf = (title: AxisTitleConfig, tangent: Readonly<Position>): AxisTextStyle => {
   const anchorAlign = axisTitleAlignOf(title, tangent);
   return { ...textStyleProps(title), ...(anchorAlign !== undefined ? { textAlign: anchorAlign } : {}) };
 };
@@ -346,7 +349,7 @@ export const axisTickShapeNodesOf = (
 };
 
 /** 读取刻度标签文字样式，关闭标签时返回 false */
-export const axisTickLabelStyleOf = (guide: IRPlotAxisGuide): GuideTextStyle | false =>
+export const axisTickLabelStyleOf = (guide: IRPlotAxisGuide): AxisTextStyle | false =>
   guide.tickLabels === false ? false : textStyleProps(guide.tickLabels);
 
 /** 读取刻度与刻度标签之间的间距 */

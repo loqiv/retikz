@@ -1,6 +1,7 @@
 import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
-import type { BoundsRect } from '@retikz/math';
+import { vector2 } from '@retikz/math';
+import type { BoundsRect, Position } from '@retikz/math';
 
 import type { GuideContext, LoweredGuide, PositionScale, ProvenanceContext, TickSet } from '../../contract';
 import { RetikzPlotError } from '../../error';
@@ -139,10 +140,7 @@ const shouldHideEndpointTickLabel = (
   axisTickEndpointPolicyOf(guide)?.affect === AxisTickEndpointAffect.MarkAndLabel &&
   shouldHideEndpointTickMark(guide, projected, range, tickLength);
 
-const unitVectorOf = (vector: readonly [number, number]): [number, number] => {
-  const length = Math.hypot(vector[0], vector[1]) || 1;
-  return [vector[0] / length, vector[1] / length];
-};
+const unitVectorOf = (vector: Readonly<Position>): Position => vector2.normalize([vector[0], vector[1]], [0, 0]);
 
 type CartesianAxisSide = 'top' | 'right' | 'bottom' | 'left';
 

@@ -1,4 +1,4 @@
-import { isFiniteNumber } from '@retikz/math';
+import { DEG_TO_RAD, isFiniteNumber } from '@retikz/math';
 
 import type {
   AnyCoordinateDefinition,
@@ -102,7 +102,7 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
           nearCenter
             ? closed
               ? 0
-              : screenExtent / Math.sin((Math.min(90, sweep / 4) * Math.PI) / 180)
+              : screenExtent / Math.sin(Math.min(90, sweep / 4) * DEG_TO_RAD)
             : measure(screenExtent);
 
         return range[1] > range[0]

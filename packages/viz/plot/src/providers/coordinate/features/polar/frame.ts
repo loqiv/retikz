@@ -1,6 +1,6 @@
 import type { IRStep } from '@retikz/core';
 import type { Position } from '@retikz/math';
-import { DEFAULT_EPSILON, isFiniteNumber, lerp, point, pointAtArcAngle } from '@retikz/math';
+import { DEFAULT_EPSILON, DEG_TO_RAD, isFiniteNumber, lerp, point, pointAtArcAngle, vector2 } from '@retikz/math';
 
 import type { CoordinateFrame, DimensionRole, PolarCoordinateFrame, PositionScale } from '../../../../contract';
 import { requireCellInterval, RETIKZ_POLAR_SEGMENT_SAMPLES } from '../../../../contract';
@@ -43,8 +43,8 @@ const polarSegmentAngles = (skeleton: ReadonlyArray<number>, start: number, end:
 
 /** 判断两个角度（度）在圆周上是否指向同一方向（余弦与正弦分量差均在 DEFAULT_EPSILON 内） */
 export const isPolarDirectionEqual = (left: number, right: number): boolean => {
-  const leftRadians = (left * Math.PI) / 180;
-  const rightRadians = (right * Math.PI) / 180;
+  const leftRadians = left * DEG_TO_RAD;
+  const rightRadians = right * DEG_TO_RAD;
 
   return (
     Math.abs(Math.cos(leftRadians) - Math.cos(rightRadians)) <= DEFAULT_EPSILON &&
@@ -127,12 +127,6 @@ const polarChordSegmentOf = (input: InputPolarCoordinate, thetaDeg: number): Pol
   return { startAngle: start.angle, endAngle: end.angle, ratio: (targetDistance - start.distance) / span };
 };
 
-/** 归一化二维向量；退化向量返回 null */
-const normalizePolarVector = (vector: Position): Position | null => {
-  const length = Math.hypot(vector[0], vector[1]);
-  return length <= DEFAULT_EPSILON ? null : [vector[0] / length, vector[1] / length];
-};
-
 /** 直弦段沿数值角度增加方向的屏幕单位切向 */
 const polarChordTangent = (input: InputPolarCoordinate, segment: PolarChordSegment): Position | null => {
   const start = polarPoint(input.center, segment.startAngle, 1);
@@ -141,7 +135,10 @@ const polarChordTangent = (input: InputPolarCoordinate, segment: PolarChordSegme
 
   const numericDirection = Math.sign(segment.endAngle - segment.startAngle);
 
-  return normalizePolarVector([(end[0] - start[0]) * numericDirection, (end[1] - start[1]) * numericDirection]);
+  return vector2.normalizeOrNull(
+    [(end[0] - start[0]) * numericDirection, (end[1] - start[1]) * numericDirection],
+    DEFAULT_EPSILON,
+  );
 };
 
 /** 极坐标投影在映射后参数处的局部切向，尖点不选择任意一侧 */
@@ -175,7 +172,7 @@ const polarTangentAt = (
       return [tangent[0] * Math.sign(radius), tangent[1] * Math.sign(radius)];
     }
   }
-  const radians = (theta * Math.PI) / 180;
+  const radians = theta * DEG_TO_RAD;
   switch (role) {
     case 'x':
       return [-radius * Math.sin(radians), radius * Math.cos(radians)];
@@ -196,7 +193,7 @@ const polarChordOutwardNormal = (
   if (start === null || end === null) return null;
 
   const edge = [end[0] - start[0], end[1] - start[1]] as const;
-  const candidate = normalizePolarVector([edge[1], -edge[0]]);
+  const candidate = vector2.normalizeOrNull([edge[1], -edge[0]], DEFAULT_EPSILON);
   if (candidate === null) return null;
 
   const midpoint = [(start[0] + end[0]) / 2 - input.center[0], (start[1] + end[1]) / 2 - input.center[1]] as const;
@@ -368,7 +365,7 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
           }
         }
 
-        const radians = (theta * Math.PI) / 180;
+        const radians = theta * DEG_TO_RAD;
         switch (role) {
           case 'x':
             return [-Math.sin(radians), Math.cos(radians)];

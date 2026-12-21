@@ -421,7 +421,13 @@ describe('MarkSchema (contract)', () => {
     expect(parsed).toMatchObject({ properties: { connectNulls: { dashPattern: [6, 4] } } });
     expect(MarkSchema.parse(JSON.parse(JSON.stringify(parsed)))).toEqual(parsed);
 
-    for (const connectNulls of [{ fill: 'red' }, { strokeOpacity: 2 }, { strokeWidth: -1 }, { dashPattern: [] }]) {
+    for (const connectNulls of [
+      { fill: 'red' },
+      { opacity: 2 },
+      { strokeOpacity: 0.5 },
+      { strokeWidth: -1 },
+      { dashPattern: [] },
+    ]) {
       expect(() => MarkSchema.parse({ ...mark, properties: { connectNulls } })).toThrow();
     }
   });

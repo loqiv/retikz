@@ -363,7 +363,7 @@ describe('createPlotCompositeDefinitions 笛卡尔折线回归', () => {
     expect(paths.map(path => path.style?.dashPattern)).toEqual([undefined, [6, 4], undefined]);
   });
 
-  it.each([0, 0.4])('connectNulls 覆盖桥描边不透明度 %s，而不更改正常运行或外推端点', strokeOpacity => {
+  it.each([0, 0.4])('connectNulls 覆盖桥不透明度 %s，而不更改正常运行或外推端点', opacity => {
     const rows = [
       { month: -1, revenue: null },
       { month: 0, revenue: 10 },
@@ -379,7 +379,7 @@ describe('createPlotCompositeDefinitions 笛卡尔折线回归', () => {
         lineSpec({
           properties: {
             strokeWidth: 2,
-            connectNulls: { stroke: '#ff0000', strokeWidth: 4, strokeOpacity, dashPattern: [2, 3] },
+            connectNulls: { stroke: '#ff0000', strokeWidth: 4, opacity, dashPattern: [2, 3] },
           },
         }),
         { sales: rows },
@@ -391,7 +391,7 @@ describe('createPlotCompositeDefinitions 笛卡尔折线回归', () => {
     expect(paths[1].style).toMatchObject({
       stroke: '#ff0000',
       strokeWidth: 4,
-      opacity: { stroke: strokeOpacity },
+      opacity: { overall: opacity },
       dashPattern: [2, 3],
     });
     expect(paths[0].style?.strokeWidth).toBe(2);

@@ -1,16 +1,16 @@
 import {
   BoxSpacingValueSchema,
-  ShapeValueSchema,
+  DrawableInstanceSchema,
+  GraphicColorSchema,
+  GraphicEffectsSchema,
+  GraphicFillSchema,
+  GraphicOpacitySchema,
   NodeLayoutSchema,
   NodeSchema,
-  CssColorSchema,
-  PaintValueSchema,
-  GraphicOpacityValueSchema,
-  GraphicEffectsSchema,
   NodeStrokeSchema,
+  ShapeValueSchema,
   TextLayoutSchema,
   TextVisualSchema,
-  ContextualColorSchema,
 } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import { enum as zodEnum, literal, number, strictObject, union } from 'zod';
@@ -47,12 +47,15 @@ export const MarkOrientationSchema = union([
 /** 校验逐记录生成点图形或文本节点的点标记 */
 export const PointPropertiesSchema = strictObject({
   ...NodeStrokeSchema.shape,
+  ...GraphicColorSchema.shape,
+  ...GraphicFillSchema.shape,
+  ...GraphicOpacitySchema.shape,
   ...GraphicEffectsSchema.shape,
   ...TextLayoutSchema.shape,
   orientation: MarkOrientationSchema.optional(),
   autoPadding: PointAutoPaddingSchema.default('max-radius').optional(),
-  color: CssColorSchema.optional().describe('Glyph color: fixed color; overrides constant fill'),
-  textColor: ContextualColorSchema.optional().describe(
+  color: GraphicColorSchema.shape.color.describe('Glyph color: fixed color; overrides constant fill'),
+  textColor: TextVisualSchema.shape.textColor.describe(
     'Text point color: fixed CSS color or master color weight, applied to fixed or field-bound text',
   ),
   size: NonNegativeNumberSchema.optional().describe(
@@ -61,13 +64,12 @@ export const PointPropertiesSchema = strictObject({
   shape: ShapeValueSchema.optional().describe(
     'Glyph shape: field-bound categorical channel or constant core Node shape name',
   ),
-  fill: PaintValueSchema.optional().describe('Glyph fill: fixed core Node fill paint'),
-  opacity: GraphicOpacityValueSchema.optional(),
+  fill: GraphicFillSchema.shape.fill.describe('Glyph fill: fixed core Node fill paint'),
   rotate: number().optional().describe('Glyph rotation in degrees: fixed angle'),
   minimumSize: NodeLayoutSchema.shape.minimumSize.describe(
     'Minimum visual size: fixed number / {default,width,height}; overridden per datum by size',
   ),
-  zIndex: number().int().optional().describe('Drawing order hint: fixed zIndex'),
+  zIndex: DrawableInstanceSchema.shape.zIndex.describe('Drawing order hint: fixed zIndex'),
   font: TextVisualSchema.shape.font,
   padding: NodeLayoutSchema.shape.padding,
   margin: NodeLayoutSchema.shape.margin,

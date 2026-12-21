@@ -1,6 +1,7 @@
 import type { IRNode } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { readFieldPath } from '@retikz/data';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 
 import { RetikzPlotError } from '../../error';
 import { FacetEmptyPolicy } from '../../schemas';
@@ -250,6 +251,6 @@ export const facetLabelTextOf = (
   value: FacetScalar,
 ): IRNode['text'] => {
   const item = facetDimensionItemOf(facet, dimension, level);
-  const label = item?.labels?.find(candidate => JSON.stringify(candidate.value) === JSON.stringify(value));
+  const label = item?.labels?.find(candidate => isJsonStructurallyEqual(candidate.value, value));
   return label?.label ?? String(value);
 };
