@@ -12,7 +12,10 @@ import type { RibbonWidthProfileDefinition } from './profile-contract';
  */
 export const bulgeRibbonWidthProfileDefinition = defineRibbonWidthProfile({
   name: BuiltinRibbonWidthProfile.Bulge,
-  paramsSchema: strictObject({ base: NonNegativeNumberSchema, peak: NonNegativeNumberSchema }),
+  paramsSchema: strictObject({
+    base: NonNegativeNumberSchema.describe('Width at both endpoints.'),
+    peak: NonNegativeNumberSchema.describe('Width at the midpoint; may be smaller than base.'),
+  }),
   widthAt: ({ offset, params }) => {
     const t = Math.sin(Math.PI * offset);
     return params.base + (params.peak - params.base) * t;
