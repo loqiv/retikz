@@ -24,7 +24,7 @@
 - 轻量跨 owner 复用（稳定词汇、纯工具、公共 schema 片段或类型，不依赖同级功能模块或整合入口）在能力/实体列表中用 `<domain>/_shared/`（或单文件 `<domain>/_shared.ts`），包级能力列表用 `src/_shared/`（或单文件 `src/_<topic>.ts`）；专属逻辑留在对应 owner，具体依赖边界见分层规范的 shared reference
 - 具有独立领域职责、拥有领域 schema / contract / resolve / pipeline 的基础子系统使用具体语义 owner `_<domain>`（如 `_chart`、`_diagram`、`_layout`、`_cell`、`_index`），放在实际消费方的最近共同领域下，不塞进 `_shared/`；禁止 `internal`、`_internal`、`common`、`_common`、`_utils`、`_helpers` 等泛化名称
 - 纯分层或阶段目录（同级全部为架构层/阶段，如 `schemas/`、`contract/`、`providers/`、`resolve/`、`pipeline/`、`shared/`）保持无前缀 `shared/`；阶段目录、具体能力单元源码文件不加 `_`，`_xxx/` 与领域目录内部也不重复添加前缀
-- `_notes/`、`_scratch/`、`__snapshots__/` 等文档、临时产物和测试工具目录遵循各自规则，不作为源码目录命名依据
+- `_notes/`、`__snapshots__/` 等文档与测试工具目录遵循各自规则，不作为源码目录命名依据
 
 ## 上下文、状态与运行时
 

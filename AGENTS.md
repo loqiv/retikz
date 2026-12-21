@@ -77,6 +77,7 @@ retikz 是受 LaTeX TikZ 启发的 TypeScript 绘图库：用组件或 JSON IR �
 
 - AI / superpower / plugin 为长任务保上下文、做临时决策、审计或计划而生成的报告和计划默认不入库。
 - 临时报告和计划放在已忽略的 reports / plans 目录，不 stage / commit，不强制跟踪临时文件。
+- 一次性验证用的临时测试文件统一命名为 `*.temp.test.*`（已加入 `.gitignore`），不得提交入库，验证完成后清理；仓库工程脚本不维护长期单测。
 - 如果新流程需要新的临时产物目录，先征求用户确认并补 `.gitignore`，再写入该目录。
 
 ## 验证策略
