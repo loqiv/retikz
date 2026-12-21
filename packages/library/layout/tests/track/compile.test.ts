@@ -531,7 +531,26 @@ describe('TrackLayout 编译与几何行为契约', () => {
     ]);
   });
 
-  it('横向排布与折行区分 uniform 与 per-line，且条目 margin 仅包在 itemBounds 外侧', () => {
+  it('横向有限宽度恰好容纳两项，第三项整体折行并保留行距', () => {
+    const { artifact } = compileTrack(
+      createTrackLayout({
+        direction: 'horizontal',
+        wrap: 'wrap',
+        size: { x: { kind: 'fixed', value: 42 } },
+        tracks: [{ kind: 'fixed', value: 20 }],
+        gap: { column: 2, row: 5 },
+        children: ['a', 'b', 'c'].map(key => ({ kind: 'track', key, slots: [leafChild(key, 20, 10)] })),
+      }),
+    );
+    expect(artifact.lines.map(line => line.itemKeys)).toEqual([['a', 'b'], ['c']]);
+    expect(artifact.items.map(({ itemBounds: { x, y } }) => [x, y])).toEqual([
+      [0, 0],
+      [22, 0],
+      [0, 15],
+    ]);
+  });
+
+  it('横向不折行时区分 uniform 与 per-line，且条目 margin 仅包在 itemBounds 外侧', () => {
     const makeHorizontal = (trackScope: TrackLayoutTrackScope) =>
       createTrackLayout({
         direction: TrackLayoutDirection.Horizontal,

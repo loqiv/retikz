@@ -17,7 +17,10 @@ import { describe, expect, it } from 'vitest';
 
 import { flexLayout, flexLayoutInputEmbedAdapter, gridLayout, overlayLayout } from '../src';
 
-const nestedGridIr = createGridLayout({ columns: [{ kind: 'fixed', value: 10 }] });
+const nestedGridIr = createGridLayout({
+  children: [{ kind: 'grid', child: { type: 'node', text: 'grid-leaf', position: [0, 0] } }],
+  columns: [{ kind: 'fixed', value: 120 }],
+});
 
 describe('单子项布局适配器（Flex / Grid / Overlay）', () => {
   it('空容器仅注册自身 provider，且在有无 guides 时正确处理短路贡献', () => {
@@ -149,8 +152,8 @@ describe('单子项布局适配器（Flex / Grid / Overlay）', () => {
       }),
     );
     expect(normalized.contributions.flatMap(contribution => contribution.providers)).toEqual([flexLayoutProvider]);
-    expect(renderToSvg(compileToScene(input, { compile: { composites: [gridLayoutDefinition] } }).scene)).toMatch(
-      /^<svg/,
+    expect(renderToSvg(compileToScene(input, { compile: { composites: [gridLayoutDefinition] } }).scene)).toContain(
+      '>grid-leaf<',
     );
   });
 

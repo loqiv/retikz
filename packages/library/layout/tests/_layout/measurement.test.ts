@@ -13,6 +13,8 @@ import { literal, number } from 'zod';
 
 import type { IRLayoutTrackSize } from '../../src';
 import {
+  createTrackLayout,
+  trackLayoutDefinition,
   createFlexLayout,
   createGridLayout,
   createOverlayLayout,
@@ -213,6 +215,32 @@ const measuringHost = (probe: (context: CompositeLayoutContext, bound: Composite
       };
     },
   });
+
+it('有限宽度下 Track 横向折行的高度贡献与实际槽高一致', () => {
+  const proposal: LayoutProposal = { x: { kind: 'exact', value: 42 }, y: naturalLayoutProposal.y };
+  const child = createTrackLayout({
+    direction: 'horizontal',
+    wrap: 'wrap',
+    gap: { column: 2, row: 5 },
+    tracks: [{ kind: 'fixed', value: 20 }],
+    children: Array.from({ length: 3 }, () => ({
+      kind: 'track',
+      slots: [createFlexLayout({ size: { x: { kind: 'fixed', value: 20 }, y: { kind: 'fixed', value: 10 } } })],
+    })),
+  });
+  const host = measuringHost((ctx, bound) => {
+    const height = ctx.tryMeasureChild(bound, proposal, 'y');
+    if (height.kind === 'failed') return ctx.raise(height.failure);
+    const full = ctx.tryLayoutChild(bound, proposal);
+    if (full.kind === 'failed') return ctx.raise(full.failure);
+    expect(height.result.height).toBe(25);
+    expect(height.result.height).toBe(ctx.getSlotSize(full.result).height);
+  });
+  compileTestResult(
+    { version: 1, type: 'scene', children: [{ namespace: 'measure-spec', type: 'query', child }] },
+    { composites: [host, trackLayoutDefinition, flexLayoutDefinition] },
+  );
+});
 
 it('只在轨道下限依赖自然宽度时查询它，实际求值的错误轴立即失败', () => {
   const modes: Array<string> = [];

@@ -500,7 +500,7 @@ describe('GridLayout 编译契约', () => {
     ).toThrow('Layout fill requires a finite parent allocation on y');
   });
 
-  it('在分数和最小最大增长之后应用有限内容分布', () => {
+  it('固定轨道之间均分剩余空间，两端贴齐容器', () => {
     const result = compileGrid(
       createGridLayout({
         size: { x: { kind: 'fixed', value: 100 }, y: { kind: 'fixed', value: 10 } },

@@ -26,9 +26,9 @@ import type { CompileOptions } from '@retikz/reconciler';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject, enum as zodEnum } from 'zod';
 
-import { BUILTIN_SHAPES } from '../../../../kernel/core/src/providers/shape/shape';
-import { formatCompileOccurrence } from '../../../../kernel/reconciler/src/execute';
-import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
+import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
+import { formatCompileOccurrence } from '../../../src/execute';
+import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
 
 const fixedMeasurer: TextMeasurer = text => ({
   width: [...text].length * 10,
@@ -71,7 +71,7 @@ const primitivesOf = (primitives: ReadonlyArray<ScenePrimitive>): Array<ScenePri
     primitive.type === 'group' ? [primitive, ...primitivesOf(primitive.children)] : [primitive],
   );
 
-/** 在公开 Core 根入口上执行一次真实 child probe 并提交该结果 */
+/** 在真实编译会话内探测并选用子项 */
 const probeChild = (
   child: IRChild,
   proposal: LayoutProposal,
@@ -137,7 +137,7 @@ const select = (ctx: CompositeLayoutContext, layout: LayoutChildHandle) => ({
   kind: 'layout' as const,
   layout: { allocationBounds: ctx.getAllocationBounds(layout), placements: [{ layout }], outputInput: layout },
 });
-describe('Layout Core 布局能力门', () => {
+describe('子项探测、边界与回放上下文', () => {
   it('保留最小、自然、范围、精确、零和无界提案的两个轴', () => {
     const child = plainNode('aa bb cc');
     const proposals = [

@@ -1,4 +1,4 @@
-import { Anchor, CenterAnchor, ChildSchema, LayoutAxisProposalKind, LayoutIntrinsicMode } from '@retikz/core';
+import { Anchor, CenterAnchor, ChildSchema } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import type {
@@ -129,17 +129,6 @@ describe('共享布局 schema', () => {
       expect(LayoutAlignmentSchema.safeParse(space).success).toBe(false);
       expect(LayoutAlignmentWithBaselineSchema.safeParse(space).success).toBe(false);
     }
-  });
-
-  it('使用 Core 提案词汇，而不引入并行布局协议', () => {
-    const proposals = [
-      { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Minimum },
-      { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
-      { kind: LayoutAxisProposalKind.Range, min: 0, max: 10 },
-      { kind: LayoutAxisProposalKind.Exact, value: 10 },
-    ] as const;
-
-    expect(proposals.map(proposal => proposal.kind)).toEqual(['intrinsic', 'intrinsic', 'range', 'exact']);
   });
 
   it('校验槽位自身支点的命名锚点、归一化比例与局部坐标三类形态', () => {

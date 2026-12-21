@@ -25,8 +25,11 @@ describe('React TrackLayout 适配、槽位收集与 Vanilla 等价性', () => {
     const showHidden = Boolean(0);
     const irSlotNode = { type: 'node' as const, id: 'ir-slot', position: [0, 0] as [number, number], text: 'IR' };
 
+    const rootSite = { source: 'track-root' };
+    const nestedSite = { source: 'wrapped-grid' };
     const reactInput = convertReactToInputScene(
       <TrackLayout
+        authoring={rootSite}
         size={{ x: { kind: LayoutAxisSizeKind.Fixed, value: 260 }, y: { kind: LayoutAxisSizeKind.Content } }}
         slotGap={8}
         guides={{ draw: layoutGuides, scope: 'subtree' }}
@@ -42,7 +45,7 @@ describe('React TrackLayout 适配、槽位收集与 Vanilla 等价性', () => {
               </FlexLayoutItem>
             </FlexLayout>
             <TrackLayoutSlot justify={LayoutAlignment.End}>
-              <GridLayout columns={[{ kind: 'fixed', value: 40 }]}>
+              <GridLayout authoring={nestedSite} columns={[{ kind: 'fixed', value: 40 }]}>
                 <GridLayoutItem>
                   <Node id="nested-grid" position={[0, 0]} text="B" />
                 </GridLayoutItem>
@@ -92,7 +95,9 @@ describe('React TrackLayout 适配、槽位收集与 Vanilla 等价性', () => {
       ],
     };
 
-    expect(normalizeScene(reactInput).ir).toEqual(normalizeScene(vanillaInput).ir);
+    const normalized = normalizeScene(reactInput);
+    expect(normalized.authoringSites.map(site => site.authoring)).toEqual([rootSite, nestedSite]);
+    expect(normalized.ir).toEqual(normalizeScene(vanillaInput).ir);
     const reactCompiled = compileToScene(reactInput, { reconciler: { shouldCaptureArtifacts: true } });
     const vanillaCompiled = compileToScene(vanillaInput, { reconciler: { shouldCaptureArtifacts: true } });
     expect(reactCompiled.scene).toEqual(vanillaCompiled.scene);

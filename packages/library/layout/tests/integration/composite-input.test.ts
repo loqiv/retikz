@@ -25,9 +25,9 @@ import {
   trackLayoutDefinition,
   LayoutItemKind,
   layoutGuides,
-} from '../src';
-import type { LayoutGroupContext } from '../src';
-import { compileTestResult, compileTestResultWithArtifacts } from './helpers/compilation';
+} from '../../src';
+import type { LayoutGroupContext } from '../../src';
+import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const leaf = defineComposite({
   namespace: 'fixture',
