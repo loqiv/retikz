@@ -81,7 +81,7 @@ For domain or framework package authors (everyday diagram users can skip this): 
 
 Tier 2 capabilities such as Layout, Plot, Table, Diagram, and Chart plug into `InputScene` via `embed({ adapter, props, id?, authoring?, paintOnly?, pointerEvents? })`. Vanilla neither traverses component trees nor runs async data fetching or framework hooks; during normalization it synchronously invokes the bound `InputEmbedAdapter`.
 
-When using official domain packages, prefer their dedicated helpers (such as `embedPlot(...)`, `embedTable(...)`, `shape.circle(...)`, `entity(...)`, or `flexLayout(...)`). Inputs carrying a domain `id` reuse it as the embed identity; anonymous inputs receive an internal runtime identity only and do not become referenceable primitive IDs.
+When using official domain packages, prefer their dedicated helpers (such as `embedPlot(...)`, `embedTable(...)`, `circle(...)`, `entity(...)`, or `flexLayout(...)`). Inputs carrying a domain `id` reuse it as the embed identity; anonymous inputs receive an internal runtime identity only and do not become referenceable primitive IDs.
 
 For domain package and extension authors integrating a custom capability, implement `InputEmbedAdapter<TProps>` and pair it with `embed()`:
 

@@ -1,13 +1,4 @@
-import type {
-  CompositeLayoutContext,
-  CompositeLayoutRequest,
-  CompositeLayoutResult,
-  CompositeLayout,
-  CompositeOutputContext,
-  CompositeOutput,
-  IRScope,
-  LayoutChildHandle,
-} from '@retikz/core';
+import type { CompositeDefinition, CompositeLayoutContext, IRScope, LayoutChildHandle } from '@retikz/core';
 import { RetikzCoreError } from '@retikz/core';
 import { intrinsicLayoutProposal } from '@retikz/layout';
 import type { Position } from '@retikz/math';
@@ -216,16 +207,14 @@ const layoutMeasuredFlow = (
   });
 };
 
+type FlowComposite = CompositeDefinition<IRFlowDiagram, IRFlowDiagram, FlowOutput, string, string, FlowDiagramArtifact>;
+
 /**
  * 创建 Flow 流程图的编译回调，串联解析、能力检查、测量、布局求解、诊断、Core 物化、外框装配与产物生成
  */
 export const createLayoutFlowDiagram =
-  (options: FlowDiagramDefinitionRegistries) =>
-  (
-    source: IRFlowDiagram,
-    request: CompositeLayoutRequest,
-    context: CompositeLayoutContext,
-  ): CompositeLayoutResult<FlowOutput> => {
+  (options: FlowDiagramDefinitionRegistries): FlowComposite['layout'] =>
+  (source, request, context) => {
     context = context.withScope(source);
     const definition = options.flowLayouts.defaultLayout;
     const diagram = resolveFlowDiagram(source, {
@@ -286,11 +275,7 @@ export type FlowOutput = LinkFoundationOutput<{
 }>;
 
 /** 按 Flow 流程图选定布局输出路由诊断、外框作用域及可选 `FlowDiagramArtifact` */
-export const composeFlowDiagram = (
-  source: IRFlowDiagram,
-  { outputInput }: CompositeLayout<FlowOutput>,
-  context: CompositeOutputContext,
-): CompositeOutput<FlowDiagramArtifact> => {
+export const composeFlowDiagram: FlowComposite['compose'] = (source, { outputInput }, context) => {
   const { measurement, diagram, output, definition } = outputInput.data;
   warnFlowRouteConflicts(measurement, output, context);
   const foundation = buildLinkFoundation(outputInput.panel, context);

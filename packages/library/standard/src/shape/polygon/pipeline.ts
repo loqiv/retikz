@@ -1,7 +1,7 @@
 import type { IRPath } from '@retikz/core';
 import { pointAtEllipseArcAngle } from '@retikz/math';
 
-import { DEFAULT_SHAPE_VERTEX_ANGLE, shapeVertexPath } from '../_shared';
+import { shapeVertexPath } from '../_shared';
 import type { IRPolygon } from './schema';
 
 /**
@@ -12,7 +12,7 @@ import type { IRPolygon } from './schema';
  */
 export const lowerPolygon = (source: IRPolygon): IRPath => {
   const radius = 'radius' in source ? source.radius : source.sideLength / (2 * Math.sin(Math.PI / source.sides));
-  const rotate = source.rotate ?? DEFAULT_SHAPE_VERTEX_ANGLE;
+  const rotate = source.rotate ?? -90;
   const vertices = Array.from({ length: source.sides }, (_, index) =>
     pointAtEllipseArcAngle({
       center: source.center,

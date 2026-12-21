@@ -1,13 +1,17 @@
 import { CompositeBaseSchema, NodeSchema, ScopePropertiesSchema, PathSchema, FoldStepSchema } from '@retikz/core';
 import type { IRScopeProperties } from '@retikz/core';
 import { JsonValueSchema, NonNegativeIntegerSchema, PositiveNumberSchema } from '@retikz/foundation';
+import { LayoutAlignment } from '@retikz/layout';
 import { strictObject, enum as zodEnum, union, literal, string, array, never } from 'zod';
 import type { ZodArray, ZodObject, ZodUnion, ZodString, input } from 'zod';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellDefaultSchema } from '../_cell/schema';
 import type { IRCell } from '../_cell/schema';
+import { CollectionDirection, StandardCollectionType } from '../constants';
+
+const ChainAlignmentSchema = zodEnum([LayoutAlignment.Start, LayoutAlignment.Center, LayoutAlignment.End]);
 
 /** 链式自动连接可覆盖的路径表现属性 schema，排除路径类型、标识、子步骤与几何形态等结构字段 */
 const ChainPathSchema = PathSchema.omit({ type: true, id: true, children: true, kind: true, kindOptions: true });
@@ -37,19 +41,21 @@ export const ChainConnectionSchema = union([
 export const ChainParallelLayoutSchema = strictObject({
   gap: PositiveNumberSchema.default(24).describe('Main-axis clearance between items.'),
   branchGap: PositiveNumberSchema.default(24).describe('Cross-axis clearance between branches.'),
-  branchAlign: union([zodEnum(['start', 'center', 'end']), strictObject({ branch: NonNegativeIntegerSchema })])
-    .default('center')
+  branchAlign: union([ChainAlignmentSchema, strictObject({ branch: NonNegativeIntegerSchema })])
+    .default(LayoutAlignment.Center)
     .describe('Branch envelope alignment or main branch index.'),
   spacing: zodEnum(['independent', 'steps'])
     .default('steps')
     .describe('Independent branch sequences or shared immediate-step tracks.'),
-  justify: zodEnum(['start', 'center', 'end']).default('start').describe('Short branch position in the shared span.'),
+  justify: ChainAlignmentSchema.default(LayoutAlignment.Start).describe('Short branch position in the shared span.'),
 });
 
 /** 链式组件根级布局的校验 schema，在并行排布参数基础上补充主轴延展方向 `direction`（默认 `'right'`） */
 export const ChainLayoutSchema = strictObject({
   ...ChainParallelLayoutSchema.shape,
-  direction: zodEnum(['right', 'down']).default('right').describe('Main chain direction.'),
+  direction: zodEnum([CollectionDirection.Right, CollectionDirection.Down])
+    .default(CollectionDirection.Right)
+    .describe('Main chain direction.'),
 });
 
 /** 链式结构单个单元格的校验 schema，在通用单元格结构上要求通过 `kind: 'cell'` 与并行块区分 */
@@ -104,7 +110,7 @@ const ChainSkeletonSchema = union([
 
 const ChainBaseSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Standard collection namespace.'),
-  type: literal(StandardType.Chain).describe('Series-parallel chain discriminator.'),
+  type: literal(StandardCollectionType.Chain).describe('Series-parallel chain discriminator.'),
   ...ScopePropertiesSchema.shape,
   defaultConnection: ChainConnectionSchema.optional().describe('Connection routing and path presentation.'),
   label: NodeSchema.shape.label,

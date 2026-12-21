@@ -1,4 +1,5 @@
 import type { IRPath, IRScope } from '@retikz/core';
+import type { Position } from '@retikz/math';
 
 import { enumerateLattice } from '../_shared/lattice';
 import type { IRStandardPathBorderStyle, IRStandardPathStrokeStyle } from '../_shared/path-style';
@@ -29,11 +30,7 @@ const isMajorLine = (index: number | undefined, major: CanonicalGridLine['major'
 };
 
 /** 创建单条网格线的核心直线路径，并拆分 `zIndex` 与描边样式 */
-const createGridLinePath = (
-  from: [number, number],
-  to: [number, number],
-  style: IRStandardPathStrokeStyle | undefined,
-): IRPath => {
+const createGridLinePath = (from: Position, to: Position, style: IRStandardPathStrokeStyle | undefined): IRPath => {
   const { zIndex, ...appearance } = style ?? {};
   return {
     ...(zIndex === undefined ? {} : { zIndex }),
@@ -64,8 +61,8 @@ const appendGridLines = (
   });
 
   lattice.forEach(item => {
-    const from: [number, number] = isVertical ? [item.value, bounds.lineMinY] : [bounds.lineMinX, item.value];
-    const to: [number, number] = isVertical ? [item.value, bounds.lineMaxY] : [bounds.lineMaxX, item.value];
+    const from: Position = isVertical ? [item.value, bounds.lineMinY] : [bounds.lineMinX, item.value];
+    const to: Position = isVertical ? [item.value, bounds.lineMaxY] : [bounds.lineMaxX, item.value];
     const resolvedStyle = isMajorLine(item.index, line.major) ? { ...line.style, ...line.major?.style } : line.style;
     paths.push(createGridLinePath(from, to, resolvedStyle));
   });

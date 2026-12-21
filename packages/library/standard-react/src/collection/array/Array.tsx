@@ -1,4 +1,4 @@
-import type { ReactInputEmbedContext } from '@retikz/react';
+import type { ReactEmbeddableComponent, ReactInputEmbedContext } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
 import type { InputArray } from '@retikz/standard-vanilla/collection';
 import { arrayInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
@@ -6,7 +6,6 @@ import type { IRArrayCell } from '@retikz/standard/collection';
 import type { FC } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
-import type { StandardEmbeddableComponent } from '../../embeddable-component';
 import type { LinearCollectionProps } from '../cell';
 import { createLinearCellsInput } from '../cell';
 import { ArrayItem } from './ArrayItem';
@@ -37,7 +36,7 @@ const ArrayComponent: FC<ArrayProps> = () => null;
  * 绘制一维连续单元格数组结构容器，支持通过 `items`、`data`、`skeleton` 属性或直属 `ArrayItem` 子组件声明内容
  * @description 使用 JSX 子节点入口时，直属子节点仅接受 `ArrayItem`（允许通过 `Fragment` 分组）；需要在单格内绘制自定义图形时，在 `ArrayItem` 内传入单个可绘制子元素
  */
-export const Array = ArrayComponent as StandardEmbeddableComponent<ArrayProps>;
+export const Array = ArrayComponent as ReactEmbeddableComponent<ArrayProps>;
 Array.displayName = StandardDisplayName.Array;
 Array.isTier2Embeddable = true;
 Array.inputEmbedAdapter = arrayInputEmbedAdapter;

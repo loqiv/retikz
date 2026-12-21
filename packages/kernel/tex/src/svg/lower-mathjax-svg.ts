@@ -1,7 +1,7 @@
 import { safeThrownDetail } from '@retikz/core';
 import type { LoweredTex, LoweredTexPaint, LoweredTexPath } from '@retikz/core';
 import { assertPositiveNumber } from '@retikz/foundation';
-import type { AffineMatrix } from '@retikz/math';
+import type { AffineMatrix, Position } from '@retikz/math';
 import { AFFINE_IDENTITY, getAffineSimilarityScale, isFiniteNonSingularAffine, multiplyAffine } from '@retikz/math';
 
 import { RetikzTexError, RetikzTexErrorCode } from '../error';
@@ -191,7 +191,7 @@ const ensureFiniteGlyphCommands = (
   scaleX: number,
   scaleY: number,
 ): void => {
-  const checkPoint = (point: readonly [number, number]): void => {
+  const checkPoint = (point: Readonly<Position>): void => {
     ensureFiniteSvgNumber(tx + point[0] * scaleX, 'glyph x coordinate');
     ensureFiniteSvgNumber(ty + point[1] * scaleY, 'glyph y coordinate');
   };

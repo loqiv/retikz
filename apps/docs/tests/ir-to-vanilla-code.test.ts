@@ -364,6 +364,48 @@ describe('irToVanillaCode 回退', () => {
     expect(code).not.toContain('trackLayoutInputEmbedAdapter');
   });
 
+  it('为四种布局生成的 Vanilla 代码省略子项 kind，并保留 placement.kind 与轨道 kind', () => {
+    const code = irToVanillaCode(
+      ir([
+        {
+          namespace: 'layout',
+          type: 'flex',
+          children: [{ kind: 'flex', key: 'a', child: { type: 'node', text: 'A' } }],
+        },
+        {
+          namespace: 'layout',
+          type: 'grid',
+          columns: [{ kind: 'fixed', value: 10 }],
+          children: [{ kind: 'grid', key: 'g', child: { type: 'node', text: 'G' } }],
+        },
+        {
+          namespace: 'layout',
+          type: 'overlay',
+          children: [
+            {
+              kind: 'overlay',
+              key: 'o',
+              placement: { kind: 'positioned', at: { x: 4, y: 8 }, self: 'center' },
+              child: { type: 'node', text: 'O' },
+            },
+          ],
+        },
+        {
+          namespace: 'layout',
+          type: 'track',
+          children: [{ kind: 'track', key: 't', slots: [{ type: 'node', text: 'T' }] }],
+        },
+      ]),
+    );
+
+    expect(code).not.toContain("kind: 'flex'");
+    expect(code).not.toContain("kind: 'grid'");
+    expect(code).not.toContain("kind: 'overlay'");
+    expect(code).not.toContain("kind: 'track'");
+    expect(code).toContain("kind: 'fixed'");
+    expect(code).toContain("kind: 'positioned'");
+  });
+
   it('为 Legend 生成 authoring builder、adapter 与嵌套 Standard / Layout definitions', () => {
     const code = irToVanillaCode(
       ir([

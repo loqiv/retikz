@@ -52,7 +52,7 @@
 - 不读或改 compile / adapter 实现。
 - 测试此时可以失败；这是实现未完成的预期。
 
-主 AI 审查 spec 产物后，再进入实现。未经用户授权不 commit；若授权，spec commit 可包含预期失败的正式测试，临时 case 仍留在 ignored scratch。
+主 AI 审查 spec 产物后，再进入实现。未经用户授权不 commit；若授权，spec commit 可包含预期失败的正式测试，临时 case 仍使用已忽略的 `*.temp.test.*`。
 
 ### Implementer
 

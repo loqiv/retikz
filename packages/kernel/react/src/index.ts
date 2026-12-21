@@ -50,7 +50,9 @@ export type {
   HydrationEventPropName,
   HydrationEventProps,
   MappedReactItemKey,
+  ReactEmbeddableComponent,
   ReactInputEmbedContext,
+  ReactInputEmbedPropsFactory,
   ReactItemKeyProps,
   WithReactItemKey,
 } from './shared';

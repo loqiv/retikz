@@ -2,10 +2,10 @@ import type {
   CompositeChildHandle,
   CompositeCompileChild,
   CompositeCompileScopeProperties,
+  CompositeDefinition,
   CompositeLayoutContext,
   CompositeLayoutRequest,
   CompositeLayoutResult,
-  CompositeLayout,
   CompositeOutputContext,
   IRChild,
   IRNode,
@@ -61,6 +61,9 @@ export type CellOutput = {
 
 /** 集合单元格管线的复合布局返回结果 */
 export type CellAnswer = CompositeLayoutResult<CellOutput>;
+
+/** 集合单元格管线的 `layout` 阶段回调类型 */
+export type CellLayout<TStructure> = CompositeDefinition<never, TStructure, CellOutput>['layout'];
 
 /** 单元格经过自然尺寸测量后的中间结果，记录规范化单元格、内容探测结果及含内边距的所需宽高 */
 export type MeasuredCell = {
@@ -301,10 +304,10 @@ export const layoutCells = (
 };
 
 /** 按已排布的单元格与附加项输出集合的最终作用域、外框装饰与引用节点 */
-export const composeCells = (
-  _: unknown,
-  { allocationBounds, outputInput: { scope, cells, extra, decoration } }: CompositeLayout<CellOutput>,
-  context: CompositeOutputContext,
+export const composeCells: CompositeDefinition<never, unknown, CellOutput>['compose'] = (
+  _,
+  { allocationBounds, outputInput: { scope, cells, extra, decoration } },
+  context,
 ) => {
   const children: Array<IRChild | CompositeCompileChild> = cells.map(cell => emitCell(cell, context));
   for (const item of extra) children.push('layout' in item ? context.placeChild(item.layout) : item);

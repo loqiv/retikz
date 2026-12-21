@@ -20,6 +20,7 @@ import {
   defineCodeBlock,
 } from '../../src/block';
 import { compileTestResult } from '../helpers/compilation';
+import { textsOf } from '../helpers/scene-primitives';
 
 const ServiceBlockSchema = CodeBlockFieldsSchema.extend({
   namespace: literal('acme'),
@@ -95,11 +96,31 @@ describe('defineCodeBlock 与 createCodeBlockProviderContribution', () => {
       mutedTextColor: '#64748b',
       mode: ThemeMode.Dark,
     });
-    const json = JSON.stringify(result.scene);
-    expect(json).toContain('Auth');
-    expect(json).toContain('Billing');
-    expect(json).toContain('#10b981');
-    expect(json).toContain('#64748b');
+    const texts = textsOf(result.scene.primitives);
+    expect(texts.map(item => item.lines.map(line => line.text).join(''))).toEqual(
+      expect.arrayContaining(['Auth', 'Billing', 'SVC', 'meta']),
+    );
+    expect(texts.find(item => item.fill === '#10b981')?.lines[0]?.text).toBe('SVC');
+    expect(texts.find(item => item.fill === '#64748b')?.lines[0]?.text).toBe('meta');
+
+    // 显式 source.color 优先于 resolveTokens.accentColor 作为卡片边框主色
+    const colorOverridden = compileTestResult(
+      {
+        type: 'scene',
+        version: 1,
+        children: [
+          {
+            namespace: 'acme',
+            type: 'serviceBlock',
+            name: 'Override',
+            color: '#dc2626',
+            theme: { name: 'brand', mode: ThemeMode.Dark },
+          },
+        ],
+      },
+      compiledOptions,
+    );
+    expect(JSON.stringify(colorOverridden.scene)).toContain('#dc2626');
   });
 
   it('同一定义多次创建贡献时复用 WeakMap 身份可安全去重，不同定义同键触发冲突错误', () => {

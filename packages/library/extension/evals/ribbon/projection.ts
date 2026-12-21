@@ -6,8 +6,17 @@ import { isJsonObject } from '../../../../../scripts/evals';
 // for a linear taper, not when it explicitly requests authored control points.
 export function projectRibbon(input: JsonValue, reference: JsonValue): JsonValue {
   if (!isJsonObject(input) || !isJsonObject(input.kindOptions)) return input;
-  const width = input.kindOptions.width;
-  if (!isJsonObject(width)) return input;
+  // 仅对齐单个沿带标签，保留参考答案的断言路径。
+  const options = input.kindOptions;
+  const referenceLabel =
+    isJsonObject(reference) && isJsonObject(reference.kindOptions) ? reference.kindOptions.label : undefined;
+  const label = options.label;
+  const projectedOptions = { ...options };
+  if (isJsonObject(referenceLabel) && Array.isArray(label) && label.length === 1) projectedOptions.label = label[0];
+  if (Array.isArray(referenceLabel) && referenceLabel.length === 1 && isJsonObject(label))
+    projectedOptions.label = [label];
+  const width = options.width;
+  if (!isJsonObject(width)) return { ...input, kindOptions: projectedOptions };
   let projected = { ...width };
   if (
     width.kind === 'stops' &&
@@ -38,5 +47,5 @@ export function projectRibbon(input: JsonValue, reference: JsonValue): JsonValue
   }
   if (projected.interpolation === 'linear' && (projected.kind === 'taper' || projected.kind === 'stops'))
     delete projected.interpolation;
-  return { ...input, kindOptions: { ...input.kindOptions, width: projected } };
+  return { ...input, kindOptions: { ...projectedOptions, width: projected } };
 }

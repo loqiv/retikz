@@ -69,7 +69,7 @@ import * as blocks from '@retikz/standard-vanilla/block';
 import { tree, queue, stack, chain, matrix, array, map } from '@retikz/standard-vanilla/collection';
 import type { InputChainItem } from '@retikz/standard-vanilla/collection';
 import { axes, grid, legend, surface } from '@retikz/standard-vanilla/presentation';
-import { shape } from '@retikz/standard-vanilla/shape';
+import { arc, circle, ellipse, polygon, rectangle, sector, star } from '@retikz/standard-vanilla/shape';
 import { isBlockPart, mapBlockChildren, CodeEntitySchema } from '@retikz/standard/block';
 import type { FunctionBodyItem } from '@retikz/standard/block';
 import type {
@@ -304,49 +304,49 @@ const convertStandardChild = (child: CompositeChild, state: LibraryConversionSta
       void _namespace;
       void _type;
 
-      return shape.circle(input);
+      return circle(input);
     }
     case 'ellipse': {
       const { namespace: _namespace, type: _type, ...input } = EllipseSchema.parse(child);
       void _namespace;
       void _type;
 
-      return shape.ellipse(input);
+      return ellipse(input);
     }
     case 'rectangle': {
       const { namespace: _namespace, type: _type, ...input } = RectangleSchema.parse(child);
       void _namespace;
       void _type;
 
-      return shape.rectangle(input);
+      return rectangle(input);
     }
     case 'polygon': {
       const { namespace: _namespace, type: _type, ...input } = PolygonSchema.parse(child);
       void _namespace;
       void _type;
 
-      return shape.polygon(input);
+      return polygon(input);
     }
     case 'star': {
       const { namespace: _namespace, type: _type, ...input } = StarSchema.parse(child);
       void _namespace;
       void _type;
 
-      return shape.star(input);
+      return star(input);
     }
     case 'arc': {
       const { namespace: _namespace, type: _type, ...input } = ArcSchema.parse(child);
       void _namespace;
       void _type;
 
-      return shape.arc(input);
+      return arc(input);
     }
     case 'sector': {
       const { namespace: _namespace, type: _type, ...input } = SectorSchema.parse(child);
       void _namespace;
       void _type;
 
-      return shape.sector(input);
+      return sector(input);
     }
     case 'grid': {
       const { namespace: _namespace, type: _type, ...input } = GridSchema.parse(child);

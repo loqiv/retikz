@@ -366,7 +366,7 @@ export const run = async (argv: Array<string>, io: CommandIO): Promise<number> =
   let output = '';
   if (json) output = receipt();
   else if (exitCode === 0 && rawText !== undefined) output = rawText + '\n';
-  else if (exitCode === 0 && command !== 'render') output = JSON.stringify(data, null, 2) + '\n';
+  else if (exitCode === 0 && command !== 'render') output = JSON.stringify(data) + '\n';
 
   if (command === 'schema' && io.stdoutIsTTY && exitCode === 0 && output.length > 32_000) {
     exitCode = 2;

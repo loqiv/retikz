@@ -68,9 +68,7 @@ describe('Layout React 布局系列', () => {
         type: 'scene',
         children: [
           flexLayout({
-            children: [
-              { kind: 'flex', child: gridLayout({ columns: [{ kind: 'fixed', value: 20 }], guides: layoutGuides }) },
-            ],
+            children: [{ child: gridLayout({ columns: [{ kind: 'fixed', value: 20 }], guides: layoutGuides }) }],
           }),
         ],
       },
@@ -93,7 +91,7 @@ describe('Layout React 布局系列', () => {
     );
     const vanilla = {
       type: 'scene' as const,
-      children: [flexLayout({ guides, children: [{ kind: 'flex', child: gridLayout({ columns }) }] })],
+      children: [flexLayout({ guides, children: [{ child: gridLayout({ columns }) }] })],
     };
     expect(compileToScene(react).scene).toEqual(compileToScene(vanilla).scene);
     expect(JSON.stringify(compileToScene(react).scene.primitives).match(/"paintOnly":true/g)).toHaveLength(2);
@@ -311,19 +309,16 @@ describe('Layout React 布局系列', () => {
           size: { x: { kind: 'fixed', value: 120 }, y: { kind: 'fixed', value: 80 } },
           children: [
             {
-              kind: LayoutItemKind.Overlay,
               key: 'anchor',
               placement: { kind: 'positioned', at: { x: 20, y: 10 }, self: 'top-left' },
               child: { type: 'node', id: 'a', position: [0, 0], text: 'A' },
             },
             {
-              kind: LayoutItemKind.Overlay,
               key: 'fraction',
               placement: { kind: 'positioned', at: { x: 40, y: 20 }, self: { kind: 'fraction', x: 0.5, y: 1 } },
               child: { type: 'node', id: 'f', position: [0, 0], text: 'F' },
             },
             {
-              kind: LayoutItemKind.Overlay,
               key: 'position',
               placement: { kind: 'positioned', at: { x: 60, y: 30 }, self: { kind: 'position', x: 4, y: 2 } },
               child: { type: 'node', id: 'p', position: [0, 0], text: 'P' },

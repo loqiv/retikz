@@ -1,11 +1,12 @@
 import type { AssertEqual } from '@retikz/foundation';
 import type { BranchDiagramOptions } from '@retikz/lane-vanilla/branch';
 import { branchDiagramInputEmbedAdapter } from '@retikz/lane-vanilla/branch';
+import type { ReactEmbeddableComponent, ReactInputEmbedPropsFactory } from '@retikz/react';
 import { Layout } from '@retikz/react';
 import type { FC } from 'react';
 import { useId, useMemo } from 'react';
 
-import type { LaneEmbeddableComponent, LaneLayoutHostProps } from '../_lane';
+import type { LaneLayoutHostProps } from '../_lane';
 import { LaneDisplayName } from '../display-name';
 import type { BranchDiagramProps } from './authoring';
 import { collectBranchDiagramInput, createBranchDiagramInput } from './authoring';
@@ -19,7 +20,7 @@ type BranchRuntimeEmbedProps = Readonly<{
 }>;
 
 /** 供 `<BranchDiagram>` 独立渲染模式在内部 `<Layout>` 中挂载的私有嵌入标记 */
-const BranchRuntimeEmbed = (() => null) as unknown as LaneEmbeddableComponent<BranchRuntimeEmbedProps>;
+const BranchRuntimeEmbed = (() => null) as unknown as ReactEmbeddableComponent<BranchRuntimeEmbedProps>;
 
 BranchRuntimeEmbed.displayName = LaneDisplayName.BranchRuntimeEmbed;
 BranchRuntimeEmbed.isTier2Embeddable = true;
@@ -225,7 +226,9 @@ const BranchDiagramComponent: FC<BranchDiagramProps> = props => {
  * 分支图根组件，支持独立渲染与嵌入外层 `<Layout>` 两种模式
  * @description 通过平级 `<BranchNode>` 与 `<Branch>` 子节点声明共享节点和分支路径；嵌入外层 `<Layout>` 时，需将 `width`、`renderer` 等宿主属性移至外层 `<Layout>`，否则抛出 `RetikzLaneReactError`
  */
-export const BranchDiagram = BranchDiagramComponent as LaneEmbeddableComponent<BranchDiagramProps>;
+export const BranchDiagram = BranchDiagramComponent as ReactEmbeddableComponent<BranchDiagramProps> & {
+  createInputEmbedProps: ReactInputEmbedPropsFactory;
+};
 
 BranchDiagram.displayName = LaneDisplayName.BranchDiagram;
 BranchDiagram.isTier2Embeddable = true;

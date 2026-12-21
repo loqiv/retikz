@@ -1,7 +1,8 @@
-import type { CompositeLayoutContext, CompositeLayoutRequest, IRPath } from '@retikz/core';
+import type { IRPath } from '@retikz/core';
+import type { Position } from '@retikz/math';
 
 import { layoutCells, createOperationArrow, layoutLinearCells, linearDirectionVector } from '../_cell';
-import type { CellAnswer, CellExtra, CellRun } from '../_cell';
+import type { CellExtra, CellLayout, CellRun } from '../_cell';
 import type { CanonicalStack } from './resolve';
 import { resolveStack } from './resolve';
 import type { IRStack } from './schema';
@@ -10,11 +11,7 @@ import type { IRStack } from './schema';
 export const prepareStack = (source: IRStack): CanonicalStack => resolveStack(source);
 
 /** 计算栈集合的尺寸贡献或单元格、三边开口边框与出入栈箭头布局 */
-export const layoutStack = (
-  structure: CanonicalStack,
-  request: CompositeLayoutRequest,
-  base: CompositeLayoutContext,
-): CellAnswer => {
+export const layoutStack: CellLayout<CanonicalStack> = (structure, request, base) => {
   const context: CellRun = { context: base, request, ordinal: 0 };
 
   const { namespace, type, items, layout, defaultCell, label, arrow, border, padding, ...scope } = structure;
@@ -27,7 +24,7 @@ export const layoutStack = (
   const extra: Array<CellExtra> = [];
   if (border !== undefined) {
     // 从开放端一侧开始，连续经过封闭端两角，再到另一侧
-    const corners: Record<typeof direction, Array<[number, number]>> = {
+    const corners: Record<typeof direction, Array<Position>> = {
       up: [
         [0, 0],
         [0, height],
@@ -68,7 +65,7 @@ export const layoutStack = (
     const half = dx === 0 ? height / 2 : width / 2;
     const separation = (dx === 0 ? width : height) / 4;
     const sideSign = reverseArrows ? -1 : 1;
-    const point = (side: number, outward: number): [number, number] => [
+    const point = (side: number, outward: number): Position => [
       width / 2 + dx * (half + outward) - dy * side * sideSign,
       height / 2 + dy * (half + outward) + dx * side * sideSign,
     ];

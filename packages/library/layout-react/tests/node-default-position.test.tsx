@@ -1,4 +1,5 @@
-import { Layout, Node } from '@retikz/react';
+import { convertReactToInputScene, Layout, Node } from '@retikz/react';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -37,17 +38,19 @@ const layouts = [
 
 describe('Layout 子默认位置', () => {
   it.each(layouts)('$name 测量与输出等价于显式局部原点', ({ wrap }) => {
-    const render = (explicit: boolean) =>
-      renderToStaticMarkup(
-        <Layout idPrefix="default-position">
-          {wrap(
-            explicit ? <Node position={[0, 0]} text="A" /> : <Node text="A" />,
-            <Node text="B" position={[0, 0]} />,
-          )}
-        </Layout>,
-      );
+    const content = (explicit: boolean) =>
+      wrap(explicit ? <Node position={[0, 0]} text="A" /> : <Node text="A" />, <Node text="B" position={[0, 0]} />);
+    const shell = (explicit: boolean) =>
+      renderToStaticMarkup(<Layout idPrefix="default-position">{content(explicit)}</Layout>);
+    const markup = shell(false);
+    expect(markup).toContain('<svg');
+    expect(markup).toEqual(shell(true));
 
-    expect(render(false)).toEqual(render(true));
-    expect(render(false)).toContain('<svg');
+    const compile = (explicit: boolean) => compileToScene(convertReactToInputScene(content(explicit))).scene;
+    const implicit = compile(false);
+    expect(implicit).toEqual(compile(true));
+    const svg = renderToSvg(implicit);
+    expect(svg).toContain('>A<');
+    expect(svg).toContain('>B<');
   });
 });

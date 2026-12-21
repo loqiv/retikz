@@ -557,11 +557,11 @@ export const legendDefinition: CompositeDefinition<
   LegendStructure,
   LegendLayoutOutput,
   typeof STANDARD_NAMESPACE,
-  typeof StandardType.Legend,
+  typeof StandardPresentationType.Legend,
   LegendArtifact
 > = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Legend,
+  type: StandardPresentationType.Legend,
   schema: LegendSchema,
   prepare: prepareLegend,
   layout: layoutLegend,

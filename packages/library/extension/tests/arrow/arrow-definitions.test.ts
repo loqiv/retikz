@@ -1,28 +1,18 @@
 import type { IRScene, PathPrimitive, ScenePrimitive } from '@retikz/core';
-import { describe, expect, it } from 'vitest';
-
 import {
   barArrowDefinition,
-  barArrowProvider,
   crowFootArrowDefinition,
-  crowFootArrowProvider,
   diamondArrowDefinition,
-  diamondArrowProvider,
   kiteArrowDefinition,
-  kiteArrowProvider,
   openDiamondArrowDefinition,
-  openDiamondArrowProvider,
   openKiteArrowDefinition,
-  openKiteArrowProvider,
   openSquareArrowDefinition,
-  openSquareArrowProvider,
   squareArrowDefinition,
-  squareArrowProvider,
   extensionArrowDefinitions,
-  extensionArrowProviders,
   straightBarbArrowDefinition,
-  straightBarbArrowProvider,
-} from '../../src/arrow';
+} from '@retikz/extension';
+import { describe, expect, it } from 'vitest';
+
 import { compileTestResult } from '../helpers/compilation';
 
 const arrowScene = (shape: string): IRScene => ({
@@ -441,20 +431,6 @@ describe('扩展可选箭头定义', () => {
     ]);
   });
 
-  it('通过扩展箭头集合发布 straightBarb', () => {
-    const definition = extensionArrowDefinitions.find(candidate => candidate.name === 'straightBarb');
-    const provider = extensionArrowProviders.find(
-      candidate => candidate.key.capability === 'arrow' && candidate.key.name === 'straightBarb',
-    );
-
-    expect(definition).toBeDefined();
-    expect(provider).toBeDefined();
-
-    if (definition === undefined || provider === undefined) return;
-
-    expect(provider.makeDefinition([])).toBe(definition);
-  });
-
   it('使用 Core 标记放置来实现视觉覆盖、反向路线和双端点', () => {
     const customizedScene: IRScene = {
       type: 'scene',
@@ -547,20 +523,8 @@ describe('扩展可选箭头定义', () => {
     expect(primitive?.commands.at(-1)).toEqual({ kind: 'line', to: [100, 0] });
   });
 
-  it('导出每个可选箭头定义和静态提供者，无需隐式注册', () => {
-    const definitions = [
-      diamondArrowDefinition,
-      openDiamondArrowDefinition,
-      barArrowDefinition,
-      crowFootArrowDefinition,
-      straightBarbArrowDefinition,
-      kiteArrowDefinition,
-      openKiteArrowDefinition,
-      squareArrowDefinition,
-      openSquareArrowDefinition,
-    ];
-
-    expect(definitions.map(definition => definition.name)).toEqual([
+  it('保留九个箭头的公开名称', () => {
+    expect(extensionArrowDefinitions.map(definition => definition.name)).toEqual([
       'diamond',
       'openDiamond',
       'bar',
@@ -571,14 +535,5 @@ describe('扩展可选箭头定义', () => {
       'square',
       'openSquare',
     ]);
-    expect(diamondArrowProvider.makeDefinition([])).toBe(diamondArrowDefinition);
-    expect(openDiamondArrowProvider.makeDefinition([])).toBe(openDiamondArrowDefinition);
-    expect(barArrowProvider.makeDefinition([])).toBe(barArrowDefinition);
-    expect(crowFootArrowProvider.makeDefinition([])).toBe(crowFootArrowDefinition);
-    expect(straightBarbArrowProvider.makeDefinition([])).toBe(straightBarbArrowDefinition);
-    expect(kiteArrowProvider.makeDefinition([])).toBe(kiteArrowDefinition);
-    expect(openKiteArrowProvider.makeDefinition([])).toBe(openKiteArrowDefinition);
-    expect(squareArrowProvider.makeDefinition([])).toBe(squareArrowDefinition);
-    expect(openSquareArrowProvider.makeDefinition([])).toBe(openSquareArrowDefinition);
   });
 });

@@ -1,8 +1,8 @@
-import { defineRetikzLibraryConfig } from '../../../config/vite/library-config';
+import { defineRetikzLibraryConfig } from '../../../config/vite/library-config.ts';
 import pkg from './package.json' with { type: 'json' };
 
 export default defineRetikzLibraryConfig({
-  packageRoot: __dirname,
+  packageRoot: import.meta.dirname,
   manifest: pkg,
   entry: ['src/index.ts'],
   test: {

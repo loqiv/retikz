@@ -7,7 +7,7 @@ description: Use the installed Retikz CLI to discover schemas and providers, val
 
 Read only permitted packages' `skills/` trees or their matching registered copies, never root READMEs, package metadata, declarations, source or builds. Query schemas only for permitted packages.
 
-For drawings, follow the loaded `retikz-core` Skill or read `node_modules/@retikz/core/skills/retikz-core/SKILL.md`. For formulas (公式) or LaTeX, also follow the loaded `retikz-tex` Skill or read `node_modules/@retikz/tex/skills/retikz-tex/SKILL.md` and add `--tex` to the command you run. For other packages consult the [package reference](references/packages.md) as needed.
+For drawings, follow the loaded `retikz-core` Skill or read `node_modules/@retikz/core/skills/retikz-core/SKILL.md`. When permitted, use `retikz-layout` for wrapping labels, panel grids, layered badges or aligned lists with missing values (自动排版). See `node_modules/@retikz/layout/skills/retikz-layout/SKILL.md`. For formulas (公式) or LaTeX, also follow the loaded `retikz-tex` Skill or read `node_modules/@retikz/tex/skills/retikz-tex/SKILL.md` and add `--tex` to the command you run. For other packages consult the [package reference](references/packages.md) as needed.
 
 Write compact UTF-8 JSON. For an image, run the local `render` command directly: it validates and compiles the scene. Probe the environment only on failure. Use `validate` only to check a scene without writing an image. Example (POSIX):
 
@@ -19,7 +19,8 @@ PowerShell: `.\node_modules\.bin\retikz.cmd`. Repeat `-o` to emit multiple targe
 
 ## Diagnose a problem
 
-- **Unknown field:** follow the error pointer into the IR. A missing pointer is not the root. Query the nearest known component once: `retikz schema <package> <component> --path <field> --json` (comma-separate or repeat `--path` for multiple fields on one component, or pass multiple components `retikz schema <package> <c1> <c2> --json`). Use dotted field names without array indices. Resolve `$ref` from `data.schema` (or each entry under `data.paths` / `data.schemas`), keep local descriptions alongside `allOf`, and stop at recursive references.
+- **Unknown field:** follow the error pointer into the IR. A missing pointer is not the root. Reuse fields already retrieved. Query missing fields on the component that owns them. For Path step kinds inside a Grid, run `retikz schema core path --path children.kind --json` rather than following `children.child.children.kind` from Grid.
+- **Schema queries:** use dotted field names without array indices. Comma-separate fields or repeat `--path` on one component, or query multiple components with `retikz schema <package> <c1> <c2> --json`. Resolve `$ref` from `data.schema` (or each entry under `data.paths` / `data.schemas`), keep local descriptions alongside `allOf`, and stop at recursive references.
 - **Unavailable output:** run `retikz doctor --json`. Native Canvas provides PNG and accurate text metrics. With `data.measurer: "fallback"`, SVG uses estimated metrics. For PNG or native metrics, install the matching optional dependencies and recheck.
 
 Render accepts `--theme light|dark` (or another registered theme), PNG also accepts `--dpr` and `--bg`. Use `-` for UTF-8 JSON on stdin.

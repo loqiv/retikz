@@ -4,11 +4,14 @@ import { basename, join, resolve } from 'node:path';
 import type { SerializedError } from 'vitest';
 import type { Reporter, TestCase, TestModule, TestRunEndReason, Vitest } from 'vitest/node';
 
-import { captureBenchmarkContext } from './environment';
-import { evaluateBudget, parseBaseline, shouldFailReport, summarizeLatency, writeReport } from './index';
-import { allocationPolicy } from './policy';
-import { sampling } from './sampling';
-import type { BenchmarkReport, BenchmarkReporterOptions, BenchmarkScenario } from './types';
+import { parseBaseline } from './baseline.ts';
+import { evaluateBudget, shouldFailReport } from './budget.ts';
+import { captureBenchmarkContext } from './environment.ts';
+import { allocationPolicy } from './policy.ts';
+import { writeReport } from './report.ts';
+import { sampling } from './sampling.ts';
+import { summarizeLatency } from './statistics.ts';
+import type { BenchmarkReport, BenchmarkReporterOptions, BenchmarkScenario } from './types.ts';
 
 /** 单元性能报告适配器，采样仍由 Vitest/Tinybench 执行 */
 export class BenchmarkReporter implements Reporter {
@@ -20,8 +23,12 @@ export class BenchmarkReporter implements Reporter {
   private allocationEnabled = false;
   private readonly phaseErrors: Array<string> = [];
 
+  private readonly options: BenchmarkReporterOptions;
+
   /** 接收被测包的环境与预算配置 */
-  constructor(private readonly options: BenchmarkReporterOptions) {}
+  constructor(options: BenchmarkReporterOptions) {
+    this.options = options;
+  }
 
   /** 记录真实运行环境，不把 git、文件读取或报告生成计入采样 */
   onInit(context: Vitest): void {

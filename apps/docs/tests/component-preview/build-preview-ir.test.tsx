@@ -134,7 +134,7 @@ describe('buildPreviewIR', () => {
     const vanilla = buildVanillaPreview(preview);
 
     for (const kind of ['circle', 'ellipse', 'rectangle', 'polygon', 'star', 'arc', 'sector'])
-      expect(vanilla.code).toContain(`shape.${kind}(`);
+      expect(vanilla.code).toContain(`${kind}(`);
 
     expect(vanilla.code).toContain("from '@retikz/standard-vanilla/shape'");
     expect(vanilla.svg).toContain('<svg');

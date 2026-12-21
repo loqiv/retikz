@@ -1,0 +1,591 @@
+import type { CompositeLayout, CompositeLayoutResult, LayoutChildHandle } from '@retikz/core';
+import type { IRChild, LayoutProposal, ScenePrimitive, TranslateTransform } from '@retikz/core';
+import {
+  BuiltinLayoutAlignmentGuideName,
+  ChildSchema,
+  CompositeBaseSchema,
+  defineComposite,
+  LayoutAlignmentGuideDimension,
+  LayoutAxisProposalKind,
+} from '@retikz/core';
+import { describe, expect, it } from 'vitest';
+import { boolean, literal, number, string } from 'zod';
+
+import type { GridLayoutCompileArtifact } from '../../src';
+import {
+  createGridLayout,
+  gridLayoutDefinition,
+  LayoutAlignment,
+  LayoutAlignmentWithBaseline,
+  LayoutDistribution,
+  LayoutItemKind,
+  LayoutOverflow,
+} from '../../src';
+import { compileTestResultWithArtifacts } from '../helpers/compilation';
+
+const LeafSchema = CompositeBaseSchema.extend({
+  namespace: literal('grid-test'),
+  type: literal('leaf'),
+  id: string(),
+  width: number().nonnegative(),
+  height: number().nonnegative(),
+  originX: number().default(0),
+  originY: number().default(0),
+  firstBaseline: number().optional(),
+  lastBaseline: number().optional(),
+  responsive: boolean().default(false),
+  minimumWidth: number().nonnegative().optional(),
+  area: number().nonnegative().optional(),
+  failOnExact: boolean().default(false),
+});
+
+type ProbeLog = Readonly<{ id: string; proposal: LayoutProposal }>;
+
+const createLeafDefinition = (logs: Array<ProbeLog>) =>
+  defineComposite({
+    namespace: 'grid-test',
+    type: 'leaf',
+    schema: LeafSchema,
+    prepare: node => node,
+    layout: (node, context) => {
+      logs.push({ id: node.id, proposal: context.proposal });
+      if (
+        node.failOnExact &&
+        (context.proposal.x.kind === LayoutAxisProposalKind.Exact ||
+          context.proposal.y.kind === LayoutAxisProposalKind.Exact)
+      ) {
+        throw new Error(`Leaf '${node.id}' rejected an exact proposal`);
+      }
+
+      const width = node.responsive
+        ? context.proposal.x.kind === LayoutAxisProposalKind.Exact
+          ? context.proposal.x.value
+          : context.proposal.x.kind === LayoutAxisProposalKind.Range
+            ? Math.min(node.width, context.proposal.x.max ?? node.width)
+            : context.proposal.x.mode === 'minimum'
+              ? (node.minimumWidth ?? node.width)
+              : node.width
+        : node.width;
+      const height = node.responsive && node.area !== undefined ? node.area / Math.max(1, width) : node.height;
+
+      const geometry = {
+        allocationBounds: { x: node.originX, y: node.originY, width, height },
+        alignmentGuides: [
+          ...(node.firstBaseline === undefined
+            ? []
+            : [
+                {
+                  name: BuiltinLayoutAlignmentGuideName.FirstBaseline,
+                  dimension: LayoutAlignmentGuideDimension.Y,
+                  position: node.firstBaseline,
+                } as const,
+              ]),
+          ...(node.lastBaseline === undefined
+            ? []
+            : [
+                {
+                  name: BuiltinLayoutAlignmentGuideName.LastBaseline,
+                  dimension: LayoutAlignmentGuideDimension.Y,
+                  position: node.lastBaseline,
+                } as const,
+              ]),
+        ],
+      };
+      if (context.kind === 'contribution') {
+        const { axis } = context;
+        const size = geometry.allocationBounds;
+        return {
+          kind: 'contribution',
+          contribution:
+            axis === 'x'
+              ? { axis, width: size.width }
+              : axis === 'y'
+                ? { axis, height: size.height }
+                : { axis, width: size.width, height: size.height },
+        };
+      }
+      return { kind: 'layout', layout: { ...geometry, outputInput: undefined } };
+    },
+    compose: (node, _, context) => ({ children: [context.createScope({ id: node.id }, [])] }),
+  });
+
+const leaf = (
+  id: string,
+  width: number,
+  height: number,
+  options: Partial<{
+    originX: number;
+    originY: number;
+    firstBaseline: number;
+    lastBaseline: number;
+    responsive: boolean;
+    minimumWidth: number;
+    area: number;
+    failOnExact: boolean;
+  }> = {},
+): IRChild => ({ namespace: 'grid-test', type: 'leaf', id, width, height, ...options });
+
+const exactProposal = (width: number, height: number): LayoutProposal => ({
+  x: { kind: LayoutAxisProposalKind.Exact, value: width },
+  y: { kind: LayoutAxisProposalKind.Exact, value: height },
+});
+
+const compileGrid = (child: IRChild, proposal: LayoutProposal) => {
+  const logs: Array<ProbeLog> = [];
+  let observed:
+    | (Pick<CompositeLayout<undefined>, 'allocationBounds' | 'alignmentGuides'> & {
+        slotSize: { width: number; height: number };
+      })
+    | undefined;
+  const harness = defineComposite({
+    namespace: 'grid-test',
+    type: 'harness',
+    schema: CompositeBaseSchema.extend({
+      namespace: literal('grid-test'),
+      type: literal('harness'),
+      child: ChildSchema,
+    }),
+    prepare: (_, ctx) => ctx.getOrCreateChild('subject', () => ctx.selectSourceChild(['child'])),
+    layout: (handle, _, ctx): CompositeLayoutResult<LayoutChildHandle> => {
+      const probe = ctx.tryLayoutChild(handle, proposal);
+      if (probe.kind === 'failed') return ctx.raise(probe.failure);
+      const selected = probe.result;
+      const allocationBounds = ctx.getAllocationBounds(selected);
+      observed = {
+        allocationBounds,
+        slotSize: ctx.getSlotSize(selected),
+        alignmentGuides: ctx.getAlignmentGuides(selected),
+      };
+      return {
+        kind: 'layout',
+        layout: { allocationBounds, placements: [{ layout: selected }], outputInput: selected },
+      };
+    },
+    compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+      children: [ctx.placeChild(outputInput)],
+    }),
+  });
+  const output = compileTestResultWithArtifacts(
+    {
+      version: 1,
+      type: 'scene',
+      children: [{ namespace: 'grid-test', type: 'harness', child }],
+    },
+    {
+      composites: [gridLayoutDefinition, createLeafDefinition(logs), harness],
+      padding: 0,
+    },
+  );
+  if (observed === undefined) throw new Error('Expected GridLayout probe to resolve');
+
+  return { logs, observed, output };
+};
+
+const groupsOf = (primitives: ReadonlyArray<ScenePrimitive>): Array<Extract<ScenePrimitive, { type: 'group' }>> =>
+  primitives.flatMap(primitive => (primitive.type === 'group' ? [primitive, ...groupsOf(primitive.children)] : []));
+
+const translationOf = (primitives: ReadonlyArray<ScenePrimitive>, id: string): Readonly<{ x: number; y: number }> => {
+  const visit = (
+    children: ReadonlyArray<ScenePrimitive>,
+    x: number,
+    y: number,
+  ): Readonly<{ x: number; y: number }> | undefined => {
+    for (const primitive of children) {
+      if (primitive.type !== 'group') continue;
+
+      const translations = (primitive.transforms ?? []).filter(
+        (transform): transform is TranslateTransform => transform.kind === 'translate',
+      );
+      const nextX = x + translations.reduce((sum, transform) => sum + transform.x, 0);
+      const nextY = y + translations.reduce((sum, transform) => sum + transform.y, 0);
+      if (primitive.id === id) return { x: nextX, y: nextY };
+
+      const nested = visit(primitive.children, nextX, nextY);
+      if (nested !== undefined) return nested;
+    }
+
+    return undefined;
+  };
+
+  const result = visit(primitives, 0, 0);
+  if (result === undefined) throw new Error(`Expected Scene group '${id}'`);
+
+  return result;
+};
+
+const gridArtifactOf = (output: ReturnType<typeof compileTestResultWithArtifacts>): GridLayoutCompileArtifact => {
+  const artifact = output.artifacts.find(value => value.type === 'grid');
+  if (artifact === undefined) throw new Error('Expected GridLayout compile artifact');
+  return artifact as GridLayoutCompileArtifact;
+};
+
+describe('GridLayout 编译契约', () => {
+  it('在放置编写的子项之前解析固定列、内容列和分数列', () => {
+    const result = compileGrid(
+      createGridLayout({
+        size: { x: { kind: 'fixed', value: 100 }, y: { kind: 'content' } },
+        columns: [
+          { kind: 'fixed', value: 20 },
+          { kind: 'content', mode: 'natural' },
+          { kind: 'fraction', factor: 1 },
+        ],
+        alignItems: LayoutAlignment.Start,
+        children: [
+          { kind: LayoutItemKind.Grid, key: 'fixed', child: leaf('fixed', 20, 10), column: { start: 0 } },
+          { kind: LayoutItemKind.Grid, key: 'content', child: leaf('content', 30, 10), column: { start: 1 } },
+          { kind: LayoutItemKind.Grid, key: 'fraction', child: leaf('fraction', 10, 10), column: { start: 2 } },
+        ],
+      }),
+      {
+        x: { kind: LayoutAxisProposalKind.Exact, value: 100 },
+        y: { kind: LayoutAxisProposalKind.Intrinsic, mode: 'natural' },
+      },
+    );
+
+    expect(result.observed.allocationBounds).toEqual({ x: 0, y: 0, width: 100, height: 10 });
+    expect(translationOf(result.output.scene.primitives, 'fixed')).toEqual({ x: 0, y: 0 });
+    expect(translationOf(result.output.scene.primitives, 'content')).toEqual({ x: 20, y: 0 });
+    expect(translationOf(result.output.scene.primitives, 'fraction')).toEqual({ x: 50, y: 0 });
+  });
+
+  it('将冻结的跨列宽度馈送到行贡献探测中', () => {
+    const result = compileGrid(
+      createGridLayout({
+        size: { x: { kind: 'fixed', value: 40 }, y: { kind: 'content' } },
+        columns: [
+          { kind: 'fixed', value: 10 },
+          { kind: 'fraction', factor: 1 },
+        ],
+        alignItems: LayoutAlignment.Start,
+        children: [
+          {
+            kind: LayoutItemKind.Grid,
+            key: 'text',
+            child: leaf('text', 100, 10, { responsive: true, minimumWidth: 10, area: 1000 }),
+            column: { start: 0, span: 2 },
+          },
+        ],
+      }),
+      {
+        x: { kind: LayoutAxisProposalKind.Exact, value: 40 },
+        y: { kind: LayoutAxisProposalKind.Intrinsic, mode: 'natural' },
+      },
+    );
+
+    expect(result.observed.allocationBounds).toEqual({ x: 0, y: 0, width: 40, height: 25 });
+    expect(result.logs.some(log => log.proposal.x.kind === 'exact' && log.proposal.x.value === 40)).toBe(true);
+  });
+
+  it('仅对拉伸使用精确提案并回放每个项目的一个最终候选', () => {
+    const result = compileGrid(
+      createGridLayout({
+        size: { x: { kind: 'fixed', value: 80 }, y: { kind: 'fixed', value: 20 } },
+        columns: [
+          { kind: 'fixed', value: 40 },
+          { kind: 'fixed', value: 40 },
+        ],
+        alignItems: LayoutAlignment.Start,
+        children: [
+          { kind: LayoutItemKind.Grid, key: 'stretch', child: leaf('stretch', 10, 10), column: { start: 0 } },
+          {
+            kind: LayoutItemKind.Grid,
+            key: 'bounded',
+            child: leaf('bounded', 10, 10),
+            column: { start: 1 },
+            justifySelf: LayoutAlignment.Start,
+          },
+        ],
+      }),
+      exactProposal(80, 20),
+    );
+    const stretchFinal = result.logs.at(-2)?.proposal;
+    const boundedFinal = result.logs.at(-1)?.proposal;
+
+    expect(stretchFinal).toEqual({
+      x: { kind: 'exact', value: 40 },
+      y: { kind: 'range', min: 0, max: 10 },
+    });
+    expect(boundedFinal).toEqual({
+      x: { kind: 'range', min: 0, max: 40 },
+      y: { kind: 'range', min: 0, max: 10 },
+    });
+    expect(groupsOf(result.output.scene.primitives).filter(group => group.id === 'stretch')).toHaveLength(1);
+    expect(groupsOf(result.output.scene.primitives).filter(group => group.id === 'bounded')).toHaveLength(1);
+  });
+
+  it('将结构槽与拒绝的分配分开并补偿非零来源', () => {
+    const result = compileGrid(
+      createGridLayout({
+        size: { x: { kind: 'fixed', value: 40 }, y: { kind: 'fixed', value: 20 } },
+        columns: [{ kind: 'fixed', value: 40 }],
+        rows: [{ kind: 'fixed', value: 20 }],
+        children: [
+          {
+            kind: LayoutItemKind.Grid,
+            key: 'fixed',
+            child: leaf('fixed', 80, 30, { originX: -5, originY: 2 }),
+          },
+        ],
+      }),
+      exactProposal(40, 20),
+    );
+
+    expect(result.logs.at(-1)?.proposal).toEqual(exactProposal(40, 20));
+    expect(translationOf(result.output.scene.primitives, 'fixed')).toEqual({ x: 5, y: -2 });
+    expect(result.observed.allocationBounds).toEqual({ x: 0, y: 0, width: 40, height: 20 });
+  });
+
+  it('对齐单行基线参与者并从行指标中排除跨度项目', () => {
+    const result = compileGrid(
+      createGridLayout({
+        size: { x: { kind: 'fixed', value: 60 }, y: { kind: 'content' } },
+        columns: [
+          { kind: 'fixed', value: 20 },
+          { kind: 'fixed', value: 20 },
+          { kind: 'fixed', value: 20 },
+        ],
+        alignItems: LayoutAlignmentWithBaseline.FirstBaseline,
+        children: [
+          {
+            kind: LayoutItemKind.Grid,
+            key: 'real',
+            child: leaf('real', 20, 10, { firstBaseline: 7 }),
+            column: { start: 0 },
+          },
+          { kind: LayoutItemKind.Grid, key: 'fallback', child: leaf('fallback', 20, 15), column: { start: 1 } },
+          {
+            kind: LayoutItemKind.Grid,
+            key: 'span',
+            child: leaf('span', 20, 100, { firstBaseline: 90 }),
+            column: { start: 2 },
+            row: { start: 0, span: 2 },
+          },
+        ],
+      }),
+      {
+        x: { kind: LayoutAxisProposalKind.Exact, value: 60 },
+        y: { kind: LayoutAxisProposalKind.Intrinsic, mode: 'natural' },
+      },
+    );
+
+    expect(translationOf(result.output.scene.primitives, 'real')).toEqual({ x: 0, y: 0 });
+    expect(translationOf(result.output.scene.primitives, 'fallback')).toEqual({ x: 20, y: 7 });
+    expect(result.observed.alignmentGuides?.find(guide => guide.name === 'first-baseline')?.position).toBe(7);
+  });
+
+  it('当基线分配溢出时保持固定的行大小', () => {
+    const result = compileGrid(
+      createGridLayout({
+        size: { x: { kind: 'fixed', value: 20 }, y: { kind: 'fixed', value: 10 } },
+        columns: [{ kind: 'fixed', value: 20 }],
+        rows: [{ kind: 'fixed', value: 10 }],
+        alignItems: LayoutAlignmentWithBaseline.LastBaseline,
+        children: [
+          {
+            kind: LayoutItemKind.Grid,
+            key: 'fixed',
+            child: leaf('fixed', 20, 20, { lastBaseline: 15 }),
+          },
+        ],
+      }),
+      exactProposal(20, 10),
+    );
+
+    expect(result.observed.allocationBounds).toEqual({ x: 0, y: 0, width: 20, height: 10 });
+    expect(translationOf(result.output.scene.primitives, 'fixed')).toEqual({ x: 0, y: -5 });
+    expect(result.observed.alignmentGuides?.find(guide => guide.name === 'last-baseline')?.position).toBe(10);
+  });
+
+  it('当一行没有最后基线参与者时，选择最后编写的真实辅助线', () => {
+    const result = compileGrid(
+      createGridLayout({
+        size: { x: { kind: 'fixed', value: 40 }, y: { kind: 'fixed', value: 10 } },
+        columns: [
+          { kind: 'fixed', value: 20 },
+          { kind: 'fixed', value: 20 },
+        ],
+        rows: [{ kind: 'fixed', value: 10 }],
+        alignItems: LayoutAlignment.Start,
+        children: [
+          {
+            kind: LayoutItemKind.Grid,
+            key: 'first',
+            child: leaf('first', 20, 10, { lastBaseline: 3 }),
+            column: { start: 0 },
+          },
+          {
+            kind: LayoutItemKind.Grid,
+            key: 'last',
+            child: leaf('last', 20, 10, { lastBaseline: 8 }),
+            column: { start: 1 },
+          },
+        ],
+      }),
+      exactProposal(40, 10),
+    );
+
+    expect(result.observed.alignmentGuides?.find(guide => guide.name === 'last-baseline')?.position).toBe(8);
+  });
+
+  it('引发选定的最终失败，而不是回放早期的贡献探测', () => {
+    expect(() =>
+      compileGrid(
+        createGridLayout({
+          size: { x: { kind: 'fixed', value: 30 }, y: { kind: 'fixed', value: 20 } },
+          columns: [{ kind: 'content', mode: 'natural' }],
+          children: [
+            { kind: LayoutItemKind.Grid, key: 'failure', child: leaf('failure', 30, 10, { failOnExact: true }) },
+          ],
+        }),
+        exactProposal(30, 20),
+      ),
+    ).toThrow(/rejected an exact proposal/);
+  });
+
+  it('使用零大小矩形裁剪而不更改零区域分配', () => {
+    const result = compileGrid(
+      createGridLayout({
+        size: { x: { kind: 'fixed', value: 0 }, y: { kind: 'fixed', value: 20 } },
+        columns: [{ kind: 'fixed', value: 0 }],
+        rows: [{ kind: 'fixed', value: 20 }],
+        overflow: LayoutOverflow.Clip,
+        children: [{ kind: LayoutItemKind.Grid, key: 'child', child: leaf('child', 10, 10) }],
+      }),
+      exactProposal(0, 20),
+    );
+
+    expect(result.observed.allocationBounds).toEqual({ x: 0, y: 0, width: 0, height: 20 });
+    expect(result.output.scene.resources.clips.some(resource => resource.path.commands.length > 0)).toBe(true);
+  });
+
+  it('通过相同的自定义组合注册表支持嵌套 GridLayout', () => {
+    const inner = createGridLayout({
+      size: { x: { kind: 'fixed', value: 20 }, y: { kind: 'fixed', value: 10 } },
+      columns: [{ kind: 'fixed', value: 20 }],
+      rows: [{ kind: 'fixed', value: 10 }],
+      children: [{ kind: LayoutItemKind.Grid, key: 'leaf', child: leaf('nested-leaf', 20, 10) }],
+    });
+    const result = compileGrid(
+      createGridLayout({
+        size: { x: { kind: 'fixed', value: 50 }, y: { kind: 'fixed', value: 20 } },
+        columns: [{ kind: 'fixed', value: 20 }],
+        rows: [{ kind: 'fixed', value: 10 }],
+        justifyItems: LayoutAlignment.Start,
+        alignItems: LayoutAlignment.Start,
+        children: [{ kind: LayoutItemKind.Grid, key: 'inner', child: inner }],
+      }),
+      exactProposal(50, 20),
+    );
+
+    expect(translationOf(result.output.scene.primitives, 'nested-leaf')).toEqual({ x: 0, y: 0 });
+  });
+
+  it('当根填充没有有限的父分配时，物理轴会明确报错', () => {
+    const proposal: LayoutProposal = {
+      x: { kind: LayoutAxisProposalKind.Intrinsic, mode: 'natural' },
+      y: { kind: LayoutAxisProposalKind.Intrinsic, mode: 'natural' },
+    };
+
+    expect(() =>
+      compileGrid(
+        createGridLayout({ columns: [{ kind: 'fixed', value: 1 }], size: { x: { kind: 'fill' } } }),
+        proposal,
+      ),
+    ).toThrow('Layout fill requires a finite parent allocation on x');
+    expect(() =>
+      compileGrid(
+        createGridLayout({ columns: [{ kind: 'fixed', value: 1 }], size: { y: { kind: 'fill' } } }),
+        proposal,
+      ),
+    ).toThrow('Layout fill requires a finite parent allocation on y');
+  });
+
+  it('固定轨道之间均分剩余空间，两端贴齐容器', () => {
+    const result = compileGrid(
+      createGridLayout({
+        size: { x: { kind: 'fixed', value: 100 }, y: { kind: 'fixed', value: 10 } },
+        columns: [
+          { kind: 'fixed', value: 20 },
+          { kind: 'fixed', value: 20 },
+        ],
+        rows: [{ kind: 'fixed', value: 10 }],
+        justifyContent: LayoutDistribution.SpaceBetween,
+        justifyItems: LayoutAlignment.Start,
+        children: [
+          { kind: LayoutItemKind.Grid, key: 'a', child: leaf('a', 20, 10), column: { start: 0 } },
+          { kind: LayoutItemKind.Grid, key: 'b', child: leaf('b', 20, 10), column: { start: 1 } },
+        ],
+      }),
+      exactProposal(100, 10),
+    );
+
+    expect(translationOf(result.output.scene.primitives, 'a')).toEqual({ x: 0, y: 0 });
+    expect(translationOf(result.output.scene.primitives, 'b')).toEqual({ x: 80, y: 0 });
+  });
+
+  it('记录在两个完整内容带上集中固定间隙和分布式空间', () => {
+    const result = compileGrid(
+      createGridLayout({
+        size: { x: { kind: 'fixed', value: 100 }, y: { kind: 'fixed', value: 60 } },
+        columns: [
+          { kind: 'fixed', value: 20 },
+          { kind: 'fixed', value: 20 },
+        ],
+        rows: [
+          { kind: 'fixed', value: 10 },
+          { kind: 'fixed', value: 10 },
+        ],
+        gap: 10,
+        justifyContent: LayoutDistribution.SpaceBetween,
+        alignContent: LayoutDistribution.SpaceBetween,
+      }),
+      exactProposal(100, 60),
+    );
+
+    expect(gridArtifactOf(result.output).value.spacing).toEqual([
+      { kind: 'distributed', axis: 'x', bounds: { x: 20, y: 0, width: 25, height: 60 } },
+      { kind: 'gap', axis: 'x', bounds: { x: 45, y: 0, width: 10, height: 60 } },
+      { kind: 'distributed', axis: 'x', bounds: { x: 55, y: 0, width: 25, height: 60 } },
+      { kind: 'distributed', axis: 'y', bounds: { x: 0, y: 10, width: 100, height: 15 } },
+      { kind: 'gap', axis: 'y', bounds: { x: 0, y: 25, width: 100, height: 10 } },
+      { kind: 'distributed', axis: 'y', bounds: { x: 0, y: 35, width: 100, height: 15 } },
+    ]);
+  });
+
+  it('记录单轨前导和尾随分布，不产生间隙', () => {
+    const result = compileGrid(
+      createGridLayout({
+        size: { x: { kind: 'fixed', value: 100 }, y: { kind: 'fixed', value: 10 } },
+        columns: [{ kind: 'fixed', value: 20 }],
+        rows: [{ kind: 'fixed', value: 10 }],
+        justifyContent: LayoutDistribution.Center,
+      }),
+      exactProposal(100, 10),
+    );
+
+    expect(gridArtifactOf(result.output).value.spacing).toEqual([
+      { kind: 'distributed', axis: 'x', bounds: { x: 0, y: 0, width: 40, height: 10 } },
+      { kind: 'distributed', axis: 'x', bounds: { x: 60, y: 0, width: 40, height: 10 } },
+    ]);
+  });
+
+  it('保留编写间隙，但忽略负可用空间下的分布式段', () => {
+    const result = compileGrid(
+      createGridLayout({
+        size: { x: { kind: 'fixed', value: 30 }, y: { kind: 'fixed', value: 10 } },
+        columns: [
+          { kind: 'fixed', value: 20 },
+          { kind: 'fixed', value: 20 },
+        ],
+        rows: [{ kind: 'fixed', value: 10 }],
+        gap: { column: 10, row: 0 },
+        justifyContent: LayoutDistribution.End,
+      }),
+      exactProposal(30, 10),
+    );
+
+    expect(gridArtifactOf(result.output).value.spacing).toEqual([
+      { kind: 'gap', axis: 'x', bounds: { x: 0, y: 0, width: 10, height: 10 } },
+    ]);
+  });
+});

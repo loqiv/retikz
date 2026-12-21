@@ -1,7 +1,7 @@
-import type { CompositeLayoutContext, CompositeLayoutRequest, IRPath, IRStep } from '@retikz/core';
+import type { IRPath, IRStep } from '@retikz/core';
 
 import { cellReferenceNode, layoutCells, measureCell } from '../_cell';
-import type { CellAnswer, CellPlacement, CellRun } from '../_cell';
+import type { CellLayout, CellPlacement, CellRun } from '../_cell';
 import { layoutChainItems } from './layout';
 import { resolveChain } from './resolve';
 import type { CanonicalChain, CanonicalChainItem } from './resolve';
@@ -15,11 +15,7 @@ export type ChainStructure = { source: IRChain; resolved: CanonicalChain };
 export const prepareChain = (source: IRChain): ChainStructure => ({ source, resolved: resolveChain(source) });
 
 /** 计算链式集合的尺寸贡献或单元格排布与分支连线布局 */
-export const layoutChain = (
-  structure: ChainStructure,
-  request: CompositeLayoutRequest,
-  base: CompositeLayoutContext,
-): CellAnswer => {
+export const layoutChain: CellLayout<ChainStructure> = (structure, request, base) => {
   const context: CellRun = { context: base, request, ordinal: 0 };
 
   const { source, resolved } = structure;

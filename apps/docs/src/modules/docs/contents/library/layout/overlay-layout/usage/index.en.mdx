@@ -81,8 +81,8 @@ const input = scene({
     overlayLayout({
       size: { x: { kind: 'fixed', value: 100 }, y: { kind: 'fixed', value: 60 } },
       children: [
-        { kind: 'overlay', child: { type: 'node', text: 'A' } },
-        { kind: 'overlay', offset: { x: 30, y: 20 }, child: { type: 'node', text: 'B' } },
+        { child: { type: 'node', text: 'A' } },
+        { offset: { x: 30, y: 20 }, child: { type: 'node', text: 'B' } },
       ],
     }),
   ],
@@ -287,9 +287,8 @@ const input = scene({
       padding: 12,
       guides: layoutGuides,
       children: [
-        { kind: 'overlay', child: node({ text: 'Card', layout: { minimumSize: { width: 160, height: 64 } } }) },
+        { child: node({ text: 'Card', layout: { minimumSize: { width: 160, height: 64 } } }) },
         {
-          kind: 'overlay',
           placement: { kind: 'positioned', at: { x: 210, y: 18 }, self: 'center' },
           sizeParticipation: 'exclude',
           child: node({ text: '3', shape: 'circle', layout: { minimumSize: 28 } }),

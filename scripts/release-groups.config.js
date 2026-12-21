@@ -8,7 +8,7 @@ export const releaseGroups = {
   layout: {
     domain: 'library',
     kind: 'feature',
-    packages: ['@retikz/layout', '@retikz/layout-react', '@retikz/layout-vanilla'],
+    packages: ['@retikz/layout', '@retikz/layout-vanilla', '@retikz/layout-react'],
   },
   standard: {
     domain: 'library',

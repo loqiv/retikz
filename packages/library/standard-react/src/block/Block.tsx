@@ -1,5 +1,10 @@
 import { convertReactToInputScene, mapReactItemKey } from '@retikz/react';
-import type { ReactInputEmbedContext, ReactItemKeyProps, WithReactItemKey } from '@retikz/react';
+import type {
+  ReactEmbeddableComponent,
+  ReactInputEmbedContext,
+  ReactItemKeyProps,
+  WithReactItemKey,
+} from '@retikz/react';
 import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard';
 import { blockInputEmbedAdapter } from '@retikz/standard-vanilla/block';
 import { createBlockBuilders, mapBlockChildren } from '@retikz/standard/block';
@@ -15,7 +20,6 @@ import type {
 import { isValidElement } from 'react';
 import type { FC, ReactNode } from 'react';
 
-import type { StandardEmbeddableComponent } from '../embeddable-component';
 import { visitReactChildren } from '../react-children';
 
 type PartProps = { part: BlockPart<ReactNode> };
@@ -67,7 +71,7 @@ export type BlockTextProps = Omit<BlockTextOptions, 'text' | 'key'> &
 
 const PartComponent: FC<PartProps> = () => null;
 
-const Part = PartComponent as StandardEmbeddableComponent<PartProps>;
+const Part = PartComponent as ReactEmbeddableComponent<PartProps>;
 Part.isTier2Embeddable = true;
 Part.inputEmbedAdapter = blockInputEmbedAdapter;
 Part.createInputEmbedProps = (props, context: ReactInputEmbedContext) =>

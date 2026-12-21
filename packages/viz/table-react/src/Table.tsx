@@ -1,7 +1,7 @@
 import type { AnyCompositeDefinition } from '@retikz/core';
 import type { DataRecord, IRDataExecution } from '@retikz/data';
 import type { RequireExactlyOne } from '@retikz/foundation';
-import type { LayoutProps } from '@retikz/react';
+import type { LayoutProps, ReactEmbeddableComponent } from '@retikz/react';
 import type { CompileOptions } from '@retikz/reconciler';
 import type { IRTable, PreparedTableData, TableLayoutManifest, TablesLoweringOptions } from '@retikz/table';
 import type { InputTableEmbed, InputTableData } from '@retikz/table-vanilla';
@@ -75,29 +75,18 @@ export type TableProps = TableCommonProps &
     dataExecution?: IRDataExecution;
   };
 
-/**
- * 附带静态 Tier 2 嵌入式适配器协议的表格 React 组件类型
- * @template TProps 可嵌入表格组件接受的属性类型
- */
-export type InputEmbeddableTableComponent<TProps> = FC<TProps> & {
-  /** 标识可由 Core React `<Layout>` 收集的 Tier 2 嵌入式组件 */
-  isTier2Embeddable: true;
-  /** 将表格输入接入 Core 编译管线的领域适配器 */
-  inputEmbedAdapter: InputEmbedAdapter<InputTableEmbed>;
-  /**
-   * 将 React 组件属性转换为可供 Vanilla 适配器消费的嵌入输入
-   * @param props 表格 React 组件接收的属性对象
-   * @returns 供 `tableInputEmbedAdapter` 消费的标准化嵌入输入
-   */
-  createInputEmbedProps: (props: Readonly<Record<string, unknown>>) => InputTableEmbed;
-};
-
 const TableComponent: FC<TableProps> = props => (
   <TableRuntimeView runtime={buildReactTableRuntime(ReactTableRuntimeKind.Table, props)} />
 );
 
 /** 渲染任意合法顶层表格 IR 的通用 React 组件，既可独立使用也可嵌入 Core `<Layout>` */
-export const Table = TableComponent as InputEmbeddableTableComponent<TableProps>;
+export const Table = TableComponent as ReactEmbeddableComponent<
+  TableProps,
+  InputTableEmbed,
+  InputEmbedAdapter<InputTableEmbed>
+> & {
+  createInputEmbedProps: (props: Readonly<Record<string, unknown>>) => InputTableEmbed;
+};
 Table.displayName = TableDisplayName.Table;
 Table.isTier2Embeddable = true;
 Table.inputEmbedAdapter = tableInputEmbedAdapter;

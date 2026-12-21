@@ -5,6 +5,7 @@ import type { DataRecord } from '@retikz/data';
 import type { PropertyPath } from '@retikz/foundation';
 import type { PreparedPlotData } from '@retikz/plot';
 import { buildPlotExtensionAuthoring, usePlotThemeDefinitions } from '@retikz/plot-react';
+import type { ReactEmbeddableComponent } from '@retikz/react';
 import { Layout } from '@retikz/react';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import type { FC, ReactNode } from 'react';
@@ -19,7 +20,6 @@ import type {
   ChartThemeDefinitionsProps,
   CollectedChartDeclaration,
   CollectedChartDeclarations,
-  InputEmbeddableChartComponent,
 } from '../_shared';
 import {
   assertChartExtensionChildren,
@@ -342,7 +342,9 @@ export const createTypedChartComponent = <
   displayName: string,
   createInput: (props: TProps) => TInput,
   adapter: InputEmbedAdapter<TInput>,
-): InputEmbeddableChartComponent<TProps, TInput, InputEmbedAdapter<TInput>> => {
+): ReactEmbeddableComponent<TProps, TInput, InputEmbedAdapter<TInput>> & {
+  createInputEmbedProps: (props: Readonly<Record<string, unknown>>) => TInput;
+} => {
   const Component: FC<TProps> = props => {
     const { children, layout, lowerOptions, chartThemeDefinitions } = props;
     const ambientThemeDefinitions = useChartThemeDefinitions();
@@ -380,7 +382,9 @@ export const createTypedChartComponent = <
     });
   };
 
-  const chart = Component as unknown as InputEmbeddableChartComponent<TProps, TInput, InputEmbedAdapter<TInput>>;
+  const chart = Component as unknown as ReactEmbeddableComponent<TProps, TInput, InputEmbedAdapter<TInput>> & {
+    createInputEmbedProps: (props: Readonly<Record<string, unknown>>) => TInput;
+  };
   chart.displayName = displayName;
   chart.isTier2Embeddable = true;
   chart.inputEmbedAdapter = adapter;

@@ -1,5 +1,6 @@
 import type { IRAnimationOrigin, IRAnimationTrack, ScenePrimitive } from '@retikz/core';
 import { AnimationProperty, CenterAnchor, isDirectionalAnchor, rect } from '@retikz/core';
+import type { Position } from '@retikz/math';
 
 import { getLocalEllipseBounds } from '../_shared';
 
@@ -52,7 +53,7 @@ export const isTransformTrack = (track: IRAnimationTrack): track is TransformAni
 export const calculateTransformOrigin = (
   primitive: ScenePrimitive,
   origin: IRAnimationOrigin | undefined,
-): [number, number] | undefined => {
+): Position | undefined => {
   if (Array.isArray(origin)) return [origin[0], origin[1]];
 
   if (primitive.type !== 'rect' && primitive.type !== 'ellipse') return undefined;

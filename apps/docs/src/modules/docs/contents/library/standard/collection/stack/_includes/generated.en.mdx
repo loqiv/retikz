@@ -451,7 +451,7 @@ export type IRStack = Omit<
 ```ts
 export const stackDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Stack,
+  type: StandardCollectionType.Stack,
   schema: StackSchema,
   prepare: prepareStack,
   layout: layoutStack,

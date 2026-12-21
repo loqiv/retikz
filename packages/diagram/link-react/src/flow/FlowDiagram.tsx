@@ -1,11 +1,12 @@
 import type { AssertEqual } from '@retikz/foundation';
 import type { FlowDiagramOptions } from '@retikz/link-vanilla/flow';
 import { flowDiagramInputEmbedAdapter } from '@retikz/link-vanilla/flow';
+import type { ReactEmbeddableComponent, ReactInputEmbedPropsFactory } from '@retikz/react';
 import { Layout } from '@retikz/react';
 import type { FC } from 'react';
 import { useId, useMemo } from 'react';
 
-import type { LinkEmbeddableComponent, LinkLayoutHostProps } from '../_link';
+import type { LinkLayoutHostProps } from '../_link';
 import { LinkDisplayName } from '../display-name';
 import type { FlowDiagramProps } from './authoring';
 import { collectFlowDiagramInput, createFlowDiagramInput } from './authoring';
@@ -19,7 +20,7 @@ type FlowRuntimeEmbedProps = Readonly<{
 }>;
 
 /** 供 `<FlowDiagram>` 独立渲染模式在内部 `<Layout>` 中挂载的私有嵌入标记 */
-const FlowRuntimeEmbed = (() => null) as unknown as LinkEmbeddableComponent<FlowRuntimeEmbedProps>;
+const FlowRuntimeEmbed = (() => null) as unknown as ReactEmbeddableComponent<FlowRuntimeEmbedProps>;
 
 FlowRuntimeEmbed.displayName = LinkDisplayName.FlowRuntimeEmbed;
 FlowRuntimeEmbed.isTier2Embeddable = true;
@@ -230,7 +231,9 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
 /**
  * 流程图根组件，支持独立渲染与嵌入外层 `<Layout>` 两种模式
  */
-export const FlowDiagram = FlowDiagramComponent as LinkEmbeddableComponent<FlowDiagramProps>;
+export const FlowDiagram = FlowDiagramComponent as ReactEmbeddableComponent<FlowDiagramProps> & {
+  createInputEmbedProps: ReactInputEmbedPropsFactory;
+};
 
 FlowDiagram.displayName = LinkDisplayName.FlowDiagram;
 FlowDiagram.isTier2Embeddable = true;

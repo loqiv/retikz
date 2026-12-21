@@ -1,5 +1,6 @@
 export * from './builders';
 export * from './code';
+export { StandardBlockType } from './constants';
 export {
   blockDefinitions,
   blockProviderContribution,

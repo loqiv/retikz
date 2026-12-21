@@ -24,4 +24,8 @@ const group = (type, children, options) => ({ namespace: 'layout', type, childre
 
 Follow `retikz-core` to generate, render and inspect in one pass. For a bitmap viewer, add `-o preview.png --bg white` to the SVG render. Check `viewBox`, decoded text and relevant box edges in the SVG, then inspect the preview. Allow for coordinate rounding when comparing gaps. Fix visible errors and unmet requirements in the generator.
 
-For other options, see [placement](references/placement.md), the [nested example](examples/showcase.json) or the [catalog](manifest.json). Query only a missing field, e.g. `retikz schema layout grid --path children.column --json`. Query a child's fields on its own Core component.
+For nesting, put a container where the parent expects a child, not directly in the parent's item array. For example, `group('grid', [{kind:'grid',child:group('flex',items,{wrap:'wrap'})}], {columns:[fixed(330)]})` gives the row a finite width. A scene's `viewBox` alone does not allocate a slot.
+
+See [placement](references/placement.md) for spacing precedence, distribution, baseline limits, implicit cells, alignment-only track overrides and error diagnosis. See the [nested example](examples/showcase.json) or [catalog](manifest.json) for working IR and component names. Query only a missing field, e.g. `retikz schema layout grid --path children.column --json`. Query a child's fields on its own component.
+
+For JavaScript hosts, see [host integration](references/host.md) for registration, runtime guides and artifact capture.

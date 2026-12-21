@@ -1,11 +1,7 @@
 import type { IRPath } from '@retikz/core';
-import { pickDefined } from '@retikz/foundation';
 
-import { SHAPE_PATH_KEYS, shapeAngles } from '../_shared';
-import { ArcSchema } from './schema';
+import { ShapeCloseMode, pickShapePathProperties, shapeAngles } from '../_shared';
 import type { IRArc } from './schema';
-
-const DEFAULT_ARC_CLOSE = ArcSchema.shape.close.parse(undefined);
 
 /**
  * 将圆弧或椭圆弧 IR 下沉为单一 Core Path
@@ -15,8 +11,8 @@ const DEFAULT_ARC_CLOSE = ArcSchema.shape.close.parse(undefined);
  */
 export const lowerArc = (source: IRArc): IRPath => {
   const angles = shapeAngles(source);
-  const close = source.close ?? DEFAULT_ARC_CLOSE;
-  const { label: _hostLabel, ...properties } = pickDefined(source, SHAPE_PATH_KEYS);
+  const close = source.close ?? ShapeCloseMode.Open;
+  const { label: _hostLabel, ...properties } = pickShapePathProperties(source);
   void _hostLabel;
   const { label, center, radius } = source;
   const arcLabel = label === undefined ? {} : { label };
@@ -26,7 +22,7 @@ export const lowerArc = (source: IRArc): IRPath => {
     type: 'path',
     children: [
       { type: 'step', kind: 'move', to: center },
-      close === 'open'
+      close === ShapeCloseMode.Open
         ? { type: 'step', kind: 'arc', center, radius, ...angles, ...arcLabel }
         : typeof radius === 'number'
           ? { type: 'step', kind: 'circlePath', radius, ...angles, closed: close, ...arcLabel }

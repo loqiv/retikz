@@ -687,7 +687,7 @@ export type IREllipse = ZodInput<typeof EllipseSchema>;
 ```ts
 export const circleDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Circle,
+  type: StandardShapeType.Circle,
   schema: CircleSchema,
   prepare: (source: IRCircle, context) => context.getOrCreateChild('body', () => lowerCircle(source)),
   layout: layoutSingleChild,
@@ -709,7 +709,7 @@ export const circleProvider: CoreDependencyProvider = Object.freeze({
 ```ts
 export const ellipseDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Ellipse,
+  type: StandardShapeType.Ellipse,
   schema: EllipseSchema,
   prepare: (source: IREllipse, context) => context.getOrCreateChild('body', () => lowerEllipse(source)),
   layout: layoutSingleChild,

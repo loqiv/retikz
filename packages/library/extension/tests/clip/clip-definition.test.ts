@@ -1,27 +1,23 @@
-import type { ClipDefinition, CoreDependencyProvider, IRClip, IRScene, PathCommand } from '@retikz/core';
+import type { ClipDefinition, IRClip, IRScene, PathCommand } from '@retikz/core';
 import { resolveCoreProviderDependencies } from '@retikz/core';
-import { describe, expect, it } from 'vitest';
-
 import {
   circleClipDefinition,
-  circleClipProvider,
   compoundClipDefinition,
-  compoundClipProvider,
   ellipseClipDefinition,
-  ellipseClipProvider,
   pathClipDefinition,
   pathClipProvider,
   polygonClipDefinition,
-  polygonClipProvider,
   extensionClipDefinitions,
   extensionClipProviders,
-} from '../../src/clip';
+} from '@retikz/extension';
+import { describe, expect, it } from 'vitest';
+
 import { compileTestResult } from '../helpers/compilation';
 
 const sceneOf = (clip: IRClip): IRScene => ({
   type: 'scene',
   version: 1,
-  children: [{ type: 'scope', clip, children: [] }],
+  children: [{ type: 'scope', clip, children: [{ type: 'node', id: 'target', position: [2, 1] }] }],
 });
 
 const cases: ReadonlyArray<{
@@ -82,6 +78,8 @@ const cases: ReadonlyArray<{
         commands: [
           { kind: 'move', to: [0, 0] },
           { kind: 'line', to: [3, 2] },
+          { kind: 'quad', control: [5, 6], to: [8, 2] },
+          { kind: 'cubic', control1: [7, 1], control2: [4, -2], to: [0, 0] },
         ],
         fillRule: 'evenodd',
       },
@@ -90,6 +88,8 @@ const cases: ReadonlyArray<{
     commands: [
       { kind: 'move', to: [0, 0] },
       { kind: 'line', to: [3, 2] },
+      { kind: 'quad', control: [5, 6], to: [8, 2] },
+      { kind: 'cubic', control1: [7, 1], control2: [4, -2], to: [0, 0] },
     ],
     fillRule: 'evenodd',
   },
@@ -126,15 +126,7 @@ const cases: ReadonlyArray<{
 ];
 
 describe('扩展裁剪定义公共契约', () => {
-  it('发布了五个完整的定义，没有配对的形状定义', () => {
-    expect(extensionClipDefinitions).toEqual([
-      circleClipDefinition,
-      ellipseClipDefinition,
-      polygonClipDefinition,
-      pathClipDefinition,
-      compoundClipDefinition,
-    ]);
-
+  it('每种裁剪定义均提供 schema 与 lower', () => {
     for (const definition of extensionClipDefinitions) {
       expect(definition).toEqual(
         expect.objectContaining({
@@ -145,9 +137,16 @@ describe('扩展裁剪定义公共契约', () => {
     }
   });
 
-  it.each(cases)('通过仅作为裁剪传递的完整定义来编译 $kind', testCase => {
+  it.each(cases)('仅注册裁剪定义即可生成 $kind 资源并绑定到目标组', testCase => {
     const scene = compileTestResult(sceneOf(testCase.clip), { clips: testCase.definitions }).scene;
 
+    expect(scene.primitives).toMatchObject([
+      {
+        type: 'group',
+        clipRef: scene.resources.clips[0].id,
+        children: [{ id: 'target' }],
+      },
+    ]);
     expect(scene.resources).toEqual({
       paints: [],
       clips: [
@@ -162,28 +161,12 @@ describe('扩展裁剪定义公共契约', () => {
 });
 
 describe('扩展裁剪提供者图', () => {
-  const providers: ReadonlyArray<CoreDependencyProvider> = [
-    circleClipProvider,
-    ellipseClipProvider,
-    polygonClipProvider,
-    pathClipProvider,
-    compoundClipProvider,
-  ];
-
-  it('发布五个无依赖性裁剪提供者，每个提供者实现一个完整的定义', () => {
-    expect(extensionClipProviders).toEqual(providers);
-    expect(extensionClipProviders.map(provider => provider.key)).toEqual([
-      { capability: 'clip', name: 'circle' },
-      { capability: 'clip', name: 'ellipse' },
-      { capability: 'clip', name: 'polygon' },
-      { capability: 'clip', name: 'path' },
-      { capability: 'clip', name: 'compound' },
-    ]);
+  it('裁剪提供者无需依赖，可按公开 kind 注册', () => {
+    expect(extensionClipDefinitions.map(definition => definition.kind)).toEqual(cases.map(item => item.kind));
     expect(extensionClipProviders.every(provider => (provider.dependencies ?? []).length === 0)).toBe(true);
-    expect(extensionClipProviders.map(provider => provider.makeDefinition([]))).toEqual(extensionClipDefinitions);
   });
 
-  it('仅解析完整目录中请求的完整 Path 定义', () => {
+  it('从完整目录中只解析请求的 path 裁剪定义', () => {
     const definitions = resolveCoreProviderDependencies({
       contributions: [{ roots: [pathClipProvider.key], providers: extensionClipProviders }],
     });

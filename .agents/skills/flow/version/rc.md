@@ -18,7 +18,7 @@ rc 是公开 API 冻结后的验收窗口。目标是让外部用户能从 npm �
 1. beta 已完成，或用户明确宣布进入 rc。
 2. 目标版本形如 `0.x.y-rc.N`，npm dist-tag 为 `next`。
 3. 当前任务属于 bugfix、docs、packaging、release notes、安装验收或迁移指南。
-4. 首次切入 RC / 发布 `rc.0` 前，目标发布组须通过[成员引用与公开 API 收敛](../../review/focus/ownership/member-usage.md)审计（确认无无关内部导出、死代码或动态 manifest / docs 失配）；若在已冻结的 RC 窗口内才检出须收缩的公开导出，按 breaking 规则 halt 交人工裁决。
+4. 首次切入 RC / 发布 `rc.0` 前，目标发布组须通过[成员引用与公开 API 收敛](../../review/focus/member-usage.md)审计（确认无无关内部导出、死代码或动态 manifest / docs 失配）；若在已冻结的 RC 窗口内才检出须收缩的公开导出，按 breaking 规则 halt 交人工裁决。
 
 若用户要求“再改 API 名 / 换 schema 字段 / 加 prop”，立即 halt，并建议登记到后续 alpha / beta 窗口。
 
@@ -67,7 +67,7 @@ docs 改动按 apps/docs/AGENTS.md：check:static、适用类型检查与页面�
 
 packaging / rc 发布候选：
 
-- 首次 RC 发布前确认目标发布组已完成[成员引用与公开 API 收敛](../../review/focus/ownership/member-usage.md)审计及 `build` / `test:publish-artifacts` 声明闭环；后续 `rc.N` 仅在公开面有变更风险时复核。
+- 首次 RC 发布前确认目标发布组已完成[成员引用与公开 API 收敛](../../review/focus/member-usage.md)审计及 `build` / `test:publish-artifacts` 声明闭环；后续 `rc.N` 仅在公开面有变更风险时复核。
 - 按依赖序 build 发布组。
 - `pnpm --filter @retikz/<pkg> publish --dry-run --no-git-checks --access public --tag next --registry https://registry.npmjs.org/`
 - 检查源码污染：`rg --files packages | rg "packages/.*/src/.*\.(d\.ts|d\.ts\.map|js)$"`

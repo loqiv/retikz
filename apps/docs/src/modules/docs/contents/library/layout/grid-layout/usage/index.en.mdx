@@ -94,10 +94,7 @@ const input = scene({
         { kind: 'fixed', value: 80 },
       ],
       gap: 12,
-      children: [
-        { kind: 'grid', child: { type: 'node', text: 'A' } },
-        { kind: 'grid', child: { type: 'node', text: 'B' } },
-      ],
+      children: [{ child: { type: 'node', text: 'A' } }, { child: { type: 'node', text: 'B' } }],
     }),
   ],
 });
@@ -315,10 +312,7 @@ const input = scene({
       size: { x: { kind: 'fixed', value: 280 } },
       gap: 12,
       guides: layoutGuides,
-      children: [
-        { kind: 'grid', child: node({ text: 'A' }) },
-        { kind: 'grid', child: node({ text: 'B' }) },
-      ],
+      children: [{ child: node({ text: 'A' }) }, { child: node({ text: 'B' }) }],
     }),
   ],
 });

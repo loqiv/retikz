@@ -81,7 +81,7 @@ export const cases: Array<LayoutCase<IRTrackLayout>> = [
   },
   {
     id: 'T13',
-    task: '用轨道对象包装四组上下限：最小内容到自然内容、自然内容到最小内容、固定2到固定8、固定1到剩余空间两份。唯一条目首槽直接放一个不带额外配置的 Layout Flex 容器。',
+    task: '用轨道对象包装四组上下限：最小内容到自然内容、自然内容到最小内容、固定2到固定8、固定1到剩余空间两份。唯一条目首槽直接放入给定子图元 {"namespace":"layout","type":"flex"}，原样保留，不包装、不补默认值。',
     expected: {
       ...base,
       tracks: [
@@ -111,5 +111,17 @@ export const cases: Array<LayoutCase<IRTrackLayout>> = [
     task: '模板只设一轨，保留尺寸包装，剩余空间取三份。',
     expected: { ...base, tracks: [{ size: { kind: 'fraction', factor: 3 } }] },
     wrong: { tracks: [{ size: { kind: 'fixed', value: 3 } }] },
+  },
+  {
+    id: 'T15',
+    task: '两个轨道都只改水平对齐，第一轨靠右，第二轨居中。各轨沿用按位置推导的默认尺寸，不显式填写尺寸。不要添加条目。',
+    expected: { ...base, tracks: [{ justify: 'end' }, { justify: 'center' }] },
+    wrong: { tracks: [{ justify: 'end', size: { kind: 'content', mode: 'natural' } }, { justify: 'center' }] },
+  },
+  {
+    id: 'T16',
+    task: '条目从左到右排列，空间不足时整项换行；同一行里的不同条目也要各自按内容确定槽宽，不跨条目同步。显式保存方向、换行和宽度同步范围。只配置模板。',
+    expected: { ...base, direction: 'horizontal', wrap: 'wrap', trackScope: 'per-line' },
+    wrong: { trackScope: 'uniform' },
   },
 ];

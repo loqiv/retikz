@@ -1,6 +1,7 @@
 import { PathLabelPosition } from '@retikz/core';
 import type { IRNode, IRPath, IRStep } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
+import type { Position, Vector2 } from '@retikz/math';
 
 import { guideLayerId, guideLayerMeta } from '../../contract';
 import type { PositionScale, ProvenanceContext, TickSet } from '../../contract';
@@ -20,7 +21,7 @@ import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../shared';
 import type { GuideLineStyle, GuidePathStyle, GuideTextStyle } from '../../shared';
 
 /** 一段直线（首尾两点） */
-export type Segment = [readonly [number, number], readonly [number, number]];
+export type Segment = [Readonly<Position>, Readonly<Position>];
 
 /** 启用状态下的坐标轴主线配置 */
 export type AxisLineToken = Exclude<NonNullable<IRPlotAxisGuide['line']>, false>;
@@ -30,9 +31,9 @@ export type AxisTicksToken = NonNullable<IRPlotAxisGuide['ticks']>;
 
 /** 单个形状刻度标记的锚点、法向与切向 */
 export type TickShapePlacement = {
-  point: readonly [number, number];
-  normal: readonly [number, number];
-  tangent: readonly [number, number];
+  point: Readonly<Position>;
+  normal: Readonly<Vector2>;
+  tangent: Readonly<Vector2>;
 };
 
 type AxisTickMarkToken = Exclude<NonNullable<AxisTicksToken['mark']>, false>;
@@ -77,7 +78,7 @@ const textStyleProps = (style: GuideTextStyle | undefined): GuideTextStyle => ({
   ...(style?.rotate !== undefined ? { rotate: style.rotate } : {}),
 });
 
-const angleOf = (vector: readonly [number, number]): number => (Math.atan2(vector[1], vector[0]) * 180) / Math.PI;
+const angleOf = (vector: Readonly<Vector2>): number => (Math.atan2(vector[1], vector[0]) * 180) / Math.PI;
 
 const axisShapeTickMarkOf = (guide: IRPlotAxisGuide): AxisShapeTickMarkToken | null => {
   const mark = guide.ticks?.mark;
@@ -105,7 +106,7 @@ const axisTitleAnchorAlignTokenOf = (
 
 const axisTitleAlignOf = (
   title: AxisTitleConfig,
-  tangent: readonly [number, number],
+  tangent: Readonly<Vector2>,
 ): GuideTextStyle['textAlign'] | undefined => {
   const align = axisTitleAnchorAlignTokenOf(title.anchor);
   if (align === undefined) return undefined;
@@ -282,7 +283,7 @@ export const axisTitleOf = (guide: IRPlotAxisGuide): AxisTitleConfig | null => {
 export const axisTitleRotateOf = (
   title: AxisTitleConfig,
   fallback: number | undefined,
-  axisTangent: readonly [number, number] | undefined,
+  axisTangent: Readonly<Vector2> | undefined,
 ): number | undefined => {
   if (title.rotate !== undefined) return title.rotate;
   if (title.orientation === AxisTitleOrientation.Horizontal) return 0;
@@ -293,11 +294,11 @@ export const axisTitleRotateOf = (
 
 /** 按切向与法向偏移计算轴标题最终锚点坐标 */
 export const shiftedAxisTitlePosition = (
-  position: readonly [number, number],
-  tangent: readonly [number, number],
-  normal: readonly [number, number],
+  position: Readonly<Position>,
+  tangent: Readonly<Vector2>,
+  normal: Readonly<Vector2>,
   shift: AxisTitleShiftValue | undefined,
-): [number, number] => {
+): Position => {
   const along = shift?.along ?? 0;
   const outward = shift?.normal ?? 0;
 
@@ -308,7 +309,7 @@ export const shiftedAxisTitlePosition = (
 };
 
 /** 结合锚点方向与切向解析轴标题文字样式 */
-export const axisTitleTextStyleOf = (title: AxisTitleConfig, tangent: readonly [number, number]): GuideTextStyle => {
+export const axisTitleTextStyleOf = (title: AxisTitleConfig, tangent: Readonly<Vector2>): GuideTextStyle => {
   const anchorAlign = axisTitleAlignOf(title, tangent);
   return { ...textStyleProps(title), ...(anchorAlign !== undefined ? { textAlign: anchorAlign } : {}) };
 };
