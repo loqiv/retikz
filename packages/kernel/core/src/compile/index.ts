@@ -46,5 +46,5 @@ export {
   inverseScopeTransform,
 } from './_shared';
 export type { CompileWarning, CompileWarningCode, ComposedScopeTransform } from './_shared';
-export { DEFAULT_FONT_SIZE, fallbackMeasurer } from './text';
-export type { LoweredTex, LoweredTexPaint, LoweredTexPath, TexLowerer } from './text';
+export { DEFAULT_FONT_SIZE, fallbackMeasurer, measureTextBlock } from './text';
+export type { LoweredTex, LoweredTexPaint, LoweredTexPath, TexLowerer, TextBlockMeasureContext } from './text';

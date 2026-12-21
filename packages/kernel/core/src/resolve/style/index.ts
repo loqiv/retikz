@@ -3,7 +3,7 @@ export * from './contextual-color';
 export * from './defaults';
 export * from './drawable';
 export { mergeNodeLabelDefaults, mergePathLabel } from './label';
-export { combineOpacity, mergeGraphicStyle, resolveGraphicOpacity } from './merge';
+export { combineOpacity, mergeFont, mergeGraphicStyle, resolveGraphicOpacity } from './merge';
 export * from './node';
 export * from './path';
 export type * from './types';

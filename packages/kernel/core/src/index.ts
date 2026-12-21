@@ -31,6 +31,7 @@ export {
   layoutNodeBody,
   layoutPath,
   measureNodeBody,
+  measureTextBlock,
   mergeLayoutBounds,
   mergeScopeEnvelopeBounds,
   prepareScopePlacement,
@@ -75,6 +76,7 @@ export type {
   ScopeCompileContext,
   ScopePlacementPreparation,
   TexLowerer,
+  TextBlockMeasureContext,
 } from './compile';
 export * from './contract';
 export * from './error';
@@ -346,6 +348,7 @@ export type {
   IRTarget,
   IRTexContent,
   IRTextBlock,
+  IRTextFlow,
   IRTextLine,
   IRTextSegment,
   IRTheme,

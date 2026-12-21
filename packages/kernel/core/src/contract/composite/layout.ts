@@ -14,6 +14,7 @@ import type {
 } from '../../schemas';
 import type { CanonicalTheme } from '../../shared';
 import type { Transform } from '../scene';
+import type { TextBlockMeasurer } from '../text';
 import type { CompositeContextKey } from './context-key';
 import type { CompositeBoundChild, CompositeRuntimeInputContext } from './input';
 
@@ -330,6 +331,8 @@ export type CompositeLayoutContext = Omit<CompositeStructureContext, 'withScope'
     getAlignmentGuides: (layout: LayoutChildHandle) => ReadonlyArray<LayoutAlignmentGuide>;
     /** 按需计算已布局子项的视觉包络，无可见内容时成功返回 `undefined` */
     tryMeasureVisualBounds: (layout: LayoutChildHandle) => LayoutChildProbe<Readonly<BoundsRect> | undefined>;
+    /** 在当前编译环境与作用域继承下无副作用测量文本块逻辑尺寸，不注册子项槽位 */
+    measureTextBlock: TextBlockMeasurer;
     /** 在已布局子项的根局部坐标系中解析有序路径目标 */
     resolvePathTargets: (layout: LayoutChildHandle, query: PathTargetQuery) => PathTargetQueryResult;
     /** 立即重新抛出本次回调收到的子项试算失败凭据，保留原原因与来源路径 */

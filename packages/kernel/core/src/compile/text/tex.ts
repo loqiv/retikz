@@ -62,10 +62,20 @@ export type LoweredTex = {
 /** 校验数值约束并脱离 lowerTex 返回的公式结果 */
 const snapshotLoweredTex = (value: LoweredTex): LoweredTex =>
   guardProviderOutput('lowerTex', () => {
+    if (typeof value !== 'object' || Array.isArray(value)) {
+      throw createContractViolationError('lowerTex emit produced an invalid result object.');
+    }
     const snapshot = snapshotProviderOutputJson('lowerTex', value, 'result');
-    assertProviderOutputNonNegative('lowerTex', snapshot.width, 'result.width');
-    assertProviderOutputNonNegative('lowerTex', snapshot.height, 'result.height');
-    assertProviderOutputNonNegative('lowerTex', snapshot.depth, 'result.depth');
+    if (!Array.isArray(snapshot.paths)) {
+      throw createContractViolationError('lowerTex emit produced an invalid result.paths.');
+    }
+    for (const field of ['width', 'height', 'depth'] as const) {
+      const metric = snapshot[field];
+      if (typeof metric !== 'number') {
+        throw createContractViolationError(`lowerTex emit produced a missing or non-numeric result.${field}.`);
+      }
+      assertProviderOutputNonNegative('lowerTex', metric, `result.${field}`);
+    }
     if (snapshot.depth > snapshot.height) {
       throw createContractViolationError('lowerTex emit produced result.depth greater than result.height.');
     }
@@ -92,7 +102,7 @@ export const lowerTexSegment = (
   context: Pick<TextLayoutContext, 'lowerTex' | 'warn'>,
 ): LoweredTex | undefined => {
   if (!context.lowerTex) {
-    context.warn(
+    context.warn?.(
       BuiltinCompileWarningCode.TexLowererMissing,
       `Inline math "${content.tex}" has no lowerTex injected; provide CompileOptions.lowerTex (from @retikz/tex). Segment skipped.`,
     );
@@ -101,7 +111,7 @@ export const lowerTexSegment = (
 
   const lowered = context.lowerTex(content, { fontSize });
   if (lowered === null) {
-    context.warn(BuiltinCompileWarningCode.TexInvalid, `Failed to render inline tex: ${content.tex}`);
+    context.warn?.(BuiltinCompileWarningCode.TexInvalid, `Failed to render inline tex: ${content.tex}`);
     return undefined;
   }
 

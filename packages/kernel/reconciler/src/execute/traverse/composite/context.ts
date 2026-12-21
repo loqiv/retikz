@@ -16,6 +16,7 @@ import {
   assertCompositeContextKey,
   captureCompositeInputScope,
   createContractViolationError,
+  measureTextBlock,
   resolveScopeInheritance,
   selectCompositeInputScope,
 } from '@retikz/core';
@@ -354,6 +355,15 @@ export const createCompositeCallbackContext = (
         tryMeasureVisualBounds: handle => {
           check();
           return queries!.layout.tryMeasureVisualBounds(handle);
+        },
+        measureTextBlock: textInput => {
+          check();
+          return measureTextBlock(textInput, {
+            measureText: runtime.context.host.measureText,
+            lowerTex: runtime.context.host.lowerTex,
+            rootFontSize: runtime.context.layout.rootFontSize,
+            scopeDefaults: inheritance.defaults,
+          });
         },
         withScope: withScope as CompositeLayoutContext['withScope'],
         withTheme: theme => withScope({ theme }) as CompositeLayoutContext,

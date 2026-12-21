@@ -49,8 +49,8 @@ export type TextLayoutContext = {
   font: TextFont;
   /** 固定外框求解时收集实际候选行宽；不参与文本度量结果 */
   observeLineWidth?: (width: number) => void;
-  /** 接收混排行布局与公式降解产生的诊断 */
-  warn: (code: CompileWarningCode, message: string) => void;
+  /** 接收混排行布局与公式降解产生的诊断；省略表示静默探测 */
+  warn?: (code: CompileWarningCode, message: string) => void;
 };
 
 /** 已测量的普通文字片段 */

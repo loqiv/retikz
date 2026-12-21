@@ -106,6 +106,7 @@ export function containerContext(
     createLayoutProjection: () => ({}) as ReturnType<CompositeLayoutContext['createLayoutProjection']>,
     getChildProjection: () => undefined,
     tryMeasureVisualBounds: layout => ({ kind: 'resolved', result: boundsOf(layout) }),
+    measureTextBlock: unsupported,
     getSlotSize: sizeFor,
     getAllocationBounds: boundsOf,
     measureVisualBounds: boundsOf,

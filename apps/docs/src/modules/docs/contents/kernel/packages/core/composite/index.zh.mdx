@@ -7,7 +7,7 @@ description: 从定义绑定到子位置声明、按需布局、正式放置与�
 
 ## 数据结构与转换主链
 
-一个复合节点在 Core 中依次经历以下核心契约：作者或上层包产出的 <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={102}>`IRComposite`</ApiSourceLink>、绑定定义并通过 Schema 校验载荷后的 <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={60}>`CompositeResolution`</ApiSourceLink>，以及编译期按阶段返回的 <ApiSourceLink label="CompositeLayoutResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={258}>`CompositeLayoutResult`</ApiSourceLink>（布局答案）与 <ApiSourceLink label="CompositeOutput" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={384}>`CompositeOutput`</ApiSourceLink>（正式输出）：
+一个复合节点在 Core 中依次经历以下核心契约：作者或上层包产出的 <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={102}>`IRComposite`</ApiSourceLink>、绑定定义并通过 Schema 校验载荷后的 <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={60}>`CompositeResolution`</ApiSourceLink>，以及编译期按阶段返回的 <ApiSourceLink label="CompositeLayoutResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={259}>`CompositeLayoutResult`</ApiSourceLink>（布局答案）与 <ApiSourceLink label="CompositeOutput" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={387}>`CompositeOutput`</ApiSourceLink>（正式输出）：
 
 <DocColumns cols={3}>
 <DocColumn title="IRComposite" description="两级路由键加可序列化的领域 JSON 载荷">
@@ -75,9 +75,9 @@ CompositeOutput
 
 契约 <ApiSourceLink label="CompositeDefinition" path="packages/kernel/core/src/contract/composite/definition.ts" startLine={24}>`CompositeDefinition`</ApiSourceLink> 将复合组件拆成三个职责清晰、上下文逐段收窄的回调：
 
-1. **声明位置**（`prepare`）。`prepare(input, context, memo?)` 接收 <ApiSourceLink label="CompositeStructureContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={218}>`CompositeStructureContext`</ApiSourceLink>，按角色或作者键调用 `getOrCreateChild` 声明稳定的直接子位置句柄（<ApiSourceLink label="CompositeChildHandle" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={203}>`CompositeChildHandle`</ApiSourceLink>），工厂只在缺失时同步执行。同一实例每轮仅执行一次，产出供后续多个提案共享的 `structure`；不同分支的输入不同就用不同的键，不能用同一键覆盖来源。
-2. **求局部布局**（`layout`）。`layout(structure, request, context)` 接收 <ApiSourceLink label="CompositeLayoutRequest" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={236}>`CompositeLayoutRequest`</ApiSourceLink> 与 <ApiSourceLink label="CompositeLayoutContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={293}>`CompositeLayoutContext`</ApiSourceLink>（不接收 `memo`），按 `request.kind` 分支：`contribution` 只返回被请求轴的尺寸；`layout` 返回 `allocationBounds`、可选对齐线、可选领域投影 `projection` 与选中列表 `placements`（<ApiSourceLink label="LayoutChildPlacement" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={340}>`LayoutChildPlacement`</ApiSourceLink>，声明每个选中子项最终生效的 `environment` 与可选 `clip`），并将私有的 `outputInput` 随结果保留。两条分支都不构造正式输出。
-3. **交付选择**（`compose`）。`compose(structure, selected, context, memo?)` 仅在某份局部布局被最终选中提交时执行，接收 <ApiSourceLink label="CompositeOutputContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={350}>`CompositeOutputContext`</ApiSourceLink>，返回 <ApiSourceLink label="CompositeOutput" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={384}>`CompositeOutput`</ApiSourceLink>（全量 `children` 或局部 `patches`）。选中子项通过 `placeChild(layout)` 直接放入输出树（每个选中句柄须且仅能放置一次，变换与裁剪已由 `placements` 固定）；此阶段不重新声明输入也不修改占位，且只有此阶段能读取 `canPatch` 和 `shouldCaptureArtifacts`。
+1. **声明位置**（`prepare`）。`prepare(input, context, memo?)` 接收 <ApiSourceLink label="CompositeStructureContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={219}>`CompositeStructureContext`</ApiSourceLink>，按角色或作者键调用 `getOrCreateChild` 声明稳定的直接子位置句柄（<ApiSourceLink label="CompositeChildHandle" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={204}>`CompositeChildHandle`</ApiSourceLink>），工厂只在缺失时同步执行。同一实例每轮仅执行一次，产出供后续多个提案共享的 `structure`；不同分支的输入不同就用不同的键，不能用同一键覆盖来源。
+2. **求局部布局**（`layout`）。`layout(structure, request, context)` 接收 <ApiSourceLink label="CompositeLayoutRequest" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={237}>`CompositeLayoutRequest`</ApiSourceLink> 与 <ApiSourceLink label="CompositeLayoutContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={294}>`CompositeLayoutContext`</ApiSourceLink>（不接收 `memo`），按 `request.kind` 分支：`contribution` 只返回被请求轴的尺寸；`layout` 返回 `allocationBounds`、可选对齐线、可选领域投影 `projection` 与选中列表 `placements`（<ApiSourceLink label="LayoutChildPlacement" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={343}>`LayoutChildPlacement`</ApiSourceLink>，声明每个选中子项最终生效的 `environment` 与可选 `clip`），并将私有的 `outputInput` 随结果保留。两条分支都不构造正式输出。
+3. **交付选择**（`compose`）。`compose(structure, selected, context, memo?)` 仅在某份局部布局被最终选中提交时执行，接收 <ApiSourceLink label="CompositeOutputContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={353}>`CompositeOutputContext`</ApiSourceLink>，返回 <ApiSourceLink label="CompositeOutput" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={387}>`CompositeOutput`</ApiSourceLink>（全量 `children` 或局部 `patches`）。选中子项通过 `placeChild(layout)` 直接放入输出树（每个选中句柄须且仅能放置一次，变换与裁剪已由 `placements` 固定）；此阶段不重新声明输入也不修改占位，且只有此阶段能读取 `canPatch` 和 `shouldCaptureArtifacts`。
 
 <ComponentPreview files="composite-compile-flow" mode="simple" type="flow" />
 
@@ -93,10 +93,11 @@ CompositeOutput
 
 改变放置环境时，若后代引用了外部锚点，需传入最终 `environment` 再求解。普通平移不改变独立子项的正文。`tryMeasureVisualBounds` 和 `resolvePathTargets` 是显式查询，可能首次触发隔离绘制。无可见内容的成功结果是 `undefined`，不是零尺寸矩形。
 
-在多次布局请求与父子协作之间，`CompositeLayoutContext` 还提供两项无副作用的数据通道：
+在多次布局请求与父子协作之间，`CompositeLayoutContext` 还提供三项无副作用的只读能力：
 
+- **无槽位文本块测量**（`measureTextBlock(input)` / <ApiSourceLink label="TextBlockMeasurer" path="packages/kernel/core/src/contract/text.ts" startLine={73}>`TextBlockMeasurer`</ApiSourceLink>，独立原子入口见 <ApiSourceLink label="measureTextBlock" path="packages/kernel/core/src/compile/text/measure.ts" startLine={74}>`measureTextBlock`</ApiSourceLink>）：在当前编译环境与作用域继承下按 Core 文本排版语义返回未旋转逻辑宽高 `{ width, height }`，自动继承 `scope.defaults.node` 的字体与文本排版配置（并随 `withScope` / `withTheme` 派生），支持多行、富文本分段、内联 TeX、`maxTextWidth` 折行与 `textOverflow`；不注册子槽位、不打断增量布局复用、不向诊断收集器发射试算警告，适合坐标系留白反推与标签避让等几何求解场景。
 - **跨请求复用领域事实**（`getOrCreateLayoutFact(key, inputs, createFact)`）：按类型化键与显式参数列表缓存只读事实，避免同一组件在连续的 `contribution` / `layout` 请求间重复构建轨道表或中间解析结果。
-- **类型化布局投影**（`createLayoutProjection(key, value)` / <ApiSourceLink label="CompositeLayoutProjection" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={265}>`CompositeLayoutProjection`</ApiSourceLink> / `getChildProjection(layout, key)`）：子组件可在 `CompositeLayout.projection` 中向父级暴露类型化布局事实，父级在 `layout` 与 `compose` 阶段直接读取，不依赖正式产物 `artifact` 捕获开关。
+- **类型化布局投影**（`createLayoutProjection(key, value)` / <ApiSourceLink label="CompositeLayoutProjection" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={266}>`CompositeLayoutProjection`</ApiSourceLink> / `getChildProjection(layout, key)`）：子组件可在 `CompositeLayout.projection` 中向父级暴露类型化布局事实，父级在 `layout` 与 `compose` 阶段直接读取，不依赖正式产物 `artifact` 捕获开关。
 
 <ComponentPreview files="composite-probe-flow" mode="simple" type="flow" />
 
@@ -147,7 +148,7 @@ export const wrapper = defineComposite({
 大型 Composite（如含上千数据点的图表）在增量更新中仅局部变化时，可以通过局部输出补丁协议避免重建整组 `children`：
 
 - **排他基线与 `canPatch`**：仅当 `context.canPatch === true`（存在当前组件独占的已提交输出基线）时，回调才能返回 `patches` 代替 `children`（两者互斥），并可选返回 `memo` 在同一作者实例的下轮编译间保存只读私有状态（不得保存回调句柄或原地修改）。
-- **四类结构补丁**（<ApiSourceLink label="CompositeOutputPatch" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={190}>`CompositeOutputPatch`</ApiSourceLink>）：支持 `insert`、`remove`、`replace`（保留槽位 key）与 `move`，按顺序原子应用于本轮输出子项列表。
+- **四类结构补丁**（<ApiSourceLink label="CompositeOutputPatch" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={191}>`CompositeOutputPatch`</ApiSourceLink>）：支持 `insert`、`remove`、`replace`（保留槽位 key）与 `move`，按顺序原子应用于本轮输出子项列表。
 - **稳定寻址 `keyed`**：普通图元、Scope 与嵌套组件可直接写 `key`，运行时句柄通过 `context.keyed(key, child)` 标 key；同父下普通子项重复 `key` 会告警并按最后声明定位，而同一作者输出树内重复的显式 Scope `key`（用于跨层定位目标）直接报错。
 
 观察下方数据结构快照：基线输出按 `key` 寻址，本轮两条补丁先替换 `b1` 再在 `b2` 后插入 `b3`，全部校验通过后才原子提交。
