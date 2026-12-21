@@ -12,7 +12,13 @@ import {
 import { describe, expect, it } from 'vitest';
 import { literal, number, string } from 'zod';
 
-import type { FlexLayoutCompileArtifact, GridLayoutCompileArtifact, OverlayLayoutCompileArtifact } from '../../src';
+import type {
+  FlexLayoutCompileArtifact,
+  GridLayoutCompileArtifact,
+  InputLayoutGuides,
+  LayoutGuides,
+  OverlayLayoutCompileArtifact,
+} from '../../src';
 import {
   createFlexLayout,
   createGridLayout,
@@ -943,5 +949,156 @@ describe('布局编译产物', () => {
       });
       expect(result.artifacts).toEqual([]);
     }
+  });
+
+  it('祖先的路径填充和旋转不改变默认辅助框', () => {
+    const nestedLayout = createFlexLayout({
+      children: [
+        {
+          kind: LayoutItemKind.Flex,
+          child: createGridLayout({
+            overflow: LayoutOverflow.Clip,
+            columns: [{ kind: 'fixed', value: 30 }],
+            rows: [{ kind: 'fixed', value: 20 }],
+          }),
+        },
+      ],
+    });
+    const render = (styled: boolean) => {
+      const scene: IRScene = {
+        type: 'scene',
+        version: 1,
+        children: [
+          {
+            type: 'scope',
+            ...(styled
+              ? { defaults: { style: { fill: '#aabbcc' }, path: { rotate: 35, scale: 2, style: { fill: '#aa3399' } } } }
+              : {}),
+            children: [nestedLayout],
+          },
+        ],
+      };
+      return compileTestResult(scene, {
+        composites: [flexLayoutDefinition, gridLayoutDefinition],
+        compositeInputs: createCompositeInputBindings(scene, [
+          { path: ['children', 0, 'children', 0, 'children', 0, 'child'], input: { guides: layoutGuides } },
+        ]),
+      }).scene.primitives;
+    };
+
+    const plain = render(false);
+    expect(JSON.stringify(plain)).toContain('"paintOnly":true');
+    expect(render(true)).toEqual(plain);
+  });
+
+  it('辅助框始终绘制在常规内容下方，即使 Overlay 子项声明极低负 zIndex', () => {
+    const scene: IRScene = {
+      type: 'scene',
+      version: 1,
+      children: [
+        createOverlayLayout({
+          size: { x: { kind: 'fixed', value: 60 }, y: { kind: 'fixed', value: 40 } },
+          children: [
+            {
+              kind: LayoutItemKind.Overlay,
+              zIndex: -9999,
+              child: { type: 'node', id: 'bottom', position: [0, 0], text: 'bottom' },
+            },
+          ],
+        }),
+      ],
+    };
+    const result = compileTestResult(scene, {
+      composites: [overlayLayoutDefinition],
+      compositeInputs: createCompositeInputBindings(scene, [
+        { path: ['children', 0], input: { guides: layoutGuides } },
+      ]),
+    });
+    const container = result.scene.primitives[0];
+    expect(container.type).toBe('group');
+    if (container.type !== 'group') throw Error('expected overlay group');
+    expect(container.children).toHaveLength(2);
+    expect(container.children[0]).toMatchObject({ type: 'group', paintOnly: true, pointerEvents: 'none' });
+    expect(container.children[1]).toMatchObject({ type: 'group' });
+    expect(container.children[1]).not.toHaveProperty('paintOnly');
+  });
+
+  it('本地 guides 覆盖不截断祖先绑定；子树覆盖仅影响自己的分支并穿透普通 Scope', () => {
+    const marker =
+      (id: string): LayoutGuides =>
+      artifact => [{ type: 'node', position: [0, 0], layout: { textWrap: 'nowrap' }, text: id + '-' + artifact.kind }];
+    const outer = marker('outer');
+    const inner = marker('inner');
+    const nestedScene: IRScene = {
+      type: 'scene',
+      version: 1,
+      children: [
+        createFlexLayout({
+          children: [
+            {
+              kind: LayoutItemKind.Flex,
+              child: createGridLayout({
+                columns: [{ kind: 'fixed', value: 20 }],
+                children: [{ kind: LayoutItemKind.Grid, child: createOverlayLayout({}) }],
+              }),
+            },
+            {
+              kind: LayoutItemKind.Flex,
+              child: createGridLayout({ columns: [{ kind: 'fixed', value: 20 }] }),
+            },
+          ],
+        }),
+      ],
+    };
+    const render = (guides: InputLayoutGuides) =>
+      JSON.stringify(
+        compileTestResult(nestedScene, {
+          composites: [flexLayoutDefinition, gridLayoutDefinition, overlayLayoutDefinition],
+          compositeInputs: createCompositeInputBindings(nestedScene, [
+            { path: ['children', 0], input: { guides: { draw: outer, scope: 'subtree' } } },
+            { path: ['children', 0, 'children', 0, 'child'], input: { guides } },
+          ]),
+        }).scene.primitives,
+      );
+
+    const self = render(inner);
+    expect(self).toContain('outer-flex');
+    expect(self).toContain('inner-grid');
+    expect(self).toContain('outer-overlay');
+    expect(self).not.toContain('inner-overlay');
+    expect(render({ draw: inner, scope: 'self' })).toBe(self);
+
+    const subtree = render({ draw: inner, scope: 'subtree' });
+    expect(subtree).toContain('inner-overlay');
+    expect(subtree).not.toContain('outer-overlay');
+    expect(subtree).toContain('outer-grid');
+
+    const throughScopeScene: IRScene = {
+      type: 'scene',
+      version: 1,
+      children: [
+        createFlexLayout({
+          children: [
+            {
+              kind: LayoutItemKind.Flex,
+              child: {
+                type: 'scope',
+                children: [createGridLayout({ columns: [{ kind: 'fixed', value: 20 }] })],
+              },
+            },
+          ],
+        }),
+      ],
+    };
+    const throughScope = JSON.stringify(
+      compileTestResult(throughScopeScene, {
+        composites: [flexLayoutDefinition, gridLayoutDefinition],
+        compositeInputs: createCompositeInputBindings(throughScopeScene, [
+          { path: ['children', 0], input: { guides: { draw: outer, scope: 'subtree' } } },
+        ]),
+      }).scene.primitives,
+    );
+    expect(throughScope).toContain('outer-flex');
+    expect(throughScope).toContain('outer-grid');
   });
 });
