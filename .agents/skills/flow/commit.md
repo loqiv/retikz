@@ -11,9 +11,15 @@ Control: <human-directed|llm-autonomous>[; llm=<模型 id>[,...]]
 
 - `Refs:` 字段用 `key=value`；没有内容就省略该字段（如无关联 ADR 时不写 `adr`），不使用占位值。没有任何字段时省略整行。
 - 在 `Control:` 末尾用 `llm=` 标记实际参与设计、实现或评审且可确认的模型，统一写作 `<系列>-<版本>[-<代号>]` 形式的模型 id（如 `gpt-6.3-astra`、`gemini-4-neon`）。主模型在前，逗号分隔并去重；无可确认模型时省略该字段。模型不写入 `Co-Authored-By:`。
-- 仓库通过 `.githooks/commit-msg`（调用 `scripts/check-commit-msg.js`，随 `pnpm install` 自动配置 `core.hooksPath`）在提交前校验上述格式；校验失败时按脚本报错修正消息后重试。
+- 仓库通过 `.githooks/commit-msg`（调用 `scripts/check-commit-msg.js`，随 `pnpm install` 自动配置 `core.hooksPath`）校验提交消息和提交规模。
 - subject 只写改动内容，不写版本号、ADR 编号或“按 ADR 实现”；追溯信息放 footer。release / tag commit 可写版本。
 - `scope` 用包或分组名，不带 `@retikz/`：`core` / `render` / `react` / `vanilla` / `tex` / `plot` / `docs`。
+
+## 分批提交
+
+- 提交前主动检查每批暂存内容。超过 50 个文件或 2 个 workspace 包时，LLM 在已有提交授权内按独立目的和依赖关系自行判断是否拆分；可拆则逐批暂存、核对并提交，无需另询分批意见。
+- `docs`、`layout`、`layout-vanilla` 各算一个包；包外文件只计文件数。Git 识别的重命名算一个文件，跨包移动计入源包和目标包。
+- 确需整体提交时，说明理由后使用 `git -c retikz.allowLargeCommit=true commit ...`，仅豁免本次规模检查。不得用 `--no-verify` 跳过其他校验。
 
 ## 提交类型
 

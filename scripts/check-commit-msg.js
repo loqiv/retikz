@@ -4,6 +4,8 @@ import path from 'node:path';
 
 const ALLOWED_EMOJIS = ['🚧', '✨', '🐛', '♻️', '🚚', '🔥', '📝', '📐', '🔧', '📦', '🔖', '✅', '⏱️', '⚡', '💬'];
 const REFS_KEYS = ['module', 'packages', 'version', 'adr'];
+const MAX_FILES = 50;
+const MAX_PACKAGES = 2;
 
 const AUTO_GENERATED_HEADER = /^(?:Merge |Revert "|fixup! |squash! |amend! )/;
 const HEADER_REST_PATTERN = /^ ([a-z][a-z0-9-]*): (.*\S.*)$/;
@@ -12,16 +14,18 @@ const ADR_IN_SUBJECT_PATTERN = /\bADR-\d+\b|按\s*ADR\s*实现/i;
 const MODEL_ID_PATTERN = /^[a-z]+-[a-z]?\d+(?:\.\d+)?(?:-[a-z]+)?$/;
 const AI_CO_AUTHOR_PATTERN = /^Co-Authored-By:.*\b(?:gpt|gemini)\b/i;
 
+/** @param {string} raw Git 提交消息原文 */
 const stripGitComments = raw => {
   const lines = [];
   for (const line of raw.replace(/\r\n?/g, '\n').split('\n')) {
     if (line.startsWith('# ------------------------ >8 ------------------------')) break;
     if (!line.startsWith('#')) lines.push(line);
   }
-  while (lines.length > 0 && lines.at(-1).trim() === '') lines.pop();
+  while (lines.at(-1)?.trim() === '') lines.pop();
   return lines;
 };
 
+/** @param {string} raw Refs 字段值 */
 const validateRefs = raw => {
   const trimmed = raw.trim();
   if (!trimmed) return ['Refs: 为空时请省略整行。'];
@@ -50,6 +54,7 @@ const validateRefs = raw => {
   return errors;
 };
 
+/** @param {string} raw Control 字段值 */
 const validateControl = raw => {
   const match = /^(human-directed|llm-autonomous)(?:;\s*llm=(.+))?$/.exec(raw.trim());
   if (!match) {
@@ -72,6 +77,7 @@ const validateControl = raw => {
   return errors;
 };
 
+/** @param {string} raw Git 提交消息原文 */
 const validateMessage = raw => {
   const lines = stripGitComments(raw);
   if (lines.length === 0) return ['提交消息不能为空。'];
@@ -127,6 +133,61 @@ const validateMessage = raw => {
   return errors;
 };
 
+/** @param {string[]} args 输出以 NUL 分隔的 Git 命令参数 */
+const gitFields = args =>
+  execFileSync('git', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
+    .split('\0')
+    .slice(0, -1);
+
+/** 按本次提交的索引计数。重命名算一个文件，跨包移动同时涉及源包和目标包。 */
+const validateCommitScope = () => {
+  const changes = gitFields(['diff', '--cached', '--name-status', '--find-renames', '-z', '--']);
+  const paths = new Set();
+  let files = 0;
+  for (let i = 0; i < changes.length;) {
+    const status = changes[i++];
+    paths.add(changes[i++]);
+    if (status.startsWith('R')) paths.add(changes[i++]);
+    files++;
+  }
+
+  // 只认 workspace 根清单；已删除或移走的清单仍在本次变更路径里。
+  const manifests = new Set(
+    gitFields([
+      'ls-files',
+      '--cached',
+      '--full-name',
+      '-z',
+      '--',
+      ':(top,glob)apps/*/package.json',
+      ':(top,glob)packages/*/*/package.json',
+    ]),
+  );
+  const packages = new Set();
+  for (const file of paths) {
+    const root = /^(apps\/[^/]+|packages\/[^/]+\/[^/]+)\//.exec(file)?.[1];
+    if (!root) continue;
+    const manifest = root + '/package.json';
+    if (manifests.has(manifest) || paths.has(manifest)) packages.add(root);
+  }
+  if (files <= MAX_FILES && packages.size <= MAX_PACKAGES) return [];
+
+  // 只允许本次 git -c 显式放行，不接受仓库或全局持久配置。
+  const override = execFileSync(
+    'git',
+    ['config', '--show-scope', '--bool', '--default=false', '--get', 'retikz.allowLargeCommit'],
+    { encoding: 'utf8' },
+  ).trim();
+  if (override === 'command\ttrue') return [];
+
+  const names = [...packages].map(root => path.posix.basename(root)).sort();
+  return [
+    `提交规模超限：${files} 个文件（上限 ${MAX_FILES}），${packages.size} 个包（上限 ${MAX_PACKAGES}）：${names.join('、') || '无'}。`,
+    '请按独立目的和依赖关系判断是否拆分。LLM 在已有提交授权内自行判断，拆分后逐批提交。',
+    '若必须作为一个整体提交，说明理由后用 git -c retikz.allowLargeCommit=true commit ... 重试，仅放行本次规模检查。',
+  ];
+};
+
 const [arg] = process.argv.slice(2);
 
 if (arg === '--install-hooks') {
@@ -140,13 +201,12 @@ if (arg === '--install-hooks') {
   process.exitCode = 1;
 } else {
   const errors = validateMessage(readFileSync(path.resolve(arg), 'utf8'));
+  errors.push(...validateCommitScope());
   if (errors.length > 0) {
     console.error(
-      [
-        'Commit message 校验失败：',
-        ...errors.map(error => `  - ${error}`),
-        '规范参考：.agents/skills/flow/commit.md',
-      ].join('\n'),
+      ['Git 提交校验失败：', ...errors.map(error => `  - ${error}`), '规范参考：.agents/skills/flow/commit.md'].join(
+        '\n',
+      ),
     );
     process.exitCode = 1;
   }
