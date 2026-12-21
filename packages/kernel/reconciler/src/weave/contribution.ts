@@ -60,7 +60,8 @@ export const captureWeaveContribution = (
   const workspace = runtime.state.workspace;
   const shouldCaptureProvenance = () => {
     const tracker = runtime.state.execution.provenanceTracker;
-    const capture = tracker?.[sceneOutputCapture]?.capture;
+    const outputCapture = tracker?.[sceneOutputCapture];
+    const capture = outputCapture?.capture;
     if (capture) {
       capture(primitives);
       return;
@@ -105,7 +106,8 @@ export const materializeWeaveOutput = (
   const { paintRegistry, clipRegistry } = runtime.state.workspace;
   importSceneResources(contribution.resources, paintRegistry, clipRegistry);
   // 已为本次或先前贡献登记身份，保留原有图元对象，无需克隆后再导入来源
-  if (provenanceTracker?.[sceneOutputCapture]?.capture && !contribution.provenance) {
+  const outputCapture = provenanceTracker?.[sceneOutputCapture];
+  if (outputCapture?.capture && !contribution.provenance) {
     if (contribution.zIndices.length > 0) {
       for (const [i, primitive] of contribution.output.primitives.entries()) {
         const z = contribution.zIndices[i];
