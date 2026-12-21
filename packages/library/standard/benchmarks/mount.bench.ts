@@ -274,7 +274,11 @@ for (const count of [8, 64]) {
     defineBenchmark(
       {
         id: 'mount/' + family + '/n=' + count,
-        dimensions: [isMultiEntity(family) ? '首次 mount（多实体）' : '首次 mount（单实体）', family, count + unit],
+        dimensions: [
+          isMultiEntity(family) ? '首次 mount（多实体）' : '首次 mount（单实体）',
+          family,
+          family === 'array-data' ? count / 2 + ' 条记录 / ' + count + ' 个叶值' : count + unit,
+        ],
       },
       () => {
         const values = Array.from({ length: count }, (_, i) => 'v' + i);
@@ -330,8 +334,11 @@ for (const count of [8, 64]) {
               expect(paths).toHaveLength(3 * count);
               expect(texts).toEqual(values);
             } else if (family === 'tree') {
-              expect(paths.length).toBeGreaterThanOrEqual(count - 1);
-              expect(texts).toHaveLength(count);
+              const edges = paths.filter(
+                p => p.commands.length === 2 && p.commands[0].kind === 'move' && p.commands[1].kind === 'line',
+              );
+              expect(edges).toHaveLength(count - 1);
+              expect(texts.toSorted()).toEqual(values.toSorted());
             } else if (family === 'block') {
               expect(paths.length).toBeGreaterThan(0);
               expect(texts).toContain('Card');
@@ -343,6 +350,23 @@ for (const count of [8, 64]) {
             } else if (family === 'legend' || family === 'legend-wrap') {
               expect(paths.filter(p => p.id !== undefined).map(p => p.id)).toEqual(values);
               expect(texts).toEqual(values);
+              if (family === 'legend-wrap') {
+                // 圆形 sample 的局部中心相同，累加分组平移后应分布在多行。
+                const rows = new Set<number>();
+                const visit = (items: ReadonlyArray<ScenePrimitive>, y: number) => {
+                  for (const item of items) {
+                    if (item.type === 'group') {
+                      const dy = (item.transforms ?? []).reduce(
+                        (sum, t) => (t.kind === 'translate' ? sum + t.y : sum),
+                        0,
+                      );
+                      visit(item.children, y + dy);
+                    } else if (item.type === 'path' && item.id !== undefined) rows.add(Math.round(y));
+                  }
+                };
+                visit(scene.primitives, 0);
+                expect(rows.size).toBeGreaterThan(1);
+              }
             } else if (family === 'legend-ramp') {
               expect(paths).toHaveLength(1);
               expect(texts).toEqual(values);
