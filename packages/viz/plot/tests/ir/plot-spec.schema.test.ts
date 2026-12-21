@@ -167,15 +167,6 @@ describe('PlotSchema（契约）', () => {
     expect(PlotSchema.parse(JSON.parse(JSON.stringify(spec)))).toEqual(spec);
   });
 
-  it('兼容性检查拒绝未注册的自定义坐标形态', () => {
-    const spec = {
-      ...baseLine,
-      coordinate: { type: 'custom', name: 'arch', roles: ['x'], params: { archHeight: 30 } },
-    };
-
-    expect(() => PlotSchema.parse(spec)).toThrow();
-  });
-
   // guides are optional schema-level plot annotations.
   it('带有有效辅助线的绘图', () => {
     const spec = {

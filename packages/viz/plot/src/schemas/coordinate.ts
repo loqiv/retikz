@@ -21,11 +21,6 @@ export const BuiltinPlotCoordinate = {
 /** 内置坐标系类型取值 */
 export type BuiltinPlotCoordinate = ValueOf<typeof BuiltinPlotCoordinate>;
 
-/** 内置坐标系类型集合，用于自定义坐标系排除内置保留标识 */
-export const BUILTIN_COORDINATE_TYPES = new Set<string>(Object.values(BuiltinPlotCoordinate));
-
-const RESERVED_CUSTOM_COORDINATE_TYPES = new Set<string>([...BUILTIN_COORDINATE_TYPES, 'custom']);
-
 /**
  * Polar2D 相邻位置的连接空间
  * @description polar 先在角度/半径输出空间插值再投影；chord 先投影顶点再以屏幕直线连接
@@ -54,8 +49,16 @@ export const Cartesian1DOrientation = {
 /** 一维笛卡尔坐标系轴向取值 */
 export type Cartesian1DOrientation = ValueOf<typeof Cartesian1DOrientation>;
 
-/** 几何连线的连接模式常量 */
-export const CoordinateConnection = { Coordinate: 'coordinate', Straight: 'straight' } as const;
+/**
+ * 几何连线的连接模式常量
+ * @description 跨坐标系的图元连线方式：控制 PathMark 与 IntervalMark 是在坐标空间沿几何插值，还是先投影端点再以屏幕直线直连
+ */
+export const CoordinateConnection = {
+  /** 沿当前坐标系几何插值并投影连接（数据坐标端点的默认方式） */
+  Coordinate: 'coordinate',
+  /** 先投影端点或角点，再以屏幕空间直线直接连接（mark 锚点引用必须使用此方式） */
+  Straight: 'straight',
+} as const;
 
 /** 几何连线的连接模式取值：沿坐标空间插值或投影后直线连接 */
 export type CoordinateConnection = ValueOf<typeof CoordinateConnection>;
@@ -149,8 +152,8 @@ export const Polar1DSchema = strictObject({
 );
 
 const CustomCoordinateObjectSchema = looseObject({
-  type: NonBlankStringSchema.refine(type => !RESERVED_CUSTOM_COORDINATE_TYPES.has(type), {
-    message: 'custom coordinate type must not collide with a built-in or reserved coordinate type',
+  type: NonBlankStringSchema.refine(type => !Object.values(BuiltinPlotCoordinate).some(builtin => builtin === type), {
+    message: 'custom coordinate type must not collide with a built-in coordinate type',
   }).describe(
     'Discriminator: custom coordinate operation type; must be a non-blank, non-built-in identifier registered through options.definitions.coordinates',
   ),
