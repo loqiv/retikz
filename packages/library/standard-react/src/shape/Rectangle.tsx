@@ -1,10 +1,9 @@
-import type { HydrationEventProps, WithReactItemKey } from '@retikz/react';
+import type { HydrationEventProps, ReactEmbeddableComponent, WithReactItemKey } from '@retikz/react';
 import type { InputRectangle } from '@retikz/standard-vanilla/shape';
 import { rectangleInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
 
 import { StandardDisplayName } from '../display-name';
-import type { StandardEmbeddableComponent } from '../embeddable-component';
 import { shapeEmbedProps } from './shared';
 
 /**
@@ -23,7 +22,7 @@ const RectangleComponent: FC<RectangleProps> = () => null;
  * 绘制矩形或正方形的声明式 React 组件，对应 `@retikz/standard/shape` 的 `rectangle` 复合图元
  * @description 支持多种互斥的定位与尺寸写法及圆角半径 `cornerRadius` 配置，并支持宿主交互事件
  */
-export const Rectangle = RectangleComponent as StandardEmbeddableComponent<RectangleProps>;
+export const Rectangle = RectangleComponent as ReactEmbeddableComponent<RectangleProps>;
 Rectangle.displayName = StandardDisplayName.Rectangle;
 Rectangle.isTier2Embeddable = true;
 Rectangle.inputEmbedAdapter = rectangleInputEmbedAdapter;

@@ -1,7 +1,8 @@
-import type { CompositeLayoutContext, CompositeLayoutRequest, IRPath } from '@retikz/core';
+import type { IRPath } from '@retikz/core';
+import type { Position } from '@retikz/math';
 
 import { layoutCells, createOperationArrow, layoutLinearCells, linearDirectionVector } from '../_cell';
-import type { CellAnswer, CellExtra, CellRun } from '../_cell';
+import type { CellExtra, CellLayout, CellRun } from '../_cell';
 import type { CanonicalQueue } from './resolve';
 import { resolveQueue } from './resolve';
 import type { IRQueue } from './schema';
@@ -10,11 +11,7 @@ import type { IRQueue } from './schema';
 export const prepareQueue = (source: IRQueue): CanonicalQueue => resolveQueue(source);
 
 /** 计算队列集合的尺寸贡献或单元格、双边开口边框与出入队箭头布局 */
-export const layoutQueue = (
-  structure: CanonicalQueue,
-  request: CompositeLayoutRequest,
-  base: CompositeLayoutContext,
-): CellAnswer => {
+export const layoutQueue: CellLayout<CanonicalQueue> = (structure, request, base) => {
   const context: CellRun = { context: base, request, ordinal: 0 };
 
   const { namespace, type, items, layout, defaultCell, label, arrow, border, padding, ...scope } = structure;
@@ -48,7 +45,7 @@ export const layoutQueue = (
   if (cells.length > 0) {
     const [dx, dy] = linearDirectionVector(layout.direction);
     const half = dx === 0 ? height / 2 : width / 2;
-    const point = (distance: number): [number, number] => [width / 2 + dx * distance, height / 2 + dy * distance];
+    const point = (distance: number): Position => [width / 2 + dx * distance, height / 2 + dy * distance];
     if (input)
       extra.push({ type: 'scope', children: [createOperationArrow(input, [point(half + 32), point(half + 8)])] });
     if (output)

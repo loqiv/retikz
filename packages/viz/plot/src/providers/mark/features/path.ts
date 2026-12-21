@@ -2,6 +2,7 @@ import type { IRPaintValue, IRChild, IRCoordinate, IRNodeLabel, IRPath, IRScope,
 import { mergeGraphicStyle } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { compareRowsByFieldPath, inferCategoryDomain, readFieldPath } from '@retikz/data';
+import type { Position } from '@retikz/math';
 
 import type {
   CoordinateFrame,
@@ -78,7 +79,7 @@ export const buildOutlinePoints = (
   ordered: Array<DataRecord>,
   frame: CoordinateFrame,
   closed: boolean,
-): Array<[number, number]> => {
+): Array<Position> => {
   if (isPolarCoordinateFrame(frame) && (mark.properties?.interpolation ?? frame.interpolation) === 'polar') {
     const vertices = ordered
       .map(row => {
@@ -89,7 +90,7 @@ export const buildOutlinePoints = (
     return densifyPolarSegments(frame, vertices, { closed });
   }
 
-  return ordered.map(row => roleAnchor(mark, row, frame)).filter((point): point is [number, number] => point !== null);
+  return ordered.map(row => roleAnchor(mark, row, frame)).filter((point): point is Position => point !== null);
 };
 
 const ZERO_BASELINE = 0;
@@ -124,7 +125,7 @@ const projectBaselinePoint = (
   row: DataRecord,
   frame: CoordinateFrame,
   baseline: unknown,
-): [number, number] | null => {
+): Position | null => {
   if (!isCartesianCoordinateFrame(frame) && !isPolarCoordinateFrame(frame)) return null;
   const mapped = [mappedRoleValue(mark, 'x', row, frame.primary), frame.secondary.coordinate(baseline)];
   return mapped.every(Number.isFinite) ? frame.projectMappedRoles(mapped) : null;
@@ -201,10 +202,10 @@ const buildConstantBaselinePoints = (
   ordered: Array<DataRecord>,
   frame: CoordinateFrame,
   baseline: number,
-): Array<[number, number]> =>
+): Array<Position> =>
   ordered
     .map(row => projectBaselinePoint(mark, row, frame, baseline))
-    .filter((point): point is [number, number] => point !== null)
+    .filter((point): point is Position => point !== null)
     .reverse();
 
 const buildStackBaselinePoints = (
@@ -212,10 +213,10 @@ const buildStackBaselinePoints = (
   ordered: Array<DataRecord>,
   frame: CoordinateFrame,
   baselineField: string,
-): Array<[number, number]> =>
+): Array<Position> =>
   ordered
     .map(row => projectBaselinePoint(mark, row, frame, readFieldPath(row, baselineField)))
-    .filter((point): point is [number, number] => point !== null)
+    .filter((point): point is Position => point !== null)
     .reverse();
 
 const buildClosureReturnPoints = (
@@ -223,7 +224,7 @@ const buildClosureReturnPoints = (
   ordered: Array<DataRecord>,
   frame: CoordinateFrame,
   closure: IRPlotPathClosure,
-): Array<[number, number]> => {
+): Array<Position> => {
   switch (closure.kind) {
     case PathClosureKind.Baseline:
       return buildConstantBaselinePoints(mark, ordered, frame, closure.baseline ?? pathDefaultBaseline(frame));
@@ -295,7 +296,7 @@ const applyNullConnectionStyle = (path: IRPath, segment: PathStepSegment, mark: 
   };
 };
 
-const returnCurveSteps = (points: ReadonlyArray<[number, number]>, curve: PathCurve): Array<IRStep> | null => {
+const returnCurveSteps = (points: ReadonlyArray<Position>, curve: PathCurve): Array<IRStep> | null => {
   const steps = pointsToCurveSteps(points, false, curve);
   if (steps === null) return null;
 

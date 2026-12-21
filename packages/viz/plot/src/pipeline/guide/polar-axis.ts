@@ -1,5 +1,5 @@
 import type { IRNode, IRPath, IRScope } from '@retikz/core';
-import type { Position } from '@retikz/math';
+import type { Position, Vector2 } from '@retikz/math';
 import { DEG_TO_RAD, pointAtArcAngle } from '@retikz/math';
 
 import type { GuideContext, LoweredGuide, PolarCoordinateFrame, ProvenanceContext, TickSet } from '../../contract';
@@ -258,8 +258,8 @@ export const lowerAngularAxis = (
     const titleAngle = frame.startAngle + (frame.endAngle - frame.startAngle) * placementRatio;
     const titleRadians = titleAngle * DEG_TO_RAD;
     const tangentSign = frame.endAngle >= frame.startAngle ? 1 : -1;
-    const axisTangent: [number, number] = [-Math.sin(titleRadians) * tangentSign, Math.cos(titleRadians) * tangentSign];
-    const axisNormal: [number, number] = [Math.cos(titleRadians), Math.sin(titleRadians)];
+    const axisTangent: Vector2 = [-Math.sin(titleRadians) * tangentSign, Math.cos(titleRadians) * tangentSign];
+    const axisNormal: Vector2 = [Math.cos(titleRadians), Math.sin(titleRadians)];
     const rotate = axisTitleRotateOf(title, undefined, axisTangent);
     const titleStyle = axisTitleTextStyleOf(title, axisTangent);
     const titleSize =
@@ -331,7 +331,7 @@ export const lowerRadialAxis = (
   const projectRadius = (radius: number): Position => frame.projectMappedRoles([baseAngle, radius]) ?? [NaN, NaN];
   const unitPoint = projectRadius(1);
   const direction = Math.atan2(unitPoint[1] - frame.center[1], unitPoint[0] - frame.center[0]);
-  const axisTangent: [number, number] = [Math.cos(direction), Math.sin(direction)];
+  const axisTangent: Vector2 = [Math.cos(direction), Math.sin(direction)];
   const tickLength = axisTickLengthOf(guide);
   const tickLabelGap = axisTickLabelGapOf(guide);
   const tickLabelStyle = axisTickLabelStyleOf(guide);
@@ -339,7 +339,7 @@ export const lowerRadialAxis = (
 
   // 辐条切向单位向量（垂直于辐条）；刻度短线与标签沿此方向朝一侧（-tangent）偏移，与 cartesian / angular 轴一致
   // 不沿辐条方向画刻度——否则首尾刻度会沿辐条越出内 / 外圆端点（各多出半个刻度长）
-  const tangent: [number, number] = [-axisTangent[1], axisTangent[0]];
+  const tangent: Vector2 = [-axisTangent[1], axisTangent[0]];
 
   // ---- 轴层 ----
   const axisLineStyle = axisLineStyleOf(guide);
@@ -388,7 +388,7 @@ export const lowerRadialAxis = (
           const size = measure(guideTextMeasurementOf(text, tickLabelStyle, fontSize));
           const offset =
             tickLength + tickLabelGap + (Math.abs(tangent[0]) * size.width + Math.abs(tangent[1]) * size.height) / 2;
-          const position: [number, number] = [point[0] - tangent[0] * offset, point[1] - tangent[1] * offset];
+          const position: Position = [point[0] - tangent[0] * offset, point[1] - tangent[1] * offset];
 
           return { type: 'node', position, text, ...guideTextSourceProps(tickLabelStyle, fontSize) };
         }),
@@ -401,7 +401,7 @@ export const lowerRadialAxis = (
     const placementRatio = axisTitlePlacementRatioOf(title.placement);
     const titleRadius = frame.innerRadius + (frame.outerRadius - frame.innerRadius) * placementRatio;
     const titlePoint = projectRadius(titleRadius);
-    const axisNormal: [number, number] = [-tangent[0], -tangent[1]];
+    const axisNormal: Vector2 = [-tangent[0], -tangent[1]];
     const rotate = axisTitleRotateOf(title, undefined, axisTangent);
     const titleStyle = axisTitleTextStyleOf(title, axisTangent);
     const titleSize =
@@ -421,10 +421,7 @@ export const lowerRadialAxis = (
       labelBand +
       (title.padding ?? labelGap) +
       (Math.abs(axisNormal[0]) * titleSize.width + Math.abs(axisNormal[1]) * titleSize.height) / 2;
-    const basePosition: [number, number] = [
-      titlePoint[0] + axisNormal[0] * offset,
-      titlePoint[1] + axisNormal[1] * offset,
-    ];
+    const basePosition: Position = [titlePoint[0] + axisNormal[0] * offset, titlePoint[1] + axisNormal[1] * offset];
     labels.push({
       type: 'node',
       position: shiftedAxisTitlePosition(basePosition, axisTangent, axisNormal, title.shift),

@@ -1,4 +1,4 @@
-import { StandardType } from '../_shared';
+import { StandardBlockType } from './constants';
 import type {
   BlockFieldOptions,
   BlockHeaderOptions,
@@ -17,21 +17,25 @@ import type {
  * @returns 包含基础 Block 部件构建器与常用预设分区构建器的映射对象
  */
 export const createBlockBuilders = <TChild, TResult>(build: (part: BlockPart<TChild>) => TResult) => {
-  const section = (options: BlockSectionOptions<TChild> = {}) => build({ ...options, type: StandardType.BlockSection });
+  const section = (options: BlockSectionOptions<TChild> = {}) =>
+    build({ ...options, type: StandardBlockType.BlockSection });
   const preset =
     (title: string, defaults?: Pick<BlockSectionOptions<never>, 'fieldDirection'>) =>
     (options: BlockSectionOptions<TChild> = {}) =>
       section({ ...defaults, ...options, title: options.title ?? title });
 
   return {
-    block: (options: BlockOptions<TChild> = {}) => build({ ...options, type: StandardType.Block }),
-    blockHeader: (options: BlockHeaderOptions<TChild> = {}) => build({ ...options, type: StandardType.BlockHeader }),
-    blockContent: (options: BlockRegionOptions<TChild> = {}) => build({ ...options, type: StandardType.BlockContent }),
-    blockFooter: (options: BlockRegionOptions<TChild> = {}) => build({ ...options, type: StandardType.BlockFooter }),
+    block: (options: BlockOptions<TChild> = {}) => build({ ...options, type: StandardBlockType.Block }),
+    blockHeader: (options: BlockHeaderOptions<TChild> = {}) =>
+      build({ ...options, type: StandardBlockType.BlockHeader }),
+    blockContent: (options: BlockRegionOptions<TChild> = {}) =>
+      build({ ...options, type: StandardBlockType.BlockContent }),
+    blockFooter: (options: BlockRegionOptions<TChild> = {}) =>
+      build({ ...options, type: StandardBlockType.BlockFooter }),
     blockSection: section,
-    blockField: (options: BlockFieldOptions) => build({ ...options, type: StandardType.BlockField }),
-    blockTitle: (options: BlockTextOptions) => build({ ...options, type: StandardType.BlockTitle }),
-    blockDescription: (options: BlockTextOptions) => build({ ...options, type: StandardType.BlockDescription }),
+    blockField: (options: BlockFieldOptions) => build({ ...options, type: StandardBlockType.BlockField }),
+    blockTitle: (options: BlockTextOptions) => build({ ...options, type: StandardBlockType.BlockTitle }),
+    blockDescription: (options: BlockTextOptions) => build({ ...options, type: StandardBlockType.BlockDescription }),
     blockInputSection: preset('Input'),
     blockOutputSection: preset('Output'),
     blockLogicSection: preset('Logic'),

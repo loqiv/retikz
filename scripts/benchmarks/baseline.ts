@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { allocationSampling } from './sampling';
+import { allocationSampling } from './sampling.ts';
 import type { BenchmarkReport } from './types';
 
 /** 基线文件是外部输入，只在此入口校验一次 */

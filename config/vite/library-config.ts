@@ -4,7 +4,7 @@ import { API } from 'typescript/sync';
 import type { LibraryOptions, PluginOption, UserConfig } from 'vite';
 import { defineConfig } from 'vitest/config';
 
-import { createRetikzDevPlugin } from './dev-plugin';
+import { createRetikzDevPlugin } from './dev-plugin.ts';
 
 /** 可发布包中用于 external 判定的 manifest 字段。 */
 export type PublishablePackageManifest = {

@@ -3,8 +3,6 @@ import type {
   CompositeLayoutContext,
   CompositeCoreProviderKey,
   CompositeDefinition,
-  CompositeLayoutResult,
-  CompositeLayoutRequest,
   LayoutChildHandle,
   CoreDependencyProvider,
   IRChild,
@@ -255,11 +253,15 @@ export const measureGroupShell = (source: IRLinkGroupShell, context: CompositeLa
   };
 };
 
-const layoutGroupShell = (
-  source: IRLinkGroupShell,
-  request: CompositeLayoutRequest,
-  context: CompositeLayoutContext,
-): CompositeLayoutResult<LayoutChildHandle> => {
+type LinkGroupShellComposite = CompositeDefinition<
+  IRLinkGroupShell,
+  IRLinkGroupShell,
+  LayoutChildHandle,
+  typeof LINK_NAMESPACE,
+  typeof LINK_GROUP_SHELL_TYPE
+>;
+
+const layoutGroupShell: LinkGroupShellComposite['layout'] = (source, request, context) => {
   const scopedContext = context.withScope(source);
   const shellSurface = lowerGroupSurface(source, scopedContext.theme);
   const bodyPath =
@@ -294,13 +296,7 @@ const layoutGroupShell = (
 };
 
 /** 分组外框的复合组件定义 */
-export const linkGroupShellDefinition: CompositeDefinition<
-  IRLinkGroupShell,
-  IRLinkGroupShell,
-  LayoutChildHandle,
-  typeof LINK_NAMESPACE,
-  typeof LINK_GROUP_SHELL_TYPE
-> = defineComposite({
+export const linkGroupShellDefinition: LinkGroupShellComposite = defineComposite({
   namespace: LINK_NAMESPACE,
   type: LINK_GROUP_SHELL_TYPE,
   schema: LinkGroupShellSchema,

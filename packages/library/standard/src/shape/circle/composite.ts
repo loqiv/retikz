@@ -1,8 +1,9 @@
 import { defineComposite } from '@retikz/core';
 import type { CoreDependencyProvider } from '@retikz/core';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
+import { StandardShapeType } from '../_shared';
 import type { ShapeProperties } from '../_shared';
 import { lowerCircle } from './pipeline';
 import { CircleSchema } from './schema';
@@ -11,7 +12,7 @@ import type { IRCircle } from './schema';
 /** 圆形（`standard:circle`）的 Core 复合图形定义，负责按 `CircleSchema` 校验输入并编译为单一路径 */
 export const circleDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Circle,
+  type: StandardShapeType.Circle,
   schema: CircleSchema,
   prepare: (source: IRCircle, context) => context.getOrCreateChild('body', () => lowerCircle(source)),
   layout: layoutSingleChild,
@@ -26,11 +27,11 @@ export const circleDefinition = defineComposite({
 export const createCircle = (input: ShapeProperties<IRCircle>): IRCircle => ({
   ...input,
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Circle,
+  type: StandardShapeType.Circle,
 });
 
 /** 圆形复合能力的按需依赖提供者，供 Core 编译注册表按 `standard:circle` 键延迟加载 `circleDefinition` */
 export const circleProvider: CoreDependencyProvider = Object.freeze({
-  key: Object.freeze({ capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardType.Circle }),
+  key: Object.freeze({ capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardShapeType.Circle }),
   makeDefinition: () => circleDefinition,
 });

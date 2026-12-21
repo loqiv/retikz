@@ -480,7 +480,7 @@ export type IRSector = ZodInput<typeof SectorSchema>;
 ```ts
 export const arcDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Arc,
+  type: StandardShapeType.Arc,
   schema: ArcSchema,
   prepare: (source: IRArc, context) => context.getOrCreateChild('body', () => lowerArc(source)),
   layout: layoutSingleChild,
@@ -502,7 +502,7 @@ export const arcProvider: CoreDependencyProvider = Object.freeze({
 ```ts
 export const sectorDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Sector,
+  type: StandardShapeType.Sector,
   schema: SectorSchema,
   prepare: (source: IRSector, context) => context.getOrCreateChild('body', () => lowerSector(source)),
   layout: layoutSingleChild,

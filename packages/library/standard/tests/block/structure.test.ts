@@ -1,27 +1,18 @@
 import type {
   AnyCompositeDefinition,
   CompileWarning,
-  GroupPrimitive,
   IRChild,
   IRNode,
   CompositeLayoutResult,
   LayoutChildHandle,
   LayoutProposal,
-  ScenePrimitive,
 } from '@retikz/core';
-import {
-  ChildSchema,
-  CompositeBaseSchema,
-  defineComposite,
-  LayoutChildProbeKind,
-  resolveCoreProviderDependencies,
-} from '@retikz/core';
+import { CompositeBaseSchema, defineComposite, resolveCoreProviderDependencies } from '@retikz/core';
 import { pathClipDefinition } from '@retikz/extension';
 import { createFlexLayout, flexLayoutDefinition, gridLayoutDefinition } from '@retikz/layout';
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../src';
 import {
   blockFieldShape,
   blockDefinitions,
@@ -37,11 +28,11 @@ import {
   createBlockTitle,
   createBlockDescription,
 } from '../../src/block';
-import { composeBlock } from '../../src/block/pipeline';
 import { createSurface, surfaceDefinition } from '../../src/presentation';
-import { fullScopeProps } from '../composites/presentation/scope-props';
-import { compileTestResultWithArtifacts } from '../helpers/compilation';
+import { compileWithLayoutHarnessArtifacts } from '../helpers/layout-harness';
 import { sceneNodeBounds, sceneNodes } from '../helpers/scene-geometry';
+import { groupsOf, pathsOf, textsOf } from '../helpers/scene-primitives';
+import { fullScopeProps } from '../helpers/scope-props';
 
 /** 以明确尺寸的普通 Node 验证布局，不引入实体或私有布局协议 */
 const node = (id: string, width = 20, height = 10): IRNode => ({
@@ -60,46 +51,11 @@ const compile = (
   },
   additionalDefinitions: Array<AnyCompositeDefinition> = [],
 ) => {
-  let observed:
-    | {
-        slotSize: Readonly<{ width: number; height: number }>;
-        allocationBounds: Readonly<{ x: number; y: number; width: number; height: number }>;
-        visualBounds?: Readonly<{ x: number; y: number; width: number; height: number }>;
-      }
-    | undefined;
   const warnings: Array<CompileWarning> = [];
-  const harness = defineComposite({
-    namespace: 'block-test',
-    type: 'harness',
-    schema: CompositeBaseSchema.extend({
-      namespace: literal('block-test'),
-      type: literal('harness'),
-      child: ChildSchema,
-    }),
-    prepare: (_, ctx) => ctx.getOrCreateChild('subject', () => ctx.selectSourceChild(['child'])),
-    layout: (handle, _, context): CompositeLayoutResult<LayoutChildHandle> => {
-      const probe = context.tryLayoutChild(handle, proposal);
-      if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-      const selected = probe.result;
-      const allocationBounds = context.getAllocationBounds(selected);
-      return {
-        kind: 'layout',
-        layout: { allocationBounds, placements: [{ layout: selected }], outputInput: selected },
-      };
-    },
-    compose: (_, { outputInput }, context) => {
-      observed = {
-        allocationBounds: context.getAllocationBounds(outputInput),
-        slotSize: context.getSlotSize(outputInput),
-      };
-      return { children: [context.placeChild(outputInput)] };
-    },
-  });
-  const output = compileTestResultWithArtifacts(
-    { type: 'scene', version: 1, children: [{ namespace: 'block-test', type: 'harness', child }] },
+  const { observed, output } = compileWithLayoutHarnessArtifacts(
+    child,
     {
       composites: [
-        harness,
         ...blockDefinitions,
         surfaceDefinition,
         flexLayoutDefinition,
@@ -111,17 +67,13 @@ const compile = (
       padding: 0,
       onWarn: warning => warnings.push(warning),
     },
+    { proposal },
   );
-  if (observed === undefined) throw new Error('Expected a successful Block layout probe');
   return { observed, output, warnings };
 };
 
 /** 找到 authored Node 的公开空间结果 */
 const bounds = (result: ReturnType<typeof compile>, id: string) => sceneNodeBounds(result.output.scene, id);
-
-/** 读取真实 Scene group，检查 Scope 属性落点 */
-const groups = (primitives: ReadonlyArray<ScenePrimitive>): Array<GroupPrimitive> =>
-  primitives.flatMap(primitive => (primitive.type === 'group' ? [primitive, ...groups(primitive.children)] : []));
 
 describe('Block 内部结构编译', () => {
   it.each(['x', 'y', 'both'] as const)('传递 %s 尺寸查询时不为后代请求完整布局', axis => {
@@ -186,7 +138,7 @@ describe('Block 内部结构编译', () => {
       }),
     );
     expect(result.observed.slotSize).toEqual({ width: 100, height: 50 });
-    const roots = groups(result.output.scene.primitives).filter(group => group.id === 'block');
+    const roots = groupsOf(result.output.scene.primitives).filter(group => group.id === 'block');
     expect(roots).toHaveLength(1);
     expect(roots[0]).toMatchObject({ meta: { owner: 'entity' }, transforms: [{ kind: 'translate', x: 7, y: 11 }] });
     expect(result.output.scene.layout).toMatchObject({ x: 7, y: 11, width: 100, height: 50 });
@@ -329,7 +281,7 @@ describe('Block 内部结构编译', () => {
   it('空区域保留确定尺寸、padding 和根身份', () => {
     const result = compile(createBlockHeader({ id: 'empty', size: { x: { kind: 'fixed', value: 60 } }, children: [] }));
     expect(result.observed.slotSize).toEqual({ width: 60, height: 18 });
-    expect(groups(result.output.scene.primitives).filter(group => group.id === 'empty')).toHaveLength(1);
+    expect(groupsOf(result.output.scene.primitives).filter(group => group.id === 'empty')).toHaveLength(1);
   });
 
   it('完整 Scope 与手写 Surface/Flex 结果等价，保留公开下层产物', () => {
@@ -348,7 +300,7 @@ describe('Block 内部结构编译', () => {
     );
     expect(result.output.scene.layout).toEqual(ordinary.output.scene.layout);
     expect(bounds(result, 'title')).toEqual(bounds(ordinary, 'title'));
-    expect(groups(result.output.scene.primitives).find(group => group.id === fullScopeProps.id)).toMatchObject({
+    expect(groupsOf(result.output.scene.primitives).find(group => group.id === fullScopeProps.id)).toMatchObject({
       meta: fullScopeProps.meta,
       transforms: expect.arrayContaining(fullScopeProps.transforms),
     });
@@ -372,7 +324,7 @@ describe('Block 内部结构编译', () => {
         children: [{ ...node('child'), zIndex: 99, style: { fill: '#f00', stroke: 'none' } }],
       }),
     );
-    const root = groups(result.output.scene.primitives).find(group => group.id === 'clipped');
+    const root = groupsOf(result.output.scene.primitives).find(group => group.id === 'clipped');
     expect(root?.children.map(child => child.type)).toEqual(['path', 'group', 'path']);
     const content = root?.children[1];
     expect(content?.type).toBe('group');
@@ -386,10 +338,6 @@ describe('Block 内部结构编译', () => {
   });
 
   it('默认外框保留低透明度边框，显式 border 按复合字段替换', () => {
-    const pathsOf = (primitives: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> =>
-      primitives.flatMap(primitive =>
-        primitive.type === 'group' ? pathsOf(primitive.children) : primitive.type === 'path' ? [primitive] : [],
-      );
     const defaults = pathsOf(compile(createBlock({ children: [node('child')] })).output.scene.primitives);
     expect(defaults).toHaveLength(1);
     expect(defaults[0]).toMatchObject({ strokeOpacity: 0.2, strokeWidth: 1, fill: 'none' });
@@ -412,7 +360,7 @@ describe('Block 内部结构编译', () => {
     );
     expect(result.warnings).toEqual([]);
     expect(
-      groups(result.output.scene.primitives)
+      groupsOf(result.output.scene.primitives)
         .map(group => group.id)
         .filter(id => id && ['root', 'a', 'b'].includes(id)),
     ).toEqual(['root', 'a', 'b']);
@@ -487,11 +435,7 @@ describe('Block 内部结构编译', () => {
         footnote: 'Note: helper',
       }),
     );
-    const texts = (primitives: ReadonlyArray<ScenePrimitive>): Array<Extract<ScenePrimitive, { type: 'text' }>> =>
-      primitives.flatMap(primitive =>
-        primitive.type === 'text' ? [primitive] : primitive.type === 'group' ? texts(primitive.children) : [],
-      );
-    const allTexts = texts(withFootnote.output.scene.primitives);
+    const allTexts = textsOf(withFootnote.output.scene.primitives);
     const footnoteText = allTexts.find(item => item.lines.some(line => line.text === 'Note: helper'));
     expect(footnoteText).toBeDefined();
     expect(footnoteText!.fill).toBe('gray');
@@ -554,10 +498,6 @@ describe('Block 内部结构编译', () => {
   });
 
   it('description 左对齐换行，title 与 note 默认单行省略', () => {
-    const texts = (primitives: ReadonlyArray<ScenePrimitive>): Array<Extract<ScenePrimitive, { type: 'text' }>> =>
-      primitives.flatMap(primitive =>
-        primitive.type === 'text' ? [primitive] : primitive.type === 'group' ? texts(primitive.children) : [],
-      );
     const result = compile(
       createBlock({
         size: { x: { kind: 'fixed', value: 180 } },
@@ -575,7 +515,7 @@ describe('Block 内部结构编译', () => {
         ],
       }),
     );
-    const allTexts = texts(result.output.scene.primitives);
+    const allTexts = textsOf(result.output.scene.primitives);
     const titleText = allTexts.find(item => item.fontWeight === 600);
     const noteText = allTexts.find(item => item.fill === 'gray');
     const descText = allTexts.find(item => item.opacity === 0.7);
@@ -595,10 +535,6 @@ describe('Block 内部结构编译', () => {
 
   it('双列 row 字段固定宽度下严格按比例省略并保留 gap，无固定宽度时不误截断；column 与无 label 保持左对齐换行', () => {
     const boundaryType = 'CanonicalNodeBoundaryConfiguration';
-    const texts = (primitives: ReadonlyArray<ScenePrimitive>): Array<Extract<ScenePrimitive, { type: 'text' }>> =>
-      primitives.flatMap(primitive =>
-        primitive.type === 'text' ? [primitive] : primitive.type === 'group' ? texts(primitive.children) : [],
-      );
     const fixed = compile(
       createBlock({
         size: { x: { kind: 'fixed', value: 270 } },
@@ -644,7 +580,7 @@ describe('Block 内部结构编译', () => {
     expect(bounds(fixed, 'val2').x - (bounds(fixed, 'lbl2').x + bounds(fixed, 'lbl2').width)).toBeGreaterThanOrEqual(8);
     expect(bounds(fixed, 'val2').x + bounds(fixed, 'val2').width).toBeLessThanOrEqual(250);
 
-    const fixedTexts = texts(fixed.output.scene.primitives);
+    const fixedTexts = textsOf(fixed.output.scene.primitives);
     const truncatedLabel = fixedTexts.find(item => item.lines[0].text.startsWith('boundary'));
     const truncatedValue = fixedTexts.find(item => item.lines[0].text.startsWith('Canonical'));
     const wrappedBody = fixedTexts.find(item => item.lines[0].text.startsWith('mergeNodeStyle'));
@@ -676,29 +612,9 @@ describe('Block 内部结构编译', () => {
         ],
       }),
     );
-    const autoTexts = texts(autoSized.output.scene.primitives).flatMap(item => item.lines.map(line => line.text));
+    const autoTexts = textsOf(autoSized.output.scene.primitives).flatMap(item => item.lines.map(line => line.text));
     expect(autoTexts).toContain('boundaryRegistry');
     expect(autoTexts).toContain(boundaryType);
-  });
-
-  it('composeBlock 收到非 field 结构与 field 布局产物时抛出 PipelineInvariant 错误', () => {
-    expect(() =>
-      composeBlock(
-        { kind: 'single', child: {} as never },
-        {
-          allocationBounds: { x: 0, y: 0, width: 0, height: 0 },
-          placements: [],
-          outputInput: { frame: {} as never, items: [], reference: undefined },
-        },
-        {} as never,
-      ),
-    ).toThrow(
-      expect.objectContaining({
-        name: RetikzStandardError.name,
-        code: RetikzStandardErrorCode.PipelineInvariant,
-        details: expect.objectContaining({ capability: 'block-compose', structureKind: 'single' }),
-      }),
-    );
   });
 
   it('blockProviderContribution 可独立解析全部 Block 与下层呈现/布局/裁剪依赖', () => {

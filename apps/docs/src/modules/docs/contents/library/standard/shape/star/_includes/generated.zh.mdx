@@ -230,7 +230,7 @@ export type IRStar = ZodInput<typeof StarSchema>;
 ```ts
 export const starDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Star,
+  type: StandardShapeType.Star,
   schema: StarSchema,
   prepare: (source: IRStar, context) => context.getOrCreateChild('body', () => lowerStar(source)),
   layout: layoutSingleChild,

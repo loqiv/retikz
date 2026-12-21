@@ -90,6 +90,13 @@ export const cases: Array<LayoutCase<input<typeof OverlayLayoutSchema>>> = [
     wrong: { paintOnly: true },
   },
   {
+    id: 'O15',
+    exactInput: true,
+    task: '将给定的子图元 {"type":"node","text":"B","position":[0,0]} 原样放入叠层，保留所有显式字段。只把该子项的绘制层级设为 2，不补容器或子项默认值。',
+    expected: { ...base, children: [{ ...badge, zIndex: 2 }] },
+    wrong: { children: [{ kind: 'overlay', child: { type: 'node', text: 'B' }, zIndex: 2 }] },
+  },
+  {
     id: 'O06',
     task: '叠层中放入给定的子图元 {"namespace":"layout","type":"flex","size":{"x":{"kind":"fixed","value":24}}}，原样保留，不展开默认值。四周外距属于叠层子项：上下 3、左右 2，用两个轴分别指定；不要改容器内距或把子图元宽度移到外层。',
     expected: {

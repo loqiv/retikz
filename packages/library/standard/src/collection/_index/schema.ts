@@ -2,6 +2,8 @@ import { GraphicColorSchema, GraphicElementOpacitySchema, TextVisualSchema } fro
 import { NonNegativeIntegerSchema } from '@retikz/foundation';
 import { array, enum as zodEnum, never, strictObject, string, union } from 'zod';
 
+import { CollectionIndexPosition } from '../constants';
+
 /** 校验集合外侧索引标签的文本外观（复用节点文本、颜色与元素不透明度字段），不受单个单元格样式覆写的影响 */
 export const CollectionIndexStyleSchema = strictObject({
   ...TextVisualSchema.shape,
@@ -11,8 +13,8 @@ export const CollectionIndexStyleSchema = strictObject({
 
 /** 集合索引标签共用的摆放位置与外观基础结构 */
 const CollectionIndexBaseSchema = strictObject({
-  position: zodEnum(['before', 'after'])
-    .default('before')
+  position: zodEnum(CollectionIndexPosition)
+    .default(CollectionIndexPosition.Before)
     .describe('Before means above a row or left of a column; after means below or right.'),
   style: CollectionIndexStyleSchema.optional().describe(
     'Index text appearance; cell-level styles do not affect indices.',

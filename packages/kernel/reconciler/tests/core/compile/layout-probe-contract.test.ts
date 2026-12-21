@@ -1,0 +1,763 @@
+import type {
+  IRChild,
+  IRScene,
+  CompositeLayout,
+  LayoutChildHandle,
+  CompositeLayoutContext,
+  LayoutAlignmentGuide,
+  LayoutProposal,
+  ScenePrimitive,
+  TextMeasurer,
+} from '@retikz/core';
+import {
+  BuiltinLayoutAlignmentGuideName,
+  ChildSchema,
+  CompositeBaseSchema,
+  defineComposite,
+  defineShape,
+  LayoutAlignmentGuideDimension,
+  LayoutAxisProposalKind,
+  LayoutChildProbeKind,
+  LayoutIntrinsicMode,
+  naturalLayoutProposal,
+} from '@retikz/core';
+import type { BoundsRect } from '@retikz/math';
+import type { CompileOptions } from '@retikz/reconciler';
+import { describe, expect, it } from 'vitest';
+import { literal, strictObject, enum as zodEnum } from 'zod';
+
+import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
+import { formatCompileOccurrence } from '../../../src/execute';
+import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
+
+const fixedMeasurer: TextMeasurer = text => ({
+  width: [...text].length * 10,
+  height: 10,
+  ascent: 8,
+  descent: 2,
+});
+
+const minimumAxis = {
+  kind: LayoutAxisProposalKind.Intrinsic,
+  mode: LayoutIntrinsicMode.Minimum,
+} as const;
+
+const naturalAxis = {
+  kind: LayoutAxisProposalKind.Intrinsic,
+  mode: LayoutIntrinsicMode.Natural,
+} as const;
+
+const sceneOf = (child: IRChild): IRScene => ({
+  version: 1,
+  type: 'scene',
+  children: [child],
+});
+
+const plainNode = (text: string): IRChild => ({
+  type: 'node',
+  position: [0, 0],
+  text,
+  style: { font: { size: 10 }, fill: 'transparent', stroke: 'transparent' },
+  layout: { lineHeight: 10, padding: 0, margin: 0 },
+});
+
+/** 递归收集 Scene group，验证 replay 与 Scope 的结构语义未被扁平化 */
+const groupsOf = (primitives: ReadonlyArray<ScenePrimitive>): Array<Extract<ScenePrimitive, { type: 'group' }>> =>
+  primitives.flatMap(primitive => (primitive.type === 'group' ? [primitive, ...groupsOf(primitive.children)] : []));
+
+/** 递归展开 Scene primitive tree，验证未选 probe 没有发布视觉产物 */
+const primitivesOf = (primitives: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> =>
+  primitives.flatMap(primitive =>
+    primitive.type === 'group' ? [primitive, ...primitivesOf(primitive.children)] : [primitive],
+  );
+
+/** 在真实编译会话内探测并选用子项 */
+const probeChild = (
+  child: IRChild,
+  proposal: LayoutProposal,
+  options: Pick<CompileOptions, 'lowerTex' | 'shapes'> = {},
+) => {
+  let observed:
+    | { slotSize: { width: number; height: number }; allocationBounds: BoundsRect; visualBounds?: BoundsRect }
+    | undefined;
+  const definition = defineComposite({
+    namespace: 'layout-core-gate',
+    type: 'probe',
+    schema: CompositeBaseSchema.extend({
+      namespace: literal('layout-core-gate'),
+      type: literal('probe'),
+      child: ChildSchema,
+    }),
+    prepare: () => undefined,
+    layout: (_, __, context) => {
+      const probe = context.tryLayoutChild(
+        context.getOrCreateChild('item0', () => context.selectSourceChild(['child'])),
+        proposal,
+      );
+      if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
+
+      observed = {
+        slotSize: context.getSlotSize(probe.result),
+        allocationBounds: context.getAllocationBounds(probe.result),
+      };
+
+      const answer = select(context, probe.result);
+      return answer;
+    },
+    compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => {
+      if (observed) observed.visualBounds = ctx.measureVisualBounds(outputInput);
+      return { children: [ctx.placeChild(outputInput)] };
+    },
+  });
+
+  compileTestResult(
+    sceneOf({
+      namespace: 'layout-core-gate',
+      type: 'probe',
+      child,
+    }),
+    {
+      composites: [definition],
+      measureText: fixedMeasurer,
+      padding: 0,
+      ...options,
+    },
+  );
+
+  if (observed === undefined) throw new Error('Expected Core to resolve the Layout probe');
+
+  return observed;
+};
+
+const emptyLayout = () => ({
+  kind: 'layout' as const,
+  layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+});
+const select = (ctx: CompositeLayoutContext, layout: LayoutChildHandle) => ({
+  kind: 'layout' as const,
+  layout: { allocationBounds: ctx.getAllocationBounds(layout), placements: [{ layout }], outputInput: layout },
+});
+describe('子项探测、边界与回放上下文', () => {
+  it('保留最小、自然、范围、精确、零和无界提案的两个轴', () => {
+    const child = plainNode('aa bb cc');
+    const proposals = [
+      { x: minimumAxis, y: naturalAxis },
+      { x: naturalAxis, y: naturalAxis },
+      { x: { kind: LayoutAxisProposalKind.Range, min: 0, max: 50 }, y: naturalAxis },
+      { x: { kind: LayoutAxisProposalKind.Range, min: 0 }, y: naturalAxis },
+      { x: { kind: LayoutAxisProposalKind.Range, min: 0, max: 0 }, y: naturalAxis },
+      { x: { kind: LayoutAxisProposalKind.Exact, value: 40 }, y: naturalAxis },
+      { x: { kind: LayoutAxisProposalKind.Exact, value: 0 }, y: naturalAxis },
+    ] satisfies Array<LayoutProposal>;
+    const results = proposals.map(proposal => probeChild(child, proposal));
+
+    expect(results.map(result => result.slotSize)).toEqual([
+      { width: 20, height: 30 },
+      { width: 80, height: 10 },
+      { width: 50, height: 20 },
+      { width: 80, height: 10 },
+      { width: 0, height: 60 },
+      { width: 40, height: 30 },
+      { width: 0, height: 60 },
+    ]);
+    expect(results[5].allocationBounds).toMatchObject({ width: 20, height: 30 });
+    expect(results[6].allocationBounds.width).toBeGreaterThan(results[6].slotSize.width);
+
+    const yProposals = [
+      { x: { kind: LayoutAxisProposalKind.Exact, value: 40 }, y: minimumAxis },
+      { x: { kind: LayoutAxisProposalKind.Exact, value: 40 }, y: naturalAxis },
+      {
+        x: { kind: LayoutAxisProposalKind.Exact, value: 40 },
+        y: { kind: LayoutAxisProposalKind.Range, min: 0, max: 20 },
+      },
+      { x: { kind: LayoutAxisProposalKind.Exact, value: 40 }, y: { kind: LayoutAxisProposalKind.Range, min: 0 } },
+      {
+        x: { kind: LayoutAxisProposalKind.Exact, value: 40 },
+        y: { kind: LayoutAxisProposalKind.Range, min: 0, max: 0 },
+      },
+      { x: { kind: LayoutAxisProposalKind.Exact, value: 40 }, y: { kind: LayoutAxisProposalKind.Exact, value: 20 } },
+      { x: { kind: LayoutAxisProposalKind.Exact, value: 40 }, y: { kind: LayoutAxisProposalKind.Exact, value: 0 } },
+    ] satisfies Array<LayoutProposal>;
+    const yResults = yProposals.map(proposal => probeChild(child, proposal));
+
+    expect(yResults.map(result => result.slotSize)).toEqual([
+      { width: 40, height: 30 },
+      { width: 40, height: 30 },
+      { width: 40, height: 20 },
+      { width: 40, height: 30 },
+      { width: 40, height: 0 },
+      { width: 40, height: 20 },
+      { width: 40, height: 0 },
+    ]);
+    expect(yResults[6].allocationBounds.height).toBeGreaterThan(yResults[6].slotSize.height);
+  });
+
+  it('保持解析槽、实际分配和视觉边界独立于固定几何体', () => {
+    const result = probeChild(
+      {
+        type: 'path',
+        children: [
+          { type: 'step', kind: 'move', to: [10, 20] },
+          { type: 'step', kind: 'line', to: [50, 30] },
+        ],
+        style: { stroke: '#000', strokeWidth: 4 },
+      },
+      {
+        x: { kind: LayoutAxisProposalKind.Exact, value: 10 },
+        y: { kind: LayoutAxisProposalKind.Exact, value: 5 },
+      },
+    );
+
+    expect(result.slotSize).toEqual({ width: 10, height: 5 });
+    expect(result.allocationBounds).toEqual({ x: 10, y: 20, width: 40, height: 10 });
+    expect(result.visualBounds).not.toEqual(result.allocationBounds);
+    expect(result.visualBounds!.x).toBeLessThan(result.allocationBounds.x);
+    expect(result.visualBounds!.y).toBeLessThan(result.allocationBounds.y);
+  });
+
+  it('区分显式对齐参考线和缺失的参考线，而无需子类型推断', () => {
+    const explicit = defineComposite({
+      namespace: 'layout-core-gate',
+      type: 'explicit-guide',
+      schema: CompositeBaseSchema.extend({
+        namespace: literal('layout-core-gate'),
+        type: literal('explicit-guide'),
+      }),
+      prepare: () => undefined,
+      layout: () => ({
+        kind: 'layout',
+        layout: {
+          outputInput: undefined,
+          allocationBounds: { x: -5, y: -3, width: 20, height: 10 },
+          alignmentGuides: [
+            {
+              name: BuiltinLayoutAlignmentGuideName.FirstBaseline,
+              dimension: LayoutAlignmentGuideDimension.Y,
+              position: 4,
+            },
+            {
+              name: BuiltinLayoutAlignmentGuideName.LastBaseline,
+              dimension: LayoutAlignmentGuideDimension.Y,
+              position: 6,
+            },
+          ],
+        },
+      }),
+      compose: () => ({ children: [] }),
+    });
+    const implicit = defineComposite({
+      namespace: 'layout-core-gate',
+      type: 'implicit-guide',
+      schema: CompositeBaseSchema.extend({
+        namespace: literal('layout-core-gate'),
+        type: literal('implicit-guide'),
+      }),
+      prepare: () => undefined,
+      layout: () => ({
+        kind: 'layout',
+        layout: { outputInput: undefined, allocationBounds: { x: -5, y: -3, width: 20, height: 10 } },
+      }),
+      compose: () => ({ children: [] }),
+    });
+    let explicitResult: ReadonlyArray<LayoutAlignmentGuide> | undefined;
+    let implicitResult: ReadonlyArray<LayoutAlignmentGuide> | undefined;
+    const parent = defineComposite({
+      namespace: 'layout-core-gate',
+      type: 'guide-parent',
+      schema: CompositeBaseSchema.extend({
+        namespace: literal('layout-core-gate'),
+        type: literal('guide-parent'),
+      }),
+      prepare: () => undefined,
+      layout: (_, __, context) => {
+        const withGuide = context.tryLayoutChild(
+          context.getOrCreateChild('item0', () => ({ namespace: 'layout-core-gate', type: 'explicit-guide' })),
+          naturalLayoutProposal,
+        );
+        if (withGuide.kind === LayoutChildProbeKind.Failed) return context.raise(withGuide.failure);
+
+        const withoutGuide = context.tryLayoutChild(
+          context.getOrCreateChild('item1', () => ({ namespace: 'layout-core-gate', type: 'implicit-guide' })),
+          naturalLayoutProposal,
+        );
+        if (withoutGuide.kind === LayoutChildProbeKind.Failed) return context.raise(withoutGuide.failure);
+
+        explicitResult = context.getAlignmentGuides(withGuide.result);
+        implicitResult = context.getAlignmentGuides(withoutGuide.result);
+
+        const answer = select(context, withGuide.result);
+        return answer;
+      },
+      compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+        children: [ctx.placeChild(outputInput)],
+      }),
+    });
+
+    compileTestResult(sceneOf({ namespace: 'layout-core-gate', type: 'guide-parent' }), {
+      composites: [explicit, implicit, parent],
+    });
+
+    expect(explicitResult).toEqual([
+      { name: 'first-baseline', dimension: 'y', position: 4 },
+      { name: 'last-baseline', dimension: 'y', position: 6 },
+    ]);
+    expect(implicitResult).toEqual([]);
+  });
+
+  it('将自定义提供者、TeX、嵌套 Scope 和选定的产物保留在一个探测/放置环境中', () => {
+    const customShape = defineShape({
+      name: 'layout-core-gate-shape',
+      paramsSchema: strictObject({}),
+      computeCircumscribedGeometry: () => ({ halfWidth: 10, halfHeight: 5 }),
+      computeBoundaryPoint: BUILTIN_SHAPES.get('rectangle')!.computeBoundaryPoint,
+      resolveAnchor: BUILTIN_SHAPES.get('rectangle')!.resolveAnchor,
+      *emit(): Iterable<ScenePrimitive> {
+        yield { type: 'rect', x: -10, y: -5, width: 20, height: 10, fill: '#2563eb' };
+      },
+    });
+    const lowerTex: NonNullable<CompileOptions['lowerTex']> = () => ({
+      paths: [
+        {
+          commands: [
+            { kind: 'move', to: [0, 0] },
+            { kind: 'line', to: [30, 0] },
+          ],
+          fill: { kind: 'currentColor' },
+          stroke: { kind: 'none' },
+        },
+      ],
+      width: 30,
+      height: 8,
+      depth: 2,
+    });
+    const exactTextProposal: LayoutProposal = {
+      x: { kind: LayoutAxisProposalKind.Exact, value: 20 },
+      y: naturalAxis,
+    };
+    const mixed = probeChild(
+      {
+        ...plainNode(''),
+        text: [{ segments: [{ text: 'aa ' }, { tex: 'x' }] }],
+      },
+      exactTextProposal,
+      { lowerTex },
+    );
+    const tex = probeChild(
+      {
+        ...plainNode(''),
+        text: [{ segments: [{ tex: 'x' }] }],
+      },
+      exactTextProposal,
+      { lowerTex },
+    );
+
+    expect(mixed.slotSize.width).toBe(20);
+    expect(mixed.allocationBounds).toMatchObject({ width: 30, height: 20 });
+    expect(tex.slotSize.width).toBe(20);
+    expect(tex.allocationBounds.width).toBe(30);
+
+    const nested = defineComposite({
+      namespace: 'layout-core-gate',
+      type: 'nested',
+      schema: CompositeBaseSchema.extend({
+        namespace: literal('layout-core-gate'),
+        type: literal('nested'),
+      }),
+      artifactSchema: strictObject({ proposal: zodEnum(['intrinsic', 'range', 'exact']) }),
+      prepare: () => undefined,
+      layout: (_, request, context) => {
+        const child = context.tryLayoutChild(
+          context.getOrCreateChild('item0', () => ({
+            type: 'scope',
+            transforms: [{ kind: 'translate', x: 7, y: 11 }],
+            clip: { kind: 'rect', params: { x: -50, y: -50, width: 100, height: 100 } },
+            children: [
+              {
+                type: 'node',
+                id: 'selected-node',
+                position: [0, 0],
+                shape: 'layout-core-gate-shape',
+                text: [{ segments: [{ tex: 'x' }] }],
+                layout: { padding: 0, margin: 0 },
+              },
+            ],
+          })),
+          request.proposal,
+        );
+        if (child.kind === LayoutChildProbeKind.Failed) return context.raise(child.failure);
+
+        const answer = select(context, child.result);
+        return {
+          ...answer,
+          layout: {
+            ...answer.layout,
+            outputInput: { selected: answer.layout.outputInput, proposal: request.proposal.x.kind },
+          },
+        };
+      },
+      compose: (
+        _,
+        { outputInput }: CompositeLayout<{ selected: LayoutChildHandle; proposal: 'exact' | 'range' | 'intrinsic' }>,
+        ctx,
+      ) => ({ children: [ctx.placeChild(outputInput.selected)], artifact: { proposal: outputInput.proposal } }),
+    });
+    const parent = defineComposite({
+      namespace: 'layout-core-gate',
+      type: 'nested-parent',
+      schema: CompositeBaseSchema.extend({
+        namespace: literal('layout-core-gate'),
+        type: literal('nested-parent'),
+      }),
+      prepare: () => undefined,
+      layout: (_, __, context) => {
+        const discarded = context.tryLayoutChild(
+          context.getOrCreateChild('item0', () => ({ namespace: 'layout-core-gate', type: 'nested' })),
+          naturalLayoutProposal,
+        );
+        if (discarded.kind === LayoutChildProbeKind.Failed) return context.raise(discarded.failure);
+
+        const selected = context.tryLayoutChild(
+          context.getOrCreateChild('item1', () => ({ namespace: 'layout-core-gate', type: 'nested' })),
+          {
+            x: { kind: LayoutAxisProposalKind.Exact, value: 40 },
+            y: naturalAxis,
+          },
+        );
+        if (selected.kind === LayoutChildProbeKind.Failed) return context.raise(selected.failure);
+
+        const answer = select(context, selected.result);
+        return {
+          ...answer,
+          layout: {
+            ...answer.layout,
+            placements: [
+              {
+                layout: answer.layout.outputInput,
+                environment: { transforms: [{ kind: 'translate' as const, x: 13, y: 17 }] },
+              },
+            ],
+          },
+        };
+      },
+      compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+        children: [ctx.placeChild(outputInput)],
+      }),
+    });
+
+    const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'layout-core-gate', type: 'nested-parent' }), {
+      composites: [nested, parent],
+      shapes: [customShape],
+      lowerTex,
+      measureText: fixedMeasurer,
+      padding: 0,
+    });
+    const nestedArtifacts = result.artifacts;
+
+    expect(nestedArtifacts).toHaveLength(1);
+    expect(nestedArtifacts[0]?.value).toEqual({ proposal: 'exact' });
+    expect(formatCompileOccurrence(nestedArtifacts[0]?.occurrence ?? { sourcePath: [], expansionPath: [] })).toBe(
+      'children[0]::replay[0]',
+    );
+
+    const groups = groupsOf(result.scene.primitives);
+    const outer = result.scene.primitives[0];
+
+    expect(outer).toMatchObject({
+      type: 'group',
+      transforms: [{ kind: 'translate', x: 13, y: 17 }],
+    });
+
+    if (outer.type !== 'group') throw new Error('Expected the selected replay placement group');
+
+    const nestedGroups = groupsOf(outer.children);
+
+    expect(nestedGroups).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          transforms: [{ kind: 'translate', x: 7, y: 11 }],
+          clipRef: expect.any(String),
+        }),
+      ]),
+    );
+
+    const selectedPrimitives = primitivesOf(result.scene.primitives);
+
+    expect(
+      selectedPrimitives.filter(primitive => primitive.type === 'rect' && primitive.fill === '#2563eb'),
+    ).toHaveLength(1);
+    expect(selectedPrimitives.filter(primitive => primitive.type === 'path')).toHaveLength(1);
+    expect(groups).toHaveLength(nestedGroups.length + 1);
+  });
+
+  it('隔离丢弃的故障，保留提升所有权并拒绝重复放置', () => {
+    const failure = defineComposite({
+      namespace: 'layout-core-gate',
+      type: 'failure',
+      schema: CompositeBaseSchema.extend({
+        namespace: literal('layout-core-gate'),
+        type: literal('failure'),
+      }),
+      prepare: () => undefined,
+      layout: (_, __, context) => {
+        const staged = context.tryLayoutChild(
+          context.getOrCreateChild('item0', () => ({
+            type: 'node',
+            id: 'discarded-node',
+            position: [0, 0],
+            style: {
+              fill: {
+                kind: 'linearGradient',
+                stops: [
+                  { offset: 0, color: '#ef4444' },
+                  { offset: 1, color: '#f97316' },
+                ],
+              },
+            },
+            layout: { minimumSize: 10 },
+          })),
+          naturalLayoutProposal,
+        );
+        if (staged.kind === LayoutChildProbeKind.Failed) return context.raise(staged.failure);
+
+        throw new Error('gate child failure');
+      },
+      compose: () => ({ children: [] }),
+    });
+    const discard = defineComposite({
+      namespace: 'layout-core-gate',
+      type: 'discard-failure',
+      schema: CompositeBaseSchema.extend({
+        namespace: literal('layout-core-gate'),
+        type: literal('discard-failure'),
+      }),
+      prepare: () => undefined,
+      layout: (_, __, context) => {
+        const failed = context.tryLayoutChild(
+          context.getOrCreateChild('item0', () => ({ namespace: 'layout-core-gate', type: 'failure' })),
+          naturalLayoutProposal,
+        );
+
+        expect(failed.kind).toBe(LayoutChildProbeKind.Failed);
+
+        const selected = context.tryLayoutChild(
+          context.getOrCreateChild('item1', () => ({
+            type: 'coordinate',
+            id: 'selected-coordinate',
+            position: [3, 4],
+          })),
+          naturalLayoutProposal,
+        );
+        if (selected.kind === LayoutChildProbeKind.Failed) return context.raise(selected.failure);
+
+        const answer = select(context, selected.result);
+        return answer;
+      },
+      compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+        children: [ctx.placeChild(outputInput)],
+      }),
+    });
+    const raise = defineComposite({
+      namespace: 'layout-core-gate',
+      type: 'raise-failure',
+      schema: CompositeBaseSchema.extend({
+        namespace: literal('layout-core-gate'),
+        type: literal('raise-failure'),
+      }),
+      prepare: () => undefined,
+      layout: (_, __, context) => {
+        const failed = context.tryLayoutChild(
+          context.getOrCreateChild('item0', () => ({ namespace: 'layout-core-gate', type: 'failure' })),
+          naturalLayoutProposal,
+        );
+        if (failed.kind === LayoutChildProbeKind.Failed) return context.raise(failed.failure);
+        throw new Error('Expected the failure probe to fail');
+      },
+      compose: () => ({ children: [] }),
+    });
+    const duplicate = defineComposite({
+      namespace: 'layout-core-gate',
+      type: 'duplicate-replay',
+      schema: CompositeBaseSchema.extend({
+        namespace: literal('layout-core-gate'),
+        type: literal('duplicate-replay'),
+      }),
+      prepare: () => undefined,
+      layout: (_, __, context) => {
+        const selected = context.tryLayoutChild(
+          context.getOrCreateChild('item0', () => ({
+            type: 'coordinate',
+            id: 'duplicate-coordinate',
+            position: [3, 4],
+          })),
+          naturalLayoutProposal,
+        );
+        if (selected.kind === LayoutChildProbeKind.Failed) return context.raise(selected.failure);
+
+        const answer = select(context, selected.result);
+        return answer;
+      },
+      compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+        children: [ctx.placeChild(outputInput), ctx.placeChild(outputInput)],
+      }),
+    });
+
+    const warnings: Array<string> = [];
+    const discarded = compileTestResultWithArtifacts(
+      sceneOf({ namespace: 'layout-core-gate', type: 'discard-failure' }),
+      {
+        composites: [failure, discard],
+        onWarn: warning => warnings.push(warning.code),
+      },
+    );
+
+    expect(discarded.scene.primitives).toEqual([]);
+    expect(discarded.scene.resources).toEqual({ paints: [], clips: [] });
+    expect(discarded.artifacts).toEqual([]);
+    expect(warnings).toEqual([]);
+    expect(() =>
+      compileTestResult(sceneOf({ namespace: 'layout-core-gate', type: 'raise-failure' }), {
+        composites: [failure, raise],
+      }),
+    ).toThrow(/layout-core-gate\.failure.*gate child failure/i);
+    expect(() =>
+      compileTestResult(sceneOf({ namespace: 'layout-core-gate', type: 'duplicate-replay' }), {
+        composites: [duplicate],
+      }),
+    ).toThrow(/placed the same child twice/i);
+  });
+
+  it('拒绝回调和编译会话之外的放置结果，并拒绝伪造结果', () => {
+    let retained: LayoutChildHandle | undefined;
+    const producer = defineComposite({
+      namespace: 'layout-core-gate',
+      type: 'result-producer',
+      schema: CompositeBaseSchema.extend({
+        namespace: literal('layout-core-gate'),
+        type: literal('result-producer'),
+      }),
+      prepare: () => undefined,
+      layout: (_, __, context) => {
+        const result = context.tryLayoutChild(
+          context.getOrCreateChild('item0', () => ({
+            type: 'coordinate',
+            id: 'retained-coordinate',
+            position: [0, 0],
+          })),
+          naturalLayoutProposal,
+        );
+        if (result.kind === LayoutChildProbeKind.Failed) return context.raise(result.failure);
+
+        retained = result.result;
+
+        return emptyLayout();
+      },
+      compose: () => ({ children: [] }),
+    });
+    const consumer = defineComposite({
+      namespace: 'layout-core-gate',
+      type: 'result-consumer',
+      schema: CompositeBaseSchema.extend({
+        namespace: literal('layout-core-gate'),
+        type: literal('result-consumer'),
+      }),
+      prepare: () => undefined,
+      layout: emptyLayout,
+      compose: (_, __, ctx) => ({ children: [ctx.placeChild(retained!)] }),
+    });
+    const forged = defineComposite({
+      namespace: 'layout-core-gate',
+      type: 'forged-result',
+      schema: CompositeBaseSchema.extend({
+        namespace: literal('layout-core-gate'),
+        type: literal('forged-result'),
+      }),
+      prepare: () => undefined,
+      layout: emptyLayout,
+      compose: (_, __, ctx) => ({ children: [ctx.placeChild({} as LayoutChildHandle)] }),
+    });
+
+    expect(() =>
+      compileTestResult(
+        {
+          version: 1,
+          type: 'scene',
+          children: [
+            { namespace: 'layout-core-gate', type: 'result-producer' },
+            { namespace: 'layout-core-gate', type: 'result-consumer' },
+          ],
+        },
+        { composites: [producer, consumer] },
+      ),
+    ).toThrow(/requires a selected direct child layout/i);
+
+    compileTestResult(sceneOf({ namespace: 'layout-core-gate', type: 'result-producer' }), {
+      composites: [producer],
+    });
+
+    expect(() =>
+      compileTestResult(sceneOf({ namespace: 'layout-core-gate', type: 'result-consumer' }), {
+        composites: [consumer],
+      }),
+    ).toThrow(/requires a selected direct child layout/i);
+    expect(() =>
+      compileTestResult(sceneOf({ namespace: 'layout-core-gate', type: 'forged-result' }), {
+        composites: [forged],
+      }),
+    ).toThrow(/layout|replay|forged|belong/i);
+  });
+
+  it('通过实例感知诊断拒绝格式错误的提案', () => {
+    const invalidProposals = [
+      {
+        name: 'negative-exact',
+        proposal: { x: { kind: LayoutAxisProposalKind.Exact, value: -1 }, y: naturalAxis },
+        message: /non-negative/i,
+      },
+      {
+        name: 'nan-exact',
+        proposal: { x: { kind: LayoutAxisProposalKind.Exact, value: Number.NaN }, y: naturalAxis },
+        message: /finite/i,
+      },
+      {
+        name: 'reversed-range',
+        proposal: { x: { kind: LayoutAxisProposalKind.Range, min: 2, max: 1 }, y: naturalAxis },
+        message: /min.*max|maximum.*minimum/i,
+      },
+    ] satisfies Array<{ name: string; proposal: LayoutProposal; message: RegExp }>;
+
+    for (const fixture of invalidProposals) {
+      const invalid = defineComposite({
+        namespace: 'layout-core-gate',
+        type: fixture.name,
+        schema: CompositeBaseSchema.extend({
+          namespace: literal('layout-core-gate'),
+          type: literal(fixture.name),
+        }),
+        prepare: () => undefined,
+        layout: (_, __, context) => {
+          context.tryLayoutChild(
+            context.getOrCreateChild('item0', () => ({
+              type: 'coordinate',
+              id: 'invalid-coordinate',
+              position: [0, 0],
+            })),
+            fixture.proposal,
+          );
+          return emptyLayout();
+        },
+        compose: () => ({ children: [] }),
+      });
+
+      expect(() =>
+        compileTestResult(sceneOf({ namespace: 'layout-core-gate', type: fixture.name }), {
+          composites: [invalid],
+        }),
+      ).toThrow(fixture.message);
+      expect(() =>
+        compileTestResult(sceneOf({ namespace: 'layout-core-gate', type: fixture.name }), {
+          composites: [invalid],
+        }),
+      ).toThrow(new RegExp(`layout-core-gate\\.${fixture.name}.*children\\[0\\].*proposal`, 'i'));
+    }
+  });
+});

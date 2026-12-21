@@ -1,11 +1,10 @@
 import { BuiltinLayoutAlignmentGuideName, naturalLayoutProposal, resolveBoxSpacing } from '@retikz/core';
 import type {
   CompositeChildHandle,
+  CompositeDefinition,
   CompositeStructureContext,
   CompositeLayoutContext,
   CompositeLayoutResult,
-  CompositeLayout,
-  CompositeOutputContext,
   CompositeLayoutRequest,
   LayoutChildHandle,
   CompositeSlotTransfer,
@@ -27,15 +26,16 @@ import type {
   InputLayoutItem,
 } from '@retikz/layout';
 
-import { RetikzStandardError, RetikzStandardErrorCode, STANDARD_NAMESPACE, StandardType } from '../_shared';
+import { RetikzStandardError, RetikzStandardErrorCode, STANDARD_NAMESPACE } from '../_shared';
 import { layoutSingleChild } from '../_shared/child';
-import { createSurface } from '../presentation';
+import { createSurface, StandardPresentationType } from '../presentation';
 import type { IRSurface } from '../presentation';
 import { positionSurfaceContent, childProposal } from '../presentation/surface/frame';
 import type { SurfaceFrame } from '../presentation/surface/frame';
 import { surfaceContribution, buildSurfaceLayers } from '../presentation/surface/pipeline';
 import { resolveSurfaceFrame } from '../presentation/surface/resolve';
 import type { CanonicalSurface } from '../presentation/surface/resolve';
+import { StandardBlockType } from './constants';
 import { fieldReference } from './field-shape';
 import { BlockPartSchema, isBlockPart } from './schema';
 import type {
@@ -386,7 +386,7 @@ const buildField = (options: BlockFieldOptions, context: CompositeStructureConte
   const { size, ...row } = options;
   if (size !== undefined) {
     const child: Lowered = {
-      node: { namespace: STANDARD_NAMESPACE, type: StandardType.BlockField, ...row },
+      node: { namespace: STANDARD_NAMESPACE, type: StandardBlockType.BlockField, ...row },
       slots: [],
     };
     const wrapper = host.flex({ direction: 'column', size, children: [{ kind: 'flex', grow: 1, child }] });
@@ -557,30 +557,30 @@ const layoutField = (
 
 const layoutPart = (part: BlockPart<Lowered>, color: string, note?: string): Lowered => {
   switch (part.type) {
-    case StandardType.BlockTitle: {
+    case StandardBlockType.BlockTitle: {
       const { type: _type, ...props } = part;
       void _type;
       return blockTitle(props, note);
     }
-    case StandardType.BlockDescription: {
+    case StandardBlockType.BlockDescription: {
       const { type: _type, ...props } = part;
       void _type;
       return blockDescription(props);
     }
-    case StandardType.BlockField: {
+    case StandardBlockType.BlockField: {
       return { node: { namespace: STANDARD_NAMESPACE, ...part }, slots: [] };
     }
-    case StandardType.BlockSection: {
+    case StandardBlockType.BlockSection: {
       const { type: _type, ...props } = part;
       void _type;
       return blockSection(props);
     }
-    case StandardType.BlockHeader: {
+    case StandardBlockType.BlockHeader: {
       const { type: _type, ...props } = part;
       void _type;
       return blockHeader(props, color);
     }
-    case StandardType.Block: {
+    case StandardBlockType.Block: {
       const { type, color: _color, note: _note, ...props } = part;
       void _color;
       void _note;
@@ -588,7 +588,9 @@ const layoutPart = (part: BlockPart<Lowered>, color: string, note?: string): Low
     }
     default: {
       const { type, ...props } = part;
-      return type === StandardType.BlockContent ? region('content', props, 'column') : region('footer', props, 'row');
+      return type === StandardBlockType.BlockContent
+        ? region('content', props, 'column')
+        : region('footer', props, 'row');
     }
   }
 };
@@ -599,7 +601,7 @@ const authoredSlot = (node: IRChild, from: PropertyPath): Lowered => ({ node, sl
 const lowerWrapped = (child: IRChild, from: PropertyPath, color: string): Lowered | undefined => {
   if (isBlockPart(child)) {
     // 嵌套外框建立自己的颜色作用域，交给注册的 Block definition 编译
-    return child.type === StandardType.Block ? undefined : lowerBlock(BlockPartSchema.parse(child), from, color);
+    return child.type === StandardBlockType.Block ? undefined : lowerBlock(BlockPartSchema.parse(child), from, color);
   }
 
   const slots: Array<CompositeSlotTransfer> = [];
@@ -617,7 +619,11 @@ const lowerWrapped = (child: IRChild, from: PropertyPath, color: string): Lowere
       : undefined;
   }
 
-  if ('namespace' in child && child.namespace === STANDARD_NAMESPACE && child.type === StandardType.Surface) {
+  if (
+    'namespace' in child &&
+    child.namespace === STANDARD_NAMESPACE &&
+    child.type === StandardPresentationType.Surface
+  ) {
     const surface = child as IRSurface;
     const content = visit(surface.child, ['child']);
     return content !== surface.child ? { node: { ...surface, child: content }, slots } : undefined;
@@ -641,15 +647,15 @@ const lowerWrapped = (child: IRChild, from: PropertyPath, color: string): Lowere
 const lowerBlock = (source: IRBlock, path: PropertyPath, inherited: string, note?: string): Lowered => {
   const { namespace: _namespace, ...part } = source;
   void _namespace;
-  const color = part.type === StandardType.Block ? (part.color ?? DEFAULT_BLOCK_COLOR) : inherited;
+  const color = part.type === StandardBlockType.Block ? (part.color ?? DEFAULT_BLOCK_COLOR) : inherited;
 
   const mapped = mapBlockChildren(part, (node, slot) => {
     const from = [...path, ...slot];
     if (
-      part.type === StandardType.BlockSection &&
+      part.type === StandardBlockType.BlockSection &&
       slot[0] === 'children' &&
       isBlockPart(node) &&
-      node.type === StandardType.BlockField
+      node.type === StandardBlockType.BlockField
     ) {
       const { left, right } = resolveBoxSpacing(sectionPadding(part), 0);
       return {
@@ -665,9 +671,11 @@ const lowerBlock = (source: IRBlock, path: PropertyPath, inherited: string, note
 
     if (isBlockPart(node)) {
       const childNote =
-        part.type === StandardType.Block && node.type === StandardType.BlockHeader
+        part.type === StandardBlockType.Block && node.type === StandardBlockType.BlockHeader
           ? part.note
-          : part.type === StandardType.BlockHeader && node.type === StandardType.BlockTitle && slot[0] === 'children'
+          : part.type === StandardBlockType.BlockHeader &&
+              node.type === StandardBlockType.BlockTitle &&
+              slot[0] === 'children'
             ? note
             : undefined;
       return lowerBlock(node, from, color, childNote);
@@ -679,9 +687,11 @@ const lowerBlock = (source: IRBlock, path: PropertyPath, inherited: string, note
   return layoutPart(mapped, color, note);
 };
 
+type BlockComposite = CompositeDefinition<IRBlock, BlockStructure, BlockLayoutOutput>;
+
 /** 准备 Block 或 BlockField 复合组件的稳定子项结构 */
-export const prepareBlock = (source: IRBlock, context: CompositeStructureContext): BlockStructure => {
-  if (source.type === StandardType.BlockField) {
+export const prepareBlock: BlockComposite['prepare'] = (source, context) => {
+  if (source.type === StandardBlockType.BlockField) {
     const { namespace: _namespace, type: _type, ...props } = source;
     return buildField(props, context);
   }
@@ -690,21 +700,13 @@ export const prepareBlock = (source: IRBlock, context: CompositeStructureContext
 };
 
 /** 计算 Block 或 BlockField 的尺寸贡献与最终布局 */
-export const layoutBlock = (
-  structure: BlockStructure,
-  request: CompositeLayoutRequest,
-  context: CompositeLayoutContext,
-): CompositeLayoutResult<BlockLayoutOutput> =>
+export const layoutBlock: BlockComposite['layout'] = (structure, request, context) =>
   structure.kind === 'field'
     ? layoutField(structure, request, context)
     : layoutSingleChild(structure.child, request, context);
 
 /** 按选定布局组装 Block 或 BlockField 的最终输出节点 */
-export const composeBlock = (
-  structure: BlockStructure,
-  { outputInput }: CompositeLayout<BlockLayoutOutput>,
-  context: CompositeOutputContext,
-) => {
+export const composeBlock: BlockComposite['compose'] = (structure, { outputInput }, context) => {
   if (!('frame' in outputInput)) return { children: [context.placeChild(outputInput)] };
   if (structure.kind !== 'field') {
     throw new RetikzStandardError({

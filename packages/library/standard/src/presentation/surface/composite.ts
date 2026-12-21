@@ -2,7 +2,8 @@ import type { CoreDependencyProvider, CoreProviderContribution } from '@retikz/c
 import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
+import { StandardPresentationType } from '../_shared/constants';
 import { prepareSurface, layoutSurface, composeSurface } from './pipeline';
 import { SurfaceSchema } from './schema';
 import type { IRSurface } from './schema';
@@ -13,7 +14,7 @@ export type InputSurfaceConfig = Omit<IRSurface, 'namespace' | 'type'>;
 /** 承托面板复合节点的标准定义，声明其输入校验规则与测量编译入口 */
 export const surfaceDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Surface,
+  type: StandardPresentationType.Surface,
   schema: SurfaceSchema,
   prepare: prepareSurface,
   layout: layoutSurface,
@@ -27,7 +28,7 @@ export const surfaceDefinition = defineComposite({
  */
 export const createSurface = (input: InputSurfaceConfig): IRSurface => ({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Surface,
+  type: StandardPresentationType.Surface,
   ...input,
 });
 

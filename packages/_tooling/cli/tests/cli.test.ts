@@ -136,6 +136,33 @@ test('layout rejects invalid item kinds and overlapping explicit grid placements
   }
 });
 
+test('default output is the receipt data as one compact JSON line', async () => {
+  for (const args of [
+    ['doctor'],
+    ['validate', fixture],
+    ['schema'],
+    ['schema', 'layout', 'flex', '--path', 'children.child'],
+    ['schema', 'layout', 'grid', '--path', 'children.child'],
+    ['schema', 'layout', 'overlay', '--path', 'children.child'],
+    ['schema', 'layout', 'track', '--path', 'children.slots'],
+    ['schema', 'layout', 'track', '--path', 'children.slots.child'],
+  ]) {
+    const { data } = await cli(args);
+    let output = '';
+    const code = await run(args, {
+      stdin: Readable.from([]),
+      stdoutIsTTY: true,
+      stdout: text => {
+        output += text;
+      },
+      stderr: assert.fail,
+    });
+    expect(code).toBe(0);
+    expect(output).toBe(JSON.stringify(data) + '\n');
+    expect(output.length).toBeLessThanOrEqual(16_000);
+  }
+});
+
 test('oversized schemas keep a complete redirect and a bounded terminal diagnostic in either format', async () => {
   for (const flags of [[], ['--json']]) {
     const args = ['schema', 'layout', 'grid', '--depth', '0', ...flags];
@@ -244,7 +271,7 @@ test('repeated path targets retain a recursive polar origin inside the shared de
     ['scope', 'children.children.to'],
   ]) {
     const { data } = await cli(['schema', 'core', name, '--path', path]);
-    expect(JSON.stringify(data, null, 2).length + 1).toBeLessThanOrEqual(16_000);
+    expect(JSON.stringify(data).length + 1).toBeLessThanOrEqual(16_000);
     const view = data.schema;
     const ref = view.anyOf[0].$ref;
     expect(view.anyOf[1]).toEqual({ $ref: ref });

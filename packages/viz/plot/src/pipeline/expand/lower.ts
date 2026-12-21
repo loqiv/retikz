@@ -18,7 +18,7 @@ import type { DataLineageOptions, DataLineageRun, DataRecord, DataView, Datasets
 import { assertFieldOrders, createDataView, resolveCategoryDomain } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import { trackLayoutDefinition } from '@retikz/layout';
-import type { BoundsRect } from '@retikz/math';
+import type { BoundsRect, Position } from '@retikz/math';
 import { legendDefinition } from '@retikz/standard/presentation';
 
 import type {
@@ -250,7 +250,7 @@ const plotAreaGeometryOf = (plotArea: BoundsRect, frame: CoordinateFrame | undef
   frame !== undefined && isPolarCoordinateFrame(frame)
     ? { position: frame.center, shape: 'circle' as const, minimumSize: frame.outerRadius * 2 }
     : {
-        position: [plotArea.x + plotArea.width / 2, plotArea.y + plotArea.height / 2] as [number, number],
+        position: [plotArea.x + plotArea.width / 2, plotArea.y + plotArea.height / 2] as Position,
         shape: 'rectangle' as const,
         minimumSize: { width: plotArea.width, height: plotArea.height },
       };
@@ -844,7 +844,7 @@ export const lowerPlotWithDataArtifact = (
       const { textAlign, lineHeight, textWrap, textOverflow, maxTextWidth: authoredMaxTextWidth, ...nodeStyle } = style;
       const rotate = facetHeaderLabelRotateOf(facet, dimension);
       const maxTextWidth = authoredMaxTextWidth ?? Math.max(1, ((rotate ?? 0) === 0 ? rect.width : rect.height) - 8);
-      const position: [number, number] = [rect.x + rect.width / 2, rect.y + rect.height / 2];
+      const position: Position = [rect.x + rect.width / 2, rect.y + rect.height / 2];
 
       return {
         type: 'scope',

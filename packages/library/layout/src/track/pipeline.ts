@@ -1,13 +1,4 @@
-import type {
-  CompositeLayout,
-  CompositeLayoutContext,
-  CompositeLayoutRequest,
-  CompositeLayoutResult,
-  CompositeOutputContext,
-  CompositeOutput,
-  CompositeStructureContext,
-  LayoutProposal,
-} from '@retikz/core';
+import type { CompositeDefinition, CompositeLayoutContext, CompositeLayoutRequest, LayoutProposal } from '@retikz/core';
 import type { CompositeChildHandle } from '@retikz/core';
 import {
   LayoutAlignmentGuideDimension,
@@ -302,8 +293,17 @@ export type TrackLayoutOutput = PlacedTrackLayout & {
   content: BoundsRect;
 };
 
+type TrackComposite = CompositeDefinition<
+  IRTrackLayout,
+  TrackStructure,
+  TrackLayoutOutput,
+  string,
+  string,
+  TrackLayoutArtifact
+>;
+
 /** 规范化 Track 容器配置并按稳定条目键与槽位索引声明直接子项句柄 */
-export const prepareTrack = (source: IRTrackLayout, context: CompositeStructureContext): TrackStructure => {
+export const prepareTrack: TrackComposite['prepare'] = (source, context) => {
   const node = resolveTrackLayout(source);
   const itemKeys = resolveItemHandleKeys(node.children, 'row');
   const children = node.children.map((item, i) =>
@@ -453,11 +453,7 @@ const calculateTrackAllocation = (node: CanonicalTrackLayout, context: TrackRun)
 };
 
 /** 按父级请求求解 Track 容器的尺寸贡献或完整局部布局 */
-export const layoutTrack = (
-  { node, children }: TrackStructure,
-  request: CompositeLayoutRequest,
-  context: CompositeLayoutContext,
-): CompositeLayoutResult<TrackLayoutOutput> => {
+export const layoutTrack: TrackComposite['layout'] = ({ node, children }, request, context) => {
   const result = calculateTrackAllocation(node, { context, children, proposal: request.proposal, evaluation: request });
   if ('contribution' in result) return result;
   return {
@@ -472,11 +468,7 @@ export const layoutTrack = (
 };
 
 /** 放置已选 Track 槽位子项并按需生成辅助线与布局产物 */
-export const composeTrack = (
-  { node }: TrackStructure,
-  { outputInput }: CompositeLayout<TrackLayoutOutput>,
-  context: CompositeOutputContext,
-): CompositeOutput<TrackLayoutArtifact> => {
+export const composeTrack: TrackComposite['compose'] = ({ node }, { outputInput }, context) => {
   const { allocation, content, placedForReplay, capture } = outputInput;
   const guides = resolveLayoutGuides(context);
   const artifact =

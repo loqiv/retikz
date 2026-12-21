@@ -1,5 +1,6 @@
 import type { IRNode, IRPath, IRScope, IRStep, TextBlockMeasurer } from '@retikz/core';
 import { vector2 } from '@retikz/math';
+import type { Position, Vector2 } from '@retikz/math';
 
 import type { CoordinateFrame, DimensionRole, LoweredGuide, ProvenanceContext } from '../../contract';
 import { RetikzPlotError } from '../../error';
@@ -28,7 +29,7 @@ import {
 import { rotatedLabelSizeOf, rotatedSizeOf, layoutTickLabelNodes } from './tick-label';
 
 /** 把一串屏幕点连成一条折线 Path（move + line steps）；点数 < 2 返回 null */
-const polylinePath = (points: ReadonlyArray<readonly [number, number]>): IRPath | null => {
+const polylinePath = (points: ReadonlyArray<Readonly<Position>>): IRPath | null => {
   if (points.length < 2) return null;
 
   const steps: Array<IRStep> = [
@@ -82,7 +83,7 @@ export const lowerCustomAxis = (
   const valuesAt = (value: number): Array<unknown> =>
     frame.roles.map(role => (role === guide.dimension ? value : anchorByRole.get(role)));
 
-  const projectAt = (value: number): [number, number] | null => frame.projectRoles(valuesAt(value));
+  const projectAt = (value: number): Position | null => frame.projectRoles(valuesAt(value));
 
   const lo = numericTicks[0].value;
   const hi = numericTicks[numericTicks.length - 1].value;
@@ -97,7 +98,7 @@ export const lowerCustomAxis = (
     axisLineStyle === false
       ? null
       : (() => {
-          const linePoints: Array<[number, number]> = [];
+          const linePoints: Array<Position> = [];
           for (let i = 0; i <= CUSTOM_AXIS_SAMPLES; i += 1) {
             const point = projectAt(lo + (span * i) / CUSTOM_AXIS_SAMPLES);
             if (point) linePoints.push(point);
@@ -109,7 +110,7 @@ export const lowerCustomAxis = (
   const epsilon = span === 0 ? 1 : span * 1e-3;
 
   // 该刻度点的位置与切向共享映射后参数
-  const pointAndTangent = (value: number): [[number, number], [number, number]] | null => {
+  const pointAndTangent = (value: number): [Position, Vector2] | null => {
     if (frame.tangentAt) {
       if (!frame.mapRoles || !frame.projectMappedRoles) {
         throw new RetikzPlotError('Coordinate tangentAt requires mapRoles and projectMappedRoles');
@@ -195,7 +196,7 @@ export const lowerCustomAxis = (
         labelBand +
         (title.padding ?? labelGap) +
         (Math.abs(normal[0]) * titleSize.width + Math.abs(normal[1]) * titleSize.height) / 2;
-      const basePosition: [number, number] = [point[0] + normal[0] * offset, point[1] + normal[1] * offset];
+      const basePosition: Position = [point[0] + normal[0] * offset, point[1] + normal[1] * offset];
       labels.push({
         type: 'node',
         position: shiftedAxisTitlePosition(basePosition, unitTangent, normal, title.shift),

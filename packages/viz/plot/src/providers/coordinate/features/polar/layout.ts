@@ -1,5 +1,5 @@
 import type { TextBlockMeasurer } from '@retikz/core';
-import type { BoundsInsets } from '@retikz/math';
+import type { BoundsInsets, Position } from '@retikz/math';
 
 import { RetikzPlotError } from '../../../../error';
 import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH, guideTextMeasurementOf } from '../../../../shared';
@@ -20,7 +20,7 @@ const polarLabelRadialSupport = (horizontal: number, vertical: number, width: nu
 
 /** 计算角向标签在极坐标外圈之外的屏幕中心位置与水平对齐方式，沿径向额外外移矩形支撑距离使其内侧与刻度末端加间距处相切 */
 export const layoutPolarAngularLabel = (
-  { center, outerRadius }: { center: readonly [number, number]; outerRadius: number },
+  { center, outerRadius }: { center: Readonly<Position>; outerRadius: number },
   label: PolarAngularLabel,
   fontSize: number,
   radialOffset = DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP,
@@ -66,7 +66,7 @@ export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout 
 
   const availableWidth = width - margins.left - margins.right;
   const availableHeight = height - margins.top - margins.bottom;
-  const center: [number, number] = [margins.left + availableWidth / 2, margins.top + availableHeight / 2];
+  const center: Position = [margins.left + availableWidth / 2, margins.top + availableHeight / 2];
   const minX = margins.left;
   const maxX = width - margins.right;
   const minY = margins.top;

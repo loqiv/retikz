@@ -1,11 +1,10 @@
-import type { ReactInputEmbedContext } from '@retikz/react';
+import type { ReactEmbeddableComponent, ReactInputEmbedContext } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
 import type { InputQueue } from '@retikz/standard-vanilla/collection';
 import { queueInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { FC } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
-import type { StandardEmbeddableComponent } from '../../embeddable-component';
 import type { LinearCollectionProps } from '../cell';
 import { createLinearCellsInput } from '../cell';
 import { QueueItem } from './QueueItem';
@@ -38,7 +37,7 @@ const QueueComponent: FC<QueueProps> = () => null;
  * 绘制按队首到队尾顺序排列的队列结构容器，支持通过 `items`、`data`、`skeleton` 属性或直属 `QueueItem` 子组件声明队列元素
  * @description 使用 JSX 子节点入口时，直属子节点仅接受 `QueueItem`（允许通过 `Fragment` 分组）
  */
-export const Queue = QueueComponent as StandardEmbeddableComponent<QueueProps>;
+export const Queue = QueueComponent as ReactEmbeddableComponent<QueueProps>;
 Queue.displayName = StandardDisplayName.Queue;
 Queue.isTier2Embeddable = true;
 Queue.inputEmbedAdapter = queueInputEmbedAdapter;

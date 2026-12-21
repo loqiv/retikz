@@ -1,5 +1,5 @@
 import type { IRStep } from '@retikz/core';
-import type { Position } from '@retikz/math';
+import type { Position, Vector2 } from '@retikz/math';
 import { DEFAULT_EPSILON, DEG_TO_RAD, isFiniteNumber, lerp, point, pointAtArcAngle, vector2 } from '@retikz/math';
 
 import type { CoordinateFrame, DimensionRole, PolarCoordinateFrame, PositionScale } from '../../../../contract';
@@ -184,10 +184,7 @@ const polarTangentAt = (
 };
 
 /** 直弦段背离圆心的屏幕单位法向 */
-const polarChordOutwardNormal = (
-  input: InputPolarCoordinate,
-  segment: PolarChordSegment,
-): readonly [number, number] | null => {
+const polarChordOutwardNormal = (input: InputPolarCoordinate, segment: PolarChordSegment): Readonly<Vector2> | null => {
   const start = polarPoint(input.center, segment.startAngle, 1);
   const end = polarPoint(input.center, segment.endAngle, 1);
   if (start === null || end === null) return null;

@@ -7,7 +7,7 @@ description: Declare FlexLayout containers and items to control direction, sizin
 
 ## Using this topic
 
-The container's `children` are layout items, each carrying a graphic through `child`. React expresses items with `FlexLayoutItem`; Vanilla and IR use `{ kind: 'flex', child: ... }`. The preview shows space allocation in action; the four integration examples start with two content-sized items to explain the minimal composition.
+The container's `children` are layout items, each carrying a graphic through `child`. React expresses items with `FlexLayoutItem`, Vanilla uses `{ child: ... }` (`flexLayout()` supplies `kind` automatically), and IR uses `{ kind: 'flex', child: ... }`. The preview shows space allocation in action; the four integration examples start with two content-sized items to explain the minimal composition.
 
 <ComponentPreview files="/library/layout/flex-layout/entry" mode="simple" />
 
@@ -80,10 +80,7 @@ const input = scene({
   children: [
     flexLayout({
       gap: 12,
-      children: [
-        { kind: 'flex', child: node({ text: 'A' }) },
-        { kind: 'flex', child: node({ text: 'B' }) },
-      ],
+      children: [{ child: node({ text: 'A' }) }, { child: node({ text: 'B' }) }],
     }),
   ],
 });
@@ -322,10 +319,7 @@ const input = scene({
       gap: 12,
       justifyContent: 'space-between',
       guides: spacingGuides,
-      children: [
-        { kind: 'flex', child: { type: 'node', text: 'A' } },
-        { kind: 'flex', child: { type: 'node', text: 'B' } },
-      ],
+      children: [{ child: { type: 'node', text: 'A' } }, { child: { type: 'node', text: 'B' } }],
     }),
   ],
 });

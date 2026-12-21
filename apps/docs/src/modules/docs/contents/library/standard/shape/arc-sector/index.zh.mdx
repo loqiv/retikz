@@ -45,10 +45,10 @@ export const Example = () => <Layout ir={ir} composites={[arcDefinition]} />;
 <DocTab value="vanilla-api" label="Vanilla API">
 
 ```ts
-import { shape } from '@retikz/standard-vanilla/shape';
+import { arc } from '@retikz/standard-vanilla/shape';
 import { compileToScene, scene, renderToSvg } from '@retikz/vanilla';
 
-const input = scene({ children: [shape.arc({ center: [0, 0], radius: 40, startAngle: 0, endAngle: 90 })] });
+const input = scene({ children: [arc({ center: [0, 0], radius: 40, startAngle: 0, endAngle: 90 })] });
 const compileResult = compileToScene(input);
 const svg = renderToSvg(compileResult.scene);
 console.log(svg);

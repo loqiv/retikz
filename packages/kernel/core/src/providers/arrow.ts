@@ -1,3 +1,5 @@
+import type { Position } from '@retikz/math';
+
 import type { ArrowDefinition, MarkEmitContext, ScenePrimitive } from '../contract';
 import { defineArrow } from '../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
@@ -5,11 +7,11 @@ import { BuiltinArrowShape } from '../schemas';
 import { buildProviderRegistry } from './registry';
 
 /** 构造实心闭合箭头路径，填充色取自 `context.fill` */
-const filledPath = (context: MarkEmitContext, points: ReadonlyArray<[number, number]>): ScenePrimitive => ({
+const filledPath = (context: MarkEmitContext, points: ReadonlyArray<Position>): ScenePrimitive => ({
   type: 'path',
   commands: [
     { kind: 'move', to: points[0] },
-    ...points.slice(1).map((p): { kind: 'line'; to: [number, number] } => ({ kind: 'line', to: p })),
+    ...points.slice(1).map((p): { kind: 'line'; to: Position } => ({ kind: 'line', to: p })),
     { kind: 'close' },
   ],
   fill: context.fill,
@@ -41,11 +43,11 @@ const normalArrow = defineArrow({
 });
 
 /** 构造空心箭头轮廓，描边继承当前路径的颜色与宽度 */
-const hollowPath = (context: MarkEmitContext, points: ReadonlyArray<[number, number]>): ScenePrimitive => ({
+const hollowPath = (context: MarkEmitContext, points: ReadonlyArray<Position>): ScenePrimitive => ({
   type: 'path',
   commands: [
     { kind: 'move', to: points[0] },
-    ...points.slice(1).map((p): { kind: 'line'; to: [number, number] } => ({ kind: 'line', to: p })),
+    ...points.slice(1).map((p): { kind: 'line'; to: Position } => ({ kind: 'line', to: p })),
     { kind: 'close' },
   ],
   fill: context.fill,

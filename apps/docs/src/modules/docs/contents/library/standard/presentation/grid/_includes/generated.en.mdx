@@ -183,7 +183,7 @@ export type IRGrid = Omit<ZodInput<typeof GridSchema>, keyof IRScopeProperties |
 ```ts
 export const gridDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Grid,
+  type: StandardPresentationType.Grid,
   schema: GridSchema,
   prepare: resolveGrid,
   layout: ({ bounds, border }, request) => {

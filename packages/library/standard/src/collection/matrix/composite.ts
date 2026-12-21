@@ -2,8 +2,9 @@ import type { CoreDependencyProvider, CoreProviderContribution } from '@retikz/c
 import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { composeCells } from '../_cell';
+import { StandardCollectionType } from '../constants';
 import { prepareMatrix, layoutMatrix } from './pipeline';
 import { MatrixSchema } from './schema';
 import type { IRMatrix } from './schema';
@@ -18,7 +19,7 @@ export type InputMatrixConfig = IRMatrix extends infer TItem
 /** 矩阵（Matrix）复合组件的注册定义，关联 `MatrixSchema` 输入校验与共享行列轨道的矩形布局编译流程 */
 export const matrixDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Matrix,
+  type: StandardCollectionType.Matrix,
   schema: MatrixSchema,
   prepare: prepareMatrix,
   layout: layoutMatrix,
@@ -33,12 +34,12 @@ export const matrixDefinition = defineComposite({
 export const createMatrix = (input: InputMatrixConfig): IRMatrix => ({
   ...input,
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Matrix,
+  type: StandardCollectionType.Matrix,
 });
 
 /** 矩阵复合组件的依赖提供者，供宿主按需注册矩阵定义及其单元格裁切所需的路径裁切扩展 */
 export const matrixProvider: CoreDependencyProvider = {
-  key: { capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardType.Matrix },
+  key: { capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardCollectionType.Matrix },
   dependencies: [pathClipProvider.key],
   makeDefinition: () => matrixDefinition,
 };

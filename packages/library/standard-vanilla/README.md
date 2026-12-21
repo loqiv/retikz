@@ -2,7 +2,7 @@
 
 Framework-free Vanilla Input bindings for `@retikz/standard`, organized across four subpaths:
 
-- `@retikz/standard-vanilla/shape`: `shape` (`shape.rectangle`, `shape.circle`, `shape.ellipse`, `shape.polygon`, `shape.star`, `shape.arc`, `shape.sector`)
+- `@retikz/standard-vanilla/shape`: `rectangle`, `circle`, `ellipse`, `polygon`, `star`, `arc`, `sector`
 - `@retikz/standard-vanilla/presentation`: `grid`, `axes`, `legend`, `surface`
 - `@retikz/standard-vanilla/collection`: `array`, `map`, `matrix`, `stack`, `queue`, `chain`, `tree`
 - `@retikz/standard-vanilla/block`: `block`, `blockHeader`, `blockContent`, `blockFooter`, `blockSection`, `blockField`, and built-in code entity builders (`objectBlock`, `classBlock`, `functionBlock`, etc.)

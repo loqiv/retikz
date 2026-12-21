@@ -44,7 +44,7 @@ export const LAYOUT_MAX_TRACKS_PER_AXIS = 10000;
 
 | 成员        | 类型                                                                                                                                                                                                               | 默认值                                            | 说明                                         |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | -------------------------------------------- |
-| `overflow?` | `"visible" \| "clip"`                                                                                                                                                                                              | `"visible"`                                       | 视觉溢出保持可见或裁切到容器分配区域的策略。 |
+| `overflow?` | `"clip" \| "visible"`                                                                                                                                                                                              | `"visible"`                                       | 视觉溢出保持可见或裁切到容器分配区域的策略。 |
 | `padding?`  | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | 从容器分配区域到内容区域的内边距。           |
 | `size?`     | `ZodInput<typeof LayoutContainerBoxSchema.shape["size"]>`                                                                                                                                                          | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | 包含内边距的容器双轴分配尺寸策略。           |
 
@@ -86,7 +86,7 @@ export type IRLayoutContainerBox = ZodInput<typeof LayoutContainerBoxSchema>;
 
 | 成员       | 类型                                                                 | 默认值      | 说明                                         |
 | ---------- | -------------------------------------------------------------------- | ----------- | -------------------------------------------- |
-| `overflow` | `"visible" \| "clip"`                                                | `"visible"` | 视觉溢出保持可见或裁切到容器分配区域的策略。 |
+| `overflow` | `"clip" \| "visible"`                                                | `"visible"` | 视觉溢出保持可见或裁切到容器分配区域的策略。 |
 | `padding`  | `BoundsInsets`                                                       | —           | 已展开为四边数值的容器内边距                 |
 | `size`     | `{`<br />`x: IRLayoutAxisSize;`<br />`y: IRLayoutAxisSize;`<br />`}` | —           | 已补齐两个轴的容器尺寸策略                   |
 
@@ -112,28 +112,7 @@ export type CanonicalLayoutContainerBox = Required<Omit<IRLayoutContainerBox, 's
 
 #### <ApiSourceLink label={"IRLayoutSize"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={233}>IRLayoutSize</ApiSourceLink> / <ApiSourceLink label={"LayoutSizeSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={81}>LayoutSizeSchema</ApiSourceLink>
 
-<DocTabs defaultValue="expanded">
-
-<DocTab value="expanded" label="展开类型">
-
-```ts
-export type IRLayoutSize =
-  | undefined
-  | {
-      x?:
-        | { kind: 'content'; max?: number | undefined; min?: number | undefined }
-        | { kind: 'fixed'; value: number }
-        | { kind: 'fill'; max?: number | undefined; min?: number | undefined }
-        | undefined;
-      y?:
-        | { kind: 'content'; max?: number | undefined; min?: number | undefined }
-        | { kind: 'fixed'; value: number }
-        | { kind: 'fill'; max?: number | undefined; min?: number | undefined }
-        | undefined;
-    };
-```
-
-</DocTab>
+<DocTabs defaultValue="definition">
 
 <DocTab value="definition" label="类型定义">
 
@@ -346,7 +325,7 @@ export type IRLayoutTrackBreadth = ZodInput<typeof LayoutTrackBreadthSchema>;
 | 成员   | 类型                                                                                                                               | 默认值 | 说明                                              |
 | ------ | ---------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------- |
 | `kind` | `"minmax"`                                                                                                                         | —      | 尺寸或放置形式的判别字段                          |
-| `max`  | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; } \| { factor: number; kind: "fraction"; }` | —      | 固定、内容或份额上界；固定上下界时 max 不小于 min |
+| `max`  | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; } \| { kind: "fraction"; factor: number; }` | —      | 固定、内容或份额上界；固定上下界时 max 不小于 min |
 | `min`  | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; }`                                          | —      | 固定或内容下界，不接受份额轨道                    |
 
 </ApiTable>
@@ -864,20 +843,20 @@ export type InputLayoutItem<TItem extends IRFlexLayoutItem | IRGridLayoutItem, T
 
 <ApiTable variant="parameters">
 
-| 重载 | 类别   | 名称         | 类型 / 签名                                                 | 说明                                             |
-| ---- | ------ | ------------ | ----------------------------------------------------------- | ------------------------------------------------ |
-| 1    | 泛型   | `TSelection` | —                                                           | 共享 Flex 或 Grid 分配算法的数值分组计算函数签名 |
-|      | 参数   | `context`    | `LayoutGroupContext`                                        | —                                                |
-|      |        | `box`        | `TBox`                                                      | —                                                |
-|      |        | `items`      | `readonly Array<InputLayoutItem<TItem, TSelection>>`        | —                                                |
-|      |        | `request`    | `Extract<CompositeLayoutRequest, { kind: 'contribution' }>` | —                                                |
-|      | 返回值 | —            | `LayoutContribution`                                        | —                                                |
-| 2    | 泛型   | `TSelection` | —                                                           | 共享 Flex 或 Grid 分配算法的数值分组计算函数签名 |
-|      | 参数   | `context`    | `LayoutGroupContext`                                        | —                                                |
-|      |        | `box`        | `TBox`                                                      | —                                                |
-|      |        | `items`      | `readonly Array<InputLayoutItem<TItem, TSelection>>`        | —                                                |
-|      |        | `request`    | `Extract<CompositeLayoutRequest, { kind: 'layout' }>`       | —                                                |
-|      | 返回值 | —            | `LayoutGroupResult<TSelection>`                             | —                                                |
+| 重载 | 类别   | 名称         | 类型 / 签名                                                                | 说明                                             |
+| ---- | ------ | ------------ | -------------------------------------------------------------------------- | ------------------------------------------------ |
+| 1    | 泛型   | `TSelection` | —                                                                          | 共享 Flex 或 Grid 分配算法的数值分组计算函数签名 |
+|      | 参数   | `context`    | `LayoutGroupContext`                                                       | —                                                |
+|      |        | `box`        | `TBox`                                                                     | —                                                |
+|      |        | `items`      | `ReadonlyArray<InputLayoutItem<TItem, TSelection>>`                        | —                                                |
+|      |        | `request`    | `Extract<CompositeLayoutRequest, {`<br />`kind: 'contribution';`<br />`}>` | —                                                |
+|      | 返回值 | —            | `LayoutContribution`                                                       | —                                                |
+| 2    | 泛型   | `TSelection` | —                                                                          | 共享 Flex 或 Grid 分配算法的数值分组计算函数签名 |
+|      | 参数   | `context`    | `LayoutGroupContext`                                                       | —                                                |
+|      |        | `box`        | `TBox`                                                                     | —                                                |
+|      |        | `items`      | `ReadonlyArray<InputLayoutItem<TItem, TSelection>>`                        | —                                                |
+|      |        | `request`    | `Extract<CompositeLayoutRequest, {`<br />`kind: 'layout';`<br />`}>`       | —                                                |
+|      | 返回值 | —            | `LayoutGroupResult<TSelection>`                                            | —                                                |
 
 </ApiTable>
 
@@ -886,8 +865,8 @@ export type InputLayoutItem<TItem extends IRFlexLayoutItem | IRGridLayoutItem, T
 <DocTab value="definition" label="类型定义">
 
 ```ts
-<TSelection>(context: LayoutGroupContext, box: TBox, items: readonly Array<InputLayoutItem<TItem, TSelection>>, request: Extract<CompositeLayoutRequest, { kind: 'contribution' }>) => LayoutContribution
-<TSelection>(context: LayoutGroupContext, box: TBox, items: readonly Array<InputLayoutItem<TItem, TSelection>>, request: Extract<CompositeLayoutRequest, { kind: 'layout' }>) => LayoutGroupResult<TSelection>
+<TSelection>(context: LayoutGroupContext, box: TBox, items: ReadonlyArray<InputLayoutItem<TItem, TSelection>>, request: Extract<CompositeLayoutRequest, { kind: 'contribution'; }>): LayoutContribution
+<TSelection>(context: LayoutGroupContext, box: TBox, items: ReadonlyArray<InputLayoutItem<TItem, TSelection>>, request: Extract<CompositeLayoutRequest, { kind: 'layout'; }>): LayoutGroupResult<TSelection>
 ```
 
 </DocTab>
@@ -1036,7 +1015,21 @@ export declare const exactLayoutProposal: (slot: BoundsRect) => LayoutProposal;
 
 公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
 
-<DocTabs defaultValue="grid">
+<DocTabs defaultValue="flex">
+
+<DocTab value="flex" label="属性 · FlexLayout 产物">
+
+<ApiTable>
+
+| 成员      | 类型                                                                                                                           | 默认值 | 说明                                                         |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------ |
+| `kind`    | `"flex"`                                                                                                                       | —      | 布局编译产物的容器判别字段（flex、grid、overlay 或 track）。 |
+| `lines`   | `Array<{ bounds: { x: number; y: number; width: number; height: number; }; itemKeys: Array<string>; }>`                        | —      | 按最终物理顺序排列的布局行或列。                             |
+| `spacing` | `Array<{ kind: "distributed" \| "gap"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>` | —      | 按 canonical 物理顺序排列的固定 gap 与自由空间分布区域。     |
+
+</ApiTable>
+
+</DocTab>
 
 <DocTab value="grid" label="属性 · GridLayout 产物">
 
@@ -1047,7 +1040,7 @@ export declare const exactLayoutProposal: (slot: BoundsRect) => LayoutProposal;
 | `columns` | `Array<{ start: number; size: number; }>`                                                                                      | —      | 按物理起点顺序排列的已求解列轨道。                           |
 | `kind`    | `"grid"`                                                                                                                       | —      | 布局编译产物的容器判别字段（flex、grid、overlay 或 track）。 |
 | `rows`    | `Array<{ start: number; size: number; }>`                                                                                      | —      | 按物理起点顺序排列的已求解行轨道。                           |
-| `spacing` | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>` | —      | 按 canonical 物理顺序排列的固定 gap 与自由空间分布区域。     |
+| `spacing` | `Array<{ kind: "distributed" \| "gap"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>` | —      | 按 canonical 物理顺序排列的固定 gap 与自由空间分布区域。     |
 
 </ApiTable>
 
@@ -1065,20 +1058,6 @@ export declare const exactLayoutProposal: (slot: BoundsRect) => LayoutProposal;
 
 </DocTab>
 
-<DocTab value="flex" label="属性 · FlexLayout 产物">
-
-<ApiTable>
-
-| 成员      | 类型                                                                                                                           | 默认值 | 说明                                                         |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------ |
-| `kind`    | `"flex"`                                                                                                                       | —      | 布局编译产物的容器判别字段（flex、grid、overlay 或 track）。 |
-| `lines`   | `Array<{ bounds: { x: number; y: number; width: number; height: number; }; itemKeys: Array<string>; }>`                        | —      | 按最终物理顺序排列的布局行或列。                             |
-| `spacing` | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>` | —      | 按 canonical 物理顺序排列的固定 gap 与自由空间分布区域。     |
-
-</ApiTable>
-
-</DocTab>
-
 <DocTab value="track" label="属性 · TrackLayout 产物">
 
 <ApiTable>
@@ -1087,7 +1066,7 @@ export declare const exactLayoutProposal: (slot: BoundsRect) => LayoutProposal;
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------ |
 | `kind`    | `"track"`                                                                                                                                                | —      | 布局编译产物的容器判别字段（flex、grid、overlay 或 track）。 |
 | `lines`   | `Array<{ bounds: { x: number; y: number; width: number; height: number; }; itemKeys: Array<string>; tracks: Array<{ start: number; size: number; }>; }>` | —      | 按最终物理顺序排列的布局行或列。                             |
-| `spacing` | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                           | —      | 按 canonical 物理顺序排列的固定 gap 与自由空间分布区域。     |
+| `spacing` | `Array<{ kind: "distributed" \| "gap"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                           | —      | 按 canonical 物理顺序排列的固定 gap 与自由空间分布区域。     |
 
 </ApiTable>
 
@@ -1266,8 +1245,8 @@ export type LayoutArtifactRect = ZodInfer<typeof LayoutArtifactRectSchema>;
 | 成员     | 类型                                                       | 默认值 | 说明                            |
 | -------- | ---------------------------------------------------------- | ------ | ------------------------------- |
 | `axis`   | `"x" \| "y"`                                               | —      | 该间距区域的物理主轴。          |
-| `bounds` | `{ height: number; width: number; x: number; y: number; }` | —      | 当前容器分配坐标中的间距矩形。  |
-| `kind`   | `"gap" \| "distributed"`                                   | —      | 固定 gap 或对齐产生的自由空间。 |
+| `bounds` | `{ x: number; y: number; width: number; height: number; }` | —      | 当前容器分配坐标中的间距矩形。  |
+| `kind`   | `"distributed" \| "gap"`                                   | —      | 固定 gap 或对齐产生的自由空间。 |
 
 </ApiTable>
 
@@ -1358,11 +1337,11 @@ export type LayoutSpacingKind = ValueOf<typeof LayoutSpacingKind>;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称         | 类型 / 签名                          | 说明                                                                 |
-| ------ | ------------ | ------------------------------------ | -------------------------------------------------------------------- |
-| 参数   | `artifact`   | `LayoutArtifact`                     | 当前布局容器的编译产物，包含容器边界、子项槽位、行轨与间距等几何数据 |
-|        | `appearance` | `Readonly<{ color: CssColorValue }>` | 当前容器分配到的辅助线外观配置，包含从主题色板选取的默认着色 `color` |
-| 返回值 | —            | `ReadonlyArray<IRChild>`             | 叠加渲染在容器局部坐标系中的辅助图元列表                             |
+| 类别   | 名称         | 类型 / 签名                                         | 说明                                     |
+| ------ | ------------ | --------------------------------------------------- | ---------------------------------------- |
+| 参数   | `artifact`   | `LayoutArtifact`                                    | —                                        |
+|        | `appearance` | `Readonly<{`<br />`color: CssColorValue;`<br />`}>` | —                                        |
+| 返回值 | —            | `ReadonlyArray<IRChild>`                            | 叠加渲染在容器局部坐标系中的辅助图元列表 |
 
 </ApiTable>
 
@@ -1503,9 +1482,11 @@ export declare const createLayoutGuides: (options?: LayoutGuideOptions) => Layou
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称 | 类型 / 签名              | 说明 |
-| ------ | ---- | ------------------------ | ---- |
-| 返回值 | —    | `ReadonlyArray<IRChild>` | —    |
+| 类别   | 名称         | 类型 / 签名                                         | 说明 |
+| ------ | ------------ | --------------------------------------------------- | ---- |
+| 参数   | `artifact`   | `LayoutArtifact`                                    | —    |
+|        | `appearance` | `Readonly<{`<br />`color: CssColorValue;`<br />`}>` | —    |
+| 返回值 | —            | `ReadonlyArray<IRChild>`                            | —    |
 
 </ApiTable>
 

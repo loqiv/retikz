@@ -227,7 +227,7 @@ export type IRPolygon = ZodInput<typeof PolygonSchema>;
 ```ts
 export const polygonDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Polygon,
+  type: StandardShapeType.Polygon,
   schema: PolygonSchema,
   prepare: (source: IRPolygon, context) => context.getOrCreateChild('body', () => lowerPolygon(source)),
   layout: layoutSingleChild,

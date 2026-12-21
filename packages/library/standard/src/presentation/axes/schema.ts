@@ -11,7 +11,8 @@ import { NonNegativeNumberSchema, PositiveNumberSchema } from '@retikz/foundatio
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
+import { StandardPresentationType } from '../_shared/constants';
 import { getLatticeRangeError } from '../_shared/lattice';
 import { StandardPathStrokeStyleSchema } from '../_shared/path-style';
 import { AxesArrowMode, AxesLabelEnd, AxesTickExtent, AxesTickSide, AxesTickSourceKind } from './constants';
@@ -243,7 +244,7 @@ const AxesOriginSchema = strictObject({
  */
 export const AxesSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
-  type: literal(StandardType.Axes).describe('Composite type for static Cartesian reference axes.'),
+  type: literal(StandardPresentationType.Axes).describe('Composite type for static Cartesian reference axes.'),
   ...ScopePropertiesSchema.shape,
   origin: AxesOriginSchema.default(() => AxesOriginSchema.parse({})).describe(
     'Shared screen-space origin and optional static origin label for both axes.',

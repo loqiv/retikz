@@ -1,4 +1,5 @@
 import type { IRChild, IRNodeLabel, IRPath, IRStep, IRTarget, IRPaintValue } from '@retikz/core';
+import type { Position } from '@retikz/math';
 
 import type { CoordinateFrame, MarkChannels, InputMarkInstance, MarkLoweringContext } from '../../../contract';
 import { mapPositionInput, markInstances, unencodedMarkProperties } from '../../../contract';
@@ -108,7 +109,7 @@ export const lowerPathInstances = (
           : frame.projectSegment!(start, end);
       if (!points || points.length < 2 || points.some(point => !point || !point.every(Number.isFinite)))
         throw new RetikzPlotError('Path endpoints require valid mapped-role projection');
-      const projected = points.filter((point): point is [number, number] => point != null);
+      const projected = points.filter((point): point is Position => point != null);
       steps = pointsToSteps(projected, false) ?? [];
     }
     const color =

@@ -1,31 +1,43 @@
-import type { IRGridLayoutItem } from '@retikz/layout';
-import { LAYOUT_NAMESPACE, LayoutType, createGridLayout, gridLayoutProvider } from '@retikz/layout';
+import type { IRGridLayoutItem, InputGridLayoutConfig, InputLayoutGuides } from '@retikz/layout';
+import { LAYOUT_NAMESPACE, LayoutItemKind, LayoutType, createGridLayout, gridLayoutProvider } from '@retikz/layout';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import type { GridLayoutOptions } from './normalize';
-import { lowerLayout } from './normalize';
+import type { InputLayoutItem } from './_adapter';
+import { createLayoutInputEmbedAdapter } from './_adapter';
 
 /** 网格布局嵌入项在场景归一化中使用的稳定类型标识 */
 const gridLayoutEmbedKind = `${LAYOUT_NAMESPACE}.${LayoutType.Grid}`;
+
+/** 传给 `gridLayout` 的网格布局子项配置，省略固定的 `kind` 字段，保留 `IRGridLayoutItem` 的行列定位与对齐字段，并将 `child` 放宽为任意 Vanilla 子图形输入 */
+export type InputGridLayoutItem = InputLayoutItem<IRGridLayoutItem>;
+
+/** 传给 `gridLayout` 的网格布局容器配置，继承 `@retikz/layout` 的轨道定义、自动放置、重叠策略、间距与对齐选项，并支持辅助参考线与 Vanilla 子项输入 */
+export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
+  /** 布局辅助参考线绘制配置；可直接传入绘制函数，或指定作用范围（默认仅作用于当前容器，设为 `'subtree'` 时同时覆盖后代布局） */
+  guides?: InputLayoutGuides;
+  /**
+   * 按声明顺序排列的网格布局直属子项列表
+   * @default []
+   */
+  children?: ReadonlyArray<InputGridLayoutItem>;
+};
 
 /**
  * 网格布局的 Vanilla 嵌入适配器
  * @description 在场景归一化阶段将 `GridLayoutOptions` 中的直属子项转换为 Core IR，生成网格布局复合节点，
  * 同时注册 `gridLayoutProvider`、汇总子级依赖并转发 `guides` 等运行时输入
  */
-export const gridLayoutInputEmbedAdapter: InputEmbedAdapter<GridLayoutOptions> = {
+export const gridLayoutInputEmbedAdapter: InputEmbedAdapter<GridLayoutOptions> = createLayoutInputEmbedAdapter<
+  GridLayoutOptions,
+  InputGridLayoutItem,
+  IRGridLayoutItem
+>({
   kind: gridLayoutEmbedKind,
-  lower: (props, context) => {
-    const { children, guides, ...input } = props;
-    return lowerLayout<IRGridLayoutItem>(context, {
-      children,
-      guides,
-      provider: gridLayoutProvider,
-      createNode: items => createGridLayout({ ...input, children: items }),
-    });
-  },
-};
+  provider: gridLayoutProvider,
+  createItem: (entry, child) => ({ ...entry, kind: LayoutItemKind.Grid, child }),
+  createNode: (input, items) => createGridLayout({ ...input, children: items }),
+});
 
 /**
  * 创建网格布局容器的 Vanilla 嵌入输入

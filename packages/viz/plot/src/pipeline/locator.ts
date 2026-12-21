@@ -3,6 +3,7 @@ import { readSourceIndex, readSourceIndices, readFieldPath } from '@retikz/data'
 import type { Datasets, DataRecord } from '@retikz/data';
 import { isJsonStructurallyEqual, isRecord } from '@retikz/foundation';
 import type { JsonObject } from '@retikz/foundation';
+import type { Position, Vector2 } from '@retikz/math';
 
 import { cellGeometryAnchor, isRenderableCellGeometry, datumMeta } from '../contract';
 import type {
@@ -49,7 +50,7 @@ const mergeMeta = (parent: JsonObject, own: JsonObject | undefined): JsonObject 
   ...(own ?? {}),
 });
 
-const translateOffsetOf = (scope: IRScope): [number, number] => {
+const translateOffsetOf = (scope: IRScope): Vector2 => {
   let x = 0;
   let y = 0;
 
@@ -63,10 +64,10 @@ const translateOffsetOf = (scope: IRScope): [number, number] => {
 };
 
 /** 从已下沉datum Node读取与mark语义一致的锚点；sector使用环楔中心而非Node圆心 */
-const renderDatumPositionOf = (node: IRNode, offset: [number, number]): [number, number] | null => {
+const renderDatumPositionOf = (node: IRNode, offset: Vector2): Position | null => {
   if (!Array.isArray(node.position)) return null;
 
-  const center: [number, number] = [node.position[0] + offset[0], node.position[1] + offset[1]];
+  const center: Position = [node.position[0] + offset[0], node.position[1] + offset[1]];
   const shape = node.shape as
     | {
         type?: string;
@@ -81,7 +82,7 @@ const renderDatumPositionOf = (node: IRNode, offset: [number, number]): [number,
 const collectRenderDatumEntries = (
   child: IRChild,
   parentMeta: JsonObject = {},
-  offset: [number, number] = [0, 0],
+  offset: Vector2 = [0, 0],
 ): Array<RenderDatumEntry> => {
   if (isNode(child) || isPath(child)) {
     const meta = mergeMeta(parentMeta, child.meta);
@@ -91,7 +92,7 @@ const collectRenderDatumEntries = (
     if (typeof markIndex !== 'number' || !Number.isInteger(markIndex)) return [];
 
     const start = isPath(child) ? child.children.find(step => step.kind === 'move') : undefined;
-    const position: [number, number] | null = isNode(child)
+    const position: Position | null = isNode(child)
       ? renderDatumPositionOf(child, offset)
       : start !== undefined && Array.isArray(start.to)
         ? [start.to[0] + offset[0], start.to[1] + offset[1]]
@@ -112,7 +113,7 @@ const collectRenderDatumEntries = (
 
   const meta = mergeMeta(parentMeta, child.meta);
   const [dx, dy] = translateOffsetOf(child);
-  const nextOffset: [number, number] = [offset[0] + dx, offset[1] + dy];
+  const nextOffset: Vector2 = [offset[0] + dx, offset[1] + dy];
 
   return child.children.flatMap(item => collectRenderDatumEntries(item, meta, nextOffset));
 };
@@ -121,7 +122,7 @@ const collectRenderDatumEntries = (
 const collectRenderSeriesEntries = (
   child: IRChild,
   parentMeta: JsonObject = {},
-  offset: [number, number] = [0, 0],
+  offset: Vector2 = [0, 0],
 ): Array<RenderSeriesEntry> => {
   if (isPath(child)) {
     const meta = mergeMeta(parentMeta, child.meta);
@@ -144,7 +145,7 @@ const collectRenderSeriesEntries = (
 
   const meta = mergeMeta(parentMeta, child.meta);
   const [dx, dy] = translateOffsetOf(child);
-  const nextOffset: [number, number] = [offset[0] + dx, offset[1] + dy];
+  const nextOffset: Vector2 = [offset[0] + dx, offset[1] + dy];
 
   return child.children.flatMap(item => collectRenderSeriesEntries(item, meta, nextOffset));
 };
@@ -240,7 +241,7 @@ export const buildPlotLocatorFromDataArtifact = (
   const structuralPathAnchorAt = (
     markIndex: number,
     transformedIndex: number,
-  ): { position: [number, number]; row: DataRecord; mark: IRPlotMark } | null => {
+  ): { position: Position; row: DataRecord; mark: IRPlotMark } | null => {
     const markDataView = structuralMarkDataViewOf(markIndex);
     if (markDataView === undefined || markDataView.mark.type !== PlotMark.Path) {
       return null;
@@ -312,7 +313,7 @@ export const buildPlotLocatorFromDataArtifact = (
       );
       if (contexts.size > 1) return null;
 
-      const position: [number, number] = [
+      const position: Position = [
         entries.reduce((sum, entry) => sum + entry.position[0], 0) / entries.length,
         entries.reduce((sum, entry) => sum + entry.position[1], 0) / entries.length,
       ];
