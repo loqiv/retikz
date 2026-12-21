@@ -115,7 +115,7 @@ export const TrackLayoutSchema = CompositeBaseSchema.extend({
     .describe('Whether whole items wrap to new columns or rows when constrained.'),
   trackScope: zodEnum(TrackLayoutTrackScope)
     .default(TrackLayoutTrackScope.Uniform)
-    .describe('Scope across which content-driven slot tracks synchronize width.'),
+    .describe('Content widths: uniform across all items; per-line by column (vertical) or by item (horizontal).'),
   tracks: array(TrackLayoutTrackSchema)
     .max(LAYOUT_MAX_TRACKS_PER_AXIS)
     .default([])
