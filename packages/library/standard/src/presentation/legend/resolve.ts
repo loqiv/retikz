@@ -1,9 +1,9 @@
 import { resolveLayoutContainerBox } from '@retikz/layout';
+import type { CanonicalLayoutContainerBox } from '@retikz/layout';
 
-import { LegendContentKind } from '../constants';
-import { LegendItemsContentSchema, LegendRampContentSchema, LegendSchema } from '../schema';
-import type { IRLegend } from '../schema';
-import type { CanonicalLegend } from './types';
+import { LegendContentKind } from './constants';
+import { LegendItemsContentSchema, LegendRampContentSchema, LegendSchema } from './schema';
+import type { IRLegend, IRLegendItemsContent, IRLegendRampContent } from './schema';
 
 const DEFAULT_TITLE_GAP = LegendSchema.shape.titleGap.parse(undefined);
 const DEFAULT_CONTENT_ALIGN = LegendSchema.shape.contentAlign.parse(undefined);
@@ -14,6 +14,23 @@ const DEFAULT_ITEMS_SAMPLE_GAP = LegendItemsContentSchema.shape.sampleGap.parse(
 const DEFAULT_ITEMS_SAMPLE_ALIGN = LegendItemsContentSchema.shape.sampleAlign.parse(undefined);
 const DEFAULT_RAMP_DIRECTION = LegendRampContentSchema.shape.direction.parse(undefined);
 const DEFAULT_RAMP_SAMPLE_GAP = LegendRampContentSchema.shape.sampleGap.parse(undefined);
+
+/** 已补齐所有默认值并展开行列间距的离散图例内容配置 */
+type CanonicalLegendItemsContent = Required<Omit<IRLegendItemsContent, 'gap'>> & {
+  /** 已展开为独立行距与列距的图例项间距 */
+  gap: Exclude<NonNullable<IRLegendItemsContent['gap']>, number>;
+};
+
+/** 已补齐排列方向与样本间距默认值的连续图例内容配置 */
+export type CanonicalLegendRampContent = Required<IRLegendRampContent>;
+
+/** 已解析容器盒模型及所有布局默认值的图例配置 */
+export type CanonicalLegend = Omit<IRLegend, keyof CanonicalLayoutContainerBox | 'content'> &
+  CanonicalLayoutContainerBox &
+  Required<Pick<IRLegend, 'titleGap' | 'contentAlign'>> & {
+    /** 已补齐默认值的离散图例或连续图例内容 */
+    content: CanonicalLegendItemsContent | CanonicalLegendRampContent;
+  };
 
 /** 补齐图例默认布局属性并将内边距与离散图例单数值 `gap` 展开为标准结构 */
 export const resolveLegend = (source: IRLegend): CanonicalLegend => {
