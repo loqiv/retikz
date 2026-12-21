@@ -27,13 +27,13 @@ export function leafSize(proposal: LayoutProposal, responsive: boolean) {
   return { width, height: responsive ? 128 / width : 8 };
 }
 
-// 在计时外包装调用；重复仅指同一子项、同一求值种类与同一提案。
+// 在计时外包装调用；仅在同一次 layout 请求内按子项、求值种类和提案判重，不跨请求推断缓存命中。
 export function observeContext<T extends CompositeLayoutContext>(context: T, counts: Record<string, number>): T {
   const seen = new Map<object, Set<string>>();
   function record(child: object, proposal: LayoutProposal, operation: string) {
     const key = JSON.stringify([operation, proposal]);
     const previous = seen.get(child) ?? new Set<string>();
-    if (previous.has(key)) counts.repeat++;
+    if (previous.has(key)) counts.repeatWithinRequest++;
     previous.add(key);
     seen.set(child, previous);
   }
@@ -62,7 +62,7 @@ export const observePlacement = (
     return context.placeChild(handle);
   },
 });
-export const counters = () => ({ measure: 0, layout: 0, place: 0, repeat: 0 });
+export const counters = () => ({ measure: 0, layout: 0, place: 0, repeatWithinRequest: 0 });
 
 // 受控宿主不执行 Core。私有品牌仅作本次 fixture 内的标识，不传给真实协调器。
 export function containerContext(
@@ -148,5 +148,9 @@ export function runContainer<TSource, TStructure, TInput, TOutput>(
   const structure = definition.prepare(node, ctx);
   const result = definition.layout(structure, { kind: 'layout', proposal: naturalLayoutProposal }, ctx);
   if (result.kind !== 'layout') throw Error('expected layout');
-  return { ...definition.compose(structure, result.layout, ctx), allocationBounds: result.layout.allocationBounds };
+  return {
+    ...definition.compose(structure, result.layout, ctx),
+    allocationBounds: result.layout.allocationBounds,
+    placements: result.layout.placements,
+  };
 }
