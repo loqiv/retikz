@@ -12,7 +12,7 @@ Sorting shuffles row positions, and grouped summarization collapses many detail 
 
 ## Getting started
 
-Enable `provenance: true` on `applyDataTransforms` (or `applyDataTransformsToDataView`) to attach row source indices, and `lineage: true` to record default execution events:
+Enable `provenance: true` on `applyDataTransforms` to attach row source indices, and `lineage: true` to record default execution events:
 
 ```ts
 import type { IRDataTransform } from '@retikz/data';
@@ -91,11 +91,11 @@ With `lineage: true`, a run records one `source` event and a `transformStep` sum
   caption="Toggles change recorded events without altering computation; samples keep only allowlisted fields."
 />
 
-`rowSamples` and `calculationDetails` require a positive integer `maxRows` and a non-empty `fields` allowlist so entire rows are never leaked into logs accidentally. `calculationDetails` also requires `reducerOperations` or `selectorOperations`.
+`rowSamples` and `calculationDetails` require a positive integer `maxRows` and a non-empty `fields` allowlist so entire rows are never leaked into logs accidentally. `calculationDetails` also requires `reducerOperations` or `selectorOperations`. These limits also apply to events added by external stages. Only retained events reach the next stage and final result, even when filtering removes every sample.
 
 ## Consuming events
 
-By default, events are returned in `lineage.events`. Supply `sink` to stream events as they happen (which stops retaining `events` unless `retainEvents: true` is set):
+Without a `sink`, events always remain in `lineage.events`. A `sink` streams events without retaining them by default. Set `retainEvents: true` to do both. The recorder ignores return values and does not await promises. A synchronous throw interrupts execution. Errors other than `RetikzDataError` are wrapped with the original error as `cause`.
 
 <ComponentPreview
   mode="showcase"

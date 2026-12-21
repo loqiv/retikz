@@ -65,10 +65,20 @@ const resolveCoordinateScopeRegistry = (node: IRPlot): CoordinateScopeRegistry =
       (arrangement): arrangement is SharedScaffold => arrangement.kind === CoordinateArrangementKind.Tracks,
     );
     const explicitScopes: Array<CoordinateScopeRegistryEntry> = (node.composition.views ?? []).map(view => {
-      const placement =
-        view.placement === undefined || view.placement.kind !== CoordinateViewPlacementKind.Slot
-          ? view.placement
-          : undefined;
+      const placement = view.placement;
+      if (placement?.kind === CoordinateViewPlacementKind.Slot) {
+        const scaffold = scaffolds.find(item => item.id === placement.arrangement);
+        const track = scaffold?.tracks.find(item => item.id === placement.slot);
+        if (!scaffold || !track)
+          throw new RetikzPlotError(`plot: unknown slot "${placement.slot}" in arrangement "${placement.arrangement}"`);
+        return {
+          id: view.id,
+          coordinate: view.coordinate,
+          placement: { kind: 'track', scaffold: scaffold.id, track: track.id },
+          scaffold: scaffold.id,
+          track: track.id,
+        };
+      }
       return {
         id: view.id,
         coordinate: view.coordinate,

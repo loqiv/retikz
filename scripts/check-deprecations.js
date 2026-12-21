@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import ts from 'typescript';
+import { API } from 'typescript/sync';
 
 const DeprecatedDiagnosticCodes = new Set([6385, 6387]);
 
@@ -12,26 +12,27 @@ const isTypeScriptPath = filePath => /\.(?:ts|tsx)$/.test(filePath);
 const splitGitOutput = output => output.split(/\r?\n/).filter(Boolean);
 
 const toDeprecatedDiagnostic = diagnostic => {
-  const position = diagnostic.file.getLineAndCharacterOfPosition(diagnostic.start ?? 0);
+  const position = diagnostic.startPosition;
 
   return {
     column: position.character + 1,
-    fileName: diagnostic.file.fileName,
+    fileName: diagnostic.fileName,
     line: position.line + 1,
-    message: ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'),
+    message: diagnostic.text,
   };
 };
 
 export const collectDeprecatedDiagnostics = ({ rootNames, options }) => {
-  const program = ts.createProgram({ options, rootNames });
-
-  return rootNames
-    .flatMap(rootName => {
-      const sourceFile = program.getSourceFile(rootName);
-      return sourceFile === undefined ? [] : program.getSuggestionDiagnostics(sourceFile);
-    })
-    .filter(diagnostic => DeprecatedDiagnosticCodes.has(diagnostic.code) && diagnostic.file !== undefined)
-    .map(toDeprecatedDiagnostic);
+  const api = new API();
+  try {
+    const program = api.createProgram(rootNames, options);
+    return program
+      .getSuggestionDiagnostics(rootNames)
+      .filter(diagnostic => DeprecatedDiagnosticCodes.has(diagnostic.code) && diagnostic.fileName !== undefined)
+      .map(toDeprecatedDiagnostic);
+  } finally {
+    api.close();
+  }
 };
 
 export const formatDeprecatedDiagnostic = diagnostic =>
@@ -42,27 +43,17 @@ export const filterTypeScriptPaths = paths => paths.filter(isTypeScriptPath);
 const runGit = (args, cwd) => splitGitOutput(execFileSync('git', args, { cwd, encoding: 'utf8' }));
 
 const loadTypeScriptConfiguration = cwd => {
-  const configPath = ts.findConfigFile(cwd, ts.sys.fileExists, 'tsconfig.json');
-
-  if (configPath === undefined) {
-    throw new Error(`Cannot find tsconfig.json from ${cwd}`);
+  const api = new API();
+  try {
+    const parsed = api.parseConfigFile(path.join(cwd, 'tsconfig.json'));
+    if (parsed.errors.length) throw new Error(parsed.errors.map(e => e.text).join('\n'));
+    return parsed;
+  } finally {
+    api.close();
   }
-
-  const config = ts.readConfigFile(configPath, ts.sys.readFile);
-  if (config.error !== undefined) {
-    throw new Error(ts.flattenDiagnosticMessageText(config.error.messageText, '\n'));
-  }
-
-  const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, path.dirname(configPath), undefined, configPath);
-  if (parsed.errors.length > 0) {
-    throw new Error(parsed.errors.map(error => ts.flattenDiagnosticMessageText(error.messageText, '\n')).join('\n'));
-  }
-
-  return parsed;
 };
 
-const resolveRootNames = ({ changed, cwd }) => {
-  const configuration = loadTypeScriptConfiguration(cwd);
+const resolveRootNames = ({ changed, cwd, configuration }) => {
   if (!changed) {
     return configuration.fileNames;
   }
@@ -79,7 +70,7 @@ const resolveRootNames = ({ changed, cwd }) => {
 
 export const runDeprecationCheck = ({ changed, cwd = process.cwd() }) => {
   const configuration = loadTypeScriptConfiguration(cwd);
-  const rootNames = resolveRootNames({ changed, cwd });
+  const rootNames = resolveRootNames({ changed, cwd, configuration });
 
   if (rootNames.length === 0) {
     console.log('No changed TypeScript files to check for deprecated APIs.');

@@ -6,7 +6,7 @@ import type {
   IRPlot,
   IRPlotCoordinateOperation,
 } from '../../schemas';
-import type { AxisGridConfig } from '../../shared';
+import type { AxisGridConfig } from '../guide';
 
 /** Plot composition schema 的消费态 */
 export type Composition = NonNullable<IRPlot['composition']>;

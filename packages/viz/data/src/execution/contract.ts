@@ -20,7 +20,7 @@ export type DataTransformResult = Readonly<{
   rows: Array<DataRecord>;
   /** 输出数据对应的字段模型与类型信息 */
   model: FieldModel;
-  /** 开启血缘记录时附带的执行事件历史 */
+  /** 输入保留的历史事件及本次执行保留的新增事件 */
   lineage?: DataLineageRun;
 }>;
 
@@ -88,10 +88,10 @@ export type DataTransformExecutionRequirements = Readonly<{
 export type DataTransformRequestOptions = Readonly<{
   /** 本次请求的根执行策略覆写 */
   dataExecution?: IRDataExecution;
-  /** 是否要求保留本次输入的真实行来源 */
+  /** 要求保留已有行来源，不会给未标记的行编号。`executeDataTransforms` 自动识别输入结果的已有标记 */
   provenance?: boolean;
   /**
-   * 为 `true` 时使用默认血缘配置，传对象时自定义配置；为 `false` 或省略时不记录执行事件
+   * 传 `true` 使用默认配置，传对象自定义记录。省略或传 `false` 时不主动记录新事件，已有历史仍可随结果返回
    * @default false
    */
   lineage?: boolean | DataLineageOptions;
@@ -125,13 +125,13 @@ export type DataTransformStageSupport<TSource> =
   | Readonly<{
       /** 表示该阶段无法由当前入口承接 */
       kind: 'unsupported';
-      /** 无法支持该阶段的可定位诊断原因 */
+      /** 不支持的原因，必须提供至少一条可定位的诊断 */
       diagnostics: Array<DataTransformDiagnostic>;
     }>;
 
 /**
  * 外部计算引擎的能力匹配提供者
- * @description 仅根据字段模型和源句柄判断能否承接某变换阶段，不在预检期间搬运或计算行数据
+ * @description 预检不读取行数据。支持时实现必须引用 `stage.definition` 本身。仅带非空诊断的 `unsupported` 允许混合模式尝试本地实现。未注册、查询异常、空诊断或定义引用不符会使预检拒绝
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源
  */
 export type DataTransformImplementationProvider<TSource> = Readonly<{
@@ -176,7 +176,7 @@ export type DataTransformExecutionOptions<TSource> = Readonly<{
   dataSelectorImplementations?: ReadonlyArray<AnyDataSelectorImplementation>;
   /** 额外注册的本地回归拟合实现 */
   dataRegressionImplementations?: ReadonlyArray<AnyDataRegressionImplementation>;
-  /** 将原生源句柄物化为规范数据结果的回调，仅在全部预检通过后的本地执行阶段调用 */
+  /** 原生源由首个本地阶段直接读取或变换链为空时，必须提供此回调。缺少时预检返回 `NO_MATERIALIZER`，通过后仅在执行时物化 */
   materializeSource?: (
     source: TSource,
     model: FieldModel,
@@ -189,19 +189,19 @@ export type DataTransformExecutionOptions<TSource> = Readonly<{
 
 /** 绑定到具体输入的单次执行句柄 */
 export type DataTransformExecution = Readonly<{
-  /** 触发实际计算；单次执行句柄在首次调用即消耗，重复调用将同步抛错 */
+  /** 首次调用即消耗执行权。若此时已取消，或重复调用，同步抛错。启动后的计算失败通过 Promise 拒绝报告 */
   execute: () => Promise<DataTransformResult>;
 }>;
 
 /**
- * 预检完成后的阶段执行计划，可重复绑定至符合同一模型的实际输入
+ * 预检完成后可重复绑定的阶段计划。每次绑定都要满足输入种类、源句柄、模型和来源要求
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源
  */
 export type DataTransformPreparation<TSource> =
   | Readonly<{
       /** 表示全部阶段预检通过、可绑定执行 */
       kind: 'ready';
-      /** 将固定计划绑定到实际输入并创建单次执行句柄 */
+      /** 绑定成功后返回单次执行句柄。取消、输入种类或原生源句柄不符、模型或来源不匹配、结果行值非法时同步抛错 */
       bind: (input: InputDataTransformStage<TSource>) => DataTransformExecution;
     }>
   | Readonly<{

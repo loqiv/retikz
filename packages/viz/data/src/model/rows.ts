@@ -147,10 +147,9 @@ export const resolveDataRows = (
       if (isPlain) {
         for (let f = 0; f < twoSegLen; f++) {
           const plan = twoSegmentFields[f];
-          const literal = row[plan.physical];
           let raw: unknown;
-          if (literal !== undefined && Object.hasOwn(row, plan.physical)) {
-            raw = literal;
+          if (Object.hasOwn(row, plan.physical)) {
+            raw = row[plan.physical];
           } else {
             const nested = row[plan.seg0];
             if (nested !== null && typeof nested === 'object') {

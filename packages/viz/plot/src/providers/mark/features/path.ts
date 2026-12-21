@@ -4,7 +4,6 @@ import type { DataRecord } from '@retikz/data';
 import { compareRowsByFieldPath, inferCategoryDomain, readFieldPath } from '@retikz/data';
 
 import type {
-  ChannelValueResolver,
   CoordinateFrame,
   PlotFieldCollector,
   MarkChannels,
@@ -368,10 +367,14 @@ export const buildSeriesPathScopes = (
   mark: IRPlotPathMark,
   rows: Array<DataRecord>,
   seriesField: string,
-  buildSteps: SeriesPathBuilder,
-  paintOf: (seriesRows: Array<DataRecord>) => Partial<Pick<NonNullable<IRPath['style']>, 'fill' | 'stroke'>>,
-  channels: MarkChannels,
-  markProvenance: MarkProvenance | undefined,
+  {
+    buildSteps,
+    paintOf,
+  }: {
+    buildSteps: SeriesPathBuilder;
+    paintOf: (seriesRows: Array<DataRecord>) => Partial<Pick<NonNullable<IRPath['style']>, 'fill' | 'stroke'>>;
+  },
+  { channels, markProvenance }: { channels: MarkChannels; markProvenance: MarkProvenance | undefined },
 ): Array<IRScope> => {
   const seriesValues = inferCategoryDomain(rows.map(row => readFieldPath(row, seriesField)));
   const plotId = markProvenance?.context.plotId;
@@ -494,8 +497,6 @@ const lowerPath = (
   rows: Array<DataRecord>,
   frame: CoordinateFrame,
   channels: MarkChannels,
-  colorOf: ChannelValueResolver<string> | undefined,
-  defaultColor: string | undefined,
   markProvenance: MarkProvenance | undefined,
 ): IRScope | null => {
   if (mark.type !== PlotMark.Path) return null;
@@ -503,6 +504,8 @@ const lowerPath = (
     throw new RetikzPlotError('plot: path interpolation override is only supported under polar2D');
   }
 
+  const colorOf = channelValueOf<string>(channels, 'color');
+  const defaultColor = channelDefaultOf<string>(channels, 'color');
   const closure = pathClosureOf(mark);
   const closed = mark.properties?.closed ?? (mark.properties?.kind !== 'ribbon' && isPolarCoordinateFrame(frame));
   const seriesField = pathSeriesField(mark, rows);
@@ -534,18 +537,20 @@ const lowerPath = (
       mark,
       rows,
       seriesField,
-      seriesRows =>
-        closure ? buildClosureStepSegments(mark, seriesRows, frame, closure, closed) : lineSegments(seriesRows),
-      seriesRows => {
-        const fill = markPaintOf(mark, channels, 'fill', seriesRows, undefined);
-        return {
-          stroke:
-            markPaintOf(mark, channels, 'stroke', seriesRows, colorOf?.(seriesRows[0]) ?? DEFAULT_FILL) ?? DEFAULT_FILL,
-          ...(fill !== undefined ? { fill } : {}),
-        };
+      {
+        buildSteps: seriesRows =>
+          closure ? buildClosureStepSegments(mark, seriesRows, frame, closure, closed) : lineSegments(seriesRows),
+        paintOf: seriesRows => {
+          const fill = markPaintOf(mark, channels, 'fill', seriesRows, undefined);
+          return {
+            stroke:
+              markPaintOf(mark, channels, 'stroke', seriesRows, colorOf?.(seriesRows[0]) ?? DEFAULT_FILL) ??
+              DEFAULT_FILL,
+            ...(fill !== undefined ? { fill } : {}),
+          };
+        },
       },
-      channels,
-      markProvenance,
+      { channels, markProvenance },
     );
     return seriesScopes.length === 0
       ? null
@@ -627,10 +632,7 @@ const pathAnchorCoordinates = (
     return [];
 
   const coordinates: Array<IRCoordinate> = [];
-  const ordered = orderRows(rows, mark.encodings.order);
-
-  for (let transformedIndex = 0; transformedIndex < ordered.length; transformedIndex += 1) {
-    const row = ordered[transformedIndex];
+  for (const [transformedIndex, row] of rows.entries()) {
     const position = roleAnchor(mark, row, frame);
     if (position === null) continue;
 
@@ -671,15 +673,7 @@ export const lowerPathLayer = (
     throw new RetikzPlotError(failLoudMessage(mark.type, frame.type));
   }
 
-  const layer = lowerPath(
-    mark,
-    rows,
-    frame,
-    channels,
-    channelValueOf<string>(channels, 'color'),
-    channelDefaultOf<string>(channels, 'color'),
-    ctx?.provenance,
-  );
+  const layer = lowerPath(mark, rows, frame, channels, ctx?.provenance);
   if (layer === null || mark.type !== PlotMark.Path) return layer;
 
   const coordinates = pathAnchorCoordinates(mark, rows, frame, ctx);

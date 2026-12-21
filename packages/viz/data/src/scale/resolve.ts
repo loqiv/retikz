@@ -20,6 +20,9 @@ export const resolveScaleRegistry = createDefinitionRegistryResolver<ScaleDefini
 /** 默认内置标量映射注册表缓存 */
 const builtinRegistry = resolveScaleRegistry();
 
+/** 仅同一 schema 解析出的参数可直接复用，解析身份不写入 JSON 声明。 */
+const parsedParams = new WeakMap<object, ScaleDefinition['paramsSchema']>();
+
 /** 包装映射结果的 `map`、`ticks`、`invert`、`rebuild` 与属性访问，将第三方异常统一转为 `RetikzDataError` */
 const protectScaleResolution = (resolution: ScaleResolution, kind: string): ScaleResolution => {
   const invoke = <TResult>(callback: () => TResult): TResult => {
@@ -79,7 +82,9 @@ export const parseScaleOperation = (
     const operation = ScaleOperationSchema.parse(input);
     const definition = registry.get(operation.kind);
     if (definition === undefined) throw new RetikzDataError(`unregistered scale kind: ${operation.kind}`);
-    return { ...operation, params: definition.paramsSchema.parse(operation.params ?? {}) };
+    const params = definition.paramsSchema.parse(operation.params ?? {});
+    parsedParams.set(params, definition.paramsSchema);
+    return { ...operation, params };
   } catch (cause) {
     if (cause instanceof RetikzDataError) throw cause;
     throw new RetikzDataError('invalid scale operation', { cause });
@@ -89,7 +94,7 @@ export const parseScaleOperation = (
 /**
  * 根据映射声明与样本数据构建可执行的标量映射
  * @description `operation` 中显式提供的 `domain` / `range` 优先于 `context` 中的对应字段；返回的映射方法会把第三方异常统一包装为 `RetikzDataError`
- * @param operation 已类型化的映射声明
+ * @param operation 已类型化的映射声明。直接传入时按 `paramsSchema` 解析参数，复用 `parseScaleOperation` 以同一 schema 解析的参数对象时跳过重复转换
  * @param context 可选运行时上下文（样本值、默认范围与插值器）；省略 `values` 时按空数组处理
  * @param registry 映射定义注册表；省略时使用内置映射注册表
  * @returns 独立的标量映射结果对象
@@ -112,7 +117,10 @@ export const resolveScale = (
   const definition = registry.get(operation.kind);
   if (definition === undefined) throw new RetikzDataError(`unregistered scale kind: ${operation.kind}`);
   try {
-    const params = definition.paramsSchema.parse(operation.params ?? {});
+    const params =
+      operation.params !== undefined && parsedParams.get(operation.params) === definition.paramsSchema
+        ? operation.params
+        : definition.paramsSchema.parse(operation.params ?? {});
     return protectScaleResolution(
       definition.resolve(
         {

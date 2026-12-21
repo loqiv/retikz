@@ -199,7 +199,9 @@ describe('数据绑定注释', () => {
       await preparePlotData(source, { dataBindings: { rows: { kind: 'rows', rows } } })
     ).execute();
     expect(prepared.marks[0]?.rows).toMatchObject([{ mean: 5 }]);
-    const asyncOutput = lowerPlotWithDataArtifact(source, { rows }, options, undefined, undefined, prepared).child;
+    const asyncOutput = lowerPlotWithDataArtifact(source, { rows }, options, undefined, {
+      preparedData: prepared,
+    }).child;
     expect(leaves(asyncOutput)).toEqual(leaves(lowerPlotWithDataArtifact(source, { rows }, options).child));
     const result = lowerPlotWithLineage(
       source,
@@ -309,9 +311,9 @@ describe('数据绑定注释', () => {
       await preparePlotData(source, { dataBindings: { rows: { kind: 'rows', rows: data.rows } } })
     ).execute();
     expect(prepared.panels.map(panel => panel[0]?.rows)).toMatchObject([[{ mean: 3 }], [{ mean: 8 }]]);
-    expect(leaves(lowerPlotWithDataArtifact(source, data, options, undefined, undefined, prepared).child)).toEqual(
-      leaves(lowerPlotWithDataArtifact(source, data, options).child),
-    );
+    expect(
+      leaves(lowerPlotWithDataArtifact(source, data, options, undefined, { preparedData: prepared }).child),
+    ).toEqual(leaves(lowerPlotWithDataArtifact(source, data, options).child));
     const locator = createPlotLineageLocator(source, data, { ...options, environment: {} });
     const a = locator.datum(0, { markIndex: 0, facet: { id: 'groups', column: 'a' } });
     const b = locator.datum(0, { markIndex: 0, facet: { id: 'groups', column: 'b' } });

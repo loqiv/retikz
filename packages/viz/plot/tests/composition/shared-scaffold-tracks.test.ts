@@ -136,6 +136,21 @@ const distancesFromCenter = (scope: IRScope, center: [number, number]): Array<nu
   });
 
 describe('共享基础结构跟踪 schema', () => {
+  it('显式视图的命名槽位与直接绑定轨道投影一致', () => {
+    const spec = cartesianScaffoldSpec;
+    const coordinate = spec.composition.arrangements[0].coordinate;
+    const slotted = {
+      ...spec,
+      composition: {
+        ...spec.composition,
+        views: [{ id: 'placed', coordinate, placement: { kind: 'slot', arrangement: 'lanes', slot: 'events' } }],
+      },
+      marks: [{ ...spec.marks[0], coordinateView: 'placed' }, spec.marks[1]],
+    };
+    expect(yValuesOf(markLayersOf(expandOf(slotted, true))[0])).toEqual(
+      yValuesOf(markLayersOf(expandOf(spec, true))[0]),
+    );
+  });
   it('共享基础结构规格保留 JSON 往返', () => {
     const parsed = parsePlotIR(JSON.parse(JSON.stringify(cartesianScaffoldSpec)));
 

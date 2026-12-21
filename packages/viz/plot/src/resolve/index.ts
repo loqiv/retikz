@@ -1,6 +1,7 @@
 export type { PlotFacetCompositionResolveContext } from './composition';
 export { resolvePlotFacetComposition } from './composition';
 export * from './guide';
+export * from './legend';
 export * from './position-adjustment';
 export { isSingleMark, resolveMarkInstances, resolveMarkTargets } from './mark';
 export { resolvePositionScaleContinuity, resolvePositionScalePolicy } from './scale';

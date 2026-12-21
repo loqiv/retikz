@@ -4,6 +4,7 @@ import type { FC } from 'react';
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
+  logicFigureEndpoint,
   logicFigureFlowProps,
   logicFigureNodeStyle,
   logicFigureEdgeStyle,
@@ -115,13 +116,13 @@ const PathStrokeBodyEmit: FC<PathStrokeBodyEmitProps> = props => {
           },
           {
             source: { id: 'hit-body-l', side: 'right' },
-            target: { id: 'body-out', anchor: { side: 'top', fraction: 0.35 } },
+            target: logicFigureEndpoint('body-out', 'top', 0.35),
             routing: { kind: '-|' },
             style: logicFigureEdgeStyle.secondary,
           },
           { source: 'body-group', target: 'body-out' },
           {
-            source: { id: 'body-out', anchor: { side: 'top', fraction: 0.65 } },
+            source: logicFigureEndpoint('body-out', 'top', 0.65),
             target: { id: 'hit-body-e', side: 'left' },
             routing: { kind: '|-' },
             style: logicFigureEdgeStyle.secondary,

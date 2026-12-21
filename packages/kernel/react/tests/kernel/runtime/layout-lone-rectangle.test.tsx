@@ -1,8 +1,8 @@
+// @vitest-environment jsdom
+
 import { describe, expect, it } from 'vitest';
 
 import { Layout, Path, Step } from '../../../src';
-
-// @vitest-environment jsdom
 import { mountedMarkup } from '../../helpers/mounted-markup';
 
 /**

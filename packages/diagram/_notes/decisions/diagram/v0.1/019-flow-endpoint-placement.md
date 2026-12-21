@@ -25,7 +25,8 @@ type FlowEndpointOverlap = 'allow' | 'separate';
 type IRFlowEndpoint =
   | string
   | ({ id: string; overlap?: FlowEndpointOverlap } & (
-      { side?: Side; anchor?: never } | { anchor: NonNullable<IRNodeTarget['anchor']>; side?: never }
+      | { side?: Side; anchor?: never }
+      | { anchor: NonNullable<IRNodeTarget['anchor']>; side?: never }
     ));
 ```
 

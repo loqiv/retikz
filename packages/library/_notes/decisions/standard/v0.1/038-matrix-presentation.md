@@ -72,7 +72,8 @@ data 不解释单元格配置。即使某个值包含 content、style、id 或 t
 
 ```ts
 type MatrixSkeleton =
-  { rows: number; columns: number; labels?: never } | { labels: Array<Array<string>>; rows?: never; columns?: never };
+  | { rows: number; columns: number; labels?: never }
+  | { labels: Array<Array<string>>; rows?: never; columns?: never };
 ```
 
 rows、columns 均为必填非负安全整数，其乘积也须为安全整数。labels 分支从二维文字推导形状，仍要求矩形；重复文字合法，空字符串表示无内容格，其他文字原样显示，不解析 JSON、模板或公式。

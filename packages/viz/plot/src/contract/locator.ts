@@ -2,7 +2,7 @@ import type { JsonObject } from '@retikz/foundation';
 
 /**
  * 逻辑地址解析结果
- * @description position 与 lowering 摆放一致；meta 与 per-datum meta 同构；id 仅在 datumIdField 命中并已绑定具名 id 时回填
+ * @description 位置与绘制结果一致。命中具名数据项时返回实际节点的 `id`，包括锚点规则生成的标识
  */
 export type PlotAnchorResolution = {
   /** 该 datum / series 的锚点屏幕位置（user units） */
@@ -25,7 +25,7 @@ export type PlotFacetLocatorOptions = {
 
 /** datum / series 定位过滤条件 */
 export type PlotLocatorOptions = {
-  /** mark 序号；省略时取首个 mark */
+  /** 从零开始的图元序号。省略时默认查首个图元，指定坐标视图、分面或轨道时跨图元匹配 */
   markIndex?: number;
   /** 坐标视图的标识 */
   coordinateView?: string;
@@ -37,9 +37,9 @@ export type PlotLocatorOptions = {
 
 /** Plot 定位器，将逻辑数据地址解析为场景锚点 */
 export type PlotLocator = {
-  /** 按变换后行索引解析数据项锚点 */
+  /** 按变换后行索引定位。未命中或命中多个数据项时返回 `null` */
   datum: (transformedIndex: number, opts?: PlotLocatorOptions) => PlotAnchorResolution | null;
-  /** 按系列值解析对应系列的区域锚点 */
+  /** 按系列值定位，取同一布局上下文中匹配锚点的平均位置。未命中或跨视图、轨道或分面时返回 `null` */
   series: (value: string | number, opts?: PlotLocatorOptions) => PlotAnchorResolution | null;
   /** 按点路径字符串解析锚点 */
   resolve: (address: string) => PlotAnchorResolution | null;

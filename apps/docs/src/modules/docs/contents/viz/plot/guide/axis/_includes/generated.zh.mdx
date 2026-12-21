@@ -2,25 +2,25 @@
 
 **声明属性与配置**
 
-#### <ApiSourceLink label={"PlotAxisProps"} path={"packages/viz/plot-react/src/components/guides.tsx"} startLine={4}>PlotAxisProps</ApiSourceLink>
+#### <ApiSourceLink label={"PlotAxisProps"} path={"packages/viz/plot-react/src/components/guides.tsx"} startLine={7}>PlotAxisProps</ApiSourceLink>
 
 **公共属性**
 
 <ApiTable>
 
-| 成员          | 类型                            | 默认值 | 说明                                                                                                                                                                                     |
-| ------------- | ------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `crossing?`   | `IRPlotAxisGuide['crossing']`   | —      | 轴线交叉值处的 tick / label 冲突策略                                                                                                                                                     |
-| `dimension`   | `string`                        | —      | 装饰哪个定位维度：cartesian 的 x（水平）/ y（垂直）；polar 的 x（角向）/ y（径向）；<br />custom coordinate 使用 definition 声明的 role。维度须匹配坐标系合法集，否则 lowering fail-loud |
-| `grid?`       | `IRPlotAxisGuide['grid']`       | —      | 是否画对齐本轴刻度的网格线，以及在组合坐标中投放到哪些目标；缺省 = false                                                                                                                 |
-| `id?`         | `string`                        | —      | 可选 guide 句柄，用于稳定标识生成的坐标轴                                                                                                                                                |
-| `layer?`      | `IRPlotAxisGuide['layer']`      | —      | 语义图层覆盖；控制坐标轴外层 scope 在 plot 内的 zIndex                                                                                                                                   |
-| `line?`       | `IRPlotAxisGuide['line']`       | —      | 轴线样式；false 隐藏轴线但保留 ticks / labels / grid                                                                                                                                     |
-| `placement?`  | `IRPlotAxisGuide['placement']`  | —      | 控制轴线的放置侧或交叉位置                                                                                                                                                               |
-| `scale?`      | `InputPlotPositionScaleType`    | —      | 位置 scale 快捷配置；对可缩放维度等价于同维度的 &lt;PlotScale dimension=&#123;dimension&#125; type=&#123;scale&#125; />                                                                  |
-| `tickLabels?` | `IRPlotAxisGuide['tickLabels']` | —      | 刻度标签开关、格式化和文本样式；false 隐藏刻度标签，缺省显示                                                                                                                             |
-| `ticks?`      | `IRPlotAxisGuide['ticks']`      | —      | 刻度来源和刻度线样式；grid 复用同一批 ticks                                                                                                                                              |
-| `title?`      | `IRPlotAxisGuide['title']`      | —      | 坐标轴标题的内容与外观                                                                                                                                                                   |
+| 成员          | 类型                            | 默认值 | 说明                                                                                                                                                                                       |
+| ------------- | ------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `crossing?`   | `IRPlotAxisGuide['crossing']`   | —      | 轴线交叉处的刻度与标签冲突处理策略                                                                                                                                                         |
+| `dimension`   | `string`                        | —      | 绑定的定位维度：笛卡尔坐标下为 `x`（水平）或 `y`（垂直），极坐标下为 `x`（角向）或 `y`（径向），自定义坐标系使用对应 `CoordinateDefinition` 声明的角色名；不匹配合法维度集时在下沉阶段报错 |
+| `grid?`       | `IRPlotAxisGuide['grid']`       | —      | 省略时继承主题和轴规则，中性主题在 `x`、`y` 轴显示网格。传 `false` 隐藏，传 `true` 启用，传对象配置样式与投放目标                                                                          |
+| `id?`         | `string`                        | —      | 可选引导元素句柄，用于稳定标识生成的坐标轴                                                                                                                                                 |
+| `layer?`      | `IRPlotAxisGuide['layer']`      | —      | 语义图层覆盖，控制坐标轴外层作用域在 Plot 内的 `zIndex`                                                                                                                                    |
+| `line?`       | `IRPlotAxisGuide['line']`       | —      | 轴线样式；`false` 隐藏轴线但保留刻度、标签与网格                                                                                                                                           |
+| `placement?`  | `IRPlotAxisGuide['placement']`  | —      | 轴线的放置侧或交叉位置                                                                                                                                                                     |
+| `scale?`      | `InputPlotPositionScaleType`    | —      | 位置比例尺快捷配置；对内置维度等价于为同维度声明对应的位置比例尺                                                                                                                           |
+| `tickLabels?` | `IRPlotAxisGuide['tickLabels']` | —      | 省略时继承主题的刻度标签设置。传 `false` 隐藏，传对象设置格式与文本样式                                                                                                                    |
+| `ticks?`      | `IRPlotAxisGuide['ticks']`      | —      | 刻度来源与刻度线样式。主网格省略 `grid.ticks` 时复用可见轴刻度                                                                                                                             |
+| `title?`      | `IRPlotAxisGuide['title']`      | —      | 坐标轴标题的内容与外观                                                                                                                                                                     |
 
 </ApiTable>
 
@@ -98,7 +98,7 @@ export type PlotAxisProps = InputPlotAxis;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotAxisGuide"} path={"packages/viz/plot/src/schemas/guide/types.ts"} startLine={33}>IRPlotAxisGuide</ApiSourceLink> / <ApiSourceLink label={"AxisGuideSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={683}>AxisGuideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotAxisGuide"} path={"packages/viz/plot/src/schemas/guide/types.ts"} startLine={33}>IRPlotAxisGuide</ApiSourceLink> / <ApiSourceLink label={"AxisGuideSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={636}>AxisGuideSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -135,11 +135,11 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisPlacementSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={107}>AxisPlacementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisPlacementSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={140}>AxisPlacementSchema</ApiSourceLink>
 
 <ZodSchema name="AxisPlacementSchema" description="自动、图区侧边、坐标原生边或直角原点轴放置联合。" />
 
-#### <ApiSourceLink label={"AxisLineSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={253}>AxisLineSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisLineSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={252}>AxisLineSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisLineSchema"
@@ -158,7 +158,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisTicksSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={343}>AxisTicksSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTicksSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={337}>AxisTicksSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTicksSchema"
@@ -175,18 +175,18 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisTickDensitySchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={263}>AxisTickDensitySchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickDensitySchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={262}>AxisTickDensitySchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickDensitySchema" description="显示全部候选刻度，或按最大数量与最小投影间隔确定性采样。" />
 
-#### <ApiSourceLink label={"AxisTickMarkSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={335}>AxisTickMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickMarkSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={329}>AxisTickMarkSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTickMarkSchema"
   description="隐藏刻度 mark、使用线 mark、内置 shape mark 或自定义 Core shape mark。"
 />
 
-#### <ApiSourceLink label={"AxisTickLabelsSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={429}>AxisTickLabelsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelsSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={423}>AxisTickLabelsSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTickLabelsSchema"
@@ -208,11 +208,11 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisTickLabelLayoutSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={402}>AxisTickLabelLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelLayoutSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={396}>AxisTickLabelLayoutSchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickLabelLayoutSchema" description="关闭自适应处理，或声明旋转、隐藏、边界与采样策略。" />
 
-#### <ApiSourceLink label={"AxisTickLabelAutoRotateSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={375}>AxisTickLabelAutoRotateSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelAutoRotateSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={369}>AxisTickLabelAutoRotateSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTickLabelAutoRotateSchema"
@@ -223,7 +223,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisTickLabelAutoHideSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={383}>AxisTickLabelAutoHideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelAutoHideSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={377}>AxisTickLabelAutoHideSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTickLabelAutoHideSchema"
@@ -235,7 +235,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisTickLabelBoundsSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={394}>AxisTickLabelBoundsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelBoundsSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={388}>AxisTickLabelBoundsSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTickLabelBoundsSchema"
@@ -243,7 +243,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   descriptions={{ overflow: '超出轴跨度的标签处理方式，默认 flush。', tolerance: '边界容差，默认 1 个用户单位。' }}
 />
 
-#### <ApiSourceLink label={"AxisTitleSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={515}>AxisTitleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTitleSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={491}>AxisTitleSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTitleSchema"
@@ -270,7 +270,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisGridSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={666}>AxisGridSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisGridSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={619}>AxisGridSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisGridSchema"
@@ -281,7 +281,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisGridComponentSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={671}>AxisGridComponentSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisGridComponentSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={624}>AxisGridComponentSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisGridComponentSchema"
@@ -303,7 +303,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"GuideTargetSelectorSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={596}>GuideTargetSelectorSchema</ApiSourceLink>
+#### <ApiSourceLink label={"GuideTargetSelectorSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={572}>GuideTargetSelectorSchema</ApiSourceLink>
 
 <ZodSchema
   name="GuideTargetSelectorSchema"

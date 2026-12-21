@@ -4,7 +4,6 @@ import { object } from 'zod';
 import type { DataRecord, IRDataTransform } from '../../src';
 import {
   applyDataTransforms,
-  applyDataTransformsToDataView,
   createDataView,
   defineDataTransform,
   defineDataTransformImplementation,
@@ -21,6 +20,48 @@ const input: Array<DataRecord> = [{ value: 3 }, { value: 1 }];
 const sort: IRDataTransform = { kind: 'sort', params: { field: 'value' } };
 
 describe('同步变换入口', () => {
+  it('裸行与视图入口都按当前阶段的模型发现输入列', () => {
+    const definition = defineDataTransform({
+      kind: 'pickContinuous',
+      paramsSchema: object({}),
+      inputFields: (_, context) => {
+        const field = context.model.find(item => item.type === 'continuous');
+        if (!field) throw new Error('expected continuous input');
+        return [field.name];
+      },
+      outputModel: () => ({ kind: 'preserve', outputs: [] }),
+    });
+    const options = {
+      registries: { transforms: resolveDataTransformRegistry([definition]) },
+      dataTransformImplementations: [defineDataTransformImplementation({ definition, apply: rows => rows })],
+      lineage: true,
+    };
+    const transforms = [{ kind: definition.kind, params: {} }];
+    const view = createDataView(input, [{ name: 'value', type: 'continuous' }]);
+    expect(applyDataTransforms(input, transforms, options).lineage?.events).toEqual(
+      applyDataTransforms(view, transforms, options).lineage?.events,
+    );
+    const grouped = applyDataTransforms(
+      [],
+      [{ kind: 'summarize', params: { metrics: [{ kind: 'count', as: 'total' }] } }, ...transforms],
+      options,
+    );
+    expect(grouped.lineage?.events).toContainEqual(
+      expect.objectContaining({ kind: 'transformStep', operationIndex: 1, inputFields: ['total'] }),
+    );
+  });
+
+  it('裸行允许未观测的输入路径，但不能在替换模型后重新补入旧列', () => {
+    const nested = [{ payload: { value: 3 } }, { payload: { value: 1 } }];
+    const byPath = { kind: 'sort', params: { field: 'payload.value' } };
+    expect(applyDataTransforms(nested, [byPath]).rows).toEqual([nested[1], nested[0]]);
+    expect(applyDataTransforms([], [byPath]).rows).toEqual([]);
+    expect(() => applyDataTransforms(createDataView([], []), [byPath])).toThrow(/missing input field/);
+    expect(() =>
+      applyDataTransforms(input, [{ kind: 'summarize', params: { metrics: [{ kind: 'count', as: 'total' }] } }, sort]),
+    ).toThrow(/missing input field/);
+  });
+
   it('保持默认变换上下文在运行时不可变', () => {
     const original = DEFAULT_DATA_TRANSFORM_CONTEXT.readSourceIndex;
     const changed = Reflect.set(DEFAULT_DATA_TRANSFORM_CONTEXT, 'readSourceIndex', () => -1);
@@ -40,7 +81,7 @@ describe('同步变换入口', () => {
     expect(result.lineage).toBeUndefined();
 
     const view = createDataView(input, [{ name: 'value', type: 'continuous' }]);
-    const viewResult = applyDataTransformsToDataView(view, [], { lineage });
+    const viewResult = applyDataTransforms(view, [], { lineage });
     expect(viewResult.dataView).toBe(view);
     expect(viewResult.lineage).toBeUndefined();
   });
@@ -79,7 +120,7 @@ describe('同步变换入口', () => {
 
   it('空变换链开启 provenance/lineage 时仍建立来源并记录 source 事件', () => {
     const view = createDataView(input, [{ name: 'value', type: 'continuous' }]);
-    const result = applyDataTransformsToDataView(view, [], { provenance: true, lineage: true });
+    const result = applyDataTransforms(view, [], { provenance: true, lineage: true });
     expect(result.dataView.rows.map(readSourceIndex)).toEqual([0, 1]);
     expect(result.dataView.model).toEqual(view.model);
     expect(result.lineage?.events.map(event => event.kind)).toEqual(['source']);

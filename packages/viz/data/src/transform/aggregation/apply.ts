@@ -67,10 +67,9 @@ export const applyAnnotate = (
 
     const selectorFields: DataRecord = {};
     for (const { as, field, select } of compiledSelectors) {
-      const selections = select(group.rows);
-      if (selections.length === 0) continue;
-      const selection = selections[0];
-      selectorFields[as] = field === undefined ? selection.rank : readFieldPath(selection.row, field);
+      const selection = select(group.rows).at(0);
+      if (selection === undefined) selectorFields[as] = undefined;
+      else selectorFields[as] = field === undefined ? selection.rank : readFieldPath(selection.row, field);
     }
 
     for (const row of group.rows) output.push({ ...row, ...metricFields, ...selectorFields });

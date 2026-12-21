@@ -342,6 +342,7 @@ describe('基准定位器 - 快乐路径', () => {
     const left = locator.series('A', { markIndex: 0, facet: { id: 'panel', column: 'left' } });
     const right = locator.series('A', { markIndex: 0, facet: { id: 'panel', column: 'right' } });
 
+    expect(locator.series('A', { markIndex: 0, facet: { id: 'panel' } })).toBeNull();
     expect(left).not.toBeNull();
     expect(right).not.toBeNull();
     expect(left?.meta).toMatchObject({ markIndex: 0, series: 'A', facet: { id: 'panel', column: 'left' } });
@@ -470,6 +471,9 @@ describe('基准定位器 — 错误', () => {
     const spec = pointSpec({ id: 'sales' });
     const locator = createPlotLocator(spec, { sales: SALES }, { ...opts, environment: {} });
 
+    expect(locator.series('undefined')).toBeNull();
+    expect(locator.resolve('sales.datum.')).toBeNull();
+    expect(locator.resolve('sales.datum.  ')).toBeNull();
     expect(locator.resolve('garbage')).toBeNull();
     expect(locator.resolve('')).toBeNull();
     expect(locator.resolve('wrongPlot.datum.0')).toBeNull(); // plotId 不符

@@ -3,6 +3,81 @@ import { describe, expect, it } from 'vitest';
 
 import { normalizePlot, normalizePlotDeclarations, renderPlot } from '../../../src';
 
+describe('字段模型和简写', () => {
+  const position = { x: { field: 'category' }, y: { field: 'value' } };
+  const model = [
+    { name: 'category', type: 'categorical' as const },
+    { name: 'value', type: 'continuous' as const },
+  ];
+  const data = { reference: 'rows', model };
+  const datasets = {
+    rows: [
+      { category: 'A', value: 1 },
+      { category: 'B', value: 3 },
+    ],
+  };
+  it('百分比堆叠简写和显式归一化都拒绝额外偏移', () => {
+    for (const [key, value] of [
+      ['percent', true],
+      ['arrangement', 'normalize-stack'],
+    ] as const) {
+      expect(() =>
+        normalizePlotDeclarations(
+          {
+            declarations: [
+              {
+                kind: 'interval-mark',
+                path: [0],
+                props: { encodings: { position }, group: 'region', stackOffset: 'diverging', [key]: value },
+              },
+            ],
+            runtimeSources: [],
+          },
+          { mode: 'plot-root', data, model },
+        ),
+      ).toThrow(/stackOffset/);
+    }
+  });
+  it('只绑定 y 轴时仍由字段模型推断 x', () => {
+    const { fragment } = normalizePlotDeclarations(
+      {
+        declarations: [
+          { kind: 'axis', props: { id: 'right', dimension: 'y' }, path: [0] },
+          { kind: 'point-mark', props: { yAxisId: 'right', encodings: { position } }, path: [1] },
+        ],
+        runtimeSources: [],
+      },
+      { mode: 'plot-root', data, model },
+    );
+    expect(renderPlot(PlotSchema.parse({ namespace: 'plot', type: 'plot', data, ...fragment }), datasets)).toContain(
+      '<ellipse',
+    );
+  });
+  it.each(['chart-extension', 'plot-root'] as const)('颜色简写不会引入悬空或不兼容的比例尺 %s', mode => {
+    const fields = mode === 'plot-root' ? ['category', 'value'] : ['category'];
+    const { fragment } = normalizePlotDeclarations(
+      {
+        declarations: fields.map((color, i) => ({
+          kind: 'point-mark' as const,
+          props: { encodings: { position, color } },
+          path: [i],
+        })),
+        runtimeSources: [],
+      },
+      { mode, data, model },
+    );
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      coordinate: { type: 'cartesian2D' },
+      scales: [],
+      data,
+      ...fragment,
+    });
+    expect(renderPlot(spec, datasets)).toContain('<ellipse');
+  });
+});
+
 describe('normalizePlot', () => {
   it('普通输入没有坐标、组合或空间简写时不会产生无效 Source', () => {
     expect(() => normalizePlot({ data: { reference: 'rows' }, scales: [], facets: [], marks: [] })).toThrow(

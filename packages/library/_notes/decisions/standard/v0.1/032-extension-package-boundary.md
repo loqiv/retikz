@@ -27,8 +27,8 @@ Extension 使用独立 release group `extension`；Standard 三包继续使用 `
 
 ```ts
 import { CrossShapeDefinition, DiamondArrowDefinition, PathClipProvider } from '@retikz/extension';
-import { GridDefinition } from '@retikz/standard';
 import { pulse } from '@retikz/extension';
+import { GridDefinition } from '@retikz/standard';
 import { CircleDefinition } from '@retikz/standard/shape';
 ```
 

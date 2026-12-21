@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { createFileSystem } from 'typescript/fs';
+import { API } from 'typescript/sync';
 
 const coreSourcePath = 'packages/kernel/core/src/';
 
@@ -20,17 +22,6 @@ const allowedLayers = {
 const allowedExternalModules = new Set(['@retikz/foundation', '@retikz/math', 'zod']);
 
 const normalizePath = filePath => path.posix.normalize(filePath.replaceAll('\\', '/'));
-
-/** 构造仅用于作用域绑定的内存程序，不读取依赖、不执行类型检查 */
-const createSourceProgram = sources => {
-  const options = { noLib: true, noResolve: true, target: ts.ScriptTarget.Latest };
-  const host = ts.createCompilerHost(options);
-  host.getSourceFile = fileName => sources.get(normalizePath(fileName));
-  host.fileExists = fileName => sources.has(normalizePath(fileName));
-  host.readFile = fileName => sources.get(normalizePath(fileName))?.text;
-  host.getCurrentDirectory = () => '';
-  return ts.createProgram([...sources.keys()], options, host);
-};
 
 /** 统一 schema owner，其余稳定二级 owner 由已有 barrel 确定 */
 const ownerOf = (filePath, sources) => {
@@ -63,78 +54,84 @@ const memberPathOf = node => {
 
 /** 检查 Core 的实际模块依赖与直接非确定性调用，返回具名规则和源码位置 */
 export const collectCoreBoundaryDiagnostics = files => {
-  const sources = new Map(
-    files.map(({ filePath, content }) => {
-      const normalized = normalizePath(filePath);
-      return [normalized, ts.createSourceFile(normalized, content, ts.ScriptTarget.Latest, true)];
-    }),
-  );
-  const checker = createSourceProgram(sources).getTypeChecker();
-  const diagnostics = [];
+  const sources = new Map(files.map(({ filePath, content }) => [normalizePath(filePath), content]));
+  const api = new API();
+  try {
+    const snapshot = api.createSnapshot({
+      fileSystem: createFileSystem([...sources]),
+      createPrograms: [{ rootFiles: [...sources.keys()], compilerOptions: { noLib: true, noResolve: true } }],
+    });
+    const program = snapshot.operation.createdPrograms[0];
+    const checker = program.getProject().checker;
+    const diagnostics = [];
 
-  for (const [filePath, source] of sources) {
-    const layer = filePath.split('/')[0];
-    const report = (node, rule, message) => {
-      const position = source.getLineAndCharacterOfPosition(node.getStart(source));
-      diagnostics.push({ filePath, line: position.line + 1, column: position.character + 1, rule, message });
-    };
-    const inspectImport = literal => {
-      if (!literal || !ts.isStringLiteralLike(literal)) return;
-      const specifier = literal.text;
-      if (!specifier.startsWith('.')) {
-        if (!allowedExternalModules.has(specifier))
-          report(literal, 'external-dependency', `Core cannot depend on '${specifier}'.`);
-        return;
-      }
-      if (normalizePath(path.posix.join(path.posix.dirname(filePath), specifier)).startsWith('../')) {
-        report(literal, 'external-dependency', 'Core cannot import source outside its package.');
-        return;
-      }
-      const target = resolveTarget(filePath, specifier, sources);
-      if (target === undefined) return; // 缺失模块由 tsc 诊断
-      if (target === 'error.ts') return; // 各层共享的包级错误边界
-      const targetLayer = target.split('/')[0];
-      if (allowedLayers[layer] && !allowedLayers[layer].has(targetLayer)) {
-        report(literal, 'layer-dependency', `${layer} cannot depend on ${targetLayer}.`);
-      }
-      const targetOwner = ownerOf(target, sources);
-      const isLayerLocalModule = layer === targetLayer && targetOwner === targetLayer;
-      if (
-        target !== targetOwner &&
-        !isLayerLocalModule &&
-        ownerOf(filePath, sources) !== targetOwner &&
-        target !== `${targetOwner}/index.ts` &&
-        target !== `${targetLayer}/index.ts`
-      ) {
-        report(literal, 'owner-barrel', `Import '${target}' through '${targetOwner}/index.ts'.`);
-      }
-    };
-    const inspectCall = node => {
-      const access = memberPathOf(node.expression);
-      if (!access || checker.getSymbolAtLocation(access.root)?.declarations?.length) return;
-      const members = access.members[0] === 'globalThis' ? access.members.slice(1) : access.members;
-      const name = members.join('.');
-      const readsClock = ts.isNewExpression(node) && name === 'Date' && !node.arguments?.length;
-      if (
-        readsClock ||
-        (ts.isCallExpression(node) && ['Date.now', 'Date', 'Math.random', 'performance.now'].includes(name))
-      ) {
-        report(node, 'nondeterministic-call', `Core must receive time or randomness explicitly; found ${name}.`);
-      }
-    };
-    const visit = node => {
-      if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) inspectImport(node.moduleSpecifier);
-      if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) inspectImport(node.argument.literal);
-      if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword)
-        inspectImport(node.arguments[0]);
-      if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference))
-        inspectImport(node.moduleReference.expression);
-      if (ts.isCallExpression(node) || ts.isNewExpression(node)) inspectCall(node);
-      ts.forEachChild(node, visit);
-    };
-    visit(source);
+    for (const filePath of sources.keys()) {
+      const source = program.getSourceFile(filePath);
+      const layer = filePath.split('/')[0];
+      const report = (node, rule, message) => {
+        const position = source.getLineAndCharacterOfPosition(node.getStart(source));
+        diagnostics.push({ filePath, line: position.line + 1, column: position.character + 1, rule, message });
+      };
+      const inspectImport = literal => {
+        if (!literal || !ts.isStringLiteralLikeNode(literal)) return;
+        const specifier = literal.text;
+        if (!specifier.startsWith('.')) {
+          if (!allowedExternalModules.has(specifier))
+            report(literal, 'external-dependency', `Core cannot depend on '${specifier}'.`);
+          return;
+        }
+        if (normalizePath(path.posix.join(path.posix.dirname(filePath), specifier)).startsWith('../')) {
+          report(literal, 'external-dependency', 'Core cannot import source outside its package.');
+          return;
+        }
+        const target = resolveTarget(filePath, specifier, sources);
+        if (target === undefined) return; // 缺失模块由 tsc 诊断
+        if (target === 'error.ts') return; // 各层共享的包级错误边界
+        const targetLayer = target.split('/')[0];
+        if (allowedLayers[layer] && !allowedLayers[layer].has(targetLayer)) {
+          report(literal, 'layer-dependency', `${layer} cannot depend on ${targetLayer}.`);
+        }
+        const targetOwner = ownerOf(target, sources);
+        const isLayerLocalModule = layer === targetLayer && targetOwner === targetLayer;
+        if (
+          target !== targetOwner &&
+          !isLayerLocalModule &&
+          ownerOf(filePath, sources) !== targetOwner &&
+          target !== `${targetOwner}/index.ts` &&
+          target !== `${targetLayer}/index.ts`
+        ) {
+          report(literal, 'owner-barrel', `Import '${target}' through '${targetOwner}/index.ts'.`);
+        }
+      };
+      const inspectCall = node => {
+        const access = memberPathOf(node.expression);
+        if (!access || checker.getSymbolAtLocation(access.root)?.declarations?.length) return;
+        const members = access.members[0] === 'globalThis' ? access.members.slice(1) : access.members;
+        const name = members.join('.');
+        const readsClock = ts.isNewExpression(node) && name === 'Date' && !node.arguments?.length;
+        if (
+          readsClock ||
+          (ts.isCallExpression(node) && ['Date.now', 'Date', 'Math.random', 'performance.now'].includes(name))
+        ) {
+          report(node, 'nondeterministic-call', `Core must receive time or randomness explicitly; found ${name}.`);
+        }
+      };
+      const visit = node => {
+        if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) inspectImport(node.moduleSpecifier);
+        if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) inspectImport(node.argument.literal);
+        if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword)
+          inspectImport(node.arguments[0]);
+        if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference))
+          inspectImport(node.moduleReference.expression);
+        if (ts.isCallExpression(node) || ts.isNewExpression(node)) inspectCall(node);
+        node.forEachChild(visit);
+      };
+      visit(source);
+    }
+    return diagnostics;
+  } finally {
+    api.close();
   }
-  return diagnostics;
 };
 
 /** 检查当前工作区的 Core 源码，不扫描生成物或第三方依赖 */

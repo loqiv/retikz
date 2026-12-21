@@ -1,0 +1,86 @@
+---
+title: Scale kernel
+description: Trace two-stage scale validation, mathematical invariants for continuous, discrete, and gradient families, error isolation, and immutable rebuilds
+---
+
+Scales in `@retikz/data` are strictly **pure mathematical scalar mappings**: they hold no axis, tick label, legend, or theme objects—mapping canonical scalars (numbers, timestamps, or categories) into output scalars (positions or colors). Plot, Table, Chart, and standalone pipelines share this exact math layer while leaving visual presentation to upper renderers.
+
+Below we trace two concrete calls—a log scale `{ kind: 'log', domain: [1, 1000], range: [0, 300] }` and a diverging gradient `{ kind: 'diverging', params: { scheme: 'rdbu' } }`—from declaration parsing to protected mapping resolution.
+
+## Resolution entry, error isolation, and immutable rebuilds
+
+External JSON validation and runtime construction split cleanly into two entries:
+
+- **External boundary validation (<ApiSourceLink label="parseScaleOperation" path="packages/viz/data/src/scale/resolve.ts" startLine={77}>parseScaleOperation</ApiSourceLink>)**: Accepts untrusted JSON, validates the outer structure with `ScaleOperationSchema`, then looks up the scale's `paramsSchema` to validate and populate defaults (treating omitted `params` as `{}`).
+- **Runtime resolution (<ApiSourceLink label="resolveScale" path="packages/viz/data/src/scale/resolve.ts" startLine={112}>resolveScale</ApiSourceLink>)**: Accepts a typed operation and runtime context (`values`, `defaultRange`, `interpolators`), and uses `paramsSchema` to validate direct inputs and supply defaults. It reuses the `params` object returned by `parseScaleOperation` with the same schema, then merges **`operation.domain/range` ahead of `context.domain/range`**, invokes the matched definition's `resolve`, and wraps the result with <ApiSourceLink label="protectScaleResolution" path="packages/viz/data/src/scale/resolve.ts" startLine={27}>protectScaleResolution</ApiSourceLink>.
+
+<ComponentPreview files={['scale-resolve-flow', 'scale-resolve-flow.i18n.ts']} mode="simple" type="flow" />
+
+### Full-surface error wrapping and recursive rebuilds
+
+Custom scales can throw not only inside `map(value)`, but also inside `ticks()`, `invert()`, or property getters like `domain` and `bandwidth`. `protectScaleResolution` applies two safeguards:
+
+1. **Methods and getters wrapped uniformly**: Alongside `map`, `ticks`, `invert`, and `rebuild`, getters for `domain`, `range`, `bandwidth`, `step`, and `thresholds` route through the same guard—normalizing third-party exceptions into `RetikzDataError` with the scale kind and original `cause` while rethrowing existing domain errors unchanged.
+2. **Recursively protected immutable rebuilds**: Whenever a scale exposes `scale.rebuild({ domain, range, clamp })`, it returns a fresh instance without mutating the original; `protectScaleResolution` recursively wraps that rebuilt instance so error boundaries persist across repeated rebuilds.
+
+## Mathematical contracts for continuous, time, and discrete families
+
+Built-in scales delegate core interpolation and tick generation to `d3-scale` and implement immutable `rebuild` cloning via `scale.copy()`, adding strict domain guards, consistent anchor semantics, unknown-value policies, and allocation-free hot paths:
+
+### Continuous numeric and time scales
+
+Continuous numeric scales share <ApiSourceLink label="continuousResolution" path="packages/viz/data/src/scale/builtins/continuous.ts" startLine={68}>continuousResolution</ApiSourceLink>, enforcing domain constraints consistently across `map`, `invert`, and `rebuild` (for the opening `log` example with `domain: [1, 1000]`, calling `map(0)` returns `undefined` and `rebuild({ domain: [-1, 10] })` throws immediately):
+
+| Scale kind | Domain invariant & empty fallback                   | Key internal detail                                                                               |
+| ---------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `linear`   | Any finite numbers; empty fallback `[0, 1]`         | Supports `interpolation: 'color'` (requires 2 string endpoints; omits `ticks`/`invert`/`rebuild`) |
+| `log`      | Strictly positive $x > 0$; empty fallback `[1, 10]` | Non-positive inputs return `undefined` in `map`/`invert`; `rebuild` re-checks positivity          |
+| `pow`      | Non-negative $x \ge 0$ for non-integer `exponent`   | Integer exponents allow negative domains; non-integer exponents guard negative inputs             |
+| `sqrt`     | Non-negative $x \ge 0$                              | Implemented as `exponent = 0.5`; explicit negative domains throw immediately                      |
+| `symlog`   | Any finite numbers (smooth transition across 0)     | Positive `constant` controls the width of the linear region around zero                           |
+| `radial`   | Sample inference filters $x \ge 0$                  | Area-proportional radius mapping for bubble and polar radial channels                             |
+
+The time scale <ApiSourceLink label="timeDefinition" path="packages/viz/data/src/scale/builtins/continuous.ts" startLine={200}>timeDefinition</ApiSourceLink> uses a **dual-track internal implementation** for timezone stability and hot-loop speed:
+
+- **Single-pass streaming extent**: When `domain` is omitted, it streams `coerceTimestamp` over `context.values` to find `[min, max]` without allocating a temporary `number[]`; explicit domains accept both epoch timestamps and ISO strings.
+- **UTC ticks paired with numeric linear mapping**: `d3ScaleUtc` handles `nice()` rounding and timezone-independent `ticks()`, while high-frequency `map` and `invert` delegate to a synchronized numeric `d3ScaleLinear`—avoiding per-call `Date` allocations.
+
+### Discrete, band/point, and binning scales
+
+The discrete family covers three distinct mapping contracts:
+
+- **Ordinal mapping (<ApiSourceLink label="ordinalDefinition" path="packages/viz/data/src/scale/builtins/discrete.ts" startLine={93}>ordinalDefinition</ApiSourceLink>)**: `unknown: 'missing'` (default) sets `scale.unknown(undefined)` so unseen categories never mutate `domain`; `unknown: 'extend'` opts into dynamic domain growth (which is why `domain` is exposed as a live getter). Optional `step` and `offset` permute the range via `(index * step + offset) % range.length`.
+- **Band and point positioning (<ApiSourceLink label="categoryResolution" path="packages/viz/data/src/scale/builtins/discrete.ts" startLine={52}>categoryResolution</ApiSourceLink>)**: `band` intentionally shifts D3's band start by `+ bandwidth / 2` so `map(category)` always returns the **band center** (matching `point`), while exposing `bandwidth` and `step` for bar layouts.
+- **Numeric binning (<ApiSourceLink label="binsResolution" path="packages/viz/data/src/scale/builtins/discrete.ts" startLine={81}>binsResolution</ApiSourceLink>)**: `quantize` and `quantile` enforce `count === range.length` whenever an explicit `count` is provided, `threshold` enforces strictly increasing `breakpoints` with `range.length === breakpoints.length + 1`, and all three expose internal `thresholds` (omitted when a `quantile` domain has no valid samples).
+
+## Gradient precedence and degenerate-domain guards
+
+Both `sequential` and `diverging` gradients share <ApiSourceLink label="gradientResolution" path="packages/viz/data/src/scale/builtins/gradient.ts" startLine={20}>gradientResolution</ApiSourceLink>, settling the priority between explicit colors, named interpolators, and host defaults while guarding against `0 / 0 = NaN`:
+
+<ComponentPreview files={['gradient-precedence-flow', 'gradient-precedence-flow.i18n.ts']} mode="simple" type="flow" />
+
+- **Strict three-tier precedence**: **explicit `range` > named `scheme` (from `context.interpolators`) > host `defaultRange`**. Supplying an explicit `range` bypasses `scheme` completely (no interpolator lookup occurs); the opening `{ kind: 'diverging', params: { scheme: 'rdbu' } }` omits `range` and therefore enters tier 2, throwing immediately if `'rdbu'` is not registered in `interpolators`, and omitting all three throws as well.
+- **Endpoint count and monotonicity**: `sequential` requires 2 endpoints and `diverging` requires 3; omitting `domain` on the opening `diverging` example synthesizes `[min, (min + max) / 2, max]`. Explicit domains must be strictly increasing, and range-based gradients (`range` or `defaultRange`) require matching string endpoint arrays interpolated with clamping.
+- **Degenerate-domain guards**: Along the named `interpolator(fraction)` path, values normalize into `[0, 1]` with clamping. When all observations are equal (`high === low`), `sequential` returns `0.5`; `diverging` checks `value <= low` → `0` and `value >= high` → `1` first (so a fully degenerate `low === mid === high` domain returns `0` for `value <= low` and `1` for `value > high`), then interpolates `[low, mid]` to `[0, 0.5]` and `[mid, high]` to `[0.5, 1]`, guarding `mid === low` → `0` and `high === mid` → `1` to prevent `0 / 0 = NaN`.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Computation engine',
+      href: '/viz/data/engine',
+      description: 'Return to the overview of static transform resolution, sync operators, and pure-math scales.',
+    },
+    {
+      title: 'Registries and errors',
+      href: '/viz/data/foundation/registry',
+      description: 'Review resolveScaleRegistry readonly caching and RetikzDataError contracts.',
+    },
+    {
+      title: 'Custom Scales',
+      href: '/viz/data/scale/custom-scale',
+      description: 'Return to the user guide to build and register custom scales with defineScale.',
+    },
+  ]}
+/>

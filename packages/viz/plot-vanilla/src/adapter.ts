@@ -33,12 +33,12 @@ export const plotInputEmbedAdapter = {
           };
     const node = wrapPlotPanel(spec, props.panel);
     const { preparedData, datasets, lowerOptions } = props;
+    const { resolveLabel, ...sharedOptions } = lowerOptions ?? {};
+    const input = resolveLabel === undefined ? preparedData : { resolveLabel, preparedData };
     return {
       node,
-      providerDependencies: createPlotProviderContribution(datasets ?? {}, lowerOptions),
-      ...(preparedData === undefined
-        ? {}
-        : { runtimeInputs: [{ path: node === spec ? [] : ['children', 0], input: preparedData }] }),
+      providerDependencies: createPlotProviderContribution(datasets ?? {}, sharedOptions),
+      ...(input === undefined ? {} : { runtimeInputs: [{ path: node === spec ? [] : ['children', 0], input }] }),
     };
   },
 } satisfies InputEmbedAdapter<InputPlotEmbed>;

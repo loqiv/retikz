@@ -12,6 +12,7 @@ import type {
 } from '../../contract';
 import { ChannelDefinitionKind, markProperty, labelEntries, labelEncodingBindings } from '../../contract';
 import { RetikzPlotError } from '../../error';
+import { labelOf } from '../../providers';
 import type { IRPlotMark, IRPlotLabelEncoding } from '../../schemas';
 import { resolveMarkOperation } from '../mark';
 import type { ChannelResolveContext } from './types';
@@ -94,6 +95,14 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
   const labelSource = mark.encodings?.label;
   const host = operationResolution.definition.labelHost;
   for (const [index, label] of labelEntries<IRPlotLabelEncoding>(labelSource).entries()) {
+    if (index > 0 && label.text !== undefined) {
+      const field = label.text;
+      const type = context.model.find(item => item.name === field)?.type;
+      const labels = mark.properties?.label;
+      const source = Array.isArray(labels) ? labels[index] : undefined;
+      const format = typeof source === 'object' ? source.displayFormat : undefined;
+      values[`label.${index}.text`] = row => labelOf(undefined, row, type, undefined, field, format);
+    }
     for (const [target, binding] of labelEncodingBindings(label)) {
       const definition = channelRegistry.get(`label.${target}`);
       const location = `Mark "${mark.id ?? mark.type}" label[${index}].${target}`;

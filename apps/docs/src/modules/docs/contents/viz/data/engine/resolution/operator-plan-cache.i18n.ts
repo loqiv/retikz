@@ -1,0 +1,33 @@
+export const operatorPlanCacheI18n = {
+  zh: {
+    fnDesc: '同阶段内复用已解析的归约算子，避免多个语义回调重复执行 Zod Schema 校验',
+    fnBodyTitle: 'Body (pseudo)',
+    fnFoot: '缓存桶经私有 Symbol 挂载于 createOperatorPlanContext(context)；选择器 resolvePlannedSelector 同理',
+    stepLookup: '查 context[planKey].reducers.get(operation)',
+    stepHit: '命中缓存 → 直接返回同一次解析结果',
+    stepMiss: '未命中 → resolveReducerOperator 校验并写入缓存',
+    stageDesc: '单阶段解析完成后固化的不可变阶段描述，供同步与异步执行器共用',
+    fDef: '匹配的变换语义定义（对象引用身份）',
+    fOp: '经 Schema 收窄后的规范操作对象（{ kind, params }）',
+    fOps: '本阶段解析出的归约/选择/回归子算子列表',
+    fOut: '推进后的完整预期输出 FieldModel',
+    fExec: '可选的单阶段稀疏执行策略覆盖',
+    edgeLabel: '写入阶段',
+  },
+  en: {
+    fnDesc: 'Caches parsed reducer operators per stage so semantic hooks avoid re-running Zod parse',
+    fnBodyTitle: 'Body (pseudo)',
+    fnFoot:
+      'Cache bucket lives on a private Symbol via createOperatorPlanContext(context); resolvePlannedSelector mirrors this',
+    stepLookup: 'Check context[planKey].reducers.get(operation)',
+    stepHit: 'Cache hit → return prior resolved operator directly',
+    stepMiss: 'Cache miss → resolveReducerOperator and store in map',
+    stageDesc: 'Immutable per-stage record shared by both the sync pipeline and async executor',
+    fDef: 'Matched transform Definition (reference identity)',
+    fOp: 'Schema-narrowed canonical operation object ({ kind, params })',
+    fOps: 'Resolved reducer / selector / regression operators',
+    fOut: 'Evolved full expected output FieldModel',
+    fExec: 'Optional per-stage sparse dataExecution override',
+    edgeLabel: 'Feeds stage',
+  },
+} as const;

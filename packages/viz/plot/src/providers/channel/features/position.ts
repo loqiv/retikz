@@ -1,7 +1,7 @@
 import type { AnyChannelDefinition, PositionChannelDefinition, PositionScalePolicy } from '../../../contract';
-import { ChannelDefinitionKind, positionField } from '../../../contract';
+import { channelField, ChannelDefinitionKind, positionField } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import type { IRPlotPositionBinding } from '../../../schemas';
+import type { IRPlot, IRPlotPositionBinding } from '../../../schemas';
 
 /** 内置位置通道对数学映射的消费策略 */
 export const POSITION_SCALE_POLICIES: Readonly<Partial<Record<string, PositionScalePolicy>>> = {
@@ -16,30 +16,23 @@ export const POSITION_SCALE_POLICIES: Readonly<Partial<Record<string, PositionSc
   point: { continuity: 'discrete', allowsBaseline: true },
 };
 
-/** 内置 position channel definition 的扩展形态 */
-type BuiltinPositionChannelDefinition = PositionChannelDefinition & {
-  /** 创建用于读取 mark 位置绑定的函数 */
-  pickWithOptions: () => PositionChannelDefinition['pick'];
-};
-
 const markEncoding = (mark: unknown): Record<string, IRPlotPositionBinding | undefined> | undefined =>
   (mark as { encodings?: { position?: Record<string, IRPlotPositionBinding | undefined> } }).encodings?.position;
 
-const buildPositionChannelDefinition = (role: string): BuiltinPositionChannelDefinition => ({
+const buildPositionChannelDefinition = (role: string): PositionChannelDefinition => ({
   channel: role,
   kind: ChannelDefinitionKind.Position,
   role,
   scales: POSITION_SCALE_POLICIES,
   pick: mark => positionField(markEncoding(mark)?.[role]),
-  pickWithOptions: () => mark => positionField(markEncoding(mark)?.[role]),
 });
 
 /** 为坐标系位置角色构造通道定义索引并合并自定义覆盖；多个自定义通道绑定同一角色时抛出错误 */
 export const createPositionChannelDefinitions = (
   roles: ReadonlyArray<string>,
   custom: ReadonlyArray<AnyChannelDefinition> = [],
-): ReadonlyMap<string, BuiltinPositionChannelDefinition> => {
-  const out = new Map<string, BuiltinPositionChannelDefinition>();
+): ReadonlyMap<string, PositionChannelDefinition> => {
+  const out = new Map<string, PositionChannelDefinition>();
   for (const role of roles) out.set(role, buildPositionChannelDefinition(role));
   const customRoles = new Set<string>();
   for (const definition of custom) {
@@ -47,7 +40,26 @@ export const createPositionChannelDefinitions = (
     if (customRoles.has(definition.role))
       throw new RetikzPlotError(`multiple position channels consume role "${definition.role}"`);
     customRoles.add(definition.role);
-    out.set(definition.role, { ...definition, pickWithOptions: () => definition.pick });
+    out.set(definition.role, definition);
   }
   return out;
+};
+
+export const bindPositionFields = (source: IRPlot, channels?: ReadonlyArray<AnyChannelDefinition>): IRPlot => {
+  if (!channels?.some(channel => channel.kind === 'position')) return source;
+  const roles = channels.flatMap(channel => (channel.kind === 'position' ? [channel.role] : []));
+  const definitions = createPositionChannelDefinitions(roles, channels);
+  const marks = source.marks.map(mark => {
+    const position = mark.encodings?.position;
+    if (!position) return mark;
+    const bindings = { ...position };
+    for (const [role, definition] of definitions) {
+      const current = position[role as keyof typeof position];
+      if (!current || !('field' in current)) continue;
+      const picked = definition.pick(mark);
+      if (picked !== undefined) Object.assign(bindings, { [role]: { field: channelField(picked) } });
+    }
+    return Object.assign({}, mark, { encodings: { ...mark.encodings, position: bindings } });
+  });
+  return { ...source, marks };
 };

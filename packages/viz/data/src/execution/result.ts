@@ -14,8 +14,8 @@ const isFieldOrderEqual = (left: FieldModel[number]['order'], right: FieldModel[
 };
 
 /**
- * 校验实际输出字段模型是否与预期模型完全一致
- * @description 核对字段集合、已确定的测量类型及分类顺序，不重复执行原始值解析
+ * 按字段名校验输出模型，允许字段重排及补足未定的测量类型
+ * @description 字段集合、已确定的测量类型及分类顺序必须匹配，不重复解析原始值
  * @param expected 语义计划推导出的预期字段模型
  * @param actual 计算结果返回的实际字段模型
  * @throws {RetikzDataError} 字段数量不一致、存在重复字段，或字段类型与分类顺序不匹配
@@ -174,10 +174,10 @@ export const ingestDataTransformResult = (
 };
 
 /**
- * 将规范结果或原生数据源绑定解析为变换阶段输入，统一校验模型约束、值域并清除上游行来源标记
+ * 接入 `result` 时校验模型和已定类型的行值，移除上游行来源标记。接入 `source` 时仅检查模型声明，物化或外部阶段返回结果后才校验行值
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源
  * @param binding 规范结果（`result`）或原生数据源（`source`）输入绑定
- * @param model 可选声明数据模型；`source` 绑定必须提供完整模型，两者均禁止声明字段 `format`
+ * @param model `source` 必须声明完整字段集合，`result` 可省略。按名称匹配字段，允许重排和补足未定类型。两者均禁止声明 `format`
  * @returns 可直接传给 `describeDataTransformInput` / `executeDataTransforms` 的阶段输入
  * @throws {RetikzDataError} 模型含源 `format`、`source` 缺少显式模型，或 `result` 与模型/值域不符时抛出
  */

@@ -11,12 +11,12 @@ import type { ScaleContinuousNumeric as D3ScaleContinuousNumeric } from 'd3-scal
 import { boolean, enum as zodEnum, number, strictObject } from 'zod';
 
 import { RetikzDataError } from '../../error';
-import { coerceTimestamp } from '../../model';
+import { FieldMeasurementType, coerceTimestamp } from '../../model';
 import type { IRDataScalarValue } from '../../model';
 import { BuiltinDataScale } from '../constants';
 import { defineScale } from '../contract';
 import type { ScaleResolution } from '../contract';
-import { isContinuousFieldCompatible, numericDomain, numericRange, outputRange } from './shared';
+import { numericDomain, numericRange, outputRange } from './shared';
 
 /** 连续数值比例尺共用的实例参数 Schema（`nice` 与 `clamp`） */
 const continuousParamsSchema = strictObject({
@@ -99,7 +99,7 @@ const continuousResolution = (
 export const linearDefinition = defineScale({
   kind: BuiltinDataScale.Linear,
   paramsSchema: linearParamsSchema,
-  isFieldCompatible: isContinuousFieldCompatible,
+  isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => {
     const domain = numericDomain(context);
     if (params.interpolation === 'color') {
@@ -125,7 +125,7 @@ export const linearDefinition = defineScale({
 export const logDefinition = defineScale({
   kind: BuiltinDataScale.Log,
   paramsSchema: logParamsSchema,
-  isFieldCompatible: isContinuousFieldCompatible,
+  isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => {
     const domain = numericDomain(context, value => value > 0, [1, 10]);
     if (domain.some(value => value <= 0)) throw new RetikzDataError('log domain must be strictly positive');
@@ -138,7 +138,7 @@ export const logDefinition = defineScale({
 export const powDefinition = defineScale({
   kind: BuiltinDataScale.Pow,
   paramsSchema: powParamsSchema,
-  isFieldCompatible: isContinuousFieldCompatible,
+  isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => {
     const domain = numericDomain(context);
     if (!Number.isInteger(params.exponent) && domain.some(value => value < 0))
@@ -158,7 +158,7 @@ export const powDefinition = defineScale({
 export const sqrtDefinition = defineScale({
   kind: BuiltinDataScale.Sqrt,
   paramsSchema: continuousParamsSchema,
-  isFieldCompatible: isContinuousFieldCompatible,
+  isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => {
     const domain = numericDomain(context, value => value >= 0);
     if (domain.some(value => value < 0)) throw new RetikzDataError('sqrt domain must be non-negative');
@@ -171,7 +171,7 @@ export const sqrtDefinition = defineScale({
 export const symlogDefinition = defineScale({
   kind: BuiltinDataScale.Symlog,
   paramsSchema: symlogParamsSchema,
-  isFieldCompatible: isContinuousFieldCompatible,
+  isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => {
     const scale = d3ScaleSymlog()
       .constant(params.constant)
@@ -186,7 +186,7 @@ export const symlogDefinition = defineScale({
 export const radialDefinition = defineScale({
   kind: BuiltinDataScale.Radial,
   paramsSchema: continuousParamsSchema,
-  isFieldCompatible: isContinuousFieldCompatible,
+  isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => {
     const scale = d3ScaleRadial()
       .domain(numericDomain(context, value => value >= 0))
@@ -200,7 +200,7 @@ export const radialDefinition = defineScale({
 export const timeDefinition = defineScale({
   kind: BuiltinDataScale.Time,
   paramsSchema: continuousParamsSchema,
-  isFieldCompatible: isContinuousFieldCompatible,
+  isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => {
     let domain: [number, number];
     if (context.domain !== undefined) {

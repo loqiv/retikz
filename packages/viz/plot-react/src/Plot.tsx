@@ -1,4 +1,12 @@
-import type { FieldSourcePathMap, Datasets, DataRecord, IRDataModel, IRDataTransformDeclaration } from '@retikz/data';
+import { RetikzDataError } from '@retikz/data';
+import type {
+  DataLineageEvent,
+  FieldSourcePathMap,
+  Datasets,
+  DataRecord,
+  IRDataModel,
+  IRDataTransformDeclaration,
+} from '@retikz/data';
 import type { AssertEqual, RequireExactlyOne } from '@retikz/foundation';
 import { pickDefined } from '@retikz/foundation';
 import { readPreparedPlotLineage, preparePlotLineageData } from '@retikz/plot';
@@ -32,11 +40,11 @@ type PlotLayoutHostProps = Pick<LayoutProps, 'className' | 'style' | 'renderer'>
 
 /** React `<Plot>` 暴露的运行时图元血缘属性 */
 export type PlotLineageProps = {
-  /** 图元血缘采集开关与配置 */
+  /** 与 `onLineage` 配合使用。省略时按默认设置采集，传 `false` 禁用 */
   lineage?: false | PlotLineageOptions;
   /** 宿主侧查询、AI 或权限元数据 */
   hostLineageMetadata?: PlotHostLineageMetadata;
-  /** 渲染成功后接收图元血缘产物的回调 */
+  /** 客户端成功提交后接收血缘，同一请求和观察者仅通知一次。新采集的事件先交给 `data.sink`，服务端渲染不通知 */
   onLineage?: (lineage: PlotLineageRun) => void;
 };
 
@@ -304,24 +312,45 @@ const PlotComponent: FC<PlotProps> = props => {
     [clip, position, theme, transforms, zIndex],
   );
   const request = onLineage && lineage !== false ? (lineage ?? DEFAULT_LINEAGE) : undefined;
-  const prepared = useMemo(() => {
-    if (authored.preparedData !== undefined) return authored.preparedData;
-    if (request === undefined || request.data?.sink !== undefined) return undefined;
-    return preparePlotLineageData(authored.spec, authored.datasets, authored.lowerOptions, request.data ?? {});
+  const { prepared, pendingEvents } = useMemo(() => {
+    if (authored.preparedData !== undefined || request === undefined) return { prepared: authored.preparedData };
+    const data = request.data ?? {};
+    const events: Array<DataLineageEvent> = [];
+    const result = preparePlotLineageData(
+      authored.spec,
+      authored.datasets,
+      authored.lowerOptions,
+      data.sink === undefined ? data : { ...data, sink: event => events.push(event) },
+    );
+    return { prepared: result, pendingEvents: events };
   }, [authored, request]);
   const notifyLineage = useMemo(() => {
-    if (request === undefined || onLineage === undefined) return undefined;
+    if (request === undefined || onLineage === undefined || prepared === undefined) return undefined;
     // 宿主可重复发布同一作者输入的成功帧，同一观察者仅交付一次该请求的溯源
     let delivered = false;
     return () => {
       if (delivered) return;
       delivered = true;
-      const data =
-        prepared ??
-        preparePlotLineageData(authored.spec, authored.datasets ?? {}, authored.lowerOptions, request.data ?? {});
-      onLineage(readPreparedPlotLineage(authored.spec, data, { lineage: request, hostLineageMetadata }));
+      const run = readPreparedPlotLineage(authored.spec, prepared, {
+        ...authored.lowerOptions,
+        lineage: request,
+        hostLineageMetadata,
+      });
+      const sink = request.data?.sink;
+      if (sink && pendingEvents) {
+        try {
+          for (const event of pendingEvents) sink(event);
+        } catch (cause) {
+          if (cause instanceof RetikzDataError) throw cause;
+          throw new RetikzDataError('data lineage: sink callback failed', { cause });
+        } finally {
+          // 更换观察者可重新读取血缘，但同一批数据事件只交付一次。
+          pendingEvents.length = 0;
+        }
+      }
+      onLineage(run);
     };
-  }, [request, onLineage, prepared, authored, hostLineageMetadata]);
+  }, [request, onLineage, prepared, pendingEvents, authored, hostLineageMetadata]);
   const content = useMemo<InputPlotEmbed>(
     () =>
       prepared === undefined || prepared === authored.preparedData
@@ -345,7 +374,11 @@ const PlotComponent: FC<PlotProps> = props => {
   );
 };
 
-/** Plot React 绘图组件，支持独立渲染或嵌入 `<Layout>` 场景 */
+/**
+ * 独立渲染图表或嵌入外层 `<Layout>`
+ * @description 嵌入时将 `className`、`style`、`renderer` 交给外层布局，将 `themeDefinitions` 放入外层 `compile`，移除 `lineage`、`hostLineageMetadata`、`onLineage`
+ * @throws {RetikzPlotReactError} 嵌入时传入上述任一独立属性就会报错，即使值是 `undefined`
+ */
 export const Plot = PlotComponent as InputEmbeddablePlotComponent;
 
 Plot.displayName = PlotDisplayName.Plot;

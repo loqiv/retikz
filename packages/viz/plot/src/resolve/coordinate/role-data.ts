@@ -15,11 +15,9 @@ import {
 } from '../../providers';
 import type { IRPlot, IRPlotIntervalMark, IRPlotMark, IRPlotPositionBinding } from '../../schemas';
 import { PlotMark, IntervalBoundKind, PathClosureKind } from '../../schemas';
-import { markBase } from '../../schemas/mark/base';
+import { DEFAULT_CONTRIBUTE_TO_DOMAIN } from '../../shared';
 import { isSingleMark } from '../mark';
 import type { MarkDataView } from './types';
-
-const DEFAULT_CONTRIBUTE_TO_DOMAIN = markBase.contributeToDomain.unwrap().parse(undefined);
 
 /** 判断图元是否参与位置通道的值域推断 */
 const contributesToDomain = (mark: IRPlotMark): boolean => mark.contributeToDomain ?? DEFAULT_CONTRIBUTE_TO_DOMAIN;

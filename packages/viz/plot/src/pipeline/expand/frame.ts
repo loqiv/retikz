@@ -4,6 +4,7 @@ import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 
 import type { AnyCoordinateDefinition, CoordinateFrame, DimensionRole, ProvenanceContext } from '../../contract';
+import { readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import {
   axisGridApplyToOf,
@@ -233,10 +234,17 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     trackScopesByScaffold.set(scope.placement.scaffold, entries);
   }
 
-  const coordinateScaleNameOf = (scope: CoordinateScopeRegistryEntry, role: DimensionRole): string | undefined => {
-    const value = (scope.coordinate as Record<string, unknown>)[role];
-    return typeof value === 'string' ? value : undefined;
-  };
+  const scaleNames = new Map(
+    coordinateScopes.scopes.map(
+      scope =>
+        [
+          scope,
+          readCoordinateScaleNames(requireCoordinateDefinition(scope.coordinate, coordinateRegistry), scope.coordinate),
+        ] as const,
+    ),
+  );
+  const coordinateScaleNameOf = (scope: CoordinateScopeRegistryEntry, role: DimensionRole) =>
+    scaleNames.get(scope)?.[role];
 
   const scopeSharesAxisRole = (
     source: CoordinateScopeRegistryEntry,

@@ -152,7 +152,7 @@ export declare const resolveScaleRegistry: {
 
 ## 解析与求值
 
-#### <ApiSourceLink label={"parseScaleOperation"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={74}>parseScaleOperation</ApiSourceLink>
+#### <ApiSourceLink label={"parseScaleOperation"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={77}>parseScaleOperation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -184,7 +184,7 @@ export declare const parseScaleOperation: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveScale"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={107}>resolveScale</ApiSourceLink>
+#### <ApiSourceLink label={"resolveScale"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={112}>resolveScale</ApiSourceLink>
 
 `operation` 中显式提供的 `domain` / `range` 优先于 `context` 中的对应字段；返回的映射方法会把第三方异常统一包装为 `RetikzDataError`
 
@@ -194,13 +194,13 @@ export declare const parseScaleOperation: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称        | 类型 / 签名                            | 说明                                                                       |
-| ------ | ----------- | -------------------------------------- | -------------------------------------------------------------------------- |
-| 参数   | `operation` | `IRDataScaleOperation`                 | 已类型化的映射声明                                                         |
-|        | `context?`  | `Partial<ScaleResolveContext>`         | 可选运行时上下文（样本值、默认范围与插值器）；省略 `values` 时按空数组处理 |
-|        | `registry?` | `ReadonlyMap<string, ScaleDefinition>` | 映射定义注册表；省略时使用内置映射注册表                                   |
-| 返回值 | —           | `ScaleResolution`                      | 独立的标量映射结果对象                                                     |
-| 错误   | —           | —                                      | 映射类型未注册，或映射解析过程失败                                         |
+| 类别   | 名称        | 类型 / 签名                            | 说明                                                                                                                            |
+| ------ | ----------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 参数   | `operation` | `IRDataScaleOperation`                 | 已类型化的映射声明。直接传入时按 `paramsSchema` 解析参数，复用 `parseScaleOperation` 以同一 schema 解析的参数对象时跳过重复转换 |
+|        | `context?`  | `Partial<ScaleResolveContext>`         | 可选运行时上下文（样本值、默认范围与插值器）；省略 `values` 时按空数组处理                                                      |
+|        | `registry?` | `ReadonlyMap<string, ScaleDefinition>` | 映射定义注册表；省略时使用内置映射注册表                                                                                        |
+| 返回值 | —           | `ScaleResolution`                      | 独立的标量映射结果对象                                                                                                          |
+| 错误   | —           | —                                      | 映射类型未注册，或映射解析过程失败                                                                                              |
 
 </ApiTable>
 

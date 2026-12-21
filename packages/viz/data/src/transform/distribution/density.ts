@@ -77,18 +77,28 @@ const calculateSampleExtent = (
   return [min - DENSITY_EXTENT_BANDWIDTH_FACTOR * bandwidth, max + DENSITY_EXTENT_BANDWIDTH_FACTOR * bandwidth];
 };
 
-/** IEEE-754 双精度下 `Math.exp(x)` 严格下溢为 `0` 的安全下界（`Math.exp(-745.14) === 0`） */
-const EXP_ZERO_UNDERFLOW_THRESHOLD = -746;
+/** 最小正规数的自然对数，低于此值时直接求指数会损失有效位。 */
+const LOG_MIN_NORMAL = Math.log(Number.MIN_VALUE / Number.EPSILON);
 
-/** ⚡高斯核密度内循环：预提常数因子并跳过严格下溢为 0 的远端样本，保持 IEEE-754 位级等价 */
-const densityAt = (x: number, values: ReadonlyArray<number>, negHalfInvBwSq: number, normFactor: number): number => {
+/** 低于此值时，即使除以最小正带宽，高斯核密度也会舍入为零。 */
+const LOG_MIN_KERNEL = 2 * Math.log(Number.MIN_VALUE);
+
+/** 先按带宽标准化距离，避免极小带宽下平方倒数溢出。 */
+const densityAt = (x: number, values: ReadonlyArray<number>, bandwidth: number, normFactor: number): number => {
   let sum = 0;
+  let tail = 0;
   for (const value of values) {
-    const diff = x - value;
-    const exponent = diff * diff * negHalfInvBwSq;
-    if (exponent > EXP_ZERO_UNDERFLOW_THRESHOLD) sum += Math.exp(exponent);
+    const distance = (x - value) / bandwidth;
+    const exponent = -0.5 * distance * distance;
+    if (exponent >= LOG_MIN_NORMAL) {
+      sum += Math.exp(exponent);
+    } else if (exponent >= LOG_MIN_KERNEL) {
+      // 将远尾核值拆成两个相同因子，避免除以极小带宽前先下溢为零。
+      const half = Math.exp(exponent / 2);
+      tail += (half / bandwidth) * half;
+    }
   }
-  return sum * normFactor;
+  return (sum * normFactor) / bandwidth + tail * normFactor;
 };
 
 /** 提取 `density` 变换读取的输入字段（目标数值字段与可选分组字段） */
@@ -112,16 +122,14 @@ export const applyDensity = (
     const bandwidth = calculateDensityBandwidth(operation, values);
     const extent = calculateSampleExtent(operation, values, bandwidth);
     const sampleCount = operation.params.sampleCount ?? DEFAULT_DENSITY_SAMPLE_COUNT;
-    const invBandwidth = 1 / bandwidth;
-    const negHalfInvBwSq = -0.5 * invBandwidth * invBandwidth;
-    const normFactor = (GAUSSIAN_NORMALIZER * invBandwidth) / values.length;
+    const normFactor = GAUSSIAN_NORMALIZER / values.length;
 
     const attachSource = prepareSampleProvenance(group.rows, context);
     return linearSamplesOf(extent, sampleCount).map(x =>
       attachSource({
         ...group.values,
         [operation.params.xAs]: x,
-        [operation.params.densityAs]: densityAt(x, values, negHalfInvBwSq, normFactor),
+        [operation.params.densityAs]: densityAt(x, values, bandwidth, normFactor),
       }),
     );
   });

@@ -2,7 +2,9 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { createFileSystemLayer } from 'typescript/fs';
+import * as compiler from 'typescript/sync';
 
 /** 可审阅包的源码入口 */
 interface PackageScope {
@@ -51,7 +53,7 @@ interface AnalysisInput {
   packages: Array<PackageScope>;
   selected: Array<string>;
   sources: Record<string, string>;
-  compilerOptions?: ts.CompilerOptions;
+  compilerOptions?: compiler.CompilerOptions;
 }
 
 const slash = (value: string) => value.replaceAll('\\', '/');
@@ -136,10 +138,10 @@ const declarationKind = (node: ts.Node): string | undefined => {
   if (ts.isEnumDeclaration(node)) return 'enum';
   if (ts.isEnumMember(node)) return 'enum-member';
   if (ts.isModuleDeclaration(node)) return 'namespace';
-  if (ts.isMethodDeclaration(node) || ts.isMethodSignature(node)) return 'method';
+  if (ts.isMethodDeclaration(node) || ts.isMethodSignatureDeclaration(node)) return 'method';
   if (
     ts.isPropertyDeclaration(node) ||
-    ts.isPropertySignature(node) ||
+    ts.isPropertySignatureDeclaration(node) ||
     ts.isPropertyAssignment(node) ||
     ts.isShorthandPropertyAssignment(node)
   )
@@ -159,11 +161,11 @@ export const analyzeMemberUsage = (input: AnalysisInput) => {
     const specifier = entry.subpath === '.' ? entry.package : `${entry.package}/${entry.subpath.slice(2)}`;
     (entryPaths[specifier] ??= []).push(absolute(entry.file));
   }
-  const options: ts.CompilerOptions = {
-    target: ts.ScriptTarget.ESNext,
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    jsx: ts.JsxEmit.ReactJSX,
+  const options: compiler.CompilerOptions = {
+    target: compiler.ScriptTarget.ESNext,
+    module: compiler.ModuleKind.ESNext,
+    moduleResolution: compiler.ModuleResolutionKind.Bundler,
+    jsx: compiler.JsxEmit.ReactJSX,
     ...input.compilerOptions,
     noEmit: true,
     paths: {
@@ -171,206 +173,198 @@ export const analyzeMemberUsage = (input: AnalysisInput) => {
       ...entryPaths,
     },
   };
-  const host = ts.createCompilerHost(options);
-  const originalRead = host.readFile;
-  const originalExists = host.fileExists;
-  const originalDirectoryExists = host.directoryExists;
-  const directories = new Set<string>();
-  for (const file of sources.keys()) {
-    let directory = path.dirname(file);
-    while (!directories.has(slash(directory))) {
-      directories.add(slash(directory));
-      const parent = path.dirname(directory);
-      if (parent === directory) break;
-      directory = parent;
-    }
-  }
-  host.readFile = file => sources.get(slash(file)) ?? originalRead(file);
-  host.fileExists = file => sources.has(slash(file)) || originalExists(file);
-  host.directoryExists = directory =>
-    directories.has(slash(directory)) || Boolean(originalDirectoryExists?.(directory));
-  const rootNames = [...sources.keys()].filter(file => !isExcluded(relative(file)));
-  const program = ts.createProgram(rootNames, options, host);
-  const checker = program.getTypeChecker();
-  const resolveSymbol = (symbol: ts.Symbol | undefined): ts.Symbol | undefined =>
-    symbol && (symbol.flags & ts.SymbolFlags.Alias) !== 0 ? checker.getAliasedSymbol(symbol) : symbol;
-  const location = (node: ts.Node): Location => {
-    const file = node.getSourceFile();
-    const pos = file.getLineAndCharacterOfPosition(node.getStart(file));
-    return { file: relative(file.fileName), line: pos.line + 1, column: pos.character + 1 };
-  };
-  const files = program
-    .getSourceFiles()
-    .filter(file => sources.has(slash(file.fileName)) && !isExcluded(relative(file.fileName)));
-  const records = new Map<ts.Symbol, { member: Member; declarations: Array<ts.Node> }>();
-  const declarationNames = new Set<ts.Node>();
-  for (const file of files) {
-    const pkg = input.packages.find(item => relative(file.fileName).startsWith(`${item.directory}/src/`));
-    const visit = (node: ts.Node) => {
-      const kind = declarationKind(node);
-      if (kind && 'name' in node) {
-        const name = (node as ts.NamedDeclaration).name;
-        if (
-          name &&
-          (ts.isIdentifier(name) ||
-            ts.isPrivateIdentifier(name) ||
-            ts.isStringLiteral(name) ||
-            ts.isNumericLiteral(name))
-        ) {
-          declarationNames.add(name);
-          const symbol = resolveSymbol(checker.getSymbolAtLocation(name));
-          if (symbol && pkg && input.selected.includes(pkg.name)) {
-            const existing = records.get(symbol);
-            if (existing) existing.declarations.push(node);
-            else {
-              const at = location(name);
-              records.set(symbol, {
-                declarations: [node],
-                member: {
-                  id: `${at.file}:${at.line}:${at.column}`,
-                  name: name.text,
-                  kind,
-                  package: pkg.name,
-                  declaration: at,
-                  references: [],
-                  selfReferences: [],
-                  forwarding: [],
-                },
-              });
+  const api = new compiler.API();
+  try {
+    const rootFiles = [...sources.keys()].filter(file => !isExcluded(relative(file)));
+    const program = api.createSnapshot({
+      fileSystem: createFileSystemLayer([...sources]),
+      createPrograms: [{ rootFiles, compilerOptions: options }],
+    }).operation.createdPrograms[0];
+    const checker = program.getProject().checker;
+    const resolveSymbol = (symbol: compiler.Symbol | undefined): compiler.Symbol | undefined =>
+      symbol && (symbol.flags & compiler.SymbolFlags.Alias) !== 0 ? checker.getAliasedSymbol(symbol) : symbol;
+    const location = (node: ts.Node): Location => {
+      const file = node.getSourceFile();
+      const pos = file.getLineAndCharacterOfPosition(node.getStart(file));
+      return { file: relative(file.fileName), line: pos.line + 1, column: pos.character + 1 };
+    };
+    const files = rootFiles.map(f => program.getSourceFile(f)).filter(f => f !== undefined);
+    const records = new Map<compiler.Symbol, { member: Member; declarations: Array<ts.Node> }>();
+    const declarationNames = new Set<ts.Node>();
+    for (const file of files) {
+      const pkg = input.packages.find(item => relative(file.fileName).startsWith(`${item.directory}/src/`));
+      const visit = (node: ts.Node) => {
+        const kind = declarationKind(node);
+        if (kind) {
+          const name = ts.getNameOfDeclaration(node as ts.Declaration);
+          if (
+            name &&
+            (ts.isIdentifier(name) ||
+              ts.isPrivateIdentifier(name) ||
+              ts.isStringLiteral(name) ||
+              ts.isNumericLiteral(name))
+          ) {
+            declarationNames.add(name);
+            const symbol = resolveSymbol(checker.getSymbolAtLocation(name));
+            if (symbol && pkg && input.selected.includes(pkg.name)) {
+              const existing = records.get(symbol);
+              if (existing) existing.declarations.push(node);
+              else {
+                const at = location(name);
+                records.set(symbol, {
+                  declarations: [node],
+                  member: {
+                    id: `${at.file}:${at.line}:${at.column}`,
+                    name: name.text,
+                    kind,
+                    package: pkg.name,
+                    declaration: at,
+                    references: [],
+                    selfReferences: [],
+                    forwarding: [],
+                  },
+                });
+              }
             }
           }
         }
-      }
-      ts.forEachChild(node, visit);
-    };
-    visit(file);
-  }
-  const publicExports: Array<{
-    package: string;
-    name: string;
-    entry: string;
-    subpath: string;
-    target?: string;
-    declaration?: Location;
-  }> = [];
-  const selectedEntries = publicSurface.entries.filter(entry => input.selected.includes(entry.package));
-  for (const entry of selectedEntries) {
-    const file = program.getSourceFile(absolute(entry.file));
-    const moduleSymbol = file && checker.getSymbolAtLocation(file);
-    if (!moduleSymbol) continue;
-    for (const exported of checker.getExportsOfModule(moduleSymbol)) {
-      const symbol = resolveSymbol(exported);
-      const declaration = symbol?.declarations?.[0];
-      publicExports.push({
-        package: entry.package,
-        name: exported.name,
-        entry: entry.file,
-        subpath: entry.subpath,
-        target: symbol && records.get(symbol)?.member.id,
-        declaration: declaration && location(declaration),
-      });
+        node.forEachChild(visit);
+      };
+      visit(file);
     }
-  }
-  const unresolvedModules: Array<Location & { specifier: string }> = [];
-  const recordReference = (node: ts.Node, symbol: ts.Symbol | undefined, forwarding: boolean) => {
-    const resolved = resolveSymbol(symbol);
-    const record =
-      resolved &&
-      (records.get(resolved) ??
-        checker
-          .getRootSymbols(resolved)
-          .map(rootSymbol => records.get(rootSymbol))
-          .find(Boolean));
-    if (!record) return;
-    const self = record.declarations.some(
-      declaration =>
-        declaration.getSourceFile() === node.getSourceFile() &&
-        node.pos >= declaration.pos &&
-        node.end <= declaration.end,
-    );
-    const target = forwarding
-      ? record.member.forwarding
-      : self
-        ? record.member.selfReferences
-        : record.member.references;
-    const at = location(node);
-    if (!target.some(item => item.file === at.file && item.line === at.line && item.column === at.column))
-      target.push(at);
-  };
-  for (const file of files) {
-    const visit = (node: ts.Node, forwarding = false) => {
-      const isForwarding =
-        forwarding ||
-        ts.isImportDeclaration(node) ||
-        ts.isExportDeclaration(node) ||
-        ts.isImportEqualsDeclaration(node) ||
-        ts.isExportAssignment(node);
-      if (
-        (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
-        node.moduleSpecifier &&
-        ts.isStringLiteral(node.moduleSpecifier) &&
-        !checker.getSymbolAtLocation(node.moduleSpecifier)
-      ) {
-        unresolvedModules.push({ ...location(node.moduleSpecifier), specifier: node.moduleSpecifier.text });
+    const publicExports: Array<{
+      package: string;
+      name: string;
+      entry: string;
+      subpath: string;
+      target?: string;
+      declaration?: Location;
+    }> = [];
+    const selectedEntries = publicSurface.entries.filter(entry => input.selected.includes(entry.package));
+    for (const entry of selectedEntries) {
+      const file = program.getSourceFile(absolute(entry.file));
+      const moduleSymbol = file && checker.getSymbolAtLocation(file);
+      if (!moduleSymbol) continue;
+      for (const exported of checker.getExportsOfModule(moduleSymbol)) {
+        const symbol = resolveSymbol(exported);
+        const declaration = symbol?.declarations[0]?.resolve();
+        publicExports.push({
+          package: entry.package,
+          name: exported.name,
+          entry: entry.file,
+          subpath: entry.subpath,
+          target: symbol && records.get(symbol)?.member.id,
+          declaration: declaration && location(declaration),
+        });
       }
-      if (ts.isShorthandPropertyAssignment(node)) {
-        recordReference(node.name, checker.getShorthandAssignmentValueSymbol(node), isForwarding);
-      } else if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
-        const key = node.propertyName ?? node.name;
-        if (ts.isIdentifier(key) || ts.isStringLiteral(key)) {
-          recordReference(key, checker.getTypeAtLocation(node.parent).getProperty(key.text), isForwarding);
-        }
-      }
-      if (
-        !declarationNames.has(node) &&
-        (ts.isIdentifier(node) ||
-          ts.isPrivateIdentifier(node) ||
-          (ts.isStringLiteral(node) && ts.isElementAccessExpression(node.parent)))
-      ) {
-        recordReference(node, checker.getSymbolAtLocation(node), isForwarding);
-      }
-      ts.forEachChild(node, child => visit(child, isForwarding));
+    }
+    const unresolvedModules: Array<Location & { specifier: string }> = [];
+    const recordReference = (node: ts.Node, symbol: compiler.Symbol | undefined, forwarding: boolean) => {
+      const resolved = resolveSymbol(symbol);
+      const record =
+        resolved &&
+        (records.get(resolved) ??
+          checker
+            .getRootSymbols(resolved)
+            .map(rootSymbol => records.get(rootSymbol))
+            .find(Boolean));
+      if (!record) return;
+      const self = record.declarations.some(
+        declaration =>
+          declaration.getSourceFile() === node.getSourceFile() &&
+          node.pos >= declaration.pos &&
+          node.end <= declaration.end,
+      );
+      const target = forwarding
+        ? record.member.forwarding
+        : self
+          ? record.member.selfReferences
+          : record.member.references;
+      const at = location(node);
+      if (!target.some(item => item.file === at.file && item.line === at.line && item.column === at.column))
+        target.push(at);
     };
-    visit(file);
+    for (const file of files) {
+      const visit = (node: ts.Node, forwarding = false) => {
+        const isForwarding =
+          forwarding ||
+          ts.isImportDeclaration(node) ||
+          ts.isExportDeclaration(node) ||
+          ts.isImportEqualsDeclaration(node) ||
+          ts.isExportAssignment(node);
+        if (
+          (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+          node.moduleSpecifier &&
+          ts.isStringLiteral(node.moduleSpecifier) &&
+          !checker.getSymbolAtLocation(node.moduleSpecifier)
+        ) {
+          unresolvedModules.push({ ...location(node.moduleSpecifier), specifier: node.moduleSpecifier.text });
+        }
+        if (ts.isShorthandPropertyAssignment(node)) {
+          recordReference(node.name, checker.getShorthandAssignmentValueSymbol(node), isForwarding);
+        } else if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
+          const key = node.propertyName ?? node.name;
+          if (key && (ts.isIdentifier(key) || ts.isStringLiteral(key))) {
+            recordReference(
+              key,
+              checker.getPropertyOfType(checker.getTypeAtLocation(node.parent), key.text),
+              isForwarding,
+            );
+          }
+        }
+        if (
+          !declarationNames.has(node) &&
+          (ts.isIdentifier(node) ||
+            ts.isPrivateIdentifier(node) ||
+            (ts.isStringLiteral(node) && ts.isElementAccessExpression(node.parent)))
+        ) {
+          recordReference(node, checker.getSymbolAtLocation(node), isForwarding);
+        }
+        node.forEachChild(child => visit(child, isForwarding));
+      };
+      visit(file);
+    }
+    const members = [...records.values()].map(record => record.member).sort((a, b) => a.id.localeCompare(b.id));
+    return {
+      selectedPackages: input.selected,
+      scannedFiles: files.map(file => relative(file.fileName)).sort(),
+      excludedFiles: [...sources.keys()]
+        .filter(file => isExcluded(relative(file)))
+        .map(relative)
+        .sort(),
+      excludedDirectories: [...excludedDirectories],
+      publicEntries: selectedEntries,
+      unclassifiedExports: publicSurface.unclassified.filter(item => input.selected.includes(item.package)),
+      missingEntries: [
+        ...new Set(
+          selectedEntries.filter(entry => !program.getSourceFile(absolute(entry.file))).map(entry => entry.file),
+        ),
+      ],
+      publicExports,
+      members,
+      unresolvedModules,
+      syntaxDiagnostics: program.getSyntacticDiagnostics().map(item => ({
+        file: relative(item.fileName ?? input.root),
+        message: item.text,
+      })),
+      summary: {
+        members: members.length,
+        publicExports: publicExports.length,
+        zeroReferenceCandidates: members.filter(member => member.references.length === 0).length,
+      },
+      limitations: [
+        '零引用仅为候选，不是删除结论；公开导出及其签名、对象属性、类成员须由 LLM 审阅',
+        '统计类型和值的静态引用，不证明可达性；互相引用的死代码仍可能有引用',
+        '动态属性、反射、结构类型隐式消费、对象展开及外部用户消费不能完整归因',
+        '仅分析已列出的 TypeScript/TSX 源文件；不计声明文件、JS、Vue、生成代码或包外消费者',
+        '使用根编译配置和显式 exports 源码映射；包级特殊配置、通配符、构建产物入口及未解析模块须人工复核',
+        '公开入口合并枚举所有条件/数组分支，同入口同文件去重；不模拟每个宿主的条件选择或数组回退，引用解析取可解析的首个路径',
+        '不执行完整类型检查；存在类型错误、缺失依赖或缺失入口时不能把报告视为完整证据',
+      ],
+    };
+  } finally {
+    api.close();
   }
-  const members = [...records.values()].map(record => record.member).sort((a, b) => a.id.localeCompare(b.id));
-  return {
-    selectedPackages: input.selected,
-    scannedFiles: files.map(file => relative(file.fileName)).sort(),
-    excludedFiles: [...sources.keys()]
-      .filter(file => isExcluded(relative(file)))
-      .map(relative)
-      .sort(),
-    excludedDirectories: [...excludedDirectories],
-    publicEntries: selectedEntries,
-    unclassifiedExports: publicSurface.unclassified.filter(item => input.selected.includes(item.package)),
-    missingEntries: [
-      ...new Set(
-        selectedEntries.filter(entry => !program.getSourceFile(absolute(entry.file))).map(entry => entry.file),
-      ),
-    ],
-    publicExports,
-    members,
-    unresolvedModules,
-    syntaxDiagnostics: program.getSyntacticDiagnostics().map(item => ({
-      file: relative(item.file.fileName),
-      message: ts.flattenDiagnosticMessageText(item.messageText, '\n'),
-    })),
-    summary: {
-      members: members.length,
-      publicExports: publicExports.length,
-      zeroReferenceCandidates: members.filter(member => member.references.length === 0).length,
-    },
-    limitations: [
-      '零引用仅为候选，不是删除结论；公开导出及其签名、对象属性、类成员须由 LLM 审阅',
-      '统计类型和值的静态引用，不证明可达性；互相引用的死代码仍可能有引用',
-      '动态属性、反射、结构类型隐式消费、对象展开及外部用户消费不能完整归因',
-      '仅分析已列出的 TypeScript/TSX 源文件；不计声明文件、JS、Vue、生成代码或包外消费者',
-      '使用根编译配置和显式 exports 源码映射；包级特殊配置、通配符、构建产物入口及未解析模块须人工复核',
-      '公开入口合并枚举所有条件/数组分支，同入口同文件去重；不模拟每个宿主的条件选择或数组回退，引用解析取可解析的首个路径',
-      '不执行完整类型检查；存在类型错误、缺失依赖或缺失入口时不能把报告视为完整证据',
-    ],
-  };
 };
 
 /** 显式选择一个包或全部包，避免无参数意外启动全仓扫描 */
@@ -443,13 +437,10 @@ const main = () => {
   const sources: Record<string, string> = {};
   for (const directory of [...packageDirectories, ...childDirectories(path.join(root, 'apps'))])
     readSources(path.join(directory, 'src'), root, sources);
-  const config = ts.readConfigFile(path.join(root, 'tsconfig.json'), ts.sys.readFile);
-  if (config.error) throw new Error(ts.flattenDiagnosticMessageText(config.error.messageText, '\n'));
-  const compilerConfig = ts.parseJsonConfigFileContent(config.config, ts.sys, root);
-  if (compilerConfig.errors.length > 0)
-    throw new Error(
-      compilerConfig.errors.map(error => ts.flattenDiagnosticMessageText(error.messageText, '\n')).join('\n'),
-    );
+  const api = new compiler.API();
+  const compilerConfig = api.parseConfigFile(path.join(root, 'tsconfig.json'));
+  api.close();
+  if (compilerConfig.errors.length > 0) throw new Error(compilerConfig.errors.map(error => error.text).join('\n'));
   const report = analyzeMemberUsage({
     root,
     packages,

@@ -72,8 +72,6 @@ export const normalizePlotDeclarations = (
     shortcutTransforms: [],
     scales: [],
     resolveLabels: {},
-    colored: false,
-    colorFields: [],
     hasBar: false,
     hasRect: false,
     hasHorizontalBar: false,

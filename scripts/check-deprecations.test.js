@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import ts from 'typescript';
+import * as ts from 'typescript/sync';
 
 import {
   collectDeprecatedDiagnostics,

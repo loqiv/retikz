@@ -88,6 +88,12 @@ const mergeLowerOptions = (optionSets: Array<PlotsLoweringOptions>): PlotsLoweri
 
   for (const group of ['layout', 'definitions', 'implementations'] as const) {
     const merged: Record<string, unknown> = {};
+    if (group === 'layout') {
+      for (const key of ['width', 'height'] as const) {
+        const value = optionSets[0]?.layout?.[key];
+        if (value !== undefined && optionSets.every(set => set.layout?.[key] === value)) merged[key] = value;
+      }
+    }
     for (const options of optionSets) {
       for (const [key, value] of Object.entries(options[group] ?? {})) {
         if (value === undefined || (group === 'layout' && (key === 'width' || key === 'height'))) continue;

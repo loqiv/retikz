@@ -48,8 +48,7 @@ export const lowerStandalonePlot = (
         datasets,
         { ...options, textMeasurer: createPlotTextMeasurer(context) },
         context.theme,
-        lineageOptions,
-        preparedData,
+        { lineageOptions, preparedData },
       );
       return {
         kind: 'layout',

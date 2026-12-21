@@ -25,6 +25,15 @@ const baseSpec = {
 };
 
 describe('组合结构 schema', () => {
+  it('拒绝不存在的排列或命名槽位', () => {
+    const view = {
+      ...baseSpec.composition.views[0],
+      placement: { kind: 'slot', arrangement: 'lanes', slot: 'missing' },
+    };
+    expect(() => PlotSchema.parse({ ...baseSpec, composition: { defaultView: 'main', views: [view] } })).toThrow(
+      /slot/,
+    );
+  });
   it('组合将往返视为 json', () => {
     const parsed = PlotSchema.parse(JSON.parse(JSON.stringify(baseSpec)));
 
