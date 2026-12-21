@@ -5,7 +5,7 @@ import { array, literal, never, strictObject, string, union, enum as zodEnum } f
 import type { ZodType, input as ZodInput } from 'zod';
 
 import { STANDARD_NAMESPACE } from '../../_shared';
-import { StandardCollectionType } from '../constants';
+import { CollectionDirection, StandardCollectionType } from '../constants';
 
 /** 校验树节点的稀疏外观覆盖，允许覆盖节点形状（`shape`）、描边填充样式（`style`）与文字排布布局（`layout`） */
 const TreeNodeSchema = strictObject({
@@ -67,7 +67,9 @@ export const TreeConnectionDefaultsSchema = union([
 
 /** 校验树的整体布局配置，包含生长方向（`direction` 默认 `'down'`）、相邻层级间距（`levelGap` 默认 `32`）与兄弟子树包络间距（`siblingGap` 默认 `24`） */
 export const TreeLayoutSchema = strictObject({
-  direction: zodEnum(['down', 'up', 'right', 'left']).default('down').describe('Direction from root to descendants.'),
+  direction: zodEnum(CollectionDirection)
+    .default(CollectionDirection.Down)
+    .describe('Direction from root to descendants.'),
   levelGap: NonNegativeNumberSchema.default(32).describe('Clearance between adjacent levels.'),
   siblingGap: NonNegativeNumberSchema.default(24).describe('Clearance between sibling subtree envelopes.'),
 });

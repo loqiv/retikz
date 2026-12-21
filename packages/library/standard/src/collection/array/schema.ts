@@ -10,7 +10,7 @@ import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellStyleSchema, CellLayoutSchema, LinearCellSkeletonSchema } from '../_cell/schema';
 import type { CollectionIndexStyleSchema } from '../_index';
 import { CollectionIndexOptionsSchema } from '../_index';
-import { StandardCollectionType } from '../constants';
+import { CollectionCellIdMode, CollectionIndexPosition, StandardCollectionType } from '../constants';
 
 /** 数组单元格的主轴排列方向枚举，支持按行水平排列或按列垂直排列 */
 export const ArrayDirection = { Row: 'row', Column: 'column' } as const;
@@ -19,13 +19,13 @@ export const ArrayDirection = { Row: 'row', Column: 'column' } as const;
 export type ArrayDirection = ValueOf<typeof ArrayDirection>;
 
 /** 数组外置索引带相对于单元格排列轴的放置位置枚举；行排列时对应上方或下方，列排列时对应左侧或右侧 */
-export const ArrayIndexPosition = { Before: 'before', After: 'after' } as const;
+export const ArrayIndexPosition = CollectionIndexPosition;
 
 /** 数组外置索引带放置位置的取值联合类型 */
 export type ArrayIndexPosition = ValueOf<typeof ArrayIndexPosition>;
 
 /** 数组直属单元格的标识生成模式枚举，分别对应仅用显式标识、将字符串项兼作标识，以及按父数组标识与零基下标自动派生 */
-export const ArrayCellIdMode = { Explicit: 'explicit', String: 'string', Index: 'index' } as const;
+export const ArrayCellIdMode = CollectionCellIdMode;
 
 /** 数组直属单元格标识生成模式的取值联合类型 */
 export type ArrayCellIdMode = ValueOf<typeof ArrayCellIdMode>;

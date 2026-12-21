@@ -1,8 +1,8 @@
-import { BoxSpacingSchema, CssColorSchema, ShapeNameSchema } from '@retikz/core';
+import { BoxSpacingSchema, CssColorSchema, NodeTextAlign, ShapeNameSchema } from '@retikz/core';
 import { JsonObjectSchema, NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import { PointPropertiesSchema, PlotDomainPaddingKind, PointAutoPaddingSchema } from '@retikz/plot';
 import type { infer as ZodInfer, ZodType } from 'zod';
-import { boolean, discriminatedUnion, literal, number, strictObject, union, enum as zodEnum } from 'zod';
+import { boolean, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 
 const pointPositionDomainPaddingFields = Object.keys(BoxSpacingSchema.shape);
 
@@ -68,7 +68,7 @@ export const ChartPointPropertiesSchema = strictObject({
   rotate: PointPropertiesSchema.shape.rotate.describe('Constant point rotation'),
   minimumSize: union([NonNegativeNumberSchema, JsonObjectSchema]).optional(),
   zIndex: PointPropertiesSchema.shape.zIndex.describe('Constant point drawing order'),
-  align: zodEnum(['start', 'middle', 'end']).optional().describe('Constant point text alignment'),
+  align: zodEnum(NodeTextAlign).optional().describe('Constant point text alignment'),
   lineHeight: PointPropertiesSchema.shape.lineHeight.describe('Constant point line height'),
   maxTextWidth: PointPropertiesSchema.shape.maxTextWidth.describe('Constant point maximum text width'),
   cornerRadius: PointPropertiesSchema.shape.cornerRadius.describe('Constant point corner radius'),

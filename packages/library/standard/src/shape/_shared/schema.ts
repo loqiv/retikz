@@ -10,6 +10,8 @@ import type { Position } from '@retikz/math';
 import { enum as zodEnum, number, strictObject } from 'zod';
 import type { RefinementCtx, input as ZodInput } from 'zod';
 
+import { ShapeCloseMode } from './constants';
+
 /** 标准几何图形共用的路径字段 Schema，聚合 Core Path 的实例标识、变换、圆角、装饰与样式字段 */
 export const ShapePathSchema = strictObject({
   ...DrawableInstanceSchema.shape,
@@ -19,13 +21,10 @@ export const ShapePathSchema = strictObject({
   style: PathSchema.shape.style,
 });
 
-/**
- * 局部圆弧或椭圆弧轮廓的闭合策略 Schema（`'open'` 开放、`'chord'` 弦闭合、`'sector'` 连向中心成扇形）
- * @default 'chord'
- */
-export const ShapeClosedSchema = zodEnum(['open', 'chord', 'sector'])
-  .default('chord')
-  .describe('Closure of a partial outline: open, chord, or sector.');
+/** 局部圆弧或椭圆弧轮廓的闭合策略 Schema（`'open'` 开放、`'chord'` 弦闭合、`'sector'` 连向中心成扇形） */
+export const ShapeClosedSchema = zodEnum(ShapeCloseMode).describe(
+  'Closure of a partial outline: open, chord, or sector.',
+);
 
 /**
  * 多边形与星形首个外顶点的方向角 Schema（度，屏幕坐标系下 `0` 指向 `+x`、`90` 指向 `+y`、`-90` 朝上）
@@ -78,7 +77,7 @@ export const SHAPE_PATH_KEYS = ShapePathSchema.keyof().options;
  * 局部圆弧或椭圆弧轮廓的默认闭合策略
  * @default 'chord'
  */
-export const DEFAULT_SHAPE_CLOSED = ShapeClosedSchema.parse(undefined);
+export const DEFAULT_SHAPE_CLOSED = ShapeCloseMode.Chord;
 
 /**
  * 多边形与星形首个外顶点的默认方向角（度）

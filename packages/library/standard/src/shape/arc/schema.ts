@@ -1,11 +1,13 @@
 import { TargetSchema, PathLabelSchema } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
-import { enum as zodEnum, literal, strictObject, union } from 'zod';
+import { literal, strictObject, union } from 'zod';
 import type { input as ZodInput } from 'zod';
 
 import { STANDARD_NAMESPACE } from '../../_shared';
 import {
   StandardShapeType,
+  ShapeCloseMode,
+  ShapeClosedSchema,
   ShapePathSchema,
   ShapeAnglesSchema,
   hasRequiredShapeAngles,
@@ -15,9 +17,7 @@ import type { RequiredShapeAngles } from '../_shared';
 
 const arcRadiusSchema = union([NonNegativeNumberSchema, ShapeRadiusAxesSchema]);
 
-const arcCloseSchema = zodEnum(['open', 'chord', 'sector'])
-  .default('open')
-  .describe('Arc closure: open, chord, or sector.');
+const arcCloseSchema = ShapeClosedSchema.default(ShapeCloseMode.Open).describe('Arc closure: open, chord, or sector.');
 
 /**
  * 圆弧与椭圆弧的持久化 IR Schema

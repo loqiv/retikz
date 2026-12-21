@@ -16,11 +16,11 @@ import {
   CollectionArrowSchema,
 } from '../_cell/schema';
 import type { IRCell } from '../_cell/schema';
-import { StandardCollectionType } from '../constants';
+import { CollectionDirection, StandardCollectionType } from '../constants';
 
 /** 校验栈的堆叠布局配置，包含栈底到栈顶的方向（`direction` 默认 `'up'`）、是否对调操作箭头侧向（`reverseArrows` 默认 `false`）与相邻单元格间距（`gap` 默认 `8`） */
 export const StackLayoutSchema = strictObject({
-  direction: zodEnum(['up', 'down', 'left', 'right']).default('up').describe('Direction from bottom to top.'),
+  direction: zodEnum(CollectionDirection).default(CollectionDirection.Up).describe('Direction from bottom to top.'),
   reverseArrows: boolean().default(false).describe('Swap operation arrow sides without changing flow or cell order.'),
   gap: NonNegativeNumberSchema.default(8).describe('Distance between adjacent cells.'),
 });

@@ -10,7 +10,7 @@ import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellDefaultSchema } from '../_cell/schema';
 import type { IRCell } from '../_cell/schema';
 import { CollectionIndexOptionsSchema } from '../_index';
-import { StandardCollectionType } from '../constants';
+import { CollectionCellIdMode, StandardCollectionType } from '../constants';
 
 /**
  * 校验矩阵的行索引与列索引显示配置（`false` 隐藏、`true` 双轴启用，对象可分别配置行轴与列轴）
@@ -58,8 +58,8 @@ const MatrixBaseSchema = CompositeBaseSchema.extend({
   ...ScopePropertiesSchema.shape,
   label: NodeSchema.shape.label,
   index: MatrixIndexSchema,
-  cellIdMode: zodEnum(['explicit', 'index'])
-    .default('explicit')
+  cellIdMode: zodEnum([CollectionCellIdMode.Explicit, CollectionCellIdMode.Index])
+    .default(CollectionCellIdMode.Explicit)
     .describe('Explicit cell ids or zero-based row/column ids derived from the Matrix id.'),
   layout: MatrixLayoutSchema.optional().describe('Row and column gaps.'),
   defaultCell: CellDefaultSchema.optional(),

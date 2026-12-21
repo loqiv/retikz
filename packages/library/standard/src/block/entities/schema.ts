@@ -16,7 +16,7 @@ import {
 import type { RefinementCtx, input as ZodInput } from 'zod';
 
 import { STANDARD_NAMESPACE } from '../../_shared';
-import { StandardBlockType } from '../constants';
+import { BlockFieldDirection, StandardBlockType } from '../constants';
 import { BlockSchema } from '../schema';
 import { BlockSurfaceSchema } from '../surface';
 
@@ -53,7 +53,7 @@ const refineBodySections = (
 
 const EntityNameSchema = string().min(1);
 
-const FieldDirectionSchema = zodEnum(['row', 'column']);
+const FieldDirectionSchema = zodEnum(BlockFieldDirection);
 
 const EntityIdSchema = BlockSchema.shape.id;
 

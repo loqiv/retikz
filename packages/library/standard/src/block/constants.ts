@@ -1,4 +1,5 @@
 import type { ValueOf } from '@retikz/foundation';
+import { FlexLayoutDirection } from '@retikz/layout';
 
 /** Standard Block 家族复合组件在 Core 中注册使用的类型标识 */
 export const StandardBlockType = {
@@ -38,3 +39,14 @@ export const StandardBlockType = {
 
 /** Standard Block 家族复合组件类型标识取值 */
 export type StandardBlockType = ValueOf<typeof StandardBlockType>;
+
+/** Block 字段内键值排列方向枚举 */
+export const BlockFieldDirection = {
+  /** 同行横向排列 */
+  Row: FlexLayoutDirection.Row,
+  /** 纵向堆叠排列 */
+  Column: FlexLayoutDirection.Column,
+} as const;
+
+/** Block 字段内键值排列方向取值 */
+export type BlockFieldDirection = ValueOf<typeof BlockFieldDirection>;

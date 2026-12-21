@@ -21,7 +21,7 @@ import type { ZodType, input as ZodInput } from 'zod';
 import { STANDARD_NAMESPACE } from '../_shared';
 import { SurfaceSchema } from '../presentation';
 import type { IRSurface } from '../presentation';
-import { StandardBlockType } from './constants';
+import { BlockFieldDirection, StandardBlockType } from './constants';
 
 const BlockIdentityShape = { ...CompositeBaseSchema.shape, namespace: literal(STANDARD_NAMESPACE) };
 
@@ -59,7 +59,7 @@ const BlockTextShape = { ...BlockTextOptionsShape, ...BlockIdentityShape };
 
 const BlockColumnRatioSchema = tuple([PositiveNumberSchema, PositiveNumberSchema]).optional();
 
-const BlockFieldDirectionSchema = zodEnum(['row', 'column']).optional();
+const BlockFieldDirectionSchema = zodEnum(BlockFieldDirection).optional();
 
 const BlockFieldTextSchema = union([string(), strictObject(BlockTextOptionsShape)]);
 

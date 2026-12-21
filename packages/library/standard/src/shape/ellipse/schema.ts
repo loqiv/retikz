@@ -24,7 +24,7 @@ const properties = {
   type: literal(StandardShapeType.Ellipse).describe('Composite type for the ellipse shape.'),
   ...ShapeAnglesSchema.shape,
   /** 局部椭圆弧的闭合策略；仅在提供角度字段时允许指定，提供角度但省略本字段时按 `'chord'` 闭合 */
-  closed: ShapeClosedSchema.unwrap().optional().describe('Closure of a partial outline: open, chord, or sector.'),
+  closed: ShapeClosedSchema.optional().describe('Closure of a partial outline: open, chord, or sector.'),
 };
 
 /**
