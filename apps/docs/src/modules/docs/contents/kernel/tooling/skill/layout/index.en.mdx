@@ -1,0 +1,19 @@
+---
+title: '@retikz/layout'
+description: Choose a layout container, inspect its bundled Skill and render a nested scene.
+---
+
+Load `retikz-layout` alongside the [Core drawing Skill](/kernel/tooling/skill/core) to arrange scene elements. Use `flex` for wrapping labels, `grid` for spanning panels, `overlay` for badges and `track` for rows with shared column widths. Containers and ordinary elements can share the same scene `children` array.
+
+The CLI registers all four containers. To read the Skill and example at the paths below, install `@retikz/layout` as a direct project dependency matching the version in `retikz doctor --json`. Follow the [registration guide](/kernel/packages/cli/skills) to load the Skill.
+
+```bash
+pnpm exec retikz schema layout grid --path columns,children.column
+pnpm exec retikz render node_modules/@retikz/layout/skills/retikz-layout/examples/showcase.json -o layout.svg --json
+```
+
+Open `layout.svg`. Three pipeline labels share the top row with a status badge on the right. The two `Passed` labels below should share a left edge. When changing label lengths, constrain the container width with `size.x`. The scene `viewBox` sets the visible frame.
+
+Query placement on the container and drawing fields on the child. For a grid column, use `retikz schema layout grid --path children.column`. For padding inside a node, use `retikz schema core node --path layout.padding`. Expanding `children.child.children` includes both path steps and scope children, which can exceed the terminal output limit.
+
+<PackageSkill skill="retikz-layout" />

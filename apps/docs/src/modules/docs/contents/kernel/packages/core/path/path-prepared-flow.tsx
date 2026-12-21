@@ -4,6 +4,7 @@ import type { FC } from 'react';
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
+  logicFigureEndpoint,
   logicFigureFlowProps,
   logicFigureNodeStyle,
   logicFigureEdgeStyle,
@@ -137,13 +138,13 @@ const PathPreparedFlow: FC<PathPreparedFlowProps> = props => {
           { source: 'entry', target: 'bind' },
           {
             source: { id: 'hit-targets', side: 'right' },
-            target: { id: 'bound', anchor: { side: 'top', fraction: 0.35 } },
+            target: logicFigureEndpoint('bound', 'top', 0.35),
             routing: { kind: '-|' },
             style: logicFigureEdgeStyle.secondary,
           },
           { source: 'bind', target: 'bound' },
           {
-            source: { id: 'bound', anchor: { side: 'top', fraction: 0.65 } },
+            source: logicFigureEndpoint('bound', 'top', 0.65),
             target: { id: 'hit-layout-all', side: 'left' },
             routing: { kind: '|-' },
             style: logicFigureEdgeStyle.secondary,
@@ -168,7 +169,7 @@ const PathPreparedFlow: FC<PathPreparedFlowProps> = props => {
           },
           {
             source: { id: 'hit-stroke-emit', side: 'right' },
-            target: { id: 'output', anchor: { side: 'bottom', fraction: 0.35 } },
+            target: logicFigureEndpoint('output', 'bottom', 0.35),
             routing: { kind: '-|' },
             style: logicFigureEdgeStyle.secondary,
           },
@@ -180,7 +181,7 @@ const PathPreparedFlow: FC<PathPreparedFlowProps> = props => {
           },
           {
             source: { id: 'hit-top-emit', side: 'right' },
-            target: { id: 'output', anchor: { side: 'bottom', fraction: 0.65 } },
+            target: logicFigureEndpoint('output', 'bottom', 0.65),
             routing: { kind: '-|' },
             style: logicFigureEdgeStyle.secondary,
           },

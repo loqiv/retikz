@@ -40,6 +40,8 @@ interface CommandResult {
 interface CommandIO {
   /** 标准输入流 */
   stdin: Readable;
+  /** 标准输出是否直连交互终端 */
+  stdoutIsTTY?: boolean;
   /** 标准输出写入回调 */
   stdout: (text: string) => void;
   /** 标准错误写入回调 */
@@ -351,28 +353,37 @@ export const run = async (argv: Array<string>, io: CommandIO): Promise<number> =
   }
 
   const { warnings = [], artifacts = [], data, rawText } = result;
-  if (json) {
-    io.stdout(
-      JSON.stringify({
-        receiptVersion: 1,
-        command,
-        ok: exitCode === 0,
-        errors,
-        warnings,
-        artifacts,
-        data,
-      }) + '\n',
-    );
-  } else {
+  const receipt = () =>
+    JSON.stringify({
+      receiptVersion: 1,
+      command,
+      ok: exitCode === 0,
+      errors,
+      warnings,
+      artifacts,
+      data: exitCode === 0 ? data : undefined,
+    }) + '\n';
+  let output = '';
+  if (json) output = receipt();
+  else if (exitCode === 0 && rawText !== undefined) output = rawText + '\n';
+  else if (exitCode === 0 && command !== 'render') output = JSON.stringify(data, null, 2) + '\n';
+
+  if (command === 'schema' && io.stdoutIsTTY && exitCode === 0 && output.length > 32_000) {
+    exitCode = 2;
+    errors = [
+      {
+        code: 'ARGUMENT',
+        message: 'Schema output exceeds 32,000 characters. Narrow --path or --depth, or redirect stdout to a file.',
+      },
+    ];
+    output = json ? receipt() : '';
+  }
+  if (!json) {
     for (const item of [...errors, ...warnings]) {
       io.stderr([item.code, item.path, item.message].filter(Boolean).join(': ') + '\n');
     }
-    if (exitCode === 0 && rawText !== undefined) {
-      io.stdout(rawText + '\n');
-    } else if (exitCode === 0 && command !== 'render') {
-      io.stdout(JSON.stringify(data, null, 2) + '\n');
-    }
   }
+  if (output) io.stdout(output);
 
   return exitCode;
 };

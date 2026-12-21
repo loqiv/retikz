@@ -37,8 +37,8 @@ export const Diagram = () => {
 ## Vanilla / core injection
 
 ```ts
-import { compileToScene, scene, node, renderToSvg } from '@retikz/vanilla';
 import { createMathJaxLowerTex } from '@retikz/tex';
+import { compileToScene, scene, node, renderToSvg } from '@retikz/vanilla';
 
 const lowerTex = await createMathJaxLowerTex({ profile: 'math' });
 

@@ -4,6 +4,7 @@ import type { FC } from 'react';
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
+  logicFigureEndpoint,
   logicFigureFlowProps,
   logicFigureNodeStyle,
   logicFigureEdgeStyle,
@@ -117,13 +118,13 @@ const PathStrokeGeometry: FC<PathStrokeGeometryProps> = props => {
           },
           {
             source: { id: 'hit-geom', side: 'right' },
-            target: { id: 'geom-out', anchor: { side: 'top', fraction: 0.35 } },
+            target: logicFigureEndpoint('geom-out', 'top', 0.35),
             routing: { kind: '-|' },
             style: logicFigureEdgeStyle.secondary,
           },
           { source: 'lower-group', target: 'geom-out' },
           {
-            source: { id: 'geom-out', anchor: { side: 'top', fraction: 0.65 } },
+            source: logicFigureEndpoint('geom-out', 'top', 0.65),
             target: { id: 'skip-metrics', side: 'left' },
             routing: { kind: '|-' },
             style: logicFigureEdgeStyle.secondary,

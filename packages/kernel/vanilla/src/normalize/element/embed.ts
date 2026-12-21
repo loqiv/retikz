@@ -26,7 +26,7 @@ export type EmbedChildrenNormalizationResult = Readonly<{
 
 /** 私有名义类型：对象展开或手写字段不能重新配对已验证的实现与 props */
 declare class BoundEmbed {
-  private readonly boundEmbed: void;
+  protected readonly boundEmbed: void;
 }
 
 /** Tier 2 adapter 的下沉位置上下文 */

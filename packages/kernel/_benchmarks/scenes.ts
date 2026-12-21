@@ -6,7 +6,10 @@ import type { CompileResult } from '../reconciler/src';
 import { sceneScales } from './scene-scales';
 
 /** 以稳定节点 ID 连接矩形，稀疏图每十个节点一条边，链图连接所有相邻节点 */
-export const connectedWorkload = (count: number, topology: 'sparse' | 'chain') => {
+export const connectedWorkload = (
+  count: number,
+  topology: 'sparse' | 'chain',
+): { ir: IRScene; nodes: Array<IRNode>; paths: Array<IRPath> } => {
   const nodes = Array.from({ length: count }, (_, index): IRNode => ({
     type: 'node',
     id: 'node-' + index,

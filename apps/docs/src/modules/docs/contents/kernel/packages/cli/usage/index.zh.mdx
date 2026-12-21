@@ -18,7 +18,7 @@ description: 使用 retikz 检查运行环境、三级查询输入侧 Schema、�
 retikz doctor --json
 ```
 
-关注回执中的 `data.measurer`（`'canvas'` 或 `'fallback'`）、`data.formats`（`['svg', 'png']` 或 `['svg']`）与 `data.packages`（当前包含 `'core'`）。对字宽敏感的布局或需要导出 PNG 时，应先确认 `data.measurer` 为 `'canvas'`。
+关注回执中的 `data.measurer`（`'canvas'` 或 `'fallback'`）、`data.formats`（`['svg', 'png']` 或 `['svg']`）与 `data.packages`（当前包含 `'core'` 和 `'layout'`）。对字宽敏感的布局或需要导出 PNG 时，应先确认 `data.measurer` 为 `'canvas'`。
 
 </DocStep>
 <DocStep title="按三级目录探索输入侧 Schema">
@@ -26,7 +26,7 @@ retikz doctor --json
 `retikz schema` 从已安装包公开 Zod Schema 实时生成输入侧视图，按“包目录 → 组件目录 → 作者字段”逐层缩小范围：
 
 ```sh
-# 1. 查看受支持的包短名（当前为 core）
+# 1. 查看受支持的包短名（当前为 core 和 layout）
 retikz schema
 
 # 2. 查看 core 包的 5 个可查询组件（scene / scope / node / coordinate / path）
@@ -42,12 +42,14 @@ retikz schema core node path
 retikz schema core node --path style --depth 2
 
 # 5. 仅在确需完整自包含契约（含 $defs）时使用 --depth 0
-retikz schema core scene --depth 0
+retikz schema core scene --depth 0 > scene-schema.json
 ```
 
 `--path` 使用 `.` 分隔作者字段名，自动穿透 `$ref`、联合分支与数组项；`--depth` 只统计展开的对象属性层级。有限深度视图用于探索，不替代 `validate`。
 
 给 Agent 查询时，从已知组件直接查目标字段。比如 `scene` 的 `children.children` 同时包含路径步骤和嵌套图元。如果只想知道有哪些路径步骤，用 `retikz schema core path --path children.kind --json`；查作用域内的图元类型则用 `retikz schema core scope --path children.type --json`。紧凑回执中的本地引用从 `data.schema` 解析。
+
+需要自动换行、面板跨列、叠放或多行对齐时，用 `retikz schema layout` 查看容器，再用 `retikz schema layout grid --path columns,children.column` 查看列宽和跨列配置。[Layout Skill](/kernel/tooling/skill/layout) 提供可直接渲染的嵌套示例。
 
 </DocStep>
 <DocStep title="准备 JSON IR">
@@ -165,7 +167,7 @@ pnpm exec retikz render node_modules/@retikz/tex/skills/retikz-tex/examples/show
 ## 错误与限制
 
 - **文本度量降级**：当 `retikz doctor --json` 报告 `data.measurer` 为 `"fallback"` 且需要原生度量或 PNG 时，可在 CLI 所在项目显式补装可选依赖（如 `npm install --include=optional @retikz/cli@<version>`），再次运行 `doctor` 确认转为 `"canvas"`。
-- **Schema 查询范围**：`retikz schema` 列出的是可查询的包，目前只有 `core`。启用公式不会新增 `tex` 查询项；节点的文本字段仍用 `retikz schema core node --path text` 查询。
+- **Schema 查询范围**：`retikz schema` 列出的是可查询的包，包括 `core` 和 `layout`。启用公式不会新增 `tex` 查询项；节点的文本字段仍用 `retikz schema core node --path text` 查询。
 - **输入与位图上限**：单份 IR 不超过 8 MiB、500,000 个 JSON 值与 128 层嵌套；PNG 限制见[命令行与回执](/kernel/packages/cli/commands#输入与位图限制)。
 
 ## 延伸阅读

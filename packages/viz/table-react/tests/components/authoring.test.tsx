@@ -1,6 +1,6 @@
-import type { CompositeLayout, LayoutChildHandle } from '@retikz/core';
-
 // @vitest-environment jsdom
+
+import type { CompositeLayout, LayoutChildHandle } from '@retikz/core';
 import type { IRChild } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite, defineTheme } from '@retikz/core';
 import {

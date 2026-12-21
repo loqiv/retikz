@@ -1,9 +1,8 @@
 import { existsSync, readFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 
-import type { JSONOutput } from 'typedoc';
-import { Application, Converter, normalizePath, OptionDefaults, ReflectionKind } from 'typedoc';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import * as compiler from 'typescript/sync';
 import { z } from 'zod';
 
 import { apiReferenceBranchLabels } from './branch-labels';
@@ -38,7 +37,6 @@ export type ApiReferenceEntry = {
   memberValueSets?: Readonly<Record<string, Readonly<Record<string, ApiReferenceMemberValueSet>>>>;
   /** 以已核对等价的简短公开类型替代冗长的推断类型或索引引用 */
   memberTypeLabels?: Readonly<Record<string, Readonly<Record<string, string>>>>;
-  /** 为指定公开类型按职责分组，字段说明仍从 TypeDoc 读取 */
   memberGroups?: Readonly<Record<string, ReadonlyArray<ApiReferenceMemberGroup>>>;
   title: Record<ApiReferenceLanguage, string>;
 };
@@ -86,7 +84,7 @@ type ApiReferenceMember = {
   schemaDescription?: Record<ApiReferenceLanguage, string>;
   schemaName?: string;
   /** Schema 声明的真实符号，用于从所属包的公开入口定位运行时契约 */
-  schemaSymbol?: ts.Symbol;
+  schemaSymbol?: compiler.Symbol;
   /** 未折叠的完整展开类型文本，仅供运行时 Schema 分支匹配，不用于表格展示 */
   matchType?: string;
   /** 字段的较长约束，放在表格后避免撑宽单元格 */
@@ -124,7 +122,7 @@ type ApiReferenceSource = {
 
 type ApiReferenceSymbol = {
   name: string;
-  kind: ReflectionKind;
+  kind: ts.SyntaxKind;
   callable: boolean;
   description: string;
   details: string;
@@ -150,7 +148,6 @@ type ApiReferenceComposition = {
   omittedMembers: Array<string>;
 };
 
-/** TypeDoc 的 glob 入口在 Windows 上也必须使用 POSIX 分隔符 */
 const toPosixPath = (value: string): string => value.replaceAll(path.sep, '/');
 
 const texPackageRoot = path.resolve(repositoryRoot, 'packages/kernel/tex');
@@ -223,196 +220,9 @@ const isDirectlyReadableUnionBranch = (node: ts.TypeNode): boolean => {
   return ['Array', 'Readonly', 'ReadonlyArray'].includes(referenceName);
 };
 
-/** 把 TypeDoc 的注释片段还原为简洁可读的 Markdown */
-const renderComment = (comment: JSONOutput.Comment | undefined): string =>
-  comment?.summary
-    .map(part => part.text)
-    .join('')
-    .trim() ?? '';
-
-/** 读取 TypeDoc 注释中同名 block tag 的文本内容 */
-const renderBlockTags = (comments: Array<JSONOutput.Comment | undefined>, tag: string): Array<string> =>
-  comments.flatMap(
-    comment =>
-      comment?.blockTags
-        ?.filter(blockTag => blockTag.tag === tag)
-        .map(blockTag =>
-          blockTag.content
-            .map(part => part.text)
-            .join('')
-            .trim(),
-        )
-        .filter(Boolean) ?? [],
-  );
-
-/** 读取一个或多个同义 JSDoc tag 的正文 */
-const renderTagContent = (comments: Array<JSONOutput.Comment | undefined>, tags: Array<string>): string =>
-  tags.flatMap(tag => renderBlockTags(comments, tag)).join('\n\n');
-
-/** 删除 JSDoc example 中可选的 Markdown 围栏，统一由 MDX 渲染器包裹 */
-const unwrapCodeFence = (value: string): string =>
-  value.replace(/^```(?:ts|tsx|typescript)?\s*\n?/, '').replace(/\n?```\s*$/, '');
-
-/** 将 TypeDoc JSON 类型转为稳定、紧凑的 TypeScript 表达 */
-const renderType = (type: JSONOutput.SomeType | undefined): string => {
-  if (!type) return 'unknown';
-
-  switch (type.type) {
-    case 'intrinsic':
-    case 'unknown':
-      return type.name;
-    case 'literal':
-      return typeof type.value === 'string' ? `'${type.value}'` : String(type.value);
-    case 'array':
-      return `Array<${renderType(type.elementType)}>`;
-    case 'optional':
-      return `${renderType(type.elementType)} | undefined`;
-    case 'rest':
-      return `...${renderType(type.elementType)}`;
-    case 'reference': {
-      const typeArguments = type.typeArguments?.map(renderType).join(', ');
-      return typeArguments ? `${type.name}<${typeArguments}>` : type.name;
-    }
-    case 'union':
-      return type.types.map(renderType).join(' | ');
-    case 'intersection':
-      return type.types.map(renderType).join(' & ');
-    case 'tuple':
-      return `[${type.elements?.map(renderType).join(', ') ?? ''}]`;
-    case 'indexedAccess':
-      return `${renderType(type.objectType)}[${renderType(type.indexType)}]`;
-    case 'query':
-      return `typeof ${renderType(type.queryType)}`;
-    case 'typeOperator':
-      return `${type.operator} ${renderType(type.target)}`;
-    case 'reflection':
-      return renderReflectionType(type.declaration);
-    default:
-      return type.type;
-  }
-};
-
-/** 渲染匿名对象或函数类型 */
-const renderReflectionType = (reflection: JSONOutput.DeclarationReflection): string => {
-  const signature = reflection.signatures?.[0];
-  if (signature) return renderSignature(signature);
-
-  const members = reflection.children ?? [];
-  if (members.length === 0) return '{}';
-
-  return `{ ${members
-    .map(member => `${member.name}${member.flags.isOptional ? '?' : ''}: ${renderType(member.type)}`)
-    .join('; ')} }`;
-};
-
-/** 渲染函数签名 */
-const renderSignature = (signature: JSONOutput.SignatureReflection): string => {
-  const parameters = signature.parameters ?? [];
-  const typeParameters = signature.typeParameters
-    ?.map(
-      parameter =>
-        `${parameter.name}${parameter.type ? ` extends ${renderType(parameter.type)}` : ''}${parameter.default ? ` = ${renderType(parameter.default)}` : ''}`,
-    )
-    .join(', ');
-  const prefix = typeParameters ? `<${typeParameters}>` : '';
-
-  return `${prefix}(${parameters
-    .map(
-      parameter =>
-        `${parameter.flags.isRest ? '...' : ''}${parameter.name}${parameter.flags.isOptional || parameter.defaultValue !== undefined ? '?' : ''}: ${renderType(parameter.type)}`,
-    )
-    .join(', ')}) => ${renderType(signature.type)}`;
-};
-
-/** 从函数签名与 TypeDoc 已投影到参数节点的 JSDoc 生成参数表 */
-const toParameters = (signature: JSONOutput.SignatureReflection | undefined): Array<ApiReferenceParameter> =>
-  (signature?.parameters ?? []).map(parameter => ({
-    name: `${parameter.flags.isRest ? '...' : ''}${parameter.name}${parameter.flags.isOptional || parameter.defaultValue !== undefined ? '?' : ''}`,
-    type: renderType(parameter.type),
-    description: renderComment(parameter.comment),
-  }));
-
-/** 从标准 JSDoc `@template` 或兼容的 `@typeParam` 中取得指定泛型的说明 */
-const typeParameterDescriptionFromTags = (comments: Array<JSONOutput.Comment | undefined>, name: string): string => {
-  const tagContents = ['@template', '@typeParam'].flatMap(tag => renderBlockTags(comments, tag));
-  const match = tagContents.find(content => new RegExp(`^${name}(?:\\s*-?\\s*|$)`).test(content));
-  return match?.replace(new RegExp(`^${name}(?:\\s*-?\\s*)?`), '').trim() ?? '';
-};
-
-/** 从函数或类型声明提取泛型参数及其 JSDoc 说明 */
-const toTypeParameters = (
-  reflection: JSONOutput.DeclarationReflection,
-  signature: JSONOutput.SignatureReflection | undefined,
-): Array<ApiReferenceTypeParameter> =>
-  (signature?.typeParameters ?? reflection.typeParameters ?? []).map(parameter => ({
-    name: parameter.name,
-    type: [
-      parameter.type ? `extends ${renderType(parameter.type)}` : '',
-      parameter.default ? `= ${renderType(parameter.default)}` : '',
-    ]
-      .filter(Boolean)
-      .join(' '),
-    description:
-      renderComment(parameter.comment) ||
-      typeParameterDescriptionFromTags([signature?.comment, reflection.comment], parameter.name),
-  }));
-
-/** 从 declaration 提取可查询的对象成员 */
-const toMembers = (reflection: JSONOutput.DeclarationReflection): Array<ApiReferenceMember> =>
-  (
-    reflection.children ??
-    (reflection.type?.type === 'reflection' &&
-    (reflection.type.declaration.signatures?.length ||
-      reflection.type.declaration.children?.some(
-        member =>
-          member.signatures?.length ||
-          (member.type?.type === 'reflection' && member.type.declaration.signatures?.length),
-      ))
-      ? reflection.type.declaration.children
-      : []) ??
-    []
-  )
-    .filter(member => member.flags.isInherited !== true)
-    .map(member => ({
-      ...member,
-      signatures:
-        member.signatures ?? (member.type?.type === 'reflection' ? member.type.declaration.signatures : undefined),
-    }))
-    .map(member => ({
-      name: member.name,
-      optional: member.flags.isOptional === true,
-      readonly: member.flags.isReadonly === true,
-      type: member.signatures?.length ? member.signatures.map(renderSignature).join('; ') : renderType(member.type),
-      callSignatures: member.signatures?.map(signature => ({
-        type:
-          member.kind === ReflectionKind.Constructor
-            ? `(${(signature.parameters ?? []).map(parameter => `${parameter.flags.isRest ? '...' : ''}${parameter.name}${parameter.flags.isOptional || parameter.defaultValue !== undefined ? '?' : ''}: ${renderType(parameter.type)}`).join(', ')})`
-            : renderSignature(signature),
-        description: renderComment(signature.comment) || renderComment(member.comment),
-        details: renderTagContent([signature.comment, member.comment], ['@description']),
-        parameters: toParameters(signature),
-        returns: renderTagContent([signature.comment], ['@returns', '@return']),
-        throws: renderBlockTags([signature.comment], '@throws'),
-      })),
-      details: renderTagContent(
-        [member.comment, ...(member.signatures ?? []).map(signature => signature.comment)],
-        ['@description'],
-      ),
-      description:
-        renderComment(member.comment) ||
-        (member.signatures ?? [])
-          .map(signature => renderComment(signature.comment))
-          .filter(Boolean)
-          .join('\n\n'),
-      defaultValue:
-        unwrapCodeFence(renderTagContent([member.comment], ['@default', '@defaultValue'])) ||
-        member.defaultValue ||
-        '—',
-    }));
-
-/** 用类型检查器解析映射类型，保留实例化后的字段类型与声明处注释 */
 const resolveObjectMembers = (
-  program: ts.Program,
+  printer: compiler.Printer,
+  program: compiler.Program,
   sourceFile: ts.SourceFile,
   name: string,
   fullMembers = false,
@@ -428,12 +238,12 @@ const resolveObjectMembers = (
       schemaName?: string;
     }
   | undefined => {
-  const checker = program.getTypeChecker();
+  const checker = program.getProject().checker;
   const moduleSymbol = checker.getSymbolAtLocation(sourceFile);
   let symbol = moduleSymbol && checker.getExportsOfModule(moduleSymbol).find(item => item.name === name);
   if (!symbol) throw new Error(`Missing public object type ${name} in ${sourceFile.fileName}`);
-  if (symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
-  const declaration = symbol.declarations?.[0];
+  if (symbol.flags & compiler.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+  const declaration = symbol.declarations[0]?.resolve();
   if (!declaration) throw new Error(`Missing declaration for ${name}`);
   if (!ts.isTypeAliasDeclaration(declaration) && !ts.isInterfaceDeclaration(declaration)) return undefined;
 
@@ -447,14 +257,14 @@ const resolveObjectMembers = (
       ? declaration.type.typeArguments[0].exprName.text
       : undefined;
   const type = checker.getDeclaredTypeOfSymbol(symbol);
-  const schemaSymbols = new Map<string, ts.Symbol>();
+  const schemaSymbols = new Map<string, compiler.Symbol>();
 
   /** 沿原始类型组合追踪继承字段；直接重声明的字段不借用 Schema 语义 */
   const inheritedSchemaName = (
     node: ts.TypeNode,
     memberName: string,
     seen = new Set<ts.Node>(),
-    bindings: ReadonlyMap<ts.Symbol, ts.TypeNode> = new Map(),
+    bindings: ReadonlyMap<compiler.Symbol, ts.TypeNode> = new Map(),
   ): string | undefined => {
     if (seen.has(node)) return undefined;
 
@@ -465,14 +275,16 @@ const resolveObjectMembers = (
       const boundSymbol = ts.isIdentifier(part) ? checker.getSymbolAtLocation(part) : undefined;
       return (
         (boundSymbol !== undefined && bindings.has(boundSymbol)) ||
-        (ts.forEachChild(part, child => usesBoundParameter(child) || undefined) ?? false)
+        (part.forEachChild(child => usesBoundParameter(child) || undefined) ?? false)
       );
     };
 
     if (
       !usesBoundParameter(node) &&
       !ts.isIndexedAccessTypeNode(node) &&
-      !(nodeType.isUnion() ? nodeType.types : [nodeType]).some(part => checker.getPropertyOfType(part, memberName))
+      !(compiler.isUnionType(nodeType) ? nodeType.getTypes() : [nodeType]).some(part =>
+        checker.getPropertyOfType(part, memberName),
+      )
     )
       return undefined;
 
@@ -480,7 +292,9 @@ const resolveObjectMembers = (
     if (ts.isIntersectionTypeNode(node) || ts.isUnionTypeNode(node)) {
       if (
         node.types.some(
-          part => ts.isTypeLiteralNode(part) && part.members.some(member => member.name?.getText() === memberName),
+          part =>
+            ts.isTypeLiteralNode(part) &&
+            part.members.some(member => ts.getNameOfDeclaration(member)?.getText() === memberName),
         )
       )
         return undefined;
@@ -542,7 +356,7 @@ const resolveObjectMembers = (
       ts.isTypeQueryNode(argument)
     ) {
       let schemaSymbol = checker.getSymbolAtLocation(argument.exprName);
-      if (schemaSymbol && schemaSymbol.flags & ts.SymbolFlags.Alias)
+      if (schemaSymbol && schemaSymbol.flags & compiler.SymbolFlags.Alias)
         schemaSymbol = checker.getAliasedSymbol(schemaSymbol);
       if (!schemaSymbol) throw new Error(`Missing Schema symbol ${argument.exprName.getText()}`);
 
@@ -562,33 +376,34 @@ const resolveObjectMembers = (
       return inheritedSchemaName(argument, memberName, new Set(seen), bindings);
 
     let referenced = checker.getSymbolAtLocation(node.typeName);
-    if (referenced && referenced.flags & ts.SymbolFlags.Alias) referenced = checker.getAliasedSymbol(referenced);
-    const alias = referenced?.declarations?.find(ts.isTypeAliasDeclaration);
+    if (referenced && referenced.flags & compiler.SymbolFlags.Alias) referenced = checker.getAliasedSymbol(referenced);
+    const alias = referenced?.declarations
+      .map(d => d.resolve())
+      .filter(d => d !== undefined)
+      .find(ts.isTypeAliasDeclaration);
     if (!alias) return undefined;
 
     const nextBindings = new Map(bindings);
     alias.typeParameters?.forEach((parameter, index) => {
       const parameterSymbol = checker.getSymbolAtLocation(parameter.name);
-      const value = node.typeArguments?.[index] ?? parameter.default;
+      const value = node.typeArguments?.[index] ?? parameter.defaultType;
       if (parameterSymbol && value) nextBindings.set(parameterSymbol, value);
     });
 
     return inheritedSchemaName(alias.type, memberName, new Set(seen), nextBindings);
   };
 
-  const isObject = (candidate: ts.Type): boolean =>
-    candidate.isIntersection()
-      ? candidate.types.every(isObject)
-      : (candidate.flags & ts.TypeFlags.Object) !== 0 &&
+  const isObject = (candidate: compiler.Type): boolean =>
+    compiler.isIntersectionType(candidate)
+      ? candidate.getTypes().every(isObject)
+      : (candidate.flags & compiler.TypeFlags.Object) !== 0 &&
         !checker.isArrayType(candidate) &&
         !checker.isTupleType(candidate) &&
-        !candidate.isClass() &&
-        checker.getSignaturesOfType(candidate, ts.SignatureKind.Call).length === 0 &&
-        checker.getSignaturesOfType(candidate, ts.SignatureKind.Construct).length === 0;
+        !((candidate.getSymbol()?.flags ?? 0) & compiler.SymbolFlags.Class) &&
+        checker.getSignaturesOfType(candidate, compiler.SignatureKind.Call).length === 0 &&
+        checker.getSignaturesOfType(candidate, compiler.SignatureKind.Construct).length === 0;
 
-  const printer = ts.createPrinter({ removeComments: true });
-  const print = (node: ts.Node): string =>
-    printer.printNode(ts.EmitHint.Unspecified, node, declaration.getSourceFile());
+  const print = (node: ts.Node): string => printer.printNode(node);
   const signature = print(declaration);
   const composition = (() => {
     if (!ts.isTypeAliasDeclaration(declaration)) return undefined;
@@ -612,7 +427,7 @@ const resolveObjectMembers = (
       if (ts.isTypeLiteralNode(node)) {
         node.members.forEach(member => {
           if (
-            ts.isPropertySignature(member) &&
+            ts.isPropertySignatureDeclaration(member) &&
             (ts.isIdentifier(member.name) || ts.isStringLiteral(member.name) || ts.isNumericLiteral(member.name))
           )
             directMemberNames.add(member.name.text);
@@ -673,13 +488,17 @@ const resolveObjectMembers = (
       if (node.typeArguments?.length) return undefined;
 
       let referenced = checker.getSymbolAtLocation(node.typeName);
-      if (referenced && referenced.flags & ts.SymbolFlags.Alias) referenced = checker.getAliasedSymbol(referenced);
+      if (referenced && referenced.flags & compiler.SymbolFlags.Alias)
+        referenced = checker.getAliasedSymbol(referenced);
       if (
-        !referenced?.declarations?.some(
-          item =>
-            ts.canHaveModifiers(item) &&
-            ts.getModifiers(item)?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword),
-        )
+        !referenced?.declarations
+          .map(d => d.resolve())
+          .filter(d => d !== undefined)
+          .some(
+            item =>
+              ts.canHaveModifiers(item) &&
+              item.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword),
+          )
       )
         return undefined;
 
@@ -690,14 +509,18 @@ const resolveObjectMembers = (
   };
 
   /** 从别名依赖中保留已实例化的字段入口，避免展开嵌套 Schema */
-  const unionMemberReference = (memberName: string, memberType: ts.Type, optional: boolean): string | undefined => {
+  const unionMemberReference = (
+    memberName: string,
+    memberType: compiler.Type,
+    optional: boolean,
+  ): string | undefined => {
     const visited = new Set<ts.Declaration>();
-    const comparable = (candidate: ts.Type): Array<ts.Type> =>
-      (candidate.isUnion() ? candidate.types : [candidate]).filter(
-        item => !optional || !(item.flags & ts.TypeFlags.Undefined),
+    const comparable = (candidate: compiler.Type): Array<compiler.Type> =>
+      (compiler.isUnionType(candidate) ? candidate.getTypes() : [candidate]).filter(
+        item => !optional || !(item.flags & compiler.TypeFlags.Undefined),
       );
 
-    const matches = (candidate: ts.Type): boolean => {
+    const matches = (candidate: compiler.Type): boolean => {
       const left = comparable(candidate);
       const right = comparable(memberType);
       return left.length === right.length && left.every(item => right.includes(item));
@@ -725,8 +548,9 @@ const resolveObjectMembers = (
       }
 
       let referenced = checker.getSymbolAtLocation(node.typeName);
-      if (referenced && referenced.flags & ts.SymbolFlags.Alias) referenced = checker.getAliasedSymbol(referenced);
-      const target = referenced?.declarations?.[0];
+      if (referenced && referenced.flags & compiler.SymbolFlags.Alias)
+        referenced = checker.getAliasedSymbol(referenced);
+      const target = referenced?.declarations[0]?.resolve();
       if (!target || visited.has(target)) return undefined;
 
       visited.add(target);
@@ -752,7 +576,7 @@ const resolveObjectMembers = (
   };
 
   const expandUnion = (): string | undefined => {
-    if (!ts.isTypeAliasDeclaration(declaration) || declaration.typeParameters?.length || !type.isUnion())
+    if (!ts.isTypeAliasDeclaration(declaration) || declaration.typeParameters?.length || !compiler.isUnionType(type))
       return undefined;
     if (ts.isUnionTypeNode(declaration.type)) {
       if (declaration.type.types.some(isDirectlyReadableUnionBranch)) return undefined;
@@ -763,13 +587,15 @@ const resolveObjectMembers = (
       if (!hasHiddenBranch) return undefined;
     }
 
-    if (type.types.length > MAX_EXPANDED_UNION_BRANCHES) return undefined;
+    if (type.getTypes().length > MAX_EXPANDED_UNION_BRANCHES) return undefined;
 
-    const expandedParts = type.types.map(part => {
+    const expandedParts = type.getTypes().map(part => {
       const node = checker.typeToTypeNode(
         part,
         declaration,
-        ts.NodeBuilderFlags.NoTruncation | ts.NodeBuilderFlags.UseStructuralFallback | ts.NodeBuilderFlags.InTypeAlias,
+        compiler.NodeBuilderFlags.NoTruncation |
+          compiler.NodeBuilderFlags.UseStructuralFallback |
+          compiler.NodeBuilderFlags.InTypeAlias,
       );
       if (node === undefined) return undefined;
       if (isObject(part) && !ts.isTypeLiteralNode(node)) {
@@ -778,8 +604,8 @@ const resolveObjectMembers = (
         const members = checker.getPropertiesOfType(part).map(member => {
           const resolved = resolveMember(part, member);
           const memberType = checker.getTypeOfSymbolAtLocation(member, declaration);
-          const reference = (memberType.isUnion() ? memberType.types : [memberType]).some(
-            candidate => (candidate.flags & ts.TypeFlags.Object) !== 0,
+          const reference = (compiler.isUnionType(memberType) ? memberType.getTypes() : [memberType]).some(
+            candidate => (candidate.flags & compiler.TypeFlags.Object) !== 0,
           )
             ? unionMemberReference(member.name, memberType, resolved.optional)
             : undefined;
@@ -822,24 +648,24 @@ const resolveObjectMembers = (
   };
 
   const branchTypes =
-    type.isUnion() &&
-    type.types.length <= MAX_UNION_TABLE_BRANCHES &&
-    type.types.every(isObject) &&
+    compiler.isUnionType(type) &&
+    type.getTypes().length <= MAX_UNION_TABLE_BRANCHES &&
+    type.getTypes().every(isObject) &&
     (fullMembers ||
-      new Set(type.types.flatMap(branch => checker.getPropertiesOfType(branch).map(member => member.name))).size <=
+      new Set(type.getTypes().flatMap(branch => checker.getPropertiesOfType(branch).map(member => member.name))).size <=
         MAX_UNION_TABLE_MEMBERS)
-      ? type.types
+      ? type.getTypes()
       : undefined;
-  const expandedNodes = new Map<ts.Type, ts.TypeNode | undefined>();
+  const expandedNodes = new Map<compiler.Type, ts.TypeNode | undefined>();
 
-  const expandedNode = (candidate: ts.Type): ts.TypeNode | undefined => {
+  const expandedNode = (candidate: compiler.Type): ts.TypeNode | undefined => {
     if (!expandedNodes.has(candidate)) {
       expandedNodes.set(
         candidate,
         checker.typeToTypeNode(
           candidate,
           declaration,
-          ts.NodeBuilderFlags.InTypeAlias | ts.NodeBuilderFlags.NoTruncation,
+          compiler.NodeBuilderFlags.InTypeAlias | compiler.NodeBuilderFlags.NoTruncation,
         ),
       );
     }
@@ -848,15 +674,16 @@ const resolveObjectMembers = (
   };
 
   // 未实例化的映射仍是 mapped node，不能把已知字段误当成完整契约
-  const hasUnresolvedMapping = (candidate: ts.Type): boolean => {
-    if (candidate.isIntersection()) return candidate.types.some(hasUnresolvedMapping);
+  const hasUnresolvedMapping = (candidate: compiler.Type): boolean => {
+    if (compiler.isIntersectionType(candidate)) return candidate.getTypes().some(hasUnresolvedMapping);
     const node = expandedNode(candidate);
     return node !== undefined && ts.isMappedTypeNode(node);
   };
 
-  const isReadonly = (candidate: ts.Type, member: ts.Symbol): boolean => {
-    if (candidate.isIntersection()) {
-      return candidate.types
+  const isReadonly = (candidate: compiler.Type, member: compiler.Symbol): boolean => {
+    if (compiler.isIntersectionType(candidate)) {
+      return candidate
+        .getTypes()
         .filter(part => checker.getPropertyOfType(part, member.name))
         .every(part => isReadonly(part, member));
     }
@@ -864,50 +691,51 @@ const resolveObjectMembers = (
     const node = expandedNode(candidate);
     const property =
       node && ts.isTypeLiteralNode(node)
-        ? node.members.find(
-            item =>
-              item.name &&
-              (ts.isIdentifier(item.name) || ts.isStringLiteral(item.name) || ts.isNumericLiteral(item.name)) &&
-              item.name.text === member.name,
-          )
+        ? node.members.find(item => {
+            const key = ts.getNameOfDeclaration(item);
+            return (
+              key &&
+              (ts.isIdentifier(key) || ts.isStringLiteral(key) || ts.isNumericLiteral(key)) &&
+              key.text === member.name
+            );
+          })
         : undefined;
-    const original = checker.getPropertyOfType(candidate, member.name)?.declarations?.[0];
+    const original = checker.getPropertyOfType(candidate, member.name)?.declarations[0]?.resolve();
     const target = property ?? original;
 
     return (
       target !== undefined &&
       ts.canHaveModifiers(target) &&
-      (ts.getModifiers(target)?.some(modifier => modifier.kind === ts.SyntaxKind.ReadonlyKeyword) ?? false)
+      (target.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ReadonlyKeyword) ?? false)
     );
   };
 
-  const resolveMember = (owner: ts.Type, member: ts.Symbol): ApiReferenceMember & { details: string } => {
+  const resolveMember = (owner: compiler.Type, member: compiler.Symbol): ApiReferenceMember & { details: string } => {
     const tags = member.getJsDocTags(checker);
     const tagText = (tagName: string): string =>
       tags
         .filter(tag => tag.name === tagName)
-        .map(tag => ts.displayPartsToString(tag.text))
+        .map(tag => tag.text ?? '')
         .join('\n\n');
 
-    const description = ts.displayPartsToString(member.getDocumentationComment(checker));
-    const memberDeclaration = member.valueDeclaration ?? member.declarations?.[0] ?? declaration;
+    const description = member.getDocumentationComment(checker);
+    const memberDeclaration = member.valueDeclaration?.resolve() ?? member.declarations[0]?.resolve() ?? declaration;
     const memberType = checker.getTypeOfSymbolAtLocation(member, declaration);
-    const optional = (member.flags & ts.SymbolFlags.Optional) !== 0;
-    const parts = memberType.isUnion() ? memberType.types : [memberType];
-    const types = optional ? parts.filter(item => !(item.flags & ts.TypeFlags.Undefined)) : parts;
+    const optional = (member.flags & compiler.SymbolFlags.Optional) !== 0;
+    const parts = compiler.isUnionType(memberType) ? memberType.getTypes() : [memberType];
+    const types = optional ? parts.filter(item => !(item.flags & compiler.TypeFlags.Undefined)) : parts;
     const displayTypes = types.length === parts.length ? [memberType] : types;
-    const declaredType = ts.isPropertySignature(memberDeclaration) ? memberDeclaration.type : undefined;
+    const declaredType = ts.isPropertySignatureDeclaration(memberDeclaration) ? memberDeclaration.type : undefined;
     const originalType = declaredType && checker.getTypeFromTypeNode(declaredType);
 
-    const originalParts = originalType?.isUnion() ? originalType.types : originalType ? [originalType] : [];
+    const originalParts =
+      originalType && compiler.isUnionType(originalType) ? originalType.getTypes() : originalType ? [originalType] : [];
     const comparableParts = optional
-      ? originalParts.filter(item => !(item.flags & ts.TypeFlags.Undefined))
+      ? originalParts.filter(item => !(item.flags & compiler.TypeFlags.Undefined))
       : originalParts;
     const preservedType =
       declaredType && comparableParts.length === types.length && comparableParts.every(item => types.includes(item))
-        ? ts
-            .createPrinter({ removeComments: true })
-            .printNode(ts.EmitHint.Unspecified, declaredType, declaredType.getSourceFile())
+        ? printer.printNode(declaredType)
         : undefined;
 
     const fullType =
@@ -917,9 +745,9 @@ const resolveObjectMembers = (
             checker.typeToString(
               item,
               memberDeclaration,
-              ts.TypeFormatFlags.NoTruncation |
-                ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope |
-                ts.TypeFormatFlags.WriteArrayAsGenericType,
+              compiler.TypeFormatFlags.NoTruncation |
+                compiler.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope |
+                compiler.TypeFormatFlags.WriteArrayAsGenericType,
             ),
           )
           .join(' | ')) ||
@@ -947,13 +775,14 @@ const resolveObjectMembers = (
       type: displayType,
       description,
       details: tagText('description'),
-      defaultValue: tagText('default') || tagText('defaultValue') || '—',
+      defaultValue: member.declarations.length > 1 ? '—' : tagText('default') || tagText('defaultValue') || '—',
     };
   };
 
-  const resolveMembers = (objectType: ts.Type): Array<ApiReferenceMember> =>
+  const resolveMembers = (objectType: compiler.Type): Array<ApiReferenceMember> =>
     checker
       .getPropertiesOfType(objectType)
+      .slice()
       .sort((a, b) => a.name.localeCompare(b.name, 'en'))
       .map(member => resolveMember(objectType, member));
   if (branchTypes) return { signature, branches: branchTypes.map(resolveMembers) };
@@ -988,7 +817,7 @@ const resolveObjectMembers = (
     .getIndexInfosOfType(type)
     .map(
       info =>
-        `${info.isReadonly ? 'readonly ' : ''}[key: ${checker.typeToString(info.keyType)}]: ${checker.typeToString(info.type, declaration, ts.TypeFormatFlags.NoTruncation)}`,
+        `${info.isReadonly ? 'readonly ' : ''}[key: ${checker.typeToString(info.keyType)}]: ${checker.typeToString(info.valueType, declaration, compiler.TypeFormatFlags.NoTruncation)}`,
     );
 
   return {
@@ -1010,25 +839,30 @@ const containsFunctionImplementation = (node: ts.Node): boolean => {
 
 /** 公开声明保留 `export`、名称与赋值结构；实现体仍由源码链接承载 */
 const resolveSourceSignature = (
-  program: ts.Program,
+  printer: compiler.Printer,
+  program: compiler.Program,
   sourceFile: ts.SourceFile,
   name: string,
   fallbackSignature: string,
   declarationOnly: boolean,
 ): string | undefined => {
-  const checker = program.getTypeChecker();
+  const checker = program.getProject().checker;
   const moduleSymbol = checker.getSymbolAtLocation(sourceFile);
   let symbol = moduleSymbol && checker.getExportsOfModule(moduleSymbol).find(item => item.name === name);
   if (!symbol) throw new Error(`Missing public declaration ${name} in ${sourceFile.fileName}`);
-  if (symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
-  const declaration = symbol.declarations?.[0];
+  if (symbol.flags & compiler.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+  const declaration = symbol.declarations[0]?.resolve();
   if (!declaration) return undefined;
 
-  const printer = ts.createPrinter({ removeComments: true });
-  const print = (node: ts.Node): string =>
-    printer.printNode(ts.EmitHint.Unspecified, node, declaration.getSourceFile());
-  const valueDeclaration = symbol.declarations?.find(ts.isVariableDeclaration);
-  const typeDeclaration = symbol.declarations?.find(ts.isTypeAliasDeclaration);
+  const print = (node: ts.Node): string => printer.printNode(node);
+  const valueDeclaration = symbol.declarations
+    .map(d => d.resolve())
+    .filter(d => d !== undefined)
+    .find(ts.isVariableDeclaration);
+  const typeDeclaration = symbol.declarations
+    .map(d => d.resolve())
+    .filter(d => d !== undefined)
+    .find(ts.isTypeAliasDeclaration);
   if (valueDeclaration && typeDeclaration && ts.isVariableStatement(valueDeclaration.parent.parent)) {
     return [print(valueDeclaration.parent.parent), print(typeDeclaration)].join('\n\n');
   }
@@ -1058,7 +892,7 @@ const resolveSourceSignature = (
                     checker.typeToTypeNode(
                       checker.getTypeAtLocation(parameter),
                       parameter,
-                      ts.NodeBuilderFlags.NoTruncation,
+                      compiler.NodeBuilderFlags.NoTruncation,
                     ),
                   undefined,
                 ),
@@ -1077,12 +911,12 @@ const resolveSourceSignature = (
 
     const callSignatures = checker.getSignaturesOfType(
       checker.getTypeOfSymbolAtLocation(symbol, declaration),
-      ts.SignatureKind.Call,
+      compiler.SignatureKind.Call,
     );
     if (callSignatures.length > 0) {
       const explicitType =
         declaration.type ??
-        (ts.isAsExpression(declaration.initializer) || ts.isTypeAssertionExpression(declaration.initializer)
+        (ts.isAsExpression(declaration.initializer) || ts.isTypeAssertion(declaration.initializer)
           ? declaration.initializer.type
           : undefined);
       if (
@@ -1099,9 +933,9 @@ const resolveSourceSignature = (
         checker.signatureToString(
           signature,
           declaration,
-          ts.TypeFormatFlags.NoTruncation |
-            ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope |
-            ts.TypeFormatFlags.WriteArrayAsGenericType,
+          compiler.TypeFormatFlags.NoTruncation |
+            compiler.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope |
+            compiler.TypeFormatFlags.WriteArrayAsGenericType,
         ),
       );
 
@@ -1138,8 +972,8 @@ const resolveSourceSignature = (
             member =>
               !(
                 ts.canHaveModifiers(member) &&
-                ts.getModifiers(member)?.some(modifier => modifier.kind === ts.SyntaxKind.PrivateKeyword)
-              ) && !(member.name && ts.isPrivateIdentifier(member.name)),
+                member.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.PrivateKeyword)
+              ) && !(ts.getNameOfDeclaration(member)?.kind === ts.SyntaxKind.PrivateIdentifier),
           )
           .filter(
             member =>
@@ -1158,15 +992,25 @@ const resolveSourceSignature = (
           .filter(member => !ts.isClassStaticBlockDeclaration(member))
           .map(member => {
             if (ts.isConstructorDeclaration(member))
-              return ts.factory.updateConstructorDeclaration(member, member.modifiers, member.parameters, undefined);
+              return ts.factory.updateConstructorDeclaration(
+                member,
+                member.modifiers,
+                undefined,
+                member.parameters,
+                undefined,
+              );
             if (ts.isPropertyDeclaration(member))
               return ts.factory.updatePropertyDeclaration(
                 member,
                 member.modifiers,
                 member.name,
-                member.questionToken,
+                member.postfixToken,
                 member.type ??
-                  checker.typeToTypeNode(checker.getTypeAtLocation(member), member, ts.NodeBuilderFlags.NoTruncation),
+                  checker.typeToTypeNode(
+                    checker.getTypeAtLocation(member),
+                    member,
+                    compiler.NodeBuilderFlags.NoTruncation,
+                  ),
                 undefined,
               );
 
@@ -1176,7 +1020,7 @@ const resolveSourceSignature = (
                 member.modifiers,
                 member.asteriskToken,
                 member.name,
-                member.questionToken,
+                member.postfixToken,
                 member.typeParameters,
                 member.parameters,
                 member.type,
@@ -1188,6 +1032,7 @@ const resolveSourceSignature = (
                 member,
                 member.modifiers,
                 member.name,
+                undefined,
                 member.parameters,
                 member.type,
                 undefined,
@@ -1198,6 +1043,7 @@ const resolveSourceSignature = (
                 member,
                 member.modifiers,
                 member.name,
+                undefined,
                 member.parameters,
                 undefined,
               );
@@ -1219,20 +1065,20 @@ const resolveSourceSignature = (
 
 /** 压缩各类公开声明的过长字段类型，优先引用真实导出的初始化值 */
 const compactMemberTypes = (
-  program: ts.Program,
+  program: compiler.Program,
   sourceFile: ts.SourceFile,
   symbol: ApiReferenceSymbol,
   members: Array<ApiReferenceMember>,
 ): Array<ApiReferenceMember> => {
-  const checker = program.getTypeChecker();
+  const checker = program.getProject().checker;
   const module = checker.getSymbolAtLocation(sourceFile);
   if (!module) throw new Error(`Missing public module ${sourceFile.fileName}`);
 
   const exports = checker.getExportsOfModule(module);
-  const original = (candidate: ts.Symbol): ts.Symbol =>
-    candidate.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(candidate) : candidate;
+  const original = (candidate: compiler.Symbol): compiler.Symbol =>
+    candidate.flags & compiler.SymbolFlags.Alias ? checker.getAliasedSymbol(candidate) : candidate;
   const exported = exports.find(candidate => candidate.name === symbol.name);
-  const declaration = exported && original(exported).declarations?.[0];
+  const declaration = exported && original(exported).declarations[0]?.resolve();
   const ownerType =
     exported && declaration ? checker.getTypeOfSymbolAtLocation(original(exported), declaration) : undefined;
   const unwrap = (expression: ts.Expression): ts.Expression =>
@@ -1254,7 +1100,9 @@ const compactMemberTypes = (
   return members.map(member => {
     if (!isExpandedMemberTypeTooLarge(member.type)) return member;
 
-    const property = object?.properties.find(item => item.name?.getText() === member.name);
+    const property = object?.properties.find(
+      item => !ts.isSpreadAssignment(item) && item.name.getText() === member.name,
+    );
     const value = property && ts.isPropertyAssignment(property) ? unwrap(property.initializer) : undefined;
     const reference = value && ts.isIdentifier(value) ? checker.getSymbolAtLocation(value) : undefined;
     const propertySymbol = ownerType && checker.getPropertyOfType(ownerType, member.name);
@@ -1270,7 +1118,7 @@ const compactMemberTypes = (
         ? exports.find(candidate => original(candidate) === original(reference))
         : undefined;
     const owner =
-      symbol.kind === ReflectionKind.Variable || symbol.kind === ReflectionKind.Function
+      symbol.kind === ts.SyntaxKind.VariableDeclaration || symbol.kind === ts.SyntaxKind.FunctionDeclaration
         ? `typeof ${symbol.name}`
         : `${symbol.name}${symbol.typeParameters.length ? `<${symbol.typeParameters.map(parameter => parameter.name).join(', ')}>` : ''}`;
     const referenceType = publicValue ? `typeof ${publicValue.name}` : `${owner}[${JSON.stringify(member.name)}]`;
@@ -1286,55 +1134,178 @@ const compactMemberTypes = (
   });
 };
 
-/** 将 TypeDoc declaration 转为页面需要的公开 API 投影 */
-const toSymbol = (reflection: JSONOutput.DeclarationReflection, packageDirectory: string): ApiReferenceSymbol => {
-  const signatures =
-    reflection.signatures ??
-    (reflection.type?.type === 'reflection' ? reflection.type.declaration.signatures : undefined);
-  const signature = signatures?.[0];
-  const comments = [signature?.comment, reflection.comment];
-  const primaryComment = signature?.comment ?? reflection.comment;
-  const sourceFileName = reflection.sources?.[0] ? toPosixPath(reflection.sources[0].fileName) : undefined;
-  const sourceBasePath = `${packageDirectory}/src/`;
+/** 按公开导出解析实际声明；重载、构造器与同名类型分别读取声明上的 JSDoc。 */
+const toSymbol = (
+  printer: compiler.Printer,
+  checker: compiler.Checker,
+  exported: compiler.Symbol,
+): ApiReferenceSymbol => {
+  const symbol = exported.flags & compiler.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported;
+  const declaration = symbol.valueDeclaration?.resolve() ?? symbol.declarations[0]?.resolve();
+  if (!declaration) throw new Error('Missing declaration: ' + exported.name);
+  const file = declaration.getSourceFile();
+  const isType = ts.isInterfaceDeclaration(declaration) || ts.isTypeAliasDeclaration(declaration);
+  const type = isType
+    ? checker.getDeclaredTypeOfSymbol(symbol)
+    : checker.getTypeOfSymbolAtLocation(symbol, declaration);
+  const signatures = checker.getSignaturesOfType(type, compiler.SignatureKind.Call);
+  const flags = compiler.TypeFormatFlags.NoTruncation | compiler.TypeFormatFlags.WriteArrayAsGenericType;
+  const doc = (item: compiler.Symbol, node?: ts.Node) => {
+    const comment = node && ts.getJSDocCommentsAndTags(node).find(ts.isJSDoc);
 
-  return {
-    name: reflection.name,
-    kind: reflection.kind,
-    callable: (signatures?.length ?? 0) > 0,
-    overloads:
-      signatures && signatures.length > 1
-        ? signatures.map(item => toSymbol({ ...reflection, signatures: [item] }, packageDirectory))
-        : undefined,
-    description: renderComment(primaryComment),
-    details: renderTagContent(comments, ['@description']),
-    remarks: renderTagContent(comments, ['@remarks']),
-    examples: renderBlockTags(comments, '@example').map(example => example.trim()),
-    parameters: toParameters(signature),
-    typeParameters: toTypeParameters(reflection, signature),
-    returns: renderTagContent(comments, ['@returns', '@return']),
-    returnType: signature?.type ? renderType(signature.type) : '',
-    throws: [...renderBlockTags(comments, '@throws'), ...renderBlockTags(comments, '@exception')],
-    deprecated: renderTagContent(comments, ['@deprecated']),
-    since: renderTagContent(comments, ['@since']),
-    signature: signature
-      ? renderSignature(signature)
-      : reflection.type
-        ? renderType(reflection.type)
-        : renderReflectionType(reflection),
-    members: toMembers(reflection),
-    source:
-      sourceFileName && reflection.sources?.[0]
-        ? {
-            path: sourceFileName.startsWith(sourceBasePath)
-              ? sourceFileName
-              : `${sourceBasePath}${sourceFileName.replace(/^src\//, '')}`,
-            startLine: reflection.sources[0].line,
-          }
-        : undefined,
+    const tags = comment
+      ? (comment.tags ?? []).map(tag => ({ name: tag.tagName.text, text: ts.getTextOfJSDocComment(tag.comment) }))
+      : item.getJsDocTags(checker);
+    const values = (...names: Array<string>) =>
+      tags.filter(tag => names.includes(tag.name)).map(tag => tag.text?.trim() ?? '');
+    return {
+      description: ts.getTextOfJSDocComment(comment?.comment)?.trim() ?? item.getDocumentationComment(checker),
+      details: values('description').join('\n\n'),
+      remarks: values('remarks').join('\n\n'),
+      examples: values('example'),
+      throws: values('throws', 'exception').map(t => t.replace(/^\{[^}]+\}\s*/u, '')),
+      returns: values('returns', 'return').join('\n\n'),
+      deprecated: values('deprecated').join('\n\n'),
+      since: values('since').join('\n\n'),
+      defaultValue: values('default', 'defaultValue')[0] || '—',
+    };
   };
+  const call = (sig: compiler.Signature) => {
+    const node = sig.declaration?.resolve();
+    const signature = node && ts.isSignatureDeclaration(node) ? node : undefined;
+    return {
+      type: checker.signatureToString(sig, declaration, flags | compiler.TypeFormatFlags.WriteArrowStyleSignature),
+      parameters: sig.getParameters().map((p, i) => {
+        const param = signature?.parameters[i];
+        return {
+          name:
+            (param?.dotDotDotToken ? '...' : '') +
+            (param?.name.getText() ?? p.name) +
+            (param?.questionToken || param?.initializer ? '?' : ''),
+          type:
+            (param?.type ? printer.printNode(param.type) : undefined) ??
+            checker.typeToString(checker.getTypeOfSymbolAtLocation(p, declaration), declaration, flags),
+          description: p.getDocumentationComment(checker),
+        };
+      }),
+      returnType:
+        (signature?.type ? printer.printNode(signature.type) : undefined) ??
+        checker.typeToString(sig.getReturnType(), declaration, flags),
+    };
+  };
+  const members: Array<ApiReferenceMember> = [];
+  if (
+    ts.isClassDeclaration(declaration) ||
+    ts.isEnumDeclaration(declaration) ||
+    (isType && signatures.length > 0 && !compiler.isIntersectionType(type)) ||
+    (ts.isVariableDeclaration(declaration) &&
+      !signatures.length &&
+      declaration.initializer &&
+      ts.isObjectLiteralExpression(declaration.initializer))
+  ) {
+    const instance = ts.isClassDeclaration(declaration) ? checker.getDeclaredTypeOfSymbol(symbol) : type;
+    for (const m of checker.getPropertiesOfType(instance)) {
+      const d = m.declarations[0]?.resolve();
+      if (!d || d.getSourceFile() !== file || d.pos < declaration.pos || d.end > declaration.end) continue;
+      const mods = ts.canHaveModifiers(d) ? d.modifiers : undefined;
+      if (mods?.some(mod => mod.kind === ts.SyntaxKind.PrivateKeyword) || m.name.startsWith('#')) continue;
+      const t = checker.getTypeOfSymbolAtLocation(m, d);
+      const calls = checker.getSignaturesOfType(t, compiler.SignatureKind.Call);
+      members.push({
+        ...doc(m),
+        name: m.name,
+        optional: Boolean(m.flags & compiler.SymbolFlags.Optional),
+        readonly: !!mods?.some(mod => mod.kind === ts.SyntaxKind.ReadonlyKeyword),
+        type: checker.typeToString(t, d, flags),
+        callSignatures: calls.length ? calls.map(sig => ({ ...doc(m), ...call(sig) })) : undefined,
+      });
+    }
+  }
+  if (ts.isClassDeclaration(declaration)) {
+    const constructors = checker
+      .getSignaturesOfType(type, compiler.SignatureKind.Construct)
+      .filter(sig => sig.declaration?.resolve()?.parent === declaration);
+    if (constructors.length)
+      members.unshift({
+        name: 'constructor',
+        optional: false,
+        readonly: false,
+        type: '',
+        description: '',
+        defaultValue: '—',
+        callSignatures: constructors.map(sig => {
+          const d = sig.declaration?.resolve();
+          const shape = call(sig);
+          return {
+            ...shape,
+            ...doc(symbol, d),
+            type:
+              '(' +
+              shape.parameters
+                .map(
+                  (p, i) =>
+                    p.name +
+                    ': ' +
+                    (d &&
+                    ts.isConstructorDeclaration(d) &&
+                    d.parameters[i].type &&
+                    ts.isConditionalTypeNode(d.parameters[i].type)
+                      ? 'conditional'
+                      : p.type),
+                )
+                .join(', ') +
+              ')',
+          };
+        }),
+      });
+  }
+  const project = (sig?: compiler.Signature): ApiReferenceSymbol => {
+    const node = sig?.declaration?.resolve() ?? declaration;
+    const shape = sig && call(sig);
+    const params =
+      ts.isSignatureDeclaration(node) ||
+      ts.isInterfaceDeclaration(node) ||
+      ts.isClassDeclaration(node) ||
+      ts.isTypeAliasDeclaration(node)
+        ? node.typeParameters
+        : undefined;
+    return {
+      ...doc(symbol, node === declaration || ts.isArrowFunction(node) ? declaration : node),
+      name: exported.name,
+      kind: declaration.kind,
+      callable: !!sig,
+      signature:
+        sig && signatures.length > 1 && !ts.isFunctionDeclaration(declaration)
+          ? checker.signatureToString(sig, declaration, flags)
+          : (shape?.type ?? checker.typeToString(type, declaration, flags | compiler.TypeFormatFlags.InTypeAlias)),
+      members,
+      parameters: shape?.parameters ?? [],
+      returnType: shape?.returnType ?? '',
+      typeParameters:
+        params?.map(p => ({
+          name: p.name.text,
+          type: [
+            p.constraint ? 'extends ' + p.constraint.getText() : '',
+            p.defaultType ? '= ' + p.defaultType.getText() : '',
+          ]
+            .filter(Boolean)
+            .join(' '),
+          description:
+            ts.getTextOfJSDocComment(ts.getJSDocTypeParameterTags(p)[0]?.comment) ??
+            checker.getSymbolAtLocation(p.name)?.getDocumentationComment(checker) ??
+            '',
+        })) ?? [],
+      source: {
+        path: toPosixPath(path.relative(repositoryRoot, file.fileName)),
+        startLine: file.getLineAndCharacterOfPosition(declaration.getStart()).line + 1,
+      },
+    };
+  };
+  const result = project(signatures[0]);
+  if (signatures.length > 1) result.overloads = signatures.map(project);
+  return result;
 };
 
-/** 转义 GFM 表格单元格中会破坏列结构的字符 */
 const escapeTableCell = (value: string): string =>
   value.replaceAll('\\', '\\\\').replaceAll('|', '\\|').replaceAll('\n', '<br />');
 
@@ -1424,7 +1395,7 @@ const matchesSchemaMemberType = (schema: z.core.$ZodType, node: ts.TypeNode): bo
     if (!(schema instanceof z.ZodObject))
       return !(schema instanceof z.ZodNumber || schema instanceof z.ZodString || schema instanceof z.ZodLiteral);
     return node.members.every(member => {
-      if (!ts.isPropertySignature(member) || !member.type) return true;
+      if (!ts.isPropertySignatureDeclaration(member) || !member.type) return true;
       const field = schema.shape[member.name.getText()];
       return field !== undefined && matchesSchemaMemberType(field, member.type);
     });
@@ -1434,6 +1405,7 @@ const matchesSchemaMemberType = (schema: z.core.$ZodType, node: ts.TypeNode): bo
 
 /** 唯一匹配分支时才投影元数据，不猜测多个分支的默认值 */
 const nestedObjectSchema = (
+  api: compiler.API,
   branches: Array<z.ZodObject>,
   members: Array<ApiReferenceMember>,
 ): z.ZodObject | undefined => {
@@ -1455,12 +1427,8 @@ const nestedObjectSchema = (
 
       if (member.type === 'never' || member.type === 'undefined') return inner instanceof z.ZodNever;
       if (inner instanceof z.ZodNever) return false;
-      const declaration = ts.createSourceFile(
-        'member.ts',
-        `type Member = ${member.matchType ?? member.type}`,
-        ts.ScriptTarget.Latest,
-        true,
-      ).statements[0];
+      const declaration = api.createSourceFile('member.ts', `type Member = ${member.matchType ?? member.type}`)
+        .sourceFile.statements[0];
       return ts.isTypeAliasDeclaration(declaration) && matchesSchemaMemberType(inner, declaration.type);
     }),
   );
@@ -1477,8 +1445,11 @@ const nestedObjectSchema = (
 };
 
 /** 从真实声明所属包的 exports 查找同一符号，不依赖同名或私有源码动态导入 */
-const loadPublicSchema = async (program: ts.Program, symbol: ts.Symbol): Promise<Record<string, unknown>> => {
-  const declaration = symbol.declarations?.[0];
+const loadPublicSchema = async (
+  program: compiler.Program,
+  symbol: compiler.Symbol,
+): Promise<Record<string, unknown>> => {
+  const declaration = symbol.declarations[0]?.resolve();
   if (!declaration) throw new Error(`Missing Schema declaration ${symbol.name}`);
 
   let directory = path.dirname(declaration.getSourceFile().fileName);
@@ -1493,7 +1464,7 @@ const loadPublicSchema = async (program: ts.Program, symbol: ts.Symbol): Promise
     name: string;
     exports?: Record<string, string | { types?: string; default?: string }>;
   };
-  const checker = program.getTypeChecker();
+  const checker = program.getProject().checker;
 
   for (const [subpath, target] of Object.entries(metadata.exports ?? {})) {
     const filename = typeof target === 'string' ? target : (target.types ?? target.default);
@@ -1504,7 +1475,7 @@ const loadPublicSchema = async (program: ts.Program, symbol: ts.Symbol): Promise
     if (!module) continue;
 
     const exported = checker.getExportsOfModule(module).find(candidate => {
-      const original = candidate.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(candidate) : candidate;
+      const original = candidate.flags & compiler.SymbolFlags.Alias ? checker.getAliasedSymbol(candidate) : candidate;
       return original === symbol;
     });
     if (!exported) continue;
@@ -1515,7 +1486,9 @@ const loadPublicSchema = async (program: ts.Program, symbol: ts.Symbol): Promise
     return { ...values, [symbol.name]: values[exported.name] };
   }
 
-  throw new Error(`Schema ${symbol.name} is not reachable from public exports of ${metadata.name}`);
+  throw new Error(
+    `Cannot resolve Schema localization: ${symbol.name} is not reachable from public exports of ${metadata.name}`,
+  );
 };
 
 /** 字段包装器优先使用自身说明，未覆盖时读取被包装契约的说明 */
@@ -1804,7 +1777,7 @@ const renderSymbol = (
   overloadTabs?: ReadonlyArray<{ value: string; label: Record<ApiReferenceLanguage, string> }>,
 ): string => {
   const hasMemberViews =
-    expandedObject && symbol.members.length > 0 && !symbol.callable && symbol.kind !== ReflectionKind.Class;
+    expandedObject && symbol.members.length > 0 && !symbol.callable && symbol.kind !== ts.SyntaxKind.ClassDeclaration;
   const subjects = companion ? [companion, symbol] : [symbol];
   const mergeMembers = !symbol.callable || symbol.members.length > 0 || Boolean(companion);
   const extraMembers = mergeMembers
@@ -1866,7 +1839,10 @@ const renderSymbol = (
     !hasMemberViews &&
     !symbol.branches &&
     !symbol.expandedSignature &&
-    (symbol.callable || symbol.kind === ReflectionKind.Class || symbol.members.length > 0 || extraMembers.length > 0);
+    (symbol.callable ||
+      symbol.kind === ts.SyntaxKind.ClassDeclaration ||
+      symbol.members.length > 0 ||
+      extraMembers.length > 0);
 
   const heading = [
     `### ${subjects.map(subject => subject.name).join(' / ')}`,
@@ -2139,10 +2115,11 @@ const renderExpandedSignature = (symbol: ApiReferenceSymbol, lang: ApiReferenceL
     : '';
 
 /** 按字符串字面量集合比较判别联合，避免 checker 的联合显示顺序影响分支匹配 */
-const matchesApiBranchType = (actual: string, expected: string): boolean => {
+const matchesApiBranchType = (api: compiler.API, actual: string, expected: string): boolean => {
   if (actual === expected) return true;
   const literals = (source: string): string | undefined => {
-    const file = ts.createSourceFile('branch.ts', 'type Branch = ' + source, ts.ScriptTarget.Latest, true);
+    using retained = api.createSourceFile('branch.ts', 'type Branch = ' + source);
+    const file = retained.sourceFile;
     const declaration = file.statements[0];
     if (!ts.isTypeAliasDeclaration(declaration)) return undefined;
     const types = ts.isUnionTypeNode(declaration.type) ? declaration.type.types : [declaration.type];
@@ -2162,44 +2139,20 @@ export const createApiReferenceMdx = async (
   config: ApiReferencePackageConfig,
   lang: ApiReferenceLanguage,
 ): Promise<string> => {
-  const app = await Application.bootstrapWithPlugins({
-    entryPoints: config.entries.map(entry => toPosixPath(entry.source)),
-    entryPointStrategy: 'expand',
-    basePath: repositoryRoot,
-    name: config.packageName,
-    skipErrorChecking: true,
-    tsconfig: config.tsconfigPath,
-    blockTags: [
-      ...OptionDefaults.blockTags,
-      '@description',
-      '@default',
-      '@defaultValue',
-      '@exception',
-      '@template',
-      '@typeParam',
-      '@deprecated',
-      '@since',
-    ],
-  });
-  let programs: ReadonlyArray<ts.Program> = [];
-  app.converter.on(Converter.EVENT_BEGIN, context => {
-    programs = context.programs;
-  });
-  const project = await app.convert();
-  if (!project) throw new Error(`TypeDoc 未能解析 ${config.packageName} 公开入口`);
-
-  const output = app.serializer.projectToObject(project, normalizePath(repositoryRoot));
-  const children = output.children ?? [];
-  const entrySymbols =
-    config.entries.length === 1 ? [children] : config.entries.map((_, index) => children[index]?.children ?? []);
-
+  using api = new compiler.API();
+  const parsed = api.parseConfigFile(config.tsconfigPath);
+  if (parsed.errors.length) throw new Error(parsed.errors.map(e => e.text).join('\n'));
+  const program = api.createProgram(
+    [...parsed.fileNames, ...config.entries.map(entry => entry.source)],
+    parsed.options,
+  );
+  const checker = program.getProject().checker;
   const sections = await Promise.all(
-    config.entries.map(async (entry, index) => {
-      const exported = entrySymbols[index] ?? [];
-      const program = programs.find(item => item.getSourceFile(entry.source) !== undefined);
-      const sourceFile = program?.getSourceFile(entry.source);
-      if (!program || !sourceFile) throw new Error(`Missing TypeScript entry point ${entry.source}`);
-
+    config.entries.map(async entry => {
+      const sourceFile = program.getSourceFile(entry.source);
+      const module = sourceFile && checker.getSymbolAtLocation(sourceFile);
+      if (!sourceFile || !module) throw new Error('Missing TypeScript entry point ' + entry.source);
+      const exported = checker.getExportsOfModule(module);
       for (const name of entry.symbols ?? []) {
         if (!exported.some(symbol => symbol.name === name)) {
           throw new Error(`Missing public API ${name} in ${entry.source}`);
@@ -2209,24 +2162,18 @@ export const createApiReferenceMdx = async (
       const symbols = await Promise.all(
         exported
           .filter(symbol => entry.symbols === undefined || entry.symbols.includes(symbol.name))
-          .filter(
-            symbol =>
-              !(
-                (symbol.kind === ReflectionKind.Namespace || symbol.kind === ReflectionKind.TypeAlias) &&
-                exported.some(other => other.name === symbol.name && other.kind === ReflectionKind.Variable)
-              ),
-          )
-          .map(async reflection => {
-            const symbol = toSymbol(reflection, config.packageDirectory);
+          .map(async item => {
+            const symbol = toSymbol(api.printer, checker, item);
             const showFullMembers = entry.fullMemberSymbols?.includes(symbol.name) === true;
             const declarationOnly = entry.declarationOnlySymbols?.includes(symbol.name) === true;
             const schemaUrl = config.schemaReferences?.[symbol.name];
             if (!schemaUrl) {
               const resolved =
-                reflection.kind === ReflectionKind.TypeAlias || reflection.kind === ReflectionKind.Interface
-                  ? resolveObjectMembers(program, sourceFile, symbol.name, showFullMembers)
+                symbol.kind === ts.SyntaxKind.TypeAliasDeclaration || symbol.kind === ts.SyntaxKind.InterfaceDeclaration
+                  ? resolveObjectMembers(api.printer, program, sourceFile, symbol.name, showFullMembers)
                   : undefined;
               const sourceSignature = resolveSourceSignature(
+                api.printer,
                 program,
                 sourceFile,
                 symbol.name,
@@ -2259,7 +2206,7 @@ export const createApiReferenceMdx = async (
                     const schemaMembers = members.filter(member => member.schemaName === schemaName);
                     const branches = rootSchema instanceof z.ZodType ? objectSchemaBranches(rootSchema, fieldPath) : [];
                     const schema =
-                      rootSchema instanceof z.ZodType ? nestedObjectSchema(branches, schemaMembers) : undefined;
+                      rootSchema instanceof z.ZodType ? nestedObjectSchema(api, branches, schemaMembers) : undefined;
                     if (!schema) throw new Error(`Missing unambiguous object Schema ${schemaName}`);
 
                     const publicName =
@@ -2312,7 +2259,8 @@ export const createApiReferenceMdx = async (
                           branchMembers.some(
                             member =>
                               member.name === condition.field &&
-                              (condition.type === undefined || matchesApiBranchType(member.type, condition.type)) &&
+                              (condition.type === undefined ||
+                                matchesApiBranchType(api, member.type, condition.type)) &&
                               (condition.required === undefined || condition.required === !member.optional),
                           ),
                         ),
@@ -2354,206 +2302,6 @@ export const createApiReferenceMdx = async (
                 }));
               }
 
-              {
-                const checker = program.getTypeChecker();
-                const moduleSymbol = checker.getSymbolAtLocation(sourceFile);
-                let exportedSymbol =
-                  moduleSymbol && checker.getExportsOfModule(moduleSymbol).find(item => item.name === symbol.name);
-                if (exportedSymbol && exportedSymbol.flags & ts.SymbolFlags.Alias)
-                  exportedSymbol = checker.getAliasedSymbol(exportedSymbol);
-
-                const declaration = exportedSymbol?.declarations?.[0];
-                const signatures =
-                  exportedSymbol && declaration
-                    ? checker.getSignaturesOfType(
-                        checker.getTypeOfSymbolAtLocation(exportedSymbol, declaration),
-                        ts.SignatureKind.Call,
-                      )
-                    : [];
-                if (symbol.overloads) {
-                  // 保留源码中的泛型别名，避免将约束展开为完整结构
-                  symbol.overloads = symbol.overloads.map((overload, overloadIndex) => {
-                    const sourceParameters = signatures[overloadIndex]?.getDeclaration().typeParameters;
-                    return {
-                      ...overload,
-                      typeParameters: overload.typeParameters.map(parameter => {
-                        const source = sourceParameters?.find(item => item.name.text === parameter.name);
-                        return source
-                          ? {
-                              ...parameter,
-                              type: [
-                                source.constraint ? `extends ${source.constraint.getText()}` : '',
-                                source.default ? `= ${source.default.getText()}` : '',
-                              ]
-                                .filter(Boolean)
-                                .join(' '),
-                            }
-                          : parameter;
-                      }),
-                    };
-                  });
-                } else {
-                  if (
-                    declaration &&
-                    (ts.isTypeAliasDeclaration(declaration) ||
-                      ts.isInterfaceDeclaration(declaration) ||
-                      ts.isClassDeclaration(declaration))
-                  ) {
-                    symbol.typeParameters = symbol.typeParameters.map(parameter => {
-                      const source = declaration.typeParameters?.find(item => item.name.text === parameter.name);
-                      return source
-                        ? {
-                            ...parameter,
-                            type: [
-                              source.constraint ? `extends ${source.constraint.getText()}` : '',
-                              source.default ? `= ${source.default.getText()}` : '',
-                            ]
-                              .filter(Boolean)
-                              .join(' '),
-                          }
-                        : parameter;
-                    });
-                  }
-
-                  symbol.callable ||= signatures.length > 0;
-                  const primarySignature = signatures[0];
-                  if (signatures.length > 0) {
-                    const signatureDeclaration = primarySignature.getDeclaration();
-                    if (
-                      ts.isArrowFunction(signatureDeclaration) ||
-                      ts.isFunctionDeclaration(signatureDeclaration) ||
-                      ts.isFunctionExpression(signatureDeclaration)
-                    ) {
-                      symbol.parameters = symbol.parameters.map((parameter, parameterIndex) => {
-                        const source = signatureDeclaration.parameters.at(parameterIndex);
-                        return source
-                          ? {
-                              ...parameter,
-                              name: `${source.dotDotDotToken ? '...' : ''}${source.name.getText()}${source.questionToken || source.initializer ? '?' : ''}`,
-                              type: source.type
-                                ? ts
-                                    .createPrinter({ removeComments: true })
-                                    .printNode(ts.EmitHint.Unspecified, source.type, source.getSourceFile())
-                                : parameter.type,
-                            }
-                          : parameter;
-                      });
-                    }
-
-                    symbol.typeParameters = symbol.typeParameters.map(parameter => {
-                      const source = signatureDeclaration.typeParameters?.find(
-                        item => item.name.text === parameter.name,
-                      );
-                      return source
-                        ? {
-                            ...parameter,
-                            type: [
-                              source.constraint ? `extends ${source.constraint.getText()}` : '',
-                              source.default ? `= ${source.default.getText()}` : '',
-                            ]
-                              .filter(Boolean)
-                              .join(' '),
-                          }
-                        : parameter;
-                    });
-                    symbol.returnType =
-                      signatureDeclaration.type?.getText() ||
-                      symbol.returnType ||
-                      checker.typeToString(
-                        primarySignature.getReturnType(),
-                        signatureDeclaration,
-                        ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.WriteArrayAsGenericType,
-                      );
-                  }
-
-                  if (signatures.length > 1 && declaration)
-                    symbol.overloads = signatures.map(signature => {
-                      const overloadDeclaration = signature.getDeclaration();
-                      const tags = signature.getJsDocTags();
-                      const tag = (name: string): string =>
-                        tags
-                          .filter(item => item.name === name)
-                          .map(item => ts.displayPartsToString(item.text))
-                          .join('\n\n');
-
-                      return {
-                        ...symbol,
-                        overloads: undefined,
-                        signature: ts
-                          .createPrinter({ removeComments: true })
-                          .printNode(
-                            ts.EmitHint.Unspecified,
-                            signature.getDeclaration(),
-                            signature.getDeclaration().getSourceFile(),
-                          ),
-                        description: ts.displayPartsToString(signature.getDocumentationComment(checker)),
-                        details: tag('description'),
-                        remarks: tag('remarks'),
-                        returns: tag('returns') || tag('return'),
-                        returnType:
-                          overloadDeclaration.type?.getText() ??
-                          checker.typeToString(
-                            signature.getReturnType(),
-                            declaration,
-                            ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.WriteArrayAsGenericType,
-                          ),
-                        throws: tags
-                          .filter(item => item.name === 'throws' || item.name === 'exception')
-                          .map(item => ts.displayPartsToString(item.text)),
-                        deprecated: tag('deprecated'),
-                        since: tag('since'),
-                        examples: tags
-                          .filter(item => item.name === 'example')
-                          .map(item => ts.displayPartsToString(item.text).trim()),
-                        parameters: signature.parameters.map((parameter, parameterIndex) => {
-                          const source = overloadDeclaration.parameters.at(parameterIndex);
-                          return {
-                            name: source
-                              ? `${source.dotDotDotToken ? '...' : ''}${source.name.getText()}${source.questionToken || source.initializer ? '?' : ''}`
-                              : parameter.name,
-                            type:
-                              source?.type?.getText() ??
-                              checker.typeToString(
-                                checker.getTypeOfSymbolAtLocation(parameter, declaration),
-                                declaration,
-                                ts.TypeFormatFlags.NoTruncation,
-                              ),
-                            description: ts.displayPartsToString(parameter.getDocumentationComment(checker)),
-                          };
-                        }),
-                        typeParameters: (signature.typeParameters ?? []).map((parameter, parameterIndex) => {
-                          const source = overloadDeclaration.typeParameters?.at(parameterIndex);
-                          const constraint =
-                            source?.constraint?.getText() ??
-                            (parameter.getConstraint()
-                              ? checker.typeToString(
-                                  parameter.getConstraint()!,
-                                  declaration,
-                                  ts.TypeFormatFlags.NoTruncation,
-                                )
-                              : '');
-                          const defaultType =
-                            source?.default?.getText() ??
-                            (parameter.getDefault()
-                              ? checker.typeToString(
-                                  parameter.getDefault()!,
-                                  declaration,
-                                  ts.TypeFormatFlags.NoTruncation,
-                                )
-                              : '');
-
-                          return {
-                            name: parameter.symbol.name,
-                            type: [constraint ? `extends ${constraint}` : '', defaultType ? `= ${defaultType}` : '']
-                              .filter(Boolean)
-                              .join(' '),
-                            description: ts.displayPartsToString(parameter.symbol.getDocumentationComment(checker)),
-                          };
-                        }),
-                      };
-                    });
-                }
-              }
               if (sourceSignature) symbol.signature = sourceSignature;
               symbol.members = declarationOnly ? [] : compactMemberTypes(program, sourceFile, symbol, symbol.members);
               if (declarationOnly) {

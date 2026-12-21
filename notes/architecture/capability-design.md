@@ -59,13 +59,13 @@
 
 ## 4. 当前能力域与包角色
 
-| 能力域                         | 主责包          | 解决的问题                                                      | 主要输入                                  | 主要输出                                    | 关键协作包                                                 |
-| ------------------------------ | --------------- | --------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------- | ---------------------------------------------------------- |
-| Drawing Complete               | `@retikz/core`  | 后端中立的二维图形表达、扩展与编译                              | Core IR、definition、compile options      | 原子编译产物（由 Reconciler 组装 Scene）    | `math`、`reconciler`、`render`、Standard、adapters、Tier 2 |
-| Data Complete                  | `@retikz/data`  | 宿主无关的数据、字段、transform、statistics、输入解析与 lineage | Data IR、external data、definition        | data view、lineage / provenance             | Plot、Chart、Table                                         |
-| Visualization Complete         | `@retikz/plot`  | 把数据语义映射成 core 图形语义                                  | Plot IR、Data 能力、definitions           | Core IR、visualization provenance / locator | `data`、`standard`、`core`、plot adapters                  |
-| Chart Encapsulation Complete   | `@retikz/chart` | 用图表配方组合 Plot 语义与外围说明                              | Chart Source、recipe、definitions         | Plot 与展示组件组合                         | Plot、Layout、Standard、Chart adapters                     |
-| Tabular Visualization Complete | `@retikz/table` | 把数据或显式内容组织成具有二维语义结构的表格                    | Table IR、Data 能力、definitions          | Core IR、table manifest / lineage           | `data`、`standard`、`core`、table adapters                 |
+| 能力域                         | 主责包          | 解决的问题                                                      | 主要输入                                   | 主要输出                                    | 关键协作包                                                 |
+| ------------------------------ | --------------- | --------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------- | ---------------------------------------------------------- |
+| Drawing Complete               | `@retikz/core`  | 后端中立的二维图形表达、扩展与编译                              | Core IR、definition、compile options       | 原子编译产物（由 Reconciler 组装 Scene）    | `math`、`reconciler`、`render`、Standard、adapters、Tier 2 |
+| Data Complete                  | `@retikz/data`  | 宿主无关的数据、字段、transform、statistics、输入解析与 lineage | Data IR、external data、definition         | data view、lineage / provenance             | Plot、Chart、Table                                         |
+| Visualization Complete         | `@retikz/plot`  | 把数据语义映射成 core 图形语义                                  | Plot IR、Data 能力、definitions            | Core IR、visualization provenance / locator | `data`、`standard`、`core`、plot adapters                  |
+| Chart Encapsulation Complete   | `@retikz/chart` | 用图表配方组合 Plot 语义与外围说明                              | Chart Source、recipe、definitions          | Plot 与展示组件组合                         | Plot、Layout、Standard、Chart adapters                     |
+| Tabular Visualization Complete | `@retikz/table` | 把数据或显式内容组织成具有二维语义结构的表格                    | Table IR、Data 能力、definitions           | Core IR、table manifest / lineage           | `data`、`standard`、`core`、table adapters                 |
 | Diagram Link Complete          | `@retikz/link`  | 节点、嵌套容器与显式连接网络的结构化自动布局与避障路由          | Link Source IR、布局/路由意图、definitions | Core / Standard IR、布局与路由 artifact     | `standard`、`layout`、`core`、link adapters、未来 Editor   |
 | Diagram Lane Complete          | `@retikz/lane`  | 单向主推进轴 × 并行轨道的结构化自动排布与跨轨连接               | Lane Source IR、轨道布局意图、definitions  | Core / Standard IR、轨道布局 artifact       | `standard`、`layout`、`core`、lane adapters、未来 Editor   |
 

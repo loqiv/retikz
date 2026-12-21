@@ -3,7 +3,11 @@ import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
+import {
+  logicFigureEndpoint,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+} from '@/modules/docs/components/logic-figure';
 
 import { boundedAllocationFlowI18n } from './bounded-allocation-flow.i18n';
 
@@ -36,12 +40,12 @@ const BoundedAllocationFlow: FC<BoundedAllocationFlowProps> = props => {
         items={[
           { source: 'free', target: 'share' },
           {
-            source: { id: 'share', anchor: { side: 'right', fraction: 0.3 } },
-            target: { id: 'clamp', anchor: { side: 'left', fraction: 0.3 } },
+            source: logicFigureEndpoint('share', 'right', 0.3),
+            target: logicFigureEndpoint('clamp', 'left', 0.3),
           },
           {
-            source: { id: 'clamp', anchor: { side: 'left', fraction: 0.7 } },
-            target: { id: 'share', anchor: { side: 'right', fraction: 0.7 } },
+            source: logicFigureEndpoint('clamp', 'left', 0.7),
+            target: logicFigureEndpoint('share', 'right', 0.7),
             label: { text: t.retry, side: 'bottom', distance: 4 },
           },
           { source: 'clamp', target: 'finish', label: t.done },

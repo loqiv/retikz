@@ -53,7 +53,7 @@ test('doctor advertises delivered formats and CLI version; schema uses resolvabl
   assert.strictEqual(prepareDiagram(ir).measurer, doctor.measurer);
   expect(doctor.versions['@retikz/cli']).toMatch(/^\d+\.\d+\.\d+/);
   expect(doctor.versions['@retikz/render']).toMatch(/^\d+\.\d+\.\d+/);
-  expect((await cli(['schema'])).data.packages.map((pkg: { name: string }) => pkg.name)).toEqual(['core']);
+  expect((await cli(['schema'])).data.packages.map((pkg: { name: string }) => pkg.name)).toEqual(doctor.packages);
   const catalog = (await cli(['schema', 'core'])).data;
   expect(catalog.version).toBe(doctor.versions['@retikz/core']);
   expect(catalog.schemas.map((entry: { name: string }) => entry.name)).toEqual([
@@ -70,7 +70,7 @@ test('doctor advertises delivered formats and CLI version; schema uses resolvabl
     const definition = type.$ref ? detail.schema.$defs[type.$ref.split('/').at(-1)] : type;
     expect(definition.const ?? definition.enum?.[0]).toBe(name);
   }
-  expect(doctor.packages).toEqual(['core']);
+  expect(doctor.packages).toEqual(['core', 'layout']);
 
   const { schema } = (await cli(['schema', 'core', 'scene', '--depth', '0'])).data;
   assert.ok(schema.properties.children);
@@ -95,6 +95,74 @@ test('doctor advertises delivered formats and CLI version; schema uses resolvabl
     expect(unknownSchema.errors[0].message).toContain('@retikz/core');
   }
   await cli(['schema', 'toString'], 2);
+});
+
+test('layout catalog resolves input schemas and the installed composites render nested children', async () => {
+  const catalog = (await cli(['schema', 'layout'])).data;
+  expect(catalog.version).toBe((await cli(['doctor'])).data.versions['@retikz/layout']);
+  const names = catalog.schemas.map(({ name }: { name: string }) => name);
+  expect(names).toEqual(['flex', 'grid', 'overlay', 'track']);
+  for (const name of names) {
+    const { schema } = (await cli(['schema', 'layout', name])).data;
+    expect(schema.properties.type.const).toBe(name);
+    expect(schema.properties.children).toBeDefined();
+  }
+  const example = fileURLToPath(
+    new URL('../../../library/layout/skills/retikz-layout/examples/showcase.json', import.meta.url),
+  );
+  expect((await cli(['validate', example])).warnings).toEqual([]);
+  const directory = await mkdtemp(join(tmpdir(), 'retikz-layout-'));
+  onTestFinished(() => rm(directory, { recursive: true, force: true }));
+  const target = join(directory, 'layout.svg');
+  await cli(['render', example, '-o', target]);
+  const svg = await readFile(target, 'utf8');
+  expect(svg).toContain('Build');
+  expect(svg).toContain('Passed');
+  expect(svg).toContain('Live');
+});
+
+test('layout rejects invalid item kinds and overlapping explicit grid placements as input errors', async () => {
+  const item = { kind: 'grid', row: { start: 0 }, column: { start: 0 }, child: { type: 'node', text: 'A' } };
+  for (const [children, code] of [
+    [[{ ...item, kind: 'flex' }], 'IR_SCHEMA'],
+    [[item, item], 'LAYOUT_PLACEMENT_INVALID'],
+  ] as const) {
+    const grid = { namespace: 'layout', type: 'grid', columns: [{ kind: 'fixed', value: 80 }], children };
+    const flex = { namespace: 'layout', type: 'flex', children: [{ kind: 'flex', child: grid }] };
+    for (const container of [grid, flex]) {
+      const scene = JSON.stringify({ type: 'scene', version: 1, children: [container] });
+      expect((await cli(['validate', '-'], 3, scene)).errors[0].code).toBe(code);
+    }
+  }
+});
+
+test('oversized schemas keep a complete redirect and a bounded terminal diagnostic in either format', async () => {
+  for (const flags of [[], ['--json']]) {
+    const args = ['schema', 'layout', 'grid', '--depth', '0', ...flags];
+    let output = '';
+    let error = '';
+    const io = {
+      stdin: Readable.from([]),
+      stdout: (text: string) => {
+        output += text;
+      },
+      stderr: (text: string) => {
+        error += text;
+      },
+    };
+    expect(await run(args, io)).toBe(0);
+    const full = JSON.parse(output);
+    expect((full.data ?? full).schema.properties.columns).toBeDefined();
+    output = '';
+    expect(await run(args, { ...io, stdoutIsTTY: true })).toBe(2);
+    if (flags.length) {
+      expect(JSON.parse(output)).toMatchObject({ ok: false, errors: [{ code: 'ARGUMENT' }] });
+      expect(JSON.parse(output)).not.toHaveProperty('data');
+    } else {
+      expect(output).toBe('');
+      expect(error).toContain('--path');
+    }
+  }
 });
 
 test('schema path selects author fields and depth counts visible property levels', async () => {

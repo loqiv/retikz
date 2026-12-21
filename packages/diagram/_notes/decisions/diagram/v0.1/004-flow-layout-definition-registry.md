@@ -97,7 +97,8 @@ callback 同时接收只读 `FlowLayoutExecutionContext`。每个 authored Layou
 
 ```ts
 type FlowLayoutRouting =
-  Readonly<{ kind: 'straight' }> | Readonly<{ kind: 'orthogonal' | '-|' | '|-'; cornerRadius: number }>;
+  | Readonly<{ kind: 'straight' }>
+  | Readonly<{ kind: 'orthogonal' | '-|' | '|-'; cornerRadius: number }>;
 
 type EffectiveFlowLayout = Readonly<{
   direction: 'up' | 'right' | 'down' | 'left';

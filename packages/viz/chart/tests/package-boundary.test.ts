@@ -38,7 +38,6 @@ const commonDevDependencies = {
   '@types/node': 'catalog:',
   typescript: 'catalog:',
   vite: 'catalog:',
-  'vite-plugin-dts': 'catalog:',
   vitest: 'catalog:',
 };
 

@@ -10,6 +10,10 @@ Host-independent layout composition for Retikz:
 
 The `@retikz/layout` root entry exports schemas, factories, definitions, providers, artifacts, shared layout vocabulary, and stable composition helpers for other Tier 2 packages.
 
+## CLI
+
+Use `retikz schema layout` to list input schemas. The CLI registers the four layout definitions for validation and rendering. Read the [Layout Skill](skills/retikz-layout/SKILL.md) for placement recipes or render the [nested scene](skills/retikz-layout/examples/showcase.json) with `retikz render showcase.json -o layout.svg` from its directory.
+
 ## Install
 
 ```bash

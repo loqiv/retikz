@@ -35,11 +35,11 @@ Scope 是常见的 lower target，其审计维度包括：
 
 先确认所选输出通道：`CompositeDefinition` 统一通过 `prepare`、`layout`、`compose` 三阶段协作。`compose` 中用 `context.createScope()` 复用完整 `IRScopeProps`，沿普通 Scope 主链消费作者定位、变换、样式与 defaults；`context.placeChild()` 只负责放置已在 `layout` 中选中的子项，并由其外层数值变换与裁剪承接定位，不重新施加作者定位、身份、样式或 defaults。
 
-| 阶段 / 通道 | 职责与规则 |
-| --- | --- |
-| `prepare` | 声明稳定的直接子项句柄与只依赖输入的静态结构，不做子项测量或布局求解 |
-| `layout` | 按父级 `CompositeLayoutRequest` 试算单轴/双轴贡献或完整局部布局，返回 `CompositeLayoutResult` |
-| `compose` | 基于已选布局组装输出子项与产物；用 `context.createScope()` 承载 authored Scope surface，用 `context.placeChild()` 放置已选子项 |
+| 阶段 / 通道 | 职责与规则                                                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `prepare`   | 声明稳定的直接子项句柄与只依赖输入的静态结构，不做子项测量或布局求解                                                           |
+| `layout`    | 按父级 `CompositeLayoutRequest` 试算单轴/双轴贡献或完整局部布局，返回 `CompositeLayoutResult`                                  |
+| `compose`   | 基于已选布局组装输出子项与产物；用 `context.createScope()` 承载 authored Scope surface，用 `context.placeChild()` 放置已选子项 |
 
 ## 2. 原子契约与底层逻辑复用
 

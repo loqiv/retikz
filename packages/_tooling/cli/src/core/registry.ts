@@ -109,6 +109,12 @@ const PACKAGES = [
     description: 'Kernel scenes, nodes, paths, coordinates and scopes.',
     load: async (): Promise<Record<string, unknown>> => import('@retikz/core'),
   },
+  {
+    name: 'layout',
+    packageName: '@retikz/layout',
+    description: 'Flex, grid, overlay and shared track layouts for scene children.',
+    load: async (): Promise<Record<string, unknown>> => import('@retikz/layout'),
+  },
 ] as const;
 
 /** CLI 当前注册的可查询包短名列表 */

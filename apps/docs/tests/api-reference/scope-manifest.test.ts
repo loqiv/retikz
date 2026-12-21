@@ -44,7 +44,7 @@ describe('Scope API 公开范围', () => {
     expect(source).not.toContain('**id**: External paths and positions');
 
     for (const row of source.matchAll(/^\| `(?:readonly )?[^`]+` \| (`[^`]+`(?:<br \/>`[^`]+`)*) \|/gm)) {
-      const typeText = row[1]?.replaceAll('\\|', '|').replaceAll('`', '');
+      const typeText = row[1].replaceAll('\\|', '|').replaceAll('`', '');
 
       expect(typeText.length).toBeLessThanOrEqual(300);
     }
