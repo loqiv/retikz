@@ -3,7 +3,7 @@ import { array, map } from '@retikz/standard-vanilla/collection';
 import { compileToScene, normalizeScene, renderToSvg, scene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
-import { Array, ArrayItem, Map, MapEntry, MapKey, MapValue } from '../src/collection';
+import { Array, ArrayItem, Map, MapEntry, MapKey, MapValue } from '../../src/collection';
 
 const node = { type: 'node' as const, position: [0, 0] as [number, number], text: 'A' };
 it('通过两个适配器保留具有显式 JSX 单元 ID 和数据的索引标识', () => {

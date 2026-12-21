@@ -4,7 +4,7 @@ import type { InputTree } from '@retikz/standard-vanilla/collection';
 import { compileToScene, normalizeScene, renderToSvg, scene } from '@retikz/vanilla';
 import { expect, it } from 'vitest';
 
-import { Tree } from '../src/collection';
+import { Tree } from '../../src/collection';
 
 it('Tree字符串与对象配置的Source及SVG和Vanilla等价', () => {
   for (const props of [

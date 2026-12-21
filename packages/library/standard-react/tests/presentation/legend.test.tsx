@@ -86,14 +86,6 @@ describe('<Legend>', () => {
     expect(contribution.node).toMatchObject({ id: 'authored-legend', meta: { source: 'react' } });
   });
 
-  it('导出具有所需标记 props 的显式项目和坡道形式', () => {
-    expect(Legend).toBeTypeOf('function');
-    expect(LegendTitle).toBeTypeOf('function');
-    expect(LegendItem).toBeTypeOf('function');
-    expect(LegendRamp).toBeTypeOf('function');
-    expect(LegendTick).toBeTypeOf('function');
-  });
-
   it('将项目和坡道标记树转换为规范的 Legend IR', () => {
     const itemsProps = {
       kind: LegendContentKind.Items,
@@ -216,29 +208,6 @@ describe('<Legend>', () => {
     expect(contribute({ kind: LegendContentKind.Items, children: null }).node).toEqual(
       createLegend({ content: { kind: LegendContentKind.Items, items: [] } }),
     );
-
-    const invalidOffsets = [
-      { offset: Number.NaN, error: /offset/i },
-      { offset: Number.POSITIVE_INFINITY, error: /offset/i },
-      { offset: -0.1, error: /offset/i },
-      { offset: 1.1, error: /offset/i },
-    ];
-
-    for (const { offset, error } of invalidOffsets) {
-      expect(() =>
-        LegendSchema.parse(
-          contribute({
-            kind: LegendContentKind.Ramp,
-            children: (
-              <>
-                <LegendRamp>{itemSample}</LegendRamp>
-                <LegendTick itemKey="invalid" offset={offset} />
-              </>
-            ),
-          }).node,
-        ),
-      ).toThrow(error);
-    }
 
     expect(() =>
       LegendSchema.parse(

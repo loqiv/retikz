@@ -4,7 +4,7 @@ import { arc, circle, ellipse, polygon, rectangle, sector, star } from '@retikz/
 import { normalizeScene, scene } from '@retikz/vanilla';
 import { expect, it } from 'vitest';
 
-import * as rootEntry from '../src';
+import * as rootEntry from '../../src';
 
 it('通过 Path 编写便利，在适配器之间保持整个系列的等效性', () => {
   const visual = {

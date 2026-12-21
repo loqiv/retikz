@@ -4,7 +4,7 @@ import * as ir from '@retikz/standard/block';
 import { normalizeScene, scene, compileToScene, renderToSvg } from '@retikz/vanilla';
 import { expect, it } from 'vitest';
 
-import { Block, BlockHeader, BlockContent, BlockField, BlockOutputSection } from '../src/block';
+import { Block, BlockHeader, BlockContent, BlockField, BlockOutputSection } from '../../src/block';
 
 it('公开入口输出同一可序列化内容并自动收集编译依赖', () => {
   const field = { label: 'Status', value: { text: 'Accepted', style: { font: { weight: 600 } } } };

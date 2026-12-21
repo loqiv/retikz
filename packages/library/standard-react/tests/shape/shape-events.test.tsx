@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { CircleProps } from '../src/shape';
+import type { CircleProps } from '../../src/shape';
 
 type HydrationContext = Parameters<NonNullable<CircleProps['onClick']>>[1];
 import { Layout } from '@retikz/react';
@@ -7,8 +7,8 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { Surface } from '../src/presentation';
-import { Circle, Rectangle, Star, Sector } from '../src/shape';
+import { Surface } from '../../src/presentation';
+import { Circle, Rectangle, Star, Sector } from '../../src/shape';
 
 /**
  * 水合：Standard 形状组件事件全链 DOM 派发（端到端）
