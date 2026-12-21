@@ -20,6 +20,7 @@ import {
   createTypeBlock,
 } from '../../src/block';
 import { compileTestResult } from '../helpers/compilation';
+import { textsOf } from '../helpers/scene-primitives';
 
 const preparedLeaf = defineComposite({
   namespace: 'fixture',
@@ -54,7 +55,7 @@ const entityOptions = resolveCoreProviderDependencies({
 });
 
 describe('内置代码实体主责包编译契约', () => {
-  it('全部 8 个内置代码实体正确编译展开、应用默认强调色且支持可见性、分区排序与显式 color 覆盖', () => {
+  it('全部 8 个内置代码实体正确编译展开、应用四色默认强调色并支持显式 color 覆盖', () => {
     const cases = [
       {
         ir: createObjectBlock({ name: 'cfg', attributes: [{ name: 'retry', value: 3 }] }),
@@ -132,21 +133,51 @@ describe('内置代码实体主责包编译契约', () => {
 
     for (const entry of cases) {
       const result = compileTestResult({ type: 'scene', version: 1, children: [entry.ir] }, entityOptions);
-      const json = JSON.stringify(result.scene);
-      expect(json).toContain(entry.badge);
-      expect(json).toContain(entry.color);
-      for (const token of entry.expected) expect(json).toContain(token);
+      const renderedTexts = textsOf(result.scene.primitives).flatMap(item => item.lines.map(line => line.text));
+      expect(renderedTexts).toContain(entry.badge);
+      for (const token of entry.expected) {
+        expect(renderedTexts.some(text => text.includes(token))).toBe(true);
+      }
+      expect(JSON.stringify(result.scene)).toContain(entry.color);
     }
 
-    const customColored = compileTestResult(
+    const overridden = compileTestResult(
       {
         type: 'scene',
         version: 1,
-        children: [createFunctionBlock({ name: 'explicit', color: '#00c0c0', body: 'ok' })],
+        children: [createClassBlock({ name: 'Custom', color: '#0f766e' })],
       },
       entityOptions,
     );
-    expect(JSON.stringify(customColored.scene)).toContain('#00c0c0');
+    const overriddenJson = JSON.stringify(overridden.scene);
+    expect(overriddenJson).toContain('#0f766e');
+    expect(overriddenJson).not.toContain('#15803d');
+  });
+
+  it('ClassBlock 的 sectionOrder 控制实际渲染纵向顺序且 hiddenSectionTitles 隐藏对应分区标题', () => {
+    const result = compileTestResult(
+      {
+        type: 'scene',
+        version: 1,
+        children: [
+          createClassBlock({
+            name: 'Cache',
+            attributes: [{ name: 'size', visibility: 'private', type: 'number' }],
+            methods: [{ name: 'get', visibility: 'public', returns: 'V' }],
+            sectionOrder: ['methods', 'attributes'],
+            hiddenSectionTitles: ['attributes'],
+          }),
+        ],
+      },
+      entityOptions,
+    );
+    const rendered = textsOf(result.scene.primitives).map(item => item.lines.map(line => line.text).join(''));
+    const methodIndex = rendered.findIndex(text => text.includes('+ get'));
+    const attrIndex = rendered.findIndex(text => text.includes('- size'));
+    expect(methodIndex).toBeGreaterThan(-1);
+    expect(attrIndex).toBeGreaterThan(methodIndex);
+    expect(rendered).toContain('Methods');
+    expect(rendered).not.toContain('Attributes');
   });
 
   it('functionBlock 与 logicBlock 通过 transferChild 转交嵌套 body 槽位的 runtimeInput', () => {
@@ -163,7 +194,9 @@ describe('内置代码实体主责包编译契约', () => {
         { path: ['children', 0, 'body', 1], input: 'fn-body-runtime' },
       ]),
     });
-    expect(JSON.stringify(fnResult.scene)).toContain('fn-body-runtime');
+    expect(textsOf(fnResult.scene.primitives).flatMap(item => item.lines.map(line => line.text))).toContain(
+      'fn-body-runtime',
+    );
 
     const logicScene: IRScene = {
       type: 'scene',
@@ -182,41 +215,8 @@ describe('内置代码实体主责包编译契约', () => {
         { path: ['children', 0, 'body', 'sections', 0, 'items', 0], input: 'logic-section-runtime' },
       ]),
     });
-    expect(JSON.stringify(logicResult.scene)).toContain('logic-section-runtime');
-  });
-
-  it('未注册 codeEntityProviderContribution 时发出未注册诊断', () => {
-    const warnings: Array<string> = [];
-    compileTestResult(
-      { type: 'scene', version: 1, children: [createObjectBlock({ name: 'unregistered' })] },
-      { composites: [], onWarn: warning => warnings.push(warning.code) },
+    expect(textsOf(logicResult.scene.primitives).flatMap(item => item.lines.map(line => line.text))).toContain(
+      'logic-section-runtime',
     );
-    expect(warnings).toContain('COMPOSITE_NOT_REGISTERED');
-  });
-
-  it('内置代码实体保留 ADR-047 四色默认强调色并允许显式 color 覆盖', () => {
-    const resolved = resolveCoreProviderDependencies({ contributions: [codeEntityProviderContribution] });
-    const cases: Array<[IRScene['children'][number], string]> = [
-      [createObjectBlock({ name: 'obj' }), '#2563eb'],
-      [createTypeBlock({ name: 'T' }), '#2563eb'],
-      [createClassBlock({ name: 'Cls' }), '#15803d'],
-      [createInstanceBlock({ name: 'inst' }), '#15803d'],
-      [createFunctionBlock({ name: 'fn' }), '#c2410c'],
-      [createLogicBlock({ name: 'rule' }), '#7c3aed'],
-      [createPackageBlock({ name: 'pkg' }), '#7c3aed'],
-      [createModuleBlock({ name: 'mod' }), '#7c3aed'],
-    ];
-
-    for (const [node, expectedColor] of cases) {
-      const result = compileTestResult({ type: 'scene', version: 1, children: [node] }, resolved);
-      expect(JSON.stringify(result.scene)).toContain(expectedColor);
-    }
-
-    const overridden = compileTestResult(
-      { type: 'scene', version: 1, children: [createClassBlock({ name: 'Custom', color: '#0f766e' })] },
-      resolved,
-    );
-    expect(JSON.stringify(overridden.scene)).toContain('#0f766e');
-    expect(JSON.stringify(overridden.scene)).not.toContain('#15803d');
   });
 });

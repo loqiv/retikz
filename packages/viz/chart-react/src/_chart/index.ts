@@ -5,7 +5,6 @@ export type {
   ChartLayoutProps,
   ChartPanelProps,
   ChartThemeDefinitionsProps,
-  InputEmbeddableChartComponent,
 } from '../_shared';
 export {
   ChartCoordinate,

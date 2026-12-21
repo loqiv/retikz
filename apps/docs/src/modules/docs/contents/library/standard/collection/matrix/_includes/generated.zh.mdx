@@ -523,7 +523,7 @@ export type IRMatrixAxisIndex = input<typeof CollectionIndexOptionsSchema>;
 ```ts
 export const matrixDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Matrix,
+  type: StandardCollectionType.Matrix,
   schema: MatrixSchema,
   prepare: prepareMatrix,
   layout: layoutMatrix,

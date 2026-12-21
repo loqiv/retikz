@@ -59,7 +59,7 @@ const emitNodeLabelPinPrimitive = (
   target: {
     labelProperties: CanonicalNodeLabel;
     properties: CanonicalNode;
-    labelCenterPosition: [number, number];
+    labelCenterPosition: Position;
   },
   { round, registerPaint }: Pick<NodeLabelEmitContext, 'round' | 'registerPaint'>,
 ): ScenePrimitive | undefined => {
@@ -103,7 +103,7 @@ const emitNodeLabelContentPrimitive = (
   label: NodeLabelLayout,
   labelProperties: CanonicalNodeLabel,
   properties: CanonicalNode,
-  labelCenterPosition: [number, number],
+  labelCenterPosition: Position,
   context: TextEmitContext,
 ): ScenePrimitive => {
   const [lx, ly] = labelCenterPosition;

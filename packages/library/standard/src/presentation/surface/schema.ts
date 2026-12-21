@@ -14,7 +14,8 @@ import { LayoutOverflow, LayoutOverflowSchema } from '@retikz/layout';
 import { literal, strictObject } from 'zod';
 import type { input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
+import { StandardPresentationType } from '../_shared/constants';
 
 /** 承托面板背景填充校验 schema，定义覆盖整个分配区域的填充颜色或画笔与透明度 */
 export const SurfaceBackgroundSchema = strictObject({
@@ -34,8 +35,10 @@ export const SurfaceBorderSchema = strictObject({
 export const SurfaceSchema = CompositeBaseSchema.extend({
   /** 复合节点命名空间，固定为标准库命名空间 */
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
-  /** 复合节点类型标识，固定为 `StandardType.Surface` */
-  type: literal(StandardType.Surface).describe('Composite type for a single arbitrary-child presentation surface.'),
+  /** 复合节点类型标识，固定为 `StandardPresentationType.Surface` */
+  type: literal(StandardPresentationType.Surface).describe(
+    'Composite type for a single arbitrary-child presentation surface.',
+  ),
   ...ScopePropertiesSchema.shape,
   /** 被承托面板包裹的单个可序列化核心或高层子元素 */
   child: ChildSchema.describe('The one JSON-safe Core or Tier 2 child wrapped by this Surface.'),

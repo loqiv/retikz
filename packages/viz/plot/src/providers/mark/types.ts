@@ -1,4 +1,5 @@
 import type { IRChild } from '@retikz/core';
+import type { Vector2 } from '@retikz/math';
 import type { ZodType } from 'zod';
 
 import type {
@@ -37,7 +38,7 @@ export type MarkDefinition<T extends IRPlotMark = IRPlotMark> = {
     normalExtent?: (
       mark: T,
       target: MarkPlacementTarget,
-      unitNormal: readonly [number, number],
+      unitNormal: Readonly<Vector2>,
       channels: MarkChannels,
     ) => number | undefined;
   };
@@ -80,7 +81,7 @@ export type AnyMarkDefinition = {
     normalExtent?: (
       mark: never,
       target: MarkPlacementTarget,
-      unitNormal: readonly [number, number],
+      unitNormal: Readonly<Vector2>,
       channels: MarkChannels,
     ) => number | undefined;
   };

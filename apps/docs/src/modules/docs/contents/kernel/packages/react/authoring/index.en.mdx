@@ -147,10 +147,12 @@ For domain-package and extension authors: when a React component backs a `@retik
 
 - `isTier2Embeddable: true`: Instructs the collector to short-circuit as an embed node without calling the component function.
 - `inputEmbedAdapter`: The backing Vanilla `InputEmbedAdapter` (required whenever `isTier2Embeddable` is `true`).
-- `createInputEmbedProps?: (props, context: ReactInputEmbedContext) => unknown` (optional): Transforms React props into the adapter's expected payload (for example, recursively collecting `children` slots into `InputScene`). Defaults to passing mapped React `props` through. `context` supplies `{ id, kind }`. Before calling this hook, the collector strips outer `paintOnly` and `pointerEvents` onto Vanilla `embed()`, and `createInputEmbedProps` maps React `itemKey` to IR `key` via `mapReactItemKey`, so domain wrappers never need to forward participation flags manually.
+- `createInputEmbedProps?: ReactInputEmbedPropsFactory<TInput>` (optional, signature `(props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => TInput`): Transforms React props into the adapter's expected payload (for example, recursively collecting `children` slots into `InputScene`). Defaults to passing mapped React `props` through. `context` supplies `{ id, kind }`. Before calling this hook, the collector strips outer `paintOnly` and `pointerEvents` onto Vanilla `embed()`, and `createInputEmbedProps` maps React `itemKey` to IR `key` via `mapReactItemKey`, so domain wrappers never need to forward participation flags manually.
+
+Type embeddable components directly with the root-exported `ReactEmbeddableComponent<TProps, TInput?, TAdapter?>` and `ReactInputEmbedPropsFactory<TInput?>` instead of redefining wrapper component types per domain package:
 
 ```tsx
-import type { HydrationEventProps, ReactInputEmbedContext } from '@retikz/react';
+import type { HydrationEventProps, ReactEmbeddableComponent, ReactInputEmbedPropsFactory } from '@retikz/react';
 import { Layout } from '@retikz/react';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { node } from '@retikz/vanilla';
@@ -162,7 +164,9 @@ type BadgeProps = HydrationEventProps & {
   x?: number;
 };
 
-const badgeAdapter: InputEmbedAdapter<{ label: string; x: number }> = {
+type BadgeInput = { label: string; x: number };
+
+const badgeAdapter: InputEmbedAdapter<BadgeInput> = {
   kind: 'badge',
   lower: (props, context) => ({
     node: node({ id: `${context.id}/box`, position: [props.x, 0], text: props.label }),
@@ -170,16 +174,22 @@ const badgeAdapter: InputEmbedAdapter<{ label: string; x: number }> = {
   }),
 };
 
+const createBadgeInput: ReactInputEmbedPropsFactory<BadgeInput> = (props, _context) => ({
+  label: String(props.label ?? ''),
+  x: typeof props.x === 'number' ? props.x : 0,
+});
+
 const Badge: FC<BadgeProps> = () => null;
 Badge.displayName = 'Badge';
 
-export const EmbedBadge = Object.assign(Badge, {
+export const EmbedBadge: ReactEmbeddableComponent<
+  BadgeProps,
+  BadgeInput,
+  InputEmbedAdapter<BadgeInput>
+> = Object.assign(Badge, {
   isTier2Embeddable: true as const,
   inputEmbedAdapter: badgeAdapter,
-  createInputEmbedProps: (props: Readonly<Record<string, unknown>>, _context: ReactInputEmbedContext) => ({
-    label: String(props.label ?? ''),
-    x: typeof props.x === 'number' ? props.x : 0,
-  }),
+  createInputEmbedProps: createBadgeInput,
 });
 
 export const Demo = () => (
@@ -189,7 +199,7 @@ export const Demo = () => (
 );
 ```
 
-When authoring embeddable components and prop bridges, reuse the root-exported types (`ReactInputEmbedContext`, `ReactItemKeyProps`, `WithReactItemKey`, `MappedReactItemKey`) and helper:
+When authoring embeddable components and prop bridges, reuse the root-exported types (`ReactEmbeddableComponent`, `ReactInputEmbedPropsFactory`, `ReactInputEmbedContext`, `ReactItemKeyProps`, `WithReactItemKey`, `MappedReactItemKey`) and helper:
 
 - `mapReactItemKey(props)`: Idempotently maps React `itemKey` to Vanilla / IR `key` (returning `props` unchanged when `itemKey` is absent).
 

@@ -45,10 +45,10 @@ export const Example = () => <Layout ir={ir} composites={[starDefinition]} />;
 <DocTab value="vanilla-api" label="Vanilla API">
 
 ```ts
-import { shape } from '@retikz/standard-vanilla/shape';
+import { star } from '@retikz/standard-vanilla/shape';
 import { compileToScene, scene, renderToSvg } from '@retikz/vanilla';
 
-const input = scene({ children: [shape.star({ center: [0, 0], outerRadius: 36, innerRadius: 16, points: 5 })] });
+const input = scene({ children: [star({ center: [0, 0], outerRadius: 36, innerRadius: 16, points: 5 })] });
 const compileResult = compileToScene(input);
 const svg = renderToSvg(compileResult.scene);
 console.log(svg);

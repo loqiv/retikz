@@ -12,6 +12,7 @@ const variants = [
   ['F3/shrink', '响应叶子·收缩'],
   ['G1/explicit', '显式占格'],
   ['G1/auto', '自动占格'],
+  ['G2/span', '比例列·跨列响应行高'],
   ['O1/known', '定位·已知双轴'],
   ['O1/intrinsic', '定位·查询高度'],
 ] as const;
@@ -20,12 +21,13 @@ const fixed = (value: number) => ({ kind: 'fixed' as const, value });
 for (const count of [16, 128])
   for (const [id, label] of variants) {
     defineBenchmark({ id: id + '/n=' + count, dimensions: ['容器排版', label, String(count)] }, () => {
-      const responsive = id.startsWith('F3');
-      const grid = id.startsWith('G1');
+      const spanning = id === 'G2/span';
+      const responsive = spanning || id.startsWith('F3');
+      const grid = id.startsWith('G');
       const overlay = id.startsWith('O1');
-      const columns = grid || id === 'F2/wrap' ? 8 : count;
-      const width = id === 'F3/shrink' ? 8 : 16;
-      const height = id === 'F3/shrink' ? 16 : 8;
+      const columns = spanning ? 4 : grid || id === 'F2/wrap' ? 8 : count;
+      const width = spanning || id === 'F3/shrink' ? 8 : 16;
+      const height = spanning || id === 'F3/shrink' ? 16 : 8;
       const gap = grid || overlay || responsive ? 0 : 2;
       const expected = Array.from({ length: count }, (_, index) => ({
         x: (index % columns) * (width + gap),
@@ -47,14 +49,21 @@ for (const count of [16, 128])
         if (grid) {
           const node = createGridLayout({
             size,
-            columns: Array.from({ length: 8 }, () => fixed(width)),
-            rows: Array.from({ length: count / 8 }, () => fixed(height)),
+            // G2 每行四项，各跨两个等分轨，整行宽 32，响应叶在 8 宽下高 16。
+            columns: Array.from({ length: 8 }, () =>
+              spanning ? { kind: 'fraction' as const, factor: 1 } : fixed(width),
+            ),
+            rows: Array.from({ length: count / columns }, () =>
+              spanning ? { kind: 'content' as const, mode: 'natural' as const } : fixed(height),
+            ),
             children: children.map((item, i) => ({
               ...item,
               kind: 'grid',
-              ...(id === 'G1/explicit'
-                ? { column: { start: i % 8, span: 1 }, row: { start: Math.floor(i / 8), span: 1 } }
-                : {}),
+              ...(spanning
+                ? { column: { start: (i % columns) * 2, span: 2 }, row: { start: Math.floor(i / columns) } }
+                : id === 'G1/explicit'
+                  ? { column: { start: i % 8, span: 1 }, row: { start: Math.floor(i / 8), span: 1 } }
+                  : {}),
             })),
           });
           return (ctx: Context) => runContainer(gridLayoutDefinition, node, ctx);
@@ -105,6 +114,12 @@ for (const count of [16, 128])
       expect(diagnostic.allocationBounds).toEqual(expectedBounds);
       expect(diagnostic.artifact?.items.map(item => item.allocationBounds)).toEqual(expected);
       expect(diagnostic.artifact?.items.map(item => item.key)).toEqual(children.map(item => item.key));
+      if (spanning) {
+        expect(observations.measure).toBeGreaterThan(0);
+        if (diagnostic.artifact?.kind !== 'grid') throw Error('缺少 Grid 产物');
+        expect(diagnostic.artifact.columns.map(column => column.size)).toEqual(Array(8).fill(4));
+        expect(diagnostic.artifact.rows.map(row => row.size)).toEqual(Array(count / columns).fill(height));
+      }
       if (diagnostic.artifact && 'lines' in diagnostic.artifact)
         expect(diagnostic.artifact.lines).toHaveLength(count / columns);
       return {
@@ -114,6 +129,9 @@ for (const count of [16, 128])
           expect(result.artifact).toBeUndefined();
           expect(result.allocationBounds).toEqual(expectedBounds);
           expect(result.children).toHaveLength(1);
+          expect(result.placements?.map(item => item.environment?.transforms)).toEqual(
+            expected.map(({ x, y }) => [{ kind: 'translate', x, y }]),
+          );
         },
       };
     });

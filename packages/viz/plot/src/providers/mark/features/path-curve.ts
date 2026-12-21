@@ -1,20 +1,23 @@
 import type { IRStep } from '@retikz/core';
+import type { Position } from '@retikz/math';
 
 import { PathCurve } from '../../../schemas';
 import { pointsToSteps } from '../_shared';
 
 // PathMark 的 curve 是图表层连接方式；这里统一下沉为 core Path 已支持的 step 序列
-const cubicStep = (
-  control1: [number, number],
-  control2: [number, number],
-  to: [number, number],
-): Extract<IRStep, { kind: 'cubic' }> => ({ type: 'step', kind: 'cubic', control1, control2, to });
+const cubicStep = (control1: Position, control2: Position, to: Position): Extract<IRStep, { kind: 'cubic' }> => ({
+  type: 'step',
+  kind: 'cubic',
+  control1,
+  control2,
+  to,
+});
 
-const withClosingPoint = (points: ReadonlyArray<[number, number]>, closed: boolean): Array<[number, number]> =>
+const withClosingPoint = (points: ReadonlyArray<Position>, closed: boolean): Array<Position> =>
   closed ? [...points, points[0]] : [...points];
 
 const pointsToStepCurveSteps = (
-  points: ReadonlyArray<[number, number]>,
+  points: ReadonlyArray<Position>,
   closed: boolean,
   curve: PathCurve,
 ): Array<IRStep> | null => {
@@ -50,7 +53,7 @@ const pointsToStepCurveSteps = (
 };
 
 const cardinalSegments = (
-  points: ReadonlyArray<[number, number]>,
+  points: ReadonlyArray<Position>,
   tension: number,
 ): Array<Extract<IRStep, { kind: 'cubic' }>> => {
   const segments: Array<Extract<IRStep, { kind: 'cubic' }>> = [];
@@ -73,7 +76,7 @@ const cardinalSegments = (
   return segments;
 };
 
-const basisSegments = (points: ReadonlyArray<[number, number]>): Array<Extract<IRStep, { kind: 'cubic' }>> => {
+const basisSegments = (points: ReadonlyArray<Position>): Array<Extract<IRStep, { kind: 'cubic' }>> => {
   if (points.length < 3) return cardinalSegments(points, 0);
 
   const segments: Array<Extract<IRStep, { kind: 'cubic' }>> = [];
@@ -149,7 +152,7 @@ const monotoneSlopes = (values: Array<number>, positions: Array<number>): Array<
 };
 
 const monotoneSegments = (
-  points: ReadonlyArray<[number, number]>,
+  points: ReadonlyArray<Position>,
   dimension: 'x' | 'y',
 ): Array<Extract<IRStep, { kind: 'cubic' }>> => {
   const primary = points.map(point => (dimension === 'x' ? point[0] : point[1]));
@@ -163,8 +166,8 @@ const monotoneSegments = (
     const c2Primary = primary[i + 1] - d;
     const c1Secondary = secondary[i] + slopes[i] * d;
     const c2Secondary = secondary[i + 1] - slopes[i + 1] * d;
-    const control1: [number, number] = dimension === 'x' ? [c1Primary, c1Secondary] : [c1Secondary, c1Primary];
-    const control2: [number, number] = dimension === 'x' ? [c2Primary, c2Secondary] : [c2Secondary, c2Primary];
+    const control1: Position = dimension === 'x' ? [c1Primary, c1Secondary] : [c1Secondary, c1Primary];
+    const control2: Position = dimension === 'x' ? [c2Primary, c2Secondary] : [c2Secondary, c2Primary];
     segments.push(cubicStep(control1, control2, points[i + 1]));
   }
 
@@ -193,7 +196,7 @@ const naturalSecondDerivatives = (values: Array<number>, positions: Array<number
   return second;
 };
 
-const naturalSegments = (points: ReadonlyArray<[number, number]>): Array<Extract<IRStep, { kind: 'cubic' }>> => {
+const naturalSegments = (points: ReadonlyArray<Position>): Array<Extract<IRStep, { kind: 'cubic' }>> => {
   const t = points.map((_, index) => index);
   const xs = points.map(point => point[0]);
   const ys = points.map(point => point[1]);
@@ -223,7 +226,7 @@ const naturalSegments = (points: ReadonlyArray<[number, number]>): Array<Extract
 
 /** 按指定曲线连接方式将屏幕坐标点序列转为 Core 路径步骤；顶点数不足构成有效曲线时返回 null */
 export const pointsToCurveSteps = (
-  points: ReadonlyArray<[number, number]>,
+  points: ReadonlyArray<Position>,
   closed: boolean,
   curve: PathCurve = PathCurve.Linear,
 ): Array<IRStep> | null => {

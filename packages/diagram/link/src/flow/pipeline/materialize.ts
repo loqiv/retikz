@@ -167,7 +167,7 @@ const materializeEdge = (edge: CanonicalFlowEdge, output: FlowLayoutEdgeOutput):
               type: 'step' as const,
               kind: 'curve' as const,
               to: target,
-              control: [...routing.control] as [number, number],
+              control: [...routing.control] as Position,
             },
           ]
         : routing.kind === 'cubic'
@@ -176,8 +176,8 @@ const materializeEdge = (edge: CanonicalFlowEdge, output: FlowLayoutEdgeOutput):
                 type: 'step' as const,
                 kind: 'cubic' as const,
                 to: target,
-                control1: [...routing.control1] as [number, number],
-                control2: [...routing.control2] as [number, number],
+                control1: [...routing.control1] as Position,
+                control2: [...routing.control2] as Position,
               },
             ]
           : bend !== undefined
@@ -186,7 +186,7 @@ const materializeEdge = (edge: CanonicalFlowEdge, output: FlowLayoutEdgeOutput):
                 ...innerPoints.map(point => ({
                   type: 'step' as const,
                   kind: 'line' as const,
-                  to: [point[0], point[1]] as [number, number],
+                  to: [point[0], point[1]] as Position,
                 })),
                 { type: 'step' as const, kind: 'line' as const, to: target },
               ]),

@@ -21,10 +21,6 @@ import {
 } from '../src';
 import { renderMountedSvg } from './helpers/mounted-svg';
 
-type InputEmbeddablePlotComponent = {
-  createInputEmbedProps: (props: Readonly<Record<string, unknown>>) => { spec: IRPlot };
-};
-
 const spec: IRPlot = {
   namespace: 'plot',
   type: 'plot',
@@ -90,7 +86,7 @@ describe('<Plot spec data> 薄包装', () => {
     '拒绝 embedded Plot 自有的 standalone prop %s，包括显式 undefined',
     standaloneProp => {
       expect(() =>
-        (Plot as unknown as InputEmbeddablePlotComponent).createInputEmbedProps({
+        Plot.createInputEmbedProps({
           spec,
           data,
           [standaloneProp]: undefined,
@@ -123,7 +119,7 @@ describe('<Plot spec data> 薄包装', () => {
   });
 
   it('嵌入 Plot 向 Vanilla adapter 交付显式 direct IR source', () => {
-    const input = (Plot as unknown as InputEmbeddablePlotComponent).createInputEmbedProps({ spec, data });
+    const input = Plot.createInputEmbedProps({ spec, data });
 
     expect(input.spec).toBe(spec);
     expect(input.spec).toMatchObject({ namespace: 'plot', type: 'plot' });

@@ -1,10 +1,9 @@
-import type { HydrationEventProps, WithReactItemKey } from '@retikz/react';
+import type { HydrationEventProps, ReactEmbeddableComponent, WithReactItemKey } from '@retikz/react';
 import type { InputPolygon } from '@retikz/standard-vanilla/shape';
 import { polygonInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
 
 import { StandardDisplayName } from '../display-name';
-import type { StandardEmbeddableComponent } from '../embeddable-component';
 import { shapeEmbedProps } from './shared';
 
 /**
@@ -23,7 +22,7 @@ const PolygonComponent: FC<PolygonProps> = () => null;
  * 绘制正多边形的声明式 React 组件，对应 `@retikz/standard/shape` 的 `polygon` 复合图元
  * @description 通过中心坐标、边数 `sides`（至少为 `3`）、首顶点旋转角 `rotate` 以及互斥的 `radius` 或 `sideLength` 确定轮廓，并支持宿主交互事件
  */
-export const Polygon = PolygonComponent as StandardEmbeddableComponent<PolygonProps>;
+export const Polygon = PolygonComponent as ReactEmbeddableComponent<PolygonProps>;
 Polygon.displayName = StandardDisplayName.Polygon;
 Polygon.isTier2Embeddable = true;
 Polygon.inputEmbedAdapter = polygonInputEmbedAdapter;

@@ -1,13 +1,11 @@
-import { LayoutItemKind } from '@retikz/layout';
-import type { GridLayoutOptions } from '@retikz/layout-vanilla';
+import type { GridLayoutOptions, InputGridLayoutItem } from '@retikz/layout-vanilla';
 import { gridLayoutInputEmbedAdapter } from '@retikz/layout-vanilla';
-import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import type { ReactEmbeddableComponent, ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
-import type { FC, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
-import type { LayoutEmbeddableComponent } from '../_shared';
-import { createInputLayoutItems } from '../_shared';
-import { LayoutDisplayName } from '../display-name';
+import { LayoutDisplayName, collectSingleChildLayoutItems } from '../_shared';
+import { GridLayoutItem } from './GridLayoutItem';
 
 /** `GridLayout` 的组件属性，继承 `GridLayoutOptions` 的容器尺寸、行列轨道、自动放置、重叠策略、间距、对齐与辅助参考线配置 */
 export type GridLayoutProps = Omit<GridLayoutOptions, 'children' | 'key'> &
@@ -26,20 +24,23 @@ export type GridLayoutProps = Omit<GridLayoutOptions, 'children' | 'key'> &
 const createGridLayoutInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const { authoring: _authoring, children, ...input } = mapReactItemKey(props as GridLayoutProps);
   void _authoring;
-  const collected = createInputLayoutItems(children, LayoutItemKind.Grid, context);
+  const collected = collectSingleChildLayoutItems(children, GridLayoutItem, context, (itemProps, child) => {
+    const { children: _children, ir: _ir, ...rest } = mapReactItemKey(itemProps);
+    void _children;
+    void _ir;
+    return { ...rest, child } satisfies InputGridLayoutItem;
+  });
 
   return { ...input, children: collected } satisfies GridLayoutOptions;
 };
-
-const GridLayoutComponent: FC<GridLayoutProps> = () => null;
 
 /**
  * 声明二维网格布局容器的 React 组件，按行列轨道排布子项并支持跨行跨列与自动放置
  * @description 可直接放入 `@retikz/react` 的 `<Layout>` 或其他布局子项中；直属子元素须使用 `GridLayoutItem` 包裹
  */
-export const GridLayout = GridLayoutComponent as LayoutEmbeddableComponent<GridLayoutProps>;
-
-GridLayout.displayName = LayoutDisplayName.GridLayout;
-GridLayout.isTier2Embeddable = true;
-GridLayout.inputEmbedAdapter = gridLayoutInputEmbedAdapter;
-GridLayout.createInputEmbedProps = createGridLayoutInput;
+export const GridLayout: ReactEmbeddableComponent<GridLayoutProps> = Object.assign(() => null, {
+  displayName: LayoutDisplayName.GridLayout,
+  isTier2Embeddable: true as const,
+  inputEmbedAdapter: gridLayoutInputEmbedAdapter,
+  createInputEmbedProps: createGridLayoutInput,
+});

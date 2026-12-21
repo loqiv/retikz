@@ -1,11 +1,13 @@
 import type { RequireExactlyOne } from '@retikz/foundation';
-import type { ReactItemKeyProps } from '@retikz/react';
+import type { ReactEmbeddableComponent, ReactItemKeyProps } from '@retikz/react';
 import type { DetailTableOptions, InputTableDetailColumn } from '@retikz/table';
+import type { InputTableEmbed } from '@retikz/table-vanilla';
 import { tableInputEmbedAdapter } from '@retikz/table-vanilla';
+import type { InputEmbedAdapter } from '@retikz/vanilla';
 import type { FC, ReactNode } from 'react';
 
 import { TableDisplayName } from './display-name';
-import type { InputEmbeddableTableComponent, TableCommonProps, DetailTableDatasetProps } from './Table';
+import type { TableCommonProps, DetailTableDatasetProps } from './Table';
 import { createReactTableInput, ReactTableRuntimeKind, buildReactTableRuntime } from './table-runtime';
 import { TableRuntimeView } from './table-view';
 
@@ -28,7 +30,13 @@ const DetailTableComponent: FC<DetailTableProps> = props => (
 );
 
 /** 根据记录数据与列配置构造并渲染明细表格，既可独立使用也可嵌入 Core `<Layout>` */
-export const DetailTable = DetailTableComponent as InputEmbeddableTableComponent<DetailTableProps>;
+export const DetailTable = DetailTableComponent as ReactEmbeddableComponent<
+  DetailTableProps,
+  InputTableEmbed,
+  InputEmbedAdapter<InputTableEmbed>
+> & {
+  createInputEmbedProps: (props: Readonly<Record<string, unknown>>) => InputTableEmbed;
+};
 DetailTable.displayName = TableDisplayName.DetailTable;
 DetailTable.isTier2Embeddable = true;
 DetailTable.inputEmbedAdapter = tableInputEmbedAdapter;

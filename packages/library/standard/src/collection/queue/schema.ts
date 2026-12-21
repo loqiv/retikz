@@ -4,7 +4,7 @@ import { JsonValueSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
 import type { ZodUnion, input } from 'zod';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { SurfaceSchema } from '../../presentation/surface';
 import { DataExpandSchema } from '../_cell/data';
 import {
@@ -16,16 +16,17 @@ import {
   CollectionArrowSchema,
 } from '../_cell/schema';
 import type { IRCell } from '../_cell/schema';
+import { CollectionDirection, StandardCollectionType } from '../constants';
 
 /** 校验队列的排列布局配置，包含队首到队尾的排列方向（`direction` 默认 `'right'`）与相邻单元格间距（`gap` 默认 `8`） */
 export const QueueLayoutSchema = strictObject({
-  direction: zodEnum(['up', 'down', 'left', 'right']).default('right').describe('Direction from front to back.'),
+  direction: zodEnum(CollectionDirection).default(CollectionDirection.Right).describe('Direction from front to back.'),
   gap: NonNegativeNumberSchema.default(8).describe('Distance between adjacent cells.'),
 });
 
 const QueueBaseSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Standard collection namespace.'),
-  type: literal(StandardType.Queue).describe('Static queue discriminator.'),
+  type: literal(StandardCollectionType.Queue).describe('Static queue discriminator.'),
   ...ScopePropertiesSchema.shape,
   label: NodeSchema.shape.label,
   arrow: CollectionArrowSchema,

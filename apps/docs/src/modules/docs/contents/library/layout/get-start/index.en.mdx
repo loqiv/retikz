@@ -62,14 +62,8 @@ const input = scene({
     flexLayout({
       gap: { column: 12, row: 0 },
       children: [
-        {
-          kind: 'flex',
-          child: node({ id: 'circle', shape: 'circle', layout: { minimumSize: 32 } }),
-        },
-        {
-          kind: 'flex',
-          child: node({ id: 'box', layout: { minimumSize: 32 } }),
-        },
+        { child: node({ id: 'circle', shape: 'circle', layout: { minimumSize: 32 } }) },
+        { child: node({ id: 'box', layout: { minimumSize: 32 } }) },
       ],
     }),
   ],

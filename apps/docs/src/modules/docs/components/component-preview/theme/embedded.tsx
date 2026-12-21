@@ -5,7 +5,7 @@ import { FlowDiagram as RuntimeFlowDiagram } from '@retikz/link-react/flow';
 import type { PlotProps } from '@retikz/plot-react';
 import { Plot as RuntimePlot } from '@retikz/plot-react';
 import type { ReactInputEmbedContext } from '@retikz/react';
-import type { DetailTableProps, InputEmbeddableTableComponent, ManualTableProps } from '@retikz/table-react';
+import type { DetailTableProps, ManualTableProps } from '@retikz/table-react';
 import { DetailTable as RuntimeDetailTable, ManualTable as RuntimeManualTable } from '@retikz/table-react';
 import type { FC } from 'react';
 
@@ -74,7 +74,7 @@ const withTableThemeDefinitions = <
 });
 
 /** docs preview 的 DetailTable 边界 */
-export const PreviewDetailTable: InputEmbeddableTableComponent<DetailTableProps> = Object.assign(
+export const PreviewDetailTable: typeof RuntimeDetailTable = Object.assign(
   ((props: DetailTableProps) => <RuntimeDetailTable {...props} />) as FC<DetailTableProps>,
   {
     displayName: 'PreviewDetailTable',
@@ -86,7 +86,7 @@ export const PreviewDetailTable: InputEmbeddableTableComponent<DetailTableProps>
 );
 
 /** docs preview 的 ManualTable 边界 */
-export const PreviewManualTable: InputEmbeddableTableComponent<ManualTableProps> = Object.assign(
+export const PreviewManualTable: typeof RuntimeManualTable = Object.assign(
   ((props: ManualTableProps) => <RuntimeManualTable {...props} />) as FC<ManualTableProps>,
   {
     displayName: 'PreviewManualTable',

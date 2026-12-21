@@ -1,4 +1,4 @@
-import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import type { ReactEmbeddableComponent, ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
 import type { InputMatrix } from '@retikz/standard-vanilla/collection';
 import { matrixInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
@@ -6,7 +6,6 @@ import type { IRMatrix } from '@retikz/standard/collection';
 import type { FC, ReactNode } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
-import type { StandardEmbeddableComponent } from '../../embeddable-component';
 import type { CollectionCellItem } from '../cell';
 import { collectCellMarkers, convertDrawableCell, markerCell } from '../cell';
 import { MatrixCell } from './MatrixCell';
@@ -93,7 +92,7 @@ const MatrixComponent: FC<MatrixProps> = () => null;
  * 绘制二维网格矩阵结构容器，支持通过 `items`、`data`、`skeleton` 属性或直属 `MatrixRow` 与 `MatrixCell` 子组件声明行列内容
  * @description 使用 JSX 子节点入口时，直属子节点仅接受 `MatrixRow`，每行内仅接受 `MatrixCell`（均允许通过 `Fragment` 分组），且每行列数须保持一致
  */
-export const Matrix = MatrixComponent as StandardEmbeddableComponent<MatrixProps>;
+export const Matrix = MatrixComponent as ReactEmbeddableComponent<MatrixProps>;
 Matrix.displayName = StandardDisplayName.Matrix;
 Matrix.isTier2Embeddable = true;
 Matrix.inputEmbedAdapter = matrixInputEmbedAdapter;

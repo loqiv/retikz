@@ -1,4 +1,4 @@
-import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import type { ReactEmbeddableComponent, ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
 import type { InputLegend } from '@retikz/standard-vanilla/presentation';
 import { legendInputEmbedAdapter } from '@retikz/standard-vanilla/presentation';
@@ -7,7 +7,6 @@ import { LegendContentKind } from '@retikz/standard/presentation';
 import type { FC, ReactNode } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
-import type { StandardEmbeddableComponent } from '../../embeddable-component';
 import { convertLegendItemsChildren, convertLegendRampChildren } from './convert-children';
 
 type LegendSharedProps = Omit<InputLegendConfig, 'title' | 'content' | 'key'> & ReactItemKeyProps;
@@ -95,7 +94,7 @@ const LegendComponent: FC<LegendProps> = () => null;
  * - 离散条目形态（`LegendContentKind.Items`）：在 `children` 中组合可选的单个 `LegendTitle` 与若干 `LegendItem`
  * - 连续色带形态（`LegendContentKind.Ramp`）：在 `children` 中组合可选的单个 `LegendTitle`、必填且唯一的 `LegendRamp` 与若干 `LegendTick`
  */
-export const Legend = LegendComponent as StandardEmbeddableComponent<LegendProps>;
+export const Legend = LegendComponent as ReactEmbeddableComponent<LegendProps>;
 
 Legend.displayName = StandardDisplayName.Legend;
 Legend.isTier2Embeddable = true;

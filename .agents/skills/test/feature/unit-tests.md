@@ -15,7 +15,7 @@
 - 功能单测仅保留一级分类目录，与 `src/` 的一级 owner 同名、同归属；子领域与行为用 kebab-case 文件名区分，如 `tests/compile/text-layout.test.ts`，不镜像源码的更深目录
 - 文件名保留足以区分行为的语义，省略目录已表达的 owner 与重复阶段词；同领域碎片 case 优先合并，不按源码文件数或用例数量机械拆分
 - 跨模块 case 归主要被测行为的 owner；包根入口与跨 owner 的公开输出归 `tests/index.test.ts`。同 owner 可按行为拆分文件，不要求逐源码文件对应，不为镜像创建空目录或补无价值用例
-- 辅助文件就近放所属测试 owner；独立的集成测试、共享 helper 与 ignored scratch 按测试职责组织，不借例外收纳普通单测。源码重排时同步迁移测试与必要导入 / fixture 路径，并保留既有断言和未提交内容
+- 辅助文件就近放所属测试 owner；独立的集成测试与共享 helper 按测试职责组织，不借例外收纳普通单测。源码重排时同步迁移测试与必要导入 / fixture 路径，并保留既有断言和未提交内容
 
 ## 收敛判定表
 
@@ -39,7 +39,7 @@ schema 是声明真源，不代表不会误改；普通声明不另建单测的�
 
 - 自定义 refine / superRefine / preprocess / transform、正则或解析器按项目逻辑测试；不因借用 Zod API 而当成第三方行为
 - schema 组合只测能区分错误接线的递归、变体差异和约束遗漏；默认值与继承优先级、显式 `0` / `false` / `undefined` 的语义在真正消费的一层验证，不逐字段复测 `.default()`
-- TypeScript 已保证的可赋值性、互斥 union、必填字段和封闭判别分支交给生产声明与 `tsc --noEmit`；不编写独立类型测试，也不靠强转、`expectTypeOf` 或 `@ts-expect-error` 伪造 runtime 输入，不迁移到 scratch
+- TypeScript 已保证的可赋值性、互斥 union、必填字段和封闭判别分支交给生产声明与 `tsc --noEmit`；不编写独立类型测试，也不靠强转、`expectTypeOf` 或 `@ts-expect-error` 伪造 runtime 输入，不写入临时测试
 - 颜色、坐标或特殊输入仅在区分功能、边界或真实回归时保留；颜色透传、覆盖优先级、退化几何和失败事务不是偶然展示值
 - 每个等价类选代表性成功输入、关键边界和必要错误分支；参数化不用于穷举无新增失效模式的组合。性质测试须限定输入域和运行预算并保留可复现反例，不替代具名回归或绕过测试类别授权
 - 断言实际结果，优先输入、输出、错误、Scene 或 DOM 可观察行为。源码生成器产物可属于公开输出；静态结构约束由相应 lint / integrity 工具统一负责
@@ -47,17 +47,10 @@ schema 是声明真源，不代表不会误改；普通声明不另建单测的�
 
 ## 临时测试生命周期
 
-1. **创建前分流**：保护明确长期行为的 case 可直接写正式测试；仅为本轮 TDD 探索、排查、重构对照、canary 或流程验收存在的 case 默认放受影响 workspace 的 `tests/_scratch/`。流程要求先写测试，不改变其保留资格
-2. **按真实环境运行**：先用 `git check-ignore <repository-relative-path>` 确认忽略命中，再用下列命令。`--file` 指定单个具体文件，不传通配符；仅人工明确要求时使用 `--keep`
-
-   ```bash
-   pnpm temp:test -- --workspace <workspace-directory> --file tests/_scratch/<case>.test.ts
-   ```
-
-   runner 在执行成功或失败后清理文件和空目录；强制终止可能跳过清理，收尾仍需检查本轮残留。不得强制跟踪 scratch，也不为一次性验证另建临时 runner 或默认进入 CI 的脚本
-
+1. **创建前分流**：保护明确长期行为的 case 可直接写正式测试；仅为本轮 TDD 探索、排查、重构对照、canary 或流程验收存在的 case 统一命名为 `*.temp.test.*`（如 `<case>.temp.test.ts` / `<case>.temp.test.js`，已由 `.gitignore` 忽略）。流程要求先写测试，不改变其保留资格
+2. **按真实环境运行**：直接用对应运行器定向执行（如 `pnpm --dir <workspace> exec vitest run <path>.temp.test.ts` 或 `node --test <path>.temp.test.js`）。不得强制跟踪 `*.temp.test.*`，也不为一次性验证另建临时 runner 或进入 CI 的脚本
 3. **转正前说明价值**：指出仍有效的契约或已确认缺陷、独立失效模式及既有覆盖缺口。复用或加强现有 case，必要时重写最小具名正式测试，删除探索脚手架与重复输入；发现 bug 时保留修复前失败证据，不弱化原断言
-4. **收尾明确去向**：本轮 case 分别保留、合并或删除，核对 scratch 残留与暂存 diff。按本轮文件范围清理，不删除其他会话用例；`canary`、`debug`、`probe` 等名称仅为线索，按实际语义判断临时性
+4. **收尾明确去向**：本轮 case 分别保留、合并或删除，清理本轮 `*.temp.test.*` 残留并核对暂存 diff。按本轮文件范围清理，不删除其他会话用例；`canary`、`debug`、`probe` 等名称仅为线索，按实际语义判断临时性
 
 ## Review 与删除证据
 

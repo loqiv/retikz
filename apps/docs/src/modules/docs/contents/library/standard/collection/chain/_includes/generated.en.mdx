@@ -505,10 +505,10 @@ export const chainDefinition: CompositeDefinition<
   ChainStructure,
   CellOutput,
   typeof STANDARD_NAMESPACE,
-  typeof StandardType.Chain
+  typeof StandardCollectionType.Chain
 > = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Chain,
+  type: StandardCollectionType.Chain,
   schema: ChainSchema,
   prepare: prepareChain,
   layout: layoutChain,

@@ -1,9 +1,8 @@
 import type { AnimationPresetOptions } from '@retikz/core';
-import { loop, stagger } from '@retikz/core';
+import { NodeSchema, loop, stagger } from '@retikz/core';
+import { grow, growUp, pulse, spin, flash, blink, wiggle } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 
-import { AnimationTrackSchema } from '../../../../kernel/core/src/schemas';
-import { grow, growUp, pulse, spin, flash, blink, wiggle } from '../../src';
 import { compileTestResult } from '../helpers/compilation';
 
 describe('动画效果的轨道契约', () => {
@@ -111,23 +110,20 @@ describe('动画效果的轨道契约', () => {
     expect(factory()).not.toHaveProperty('delay');
     expect(factory()).not.toHaveProperty('trigger');
 
-    const decoded = AnimationTrackSchema.parse(JSON.parse(JSON.stringify(track)));
-
-    expect(decoded).toEqual(track);
-
-    const scene = compileTestResult({
-      type: 'scene',
-      version: 1,
-      children: [{ type: 'node', id: 'target', position: [0, 0], animations: [decoded] }],
-    });
-
-    expect(scene).toEqual(
-      compileTestResult({
-        type: 'scene',
-        version: 1,
-        children: [{ type: 'node', id: 'target', position: [0, 0], animations: [track] }],
-      }),
+    const node = NodeSchema.parse(
+      JSON.parse(
+        JSON.stringify({
+          type: 'node',
+          id: 'target',
+          position: [0, 0],
+          animations: [track],
+        }),
+      ),
     );
+    expect(node.animations).toEqual([track]);
+
+    const { scene } = compileTestResult({ type: 'scene', version: 1, children: [node] });
+    expect(scene.primitives).toMatchObject([{ id: 'target', animations: [track] }]);
     expect(options).toEqual({ duration: 1234, delay: 0, easing: 'linear', trigger: 'manual' });
   });
 

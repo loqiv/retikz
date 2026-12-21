@@ -7,7 +7,11 @@ import { projectLayoutAnswer } from './projection';
 import type { OptionalLayoutDefault } from './projection';
 
 /** 反例只替换题中一个语义关系，不进入模型提示。 */
-type LayoutAnswer<T> = SchemaEvalCase<T> & { optionalDefaults?: Array<OptionalLayoutDefault> };
+type LayoutAnswer<T> = SchemaEvalCase<T> &
+  (
+    | { exactInput: true; optionalDefaults?: never }
+    | { exactInput?: false; optionalDefaults?: Array<OptionalLayoutDefault> }
+  );
 export type LayoutCase<T> = LayoutAnswer<T> & { wrong: Partial<T> };
 
 export function createLayoutSuite<S extends ZodType>(
@@ -32,7 +36,8 @@ export function createLayoutSuite<S extends ZodType>(
           const parsed = schema.safeParse(value);
           return parsed.success ? [] : parsed.error.issues.map(i => i.path.join('.') + ': ' + i.message);
         },
-        project: (value, reference) => project(projectLayoutAnswer(value, reference, item.optionalDefaults), reference),
+        project: (value, reference) =>
+          item.exactInput ? value : project(projectLayoutAnswer(value, reference, item.optionalDefaults), reference),
         isDiscriminator: path => /\.(kind|type|namespace)$/.test(path),
       }),
   };

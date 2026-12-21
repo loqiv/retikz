@@ -1,10 +1,9 @@
-import type { HydrationEventProps, WithReactItemKey } from '@retikz/react';
+import type { HydrationEventProps, ReactEmbeddableComponent, WithReactItemKey } from '@retikz/react';
 import type { InputStar } from '@retikz/standard-vanilla/shape';
 import { starInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
 
 import { StandardDisplayName } from '../display-name';
-import type { StandardEmbeddableComponent } from '../embeddable-component';
 import { shapeEmbedProps } from './shared';
 
 /**
@@ -23,7 +22,7 @@ const StarComponent: FC<StarProps> = () => null;
  * 绘制星形多边形的声明式 React 组件，对应 `@retikz/standard/shape` 的 `star` 复合图元
  * @description 通过中心坐标、外角顶点数 `points`（至少为 `2`）、外半径 `outerRadius`、首外顶点旋转角 `rotate` 以及互斥的 `innerRadius` 或 `innerRatio` 确定轮廓，并支持宿主交互事件
  */
-export const Star = StarComponent as StandardEmbeddableComponent<StarProps>;
+export const Star = StarComponent as ReactEmbeddableComponent<StarProps>;
 Star.displayName = StandardDisplayName.Star;
 Star.isTier2Embeddable = true;
 Star.inputEmbedAdapter = starInputEmbedAdapter;

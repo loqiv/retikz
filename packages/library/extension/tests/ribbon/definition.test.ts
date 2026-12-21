@@ -1,8 +1,8 @@
 import type { IRScene, ScenePrimitive } from '@retikz/core';
 import { visitSceneContent } from '@retikz/core';
+import { ribbonPathDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 
-import { ribbonPathDefinition } from '../../src/ribbon';
 import { compileTestResult } from '../helpers/compilation';
 
 const line = [

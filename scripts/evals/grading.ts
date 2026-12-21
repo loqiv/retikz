@@ -62,7 +62,9 @@ const compareFacts = (
   }
   const equal =
     typeof expected === 'number' && typeof actual === 'number'
-      ? Math.abs(expected - actual) <= 1e-6
+      ? contract.exactNumber?.(path)
+        ? expected === actual
+        : Math.abs(expected - actual) <= 1e-6
       : contract.equalLeaf
         ? contract.equalLeaf(expected, actual, path)
         : expected === actual;

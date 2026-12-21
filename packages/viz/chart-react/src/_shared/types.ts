@@ -2,7 +2,6 @@ import type { ChartThemeDefinition } from '@retikz/chart';
 import type { DataRecord } from '@retikz/data';
 import type { PreparedPlotData, PlotsLoweringOptions } from '@retikz/plot';
 import type { InputPlotPanel } from '@retikz/plot-vanilla';
-import type { FC } from 'react';
 
 /**
  * Chart React 组件的外层宿主 Scope 面板属性
@@ -33,23 +32,6 @@ export type ChartDataRuntimeProps =
       preparedData: PreparedPlotData;
       rows?: never;
     };
-
-/**
- * 可嵌入 Chart React component 的静态 Vanilla Input 契约
- * @template TProps 具体图表 React 组件或声明组件接受的属性类型
- * @template TInput 交给 Vanilla factory 与嵌入 adapter 的领域输入类型
- * @template TAdapter 嵌入适配器类型，绑定同步下沉能力
- */
-export type InputEmbeddableChartComponent<TProps, TInput, TAdapter> = FC<TProps> & {
-  /** React 调试工具中显示的组件名称 */
-  displayName?: string;
-  /** 标识该组件可作为 Tier 2 嵌入内容收集 */
-  isTier2Embeddable: true;
-  /** 消费组件生成输入的 Vanilla 嵌入 adapter */
-  inputEmbedAdapter: TAdapter;
-  /** 把 React 作者属性转换为领域输入 */
-  createInputEmbedProps: (props: Readonly<Record<string, unknown>>) => TInput;
-};
 
 /**
  * 从精确 Chart Source 提取可声明的单个 Chart mark payload

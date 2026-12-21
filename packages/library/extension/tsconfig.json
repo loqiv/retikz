@@ -3,6 +3,14 @@
   "compilerOptions": {
     "lib": ["ESNext"]
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "vite.config.ts", "vitest.eval.config.ts", "evals/**/*.ts"],
+  "include": [
+    "src/**/*.ts",
+    "tests/**/*.ts",
+    "benchmarks/**/*.ts",
+    "vitest.bench.config.ts",
+    "vite.config.ts",
+    "vitest.eval.config.ts",
+    "evals/**/*.ts"
+  ],
   "exclude": ["node_modules", "dist"]
 }

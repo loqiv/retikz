@@ -81,7 +81,7 @@ const routed = path({
 
 Layout、Plot、Table、Diagram、Chart 等 Tier 2 能力通过 `embed({ adapter, props, id?, authoring?, paintOnly?, pointerEvents? })` 接入 `InputScene`。Vanilla 不解析组件树，也不执行任何异步拉取或框架 Hook，而是在归一化期间同步调用该节点绑定的 `InputEmbedAdapter`。
 
-使用官方领域包时，通常直接调用它们封装好的工厂（如 `embedPlot(...)`、`embedTable(...)`、`shape.circle(...)`、`entity(...)`、`flexLayout(...)`）：有领域 `id` 的输入会自动复用为 embed 身份；匿名输入只获得运行时内部身份，不会暴露为可引用的图元 ID。
+使用官方领域包时，通常直接调用它们封装好的工厂（如 `embedPlot(...)`、`embedTable(...)`、`circle(...)`、`entity(...)`、`flexLayout(...)`）：有领域 `id` 的输入会自动复用为 embed 身份；匿名输入只获得运行时内部身份，不会暴露为可引用的图元 ID。
 
 需要接入自定义领域能力时（面向领域包与扩展作者），实现 `InputEmbedAdapter<TProps>` 并配合 `embed()` 使用：
 

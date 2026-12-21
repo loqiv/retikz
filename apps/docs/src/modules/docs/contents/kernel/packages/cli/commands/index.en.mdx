@@ -111,7 +111,7 @@ With `--json`, stdout emits one JSON line on both success and failure, and stder
 Without `--json`:
 
 - `errors` and `warnings` print to stderr formatted as `code: path: message` (omitting `path` when absent).
-- On success, `render` writes nothing to stdout; `doctor`, `schema`, and `validate` pretty-print `data` as JSON; `--help` prints plain usage text.
+- On success, `doctor`, `schema`, and `validate` write only the receipt’s `data` to stdout as a single line of compact JSON. `render` writes nothing to stdout, and `--help` prints plain usage text.
 
 </DocTab>
 </DocTabs>

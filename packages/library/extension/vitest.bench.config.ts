@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config';
 
-import { BenchmarkReporter } from '../../../scripts/benchmarks/reporter';
+import { BenchmarkReporter } from '../../../scripts/benchmarks/reporter.ts';
 
 export default defineConfig({
   define: { __DEV__: false },
@@ -18,7 +18,11 @@ export default defineConfig({
         artifact: 'vite-source',
         configFiles: ['vitest.bench.config.ts'],
         budgets: scenario => {
-          const ribbon = scenario.dimensions?.[0] === 'Ribbon';
+          // Reporter 的 id 为「文件名 > 场景路径」，展示维度不参与预算选择。
+          const family = scenario.id.split(' > ').at(-1)?.split('/')[0];
+          const ribbon = family === 'ribbon';
+          if (!ribbon && !['clip', 'shape', 'arrow', 'animation', 'boundary', 'mark', 'pattern'].includes(family ?? ''))
+            throw new Error('未配置 Extension 场景预算: ' + scenario.id);
           return {
             kind: 'workload',
             metric: 'p50',

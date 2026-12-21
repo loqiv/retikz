@@ -1,14 +1,14 @@
 import type { IRPathBase, IRScene, IRStep, PathCommand, PathPrimitive, ScenePrimitive } from '@retikz/core';
-import { describe, expect, it } from 'vitest';
-import { strictObject, number } from 'zod';
-
-import type { IRRibbonPathOptions } from '../../src/ribbon';
+import type { IRRibbonPathOptions } from '@retikz/extension';
 import {
   RibbonPathSchema,
   createRibbonPathDefinition,
   defineRibbonWidthProfile,
   ribbonPathDefinition,
-} from '../../src/ribbon';
+} from '@retikz/extension';
+import { describe, expect, it } from 'vitest';
+import { strictObject, number } from 'zod';
+
 import { compileTestResult } from '../helpers/compilation';
 
 const scene = (children: IRScene['children']): IRScene => ({

@@ -1,5 +1,6 @@
 import type { MarkEmitContext, PathCommand, PathPrimitive, ScenePrimitive } from '@retikz/core';
 import { Side, defineMark } from '@retikz/core';
+import type { Position } from '@retikz/math';
 
 import { markerStyleOf } from '../marker-style';
 import { BuiltinExtensionMarkName } from './constants';
@@ -281,7 +282,7 @@ export const halfCircleMarkDefinition = defineMark({
   emit: context => {
     const params = parseMarkParams(BuiltinExtensionMarkName.HalfCircle, HalfCircleMarkParamsSchema, context.params);
     const r = context.round(OUTER_CIRCLE_RADIUS);
-    let startPoint: [number, number];
+    let startPoint: Position;
     let startAngle: number;
     let endAngle: number;
 

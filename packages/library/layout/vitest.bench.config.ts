@@ -23,6 +23,15 @@ export default defineConfig({
         ],
         configFiles: ['vitest.bench.config.ts'],
         budgets: scenario => {
+          if (scenario.id.includes('G2/'))
+            return {
+              kind: 'workload',
+              metric: 'p50',
+              warningMs: 2,
+              errorMs: 8,
+              rationale:
+                '一次交互中的跨列 Grid 求解，含响应行高；与固定轨相同的单容器帧预算，单列记录，不与占格基线混算。',
+            };
           const mount = scenario.id.includes('N1/');
           return {
             kind: 'workload',

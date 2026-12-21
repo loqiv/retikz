@@ -1,31 +1,49 @@
-import type { IROverlayLayoutItem } from '@retikz/layout';
-import { LAYOUT_NAMESPACE, LayoutType, createOverlayLayout, overlayLayoutProvider } from '@retikz/layout';
+import type { IROverlayLayoutItem, InputLayoutGuides, InputOverlayLayoutConfig } from '@retikz/layout';
+import {
+  LAYOUT_NAMESPACE,
+  LayoutItemKind,
+  LayoutType,
+  createOverlayLayout,
+  overlayLayoutProvider,
+} from '@retikz/layout';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import type { OverlayLayoutOptions } from './normalize';
-import { lowerLayout } from './normalize';
+import type { InputLayoutItem } from './_adapter';
+import { createLayoutInputEmbedAdapter } from './_adapter';
 
 /** 叠放布局嵌入项在场景归一化中使用的稳定类型标识 */
 const overlayLayoutEmbedKind = `${LAYOUT_NAMESPACE}.${LayoutType.Overlay}`;
+
+/** 传给 `overlayLayout` 的叠放布局子项配置，省略固定的 `kind` 字段，保留 `IROverlayLayoutItem` 的定位、偏移与层级字段，并将 `child` 放宽为任意 Vanilla 子图形输入 */
+export type InputOverlayLayoutItem = InputLayoutItem<IROverlayLayoutItem>;
+
+/** 传给 `overlayLayout` 的叠放布局容器配置，继承 `@retikz/layout` 的容器箱体与默认对齐选项，并支持辅助参考线与 Vanilla 子项输入 */
+export type OverlayLayoutOptions = Omit<InputOverlayLayoutConfig, 'children'> & {
+  /** 布局辅助参考线绘制配置；可直接传入绘制函数，或指定作用范围（默认仅作用于当前容器，设为 `'subtree'` 时同时覆盖后代布局） */
+  guides?: InputLayoutGuides;
+  /**
+   * 按声明顺序排列的叠放布局直属子项列表
+   * @default []
+   */
+  children?: ReadonlyArray<InputOverlayLayoutItem>;
+};
 
 /**
  * 叠放布局的 Vanilla 嵌入适配器
  * @description 在场景归一化阶段将 `OverlayLayoutOptions` 中的直属子项转换为 Core IR，生成叠放布局复合节点，
  * 同时注册 `overlayLayoutProvider`、汇总子级依赖并转发 `guides` 等运行时输入
  */
-export const overlayLayoutInputEmbedAdapter: InputEmbedAdapter<OverlayLayoutOptions> = {
+export const overlayLayoutInputEmbedAdapter: InputEmbedAdapter<OverlayLayoutOptions> = createLayoutInputEmbedAdapter<
+  OverlayLayoutOptions,
+  InputOverlayLayoutItem,
+  IROverlayLayoutItem
+>({
   kind: overlayLayoutEmbedKind,
-  lower: (props, context) => {
-    const { children, guides, ...input } = props;
-    return lowerLayout<IROverlayLayoutItem>(context, {
-      children,
-      guides,
-      provider: overlayLayoutProvider,
-      createNode: items => createOverlayLayout({ ...input, children: items }),
-    });
-  },
-};
+  provider: overlayLayoutProvider,
+  createItem: (entry, child) => ({ ...entry, kind: LayoutItemKind.Overlay, child }),
+  createNode: (input, items) => createOverlayLayout({ ...input, children: items }),
+});
 
 /**
  * 创建叠放布局容器的 Vanilla 嵌入输入
