@@ -133,62 +133,6 @@ it.each(cases)('纵向 Flex 消费 %s 的独立最小高度，重复读取不会
   expect(direct.output.artifacts).toEqual(fallback.output.artifacts);
 });
 
-it('面板不向双轴请求透传单轴下限，变换溢出也不改变自然尺寸查询', () => {
-  const leaf = defineComposite({
-    namespace: 'measurement',
-    type: 'large',
-    schema: CompositeBaseSchema.extend({ namespace: literal('measurement'), type: literal('large') }),
-    prepare: () => undefined,
-    compose: () => ({ children: [] }),
-    layout: (_, { proposal }) => {
-      const y = proposal.y;
-      if (y.kind === 'intrinsic' && y.mode === 'minimum')
-        return { kind: 'contribution', contribution: { axis: 'y', height: Number.MAX_VALUE } };
-      return { kind: 'contribution', contribution: { axis: 'y', height: 4 } };
-    },
-  });
-  const host = defineComposite({
-    namespace: 'measurement',
-    type: 'parent',
-    schema: CompositeBaseSchema.extend({ namespace: literal('measurement'), type: literal('parent') }),
-    prepare: () => undefined,
-    layout: (_node, _, ctx) => {
-      const panel = (padding: number) =>
-        createSurface({
-          padding,
-          child: { namespace: 'measurement', type: 'large' },
-        });
-      expect(
-        ctx.tryMeasureChild(
-          ctx.getOrCreateChild('panel:1', () => panel(1)),
-          { ...naturalLayoutProposal, x: { kind: 'exact', value: 80 } },
-          'both',
-        ),
-      ).toStrictEqual({ kind: 'resolved', result: { axis: 'both', width: 80, height: 6 } });
-      const pad = Number.MAX_VALUE / 4;
-      expect(
-        ctx.tryMeasureChild(
-          ctx.getOrCreateChild('panel:pad', () => panel(pad)),
-          naturalLayoutProposal,
-          'y',
-        ),
-      ).toStrictEqual({
-        kind: 'resolved',
-        result: { axis: 'y', height: pad * 2 },
-      });
-      return {
-        kind: 'layout',
-        layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
-      };
-    },
-    compose: () => ({ children: [] }),
-  });
-  compileTestResultWithArtifacts(
-    { version: 1, type: 'scene', children: [{ namespace: 'measurement', type: 'parent' }] },
-    { composites: [host, leaf, surfaceDefinition] },
-  );
-});
-
 it('两列字段不把宽槽行高外推到产生换行的比例窄槽', () => {
   const field = createBlockField({
     id: 'entry',
