@@ -18,11 +18,6 @@ export const BuiltinPlotPositionAdjustment = {
 /** 内置位置调整类型值 */
 export type BuiltinPlotPositionAdjustment = ValueOf<typeof BuiltinPlotPositionAdjustment>;
 
-/** 内置位置调整判别集合 */
-export const BUILTIN_POSITION_ADJUSTMENT_KINDS: ReadonlySet<string> = new Set(
-  Object.values(BuiltinPlotPositionAdjustment),
-);
-
 /** 按离散步长比例表示的抖动总宽度 Schema */
 export const JitterRatioSpanSchema = strictObject({
   kind: literal('ratio'),
@@ -64,7 +59,7 @@ export const JitterPositionAdjustmentSchema = strictObject({
 
 /** 自定义位置调整操作的基础对象 Schema */
 const CustomPositionAdjustmentObjectSchema = looseObject({
-  kind: NonBlankStringSchema.refine(kind => !BUILTIN_POSITION_ADJUSTMENT_KINDS.has(kind), {
+  kind: NonBlankStringSchema.refine(kind => kind !== BuiltinPlotPositionAdjustment.Jitter, {
     message: 'custom position adjustment kind must not collide with a built-in kind',
   }).describe('Custom adjustment discriminator resolved through PlotsLoweringOptions.definitions.positionAdjustments'),
 });

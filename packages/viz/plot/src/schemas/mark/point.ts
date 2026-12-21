@@ -17,7 +17,7 @@ import { enum as zodEnum, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { ChannelSchema, NodeEncodingSchema, PositionEncodingSchema } from '../encoding';
-import { MarkPlacementSchema } from '../position-adjustment';
+import { MarkPlacementSchema } from '../placement';
 import { AnchorIdSchema, hasValidAnchorSource } from './anchor';
 import { PlotMark, markBase } from './base';
 import { MarkNodeLabelListSchema } from './label';
