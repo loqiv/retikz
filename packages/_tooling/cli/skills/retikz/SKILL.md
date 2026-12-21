@@ -7,7 +7,7 @@ description: Use the installed Retikz CLI to discover schemas and providers, val
 
 Read only permitted packages' `skills/` trees or their matching registered copies, never root READMEs, package metadata, declarations, source or builds. Query schemas only for permitted packages.
 
-For drawings, follow the loaded `retikz-core` Skill or read `node_modules/@retikz/core/skills/retikz-core/SKILL.md`. For formulas (公式) or LaTeX, also follow the loaded `retikz-tex` Skill or read `node_modules/@retikz/tex/skills/retikz-tex/SKILL.md` and add `--tex` to the command you run. For other packages consult the [package reference](references/packages.md) as needed.
+For drawings, follow the loaded `retikz-core` Skill or read `node_modules/@retikz/core/skills/retikz-core/SKILL.md`. When permitted, use `retikz-layout` for wrapping labels, panel grids, layered badges or aligned lists with missing values (自动排版). See `node_modules/@retikz/layout/skills/retikz-layout/SKILL.md`. For formulas (公式) or LaTeX, also follow the loaded `retikz-tex` Skill or read `node_modules/@retikz/tex/skills/retikz-tex/SKILL.md` and add `--tex` to the command you run. For other packages consult the [package reference](references/packages.md) as needed.
 
 Write compact UTF-8 JSON. For an image, run the local `render` command directly: it validates and compiles the scene. Probe the environment only on failure. Use `validate` only to check a scene without writing an image. Example (POSIX):
 
