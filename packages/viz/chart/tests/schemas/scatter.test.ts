@@ -35,6 +35,38 @@ describe('分散 Chart 精确的 Source schema', () => {
     expect(JSON.parse(JSON.stringify(parsed))).toEqual(parsed);
   });
 
+  it('点属性直接复用 Plot 严格校验并接受 textAlign、拒绝旧 align 与非法对象', () => {
+    expect(
+      ScatterChartPropertiesSchema.parse({
+        textAlign: 'middle',
+        dashOffset: 2,
+        lineCap: 'round',
+        lineJoin: 'bevel',
+        font: { family: 'sans-serif', size: 12 },
+        shadow: 'sm',
+        blendMode: 'multiply',
+      }),
+    ).toMatchObject({
+      textAlign: 'middle',
+      dashOffset: 2,
+      lineCap: 'round',
+      lineJoin: 'bevel',
+      shadow: 'sm',
+      blendMode: 'multiply',
+    });
+
+    for (const invalid of [
+      { align: 'middle' },
+      { font: { bogus: 1 } },
+      { fill: { bogus: 1 } },
+      { shadow: 'not-a-preset' },
+      { blendMode: 'not-a-blend' },
+      { padding: { bogus: 1 } },
+    ]) {
+      expect(ScatterChartPropertiesSchema.safeParse(invalid).success).toBe(false);
+    }
+  });
+
   it('在精确的编码槽中接受直接、聚合、比例和方面映射', () => {
     const parsed = ScatterChartSchema.parse({
       ...scatter,

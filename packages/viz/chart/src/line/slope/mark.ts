@@ -59,7 +59,6 @@ export const resolveSlopeMarkGroup = (
       properties: {
         ...path,
         strokeWidth: path.strokeWidth ?? DEFAULT_STROKE_WIDTH,
-        ...(typeof path.opacity === 'number' ? { opacity: { overall: path.opacity } } : {}),
       },
     },
   ];
@@ -83,7 +82,6 @@ export const resolveSlopeMarkGroup = (
       },
       properties: {
         ...pointStyle,
-        ...(typeof pointStyle.opacity === 'number' ? { opacity: { overall: pointStyle.opacity } } : {}),
         ...(point === false ? { size: 0, minimumSize: 0, strokeWidth: 0, autoPadding: false } : {}),
         ...(label === false ? {} : { label: endpointLabel }),
       },

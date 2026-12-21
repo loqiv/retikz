@@ -1,5 +1,6 @@
 import { FieldMeasurementType } from '@retikz/data';
-import type { JsonObject, JsonValue } from '@retikz/foundation';
+import { isRecord } from '@retikz/foundation';
+import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotGuide } from '@retikz/plot';
 import { PlotGuide, BuiltinPlotScale } from '@retikz/plot';
 
@@ -14,15 +15,11 @@ const invalidPoint = (message: string, path: ReadonlyArray<string | number>): Re
     details: { path },
   });
 
-/** 仅对已校验的 JSON 值区分对象和数组 */
-export const isJsonObject = (value: JsonValue): value is JsonObject =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
-
 /** 从已解析的编码对象中读取必需字段名；字段缺失或为空时抛出 `CHART_RESOLVE_INPUT_INVALID` */
 export const requireChartField = (values: JsonObject, name: string, path: ReadonlyArray<string | number>): string => {
   const value = values[name];
   if (typeof value === 'string' && value.length > 0) return value;
-  if (isJsonObject(value) && typeof value.field === 'string' && value.field.length > 0) {
+  if (isRecord(value) && typeof value.field === 'string' && value.field.length > 0) {
     return value.field;
   }
 
@@ -35,10 +32,9 @@ export const requirePointFieldMapping = (
   path: ReadonlyArray<string | number>,
 ): Readonly<{ field: string; scale?: string }> => {
   if (typeof value === 'string' && value.length > 0) return { field: value };
-  if (value !== null && !Array.isArray(value) && typeof value === 'object') {
-    const mapping = value as Record<string, unknown>;
-    const field = mapping.field;
-    const scale = mapping.scale;
+  if (isRecord(value)) {
+    const field = value.field;
+    const scale = value.scale;
     if (typeof field === 'string' && field.length > 0 && (scale === undefined || typeof scale === 'string')) {
       return { field, ...(scale === undefined ? {} : { scale }) };
     }

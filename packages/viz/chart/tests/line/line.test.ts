@@ -49,7 +49,7 @@ describe('Line 序列契约', () => {
     }
     expect(plotOf({ point: { size: 0, fill: '#123456', opacity: 0 } }).marks[1]).toMatchObject({
       type: 'point',
-      properties: { size: 0, fill: '#123456', opacity: { overall: 0 } },
+      properties: { size: 0, fill: '#123456', opacity: 0 },
     });
     expect(() => plotOf({ showPoints: true })).toThrow();
   });

@@ -1,4 +1,3 @@
-import { StrokeWidthSchema } from '@retikz/core';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { MarkNodeLabelSchema, PathPropertiesSchema, PointPropertiesSchema } from '@retikz/plot';
 import { array, boolean, literal, strictObject, tuple, union } from 'zod';
@@ -27,9 +26,10 @@ export const SlopePathPropertiesSchema = PathPropertiesSchema.pick({
   lineCap: true,
   lineJoin: true,
   dashPattern: true,
+  dashOffset: true,
   shadow: true,
   blendMode: true,
-}).extend({ strokeWidth: StrokeWidthSchema.default(2).optional() });
+}).extend({ strokeWidth: PathPropertiesSchema.shape.strokeWidth.unwrap().default(2).optional() });
 
 /** 单个实体标签的样式；内容固定来自 entity，复用节点标签布局契约 */
 export const SlopeLabelPropertiesSchema = strictObject(MarkNodeLabelSchema.shape)
