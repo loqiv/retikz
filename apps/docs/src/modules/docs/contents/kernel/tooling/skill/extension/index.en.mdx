@@ -1,0 +1,19 @@
+---
+title: '@retikz/extension'
+description: Choose shapes, boundaries, arrows, marks, clips, fill patterns and ribbons, and convert animation presets to tracks.
+---
+
+To attach a line to either side of a cylinder without changing its outline, load `retikz-extension` alongside the [Core drawing Skill](/kernel/tooling/skill/core). Set `shape` for the silhouette and `boundary` for the connection points. Use `arrow` at path ends and `marks` for ticks along the line.
+
+The CLI registers the drawing definitions by default. To read the Skill and examples below, install `@retikz/extension` directly at the version shown by `retikz doctor --json` and follow the [project loading guide](/kernel/packages/cli/skills).
+
+```bash
+pnpm exec retikz schema extension cylinder-shape horizontalPorts-boundary
+pnpm exec retikz render node_modules/@retikz/extension/skills/retikz-extension/examples/connections.json -o connections.svg --json
+```
+
+Open `connections.svg` and inspect the line from Store to Queue. Increase Store’s `boundary.params.gap` from 4 to 12 and render again. The line starts farther from the cylinder without changing its outline.
+
+Try `windows.json` for clips and repeating fills, or `ribbons.json` to compare a centerline with two explicit edges. The CLI reads animation tracks, not JavaScript preset functions. PNG output is static. For custom profiles and caps, see `host.md` below for application registration.
+
+<PackageSkill skill="retikz-extension" />

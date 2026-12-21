@@ -54,7 +54,8 @@
   "files": [
     "LICENSE",
     "README.md",
-    "dist/**/*"
+    "dist/**/*",
+    "skills"
   ],
   "scripts": {
     "build": "vite build",

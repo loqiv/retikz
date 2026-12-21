@@ -118,6 +118,7 @@
     "toolingNavigationDescription": "面向 AI Agent 与工具链的随包技能定义",
     "skill": "skill · 技能",
     "skillCore": "@retikz/core",
+    "skillExtension": "@retikz/extension",
     "skillLayout": "@retikz/layout",
     "skillTex": "@retikz/tex",
     "pkgFoundation": "foundation · 基座",

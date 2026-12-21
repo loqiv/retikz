@@ -7,6 +7,17 @@ import {
 } from '@retikz/core';
 import type { IRScene, Scene, TexLowerer, ThemeMode } from '@retikz/core';
 import {
+  extensionArrowDefinitions,
+  extensionBoundaryDefinitions,
+  extensionClipDefinitions,
+  extensionMarkDefinitions,
+  extensionPatternDefinitions,
+  extensionShapeDefinitions,
+  RetikzExtensionError,
+  RetikzExtensionErrorCode,
+  ribbonPathDefinition,
+} from '@retikz/extension';
+import {
   flexLayoutDefinition,
   gridLayoutDefinition,
   overlayLayoutDefinition,
@@ -137,6 +148,12 @@ const inputErrorCodes = new Set<RetikzCoreErrorCode>([
   RetikzCoreErrorCode.Schema,
 ]);
 
+const extensionInputErrorCodes = new Set<RetikzExtensionErrorCode>([
+  RetikzExtensionErrorCode.AuthoringInvalid,
+  RetikzExtensionErrorCode.GeometryInvalid,
+  RetikzExtensionErrorCode.ResolveInvalid,
+]);
+
 const layoutInputErrorCodes = new Set<RetikzLayoutErrorCode>([
   RetikzLayoutErrorCode.AuthoringInvalid,
   RetikzLayoutErrorCode.PlacementInvalid,
@@ -148,6 +165,13 @@ const compileIR = (ir: IRScene, lowerTex?: TexLowerer): PreparedDiagram => {
   const session = new SceneReconciler({
     measureText,
     lowerTex,
+    shapes: extensionShapeDefinitions,
+    boundaries: extensionBoundaryDefinitions,
+    arrows: extensionArrowDefinitions,
+    marks: extensionMarkDefinitions,
+    clips: extensionClipDefinitions,
+    patterns: extensionPatternDefinitions,
+    paths: [ribbonPathDefinition],
     composites: [flexLayoutDefinition, gridLayoutDefinition, overlayLayoutDefinition, trackLayoutDefinition],
     onWarn: () => {},
   });
@@ -164,16 +188,17 @@ const compileIR = (ir: IRScene, lowerTex?: TexLowerer): PreparedDiagram => {
       measurer,
     };
   } catch (error) {
-    // 布局试算会包装节点字段错误；只解开已知的试算包装，不把任意内部异常归为输入错误
+    // Core 用带 providerKey 的试算错误包装已注册定义的输入校验失败；不吞裸 ZodError
     let failure = error;
     while (isLayoutProbeRecoverableError(failure)) {
-      if (failure.cause instanceof ZodError && failure.details.providerKey?.startsWith('layout.')) {
+      if (failure.cause instanceof ZodError && failure.details.providerKey !== undefined) {
         throw createInputError([{ code: 'IR_SCHEMA', message: failure.message }], error);
       }
       failure = failure.cause;
     }
     if (
       (failure instanceof RetikzCoreError && inputErrorCodes.has(failure.code)) ||
+      (failure instanceof RetikzExtensionError && extensionInputErrorCodes.has(failure.code)) ||
       (failure instanceof RetikzLayoutError && layoutInputErrorCodes.has(failure.code))
     ) {
       const diagnostic: Diagnostic = { code: failure.code, message: failure.message };

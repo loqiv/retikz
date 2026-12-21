@@ -502,6 +502,9 @@ importers:
       '@retikz/core':
         specifier: workspace:^
         version: link:../../kernel/core
+      '@retikz/extension':
+        specifier: workspace:^
+        version: link:../../library/extension
       '@retikz/foundation':
         specifier: workspace:^
         version: link:../../kernel/foundation

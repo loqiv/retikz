@@ -20,14 +20,15 @@ As more domain packages integrate with the CLI, Skills are split into two layers
 
 ## Load drawing Skills in a project
 
-If your host loads Skills from `.agents/skills/`, use `retikz` and `retikz-core` for ordinary drawings. Add `retikz-layout` for automatic arrangement and `retikz-tex` for formulas or LaTeX. Install the packages you need as direct project dependencies, then copy or link the corresponding directories below. If you copy them, refresh the copies after upgrading.
+If your host loads Skills from `.agents/skills/`, use `retikz` and `retikz-core` for ordinary drawings. Add `retikz-extension` for specialized shapes, marks and ribbons, `retikz-layout` for automatic arrangement and `retikz-tex` for formulas or LaTeX. Install the packages you need as direct project dependencies, then copy or link the corresponding directories below. If you copy them, refresh the copies after upgrading.
 
-| Installed directory                                 | Project directory               |
-| --------------------------------------------------- | ------------------------------- |
-| `node_modules/@retikz/cli/skills/retikz/`           | `.agents/skills/retikz/`        |
-| `node_modules/@retikz/core/skills/retikz-core/`     | `.agents/skills/retikz-core/`   |
-| `node_modules/@retikz/layout/skills/retikz-layout/` | `.agents/skills/retikz-layout/` |
-| `node_modules/@retikz/tex/skills/retikz-tex/`       | `.agents/skills/retikz-tex/`    |
+| Installed directory                                       | Project directory                  |
+| --------------------------------------------------------- | ---------------------------------- |
+| `node_modules/@retikz/cli/skills/retikz/`                 | `.agents/skills/retikz/`           |
+| `node_modules/@retikz/core/skills/retikz-core/`           | `.agents/skills/retikz-core/`      |
+| `node_modules/@retikz/extension/skills/retikz-extension/` | `.agents/skills/retikz-extension/` |
+| `node_modules/@retikz/layout/skills/retikz-layout/`       | `.agents/skills/retikz-layout/`    |
+| `node_modules/@retikz/tex/skills/retikz-tex/`             | `.agents/skills/retikz-tex/`       |
 
 Start with the Core scene example and write compact JSON. For an image, run `render --json` directly and check `errors` on failure. Use `validate` only for checks without export. Use `schema --path` to look up an unfamiliar field and `doctor` to diagnose an unavailable backend.
 
@@ -39,11 +40,12 @@ Click a card to read the rendered `@retikz/cli` entry Skill or package index in 
 
 ## Available domain Skills
 
-| npm package / guide                            | Skill name      | Field lookup           | Validation and export              |
-| ---------------------------------------------- | --------------- | ---------------------- | ---------------------------------- |
-| [@retikz/core](/kernel/tooling/skill/core)     | `retikz-core`   | `retikz schema core`   | Enabled by default                 |
-| [@retikz/layout](/kernel/tooling/skill/layout) | `retikz-layout` | `retikz schema layout` | Enabled by default                 |
-| [@retikz/tex](/kernel/tooling/skill/tex)       | `retikz-tex`    | Use Core text fields   | `render --tex` or `validate --tex` |
+| npm package / guide                                  | Skill name         | Field lookup              | Validation and export              |
+| ---------------------------------------------------- | ------------------ | ------------------------- | ---------------------------------- |
+| [@retikz/core](/kernel/tooling/skill/core)           | `retikz-core`      | `retikz schema core`      | Enabled by default                 |
+| [@retikz/extension](/kernel/tooling/skill/extension) | `retikz-extension` | `retikz schema extension` | Enabled by default                 |
+| [@retikz/layout](/kernel/tooling/skill/layout)       | `retikz-layout`    | `retikz schema layout`    | Enabled by default                 |
+| [@retikz/tex](/kernel/tooling/skill/tex)             | `retikz-tex`       | Use Core text fields      | `render --tex` or `validate --tex` |
 
 ## Further reading
 

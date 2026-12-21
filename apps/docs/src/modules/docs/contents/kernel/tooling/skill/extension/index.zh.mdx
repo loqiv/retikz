@@ -1,0 +1,19 @@
+---
+title: '@retikz/extension'
+description: 用随包技能选择扩展形状、连接面、箭头、标记、裁剪、填充图案与流带，并把动画预设写成轨道。
+---
+
+想把连线从圆柱的左右两侧引出，同时保留圆柱的轮廓？在 [Core 绘图技能](/kernel/tooling/skill/core) 的基础上加载 `retikz-extension`。节点的 `shape` 决定外观，`boundary` 决定连线落点。路径两端的箭头用 `arrow`，沿途的刻度用 `marks`。
+
+CLI 默认注册扩展绘图定义。要读取下方的技能和示例，先将与 `retikz doctor --json` 所示版本一致的 `@retikz/extension` 安装为项目直接依赖，并按[项目加载指南](/kernel/packages/cli/skills)注册技能。
+
+```bash
+pnpm exec retikz schema extension cylinder-shape horizontalPorts-boundary
+pnpm exec retikz render node_modules/@retikz/extension/skills/retikz-extension/examples/connections.json -o connections.svg --json
+```
+
+打开 `connections.svg`，查看 Store 和 Queue 之间的连线。把 Store 的 `boundary.params.gap` 从 4 调到 12 再导出，连线起点会远离圆柱，圆柱本身不变。
+
+`windows.json` 演示裁剪和图案填充，`ribbons.json` 对比中心线与双边界流带。CLI 读取的是动画轨道，不执行 JavaScript 预设函数；PNG 是静态图。自定义宽度函数和端帽需要在应用宿主中注册，见下方 `host.md`。
+
+<PackageSkill skill="retikz-extension" />
