@@ -100,13 +100,21 @@ const TreeItemSchema: ZodType<IRTreeItem, IRTreeItem> = union([
  */
 export const TreeSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Standard composite namespace.'),
-  type: literal(StandardCollectionType.Tree).describe('Tree composite discriminator.'),
+  type: literal(StandardCollectionType.Tree).describe(
+    'Tree-wide settings are defaultNode and defaultConnection. Local overrides are node and connection on the affected item. Scope defaults are unrelated.',
+  ),
   ...ScopePropertiesSchema.shape,
-  defaultNode: TreeNodeSchema.optional().describe('Sparse node shape, style, and layout overrides.'),
+  defaultNode: TreeNodeSchema.optional().describe(
+    'Use defaultNode for tree node shape, style and layout, not defaults.node. Each item overrides only its own node.',
+  ),
   defaultConnection: union([literal(false), TreeConnectionSchema])
     .optional()
-    .describe('Parent-child connection overrides; false hides the connection.'),
-  layout: TreeLayoutSchema.optional().describe('Growth direction and clearances between levels and subtree envelopes.'),
+    .describe(
+      'Tree-wide edge settings, overridden by each child connection. Route symbols give successive segments: - horizontal, | vertical. False hides edges.',
+    ),
+  layout: TreeLayoutSchema.optional().describe(
+    'Growth direction and level spacing. Preserve a stated direction even when it matches the default.',
+  ),
   label: NodeSchema.shape.label,
   root: union([
     string(),

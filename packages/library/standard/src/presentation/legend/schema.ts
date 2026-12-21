@@ -202,7 +202,9 @@ export const LegendSchema = CompositeBaseSchema.extend({
       }
     });
   })
-  .describe('Canonical JSON-safe Standard Legend composite.');
+  .describe(
+    'Use content.direction for item or ramp orientation. Set contentAlign only for explicit overall alignment. Keep requested wrapping and drawing positions; sample text is not an id.',
+  );
 
 /** 单个图例子元素放置产物校验 schema，记录布局槽位、分配边界、视觉边界与平移量 */
 export const LegendPlacedChildArtifactSchema = LayoutArtifactItemBaseSchema.omit({
