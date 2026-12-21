@@ -58,6 +58,7 @@ const CliPackageOverview: FC<CliPackageOverviewProps> = props => {
             ]}
             dependencies={[
               '@retikz/core',
+              '@retikz/extension',
               '@retikz/foundation',
               '@retikz/layout',
               '@retikz/reconciler',

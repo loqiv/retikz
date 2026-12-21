@@ -70,7 +70,7 @@ test('doctor advertises delivered formats and CLI version; schema uses resolvabl
     const definition = type.$ref ? detail.schema.$defs[type.$ref.split('/').at(-1)] : type;
     expect(definition.const ?? definition.enum?.[0]).toBe(name);
   }
-  expect(doctor.packages).toEqual(['core', 'layout']);
+  expect(doctor.packages).toEqual(['core', 'extension', 'layout']);
 
   const { schema } = (await cli(['schema', 'core', 'scene', '--depth', '0'])).data;
   assert.ok(schema.properties.children);
@@ -95,6 +95,57 @@ test('doctor advertises delivered formats and CLI version; schema uses resolvabl
     expect(unknownSchema.errors[0].message).toContain('@retikz/core');
   }
   await cli(['schema', 'toString'], 2);
+});
+
+test('extension catalog resolves public parameter schemas and renders the packaged examples', async () => {
+  const catalog = (await cli(['schema', 'extension'])).data;
+  expect(catalog.version).toBe((await cli(['doctor'])).data.versions['@retikz/extension']);
+  const names = catalog.schemas.map(({ name }: { name: string }) => name);
+  expect(names).toEqual(
+    expect.arrayContaining(['star-shape', 'sidePorts-boundary', 'ticks-mark', 'compound-clip', 'ribbon']),
+  );
+  const batch = await describeSchema('extension', names);
+  expect(batch.schemas).toHaveLength(names.length);
+  expect((await cli(['schema', 'extension', 'star-shape', '--path', 'points'])).data.schema.minimum).toBe(3);
+  expect((await cli(['schema', 'extension', 'ribbon-bulge'])).data.schema.required).toEqual(['base', 'peak']);
+
+  const examples = new URL('../../../library/extension/skills/retikz-extension/examples/', import.meta.url);
+  const directory = await mkdtemp(join(tmpdir(), 'retikz-extension-'));
+  onTestFinished(() => rm(directory, { recursive: true, force: true }));
+  for (const [name, markers] of [
+    ['connections', ['Store', 'Queue']],
+    ['ribbons', ['Flow', '<path']],
+    ['windows', ['<pattern', '<clipPath', '@keyframes']],
+  ] as const) {
+    const source = fileURLToPath(new URL(name + '.json', examples));
+    const target = join(directory, name + '.svg');
+    expect((await cli(['validate', source])).warnings).toEqual([]);
+    expect((await cli(['render', source, '-o', target])).warnings).toEqual([]);
+    const content = await readFile(target, 'utf8');
+    for (const marker of markers) expect(content).toContain(marker);
+  }
+});
+
+test('extension provider schema, authoring, resolution and geometry errors are invalid input', async () => {
+  const children = [
+    { type: 'step', kind: 'move', to: [0, 0] },
+    { type: 'step', kind: 'line', to: [80, 0] },
+  ];
+  const path = { type: 'path', children };
+  const ribbon = { ...path, kind: 'ribbon' };
+  const width = { kind: 'fixed', value: 10 };
+  for (const [child, code] of [
+    [{ type: 'node', shape: 'star' }, 'IR_SCHEMA'],
+    [{ type: 'node', boundary: { type: 'sidePorts', params: { count: 17 } } }, 'IR_SCHEMA'],
+    [{ type: 'scope', clip: { kind: 'circle', params: {} }, children: [] }, 'IR_SCHEMA'],
+    [{ ...ribbon, kindOptions: { width: { ...width, value: -1 } } }, 'IR_SCHEMA'],
+    [{ ...path, marks: [{ shape: 'ticks', position: 0.5, params: { count: 4 } }] }, 'EXTENSION_AUTHORING_INVALID'],
+    [{ ...ribbon, kindOptions: { width: { kind: 'profile', name: 'unknown' } } }, 'EXTENSION_RESOLVE_INVALID'],
+    [{ ...ribbon, kindOptions: { width, start: { direction: 0 } } }, 'EXTENSION_GEOMETRY_INVALID'],
+  ] as const) {
+    const receipt = await cli(['validate', '-'], 3, JSON.stringify({ type: 'scene', version: 1, children: [child] }));
+    expect(receipt.errors[0].code).toBe(code);
+  }
 });
 
 test('layout catalog resolves input schemas and the installed composites render nested children', async () => {

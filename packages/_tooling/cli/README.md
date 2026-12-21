@@ -2,7 +2,9 @@
 
 A Node.js host for Retikz scenes. Install the package to get the `retikz` command.
 
-For Core drawings, start with the scene and export commands in `node_modules/@retikz/core/skills/retikz-core/SKILL.md`. The CLI also registers Layout's Flex, Grid, Overlay and Track containers for validation and rendering. To read their placement guide, install `@retikz/layout` directly at the version shown by `retikz doctor --json` and open `node_modules/@retikz/layout/skills/retikz-layout/SKILL.md`.
+For Core drawings, start with the scene and export commands in `node_modules/@retikz/core/skills/retikz-core/SKILL.md`. The CLI registers Extension shapes, boundaries, arrows, marks, clips, patterns and ribbon paths by default. For recipes including JSON animation tracks, install the matching `@retikz/extension` directly and open `node_modules/@retikz/extension/skills/retikz-extension/SKILL.md`.
+
+The CLI also registers Layout's Flex, Grid, Overlay and Track containers for validation and rendering. To read their placement guide, install `@retikz/layout` directly at the version shown by `retikz doctor --json` and open `node_modules/@retikz/layout/skills/retikz-layout/SKILL.md`.
 
 Run only the queries you need. If a schema response exceeds 32,000 characters in an interactive terminal, narrow the query or redirect it to a file. The Node API and redirected output retain the complete requested response.
 
@@ -10,8 +12,9 @@ Run only the queries you need. If a schema response exceeds 32,000 characters in
 retikz doctor --json
 retikz schema
 retikz schema core
+retikz schema extension star-shape ribbon-width
 retikz schema layout
-retikz schema layout grid --path columns,children.column
+retikz schema layout grid --path "columns,children.column"
 retikz schema layout grid --depth 0 > grid.json
 retikz schema core node
 retikz schema core node path

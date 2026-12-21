@@ -7,11 +7,12 @@ Skill 是随 Retikz npm 包发布的 Agent 指南与示例，用来指导 AI 编
 
 ## 选择与安装
 
-| 想让 Agent 做什么          | 加载哪些 Skill                                                    | 项目依赖                                     |
-| -------------------------- | ----------------------------------------------------------------- | -------------------------------------------- |
-| 绘制节点、路径等图形并导出 | `retikz` 调用 CLI，`retikz-core` 编写图形                         | `@retikz/cli`、`@retikz/core`                |
-| 自动排列面板、标签和图例   | 加载 [retikz-layout](/kernel/tooling/skill/layout) 与基础绘图技能 | 直接安装 `@retikz/layout` 以读取技能目录     |
-| 在图中排版公式或 LaTeX     | 在基础绘图技能上加 `retikz-tex`                                   | 另加兼容的 `@retikz/tex` 和 `mathjax-full@3` |
+| 想让 Agent 做什么          | 加载哪些 Skill                                                          | 项目依赖                                     |
+| -------------------------- | ----------------------------------------------------------------------- | -------------------------------------------- |
+| 绘制节点、路径等图形并导出 | `retikz` 调用 CLI，`retikz-core` 编写图形                               | `@retikz/cli`、`@retikz/core`                |
+| 绘制星形、端口、图案和流带 | 加载 [retikz-extension](/kernel/tooling/skill/extension) 与基础绘图技能 | 直接安装 `@retikz/extension` 以读取技能目录  |
+| 自动排列面板、标签和图例   | 加载 [retikz-layout](/kernel/tooling/skill/layout) 与基础绘图技能       | 直接安装 `@retikz/layout` 以读取技能目录     |
+| 在图中排版公式或 LaTeX     | 在基础绘图技能上加 `retikz-tex`                                         | 另加兼容的 `@retikz/tex` 和 `mathjax-full@3` |
 
 ## 注册到 Agent 宿主
 

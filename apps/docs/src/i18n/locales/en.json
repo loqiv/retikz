@@ -118,6 +118,7 @@
     "toolingNavigationDescription": "Shipped skills and tooling manifests for AI agents",
     "skill": "Skill",
     "skillCore": "@retikz/core",
+    "skillExtension": "@retikz/extension",
     "skillLayout": "@retikz/layout",
     "skillTex": "@retikz/tex",
     "pkgFoundation": "foundation",

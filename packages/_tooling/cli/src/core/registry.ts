@@ -110,6 +110,12 @@ const PACKAGES = [
     load: async (): Promise<Record<string, unknown>> => import('@retikz/core'),
   },
   {
+    name: 'extension',
+    packageName: '@retikz/extension',
+    description: 'Shape, boundary, mark and clip parameters and ribbon paths. See Core for shared fields.',
+    load: async (): Promise<Record<string, unknown>> => import('@retikz/extension'),
+  },
+  {
     name: 'layout',
     packageName: '@retikz/layout',
     description: 'Flex, grid, overlay and shared track layouts for scene children.',
@@ -353,7 +359,10 @@ export async function describeSchema(
         );
       }
       const component = components[componentName];
-      const schema = module[component.schema] as typeof SceneSchema | undefined;
+      // 形状与宽度函数的参数契约随公开 Definition 导出，不复制 Schema 或遍历任意对象路径。
+      const params = component.schema.endsWith('.paramsSchema');
+      const source = module[params ? component.schema.slice(0, -'.paramsSchema'.length) : component.schema];
+      const schema = (params && isRecord(source) ? source.paramsSchema : source) as typeof SceneSchema | undefined;
       if (!schema || typeof schema.toJSONSchema !== 'function') {
         return createCatalogInternalError(
           packageName,

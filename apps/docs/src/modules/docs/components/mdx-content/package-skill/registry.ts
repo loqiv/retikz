@@ -12,6 +12,15 @@ import coreGenerator from '../../../../../../../../packages/kernel/core/skills/r
 import coreSkill from '../../../../../../../../packages/kernel/core/skills/retikz-core/SKILL.md?raw';
 import texShowcase from '../../../../../../../../packages/kernel/tex/skills/retikz-tex/examples/showcase.json?raw';
 import texSkill from '../../../../../../../../packages/kernel/tex/skills/retikz-tex/SKILL.md?raw';
+import extensionConnectionsExample from '../../../../../../../../packages/library/extension/skills/retikz-extension/examples/connections.json?raw';
+import extensionRibbonsExample from '../../../../../../../../packages/library/extension/skills/retikz-extension/examples/ribbons.json?raw';
+import extensionWindowsExample from '../../../../../../../../packages/library/extension/skills/retikz-extension/examples/windows.json?raw';
+import extensionManifest from '../../../../../../../../packages/library/extension/skills/retikz-extension/manifest.json?raw';
+import extensionConnections from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/connections.md?raw';
+import extensionHost from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/host.md?raw';
+import extensionRibbons from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/ribbons.md?raw';
+import extensionSurfaces from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/surfaces.md?raw';
+import extensionSkill from '../../../../../../../../packages/library/extension/skills/retikz-extension/SKILL.md?raw';
 import layoutShowcase from '../../../../../../../../packages/library/layout/skills/retikz-layout/examples/showcase.json?raw';
 import layoutManifest from '../../../../../../../../packages/library/layout/skills/retikz-layout/manifest.json?raw';
 import layoutPlacement from '../../../../../../../../packages/library/layout/skills/retikz-layout/references/placement.md?raw';
@@ -153,6 +162,100 @@ export const PACKAGE_SKILLS = {
         en: 'Compute the frame and node positions from a destination list, generate curved routes with shared styles, and write compact JSON IR to scene.json.',
       },
       content: coreGenerator,
+    },
+  ],
+  'retikz-extension': [
+    createSkillMarkdownEntry(
+      'SKILL.md',
+      '@retikz/extension/skills/retikz-extension/SKILL.md',
+      extensionSkill,
+      'retikz-extension',
+      '选择形状、连接面、路径装饰、裁剪、图案、流带和动画。',
+      'Choose shapes, ports, path decorations, clips, patterns, ribbons and animation tracks.',
+    ),
+    {
+      id: 'manifest.json',
+      kind: 'manifest',
+      format: 'json',
+      title: 'manifest.json',
+      packagePath: '@retikz/extension/skills/retikz-extension/manifest.json',
+      description: { zh: '查找可查询的参数和流带分支。', en: 'Look up parameter schemas and ribbon branches.' },
+      content: extensionManifest,
+    },
+    {
+      id: 'references/connections.md',
+      kind: 'reference',
+      format: 'markdown',
+      title: 'connections.md',
+      packagePath: '@retikz/extension/skills/retikz-extension/references/connections.md',
+      description: {
+        zh: '按轮廓、接线位置和端点选择形状与标记。',
+        en: 'Choose outlines, connection points, arrows and marks.',
+      },
+      content: extensionConnections,
+    },
+    {
+      id: 'references/surfaces.md',
+      kind: 'reference',
+      format: 'markdown',
+      title: 'surfaces.md',
+      packagePath: '@retikz/extension/skills/retikz-extension/references/surfaces.md',
+      description: {
+        zh: '用裁剪限定可见区域，用图案填充轮廓。',
+        en: 'Clip a group or fill an outline with a repeating pattern.',
+      },
+      content: extensionSurfaces,
+    },
+    {
+      id: 'references/ribbons.md',
+      kind: 'reference',
+      format: 'markdown',
+      title: 'ribbons.md',
+      packagePath: '@retikz/extension/skills/retikz-extension/references/ribbons.md',
+      description: { zh: '控制流带的宽度、端帽、采样和标签。', en: 'Control ribbon width, caps, sampling and labels.' },
+      content: extensionRibbons,
+    },
+    {
+      id: 'references/host.md',
+      kind: 'reference',
+      format: 'markdown',
+      title: 'host.md',
+      packagePath: '@retikz/extension/skills/retikz-extension/references/host.md',
+      description: {
+        zh: '将动画预设写成轨道，在宿主注册自定义能力。',
+        en: 'Convert presets to tracks and register custom definitions in a host.',
+      },
+      content: extensionHost,
+    },
+    {
+      id: 'examples/connections.json',
+      kind: 'example',
+      format: 'json',
+      title: 'connections.json',
+      packagePath: '@retikz/extension/skills/retikz-extension/examples/connections.json',
+      description: { zh: '在两个节点之间绘制带箭头和刻度的连线。', en: 'Connect two nodes with arrows and ticks.' },
+      content: extensionConnectionsExample,
+    },
+    {
+      id: 'examples/windows.json',
+      kind: 'example',
+      format: 'json',
+      title: 'windows.json',
+      packagePath: '@retikz/extension/skills/retikz-extension/examples/windows.json',
+      description: {
+        zh: '用裁剪和填充图案围绕旋转的星形绘制圆环。',
+        en: 'Frame a rotating star with a clipped pattern.',
+      },
+      content: extensionWindowsExample,
+    },
+    {
+      id: 'examples/ribbons.json',
+      kind: 'example',
+      format: 'json',
+      title: 'ribbons.json',
+      packagePath: '@retikz/extension/skills/retikz-extension/examples/ribbons.json',
+      description: { zh: '对照中心线和双边界流带。', en: 'Compare centerline and two-edge ribbons.' },
+      content: extensionRibbonsExample,
     },
   ],
   'retikz-layout': [

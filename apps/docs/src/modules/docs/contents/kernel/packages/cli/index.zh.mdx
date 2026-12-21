@@ -9,6 +9,8 @@ description: 浏览 @retikz/cli 工具包的架构边界、命令入口、机器
 
 CLI 默认支持 [Layout](/kernel/tooling/skill/layout) 的 Flex、Grid、Overlay 和 Track 容器。把容器放入场景的 `children` 即可校验和导出，无需额外开关。
 
+CLI 也默认注册 [Extension](/kernel/tooling/skill/extension) 的形状、连接面、箭头、标记、裁剪、图案与流带。动画预设需写成 JSON 轨道。
+
 <ComponentPreview files={['cli-package-overview', 'cli-package-overview.i18n.ts']} mode="simple" type="code" />
 
 ## 职责一览

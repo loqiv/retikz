@@ -27,16 +27,16 @@ description: 查阅 retikz 全部子命令参数、--json 机器回执协议、�
 
 返回 `data` 字段如下：
 
-| 字段           | 类型                     | 说明                                                                                         |
-| -------------- | ------------------------ | -------------------------------------------------------------------------------------------- |
-| `node`         | `string`                 | 当前 `process.version`                                                                       |
-| `versions`     | `Record<string, string>` | `@retikz/cli`、`@retikz/core`、`@retikz/layout`、`@retikz/reconciler`、`@retikz/render` 版本 |
-| `packages`     | `Array<string>`          | 当前注册可用于 `schema` 查询的包短名列表（当前为 `['core', 'layout']`）                      |
-| `formats`      | `Array<'svg' \| 'png'>`  | 可用输出格式；原生 Canvas 不可用时只含 `['svg']`                                             |
-| `measurer`     | `'canvas' \| 'fallback'` | 当前文本度量器；`'canvas'` 表示原生精准测量，`'fallback'` 表示估算                           |
-| `tex`          | `boolean`                | 可选 TeX 数学引擎能否初始化                                                                  |
-| `nativeCanvas` | `boolean`                | `@napi-rs/canvas` 原生绑定是否可用                                                           |
-| `png`          | `boolean`                | 是否支持 PNG 导出（与 `nativeCanvas` 一致）                                                  |
+| 字段           | 类型                     | 说明                                                                                                              |
+| -------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `node`         | `string`                 | 当前 `process.version`                                                                                            |
+| `versions`     | `Record<string, string>` | `@retikz/cli`、`@retikz/core`、`@retikz/extension`、`@retikz/layout`、`@retikz/reconciler`、`@retikz/render` 版本 |
+| `packages`     | `Array<string>`          | 当前注册可用于 `schema` 查询的包短名列表（当前为 `['core', 'extension', 'layout']`）                              |
+| `formats`      | `Array<'svg' \| 'png'>`  | 可用输出格式；原生 Canvas 不可用时只含 `['svg']`                                                                  |
+| `measurer`     | `'canvas' \| 'fallback'` | 当前文本度量器；`'canvas'` 表示原生精准测量，`'fallback'` 表示估算                                                |
+| `tex`          | `boolean`                | 可选 TeX 数学引擎能否初始化                                                                                       |
+| `nativeCanvas` | `boolean`                | `@napi-rs/canvas` 原生绑定是否可用                                                                                |
+| `png`          | `boolean`                | 是否支持 PNG 导出（与 `nativeCanvas` 一致）                                                                       |
 
 ### `schema`
 
@@ -128,14 +128,14 @@ description: 查阅 retikz 全部子命令参数、--json 机器回执协议、�
 
 ### 退出码契约
 
-| 退出码 | 含义             | 典型触发场景与回执码                                                                                                                                      |
-| ------ | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`    | 成功             | 命令执行完成且无阻塞错误（允许携带 `warnings`）                                                                                                           |
-| `1`    | 内部或未知异常   | 未分类异常（`INTERNAL`）、已安装包清单或 Schema 导出损坏                                                                                                  |
-| `2`    | 参数或用法错误   | 未知子命令、非法选项组合、`UNKNOWN_PACKAGE`、`UNKNOWN_SCHEMA`、`UNKNOWN_SCHEMA_PATH`、超限 `--dpr`                                                        |
-| `3`    | 输入与编译错误   | `IR_LIMIT`、`JSON_PARSE`、`IR_TYPE`、`IR_SCHEMA`、Core 编译错误、Layout 输入或放置错误、`TEX_INVALID`、`TEXT_TEX_PARSE_ERROR`、`PNG_SIZE`（基础画布超限） |
-| `4`    | 依赖或后端不可用 | 目标包不可解析（`PACKAGE_UNAVAILABLE`）、PNG 缺少可用 `@napi-rs/canvas`（`CANVAS_UNAVAILABLE`）、TeX 无法初始化（`TEX_UNAVAILABLE`）                      |
-| `5`    | 文件 I/O 错误    | 源文件不存在、输出目录不可写等系统调用失败（`FILE_IO`）                                                                                                   |
+| 退出码 | 含义             | 典型触发场景与回执码                                                                                                                                                                |
+| ------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`    | 成功             | 命令执行完成且无阻塞错误（允许携带 `warnings`）                                                                                                                                     |
+| `1`    | 内部或未知异常   | 未分类异常（`INTERNAL`）、已安装包清单或 Schema 导出损坏                                                                                                                            |
+| `2`    | 参数或用法错误   | 未知子命令、非法选项组合、`UNKNOWN_PACKAGE`、`UNKNOWN_SCHEMA`、`UNKNOWN_SCHEMA_PATH`、超限 `--dpr`                                                                                  |
+| `3`    | 输入与编译错误   | `IR_LIMIT`、`JSON_PARSE`、`IR_TYPE`、`IR_SCHEMA`、Core 编译错误、Extension 参数或几何错误、Layout 输入或放置错误、`TEX_INVALID`、`TEXT_TEX_PARSE_ERROR`、`PNG_SIZE`（基础画布超限） |
+| `4`    | 依赖或后端不可用 | 目标包不可解析（`PACKAGE_UNAVAILABLE`）、PNG 缺少可用 `@napi-rs/canvas`（`CANVAS_UNAVAILABLE`）、TeX 无法初始化（`TEX_UNAVAILABLE`）                                                |
+| `5`    | 文件 I/O 错误    | 源文件不存在、输出目录不可写等系统调用失败（`FILE_IO`）                                                                                                                             |
 
 ### 输入与位图限制
 
