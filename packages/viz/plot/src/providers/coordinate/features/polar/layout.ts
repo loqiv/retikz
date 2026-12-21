@@ -3,6 +3,7 @@ import type { BoundsInsets, Position } from '@retikz/math';
 
 import { RetikzPlotError } from '../../../../error';
 import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH, guideTextMeasurementOf } from '../../../../shared';
+import { assertNonNegativeMargins } from '../../_shared';
 import type { PolarAngularLabel, PolarAngularLabelLayout, PolarLayout, PolarLayoutContext } from './types';
 
 /** 极坐标方向分量视为轴向的误差阈值 */
@@ -57,12 +58,7 @@ export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout 
     left: explicit.left ?? layoutReserve.left ?? 0,
   };
 
-  for (const side of ['top', 'right', 'bottom', 'left'] as const) {
-    const value = margins[side];
-    if (!Number.isFinite(value) || value < 0) {
-      throw new RetikzPlotError(`plot: margin.${side} must be a non-negative finite number, got ${value}`);
-    }
-  }
+  assertNonNegativeMargins(margins);
 
   const availableWidth = width - margins.left - margins.right;
   const availableHeight = height - margins.top - margins.bottom;

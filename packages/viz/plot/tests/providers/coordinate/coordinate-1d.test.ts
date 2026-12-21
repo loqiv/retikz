@@ -1,17 +1,24 @@
-import type { IRChild, IRNode, IRScope } from '@retikz/core';
+import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
+import { applyAffine, boundsOf, cornersOfBounds, DEG_TO_RAD } from '@retikz/math';
+import type { AffineMatrix } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
 
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
+import { lowerGuide } from '../../../src/pipeline/guide';
+import { CARTESIAN_COORDINATES, resolvePlotScaleRegistry } from '../../../src/providers';
+import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../../src/resolve';
+import { resolvePositionScale } from '../../../src/resolve/scale';
 import type { IRPlot } from '../../../src/schemas';
 import { PlotSchema } from '../../../src/schemas';
+import { nodeTextMeasurementOf } from '../../../src/shared';
 import { measureLabel } from '../../helpers/text-measurement';
 
 /**
- * 一维坐标系族 lowering 契约测试：cartesian1D（直线）+ polar1D（圆周）。
- * 经公开 createPlotCompositeDefinitions 断言 core IR node position：
- *   cartesian1D 单维投影落基线轴 + orientation；polar1D 角向投影落固定半径圆周 + radius / 半环；
- *   mark 矩阵 point 为主（interval/sector/area fail-loud）；缺单维通道 / 非法维度 fail-loud；1D×color 仍工作
+ * 一维坐标系族 lowering 契约测试：cartesian1D（任意方向居中直线）+ polar1D（圆周）。
+ * 经公开 lowerPlotWithDataArtifact 断言 core IR node position、轴法向、edge 翻转与紧凑画布零越界：
+ *   cartesian1D 单维投影落居中内接直线 + direction；polar1D 角向投影落固定半径圆周 + radius / 半环；
+ *   mark 矩阵 point/path 为主（interval fail-loud）；缺单维通道 / 非法维度 / 非法放置 fail-loud；1D×color 仍工作
  */
 
 type Datasets = Record<string, Array<Record<string, unknown>>>;
@@ -27,12 +34,63 @@ const positionsOf = (layer: IRScope): Array<[number, number]> =>
 
 const isScope = (child: IRChild): child is IRScope => child.type === 'scope';
 
-const gridLayersOf = (scope: IRScope): Array<IRScope> =>
+const layersByMeta = (scope: IRScope, layerName: string): Array<IRScope> =>
   scope.children.flatMap(child => {
     if (!isScope(child)) return [];
-    const nested = gridLayersOf(child);
-    return child.meta?.source === 'plot' && child.meta.layer === 'grid' ? [child, ...nested] : nested;
+    const nested = layersByMeta(child, layerName);
+    return child.meta?.source === 'plot' && child.meta.layer === layerName ? [child, ...nested] : nested;
   });
+
+const gridLayersOf = (scope: IRScope): Array<IRScope> => layersByMeta(scope, 'grid');
+
+const axisLayersOf = (scope: IRScope): Array<IRScope> => layersByMeta(scope, 'axis');
+
+const textNodesOf = (scope: IRScope): Array<IRNode> =>
+  scope.children.flatMap(child => {
+    if ('namespace' in child) return [];
+    if (child.type === 'node') return child.text !== undefined ? [child] : [];
+    if (child.type === 'scope') return textNodesOf(child);
+    return [];
+  });
+
+const pathsOf = (scope: IRScope): Array<IRPath> =>
+  scope.children.flatMap(child => {
+    if ('namespace' in child) return [];
+    if (child.type === 'path' && Array.isArray(child.children)) return [child as IRPath];
+    if (child.type === 'scope') return pathsOf(child);
+    return [];
+  });
+
+const assertAllAxisTextWithinCanvas = (scope: IRScope, width: number, height: number, fontSize = 11): void => {
+  const axes = axisLayersOf(scope);
+  const nodes = axes.flatMap(textNodesOf);
+  expect(nodes.length).toBeGreaterThan(0);
+
+  for (const node of nodes) {
+    const [x, y] = node.position as [number, number];
+    const measurement = nodeTextMeasurementOf(node, fontSize);
+    expect(measurement).toBeDefined();
+    const { width: textWidth, height: textHeight } = measureLabel(measurement!);
+    const localMinX =
+      node.layout?.textAlign === 'start' ? 0 : node.layout?.textAlign === 'end' ? -textWidth : -textWidth / 2;
+    const localMaxX =
+      node.layout?.textAlign === 'start' ? textWidth : node.layout?.textAlign === 'end' ? 0 : textWidth / 2;
+    const angle = (node.rotate ?? 0) * DEG_TO_RAD;
+    const cosine = Math.cos(angle);
+    const sine = Math.sin(angle);
+    const transform: AffineMatrix = [cosine, sine, -sine, cosine, x, y];
+    const box = boundsOf(
+      cornersOfBounds({ minX: localMinX, minY: -textHeight / 2, maxX: localMaxX, maxY: textHeight / 2 }).map(corner =>
+        applyAffine(transform, corner),
+      ),
+    )!;
+
+    expect(box.minX).toBeGreaterThanOrEqual(-1e-3);
+    expect(box.minY).toBeGreaterThanOrEqual(-1e-3);
+    expect(box.maxX).toBeLessThanOrEqual(width + 1e-3);
+    expect(box.maxY).toBeLessThanOrEqual(height + 1e-3);
+  }
+};
 
 const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
 
@@ -49,25 +107,123 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
       marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'v' } } } }],
     });
 
-  // Happy path：水平 rug — 各点落底边基线轴、x 随值展开
-  it('基线上的水平地毯点', () => {
+  // C04：水平居中内接与 180° 反向（右→左）
+  it('水平居中内接（省略 / horizontal / 0 / 360）与 180° 反向', () => {
     const rows = [{ v: 0 }, { v: 5 }, { v: 10 }];
-    const positions = positionsOf(firstLayer(rugSpec(), { d: rows }, opts));
+    for (const extra of [{}, { direction: 'horizontal' }, { direction: 0 }, { direction: 360 }]) {
+      const positions = positionsOf(firstLayer(rugSpec(extra), { d: rows }, opts));
+      expect(positions[0][0]).toBeCloseTo(0, 6);
+      expect(positions[0][1]).toBeCloseTo(150, 6);
+      expect(positions[1][0]).toBeCloseTo(240, 6);
+      expect(positions[1][1]).toBeCloseTo(150, 6);
+      expect(positions[2][0]).toBeCloseTo(480, 6);
+      expect(positions[2][1]).toBeCloseTo(150, 6);
+    }
 
-    // 无 guides → plotArea 满 480×300；baseline = 底边 y=300；x domain[0,10]→[0,480]
-    expect(positions[0]).toEqual([0, 300]);
-    expect(positions[1]).toEqual([240, 300]);
-    expect(positions[2]).toEqual([480, 300]);
+    const reversed = positionsOf(firstLayer(rugSpec({ direction: 180 }), { d: rows }, opts));
+    expect(reversed[0][0]).toBeCloseTo(480, 6);
+    expect(reversed[0][1]).toBeCloseTo(150, 6);
+    expect(reversed[1][0]).toBeCloseTo(240, 6);
+    expect(reversed[1][1]).toBeCloseTo(150, 6);
+    expect(reversed[2][0]).toBeCloseTo(0, 6);
+    expect(reversed[2][1]).toBeCloseTo(150, 6);
   });
 
-  // Happy path：垂直 orientation — 各点落左边基线、y 随值
-  it('左侧基线上的垂直方向点', () => {
+  // C05：竖直居中内接（vertical / -90 / 270 上向 vs 90 下向）
+  it('竖直居中内接：vertical / -90 / 270 下→上等价，90 上→下', () => {
     const rows = [{ v: 0 }, { v: 10 }];
-    const positions = positionsOf(firstLayer(rugSpec({ orientation: 'vertical' }), { d: rows }, opts));
+    for (const direction of ['vertical', -90, 270] as const) {
+      const positions = positionsOf(firstLayer(rugSpec({ direction }), { d: rows }, opts));
+      expect(positions[0][0]).toBeCloseTo(240, 6);
+      expect(positions[0][1]).toBeCloseTo(300, 6);
+      expect(positions[1][0]).toBeCloseTo(240, 6);
+      expect(positions[1][1]).toBeCloseTo(0, 6);
+    }
 
-    // baseline = 左边 x=0；y domain[0,10]→[300,0]（屏幕 y 向下倒置）
-    expect(positions[0]).toEqual([0, 300]);
-    expect(positions[1]).toEqual([0, 0]);
+    const downward = positionsOf(firstLayer(rugSpec({ direction: 90 }), { d: rows }, opts));
+    expect(downward[0][0]).toBeCloseTo(240, 6);
+    expect(downward[0][1]).toBeCloseTo(0, 6);
+    expect(downward[1][0]).toBeCloseTo(240, 6);
+    expect(downward[1][1]).toBeCloseTo(300, 6);
+  });
+
+  // C06：斜角与周期等价角（45° / 405° 与 -30°）
+  it('斜角居中内接：45° / 405° 等价且两端点恰触矩形边', () => {
+    const rows = [{ v: 0 }, { v: 5 }, { v: 10 }];
+    const pos45 = positionsOf(firstLayer(rugSpec({ direction: 45 }), { d: rows }, opts));
+    const pos405 = positionsOf(firstLayer(rugSpec({ direction: 405 }), { d: rows }, opts));
+
+    // 480×300 中 halfH = 150 限制 45° 半长 = 150 / sin(45°) = 150*sqrt(2)，水平半跨度 150
+    expect(pos45[1][0]).toBeCloseTo(240, 6);
+    expect(pos45[1][1]).toBeCloseTo(150, 6);
+    expect(pos45[0][0]).toBeCloseTo(90, 6);
+    expect(pos45[0][1]).toBeCloseTo(0, 6);
+    expect(pos45[2][0]).toBeCloseTo(390, 6);
+    expect(pos45[2][1]).toBeCloseTo(300, 6);
+
+    for (let i = 0; i < pos45.length; i += 1) {
+      expect(pos405[i][0]).toBeCloseTo(pos45[i][0], 6);
+      expect(pos405[i][1]).toBeCloseTo(pos45[i][1], 6);
+    }
+
+    const posNeg30 = positionsOf(firstLayer(rugSpec({ direction: -30 }), { d: rows }, opts));
+    const halfLen = Math.min(240 / Math.cos(30 * DEG_TO_RAD), 150 / Math.sin(30 * DEG_TO_RAD));
+    expect(posNeg30[1][0]).toBeCloseTo(240, 6);
+    expect(posNeg30[1][1]).toBeCloseTo(150, 6);
+    expect(posNeg30[0][0]).toBeCloseTo(240 - halfLen * Math.cos(-30 * DEG_TO_RAD), 6);
+    expect(posNeg30[0][1]).toBeCloseTo(150 - halfLen * Math.sin(-30 * DEG_TO_RAD), 6);
+    expect(posNeg30[2][0]).toBeCloseTo(240 + halfLen * Math.cos(-30 * DEG_TO_RAD), 6);
+    expect(posNeg30[2][1]).toBeCloseTo(150 + halfLen * Math.sin(-30 * DEG_TO_RAD), 6);
+  });
+
+  // C08：斜角 1D 上 PointMark 坐标相对方向、label 与 jitter 闭环
+  it('斜角 cartesian1D 支持 PointMark 坐标切向对齐与 jitter', () => {
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [{ type: 'linear', name: 'xs', domain: [0, 10] }],
+      coordinate: { type: 'cartesian1D', x: 'xs', direction: 30 },
+      marks: [
+        {
+          type: 'point',
+          properties: { autoPadding: false, orientation: { kind: 'coordinate', role: 'x', align: 'tangent' } },
+          encodings: { position: { x: { field: 'v' } } },
+        },
+      ],
+    });
+    const root = expandOf(spec, { d: [{ v: 0 }, { v: 10 }] }, opts);
+    const pointNodes = (root.children[0] as IRScope).children as Array<IRNode>;
+    expect(pointNodes).toHaveLength(2);
+    expect(pointNodes[0].rotate).toBeCloseTo(30, 6);
+    expect(pointNodes[1].rotate).toBeCloseTo(30, 6);
+
+    // 离散角色上 jitter 仍沿 30° 直线展开
+    const jitterSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [{ type: 'band', name: 'xs' }],
+      coordinate: { type: 'cartesian1D', x: 'xs', direction: 30 },
+      marks: [
+        {
+          type: 'point',
+          properties: {
+            autoPadding: false,
+            placement: { adjustments: [{ kind: 'jitter', role: 'x', span: { kind: 'ratio', value: 0.4 }, seed: 7 }] },
+          },
+          encodings: { position: { x: { field: 'g' } } },
+        },
+      ],
+    });
+    const jittered = positionsOf(firstLayer(jitterSpec, { d: [{ g: 'A' }, { g: 'A' }, { g: 'B' }] }, opts));
+    const dx = Math.cos(30 * DEG_TO_RAD);
+    const dy = Math.sin(30 * DEG_TO_RAD);
+    for (const [px, py] of jittered) {
+      // 所有点都落在过中心 [240, 150]、方向 (dx, dy) 的直线上
+      const cross = (px - 240) * dy - (py - 150) * dx;
+      expect(Math.abs(cross)).toBeLessThan(1e-4);
+    }
   });
 
   // 边界：单数据点不崩
@@ -180,6 +336,274 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
     });
 
     expect(gridLayersOf(expandOf(spec, { d: [{ v: 1 }, { v: 9 }] }, { ...opts, provenance: true }))).toHaveLength(0);
+  });
+
+  // C09：1D 轴默认右手法向 (-sin θ, cos θ)
+  it('cartesian1D 轴默认沿连续右手法向放置刻度与标签', () => {
+    const checkSide = (direction: 'horizontal' | 'vertical' | number, expectedNormal: [number, number]): void => {
+      const spec = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [{ type: 'linear', name: 'xs', domain: [0, 10] }],
+        coordinate: { type: 'cartesian1D', x: 'xs', direction },
+        marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'v' } } } }],
+        guides: [{ type: 'axis', dimension: 'x', ticks: { values: [0, 5, 10] } }],
+      });
+      const root = expandOf(spec, { d: [{ v: 0 }, { v: 5 }, { v: 10 }] }, { ...opts, provenance: true });
+      const markPoints = positionsOf(root.children[0] as IRScope);
+      const axisNodes = textNodesOf(axisLayersOf(root)[0]);
+      expect(axisNodes.length).toBe(3);
+      const midPoint = markPoints[1];
+      const midLabel = axisNodes[1].position as [number, number];
+      const dot = (midLabel[0] - midPoint[0]) * expectedNormal[0] + (midLabel[1] - midPoint[1]) * expectedNormal[1];
+      expect(dot).toBeGreaterThan(5);
+    };
+
+    checkSide(0, [0, 1]); // 向下
+    checkSide('vertical', [1, 0]); // -90° 右手法向朝右
+    checkSide(90, [-1, 0]); // 90° 右手法向朝左
+    checkSide(45, [-Math.SQRT1_2, Math.SQRT1_2]); // 45° 右手法向朝左下
+  });
+
+  // C10：edge: 'negative' / 'positive' 翻转、双侧轴与 offset 不移动 mark 点位
+  it('cartesian1D 支持 edge positive/negative 翻转、同图双侧轴与 offset 平移', () => {
+    const baseSpec = (guides: IRPlot['guides']): IRPlot =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [{ type: 'linear', name: 'xs', domain: [0, 10] }],
+        coordinate: { type: 'cartesian1D', x: 'xs', direction: -90 },
+        marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'v' } } } }],
+        guides,
+      });
+
+    const single = expandOf(
+      baseSpec([
+        { type: 'axis', dimension: 'x', ticks: { values: [5] }, placement: { kind: 'edge', edge: 'negative' } },
+      ]),
+      { d: [{ v: 5 }] },
+      { ...opts, provenance: true },
+    );
+    const shifted = expandOf(
+      baseSpec([
+        {
+          type: 'axis',
+          dimension: 'x',
+          ticks: { values: [5] },
+          placement: { kind: 'edge', edge: 'negative', offset: 12 },
+        },
+      ]),
+      { d: [{ v: 5 }] },
+      { ...opts, provenance: true },
+    );
+    const pSingle = positionsOf(single.children[0] as IRScope)[0];
+    const pShifted = positionsOf(shifted.children[0] as IRScope)[0];
+    const labelSingle = textNodesOf(axisLayersOf(single)[0])[0].position as [number, number];
+    const labelShifted = textNodesOf(axisLayersOf(shifted)[0])[0].position as [number, number];
+
+    // -90° negative 法向朝左 (-1, 0)
+    expect(labelSingle[0]).toBeLessThan(pSingle[0]);
+    // 偏移仅平移轴线而不移动 mark 点位（画布充裕无溢出时点位不变，标签再向左偏移 12）
+    expect(pShifted[0]).toBeCloseTo(pSingle[0], 6);
+    expect(labelShifted[0]).toBeCloseTo(labelSingle[0] - 12, 6);
+
+    // 同图同时声明 positive 与 negative 双侧轴
+    const dual = expandOf(
+      baseSpec([
+        { type: 'axis', dimension: 'x', ticks: { values: [5] }, placement: { kind: 'edge', edge: 'positive' } },
+        { type: 'axis', dimension: 'x', ticks: { values: [5] }, placement: { kind: 'edge', edge: 'negative' } },
+      ]),
+      { d: [{ v: 5 }] },
+      { ...opts, provenance: true },
+    );
+    const dualAxes = axisLayersOf(dual);
+    expect(dualAxes).toHaveLength(2);
+    const dualPoint = positionsOf(dual.children[0] as IRScope)[0];
+    const posLabel = textNodesOf(dualAxes[0])[0].position as [number, number];
+    const negLabel = textNodesOf(dualAxes[1])[0].position as [number, number];
+    expect(posLabel[0]).toBeGreaterThan(dualPoint[0]);
+    expect(negLabel[0]).toBeLessThan(dualPoint[0]);
+  });
+
+  // C11：1D 轴非法放置 fail-loud
+  it('cartesian1D 拒绝 side、origin 与非法 edge 放置并明确报错', () => {
+    const makeSpec = (placement: unknown): IRPlot =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [{ type: 'linear', name: 'xs', domain: [0, 10] }],
+        coordinate: { type: 'cartesian1D', x: 'xs', direction: 30 },
+        marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'v' } } } }],
+        guides: [{ type: 'axis', dimension: 'x', placement }],
+      });
+
+    expect(() => expandOf(makeSpec({ kind: 'side', side: 'bottom' }), { d: [{ v: 5 }] }, opts)).toThrow(
+      /cartesian1D.*auto.*positive.*negative/i,
+    );
+    expect(() => expandOf(makeSpec({ kind: 'origin', origin: 0 }), { d: [{ v: 5 }] }, opts)).toThrow(
+      /cartesian1D.*origin|auto.*positive.*negative/i,
+    );
+    expect(() => expandOf(makeSpec({ kind: 'edge', edge: 'left' }), { d: [{ v: 5 }] }, opts)).toThrow(
+      /positive.*negative/i,
+    );
+  });
+
+  // C12：斜角 1D 轴 line.extent 与 line.arrow
+  it('斜角 cartesian1D 支持 line.extent 与 line.arrow 及端点刻度避让', () => {
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [{ type: 'linear', name: 'xs', domain: [0, 10] }],
+      coordinate: { type: 'cartesian1D', x: 'xs', direction: 30 },
+      marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'v' } } } }],
+      guides: [
+        {
+          type: 'axis',
+          dimension: 'x',
+          ticks: { values: [2, 5, 8] },
+          line: { extent: { from: 2, to: 8 }, arrow: { positive: true } },
+        },
+      ],
+    });
+    const root = expandOf(spec, { d: [{ v: 2 }, { v: 5 }, { v: 8 }] }, { ...opts, provenance: true });
+    const markPts = positionsOf(root.children[0] as IRScope);
+    const axisPaths = pathsOf(axisLayersOf(root)[0]);
+    const axisLine = axisPaths.find(path => path.arrow !== undefined);
+    expect(axisLine).toBeDefined();
+    expect(axisLine?.arrow?.end).toBeDefined();
+    // 轴线端点精确落在 v=2 和 v=8 对应的斜线点上
+    const steps = axisLine?.children ?? [];
+    const fromStep = steps[0] as { to: [number, number] };
+    const toStep = steps[1] as { to: [number, number] };
+    expect(fromStep.to[0]).toBeCloseTo(markPts[0][0], 5);
+    expect(fromStep.to[1]).toBeCloseTo(markPts[0][1], 5);
+    expect(toStep.to[0]).toBeCloseTo(markPts[2][0], 5);
+    expect(toStep.to[1]).toBeCloseTo(markPts[2][1], 5);
+    // 靠近正端箭头的 v=8 刻度短线被隐藏，剩余 2 条刻度短线（每条 2 step = 4 steps）
+    const tickPath = axisPaths.find(path => path.arrow === undefined);
+    expect(tickPath?.children.length).toBe(4);
+  });
+
+  // C13：紧凑画布（含长刻度标签与轴标题）零越界收敛 + 空间不足 fail-loud
+  it.each([
+    { label: '紧凑水平 480×60', width: 480, height: 60, direction: 0 as const, title: 'Long Axis Title' },
+    { label: '紧凑竖直 80×300（短标题）', width: 80, height: 300, direction: 'vertical' as const, title: 'Axis' },
+    {
+      label: '紧凑竖直 160×300（长标题）',
+      width: 160,
+      height: 300,
+      direction: 'vertical' as const,
+      title: 'Long Axis Title',
+    },
+    { label: '紧凑斜角 200×200 (45°)', width: 200, height: 200, direction: 45 as const, title: 'Long Axis Title' },
+  ])('cartesian1D 轴在 $label 带长标签与标题时零越界收敛', ({ width, height, direction, title }) => {
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [{ type: 'linear', name: 'xs', domain: [1000, 9000] }],
+      coordinate: { type: 'cartesian1D', x: 'xs', direction },
+      marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'v' } } } }],
+      guides: [
+        {
+          type: 'axis',
+          dimension: 'x',
+          ticks: { values: [1000, 5000, 9000] },
+          title,
+        },
+      ],
+    });
+    const root = expandOf(spec, { d: [{ v: 1000 }, { v: 9000 }] }, { layout: { width, height }, provenance: true });
+    assertAllAxisTextWithinCanvas(root, width, height);
+  });
+
+  it('cartesian1D 可用空间被 margin / 留白或超宽轴文本耗尽时明确报错', () => {
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [{ type: 'linear', name: 'xs', domain: [0, 10] }],
+      coordinate: { type: 'cartesian1D', x: 'xs' },
+      marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'v' } } } }],
+      guides: [{ type: 'axis', dimension: 'x' }],
+    });
+    expect(() =>
+      expandOf(spec, { d: [{ v: 1 }] }, { layout: { width: 100, height: 60, margin: { left: 60, right: 60 } } }),
+    ).toThrow(/margin|plot area|exceed/i);
+
+    const crampedVertical = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [{ type: 'linear', name: 'xs', domain: [1000, 9000] }],
+      coordinate: { type: 'cartesian1D', x: 'xs', direction: 'vertical' },
+      marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'v' } } } }],
+      guides: [{ type: 'axis', dimension: 'x', ticks: { values: [1000, 9000] }, title: 'Long Axis Title' }],
+    });
+    expect(() => expandOf(crampedVertical, { d: [{ v: 1000 }] }, { layout: { width: 80, height: 300 } })).toThrow(
+      /margin|plot area|exceed/i,
+    );
+  });
+
+  // B1 回归：窄水平画布配旋转竖排长刻度标签时，初始端标签预留必须按旋转后包围盒计算，不误报溢出
+  it('窄水平画布上竖排旋转长刻度标签按旋转后包围盒预留且零越界收敛', () => {
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [{ type: 'band', name: 'xs' }],
+      coordinate: { type: 'cartesian1D', x: 'xs', direction: 'horizontal' },
+      marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'cat' } } } }],
+      guides: [{ type: 'axis', dimension: 'x', tickLabels: { orientation: 'vertical' } }],
+    });
+    const rows = [{ cat: 'VeryLongCategoryLabelA' }, { cat: 'VeryLongCategoryLabelB' }];
+    const root = expandOf(spec, { d: rows }, { layout: { width: 100, height: 300 }, provenance: true });
+    assertAllAxisTextWithinCanvas(root, 100, 300);
+  });
+
+  // C07 补充：roleRangeOverrides.x 与 guideRoleRangeOverrides.x 分别控制投影点范围与轴线跨度
+  it('cartesian1D 消费 roleRangeOverrides.x 与 guideRoleRangeOverrides.x', () => {
+    const definition = CARTESIAN_COORDINATES.find(item => item.type === 'cartesian1D')!;
+    const scaleRegistry = resolvePlotScaleRegistry();
+    const axisGuide = { type: 'axis' as const, dimension: 'x', ticks: { values: [0, 10] } };
+    const resolution = definition.resolve({ type: 'cartesian1D', x: 'xs', direction: 0 } as never, {
+      width: 480,
+      height: 200,
+      fontSize: 11,
+      legendReserve: { top: 0, right: 0, bottom: 0, left: 0 },
+      textMeasurer: measureLabel,
+      rows: [{ v: 0 }, { v: 10 }],
+      marks: [],
+      axisGuides: [axisGuide],
+      collectRoleValues: () => [0, 10],
+      collectPositionValues: () => [0, 10],
+      collectAxisTicks: () => undefined,
+      resolveScaleForRole: () => ({ type: 'linear', name: 'xs', domain: [0, 10] }),
+      resolvePositionScaleContinuity: () => 'continuous',
+      assertBaselineScaleCompatible: () => {},
+      buildPositionScale: (scaleDef, values, range) =>
+        resolvePositionScale(scaleDef, values, range, { registry: scaleRegistry }),
+      resolveGuideTicks,
+      sampleVisibleGuideTicks,
+      lowerGuide,
+      lowerCustomAxis: () => ({ gridLayer: null, axisLayer: null }),
+      roleRangeOverrides: { x: [40, 200] },
+      guideRoleRangeOverrides: { x: [10, 300] },
+    });
+
+    const p0 = resolution.frame.projectRoles([0])!;
+    const p10 = resolution.frame.projectRoles([10])!;
+    // 投影点跨度等于 roleRangeOverrides.x（200 - 40 = 160）
+    expect(p10[0] - p0[0]).toBeCloseTo(160, 5);
+    const axisPath = pathsOf(resolution.axisLayers[0])[0];
+    const startStep = axisPath.children[0] as { to: [number, number] };
+    const endStep = axisPath.children[1] as { to: [number, number] };
+    // 轴线跨度等于 guideRoleRangeOverrides.x（300 - 10 = 290）
+    expect(endStep.to[0] - startStep.to[0]).toBeCloseTo(290, 5);
   });
 });
 

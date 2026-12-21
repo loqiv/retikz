@@ -124,6 +124,41 @@ export type PolarCoordinateFrame = {
   ) => CellGeometry;
 };
 
+/**
+ * 一维笛卡尔运行时坐标帧
+ * @description 使用单一位置比例尺沿任意屏幕方向角投影，基线锚定在起点 `origin` 并沿单位方向 `(cos angle, sin angle)` 展开
+ */
+export type Cartesian1DCoordinateFrame = {
+  /** 判别字段：一维笛卡尔直线坐标系 */
+  type: typeof BuiltinPlotCoordinate.Cartesian1D;
+  /** 一维坐标帧不支持绘图区背景、边框和区域锚点 */
+  supportsPlotArea: false;
+  /** 位置角色顺序（单通道 `['x']`） */
+  roles: ReadonlyArray<DimensionRole>;
+  /** 沿轴正向的屏幕方向角（度；`0` 为 `+x` 向右，正角顺时针增大） */
+  angle: number;
+  /** 映射参数 `s = 0` 对应的基线起点屏幕坐标 */
+  origin: Position;
+  /** 单一位置比例尺 */
+  primary: PositionScale;
+  /** 按通用坐标契约暴露 `x` 角色的位置比例尺 */
+  roleScales: Partial<Record<DimensionRole, PositionScale>>;
+  /** 二元投影便捷方法，忽略第二参数并委托 `projectRoles` */
+  project: (primaryValue: unknown, secondaryValue: unknown) => Position | null;
+  /** 将单元素 `[value]` 沿 `(origin, angle)` 投影到屏幕坐标；非有限时返回 `null` */
+  projectRoles: (values: ReadonlyArray<unknown>) => Position | null;
+  /** 将原始 `x` 值映射为比例尺输出标量 */
+  mapRoles: (values: ReadonlyArray<unknown>) => ReadonlyArray<number> | null;
+  /** 将已映射的 `x` 标量投影到一维直线上的屏幕坐标 */
+  projectMappedRoles: (values: ReadonlyArray<number>) => Position | null;
+  /** 直线坐标线段投影 */
+  projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
+  /** 一维笛卡尔坐标系的角色空间边界约束度量 */
+  placementBoundary: NonNullable<CoordinateFrame['placementBoundary']>;
+  /** 映射后角色递增时的屏幕切向量 */
+  tangentAt?: CoordinateFrame['tangentAt'];
+};
+
 /** 具备 cell 几何投影能力的运行时坐标帧 */
 export type CellProjectableCoordinate = CoordinateFrame & {
   /** 将各角色的尺度输出区间投影为可绘制单元几何 */

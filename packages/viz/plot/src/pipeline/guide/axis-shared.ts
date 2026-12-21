@@ -11,6 +11,7 @@ import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
 import type { AxisGridConfig } from '../../resolve';
 import {
   AxisLineExtentTarget,
+  AxisTickLabelOrientation,
   AxisTickMarkKind,
   AxisTickShapeOrientation,
   AxisTitleAnchor,
@@ -278,6 +279,21 @@ export const axisTitleOf = (guide: IRPlotAxisGuide): AxisTitleConfig | null => {
   };
 };
 
+/** 按刻度标签显式方向策略与当前位置轴切向计算旋转角度（度） */
+export const axisTickLabelOrientationAngleOf = (
+  orientation: AxisTickLabelOrientation,
+  axisTangent: Readonly<Vector2>,
+): number => {
+  switch (orientation) {
+    case AxisTickLabelOrientation.Horizontal:
+      return 0;
+    case AxisTickLabelOrientation.Vertical:
+      return -90;
+    case AxisTickLabelOrientation.Axis:
+      return angleOf(axisTangent);
+  }
+};
+
 /** 计算轴标题最终旋转角度 */
 export const axisTitleRotateOf = (
   title: AxisTitleConfig,
@@ -285,10 +301,16 @@ export const axisTitleRotateOf = (
   axisTangent: Readonly<Vector2> | undefined,
 ): number | undefined => {
   if (title.rotate !== undefined) return title.rotate;
-  if (title.orientation === AxisTitleOrientation.Horizontal) return 0;
-  if (title.orientation === AxisTitleOrientation.Axis && axisTangent !== undefined) return angleOf(axisTangent);
-
-  return fallback;
+  switch (title.orientation) {
+    case AxisTitleOrientation.Horizontal:
+      return 0;
+    case AxisTitleOrientation.Vertical:
+      return -90;
+    case AxisTitleOrientation.Axis:
+      return axisTangent !== undefined ? angleOf(axisTangent) : fallback;
+    default:
+      return fallback;
+  }
 };
 
 /** 按切向与法向偏移计算轴标题最终锚点坐标 */

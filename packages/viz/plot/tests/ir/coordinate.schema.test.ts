@@ -165,18 +165,27 @@ describe('PlotCoordinateSchema 一维坐标系族 cartesian1D / polar1D (contrac
   });
 
   it('cartesian1d 裸类型有效派生', () => {
-    // x 可省（派生）、orientation 可省（lowering 默认 horizontal，schema 不填默认）
+    // x 可省（派生）、direction 可省（lowering 默认 horizontal，schema 不填默认）
     expect(PlotCoordinateSchema.parse({ type: 'cartesian1D' })).toEqual({ type: 'cartesian1D' });
   });
 
-  it('笛卡尔 1d 垂直方向有效', () => {
-    const c = { type: 'cartesian1D', x: 'xs', orientation: 'vertical' };
+  it.each(['horizontal', 'vertical', 0, 45, -90, 270, 405] as const)(
+    '笛卡尔 1d 方向 %s 合法且保持往返等价',
+    direction => {
+      const c = { type: 'cartesian1D', x: 'xs', direction };
+      const parsed = PlotCoordinateSchema.parse(c);
 
-    expect(PlotCoordinateSchema.parse(c)).toEqual(c);
-  });
+      expect(parsed).toEqual(c);
+      expect(PlotCoordinateSchema.parse(JSON.parse(JSON.stringify(parsed)))).toEqual(parsed);
+    },
+  );
 
-  it('笛卡尔 1d 方向错误被拒绝', () => {
-    expect(() => PlotCoordinateSchema.parse({ type: 'cartesian1D', orientation: 'diagonal' })).toThrow();
+  it('笛卡尔 1d 拒绝旧 orientation 字段、非法关键字与非有限角度', () => {
+    expect(() => PlotCoordinateSchema.parse({ type: 'cartesian1D', orientation: 'vertical' })).toThrow();
+    expect(() => PlotCoordinateSchema.parse({ type: 'cartesian1D', direction: 'diagonal' })).toThrow();
+    expect(() => PlotCoordinateSchema.parse({ type: 'cartesian1D', direction: Number.NaN })).toThrow();
+    expect(() => PlotCoordinateSchema.parse({ type: 'cartesian1D', direction: Infinity })).toThrow();
+    expect(() => PlotCoordinateSchema.parse({ type: 'cartesian1D', direction: -Infinity })).toThrow();
   });
 
   // Happy path：polar1D
@@ -230,7 +239,7 @@ describe('PlotCoordinateSchema 一维坐标系族 cartesian1D / polar1D (contrac
 
   // round-trip
   it('cartesian1d json 往返', () => {
-    const ir = PlotCoordinateSchema.parse({ type: 'cartesian1D', x: 'xs', orientation: 'vertical' });
+    const ir = PlotCoordinateSchema.parse({ type: 'cartesian1D', x: 'xs', direction: 'vertical' });
 
     expect(PlotCoordinateSchema.parse(JSON.parse(JSON.stringify(ir)))).toEqual(ir);
   });

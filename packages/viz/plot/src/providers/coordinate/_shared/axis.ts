@@ -1,7 +1,19 @@
+import type { BoundsInsets } from '@retikz/math';
+
 import type { TickSet } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotAxisGuide } from '../../../schemas';
 import { AxisCardinalSide, AxisPlacementKind } from '../../../schemas';
+
+/** 校验四边边距均为非负有限数；任一边非法时抛出 RetikzPlotError */
+export const assertNonNegativeMargins = (margins: BoundsInsets): void => {
+  for (const side of ['top', 'right', 'bottom', 'left'] as const) {
+    const value = margins[side];
+    if (!Number.isFinite(value) || value < 0) {
+      throw new RetikzPlotError(`plot: margin.${side} must be a non-negative finite number, got ${value}`);
+    }
+  }
+};
 
 /** 空刻度集：某维度无 axis 时给 GuideContext 的占位 */
 export const createEmptyTicks = (): TickSet => ({ values: [], labels: [] });

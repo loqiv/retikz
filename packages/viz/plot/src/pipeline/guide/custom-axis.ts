@@ -134,6 +134,7 @@ export const lowerCustomAxis = (
   const tickSegments: Array<Segment> = [];
   const tickShapePlacements: Array<TickShapePlacement> = [];
   const tickLabelNodes: Array<IRNode> = [];
+  const tickTangents: Array<Vector2> = [];
 
   if (tickLineStyle !== false || shapeTickEnabled || showLabels) {
     for (const tick of numericTicks) {
@@ -153,6 +154,7 @@ export const lowerCustomAxis = (
         const size = measure(guideTextMeasurementOf(tick.label, tickLabelStyle, fontSize));
         const offset =
           tickLength + tickLabelGap + (Math.abs(normal[0]) * size.width + Math.abs(normal[1]) * size.height) / 2;
+        tickTangents.push(unitTangent);
         tickLabelNodes.push({
           type: 'node',
           position: [point[0] + normal[0] * offset, point[1] + normal[1] * offset],
@@ -168,6 +170,7 @@ export const lowerCustomAxis = (
     textMeasurer: measure,
     mode: 'generic',
     axis: 'both',
+    tickTangents,
   });
   const title = axisTitleOf(guide);
   if (title !== null) {

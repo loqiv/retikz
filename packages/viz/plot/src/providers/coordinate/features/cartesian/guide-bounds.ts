@@ -56,6 +56,17 @@ const collectAxisTextNodes = (scope: IRScope): Array<IRNode> =>
     return [];
   });
 
+const overflowFromBounds = (bounds: AxisAlignedBounds | undefined, width: number, height: number): BoundsInsets => {
+  if (bounds === undefined) return { top: 0, right: 0, bottom: 0, left: 0 };
+
+  return {
+    top: Math.max(0, -bounds.minY),
+    right: Math.max(0, bounds.maxX - width),
+    bottom: Math.max(0, bounds.maxY - height),
+    left: Math.max(0, -bounds.minX),
+  };
+};
+
 /** 计算最终可见 tick labels 相对 Plot allocation 四边的视觉溢出 */
 export const guideOverflowOf = (
   guides: ReadonlyArray<LoweredGuide>,
@@ -77,14 +88,29 @@ export const guideOverflowOf = (
       }
     }
   });
-  if (bounds === undefined) return { top: 0, right: 0, bottom: 0, left: 0 };
 
-  return {
-    top: Math.max(0, -bounds.minY),
-    right: Math.max(0, bounds.maxX - width),
-    bottom: Math.max(0, bounds.maxY - height),
-    left: Math.max(0, -bounds.minX),
-  };
+  return overflowFromBounds(bounds, width, height);
+};
+
+/** 计算坐标轴全部文本节点（刻度标签与轴标题）相对 Plot allocation 四边的视觉溢出 */
+export const axisTextOverflowOf = (
+  guides: ReadonlyArray<LoweredGuide>,
+  {
+    width,
+    height,
+    fontSize,
+    textMeasurer,
+  }: Pick<CoordinateDefinitionResolveContext, 'width' | 'height' | 'fontSize' | 'textMeasurer'>,
+): BoundsInsets => {
+  let bounds: AxisAlignedBounds | undefined;
+  for (const guide of guides) {
+    if (guide.axisLayer === null) continue;
+    for (const node of collectAxisTextNodes(guide.axisLayer)) {
+      bounds = mergeBounds(bounds, textNodeBoundsOf(node, fontSize, textMeasurer));
+    }
+  }
+
+  return overflowFromBounds(bounds, width, height);
 };
 
 /** 合并 composition/decorations 与 guide 反馈的额外留白 */

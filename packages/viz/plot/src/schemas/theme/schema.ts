@@ -1,11 +1,13 @@
 import { CssColorSchema, PaintValueSchema, ShapeValueSchema } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
-import { array, boolean, literal, number, strictObject, union } from 'zod';
+import { array, boolean, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import {
   AxisTickLabelLayoutSchema,
+  AxisTickLabelOrientation,
   AxisTickMarkSchema,
+  AxisTitleOrientation,
   AxisTitlePaddingSchema,
   GuideLineStyleSchema,
   GuideTextStyleSchema,
@@ -36,6 +38,9 @@ const PlotAxisTickLabelsDefaultsSchema = union([
   literal(false),
   strictObject({
     gap: NonNegativeNumberSchema.optional().describe('Default gap between tick end and tick label center'),
+    orientation: zodEnum(AxisTickLabelOrientation)
+      .optional()
+      .describe('Default tick label orientation strategy; overridden by local orientation or rotate'),
     rotate: number().optional().describe('Default tick label rotation in degrees around the label center'),
     anchor: NonBlankStringSchema.optional().describe('Default semantic anchor hint for tick labels'),
     layout: AxisTickLabelLayoutSchema.optional().describe('Default tick label adaptive layout strategy'),
@@ -47,6 +52,9 @@ const PlotAxisTitleDefaultsSchema = union([
   literal(false),
   strictObject({
     padding: AxisTitlePaddingSchema.optional().describe('Default padding from tick labels to axis title center'),
+    orientation: zodEnum(AxisTitleOrientation)
+      .optional()
+      .describe('Default axis title orientation strategy; overridden by local orientation or rotate'),
     rotate: number().optional().describe('Default axis title rotation in degrees around the title center'),
     ...GuideTextStyleSchema.shape,
   }),

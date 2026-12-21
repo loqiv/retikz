@@ -274,7 +274,7 @@ describe('GuideSchema 契约', () => {
   });
 
   it('轴标题方向接受语义旋转模式', () => {
-    for (const orientation of ['auto', 'horizontal', 'axis']) {
+    for (const orientation of ['auto', 'horizontal', 'vertical', 'axis']) {
       const guide = {
         type: 'axis',
         dimension: 'y',
@@ -282,7 +282,36 @@ describe('GuideSchema 契约', () => {
       };
 
       expect(AxisGuideSchema.parse(guide)).toEqual(guide);
+      expect(AxisGuideSchema.parse(JSON.parse(JSON.stringify(guide)))).toEqual(guide);
     }
+  });
+
+  it('刻度标签方向接受语义旋转模式并拒绝未知模式', () => {
+    for (const orientation of ['horizontal', 'vertical', 'axis']) {
+      const guide = {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { orientation },
+      };
+
+      expect(AxisGuideSchema.parse(guide)).toEqual(guide);
+      expect(AxisGuideSchema.parse(JSON.parse(JSON.stringify(guide)))).toEqual(guide);
+    }
+
+    expect(() =>
+      AxisGuideSchema.parse({
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { orientation: 'auto' },
+      }),
+    ).toThrow();
+    expect(() =>
+      AxisGuideSchema.parse({
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { orientation: 'diagonal' },
+      }),
+    ).toThrow();
   });
 
   it('坐标轴标题朝向拒绝未知模式', () => {
@@ -462,7 +491,7 @@ describe('GuideSchema 契约', () => {
     ).toThrow();
   });
 
-  it('主题轴刻度标签接受布局但拒绝格式', () => {
+  it('主题轴刻度标签与标题接受 orientation 但拒绝格式', () => {
     expect(() =>
       PlotSchema.parse({
         namespace: 'plot',
@@ -474,9 +503,42 @@ describe('GuideSchema 契约', () => {
         ],
         coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
         marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
-        defaultPlot: { axis: { tickLabels: { layout: { hide: { strategy: 'greedy' } } } } },
+        defaultPlot: {
+          axis: {
+            tickLabels: { orientation: 'vertical', layout: { hide: { strategy: 'greedy' } } },
+            title: { orientation: 'horizontal' },
+          },
+        },
       }),
     ).not.toThrow();
+    expect(() =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'linear', name: 'x' },
+          { type: 'linear', name: 'y' },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+        defaultPlot: { axis: { tickLabels: { orientation: 'diagonal' } } },
+      }),
+    ).toThrow();
+    expect(() =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'linear', name: 'x' },
+          { type: 'linear', name: 'y' },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+        defaultPlot: { axis: { title: { orientation: 'diagonal' } } },
+      }),
+    ).toThrow();
     expect(() =>
       PlotSchema.parse({
         namespace: 'plot',

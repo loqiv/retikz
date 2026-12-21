@@ -5,7 +5,7 @@ import { DEG_TO_RAD, pointAtArcAngle } from '@retikz/math';
 import type { GuideContext, LoweredGuide, PolarCoordinateFrame, ProvenanceContext, TickSet } from '../../contract';
 import { layoutPolarAngularLabel, polarFixedRadiusSteps } from '../../providers';
 import type { IRPlotAxisGuide } from '../../schemas';
-import { DEFAULT_AXIS_LABEL_GAP, guideTextMeasurementOf, guideTextSourceProps } from '../../shared';
+import { DEFAULT_AXIS_LABEL_GAP, guideTextMeasurementOf, guideTextSourceProps, snapTrigZero } from '../../shared';
 import type { Segment } from './axis-shared';
 import {
   axisLineStyleOf,
@@ -224,11 +224,17 @@ export const lowerAngularAxis = (
   if (tickPath) axisChildren.push(tickPath);
   axisChildren.push(...tickShapeNodes);
 
+  const tangentSign = frame.endAngle >= frame.startAngle ? 1 : -1;
   const labels: Array<IRNode> = showLabels
-    ? layoutTickLabelNodes(
-        guide,
-        ticks.values.map((value, index): IRNode => {
+    ? (() => {
+        const tickTangents: Array<Vector2> = [];
+        const nodes = ticks.values.map((value, index): IRNode => {
           const theta = scale.coordinate(value);
+          const thetaRadians = theta * DEG_TO_RAD;
+          tickTangents.push([
+            snapTrigZero(-Math.sin(thetaRadians) * tangentSign),
+            snapTrigZero(Math.cos(thetaRadians) * tangentSign),
+          ]);
           const text = ticks.labels[index] ?? '';
           const labelLayout = layoutPolarAngularLabel(
             { center: frame.center, outerRadius: outer },
@@ -247,9 +253,16 @@ export const lowerAngularAxis = (
               fontSize,
             ),
           };
-        }),
-        { fontSize, textMeasurer: measure, mode: 'generic', axis: 'both' },
-      )
+        });
+
+        return layoutTickLabelNodes(guide, nodes, {
+          fontSize,
+          textMeasurer: measure,
+          mode: 'generic',
+          axis: 'both',
+          tickTangents,
+        });
+      })()
     : [];
 
   const title = axisTitleOf(guide);
@@ -257,7 +270,6 @@ export const lowerAngularAxis = (
     const placementRatio = axisTitlePlacementRatioOf(title.placement);
     const titleAngle = frame.startAngle + (frame.endAngle - frame.startAngle) * placementRatio;
     const titleRadians = titleAngle * DEG_TO_RAD;
-    const tangentSign = frame.endAngle >= frame.startAngle ? 1 : -1;
     const axisTangent: Vector2 = [-Math.sin(titleRadians) * tangentSign, Math.cos(titleRadians) * tangentSign];
     const axisNormal: Vector2 = [Math.cos(titleRadians), Math.sin(titleRadians)];
     const rotate = axisTitleRotateOf(title, undefined, axisTangent);
@@ -392,7 +404,7 @@ export const lowerRadialAxis = (
 
           return { type: 'node', position, text, ...guideTextSourceProps(tickLabelStyle, fontSize) };
         }),
-        { fontSize, textMeasurer: measure, mode: 'generic', axis: 'both' },
+        { fontSize, textMeasurer: measure, mode: 'generic', axis: 'both', axisTangent },
       )
     : [];
 

@@ -398,7 +398,6 @@ describe('Plot Source 默认并引导下降', () => {
       { axis: { crossing: { tick: 'hide' } } },
       { axis: { ticks: { endpoint: { hideWhenArrow: true } } } },
       { axis: { title: { placement: 'at-end' } } },
-      { axis: { title: { orientation: 'horizontal' } } },
       { axis: { title: { gap: 4 } } },
       { axis: { title: { anchor: { align: 'end' } } } },
       { axis: { title: { shift: { normal: 2 } } } },
@@ -408,6 +407,125 @@ describe('Plot Source 默认并引导下降', () => {
     for (const defaultPlot of invalidDefaults) {
       expect(PlotSchema.safeParse({ ...baseSpec(), defaultPlot }).success).toBe(false);
     }
+  });
+
+  it('主题多层级联与局部配置间 orientation 与 rotate 按最高优先级互斥覆盖', () => {
+    const xAxis = resolveAxis(
+      {
+        defaultPlot: {
+          axis: {
+            tickLabels: { rotate: -45 },
+            title: { rotate: 30 },
+          },
+        },
+        plotRules: [
+          {
+            select: { dimension: 'x' },
+            axis: {
+              tickLabels: { orientation: 'horizontal' },
+              title: { orientation: 'vertical' },
+            },
+          },
+        ],
+      },
+      { type: 'axis', dimension: 'x', title: 'X' },
+    );
+    expect(xAxis.tickLabels).toMatchObject({ orientation: 'horizontal' });
+    expect(typeof xAxis.tickLabels === 'object' ? xAxis.tickLabels.rotate : undefined).toBeUndefined();
+    expect(xAxis.title).toMatchObject({ text: 'X', orientation: 'vertical' });
+    expect(typeof xAxis.title === 'object' ? xAxis.title.rotate : undefined).toBeUndefined();
+
+    const localOrientationClearsThemeRotate = resolveAxis(
+      {
+        defaultPlot: {
+          axis: {
+            tickLabels: { rotate: -30 },
+            title: { rotate: 45 },
+          },
+        },
+      },
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { orientation: 'vertical' },
+        title: { text: 'X', orientation: 'horizontal' },
+      },
+    );
+    expect(localOrientationClearsThemeRotate.tickLabels).toMatchObject({ orientation: 'vertical' });
+    expect(
+      typeof localOrientationClearsThemeRotate.tickLabels === 'object'
+        ? localOrientationClearsThemeRotate.tickLabels.rotate
+        : undefined,
+    ).toBeUndefined();
+    expect(localOrientationClearsThemeRotate.title).toMatchObject({ text: 'X', orientation: 'horizontal' });
+    expect(
+      typeof localOrientationClearsThemeRotate.title === 'object'
+        ? localOrientationClearsThemeRotate.title.rotate
+        : undefined,
+    ).toBeUndefined();
+
+    const localRotateOverridesThemeOrientation = resolveAxis(
+      {
+        defaultPlot: {
+          axis: {
+            tickLabels: { orientation: 'vertical' },
+            title: { orientation: 'vertical' },
+          },
+        },
+      },
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { rotate: 20 },
+        title: { text: 'X', rotate: 15 },
+      },
+    );
+    expect(localRotateOverridesThemeOrientation.tickLabels).toMatchObject({ rotate: 20 });
+    expect(
+      typeof localRotateOverridesThemeOrientation.tickLabels === 'object'
+        ? localRotateOverridesThemeOrientation.tickLabels.orientation
+        : undefined,
+    ).toBeUndefined();
+    expect(localRotateOverridesThemeOrientation.title).toMatchObject({ text: 'X', rotate: 15 });
+    expect(
+      typeof localRotateOverridesThemeOrientation.title === 'object'
+        ? localRotateOverridesThemeOrientation.title.orientation
+        : undefined,
+    ).toBeUndefined();
+
+    // 反向多层级联：defaultPlot 设 orientation，plotRules 设 rotate 清除继承的 orientation
+    const ruleRotateClearsDefaultOrientation = resolveAxis(
+      {
+        defaultPlot: {
+          axis: {
+            tickLabels: { orientation: 'vertical' },
+            title: { orientation: 'vertical' },
+          },
+        },
+        plotRules: [
+          {
+            select: { dimension: 'x' },
+            axis: {
+              tickLabels: { rotate: -15 },
+              title: { rotate: 10 },
+            },
+          },
+        ],
+      },
+      { type: 'axis', dimension: 'x', title: 'X' },
+    );
+    expect(ruleRotateClearsDefaultOrientation.tickLabels).toMatchObject({ rotate: -15 });
+    expect(
+      typeof ruleRotateClearsDefaultOrientation.tickLabels === 'object'
+        ? ruleRotateClearsDefaultOrientation.tickLabels.orientation
+        : undefined,
+    ).toBeUndefined();
+    expect(ruleRotateClearsDefaultOrientation.title).toMatchObject({ text: 'X', rotate: 10 });
+    expect(
+      typeof ruleRotateClearsDefaultOrientation.title === 'object'
+        ? ruleRotateClearsDefaultOrientation.title.orientation
+        : undefined,
+    ).toBeUndefined();
   });
 
   it('版式默认提供辅助线文本，而专用和显式字体则替换为整体值', () => {

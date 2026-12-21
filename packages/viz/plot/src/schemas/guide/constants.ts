@@ -170,12 +170,24 @@ export const AxisTitleBaseline = {
   Bottom: 'bottom',
 } as const;
 
+/** 坐标轴刻度标签旋转策略常量 */
+export const AxisTickLabelOrientation = {
+  /** 保持屏幕水平（`0°`） */
+  Horizontal: 'horizontal',
+  /** 保持屏幕垂直、自下而上（`-90°`） */
+  Vertical: 'vertical',
+  /** 沿当前位置轴线切向显示 */
+  Axis: 'axis',
+} as const;
+
 /** 坐标轴标题旋转策略常量 */
 export const AxisTitleOrientation = {
   /** 使用坐标系和轴位置推导的默认旋转 */
   Auto: 'auto',
-  /** 强制标题水平显示 */
+  /** 强制标题保持屏幕水平（`0°`） */
   Horizontal: 'horizontal',
+  /** 强制标题保持屏幕垂直、自下而上（`-90°`） */
+  Vertical: 'vertical',
   /** 标题沿轴线切向显示 */
   Axis: 'axis',
 } as const;
@@ -291,6 +303,9 @@ export type AxisTitleAnchor = ValueOf<typeof AxisTitleAnchor>;
 
 /** 坐标轴标题纵向基线锚点取值 */
 export type AxisTitleBaseline = ValueOf<typeof AxisTitleBaseline>;
+
+/** 坐标轴刻度标签旋转策略取值 */
+export type AxisTickLabelOrientation = ValueOf<typeof AxisTickLabelOrientation>;
 
 /** 坐标轴标题旋转策略取值 */
 export type AxisTitleOrientation = ValueOf<typeof AxisTitleOrientation>;

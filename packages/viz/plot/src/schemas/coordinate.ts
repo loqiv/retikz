@@ -36,18 +36,18 @@ export const PolarInterpolation = {
 export type PolarInterpolation = ValueOf<typeof PolarInterpolation>;
 
 /**
- * 一维笛卡尔坐标系轴向常量
- * @description 决定一维直线沿哪个屏幕方向展开：`horizontal` 沿 x 轴且基线在底边，`vertical` 沿 y 轴且基线在左边；省略时默认取 `horizontal`
+ * 一维笛卡尔坐标系方向关键字常量
+ * @description 为高频轴向提供语义化关键字：`horizontal` 等价 `0°`（水平向右），`vertical` 等价 `-90°`（竖直向上）；任意角度可直接写有限数值度数
  */
-export const Cartesian1DOrientation = {
-  /** 水平排列：数据沿 x 轴展开，固定基线位于底边 */
+export const Cartesian1DDirectionKeyword = {
+  /** 水平向右（等价 `0°`，沿 `+x` 展开） */
   Horizontal: 'horizontal',
-  /** 垂直排列：数据沿 y 轴展开，固定基线位于左边 */
+  /** 竖直向上（等价 `-90°`，沿 `-y` 展开） */
   Vertical: 'vertical',
 } as const;
 
-/** 一维笛卡尔坐标系轴向取值 */
-export type Cartesian1DOrientation = ValueOf<typeof Cartesian1DOrientation>;
+/** 一维笛卡尔坐标系方向关键字取值 */
+export type Cartesian1DDirectionKeyword = ValueOf<typeof Cartesian1DDirectionKeyword>;
 
 /**
  * 几何连线的连接模式常量
@@ -107,21 +107,24 @@ export const Polar2DSchema = strictObject({
   '2D polar coordinate system; owns the angle / radius scale bindings and the angular sweep / inner-radius geometry',
 );
 
-/** 校验沿直线排列的一维坐标系，另一屏幕轴固定在基线上 */
+/** 校验沿任意方向直线展开的一维笛卡尔坐标系，在可用矩形中居中内接 */
 export const Cartesian1DSchema = strictObject({
   type: literal(BuiltinPlotCoordinate.Cartesian1D).describe(
-    'Discriminator: 1D cartesian line; one position dimension, the other screen axis collapses to a fixed baseline',
+    'Discriminator: 1D cartesian line; one position dimension unfolded along a directed line centered inside the available layout rect',
   ),
   x: NonBlankStringSchema.optional().describe(
     'Scale name for the single position dimension; omit to derive a default scale from the bound field type. Scale-agnostic — supports linear / log / sqrt / time / band',
   ),
-  orientation: zodEnum(Cartesian1DOrientation)
+  direction: union([
+    zodEnum(Cartesian1DDirectionKeyword),
+    number().describe('Direction angle in degrees; 0 = +x (right), positive rotates clockwise toward +y'),
+  ])
     .optional()
     .describe(
-      'Axis orientation — horizontal lays the line along x (baseline at the bottom edge), vertical along y (baseline at the left edge); omit = horizontal (default applied during lowering)',
+      'Line direction — horizontal (= 0 deg, left-to-right), vertical (= -90 deg, bottom-to-top), or any finite angle in degrees; omit = horizontal (default applied during lowering)',
     ),
 }).describe(
-  '1D cartesian coordinate system: a single position dimension on a straight line (rug / timeline / 1D strip); the collapsed screen axis is pinned to a fixed baseline',
+  '1D cartesian coordinate system: a single position dimension on a centered straight line (rug / timeline / 1D strip / slanted scale)',
 );
 
 /** 校验将单个角度维度投影到固定半径圆周的一维极坐标系 */
@@ -185,6 +188,9 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 
 /** 坐标系配置，包含内置坐标系或自定义坐标系 */
 export type IRPlotCoordinateOperation = IRPlotCoordinate | IRPlotCustomCoordinate;
+
+/** 一维笛卡尔坐标系方向取值：横纵关键字或屏幕坐标系顺时针度数 */
+export type Cartesian1DDirection = Cartesian1DDirectionKeyword | number;
 
 /** 一维笛卡尔直线坐标系配置（cartesian1D） */
 export type IRPlotCartesian1DCoordinate = ZodInfer<typeof Cartesian1DSchema>;

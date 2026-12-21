@@ -91,7 +91,7 @@ export const pairs: Array<[PlotCase, PlotCase]> = [
       expected: {
         ...base,
         scales: [],
-        coordinate: { type: 'cartesian1D', orientation: 'vertical' },
+        coordinate: { type: 'cartesian1D', direction: 'vertical' },
         marks: [{ type: 'point', encodings: { position: { x: { field: 'day' } } } }],
       },
     },

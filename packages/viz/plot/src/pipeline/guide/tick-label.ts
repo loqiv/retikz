@@ -4,7 +4,8 @@ import type { Position, Vector2 } from '@retikz/math';
 
 import type { IRPlotAxisGuide } from '../../schemas';
 import { AxisTickLabelHideStrategy, AxisTickLabelOverflow } from '../../schemas';
-import { nodeTextMeasurementOf } from '../../shared';
+import { nodeTextMeasurementOf, rotatedBoxSizeOf, snapTrigZero } from '../../shared';
+import { axisTickLabelOrientationAngleOf } from './axis-shared';
 
 type AxisTickLabelsToken = Exclude<NonNullable<IRPlotAxisGuide['tickLabels']>, false>;
 
@@ -32,19 +33,31 @@ type TickLabelLayoutOptions = {
   axis: TickLabelLayoutAxis;
   axisRange?: readonly [number, number];
   sideNormal?: Readonly<Vector2>;
+  autoRotateNormal?: Readonly<Vector2>;
+  axisTangent?: Readonly<Vector2>;
+  tickTangents?: ReadonlyArray<Readonly<Vector2>>;
 };
 
 const axisTickLabelsTokenOf = (guide: IRPlotAxisGuide): AxisTickLabelsToken | undefined =>
   guide.tickLabels !== undefined && guide.tickLabels !== false ? guide.tickLabels : undefined;
 
-/** 计算给定未旋转文本块尺寸按指定角度旋转后的轴对齐包围盒尺寸 */
-export const rotatedSizeOf = (size: TextBlockMetrics, rotate: number): { width: number; height: number } => {
-  const radians = Math.abs(rotate) * DEG_TO_RAD;
-  const cos = Math.abs(Math.cos(radians));
-  const sin = Math.abs(Math.sin(radians));
+/** 解析坐标轴刻度标签的显式固定旋转角（度）；未显式配置 rotate 或 orientation 时返回 undefined */
+export const fixedAxisTickLabelRotateOf = (
+  guide: IRPlotAxisGuide,
+  axisTangent: Readonly<Vector2>,
+): number | undefined => {
+  const token = axisTickLabelsTokenOf(guide);
+  if (token === undefined) return undefined;
+  if (token.rotate !== undefined) return token.rotate;
+  if (token.orientation !== undefined)
+    return snapTrigZero(axisTickLabelOrientationAngleOf(token.orientation, axisTangent));
 
-  return { width: size.width * cos + size.height * sin, height: size.width * sin + size.height * cos };
+  return undefined;
 };
+
+/** 计算给定未旋转文本块尺寸按指定角度旋转后的轴对齐包围盒尺寸 */
+export const rotatedSizeOf = (size: TextBlockMetrics, rotate: number): { width: number; height: number } =>
+  rotatedBoxSizeOf(size, rotate);
 
 /** 测量节点的未旋转文本块尺寸；无正文时返回零尺寸 */
 const measureNodeTextSize = (
@@ -75,9 +88,9 @@ export const nodePointOf = (node: IRNode): Position => {
 /** 在单次刻度标签布局内复用未旋转文本块尺寸，避免旋转、对齐、隐藏与边界收敛阶段重复排版 */
 type NodeSizeLookup = (node: IRNode) => TextBlockMetrics;
 
-const tickLabelBoxOf = (node: IRNode, index: number, rotate: number, sizeOf: NodeSizeLookup): TickLabelBox => {
+const tickLabelBoxOf = (node: IRNode, index: number, sizeOf: NodeSizeLookup): TickLabelBox => {
   const [x, y] = nodePointOf(node);
-  const size = rotatedSizeOf(sizeOf(node), rotate);
+  const size = rotatedSizeOf(sizeOf(node), node.rotate ?? 0);
 
   return {
     index,
@@ -89,8 +102,8 @@ const tickLabelBoxOf = (node: IRNode, index: number, rotate: number, sizeOf: Nod
   };
 };
 
-const tickLabelBoxesOf = (nodes: ReadonlyArray<IRNode>, rotate: number, sizeOf: NodeSizeLookup): Array<TickLabelBox> =>
-  nodes.map((node, index) => tickLabelBoxOf(node, index, rotate, sizeOf));
+const tickLabelBoxesOf = (nodes: ReadonlyArray<IRNode>, sizeOf: NodeSizeLookup): Array<TickLabelBox> =>
+  nodes.map((node, index) => tickLabelBoxOf(node, index, sizeOf));
 
 const doTickLabelBoxesOverlap = (
   a: TickLabelBox,
@@ -259,11 +272,27 @@ const hideParityTickLabels = (
   return hideGreedyTickLabels(boxes, axis, preserveEnds, separation);
 };
 
+const fixedTickLabelRotateOf = (
+  token: AxisTickLabelsToken,
+  index: number,
+  options: TickLabelLayoutOptions,
+): number | undefined => {
+  if (token.rotate !== undefined) return token.rotate;
+  if (token.orientation !== undefined) {
+    const tangent = options.tickTangents?.[index] ?? options.axisTangent ?? [1, 0];
+    return snapTrigZero(axisTickLabelOrientationAngleOf(token.orientation, tangent));
+  }
+
+  return undefined;
+};
+
+const hasFixedTickLabelRotation = (token: AxisTickLabelsToken): boolean =>
+  token.rotate !== undefined || token.orientation !== undefined;
+
 const applyTickLabelHide = (
   nodes: ReadonlyArray<IRNode>,
   layout: AxisTickLabelLayoutConfig | undefined,
   options: TickLabelLayoutOptions,
-  rotate: number,
   sizeOf: NodeSizeLookup,
 ): Array<IRNode> => {
   if (layout?.hide === false) return [...nodes];
@@ -272,7 +301,7 @@ const applyTickLabelHide = (
   const strategy = hide?.strategy ?? AxisTickLabelHideStrategy.Greedy;
   const preserveEnds = hide?.preserveEnds ?? true;
   const separation = hide?.separation ?? 0;
-  const boxes = tickLabelBoxesOf(nodes, rotate, sizeOf);
+  const boxes = tickLabelBoxesOf(nodes, sizeOf);
   if (strategy === AxisTickLabelHideStrategy.Parity)
     return hideParityTickLabels(boxes, options.axis, preserveEnds, separation);
 
@@ -281,10 +310,10 @@ const applyTickLabelHide = (
 
 const alignRotatedTickLabelEndpoint = (
   node: IRNode,
-  rotate: number,
   sideNormal: Readonly<Vector2> | undefined,
   sizeOf: NodeSizeLookup,
 ): IRNode => {
+  const rotate = node.rotate ?? 0;
   if (sideNormal === undefined || rotate === 0) return node;
 
   const size = rotatedSizeOf(sizeOf(node), rotate);
@@ -294,7 +323,28 @@ const alignRotatedTickLabelEndpoint = (
   return { ...node, position: [x + sideNormal[0] * shift, y + sideNormal[1] * shift] };
 };
 
-/** 按坐标轴刻度标签布局策略执行自动旋转、重叠隐藏与边界收敛 */
+const alignAutoRotatedAlongNormal = (
+  node: IRNode,
+  autoRotateNormal: Readonly<Vector2> | undefined,
+  sizeOf: NodeSizeLookup,
+): IRNode => {
+  const rotate = node.rotate ?? 0;
+  if (autoRotateNormal === undefined || rotate === 0) return node;
+
+  const baseSize = sizeOf(node);
+  const rotated = rotatedSizeOf(baseSize, rotate);
+  const absX = Math.abs(autoRotateNormal[0]);
+  const absY = Math.abs(autoRotateNormal[1]);
+  const baseSupport = (absX * baseSize.width + absY * baseSize.height) / 2;
+  const rotatedSupport = (absX * rotated.width + absY * rotated.height) / 2;
+  const delta = rotatedSupport - baseSupport;
+  if (Math.abs(delta) <= 1e-9) return node;
+
+  const [x, y] = nodePointOf(node);
+  return { ...node, position: [x + autoRotateNormal[0] * delta, y + autoRotateNormal[1] * delta] };
+};
+
+/** 按坐标轴刻度标签布局策略执行显式方向/自动旋转、重叠隐藏与边界收敛 */
 export const layoutTickLabelNodes = (
   guide: IRPlotAxisGuide,
   nodes: ReadonlyArray<IRNode>,
@@ -318,22 +368,30 @@ export const layoutTickLabelNodes = (
 
   const token = axisTickLabelsTokenOf(guide) ?? {};
   const layout = token.layout;
+  const applyFixedRotation = (node: IRNode, index: number): IRNode => {
+    const fixed = fixedTickLabelRotateOf(token, index, options);
+    const shouldWriteRotate = fixed !== undefined && (token.rotate !== undefined || fixed !== 0);
+    const next = shouldWriteRotate ? cloneWithSize(node, { ...node, rotate: fixed }) : node;
+    return cloneWithSize(next, alignRotatedTickLabelEndpoint(next, options.sideNormal, sizeOf));
+  };
+
   if (layout === false) {
-    const rotate = token.rotate ?? 0;
-    return nodes
-      .map(node => cloneWithSize(node, { ...node, ...(token.rotate !== undefined ? { rotate: token.rotate } : {}) }))
-      .map(node => cloneWithSize(node, alignRotatedTickLabelEndpoint(node, rotate, options.sideNormal, sizeOf)));
+    return nodes.map(applyFixedRotation);
   }
 
   const layoutObject = layout === undefined ? undefined : layout;
-  const rotate = tickLabelAutoRotateOf(guide, nodes, layoutObject, options, sizeOf);
-  const hasFixedRotate = token.rotate !== undefined;
-  const rotated = nodes
-    .map(node => cloneWithSize(node, { ...node, ...(rotate !== 0 || hasFixedRotate ? { rotate } : {}) }))
-    .map(node => cloneWithSize(node, alignRotatedTickLabelEndpoint(node, rotate, options.sideNormal, sizeOf)));
+  const rotated = hasFixedTickLabelRotation(token)
+    ? nodes.map(applyFixedRotation)
+    : (() => {
+        const autoRotate = tickLabelAutoRotateOf(guide, nodes, layoutObject, options, sizeOf);
+        return nodes
+          .map(node => cloneWithSize(node, { ...node, ...(autoRotate !== 0 ? { rotate: autoRotate } : {}) }))
+          .map(node => cloneWithSize(node, alignRotatedTickLabelEndpoint(node, options.sideNormal, sizeOf)))
+          .map(node => cloneWithSize(node, alignAutoRotatedAlongNormal(node, options.autoRotateNormal, sizeOf)));
+      })();
   if (nodes.length === 1) return rotated;
 
-  const visible = applyTickLabelHide(rotated, layoutObject, options, rotate, sizeOf);
+  const visible = applyTickLabelHide(rotated, layoutObject, options, sizeOf);
   const boundsOverflow =
     layoutObject?.bounds === false ? undefined : (layoutObject?.bounds?.overflow ?? AxisTickLabelOverflow.Flush);
   if (
@@ -345,5 +403,5 @@ export const layoutTickLabelNodes = (
     return visible;
   }
 
-  return applyTickLabelBounds(tickLabelBoxesOf(visible, rotate, sizeOf), options.axis, options.axisRange, layoutObject);
+  return applyTickLabelBounds(tickLabelBoxesOf(visible, sizeOf), options.axis, options.axisRange, layoutObject);
 };

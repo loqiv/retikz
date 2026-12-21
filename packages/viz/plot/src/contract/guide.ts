@@ -2,18 +2,18 @@ import type { IRScope, TextBlockMeasurer } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
 import type { IRPlotAxisGuide } from '../schemas';
-import type { PolarCoordinateFrame } from './coordinate';
+import type { Cartesian1DCoordinateFrame, PolarCoordinateFrame } from './coordinate';
 import type { ProvenanceContext } from './provenance';
 import type { PositionScale, TickSet } from './scale';
 
 /**
  * 坐标轴引导组件下沉上下文
- * @description 笛卡尔坐标系使用 `plotArea`、`projectX`、`projectY` 与对应刻度集；极坐标系由 `frame` 驱动圆心、半径与角度几何
+ * @description 二维笛卡尔坐标系使用 `plotArea`、`projectX`、`projectY` 与对应刻度集；一维笛卡尔与极坐标系由 `frame` 驱动直线或极坐标几何
  */
 export type GuideContext = {
   /** 当前 Plot 入口作用域绑定的 Core 无槽位文本块逻辑尺寸测量器 */
   textMeasurer: TextBlockMeasurer;
-  /** 缩进后的绘图区矩形，用于笛卡尔坐标轴线与网格框 */
+  /** 缩进后的绘图区矩形，用于二维笛卡尔坐标轴线与网格框 */
   plotArea: BoundsRect;
   /** x 维位置比例尺（含 band 中心），供笛卡尔坐标轴使用 */
   projectX: PositionScale;
@@ -27,13 +27,8 @@ export type GuideContext = {
   fontSize: number;
   /** 坐标轴标题或组合标签与坐标轴之间的固定间距；省略时使用默认间距 */
   labelGap?: number;
-  /**
-   * 一维直线坐标系的轴向覆盖（仅 `cartesian1D` 提供）
-   * @description 一维笛卡尔坐标系单维角色恒为 `x`，指定此字段时按其值决定屏幕水平或垂直方向
-   */
-  axisOrientation?: 'horizontal' | 'vertical';
-  /** 极坐标帧（在 `polar2D` 或 `polar1D` 下提供），用于角向与径向几何计算 */
-  frame?: PolarCoordinateFrame;
+  /** 一维笛卡尔或极坐标帧，用于任意角直线轴与角向/径向轴几何计算 */
+  frame?: PolarCoordinateFrame | Cartesian1DCoordinateFrame;
   /** 角向刻度集，供极坐标角向坐标轴与网格复用 */
   angularTicks?: TickSet;
   /** 径向刻度集，供极坐标径向坐标轴与网格复用 */

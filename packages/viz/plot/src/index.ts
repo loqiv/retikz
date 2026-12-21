@@ -24,7 +24,6 @@ export {
 } from './pipeline';
 export type {
   AxisRoleOf,
-  Cartesian1DCoordinateFrame,
   CartesianCoordinateFrame,
   ColorChannelDefinitionOptions,
   ColorScaleEvaluator,

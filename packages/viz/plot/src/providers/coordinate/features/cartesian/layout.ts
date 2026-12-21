@@ -4,7 +4,26 @@ import type { BoundsInsets, BoundsRect } from '@retikz/math';
 import { RetikzPlotError } from '../../../../error';
 import type { IRPlotGuideTextStyle } from '../../../../schemas';
 import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH, guideTextMeasurementOf } from '../../../../shared';
+import { assertNonNegativeMargins } from '../../_shared';
 import type { PlotAreaLayout, PlotAreaLayoutContext } from './types';
+
+/** 按四边留白从整图尺寸扣出可用矩形；任一边非法或扣减后宽高非正时抛出错误 */
+export const rectFromInsets = (width: number, height: number, margins: BoundsInsets): BoundsRect => {
+  assertNonNegativeMargins(margins);
+  const rect: BoundsRect = {
+    x: margins.left,
+    y: margins.top,
+    width: width - margins.left - margins.right,
+    height: height - margins.top - margins.bottom,
+  };
+  if (rect.width <= 0 || rect.height <= 0) {
+    throw new RetikzPlotError(
+      `plot: margins (left ${margins.left} + right ${margins.right}, top ${margins.top} + bottom ${margins.bottom}) exceed the ${width}×${height} canvas, leaving no plot area`,
+    );
+  }
+
+  return rect;
+};
 
 /** 单遍汇总一组刻度标签的最大宽、最大高与末标签宽，避免重复测量与中间数组分配 */
 const measureLabelBand = (
@@ -56,26 +75,7 @@ export const layoutPlotArea = (context: PlotAreaLayoutContext): PlotAreaLayout =
       (reserve.left ?? 0),
   };
   const margins: BoundsInsets = { ...auto, ...context.margin };
-
-  // 用户 margin 可能传入 NaN / 负值——会一路污染出坏坐标，逐边校验有限非负（与 width/height 入口校验同思路）
-  for (const side of ['top', 'right', 'bottom', 'left'] as const) {
-    const value = margins[side];
-    if (!Number.isFinite(value) || value < 0) {
-      throw new RetikzPlotError(`plot: margin.${side} must be a non-negative finite number, got ${value}`);
-    }
-  }
-
-  const plotArea: BoundsRect = {
-    x: margins.left,
-    y: margins.top,
-    width: width - margins.left - margins.right,
-    height: height - margins.top - margins.bottom,
-  };
-  if (plotArea.width <= 0 || plotArea.height <= 0) {
-    throw new RetikzPlotError(
-      `plot: margins (left ${margins.left} + right ${margins.right}, top ${margins.top} + bottom ${margins.bottom}) exceed the ${width}×${height} canvas, leaving no plot area`,
-    );
-  }
+  const plotArea = rectFromInsets(width, height, margins);
 
   return { margins, plotArea };
 };

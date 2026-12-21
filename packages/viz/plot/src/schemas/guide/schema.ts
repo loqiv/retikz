@@ -47,6 +47,7 @@ import {
   AxisTickDensityKind,
   AxisTickEndpointAffect,
   AxisTickLabelHideStrategy,
+  AxisTickLabelOrientation,
   AxisTickLabelOverflow,
   AxisTickMarkKind,
   AxisTickShapeOrientation,
@@ -399,6 +400,9 @@ export const AxisTitlePaddingSchema = LayoutGapSchema.describe(
 export const AxisTickLabelsSchema = strictObject({
   ...GuideTickLabelFormatSchema.shape,
   gap: AxisTickLabelGapSchema.optional().describe('Gap between tick end and tick label center, in user units'),
+  orientation: zodEnum(AxisTickLabelOrientation)
+    .optional()
+    .describe('Explicit tick label orientation strategy; omit = horizontal with optional adaptive layout rotation'),
   rotate: number().optional().describe('Tick label rotation in degrees around the label center'),
   anchor: NonBlankStringSchema.optional().describe('Semantic text anchor hint reserved for theme/layout resolvers'),
   layout: AxisTickLabelLayoutSchema.optional().describe('Adaptive tick label rotation, hiding, and boundary handling'),

@@ -44,10 +44,32 @@ const mergeSourceValue = (base: unknown, override: unknown, field: string | unde
     if (next !== undefined) merged[key] = next;
   }
 
+  if (field === 'tickLabels' || field === 'title') {
+    return stripConflictingAxisTextRotation(merged, override);
+  }
+
   return merged;
 };
 
-/** 判断 defaults 片段是否包含至少一个有意义的 Source 值 */
+/** 根据覆盖层的 orientation / rotate 显式配置，清除基线中会被取代的互斥旋转字段 */
+export const stripConflictingAxisTextRotation = <TBase extends { orientation?: unknown; rotate?: unknown }>(
+  base: TBase,
+  override: { orientation?: unknown; rotate?: unknown } | undefined,
+): TBase => {
+  if (override === undefined) return base;
+  if (override.orientation !== undefined && override.rotate === undefined) {
+    const next = { ...base };
+    delete next.rotate;
+    return next;
+  }
+  if (override.rotate !== undefined && override.orientation === undefined) {
+    const next = { ...base };
+    delete next.orientation;
+    return next;
+  }
+
+  return base;
+};
 const hasPlotDefaultsValue = (defaults: IRPlotDefaults | undefined): boolean =>
   defaults !== undefined && hasDefinedValue(defaults);
 

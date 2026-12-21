@@ -6,7 +6,7 @@ import type {
   IRPlotThemeResolution,
 } from '../../schemas';
 import { LegendSymbolFit } from '../../schemas';
-import { mergeGuideTextStyle } from './mapping';
+import { mergeGuideTextStyle, stripConflictingAxisTextRotation } from './mapping';
 import { resolvePlotAxisDefaults } from './token-rule';
 import type { CanonicalLegendGuideTokens, CanonicalPlotGuideTheme, CanonicalPlotPalette, LegendStyle } from './types';
 
@@ -149,7 +149,8 @@ const mergeAxisTickLabels = (
   if (theme === undefined) return local;
   if (theme === false) return local;
 
-  return { ...theme, ...(local ?? {}), ...mergeGuideTextStyle(theme, local) };
+  const themeTickLabels = stripConflictingAxisTextRotation(theme, local);
+  return { ...themeTickLabels, ...(local ?? {}), ...mergeGuideTextStyle(themeTickLabels, local) };
 };
 
 const mergeAxisTitle = (
@@ -159,10 +160,8 @@ const mergeAxisTitle = (
   if (local === undefined) return undefined;
   if (typeof local === 'string') return theme === undefined || theme === false ? local : { text: local, ...theme };
 
-  const themeTitle: AxisTitleDefaults | undefined = theme === undefined || theme === false ? undefined : { ...theme };
-  if (local.orientation !== undefined && local.rotate === undefined && themeTitle !== undefined) {
-    delete themeTitle.rotate;
-  }
+  const themeTitle: AxisTitleDefaults | undefined =
+    theme === undefined || theme === false ? undefined : stripConflictingAxisTextRotation(theme, local);
 
   return {
     ...themeTitle,
