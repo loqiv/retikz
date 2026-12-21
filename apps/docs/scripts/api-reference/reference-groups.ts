@@ -194,8 +194,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       schemas: [
         'GuideSchema',
         'GuideLineStyleSchema',
-        'AxisLineStyleSchema',
-        'AxisGridLineStyleSchema',
         'GuideTextStyleSchema',
         'GuideTickSourceSchema',
         'GuideTickIntervalSchema',

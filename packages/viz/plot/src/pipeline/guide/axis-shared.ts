@@ -15,9 +15,9 @@ import {
   AxisTitleOrientation,
   PlotLayerZIndex,
 } from '../../schemas';
-import type { IRPlotAxisGuide } from '../../schemas';
+import type { IRPlotAxisGuide, IRPlotGuideLineStyle } from '../../schemas';
 import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../shared';
-import type { GuideLineStyle, GuidePathStyle, GuideTextStyle } from '../../shared';
+import type { GuideTextStyle } from '../../shared';
 
 /** 一段直线（首尾两点） */
 export type Segment = [readonly [number, number], readonly [number, number]];
@@ -170,22 +170,19 @@ const appendMissingScaleRangeBoundaries = (scale: PositionScale, coordinates: Ar
 };
 
 /** 提取指南线段样式字段为 Core Path 样式 */
-export const lineStyleProps = (style: GuideLineStyle | undefined): GuidePathStyle => ({
+const lineStyleProps = (style: IRPlotGuideLineStyle | undefined): IRPlotGuideLineStyle => ({
   ...(style?.stroke !== undefined ? { stroke: style.stroke } : {}),
   ...(style?.strokeWidth !== undefined ? { strokeWidth: style.strokeWidth } : {}),
-  ...(style?.opacity !== undefined
-    ? { opacity: style.opacity }
-    : style?.drawOpacity !== undefined
-      ? { opacity: { stroke: style.drawOpacity } }
-      : {}),
+  ...(style?.opacity !== undefined ? { opacity: style.opacity } : {}),
   ...(style?.dashPattern !== undefined ? { dashPattern: style.dashPattern } : {}),
   ...(style?.dashOffset !== undefined ? { dashOffset: style.dashOffset } : {}),
   ...(style?.lineCap !== undefined ? { lineCap: style.lineCap } : {}),
+  ...(style?.lineJoin !== undefined ? { lineJoin: style.lineJoin } : {}),
 });
 
 const axisTickLineMarkOf = (
   guide: IRPlotAxisGuide,
-): { length: number; line: GuidePathStyle | false } | false | null => {
+): { length: number; line: IRPlotGuideLineStyle | false } | false | null => {
   const mark = guide.ticks?.mark;
   if (mark === false) return false;
   if (mark === undefined) {
@@ -204,7 +201,7 @@ const axisTickLineMarkOf = (
 };
 
 /** 读取坐标轴主线样式，关闭时返回 false */
-export const axisLineStyleOf = (guide: IRPlotAxisGuide): GuidePathStyle | false =>
+export const axisLineStyleOf = (guide: IRPlotAxisGuide): IRPlotGuideLineStyle | false =>
   guide.line === false ? false : lineStyleProps(guide.line);
 
 /** 读取启用状态下的坐标轴主线对象配置 */
@@ -234,7 +231,7 @@ export const axisTickLengthOf = (guide: IRPlotAxisGuide): number => {
 };
 
 /** 读取线段刻度样式，非线段或关闭时返回 false */
-export const axisTickLineStyleOf = (guide: IRPlotAxisGuide): GuidePathStyle | false => {
+export const axisTickLineStyleOf = (guide: IRPlotAxisGuide): IRPlotGuideLineStyle | false => {
   const line = axisTickLineMarkOf(guide);
   return line === null || line === false || line.line === false ? false : line.line;
 };
@@ -334,8 +331,11 @@ export const axisTickShapeNodesOf = (
         fill: mark.fill ?? 'currentColor',
         ...(mark.stroke !== undefined ? { stroke: mark.stroke } : {}),
         ...(mark.strokeWidth !== undefined ? { strokeWidth: mark.strokeWidth } : {}),
+        ...(mark.dashPattern !== undefined ? { dashPattern: mark.dashPattern } : {}),
+        ...(mark.dashOffset !== undefined ? { dashOffset: mark.dashOffset } : {}),
+        ...(mark.lineCap !== undefined ? { lineCap: mark.lineCap } : {}),
+        ...(mark.lineJoin !== undefined ? { lineJoin: mark.lineJoin } : {}),
         ...(mark.opacity !== undefined ? { opacity: mark.opacity } : {}),
-        ...(mark.drawOpacity !== undefined ? { opacity: { stroke: mark.drawOpacity } } : {}),
       },
       layout: {
         padding: 0,
@@ -362,8 +362,9 @@ export const axisMinorGridTokenOf = (grid: AxisGridConfig | undefined): AxisMino
   grid?.minor !== undefined && grid.minor !== false ? grid.minor : undefined;
 
 /** 提取网格线样式 */
-export const axisGridStyleOf = (grid: AxisGridConfig | AxisMinorGridToken | undefined): GuidePathStyle | undefined =>
-  grid === undefined ? undefined : lineStyleProps(grid);
+export const axisGridStyleOf = (
+  grid: AxisGridConfig | AxisMinorGridToken | undefined,
+): IRPlotGuideLineStyle | undefined => (grid === undefined ? undefined : lineStyleProps(grid));
 
 /** 计算带状比例尺上按 bandPosition 偏移后的网格线坐标 */
 export const gridCoordinateOf = (
@@ -406,7 +407,7 @@ export const filterOverlappingGridCoordinates = (
 };
 
 /** 把若干直线段拼成一条多子路径 Path（每段一对 move/line）；空段返回 null */
-export const segmentsToPath = (segments: Array<Segment>, style?: GuideLineStyle): IRPath | null => {
+export const segmentsToPath = (segments: Array<Segment>, style?: IRPlotGuideLineStyle): IRPath | null => {
   if (segments.length === 0) return null;
 
   const steps: Array<IRStep> = segments.flatMap(([from, to]) => [

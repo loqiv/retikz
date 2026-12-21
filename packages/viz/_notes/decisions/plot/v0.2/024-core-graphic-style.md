@@ -24,7 +24,7 @@ Core 已提供独立的颜色、填充、描边、透明度、效果和文本布
 
 样式、布局、变换与装饰按职责组合，不改变 encodings/properties 的外部组织方式，不将所有 Core 字段无约束开放给所有 Mark。无独立语义的样式 schema 别名删除，消费者直接使用权威原子，不保留兼容导出。
 
-Guide 复用适用的 Core 文本与描边片段，保留 drawOpacity 等领域语义。Table 内容默认样式复用 Core 级联样式字段，保持稀疏配置与 null 清除低优先级默认的语义；边框虚线仍要求正数，不因复用改变值域。
+Guide 复用适用的 Core 文本、描边与透明度片段（纯线条使用 `GraphicElementOpacitySchema`，形状刻度使用 `GraphicFillSchema` + `GraphicStrokeSchema` + `GraphicOpacitySchema`），不再保留平铺的 `drawOpacity` 或重复的线条样式别名。Table 内容默认样式复用 Core 级联样式字段，保持稀疏配置与 null 清除低优先级默认的语义；边框虚线仍要求正数，不因复用改变值域。
 
 ## 行为与接入
 

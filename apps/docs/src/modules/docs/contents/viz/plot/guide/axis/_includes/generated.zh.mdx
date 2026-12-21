@@ -58,21 +58,6 @@
 
 </DocTab>
 
-<DocTab value="trackId" label="属性 · 轨道">
-
-<ApiTable>
-
-| 成员              | 类型     | 默认值 | 说明 |
-| ----------------- | -------- | ------ | ---- |
-| `coordinateView?` | `never`  | —      | —    |
-| `facetId?`        | `never`  | —      | —    |
-| `scaffoldId?`     | `never`  | —      | —    |
-| `trackId?`        | `string` | —      | —    |
-
-</ApiTable>
-
-</DocTab>
-
 <DocTab value="scaffoldId" label="属性 · 脚手架">
 
 <ApiTable>
@@ -88,6 +73,21 @@
 
 </DocTab>
 
+<DocTab value="trackId" label="属性 · 轨道">
+
+<ApiTable>
+
+| 成员              | 类型     | 默认值 | 说明 |
+| ----------------- | -------- | ------ | ---- |
+| `coordinateView?` | `never`  | —      | —    |
+| `facetId?`        | `never`  | —      | —    |
+| `scaffoldId?`     | `never`  | —      | —    |
+| `trackId?`        | `string` | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
 <DocTab value="definition" label="类型定义">
 
 ```ts
@@ -98,7 +98,7 @@ export type PlotAxisProps = InputPlotAxis;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotAxisGuide"} path={"packages/viz/plot/src/schemas/guide/types.ts"} startLine={33}>IRPlotAxisGuide</ApiSourceLink> / <ApiSourceLink label={"AxisGuideSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={636}>AxisGuideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotAxisGuide"} path={"packages/viz/plot/src/schemas/guide/types.ts"} startLine={37}>IRPlotAxisGuide</ApiSourceLink> / <ApiSourceLink label={"AxisGuideSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={615}>AxisGuideSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -135,11 +135,11 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisPlacementSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={140}>AxisPlacementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisPlacementSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={138}>AxisPlacementSchema</ApiSourceLink>
 
 <ZodSchema name="AxisPlacementSchema" description="自动、图区侧边、坐标原生边或直角原点轴放置联合。" />
 
-#### <ApiSourceLink label={"AxisLineSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={252}>AxisLineSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisLineSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={233}>AxisLineSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisLineSchema"
@@ -147,10 +147,11 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   descriptions={{
     stroke: '基线描边 paint。',
     strokeWidth: '基线描边宽度。',
-    drawOpacity: '基线描边不透明度。',
+    opacity: '基线不透明度。',
     dashPattern: '基线虚线数组。',
     dashOffset: '基线虚线偏移。',
     lineCap: '基线端点样式。',
+    lineJoin: '基线拐角连接样式。',
     extent: '基线沿所绑定维度的范围；省略或 plotArea 表示整个可见图区。',
     arrow: '按轴的负向 / 正向端点指定箭头。',
     'arrow.negative': '轴负方向端点的箭头开关或视觉细节。',
@@ -158,7 +159,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisTicksSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={337}>AxisTicksSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTicksSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={316}>AxisTicksSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTicksSchema"
@@ -175,18 +176,18 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisTickDensitySchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={262}>AxisTickDensitySchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickDensitySchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={243}>AxisTickDensitySchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickDensitySchema" description="显示全部候选刻度，或按最大数量与最小投影间隔确定性采样。" />
 
-#### <ApiSourceLink label={"AxisTickMarkSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={329}>AxisTickMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickMarkSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={308}>AxisTickMarkSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTickMarkSchema"
   description="隐藏刻度 mark、使用线 mark、内置 shape mark 或自定义 Core shape mark。"
 />
 
-#### <ApiSourceLink label={"AxisTickLabelsSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={423}>AxisTickLabelsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelsSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={402}>AxisTickLabelsSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTickLabelsSchema"
@@ -208,11 +209,11 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisTickLabelLayoutSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={396}>AxisTickLabelLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelLayoutSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={375}>AxisTickLabelLayoutSchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickLabelLayoutSchema" description="关闭自适应处理，或声明旋转、隐藏、边界与采样策略。" />
 
-#### <ApiSourceLink label={"AxisTickLabelAutoRotateSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={369}>AxisTickLabelAutoRotateSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelAutoRotateSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={348}>AxisTickLabelAutoRotateSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTickLabelAutoRotateSchema"
@@ -223,7 +224,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisTickLabelAutoHideSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={377}>AxisTickLabelAutoHideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelAutoHideSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={356}>AxisTickLabelAutoHideSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTickLabelAutoHideSchema"
@@ -235,7 +236,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisTickLabelBoundsSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={388}>AxisTickLabelBoundsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelBoundsSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={367}>AxisTickLabelBoundsSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTickLabelBoundsSchema"
@@ -243,7 +244,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   descriptions={{ overflow: '超出轴跨度的标签处理方式，默认 flush。', tolerance: '边界容差，默认 1 个用户单位。' }}
 />
 
-#### <ApiSourceLink label={"AxisTitleSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={491}>AxisTitleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTitleSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={470}>AxisTitleSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTitleSchema"
@@ -270,7 +271,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisGridSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={619}>AxisGridSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisGridSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={598}>AxisGridSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisGridSchema"
@@ -281,7 +282,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisGridComponentSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={624}>AxisGridComponentSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisGridComponentSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={603}>AxisGridComponentSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisGridComponentSchema"
@@ -296,14 +297,15 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
     minor: '次网格刻度源与样式；false 关闭次网格。',
     stroke: '网格描边 paint。',
     strokeWidth: '网格描边宽度。',
-    drawOpacity: '网格描边不透明度。',
+    opacity: '网格不透明度。',
     dashPattern: '网格虚线数组。',
     dashOffset: '网格虚线偏移。',
     lineCap: '网格线端点样式。',
+    lineJoin: '网格线拐角连接样式。',
   }}
 />
 
-#### <ApiSourceLink label={"GuideTargetSelectorSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={572}>GuideTargetSelectorSchema</ApiSourceLink>
+#### <ApiSourceLink label={"GuideTargetSelectorSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={551}>GuideTargetSelectorSchema</ApiSourceLink>
 
 <ZodSchema
   name="GuideTargetSelectorSchema"

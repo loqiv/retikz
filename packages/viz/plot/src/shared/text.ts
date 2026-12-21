@@ -1,16 +1,6 @@
-import type { IRNode, IRPath, CompositeLayoutContext } from '@retikz/core';
+import type { IRNode, CompositeLayoutContext } from '@retikz/core';
 import { LayoutChildProbeKind, naturalLayoutProposal } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
-
-/** 绘制辅助线时可直接交给 Core 路径的样式 */
-export type GuidePathStyle = Partial<
-  Pick<NonNullable<IRPath['style']>, 'stroke' | 'strokeWidth' | 'opacity' | 'dashPattern' | 'dashOffset' | 'lineCap'>
->;
-
-/** 合并主题和轴配置时还需保留独立的描边不透明度 */
-export type GuideLineStyle = GuidePathStyle & {
-  drawOpacity?: number;
-};
 
 /** 使用当前 Core 编译环境测量标签的未旋转尺寸，保留字体、富文本和换行配置 */
 export type PlotLabelMeasure = (node: IRNode, fontSize: number) => Pick<BoundsRect, 'width' | 'height'>;

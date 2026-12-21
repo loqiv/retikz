@@ -2563,16 +2563,6 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'GuideLineStyle',
     url: '/viz/plot/guide#guidelinestyleschema',
   },
-  AxisLineStyleSchema: {
-    schema: IRPlot.AxisLineStyleSchema,
-    label: 'AxisLineStyle',
-    url: '/viz/plot/guide#axislinestyleschema',
-  },
-  AxisGridLineStyleSchema: {
-    schema: IRPlot.AxisGridLineStyleSchema,
-    label: 'AxisGridLineStyle',
-    url: '/viz/plot/guide#axisgridlinestyleschema',
-  },
   GuideTextStyleSchema: {
     schema: IRPlot.GuideTextStyleSchema,
     label: 'GuideTextStyle',

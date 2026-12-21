@@ -9,7 +9,6 @@ import type { PlotLabelMeasure } from '../../shared';
 import { DEFAULT_AXIS_LABEL_GAP, guideTextSourceProps } from '../../shared';
 import type { Segment, TickShapePlacement } from './axis-shared';
 import {
-  lineStyleProps,
   axisLineStyleOf,
   assertNoCartesianOnlyAxisLineGeometry,
   axisTickLengthOf,
@@ -216,7 +215,7 @@ export const lowerCustomAxis = (
 
   const lineChildren: Array<IRPath> = [];
   if (axisLinePath && axisLineStyle !== false)
-    lineChildren.push({ ...axisLinePath, style: { ...axisLinePath.style, ...lineStyleProps(axisLineStyle) } });
+    lineChildren.push({ ...axisLinePath, style: { ...axisLinePath.style, ...axisLineStyle } });
   const tickPath = tickLineStyle === false ? null : segmentsToPath(tickSegments, tickLineStyle);
   if (tickPath) lineChildren.push(tickPath);
   const tickShapeNodes = shapeTickEnabled ? axisTickShapeNodesOf(guide, tickShapePlacements) : [];

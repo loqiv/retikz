@@ -2,6 +2,7 @@ import type { infer as ZodInfer } from 'zod';
 
 import type {
   AxisGuideSchema,
+  GuideLineStyleSchema,
   GuideSchema,
   GuideTickLabelFormatSchema,
   GuideTickSourceSchema,
@@ -19,6 +20,9 @@ export type LegendChannelName = string;
  * @description 需为非空字符串；该维度是否受当前坐标系支持由 `CoordinateDefinition.roles` 校验
  */
 export type GuideDimensionName = string;
+
+/** 引导组件的共享辅助线样式配置 */
+export type IRPlotGuideLineStyle = ZodInfer<typeof GuideLineStyleSchema>;
 
 /** 引导组件 IR，可为坐标轴或图例 */
 export type IRPlotGuide = ZodInfer<typeof GuideSchema>;

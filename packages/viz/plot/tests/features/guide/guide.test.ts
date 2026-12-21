@@ -9,7 +9,7 @@ import { createPlotCompositeDefinitions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import { lowerCustomAxis, lowerGuide } from '../../../src/pipeline/guide';
 import type { IRPlot } from '../../../src/schemas';
-import { PlotSchema } from '../../../src/schemas';
+import { GuideLineStyleSchema, PlotSchema } from '../../../src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
 import { measureLabel } from '../../helpers/text-measurement';
 
@@ -697,7 +697,7 @@ describe('lowerGuide（契约）', () => {
         dimension: 'x',
         grid: {
           ticks: { values: [0, 2] },
-          minor: { ticks: { values: [0, 1, 2] }, stroke: '#e2e8f0', drawOpacity: 0.08 },
+          minor: { ticks: { values: [0, 1, 2] }, stroke: '#e2e8f0', opacity: 0.08 },
         },
       },
       ctx,
@@ -707,7 +707,66 @@ describe('lowerGuide（契约）', () => {
     expect(majorGrid.children).toHaveLength(4);
     expect(minorGrid.children).toHaveLength(2);
     expect(minorGrid.style?.stroke).toBe('#e2e8f0');
-    expect(typeof minorGrid.style?.opacity === 'object' ? minorGrid.style.opacity.stroke : undefined).toBe(0.08);
+    expect(minorGrid.style?.opacity).toBe(0.08);
+  });
+
+  it('GuideLineStyleSchema 复用 Core 描边与标量 opacity，形状刻度透传渐进式 opacity 与描边字段', () => {
+    expect(
+      GuideLineStyleSchema.parse({
+        stroke: '#334155',
+        strokeWidth: 1.5,
+        dashPattern: [4, 2],
+        dashOffset: 1,
+        lineCap: 'round',
+        lineJoin: 'bevel',
+        opacity: 0.6,
+      }),
+    ).toEqual({
+      stroke: '#334155',
+      strokeWidth: 1.5,
+      dashPattern: [4, 2],
+      dashOffset: 1,
+      lineCap: 'round',
+      lineJoin: 'bevel',
+      opacity: 0.6,
+    });
+    expect(GuideLineStyleSchema.safeParse({ drawOpacity: 0.5 }).success).toBe(false);
+
+    const { axisLayer } = lowerGuide(
+      {
+        type: 'axis',
+        dimension: 'x',
+        ticks: {
+          values: [1],
+          mark: {
+            kind: 'square',
+            size: 6,
+            fill: '#1e293b',
+            stroke: '#94a3b8',
+            strokeWidth: 1,
+            dashPattern: [2, 1],
+            dashOffset: 0.5,
+            lineCap: 'round',
+            lineJoin: 'round',
+            opacity: { overall: 0.8, stroke: 0.5 },
+          },
+        },
+        tickLabels: false,
+      },
+      ctx,
+    );
+    const shapeNode = nodeChildren(axisLayer as IRScope)[0];
+
+    expect(shapeNode.style).toEqual({
+      fill: '#1e293b',
+      stroke: '#94a3b8',
+      strokeWidth: 1,
+      dashPattern: [2, 1],
+      dashOffset: 0.5,
+      lineCap: 'round',
+      lineJoin: 'round',
+      opacity: { overall: 0.8, stroke: 0.5 },
+    });
   });
 
   it('轴网格带位置在带内偏移网格线', () => {
@@ -880,7 +939,7 @@ describe('lowerGuide（契约）', () => {
     expect((axisLayer as IRScope).defaults?.path?.style?.stroke).toBe('currentColor');
     expect(nodeChildren(axisLayer as IRScope).every(node => node.style?.font?.size === 11)).toBe(true);
     expect((axisLayer as IRScope).defaults?.node?.style?.stroke).toBe('none');
-    expect(((gridLayer as IRScope).children[0] as IRPath).style?.opacity).toEqual({ stroke: 0.15 });
+    expect(((gridLayer as IRScope).children[0] as IRPath).style?.opacity).toBe(0.15);
   });
 
   it('轴文本节点不继承描边或填充默认值', () => {
@@ -1374,9 +1433,9 @@ describe('createPlotCompositeDefinitions 指导编排（契约）', () => {
     // children = [x 网格层, y 网格层, mark 层, x 轴层, y 轴层]
     expect(outer.children).toHaveLength(5);
 
-    // 前两个是网格层（带 strokeOpacity）
-    expect(((outer.children[0] as IRScope).children[0] as IRPath).style?.opacity).toEqual({ stroke: 0.15 });
-    expect(((outer.children[1] as IRScope).children[0] as IRPath).style?.opacity).toEqual({ stroke: 0.15 });
+    // 前两个是网格层（带默认 opacity）
+    expect(((outer.children[0] as IRScope).children[0] as IRPath).style?.opacity).toBe(0.15);
+    expect(((outer.children[1] as IRScope).children[0] as IRPath).style?.opacity).toBe(0.15);
 
     // 最后一个是轴层（纯文字 nodeDefault）
     expect((outer.children[4] as IRScope).defaults?.node?.style?.stroke).toBe('none');

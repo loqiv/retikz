@@ -1,6 +1,11 @@
-import type { IRPlotAxisDefaults, IRPlotAxisGuide, IRPlotDefaults, IRPlotThemeResolution } from '../../schemas';
+import type {
+  IRPlotAxisDefaults,
+  IRPlotAxisGuide,
+  IRPlotDefaults,
+  IRPlotGuideLineStyle,
+  IRPlotThemeResolution,
+} from '../../schemas';
 import { LegendSymbolFit } from '../../schemas';
-import type { GuideLineStyle } from '../../shared';
 import { mergeGuideTextStyle } from './mapping';
 import { resolvePlotAxisDefaults } from './token-rule';
 import type { CanonicalLegendGuideTokens, CanonicalPlotGuideTheme, CanonicalPlotPalette, LegendStyle } from './types';
@@ -30,7 +35,10 @@ const DEFAULT_LEGEND: CanonicalLegendGuideTokens = {
   label: DEFAULT_TYPOGRAPHY,
 };
 
-const mergePathStyle = <T extends GuideLineStyle>(base: GuideLineStyle | undefined, override: T | undefined): T => {
+const mergePathStyle = <T extends IRPlotGuideLineStyle>(
+  base: IRPlotGuideLineStyle | undefined,
+  override: T | undefined,
+): T => {
   if (base === undefined) return override === undefined ? ({} as T) : { ...override };
   if (override === undefined) return { ...base } as T;
   return { ...base, ...override };

@@ -237,7 +237,7 @@ export const lowerCartesianGrid = (input: InputCartesianGridLowering): IRScope |
           [plotArea.x + plotArea.width, position],
         ];
   const gridSegments = majorCoordinates.map(segmentAt);
-  const gridPath = segmentsToPath(gridSegments, { drawOpacity: 0.15, ...axisGridStyleOf(grid) });
+  const gridPath = segmentsToPath(gridSegments, { opacity: 0.15, ...axisGridStyleOf(grid) });
 
   const minorGrid = axisMinorGridTokenOf(grid);
   const minorBandPosition = minorGrid?.bandPosition ?? majorBandPosition;
@@ -251,7 +251,7 @@ export const lowerCartesianGrid = (input: InputCartesianGridLowering): IRScope |
           majorCoordinates,
         );
   const minorSegments = (minorTicks ?? []).map(segmentAt);
-  const minorGridPath = segmentsToPath(minorSegments, { drawOpacity: 0.08, ...axisGridStyleOf(minorGrid) });
+  const minorGridPath = segmentsToPath(minorSegments, { opacity: 0.08, ...axisGridStyleOf(minorGrid) });
 
   const gridChildren = [gridPath, minorGridPath].filter((path): path is IRPath => path !== null);
   if (!gridChildren.length) return null;

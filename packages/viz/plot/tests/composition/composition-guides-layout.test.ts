@@ -418,7 +418,7 @@ describe('构图引导布局下沉', () => {
       plotRules: [
         {
           select: { dimension: 'y' },
-          axis: { grid: { stroke: '#ffffff', strokeWidth: 1, drawOpacity: 0.15, includeDomain: true } },
+          axis: { grid: { stroke: '#ffffff', strokeWidth: 1, opacity: 0.15, includeDomain: true } },
         },
       ],
     };

@@ -4,13 +4,11 @@ import { array, boolean, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import {
-  AxisGridLineStyleSchema,
-  AxisLineStyleSchema,
   AxisTickLabelLayoutSchema,
   AxisTickMarkSchema,
   AxisTitlePaddingSchema,
-  GuideTextStyleSchema,
   GuideLineStyleSchema,
+  GuideTextStyleSchema,
   LegendGuideStyleSchema,
 } from '../guide';
 import { ColorSchemeNameSchema } from '../scale';
@@ -55,7 +53,7 @@ const PlotAxisTitleDefaultsSchema = union([
 ]).describe('Plot Source defaults for axis title visibility and visual style. Title text stays on the axis guide root');
 
 const PlotAxisGridDefaultsSchema = strictObject({
-  ...AxisGridLineStyleSchema.shape,
+  ...GuideLineStyleSchema.shape,
   includeDomain: boolean()
     .optional()
     .describe('Whether enabled major grid lines include effective scale-domain endpoints'),
@@ -63,7 +61,7 @@ const PlotAxisGridDefaultsSchema = strictObject({
 
 /** 校验 Plot 坐标轴稀疏视觉默认片段 */
 export const PlotAxisDefaultsSchema = strictObject({
-  line: union([literal(false), AxisLineStyleSchema])
+  line: union([literal(false), GuideLineStyleSchema])
     .optional()
     .describe('Default style for existing axis baselines; false hides them by default'),
   ticks: PlotAxisTicksDefaultsSchema.optional().describe('Default visual style for existing axis tick marks'),
@@ -91,7 +89,7 @@ export const PlotPaletteDefaultsSchema = strictObject({
 export const PlotAreaBorderSchema = GuideLineStyleSchema.pick({
   stroke: true,
   strokeWidth: true,
-  drawOpacity: true,
+  opacity: true,
 }).describe('Plot area border line style');
 
 /** 校验 Plot 绘图区视觉默认片段 */

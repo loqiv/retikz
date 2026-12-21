@@ -327,7 +327,7 @@ describe('createPlotCompositeDefinitions（契约）', () => {
       ],
       defaultPlot: {
         axis: {
-          grid: { stroke: '#ffffff', strokeWidth: 1, drawOpacity: 0.15 },
+          grid: { stroke: '#ffffff', strokeWidth: 1, opacity: 0.15 },
         },
       },
     });
@@ -336,7 +336,7 @@ describe('createPlotCompositeDefinitions（契约）', () => {
 
     expect(grids.map(scope => scope.meta?.dimension)).toEqual(['x', 'y']);
     expect(grids.every(scope => (scope.children[0] as IRPath).style?.stroke === '#ffffff')).toBe(true);
-    for (const scope of grids) expect((scope.children[0] as IRPath).style?.opacity).toEqual({ stroke: 0.15 });
+    for (const scope of grids) expect((scope.children[0] as IRPath).style?.opacity).toBe(0.15);
   });
 
   it.each([

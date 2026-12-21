@@ -8,7 +8,6 @@ import type { IRPlotAxisGuide } from '../../schemas';
 import { DEFAULT_AXIS_LABEL_GAP, guideTextSourceProps } from '../../shared';
 import type { Segment } from './axis-shared';
 import {
-  lineStyleProps,
   axisLineStyleOf,
   axisTickLengthOf,
   axisTickLineStyleOf,
@@ -65,7 +64,7 @@ export const lowerPolarAngularGrid = (
     projectGridPoint(theta, frame.innerRadius),
     projectGridPoint(theta, outer),
   ]);
-  const gridPath = segmentsToPath(spokes, { drawOpacity: 0.15, ...axisGridStyleOf(grid) });
+  const gridPath = segmentsToPath(spokes, { opacity: 0.15, ...axisGridStyleOf(grid) });
 
   const minorGrid = axisMinorGridTokenOf(grid);
   const minorBandPosition = minorGrid?.bandPosition ?? majorBandPosition;
@@ -82,7 +81,7 @@ export const lowerPolarAngularGrid = (
     minorTicks === null
       ? []
       : minorTicks.map(theta => [projectGridPoint(theta, frame.innerRadius), projectGridPoint(theta, outer)]);
-  const minorGridPath = segmentsToPath(minorSpokes, { drawOpacity: 0.08, ...axisGridStyleOf(minorGrid) });
+  const minorGridPath = segmentsToPath(minorSpokes, { opacity: 0.08, ...axisGridStyleOf(minorGrid) });
 
   const gridChildren = [gridPath, minorGridPath].filter((path): path is IRPath => path !== null);
   if (gridChildren.length === 0) return null;
@@ -118,9 +117,7 @@ export const lowerPolarRadialGrid = (
     .filter(radius => Number.isFinite(radius) && radius > 0)
     .flatMap(radius => {
       const path = fixedRadiusPath(frame, radius);
-      return path === null
-        ? []
-        : [{ ...path, style: { ...path.style, ...lineStyleProps({ drawOpacity: 0.15, ...axisGridStyleOf(grid) }) } }];
+      return path === null ? [] : [{ ...path, style: { ...path.style, opacity: 0.15, ...axisGridStyleOf(grid) } }];
     });
 
   const minorGrid = axisMinorGridTokenOf(grid);
@@ -146,7 +143,7 @@ export const lowerPolarRadialGrid = (
               : [
                   {
                     ...path,
-                    style: { ...path.style, ...lineStyleProps({ drawOpacity: 0.08, ...axisGridStyleOf(minorGrid) }) },
+                    style: { ...path.style, opacity: 0.08, ...axisGridStyleOf(minorGrid) },
                   },
                 ];
           });
@@ -223,7 +220,7 @@ export const lowerAngularAxis = (
   const axisChildren: Array<IRPath | IRNode> =
     axisLineStyle === false || fixedRadiusAxis === null
       ? []
-      : [{ ...fixedRadiusAxis, style: { ...fixedRadiusAxis.style, ...lineStyleProps(axisLineStyle) } }];
+      : [{ ...fixedRadiusAxis, style: { ...fixedRadiusAxis.style, ...axisLineStyle } }];
   if (tickPath) axisChildren.push(tickPath);
   axisChildren.push(...tickShapeNodes);
 

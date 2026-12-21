@@ -27,7 +27,7 @@ export const PLOT_SHAPE_PALETTE = PlotShapePaletteSchema.parse([
 export const getNeutralAxisDefaults = (mode: ThemeMode): IRPlotAxisDefaults => {
   void mode;
   return {
-    line: { stroke: 'currentColor', strokeWidth: 1, drawOpacity: 1 },
+    line: { stroke: 'currentColor', strokeWidth: 1, opacity: 1 },
     ticks: {
       mark: {
         kind: 'line',
@@ -57,7 +57,7 @@ export const getNeutralAxisRules = (): IRPlotAxisRules => [
       grid: {
         stroke: 'currentColor',
         strokeWidth: 1,
-        drawOpacity: 0.15,
+        opacity: 0.15,
         includeDomain: true,
       },
     },

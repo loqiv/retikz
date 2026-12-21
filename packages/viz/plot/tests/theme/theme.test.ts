@@ -152,7 +152,7 @@ describe('Plot Source 默认并引导下降', () => {
           { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' } },
           { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'left' } },
         ],
-        defaultPlot: { plotArea: { border: { stroke: '#334155', strokeWidth: 1.5, drawOpacity: 0.8 } } },
+        defaultPlot: { plotArea: { border: { stroke: '#334155', strokeWidth: 1.5, opacity: 0.8 } } },
       }),
     );
     const content = root.children[0] as IRScope;
@@ -166,7 +166,7 @@ describe('Plot Source 默认并引导下降', () => {
     expect(borderIndex).toBeLessThan(content.children.length - 1);
     expect(border).toMatchObject({
       shape: 'rectangle',
-      style: { fill: 'none', stroke: '#334155', strokeWidth: 1.5, opacity: { stroke: 0.8 } },
+      style: { fill: 'none', stroke: '#334155', strokeWidth: 1.5, opacity: 0.8 },
     });
     expect(border.position).toEqual(carrier.position);
     expect(border.layout?.minimumSize).toEqual(carrier.layout?.minimumSize);
@@ -343,15 +343,13 @@ describe('Plot Source 默认并引导下降', () => {
           axis: {
             line: { lineCap: 'round' },
             ticks: { mark: { kind: 'circle', size: 4, fill: '#111827' } },
-            grid: { stroke: '#94a3b8', drawOpacity: 0.4, dashPattern: [4, 2], dashOffset: 5 },
+            grid: { stroke: '#94a3b8', opacity: 0.4, dashPattern: [4, 2], dashOffset: 5 },
             tickLabels: { textColor: '#475569', font: { size: 10 } },
           },
         },
       }),
     );
-    const gridPath = pathsOf(root).find(
-      path => (typeof path.style?.opacity === 'object' ? path.style.opacity.stroke : undefined) === 0.4,
-    );
+    const gridPath = pathsOf(root).find(path => path.style?.opacity === 0.4);
 
     expect(gridPath?.style?.stroke).toBe('#ef4444');
     expect(gridPath?.style?.dashPattern).toEqual([4, 2]);

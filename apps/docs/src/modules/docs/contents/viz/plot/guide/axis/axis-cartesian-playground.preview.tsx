@@ -48,7 +48,7 @@ const buildGrid = (values: AxisCartesianPlaygroundValues) => {
     ? {
         ticks: { interval: { kind: 'number' as const, step: Number(values.minorStep) } },
         stroke: '#94a3b8',
-        drawOpacity: 0.35,
+        opacity: 0.35,
         dashPattern: [2, 3],
       }
     : undefined;
@@ -57,7 +57,7 @@ const buildGrid = (values: AxisCartesianPlaygroundValues) => {
     ticks: { interval: { kind: 'number' as const, step: Number(values.gridStep), anchor: 0 } },
     includeDomain: values.includeDomain,
     stroke: '#94a3b8',
-    drawOpacity: values.gridOpacity,
+    opacity: values.gridOpacity,
     lineCap: 'round' as const,
     minor,
   };

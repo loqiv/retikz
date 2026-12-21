@@ -1,18 +1,16 @@
 import type { IRTextBlock } from '@retikz/core';
 import {
-  TextVisualSchema,
-  TextLayoutSchema,
-  GraphicElementOpacitySchema,
   ArrowStyleSchema,
-  PathLabelPosition,
-  OpacitySchema,
+  GraphicElementOpacitySchema,
+  GraphicFillSchema,
+  GraphicOpacitySchema,
+  GraphicStrokeSchema,
   PaintValueSchema,
-  PathLineCapSchema,
+  PathLabelPosition,
   ShapeValueSchema,
-  StrokeWidthSchema,
   TextBlockSchema,
-  StrokeDashPatternSchema,
-  StrokeDashOffsetSchema,
+  TextLayoutSchema,
+  TextVisualSchema,
 } from '@retikz/core';
 import {
   NonBlankStringSchema,
@@ -150,28 +148,11 @@ const AxisTitleTextSchema = nonEmptyTextBlockSchema('axis title');
 
 const LegendTitleTextSchema = nonEmptyTextBlockSchema('legend title');
 
-/** 校验复用 Core 路径词汇的辅助线样式 */
+/** 校验复用 Core 路径描边与不透明度片段的辅助线样式 */
 export const GuideLineStyleSchema = strictObject({
-  stroke: PaintValueSchema.optional().describe('Guide line stroke paint; omit to inherit currentColor'),
-  strokeWidth: StrokeWidthSchema.optional().describe('Guide line stroke width in user units'),
-  drawOpacity: OpacitySchema.optional().describe('Guide line stroke opacity'),
-  dashPattern: StrokeDashPatternSchema.optional().describe('Guide line dash pattern lengths in user units'),
-  dashOffset: StrokeDashOffsetSchema.optional().describe('Guide line dash offset in user units'),
-}).describe('Shared guide line style fields mapped to core path vocabulary');
-
-/** 校验坐标轴基线的纯线条样式 */
-export const AxisLineStyleSchema = GuideLineStyleSchema.extend({
-  lineCap: PathLineCapSchema.optional().describe('Axis baseline stroke endpoint cap'),
-})
-  .strict()
-  .describe('Axis baseline pure line style fields');
-
-/** 校验坐标轴网格的纯线条样式 */
-export const AxisGridLineStyleSchema = GuideLineStyleSchema.extend({
-  lineCap: PathLineCapSchema.optional().describe('Axis grid line stroke endpoint cap'),
-})
-  .strict()
-  .describe('Axis grid pure line style fields');
+  ...GraphicStrokeSchema.shape,
+  ...GraphicElementOpacitySchema.shape,
+}).describe('Shared guide line style fields composed from Core stroke and opacity fragments');
 
 /** 校验复用 Core 节点文本词汇的辅助文字样式 */
 export const GuideTextStyleSchema = strictObject({
@@ -249,7 +230,7 @@ const AxisLineArrowSchema = strictObject({
   .describe('Axis endpoint arrows keyed by negative / positive axis direction');
 
 /** 校验轴基线样式与端点结构几何 */
-export const AxisLineSchema = AxisLineStyleSchema.extend({
+export const AxisLineSchema = GuideLineStyleSchema.extend({
   extent: AxisLineExtentSchema.optional().describe(
     'Axis baseline extent; omit or plotArea spans the visible plot area',
   ),
@@ -302,11 +283,9 @@ const axisTickShapeMarkBase = {
   ),
   orientation: zodEnum(AxisTickShapeOrientation).optional().describe('Shape tick rotation strategy; omit = fixed'),
   rotate: number().optional().describe('Additional rotation in degrees'),
-  fill: PaintValueSchema.optional().describe('Shape tick fill paint'),
-  stroke: PaintValueSchema.optional().describe('Shape tick stroke paint'),
-  strokeWidth: NonNegativeNumberSchema.optional().describe('Shape tick stroke width'),
-  opacity: OpacitySchema.optional().describe('Shape tick node opacity'),
-  drawOpacity: OpacitySchema.optional().describe('Shape tick draw opacity'),
+  ...GraphicFillSchema.shape,
+  ...GraphicStrokeSchema.shape,
+  ...GraphicOpacitySchema.shape,
 };
 
 const AxisTickBuiltinShapeMarkSchema = strictObject({
@@ -612,7 +591,7 @@ const AxisMinorGridSchema = strictObject({
   bandPosition: NormalizedFractionSchema.optional().describe(
     'Position inside a band scale used by minor grid lines; omit = parent bandPosition or 0.5',
   ),
-  ...AxisGridLineStyleSchema.shape,
+  ...GuideLineStyleSchema.shape,
 }).describe('Minor axis grid line source and style configuration');
 
 /** 校验坐标轴网格的投影配置 */
@@ -627,7 +606,7 @@ export const AxisGridComponentSchema = strictObject({
   minor: union([literal(false), AxisMinorGridSchema])
     .optional()
     .describe('Minor grid line configuration; false disables minor grid'),
-  ...AxisGridLineStyleSchema.shape,
+  ...GuideLineStyleSchema.shape,
 })
   .superRefine(refineAxisGridProjection)
   .describe('Axis grid projection, tick source, and line style configuration');
