@@ -1,11 +1,10 @@
-import type { IRChild } from '@retikz/core';
+import type { IRChild, IRNode, IRPathBase, IRScope } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
 
 import type { DimensionRole } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { isAxisGuide } from '../../resolve/composition';
 import type { IRPlotAxisGuide, IRPlotGuide } from '../../schemas';
-import { isIRNode, isIRScope, isIRPath } from '../../shared';
 
 const mergeContextMeta = (meta: JsonObject | undefined, context: JsonObject): JsonObject => ({
   ...(meta ?? {}),
@@ -40,6 +39,10 @@ export const intersectContainmentRanges = (
 
   return currentRange[0] <= currentRange[1] ? [low, high] : [high, low];
 };
+
+const isIRScope = (child: IRChild): child is IRScope => !('namespace' in child) && child.type === 'scope';
+const isIRNode = (child: IRChild): child is IRNode => !('namespace' in child) && child.type === 'node';
+const isIRPath = (child: IRChild): child is IRPathBase => !('namespace' in child) && child.type === 'path';
 
 /** 把坐标作用域上下文递归写入下沉产物的元数据，保留输入子图类型 */
 export const withScopeContext = <TChild extends IRChild>(child: TChild, context: JsonObject): TChild => {

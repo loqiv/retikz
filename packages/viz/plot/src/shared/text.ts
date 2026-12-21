@@ -1,7 +1,15 @@
-import type { InputTextBlockMeasurement, IRNode, IRTextBlock, LabelVisualStyleSchema } from '@retikz/core';
+import type { InputTextBlockMeasurement, IRFont, IRNode, IRTextBlock, LabelVisualStyleSchema } from '@retikz/core';
+import { pickDefined } from '@retikz/foundation';
 import type { infer as ZodInfer } from 'zod';
 
 type GuideTextVisualInput = ZodInfer<typeof LabelVisualStyleSchema> & Pick<IRNode, 'rotate'>;
+
+const TEXT_MEASUREMENT_KEYS = ['lineHeight', 'maxTextWidth', 'textWrap', 'textOverflow'] as const;
+const GUIDE_LAYOUT_KEYS = ['textAlign', ...TEXT_MEASUREMENT_KEYS] as const;
+const GUIDE_STYLE_KEYS = ['textColor', 'opacity'] as const;
+
+const resolveFontWithFallback = (font: IRFont | undefined, fallbackFontSize?: number): IRFont | undefined =>
+  fallbackFontSize === undefined ? font : { ...font, size: font?.size ?? fallbackFontSize };
 
 /** 将轴或图例的文本外观配置投影为 Core 无槽位文本块测量输入，未指定字号时回退到给定字号 */
 export const guideTextMeasurementOf = (
@@ -9,15 +17,11 @@ export const guideTextMeasurementOf = (
   value: GuideTextVisualInput,
   fontSize?: number,
 ): InputTextBlockMeasurement => {
-  const { font, lineHeight, maxTextWidth, textWrap, textOverflow } = value;
-  const resolvedFont = fontSize === undefined ? font : { ...font, size: font?.size ?? fontSize };
+  const font = resolveFontWithFallback(value.font, fontSize);
   return {
     text,
-    ...(resolvedFont === undefined ? {} : { font: resolvedFont }),
-    ...(lineHeight === undefined ? {} : { lineHeight }),
-    ...(maxTextWidth === undefined ? {} : { maxTextWidth }),
-    ...(textWrap === undefined ? {} : { textWrap }),
-    ...(textOverflow === undefined ? {} : { textOverflow }),
+    ...(font === undefined ? {} : { font }),
+    ...pickDefined(value, TEXT_MEASUREMENT_KEYS),
   };
 };
 
@@ -27,16 +31,11 @@ export const nodeTextMeasurementOf = (
   fallbackFontSize?: number,
 ): InputTextBlockMeasurement | undefined => {
   if (node.text === undefined) return undefined;
-  const font = node.style?.font;
-  const resolvedFont = fallbackFontSize === undefined ? font : { ...font, size: font?.size ?? fallbackFontSize };
-  const layout = node.layout;
+  const font = resolveFontWithFallback(node.style?.font, fallbackFontSize);
   return {
     text: node.text,
-    ...(resolvedFont === undefined ? {} : { font: resolvedFont }),
-    ...(layout?.lineHeight === undefined ? {} : { lineHeight: layout.lineHeight }),
-    ...(layout?.maxTextWidth === undefined ? {} : { maxTextWidth: layout.maxTextWidth }),
-    ...(layout?.textWrap === undefined ? {} : { textWrap: layout.textWrap }),
-    ...(layout?.textOverflow === undefined ? {} : { textOverflow: layout.textOverflow }),
+    ...(font === undefined ? {} : { font }),
+    ...(node.layout === undefined ? {} : pickDefined(node.layout, TEXT_MEASUREMENT_KEYS)),
   };
 };
 
@@ -45,16 +44,13 @@ export const guideTextSourceProps = (
   value: GuideTextVisualInput,
   fontSize?: number,
 ): Pick<IRNode, 'style' | 'layout' | 'rotate'> => {
-  const { rotate, textAlign, lineHeight, textWrap, textOverflow, maxTextWidth, ...style } = value;
+  const font = resolveFontWithFallback(value.font, fontSize);
   return {
-    style: { ...style, font: { ...style.font, size: style.font?.size ?? fontSize } },
-    layout: {
-      ...(textAlign === undefined ? {} : { textAlign }),
-      ...(textWrap === undefined ? {} : { textWrap }),
-      ...(textOverflow === undefined ? {} : { textOverflow }),
-      ...(lineHeight === undefined ? {} : { lineHeight }),
-      ...(maxTextWidth === undefined ? {} : { maxTextWidth }),
+    style: {
+      ...pickDefined(value, GUIDE_STYLE_KEYS),
+      ...(font === undefined ? {} : { font }),
     },
-    ...(rotate === undefined ? {} : { rotate }),
+    layout: pickDefined(value, GUIDE_LAYOUT_KEYS),
+    ...pickDefined(value, ['rotate']),
   };
 };
