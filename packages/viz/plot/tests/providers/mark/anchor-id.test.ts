@@ -122,6 +122,31 @@ describe('Mark anchor identities', () => {
     expect(ids).toEqual(['generated.a', 'generated.b']);
   });
 
+  it('keeps transformed indices attached to their rows when ordering a path', () => {
+    const root = expandOf(
+      baseSpec([
+        {
+          type: 'path',
+          encodings: { order: 'rank', position: { x: { field: 'x' }, y: { field: 'y' } } },
+          properties: { anchorId: { generator: 'key' } },
+        },
+      ]),
+      { d: rows.map((row, i) => ({ ...row, rank: -i })) },
+      {
+        ...opts,
+        anchorIdGenerators: {
+          key: instance =>
+            instance.kind === 'row' ? `${String(instance.row.id)}.${instance.transformedIndex}` : 'single',
+        },
+      },
+    );
+    expect(
+      collectCoordinates(markLayer(root, 0))
+        .map(point => point.id)
+        .sort(),
+    ).toEqual(['A.0', 'B.1']);
+  });
+
   it('writes path anchorId as per-datum coordinates', () => {
     const root = expandOf(
       baseSpec([

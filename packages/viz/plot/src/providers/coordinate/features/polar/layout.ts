@@ -20,8 +20,7 @@ const polarLabelRadialSupport = (horizontal: number, vertical: number, width: nu
 
 /** 计算角向标签在极坐标外圈之外的屏幕中心位置与水平对齐方式，沿径向额外外移矩形支撑距离使其内侧与刻度末端加间距处相切 */
 export const layoutPolarAngularLabel = (
-  center: readonly [number, number],
-  outerRadius: number,
+  { center, outerRadius }: { center: readonly [number, number]; outerRadius: number },
   label: PolarAngularLabel,
   fontSize: number,
   radialOffset = DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP,

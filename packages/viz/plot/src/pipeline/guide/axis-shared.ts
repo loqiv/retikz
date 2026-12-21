@@ -6,6 +6,7 @@ import { guideLayerId, guideLayerMeta } from '../../contract';
 import type { PositionScale, ProvenanceContext, TickSet } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
+import type { AxisGridConfig } from '../../resolve';
 import {
   AxisLineExtentTarget,
   AxisTickMarkKind,
@@ -16,7 +17,7 @@ import {
 } from '../../schemas';
 import type { IRPlotAxisGuide } from '../../schemas';
 import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../shared';
-import type { AxisGridConfig, GuideLineStyle, GuidePathStyle, GuideTextStyle } from '../../shared';
+import type { GuideLineStyle, GuidePathStyle, GuideTextStyle } from '../../shared';
 
 /** 一段直线（首尾两点） */
 export type Segment = [readonly [number, number], readonly [number, number]];

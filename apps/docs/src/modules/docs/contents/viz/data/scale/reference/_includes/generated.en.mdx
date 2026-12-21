@@ -152,7 +152,7 @@ export declare const resolveScaleRegistry: {
 
 ## Resolution and evaluation
 
-#### <ApiSourceLink label={"parseScaleOperation"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={74}>parseScaleOperation</ApiSourceLink>
+#### <ApiSourceLink label={"parseScaleOperation"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={77}>parseScaleOperation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -184,7 +184,7 @@ export declare const parseScaleOperation: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveScale"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={107}>resolveScale</ApiSourceLink>
+#### <ApiSourceLink label={"resolveScale"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={112}>resolveScale</ApiSourceLink>
 
 Explicit `domain` / `range` on `operation` override `context`; returned mapping methods wrap third-party errors into `RetikzDataError`
 
@@ -194,13 +194,13 @@ Explicit `domain` / `range` on `operation` override `context`; returned mapping 
 
 <ApiTable variant="parameters">
 
-| Category   | Name        | Type / signature                       | Description                                                                                                              |
-| ---------- | ----------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Parameters | `operation` | `IRDataScaleOperation`                 | Typed scale declaration                                                                                                  |
-|            | `context?`  | `Partial<ScaleResolveContext>`         | Optional runtime context (sample values, default range, and interpolators); omitting `values` defaults to an empty array |
-|            | `registry?` | `ReadonlyMap<string, ScaleDefinition>` | Scale definition registry; defaults to the built-in scale registry                                                       |
-| Returns    | —           | `ScaleResolution`                      | Independent scalar scale resolution object                                                                               |
-| Throws     | —           | —                                      | Scale type is unregistered or scale resolution fails                                                                     |
+| Category   | Name        | Type / signature                       | Description                                                                                                                                                                                |
+| ---------- | ----------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Parameters | `operation` | `IRDataScaleOperation`                 | Typed scale declaration. Direct calls parse parameters with `paramsSchema`. Reusing the parameter object returned by `parseScaleOperation` with the same schema skips a second conversion. |
+|            | `context?`  | `Partial<ScaleResolveContext>`         | Optional runtime context (sample values, default range, and interpolators); omitting `values` defaults to an empty array                                                                   |
+|            | `registry?` | `ReadonlyMap<string, ScaleDefinition>` | Scale definition registry; defaults to the built-in scale registry                                                                                                                         |
+| Returns    | —           | `ScaleResolution`                      | Independent scalar scale resolution object                                                                                                                                                 |
+| Throws     | —           | —                                      | Scale type is unregistered or scale resolution fails                                                                                                                                       |
 
 </ApiTable>
 

@@ -47,7 +47,7 @@ createRoot(document.getElementById('plot')!).render(
 );
 ```
 
-这里 `x="time"`、`y="value"` 是字段绑定。`order="time"` 按时间连接各次测量。Plot 根据数据建立默认位置比例尺；两个 `PlotAxis` 分别绘制横轴和纵轴。
+`encodings.position` 的 `x` 和 `y` 分别绑定 `time` 和 `value` 字段。`encodings.order` 指定按 `time` 的顺序连线。Plot 根据数据建立默认位置比例尺，两个 `PlotAxis` 分别绘制横轴和纵轴。
 
 </DocTab>
 <DocTab value="vanilla" label="Vanilla">
@@ -106,7 +106,7 @@ document.getElementById('plot')!.innerHTML = renderPlot(
   hideCode
 />
 
-预览展示相同数据与映射。React 的 `width`、`height` 设置绘图区尺寸，最终图形还包含坐标轴和标签；Vanilla 的 `renderPlot()` 选项同时设置绘图区与 SVG 输出尺寸，因此两种入口的最终外框大小可能不同。
+React 的 `width`、`height` 指定绘图区尺寸，完整图形还包含轴和标签。Vanilla 优先按 `spec` 中的宽高布局，缺省的方向采用 `layout` 的对应尺寸。`renderPlot()` 同时用 `layout` 指定 SVG 输出宽高。
 
 接入自己的数据时，替换 `measurements`，并将 `time`、`value` 改成真实字段名。这个例子使用数值字段；分类字段的排列方式见[比例尺](/viz/plot/scale)。
 
@@ -120,6 +120,7 @@ document.getElementById('plot')!.innerHTML = renderPlot(
 
 <LinkedSections
   items={[
+    { title: '数据与运行时', description: '校验根配置、异步准备数据、嵌入图表和定位锚点。', url: '/viz/plot/runtime' },
     { title: '图元', description: '选择其他绘制形式，或叠加多种图元。', url: '/viz/plot/mark' },
     { title: '通道', description: '继续将字段映射到颜色、尺寸等视觉属性。', url: '/viz/plot/channel' },
     { title: '辅助', description: '配置坐标轴与图例，让图形更容易阅读。', url: '/viz/plot/guide' },

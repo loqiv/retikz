@@ -1,7 +1,6 @@
 import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzDataError } from '../../error';
-import { FieldMeasurementType } from '../../model';
 import type { ScaleResolveContext, ScaleValue } from '../contract';
 
 /** 解析连续比例尺的输入域：优先校验并使用显式 `domain`，否则从有限样本中求极值，无有效样本时回落到 `emptyFallback` */
@@ -43,11 +42,3 @@ export const numericRange = (context: ScaleResolveContext): [number, number] => 
     throw new RetikzDataError('scale requires two finite numeric range endpoints');
   return [range[0], range[1]];
 };
-
-/** 连续与时间比例尺的字段兼容性判断：排除显式分类字段 */
-export const isContinuousFieldCompatible = (fieldType: FieldMeasurementType | undefined): boolean =>
-  fieldType !== FieldMeasurementType.Categorical;
-
-/** 分类比例尺的字段兼容性判断：排除显式时间字段 */
-export const isCategoryFieldCompatible = (fieldType: FieldMeasurementType | undefined): boolean =>
-  fieldType !== FieldMeasurementType.Temporal;

@@ -174,14 +174,14 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 ## Data scopes
 
-Transforms can be added in two places: at the **root**, on the Plot, to share processed data across all marks; or **locally**, on one mark’s `transform` property, to process only that mark’s data. Use a root transform to normalize data for the whole plot, or a local transform to jitter just one point layer.
+Transforms can be added in two places: at the **root**, on the Plot, to share processed data across all marks; or **locally**, on one mark’s `transforms` property, to process only that mark’s data. Use a root transform to normalize data for the whole plot, or a local transform to jitter just one point layer.
 
 The examples below reuse `rows` from the authoring example and jitter `month` to show where each declaration goes.
 
 <DocTabs defaultValue="react">
 <DocTab value="react" label="React">
 
-For a root transform, place `<PlotTransform>` directly under `<Plot>`, alongside the marks. For a local transform, pass the declaration array to the target mark’s `transform` prop.
+For a root transform, place `<PlotTransform>` directly under `<Plot>`, alongside the marks. For a local transform, pass the declaration array to the target mark’s `transforms` prop.
 
 ```text
 Plot
@@ -233,7 +233,7 @@ const localExample = (
 </DocTab>
 <DocTab value="vanilla" label="Vanilla / IR">
 
-Both `plot(...)` and direct IR declarations use the same placement: root transforms go on the Plot’s `transform`, and local transforms go on the target mark’s `transform`. These configuration fragments show the placement; set up data, scales, coordinates, and rendering as described in the authoring section.
+Both `plot(...)` and direct IR declarations use the same placement: root transforms go on the Plot’s `transform`, and local transforms go on the target mark’s `transforms`. These configuration fragments show the placement; set up data, scales, coordinates, and rendering as described in the authoring section.
 
 ```ts
 import type { IRDataJitterTransform } from '@retikz/data';
@@ -248,16 +248,16 @@ const transform = [{ operation }];
 const rootConfig = {
   transform,
   marks: [
-    { type: 'point', kind: 'data', encodings: { position: { x: 'month', y: 'value' } } },
-    { type: 'point', kind: 'data', encodings: { position: { x: 'month', y: 'value' } } },
+    { type: 'point', encodings: { position: { x: { field: 'month' }, y: { field: 'value' } } } },
+    { type: 'point', encodings: { position: { x: { field: 'month' }, y: { field: 'value' } } } },
   ],
 };
 
-// Local: add transform only to the second mark
+// Transform only the second mark’s data
 const localConfig = {
   marks: [
-    { type: 'point', kind: 'data', encodings: { position: { x: 'month', y: 'value' } } },
-    { type: 'point', transform, kind: 'data', encodings: { position: { x: 'month', y: 'value' } } },
+    { type: 'point', encodings: { position: { x: { field: 'month' }, y: { field: 'value' } } } },
+    { type: 'point', transforms: transform, encodings: { position: { x: { field: 'month' }, y: { field: 'value' } } } },
   ],
 };
 ```
@@ -272,7 +272,7 @@ When both are present, root transforms run first, then local transforms continue
 | `<PlotTransform operation={...} />` | React root declarations, collected in order.                          |
 | `Plot.dataTransforms`               | React root declaration array, executed before JSX child declarations. |
 | `IRPlot.transform`                  | Root declaration array in IR / Vanilla.                               |
-| Mark `transform`                    | Declaration array applied only to the current mark.                   |
+| Mark `transforms`                   | Declaration array applied only to the current mark.                   |
 
 The demo has two fixed layers: gray circles for A and blue diamonds for B. Switch the jitter scope to move only B or both layers.
 

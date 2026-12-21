@@ -40,11 +40,13 @@ const canonicalRows = resolveDataRows(rows, fieldTypeMap);
 const transforms: Array<IRDataTransform> = [
   {
     kind: 'summarize',
-    groupBy: ['region'],
-    metrics: [
-      { kind: 'sum', field: 'revenue', as: 'total' },
-      { kind: 'count', as: 'rows' },
-    ],
+    params: {
+      groupBy: ['region'],
+      metrics: [
+        { kind: 'sum', field: 'revenue', as: 'total' },
+        { kind: 'count', as: 'rows' },
+      ],
+    },
   },
 ];
 
@@ -60,7 +62,7 @@ The model and transform operations are serializable. `rows`, custom parser funct
 | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Data contracts   | `DataReferenceSchema`, `DataModelSchema`, `FieldMeasurementType`, and schema-derived `IRDataXxx` types              |
 | Field processing | `resolveFieldTypes`, `resolveFieldFormats`, `applyFieldResolver`, `resolveDataRows`, `assertBoundData`              |
-| Data transforms  | `applyDataTransforms`, `applyDataTransformsToDataView`, `DataTransformSchema`                                       |
+| Data transforms  | `applyDataTransforms`, `DataTransformSchema`                                                                        |
 | Statistics       | reducer and selector schemas, `defineDataReducer`, `defineDataSelector`                                             |
 | Extensions       | `defineFieldFormat`, `defineDataReducer`, `defineDataSelector`, `defineDataTransform`, and their registry resolvers |
 
@@ -84,7 +86,7 @@ Custom reducers, row selectors, and transforms follow the same `defineXxx` plus 
 
 ## Documentation
 
-Open the [retikz documentation site](https://pionpill.github.io/retikz/) and choose **Data Flow** for:
+Start with the [Data quick start](https://pionpill.github.io/retikz/viz/data/get-start), then explore the Data guides.
 
 - **Overview** — package boundaries and the runtime data pipeline
 - **Data Model** — field mapping, parsing, validation, and category order

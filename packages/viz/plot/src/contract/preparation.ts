@@ -27,6 +27,6 @@ export type PlotDataPreparationOptions<TSource> = Readonly<{
 
 /** 完成模型预检后提供的单次 Plot 数据准备句柄 */
 export type PlotDataPreparation = Readonly<{
-  /** 执行根变换以及全部图元与分面面板的数据计算 */
+  /** 首次调用即消耗句柄，执行根、图元和分面计算。失败或取消也不能重试，再次调用返回拒绝的 Promise */
   execute: () => Promise<PreparedPlotData>;
 }>;

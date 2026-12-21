@@ -1,5 +1,8 @@
 /** 路径公开属性的人工审阅英文说明 */
 const translations: Partial<Record<string, string>> = {
+  'PathMark 组件的 React 作者属性': 'React props for PathMark',
+  '路径图元 IR，用于绘制折线、曲线、面积、丝带或闭合轮廓':
+    'Path mark IR for lines, curves, areas, ribbons or closed contours',
   '端点箭头配置，或用方向字符串快捷启用起点、终点或两端箭头':
     'Endpoint arrow configuration, or direction shorthand enabling start, end, or both arrows',
   路径级箭头方向: 'Path arrow direction',

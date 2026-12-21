@@ -126,7 +126,7 @@ x、y、z 全部必填。
 
 ## 通道定义
 
-#### <ApiSourceLink label={"ChannelDefinitionKind"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={52}>ChannelDefinitionKind</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDefinitionKind"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={51}>ChannelDefinitionKind</ApiSourceLink>
 
 按最终消费面分类：position 由坐标系 role 消费，mark 由 mark lowering 按图元语义消费，
 scope / node / path 直接落到 core IRScope / IRNode / IRPath
@@ -144,7 +144,7 @@ export const ChannelDefinitionKind = {
 export type ChannelDefinitionKind = ValueOf<typeof ChannelDefinitionKind>;
 ```
 
-#### <ApiSourceLink label={"defineChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={464}>defineChannel</ApiSourceLink>
+#### <ApiSourceLink label={"defineChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={465}>defineChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -152,11 +152,11 @@ export type ChannelDefinitionKind = ValueOf<typeof ChannelDefinitionKind>;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称  | 类型 / 签名                 | 说明                                       |
-| ------ | ----- | --------------------------- | ------------------------------------------ |
-| 泛型   | `T`   | `extends ChannelDefinition` | 原样返回的具体通道定义类型                 |
-| 参数   | `def` | `T`                         | 包含种类判别、绑定读取或解析回调的通道定义 |
-| 返回值 | —     | `T`                         | 原样返回传入的通道定义对象                 |
+| 类别   | 名称         | 类型 / 签名                 | 说明                                       |
+| ------ | ------------ | --------------------------- | ------------------------------------------ |
+| 泛型   | `T`          | `extends ChannelDefinition` | 原样返回的具体通道定义类型                 |
+| 参数   | `definition` | `T`                         | 包含种类判别、绑定读取或解析回调的通道定义 |
+| 返回值 | —            | `T`                         | 原样返回传入的通道定义对象                 |
 
 </ApiTable>
 
@@ -165,14 +165,14 @@ export type ChannelDefinitionKind = ValueOf<typeof ChannelDefinitionKind>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const defineChannel: <T extends ChannelDefinition>(def: T) => T;
+export declare const defineChannel: <T extends ChannelDefinition>(definition: T) => T;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineNodeChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={482}>defineNodeChannel</ApiSourceLink>
+#### <ApiSourceLink label={"defineNodeChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={483}>defineNodeChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -180,11 +180,11 @@ export declare const defineChannel: <T extends ChannelDefinition>(def: T) => T;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称  | 类型 / 签名                                                | 说明                                        |
-| ------ | ----- | ---------------------------------------------------------- | ------------------------------------------- |
-| 泛型   | `T`   | `extends JsonValue`                                        | 通道解析、传递或整层共享的视觉值类型        |
-| 参数   | `def` | `WithOptionalProperties<NodeChannelDefinition<T>, 'kind'>` | 通道定义；kind 可省略，返回时固定为对应种类 |
-| 返回值 | —     | `NodeChannelDefinition<T>`                                 | 补充种类判别后的新定义对象；回调保持原引用  |
+| 类别   | 名称         | 类型 / 签名                                                | 说明                                        |
+| ------ | ------------ | ---------------------------------------------------------- | ------------------------------------------- |
+| 泛型   | `T`          | `extends JsonValue`                                        | 通道解析、传递或整层共享的视觉值类型        |
+| 参数   | `definition` | `WithOptionalProperties<NodeChannelDefinition<T>, 'kind'>` | 通道定义；kind 可省略，返回时固定为对应种类 |
+| 返回值 | —            | `NodeChannelDefinition<T>`                                 | 补充种类判别后的新定义对象；回调保持原引用  |
 
 </ApiTable>
 
@@ -194,7 +194,7 @@ export declare const defineChannel: <T extends ChannelDefinition>(def: T) => T;
 
 ```ts
 export declare const defineNodeChannel: <T extends JsonValue>(
-  def: WithOptionalProperties<NodeChannelDefinition<T>, 'kind'>,
+  definition: WithOptionalProperties<NodeChannelDefinition<T>, 'kind'>,
 ) => NodeChannelDefinition<T>;
 ```
 
@@ -202,7 +202,7 @@ export declare const defineNodeChannel: <T extends JsonValue>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineLabelChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={559}>defineLabelChannel</ApiSourceLink>
+#### <ApiSourceLink label={"defineLabelChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={563}>defineLabelChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -231,7 +231,7 @@ export declare const defineLabelChannel: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"definePathChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={492}>definePathChannel</ApiSourceLink>
+#### <ApiSourceLink label={"definePathChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={493}>definePathChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -239,11 +239,11 @@ export declare const defineLabelChannel: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称  | 类型 / 签名                                                | 说明                                        |
-| ------ | ----- | ---------------------------------------------------------- | ------------------------------------------- |
-| 泛型   | `T`   | `extends JsonValue`                                        | 通道解析、传递或整层共享的视觉值类型        |
-| 参数   | `def` | `WithOptionalProperties<PathChannelDefinition<T>, 'kind'>` | 通道定义；kind 可省略，返回时固定为对应种类 |
-| 返回值 | —     | `PathChannelDefinition<T>`                                 | 补充种类判别后的新定义对象；回调保持原引用  |
+| 类别   | 名称         | 类型 / 签名                                                | 说明                                        |
+| ------ | ------------ | ---------------------------------------------------------- | ------------------------------------------- |
+| 泛型   | `T`          | `extends JsonValue`                                        | 通道解析、传递或整层共享的视觉值类型        |
+| 参数   | `definition` | `WithOptionalProperties<PathChannelDefinition<T>, 'kind'>` | 通道定义；kind 可省略，返回时固定为对应种类 |
+| 返回值 | —            | `PathChannelDefinition<T>`                                 | 补充种类判别后的新定义对象；回调保持原引用  |
 
 </ApiTable>
 
@@ -253,7 +253,7 @@ export declare const defineLabelChannel: (
 
 ```ts
 export declare const definePathChannel: <T extends JsonValue>(
-  def: WithOptionalProperties<PathChannelDefinition<T>, 'kind'>,
+  definition: WithOptionalProperties<PathChannelDefinition<T>, 'kind'>,
 ) => PathChannelDefinition<T>;
 ```
 
@@ -261,7 +261,7 @@ export declare const definePathChannel: <T extends JsonValue>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineScopeChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={472}>defineScopeChannel</ApiSourceLink>
+#### <ApiSourceLink label={"defineScopeChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={473}>defineScopeChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -269,11 +269,11 @@ export declare const definePathChannel: <T extends JsonValue>(
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称  | 类型 / 签名                                                 | 说明                                        |
-| ------ | ----- | ----------------------------------------------------------- | ------------------------------------------- |
-| 泛型   | `T`   | `extends JsonValue`                                         | 通道解析、传递或整层共享的视觉值类型        |
-| 参数   | `def` | `WithOptionalProperties<ScopeChannelDefinition<T>, 'kind'>` | 通道定义；kind 可省略，返回时固定为对应种类 |
-| 返回值 | —     | `ScopeChannelDefinition<T>`                                 | 补充种类判别后的新定义对象；回调保持原引用  |
+| 类别   | 名称         | 类型 / 签名                                                 | 说明                                        |
+| ------ | ------------ | ----------------------------------------------------------- | ------------------------------------------- |
+| 泛型   | `T`          | `extends JsonValue`                                         | 通道解析、传递或整层共享的视觉值类型        |
+| 参数   | `definition` | `WithOptionalProperties<ScopeChannelDefinition<T>, 'kind'>` | 通道定义；kind 可省略，返回时固定为对应种类 |
+| 返回值 | —            | `ScopeChannelDefinition<T>`                                 | 补充种类判别后的新定义对象；回调保持原引用  |
 
 </ApiTable>
 
@@ -283,7 +283,7 @@ export declare const definePathChannel: <T extends JsonValue>(
 
 ```ts
 export declare const defineScopeChannel: <T extends JsonValue>(
-  def: WithOptionalProperties<ScopeChannelDefinition<T>, 'kind'>,
+  definition: WithOptionalProperties<ScopeChannelDefinition<T>, 'kind'>,
 ) => ScopeChannelDefinition<T>;
 ```
 
@@ -291,7 +291,7 @@ export declare const defineScopeChannel: <T extends JsonValue>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PositionChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={349}>PositionChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"PositionChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={350}>PositionChannelDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -325,7 +325,7 @@ export type PositionChannelDefinition = BaseChannelDefinition<typeof ChannelDefi
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={362}>MarkChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"MarkChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={363}>MarkChannelDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -358,7 +358,7 @@ export type MarkChannelDefinition<T extends JsonValue = JsonValue> = BaseChannel
 
 </DocTabs>
 
-#### <ApiSourceLink label={"NodeChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={374}>NodeChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"NodeChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={375}>NodeChannelDefinition</ApiSourceLink>
 
 解析通道值后直接落到 core IRNode 既有属性。`size`、`shape`、`opacity` 这类点图元属性属于这一类
 
@@ -399,7 +399,7 @@ export type NodeChannelDefinition<T extends JsonValue = JsonValue> = BaseChannel
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={415}>PathChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"PathChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={416}>PathChannelDefinition</ApiSourceLink>
 
 用于一一落到 core IRPath 既有标量属性的通道，例如 strokeWidth / opacity 这类路径级属性。
 `color` 这种不同 mark 会映射到 node fill、path stroke 或 path fill 的通道应保持为 MarkChannelDefinition
@@ -441,7 +441,7 @@ export type PathChannelDefinition<T extends JsonValue = JsonValue> = BaseChannel
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScopeChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={396}>ScopeChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ScopeChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={397}>ScopeChannelDefinition</ApiSourceLink>
 
 用于一一落到 core IRScope 既有属性，或写入 `nodeDefault` / `pathDefault` / `labelDefault` / `arrowDefault`。
 它表达“这一层共享默认值”；逐 datum 的属性应使用 NodeChannelDefinition / PathChannelDefinition
@@ -483,7 +483,7 @@ export type ScopeChannelDefinition<T extends JsonValue = JsonValue> = BaseChanne
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={450}>ChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={451}>ChannelDefinition</ApiSourceLink>
 
 **公共属性**
 
@@ -607,7 +607,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={497}>AnyChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={498}>AnyChannelDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="label">
 
@@ -647,11 +647,11 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> =
 
 <ApiTable>
 
-| 成员      | 类型                                                                                                        | 默认值 | 说明                                                       |
-| --------- | ----------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------- |
-| `channel` | `string`                                                                                                    | —      | 在通道注册表中唯一的名称                                   |
-| `kind`    | `typeof ChannelDefinitionKind.Mark`                                                                         | —      | 决定通道由 mark 消费还是交付给 Node、Scope 或 Path         |
-| `resolve` | `(ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => MarkChannelResolution<JsonValue> \| undefined` | —      | 结合数据上下文与图元绑定解析通道；无绑定时可返回 undefined |
+| 成员      | 类型                                                                                                            | 默认值 | 说明                                                       |
+| --------- | --------------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------- |
+| `channel` | `string`                                                                                                        | —      | 在通道注册表中唯一的名称                                   |
+| `kind`    | `typeof ChannelDefinitionKind.Mark`                                                                             | —      | 决定通道由 mark 消费还是交付给 Node、Scope 或 Path         |
+| `resolve` | `(context: ChannelDefinitionResolveContext, mark: IRPlotMark) => MarkChannelResolution<JsonValue> \| undefined` | —      | 结合数据上下文与图元绑定解析通道；无绑定时可返回 undefined |
 
 </ApiTable>
 
@@ -661,14 +661,14 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> =
 
 <ApiTable>
 
-| 成员      | 类型                                                                                                    | 默认值 | 说明                                                       |
-| --------- | ------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------- |
-| `channel` | `string`                                                                                                | —      | 在通道注册表中唯一的名称                                   |
-| `deliver` | `(node: IRNode, value: never, context: NodeChannelDeliveryContext) => void`                             | —      | 把已解析的视觉值写入对应 Core 宿主的已有属性               |
-| `kind`    | `typeof ChannelDefinitionKind.Node`                                                                     | —      | 决定通道由 mark 消费还是交付给 Node、Scope 或 Path         |
-| `legend?` | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                              | —      | 该通道用于图例展示的视觉形式                               |
-| `output`  | `ChannelOutputSpace`                                                                                    | —      | 视觉值的输出种类与数值范围或符号候选                       |
-| `resolve` | `(ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<JsonValue> \| undefined` | —      | 结合数据上下文与图元绑定解析通道；无绑定时可返回 undefined |
+| 成员      | 类型                                                                                                        | 默认值 | 说明                                                       |
+| --------- | ----------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------- |
+| `channel` | `string`                                                                                                    | —      | 在通道注册表中唯一的名称                                   |
+| `deliver` | `(node: IRNode, value: never, context: NodeChannelDeliveryContext) => void`                                 | —      | 把已解析的视觉值写入对应 Core 宿主的已有属性               |
+| `kind`    | `typeof ChannelDefinitionKind.Node`                                                                         | —      | 决定通道由 mark 消费还是交付给 Node、Scope 或 Path         |
+| `legend?` | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                                  | —      | 该通道用于图例展示的视觉形式                               |
+| `output`  | `ChannelOutputSpace`                                                                                        | —      | 视觉值的输出种类与数值范围或符号候选                       |
+| `resolve` | `(context: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<JsonValue> \| undefined` | —      | 结合数据上下文与图元绑定解析通道；无绑定时可返回 undefined |
 
 </ApiTable>
 
@@ -678,14 +678,14 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> =
 
 <ApiTable>
 
-| 成员      | 类型                                                                                                         | 默认值 | 说明                                                       |
-| --------- | ------------------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------------------------- |
-| `channel` | `string`                                                                                                     | —      | 在通道注册表中唯一的名称                                   |
-| `deliver` | `(scope: IRScope, value: never, context: ScopeChannelDeliveryContext) => void`                               | —      | 把已解析的视觉值写入对应 Core 宿主的已有属性               |
-| `kind`    | `typeof ChannelDefinitionKind.Scope`                                                                         | —      | 决定通道由 mark 消费还是交付给 Node、Scope 或 Path         |
-| `legend?` | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                                   | —      | 该通道用于图例展示的视觉形式                               |
-| `output`  | `ChannelOutputSpace`                                                                                         | —      | 视觉值的输出种类与数值范围或符号候选                       |
-| `resolve` | `(ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ScopeChannelResolution<JsonValue> \| undefined` | —      | 结合数据上下文与图元绑定解析通道；无绑定时可返回 undefined |
+| 成员      | 类型                                                                                                             | 默认值 | 说明                                                       |
+| --------- | ---------------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------- |
+| `channel` | `string`                                                                                                         | —      | 在通道注册表中唯一的名称                                   |
+| `deliver` | `(scope: IRScope, value: never, context: ScopeChannelDeliveryContext) => void`                                   | —      | 把已解析的视觉值写入对应 Core 宿主的已有属性               |
+| `kind`    | `typeof ChannelDefinitionKind.Scope`                                                                             | —      | 决定通道由 mark 消费还是交付给 Node、Scope 或 Path         |
+| `legend?` | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                                       | —      | 该通道用于图例展示的视觉形式                               |
+| `output`  | `ChannelOutputSpace`                                                                                             | —      | 视觉值的输出种类与数值范围或符号候选                       |
+| `resolve` | `(context: ChannelDefinitionResolveContext, mark: IRPlotMark) => ScopeChannelResolution<JsonValue> \| undefined` | —      | 结合数据上下文与图元绑定解析通道；无绑定时可返回 undefined |
 
 </ApiTable>
 
@@ -695,14 +695,14 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> =
 
 <ApiTable>
 
-| 成员      | 类型                                                                                                    | 默认值 | 说明                                                       |
-| --------- | ------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------- |
-| `channel` | `string`                                                                                                | —      | 在通道注册表中唯一的名称                                   |
-| `deliver` | `(path: IRPath, value: never, context: PathChannelDeliveryContext) => void`                             | —      | 把已解析的视觉值写入对应 Core 宿主的已有属性               |
-| `kind`    | `typeof ChannelDefinitionKind.Path`                                                                     | —      | 决定通道由 mark 消费还是交付给 Node、Scope 或 Path         |
-| `legend?` | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                              | —      | 该通道用于图例展示的视觉形式                               |
-| `output`  | `ChannelOutputSpace`                                                                                    | —      | 视觉值的输出种类与数值范围或符号候选                       |
-| `resolve` | `(ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<JsonValue> \| undefined` | —      | 结合数据上下文与图元绑定解析通道；无绑定时可返回 undefined |
+| 成员      | 类型                                                                                                        | 默认值 | 说明                                                       |
+| --------- | ----------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------- |
+| `channel` | `string`                                                                                                    | —      | 在通道注册表中唯一的名称                                   |
+| `deliver` | `(path: IRPath, value: never, context: PathChannelDeliveryContext) => void`                                 | —      | 把已解析的视觉值写入对应 Core 宿主的已有属性               |
+| `kind`    | `typeof ChannelDefinitionKind.Path`                                                                         | —      | 决定通道由 mark 消费还是交付给 Node、Scope 或 Path         |
+| `legend?` | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                                  | —      | 该通道用于图例展示的视觉形式                               |
+| `output`  | `ChannelOutputSpace`                                                                                        | —      | 视觉值的输出种类与数值范围或符号候选                       |
+| `resolve` | `(context: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<JsonValue> \| undefined` | —      | 结合数据上下文与图元绑定解析通道；无绑定时可返回 undefined |
 
 </ApiTable>
 
@@ -717,14 +717,17 @@ export type AnyChannelDefinition =
   | {
       channel: string;
       kind: typeof ChannelDefinitionKind.Mark;
-      resolve: (ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => MarkChannelResolution<JsonValue> | undefined;
+      resolve: (
+        context: ChannelDefinitionResolveContext,
+        mark: IRPlotMark,
+      ) => MarkChannelResolution<JsonValue> | undefined;
     }
   | {
       channel: string;
       kind: typeof ChannelDefinitionKind.Node;
       output: ChannelOutputSpace;
       legend?: 'swatch' | 'ramp' | 'size' | 'symbol';
-      resolve: (ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<JsonValue> | undefined;
+      resolve: (context: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<JsonValue> | undefined;
       deliver: (node: IRNode, value: never, context: NodeChannelDeliveryContext) => void;
     }
   | {
@@ -733,7 +736,7 @@ export type AnyChannelDefinition =
       output: ChannelOutputSpace;
       legend?: 'swatch' | 'ramp' | 'size' | 'symbol';
       resolve: (
-        ctx: ChannelDefinitionResolveContext,
+        context: ChannelDefinitionResolveContext,
         mark: IRPlotMark,
       ) => ScopeChannelResolution<JsonValue> | undefined;
       deliver: (scope: IRScope, value: never, context: ScopeChannelDeliveryContext) => void;
@@ -743,7 +746,7 @@ export type AnyChannelDefinition =
       kind: typeof ChannelDefinitionKind.Path;
       output: ChannelOutputSpace;
       legend?: 'swatch' | 'ramp' | 'size' | 'symbol';
-      resolve: (ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<JsonValue> | undefined;
+      resolve: (context: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<JsonValue> | undefined;
       deliver: (path: IRPath, value: never, context: PathChannelDeliveryContext) => void;
     };
 ```
@@ -752,7 +755,7 @@ export type AnyChannelDefinition =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelOutputSpace"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={225}>ChannelOutputSpace</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelOutputSpace"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={226}>ChannelOutputSpace</ApiSourceLink>
 
 按输出值类型区分默认区间或符号调色板，避免不兼容的值域组合
 
@@ -881,7 +884,7 @@ export type ChannelOutputSpace =
 
 ## 解析上下文与结果
 
-#### <ApiSourceLink label={"ChannelDefinitionResolveContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={268}>ChannelDefinitionResolveContext</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDefinitionResolveContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={269}>ChannelDefinitionResolveContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -930,7 +933,7 @@ export type ChannelDefinitionResolveContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelPaletteContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={19}>ChannelPaletteContext</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelPaletteContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={18}>ChannelPaletteContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -966,7 +969,7 @@ export type ChannelPaletteContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelValueResolver"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={38}>ChannelValueResolver</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelValueResolver"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={37}>ChannelValueResolver</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -994,7 +997,7 @@ export type ChannelValueResolver<T extends JsonValue = JsonValue> = (row: DataRe
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelBindingResolver"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={323}>ChannelBindingResolver</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelBindingResolver"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={324}>ChannelBindingResolver</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1021,7 +1024,7 @@ export type ChannelBindingResolver = (mark: IRPlotMark) => IRPlotChannel | undef
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelResolver"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={45}>LabelResolver</ApiSourceLink>
+#### <ApiSourceLink label={"LabelResolver"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={44}>LabelResolver</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1048,7 +1051,7 @@ export type LabelResolver = (row: DataRecord) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelResolution"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={214}>ChannelResolution</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelResolution"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={215}>ChannelResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1079,7 +1082,7 @@ export type ChannelResolution<T> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkChannelResolution"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={298}>MarkChannelResolution</ApiSourceLink>
+#### <ApiSourceLink label={"MarkChannelResolution"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={299}>MarkChannelResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1112,7 +1115,7 @@ export type MarkChannelResolution<T extends JsonValue = JsonValue> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScopeChannelResolution"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={311}>ScopeChannelResolution</ApiSourceLink>
+#### <ApiSourceLink label={"ScopeChannelResolution"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={312}>ScopeChannelResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1143,7 +1146,7 @@ export type ScopeChannelResolution<T extends JsonValue = JsonValue> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleDescriptor"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={130}>ScaleDescriptor</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleDescriptor"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={129}>ScaleDescriptor</ApiSourceLink>
 
 lowering 内部类型，不进 IR。resolver 与 legend 共读同一 descriptor，保证图例与实绘同源
 
@@ -1191,7 +1194,7 @@ export type ScaleDescriptor = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={170}>MarkChannels</ApiSourceLink>
+#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={169}>MarkChannels</ApiSourceLink>
 
 `values` 存放按名字索引的求值器（如 color / label 这种 mark 需要特殊消费的通道）；
 `defaults` 存放同名默认值；`scopeDeliveries` / `nodeDeliveries` / `pathDeliveries`
@@ -1235,7 +1238,7 @@ export type MarkChannels = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={432}>LabelChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"LabelChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={433}>LabelChannelDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1274,7 +1277,7 @@ export type LabelChannelDefinition = BaseChannelDefinition<typeof ChannelDefinit
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelChannelDelivery"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={157}>LabelChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"LabelChannelDelivery"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={156}>LabelChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1304,13 +1307,13 @@ export type LabelChannelDelivery = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelChannelTarget"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={154}>LabelChannelTarget</ApiSourceLink>
+#### <ApiSourceLink label={"LabelChannelTarget"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={153}>LabelChannelTarget</ApiSourceLink>
 
 ```ts
 export type LabelChannelTarget = IRNodeLabel | IRPathLabel;
 ```
 
-#### <ApiSourceLink label={"LabelHost"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={429}>LabelHost</ApiSourceLink>
+#### <ApiSourceLink label={"LabelHost"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={430}>LabelHost</ApiSourceLink>
 
 ```ts
 export type LabelHost = 'node' | 'geometry';
@@ -1318,7 +1321,7 @@ export type LabelHost = 'node' | 'geometry';
 
 ## 属性交付
 
-#### <ApiSourceLink label={"NodeChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={71}>NodeChannelDeliveryContext</ApiSourceLink>
+#### <ApiSourceLink label={"NodeChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={70}>NodeChannelDeliveryContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1350,7 +1353,7 @@ export type NodeChannelDeliveryContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={91}>PathChannelDeliveryContext</ApiSourceLink>
+#### <ApiSourceLink label={"PathChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={90}>PathChannelDeliveryContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1380,7 +1383,7 @@ export type PathChannelDeliveryContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScopeChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={109}>ScopeChannelDeliveryContext</ApiSourceLink>
+#### <ApiSourceLink label={"ScopeChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={108}>ScopeChannelDeliveryContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1410,7 +1413,7 @@ export type ScopeChannelDeliveryContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"NodeChannelDelivery"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={81}>NodeChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"NodeChannelDelivery"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={80}>NodeChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1442,7 +1445,7 @@ export type NodeChannelDelivery = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathChannelDelivery"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={99}>PathChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"PathChannelDelivery"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={98}>PathChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1474,7 +1477,7 @@ export type PathChannelDelivery = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScopeChannelDelivery"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={117}>ScopeChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"ScopeChannelDelivery"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={116}>ScopeChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1581,7 +1584,7 @@ export declare const createColorChannelDefinition: (
 
 ## 字段与取值
 
-#### <ApiSourceLink label={"channelField"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={192}>channelField</ApiSourceLink>
+#### <ApiSourceLink label={"channelField"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={191}>channelField</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1608,7 +1611,7 @@ export declare const channelField: (channel: IRPlotChannel) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"channelScale"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={199}>channelScale</ApiSourceLink>
+#### <ApiSourceLink label={"channelScale"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={198}>channelScale</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1723,7 +1726,7 @@ export declare const channelValue: (channel: IRPlotChannel | undefined, row: Dat
 
 </DocTabs>
 
-#### <ApiSourceLink label={"labelOf"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={52}>labelOf</ApiSourceLink>
+#### <ApiSourceLink label={"labelOf"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={49}>labelOf</ApiSourceLink>
 
 resolveLabel 最高优先；有字段编码时读取字段，否则使用固定内容
 

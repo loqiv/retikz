@@ -1,0 +1,57 @@
+---
+title: Computation engine
+description: Understand why @retikz/data separates zero-row static resolution from strictly synchronous operators and pure-math scales
+---
+
+Once field normalization produces a readonly `DataView`, the **computation engine** takes over: statically validating an entire transform chain without touching rows, running local synchronous reductions, row selections, and regressions, and mapping scalars into positions or colors.
+
+This section targets extension authors, external engine integrators, and maintainers investigating numerical stability or mapping boundaries. If you only need user-facing transform or scale options, start with [Data Transforms](/viz/data/transform) and [Scale](/viz/data/scale).
+
+## Responsibilities at a glance
+
+The computation engine splits into three cleanly separated mechanisms:
+
+| Topic                                               | Core problem solved                                                                                        | When to read                                                      |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [Transform resolution](/viz/data/engine/resolution) | Narrow parameters, verify input fields, evolve `FieldModel`, and cache sub-operator plans with zero rows   | Authoring custom transform definitions or debugging field checks  |
+| [Operator kernel](/viz/data/engine/operators)       | Run synchronous stats and regressions with hoisted closures, $O(n)$ Quickselect, scaled solver & Kahan MSE | Investigating large-table performance, tie rules, or auto fitting |
+| [Scale kernel](/viz/data/engine/scale)              | Provide host-agnostic continuous, discrete, and gradient math mappings with error guards and `rebuild`     | Building custom scales or checking log, time, or gradient bounds  |
+
+## Static planning and pure-sync evaluation
+
+Two architectural invariants shape the entire computation engine: **zero-row static planning** and **strictly synchronous built-in algorithms**. The diagram below separates the transform-resolution and operator track from the loosely coupled mathematical scale kernel:
+
+<ComponentPreview
+  files={['engine-architecture-overview', 'engine-architecture-overview.i18n.ts']}
+  mode="simple"
+  type="flow"
+/>
+
+- **Static planning decoupled from row evaluation**: `resolveDataTransforms` relies solely on `FieldModel` and definition registries to verify input dependencies, collect sub-operators, and compute every stage's output model into a readonly `DataTransformResolution`. Both the synchronous pipeline and the async executor (such as pushing a stage to DuckDB or a Worker) share this exact plan—catching typos or type conflicts before loading a single row.
+- **Strictly synchronous built-in algorithms**: Reducers, row selectors, regression models (including `auto` candidate selection), and all mathematical scales execute synchronously without per-row or per-group microtask overhead. Async boundaries stay strictly at the stage-level execution layer, allowing local algorithms to remain deterministic and reusable across both execution modes.
+- **Host-agnostic scale kernel**: Scales hold no axis, legend, or theme state; they accept canonical scalars, explicit domain/range bounds, and named interpolators, serving Plot, Table, Chart, or standalone pipelines directly.
+
+## Contents
+
+<LinkedSections
+  items={[
+    {
+      title: 'Transform resolution',
+      href: '/viz/data/engine/resolution',
+      description:
+        'Trace per-stage schema narrowing, preserve/replace FieldModel evolution, type inheritance, and per-stage operator caching.',
+    },
+    {
+      title: 'Operator kernel',
+      href: '/viz/data/engine/operators',
+      description:
+        'Explore hoisted per-group closures, linear-time Hoare Quickselect, scaled polynomial elimination, and auto MSE selection.',
+    },
+    {
+      title: 'Scale kernel',
+      href: '/viz/data/engine/scale',
+      description:
+        'Inspect mathematical invariants for continuous, discrete, and gradient scales alongside error guards and immutable rebuilds.',
+    },
+  ]}
+/>

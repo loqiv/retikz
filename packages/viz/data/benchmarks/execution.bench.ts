@@ -1,6 +1,5 @@
 import {
   applyDataTransforms,
-  applyDataTransformsToDataView,
   createDataTransformExecutor,
   executeDataTransforms,
   readSourceIndices,
@@ -31,7 +30,7 @@ for (const count of rowCounts) {
         row => row.group,
       );
       return {
-        run: () => applyDataTransformsToDataView(view, operations, options),
+        run: () => applyDataTransforms(view, operations, options),
         verify: result => {
           expect(result.dataView.rows).toHaveLength(members.size);
           for (const row of result.dataView.rows) {
@@ -56,7 +55,7 @@ for (const count of rowCounts) {
       ([group, members]) => ({ group, total: members.reduce((sum, row) => sum + row.x, 0) }),
     ).sort((a, b) => b.total - a.total);
     return {
-      run: () => applyDataTransformsToDataView(view, chain, options),
+      run: () => applyDataTransforms(view, chain, options),
       verify: result => {
         expect(result.dataView.rows).toEqual(expected);
         expect(result.dataView.model).toEqual([
@@ -141,7 +140,7 @@ for (const width of [4, 32]) {
           run:
             input === 'rows'
               ? () => applyDataTransforms(rows, operations, options).rows
-              : () => applyDataTransformsToDataView(view, operations, options).dataView.rows,
+              : () => applyDataTransforms(view, operations, options).dataView.rows,
           verify: result => {
             expect(result).toHaveLength(rows.length);
             expect(result.every((row, index) => row.x === index)).toBe(true);
@@ -154,5 +153,5 @@ for (const width of [4, 32]) {
 
 dataBench('execution', 'DataView/空链', 'stages=0', () => {
   const view = { rows: makeRows(10000), model };
-  return { run: () => applyDataTransformsToDataView(view), verify: result => expect(result.dataView).toBe(view) };
+  return { run: () => applyDataTransforms(view), verify: result => expect(result.dataView).toBe(view) };
 });

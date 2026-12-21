@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { DataRecord } from '../../src';
 import {
   applyDataTransforms,
-  applyDataTransformsToDataView,
+  attachSourceIndices,
   createDataView,
   DataTransformSchema,
   readSourceIndices,
@@ -12,7 +12,84 @@ import {
 
 const densityOperation = (operation: unknown) => DataTransformSchema.parse(operation);
 
+it.each([
+  [1e-200, 0],
+  [1e-310, 4],
+  [1e-310, 39],
+])('带宽 %s 时可表示的采样密度符合高斯核', (bandwidth, start) => {
+  const result = applyDataTransforms(
+    [{ v: 0 }],
+    [
+      {
+        kind: 'density',
+        params: {
+          field: 'v',
+          xAs: 'x',
+          densityAs: 'd',
+          bandwidth: { kind: 'value', value: bandwidth },
+          extent: [start * bandwidth, (start + 1) * bandwidth],
+          sampleCount: 2,
+        },
+      },
+    ],
+  );
+  for (const [index, row] of result.rows.entries()) {
+    const distance = start + index;
+    const expected = Math.exp(-0.5 * distance ** 2 - Math.log(bandwidth)) / Math.sqrt(2 * Math.PI);
+    expect(Number(row.d) / expected).toBeCloseTo(1, 11);
+  }
+});
+
+it('自定义来源可只修改标记，也可以保留首行后再逐点打标', () => {
+  const operation = densityOperation({
+    kind: 'density',
+    params: {
+      field: 'v',
+      xAs: 'x',
+      densityAs: 'd',
+      bandwidth: { kind: 'value', value: 1 },
+      extent: [0, 1],
+      sampleCount: 2,
+    },
+  });
+  for (const skipFirst of [true, false]) {
+    const result = applyDataTransforms(tagSourceIndex([{ v: 0 }, { v: 1 }]), [operation], {
+      context: { groupProvenance: row => (skipFirst && row.x === 0 ? row : attachSourceIndices(row, [Number(row.x)])) },
+    });
+    expect(result.rows.map(readSourceIndices)).toEqual([skipFirst ? undefined : [0], [1]]);
+  }
+});
+
 describe('bin 变换', () => {
+  it.each([1e-13, 1e-310])('保留显式窄域上界 %s 并排除域外样本', upper => {
+    const result = applyDataTransforms(
+      [{ m: 0 }, { m: upper }, { m: 0.5 }],
+      [{ kind: 'bin', params: { field: 'm', count: 1, extent: [0, upper] } }],
+    );
+    expect(result.rows).toMatchObject([{ binStart: 0, binEnd: upper, binCount: 2 }]);
+  });
+
+  it.each([{ count: 4 }, { step: 5e307 }])('跨度溢出时保留有限边界、中点与落箱结果 %o', strategy => {
+    const rows = [-1e308, -5e307, 0, 5e307, 1e308].map(m => ({ m }));
+    const result = applyDataTransforms(rows, [
+      { kind: 'bin', params: { field: 'm', extent: [-1e308, 1e308], ...strategy } },
+    ]);
+    expect(result.rows.map(row => [row.binStart, row.binEnd, row.m, row.binCount])).toEqual([
+      [-1e308, -5e307, -7.5e307, 1],
+      [-5e307, 0, -2.5e307, 1],
+      [0, 5e307, 2.5e307, 1],
+      [5e307, 1e308, 7.5e307, 2],
+    ]);
+  });
+
+  it('对同号大端点求中点时避免加法溢出', () => {
+    const result = applyDataTransforms(
+      [{ m: 1e308 }],
+      [{ kind: 'bin', params: { field: 'm', count: 1, extent: [1e308, 1.6e308] } }],
+    );
+    expect(result.rows).toMatchObject([{ m: 1.3e308, binCount: 1 }]);
+  });
+
   it('支持 count / step / thresholds 策略、共享归约指标与自定义输出字段', () => {
     const gapped: Array<DataRecord> = [{ m: 0 }, { m: 1 }, { m: 2 }, { m: 8 }, { m: 9 }, { m: 10 }];
     const countBins = applyDataTransforms(gapped, [{ kind: 'bin', params: { field: 'm', count: 10 } }]).rows;
@@ -124,7 +201,7 @@ describe('bin 变换', () => {
         { name: 'value', type: 'continuous' },
       ],
     );
-    const groupedView = applyDataTransformsToDataView(view, [
+    const groupedView = applyDataTransforms(view, [
       { kind: 'bin', params: { field: 'value', groupBy: ['team', 'item'], count: 2, nice: false } },
     ]).dataView;
     expect(groupedView.rows.map(row => [row.team, row.item, row.binStart, row.binEnd, row.binCount])).toEqual([

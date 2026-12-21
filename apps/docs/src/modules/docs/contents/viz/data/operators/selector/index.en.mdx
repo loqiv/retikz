@@ -124,7 +124,9 @@ export type IRDataOrderBy = ZodInfer<typeof OrderBySchema>;
 
 ## top / bottom · Highest and lowest N rows
 
-`top` selects the highest N rows in descending numeric order; `bottom` selects the lowest N rows in ascending order. Both skip missing and non-finite values and assign consecutive ranks starting at 1 in output order. The tie strategy applies at the Nth-row cutoff: `first` keeps the first N rows of the stable sort, `all` includes every record tied at the boundary, and `last` replaces the final position with the last record tied at that boundary. Switch between the tabs below to inspect the parameters and schema constraints.
+`top` selects the highest $N$ values in descending order. `bottom` selects the lowest $N$ in ascending order. Both skip missing and non-finite values and number the selected rows from `1`. If fewer than $N$ valid rows exist, both return only those rows.
+
+At a tied cutoff, `first` fills the remaining slots from the start of the tied group, `last` fills them from the end, and `all` keeps the entire group. For scores `10, 9a, 9b, 9c`, the letters mark input order among equal scores. The top three with `last` are `10, 9b, 9c`.
 
 #### <ApiSourceLink label={"IRDataSelectorOperation"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={155}>IRDataSelectorOperation</ApiSourceLink> / <ApiSourceLink label={"SelectorOperationSchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={150}>SelectorOperationSchema.top</ApiSourceLink> / <ApiSourceLink label={"SelectorOperationSchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={150}>SelectorOperationSchema.bottom</ApiSourceLink>
 

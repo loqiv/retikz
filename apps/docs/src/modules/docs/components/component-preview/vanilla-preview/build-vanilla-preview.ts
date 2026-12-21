@@ -798,9 +798,8 @@ const findProviderDataset = (
 const findPlotDataset = (preview: PreviewIR, spec: IRPlot): Datasets | null =>
   findProviderDataset(preview, 'plot', spec.data.reference, 'Plot');
 
-const buildPlotCode = (spec: IRPlot, datasets: Datasets, preview: PreviewIR): string => {
-  const size = outputSize(preview);
-  const options = Object.keys(size).length > 0 ? `, ${formatVanillaValue(size)}` : '';
+const buildPlotCode = (spec: IRPlot, datasets: Datasets, layout: ReturnType<typeof outputSize>): string => {
+  const options = Object.keys(layout).length > 0 ? `, ${formatVanillaValue({ layout })}` : '';
   return `import { renderPlot } from '@retikz/plot-vanilla';\n\nconst spec = ${formatVanillaValue(spec)};\nconst datasets = ${formatVanillaValue(datasets)};\n\nexport const svg = renderPlot(spec, datasets${options});\n`;
 };
 
@@ -815,12 +814,14 @@ const buildPlotPreview = (
     return diagnostic(`Cannot generate Vanilla preview: Plot dataset "${spec.data.reference}" was not captured.`);
   }
 
-  const size = outputSize(preview);
+  const layout = outputSize(preview);
 
   return {
-    code: buildPlotCode(spec, datasets, preview),
+    code: buildPlotCode(spec, datasets, layout),
     svg: renderPlot(spec, datasets, {
-      ...size,
+      layout,
+      themeDefinitions: mergeCoreThemeDefinitions(preview.compile?.themeDefinitions),
+      definitions: { plotThemeDefinitions: PreviewThemeDefinitionBundle.plot },
       ...(options.theme === undefined ? {} : { theme: options.theme }),
     }),
   };

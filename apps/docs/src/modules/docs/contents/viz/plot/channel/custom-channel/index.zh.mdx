@@ -112,15 +112,15 @@ React 和 Vanilla 共用前面的 definition，选择与你的项目一致的宿
 
 ```tsx
 <Plot rows={customChannelPoints} definitions={{ channels: [intensityChannel] }}>
-  <PointMark encodings={{ intensity: 'score', position: { x: 'x', y: 'y' } }} />
+  <PointMark encodings={{ intensity: 'score', position: { x: { field: 'x' }, y: { field: 'y' } } }} />
 </Plot>
 ```
 
 字段写入 `encodings`，固定透明度使用已有的 `properties.opacity.overall`：
 
 ```tsx
-<PointMark encodings={{ intensity: 'score' }} />
-<PointMark properties={{ opacity: { overall: 0.65 } }} />
+<PointMark encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, intensity: 'score' }} />
+<PointMark encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } } }} properties={{ opacity: { overall: 0.65 } }} />
 ```
 
 </DocTab>

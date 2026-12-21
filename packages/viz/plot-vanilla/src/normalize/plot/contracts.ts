@@ -222,10 +222,6 @@ export type PlotDeclarationNormalizationState = {
   scales: Array<InputPlotScale>;
   /** 仅运行时使用的标签解析器 */
   resolveLabels: LabelResolverByField;
-  /** 是否使用颜色 */
-  colored: boolean;
-  /** 使用到的颜色字段 */
-  colorFields: Array<string>;
   /** 是否存在 interval mark */
   hasBar: boolean;
   /** 是否存在二维 interval mark */

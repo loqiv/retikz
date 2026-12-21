@@ -161,7 +161,9 @@ export type IRDataOrderBy = ZodInfer<typeof OrderBySchema>;
 
 ## top / bottom · 最高与最低 N 行
 
-`top` 按数值降序取前 $N$ 行，`bottom` 按数值升序取前 $N$ 行（跳过缺失与非有限值），排名从 `1` 连续编号。`tie` 作用于第 $N$ 行的截断边界：`first` 截断为恰好 $N$ 行，`all` 纳入边界上全部同值行，`last` 将第 $N$ 个位置替换为边界并列中的末条。
+`top` 按数值降序、`bottom` 按数值升序选择前 $N$ 行。两者跳过缺失和非有限值，按输出顺序从 `1` 连续编号。有效行不足 $N$ 条时只返回有效行。
+
+如果截断位置有并列值，`first` 从并列组开头取足剩余名额，`last` 从末尾取足，`all` 保留整个并列组。例如，分数依次为 `10、9a、9b、9c`（字母表示同分行的输入顺序），取前三名时 `last` 返回 `10、9b、9c`。
 
 #### <ApiSourceLink label={"IRDataSelectorOperation"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={155}>IRDataSelectorOperation</ApiSourceLink> / <ApiSourceLink label={"SelectorOperationSchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={150}>SelectorOperationSchema.top</ApiSourceLink> / <ApiSourceLink label={"SelectorOperationSchema"} path={"packages/viz/data/src/operators/selector/schema.ts"} startLine={150}>SelectorOperationSchema.bottom</ApiSourceLink>
 

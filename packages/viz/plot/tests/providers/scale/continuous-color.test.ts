@@ -229,6 +229,18 @@ describe('连续色 · Plot theme scheme 消费（contract）', () => {
     { x: 2, y: 2, v: 100 },
   ];
 
+  it('自定义连续插值保留 alpha', () => {
+    const paint = 'rgba(10,20,30,0.25)';
+    const fills = nodeFills(
+      firstLayer(
+        pointSpec({ type: 'sequential', domain: [-100, 100], scheme: 'transparent' }),
+        { d: data },
+        { colorSchemes: { transparent: () => paint } },
+      ),
+    );
+    expect(fills[0]).toBe(paint);
+  });
+
   it('让 theme sequential/diverging scheme 通过 options.colorSchemes 进入 scale 求值', () => {
     const colorSchemes = {
       'theme-sequential': (t: number): string => (t < 0.5 ? '#102030' : '#d0e0f0'),

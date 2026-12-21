@@ -277,7 +277,7 @@ describe('宿主无关的值映射', () => {
   it('自定义 params 在外部入口解析并进入相同 registry', () => {
     const custom = defineScale({
       kind: 'multiply',
-      paramsSchema: strictObject({ factor: number() }),
+      paramsSchema: strictObject({ factor: number().transform(value => value * 2) }),
       isFieldCompatible: () => true,
       resolve: (_context, params) => ({
         domain: [],
@@ -287,7 +287,11 @@ describe('宿主无关的值映射', () => {
     });
     const registry = resolveScaleRegistry([custom]);
     const operation = parseScaleOperation(JSON.parse('{"kind":"multiply","params":{"factor":3}}'), registry);
-    expect(resolveScale(operation, { values: [] }, registry).map(4)).toBe(12);
+    expect(operation.params).toEqual({ factor: 6 });
+    const restricted = resolveScaleRegistry([{ ...custom, paramsSchema: strictObject({ factor: number().max(4) }) }]);
+    expect(() => resolveScale(operation, {}, restricted)).toThrow(RetikzDataError);
+    expect(resolveScale(operation, { values: [] }, registry).map(4)).toBe(24);
+    expect(resolveScale({ kind: 'multiply', params: { factor: 3 } }, {}, registry).map(4)).toBe(24);
     expect(() => parseScaleOperation({ kind: 'multiply', params: { factor: 'bad' } }, registry)).toThrow(
       RetikzDataError,
     );

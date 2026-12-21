@@ -67,7 +67,7 @@ After each stage returns, its output model and typed field values are checked ag
 
 <ComponentPreview files="transform-result" type="flow" mode="simple" />
 
-If `total` is typed as continuous but an implementation returns `"forty"`, validation aborts the chain immediately. On success, `applyDataTransforms` returns `{ rows, lineage? }` and `applyDataTransformsToDataView` returns `{ dataView, lineage? }`.
+If `total` is typed as continuous but an implementation returns `"forty"`, validation aborts the chain immediately. On success, `applyDataTransforms` returns `{ rows, lineage? }` for bare rows and `{ dataView, lineage? }` for a `DataView`.
 
 ## Full execution flow
 
@@ -90,15 +90,9 @@ See [Transform API Reference](/viz/data/transform/reference) for full signatures
     {
       name: 'applyDataTransforms',
       kind: 'function',
-      type: '(rows: Array<DataRecord>, operations?: Array<IRDataTransform>, options?: ApplyDataTransformsOptions) => ApplyDataTransformsResult',
-      description: 'Runs a transform chain synchronously over canonical rows and returns `{ rows, lineage? }`.',
-    },
-    {
-      name: 'applyDataTransformsToDataView',
-      kind: 'function',
-      type: '(view: DataView, transforms?: Array<IRDataTransform>, options?: ApplyDataTransformsOptions) => ApplyDataTransformsToDataViewResult',
+      type: '(input: Array<DataRecord> | DataView, transforms?: Array<IRDataTransform>, options?: ApplyDataTransformsOptions) => ApplyDataTransformsResult | ApplyDataTransformsViewResult',
       description:
-        'Advances a `DataView` synchronously and returns `{ dataView, lineage? }` preserving the field model.',
+        'Runs a transform chain synchronously; infers the field model for bare rows (`{ rows, lineage? }`) or advances a `DataView` strictly (`{ dataView, lineage? }`).',
     },
   ]}
 />

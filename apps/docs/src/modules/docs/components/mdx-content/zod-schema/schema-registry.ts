@@ -2141,14 +2141,17 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   PlotSchema: {
     schema: IRPlot.PlotSchema,
     label: 'Plot',
+    url: '/viz/plot/runtime#plotschema',
   },
   PlotDataExecutionSchema: {
     schema: IRPlot.PlotDataExecutionSchema,
     label: 'PlotDataExecution',
+    url: '/viz/plot/runtime#plotdataexecutionschema',
   },
   PlotScopedDataExecutionSchema: {
     schema: IRPlot.PlotScopedDataExecutionSchema,
     label: 'PlotScopedDataExecution',
+    url: '/viz/plot/runtime#plotscopeddataexecutionschema',
   },
   CoordinateCompositionSchema: {
     schema: IRPlot.CoordinateCompositionSchema,

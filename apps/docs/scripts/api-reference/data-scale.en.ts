@@ -76,7 +76,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'Builds an executable scalar mapping from a scale declaration and sample data',
   '`operation` 中显式提供的 `domain` / `range` 优先于 `context` 中的对应字段；返回的映射方法会把第三方异常统一包装为 `RetikzDataError`':
     'Explicit `domain` / `range` on `operation` override `context`; returned mapping methods wrap third-party errors into `RetikzDataError`',
-  已类型化的映射声明: 'Typed scale declaration',
+  '已类型化的映射声明。直接传入时按 `paramsSchema` 解析参数，复用 `parseScaleOperation` 以同一 schema 解析的参数对象时跳过重复转换':
+    'Typed scale declaration. Direct calls parse parameters with `paramsSchema`. Reusing the parameter object returned by `parseScaleOperation` with the same schema skips a second conversion.',
   '可选运行时上下文（样本值、默认范围与插值器）；省略 `values` 时按空数组处理':
     'Optional runtime context (sample values, default range, and interpolators); omitting `values` defaults to an empty array',
   独立的标量映射结果对象: 'Independent scalar scale resolution object',

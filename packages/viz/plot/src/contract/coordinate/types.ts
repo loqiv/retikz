@@ -55,7 +55,7 @@ export type CoordinateFrame = {
   };
   /**
    * 各角色的位置比例尺（可选），供引导组件绘制坐标轴
-   * @description 沿该角色刻度并将其他角色锚定在定义域起点进行采样；省略表示该坐标系不绘制坐标轴
+   * @description 自定义轴沿当前角色的刻度采样，其他角色固定在各自的首个刻度，缺少对应比例尺时取零。省略此表时不绘制自定义轴
    */
   roleScales?: Partial<Record<DimensionRole, PositionScale>>;
   /**
@@ -79,7 +79,7 @@ export type CoordinateFrame = {
 export type PolarCoordinateFrame = {
   /** 判别字段：2D 极坐标 */
   type: typeof BuiltinPlotCoordinate.Polar2D;
-  /** 位置角色顺序（[angle, radius]）；mark 按此顺序取 encoding 通道值 */
+  /** 位置角色键依次为 `x`、`y`，映射后的值依次为角度和半径 */
   roles: ReadonlyArray<DimensionRole>;
   /** 圆心（屏幕坐标） */
   center: Position;

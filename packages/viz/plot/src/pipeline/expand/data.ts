@@ -11,7 +11,7 @@ import {
   applyFieldResolver,
   assertFieldOrders,
   resolveFieldOrderRegistry,
-  applyDataTransformsToDataView,
+  applyDataTransforms,
   resolveFieldFormats,
   createDataView,
   resolveDataRows,
@@ -44,7 +44,7 @@ export const applyMarkTransforms = (
   const transformDeclarations = mark.transforms;
   if (transformDeclarations === undefined) return dataView;
 
-  return applyDataTransformsToDataView(
+  return applyDataTransforms(
     dataView,
     transformDeclarations.map(declaration => declaration.operation),
     options,
