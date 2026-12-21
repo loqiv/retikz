@@ -20,10 +20,10 @@
 
 ## 内部职能目录与公共边界
 
-- 目录前缀 `_` 仅用于职能划分，与符号是否对外导出无关：在同级目录代表平行具体能力、实体或公开子模块的目录中，承担公共支撑职能而非具体能力单元的目录统一使用 `_xxx`（如 `_shared`、`_layout`、`_chart`、`_diagram`、`_cell`、`_index`、`_authoring`、`_normalize`、`_runtime`）；导出面仅由各 facade barrel 与 `package.json` `exports` 决定，`_xxx` 路径本身不作为公开 subpath
-- 轻量跨 owner 复用（稳定词汇、纯工具、公共 schema 片段或类型，不依赖同级功能模块或整合入口）在能力/实体列表中用 `<domain>/_shared/`，包级能力列表用 `src/_shared/`；专属逻辑留在对应 owner，具体依赖边界见分层规范的 shared reference
+- 前缀 `_` 仅用于职能划分，与符号是否对外导出无关：在同级成员代表平行具体能力、实体或公开子模块的目录中，承担公共支撑职能而非具体能力单元的目录或单文件统一使用 `_xxx`（多文件用 `_shared/`、`_layout/`、`_chart/` 等目录，单文件直接用 `_adapter.ts`、`_shared.ts` 等，不再为单文件建目录与转发 barrel）；导出面仅由各 facade barrel 与 `package.json` `exports` 决定，`_xxx` 路径本身不作为公开 subpath
+- 轻量跨 owner 复用（稳定词汇、纯工具、公共 schema 片段或类型，不依赖同级功能模块或整合入口）在能力/实体列表中用 `<domain>/_shared/`（或单文件 `<domain>/_shared.ts`），包级能力列表用 `src/_shared/`（或单文件 `src/_<topic>.ts`）；专属逻辑留在对应 owner，具体依赖边界见分层规范的 shared reference
 - 具有独立领域职责、拥有领域 schema / contract / resolve / pipeline 的基础子系统使用具体语义 owner `_<domain>`（如 `_chart`、`_diagram`、`_layout`、`_cell`、`_index`），放在实际消费方的最近共同领域下，不塞进 `_shared/`；禁止 `internal`、`_internal`、`common`、`_common`、`_utils`、`_helpers` 等泛化名称
-- 纯分层或阶段目录（同级全部为架构层/阶段，如 `schemas/`、`contract/`、`providers/`、`resolve/`、`pipeline/`、`shared/`）保持无前缀 `shared/`；阶段目录和普通源码文件不加 `_`（不使用 `_xxx.ts`），领域目录内部也不重复添加前缀
+- 纯分层或阶段目录（同级全部为架构层/阶段，如 `schemas/`、`contract/`、`providers/`、`resolve/`、`pipeline/`、`shared/`）保持无前缀 `shared/`；阶段目录、具体能力单元源码文件不加 `_`，`_xxx/` 与领域目录内部也不重复添加前缀
 - `_notes/`、`_scratch/`、`__snapshots__/` 等文档、临时产物和测试工具目录遵循各自规则，不作为源码目录命名依据
 
 ## 上下文、状态与运行时
@@ -72,4 +72,4 @@
 
 ## 文件名形式
 
-- 目录与非组件文件的语义部分使用 kebab-case；公共/支撑职能目录使用 `_xxx`（`_shared` / `_<domain>`）的条件见 [分层命名](files-and-stages.md)。源码名通常用一至两个语义词，只有确实区分独立概念时才用第三个；`.test` / `.demo` / `.data` / locale 后缀不计入词数
+- 目录与非组件文件的语义部分使用 kebab-case；公共/支撑职能目录与单文件使用 `_xxx`（`_shared` / `_<domain>` / `_<topic>.ts`）的条件见 [分层命名](files-and-stages.md)。源码名通常用一至两个语义词，只有确实区分独立概念时才用第三个；`.test` / `.demo` / `.data` / locale 后缀不计入词数
