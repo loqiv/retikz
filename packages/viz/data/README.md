@@ -19,7 +19,6 @@ Declare a logical field model, normalize external rows, then apply JSON-serializ
 
 ```ts
 import type { DataRecord, IRDataModel, IRDataTransform } from '@retikz/data';
-
 import { applyDataTransforms, FieldMeasurementType, resolveDataRows, resolveFieldTypes } from '@retikz/data';
 
 const rows: Array<DataRecord> = [

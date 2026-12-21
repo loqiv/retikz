@@ -1118,9 +1118,7 @@ const mergeDefinitionsByName = <T extends Readonly<{ name: string }>>(
   return [...uniquePreferred, ...fallback.filter(item => !existingNames.has(item.name))];
 };
 
-const mergeCoreThemeDefinitions = (
-  extra: ReadonlyArray<ThemeDefinition> | undefined,
-): ReadonlyArray<ThemeDefinition> =>
+const mergeCoreThemeDefinitions = (extra: ReadonlyArray<ThemeDefinition> | undefined): ReadonlyArray<ThemeDefinition> =>
   extra === undefined || extra.length === 0
     ? PreviewThemeDefinitionBundle.core
     : mergeDefinitionsByName(extra, PreviewThemeDefinitionBundle.core);

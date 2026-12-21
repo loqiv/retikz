@@ -109,4 +109,3 @@ const ScaleResolveFlow: FC<ScaleResolveFlowProps> = props => {
 };
 
 export default ScaleResolveFlow;
-

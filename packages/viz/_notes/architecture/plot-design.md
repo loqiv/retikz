@@ -394,10 +394,10 @@ Geo API 是否独立成 `@retikz/geo` 尚待后续 ADR 决定。地图类可视�
 框架绑定按表达层各自发包，不设统一 viz adapter：
 
 ```tsx
-import { Plot } from '@retikz/plot-react';
 import { Chart } from '@retikz/chart-react';
-import { Table } from '@retikz/table-react';
 import { Geo } from '@retikz/geo-react';
+import { Plot } from '@retikz/plot-react';
+import { Table } from '@retikz/table-react';
 ```
 
 绑定包只负责把框架 authoring 表面装配成对应 spec 并委托底层包；不复制 data transform、plot grammar / layout、chart preset、table layout 或 geo projection 逻辑。

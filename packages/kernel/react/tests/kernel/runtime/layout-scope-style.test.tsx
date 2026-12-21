@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import type {
   IRScene,
   EllipsePrimitive,
@@ -15,17 +16,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Draw, StepLabel, Layout, Node, Scope, Step, Path } from '../../../src';
 import type { ScopeStyleProps } from '../../../src';
-
-/**
- * <Layout> 顶层级联样式 props 测试（隐式根 Scope）
- * @description Layout 设级联样式 props（color / stroke / nodeDefault / pathDefault / labelDefault / ...）时把
- *   children 包进合成根 `<Scope>`，编译产物 = 用户手写一层根 `<Scope>` 的同一 IR。覆盖：
- *   - happy：node / path / label 各通道继承 + 主色级联
- *   - 边界：无样式 prop 时 IR 形态逐字节不变（不包空 scope）/ 空 children / 单通道只进该通道
- *   - 错误路径：非法 nodeDefault 不被 Layout 吞掉、走 schema 校验报错
- *   - 交互：内层 `<Scope>` 覆盖 / 图元显式属性胜出 / 内层 `<Scope resetStyle>` 屏障切断继承
- *   断言层：从 Layout 读取编译输入并通过 Vanilla normalize 出 IR 形态；SceneReconciler 出已解析 primitive 样式
- */
 import { compileTestResult } from '../../helpers/compilation';
 import { mountedMarkup } from '../../helpers/mounted-markup';
 import { normalizeReactInput } from '../../helpers/normalize-input';
@@ -91,6 +81,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/**
+ * <Layout> 顶层级联样式 props 测试（隐式根 Scope）
+ * @description Layout 设级联样式 props（color / stroke / nodeDefault / pathDefault / labelDefault / ...）时把
+ *   children 包进合成根 `<Scope>`，编译产物 = 用户手写一层根 `<Scope>` 的同一 IR。覆盖：
+ *   - happy：node / path / label 各通道继承 + 主色级联
+ *   - 边界：无样式 prop 时 IR 形态逐字节不变（不包空 scope）/ 空 children / 单通道只进该通道
+ *   - 错误路径：非法 nodeDefault 不被 Layout 吞掉、走 schema 校验报错
+ *   - 交互：内层 `<Scope>` 覆盖 / 图元显式属性胜出 / 内层 `<Scope resetStyle>` 屏障切断继承
+ *   断言层：从 Layout 读取编译输入并通过 Vanilla normalize 出 IR 形态；SceneReconciler 出已解析 primitive 样式
+ */
 describe('rootScope 的空覆盖与命名空间边界', () => {
   it.each<ScopeStyleProps>([{}, { defaults: undefined }])('没有 defaults 时保留原子树', rootScope => {
     const children = (
