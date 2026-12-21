@@ -12,6 +12,7 @@
     "moduleResolution": "Bundler",
     "noUnusedLocals": false,
     "noUnusedParameters": false,
+    "rewriteRelativeImportExtensions": true,
     "preserveWatchOutput": true,
     "skipLibCheck": true,
     "strict": true,
