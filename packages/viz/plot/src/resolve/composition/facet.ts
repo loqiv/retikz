@@ -2,7 +2,6 @@ import type { IRNode } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { readFieldPath } from '@retikz/data';
 
-import { slug } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { FacetEmptyPolicy } from '../../schemas';
 import type {
@@ -112,7 +111,15 @@ const orderedFacetTuples = (
 };
 
 const slugFacetValue = (value: FacetTuple | undefined): string =>
-  value === undefined ? '' : value.map(item => slug(item)).join('.');
+  value === undefined
+    ? ''
+    : value
+        .map(item =>
+          typeof item === 'string'
+            ? item.replaceAll('%', '%25').replaceAll('.', '%2E')
+            : `%v${String(item).replaceAll('.', '%2E')}`,
+        )
+        .join('.');
 
 const defaultFacetPanelId = (facet: FacetGrid, row: FacetTuple | undefined, column: FacetTuple | undefined): string => {
   const rowKey = row === undefined ? '_' : slugFacetValue(row);

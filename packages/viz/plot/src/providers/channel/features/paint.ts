@@ -51,7 +51,6 @@ export const createColorChannelDefinition = (
   channel: options.channel,
   kind: ChannelDefinitionKind.Mark,
   resolve: (ctx, mark) => {
-    const scaleByName = new Map(ctx.node.scales.map(scale => [scale.name, scale] as const));
     const channel = options.pick(mark);
     if (channel === undefined) {
       const property = options.property?.(mark);
@@ -72,7 +71,7 @@ export const createColorChannelDefinition = (
 
     let scaleOperation: IRPlotScaleOperation;
     if (scaleName !== undefined) {
-      const found = scaleByName.get(scaleName);
+      const found = ctx.node.scales.find(scale => scale.name === scaleName);
       if (!found) throw new RetikzPlotError(`plot: ${options.channel} channel references unknown scale "${scaleName}"`);
 
       scaleOperation = found;

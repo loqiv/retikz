@@ -47,7 +47,15 @@ export type InputLayoutGuides = LayoutGuides | Readonly<{ draw: LayoutGuides; sc
 
 /** 可独立开启和着色的默认绘制层 */
 export type LayoutGuideLayer =
-  'padding' | 'margin' | 'gap' | 'distributed' | 'tracks' | 'lines' | 'bounds' | 'slots' | 'position';
+  | 'padding'
+  | 'margin'
+  | 'gap'
+  | 'distributed'
+  | 'tracks'
+  | 'lines'
+  | 'bounds'
+  | 'slots'
+  | 'position';
 
 /** 默认辅助框的图层开关与配色配置，未指定的层沿用 base */
 export type LayoutGuideOptions = Readonly<{

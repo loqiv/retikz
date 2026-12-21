@@ -1,0 +1,178 @@
+---
+title: Transform resolution
+description: Trace how a two-pass static compiler narrows parameters, steps FieldModel across stages, identifies derived outputs, and caches sub-operator plans without reading rows
+---
+
+A transform pipeline chains dependent stages together: stage 0 aggregates a new `total` column, and stage 1 normalizes `total` into `share`. Deferring parameter validation, field checks, and operator lookups until runtime row evaluation causes two immediate problems: scanning hundreds of thousands of rows only to fail on a typo in the final stage, and leaving async executors unable to inspect input dependencies or output schemas before pushing stages to an external engine such as DuckDB.
+
+**Transform resolution** acts as a zero-row static compiler: using only the initial `FieldModel` and definition registries, it compiles raw JSON declarations into a trusted, readonly `DataTransformResolution`. Before reading, familiarize yourself with [Field normalization](/viz/data/foundation/normalization) and [Registries and errors](/viz/data/foundation/registry).
+
+We trace one concrete two-stage pipeline throughout this page:
+
+```ts
+// Initial table fields: dept (categorical with explicit order) and sales (continuous)
+const inputModel = [
+  { name: 'dept', type: 'categorical', order: ['East', 'West'] },
+  { name: 'sales', type: 'continuous' },
+];
+
+// Raw JSON declarations (omitting optional fields that have schema defaults)
+const declarations = [
+  {
+    operation: {
+      kind: 'summarize',
+      params: { groupBy: ['dept'], metrics: [{ kind: 'sum', field: 'sales', as: 'total' }] },
+    },
+  },
+  { operation: { kind: 'normalize', params: { field: 'total', as: 'share' } } },
+];
+```
+
+## Why two passes and three data shapes
+
+Rather than mixing syntax parsing and cross-stage model checks inside one loop, resolution deliberately separates **two passes** across three shapes:
+
+1. **Declaration → Parsed declaration (Pass 1: Is each stage syntactically valid?)**: Raw JSON may misspell `kind`, omit required fields, include stray keys, or leave out optional defaults. Pass 1 resolves every stage's definition and runs its strict Zod schema up front. **Why do this first?** A typo in stage 1 fails immediately with a clean syntax error instead of producing misleading downstream missing-field errors, and every semantic hook and runtime executor receives already-narrowed parameters without ever re-running Zod.
+2. **Parsed declaration → Semantic stage & plan (Pass 2: Do stages connect cleanly?)**: Syntactically valid stages can still fail to compose—stage 1 reading `total` is only valid if stage 0 actually produces `total`. Pass 2 steps a live `FieldModel` cursor from stage 0 to stage 1 without reading any rows, verifying input fields, collecting sub-operators, advancing the output model, and freezing the result into a `DataTransformResolution` shared by sync and async executors.
+
+<DocColumns cols={3}>
+
+```text
+Declaration (IR)
+├─ operation
+│  └─ { kind, params }
+└─ dataExecution?
+   └─ stage override
+```
+
+```text
+Parsed declaration
+├─ definition
+│  └─ matched Definition
+└─ declaration
+   └─ operation (parsed)
+```
+
+```text
+Semantic stage
+├─ definition
+├─ operation
+├─ operators[]
+├─ outputModel
+└─ dataExecution?
+```
+
+</DocColumns>
+
+<ComponentPreview files={['resolution-pipeline', 'resolution-pipeline.i18n.ts']} mode="simple" type="flow" />
+
+## Pass 1: Per-stage narrowing and readable errors
+
+When <ApiSourceLink label="resolveDataTransforms" path="packages/viz/data/src/transform/parse.ts" startLine={226}>resolveDataTransforms</ApiSourceLink> starts, it first runs <ApiSourceLink label="parseDataTransformDeclarations" path="packages/viz/data/src/transform/parse.ts" startLine={29}>parseDataTransformDeclarations</ApiSourceLink> across the entire `declarations` array. For each `(declaration, operationIndex)`, it performs three concrete actions:
+
+1. **Registry lookup by `kind`**: Finds the transform definition matching `declaration.operation.kind`. If missing (for example `'normlize'` instead of `'normalize'`), it throws `RetikzDataError` with `operationIndex: 1` and stops immediately.
+2. **Strict schema narrowing and default filling**: Both built-in and custom transforms registered via <ApiSourceLink label="defineDataTransform" path="packages/viz/data/src/transform/contract.ts" startLine={165}>defineDataTransform</ApiSourceLink> are wrapped by <ApiSourceLink label="createTransformSchema" path="packages/viz/data/src/transform/contract.ts" startLine={131}>createTransformSchema</ApiSourceLink> into a strict `{ kind, params }` object schema. Running `definition.schema.parse` rejects unknown typo keys, populates optional defaults, and pairs the parsed declaration with `definition`.
+3. **Collapsing noisy Zod errors into one actionable line**: Instead of dumping a nested JSON array of `ZodError` issues into the message, it extracts only `cause.issues[0]?.message`, attaches `operationIndex`, and preserves the original `ZodError` on `cause`:
+
+```ts
+// Suppose stage 1 misspells `field` as `fild`
+// Raw ZodError: multi-line nested JSON array of issues
+// Normalized RetikzDataError:
+// message: 'data: transform at index 1 could not be parsed: Unrecognized key: "fild"'
+// details: { operationIndex: 1 }
+```
+
+## Pass 2: Zero-row FieldModel evolution
+
+With every stage narrowed, <ApiSourceLink label="resolveParsedDataTransforms" path="packages/viz/data/src/transform/parse.ts" startLine={158}>resolveParsedDataTransforms</ApiSourceLink> steps a single live `model` variable (initialized to `inputModel`) through each stage in order without reading any rows.
+
+Preflight records the field rules returned by `inputFields` and `outputModel`. Execution and lineage reuse those rules. When binding supplies a previously unknown type, outputs that inherit it receive the actual type and keep their planned names.
+
+### Walkthrough: Watching `model` evolve step by step
+
+Tracing our two-stage example shows the exact four-step cycle inside every stage—**check inputs → run assertions → collect sub-operators → compute next model**:
+
+```text
+Before stage 0:
+  model = [ dept(categorical, order: ['East','West']),  sales(continuous) ]
+
+──▶ Stage 0: summarize (sum sales by dept → total)
+    1. Check inputFields: needs dept, sales → both present in model ✓
+    2. Run assert: verifies groupBy and output fields do not collide ✓
+    3. Collect operators: resolves the sum reducer and stores it on the stage
+    4. Compute outputModel (replace mode): discards old model and rebuilds
+       - dept declares { from: 'dept' } → inherits type and order: ['East','West']
+       - total declares continuous → adds new continuous field
+
+After stage 0 (becomes stage 1's input):
+  model = [ dept(categorical, order: ['East','West']),  total(continuous) ]
+  (Notice: sales is gone after replace; referencing sales downstream throws immediately!)
+
+──▶ Stage 1: normalize (normalize total → share)
+    1. Check inputFields: needs total → found in updated model ✓
+    2. Run assert & collect operators: pass ✓
+    3. Compute outputModel (preserve mode): copies current model and adds share(continuous)
+
+After stage 1:
+  model = [ dept(categorical, order: ['East','West']),  total(continuous),  share(continuous) ]
+```
+
+If any step throws (for instance stage 1 referencing the dropped `sales` field), the stage boundary wraps the error with `operationIndex` while forwarding the inner `RetikzDataError`'s `code` and metadata (such as `regressionMethod` for regressions).
+
+### Preserve mode, replace mode, and type inheritance
+
+Each stage's model transition is executed by <ApiSourceLink label="resolveDataTransformOutputModel" path="packages/viz/data/src/transform/parse.ts" startLine={126}>resolveDataTransformOutputModel</ApiSourceLink>. Every transform's `outputModel` hook returns either `{ kind: 'preserve', outputs }` or `{ kind: 'replace', fields }`:
+
+| Output shape | Effect on prior `model`                        | Typical transforms           | Type & `order` propagation                                           |
+| ------------ | ---------------------------------------------- | ---------------------------- | -------------------------------------------------------------------- |
+| `preserve`   | Clones current `model`, then adds/overwrites   | `normalize`, `stack`, `sort` | Untouched fields and their `order` carry over; only `outputs` change |
+| `replace`    | Discards prior `model`, rebuilds from `fields` | `summarize`, `bin`, `smooth` | Only listed fields survive; unlisted inputs (e.g. `sales`) disappear |
+
+Two invariants apply to every output descriptor:
+
+- **Inheritance preserves `order`**: Declaring `{ field: 'dept', type: { from: 'dept' } }` spreads `{ ...source, name: descriptor.field }` from the stage's input model, carrying categorical `order` across aggregations; referencing an unknown field in `from` throws immediately.
+- **No duplicate outputs per stage**: Declaring two descriptors with the same field name in one stage throws immediately to prevent silent overwrites.
+
+### Separating derived outputs from pass-through inputs
+
+Before normalizing raw rows, hosts check whether the user's raw table is missing required columns. In our example, stages read `{ dept, sales, total }`—yet the user's raw table has no `total` column because stage 0 creates it.
+
+The helpers <ApiSourceLink label="collectDataTransformFields" path="packages/viz/data/src/transform/parse.ts" startLine={245}>collectDataTransformFields</ApiSourceLink> and <ApiSourceLink label="collectDerivedOutputFields" path="packages/viz/data/src/transform/parse.ts" startLine={102}>collectDerivedOutputFields</ApiSourceLink> isolate which outputs are genuinely **derived (`derivedOutputs`)**:
+
+- Under `preserve`, every entry in `outputs` adds or overwrites a column, so all count as derived (e.g. `share` in stage 1).
+- Under `replace`, a pass-through grouping column like `{ field: 'dept', type: { from: 'dept' } }` is intentionally **excluded** from `derivedOutputs` because raw data must still provide `dept`; only new (`total`), renamed, or re-typed columns enter `derivedOutputs`.
+
+Subtracting earlier stages' `derivedOutputs` from all `inputFields` tells the host that raw data must supply `{ dept, sales }`—never falsely requiring `total`, and never missing `dept`.
+
+## Per-stage operator plan caching
+
+During stage 0 (`summarize`), up to four semantic hooks (`inputFields`, `assert`, `operators`, and `outputModel`) inspect the same `sum` reducer object. Without caching, that identical object would undergo registry lookup and Zod schema parsing four times inside one stage.
+
+To eliminate redundant parsing without exposing cache fields on public contracts, <ApiSourceLink label="createOperatorPlanContext" path="packages/viz/data/src/transform/operators.ts" startLine={22}>createOperatorPlanContext</ApiSourceLink> attaches a private `Symbol`-keyed cache bucket onto a stage-scoped context (`ScopedRegistries`), read through <ApiSourceLink label="resolvePlannedReducer" path="packages/viz/data/src/transform/operators.ts" startLine={30}>resolvePlannedReducer</ApiSourceLink> and <ApiSourceLink label="resolvePlannedSelector" path="packages/viz/data/src/transform/operators.ts" startLine={41}>resolvePlannedSelector</ApiSourceLink>:
+
+<ComponentPreview files={['operator-plan-cache', 'operator-plan-cache.i18n.ts']} mode="simple" type="code" />
+
+- **Reference-keyed hits**: Cache `Map`s key directly on the operation object itself, giving $O(1)$ reuse after the first hook parses it.
+- **Stage-scoped lifetime**: Each stage creates its own `planContext` that is released once the stage finishes, preventing cross-stage leakage and keeping objects clean for `JSON.stringify`.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Operator kernel',
+      href: '/viz/data/engine/operators',
+      description: 'See how resolved reducers, selectors, and regressions compile once and evaluate synchronously.',
+    },
+    {
+      title: 'Scale kernel',
+      href: '/viz/data/engine/scale',
+      description: 'Inspect how mathematical scales check field compatibility and build isolated mappings.',
+    },
+    {
+      title: 'Transform Extension Mechanisms',
+      href: '/viz/data/transform/extensions',
+      description: 'Return to the user guide for authoring custom transforms with defineDataTransform.',
+    },
+  ]}
+/>

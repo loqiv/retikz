@@ -52,12 +52,12 @@ package-public / owner-visible 名称必须独立表达领域与角色；文件�
 
 ## 语义角色后缀
 
-| 角色                  | 必须使用的名称                                       | 规则                                                                                     |
-| --------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 角色                  | 必须使用的名称                                       | 规则                                                                                                                                                          |
+| --------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | callback / 阶段上下文 | `XxxContext`、`XxxVisitContext`、`XxxResolveContext` | 上下文及其具名片段均以 `Context` 结尾；访问/遍历上下文不使用含义不明确的 `Site`（仅作者来源位置记录如 `InputAuthoringSite` 可按位置语义保留，不与上下文混用） |
-| 运行时 schema 值      | `XxxSchema`、可复用 shape 的 `XxxBaseSchema`         | 只要符号承载运行时 parse / validation schema，就以 `Schema` 结尾                         |
-| 单条诊断记录          | `XxxDiagnostic`                                      | diagnostics 集合元素的具名类型以 `Diagnostic` 结尾；集合字段或局部变量使用 `diagnostics` |
-| 配置选项              | `XxxOptions`、`InputXxxOptions`                      | 完整选项以 `Options` 结尾；需要独立输入契约时使用 `InputXxxOptions`，保留 `Options` 后缀 |
+| 运行时 schema 值      | `XxxSchema`、可复用 shape 的 `XxxBaseSchema`         | 只要符号承载运行时 parse / validation schema，就以 `Schema` 结尾                                                                                              |
+| 单条诊断记录          | `XxxDiagnostic`                                      | diagnostics 集合元素的具名类型以 `Diagnostic` 结尾；集合字段或局部变量使用 `diagnostics`                                                                      |
+| 配置选项              | `XxxOptions`、`InputXxxOptions`                      | 完整选项以 `Options` 结尾；需要独立输入契约时使用 `InputXxxOptions`，保留 `Options` 后缀                                                                      |
 
 ## 变量与属性的构词
 

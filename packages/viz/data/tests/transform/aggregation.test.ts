@@ -282,6 +282,32 @@ describe('summarize 变换', () => {
 });
 
 describe('annotate 变换', () => {
+  it('空选择清除同名旧值，其他组仍按选择结果写入，输入行保持不变', () => {
+    const rows = [
+      { group: 'A', value: undefined, rank: 99, peak: 100 },
+      { group: 'B', value: 2, rank: 99, peak: 100 },
+      { group: 'B', value: 3, rank: 99, peak: 100 },
+    ];
+    const result = applyDataTransforms(rows, [
+      {
+        kind: 'annotate',
+        params: {
+          groupBy: ['group'],
+          selectors: [
+            { selector: { kind: 'nth', orderBy: [{ field: 'value' }], index: 1 }, as: 'rank' },
+            { selector: { kind: 'max', by: 'value' }, as: 'peak' },
+          ],
+        },
+      },
+    ]);
+    expect(result.rows).toStrictEqual([
+      { ...rows[0], rank: undefined, peak: undefined },
+      { ...rows[1], rank: 2, peak: 3 },
+      { ...rows[2], rank: 2, peak: 3 },
+    ]);
+    expect(rows[0]).toMatchObject({ rank: 99, peak: 100 });
+  });
+
   it('按组回填统计指标、含 by 选择器的代表值以及无 by 选择器的排名', () => {
     const out = applyDataTransforms(ORDERS, [
       {

@@ -27,15 +27,10 @@ export const AUTO_RADIUS = '__radius';
 const AUTO_COLOR = '__color';
 
 /** 按颜色字段模型选择连续或分类比例尺 */
-export const buildColorScale = (colorFields: Array<string>, model: IRDataModel | undefined): IRPlotScale => {
-  if (model !== undefined) {
-    const typeByField = new Map(model.map(field => [field.name, field.type] as const));
-    const anyContinuous = colorFields.some(field => {
-      const type = typeByField.get(field);
-      return type === FieldMeasurementType.Continuous || type === FieldMeasurementType.Temporal;
-    });
-    if (anyContinuous) return { type: BuiltinPlotScale.Sequential, name: AUTO_COLOR };
-  }
+export const buildColorScale = (field: string, model: IRDataModel | undefined): IRPlotScale => {
+  const type = model?.find(item => item.name === field)?.type;
+  if (type === FieldMeasurementType.Continuous || type === FieldMeasurementType.Temporal)
+    return { type: BuiltinPlotScale.Sequential, name: AUTO_COLOR };
 
   return { type: BuiltinPlotScale.Ordinal, name: AUTO_COLOR };
 };

@@ -1,0 +1,102 @@
+---
+title: 溯源与血缘
+description: 解析基于内部 Symbol 的行/组来源无侵入传播与受控剥离、按需血缘记录器与白名单裁剪，以及异步多阶段前缀去重机制
+---
+
+可视化交互常需要把图元反查回原始数据行（例如点击聚合后的柱子高亮原表里所有参与汇总的行），而数据审计或调试则需要追踪每一步变换读取了哪些列、过滤了多少行、调用了哪些归约算子。如果把追踪字段直接写成普通字符串属性（如 `_sourceIndex`），就会污染 `JSON.stringify`、字段自动推断和路径读取；如果默认全量记录行样本，又会带来显著内存开销甚至泄露隐私字段。
+
+**行来源**（Provenance）通过内部 `Symbol` 标记输入行或分组成员。**血缘记录**（Lineage）按需生成事件，通过字段名单和行数上限控制样本内容。
+
+下文用三行原始数据贯穿拆解：
+
+```ts
+const rows = [
+  { region: '东区', sales: 10 }, // index 0
+  { region: '西区', sales: 30 }, // index 1
+  { region: '东区', sales: 20 }, // index 2
+];
+// 经过 sort（保行数）→ summarize 按 region 汇总（改行数）→ 重绑定为新数据集
+```
+
+## 为什么用内部 `Symbol` 追踪行与组来源
+
+来源标记定义了两个全局独立的内部 `Symbol` 键：<ApiSourceLink label="SOURCE_INDEX" path="packages/viz/data/src/provenance/source.ts" startLine={14}>SOURCE_INDEX</ApiSourceLink>（记录 1 对 1 单行来源下标，由 <ApiSourceLink label="readSourceIndex" path="packages/viz/data/src/provenance/source.ts" startLine={21}>readSourceIndex</ApiSourceLink> 读取）与 <ApiSourceLink label="SOURCE_INDICES" path="packages/viz/data/src/provenance/source.ts" startLine={30}>SOURCE_INDICES</ApiSourceLink>（记录多对 1 聚合/分箱输出行对应的原行下标数组，由 <ApiSourceLink label="readSourceIndices" path="packages/viz/data/src/provenance/source.ts" startLine={50}>readSourceIndices</ApiSourceLink> 读取）。
+
+选用可枚举 `Symbol` 键而不是普通字符串属性或外部 `WeakMap`，同时换来三项关键特性：
+
+1. **对序列化与字段系统完全隐形**：`JSON.stringify`、`Object.keys` 与按字符串路径读取字段的读取器都会自然忽略 `Symbol` 键，不需要在业务代码里到处过滤 `_sourceIndex`。
+2. **浅拷贝与纯重排自动透传**：保行数变换中，派生列变换（如 `normalize`、`stack`）通常用对象展开 `{ ...row, share: ... }` 生成新行，JS 的对象展开会**自动保留所有可枚举 `Symbol` 属性**（若是外部 `WeakMap`，浅拷贝换了新对象引用就会立刻丢失映射）；而纯重排的 `sort` 直接复用原行引用，来源标记同样自然保留，全程零胶水代码。
+3. **已有标记可以继续传播**。关闭 `provenance` 不会清除已有标记。组内没有标记时，<ApiSourceLink label="withGroupProvenance" path="packages/viz/data/src/provenance/source.ts" startLine={74}>withGroupProvenance</ApiSourceLink> 仍会收集成员索引并得到空数组，随后直接返回传入的输出行，不再复制该行。
+
+<ComponentPreview
+  files={['provenance-symbol-flow', 'provenance-symbol-flow.i18n.ts']}
+  mode="simple"
+  type="illustration"
+/>
+
+### 受控写入、嵌套展平与重绑定剥离
+
+为防止同一行同时挂上单行和组级两套冲突标记，或非法负数/小数混入索引，所有写入和清理都收口到一组受控 helper：
+
+| 入口                                                                                                                                                            | 典型场景                           | 关键行为与互斥约束                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------- |
+| <ApiSourceLink label="tagSourceIndex" path="packages/viz/data/src/provenance/source.ts" startLine={115}>tagSourceIndex</ApiSourceLink>                          | 数据进入变换链首阶段打标           | 浅拷贝每行；**已有单行或组级标记的行保持不变**，仅给未标记行写入当前零基下标 |
+| <ApiSourceLink label="attachSourceIndex" path="packages/viz/data/src/provenance/source.ts" startLine={87}>attachSourceIndex</ApiSourceLink>                     | 外部引擎或自定义保行数变换写入来源 | 校验非负整数，写入 `SOURCE_INDEX` 并**清除已有的 `SOURCE_INDICES`**          |
+| <ApiSourceLink label="attachSourceIndices" path="packages/viz/data/src/provenance/source.ts" startLine={102}>attachSourceIndices</ApiSourceLink>                | 外部引擎或自定义改行数变换写入来源 | 逐项校验非负整数，拷贝数组写入 `SOURCE_INDICES` 并**清除 `SOURCE_INDEX`**    |
+| <ApiSourceLink label="readSourceIndicesOf" path="packages/viz/data/src/provenance/source.ts" startLine={56}>readSourceIndicesOf</ApiSourceLink>                 | 多级连续汇总/分箱展平来源          | 自动展平成员行上的 `SOURCE_INDICES` 与 `SOURCE_INDEX`，支持二次聚合追溯原表  |
+| <ApiSourceLink label="copyRowWithoutSourceIndices" path="packages/viz/data/src/provenance/source.ts" startLine={38}>copyRowWithoutSourceIndices</ApiSourceLink> | 上游结果作为全新数据集重绑定       | 浅拷贝并删除两个 `Symbol` 键，防止旧数据集行号污染新数据集的局部溯源         |
+
+## 按需血缘记录器与白名单安全边界
+
+血缘开关由 <ApiSourceLink label="toDataLineageOptions" path="packages/viz/data/src/provenance/recorder.ts" startLine={123}>toDataLineageOptions</ApiSourceLink> 统一收窄（`false` 或省略 → `undefined` 不建记录器；`true` → `{}` 启用默认安全档位），并由 <ApiSourceLink label="createDataLineageRecorder" path="packages/viz/data/src/provenance/recorder.ts" startLine={149}>createDataLineageRecorder</ApiSourceLink> 补齐默认值：
+
+### 默认最小暴露与强制字段白名单
+
+| 配置项                                                   | 默认值                                | 安全与内存设计考量                                                      |
+| -------------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------- |
+| `transformSteps`                                         | `true`                                | 仅记录阶段下标、操作类型、输入输出行数与字段名，不携带具体行值          |
+| `sourceIdentity`                                         | `{ mode: 'summary', maxIndices: 20 }` | 默认仅截断保留前 20 条来源索引并标出 `truncated`；大表不会撑爆事件体积  |
+| `fieldFlow` / `reducerOperations` / `selectorOperations` | `false`                               | 细粒度字段流与算子摘要按需开启，默认保持事件流精简                      |
+| `rowSamples` / `calculationDetails`                      | `false`                               | **开启时强制要求正整数 `maxRows` 与非空 `fields` 白名单**，禁止整行泄露 |
+
+### 流式 `sink` 与 `retainEvents` 内存控制
+
+在百万级流水线或长周期日志采集场景里，把所有血缘事件堆在返回结果数组中会造成不必要内存占用。因此记录器把 `retainEvents` 与 `sink` 做了联动约束：
+
+- **未传 `sink` 时**：`retainEvents` 会被强制视为 `true`（即使显式传 `false` 也仍保留，避免没有流式接收器时事件无处可去），全部事件收集到返回的 `lineage.events` 数组中。
+- **传入 `sink(event)` 时**，默认只投递本次记录的事件。`retainEvents: true` 会同时保留事件。记录器忽略返回值，不等待 Promise。同步抛错会中断执行，已有的 `RetikzDataError` 直接抛出，其他异常会包装为 `RetikzDataError` 并保留 `cause`。
+
+## 异步多阶段血缘净化与前缀去重
+
+在混合异步执行器中，一个变换链可能阶段 0 跑在外部引擎、阶段 1 回退到本地。外部提供者返回的 `result.lineage.events` 存在两类常见风险：一是外部引擎可能把上游传入的历史事件原样带在返回数组前面再追加新事件（导致重复）；二是外部引擎可能忽略本次请求的隐私白名单，多塞了未授权字段或关闭了的事件类型。
+
+因此异步执行器在每阶段结束后，通过两步把关统一收口血缘流：
+
+<ComponentPreview files={['lineage-import-flow', 'lineage-import-flow.i18n.ts']} mode="simple" type="flow" />
+
+1. **前缀结构去重**：本地阶段由执行器自身创建临时记录器，只产出本阶段新增事件，直接跳过前缀扫描；外部阶段则先用 <ApiSourceLink label="isLineageEventEqual" path="packages/viz/data/src/execution/run.ts" startLine={43}>isLineageEventEqual</ApiSourceLink>（深度结构比较对象与数组，跳过 `undefined` 键，避免 `JSON.stringify` 开销）剥离与上游历史完全匹配的前缀，再用 `Set` 兜底过滤可能出现在非前缀位置或乱序复用的旧事件引用，精确抽出本阶段真正新增的事件。
+2. **裁剪本次新增的事件**。<ApiSourceLink label="importDataLineageEvents" path="packages/viz/data/src/provenance/recorder.ts" startLine={260}>importDataLineageEvents</ApiSourceLink> 按开关筛选事件，按 `maxIndices` 限制来源索引。`fields` 只限制 `rowSample.rows` 与 `detailRows` 中的字段，不隐藏算子配置、输入和输出字段名。导入阶段结果时，只有 `transformStep`、`fieldFlow` 和 `rowSample` 会写入当前 `operationIndex`。
+
+输入 `result.lineage.events` 是历史记录，不会按本次名单重新裁剪，也不会重放给 `sink`。即使关闭 `lineage`，历史仍可保留。开启记录并提供 `sink` 时，只有 `retainEvents: true` 才把历史和本次保留的事件一起放入结果。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '异步执行调度',
+      href: '/viz/data/runtime/async',
+      description: '回看异步执行器如何在 bind 期校验溯源要求并在多阶段循环中调用前缀去重。',
+    },
+    {
+      title: '同步执行管线',
+      href: '/viz/data/runtime/sync',
+      description: '查看同步路径如何在不开启血缘时跳过记录器创建并在重绑定时剥离旧 Symbol。',
+    },
+    {
+      title: '溯源与血缘指南',
+      href: '/viz/data/provenance',
+      description: '回到用户侧文档，查看开启 provenance 与 lineage 各项配置的实际示例。',
+    },
+  ]}
+/>

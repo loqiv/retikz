@@ -145,7 +145,7 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 
 ### 局部贡献捕获与 32 项根输出分块
 
-每个完成计算的条目都会通过 <ApiSourceLink label="captureWeaveContribution" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={47}>`captureWeaveContribution`</ApiSourceLink> 把图元、`zIndex`、名称绑定、领域产物（`artifacts`）、仅与图元关联的局部资源、按来源路径索引的诊断和可选来源快照（开启 `shouldCaptureProvenance` 时捕获）保存为 `WeaveContribution`。重装祖先 Scope 或根场景时，未变化的兄弟条目通过 <ApiSourceLink label="materializeWeaveOutput" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={97}>`materializeWeaveOutput`</ApiSourceLink> 直接复用其已物化的图元与资源。
+每个完成计算的条目都会通过 <ApiSourceLink label="captureWeaveContribution" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={47}>`captureWeaveContribution`</ApiSourceLink> 把图元、`zIndex`、名称绑定、领域产物（`artifacts`）、仅与图元关联的局部资源、按来源路径索引的诊断和可选来源快照（开启 `shouldCaptureProvenance` 时捕获）保存为 `WeaveContribution`。重装祖先 Scope 或根场景时，未变化的兄弟条目通过 <ApiSourceLink label="materializeWeaveOutput" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={98}>`materializeWeaveOutput`</ApiSourceLink> 直接复用其已物化的图元与资源。
 
 对于包含大量顶层元素的场景，<ApiSourceLink label="collectWeaveRootBlocks" path="packages/kernel/reconciler/src/weave/schedule/root-output.ts" startLine={13}>`collectWeaveRootBlocks`</ApiSourceLink> 还会把根 `children` 按每块 **32 个条目**缓存为 `outputBlocks`（虚线为干净分块直接复用，实线为脏块局部重建）：
 

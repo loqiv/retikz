@@ -47,7 +47,7 @@ scale.map(50); // 0.25
 ## 错误与限制
 
 - `kind` 重复或覆盖内置类型会在 `resolveScaleRegistry` 抛出 `RetikzDataError`；引用未注册类型会在 `parseScaleOperation` / `resolveScale` 报错。
-- 外部 JSON 必须在入口经 `parseScaleOperation` 校验；`resolveScale` 假定传入对象已满足类型契约。
+- 外部 JSON 必须在入口经 `parseScaleOperation` 校验；`resolveScale` 假定传入对象已满足类型契约。自定义 schema 含转换时，直接传递解析结果可避免重复转换。需要跨进程保存时，请保存原始 JSON 声明，读取后再解析。
 - 自定义 `resolve` 或其返回方法抛出的异常都会被统一包装为 `RetikzDataError` 并保留原始 `cause`。
 
 ## 相关属性

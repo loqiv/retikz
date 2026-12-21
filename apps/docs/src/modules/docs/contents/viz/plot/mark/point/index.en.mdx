@@ -328,7 +328,7 @@ In label mode, the font controls change the data fields `labelSize` and `labelWe
 
 ### Edge padding
 
-A node's position is its center. At the edge of the plotting area, its radius can extend beyond the boundary. `PointMark` therefore defaults to `max-radius`, reserving the largest node radius on continuous position scales. Data and node sizes stay unchanged; the scale mapping changes.
+A node's position is its center. At the edge of the plotting area, its radius can extend beyond the boundary. `PointMark` therefore defaults to `max-radius`, reserving the largest node radius on continuous position scales. Data and node sizes stay unchanged; the scale mapping changes. Setting `domainPadding: 0` on the scale disables padding at both ends.
 
 | Property                  | Meaning                  | Description                                                                                                                                                                                       |
 | ------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

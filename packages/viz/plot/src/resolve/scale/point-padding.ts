@@ -51,9 +51,7 @@ export const resolvePointPadding = (
   views: ReadonlyArray<MarkDataView>,
   scales: ReadonlyArray<IRPlotScaleOperation>,
   role: string,
-  cartesian: boolean,
-  increasing: boolean,
-  continuous: boolean,
+  { cartesian, increasing, continuous }: { cartesian: boolean; increasing: boolean; continuous: boolean },
   maximumRadius?: (view: MarkDataView) => number,
 ): PointPaddingResolution => {
   const result: PointPaddingResolution = { minimum: { lower: 0, upper: 0 }, points: [] };

@@ -6,25 +6,25 @@
 
 <ZodSchema name="ChannelSchema" />
 
-#### <ApiSourceLink label={"PositionEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/position.ts"} startLine={48}>PositionEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PositionEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/position.ts"} startLine={49}>PositionEncodingSchema</ApiSourceLink>
 
 A union of the following three strict object schemas rejects skipped or unknown position roles.
 
 <ZodSchema name="PositionEncodingSchema" />
 
-#### <ApiSourceLink label={"Position1DEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/position.ts"} startLine={27}>Position1DEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"Position1DEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/position.ts"} startLine={28}>Position1DEncodingSchema</ApiSourceLink>
 
 Requires x; y and z are not allowed.
 
 <ZodSchema name="Position1DEncodingSchema" />
 
-#### <ApiSourceLink label={"Position2DEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/position.ts"} startLine={34}>Position2DEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"Position2DEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/position.ts"} startLine={35}>Position2DEncodingSchema</ApiSourceLink>
 
 Requires x and y; z is not allowed.
 
 <ZodSchema name="Position2DEncodingSchema" />
 
-#### <ApiSourceLink label={"Position3DEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/position.ts"} startLine={41}>Position3DEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"Position3DEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/position.ts"} startLine={42}>Position3DEncodingSchema</ApiSourceLink>
 
 Requires x, y, and z.
 
@@ -42,7 +42,7 @@ Requires x, y, and z.
 
 <ZodSchema name="PathEncodingSchema" />
 
-#### <ApiSourceLink label={"PointMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={104}>PointMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PointMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={102}>PointMarkEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="PlotPointMarkEncodingSchema" />
 
@@ -98,7 +98,7 @@ Unencoded font leaves retain fixed settings and inheritance. Failed bindings do 
 
 ## Channel definitions
 
-#### <ApiSourceLink label={"ChannelDefinitionKind"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={52}>ChannelDefinitionKind</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDefinitionKind"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={51}>ChannelDefinitionKind</ApiSourceLink>
 
 Classifies channels by their consumer: coordinate roles consume position channels, mark lowering consumes mark channels, and scope, node, and path channels write directly to core IRScope, IRNode, and IRPath.
 
@@ -115,7 +115,7 @@ export const ChannelDefinitionKind = {
 export type ChannelDefinitionKind = ValueOf<typeof ChannelDefinitionKind>;
 ```
 
-#### <ApiSourceLink label={"defineChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={464}>defineChannel</ApiSourceLink>
+#### <ApiSourceLink label={"defineChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={465}>defineChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -123,11 +123,11 @@ export type ChannelDefinitionKind = ValueOf<typeof ChannelDefinitionKind>;
 
 <ApiTable variant="parameters">
 
-| Category        | Name  | Type / signature            | Description                                                                            |
-| --------------- | ----- | --------------------------- | -------------------------------------------------------------------------------------- |
-| Type parameters | `T`   | `extends ChannelDefinition` | Specific channel definition type returned unchanged                                    |
-| Parameters      | `def` | `T`                         | Channel definition with a kind discriminator and binding reader or resolution callback |
-| Returns         | —     | `T`                         | Returns the supplied definition unchanged, without registering or resolving it         |
+| Category        | Name         | Type / signature            | Description                                                                            |
+| --------------- | ------------ | --------------------------- | -------------------------------------------------------------------------------------- |
+| Type parameters | `T`          | `extends ChannelDefinition` | Specific channel definition type returned unchanged                                    |
+| Parameters      | `definition` | `T`                         | Channel definition with a kind discriminator and binding reader or resolution callback |
+| Returns         | —            | `T`                         | The input channel definition, unchanged                                                |
 
 </ApiTable>
 
@@ -136,14 +136,14 @@ export type ChannelDefinitionKind = ValueOf<typeof ChannelDefinitionKind>;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const defineChannel: <T extends ChannelDefinition>(def: T) => T;
+export declare const defineChannel: <T extends ChannelDefinition>(definition: T) => T;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineNodeChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={482}>defineNodeChannel</ApiSourceLink>
+#### <ApiSourceLink label={"defineNodeChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={483}>defineNodeChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -151,11 +151,11 @@ export declare const defineChannel: <T extends ChannelDefinition>(def: T) => T;
 
 <ApiTable variant="parameters">
 
-| Category        | Name  | Type / signature                                           | Description                                                                                   |
-| --------------- | ----- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Type parameters | `T`   | `extends JsonValue`                                        | Visual value type resolved, delivered, or shared across a layer                               |
-| Parameters      | `def` | `WithOptionalProperties<NodeChannelDefinition<T>, 'kind'>` | Channel definition; kind is optional and fixed to the corresponding kind in the result        |
-| Returns         | —     | `NodeChannelDefinition<T>`                                 | New definition object with the kind discriminator supplied; callback references are preserved |
+| Category        | Name         | Type / signature                                           | Description                                                                                   |
+| --------------- | ------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Type parameters | `T`          | `extends JsonValue`                                        | Visual value type resolved, delivered, or shared across a layer                               |
+| Parameters      | `definition` | `WithOptionalProperties<NodeChannelDefinition<T>, 'kind'>` | Channel definition; kind is optional and fixed to the corresponding kind in the result        |
+| Returns         | —            | `NodeChannelDefinition<T>`                                 | New definition object with the kind discriminator supplied; callback references are preserved |
 
 </ApiTable>
 
@@ -165,7 +165,7 @@ export declare const defineChannel: <T extends ChannelDefinition>(def: T) => T;
 
 ```ts
 export declare const defineNodeChannel: <T extends JsonValue>(
-  def: WithOptionalProperties<NodeChannelDefinition<T>, 'kind'>,
+  definition: WithOptionalProperties<NodeChannelDefinition<T>, 'kind'>,
 ) => NodeChannelDefinition<T>;
 ```
 
@@ -173,7 +173,7 @@ export declare const defineNodeChannel: <T extends JsonValue>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineLabelChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={559}>defineLabelChannel</ApiSourceLink>
+#### <ApiSourceLink label={"defineLabelChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={563}>defineLabelChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -181,10 +181,10 @@ export declare const defineNodeChannel: <T extends JsonValue>(
 
 <ApiTable variant="parameters">
 
-| Category   | Name         | Type / signature                                         | Description |
-| ---------- | ------------ | -------------------------------------------------------- | ----------- |
-| Parameters | `definition` | `WithOptionalProperties<LabelChannelDefinition, 'kind'>` | —           |
-| Returns    | —            | `LabelChannelDefinition`                                 | —           |
+| Category   | Name         | Type / signature                                         | Description                                                                                          |
+| ---------- | ------------ | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Parameters | `definition` | `WithOptionalProperties<LabelChannelDefinition, 'kind'>` | Label channel definition. The optional `kind` is always `ChannelDefinitionKind.Label` in the result. |
+| Returns    | —            | `LabelChannelDefinition`                                 | Label channel definition with its kind set                                                           |
 
 </ApiTable>
 
@@ -202,7 +202,7 @@ export declare const defineLabelChannel: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"definePathChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={492}>definePathChannel</ApiSourceLink>
+#### <ApiSourceLink label={"definePathChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={493}>definePathChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -210,11 +210,11 @@ export declare const defineLabelChannel: (
 
 <ApiTable variant="parameters">
 
-| Category        | Name  | Type / signature                                           | Description                                                                                   |
-| --------------- | ----- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Type parameters | `T`   | `extends JsonValue`                                        | Visual value type resolved, delivered, or shared across a layer                               |
-| Parameters      | `def` | `WithOptionalProperties<PathChannelDefinition<T>, 'kind'>` | Channel definition; kind is optional and fixed to the corresponding kind in the result        |
-| Returns         | —     | `PathChannelDefinition<T>`                                 | New definition object with the kind discriminator supplied; callback references are preserved |
+| Category        | Name         | Type / signature                                           | Description                                                                                   |
+| --------------- | ------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Type parameters | `T`          | `extends JsonValue`                                        | Visual value type resolved, delivered, or shared across a layer                               |
+| Parameters      | `definition` | `WithOptionalProperties<PathChannelDefinition<T>, 'kind'>` | Channel definition; kind is optional and fixed to the corresponding kind in the result        |
+| Returns         | —            | `PathChannelDefinition<T>`                                 | New definition object with the kind discriminator supplied; callback references are preserved |
 
 </ApiTable>
 
@@ -224,7 +224,7 @@ export declare const defineLabelChannel: (
 
 ```ts
 export declare const definePathChannel: <T extends JsonValue>(
-  def: WithOptionalProperties<PathChannelDefinition<T>, 'kind'>,
+  definition: WithOptionalProperties<PathChannelDefinition<T>, 'kind'>,
 ) => PathChannelDefinition<T>;
 ```
 
@@ -232,7 +232,7 @@ export declare const definePathChannel: <T extends JsonValue>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineScopeChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={472}>defineScopeChannel</ApiSourceLink>
+#### <ApiSourceLink label={"defineScopeChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={473}>defineScopeChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -240,11 +240,11 @@ export declare const definePathChannel: <T extends JsonValue>(
 
 <ApiTable variant="parameters">
 
-| Category        | Name  | Type / signature                                            | Description                                                                                   |
-| --------------- | ----- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Type parameters | `T`   | `extends JsonValue`                                         | Visual value type resolved, delivered, or shared across a layer                               |
-| Parameters      | `def` | `WithOptionalProperties<ScopeChannelDefinition<T>, 'kind'>` | Channel definition; kind is optional and fixed to the corresponding kind in the result        |
-| Returns         | —     | `ScopeChannelDefinition<T>`                                 | New definition object with the kind discriminator supplied; callback references are preserved |
+| Category        | Name         | Type / signature                                            | Description                                                                                   |
+| --------------- | ------------ | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Type parameters | `T`          | `extends JsonValue`                                         | Visual value type resolved, delivered, or shared across a layer                               |
+| Parameters      | `definition` | `WithOptionalProperties<ScopeChannelDefinition<T>, 'kind'>` | Channel definition; kind is optional and fixed to the corresponding kind in the result        |
+| Returns         | —            | `ScopeChannelDefinition<T>`                                 | New definition object with the kind discriminator supplied; callback references are preserved |
 
 </ApiTable>
 
@@ -254,7 +254,7 @@ export declare const definePathChannel: <T extends JsonValue>(
 
 ```ts
 export declare const defineScopeChannel: <T extends JsonValue>(
-  def: WithOptionalProperties<ScopeChannelDefinition<T>, 'kind'>,
+  definition: WithOptionalProperties<ScopeChannelDefinition<T>, 'kind'>,
 ) => ScopeChannelDefinition<T>;
 ```
 
@@ -262,7 +262,7 @@ export declare const defineScopeChannel: <T extends JsonValue>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PositionChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={349}>PositionChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"PositionChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={350}>PositionChannelDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -296,7 +296,7 @@ export type PositionChannelDefinition = BaseChannelDefinition<typeof ChannelDefi
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={362}>MarkChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"MarkChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={363}>MarkChannelDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -329,7 +329,7 @@ export type MarkChannelDefinition<T extends JsonValue = JsonValue> = BaseChannel
 
 </DocTabs>
 
-#### <ApiSourceLink label={"NodeChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={374}>NodeChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"NodeChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={375}>NodeChannelDefinition</ApiSourceLink>
 
 Resolves channel values directly into existing core IRNode properties, including point properties such as `size`, `shape`, and `opacity`
 
@@ -345,7 +345,7 @@ Resolves channel values directly into existing core IRNode properties, including
 | `channel`            | `string`                                                                                        | —       | Channel registration key                                                                                                                                    |
 | `deliver`            | `(node: IRNode, value: T, context: NodeChannelDeliveryContext) => void`                         | —       | Writes each resolved row value to existing core IRNode properties<br />Does not write position or geometry; new rendering capabilities belong in core first |
 | `kind`               | `"node"`                                                                                        | —       | Channel kind: position / mark / scope / node / path                                                                                                         |
-| `legend?`            | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                      | —       | Legend representation: size uses graduated bubbles, opacity a ramp, and shape symbols; omitted for channels without a legend                                |
+| `legend?`            | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                      | —       | Legend form, such as graduated symbols for `size`, a continuous ramp for `opacity`, or symbols for `shape`. Omit when there is no legend.                   |
 | `output`             | `ChannelOutputSpace`                                                                            | —       | Output space and default range or palette                                                                                                                   |
 | `resolve`            | `(ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<T> \| undefined` | —       | Combines the data context and mark binding to return a row resolver and optional legend descriptor; returns undefined when unbound                          |
 
@@ -370,7 +370,7 @@ export type NodeChannelDefinition<T extends JsonValue = JsonValue> = BaseChannel
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={415}>PathChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"PathChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={416}>PathChannelDefinition</ApiSourceLink>
 
 Channels mapped directly to existing scalar core IRPath properties, such as strokeWidth and opacity. Channels such as `color`, whose target varies between node fill, path stroke, and path fill, remain MarkChannelDefinition.
 
@@ -386,7 +386,7 @@ Channels mapped directly to existing scalar core IRPath properties, such as stro
 | `channel`            | `string`                                                                                        | —       | Channel registration key                                                                                                           |
 | `deliver`            | `(path: IRPath, value: T, context: PathChannelDeliveryContext) => void`                         | —       | Writes each resolved row value to existing core IRPath properties                                                                  |
 | `kind`               | `"path"`                                                                                        | —       | Channel kind: position / mark / scope / node / path                                                                                |
-| `legend?`            | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                      | —       | Legend representation: opacity uses a ramp and strokeWidth size; omitted for channels without a legend                             |
+| `legend?`            | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                      | —       | Legend form, such as a continuous ramp for `opacity` or graduated symbols for `strokeWidth`. Omit when there is no legend.         |
 | `output`             | `ChannelOutputSpace`                                                                            | —       | Output space and default range or palette                                                                                          |
 | `resolve`            | `(ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<T> \| undefined` | —       | Combines the data context and mark binding to return a row resolver and optional legend descriptor; returns undefined when unbound |
 
@@ -411,7 +411,7 @@ export type PathChannelDefinition<T extends JsonValue = JsonValue> = BaseChannel
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScopeChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={396}>ScopeChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ScopeChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={397}>ScopeChannelDefinition</ApiSourceLink>
 
 Maps directly to existing core IRScope properties or `nodeDefault`, `pathDefault`, `labelDefault`, and `arrowDefault`. It represents shared layer defaults; per-datum properties use NodeChannelDefinition or PathChannelDefinition.
 
@@ -452,7 +452,7 @@ export type ScopeChannelDefinition<T extends JsonValue = JsonValue> = BaseChanne
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={450}>ChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={451}>ChannelDefinition</ApiSourceLink>
 
 **Common members**
 
@@ -536,7 +536,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | --------- | ----------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `deliver` | `(node: IRNode, value: T, context: NodeChannelDeliveryContext) => void`                         | —       | Writes each resolved row value to existing core IRNode properties<br />Does not write position or geometry; new rendering capabilities belong in core first |
 | `kind`    | `"node"`                                                                                        | —       | Channel kind: position / mark / scope / node / path                                                                                                         |
-| `legend?` | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                      | —       | Legend representation: size uses graduated bubbles, opacity a ramp, and shape symbols; omitted for channels without a legend                                |
+| `legend?` | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                      | —       | Legend form, such as graduated symbols for `size`, a continuous ramp for `opacity`, or symbols for `shape`. Omit when there is no legend.                   |
 | `output`  | `ChannelOutputSpace`                                                                            | —       | Output space and default range or palette                                                                                                                   |
 | `resolve` | `(ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<T> \| undefined` | —       | Combines the data context and mark binding to return a row resolver and optional legend descriptor; returns undefined when unbound                          |
 
@@ -552,7 +552,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | --------- | ----------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `deliver` | `(path: IRPath, value: T, context: PathChannelDeliveryContext) => void`                         | —       | Writes each resolved row value to existing core IRPath properties                                                                  |
 | `kind`    | `"path"`                                                                                        | —       | Channel kind: position / mark / scope / node / path                                                                                |
-| `legend?` | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                      | —       | Legend representation: opacity uses a ramp and strokeWidth size; omitted for channels without a legend                             |
+| `legend?` | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                      | —       | Legend form, such as a continuous ramp for `opacity` or graduated symbols for `strokeWidth`. Omit when there is no legend.         |
 | `output`  | `ChannelOutputSpace`                                                                            | —       | Output space and default range or palette                                                                                          |
 | `resolve` | `(ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<T> \| undefined` | —       | Combines the data context and mark binding to return a row resolver and optional legend descriptor; returns undefined when unbound |
 
@@ -576,7 +576,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={497}>AnyChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={498}>AnyChannelDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="label">
 
@@ -616,11 +616,11 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> =
 
 <ApiTable>
 
-| Member    | Type                                                                                                        | Default | Description                                                                                    |
-| --------- | ----------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
-| `channel` | `string`                                                                                                    | —       | Unique name in the channel registry                                                            |
-| `kind`    | `typeof ChannelDefinitionKind.Mark`                                                                         | —       | Determines whether the channel is consumed by a mark or delivered to a Node, Scope, or Path    |
-| `resolve` | `(ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => MarkChannelResolution<JsonValue> \| undefined` | —       | Resolves the channel from the data context and mark binding; may return undefined when unbound |
+| Member    | Type                                                                                                            | Default | Description                                                                                    |
+| --------- | --------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
+| `channel` | `string`                                                                                                        | —       | Unique name in the channel registry                                                            |
+| `kind`    | `typeof ChannelDefinitionKind.Mark`                                                                             | —       | Determines whether the channel is consumed by a mark or delivered to a Node, Scope, or Path    |
+| `resolve` | `(context: ChannelDefinitionResolveContext, mark: IRPlotMark) => MarkChannelResolution<JsonValue> \| undefined` | —       | Resolves the channel from the data context and mark binding; may return undefined when unbound |
 
 </ApiTable>
 
@@ -630,14 +630,14 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> =
 
 <ApiTable>
 
-| Member    | Type                                                                                                    | Default | Description                                                                                    |
-| --------- | ------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
-| `channel` | `string`                                                                                                | —       | Unique name in the channel registry                                                            |
-| `deliver` | `(node: IRNode, value: never, context: NodeChannelDeliveryContext) => void`                             | —       | Writes the resolved visual value to existing properties of the corresponding Core host         |
-| `kind`    | `typeof ChannelDefinitionKind.Node`                                                                     | —       | Determines whether the channel is consumed by a mark or delivered to a Node, Scope, or Path    |
-| `legend?` | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                              | —       | Visual representation used by this channel in a legend                                         |
-| `output`  | `ChannelOutputSpace`                                                                                    | —       | Output kind and numeric range or symbol candidates for visual values                           |
-| `resolve` | `(ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<JsonValue> \| undefined` | —       | Resolves the channel from the data context and mark binding; may return undefined when unbound |
+| Member    | Type                                                                                                        | Default | Description                                                                                    |
+| --------- | ----------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
+| `channel` | `string`                                                                                                    | —       | Unique name in the channel registry                                                            |
+| `deliver` | `(node: IRNode, value: never, context: NodeChannelDeliveryContext) => void`                                 | —       | Writes the resolved visual value to existing properties of the corresponding Core host         |
+| `kind`    | `typeof ChannelDefinitionKind.Node`                                                                         | —       | Determines whether the channel is consumed by a mark or delivered to a Node, Scope, or Path    |
+| `legend?` | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                                  | —       | Visual representation used by this channel in a legend                                         |
+| `output`  | `ChannelOutputSpace`                                                                                        | —       | Output kind and numeric range or symbol candidates for visual values                           |
+| `resolve` | `(context: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<JsonValue> \| undefined` | —       | Resolves the channel from the data context and mark binding; may return undefined when unbound |
 
 </ApiTable>
 
@@ -647,14 +647,14 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> =
 
 <ApiTable>
 
-| Member    | Type                                                                                                         | Default | Description                                                                                    |
-| --------- | ------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------- |
-| `channel` | `string`                                                                                                     | —       | Unique name in the channel registry                                                            |
-| `deliver` | `(scope: IRScope, value: never, context: ScopeChannelDeliveryContext) => void`                               | —       | Writes the resolved visual value to existing properties of the corresponding Core host         |
-| `kind`    | `typeof ChannelDefinitionKind.Scope`                                                                         | —       | Determines whether the channel is consumed by a mark or delivered to a Node, Scope, or Path    |
-| `legend?` | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                                   | —       | Visual representation used by this channel in a legend                                         |
-| `output`  | `ChannelOutputSpace`                                                                                         | —       | Output kind and numeric range or symbol candidates for visual values                           |
-| `resolve` | `(ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ScopeChannelResolution<JsonValue> \| undefined` | —       | Resolves the channel from the data context and mark binding; may return undefined when unbound |
+| Member    | Type                                                                                                             | Default | Description                                                                                    |
+| --------- | ---------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
+| `channel` | `string`                                                                                                         | —       | Unique name in the channel registry                                                            |
+| `deliver` | `(scope: IRScope, value: never, context: ScopeChannelDeliveryContext) => void`                                   | —       | Writes the resolved visual value to existing properties of the corresponding Core host         |
+| `kind`    | `typeof ChannelDefinitionKind.Scope`                                                                             | —       | Determines whether the channel is consumed by a mark or delivered to a Node, Scope, or Path    |
+| `legend?` | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                                       | —       | Visual representation used by this channel in a legend                                         |
+| `output`  | `ChannelOutputSpace`                                                                                             | —       | Output kind and numeric range or symbol candidates for visual values                           |
+| `resolve` | `(context: ChannelDefinitionResolveContext, mark: IRPlotMark) => ScopeChannelResolution<JsonValue> \| undefined` | —       | Resolves the channel from the data context and mark binding; may return undefined when unbound |
 
 </ApiTable>
 
@@ -664,14 +664,14 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> =
 
 <ApiTable>
 
-| Member    | Type                                                                                                    | Default | Description                                                                                    |
-| --------- | ------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
-| `channel` | `string`                                                                                                | —       | Unique name in the channel registry                                                            |
-| `deliver` | `(path: IRPath, value: never, context: PathChannelDeliveryContext) => void`                             | —       | Writes the resolved visual value to existing properties of the corresponding Core host         |
-| `kind`    | `typeof ChannelDefinitionKind.Path`                                                                     | —       | Determines whether the channel is consumed by a mark or delivered to a Node, Scope, or Path    |
-| `legend?` | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                              | —       | Visual representation used by this channel in a legend                                         |
-| `output`  | `ChannelOutputSpace`                                                                                    | —       | Output kind and numeric range or symbol candidates for visual values                           |
-| `resolve` | `(ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<JsonValue> \| undefined` | —       | Resolves the channel from the data context and mark binding; may return undefined when unbound |
+| Member    | Type                                                                                                        | Default | Description                                                                                    |
+| --------- | ----------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
+| `channel` | `string`                                                                                                    | —       | Unique name in the channel registry                                                            |
+| `deliver` | `(path: IRPath, value: never, context: PathChannelDeliveryContext) => void`                                 | —       | Writes the resolved visual value to existing properties of the corresponding Core host         |
+| `kind`    | `typeof ChannelDefinitionKind.Path`                                                                         | —       | Determines whether the channel is consumed by a mark or delivered to a Node, Scope, or Path    |
+| `legend?` | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                                  | —       | Visual representation used by this channel in a legend                                         |
+| `output`  | `ChannelOutputSpace`                                                                                        | —       | Output kind and numeric range or symbol candidates for visual values                           |
+| `resolve` | `(context: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<JsonValue> \| undefined` | —       | Resolves the channel from the data context and mark binding; may return undefined when unbound |
 
 </ApiTable>
 
@@ -686,14 +686,17 @@ export type AnyChannelDefinition =
   | {
       channel: string;
       kind: typeof ChannelDefinitionKind.Mark;
-      resolve: (ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => MarkChannelResolution<JsonValue> | undefined;
+      resolve: (
+        context: ChannelDefinitionResolveContext,
+        mark: IRPlotMark,
+      ) => MarkChannelResolution<JsonValue> | undefined;
     }
   | {
       channel: string;
       kind: typeof ChannelDefinitionKind.Node;
       output: ChannelOutputSpace;
       legend?: 'swatch' | 'ramp' | 'size' | 'symbol';
-      resolve: (ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<JsonValue> | undefined;
+      resolve: (context: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<JsonValue> | undefined;
       deliver: (node: IRNode, value: never, context: NodeChannelDeliveryContext) => void;
     }
   | {
@@ -702,7 +705,7 @@ export type AnyChannelDefinition =
       output: ChannelOutputSpace;
       legend?: 'swatch' | 'ramp' | 'size' | 'symbol';
       resolve: (
-        ctx: ChannelDefinitionResolveContext,
+        context: ChannelDefinitionResolveContext,
         mark: IRPlotMark,
       ) => ScopeChannelResolution<JsonValue> | undefined;
       deliver: (scope: IRScope, value: never, context: ScopeChannelDeliveryContext) => void;
@@ -712,7 +715,7 @@ export type AnyChannelDefinition =
       kind: typeof ChannelDefinitionKind.Path;
       output: ChannelOutputSpace;
       legend?: 'swatch' | 'ramp' | 'size' | 'symbol';
-      resolve: (ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<JsonValue> | undefined;
+      resolve: (context: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<JsonValue> | undefined;
       deliver: (path: IRPath, value: never, context: PathChannelDeliveryContext) => void;
     };
 ```
@@ -721,9 +724,9 @@ export type AnyChannelDefinition =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelOutputSpace"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={225}>ChannelOutputSpace</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelOutputSpace"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={226}>ChannelOutputSpace</ApiSourceLink>
 
-A discriminated union for ranges and palettes that prevents invalid combinations such as a symbol palette on a numeric channel
+Selects a default range or symbol palette that matches the output value type
 
 <DocTabs defaultValue="color">
 
@@ -731,9 +734,9 @@ A discriminated union for ranges and palettes that prevents invalid combinations
 
 <ApiTable>
 
-| Member       | Type      | Default | Description                                                          |
-| ------------ | --------- | ------- | -------------------------------------------------------------------- |
-| `outputKind` | `'color'` | —       | Distinguishes colors, numbers, symbols, and other JSON visual values |
+| Member       | Type      | Default | Description        |
+| ------------ | --------- | ------- | ------------------ |
+| `outputKind` | `'color'` | —       | Color output space |
 
 </ApiTable>
 
@@ -743,11 +746,11 @@ A discriminated union for ranges and palettes that prevents invalid combinations
 
 <ApiTable>
 
-| Member       | Type                                               | Default | Description                                                           |
-| ------------ | -------------------------------------------------- | ------- | --------------------------------------------------------------------- |
-| `clamp?`     | `boolean`                                          | —       | Whether continuous mapping results are clamped to the output interval |
-| `outputKind` | `'number'`                                         | —       | Distinguishes colors, numbers, symbols, and other JSON visual values  |
-| `range`      | `readonly [`<br />`number,`<br />`number`<br />`]` | —       | Default output interval for a numeric channel                         |
+| Member       | Type                                               | Default | Description                                              |
+| ------------ | -------------------------------------------------- | ------- | -------------------------------------------------------- |
+| `clamp?`     | `boolean`                                          | —       | Whether to clamp continuous mappings to the output range |
+| `outputKind` | `'number'`                                         | —       | Numeric output space                                     |
+| `range`      | `readonly [`<br />`number,`<br />`number`<br />`]` | —       | Default output interval for a numeric channel            |
 
 </ApiTable>
 
@@ -757,10 +760,10 @@ A discriminated union for ranges and palettes that prevents invalid combinations
 
 <ApiTable>
 
-| Member       | Type                          | Default | Description                                                          |
-| ------------ | ----------------------------- | ------- | -------------------------------------------------------------------- |
-| `outputKind` | `'symbol'`                    | —       | Distinguishes colors, numbers, symbols, and other JSON visual values |
-| `palette`    | `ReadonlyArray<IRShapeValue>` | —       | Shape sequence available to a symbol channel                         |
+| Member       | Type                          | Default | Description                                  |
+| ------------ | ----------------------------- | ------- | -------------------------------------------- |
+| `outputKind` | `'symbol'`                    | —       | Symbol shape output space                    |
+| `palette`    | `ReadonlyArray<IRShapeValue>` | —       | Shape sequence available to a symbol channel |
 
 </ApiTable>
 
@@ -770,9 +773,9 @@ A discriminated union for ranges and palettes that prevents invalid combinations
 
 <ApiTable>
 
-| Member       | Type        | Default | Description                                                          |
-| ------------ | ----------- | ------- | -------------------------------------------------------------------- |
-| `outputKind` | `'boolean'` | —       | Distinguishes colors, numbers, symbols, and other JSON visual values |
+| Member       | Type        | Default | Description          |
+| ------------ | ----------- | ------- | -------------------- |
+| `outputKind` | `'boolean'` | —       | Boolean output space |
 
 </ApiTable>
 
@@ -782,9 +785,9 @@ A discriminated union for ranges and palettes that prevents invalid combinations
 
 <ApiTable>
 
-| Member       | Type      | Default | Description                                                          |
-| ------------ | --------- | ------- | -------------------------------------------------------------------- |
-| `outputKind` | `'array'` | —       | Distinguishes colors, numbers, symbols, and other JSON visual values |
+| Member       | Type      | Default | Description        |
+| ------------ | --------- | ------- | ------------------ |
+| `outputKind` | `'array'` | —       | Array output space |
 
 </ApiTable>
 
@@ -794,9 +797,9 @@ A discriminated union for ranges and palettes that prevents invalid combinations
 
 <ApiTable>
 
-| Member       | Type       | Default | Description                                                          |
-| ------------ | ---------- | ------- | -------------------------------------------------------------------- |
-| `outputKind` | `'object'` | —       | Distinguishes colors, numbers, symbols, and other JSON visual values |
+| Member       | Type       | Default | Description         |
+| ------------ | ---------- | ------- | ------------------- |
+| `outputKind` | `'object'` | —       | Object output space |
 
 </ApiTable>
 
@@ -806,9 +809,9 @@ A discriminated union for ranges and palettes that prevents invalid combinations
 
 <ApiTable>
 
-| Member       | Type     | Default | Description                                                          |
-| ------------ | -------- | ------- | -------------------------------------------------------------------- |
-| `outputKind` | `'json'` | —       | Distinguishes colors, numbers, symbols, and other JSON visual values |
+| Member       | Type     | Default | Description                            |
+| ------------ | -------- | ------- | -------------------------------------- |
+| `outputKind` | `'json'` | —       | Output space for arbitrary JSON values |
 
 </ApiTable>
 
@@ -850,7 +853,7 @@ export type ChannelOutputSpace =
 
 ## Resolution context and results
 
-#### <ApiSourceLink label={"ChannelDefinitionResolveContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={268}>ChannelDefinitionResolveContext</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDefinitionResolveContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={269}>ChannelDefinitionResolveContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -899,7 +902,7 @@ export type ChannelDefinitionResolveContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelPaletteContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={19}>ChannelPaletteContext</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelPaletteContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={18}>ChannelPaletteContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -935,7 +938,7 @@ export type ChannelPaletteContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelValueResolver"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={38}>ChannelValueResolver</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelValueResolver"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={37}>ChannelValueResolver</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -963,7 +966,7 @@ export type ChannelValueResolver<T extends JsonValue = JsonValue> = (row: DataRe
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelBindingResolver"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={323}>ChannelBindingResolver</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelBindingResolver"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={324}>ChannelBindingResolver</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -990,7 +993,7 @@ export type ChannelBindingResolver = (mark: IRPlotMark) => IRPlotChannel | undef
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelResolver"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={45}>LabelResolver</ApiSourceLink>
+#### <ApiSourceLink label={"LabelResolver"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={44}>LabelResolver</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1017,7 +1020,7 @@ export type LabelResolver = (row: DataRecord) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelResolution"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={214}>ChannelResolution</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelResolution"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={215}>ChannelResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1048,7 +1051,7 @@ export type ChannelResolution<T> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkChannelResolution"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={298}>MarkChannelResolution</ApiSourceLink>
+#### <ApiSourceLink label={"MarkChannelResolution"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={299}>MarkChannelResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1081,7 +1084,7 @@ export type MarkChannelResolution<T extends JsonValue = JsonValue> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScopeChannelResolution"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={311}>ScopeChannelResolution</ApiSourceLink>
+#### <ApiSourceLink label={"ScopeChannelResolution"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={312}>ScopeChannelResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1112,7 +1115,7 @@ export type ScopeChannelResolution<T extends JsonValue = JsonValue> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleDescriptor"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={130}>ScaleDescriptor</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleDescriptor"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={129}>ScaleDescriptor</ApiSourceLink>
 
 Internal lowering type, outside IR. Resolvers and legends share the same descriptor to keep legends consistent with rendering.
 
@@ -1160,7 +1163,7 @@ export type ScaleDescriptor = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={170}>MarkChannels</ApiSourceLink>
+#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={169}>MarkChannels</ApiSourceLink>
 
 `values` holds named evaluators for channels such as color and label that require mark-specific consumption. `defaults` holds defaults under the same names. `scopeDeliveries`, `nodeDeliveries`, and `pathDeliveries` hold deliveries to core IRScope, IRNode, and IRPath.
 
@@ -1202,7 +1205,7 @@ export type MarkChannels = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={432}>LabelChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"LabelChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={433}>LabelChannelDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1241,7 +1244,7 @@ export type LabelChannelDefinition = BaseChannelDefinition<typeof ChannelDefinit
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelChannelDelivery"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={157}>LabelChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"LabelChannelDelivery"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={156}>LabelChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1271,13 +1274,13 @@ export type LabelChannelDelivery = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelChannelTarget"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={154}>LabelChannelTarget</ApiSourceLink>
+#### <ApiSourceLink label={"LabelChannelTarget"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={153}>LabelChannelTarget</ApiSourceLink>
 
 ```ts
 export type LabelChannelTarget = IRNodeLabel | IRPathLabel;
 ```
 
-#### <ApiSourceLink label={"LabelHost"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={429}>LabelHost</ApiSourceLink>
+#### <ApiSourceLink label={"LabelHost"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={430}>LabelHost</ApiSourceLink>
 
 ```ts
 export type LabelHost = 'node' | 'geometry';
@@ -1285,7 +1288,7 @@ export type LabelHost = 'node' | 'geometry';
 
 ## Property delivery
 
-#### <ApiSourceLink label={"NodeChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={71}>NodeChannelDeliveryContext</ApiSourceLink>
+#### <ApiSourceLink label={"NodeChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={70}>NodeChannelDeliveryContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1297,7 +1300,7 @@ export type LabelHost = 'node' | 'geometry';
 | ---------- | --------------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
 | `mark`     | `IRPlotMark`                            | —       | Mark being lowered                                                                                 |
 | `nodeKind` | `'pointGlyph' \| 'pointText' \| 'cell'` | —       | Specific node form of a point mark; text points and glyph points support different writable styles |
-| `row`      | `DataRecord`                            | —       | Current data row                                                                                   |
+| `row`      | `DataRecord \| undefined`               | —       | Current data row. Standalone instances have no data row.                                           |
 
 </ApiTable>
 
@@ -1308,7 +1311,7 @@ export type LabelHost = 'node' | 'geometry';
 ```ts
 export type NodeChannelDeliveryContext = {
   mark: IRPlotMark;
-  row: DataRecord;
+  row: DataRecord | undefined;
   nodeKind: 'pointGlyph' | 'pointText' | 'cell';
 };
 ```
@@ -1317,7 +1320,7 @@ export type NodeChannelDeliveryContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={91}>PathChannelDeliveryContext</ApiSourceLink>
+#### <ApiSourceLink label={"PathChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={90}>PathChannelDeliveryContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1347,7 +1350,7 @@ export type PathChannelDeliveryContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScopeChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={109}>ScopeChannelDeliveryContext</ApiSourceLink>
+#### <ApiSourceLink label={"ScopeChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={108}>ScopeChannelDeliveryContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1377,7 +1380,7 @@ export type ScopeChannelDeliveryContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"NodeChannelDelivery"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={81}>NodeChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"NodeChannelDelivery"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={80}>NodeChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1385,11 +1388,11 @@ export type ScopeChannelDeliveryContext = {
 
 <ApiTable>
 
-| Member     | Type                                                                            | Default | Description                                                                       |
-| ---------- | ------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------- |
-| `channel`  | `string`                                                                        | —       | Channel name for diagnostics and debugging, outside IR                            |
-| `deliver`  | `(node: IRNode, value: JsonValue, context: NodeChannelDeliveryContext) => void` | —       | Writes the resolved value to existing core IRNode properties                      |
-| `resolver` | `ChannelValueResolver`                                                          | —       | Row-wise value resolver; undefined skips the channel so the node uses its default |
+| Member     | Type                                                                            | Default | Description                                                                                      |
+| ---------- | ------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------ |
+| `channel`  | `string`                                                                        | —       | Channel name for diagnostics and debugging, outside IR                                           |
+| `deliver`  | `(node: IRNode, value: JsonValue, context: NodeChannelDeliveryContext) => void` | —       | Writes the resolved value to existing core IRNode properties                                     |
+| `resolver` | `(row?: DataRecord) => JsonValue \| undefined`                                  | —       | Only fixed properties produce values when row is omitted. Returning undefined skips the channel. |
 
 </ApiTable>
 
@@ -1409,7 +1412,7 @@ export type NodeChannelDelivery = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathChannelDelivery"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={99}>PathChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"PathChannelDelivery"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={98}>PathChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1441,7 +1444,7 @@ export type PathChannelDelivery = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScopeChannelDelivery"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={117}>ScopeChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"ScopeChannelDelivery"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={116}>ScopeChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1517,7 +1520,7 @@ export type ColorChannelDefinitionOptions = {
 
 #### <ApiSourceLink label={"createColorChannelDefinition"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={48}>createColorChannelDefinition</ApiSourceLink>
 
-Constants are returned directly; fields obtain colors through the channel scale registry. Continuous and temporal fields must explicitly reference a color scale.
+Maps fields through a channel scale. Continuous and temporal fields require an explicit color scale. Without a binding, the channel reads the fixed property.
 
 <DocTabs defaultValue="members">
 
@@ -1525,10 +1528,10 @@ Constants are returned directly; fields obtain colors through the channel scale 
 
 <ApiTable variant="parameters">
 
-| Category   | Name      | Type / signature                      | Description                                                                                       |
-| ---------- | --------- | ------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Parameters | `options` | `ColorChannelDefinitionOptions`       | Channel name, binding reader, and constant paint policy                                           |
-| Returns    | —         | `MarkChannelDefinition<IRPaintValue>` | Mark channel definition that resolves fields through color scales; creation does not resolve data |
+| Category   | Name      | Type / signature                      | Description                                                    |
+| ---------- | --------- | ------------------------------------- | -------------------------------------------------------------- |
+| Parameters | `options` | `ColorChannelDefinitionOptions`       | Channel name, binding reader, and fixed paint property reader  |
+| Returns    | —         | `MarkChannelDefinition<IRPaintValue>` | Mark channel definition that maps fields through a color scale |
 
 </ApiTable>
 
@@ -1548,7 +1551,7 @@ export declare const createColorChannelDefinition: (
 
 ## Fields and values
 
-#### <ApiSourceLink label={"channelField"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={192}>channelField</ApiSourceLink>
+#### <ApiSourceLink label={"channelField"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={191}>channelField</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1556,10 +1559,10 @@ export declare const createColorChannelDefinition: (
 
 <ApiTable variant="parameters">
 
-| Category   | Name      | Type / signature | Description |
-| ---------- | --------- | ---------------- | ----------- |
-| Parameters | `channel` | `IRPlotChannel`  | —           |
-| Returns    | —         | `string`         | —           |
+| Category   | Name      | Type / signature | Description                                                    |
+| ---------- | --------- | ---------------- | -------------------------------------------------------------- |
+| Parameters | `channel` | `IRPlotChannel`  | Channel binding as a field name or a `{ field, scale }` object |
+| Returns    | —         | `string`         | Data field path                                                |
 
 </ApiTable>
 
@@ -1575,7 +1578,7 @@ export declare const channelField: (channel: IRPlotChannel) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"channelScale"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={199}>channelScale</ApiSourceLink>
+#### <ApiSourceLink label={"channelScale"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={198}>channelScale</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1583,10 +1586,10 @@ export declare const channelField: (channel: IRPlotChannel) => string;
 
 <ApiTable variant="parameters">
 
-| Category   | Name      | Type / signature      | Description |
-| ---------- | --------- | --------------------- | ----------- |
-| Parameters | `channel` | `IRPlotChannel`       | —           |
-| Returns    | —         | `string \| undefined` | —           |
+| Category   | Name      | Type / signature      | Description                                                      |
+| ---------- | --------- | --------------------- | ---------------------------------------------------------------- |
+| Parameters | `channel` | `IRPlotChannel`       | Channel binding as a field name or a `{ field, scale }` object   |
+| Returns    | —         | `string \| undefined` | Explicit scale name, or `undefined` for the field name shorthand |
 
 </ApiTable>
 
@@ -1602,7 +1605,7 @@ export declare const channelScale: (channel: IRPlotChannel) => string | undefine
 
 </DocTabs>
 
-#### <ApiSourceLink label={"markChannelEncoding"} path={"packages/viz/plot/src/contract/mark-access.ts"} startLine={4}>markChannelEncoding</ApiSourceLink>
+#### <ApiSourceLink label={"markChannelEncoding"} path={"packages/viz/plot/src/contract/mark-access.ts"} startLine={9}>markChannelEncoding</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1610,11 +1613,11 @@ export declare const channelScale: (channel: IRPlotChannel) => string | undefine
 
 <ApiTable variant="parameters">
 
-| Category   | Name     | Type / signature             | Description |
-| ---------- | -------- | ---------------------------- | ----------- |
-| Parameters | `mark`   | `IRPlotMark`                 | —           |
-|            | `target` | `string`                     | —           |
-| Returns    | —        | `IRPlotChannel \| undefined` | —           |
+| Category   | Name     | Type / signature             | Description                                                                     |
+| ---------- | -------- | ---------------------------- | ------------------------------------------------------------------------------- |
+| Parameters | `mark`   | `IRPlotMark`                 | Mark declaration to read                                                        |
+|            | `target` | `string`                     | Visual target name such as `fill`, `opacity`, `fillOpacity`, or `strokeOpacity` |
+| Returns    | —        | `IRPlotChannel \| undefined` | Field binding, or `undefined` if omitted                                        |
 
 </ApiTable>
 
@@ -1642,7 +1645,7 @@ export declare const markChannelEncoding: (mark: IRPlotMark, target: string) => 
 | ------------ | ------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
 | `addChannel` | `(channel?: IRPlotChannel) => void`               | —       | Adds the field path referenced by an encoding; fixed properties do not enter field collection |
 | `addField`   | `(field?: string) => void`                        | —       | Adds a field name; undefined means there is no field reference at this position               |
-| `addFields`  | `(...fields: Array<string \| undefined>) => void` | —       | Adds multiple field names, skipping undefined entries                                         |
+| `addFields`  | `(...fields: Array<string \| undefined>) => void` | —       | Adds multiple field names and skips `undefined` entries                                       |
 
 </ApiTable>
 
@@ -1662,7 +1665,7 @@ export type PlotFieldCollector = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"channelValue"} path={"packages/viz/plot/src/providers/channel/shared/field.ts"} startLine={19}>channelValue</ApiSourceLink>
+#### <ApiSourceLink label={"channelValue"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={18}>channelValue</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1690,7 +1693,7 @@ export declare const channelValue: (channel: IRPlotChannel | undefined, row: Dat
 
 </DocTabs>
 
-#### <ApiSourceLink label={"labelOf"} path={"packages/viz/plot/src/providers/channel/shared/field.ts"} startLine={57}>labelOf</ApiSourceLink>
+#### <ApiSourceLink label={"labelOf"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={49}>labelOf</ApiSourceLink>
 
 resolveLabel takes precedence; reads the encoded field when present, otherwise uses fixed content
 
@@ -1731,7 +1734,7 @@ export declare const labelOf: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkValueResolverOptions"} path={"packages/viz/plot/src/providers/channel/shared/common.ts"} startLine={26}>MarkValueResolverOptions</ApiSourceLink>
+#### <ApiSourceLink label={"MarkValueResolverOptions"} path={"packages/viz/plot/src/providers/channel/\_shared/value-resolver.ts"} startLine={26}>MarkValueResolverOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1764,7 +1767,7 @@ export type MarkValueResolverOptions<T> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkValueResolution"} path={"packages/viz/plot/src/providers/channel/shared/common.ts"} startLine={15}>MarkValueResolution</ApiSourceLink>
+#### <ApiSourceLink label={"MarkValueResolution"} path={"packages/viz/plot/src/providers/channel/\_shared/value-resolver.ts"} startLine={15}>MarkValueResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1797,7 +1800,7 @@ export type MarkValueResolution<T> = ChannelResolution<T> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createMarkValueResolver"} path={"packages/viz/plot/src/providers/channel/shared/common.ts"} startLine={44}>createMarkValueResolver</ApiSourceLink>
+#### <ApiSourceLink label={"createMarkValueResolver"} path={"packages/viz/plot/src/providers/channel/\_shared/value-resolver.ts"} startLine={64}>createMarkValueResolver</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1805,14 +1808,14 @@ export type MarkValueResolution<T> = ChannelResolution<T> & {
 
 <ApiTable variant="parameters">
 
-| Category        | Name       | Type / signature                      | Description                                             |
-| --------------- | ---------- | ------------------------------------- | ------------------------------------------------------- |
-| Type parameters | `T`        | —                                     | Visual value type produced by the field resolver        |
-| Parameters      | `encoding` | `IRPlotChannel \| undefined`          | Field encoding; omitted to produce no resolution        |
-|                 | `model`    | `FieldModel`                          | Complete field model for the current data               |
-|                 | `options`  | `MarkValueResolverOptions<T>`         | Field type constraints and value parsing policy         |
-| Returns         | —          | `MarkValueResolution<T> \| undefined` | Row resolver and field metadata; undefined when unbound |
-| Throws          | —          | —                                     | Known field type does not match expectedFieldType       |
+| Category        | Name       | Type / signature                      | Description                                                                                       |
+| --------------- | ---------- | ------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Type parameters | `T`        | —                                     | Visual value type produced by the field resolver                                                  |
+| Parameters      | `encoding` | `IRPlotChannel \| undefined`          | Field encoding; omitted to produce no resolution                                                  |
+|                 | `model`    | `FieldModel`                          | Complete field model for the current data                                                         |
+|                 | `options`  | `MarkValueResolverOptions<T>`         | Field type constraints and value parsing policy                                                   |
+| Returns         | —          | `MarkValueResolution<T> \| undefined` | Row resolver and field metadata, or `undefined` when unbound                                      |
+| Throws          | —          | —                                     | Throws if the binding specifies a scale or the known field type differs from `expectedFieldType`. |
 
 </ApiTable>
 

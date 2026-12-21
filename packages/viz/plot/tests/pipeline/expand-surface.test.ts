@@ -25,6 +25,23 @@ describe('扩大管线稳定面', () => {
     );
   });
 
+  it.each([
+    { widths: [137], expectedWidth: 137 },
+    { widths: [137, 137], expectedWidth: 137 },
+    { widths: [137, 210], expectedWidth: 480 },
+  ])('仅保留所有提供者一致的固有尺寸，宽度为 $widths', ({ widths, expectedWidth }) => {
+    const contributions = widths.map(width => createPlotProviderContribution({}, { layout: { width, height: 89 } }));
+    const plot = resolveCoreProviderDependencies({ contributions }).composites?.find(item => item.type === 'plot');
+    if (!plot?.layout) throw new Error('missing plot layout');
+    expect(
+      Reflect.apply(plot.layout, plot, [
+        {},
+        { kind: 'contribution', axis: 'both', proposal: { x: { kind: 'intrinsic' }, y: { kind: 'intrinsic' } } },
+        {},
+      ]),
+    ).toMatchObject({ contribution: { width: expectedWidth, height: 89 } });
+  });
+
   it('合并不同分组对象中的相同共享字段，允许各 Plot 使用不同尺寸', () => {
     const channels: PlotDefinitions['channels'] = [];
     const dataTransforms: PlotImplementations['dataTransforms'] = [];

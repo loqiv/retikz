@@ -65,7 +65,7 @@ type InputContinuousScale = InputScaleBase & {
 type InputPointScale = InputScaleBase & {
   /** 分类点位比例尺类型 */
   type: 'point';
-  /** 显式分类定义域；省略时按数据出现顺序推断 */
+  /** 显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重 */
   domain?: IRPlotPointScale['domain'];
   /**
    * 首尾外侧留白占步长的比例
@@ -83,7 +83,7 @@ type InputPointScale = InputScaleBase & {
 type InputBandScale = InputScaleBase & {
   /** 分类带宽比例尺类型 */
   type: 'band';
-  /** 显式分类定义域；省略时按数据出现顺序推断 */
+  /** 显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重 */
   domain?: IRPlotBandScale['domain'];
   /**
    * 相邻带宽间距占步长的比例

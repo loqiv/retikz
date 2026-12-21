@@ -635,6 +635,12 @@ export const kernelSection: Array<Section> = [
             meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
           },
           {
+            id: 'layout',
+            label: 'kernel.skillLayout',
+            difficulty: DocDifficulty.Beginner,
+            meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+          {
             id: 'tex',
             label: 'kernel.skillTex',
             difficulty: DocDifficulty.Beginner,

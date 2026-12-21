@@ -1,16 +1,17 @@
 ---
 title: Skill
-description: Choose a Kernel package Skill for your drawing task.
+description: Choose a Retikz package Skill for your drawing task.
 ---
 
 Skills are Agent guides and examples bundled with Retikz npm packages to help AI coding assistants author, validate, and render diagrams.
 
 ## Selection and Installation
 
-| What should the agent do?                     | Skills to load                                                  | Project dependencies                                       |
-| --------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------- |
-| Draw nodes and paths, then export the diagram | `retikz` to run the CLI and `retikz-core` to author the drawing | `@retikz/cli` and `@retikz/core`                           |
-| Typeset formulas or LaTeX in the diagram      | Add `retikz-tex` to the two Skills above                        | Also install compatible `@retikz/tex` and `mathjax-full@3` |
+| What should the agent do?                     | Skills to load                                                          | Project dependencies                                        |
+| --------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Draw nodes and paths, then export the diagram | `retikz` to run the CLI and `retikz-core` to author the drawing         | `@retikz/cli` and `@retikz/core`                            |
+| Arrange panels, labels and legends            | Add [retikz-layout](/kernel/tooling/skill/layout) to the drawing Skills | Install `@retikz/layout` directly to access its Skill files |
+| Typeset formulas or LaTeX in the diagram      | Add `retikz-tex` to the drawing Skills                                  | Also install compatible `@retikz/tex` and `mathjax-full@3`  |
 
 ## Registering with an Agent Host
 
@@ -21,7 +22,7 @@ mkdir -p .agents/skills
 cp -R node_modules/@retikz/core/skills/retikz-core .agents/skills/
 ```
 
-Register the CLI’s `retikz` Skill the same way. Register `retikz-tex` only for diagrams with formulas. The [Agent Skill registration guide](/kernel/packages/cli/skills) lists the directories for all three packages.
+Register the CLI’s `retikz` Skill the same way. Register `retikz-tex` only for diagrams with formulas. The [Agent Skill registration guide](/kernel/packages/cli/skills) lists the directories for each package.
 
 ## Running and Output (Circle-Area Example)
 

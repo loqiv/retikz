@@ -3,7 +3,7 @@ import type { IRPlotAxisGuide, IRPlotLegendGuide } from '@retikz/plot';
 import type { PlotViewBinding } from './input';
 import type { InputPlotPositionScaleType } from './input-scales';
 
-/** 坐标轴配置输入；网格通过轴级 `grid` 开启 */
+/** 坐标轴配置输入。轴级 `grid` 可覆盖主题的网格设置 */
 export type InputPlotAxis = PlotViewBinding<'coordinateView' | 'facetId' | 'scaffoldId' | 'trackId'> & {
   /**
    * 绑定的定位维度：笛卡尔坐标下为 `x`（水平）或 `y`（垂直），极坐标下为 `x`（角向）或 `y`（径向），自定义坐标系使用对应 `CoordinateDefinition` 声明的角色名；不匹配合法维度集时在下沉阶段报错
@@ -13,18 +13,16 @@ export type InputPlotAxis = PlotViewBinding<'coordinateView' | 'facetId' | 'scaf
   scale?: InputPlotPositionScaleType;
   /** 轴线样式；`false` 隐藏轴线但保留刻度、标签与网格 */
   line?: IRPlotAxisGuide['line'];
-  /** 刻度来源与刻度线样式；网格线复用同一批刻度 */
+  /** 刻度来源与刻度线样式。主网格省略 `grid.ticks` 时复用可见轴刻度 */
   ticks?: IRPlotAxisGuide['ticks'];
   /** 轴线交叉处的刻度与标签冲突处理策略 */
   crossing?: IRPlotAxisGuide['crossing'];
   /**
-   * 刻度标签开关、格式化与文本样式；`false` 隐藏刻度标签
-   * @default true
+   * 省略时继承主题的刻度标签设置。传 `false` 隐藏，传对象设置格式与文本样式
    */
   tickLabels?: IRPlotAxisGuide['tickLabels'];
   /**
-   * 是否绘制对齐本轴刻度的网格线，或在组合坐标中指定网格投放目标
-   * @default false
+   * 省略时继承主题和轴规则，中性主题在 `x`、`y` 轴显示网格。传 `false` 隐藏，传 `true` 启用，传对象配置样式与投放目标
    */
   grid?: IRPlotAxisGuide['grid'];
   /** 轴线的放置侧或交叉位置 */
@@ -55,8 +53,7 @@ export type InputPlotLegend = {
   /** 连续色带的刻度来源；尺寸图例仅读取 `count`，离散色块与形状图例忽略此字段 */
   ticks?: IRPlotLegendGuide['ticks'];
   /**
-   * 是否显示条目或刻度标签，以及连续色带的标签格式
-   * @default true
+   * 省略时显示图例标签。传 `false` 隐藏，传对象设置连续色带的刻度标签格式
    */
   tickLabels?: IRPlotLegendGuide['tickLabels'];
   /** 图例本地视觉令牌，覆盖 Plot 主题中的图例默认值 */

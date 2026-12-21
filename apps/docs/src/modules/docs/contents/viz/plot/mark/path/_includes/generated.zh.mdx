@@ -2,13 +2,13 @@
 
 **组件属性**
 
-#### <ApiSourceLink label={"PathMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={14}>PathMarkProps</ApiSourceLink>
+#### <ApiSourceLink label={"PathMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={17}>PathMarkProps</ApiSourceLink>
 
 ```ts
 export type PathMarkProps = ReactPathChildren<InputPlotPathMark>;
 ```
 
-#### <ApiSourceLink label={"IRPlotPathMark"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={310}>IRPlotPathMark</ApiSourceLink> / <ApiSourceLink label={"PathMarkSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={281}>PathMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPathMark"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={308}>IRPlotPathMark</ApiSourceLink> / <ApiSourceLink label={"PathMarkSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={229}>PathMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -24,41 +24,18 @@ export type IRPlotPathMark = ZodInfer<typeof PathMarkSchema>;
 
 <ZodSchema
   name="PathMarkSchema"
-  description="按顺序连接数据点形成一条或多条一维路径。"
+  description="连接有序数据点，或按端点与步骤绘制路径。"
   descriptions={{
-    defaultColorIndex: '默认分类色索引；省略时按默认颜色分组分配',
-    type: '路径图元判别值。',
-    order: '连接顺序字段；省略时使用数组顺序。',
-    series: '按不同值拆分多条路径的 series 字段。',
-    closed: '是否把末点连回起点。',
-    connectNulls: '是否跨过无效投影点连接；开放无填充路径支持描边对象，仅覆盖缺值连接段，默认虚线。',
-    closure: '循环、常量基线或每行堆叠基线的闭合策略。',
-    curve: '相邻有序点的连接曲线。',
-    interpolation: 'polar2D 相邻位置的连接空间覆盖；省略时继承 coordinate。',
-    strokeWidth: '路径描边宽度。',
-    opacity: '路径整体不透明度。',
-    lineCap: '路径端点样式。',
-    lineJoin: '路径连接处样式。',
-    cornerRadius: '几何圆角半径。',
-    fill: 'Core Path 填充 paint。',
-    stroke: 'Core Path 描边 paint。',
-    'opacity.stroke': 'Core Path 描边不透明度。',
-    zIndex: 'Core Path 叠放顺序。',
-    rotate: 'Core Path 旋转角度。',
-    scale: 'Core Path 缩放。',
-    fillRule: 'Core Path 填充规则。',
-    marks: '沿 lowering 路径放置的静态 Core Path marks。',
-    dashPattern: 'Core Path 虚线数组。',
-    shadow: 'Core Path 阴影。',
-    blendMode: 'Core Path 混合模式。',
-    anchorId: '为路径上每数据 Coordinate 生成稳定 id 的规则。',
-    id: '可选图元 id。',
-    defaultColorGroup: '省略显式颜色时共享同一个顺序色板槽位的语义组。',
-    layer: '外层 Scope 图层覆盖。',
-    coordinateView: '用于投影的坐标视图 id。',
-    transform: '图元局部变换链。',
-    label: '附着在路径几何上的标签。',
-    encoding: '路径的位置与颜色通道。',
+    type: '路径图元的类型标识。',
+    id: '供图层和锚点引用的图元标识。',
+    coordinateView: '用于投影的坐标视图，省略时采用组合的默认视图。',
+    layer: '调整整个图元图层的绘制顺序。',
+    defaultColorGroup: '同组图元共享默认颜色。',
+    defaultColorIndex: '没有显式颜色或字段映射时使用的色板索引。',
+    contributeToDomain: '是否用数据空间位置推断定义域，默认参与。',
+    transforms: '在根级 transform 之后执行，仅影响该图元。',
+    encodings: '路径位置、排序、系列或端点与步骤的绑定。',
+    properties: '连接、闭合、描边与标签等设置。',
   }}
 />
 
@@ -66,7 +43,7 @@ export type IRPlotPathMark = ZodInfer<typeof PathMarkSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PlotPathStepSchema"} path={"packages/viz/plot/src/schemas/mark/path-step.ts"} startLine={37}>PlotPathStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotPathStepSchema"} path={"packages/viz/plot/src/schemas/mark/path-step.ts"} startLine={38}>PlotPathStepSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotPathStepSchema"
@@ -79,7 +56,7 @@ export type IRPlotPathMark = ZodInfer<typeof PathMarkSchema>;
 
 <ZodSchema name="PathClosureSchema" description="直接回到起点、回到常量基线，或回到每行堆叠基线的闭合联合。" />
 
-#### <ApiSourceLink label={"MarkPathLabelSchema"} path={"packages/viz/plot/src/schemas/mark/label.ts"} startLine={26}>MarkPathLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkPathLabelSchema"} path={"packages/viz/plot/src/schemas/mark/label.ts"} startLine={21}>MarkPathLabelSchema</ApiSourceLink>
 
 <ZodSchema
   name="MarkPathLabelSchema"

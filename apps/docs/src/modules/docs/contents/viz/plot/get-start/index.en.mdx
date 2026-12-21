@@ -47,7 +47,7 @@ createRoot(document.getElementById('plot')!).render(
 );
 ```
 
-Here, `x="time"` and `y="value"` bind data fields. `order="time"` connects the measurements in time order. Plot builds default position scales from the data. The two `PlotAxis` components draw the horizontal and vertical axes.
+In `encodings.position`, `x` binds to `time` and `y` binds to `value`. Setting `encodings.order` to `time` connects measurements in time order. Plot infers the position scales from the data. The two `PlotAxis` components draw the horizontal and vertical axes.
 
 </DocTab>
 <DocTab value="vanilla" label="Vanilla">
@@ -106,7 +106,7 @@ You should see a line connecting four measurements and two titled axes. Time run
   hideCode
 />
 
-The preview shows the same data and mappings. React's `width` and `height` set the drawing area; the complete graphic also includes axes and labels. Vanilla's `renderPlot()` options set both the drawing area and SVG output dimensions, so the final outer dimensions can differ between the two APIs.
+React uses `width` and `height` for the plot area. Axes and labels extend the complete graphic. Vanilla takes each layout dimension from `spec` first, then `layout`. `renderPlot()` also uses the dimensions in `layout` for SVG output.
 
 To use your own data, replace `measurements` and change `time` and `value` to your field names. This example uses numeric fields; see [Scales](/viz/plot/scale) for categorical ordering.
 
@@ -120,6 +120,11 @@ Row values are omitted by default. To keep a small sample, set `lineage: { rowVa
 
 <LinkedSections
   items={[
+    {
+      title: 'Data and runtime',
+      description: 'Validate a spec, prepare data, embed a plot and locate anchors.',
+      url: '/viz/plot/runtime',
+    },
     { title: 'Marks', description: 'Choose other drawing forms or layer several marks.', url: '/viz/plot/mark' },
     {
       title: 'Channels',

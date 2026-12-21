@@ -234,8 +234,7 @@ export const lowerAngularAxis = (
           const theta = scale.coordinate(value);
           const text = ticks.labels[index] ?? '';
           const labelLayout = layoutPolarAngularLabel(
-            frame.center,
-            outer,
+            { center: frame.center, outerRadius: outer },
             { angle: theta, text, node: { type: 'node', ...guideTextSourceProps(tickLabelStyle, fontSize) } },
             fontSize,
             tickLength + tickLabelGap,

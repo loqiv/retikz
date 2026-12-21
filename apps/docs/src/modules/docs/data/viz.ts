@@ -305,6 +305,98 @@ export const vizSection: Array<Section> = [
           },
         ],
       },
+      {
+        id: 'engine',
+        label: 'viz.dataEngine',
+        sidebarGroup: 'common.internals',
+        meta: {
+          pageType: 'group',
+          audience: 'maintainer',
+          capability: 'data.engine',
+          sourceOfTruth: 'runtime',
+        },
+        children: [
+          {
+            id: 'resolution',
+            label: 'viz.dataResolution',
+            difficulty: DocDifficulty.Internals,
+            meta: {
+              pageType: 'architecture',
+              audience: 'maintainer',
+              capability: 'data.engine.resolution',
+              sourceOfTruth: 'runtime',
+            },
+          },
+          {
+            id: 'operators',
+            label: 'viz.dataOperatorsKernel',
+            difficulty: DocDifficulty.Internals,
+            meta: {
+              pageType: 'architecture',
+              audience: 'maintainer',
+              capability: 'data.engine.operators',
+              sourceOfTruth: 'runtime',
+            },
+          },
+          {
+            id: 'scale',
+            label: 'viz.dataScaleKernel',
+            difficulty: DocDifficulty.Internals,
+            meta: {
+              pageType: 'architecture',
+              audience: 'maintainer',
+              capability: 'data.engine.scale',
+              sourceOfTruth: 'runtime',
+            },
+          },
+        ],
+      },
+      {
+        id: 'runtime',
+        label: 'viz.dataRuntime',
+        sidebarGroup: 'common.internals',
+        meta: {
+          pageType: 'group',
+          audience: 'maintainer',
+          capability: 'data.runtime',
+          sourceOfTruth: 'runtime',
+        },
+        children: [
+          {
+            id: 'sync',
+            label: 'viz.dataRuntimeSync',
+            difficulty: DocDifficulty.Internals,
+            meta: {
+              pageType: 'architecture',
+              audience: 'maintainer',
+              capability: 'data.runtime.sync',
+              sourceOfTruth: 'runtime',
+            },
+          },
+          {
+            id: 'async',
+            label: 'viz.dataRuntimeAsync',
+            difficulty: DocDifficulty.Internals,
+            meta: {
+              pageType: 'architecture',
+              audience: 'maintainer',
+              capability: 'data.runtime.async',
+              sourceOfTruth: 'runtime',
+            },
+          },
+          {
+            id: 'lineage',
+            label: 'viz.dataRuntimeLineage',
+            difficulty: DocDifficulty.Internals,
+            meta: {
+              pageType: 'architecture',
+              audience: 'maintainer',
+              capability: 'data.runtime.lineage',
+              sourceOfTruth: 'runtime',
+            },
+          },
+        ],
+      },
     ],
   },
   {
@@ -571,6 +663,12 @@ export const vizSection: Array<Section> = [
           capability: 'plot.release',
           sourceOfTruth: 'changelog',
         },
+      },
+      {
+        id: 'runtime',
+        label: 'viz.plotRuntime',
+        sidebarGroup: 'viz.plotGrammar',
+        difficulty: DocDifficulty.Beginner,
       },
       {
         id: 'channel',

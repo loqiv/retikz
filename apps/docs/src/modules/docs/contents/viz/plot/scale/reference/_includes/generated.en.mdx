@@ -73,13 +73,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member          | Type                              | Default | Description                                                                      |
-| --------------- | --------------------------------- | ------- | -------------------------------------------------------------------------------- |
-| `align?`        | `IRPlotBandScale['align']`        | `0.5`   | Distribution ratio of outer padding between the two range ends                   |
-| `domain?`       | `IRPlotBandScale['domain']`       | —       | Explicit categorical domain; inferred in data encounter order when omitted       |
-| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1`   | Gap between adjacent bands as a fraction of the step                             |
-| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —       | Outer padding as a fraction of the step; defaults to `paddingInner` when omitted |
-| `type`          | `'band'`                          | —       | Categorical band scale type                                                      |
+| Member          | Type                              | Default | Description                                                                                                      |
+| --------------- | --------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `align?`        | `IRPlotBandScale['align']`        | `0.5`   | Distribution ratio of outer padding between the two range ends                                                   |
+| `domain?`       | `IRPlotBandScale['domain']`       | —       | An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance. |
+| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1`   | Gap between adjacent bands as a fraction of the step                                                             |
+| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —       | Outer padding as a fraction of the step; defaults to `paddingInner` when omitted                                 |
+| `type`          | `'band'`                          | —       | Categorical band scale type                                                                                      |
 
 </ApiTable>
 
@@ -89,12 +89,12 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member     | Type                          | Default | Description                                                                |
-| ---------- | ----------------------------- | ------- | -------------------------------------------------------------------------- |
-| `align?`   | `IRPlotPointScale['align']`   | `0.5`   | Distribution ratio of outer padding between the two range ends             |
-| `domain?`  | `IRPlotPointScale['domain']`  | —       | Explicit categorical domain; inferred in data encounter order when omitted |
-| `padding?` | `IRPlotPointScale['padding']` | `0.5`   | Outer padding as a fraction of the step                                    |
-| `type`     | `'point'`                     | —       | Categorical point scale type                                               |
+| Member     | Type                          | Default | Description                                                                                                      |
+| ---------- | ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `align?`   | `IRPlotPointScale['align']`   | `0.5`   | Distribution ratio of outer padding between the two range ends                                                   |
+| `domain?`  | `IRPlotPointScale['domain']`  | —       | An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance. |
+| `padding?` | `IRPlotPointScale['padding']` | `0.5`   | Outer padding as a fraction of the step                                                                          |
+| `type`     | `'point'`                     | —       | Categorical point scale type                                                                                     |
 
 </ApiTable>
 
@@ -181,13 +181,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member          | Type                              | Default | Description                                                                      |
-| --------------- | --------------------------------- | ------- | -------------------------------------------------------------------------------- |
-| `align?`        | `IRPlotBandScale['align']`        | `0.5`   | Distribution ratio of outer padding between the two range ends                   |
-| `domain?`       | `IRPlotBandScale['domain']`       | —       | Explicit categorical domain; inferred in data encounter order when omitted       |
-| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1`   | Gap between adjacent bands as a fraction of the step                             |
-| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —       | Outer padding as a fraction of the step; defaults to `paddingInner` when omitted |
-| `type`          | `'band'`                          | —       | Categorical band scale type                                                      |
+| Member          | Type                              | Default | Description                                                                                                      |
+| --------------- | --------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `align?`        | `IRPlotBandScale['align']`        | `0.5`   | Distribution ratio of outer padding between the two range ends                                                   |
+| `domain?`       | `IRPlotBandScale['domain']`       | —       | An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance. |
+| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1`   | Gap between adjacent bands as a fraction of the step                                                             |
+| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —       | Outer padding as a fraction of the step; defaults to `paddingInner` when omitted                                 |
+| `type`          | `'band'`                          | —       | Categorical band scale type                                                                                      |
 
 </ApiTable>
 
@@ -197,12 +197,12 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member     | Type                          | Default | Description                                                                |
-| ---------- | ----------------------------- | ------- | -------------------------------------------------------------------------- |
-| `align?`   | `IRPlotPointScale['align']`   | `0.5`   | Distribution ratio of outer padding between the two range ends             |
-| `domain?`  | `IRPlotPointScale['domain']`  | —       | Explicit categorical domain; inferred in data encounter order when omitted |
-| `padding?` | `IRPlotPointScale['padding']` | `0.5`   | Outer padding as a fraction of the step                                    |
-| `type`     | `'point'`                     | —       | Categorical point scale type                                               |
+| Member     | Type                          | Default | Description                                                                                                      |
+| ---------- | ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `align?`   | `IRPlotPointScale['align']`   | `0.5`   | Distribution ratio of outer padding between the two range ends                                                   |
+| `domain?`  | `IRPlotPointScale['domain']`  | —       | An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance. |
+| `padding?` | `IRPlotPointScale['padding']` | `0.5`   | Outer padding as a fraction of the step                                                                          |
+| `type`     | `'point'`                     | —       | Categorical point scale type                                                                                     |
 
 </ApiTable>
 
@@ -232,7 +232,7 @@ export type InputPlotPositionScaleType = 'linear' | 'time' | 'band' | 'point' | 
 
 ## Scale configuration
 
-#### <ApiSourceLink label={"IRPlotScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={83}>IRPlotScale</ApiSourceLink> / <ApiSourceLink label={"ScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={426}>ScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={83}>IRPlotScale</ApiSourceLink> / <ApiSourceLink label={"ScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={432}>ScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -252,7 +252,7 @@ export type IRPlotScale = ZodInput<typeof ScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotScaleOperation"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={89}>IRPlotScaleOperation</ApiSourceLink> / <ApiSourceLink label={"PlotScaleOperationSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={465}>PlotScaleOperationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotScaleOperation"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={89}>IRPlotScaleOperation</ApiSourceLink> / <ApiSourceLink label={"PlotScaleOperationSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={471}>PlotScaleOperationSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -272,7 +272,7 @@ export type IRPlotScaleOperation = ZodInput<typeof PlotScaleOperationSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCustomScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={86}>IRPlotCustomScale</ApiSourceLink> / <ApiSourceLink label={"CustomScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={447}>CustomScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCustomScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={86}>IRPlotCustomScale</ApiSourceLink> / <ApiSourceLink label={"CustomScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={453}>CustomScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -407,7 +407,7 @@ export type IRPlotLinearScale = ZodInfer<typeof LinearScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotTimeScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={50}>IRPlotTimeScale</ApiSourceLink> / <ApiSourceLink label={"TimeScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={173}>TimeScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotTimeScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={50}>IRPlotTimeScale</ApiSourceLink> / <ApiSourceLink label={"TimeScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={179}>TimeScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -427,7 +427,7 @@ export type IRPlotTimeScale = ZodInfer<typeof TimeScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotLogScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={53}>IRPlotLogScale</ApiSourceLink> / <ApiSourceLink label={"LogScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={191}>LogScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotLogScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={53}>IRPlotLogScale</ApiSourceLink> / <ApiSourceLink label={"LogScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={197}>LogScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -447,7 +447,7 @@ export type IRPlotLogScale = ZodInfer<typeof LogScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPowScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={56}>IRPlotPowScale</ApiSourceLink> / <ApiSourceLink label={"PowScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={213}>PowScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPowScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={56}>IRPlotPowScale</ApiSourceLink> / <ApiSourceLink label={"PowScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={219}>PowScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -467,7 +467,7 @@ export type IRPlotPowScale = ZodInfer<typeof PowScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotSqrtScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={59}>IRPlotSqrtScale</ApiSourceLink> / <ApiSourceLink label={"SqrtScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={231}>SqrtScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotSqrtScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={59}>IRPlotSqrtScale</ApiSourceLink> / <ApiSourceLink label={"SqrtScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={237}>SqrtScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -487,7 +487,7 @@ export type IRPlotSqrtScale = ZodInfer<typeof SqrtScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotSymlogScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={62}>IRPlotSymlogScale</ApiSourceLink> / <ApiSourceLink label={"SymlogScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={254}>SymlogScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotSymlogScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={62}>IRPlotSymlogScale</ApiSourceLink> / <ApiSourceLink label={"SymlogScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={260}>SymlogScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -507,7 +507,7 @@ export type IRPlotSymlogScale = ZodInfer<typeof SymlogScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotRadialScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={65}>IRPlotRadialScale</ApiSourceLink> / <ApiSourceLink label={"RadialScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={281}>RadialScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotRadialScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={65}>IRPlotRadialScale</ApiSourceLink> / <ApiSourceLink label={"RadialScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={287}>RadialScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -549,7 +549,7 @@ export type IRPlotBandScale = ZodInfer<typeof BandScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPointScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={44}>IRPlotPointScale</ApiSourceLink> / <ApiSourceLink label={"PointScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={135}>PointScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPointScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={44}>IRPlotPointScale</ApiSourceLink> / <ApiSourceLink label={"PointScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={137}>PointScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -571,7 +571,7 @@ The runtime `PositionScale` contract exposes both `bandwidth` and a read-only `s
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotOrdinalScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={47}>IRPlotOrdinalScale</ApiSourceLink> / <ApiSourceLink label={"OrdinalScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={151}>OrdinalScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotOrdinalScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={47}>IRPlotOrdinalScale</ApiSourceLink> / <ApiSourceLink label={"OrdinalScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={155}>OrdinalScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -593,7 +593,7 @@ export type IRPlotOrdinalScale = ZodInput<typeof OrdinalScaleSchema>;
 
 ## Color scales
 
-#### <ApiSourceLink label={"IRPlotSequentialColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={68}>IRPlotSequentialColorScale</ApiSourceLink> / <ApiSourceLink label={"SequentialColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={302}>SequentialColorScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotSequentialColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={68}>IRPlotSequentialColorScale</ApiSourceLink> / <ApiSourceLink label={"SequentialColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={308}>SequentialColorScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -613,7 +613,7 @@ export type IRPlotSequentialColorScale = ZodInfer<typeof SequentialColorScaleSch
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotDivergingColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={71}>IRPlotDivergingColorScale</ApiSourceLink> / <ApiSourceLink label={"DivergingColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={327}>DivergingColorScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotDivergingColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={71}>IRPlotDivergingColorScale</ApiSourceLink> / <ApiSourceLink label={"DivergingColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={333}>DivergingColorScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -633,7 +633,7 @@ export type IRPlotDivergingColorScale = ZodInfer<typeof DivergingColorScaleSchem
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotQuantizeColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={74}>IRPlotQuantizeColorScale</ApiSourceLink> / <ApiSourceLink label={"QuantizeColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={352}>QuantizeColorScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotQuantizeColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={74}>IRPlotQuantizeColorScale</ApiSourceLink> / <ApiSourceLink label={"QuantizeColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={358}>QuantizeColorScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -653,7 +653,7 @@ export type IRPlotQuantizeColorScale = ZodInfer<typeof QuantizeColorScaleSchema>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotThresholdColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={77}>IRPlotThresholdColorScale</ApiSourceLink> / <ApiSourceLink label={"ThresholdColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={380}>ThresholdColorScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotThresholdColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={77}>IRPlotThresholdColorScale</ApiSourceLink> / <ApiSourceLink label={"ThresholdColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={386}>ThresholdColorScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -673,7 +673,7 @@ export type IRPlotThresholdColorScale = ZodInfer<typeof ThresholdColorScaleSchem
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotQuantileColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={80}>IRPlotQuantileColorScale</ApiSourceLink> / <ApiSourceLink label={"QuantileColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={403}>QuantileColorScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotQuantileColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={80}>IRPlotQuantileColorScale</ApiSourceLink> / <ApiSourceLink label={"QuantileColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={409}>QuantileColorScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -709,7 +709,7 @@ export type IRPlotDomainPadding = ZodInfer<typeof DomainPaddingSchema>;
 
 <DocTab value="schema" label="Schema">
 
-Continuous positional scales share `domainPadding` and `singleValueSpan`. Bare numbers and objects without `kind` use range output units; `kind: 'ratio'` explicitly uses a fraction of the original domain span. Both inferred and explicit domains default to no padding.
+Continuous positional scales share `domainPadding` and `singleValueSpan`. Bare numbers and objects without `kind` use range output units; `kind: 'ratio'` explicitly uses a fraction of the original domain span. When padding is omitted, point layers reserve space for the largest radius by default. Set `domainPadding: 0` to disable padding at both ends or `properties.autoPadding: false` to exclude one point layer.
 
 `kind: 'mark'` references named marks to solve automatic ends from their extents; optional `lower` / `upper` fix one end. Built-in support covers linear/time with Cartesian2D and no placement. See [padding from mark extents](/viz/plot/scale/position#padding-from-mark-extents) for capabilities and errors.
 

@@ -157,6 +157,8 @@ const table = <Table spec={spec} preparedData={preparedData} />;
 
 执行配置按 **执行器默认 < 宿主根配置 < 单条声明配置** 的优先级逐层覆盖，`mode` 与 `external` 各自独立继承。路由在预检阶段即已固定，计算期间抛错、取消或结果校验失败不会触发 `hybrid` 本地补算。
 
+提供者必须返回非空的 `unsupported.diagnostics` 或引用同一 `stage.definition` 的实现。未注册、查询失败、空诊断或定义对象不匹配都会使 `prepare` 拒绝，`hybrid` 也不会回退。
+
 ## 结果校验、取消与数据绑定
 
 外接阶段返回 `{ rows, model, lineage? }`，执行器会在进入下一阶段前核对模型与值域（即使 `rows` 为空也必须返回完整 `model`）。请求取消通过 `AbortSignal` 传入，适配器需自行响应并停止底层计算。
@@ -169,6 +171,10 @@ const table = <Table spec={spec} preparedData={preparedData} />;
 | `result` | 已规范化的 `DataTransformResult`，跳过源解析直接进入变换                         |
 | `source` | 原生数据源句柄（须显式声明 `data.model`），由外接引擎或 `materializeSource` 读取 |
 
+`source` 和 `result` 都不能配置源 `format`。原生源只在接入时提供完整字段集合，类型可以待定。若首阶段在本地运行或变换链为空，缺少 `materializeSource` 会让预检返回 `NO_MATERIALIZER`。物化只发生在执行时。物化或外接阶段返回行后才校验这些行的值域。已有 `result` 在接入时就校验模型和已定类型的行值，并移除旧数据集的来源标记。
+
+字段按名称匹配，允许改变排列顺序和补足未定类型，已知类型及分类顺序必须一致。
+
 ## 完整生命周期
 
 <ComponentPreview files="computation-execution" type="flow" mode="simple" />
@@ -180,6 +186,42 @@ const table = <Table spec={spec} preparedData={preparedData} />;
 | `TransformExecutor`     | 持有注册环境与默认策略，可跨多次请求复用，通过 `prepare` 完成整链预检         |
 | `PreparedTransformPlan` | 单次预检产出的固定阶段计划，可通过 `bind` 多次绑定不同数据分区而无需重新路由  |
 | `TransformExecution`    | 单次绑定的执行权；首次调用 `execute` 即消费，等待、失败或取消后均不可重复调用 |
+
+`bind` 要求输入分支与预检一致，原生源还必须沿用同一个句柄。模型、来源要求或结果值不匹配时，绑定会同步抛错。`execute()` 首次调用就消耗执行权，即使信号已取消也会同步抛错并消耗该句柄。重复调用同样同步抛错。计算启动后的错误则会拒绝 Promise。建议把 `bind` 和 `await handle.execute()` 一起放进 `try` 块。
+
+### 获取完整的预检诊断
+
+`executeDataTransforms` 在预检返回 `unsupported` 时拒绝 Promise。错误消息拼接各条原因，`details.operationIndex` 只取首条诊断的阶段下标（如有）。需要逐条展示错误码和路径时，直接调用 `executor.prepare`。下面的提供者在阶段 `0` 返回两条诊断。预检到此停止，不会绑定输入或执行计算。
+
+```ts
+import { createDataTransformExecutor, resolveDataTransforms } from '@retikz/data';
+
+const model = [{ name: 'value', type: 'continuous' as const }];
+const resolution = resolveDataTransforms([{ operation: { kind: 'sort', params: { field: 'value' } } }], model);
+const executor = createDataTransformExecutor({
+  dataExecution: { mode: 'external', external: 'archive' },
+  externalProviders: [
+    {
+      name: 'archive',
+      provider: {
+        resolve: (_, { operationIndex }) => ({
+          kind: 'unsupported',
+          diagnostics: [
+            { operationIndex, code: 'FIELD', path: 'params.field', message: 'Field is not indexed' },
+            { operationIndex, code: 'ORDER', path: 'params.order', message: 'Stable ordering is unavailable' },
+          ],
+        }),
+      },
+    },
+  ],
+});
+const plan = await executor.prepare({ kind: 'result', model }, resolution);
+if (plan.kind === 'unsupported') {
+  for (const { operationIndex, code, path, message } of plan.diagnostics) {
+    console.log(operationIndex, code, path, message);
+  }
+}
+```
 
 ## 相关属性
 
@@ -203,7 +245,8 @@ const table = <Table spec={spec} preparedData={preparedData} />;
       name: 'createDataTransformExecutor',
       kind: 'function',
       type: '<TSource = never>(options?: DataTransformExecutionOptions<TSource>) => DataTransformExecutor<TSource>',
-      description: '创建执行器，配置具名 `externalProviders`、本地实现、可选 `materializeSource` 与默认执行策略。',
+      description:
+        '创建执行器，配置具名 `externalProviders`、本地实现和默认策略。原生源的首阶段在本地执行或变换链为空时，须提供 `materializeSource`。',
     },
     {
       name: 'executeDataTransforms',

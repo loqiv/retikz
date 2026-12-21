@@ -9,6 +9,9 @@ import { RetikzPlotError } from '../error';
 import { AxisTickDensityKind, GuideTickIntervalKind, GuideTickTimeUnit } from '../schemas';
 import type { IRPlotAxisGuide, IRPlotGuideTickLabelFormat, IRPlotGuideTickSource } from '../schemas';
 
+/** 坐标轴网格启用且以对象配置时可用的字段 */
+export type AxisGridConfig = Exclude<NonNullable<IRPlotAxisGuide['grid']>, boolean>;
+
 const MAX_INTERVAL_TICKS = 10_000;
 
 type GuideTickDensity = NonNullable<NonNullable<IRPlotAxisGuide['ticks']>['density']>;
@@ -71,7 +74,11 @@ const numberIntervalTicks = (scale: PositionScale, step: number, anchor: number 
   const first = base + Math.ceil((lo - base) / step) * step;
   const epsilon = Math.abs(step) * DEFAULT_EPSILON;
 
-  for (let value = first; value <= hi + epsilon; value += step) {
+  for (let index = 0; ; index++) {
+    const raw = first + index * step;
+    if (raw > hi + epsilon) break;
+    const rounded = Number(raw.toPrecision(15));
+    const value = Math.abs(rounded - raw) <= epsilon ? rounded : raw;
     if (values.length >= MAX_INTERVAL_TICKS) {
       throw new RetikzPlotError(`plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`);
     }
@@ -80,7 +87,7 @@ const numberIntervalTicks = (scale: PositionScale, step: number, anchor: number 
       throw new RetikzPlotError('plot: guide tick interval step is too small to make numeric progress');
     }
 
-    values.push(Number(value.toFixed(12)));
+    values.push(value);
   }
 
   return values;

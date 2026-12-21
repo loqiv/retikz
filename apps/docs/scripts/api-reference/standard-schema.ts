@@ -1,5 +1,6 @@
 import * as coreSchemas from '@retikz/core';
-import { MapSchema } from '@retikz/standard/collection';
+import { ArraySchema, MapSchema } from '@retikz/standard/collection';
+import { LegendSchema } from '@retikz/standard/presentation';
 import { z } from 'zod';
 
 import { parseSchemaPath } from '../../src/modules/docs/components/mdx-content/zod-schema/schema-path';
@@ -129,6 +130,11 @@ export const createStandardApiReferenceMdx = (
       schemaLocalizations: { ...shared, ...config.schemaLocalizations },
       reachableSchemas: {
         ...Object.fromEntries(Object.entries(SCHEMA_REGISTRY).map(([name, entry]) => [name, entry.schema])),
+        LegendItemsContentSchema: LegendSchema.shape.content.options[0],
+        LegendItemSchema: LegendSchema.shape.content.options[0].shape.items.element,
+        LegendRampContentSchema: LegendSchema.shape.content.options[1],
+        LegendTickSchema: LegendSchema.shape.content.options[1].shape.ticks.element,
+        ArrayCellSchema: ArraySchema.options[0].shape.items.unwrap().unwrap().element.options[1],
         CellSchema: MapSchema.options[0].shape.entries.unwrap().unwrap().element.shape.key.options[1],
       },
       resolveSchemaLocalization: resolveStandardSchemaLocalization,

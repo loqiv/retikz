@@ -7,7 +7,7 @@ import type {
   DataRecord,
 } from '@retikz/data';
 import {
-  applyDataTransformsToDataView,
+  applyDataTransforms,
   assertFieldOrders,
   resolveFieldOrderRegistry,
   resolveFieldFormats,
@@ -152,7 +152,7 @@ const prepareTableDataFromSource = (
 
   const registries = tableDataRegistries(options);
   const result = tableRowsResult(spec, datasets[spec.data.reference], options, registries);
-  const view = applyDataTransformsToDataView(
+  const view = applyDataTransforms(
     createDataView(result.rows, result.model),
     spec.transform.map(declaration => declaration.operation),
     {

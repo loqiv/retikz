@@ -85,6 +85,12 @@ const panelKeyOf = (panel: IRScope): string => String(panel.meta?.column ?? pane
 
 const facetPanelMetaOf = (panel: IRScope): NonNullable<IRScope['meta']> => panel.meta ?? {};
 
+it('保留点号、下划线和不同类型分组值的独立面板', () => {
+  const sales = ['a.b', 'a_b', 1, '1'].map((region, month) => ({ region, month, revenue: month }));
+  const panels = facetPanelsOf(expandOf(parsePlotIR(baseFacetSpec), {}, { sales }));
+  expect(panels.map(panel => panel.meta?.column)).toEqual(['a.b', 'a_b', 1, '1']);
+});
+
 const tupleMetaMatches = (value: unknown, expected: ReadonlyArray<unknown>): boolean =>
   Array.isArray(value) && expected.every((item, index) => value[index] === item);
 
@@ -200,6 +206,31 @@ describe('分面网格数据路由 schema', () => {
 });
 
 describe('小面网格数据路由下沉', () => {
+  it('按指定视图继承分面坐标，只绘制模板绑定及未限定的图元', () => {
+    const coordinate = { type: 'cartesian2D', x: 'xMonth', y: 'alt' };
+    const render = (explicit: boolean) =>
+      expandOf(
+        parsePlotIR({
+          ...baseFacetSpec,
+          scales: [...baseFacetSpec.scales, { name: 'alt', type: 'linear', domain: [0, 500] }],
+          marks: [...baseFacetSpec.marks, { ...baseFacetSpec.marks[0], coordinateView: 'root' }],
+          composition: {
+            ...baseFacetSpec.composition,
+            views: [...baseFacetSpec.composition.views, { id: 'other', coordinate }],
+            arrangements: [
+              facetArrangement({
+                id: 'facets',
+                view: 'other',
+                column: { field: 'region' },
+                ...(explicit ? { coordinate } : {}),
+              }),
+            ],
+          },
+        }),
+      );
+    expect(allNodes(render(false))).toEqual(allNodes(render(true)));
+    expect(allNodes(render(false))).toHaveLength(salesRows.length);
+  });
   it('整图只输出一个图例，显式图层顺序作用于每个分面', () => {
     const root = expandOf(
       parsePlotIR({
@@ -222,6 +253,12 @@ describe('小面网格数据路由下沉', () => {
     const panels = facetPanelsOf(root);
     expect(panels).toHaveLength(2);
     for (const panel of panels) expect(panel.children.filter(isScope).some(child => child.zIndex === 123)).toBe(true);
+    const fills = panels.map(
+      panel =>
+        allScopes(panel).find(scope => scope.defaults?.node?.style?.fill !== undefined)?.defaults?.node?.style?.fill,
+    );
+    expect(fills).not.toContain(undefined);
+    expect(new Set(fills).size).toBe(2);
   });
 
   it('列 facet 按顺序生成面板范围', () => {

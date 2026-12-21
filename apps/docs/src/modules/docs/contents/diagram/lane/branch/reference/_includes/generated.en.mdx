@@ -18,9 +18,9 @@ The remaining members are inherited from `BranchDiagramOptions`, with `'nodes'`,
 
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `children?` | `ReactNode` | — | Flat `<BranchNode>` and `<Branch>` declarations (supports `Fragment` grouping) |
+| Member      | Type        | Default | Description                                                                    |
+| ----------- | ----------- | ------- | ------------------------------------------------------------------------------ |
+| `children?` | `ReactNode` | —       | Flat `<BranchNode>` and `<Branch>` declarations (supports `Fragment` grouping) |
 
 </ApiTable>
 
@@ -33,9 +33,11 @@ export declare const BranchDiagram: {
   (props: BranchDiagramProps, context?: any): React.ReactNode;
 };
 
-export type BranchDiagramProps = Omit<BranchDiagramOptions, 'nodes' | 'branches' | 'key'> & ReactItemKeyProps & LaneLayoutHostProps & {
+export type BranchDiagramProps = Omit<BranchDiagramOptions, 'nodes' | 'branches' | 'key'> &
+  ReactItemKeyProps &
+  LaneLayoutHostProps & {
     children?: ReactNode;
-};
+  };
 ```
 
 </DocTab>
@@ -48,20 +50,18 @@ export type BranchDiagramProps = Omit<BranchDiagramOptions, 'nodes' | 'branches'
 
 <DocTab value="members" label="Members">
 
-
-
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `boundary?` | `InputBranchNode['boundary']` | — | Default connection surface; individual path endpoints can override it. |
-| `cornerRadius?` | `number` | — | Rectangle corner radius in user units. shape.params.cornerRadius takes precedence. |
-| `id` | `string` | — | Unique authored node identity. |
-| `labels?` | `InputBranchNode['labels']` | — | Outside labels using Core Node label semantics. |
-| `layout?` | `{ width?: number \| undefined; minimumSize?: number \| { default?: number \| undefined; width?: number \| undefined; height?: number \| undefined; } \| undefined; }` | — | Marker size overrides. |
-| `meta?` | `Record<string, JsonValue>` | — | Copied unchanged to Scene primitives; does not affect compilation. |
-| `shape?` | `InputBranchNode['shape']` | `"circle"` | Defaults to rectangle. |
-| `style?` | `InputBranchNode['style']` | — | Node visual overrides; fields independently override inherited defaults. |
+| Member          | Type                                                                                                                                                                   | Default    | Description                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------- |
+| `boundary?`     | `InputBranchNode['boundary']`                                                                                                                                          | —          | Default connection surface; individual path endpoints can override it.             |
+| `cornerRadius?` | `number`                                                                                                                                                               | —          | Rectangle corner radius in user units. shape.params.cornerRadius takes precedence. |
+| `id`            | `string`                                                                                                                                                               | —          | Unique authored node identity.                                                     |
+| `labels?`       | `InputBranchNode['labels']`                                                                                                                                            | —          | Outside labels using Core Node label semantics.                                    |
+| `layout?`       | `{ width?: number \| undefined; minimumSize?: number \| { default?: number \| undefined; width?: number \| undefined; height?: number \| undefined; } \| undefined; }` | —          | Marker size overrides.                                                             |
+| `meta?`         | `Record<string, JsonValue>`                                                                                                                                            | —          | Copied unchanged to Scene primitives; does not affect compilation.                 |
+| `shape?`        | `InputBranchNode['shape']`                                                                                                                                             | `"circle"` | Defaults to rectangle.                                                             |
+| `style?`        | `InputBranchNode['style']`                                                                                                                                             | —          | Node visual overrides; fields independently override inherited defaults.           |
 
 </ApiTable>
 
@@ -85,15 +85,13 @@ export type BranchNodeProps = InputBranchNode;
 
 <DocTab value="members" label="Members">
 
-
-
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `id` | `string` | — | Authored branch path identity; independent of node identities. |
-| `nodes` | `Array<string>` | — | Ordered node references; adjacent entries imply a connection. |
-| `style?` | `InputBranch['style']` | — | Optional Core Path style overrides for this branch. |
+| Member   | Type                   | Default | Description                                                    |
+| -------- | ---------------------- | ------- | -------------------------------------------------------------- |
+| `id`     | `string`               | —       | Authored branch path identity; independent of node identities. |
+| `nodes`  | `Array<string>`        | —       | Ordered node references; adjacent entries imply a connection.  |
+| `style?` | `InputBranch['style']` | —       | Optional Core Path style overrides for this branch.            |
 
 </ApiTable>
 
@@ -125,18 +123,16 @@ export const BRANCH_DIAGRAM_EMBED_KIND = `${LANE_NAMESPACE}.${LaneType.Branch}` 
 
 <DocTab value="members" label="Members">
 
-
-
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `branches` | `Array<{ id: string; segments: Array<number>; }>` | — | Adjacent segment indexes for each authored branch. |
-| `frame` | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; visualBounds: { x: number; y: number; width: number; height: number; }; }` | — | Bounds of the complete diagram. |
-| `layout` | `{ definition: string; }` | — | Selected layout definition. |
-| `nodes` | `Array<{ id: string; position: [number, number]; lane: number; markerBounds: { x: number; y: number; width: number; height: number; }; visualBounds: { x: number; y: number; width: number; height: number; }; }>` | — | Unique geometry for each shared node. |
-| `regions` | `ZodInfer<typeof BranchDiagramArtifactSchema.shape["regions"]>` | — | Bounds of the title, description, drawing, and legend regions. |
-| `segments` | `Array<{ source: string; target: string; points: Array<[number, number]>; cornerRadius: number; }>` | — | Reference routes; boundary clipping and rounded commands belong to Core Scene. |
+| Member     | Type                                                                                                                                                                                                               | Default | Description                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------ |
+| `branches` | `Array<{ id: string; segments: Array<number>; }>`                                                                                                                                                                  | —       | Adjacent segment indexes for each authored branch.                             |
+| `frame`    | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; visualBounds: { x: number; y: number; width: number; height: number; }; }`                                                          | —       | Bounds of the complete diagram.                                                |
+| `layout`   | `{ definition: string; }`                                                                                                                                                                                          | —       | Selected layout definition.                                                    |
+| `nodes`    | `Array<{ id: string; position: [number, number]; lane: number; markerBounds: { x: number; y: number; width: number; height: number; }; visualBounds: { x: number; y: number; width: number; height: number; }; }>` | —       | Unique geometry for each shared node.                                          |
+| `regions`  | `ZodInfer<typeof BranchDiagramArtifactSchema.shape["regions"]>`                                                                                                                                                    | —       | Bounds of the title, description, drawing, and legend regions.                 |
+| `segments` | `Array<{ source: string; target: string; points: Array<[number, number]>; cornerRadius: number; }>`                                                                                                                | —       | Reference routes; boundary clipping and rounded commands belong to Core Scene. |
 
 </ApiTable>
 
@@ -158,16 +154,14 @@ export type BranchDiagramArtifact = output<typeof BranchDiagramArtifactSchema>;
 
 <DocTab value="members" label="Members">
 
-
-
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `readonly branches` | `ReadonlyArray<Readonly<{`<br />`id: IRBranch['id'];`<br />`nodes: ReadonlyArray<string>;`<br />`}>>` | — | Ordered branch paths where adjacent node references form directed segments |
-| `readonly layout` | `Readonly<{`<br />`direction: 'right' \| 'left' \| 'down' \| 'up';`<br />`nodeGap: number;`<br />`laneGap: number;`<br />`}>` | — | Resolved layout direction and spacing parameters with defaults applied |
-| `readonly mainBranch?` | `string` | — | Optional main branch ID whose nodes remain on a single lane |
-| `readonly nodes` | `ReadonlyArray<InputBranchLayoutNode>` | — | Deduplicated list of shared node measurements |
+| Member                 | Type                                                                                                                          | Default | Description                                                                |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------- |
+| `readonly branches`    | `ReadonlyArray<Readonly<{`<br />`id: IRBranch['id'];`<br />`nodes: ReadonlyArray<string>;`<br />`}>>`                         | —       | Ordered branch paths where adjacent node references form directed segments |
+| `readonly layout`      | `Readonly<{`<br />`direction: 'right' \| 'left' \| 'down' \| 'up';`<br />`nodeGap: number;`<br />`laneGap: number;`<br />`}>` | —       | Resolved layout direction and spacing parameters with defaults applied     |
+| `readonly mainBranch?` | `string`                                                                                                                      | —       | Optional main branch ID whose nodes remain on a single lane                |
+| `readonly nodes`       | `ReadonlyArray<InputBranchLayoutNode>`                                                                                        | —       | Deduplicated list of shared node measurements                              |
 
 </ApiTable>
 
@@ -177,17 +171,19 @@ export type BranchDiagramArtifact = output<typeof BranchDiagramArtifactSchema>;
 
 ```ts
 export type InputBranchLayout = Readonly<{
-    layout: Readonly<{
-        direction: 'right' | 'left' | 'down' | 'up';
-        nodeGap: number;
-        laneGap: number;
-    }>;
-    nodes: ReadonlyArray<InputBranchLayoutNode>;
-    branches: ReadonlyArray<Readonly<{
-        id: IRBranch['id'];
-        nodes: ReadonlyArray<string>;
-    }>>;
-    mainBranch?: string;
+  layout: Readonly<{
+    direction: 'right' | 'left' | 'down' | 'up';
+    nodeGap: number;
+    laneGap: number;
+  }>;
+  nodes: ReadonlyArray<InputBranchLayoutNode>;
+  branches: ReadonlyArray<
+    Readonly<{
+      id: IRBranch['id'];
+      nodes: ReadonlyArray<string>;
+    }>
+  >;
+  mainBranch?: string;
 }>;
 ```
 
@@ -201,15 +197,13 @@ export type InputBranchLayout = Readonly<{
 
 <DocTab value="members" label="Members">
 
-
-
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `readonly id` | `string` | — | Unique node ID |
-| `readonly markerBounds` | `Readonly<BoundsRect>` | — | Marker allocation rectangle at the origin |
-| `readonly visualBounds` | `Readonly<BoundsRect>` | — | Complete visible envelope at the origin including outside labels |
+| Member                  | Type                   | Default | Description                                                      |
+| ----------------------- | ---------------------- | ------- | ---------------------------------------------------------------- |
+| `readonly id`           | `string`               | —       | Unique node ID                                                   |
+| `readonly markerBounds` | `Readonly<BoundsRect>` | —       | Marker allocation rectangle at the origin                        |
+| `readonly visualBounds` | `Readonly<BoundsRect>` | —       | Complete visible envelope at the origin including outside labels |
 
 </ApiTable>
 
@@ -219,9 +213,9 @@ export type InputBranchLayout = Readonly<{
 
 ```ts
 export type InputBranchLayoutNode = Readonly<{
-    id: string;
-    markerBounds: Readonly<BoundsRect>;
-    visualBounds: Readonly<BoundsRect>;
+  id: string;
+  markerBounds: Readonly<BoundsRect>;
+  visualBounds: Readonly<BoundsRect>;
 }>;
 ```
 
@@ -235,15 +229,13 @@ export type InputBranchLayoutNode = Readonly<{
 
 <DocTab value="members" label="Members">
 
-
-
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `readonly id` | `string` | — | Corresponding node ID |
-| `readonly lane` | `number` | — | Assigned nonnegative lane index starting from `0` |
-| `readonly position` | `Readonly<Position>` | — | Node center coordinates in drawing-local coordinates |
+| Member              | Type                 | Default | Description                                          |
+| ------------------- | -------------------- | ------- | ---------------------------------------------------- |
+| `readonly id`       | `string`             | —       | Corresponding node ID                                |
+| `readonly lane`     | `number`             | —       | Assigned nonnegative lane index starting from `0`    |
+| `readonly position` | `Readonly<Position>` | —       | Node center coordinates in drawing-local coordinates |
 
 </ApiTable>
 
@@ -253,9 +245,9 @@ export type InputBranchLayoutNode = Readonly<{
 
 ```ts
 export type BranchLayoutNodeOutput = Readonly<{
-    id: string;
-    position: Readonly<Position>;
-    lane: number;
+  id: string;
+  position: Readonly<Position>;
+  lane: number;
 }>;
 ```
 
@@ -269,14 +261,12 @@ export type BranchLayoutNodeOutput = Readonly<{
 
 <DocTab value="members" label="Members">
 
-
-
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `readonly nodes` | `ReadonlyArray<BranchLayoutNodeOutput>` | — | Unique layout position and lane result for every input node |
-| `readonly segments` | `ReadonlyArray<BranchLayoutSegmentOutput>` | — | Unique reference route for every directed adjacent segment |
+| Member              | Type                                       | Default | Description                                                 |
+| ------------------- | ------------------------------------------ | ------- | ----------------------------------------------------------- |
+| `readonly nodes`    | `ReadonlyArray<BranchLayoutNodeOutput>`    | —       | Unique layout position and lane result for every input node |
+| `readonly segments` | `ReadonlyArray<BranchLayoutSegmentOutput>` | —       | Unique reference route for every directed adjacent segment  |
 
 </ApiTable>
 
@@ -286,8 +276,8 @@ export type BranchLayoutNodeOutput = Readonly<{
 
 ```ts
 export type BranchLayoutOutput = Readonly<{
-    nodes: ReadonlyArray<BranchLayoutNodeOutput>;
-    segments: ReadonlyArray<BranchLayoutSegmentOutput>;
+  nodes: ReadonlyArray<BranchLayoutNodeOutput>;
+  segments: ReadonlyArray<BranchLayoutSegmentOutput>;
 }>;
 ```
 
@@ -301,16 +291,14 @@ export type BranchLayoutOutput = Readonly<{
 
 <DocTab value="members" label="Members">
 
-
-
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `readonly cornerRadius` | `number` | — | Corner radius in user units |
-| `readonly points` | `ReadonlyArray<Readonly<Position>>` | — | Reference polyline points starting and ending at endpoint node centers (at least two points) |
-| `readonly source` | `string` | — | Source node ID |
-| `readonly target` | `string` | — | Target node ID |
+| Member                  | Type                                | Default | Description                                                                                  |
+| ----------------------- | ----------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `readonly cornerRadius` | `number`                            | —       | Corner radius in user units                                                                  |
+| `readonly points`       | `ReadonlyArray<Readonly<Position>>` | —       | Reference polyline points starting and ending at endpoint node centers (at least two points) |
+| `readonly source`       | `string`                            | —       | Source node ID                                                                               |
+| `readonly target`       | `string`                            | —       | Target node ID                                                                               |
 
 </ApiTable>
 
@@ -320,10 +308,10 @@ export type BranchLayoutOutput = Readonly<{
 
 ```ts
 export type BranchLayoutSegmentOutput = Readonly<{
-    source: string;
-    target: string;
-    points: ReadonlyArray<Readonly<Position>>;
-    cornerRadius: number;
+  source: string;
+  target: string;
+  points: ReadonlyArray<Readonly<Position>>;
+  cornerRadius: number;
 }>;
 ```
 
@@ -339,38 +327,36 @@ export type BranchLayoutSegmentOutput = Readonly<{
 
 <DocTab value="members" label="Members">
 
-
-
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `animations?` | `InputBranchDiagram['animations']` | — | Animate the group without affecting layout or propagating tracks to children. |
-| `boundingShape?` | `"rectangle" \| "circle"` | — | Synthetic bounding envelope for this scope's id: rectangle or circle. |
-| `branches` | `InputBranchDiagram['branches']` | — | Ordered branch paths. |
-| `readonly branchLayouts?` | `ReadonlyArray<BranchLayoutDefinition>` | `[]` | Additional named Branch layout definitions; throws on duplicate names |
-| `clip?` | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | — | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group. |
-| `readonly defaultBranchLayout?` | `string` | `'lanes'` | Default Branch layout name |
-| `defaultLane?` | `InputBranchDiagram['defaultLane']` | — | Sparse Diagram defaults using the formal Presentation and Frame Source paths. |
-| `defaults?` | `InputBranchDiagram['defaults']` | — | Named descendant defaults and their inheritance barrier. |
-| `frame?` | `InputBranchDiagram['frame']` | — | Diagram instance-level arrangement, spacing, and Surface overrides. |
-| `id?` | `string` | — | Optional reference id for targeting the scope as a whole. Always registers in the parent namespace. |
-| `key?` | `string` | — | Sibling identity for reconciliation, defaulting to the string index. |
-| `readonly laneThemeDefinitions?` | `ReadonlyArray<LaneThemeDefinition>` | `[]` | Lane theme definitions matched by Core Theme name; named themes require a matching definition |
-| `layout?` | `IRBranchLayoutIntent` | — | Optional progression direction and net gap overrides; omitted values are resolved by layout |
-| `localNamespace?` | `false \| true` | — | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace. |
-| `mainBranch?` | `string` | — | Declared branch whose nodes remain on one lane. |
-| `meta?` | `Record<string, JsonValue>` | — | Copied unchanged to Scene primitives without affecting compilation. |
-| `nodes` | `Array<IRBranchNode>` | — | Shared node catalog ordered as the topological tie-breaking sequence |
-| `paintOnly?` | `true` | — | Draw without publishing names or layout contributions. |
-| `pointerEvents?` | `"none"` | — | Disable pointer targeting without changing layout. |
-| `position?` | `InputBranchDiagram['position']` | `[0,0]` | Parent-frame origin position, or final anchor alignment after local transforms. Defaults to [0, 0]. |
-| `presentation?` | `InputBranchDiagram['presentation']` | — | Diagram presentation regions outside a concrete drawing core. |
-| `theme?` | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }` | — | Sparse Theme override inherited by this Scope descendants. |
-| `transforms?` | `InputBranchDiagram['transforms']` | — | Local transforms on all children; the last item acts first. |
-| `zIndex?` | `number` | — | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it. |
-| `input` (Parameter) | `BranchDiagramOptions` | — | Branch nodes, paths, presentation frame, and optional extension definitions |
-| Returns | `InputEmbed<BranchDiagramOptions>` | — | Embed node ready for Vanilla scene consumption |
+| Member                           | Type                                                                                                                                          | Default   | Description                                                                                                                                    |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `animations?`                    | `InputBranchDiagram['animations']`                                                                                                            | —         | Animate the group without affecting layout or propagating tracks to children.                                                                  |
+| `boundingShape?`                 | `"rectangle" \| "circle"`                                                                                                                     | —         | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                          |
+| `branches`                       | `InputBranchDiagram['branches']`                                                                                                              | —         | Ordered branch paths.                                                                                                                          |
+| `readonly branchLayouts?`        | `ReadonlyArray<BranchLayoutDefinition>`                                                                                                       | `[]`      | Additional named Branch layout definitions; throws on duplicate names                                                                          |
+| `clip?`                          | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —         | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
+| `readonly defaultBranchLayout?`  | `string`                                                                                                                                      | `'lanes'` | Default Branch layout name                                                                                                                     |
+| `defaultLane?`                   | `InputBranchDiagram['defaultLane']`                                                                                                           | —         | Sparse Diagram defaults using the formal Presentation and Frame Source paths.                                                                  |
+| `defaults?`                      | `InputBranchDiagram['defaults']`                                                                                                              | —         | Named descendant defaults and their inheritance barrier.                                                                                       |
+| `frame?`                         | `InputBranchDiagram['frame']`                                                                                                                 | —         | Diagram instance-level arrangement, spacing, and Surface overrides.                                                                            |
+| `id?`                            | `string`                                                                                                                                      | —         | Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.                                            |
+| `key?`                           | `string`                                                                                                                                      | —         | Sibling identity for reconciliation, defaulting to the string index.                                                                           |
+| `readonly laneThemeDefinitions?` | `ReadonlyArray<LaneThemeDefinition>`                                                                                                          | `[]`      | Lane theme definitions matched by Core Theme name; named themes require a matching definition                                                  |
+| `layout?`                        | `IRBranchLayoutIntent`                                                                                                                        | —         | Optional progression direction and net gap overrides; omitted values are resolved by layout                                                    |
+| `localNamespace?`                | `false \| true`                                                                                                                               | —         | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace. |
+| `mainBranch?`                    | `string`                                                                                                                                      | —         | Declared branch whose nodes remain on one lane.                                                                                                |
+| `meta?`                          | `Record<string, JsonValue>`                                                                                                                   | —         | Copied unchanged to Scene primitives without affecting compilation.                                                                            |
+| `nodes`                          | `Array<IRBranchNode>`                                                                                                                         | —         | Shared node catalog ordered as the topological tie-breaking sequence                                                                           |
+| `paintOnly?`                     | `true`                                                                                                                                        | —         | Draw without publishing names or layout contributions.                                                                                         |
+| `pointerEvents?`                 | `"none"`                                                                                                                                      | —         | Disable pointer targeting without changing layout.                                                                                             |
+| `position?`                      | `InputBranchDiagram['position']`                                                                                                              | `[0,0]`   | Parent-frame origin position, or final anchor alignment after local transforms. Defaults to [0, 0].                                            |
+| `presentation?`                  | `InputBranchDiagram['presentation']`                                                                                                          | —         | Diagram presentation regions outside a concrete drawing core.                                                                                  |
+| `theme?`                         | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —         | Sparse Theme override inherited by this Scope descendants.                                                                                     |
+| `transforms?`                    | `InputBranchDiagram['transforms']`                                                                                                            | —         | Local transforms on all children; the last item acts first.                                                                                    |
+| `zIndex?`                        | `number`                                                                                                                                      | —         | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                     |
+| `input` (Parameter)              | `BranchDiagramOptions`                                                                                                                        | —         | Branch nodes, paths, presentation frame, and optional extension definitions                                                                    |
+| Returns                          | `InputEmbed<BranchDiagramOptions>`                                                                                                            | —         | Embed node ready for Vanilla scene consumption                                                                                                 |
 
 </ApiTable>
 
@@ -396,10 +382,10 @@ export type BranchDiagramOptions = InputBranchDiagram & BranchDiagramDefinitionO
 
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `input` (Parameter) | `InputBranchDiagram` | — | Branch diagram input without `namespace` and `type` |
-| Returns | `IRBranchDiagram` | — | Branch diagram IR with `namespace: 'lane'` and `type: 'branch'` |
+| Member              | Type                 | Default | Description                                                     |
+| ------------------- | -------------------- | ------- | --------------------------------------------------------------- |
+| `input` (Parameter) | `InputBranchDiagram` | —       | Branch diagram input without `namespace` and `type`             |
+| Returns             | `IRBranchDiagram`    | —       | Branch diagram IR with `namespace: 'lane'` and `type: 'branch'` |
 
 </ApiTable>
 
@@ -423,15 +409,13 @@ export type InputBranchDiagram = Omit<IRBranchDiagram, 'namespace' | 'type'>;
 
 <DocTab value="members" label="Members">
 
-
-
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `id` | `string` | — | Authored branch path identity; independent of node identities. |
-| `nodes` | `Array<string>` | — | Ordered node references; adjacent entries imply a connection. |
-| `style?` | `IRBranch['style']` | — | Optional Core Path style overrides for this branch. |
+| Member   | Type                | Default | Description                                                    |
+| -------- | ------------------- | ------- | -------------------------------------------------------------- |
+| `id`     | `string`            | —       | Authored branch path identity; independent of node identities. |
+| `nodes`  | `Array<string>`     | —       | Ordered node references; adjacent entries imply a connection.  |
+| `style?` | `IRBranch['style']` | —       | Optional Core Path style overrides for this branch.            |
 
 </ApiTable>
 
@@ -453,20 +437,18 @@ export type InputBranch = IRBranch;
 
 <DocTab value="members" label="Members">
 
-
-
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `boundary?` | `IRBranchNode['boundary']` | — | Default connection surface; individual path endpoints can override it. |
-| `cornerRadius?` | `number` | — | Rectangle corner radius in user units. shape.params.cornerRadius takes precedence. |
-| `id` | `string` | — | Unique authored node identity. |
-| `labels?` | `IRBranchNode['labels']` | — | Outside labels using Core Node label semantics. |
-| `layout?` | `{ width?: number \| undefined; minimumSize?: number \| { default?: number \| undefined; width?: number \| undefined; height?: number \| undefined; } \| undefined; }` | — | Marker size overrides. |
-| `meta?` | `Record<string, JsonValue>` | — | Copied unchanged to Scene primitives; does not affect compilation. |
-| `shape?` | `IRBranchNode['shape']` | `"circle"` | Defaults to rectangle. |
-| `style?` | `IRBranchNode['style']` | — | Node visual overrides; fields independently override inherited defaults. |
+| Member          | Type                                                                                                                                                                   | Default    | Description                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------- |
+| `boundary?`     | `IRBranchNode['boundary']`                                                                                                                                             | —          | Default connection surface; individual path endpoints can override it.             |
+| `cornerRadius?` | `number`                                                                                                                                                               | —          | Rectangle corner radius in user units. shape.params.cornerRadius takes precedence. |
+| `id`            | `string`                                                                                                                                                               | —          | Unique authored node identity.                                                     |
+| `labels?`       | `IRBranchNode['labels']`                                                                                                                                               | —          | Outside labels using Core Node label semantics.                                    |
+| `layout?`       | `{ width?: number \| undefined; minimumSize?: number \| { default?: number \| undefined; width?: number \| undefined; height?: number \| undefined; } \| undefined; }` | —          | Marker size overrides.                                                             |
+| `meta?`         | `Record<string, JsonValue>`                                                                                                                                            | —          | Copied unchanged to Scene primitives; does not affect compilation.                 |
+| `shape?`        | `IRBranchNode['shape']`                                                                                                                                                | `"circle"` | Defaults to rectangle.                                                             |
+| `style?`        | `IRBranchNode['style']`                                                                                                                                                | —          | Node visual overrides; fields independently override inherited defaults.           |
 
 </ApiTable>
 
@@ -485,7 +467,15 @@ export type InputBranchNode = IRBranchNode;
 #### <ApiSourceLink label={"branchDiagramInputEmbedAdapter"} path={"packages/diagram/lane-vanilla/src/branch/branch-diagram.ts"} startLine={25}>branchDiagramInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export const branchDiagramInputEmbedAdapter: InputEmbedAdapter<BranchDiagramOptions> = createLaneInputAdapter<InputBranchDiagram, BranchDiagramDefinitionOptions>(BRANCH_DIAGRAM_EMBED_KIND, branchDiagramDefinitionKeys, normalizeBranchDiagram, createBranchDiagramProviderContribution);
+export const branchDiagramInputEmbedAdapter: InputEmbedAdapter<BranchDiagramOptions> = createLaneInputAdapter<
+  InputBranchDiagram,
+  BranchDiagramDefinitionOptions
+>(
+  BRANCH_DIAGRAM_EMBED_KIND,
+  branchDiagramDefinitionKeys,
+  normalizeBranchDiagram,
+  createBranchDiagramProviderContribution,
+);
 ```
 
 ## Extension definitions and registration
@@ -496,15 +486,13 @@ export const branchDiagramInputEmbedAdapter: InputEmbedAdapter<BranchDiagramOpti
 
 <DocTab value="members" label="Members">
 
-
-
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `readonly branchLayouts?` | `ReadonlyArray<BranchLayoutDefinition>` | `[]` | Additional named Branch layout definitions; throws on duplicate names |
-| `readonly defaultBranchLayout?` | `string` | `'lanes'` | Default Branch layout name |
-| `readonly laneThemeDefinitions?` | `ReadonlyArray<LaneThemeDefinition>` | `[]` | Lane theme definitions matched by Core Theme name; named themes require a matching definition |
+| Member                           | Type                                    | Default   | Description                                                                                   |
+| -------------------------------- | --------------------------------------- | --------- | --------------------------------------------------------------------------------------------- |
+| `readonly branchLayouts?`        | `ReadonlyArray<BranchLayoutDefinition>` | `[]`      | Additional named Branch layout definitions; throws on duplicate names                         |
+| `readonly defaultBranchLayout?`  | `string`                                | `'lanes'` | Default Branch layout name                                                                    |
+| `readonly laneThemeDefinitions?` | `ReadonlyArray<LaneThemeDefinition>`    | `[]`      | Lane theme definitions matched by Core Theme name; named themes require a matching definition |
 
 </ApiTable>
 
@@ -513,10 +501,11 @@ export const branchDiagramInputEmbedAdapter: InputEmbedAdapter<BranchDiagramOpti
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type BranchDiagramDefinitionOptions = LaneDefinitionOptions & Readonly<{
+export type BranchDiagramDefinitionOptions = LaneDefinitionOptions &
+  Readonly<{
     branchLayouts?: ReadonlyArray<BranchLayoutDefinition>;
     defaultBranchLayout?: string;
-}>;
+  }>;
 ```
 
 </DocTab>
@@ -529,15 +518,13 @@ export type BranchDiagramDefinitionOptions = LaneDefinitionOptions & Readonly<{
 
 <DocTab value="members" label="Members">
 
-
-
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `readonly description` | `string` | — | Layout purpose description for developers and tools |
-| `readonly layout` | `(input: InputBranchLayout) => BranchLayoutOutput` | — | Synchronously compute node positions, lanes, and segment routes from measured nodes and ordered branches |
-| `readonly name` | `string` | — | Globally unique layout registration name |
+| Member                 | Type                                               | Default | Description                                                                                              |
+| ---------------------- | -------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
+| `readonly description` | `string`                                           | —       | Layout purpose description for developers and tools                                                      |
+| `readonly layout`      | `(input: InputBranchLayout) => BranchLayoutOutput` | —       | Synchronously compute node positions, lanes, and segment routes from measured nodes and ordered branches |
+| `readonly name`        | `string`                                           | —       | Globally unique layout registration name                                                                 |
 
 </ApiTable>
 
@@ -547,9 +534,9 @@ export type BranchDiagramDefinitionOptions = LaneDefinitionOptions & Readonly<{
 
 ```ts
 export type BranchLayoutDefinition = Readonly<{
-    name: string;
-    description: string;
-    layout: (input: InputBranchLayout) => BranchLayoutOutput;
+  name: string;
+  description: string;
+  layout: (input: InputBranchLayout) => BranchLayoutOutput;
 }>;
 ```
 
@@ -561,9 +548,9 @@ export type BranchLayoutDefinition = Readonly<{
 
 ```ts
 export const branchDiagramProviderKey: CompositeCoreProviderKey = Object.freeze({
-    capability: 'composite',
-    namespace: LANE_NAMESPACE,
-    type: LaneType.Branch,
+  capability: 'composite',
+  namespace: LANE_NAMESPACE,
+  type: LaneType.Branch,
 });
 ```
 
@@ -574,84 +561,87 @@ export const branchDiagramProviderKey: CompositeCoreProviderKey = Object.freeze(
 
 ```ts
 export const lanesBranchLayoutDefinition = defineBranchLayout({
-    name: 'lanes',
-    description: 'Stable topological progression with shared nodes and a continuous main branch.',
-    layout: input => {
-        const vertical = input.layout.direction === 'down' || input.layout.direction === 'up';
-        const reverse = input.layout.direction === 'left' || input.layout.direction === 'up';
-        const lanes = new Map<string, number>();
-        const main = input.branches.find(branch => branch.id === input.mainBranch);
-        const branches = main === undefined ? input.branches : [main, ...input.branches.filter(branch => branch !== main)];
-        let nextLane = 0;
-        for (const branch of branches) {
-            let added = false;
-            for (const id of branch.nodes)
-                if (!lanes.has(id)) {
-                    lanes.set(id, nextLane);
-                    added = true;
-                }
-            if (added)
-                nextLane += 1;
+  name: 'lanes',
+  description: 'Stable topological progression with shared nodes and a continuous main branch.',
+  layout: input => {
+    const vertical = input.layout.direction === 'down' || input.layout.direction === 'up';
+    const reverse = input.layout.direction === 'left' || input.layout.direction === 'up';
+    const lanes = new Map<string, number>();
+    const main = input.branches.find(branch => branch.id === input.mainBranch);
+    const branches = main === undefined ? input.branches : [main, ...input.branches.filter(branch => branch !== main)];
+    let nextLane = 0;
+    for (const branch of branches) {
+      let added = false;
+      for (const id of branch.nodes)
+        if (!lanes.has(id)) {
+          lanes.set(id, nextLane);
+          added = true;
         }
-        const cross = Array.from({ length: nextLane }, () => ({ before: 0, after: 0 }));
-        for (const node of input.nodes) {
-            const bounds = node.visualBounds;
-            const start = vertical ? bounds.x : bounds.y;
-            const size = vertical ? bounds.width : bounds.height;
-            const lane = cross[lanes.get(node.id)!];
-            lane.before = Math.max(lane.before, -start);
-            lane.after = Math.max(lane.after, start + size);
-        }
-        const centers: Array<number> = [];
-        cross.forEach((lane, index) => centers.push(index === 0 ? lane.before : centers[index - 1] + cross[index - 1].after + input.layout.laneGap + lane.before));
-        let cursor = 0;
-        const nodes = input.nodes.map(node => {
-            const bounds = node.visualBounds;
-            const start = vertical ? bounds.y : bounds.x;
-            const size = vertical ? bounds.height : bounds.width;
-            const before = reverse ? start + size : -start;
-            const after = reverse ? -start : start + size;
-            cursor += before;
-            const progress = reverse ? -cursor : cursor;
-            const lane = lanes.get(node.id)!;
-            const position: Position = vertical ? [centers[lane], progress] : [progress, centers[lane]];
-            cursor += after + input.layout.nodeGap;
-            return { id: node.id, position, lane };
+      if (added) nextLane += 1;
+    }
+    const cross = Array.from({ length: nextLane }, () => ({ before: 0, after: 0 }));
+    for (const node of input.nodes) {
+      const bounds = node.visualBounds;
+      const start = vertical ? bounds.x : bounds.y;
+      const size = vertical ? bounds.width : bounds.height;
+      const lane = cross[lanes.get(node.id)!];
+      lane.before = Math.max(lane.before, -start);
+      lane.after = Math.max(lane.after, start + size);
+    }
+    const centers: Array<number> = [];
+    cross.forEach((lane, index) =>
+      centers.push(
+        index === 0 ? lane.before : centers[index - 1] + cross[index - 1].after + input.layout.laneGap + lane.before,
+      ),
+    );
+    let cursor = 0;
+    const nodes = input.nodes.map(node => {
+      const bounds = node.visualBounds;
+      const start = vertical ? bounds.y : bounds.x;
+      const size = vertical ? bounds.height : bounds.width;
+      const before = reverse ? start + size : -start;
+      const after = reverse ? -start : start + size;
+      cursor += before;
+      const progress = reverse ? -cursor : cursor;
+      const lane = lanes.get(node.id)!;
+      const position: Position = vertical ? [centers[lane], progress] : [progress, centers[lane]];
+      cursor += after + input.layout.nodeGap;
+      return { id: node.id, position, lane };
+    });
+    const byId = new Map(nodes.map(node => [node.id, node]));
+    const seen = new Set<string>();
+    const segments: Array<BranchLayoutSegmentOutput> = [];
+    for (const branch of input.branches)
+      for (let index = 1; index < branch.nodes.length; index += 1) {
+        const source = branch.nodes[index - 1];
+        const target = branch.nodes[index];
+        const key = JSON.stringify([source, target]);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const from = byId.get(source)!;
+        const to = byId.get(target)!;
+        const middle = (from.position[vertical ? 1 : 0] + to.position[vertical ? 1 : 0]) / 2;
+        const bends: Array<Position> =
+          from.lane === to.lane
+            ? []
+            : vertical
+              ? [
+                  [from.position[0], middle],
+                  [to.position[0], middle],
+                ]
+              : [
+                  [middle, from.position[1]],
+                  [middle, to.position[1]],
+                ];
+        segments.push({
+          source,
+          target,
+          points: [from.position, ...bends, to.position],
+          cornerRadius: bends.length === 0 ? 0 : 8,
         });
-        const byId = new Map(nodes.map(node => [node.id, node]));
-        const seen = new Set<string>();
-        const segments: Array<BranchLayoutSegmentOutput> = [];
-        for (const branch of input.branches)
-            for (let index = 1; index < branch.nodes.length; index += 1) {
-                const source = branch.nodes[index - 1];
-                const target = branch.nodes[index];
-                const key = JSON.stringify([source, target]);
-                if (seen.has(key))
-                    continue;
-                seen.add(key);
-                const from = byId.get(source)!;
-                const to = byId.get(target)!;
-                const middle = (from.position[vertical ? 1 : 0] + to.position[vertical ? 1 : 0]) / 2;
-                const bends: Array<Position> = from.lane === to.lane
-                    ? []
-                    : vertical
-                        ? [
-                            [from.position[0], middle],
-                            [to.position[0], middle],
-                        ]
-                        : [
-                            [middle, from.position[1]],
-                            [middle, to.position[1]],
-                        ];
-                segments.push({
-                    source,
-                    target,
-                    points: [from.position, ...bends, to.position],
-                    cornerRadius: bends.length === 0 ? 0 : 8,
-                });
-            }
-        return { nodes, segments };
-    },
+      }
+    return { nodes, segments };
+  },
 });
 ```
 
@@ -665,10 +655,10 @@ export const lanesBranchLayoutDefinition = defineBranchLayout({
 
 <ApiTable variant="parameters">
 
-| Category | Name | Type / signature | Description |
-| --- | --- | --- | --- |
-| Parameters | `options?` | `BranchDiagramDefinitionOptions` | Optional Branch and Lane extension options; defaults to empty object |
-| Returns | — | `CoreDependencyProvider<BranchDiagramDefinitionOptions>` | Provider declaring Overlay, Flex, and Legend dependencies |
+| Category   | Name       | Type / signature                                         | Description                                                          |
+| ---------- | ---------- | -------------------------------------------------------- | -------------------------------------------------------------------- |
+| Parameters | `options?` | `BranchDiagramDefinitionOptions`                         | Optional Branch and Lane extension options; defaults to empty object |
+| Returns    | —          | `CoreDependencyProvider<BranchDiagramDefinitionOptions>` | Provider declaring Overlay, Flex, and Legend dependencies            |
 
 </ApiTable>
 
@@ -677,7 +667,9 @@ export const lanesBranchLayoutDefinition = defineBranchLayout({
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createBranchDiagramProvider: (options?: BranchDiagramDefinitionOptions) => CoreDependencyProvider<BranchDiagramDefinitionOptions>;
+export declare const createBranchDiagramProvider: (
+  options?: BranchDiagramDefinitionOptions,
+) => CoreDependencyProvider<BranchDiagramDefinitionOptions>;
 ```
 
 </DocTab>
@@ -692,10 +684,10 @@ export declare const createBranchDiagramProvider: (options?: BranchDiagramDefini
 
 <ApiTable variant="parameters">
 
-| Category | Name | Type / signature | Description |
-| --- | --- | --- | --- |
+| Category   | Name       | Type / signature                 | Description                                                          |
+| ---------- | ---------- | -------------------------------- | -------------------------------------------------------------------- |
 | Parameters | `options?` | `BranchDiagramDefinitionOptions` | Optional Branch and Lane extension options; defaults to empty object |
-| Returns | — | `CoreProviderContribution` | `CoreProviderContribution` ready for the scene compiler |
+| Returns    | —          | `CoreProviderContribution`       | `CoreProviderContribution` ready for the scene compiler              |
 
 </ApiTable>
 
@@ -704,7 +696,9 @@ export declare const createBranchDiagramProvider: (options?: BranchDiagramDefini
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createBranchDiagramProviderContribution: (options?: BranchDiagramDefinitionOptions) => CoreProviderContribution;
+export declare const createBranchDiagramProviderContribution: (
+  options?: BranchDiagramDefinitionOptions,
+) => CoreProviderContribution;
 ```
 
 </DocTab>
@@ -719,10 +713,10 @@ export declare const createBranchDiagramProviderContribution: (options?: BranchD
 
 <ApiTable variant="parameters">
 
-| Category | Name | Type / signature | Description |
-| --- | --- | --- | --- |
-| Parameters | `definition` | `BranchLayoutDefinition` | Branch layout definition |
-| Returns | — | `BranchLayoutDefinition` | Returns the passed definition unchanged for type inference and constraint checking |
+| Category   | Name         | Type / signature         | Description                                                                        |
+| ---------- | ------------ | ------------------------ | ---------------------------------------------------------------------------------- |
+| Parameters | `definition` | `BranchLayoutDefinition` | Branch layout definition                                                           |
+| Returns    | —            | `BranchLayoutDefinition` | Returns the passed definition unchanged for type inference and constraint checking |
 
 </ApiTable>
 
@@ -746,15 +740,13 @@ export declare const defineBranchLayout: (definition: BranchLayoutDefinition) =>
 
 <DocTab value="members" label="Members">
 
-
-
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `id` | `string` | — | Authored branch path identity; independent of node identities. |
-| `nodes` | `Array<string>` | — | Ordered node references; adjacent entries imply a connection. |
-| `style?` | `ZodInput<typeof BranchSchema.shape["style"]>` | — | Optional Core Path style overrides for this branch. |
+| Member   | Type                                           | Default | Description                                                    |
+| -------- | ---------------------------------------------- | ------- | -------------------------------------------------------------- |
+| `id`     | `string`                                       | —       | Authored branch path identity; independent of node identities. |
+| `nodes`  | `Array<string>`                                | —       | Ordered node references; adjacent entries imply a connection.  |
+| `style?` | `ZodInput<typeof BranchSchema.shape["style"]>` | —       | Optional Core Path style overrides for this branch.            |
 
 </ApiTable>
 
@@ -786,10 +778,10 @@ The remaining members are inherited from `output<typeof BranchDiagramSchema>`, `
 
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `layout?` | `IRBranchLayoutIntent` | — | Optional progression direction and net gap overrides; omitted values are resolved by layout |
-| `nodes` | `Array<IRBranchNode>` | — | Shared node catalog ordered as the topological tie-breaking sequence |
+| Member    | Type                   | Default | Description                                                                                 |
+| --------- | ---------------------- | ------- | ------------------------------------------------------------------------------------------- |
+| `layout?` | `IRBranchLayoutIntent` | —       | Optional progression direction and net gap overrides; omitted values are resolved by layout |
+| `nodes`   | `Array<IRBranchNode>`  | —       | Shared node catalog ordered as the topological tie-breaking sequence                        |
 
 </ApiTable>
 
@@ -798,10 +790,11 @@ The remaining members are inherited from `output<typeof BranchDiagramSchema>`, `
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRBranchDiagram = Omit<output<typeof BranchDiagramSchema>, 'layout' | 'nodes' | 'position'> & Pick<input<typeof BranchDiagramSchema>, 'position'> & {
+export type IRBranchDiagram = Omit<output<typeof BranchDiagramSchema>, 'layout' | 'nodes' | 'position'> &
+  Pick<input<typeof BranchDiagramSchema>, 'position'> & {
     layout?: IRBranchLayoutIntent;
     nodes: Array<IRBranchNode>;
-};
+  };
 ```
 
 </DocTab>
@@ -814,15 +807,13 @@ export type IRBranchDiagram = Omit<output<typeof BranchDiagramSchema>, 'layout' 
 
 <DocTab value="members" label="Members">
 
-
-
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `direction?` | `"right" \| "left" \| "down" \| "up"` | `"right"` | Logical progression direction. |
-| `laneGap?` | `number` | `48` | Net lane gap including outside labels. |
-| `nodeGap?` | `number` | `48` | Net progression gap including outside labels. |
+| Member       | Type                                  | Default   | Description                                   |
+| ------------ | ------------------------------------- | --------- | --------------------------------------------- |
+| `direction?` | `"right" \| "left" \| "down" \| "up"` | `"right"` | Logical progression direction.                |
+| `laneGap?`   | `number`                              | `48`      | Net lane gap including outside labels.        |
+| `nodeGap?`   | `number`                              | `48`      | Net progression gap including outside labels. |
 
 </ApiTable>
 
@@ -850,20 +841,18 @@ export type IRBranchLayoutIntent = input<typeof BranchLayoutIntentSchema>;
 
 <DocTab value="members" label="Members">
 
-
-
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `boundary?` | `ZodInput<typeof BranchNodeSchema.shape["boundary"]>` | — | Default connection surface; individual path endpoints can override it. |
-| `cornerRadius?` | `number` | — | Rectangle corner radius in user units. shape.params.cornerRadius takes precedence. |
-| `id` | `string` | — | Unique authored node identity. |
-| `labels?` | `ZodInput<typeof BranchNodeSchema.shape["labels"]>` | — | Outside labels using Core Node label semantics. |
-| `layout?` | `{ width?: number \| undefined; minimumSize?: number \| { default?: number \| undefined; width?: number \| undefined; height?: number \| undefined; } \| undefined; }` | — | Marker size overrides. |
-| `meta?` | `Record<string, JsonValue>` | — | Copied unchanged to Scene primitives; does not affect compilation. |
-| `shape?` | `ZodInput<typeof BranchNodeSchema.shape["shape"]>` | `"circle"` | Defaults to rectangle. |
-| `style?` | `ZodInput<typeof BranchNodeSchema.shape["style"]>` | — | Node visual overrides; fields independently override inherited defaults. |
+| Member          | Type                                                                                                                                                                   | Default    | Description                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------- |
+| `boundary?`     | `ZodInput<typeof BranchNodeSchema.shape["boundary"]>`                                                                                                                  | —          | Default connection surface; individual path endpoints can override it.             |
+| `cornerRadius?` | `number`                                                                                                                                                               | —          | Rectangle corner radius in user units. shape.params.cornerRadius takes precedence. |
+| `id`            | `string`                                                                                                                                                               | —          | Unique authored node identity.                                                     |
+| `labels?`       | `ZodInput<typeof BranchNodeSchema.shape["labels"]>`                                                                                                                    | —          | Outside labels using Core Node label semantics.                                    |
+| `layout?`       | `{ width?: number \| undefined; minimumSize?: number \| { default?: number \| undefined; width?: number \| undefined; height?: number \| undefined; } \| undefined; }` | —          | Marker size overrides.                                                             |
+| `meta?`         | `Record<string, JsonValue>`                                                                                                                                            | —          | Copied unchanged to Scene primitives; does not affect compilation.                 |
+| `shape?`        | `ZodInput<typeof BranchNodeSchema.shape["shape"]>`                                                                                                                     | `"circle"` | Defaults to rectangle.                                                             |
+| `style?`        | `ZodInput<typeof BranchNodeSchema.shape["style"]>`                                                                                                                     | —          | Node visual overrides; fields independently override inherited defaults.           |
 
 </ApiTable>
 

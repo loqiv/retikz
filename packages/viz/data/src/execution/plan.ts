@@ -4,10 +4,9 @@ import type {
   AnyDataTransformImplementation,
   DataTransformContext,
   DataTransformResolution,
-  DataTransformSemanticContext,
   DataTransformStage,
 } from '../transform';
-import { collectDerivedOutputFields, resolveDataTransformOutputModel } from '../transform';
+import { collectDerivedOutputFields, readStageSemantics, resolveDataTransformOutputModel } from '../transform';
 import { DEFAULT_DATA_TRANSFORM_CONTEXT } from './apply';
 import type {
   DataTransformExecution,
@@ -84,6 +83,7 @@ export const bindLocalTransformStage = <TSource>(
 ): DataTransformStageImplementation<TSource> => ({
   definition: stage.definition,
   execute: async current => {
+    const { inputFields, output } = readStageSemantics(stage);
     const lineageOptions = options.requirements.lineage;
     const result =
       current.kind === 'result'
@@ -102,8 +102,6 @@ export const bindLocalTransformStage = <TSource>(
       : { ...DEFAULT_DATA_TRANSFORM_CONTEXT, groupProvenance: row => row, lineage };
     if (current.kind === 'source') lineage?.recordSource(result.rows);
     const rows = await options.local(context).apply(result.rows, stage.operation as never, context);
-    const semantic: DataTransformSemanticContext = { model: result.model, registries: context.registries };
-    const output = stage.definition.outputModel(stage.operation as never, semantic);
 
     if (lineage !== undefined) {
       lineage.recordTransformStep({
@@ -111,7 +109,7 @@ export const bindLocalTransformStage = <TSource>(
         operation: stage.operation,
         inputRows: result.rows,
         outputRows: rows,
-        inputFields: stage.definition.inputFields?.(stage.operation as never, semantic) ?? [],
+        inputFields,
         outputFields: collectDerivedOutputFields(output),
       });
     }

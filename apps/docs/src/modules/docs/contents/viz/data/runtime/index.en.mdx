@@ -1,0 +1,51 @@
+---
+title: Execution and lineage
+description: Learn how sync and async execution share a plan and when row provenance and lineage events are recorded
+---
+
+Once static transform resolution produces an immutable `DataTransformResolution`, the **execution and lineage** layer drives actual computation: offering a zero-async-overhead synchronous pipeline for in-memory tables, a two-phase async scheduler for DuckDB, SQLite, Workers, or remote engines, and opt-in provenance and lineage tracking for audit trails or interactive cross-highlighting.
+
+This section targets engine integrators and maintainers working on custom execution providers, result validation, or provenance tracking. For user-facing configuration, start with [Provenance & Lineage](/viz/data/provenance).
+
+## Responsibilities at a glance
+
+| Topic                                             | Core problem solved                                                                                            | When to read                                                     |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| [Sync pipeline](/viz/data/runtime/sync)           | Merge bare-row and `DataView` entries, block dual-channel registry conflicts, deduplicate checks & bind inputs | Debugging sync fast paths, value validation, or local sync impls |
+| [Async executor](/viz/data/runtime/async)         | Separate `prepare`, `bind`, and one-shot `execute` with stage-level routing and lazy source materialization    | Integrating DuckDB / Worker / remote providers or `AbortSignal`  |
+| [Provenance & lineage](/viz/data/runtime/lineage) | Propagate row/group Symbols invisibly and sanitize multi-stage lineage with whitelists and prefix dedup        | Building row drill-back, privacy-safe sampling, or external logs |
+
+## Execution modes and opt-in provenance
+
+Rather than maintaining two parallel engines, the sync and async tracks share the same static semantic plan:
+
+<ComponentPreview files={['runtime-overview', 'runtime-overview.i18n.ts']} mode="simple" type="flow" />
+
+- **One shared semantic plan**: Both `applyDataTransforms` and `createDataTransformExecutor` consume the exact same `DataTransformResolution`—meaning parameter narrowing, input-field validation, and expected output `FieldModel` semantics are guaranteed identical across both modes.
+- **Async confined to stage boundaries**: Built-in local algorithms stay strictly synchronous so large tables and thousands of groups incur zero per-item microtask overhead. Async exists only at stage boundaries (external capability checks, lazy source materialization, and stage execution), enabling external pushdown without slowing down local fallbacks.
+- **Row provenance and event recording are separate**. `provenance` controls row tracking and `lineage` controls new events. `fields` limits the columns in sampled rows and calculation details. It does not redact input history, operator settings or field names in metadata.
+
+## Contents
+
+<LinkedSections
+  items={[
+    {
+      title: 'Sync pipeline',
+      href: '/viz/data/runtime/sync',
+      description:
+        'Trace bare-row state inference, upfront implementation checks, validation deduplication, row-major checks, and canonical bindings.',
+    },
+    {
+      title: 'Async executor',
+      href: '/viz/data/runtime/async',
+      description:
+        'Explore three-tier policy merging, prepare/bind/execute lifecycle, lazy materialization, one-shot execution, and cancellation.',
+    },
+    {
+      title: 'Provenance & lineage',
+      href: '/viz/data/runtime/lineage',
+      description:
+        'Inspect Symbol propagation and stripping, whitelist sampling, sink/retainEvents semantics, and async prefix deduplication.',
+    },
+  ]}
+/>

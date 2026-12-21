@@ -27,16 +27,16 @@ Probes the current runtime and installed package versions without reading an IR 
 
 The `data` payload includes:
 
-| Field          | Type                     | Description                                                                                 |
-| -------------- | ------------------------ | ------------------------------------------------------------------------------------------- |
-| `node`         | `string`                 | Current `process.version`                                                                   |
-| `versions`     | `Record<string, string>` | Installed versions of `@retikz/cli`, `@retikz/core`, `@retikz/reconciler`, `@retikz/render` |
-| `packages`     | `Array<string>`          | Short package keys registered for `schema` lookup (currently `['core']`)                    |
-| `formats`      | `Array<'svg' \| 'png'>`  | Deliverable output formats; `['svg']` when native Canvas is unavailable                     |
-| `measurer`     | `'canvas' \| 'fallback'` | Active text measurer (`'canvas'` for native metrics, `'fallback'` otherwise)                |
-| `tex`          | `boolean`                | Whether the optional TeX math engine can initialize                                         |
-| `nativeCanvas` | `boolean`                | Whether `@napi-rs/canvas` native bindings loaded and rendered successfully                  |
-| `png`          | `boolean`                | Whether PNG output is available (matches `nativeCanvas`)                                    |
+| Field          | Type                     | Description                                                                                                   |
+| -------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `node`         | `string`                 | Current `process.version`                                                                                     |
+| `versions`     | `Record<string, string>` | Installed versions of `@retikz/cli`, `@retikz/core`, `@retikz/layout`, `@retikz/reconciler`, `@retikz/render` |
+| `packages`     | `Array<string>`          | Short package keys registered for `schema` lookup (currently `['core', 'layout']`)                            |
+| `formats`      | `Array<'svg' \| 'png'>`  | Deliverable output formats; `['svg']` when native Canvas is unavailable                                       |
+| `measurer`     | `'canvas' \| 'fallback'` | Active text measurer (`'canvas'` for native metrics, `'fallback'` otherwise)                                  |
+| `tex`          | `boolean`                | Whether the optional TeX math engine can initialize                                                           |
+| `nativeCanvas` | `boolean`                | Whether `@napi-rs/canvas` native bindings loaded and rendered successfully                                    |
+| `png`          | `boolean`                | Whether PNG output is available (matches `nativeCanvas`)                                                      |
 
 ### `schema`
 
@@ -53,6 +53,8 @@ Exports live input-side JSON Schema across three levels from installed packages:
 - `--depth <levels>`: Non-negative integer (default `1`) counting visible object property levels. Passing `0` returns a self-contained contract with only reachable `$defs`.
 
 Bounded views can also use `$ref` to share structures in local `$defs`. Branches with different descriptions can reference the same structure through `allOf`. Keep each branch's own `description`. Resolve references from `schema` (`data.schema` with `--json`) for single queries, or from each `paths[key]` / `schemas[i].schema` entry for batch queries. A reference can point inside a definition. Stop expanding when a target repeats on the current path. Definition names are local to each query.
+
+If a schema response to an interactive terminal exceeds 32,000 characters, the command returns `ARGUMENT` with exit code `2`. Narrow the field with `--path` or save the complete result with `retikz schema layout grid --depth 0 > grid.json`. The limit also applies to `--json`.
 
 ### `validate`
 
@@ -126,14 +128,14 @@ Each `Diagnostic` has `code`, `message`, and optional `path` and `hint`:
 
 ### Exit code contract
 
-| Exit code | Meaning                        | Typical causes and receipt codes                                                                                                                       |
-| --------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `0`       | Success                        | Command completed with no blocking errors (may include `warnings`)                                                                                     |
-| `1`       | Internal failure               | Unexpected errors (`INTERNAL`), corrupt package manifest or missing Zod export                                                                         |
-| `2`       | Usage or argument              | Unknown command, invalid flags, `UNKNOWN_PACKAGE`, `UNKNOWN_SCHEMA`, `UNKNOWN_SCHEMA_PATH`, invalid `--dpr`                                            |
-| `3`       | Input or compilation           | `IR_LIMIT`, `JSON_PARSE`, `IR_TYPE`, `IR_SCHEMA`, Core compile errors, `TEX_INVALID`, `TEXT_TEX_PARSE_ERROR`, `PNG_SIZE`                               |
-| `4`       | Package or backend unavailable | Unresolvable package (`PACKAGE_UNAVAILABLE`) or unavailable `@napi-rs/canvas` (`CANVAS_UNAVAILABLE`) or TeX initialization failure (`TEX_UNAVAILABLE`) |
-| `5`       | File I/O failure               | Missing input file, unwritable output directory, or other syscall errors (`FILE_IO`)                                                                   |
+| Exit code | Meaning                        | Typical causes and receipt codes                                                                                                                           |
+| --------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`       | Success                        | Command completed with no blocking errors (may include `warnings`)                                                                                         |
+| `1`       | Internal failure               | Unexpected errors (`INTERNAL`), corrupt package manifest or missing Zod export                                                                             |
+| `2`       | Usage or argument              | Unknown command, invalid flags, `UNKNOWN_PACKAGE`, `UNKNOWN_SCHEMA`, `UNKNOWN_SCHEMA_PATH`, invalid `--dpr`                                                |
+| `3`       | Input or compilation           | `IR_LIMIT`, `JSON_PARSE`, `IR_TYPE`, `IR_SCHEMA`, Core compile errors, Layout input or placement errors, `TEX_INVALID`, `TEXT_TEX_PARSE_ERROR`, `PNG_SIZE` |
+| `4`       | Package or backend unavailable | Unresolvable package (`PACKAGE_UNAVAILABLE`) or unavailable `@napi-rs/canvas` (`CANVAS_UNAVAILABLE`) or TeX initialization failure (`TEX_UNAVAILABLE`)     |
+| `5`       | File I/O failure               | Missing input file, unwritable output directory, or other syscall errors (`FILE_IO`)                                                                       |
 
 ### Input and bitmap limits
 

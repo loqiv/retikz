@@ -1,5 +1,9 @@
 /** 散点公开属性的人工审阅英文说明 */
 const translations: Partial<Record<string, string>> = {
+  'PointMark 组件的 React 作者属性': 'React props for PointMark',
+  '点图元 IR，用于绘制散点、符号或文本节点': 'Point mark IR for scatter plots, symbols or text nodes',
+  '根据当前数据行动态计算标签文本的运行时函数；启用时图元需配置 `id`':
+    'Runtime function computing the label text for the current row. Requires a mark `id`.',
   '节点方向参考；默认屏幕方向，坐标方向与 rotate 偏移组合':
     'Node orientation reference; defaults to screen orientation, with coordinate alignment composed with the rotate offset',
   '自动边缘留白，默认 max-radius；false 关闭当前图元贡献':

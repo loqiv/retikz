@@ -3,7 +3,6 @@ export type { Datasets, DataRecord } from './_shared';
 export { RetikzDataError, RetikzDataErrorCode } from './error';
 export {
   applyDataTransforms,
-  applyDataTransformsToDataView,
   assertDataTransformModel,
   assertDataTransformResult,
   createDataTransformExecutor,
@@ -15,7 +14,7 @@ export {
 export type {
   ApplyDataTransformsOptions,
   ApplyDataTransformsResult,
-  ApplyDataTransformsToDataViewResult,
+  ApplyDataTransformsViewResult,
   DataInputBinding,
   DataInputBindings,
   DataTransformDiagnostic,
