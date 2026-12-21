@@ -2,7 +2,7 @@
 
 ## 组件声明
 
-#### <ApiSourceLink label={"FlexLayout"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={45}>FlexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutProps"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={13}>FlexLayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayout"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={40}>FlexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutProps"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={13}>FlexLayoutProps</ApiSourceLink>
 
 可直接放入 `@retikz/react` 的 `<Layout>` 或其他布局子项中；直属子元素须使用 `FlexLayoutItem` 包裹
 
@@ -18,6 +18,8 @@
 | --------------------- | ----------- | ------ | ------------------------------------------------------------------------------------------------ |
 | `readonly authoring?` | `unknown`   | —      | 可选的自定义来源元数据，由 React 收集器透传并在场景归一化时原样保留，不进入持久化 IR             |
 | `readonly children?`  | `ReactNode` | `[]`   | 弹性布局的直属子元素，每项必须为 `FlexLayoutItem`（支持数组与 `Fragment`，自动忽略空值和布尔值） |
+| `props` (参数)        | `P`         | —      | —                                                                                                |
+| `context?` (参数)     | `any`       | —      | —                                                                                                |
 
 </ApiTable>
 
@@ -53,7 +55,7 @@ export type FlexLayoutProps = Omit<FlexLayoutOptions, 'children' | 'key'> &
 
 | 成员                | 类型                                                                                                                                                                                                               | 默认值      | 说明                                                                                                                        |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `alignSelf?`        | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —           | 覆盖当前子项的交叉轴对齐                                                                                                    |
+| `alignSelf?`        | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | —           | 覆盖当前子项的交叉轴对齐                                                                                                    |
 | `basis?`            | `number \| "content"`                                                                                                                                                                                              | `"content"` | 自然主轴贡献，或作者给出的有限非负基础分配尺寸                                                                              |
 | `grow?`             | `number`                                                                                                                                                                                                           | `0`         | 接收正剩余空间的有限非负系数                                                                                                |
 | `readonly itemKey?` | `string`                                                                                                                                                                                                           | —           | 当前子项在弹性布局容器内的稳定标识，对应 IR 的 `key` 字段；省略时由布局引擎按位置自动生成，不会读取 React 保留的 `key` 属性 |
@@ -61,6 +63,8 @@ export type FlexLayoutProps = Omit<FlexLayoutOptions, 'children' | 'key'> &
 | `max?`              | `number`                                                                                                                                                                                                           | —           | 作者给出的主轴分配尺寸硬上限                                                                                                |
 | `min?`              | `number`                                                                                                                                                                                                           | —           | 显式值替代自动最小值；子图形拒绝时以真实占用溢出表达                                                                        |
 | `shrink?`           | `number`                                                                                                                                                                                                           | `1`         | 与未约束基础尺寸相乘，用于回收负剩余空间                                                                                    |
+| `props` (参数)      | `P`                                                                                                                                                                                                                | —           | —                                                                                                                           |
+| `context?` (参数)   | `any`                                                                                                                                                                                                              | —           | —                                                                                                                           |
 | 错误                | `—`                                                                                                                                                                                                                | —           | 被直接渲染在 `FlexLayout` 之外时抛出                                                                                        |
 
 </ApiTable>
@@ -113,7 +117,7 @@ export type FlexLayoutItemProps = Omit<IRFlexLayoutItem, 'child' | 'key' | 'kind
 
 ## 直接调用
 
-#### <ApiSourceLink label={"flexLayout"} path={"packages/library/layout-vanilla/src/flex-layout.ts"} startLine={36}>flexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={50}>FlexLayoutOptions</ApiSourceLink>
+#### <ApiSourceLink label={"flexLayout"} path={"packages/library/layout-vanilla/src/flex-layout.ts"} startLine={48}>flexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutOptions"} path={"packages/library/layout-vanilla/src/flex-layout.ts"} startLine={16}>FlexLayoutOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -150,7 +154,7 @@ export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputFlexLayoutItem"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={24}>InputFlexLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"InputFlexLayoutItem"} path={"packages/library/layout-vanilla/src/flex-layout.ts"} startLine={13}>InputFlexLayoutItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -160,12 +164,11 @@ export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
 
 | 成员         | 类型                                                                                                                                                                                                               | 默认值      | 说明                                                                   |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | ---------------------------------------------------------------------- |
-| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —           | 覆盖当前子项的交叉轴对齐                                               |
+| `alignSelf?` | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | —           | 覆盖当前子项的交叉轴对齐                                               |
 | `basis?`     | `number \| "content"`                                                                                                                                                                                              | `"content"` | 自然主轴贡献，或作者给出的有限非负基础分配尺寸                         |
 | `child`      | `InputChild`                                                                                                                                                                                                       | —           | 放入当前布局槽位的单个子图形输入（如节点、路径、作用域或嵌套嵌入组件） |
 | `grow?`      | `number`                                                                                                                                                                                                           | `0`         | 接收正剩余空间的有限非负系数                                           |
 | `key?`       | `string`                                                                                                                                                                                                           | —           | 可选的容器局部稳定身份；省略时按 source index 生成                     |
-| `kind`       | `"flex"`                                                                                                                                                                                                           | —           | 子项判别字段；可使用 `LayoutItemKind.Flex`                             |
 | `margin?`    | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`         | 分配区域外边距；不进入子图形的空间提案                                 |
 | `max?`       | `number`                                                                                                                                                                                                           | —           | 作者给出的主轴分配尺寸硬上限                                           |
 | `min?`       | `number`                                                                                                                                                                                                           | —           | 显式值替代自动最小值；子图形拒绝时以真实占用溢出表达                   |
@@ -185,13 +188,22 @@ export type InputFlexLayoutItem = InputLayoutItem<IRFlexLayoutItem>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"flexLayoutInputEmbedAdapter"} path={"packages/library/layout-vanilla/src/flex-layout.ts"} startLine={17}>flexLayoutInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"flexLayoutInputEmbedAdapter"} path={"packages/library/layout-vanilla/src/flex-layout.ts"} startLine={31}>flexLayoutInputEmbedAdapter</ApiSourceLink>
 
 在场景归一化阶段将 `FlexLayoutOptions` 中的直属子项转换为 Core IR，生成弹性布局复合节点，
 同时注册 `flexLayoutProvider`、汇总子级依赖并转发 `guides` 等运行时输入
 
 ```ts
-export declare const flexLayoutInputEmbedAdapter: InputEmbedAdapter<FlexLayoutOptions>;
+export const flexLayoutInputEmbedAdapter: InputEmbedAdapter<FlexLayoutOptions> = createLayoutInputEmbedAdapter<
+  FlexLayoutOptions,
+  InputFlexLayoutItem,
+  IRFlexLayoutItem
+>({
+  kind: flexLayoutEmbedKind,
+  provider: flexLayoutProvider,
+  createItem: (entry, child) => ({ ...entry, kind: LayoutItemKind.Flex, child }),
+  createNode: (input, items) => createFlexLayout({ ...input, children: items }),
+});
 ```
 
 #### <ApiSourceLink label={"createFlexLayout"} path={"packages/library/layout/src/flex/composite.ts"} startLine={39}>createFlexLayout</ApiSourceLink> / <ApiSourceLink label={"InputFlexLayoutConfig"} path={"packages/library/layout/src/flex/composite.ts"} startLine={11}>InputFlexLayoutConfig</ApiSourceLink>
@@ -239,7 +251,7 @@ export type InputFlexLayoutConfig = Omit<IRFlexLayout, 'namespace' | 'type'>;
 | `items`     | `ZodInfer<typeof FlexLayoutArtifactSchema.shape["items"]>`                                                                                                 | —      | 按作者声明顺序排列的子项结果。                           |
 | `kind`      | `"flex"`                                                                                                                                                   | —      | FlexLayout 产物的判别字段。                              |
 | `lines`     | `Array<{ bounds: { x: number; y: number; width: number; height: number; }; itemKeys: Array<string>; }>`                                                    | —      | 按最终物理交叉轴顺序排列的布局行。                       |
-| `spacing`   | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                             | —      | 按 canonical 物理顺序排列的固定 gap 与自由空间分布区域。 |
+| `spacing`   | `Array<{ kind: "distributed" \| "gap"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                             | —      | 按 canonical 物理顺序排列的固定 gap 与自由空间分布区域。 |
 
 </ApiTable>
 
@@ -262,7 +274,7 @@ export type FlexLayoutArtifact = ZodInfer<typeof FlexLayoutArtifactSchema>;
 <DocTab value="expanded" label="展开类型">
 
 ```ts
-export type FlexMainDistribution = 'start' | 'center' | 'end' | 'space-between' | 'space-around' | 'space-evenly';
+export type FlexMainDistribution = 'center' | 'end' | 'space-around' | 'space-between' | 'space-evenly' | 'start';
 ```
 
 </DocTab>
@@ -310,20 +322,20 @@ export type FlexLayoutWrap = ValueOf<typeof FlexLayoutWrap>;
 
 <ApiTable variant="parameters">
 
-| 重载 | 类别   | 名称         | 类型 / 签名                                                 | 说明 |
-| ---- | ------ | ------------ | ----------------------------------------------------------- | ---- |
-| 1    | 泛型   | `TSelection` | —                                                           | —    |
-|      | 参数   | `context`    | `LayoutGroupContext`                                        | —    |
-|      |        | `box`        | `TBox`                                                      | —    |
-|      |        | `items`      | `ReadonlyArray<InputLayoutItem<TItem, TSelection>>`         | —    |
-|      |        | `request`    | `Extract<CompositeLayoutRequest, { kind: 'contribution' }>` | —    |
-|      | 返回值 | —            | `LayoutContribution`                                        | —    |
-| 2    | 泛型   | `TSelection` | —                                                           | —    |
-|      | 参数   | `context`    | `LayoutGroupContext`                                        | —    |
-|      |        | `box`        | `TBox`                                                      | —    |
-|      |        | `items`      | `ReadonlyArray<InputLayoutItem<TItem, TSelection>>`         | —    |
-|      |        | `request`    | `Extract<CompositeLayoutRequest, { kind: 'layout' }>`       | —    |
-|      | 返回值 | —            | `LayoutGroupResult<TSelection>`                             | —    |
+| 重载 | 类别   | 名称         | 类型 / 签名                                                                | 说明                                             |
+| ---- | ------ | ------------ | -------------------------------------------------------------------------- | ------------------------------------------------ |
+| 1    | 泛型   | `TSelection` | —                                                                          | 使用与 Flex 组件相同的求解器按需分配一组直接子项 |
+|      | 参数   | `context`    | `LayoutGroupContext`                                                       | —                                                |
+|      |        | `box`        | `TBox`                                                                     | —                                                |
+|      |        | `items`      | `ReadonlyArray<InputLayoutItem<TItem, TSelection>>`                        | —                                                |
+|      |        | `request`    | `Extract<CompositeLayoutRequest, {`<br />`kind: 'contribution';`<br />`}>` | —                                                |
+|      | 返回值 | —            | `LayoutContribution`                                                       | 未投影的贡献或带调用方选择的逐项分配             |
+| 2    | 泛型   | `TSelection` | —                                                                          | 使用与 Flex 组件相同的求解器按需分配一组直接子项 |
+|      | 参数   | `context`    | `LayoutGroupContext`                                                       | —                                                |
+|      |        | `box`        | `TBox`                                                                     | —                                                |
+|      |        | `items`      | `ReadonlyArray<InputLayoutItem<TItem, TSelection>>`                        | —                                                |
+|      |        | `request`    | `Extract<CompositeLayoutRequest, {`<br />`kind: 'layout';`<br />`}>`       | —                                                |
+|      | 返回值 | —            | `LayoutGroupResult<TSelection>`                                            | 未投影的贡献或带调用方选择的逐项分配             |
 
 </ApiTable>
 
@@ -332,12 +344,8 @@ export type FlexLayoutWrap = ValueOf<typeof FlexLayoutWrap>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-<TSelection>(context: LayoutGroupContext, box: TBox, items: ReadonlyArray<InputLayoutItem<TItem, TSelection>>, request: Extract<CompositeLayoutRequest, {
-    kind: 'contribution';
-}>): LayoutContribution;
-<TSelection>(context: LayoutGroupContext, box: TBox, items: ReadonlyArray<InputLayoutItem<TItem, TSelection>>, request: Extract<CompositeLayoutRequest, {
-    kind: 'layout';
-}>): LayoutGroupResult<TSelection>;
+<TSelection>(context: LayoutGroupContext, box: FlexBox, items: ReadonlyArray<InputLayoutItem<{ key?: string | undefined; child: import("@retikz/core").IRChild; margin?: number | { default?: number | undefined; x?: number | undefined; y?: number | undefined; left?: number | undefined; right?: number | undefined; top?: number | undefined; bottom?: number | undefined; } | undefined; kind: "flex"; basis?: number | "content" | undefined; grow?: number | undefined; shrink?: number | undefined; min?: number | undefined; max?: number | undefined; alignSelf?: "center" | "end" | "first-baseline" | "last-baseline" | "start" | "stretch" | undefined; }, TSelection>>, request: Extract<CompositeLayoutRequest, { kind: 'contribution'; }>): LayoutContribution
+<TSelection>(context: LayoutGroupContext, box: FlexBox, items: ReadonlyArray<InputLayoutItem<{ key?: string | undefined; child: import("@retikz/core").IRChild; margin?: number | { default?: number | undefined; x?: number | undefined; y?: number | undefined; left?: number | undefined; right?: number | undefined; top?: number | undefined; bottom?: number | undefined; } | undefined; kind: "flex"; basis?: number | "content" | undefined; grow?: number | undefined; shrink?: number | undefined; min?: number | undefined; max?: number | undefined; alignSelf?: "center" | "end" | "first-baseline" | "last-baseline" | "start" | "stretch" | undefined; }, TSelection>>, request: Extract<CompositeLayoutRequest, { kind: 'layout'; }>): Readonly<{ allocationBounds: Readonly<BoundsRect>; contentBounds: Readonly<BoundsRect>; alignmentGuides?: ReadonlyArray<LayoutAlignmentGuide>; items: ReadonlyArray<Readonly<{ key: string; sourceIndex: number; slotBounds: Readonly<BoundsRect>; allocationBounds: Readonly<BoundsRect>; translation: Readonly<{ x: number; y: number; }>; }> & { readonly selected: TSelection; }>; }>
 ```
 
 </DocTab>
@@ -356,22 +364,22 @@ export type FlexLayoutWrap = ValueOf<typeof FlexLayoutWrap>;
 
 | 成员              | 类型                                                                                                                                                                                                               | 默认值                                            | 说明                                                       |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ---------------------------------------------------------- |
-| `alignContent?`   | `"start" \| "center" \| "end" \| "stretch" \| "space-between" \| "space-around" \| "space-evenly"`                                                                                                                 | `"start"`                                         | 多条布局行之间交叉轴剩余空间的分布方式。                   |
-| `alignItems?`     | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | `"stretch"`                                       | 弹性子项默认的交叉轴对齐方式。                             |
+| `alignContent?`   | `"center" \| "end" \| "space-around" \| "space-between" \| "space-evenly" \| "start" \| "stretch"`                                                                                                                 | `"start"`                                         | 多条布局行之间交叉轴剩余空间的分布方式。                   |
+| `alignItems?`     | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | `"stretch"`                                       | 弹性子项默认的交叉轴对齐方式。                             |
 | `children?`       | `ZodInput<typeof FlexLayoutSchema.shape["children"]>`                                                                                                                                                              | `[]`                                              | 按稳定绘制顺序排列、由作者声明的弹性子项。                 |
-| `direction?`      | `"row" \| "column" \| "row-reverse" \| "column-reverse"`                                                                                                                                                           | `"row"`                                           | 主轴的物理方向。                                           |
+| `direction?`      | `"column" \| "column-reverse" \| "row" \| "row-reverse"`                                                                                                                                                           | `"row"`                                           | 主轴的物理方向。                                           |
 | `gap?`            | `number \| { row: number; column: number; }`                                                                                                                                                                       | `0`                                               | 数字同时设置两个物理轴的间距；对象分别设置 column 与 row。 |
 | `id?`             | `string`                                                                                                                                                                                                           | —                                                 | 场景中的声明地址，不发布组件几何。                         |
-| `justifyContent?` | `"start" \| "center" \| "end" \| "space-between" \| "space-around" \| "space-evenly"`                                                                                                                              | `"start"`                                         | 每条布局行内主轴剩余空间的分布方式。                       |
+| `justifyContent?` | `"center" \| "end" \| "space-around" \| "space-between" \| "space-evenly" \| "start"`                                                                                                                              | `"start"`                                         | 每条布局行内主轴剩余空间的分布方式。                       |
 | `key?`            | `string`                                                                                                                                                                                                           | —                                                 | 同级子项的协调身份，省略时使用字符串索引。                 |
 | `namespace`       | `"layout"`                                                                                                                                                                                                         | —                                                 | Layout 排版能力的复合组件命名空间。                        |
-| `overflow?`       | `"visible" \| "clip"`                                                                                                                                                                                              | `"visible"`                                       | 视觉溢出保持可见或裁切到容器分配区域的策略。               |
+| `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | `"visible"`                                       | 视觉溢出保持可见或裁切到容器分配区域的策略。               |
 | `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | 从容器分配区域到内容区域的内边距。                         |
 | `paintOnly?`      | `true`                                                                                                                                                                                                             | —                                                 | 绘制容器但不向外发布名称或布局贡献。                       |
 | `pointerEvents?`  | `"none"`                                                                                                                                                                                                           | —                                                 | 禁用容器的指针命中，不改变布局。                           |
 | `size?`           | `ZodInput<typeof FlexLayoutSchema.shape["size"]>`                                                                                                                                                                  | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | 包含内边距的容器双轴分配尺寸策略。                         |
 | `type`            | `"flex"`                                                                                                                                                                                                           | —                                                 | 确定性一维盒布局的复合组件类型。                           |
-| `wrap?`           | `"wrap" \| "nowrap" \| "wrap-reverse"`                                                                                                                                                                             | `"nowrap"`                                        | 换行与交叉轴遍历策略。                                     |
+| `wrap?`           | `"nowrap" \| "wrap" \| "wrap-reverse"`                                                                                                                                                                             | `"nowrap"`                                        | 换行与交叉轴遍历策略。                                     |
 
 </ApiTable>
 
@@ -422,7 +430,7 @@ export type IRFlexLayout = ZodInput<typeof FlexLayoutSchema>;
 
 | 成员         | 类型                                                                                                                                                                                                               | 默认值      | 说明                                                 |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | ---------------------------------------------------- |
-| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —           | 覆盖当前子项的交叉轴对齐                             |
+| `alignSelf?` | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | —           | 覆盖当前子项的交叉轴对齐                             |
 | `basis?`     | `number \| "content"`                                                                                                                                                                                              | `"content"` | 自然主轴贡献，或作者给出的有限非负基础分配尺寸       |
 | `child`      | `IRChild`                                                                                                                                                                                                          | —           | 参与布局的任意可 JSON 序列化 Core 子图形             |
 | `grow?`      | `number`                                                                                                                                                                                                           | `0`         | 接收正剩余空间的有限非负系数                         |

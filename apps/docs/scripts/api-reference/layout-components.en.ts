@@ -6,6 +6,7 @@ const translations: Readonly<Record<string, string>> = {
     'Solves a group of direct children on demand with the Flex solver.',
   '使用与 Grid 组件相同的求解器按需分配一组直接子项':
     'Solves a group of direct children on demand with the Grid solver.',
+  未投影的贡献或带调用方选择的逐项分配: 'Unprojected contribution or per-item allocation with caller-owned selections',
   '共享 Flex 或 Grid 分配算法的数值分组计算函数签名':
     'Numeric group calculator using the Flex or Grid allocation algorithm',
   '数值分组求解上下文；分组键仅在当前实例内有效，显式输入须覆盖回调读取的非追踪数据':
@@ -67,8 +68,8 @@ const translations: Readonly<Record<string, string>> = {
   '可选的自定义来源元数据，会在场景归一化时原样保留供上层消费，不进入持久化 IR':
     'Optional source metadata preserved during scene normalization for downstream consumers and excluded from persistent IR',
   '可直接加入场景或父级布局的 `InputEmbed` 对象': 'An `InputEmbed` that can be added to a scene or parent layout',
-  '传给 `flexLayout` 的弹性布局子项配置，保留 `IRFlexLayoutItem` 的伸缩与对齐字段，并将 `child` 放宽为任意 Vanilla 子图形输入':
-    'Item options for `flexLayout`. Retains the flex and alignment fields of `IRFlexLayoutItem` and accepts any Vanilla drawing input as `child`',
+  '传给 `flexLayout` 的弹性布局子项配置，省略固定的 `kind` 字段，保留 `IRFlexLayoutItem` 的伸缩与对齐字段，并将 `child` 放宽为任意 Vanilla 子图形输入':
+    'Item options for `flexLayout` without the fixed `kind` field. Retains the flex and alignment fields of `IRFlexLayoutItem` and accepts any Vanilla drawing input as `child`',
   '放入当前布局槽位的单个子图形输入（如节点、路径、作用域或嵌套嵌入组件）':
     'One drawing input for this slot, such as a node, path, scope or nested embed',
   '弹性布局的 Vanilla 嵌入适配器': 'Vanilla embed adapter for Flex',
@@ -119,6 +120,8 @@ const translations: Readonly<Record<string, string>> = {
     'The current container’s compilation artifact, including bounds, item slots, lines, tracks and spacing',
   '当前容器分配到的辅助线外观配置，包含从主题色板选取的默认着色 `color`':
     'Guide appearance for this container, including the default `color` from the theme palette',
+  根据布局容器编译产出的局部几何信息生成叠加辅助图元的绘制函数:
+    'Drawing function that generates overlay guide primitives from a layout container’s compiled local geometry',
   叠加渲染在容器局部坐标系中的辅助图元列表: 'Guide elements drawn over the container in local coordinates',
   '构造 `RetikzLayoutError` 时传入的错误配置选项': 'Options for constructing `RetikzLayoutError`',
   'Flex 布局的复合组件定义，关联输入校验 Schema、编译管线与编译产物 Schema':
@@ -165,8 +168,8 @@ const translations: Readonly<Record<string, string>> = {
   按声明顺序排列的网格布局直属子项列表: 'Direct grid items in declaration order',
   '容器箱体、行列轨道、自动放置、重叠策略、间距、对齐、辅助参考线及直属子项配置':
     'Container box, row and column tracks, automatic placement, overlap policy, gaps, alignment, guides and direct items',
-  '传给 `gridLayout` 的网格布局子项配置，保留 `IRGridLayoutItem` 的行列定位与对齐字段，并将 `child` 放宽为任意 Vanilla 子图形输入':
-    'Item options for `gridLayout`. Retains the placement and alignment fields of `IRGridLayoutItem` and accepts any Vanilla drawing input as `child`',
+  '传给 `gridLayout` 的网格布局子项配置，省略固定的 `kind` 字段，保留 `IRGridLayoutItem` 的行列定位与对齐字段，并将 `child` 放宽为任意 Vanilla 子图形输入':
+    'Item options for `gridLayout` without the fixed `kind` field. Retains the placement and alignment fields of `IRGridLayoutItem` and accepts any Vanilla drawing input as `child`',
   '网格布局的 Vanilla 嵌入适配器': 'Vanilla embed adapter for Grid',
   '在场景归一化阶段将 `GridLayoutOptions` 中的直属子项转换为 Core IR，生成网格布局复合节点，\n同时注册 `gridLayoutProvider`、汇总子级依赖并转发 `guides` 等运行时输入':
     'During scene normalization, converts direct items in `GridLayoutOptions` to Core IR, creates the grid composite, registers `gridLayoutProvider`, collects child dependencies and forwards runtime inputs such as `guides`',
@@ -216,8 +219,8 @@ const translations: Readonly<Record<string, string>> = {
     'Options for `overlayLayout`. Inherits container box and default alignment settings from `@retikz/layout` and accepts guides and Vanilla items',
   按声明顺序排列的叠放布局直属子项列表: 'Direct overlay items in declaration order',
   '容器箱体、默认对齐、辅助参考线及直属子项配置': 'Container box, default alignment, guides and direct items',
-  '传给 `overlayLayout` 的叠放布局子项配置，保留 `IROverlayLayoutItem` 的定位、偏移与层级字段，并将 `child` 放宽为任意 Vanilla 子图形输入':
-    'Item options for `overlayLayout`. Retains the placement, offset and stacking fields of `IROverlayLayoutItem` and accepts any Vanilla drawing input as `child`',
+  '传给 `overlayLayout` 的叠放布局子项配置，省略固定的 `kind` 字段，保留 `IROverlayLayoutItem` 的定位、偏移与层级字段，并将 `child` 放宽为任意 Vanilla 子图形输入':
+    'Item options for `overlayLayout` without the fixed `kind` field. Retains the placement, offset and stacking fields of `IROverlayLayoutItem` and accepts any Vanilla drawing input as `child`',
   '叠放布局的 Vanilla 嵌入适配器': 'Vanilla embed adapter for Overlay',
   '在场景归一化阶段将 `OverlayLayoutOptions` 中的直属子项转换为 Core IR，生成叠放布局复合节点，\n同时注册 `overlayLayoutProvider`、汇总子级依赖并转发 `guides` 等运行时输入':
     'During scene normalization, converts direct items in `OverlayLayoutOptions` to Core IR, creates the overlay composite, registers `overlayLayoutProvider`, collects child dependencies and forwards runtime inputs such as `guides`',
@@ -428,8 +431,8 @@ const translations: Readonly<Record<string, string>> = {
   按声明顺序排列的轨道布局直属条目列表: 'Direct track items in declaration order',
   '容器箱体、排布方向、折列、轨道作用域、槽轨道定义、间距、对齐、辅助参考线及多槽条目配置':
     'Container box, flow direction, wrapping, track scope, slot track definitions, gaps, alignment, guides and multi-slot items',
-  '传给 `trackLayout` 的多槽轨道条目配置，保留 `IRTrackLayoutItem` 的标识、外边距与对齐字段，并将槽位放宽为 Vanilla 子图形输入':
-    'Item options for `trackLayout`. Retains identity, margin and alignment fields of `IRTrackLayoutItem` and accepts Vanilla drawing inputs in `slots`',
+  '传给 `trackLayout` 的多槽轨道条目配置，省略固定的 `kind` 字段，保留 `IRTrackLayoutItem` 的标识、外边距与对齐字段，并将槽位放宽为 Vanilla 子图形输入':
+    'Item options for `trackLayout` without the fixed `kind` field. Retains identity, margin and alignment fields of `IRTrackLayoutItem` and accepts Vanilla drawing inputs in `slots`',
   按从左到右排列的槽位输入列表: 'Ordered slot inputs from left to right',
   '传给 `trackLayout` 的单个槽位输入，支持直接 Vanilla 子图形、`null` 空槽或带水平对齐覆写的包装对象':
     'Single slot input for `trackLayout`: a direct Vanilla child, `null` for an empty slot or a wrapper object with optional horizontal alignment',

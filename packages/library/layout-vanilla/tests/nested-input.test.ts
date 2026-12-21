@@ -1,4 +1,4 @@
-import { LayoutItemKind, gridLayoutDefinition, createGridLayout } from '@retikz/layout';
+import { gridLayoutDefinition, createGridLayout } from '@retikz/layout';
 import type { InputEmbedAdapter, InputEmbedContribution } from '@retikz/vanilla';
 import { embed, compileToScene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
@@ -21,9 +21,9 @@ describe('Layout 子项归一化', () => {
     };
     const child = embed({ adapter, props: {} });
     const containers = [
-      flexLayout({ children: [{ kind: LayoutItemKind.Flex, child }] }),
-      gridLayout({ columns: [{ kind: 'content', mode: 'natural' }], children: [{ kind: LayoutItemKind.Grid, child }] }),
-      overlayLayout({ children: [{ kind: LayoutItemKind.Overlay, child }] }),
+      flexLayout({ children: [{ child }] }),
+      gridLayout({ columns: [{ kind: 'content', mode: 'natural' }], children: [{ child }] }),
+      overlayLayout({ children: [{ child }] }),
     ];
 
     for (const container of containers) {
@@ -62,7 +62,7 @@ describe('Layout 子项归一化', () => {
         type: 'scene',
         children: [
           flexLayout({
-            children: [{ kind: LayoutItemKind.Flex, child: embed({ adapter, props: {} }) }],
+            children: [{ child: embed({ adapter, props: {} }) }],
           }),
         ],
       },

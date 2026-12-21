@@ -1,7 +1,6 @@
 import {
   LayoutAlignment,
   LayoutAxisSizeKind,
-  LayoutItemKind,
   RetikzLayoutError,
   RetikzLayoutErrorCode,
   layoutGuides,
@@ -64,14 +63,12 @@ describe('React TrackLayout 适配、槽位收集与 Vanilla 等价性', () => {
           guides: { draw: layoutGuides, scope: 'subtree' },
           children: [
             {
-              kind: LayoutItemKind.Track,
               key: 'row-0',
               slots: [
                 null,
                 flexLayout({
                   children: [
                     {
-                      kind: LayoutItemKind.Flex,
                       child: { type: 'node', id: 'nested-flex', position: [0, 0], text: 'A' },
                     },
                   ],
@@ -81,7 +78,6 @@ describe('React TrackLayout 适配、槽位收集与 Vanilla 等价性', () => {
                     columns: [{ kind: 'fixed', value: 40 }],
                     children: [
                       {
-                        kind: LayoutItemKind.Grid,
                         child: { type: 'node', id: 'nested-grid', position: [0, 0], text: 'B' },
                       },
                     ],

@@ -11,7 +11,6 @@ const source = (guides?: LayoutGuides) => ({
     flexLayout({
       children: [
         {
-          kind: 'flex',
           child: gridLayout({
             overflow: 'clip',
             columns: [{ kind: 'fixed', value: 30 }],
@@ -70,7 +69,7 @@ it('辅助框始终绘制在常规内容下方，即使 Overlay 子项声明极�
       overlayLayout({
         size: { x: { kind: 'fixed', value: 60 }, y: { kind: 'fixed', value: 40 } },
         guides: layoutGuides,
-        children: [{ kind: 'overlay', zIndex: -9999, child: node({ id: 'bottom', position: [0, 0], text: 'bottom' }) }],
+        children: [{ zIndex: -9999, child: node({ id: 'bottom', position: [0, 0], text: 'bottom' }) }],
       }),
     ],
   });
@@ -98,14 +97,13 @@ it('本地覆盖不截断祖先绑定；子树覆盖仅影响自己的分支', (
             guides: { draw: outer, scope: 'subtree' },
             children: [
               {
-                kind: 'flex',
                 child: gridLayout({
                   columns: [{ kind: 'fixed', value: 20 }],
                   guides,
-                  children: [{ kind: 'grid', child: overlayLayout({}) }],
+                  children: [{ child: overlayLayout({}) }],
                 }),
               },
-              { kind: 'flex', child: gridLayout({ columns: [{ kind: 'fixed', value: 20 }] }) },
+              { child: gridLayout({ columns: [{ kind: 'fixed', value: 20 }] }) },
             ],
           }),
         ],
@@ -131,7 +129,6 @@ it('本地覆盖不截断祖先绑定；子树覆盖仅影响自己的分支', (
           guides: { draw: outer, scope: 'subtree' },
           children: [
             {
-              kind: 'flex',
               child: scope({}, [gridLayout({ columns: [{ kind: 'fixed', value: 20 }] })]),
             },
           ],

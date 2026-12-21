@@ -8,6 +8,7 @@ import {
   LayoutItemKind,
   overlayLayoutDefinition,
   overlayLayoutProvider,
+  OverlayLayoutSchema,
   RetikzLayoutError,
   RetikzLayoutErrorCode,
 } from '@retikz/layout';
@@ -47,10 +48,22 @@ describe('Layout Vanilla 系列', () => {
       children: [
         flexLayout({
           gap: { column: 4, row: 8 },
-          children: [{ kind: LayoutItemKind.Flex, key: 'nested', child: nestedGrid }],
+          children: [{ key: 'nested', child: nestedGrid }],
         }),
-        gridLayout({ columns: [{ kind: 'fixed', value: 10 }] }),
-        overlayLayout({}),
+        gridLayout({
+          columns: [{ kind: 'fixed', value: 10 }],
+          children: [{ key: 'cell', child: { type: 'node', position: [0, 0] } }],
+        }),
+        overlayLayout({
+          children: [
+            { key: 'aligned', child: { type: 'node', position: [0, 0] } },
+            {
+              key: 'positioned',
+              placement: { kind: 'positioned', at: { x: 10, y: 20 }, self: 'top-left' },
+              child: { type: 'node', position: [0, 0] },
+            },
+          ],
+        }),
       ],
     });
     const normalized = normalizeScene(input);
@@ -61,7 +74,24 @@ describe('Layout Vanilla 系列', () => {
       { adapter: { kind: 'layout.overlay' } },
     ]);
     expect(normalized.ir.children.map(child => child.type)).toEqual(['flex', 'grid', 'overlay']);
-    expect(normalized.ir.children[0]).toMatchObject({ gap: { column: 4, row: 8 } });
+    expect(normalized.ir.children[0]).toMatchObject({
+      gap: { column: 4, row: 8 },
+      children: [{ kind: LayoutItemKind.Flex, key: 'nested' }],
+    });
+    expect(normalized.ir.children[1]).toMatchObject({
+      children: [{ kind: LayoutItemKind.Grid, key: 'cell' }],
+    });
+    expect(normalized.ir.children[2]).toMatchObject({
+      children: [
+        { kind: LayoutItemKind.Overlay, key: 'aligned' },
+        {
+          kind: LayoutItemKind.Overlay,
+          key: 'positioned',
+          placement: { kind: 'positioned', at: { x: 10, y: 20 }, self: 'top-left' },
+        },
+      ],
+    });
+    expect(() => OverlayLayoutSchema.parse(normalized.ir.children[2])).not.toThrow();
     expect(normalized.contributions.flatMap(contribution => contribution.providers)).toEqual([
       flexLayoutProvider,
       gridLayoutProvider,
@@ -74,7 +104,7 @@ describe('Layout Vanilla 系列', () => {
       scene({
         children: [
           flexLayout({
-            children: [{ kind: LayoutItemKind.Flex, child: { type: 'node', position: [0, 0] } }],
+            children: [{ child: { type: 'node', position: [0, 0] } }],
           }),
         ],
       }),
@@ -110,7 +140,6 @@ describe('Layout Vanilla 系列', () => {
         flexLayout({
           children: [
             {
-              kind: LayoutItemKind.Flex,
               key: 'grid',
               child: nestedGrid,
             },
@@ -144,7 +173,6 @@ describe('Layout Vanilla 系列', () => {
         flexLayout({
           children: [
             {
-              kind: LayoutItemKind.Flex,
               key: 'grid',
               child: nestedGridEmbed,
             },
@@ -198,7 +226,7 @@ describe('Layout Vanilla 系列', () => {
     };
     expect(() =>
       flexLayoutInputEmbedAdapter.lower(
-        { children: [{ kind: LayoutItemKind.Flex, child: { type: 'node', position: [0, 0] } }] },
+        { children: [{ child: { type: 'node', position: [0, 0] } }] },
         multiChildContext,
       ),
     ).toThrowError(
@@ -210,7 +238,7 @@ describe('Layout Vanilla 系列', () => {
     );
     expect(() =>
       trackLayoutInputEmbedAdapter.lower(
-        { children: [{ kind: LayoutItemKind.Track, slots: [{ type: 'node', position: [0, 0] }] }] },
+        { children: [{ slots: [{ type: 'node', position: [0, 0] }] }] },
         multiChildContext,
       ),
     ).toThrowError(

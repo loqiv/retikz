@@ -27,7 +27,6 @@ describe('Vanilla trackLayout 适配与多槽绑定', () => {
           slotGap: 8,
           children: [
             {
-              kind: LayoutItemKind.Track,
               key: 'row-0',
               slots: [labelNode, null, { child: valueNode, justify: LayoutAlignment.End }],
             },
@@ -44,7 +43,6 @@ describe('Vanilla trackLayout 适配与多槽绑定', () => {
           guides: layoutGuides,
           children: [
             {
-              kind: LayoutItemKind.Track,
               key: 'row-0',
               slots: [labelNode, null, { child: valueNode, justify: LayoutAlignment.End }],
             },
@@ -110,7 +108,6 @@ describe('Vanilla trackLayout 适配与多槽绑定', () => {
           trackLayout({
             children: [
               {
-                kind: LayoutItemKind.Track,
                 slots: [
                   null,
                   makeEchoEmbed('bare-slot-payload'),
@@ -136,20 +133,15 @@ describe('Vanilla trackLayout 适配与多槽绑定', () => {
           guides: { draw: layoutGuides, scope: 'subtree' },
           children: [
             {
-              kind: LayoutItemKind.Track,
               slots: [
                 null,
                 flexLayout({
-                  children: [
-                    { kind: LayoutItemKind.Flex, child: { type: 'node', position: [0, 0], text: 'nested-flex' } },
-                  ],
+                  children: [{ child: { type: 'node', position: [0, 0], text: 'nested-flex' } }],
                 }),
                 {
                   child: gridLayout({
                     columns: [{ kind: 'fixed', value: 20 }],
-                    children: [
-                      { kind: LayoutItemKind.Grid, child: { type: 'node', position: [0, 0], text: 'nested-grid' } },
-                    ],
+                    children: [{ child: { type: 'node', position: [0, 0], text: 'nested-grid' } }],
                   }),
                   justify: LayoutAlignment.End,
                 },

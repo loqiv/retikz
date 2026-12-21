@@ -2,7 +2,7 @@
 
 ## Component declarations
 
-#### <ApiSourceLink label={"TrackLayout"} path={"packages/library/layout-react/src/track-layout/TrackLayout.tsx"} startLine={132}>TrackLayout</ApiSourceLink> / <ApiSourceLink label={"TrackLayoutProps"} path={"packages/library/layout-react/src/track-layout/TrackLayout.tsx"} startLine={16}>TrackLayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"TrackLayout"} path={"packages/library/layout-react/src/track-layout/TrackLayout.tsx"} startLine={131}>TrackLayout</ApiSourceLink> / <ApiSourceLink label={"TrackLayoutProps"} path={"packages/library/layout-react/src/track-layout/TrackLayout.tsx"} startLine={16}>TrackLayoutProps</ApiSourceLink>
 
 Wrap each direct child in `TrackLayoutItem`; direct item children map sequentially to slots, and use `TrackLayoutSlot` for explicit empty slots or per-slot horizontal alignment overrides
 
@@ -14,10 +14,12 @@ The remaining members are inherited from `TrackLayoutOptions`, with `'children'`
 
 <ApiTable>
 
-| Member                | Type        | Default | Description                                                                                                                                  |
-| --------------------- | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly authoring?` | `unknown`   | —       | Optional source metadata passed through by the React collector and preserved during scene normalization. It is not part of the persistent IR |
-| `readonly children?`  | `ReactNode` | `[]`    | Direct children must be `TrackLayoutItem` elements. Arrays and `Fragment` are supported; nullish values and booleans are ignored             |
+| Member                 | Type        | Default | Description                                                                                                                                  |
+| ---------------------- | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly authoring?`  | `unknown`   | —       | Optional source metadata passed through by the React collector and preserved during scene normalization. It is not part of the persistent IR |
+| `readonly children?`   | `ReactNode` | `[]`    | Direct children must be `TrackLayoutItem` elements. Arrays and `Fragment` are supported; nullish values and booleans are ignored             |
+| `props` (Parameter)    | `P`         | —       | —                                                                                                                                            |
+| `context?` (Parameter) | `any`       | —       | —                                                                                                                                            |
 
 </ApiTable>
 
@@ -52,11 +54,13 @@ The remaining members are inherited from `IRTrackLayoutItem`, with `'key'`, `'ki
 
 <ApiTable>
 
-| Member               | Type        | Default | Description                                                                                                                                                                                                          |
-| -------------------- | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly children?` | `ReactNode` | —       | Direct JSX children mapped left-to-right to slots `0..k-1` (`Fragment` and arrays flatten transparently; direct nullish and boolean values are ignored; use `TrackLayoutSlot` for empty slots or per-slot overrides) |
-| `readonly itemKey?`  | `string`    | —       | Stable identifier within the track container, mapped to the IR `key`. If omitted, the layout engine generates a positional key without reading React’s reserved `key` prop                                           |
-| Throws               | `—`         | —       | Thrown when rendered directly outside `TrackLayout`                                                                                                                                                                  |
+| Member                 | Type        | Default | Description                                                                                                                                                                                                          |
+| ---------------------- | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly children?`   | `ReactNode` | —       | Direct JSX children mapped left-to-right to slots `0..k-1` (`Fragment` and arrays flatten transparently; direct nullish and boolean values are ignored; use `TrackLayoutSlot` for empty slots or per-slot overrides) |
+| `readonly itemKey?`    | `string`    | —       | Stable identifier within the track container, mapped to the IR `key`. If omitted, the layout engine generates a positional key without reading React’s reserved `key` prop                                           |
+| `props` (Parameter)    | `P`         | —       | —                                                                                                                                                                                                                    |
+| `context?` (Parameter) | `any`       | —       | —                                                                                                                                                                                                                    |
+| Throws                 | `—`         | —       | Thrown when rendered directly outside `TrackLayout`                                                                                                                                                                  |
 
 </ApiTable>
 
@@ -86,10 +90,12 @@ Omit both `children` and `ir` for an explicit empty slot; provide slot content w
 
 <ApiTable>
 
-| Member              | Type              | Default | Description                                                                              |
-| ------------------- | ----------------- | ------- | ---------------------------------------------------------------------------------------- |
-| `readonly justify?` | `LayoutAlignment` | —       | Optional per-slot horizontal alignment override taking precedence over the track default |
-| Throws              | `—`               | —       | Thrown when rendered directly outside `TrackLayoutItem`                                  |
+| Member                 | Type              | Default | Description                                                                              |
+| ---------------------- | ----------------- | ------- | ---------------------------------------------------------------------------------------- |
+| `readonly justify?`    | `LayoutAlignment` | —       | Optional per-slot horizontal alignment override taking precedence over the track default |
+| `props` (Parameter)    | `P`               | —       | —                                                                                        |
+| `context?` (Parameter) | `any`             | —       | —                                                                                        |
+| Throws                 | `—`               | —       | Thrown when rendered directly outside `TrackLayoutItem`                                  |
 
 </ApiTable>
 
@@ -166,7 +172,7 @@ export type TrackLayoutSlotProps = Readonly<{
 
 ## Direct calls
 
-#### <ApiSourceLink label={"trackLayout"} path={"packages/library/layout-vanilla/src/track-layout.ts"} startLine={35}>trackLayout</ApiSourceLink> / <ApiSourceLink label={"TrackLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={83}>TrackLayoutOptions</ApiSourceLink>
+#### <ApiSourceLink label={"trackLayout"} path={"packages/library/layout-vanilla/src/track-layout.ts"} startLine={130}>trackLayout</ApiSourceLink> / <ApiSourceLink label={"TrackLayoutOptions"} path={"packages/library/layout-vanilla/src/track-layout.ts"} startLine={43}>TrackLayoutOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -203,7 +209,7 @@ export type TrackLayoutOptions = Omit<InputTrackLayoutConfig, 'children'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputTrackLayoutItem"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={44}>InputTrackLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"InputTrackLayoutItem"} path={"packages/library/layout-vanilla/src/track-layout.ts"} startLine={37}>InputTrackLayoutItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -213,9 +219,8 @@ export type TrackLayoutOptions = Omit<InputTrackLayoutConfig, 'children'> & {
 
 | Member       | Type                                                                                                                                                                                                               | Default | Description                                                      |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------- |
-| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —       | Optional vertical alignment override for slots within this item. |
+| `alignSelf?` | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | —       | Optional vertical alignment override for slots within this item. |
 | `key?`       | `string`                                                                                                                                                                                                           | —       | Optional container-local stable authored item identity.          |
-| `kind`       | `"track"`                                                                                                                                                                                                          | —       | Discriminator for an item owned by TrackLayout.                  |
 | `margin?`    | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`     | Item margin outside the outer bounds of all item slots.          |
 | `slots`      | `ReadonlyArray<InputTrackLayoutSlot>`                                                                                                                                                                              | —       | Ordered slot inputs from left to right                           |
 
@@ -226,7 +231,7 @@ export type TrackLayoutOptions = Omit<InputTrackLayoutConfig, 'children'> & {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type InputTrackLayoutItem = Omit<IRTrackLayoutItem, 'slots'> & {
+export type InputTrackLayoutItem = Omit<IRTrackLayoutItem, 'kind' | 'slots'> & {
   slots: ReadonlyArray<InputTrackLayoutSlot>;
 };
 ```
@@ -235,7 +240,7 @@ export type InputTrackLayoutItem = Omit<IRTrackLayoutItem, 'slots'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputTrackLayoutSlot"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={33}>InputTrackLayoutSlot</ApiSourceLink>
+#### <ApiSourceLink label={"InputTrackLayoutSlot"} path={"packages/library/layout-vanilla/src/track-layout.ts"} startLine={26}>InputTrackLayoutSlot</ApiSourceLink>
 
 ```ts
 export type InputTrackLayoutSlot =
@@ -247,12 +252,18 @@ export type InputTrackLayoutSlot =
     }>;
 ```
 
-#### <ApiSourceLink label={"trackLayoutInputEmbedAdapter"} path={"packages/library/layout-vanilla/src/track-layout.ts"} startLine={16}>trackLayoutInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"trackLayoutInputEmbedAdapter"} path={"packages/library/layout-vanilla/src/track-layout.ts"} startLine={64}>trackLayoutInputEmbedAdapter</ApiSourceLink>
 
 During scene normalization, converts multi-slot items in `TrackLayoutOptions` to Core IR, creates the track layout composite, registers `trackLayoutProvider`, collects slot dependencies and forwards `guides` and multi-slot runtime bindings
 
 ```ts
-export declare const trackLayoutInputEmbedAdapter: InputEmbedAdapter<TrackLayoutOptions>;
+export declare const trackLayoutInputEmbedAdapter: {
+  kind: string;
+  lower: (
+    props: TrackLayoutOptions,
+    context: import('@retikz/vanilla').InputEmbedContext,
+  ) => import('@retikz/vanilla').InputEmbedContribution;
+};
 ```
 
 #### <ApiSourceLink label={"createTrackLayout"} path={"packages/library/layout/src/track/composite.ts"} startLine={39}>createTrackLayout</ApiSourceLink> / <ApiSourceLink label={"InputTrackLayoutConfig"} path={"packages/library/layout/src/track/composite.ts"} startLine={11}>InputTrackLayoutConfig</ApiSourceLink>
@@ -300,7 +311,7 @@ export type InputTrackLayoutConfig = Omit<IRTrackLayout, 'namespace' | 'type'>;
 | `items`     | `ZodInfer<typeof TrackLayoutArtifactSchema.shape["items"]>`                                                                                                | —       | Items in authored source order.                          |
 | `kind`      | `"track"`                                                                                                                                                  | —       | Discriminator for a TrackLayout artifact payload.        |
 | `lines`     | `Array<{ bounds: { x: number; y: number; width: number; height: number; }; itemKeys: Array<string>; tracks: Array<{ start: number; size: number; }>; }>`   | —       | Resolved physical lines in layout order.                 |
-| `spacing`   | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                             | —       | Resolved fixed gaps and distributed free-space segments. |
+| `spacing`   | `Array<{ kind: "distributed" \| "gap"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                             | —       | Resolved fixed gaps and distributed free-space segments. |
 
 </ApiTable>
 
@@ -399,7 +410,7 @@ export type TrackLayoutTrackScope = ValueOf<typeof TrackLayoutTrackScope>;
 | Member | Type                                                                                                                               | Default | Description                                    |
 | ------ | ---------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------- |
 | `kind` | `"minmax"`                                                                                                                         | —       | Discriminator for bounded layout track sizing. |
-| `max`  | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; } \| { factor: number; kind: "fraction"; }` | —       | Upper or fractional growth breadth.            |
+| `max`  | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; } \| { kind: "fraction"; factor: number; }` | —       | Upper or fractional growth breadth.            |
 | `min`  | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; }`                                          | —       | Non-fraction lower breadth.                    |
 
 </ApiTable>
@@ -412,7 +423,7 @@ export type TrackLayoutTrackScope = ValueOf<typeof TrackLayoutTrackScope>;
 
 | Member     | Type                                                    | Default | Description                                                  |
 | ---------- | ------------------------------------------------------- | ------- | ------------------------------------------------------------ |
-| `justify?` | `"start" \| "center" \| "end" \| "stretch"`             | —       | Optional horizontal alignment within this slot track.        |
+| `justify?` | `"center" \| "end" \| "start" \| "stretch"`             | —       | Optional horizontal alignment within this slot track.        |
 | `size?`    | `ZodInput<typeof TrackLayoutTrackSchema.shape["size"]>` | —       | Optional slot track size policy overriding the slot default. |
 
 </ApiTable>
@@ -447,25 +458,25 @@ export type IRTrackLayoutSlot = ZodInput<typeof TrackLayoutSlotSchema>;
 
 | Member            | Type                                                                                                                                                                                                               | Default                                           | Description                                                                                        |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `alignContent?`   | `"start" \| "center" \| "end" \| "stretch" \| "space-between" \| "space-around" \| "space-evenly"`                                                                                                                 | `"start"`                                         | Vertical distribution of remaining free space in container content coordinates.                    |
-| `alignItems?`     | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | `"start"`                                         | Default vertical alignment of slots within each item.                                              |
+| `alignContent?`   | `"center" \| "end" \| "space-around" \| "space-between" \| "space-evenly" \| "start" \| "stretch"`                                                                                                                 | `"start"`                                         | Vertical distribution of remaining free space in container content coordinates.                    |
+| `alignItems?`     | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | `"start"`                                         | Default vertical alignment of slots within each item.                                              |
 | `children?`       | `ZodInput<typeof TrackLayoutSchema.shape["children"]>`                                                                                                                                                             | `[]`                                              | Authored multi-slot track items in paint order.                                                    |
 | `direction?`      | `"horizontal" \| "vertical"`                                                                                                                                                                                       | `"vertical"`                                      | Primary item flow direction.                                                                       |
 | `gap?`            | `number \| { row: number; column: number; }`                                                                                                                                                                       | `0`                                               | Physical row and column gaps between items and wrapped lines; a number applies to both axes.       |
 | `id?`             | `string`                                                                                                                                                                                                           | —                                                 | Scene-wide declaration address; does not publish composite geometry.                               |
-| `justifyContent?` | `"start" \| "center" \| "end" \| "stretch" \| "space-between" \| "space-around" \| "space-evenly"`                                                                                                                 | `"start"`                                         | Horizontal distribution of remaining free space in container content coordinates.                  |
+| `justifyContent?` | `"center" \| "end" \| "space-around" \| "space-between" \| "space-evenly" \| "start" \| "stretch"`                                                                                                                 | `"start"`                                         | Horizontal distribution of remaining free space in container content coordinates.                  |
 | `key?`            | `string`                                                                                                                                                                                                           | —                                                 | Sibling identity for reconciliation, defaulting to the string index.                               |
 | `namespace`       | `"layout"`                                                                                                                                                                                                         | —                                                 | Composite namespace for Layout capabilities.                                                       |
-| `overflow?`       | `"visible" \| "clip"`                                                                                                                                                                                              | `"visible"`                                       | Container visual overflow policy.                                                                  |
+| `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | `"visible"`                                       | Container visual overflow policy.                                                                  |
 | `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | Insets from allocation box to content box.                                                         |
 | `paintOnly?`      | `true`                                                                                                                                                                                                             | —                                                 | Draw without publishing names or layout contributions.                                             |
 | `pointerEvents?`  | `"none"`                                                                                                                                                                                                           | —                                                 | Disable pointer targeting without changing layout.                                                 |
 | `size?`           | `ZodInput<typeof TrackLayoutSchema.shape["size"]>`                                                                                                                                                                 | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | Container allocation size including padding.                                                       |
 | `slotGap?`        | `number`                                                                                                                                                                                                           | `0`                                               | Physical horizontal gap between adjacent slots inside one item.                                    |
 | `tracks?`         | `ZodInput<typeof TrackLayoutSchema.shape["tracks"]>`                                                                                                                                                               | `[]`                                              | Optional ordered slot track definitions; slot 0 defaults to natural content and slots >= 1 to 1fr. |
-| `trackScope?`     | `"uniform" \| "per-line"`                                                                                                                                                                                          | `"uniform"`                                       | Scope across which content-driven slot tracks synchronize width.                                   |
+| `trackScope?`     | `"per-line" \| "uniform"`                                                                                                                                                                                          | `"uniform"`                                       | Scope across which content-driven slot tracks synchronize width.                                   |
 | `type`            | `"track"`                                                                                                                                                                                                          | —                                                 | Composite type for deterministic multi-slot track flow layout.                                     |
-| `wrap?`           | `"wrap" \| "nowrap"`                                                                                                                                                                                               | `"nowrap"`                                        | Whether whole items wrap to new columns or rows when constrained.                                  |
+| `wrap?`           | `"nowrap" \| "wrap"`                                                                                                                                                                                               | `"nowrap"`                                        | Whether whole items wrap to new columns or rows when constrained.                                  |
 
 </ApiTable>
 
@@ -502,11 +513,11 @@ export type IRTrackLayout = ZodInput<typeof TrackLayoutSchema>;
 
 | Member       | Type                                                                                                                                                                                                               | Default | Description                                                      |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------- |
-| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —       | Optional vertical alignment override for slots within this item. |
+| `alignSelf?` | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | —       | Optional vertical alignment override for slots within this item. |
 | `key?`       | `string`                                                                                                                                                                                                           | —       | Optional container-local stable authored item identity.          |
 | `kind`       | `"track"`                                                                                                                                                                                                          | —       | Discriminator for an item owned by TrackLayout.                  |
 | `margin?`    | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`     | Item margin outside the outer bounds of all item slots.          |
-| `slots`      | `Array<IRChild \| { child: IRChild \| null; justify?: "start" \| "center" \| "end" \| "stretch" \| undefined; } \| null>`                                                                                          | —       | Ordered slots laid out horizontally within the item.             |
+| `slots`      | `Array<{ child: IRChild \| null; justify?: "center" \| "end" \| "start" \| "stretch" \| undefined; } \| IRChild \| null>`                                                                                          | —       | Ordered slots laid out horizontally within the item.             |
 
 </ApiTable>
 

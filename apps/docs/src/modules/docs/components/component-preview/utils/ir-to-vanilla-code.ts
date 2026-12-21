@@ -764,7 +764,15 @@ const layoutCompositeCode = (child: IRChild, indent: number, ctx: Ctx, path: Pro
   const count = (ctx.layoutCounts.get(record.type) ?? 0) + 1;
   ctx.layoutCounts.set(record.type, count);
   ctx.layoutHelpers.add(helper);
-  const input = stripKeys(record, ['namespace', 'type']);
+  const rawInput = stripKeys(record, ['namespace', 'type']);
+  const input = Array.isArray(rawInput.children)
+    ? {
+        ...rawInput,
+        children: rawInput.children.map(item =>
+          typeof item === 'object' && item !== null ? stripKeys(item as Record<string, unknown>, ['kind']) : item,
+        ),
+      }
+    : rawInput;
   const runtimeInput = ctx.runtimeInputsByPath.get(path.join('.'));
   const guidesCode =
     typeof runtimeInput === 'object' && runtimeInput !== null && 'guides' in runtimeInput

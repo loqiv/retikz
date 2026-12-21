@@ -1,4 +1,4 @@
-import { LayoutItemKind, RetikzLayoutError, RetikzLayoutErrorCode } from '@retikz/layout';
+import { RetikzLayoutError, RetikzLayoutErrorCode } from '@retikz/layout';
 import type { InputTrackLayoutItem, InputTrackLayoutSlot, TrackLayoutOptions } from '@retikz/layout-vanilla';
 import { trackLayoutInputEmbedAdapter } from '@retikz/layout-vanilla';
 import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
@@ -114,7 +114,6 @@ const createTrackLayoutInput = (props: Readonly<Record<string, unknown>>, contex
     const { children: itemChildren, itemKey, ...rest } = itemProps;
     collected.push({
       ...rest,
-      kind: LayoutItemKind.Track,
       ...(itemKey === undefined ? {} : { key: itemKey }),
       slots: collectTrackItemSlots(itemChildren, itemIndex, context),
     });

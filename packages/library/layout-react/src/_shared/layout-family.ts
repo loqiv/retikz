@@ -83,10 +83,9 @@ export const createInputLayoutItems = <TKind extends SingleChildLayoutItemKind>(
 
     items.push({
       ...item,
-      kind: expectedKind,
       ...(itemKey === undefined ? {} : { key: itemKey }),
       child: childInput,
-    } as LayoutItemInputByKind[TKind]);
+    });
   });
 
   return items;
