@@ -3,7 +3,7 @@ import { circleProvider } from '@retikz/standard/shape';
 import { normalizeScene, scene } from '@retikz/vanilla';
 import { expect, it } from 'vitest';
 
-import * as rootEntry from '../src';
+import * as rootEntry from '../../src';
 
 it('通过 Vanilla 规范化保留循环意图、编写 ID 和确切的提供者', () => {
   const result = normalizeScene(scene({ children: [circle({ id: 'c1', center: 'origin', radius: 20 })] }));

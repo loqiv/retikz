@@ -3,7 +3,7 @@ import { createGrid, gridDefinition, gridProvider } from '@retikz/standard/prese
 import { normalizeScene, scene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
-import { grid, gridInputEmbedAdapter } from '../src/presentation';
+import { grid, gridInputEmbedAdapter } from '../../src/presentation';
 
 describe('网格（）', () => {
   it('保留编写的根 ID 并将其重新用于嵌入', () => {

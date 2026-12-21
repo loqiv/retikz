@@ -2,7 +2,7 @@ import { SceneRuntime, normalizeScene, scene } from '@retikz/vanilla';
 import type { InputPath } from '@retikz/vanilla';
 import { expect, it } from 'vitest';
 
-import { chain, matrix } from '../src/collection';
+import { chain, matrix } from '../../src/collection';
 
 it('嵌套内容失败时保留上一次完整链，随后可正常更新', () => {
   const controller = SceneRuntime.fromInput(scene({ children: [chain({ items: ['A', 'B'] })] }));

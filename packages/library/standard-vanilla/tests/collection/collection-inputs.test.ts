@@ -1,7 +1,7 @@
 import { embed, normalizeScene, scene } from '@retikz/vanilla';
 import { it, expect } from 'vitest';
 
-import { array, matrix, map, chain, stack, queue } from '../src/collection';
+import { array, matrix, map, chain, stack, queue } from '../../src/collection';
 
 it('集合输入保留不同实例的真实槽位，跳过文本简写', () => {
   const left = { prepared: 'left' };

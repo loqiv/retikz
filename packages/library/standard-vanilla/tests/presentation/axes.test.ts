@@ -3,7 +3,7 @@ import { axesDefinition, axesProvider, createAxes } from '@retikz/standard/prese
 import { normalizeScene, scene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
-import { axes, axesInputEmbedAdapter, grid } from '../src/presentation';
+import { axes, axesInputEmbedAdapter, grid } from '../../src/presentation';
 
 const input: InputAxes = {
   origin: { position: [100, 80], label: '0' },

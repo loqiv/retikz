@@ -9,8 +9,8 @@ import {
 import { embed, compileToScene, normalizeScene, renderToSvg, scene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
-import type { InputLegend } from '../src/presentation';
-import { legend } from '../src/presentation';
+import type { InputLegend } from '../../src/presentation';
+import { legend } from '../../src/presentation';
 
 const input = {
   id: 'authored-legend',

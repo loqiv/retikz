@@ -2,8 +2,8 @@ import { resolveCoreProviderDependencies } from '@retikz/core';
 import { SceneRuntime, normalizeScene, scene } from '@retikz/vanilla';
 import { expect, it } from 'vitest';
 
-import { matrix, array, map } from '../src/collection';
-import { compileTestResult } from './helpers/compilation';
+import { matrix, array, map } from '../../src/collection';
+import { compileTestResult } from '../helpers/compilation';
 
 it('标准化嵌套编写并解析每个输入的提供者', () => {
   for (const child of [

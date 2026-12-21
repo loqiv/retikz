@@ -16,7 +16,7 @@ import {
   objectBlock,
   packageBlock,
   typeBlock,
-} from '../src/block';
+} from '../../src/block';
 
 it('从源槽位向展开后的不同路径转交运行时输入', () => {
   const adapter: InputEmbedAdapter<string> = {

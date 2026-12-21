@@ -9,7 +9,7 @@ import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { embed, normalizeScene, compileToScene, scene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
-import { grid, surface } from '../src/presentation';
+import { grid, surface } from '../../src/presentation';
 
 describe('表面（）', () => {
   it('通过 Surface 探测转发任意嵌套复合组件的准备输入', () => {

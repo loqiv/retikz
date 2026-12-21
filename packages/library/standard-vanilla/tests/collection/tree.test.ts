@@ -1,16 +1,20 @@
 import { resolveCoreProviderDependencies } from '@retikz/core';
-import { SceneRuntime, normalizeScene, scene } from '@retikz/vanilla';
+import { SceneRuntime, normalizeScene, renderToSvg, scene } from '@retikz/vanilla';
 import { expect, it } from 'vitest';
 
-import { tree } from '../src/collection';
-import { compileTestResult } from './helpers/compilation';
+import { tree } from '../../src/collection';
+import { compileTestResult } from '../helpers/compilation';
 
 it('Tree自动装配并保留root稀疏Source', () => {
-  for (const child of [tree({ root: 'A' }), tree({ root: { content: '2', children: [null] } }), tree({ root: null })]) {
-    const normalized = normalizeScene(scene({ children: [child] }));
-    expect(normalized.ir.children[0]).not.toHaveProperty('node');
+  for (const root of ['leaf', { content: 'parent', children: [null] }, null]) {
+    const expectedRoot = structuredClone(root);
+    const normalized = normalizeScene(scene({ children: [tree({ root })] }));
+    expect(normalized.ir.children).toStrictEqual([{ namespace: 'standard', type: 'tree', root: expectedRoot }]);
     const options = resolveCoreProviderDependencies({ contributions: normalized.contributions });
-    expect(() => compileTestResult(normalized.ir, options)).not.toThrow();
+    const result = compileTestResult(normalized.ir, options);
+    const svg = renderToSvg(result.scene);
+    if (root === null) expect(svg).not.toContain('<text');
+    else expect(svg).toContain(typeof root === 'string' ? root : root.content);
   }
 });
 
