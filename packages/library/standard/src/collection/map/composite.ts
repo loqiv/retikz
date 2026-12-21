@@ -2,8 +2,9 @@ import type { CoreDependencyProvider, CoreProviderContribution } from '@retikz/c
 import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { composeCells } from '../_cell';
+import { StandardCollectionType } from '../constants';
 import { prepareMap, layoutMap } from './pipeline';
 import { MapSchema } from './schema';
 import type { IRMap } from './schema';
@@ -18,7 +19,7 @@ export type InputMapConfig = IRMap extends infer TItem
 /** 键值映射复合组件的定义对象，用于向核心编译器注册 `standard:map` 的 schema 校验与编译逻辑 */
 export const mapDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Map,
+  type: StandardCollectionType.Map,
   schema: MapSchema,
   prepare: prepareMap,
   layout: layoutMap,
@@ -33,12 +34,12 @@ export const mapDefinition = defineComposite({
 export const createMap = (input: InputMapConfig): IRMap => ({
   ...input,
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Map,
+  type: StandardCollectionType.Map,
 });
 
 /** 键值映射复合组件的按需依赖提供者，供能力解析器自动注册 `standard:map` 及其单元格裁剪所需的路径裁剪扩展 */
 export const mapProvider: CoreDependencyProvider = {
-  key: { capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardType.Map },
+  key: { capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardCollectionType.Map },
   dependencies: [pathClipProvider.key],
   makeDefinition: () => mapDefinition,
 };

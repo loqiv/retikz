@@ -1,5 +1,6 @@
 import type { CompositeArtifact } from '@retikz/core';
 import type { Datasets } from '@retikz/data';
+import type { ReactEmbeddableComponent } from '@retikz/react';
 import { Layout } from '@retikz/react';
 import { isRootTableArtifact } from '@retikz/table';
 import type { InputTableEmbed } from '@retikz/table-vanilla';
@@ -25,13 +26,11 @@ const getOrCreateSerializedTableKey = (table: InputTableEmbed['table']): string 
   return serialized;
 };
 
-/** 供 React `<Layout>` 识别的内部表格嵌入桥接组件类型 */
-type TableRuntimeEmbedComponent = FC<InputTableEmbed> & {
-  isTier2Embeddable: true;
-  inputEmbedAdapter: InputEmbedAdapter<InputTableEmbed>;
-};
-
-const TableRuntimeEmbed = (() => null) as unknown as TableRuntimeEmbedComponent;
+const TableRuntimeEmbed = (() => null) as unknown as ReactEmbeddableComponent<
+  InputTableEmbed,
+  InputTableEmbed,
+  InputEmbedAdapter<InputTableEmbed>
+>;
 TableRuntimeEmbed.displayName = TableDisplayName.TableRuntimeEmbed;
 TableRuntimeEmbed.isTier2Embeddable = true;
 TableRuntimeEmbed.inputEmbedAdapter = tableInputEmbedAdapter;

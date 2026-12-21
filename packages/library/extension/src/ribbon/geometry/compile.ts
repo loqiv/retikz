@@ -5,6 +5,7 @@ import type {
   PathDefinitionConfig,
   HostPathLabel,
 } from '@retikz/core';
+import type { Position, Vector2 } from '@retikz/math';
 
 import type { RibbonCapDefinition } from '../cap-contract';
 import type { RibbonWidthProfileDefinition } from '../profile-contract';
@@ -42,10 +43,10 @@ const materializedSamples = (
   totalLength: number,
   labels: ReadonlyArray<CompiledRibbonLabel>,
   widthAt: (offset: number) => number,
-  endpointAxes: { start?: [number, number]; end?: [number, number] },
+  endpointAxes: { start?: Vector2; end?: Vector2 },
   align: 'center' | 'left' | 'right',
   round: (value: number) => number,
-): Array<Readonly<{ point: [number, number]; tangent: [number, number]; sideOffset?: number }>> =>
+): Array<Readonly<{ point: Position; tangent: Vector2; sideOffset?: number }>> =>
   labels.map(({ label, placement }) => {
     const offset = Math.max(0, Math.min(1, label.position));
     const sample = sampleAtDistance(segments, totalLength, offset * totalLength);
@@ -80,7 +81,7 @@ const materializedSamples = (
 
 /** 带状路径布局阶段传给发射阶段的闭合轮廓与标签部件句柄 */
 export type RibbonLayoutOutput = {
-  outline: { commands: Array<PathCommand>; points: Array<[number, number]> };
+  outline: { commands: Array<PathCommand>; points: Array<Position> };
   labels: Array<PathLayoutPart<'labels'>>;
 };
 

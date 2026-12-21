@@ -1,5 +1,5 @@
 import { pointAtArcAngle, pointAtEllipseArcAngle } from '@retikz/math';
-import type { LineCurveSegment, ContourCommand } from '@retikz/math';
+import type { ContourCommand, LineCurveSegment, Position } from '@retikz/math';
 
 import type { PathCommand } from '../../../../contract';
 import { contourCommands, filletContour } from '../../../../shared/geometry';
@@ -41,10 +41,7 @@ const contourToPathCommand = (c: ContourCommand, round: (n: number) => number): 
 };
 
 /** 取上一条命令的真实终点坐标 */
-const endpointOf = (
-  c: PathCommand | undefined,
-  subPathStart: [number, number] | undefined,
-): [number, number] | undefined => {
+const endpointOf = (c: PathCommand | undefined, subPathStart: Position | undefined): Position | undefined => {
   if (!c) return undefined;
   switch (c.kind) {
     case 'move':
@@ -67,13 +64,12 @@ const endpointOf = (
 };
 
 /** 两点近似相等（坐标已 round，容差取小常量） */
-const isSamePoint = (a: [number, number], b: [number, number]): boolean =>
-  Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
+const isSamePoint = (a: Position, b: Position): boolean => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
 
 /** 连续 line-step 折线段描述：含起始端点 `start`、各段终点 `lineEnds` 与在 `commands` 中的下标区间 `[cmdStart, cmdEnd)` */
 type LineRun = {
-  start: [number, number];
-  lineEnds: Array<[number, number]>;
+  start: Position;
+  lineEnds: Array<Position>;
   cmdStart: number;
   cmdEnd: number;
 };
@@ -120,8 +116,8 @@ const appendRoundedCommands = (target: RoundedCommandsResult, source: RoundedRun
   const { commands: output, sourceStepIndexes: outputStepIndexes, spans: outputSpans } = target;
   const { rounded, lineStepIndexes, sourceCommandIndexes, segments, moveStepIndex } = source;
   let lineIndex = -1;
-  let cursor: [number, number] = segments[0].from;
-  const parameter = (index: number, point: [number, number]): number => {
+  let cursor: Position = segments[0].from;
+  const parameter = (index: number, point: Position): number => {
     const segment = segments[index];
     const dx = segment.to[0] - segment.from[0];
     const dy = segment.to[1] - segment.from[1];
@@ -213,7 +209,7 @@ export const applyRoundedCorners = ({
   const originalSpan = (index: number): Array<StrokeCornerSpan> => [
     { sourceCommandIndex: index, sourceRange: [0, 1], commandRange: [0, 1] },
   ];
-  let subPathStart: [number, number] | undefined;
+  let subPathStart: Position | undefined;
   let i = 0;
 
   while (i < commands.length) {
@@ -240,7 +236,7 @@ export const applyRoundedCorners = ({
     }
 
     // 收集连续直线步骤命令
-    const lineEnds: Array<[number, number]> = [];
+    const lineEnds: Array<Position> = [];
     const cmdStart = i;
 
     while (
@@ -248,7 +244,7 @@ export const applyRoundedCorners = ({
       commands[i].kind === 'line' &&
       (provenance[i] === 'line' || provenance[i] === 'axis-line')
     ) {
-      const c = commands[i] as { kind: 'line'; to: [number, number] };
+      const c = commands[i] as { kind: 'line'; to: Position };
       lineEnds.push(c.to);
       i++;
     }
@@ -291,7 +287,7 @@ export const applyRoundedCorners = ({
         i = closeIdx + 1;
         // 闭合圆角轮廓的 move 起点可能已沿首边移动；若紧随非 move 续绘命令，需显式恢复原闭合笔位
         if (i < commands.length && commands[i].kind !== 'move') {
-          const roundedStart = [round(start[0]), round(start[1])] as [number, number];
+          const roundedStart: Position = [round(start[0]), round(start[1])];
           out.push({ kind: 'move', to: roundedStart });
           outStepIndexes.push(sourceStepIndexes[closeIdx] ?? -1);
           spans.push([]);

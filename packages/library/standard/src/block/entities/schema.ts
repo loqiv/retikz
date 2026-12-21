@@ -15,7 +15,8 @@ import {
 } from 'zod';
 import type { RefinementCtx, input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
+import { BlockFieldDirection, StandardBlockType } from '../constants';
 import { BlockSchema } from '../schema';
 import { BlockSurfaceSchema } from '../surface';
 
@@ -52,7 +53,7 @@ const refineBodySections = (
 
 const EntityNameSchema = string().min(1);
 
-const FieldDirectionSchema = zodEnum(['row', 'column']);
+const FieldDirectionSchema = zodEnum(BlockFieldDirection);
 
 const EntityIdSchema = BlockSchema.shape.id;
 
@@ -190,7 +191,7 @@ const createSectionFields = <const TSectionKeys extends readonly [string, ...Arr
 };
 
 const TypeShellSchema = EntityTemplateBaseSchema.extend({
-  type: literal(StandardType.TypeBlock),
+  type: literal(StandardBlockType.TypeBlock),
   ...createSectionFields('templates', 'definition', 'attributes', 'methods'),
 });
 
@@ -202,7 +203,7 @@ const TypeStructureSchema = strictObject({
 const ClassSectionKeySchema = zodEnum(CLASS_SECTION_KEYS);
 
 const ClassShellSchema = EntityTemplateBaseSchema.extend({
-  type: literal(StandardType.ClassBlock),
+  type: literal(StandardBlockType.ClassBlock),
   ...ClassMembersShape,
   staticAttributes: ClassMembersShape.attributes,
   staticMethods: ClassMembersShape.methods,
@@ -228,7 +229,7 @@ const ClassShellSchema = EntityTemplateBaseSchema.extend({
 
 /** 具体对象结构块 Schema，用于展示实例属性、当前值以及可选方法与泛型参数 */
 export const ObjectBlockSchema = EntityTemplateBaseSchema.extend({
-  type: literal(StandardType.ObjectBlock),
+  type: literal(StandardBlockType.ObjectBlock),
   attributes: AttributesSchema,
   methods: MethodsSchema,
   ...createSectionFields('templates', 'attributes', 'methods'),
@@ -248,7 +249,7 @@ export const ClassBlockSchema = union([
 
 /** 类实例结构块 Schema，用于展示运行时属性值、所属类名、构造调用及成员方法 */
 export const InstanceBlockSchema = EntityTemplateBaseSchema.extend({
-  type: literal(StandardType.InstanceBlock),
+  type: literal(StandardBlockType.InstanceBlock),
   className: EntityNameSchema.optional(),
   ...ClassMembersShape,
   constructors: ConstructorRowsSchema.optional(),
@@ -257,7 +258,7 @@ export const InstanceBlockSchema = EntityTemplateBaseSchema.extend({
 
 /** 函数结构块 Schema，用于展示泛型参数、形参列表、返回值与支持文本、字段或嵌套绘图的逻辑区 */
 export const FunctionBlockSchema = EntityTemplateBaseSchema.extend({
-  type: literal(StandardType.FunctionBlock),
+  type: literal(StandardBlockType.FunctionBlock),
   params: ParamsSchema,
   returns: union([TextRowSchema, strictObject({ fields: array(AttributeSchema.omit({ value: true })) })])
     .optional()
@@ -275,7 +276,7 @@ export const FunctionBlockSchema = EntityTemplateBaseSchema.extend({
 /** 独立逻辑结构块 Schema，用于展示规则、阶段或状态流转，内容支持纯文本、结构化字段、嵌入式绘图或分组子区 */
 export const LogicBlockSchema = EntityTemplateBaseSchema.omit({ templates: true })
   .extend({
-    type: literal(StandardType.LogicBlock),
+    type: literal(StandardBlockType.LogicBlock),
     body: FunctionBodySchema.optional().describe(
       'Logic body text, mixed items of text/key-value fields/drawings, or grouped body sections.',
     ),
@@ -288,7 +289,7 @@ export const LogicBlockSchema = EntityTemplateBaseSchema.omit({ templates: true 
 
 /** 分发包结构块 Schema，用于展示上游依赖、子路径入口、内部子模块与包级公开导出 */
 export const PackageBlockSchema = EntityBaseSchema.extend({
-  type: literal(StandardType.PackageBlock),
+  type: literal(StandardBlockType.PackageBlock),
   dependencies: ModuleEntriesSchema.describe('Upstream packages this package depends on.'),
   entries: ModuleEntriesSchema.describe('Subpath entry points or concrete entry modules exposed by the package.'),
   modules: ModuleEntriesSchema.describe(
@@ -300,7 +301,7 @@ export const PackageBlockSchema = EntityBaseSchema.extend({
 
 /** 模块结构块 Schema，用于展示外部导入、子模块、公开导出与内部实现成员 */
 export const ModuleBlockSchema = EntityBaseSchema.extend({
-  type: literal(StandardType.ModuleBlock),
+  type: literal(StandardBlockType.ModuleBlock),
   imports: ModuleEntriesSchema.describe('External packages or sibling modules imported by this module.'),
   modules: ModuleEntriesSchema.describe('Nested child modules or folders.'),
   exports: ModuleEntriesSchema.describe('Public members exported by this module (functions, types, classes, values).'),

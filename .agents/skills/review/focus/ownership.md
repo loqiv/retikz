@@ -4,4 +4,4 @@
 
 对含 Vanilla / React / CLI 适配层的能力族，横向核对多宿主对等性（Vanilla 不得新增底层未定义的编译选项、样式默认值或语义；React 与 Vanilla 在错误封装、主题、嵌入与 `paintOnly` 等边界保持一致）以及上游契约变更在下游消费包的闭环。
 
-按[公开导出收敛](../../standard/organization/imports-exports.md#公开导出收敛)逐项说明公开必要性、保留依据及最小收敛层级。全域审查、RC 发布前检查，或明确授权统计与逐项审阅时，加载[成员引用与公开 API 收敛](ownership/member-usage.md)（执行前在计划中确认范围与粒度）。
+按[公开导出收敛](../../standard/organization/imports-exports.md#公开导出收敛)逐项说明公开必要性、保留依据及最小收敛层级。全域审查、RC 发布前检查，或明确授权统计与逐项审阅时，加载[成员引用与公开 API 收敛](member-usage.md)（执行前在计划中确认范围与粒度）。

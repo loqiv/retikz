@@ -1,19 +1,9 @@
-import type {
-  CompositeChildHandle,
-  CompositeLayoutContext,
-  CompositeLayoutRequest,
-  CompositeLayoutResult,
-  CompositeLayout,
-  CompositeOutputContext,
-  LayoutChildHandle,
-} from '@retikz/core';
+import type { CompositeChildHandle, CompositeDefinition, LayoutChildHandle } from '@retikz/core';
+
+type SingleChildDefinition = CompositeDefinition<never, CompositeChildHandle, LayoutChildHandle>;
 
 /** 单个实际子项向上传递局部占位，不隐式绘制，不透传放置权 */
-export const layoutSingleChild = (
-  child: CompositeChildHandle,
-  request: CompositeLayoutRequest,
-  context: CompositeLayoutContext,
-): CompositeLayoutResult<LayoutChildHandle> => {
+export const layoutSingleChild: SingleChildDefinition['layout'] = (child, request, context) => {
   if (request.kind === 'contribution') {
     const probe = context.tryMeasureChild(child, request.proposal, request.axis);
     if (probe.kind === 'failed') return context.raise(probe.failure);
@@ -34,8 +24,6 @@ export const layoutSingleChild = (
 };
 
 /** 在所属组件选定后原位放置唯一子项 */
-export const composeSingleChild = (
-  _: CompositeChildHandle,
-  { outputInput }: CompositeLayout<LayoutChildHandle>,
-  context: CompositeOutputContext,
-) => ({ children: [context.placeChild(outputInput)] });
+export const composeSingleChild: SingleChildDefinition['compose'] = (_, { outputInput }, context) => ({
+  children: [context.placeChild(outputInput)],
+});

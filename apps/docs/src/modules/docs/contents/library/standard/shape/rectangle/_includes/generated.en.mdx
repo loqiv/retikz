@@ -311,7 +311,7 @@ export type IRRectangle = ZodInput<typeof RectangleSchema>;
 ```ts
 export const rectangleDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Rectangle,
+  type: StandardShapeType.Rectangle,
   schema: RectangleSchema,
   prepare: (source: IRRectangle, context) => context.getOrCreateChild('body', () => lowerRectangle(source)),
   layout: layoutSingleChild,

@@ -58,6 +58,8 @@ export type SchemaEvalContract = {
   project: (input: JsonValue, reference: JsonValue) => JsonValue;
   /** 判别字段的错值同时算字段选择错误，由包声明其路径 */
   isDiscriminator: (path: string) => boolean;
+  /** 原始数据等须精确比较的数值路径；其他数值允许几何误差 */
+  exactNumber?: (path: string) => boolean;
   /** 领域叶值等价，例如颜色；未配置时严格比较 */
   equalLeaf?: (expected: JsonValue, actual: JsonValue, path: string) => boolean;
 };

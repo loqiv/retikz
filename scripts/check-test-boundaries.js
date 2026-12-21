@@ -11,19 +11,19 @@ const isRuntimeTestPath = filePath => /\.(?:test|spec)\.(?:ts|tsx)$/.test(normal
 
 const isTypecheckPath = filePath => /\.typecheck\.(?:ts|tsx)$/.test(normalizeRepositoryPath(filePath));
 
-const isScratchPath = filePath => normalizeRepositoryPath(filePath).includes('/tests/_scratch/');
+const isTempTestPath = filePath => /\.temp\.test\.[^/]+$/.test(normalizeRepositoryPath(filePath));
 
-/** 收集正式 runtime、禁止的 typecheck 与 scratch 测试边界诊断 */
+/** 收集正式 runtime、禁止的 typecheck 与临时测试边界诊断 */
 export const collectTestBoundaryDiagnostics = files =>
   files.flatMap(file => {
-    if (isScratchPath(file.filePath)) {
+    if (isTempTestPath(file.filePath)) {
       return file.tracked
         ? [
             {
               filePath: file.filePath,
               line: 1,
-              message: 'tracked files must not be stored below tests/_scratch/',
-              rule: 'tracked-scratch',
+              message: 'tracked files must not use *.temp.test.* naming',
+              rule: 'tracked-temp-test',
             },
           ]
         : [];
@@ -69,11 +69,14 @@ const splitGitOutput = output => output.split(/\r?\n/).filter(Boolean);
 const runGit = (argumentsList, cwd) => splitGitOutput(execFileSync('git', argumentsList, { cwd, encoding: 'utf8' }));
 
 const loadCandidateFiles = cwd => {
-  const trackedPaths = runGit(['ls-files', '--cached', '--', 'packages', 'apps'], cwd);
+  const trackedPaths = new Set([
+    ...runGit(['ls-files', '--cached', '--', 'packages', 'apps'], cwd),
+    ...runGit(['ls-files', '--cached', '--', ':(glob)**/*.temp.test.*'], cwd),
+  ]);
   const untrackedPaths = runGit(['ls-files', '--others', '--exclude-standard', '--', 'packages', 'apps'], cwd);
 
   return [
-    ...trackedPaths.map(filePath => ({ filePath, tracked: true })),
+    ...[...trackedPaths].map(filePath => ({ filePath, tracked: true })),
     ...untrackedPaths.map(filePath => ({ filePath, tracked: false })),
   ]
     .filter(file => existsSync(path.resolve(cwd, file.filePath)))
@@ -83,7 +86,7 @@ const loadCandidateFiles = cwd => {
     }));
 };
 
-/** 检查仓库测试文件是否遵守 runtime 与 scratch 边界 */
+/** 检查仓库测试文件是否遵守 runtime 与临时测试边界 */
 export const runTestBoundaryCheck = ({ cwd = process.cwd() } = {}) => {
   const files = loadCandidateFiles(cwd);
   const diagnostics = collectTestBoundaryDiagnostics(files);

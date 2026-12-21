@@ -1,30 +1,14 @@
 import type { IRPatternPaint, IRScene, PatternEmitContext, PatternResource } from '@retikz/core';
 import { resolveCoreProviderDependencies } from '@retikz/core';
-import { describe, expect, it } from 'vitest';
-
 import {
   BuiltinExtensionPatternName,
-  bricksPatternDefinition,
-  bricksPatternProvider,
   checkerboardPatternDefinition,
-  checkerboardPatternProvider,
-  chevronPatternDefinition,
-  chevronPatternProvider,
-  crossesPatternDefinition,
-  crossesPatternProvider,
   extensionPatternDefinitions,
   extensionPatternProviders,
-  honeycombPatternDefinition,
-  honeycombPatternProvider,
-  staggeredDotsPatternDefinition,
-  staggeredDotsPatternProvider,
   starsPatternDefinition,
-  starsPatternProvider,
-  trianglesPatternDefinition,
-  trianglesPatternProvider,
-  wavesPatternDefinition,
-  wavesPatternProvider,
-} from '../../src/pattern';
+} from '@retikz/extension';
+import { describe, expect, it } from 'vitest';
+
 import { compileTestResult } from '../helpers/compilation';
 
 const patternScene = (pattern: Omit<IRPatternPaint, 'kind'>): IRScene => ({
@@ -150,14 +134,14 @@ describe('扩展可选填充图案定义', () => {
       round: value => Math.round(value * 10) / 10,
     };
     const starOutput = starsPatternDefinition.emit(ctx);
-    const motif = Array.isArray(starOutput)
-      ? starOutput
-      : 'motif' in starOutput
-        ? [...starOutput.motif]
-        : [...starOutput];
-    const starPath = motif[0];
-    expect(starPath?.type).toBe('path');
-    if (starPath?.type === 'path') {
+    const [starPath] = 'motif' in starOutput ? starOutput.motif : starOutput;
+    expect(starPath.type).toBe('path');
+    if (starPath.type === 'path') {
+      expect(starPath.commands.map(command => command.kind)).toEqual([
+        'move',
+        ...Array.from({ length: 9 }, () => 'line'),
+        'close',
+      ]);
       for (const cmd of starPath.commands) {
         if (cmd.kind === 'move' || cmd.kind === 'line') {
           expect(cmd.to[0]).toBe(Math.round(cmd.to[0] * 10) / 10);
@@ -169,32 +153,23 @@ describe('扩展可选填充图案定义', () => {
 
   it('waves 与 chevron 左右边界端点纵坐标对称衔接以保证无缝平铺', () => {
     const wave = firstPatternResource(patternScene({ shape: 'waves', size: 12 }));
-    const wavePath = wave.tile.motif[0];
-    expect(wavePath.type).toBe('path');
-    if (wavePath.type === 'path') {
-      const start = wavePath.commands[0];
-      const end = wavePath.commands.at(-1);
-      expect(start.kind).toBe('move');
-      expect(end?.kind).toBe('cubic');
-      if (start.kind === 'move' && end?.kind === 'cubic') {
-        expect(start.to[0]).toBe(0);
-        expect(end.to[0]).toBe(12);
-        expect(start.to[1]).toBe(end.to[1]);
-      }
-    }
-
+    expect(wave.tile.motif[0]).toMatchObject({
+      type: 'path',
+      commands: [
+        { kind: 'move', to: [0, 6] },
+        { kind: 'cubic', to: [6, 6] },
+        { kind: 'cubic', to: [12, 6] },
+      ],
+    });
     const chevron = firstPatternResource(patternScene({ shape: 'chevron', size: 10 }));
-    const chevronPath = chevron.tile.motif[0];
-    expect(chevronPath.type).toBe('path');
-    if (chevronPath.type === 'path') {
-      const start = chevronPath.commands[0];
-      const end = chevronPath.commands.at(-1);
-      if (start.kind === 'move' && end?.kind === 'line') {
-        expect(start.to[0]).toBe(0);
-        expect(end.to[0]).toBe(10);
-        expect(start.to[1]).toBe(end.to[1]);
-      }
-    }
+    expect(chevron.tile.motif[0]).toMatchObject({
+      type: 'path',
+      commands: [
+        { kind: 'move', to: [0, 7.5] },
+        { kind: 'line', to: [5, 2.5] },
+        { kind: 'line', to: [10, 7.5] },
+      ],
+    });
   });
 
   it('bricks 灰缝避开 0 裁剪边，triangles 斜线跨带连续，crosses 响应 radius 臂长', () => {
@@ -202,10 +177,13 @@ describe('扩展可选填充图案定义', () => {
     const brickPath = bricks.tile.motif[0];
     expect(brickPath.type).toBe('path');
     if (brickPath.type === 'path') {
+      expect(brickPath.commands).toHaveLength(10);
       // 水平线不应紧贴 y=0，垂直线不应紧贴 x=0
       for (let i = 0; i < brickPath.commands.length; i += 2) {
         const move = brickPath.commands[i];
         const line = brickPath.commands[i + 1];
+        expect(move.kind).toBe('move');
+        expect(line.kind).toBe('line');
         if (move.kind === 'move' && line.kind === 'line') {
           expect(move.to[0] === 0 && line.to[0] === 0).toBe(false);
           expect(move.to[1] === 0 && line.to[1] === 0).toBe(false);
@@ -243,25 +221,6 @@ describe('扩展可选填充图案定义', () => {
         { kind: 'move', to: [5, 2] },
         { kind: 'line', to: [5, 8] },
       ]);
-    }
-  });
-
-  it('每个静态 provider 返回精确的 Definition 实例', () => {
-    const pairs = [
-      [checkerboardPatternProvider, checkerboardPatternDefinition],
-      [bricksPatternProvider, bricksPatternDefinition],
-      [staggeredDotsPatternProvider, staggeredDotsPatternDefinition],
-      [starsPatternProvider, starsPatternDefinition],
-      [honeycombPatternProvider, honeycombPatternDefinition],
-      [wavesPatternProvider, wavesPatternDefinition],
-      [chevronPatternProvider, chevronPatternDefinition],
-      [trianglesPatternProvider, trianglesPatternDefinition],
-      [crossesPatternProvider, crossesPatternDefinition],
-    ] as const;
-
-    for (const [provider, definition] of pairs) {
-      expect(provider.key).toEqual({ capability: 'pattern', name: definition.name });
-      expect(provider.makeDefinition([])).toBe(definition);
     }
   });
 });

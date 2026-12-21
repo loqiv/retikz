@@ -8,6 +8,7 @@ import type {
   IRNodeLabel,
   IRScope,
 } from '@retikz/core';
+import type { Position } from '@retikz/math';
 
 import type {
   CoordinateFrame,
@@ -176,7 +177,7 @@ const lowerPoint = (
       if (text === undefined && attachedLabel === undefined) continue;
 
       const deliveries = evaluateChannelDeliveries();
-      const position: [number, number] = dx === 0 && dy === 0 ? point : [point[0] + dx, point[1] + dy];
+      const position: Position = dx === 0 && dy === 0 ? point : [point[0] + dx, point[1] + dy];
       const base: IRNode = {
         type: 'node',
         position,

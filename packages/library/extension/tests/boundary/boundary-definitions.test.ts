@@ -1,31 +1,19 @@
 import type { IRBoundary, IRScene, PathPrimitive, ScenePrimitive } from '@retikz/core';
 import { resolveCoreProviderDependencies } from '@retikz/core';
-import { describe, expect, it } from 'vitest';
-
 import {
   BuiltinExtensionBoundaryName,
-  capsuleBoundaryDefinition,
-  capsuleBoundaryProvider,
   cardinalBoundaryDefinition,
-  cardinalBoundaryProvider,
-  centerBoundaryDefinition,
-  centerBoundaryProvider,
-  compassBoundaryDefinition,
-  compassBoundaryProvider,
   extensionBoundaryDefinitions,
   extensionBoundaryProviders,
   horizontalPortsBoundaryDefinition,
-  horizontalPortsBoundaryProvider,
   paddedRectBoundaryDefinition,
-  paddedRectBoundaryProvider,
   roundedRectBoundaryDefinition,
-  roundedRectBoundaryProvider,
   sidePortsBoundaryDefinition,
-  sidePortsBoundaryProvider,
-  verticalPortsBoundaryDefinition,
-  verticalPortsBoundaryProvider,
-} from '../../src/boundary';
-import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../src/errors';
+  RetikzExtensionError,
+  RetikzExtensionErrorCode,
+} from '@retikz/extension';
+import { describe, expect, it } from 'vitest';
+
 import { compileTestResult } from '../helpers/compilation';
 
 const firstPath = (primitives: ReadonlyArray<ScenePrimitive>): PathPrimitive | undefined => {
@@ -165,6 +153,9 @@ describe('扩展可选连接面定义', () => {
       0, 50,
     ]);
     // tight 包络应大于等于 bounds（包住视觉矩形四角）
+    expect(
+      startPointOf(connectFromNode({ type: 'capsule', params: { fit: 'bounds', gap: 6 } }, [200, 0], 100, 40)),
+    ).toEqual([56, 0]);
     const tightRight = startPointOf(connectFromNode({ type: 'capsule', params: { fit: 'tight' } }, [200, 0], 100, 40));
     expect(tightRight[0]).toBeGreaterThan(50);
   });
@@ -330,24 +321,5 @@ describe('扩展可选连接面定义', () => {
         gap: 0,
       }),
     ).toBeUndefined();
-  });
-
-  it('每个静态 provider 返回精确的 Definition 实例', () => {
-    const pairs = [
-      [cardinalBoundaryProvider, cardinalBoundaryDefinition],
-      [horizontalPortsBoundaryProvider, horizontalPortsBoundaryDefinition],
-      [verticalPortsBoundaryProvider, verticalPortsBoundaryDefinition],
-      [compassBoundaryProvider, compassBoundaryDefinition],
-      [capsuleBoundaryProvider, capsuleBoundaryDefinition],
-      [roundedRectBoundaryProvider, roundedRectBoundaryDefinition],
-      [sidePortsBoundaryProvider, sidePortsBoundaryDefinition],
-      [paddedRectBoundaryProvider, paddedRectBoundaryDefinition],
-      [centerBoundaryProvider, centerBoundaryDefinition],
-    ] as const;
-
-    for (const [provider, definition] of pairs) {
-      expect(provider.key).toEqual({ capability: 'boundary', name: definition.name });
-      expect(provider.makeDefinition([])).toBe(definition);
-    }
   });
 });

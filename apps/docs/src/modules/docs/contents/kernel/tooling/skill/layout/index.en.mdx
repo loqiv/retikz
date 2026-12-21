@@ -14,6 +14,8 @@ pnpm exec retikz render node_modules/@retikz/layout/skills/retikz-layout/example
 
 Open `layout.svg`. Three pipeline labels share the top row with a status badge on the right. The two `Passed` labels below should share a left edge. When changing label lengths, constrain the container width with `size.x`. The scene `viewBox` sets the visible frame.
 
-Query placement on the container and drawing fields on the child. For a grid column, use `retikz schema layout grid --path children.column`. For padding inside a node, use `retikz schema core node --path layout.padding`. Expanding `children.child.children` includes both path steps and scope children, which can exceed the terminal output limit.
+Query placement on the container and drawing fields on the child. For a grid column, use `retikz schema layout grid --path children.column`. For padding inside a node, use `retikz schema core node --path layout.padding`. Querying a specific element is easier to navigate than `children.child.children`, which includes both path steps and scope children.
+
+See `placement.md` below for how side spacing overrides axis values and how to align a slot without changing its default width. The host example enables guides through runtime inputs. Keep drawing functions out of scene JSON.
 
 <PackageSkill skill="retikz-layout" />

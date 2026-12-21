@@ -1,6 +1,7 @@
 import type { ScenePrimitive } from '@retikz/core';
 import { AnimationProperty, commandEndpoint } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
+import type { Position } from '@retikz/math';
 
 import {
   animationSkipReason,
@@ -17,7 +18,7 @@ type AnimateContext = {
   includeNonAutoplay?: boolean;
 };
 
-const distance = (a: [number, number], b: [number, number]): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const distance = (a: Position, b: Position): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /** 近似路径总弧长（pathDraw 揭示用）：path 累加弦长、arc 用弧长、rect/ellipse 用周长 */
 const approximateLength = (primitive: ScenePrimitive): number => {
@@ -31,7 +32,7 @@ const approximateLength = (primitive: ScenePrimitive): number => {
   if (primitive.type !== 'path') return 0;
 
   let length = 0;
-  let previous: [number, number] | null = null;
+  let previous: Position | null = null;
 
   for (const command of primitive.commands) {
     if (command.kind === 'close') continue;

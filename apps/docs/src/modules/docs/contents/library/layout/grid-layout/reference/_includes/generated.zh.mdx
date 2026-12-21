@@ -2,7 +2,7 @@
 
 ## 组件声明
 
-#### <ApiSourceLink label={"GridLayout"} path={"packages/library/layout-react/src/grid-layout/GridLayout.tsx"} startLine={45}>GridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutProps"} path={"packages/library/layout-react/src/grid-layout/GridLayout.tsx"} startLine={13}>GridLayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"GridLayout"} path={"packages/library/layout-react/src/grid-layout/GridLayout.tsx"} startLine={41}>GridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutProps"} path={"packages/library/layout-react/src/grid-layout/GridLayout.tsx"} startLine={11}>GridLayoutProps</ApiSourceLink>
 
 可直接放入 `@retikz/react` 的 `<Layout>` 或其他布局子项中；直属子元素须使用 `GridLayoutItem` 包裹
 
@@ -18,6 +18,8 @@
 | --------------------- | ----------- | ------ | ------------------------------------------------------------------------------------------------ |
 | `readonly authoring?` | `unknown`   | —      | 可选的自定义来源元数据，由 React 收集器透传并在场景归一化时原样保留，不进入持久化 IR             |
 | `readonly children?`  | `ReactNode` | `[]`   | 网格布局的直属子元素，每项必须为 `GridLayoutItem`（支持数组与 `Fragment`，自动忽略空值和布尔值） |
+| `props` (参数)        | `P`         | —      | —                                                                                                |
+| `context?` (参数)     | `any`       | —      | —                                                                                                |
 
 </ApiTable>
 
@@ -42,7 +44,7 @@ export type GridLayoutProps = Omit<GridLayoutOptions, 'children' | 'key'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"GridLayoutItem"} path={"packages/library/layout-react/src/layout-item/GridLayoutItem.tsx"} startLine={22}>GridLayoutItem</ApiSourceLink> / <ApiSourceLink label={"GridLayoutItemProps"} path={"packages/library/layout-react/src/layout-item/GridLayoutItem.tsx"} startLine={9}>GridLayoutItemProps</ApiSourceLink>
+#### <ApiSourceLink label={"GridLayoutItem"} path={"packages/library/layout-react/src/grid-layout/GridLayoutItem.tsx"} startLine={20}>GridLayoutItem</ApiSourceLink> / <ApiSourceLink label={"GridLayoutItemProps"} path={"packages/library/layout-react/src/grid-layout/GridLayoutItem.tsx"} startLine={10}>GridLayoutItemProps</ApiSourceLink>
 
 通过 `children` 传入恰好一个可绘制 JSX 元素，或通过 `ir` 直接传入已构建的 Core IR 节点，
 并在属性上配置该子项所在的行列位置、跨度及槽位内对齐方式
@@ -51,15 +53,17 @@ export type GridLayoutProps = Omit<GridLayoutOptions, 'children' | 'key'> &
 
 <ApiTable>
 
-| 成员                | 类型                                                                                                                                                                                                               | 默认值 | 说明                                                                                                                        |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `alignSelf?`        | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —      | 覆盖垂直对齐                                                                                                                |
-| `column?`           | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —      | 列放置范围                                                                                                                  |
-| `readonly itemKey?` | `string`                                                                                                                                                                                                           | —      | 当前子项在网格布局容器内的稳定标识，对应 IR 的 `key` 字段；省略时由布局引擎按位置自动生成，不会读取 React 保留的 `key` 属性 |
-| `justifySelf?`      | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | —      | 覆盖水平对齐                                                                                                                |
-| `margin?`           | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`    | 轨道区域内缩前的子项外边距                                                                                                  |
-| `row?`              | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —      | 行放置范围                                                                                                                  |
-| 错误                | `—`                                                                                                                                                                                                                | —      | 被直接渲染在 `GridLayout` 之外时抛出                                                                                        |
+| 成员                | 类型                                                                                                                                                                                                               | 默认值 | 说明                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | --------------------------------------------------------------------------------------------- |
+| `alignSelf?`        | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | —      | 覆盖垂直对齐                                                                                  |
+| `column?`           | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —      | 列放置范围                                                                                    |
+| `readonly itemKey?` | `string`                                                                                                                                                                                                           | —      | 当前元素在同级列表中的稳定声明身份，映射到 IR 的 `key` 字段；不会读取 React 保留的 `key` 属性 |
+| `justifySelf?`      | `"center" \| "end" \| "start" \| "stretch"`                                                                                                                                                                        | —      | 覆盖水平对齐                                                                                  |
+| `margin?`           | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`    | 轨道区域内缩前的子项外边距                                                                    |
+| `row?`              | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —      | 行放置范围                                                                                    |
+| `props` (参数)      | `P`                                                                                                                                                                                                                | —      | —                                                                                             |
+| `context?` (参数)   | `any`                                                                                                                                                                                                              | —      | —                                                                                             |
+| 错误                | `—`                                                                                                                                                                                                                | —      | 被直接渲染在 `GridLayout` 之外时抛出                                                          |
 
 </ApiTable>
 
@@ -98,10 +102,8 @@ export type GridLayoutProps = Omit<GridLayoutOptions, 'children' | 'key'> &
 ```ts
 export declare const GridLayoutItem: FC<GridLayoutItemProps>;
 
-export type GridLayoutItemProps = Omit<IRGridLayoutItem, 'child' | 'key' | 'kind'> &
-  Readonly<{
-    itemKey?: string;
-  }> &
+export type GridLayoutItemProps = Omit<InputGridLayoutItem, 'child' | 'key'> &
+  ReactItemKeyProps &
   LayoutItemChildSource;
 ```
 
@@ -111,7 +113,7 @@ export type GridLayoutItemProps = Omit<IRGridLayoutItem, 'child' | 'key' | 'kind
 
 ## 直接调用
 
-#### <ApiSourceLink label={"gridLayout"} path={"packages/library/layout-vanilla/src/grid-layout.ts"} startLine={36}>gridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={61}>GridLayoutOptions</ApiSourceLink>
+#### <ApiSourceLink label={"gridLayout"} path={"packages/library/layout-vanilla/src/grid-layout.ts"} startLine={48}>gridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutOptions"} path={"packages/library/layout-vanilla/src/grid-layout.ts"} startLine={16}>GridLayoutOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -148,7 +150,7 @@ export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputGridLayoutItem"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={27}>InputGridLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"InputGridLayoutItem"} path={"packages/library/layout-vanilla/src/grid-layout.ts"} startLine={13}>InputGridLayoutItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -158,12 +160,11 @@ export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
 
 | 成员           | 类型                                                                                                                                                                                                               | 默认值 | 说明                                                                   |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------------------------------------- |
-| `alignSelf?`   | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —      | 覆盖垂直对齐                                                           |
+| `alignSelf?`   | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | —      | 覆盖垂直对齐                                                           |
 | `child`        | `InputChild`                                                                                                                                                                                                       | —      | 放入当前布局槽位的单个子图形输入（如节点、路径、作用域或嵌套嵌入组件） |
 | `column?`      | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —      | 列放置范围                                                             |
-| `justifySelf?` | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | —      | 覆盖水平对齐                                                           |
+| `justifySelf?` | `"center" \| "end" \| "start" \| "stretch"`                                                                                                                                                                        | —      | 覆盖水平对齐                                                           |
 | `key?`         | `string`                                                                                                                                                                                                           | —      | 可选稳定身份；省略时按 source index 生成                               |
-| `kind`         | `"grid"`                                                                                                                                                                                                           | —      | 网格布局子项判别字段                                                   |
 | `margin?`      | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`    | 轨道区域内缩前的子项外边距                                             |
 | `row?`         | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —      | 行放置范围                                                             |
 
@@ -181,13 +182,22 @@ export type InputGridLayoutItem = InputLayoutItem<IRGridLayoutItem>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"gridLayoutInputEmbedAdapter"} path={"packages/library/layout-vanilla/src/grid-layout.ts"} startLine={17}>gridLayoutInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"gridLayoutInputEmbedAdapter"} path={"packages/library/layout-vanilla/src/grid-layout.ts"} startLine={31}>gridLayoutInputEmbedAdapter</ApiSourceLink>
 
 在场景归一化阶段将 `GridLayoutOptions` 中的直属子项转换为 Core IR，生成网格布局复合节点，
 同时注册 `gridLayoutProvider`、汇总子级依赖并转发 `guides` 等运行时输入
 
 ```ts
-export declare const gridLayoutInputEmbedAdapter: InputEmbedAdapter<GridLayoutOptions>;
+export const gridLayoutInputEmbedAdapter: InputEmbedAdapter<GridLayoutOptions> = createLayoutInputEmbedAdapter<
+  GridLayoutOptions,
+  InputGridLayoutItem,
+  IRGridLayoutItem
+>({
+  kind: gridLayoutEmbedKind,
+  provider: gridLayoutProvider,
+  createItem: (entry, child) => ({ ...entry, kind: LayoutItemKind.Grid, child }),
+  createNode: (input, items) => createGridLayout({ ...input, children: items }),
+});
 ```
 
 #### <ApiSourceLink label={"createGridLayout"} path={"packages/library/layout/src/grid/composite.ts"} startLine={40}>createGridLayout</ApiSourceLink> / <ApiSourceLink label={"InputGridLayoutConfig"} path={"packages/library/layout/src/grid/composite.ts"} startLine={11}>InputGridLayoutConfig</ApiSourceLink>
@@ -238,7 +248,7 @@ export type InputGridLayoutConfig = Omit<IRGridLayout, 'namespace' | 'type'>;
 | `items`     | `ZodInfer<typeof GridLayoutArtifactSchema.shape["items"]>`                                                                                                 | —      | 按作者声明顺序排列的子项结果。                       |
 | `kind`      | `"grid"`                                                                                                                                                   | —      | GridLayout 产物的判别字段。                          |
 | `rows`      | `Array<{ start: number; size: number; }>`                                                                                                                  | —      | 按物理起点顺序排列的已求解行轨道。                   |
-| `spacing`   | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                             | —      | 按 canonical 物理顺序排列的固定 gap 与内容分布区域。 |
+| `spacing`   | `Array<{ kind: "distributed" \| "gap"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                             | —      | 按 canonical 物理顺序排列的固定 gap 与内容分布区域。 |
 
 </ApiTable>
 
@@ -311,20 +321,20 @@ export type GridOverlap = ValueOf<typeof GridOverlap>;
 
 <ApiTable variant="parameters">
 
-| 重载 | 类别   | 名称         | 类型 / 签名                                                 | 说明 |
-| ---- | ------ | ------------ | ----------------------------------------------------------- | ---- |
-| 1    | 泛型   | `TSelection` | —                                                           | —    |
-|      | 参数   | `context`    | `LayoutGroupContext`                                        | —    |
-|      |        | `box`        | `TBox`                                                      | —    |
-|      |        | `items`      | `ReadonlyArray<InputLayoutItem<TItem, TSelection>>`         | —    |
-|      |        | `request`    | `Extract<CompositeLayoutRequest, { kind: 'contribution' }>` | —    |
-|      | 返回值 | —            | `LayoutContribution`                                        | —    |
-| 2    | 泛型   | `TSelection` | —                                                           | —    |
-|      | 参数   | `context`    | `LayoutGroupContext`                                        | —    |
-|      |        | `box`        | `TBox`                                                      | —    |
-|      |        | `items`      | `ReadonlyArray<InputLayoutItem<TItem, TSelection>>`         | —    |
-|      |        | `request`    | `Extract<CompositeLayoutRequest, { kind: 'layout' }>`       | —    |
-|      | 返回值 | —            | `LayoutGroupResult<TSelection>`                             | —    |
+| 重载 | 类别   | 名称         | 类型 / 签名                                                                | 说明                                             |
+| ---- | ------ | ------------ | -------------------------------------------------------------------------- | ------------------------------------------------ |
+| 1    | 泛型   | `TSelection` | —                                                                          | 使用与 Grid 组件相同的求解器按需分配一组直接子项 |
+|      | 参数   | `context`    | `LayoutGroupContext`                                                       | —                                                |
+|      |        | `box`        | `TBox`                                                                     | —                                                |
+|      |        | `items`      | `ReadonlyArray<InputLayoutItem<TItem, TSelection>>`                        | —                                                |
+|      |        | `request`    | `Extract<CompositeLayoutRequest, {`<br />`kind: 'contribution';`<br />`}>` | —                                                |
+|      | 返回值 | —            | `LayoutContribution`                                                       | 未投影的贡献或带调用方选择的逐项分配             |
+| 2    | 泛型   | `TSelection` | —                                                                          | 使用与 Grid 组件相同的求解器按需分配一组直接子项 |
+|      | 参数   | `context`    | `LayoutGroupContext`                                                       | —                                                |
+|      |        | `box`        | `TBox`                                                                     | —                                                |
+|      |        | `items`      | `ReadonlyArray<InputLayoutItem<TItem, TSelection>>`                        | —                                                |
+|      |        | `request`    | `Extract<CompositeLayoutRequest, {`<br />`kind: 'layout';`<br />`}>`       | —                                                |
+|      | 返回值 | —            | `LayoutGroupResult<TSelection>`                                            | 未投影的贡献或带调用方选择的逐项分配             |
 
 </ApiTable>
 
@@ -332,14 +342,15 @@ export type GridOverlap = ValueOf<typeof GridOverlap>;
 
 <DocTab value="definition" label="类型定义">
 
+<details>
+<summary>查看完整推断签名</summary>
+
 ```ts
-<TSelection>(context: LayoutGroupContext, box: TBox, items: ReadonlyArray<InputLayoutItem<TItem, TSelection>>, request: Extract<CompositeLayoutRequest, {
-    kind: 'contribution';
-}>): LayoutContribution;
-<TSelection>(context: LayoutGroupContext, box: TBox, items: ReadonlyArray<InputLayoutItem<TItem, TSelection>>, request: Extract<CompositeLayoutRequest, {
-    kind: 'layout';
-}>): LayoutGroupResult<TSelection>;
+<TSelection>(context: LayoutGroupContext, box: GridBox, items: ReadonlyArray<InputLayoutItem<{ key?: string | undefined; child: import("@retikz/core").IRChild; margin?: number | { default?: number | undefined; x?: number | undefined; y?: number | undefined; left?: number | undefined; right?: number | undefined; top?: number | undefined; bottom?: number | undefined; } | undefined; kind: "grid"; column?: { start?: number | undefined; span?: number | undefined; } | undefined; row?: { start?: number | undefined; span?: number | undefined; } | undefined; justifySelf?: "center" | "end" | "start" | "stretch" | undefined; alignSelf?: "center" | "end" | "first-baseline" | "last-baseline" | "start" | "stretch" | undefined; }, TSelection>>, request: Extract<CompositeLayoutRequest, { kind: 'contribution'; }>): LayoutContribution
+<TSelection>(context: LayoutGroupContext, box: GridBox, items: ReadonlyArray<InputLayoutItem<{ key?: string | undefined; child: import("@retikz/core").IRChild; margin?: number | { default?: number | undefined; x?: number | undefined; y?: number | undefined; left?: number | undefined; right?: number | undefined; top?: number | undefined; bottom?: number | undefined; } | undefined; kind: "grid"; column?: { start?: number | undefined; span?: number | undefined; } | undefined; row?: { start?: number | undefined; span?: number | undefined; } | undefined; justifySelf?: "center" | "end" | "start" | "stretch" | undefined; alignSelf?: "center" | "end" | "first-baseline" | "last-baseline" | "start" | "stretch" | undefined; }, TSelection>>, request: Extract<CompositeLayoutRequest, { kind: 'layout'; }>): Readonly<{ allocationBounds: Readonly<BoundsRect>; contentBounds: Readonly<BoundsRect>; alignmentGuides?: ReadonlyArray<LayoutAlignmentGuide>; items: ReadonlyArray<Readonly<{ key: string; sourceIndex: number; slotBounds: Readonly<BoundsRect>; allocationBounds: Readonly<BoundsRect>; translation: Readonly<{ x: number; y: number; }>; }> & { readonly selected: TSelection; }>; }>
 ```
+
+</details>
 
 </DocTab>
 
@@ -357,21 +368,21 @@ export type GridOverlap = ValueOf<typeof GridOverlap>;
 
 | 成员              | 类型                                                                                                                                                                                                               | 默认值                                            | 说明                                                                     |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ------------------------------------------------------------------------ |
-| `alignContent?`   | `"start" \| "center" \| "end" \| "stretch" \| "space-between" \| "space-around" \| "space-evenly"`                                                                                                                 | `"start"`                                         | 已求解行组的垂直分布方式。                                               |
-| `alignItems?`     | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | `"stretch"`                                       | 网格区域内子项默认的垂直对齐方式。                                       |
-| `autoFlow?`       | `"row" \| "column"`                                                                                                                                                                                                | `"row"`                                           | 完全自动放置子项的非密集流向。                                           |
+| `alignContent?`   | `"center" \| "end" \| "space-around" \| "space-between" \| "space-evenly" \| "start" \| "stretch"`                                                                                                                 | `"start"`                                         | 已求解行组的垂直分布方式。                                               |
+| `alignItems?`     | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | `"stretch"`                                       | 网格区域内子项默认的垂直对齐方式。                                       |
+| `autoFlow?`       | `"column" \| "row"`                                                                                                                                                                                                | `"row"`                                           | 完全自动放置子项的非密集流向。                                           |
 | `children?`       | `ZodInput<typeof GridLayoutSchema.shape["children"]>`                                                                                                                                                              | `[]`                                              | 按稳定绘制顺序排列、由作者声明的网格子项。                               |
 | `columns`         | `ZodInput<typeof GridLayoutSchema.shape["columns"]>`                                                                                                                                                               | —                                                 | 显式声明的物理列轨道。                                                   |
 | `gap?`            | `number \| { row: number; column: number; }`                                                                                                                                                                       | `0`                                               | 轨道之间的物理行列间距；数字同时应用于双轴，对象分别设置 row 与 column。 |
 | `id?`             | `string`                                                                                                                                                                                                           | —                                                 | 场景中的声明地址，不发布组件几何。                                       |
 | `implicitColumn?` | `ZodInput<typeof GridLayoutSchema.shape["implicitColumn"]>`                                                                                                                                                        | `{"kind":"content","mode":"natural"}`             | 隐式列使用的轨道定义。                                                   |
 | `implicitRow?`    | `ZodInput<typeof GridLayoutSchema.shape["implicitRow"]>`                                                                                                                                                           | `{"kind":"content","mode":"natural"}`             | 隐式行使用的轨道定义。                                                   |
-| `justifyContent?` | `"start" \| "center" \| "end" \| "stretch" \| "space-between" \| "space-around" \| "space-evenly"`                                                                                                                 | `"start"`                                         | 已求解列组的水平分布方式。                                               |
-| `justifyItems?`   | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | `"stretch"`                                       | 网格区域内子项默认的水平对齐方式。                                       |
+| `justifyContent?` | `"center" \| "end" \| "space-around" \| "space-between" \| "space-evenly" \| "start" \| "stretch"`                                                                                                                 | `"start"`                                         | 已求解列组的水平分布方式。                                               |
+| `justifyItems?`   | `"center" \| "end" \| "start" \| "stretch"`                                                                                                                                                                        | `"stretch"`                                       | 网格区域内子项默认的水平对齐方式。                                       |
 | `key?`            | `string`                                                                                                                                                                                                           | —                                                 | 同级子项的协调身份，省略时使用字符串索引。                               |
 | `namespace`       | `"layout"`                                                                                                                                                                                                         | —                                                 | Layout 排版能力的复合组件命名空间。                                      |
-| `overflow?`       | `"visible" \| "clip"`                                                                                                                                                                                              | `"visible"`                                       | 视觉溢出保持可见或裁切到容器分配区域的策略。                             |
-| `overlap?`        | `"reject" \| "allow"`                                                                                                                                                                                              | `"reject"`                                        | 完全显式放置的子项发生重叠时采用的策略。                                 |
+| `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | `"visible"`                                       | 视觉溢出保持可见或裁切到容器分配区域的策略。                             |
+| `overlap?`        | `"allow" \| "reject"`                                                                                                                                                                                              | `"reject"`                                        | 完全显式放置的子项发生重叠时采用的策略。                                 |
 | `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | 从容器分配区域到内容区域的内边距。                                       |
 | `paintOnly?`      | `true`                                                                                                                                                                                                             | —                                                 | 绘制容器但不向外发布名称或布局贡献。                                     |
 | `pointerEvents?`  | `"none"`                                                                                                                                                                                                           | —                                                 | 禁用容器的指针命中，不改变布局。                                         |
@@ -433,10 +444,10 @@ export type IRGridLayout = ZodInput<typeof GridLayoutSchema>;
 
 | 成员           | 类型                                                                                                                                                                                                               | 默认值 | 说明                                     |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------- |
-| `alignSelf?`   | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —      | 覆盖垂直对齐                             |
+| `alignSelf?`   | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | —      | 覆盖垂直对齐                             |
 | `child`        | `IRChild`                                                                                                                                                                                                          | —      | 任意可 JSON 序列化的 Core 子图形         |
 | `column?`      | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —      | 列放置范围                               |
-| `justifySelf?` | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | —      | 覆盖水平对齐                             |
+| `justifySelf?` | `"center" \| "end" \| "start" \| "stretch"`                                                                                                                                                                        | —      | 覆盖水平对齐                             |
 | `key?`         | `string`                                                                                                                                                                                                           | —      | 可选稳定身份；省略时按 source index 生成 |
 | `kind`         | `"grid"`                                                                                                                                                                                                           | —      | 网格布局子项判别字段                     |
 | `margin?`      | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`    | 轨道区域内缩前的子项外边距               |

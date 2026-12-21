@@ -1,14 +1,13 @@
+import * as extension from '@retikz/extension';
 import type { JsonValue } from '@retikz/foundation';
 import { expect, it } from 'vitest';
 import { ZodType, toJSONSchema } from 'zod';
 
 import type { SchemaCoverageReport } from '../../../../scripts/evals';
 import { inspectSchemaEvalCoverage, isJsonObject } from '../../../../scripts/evals';
-import * as extension from '../src';
 import { BUILTIN_RIBBON_WIDTH_PROFILES } from '../src/ribbon/profile-registry';
 import { inheritedEvidence } from './inherited-evidence';
-import { markSuites } from './mark/cases/parameters.eval';
-import { ribbon, suites } from './suites';
+import { markSuites, ribbon, suites } from './suites';
 
 for (const suite of suites) {
   for (const item of suite.cases) {
@@ -26,17 +25,17 @@ it('requires distinct stable ids', () => {
   expect(new Set(ids).size).toBe(ids.length);
 });
 
+const bindings = [
+  [extension.oplusMarkDefinition, extension.OplusMarkParamsSchema],
+  [extension.otimesMarkDefinition, extension.OtimesMarkParamsSchema],
+  [extension.asteriskMarkDefinition, extension.AsteriskMarkParamsSchema],
+  [extension.ticksMarkDefinition, extension.TicksMarkParamsSchema],
+  [extension.chevronsMarkDefinition, extension.ChevronsMarkParamsSchema],
+  [extension.halfCircleMarkDefinition, extension.HalfCircleMarkParamsSchema],
+  [extension.breakMarkDefinition, extension.BreakMarkParamsSchema],
+] as const;
 // MarkDefinition 不公开 paramsSchema，专有参数由对应 emit 在消费时解析。
 it('将七组参数题交给实际注册的 Mark 消费', () => {
-  const bindings = [
-    [extension.oplusMarkDefinition, extension.OplusMarkParamsSchema],
-    [extension.otimesMarkDefinition, extension.OtimesMarkParamsSchema],
-    [extension.asteriskMarkDefinition, extension.AsteriskMarkParamsSchema],
-    [extension.ticksMarkDefinition, extension.TicksMarkParamsSchema],
-    [extension.chevronsMarkDefinition, extension.ChevronsMarkParamsSchema],
-    [extension.halfCircleMarkDefinition, extension.HalfCircleMarkParamsSchema],
-    [extension.breakMarkDefinition, extension.BreakMarkParamsSchema],
-  ] as const;
   expect(new Set(bindings.map(([, schema]) => schema))).toEqual(new Set(markSuites.map(s => s.schema)));
   for (const definition of extension.extensionMarkDefinitions) {
     const context = { stroke: 'black', fill: 'red', strokeWidth: 1, round: (n: number) => n };
@@ -88,6 +87,17 @@ function select(value: JsonValue, path: Array<string>, prefix = '$'): Array<{ va
 }
 it('matches public schemas and registered parameter contracts to executable evidence', () => {
   const direct = new Set<ZodType>(suites.map(s => s.schema));
+  const eligible = new Set<ZodType>([
+    extension.ribbonPathDefinition.schema,
+    ...extension.extensionClipDefinitions.map(d => d.schema),
+    ...extension.extensionBoundaryDefinitions.map(d => d.paramsSchema),
+    ...extension.extensionRibbonCapDefinitions.map(d => d.paramsSchema),
+    ...bindings.map(([, schema]) => schema),
+    ...extension.extensionShapeDefinitions.map(d => d.paramsSchema),
+    ...BUILTIN_RIBBON_WIDTH_PROFILES.flatMap(d => (d.paramsSchema ? [d.paramsSchema] : [])),
+  ]);
+  for (const suite of suites) expect(eligible.has(suite.schema), suite.cases[0].id).toBe(true);
+  expect(direct.size).toBe(suites.length);
   const definitions = new Set<unknown>([
     ...extension.extensionShapeDefinitions,
     ...extension.extensionClipDefinitions,
@@ -99,10 +109,12 @@ it('matches public schemas and registered parameter contracts to executable evid
     ...BUILTIN_RIBBON_WIDTH_PROFILES,
     extension.ribbonPathDefinition,
   ]);
-  for (const [name, definition] of Object.entries(extension)) {
-    if (name.endsWith('Definition') && typeof definition === 'object')
-      expect(definitions.has(definition), name).toBe(true);
-  }
+  const exported = Object.entries(extension).filter(
+    ([name, value]) => name.endsWith('Definition') && typeof value === 'object',
+  );
+  const published = new Set<unknown>(exported.map(([, value]) => value));
+  for (const [name, definition] of exported) expect(definitions.has(definition), name).toBe(true);
+  for (const definition of definitions) expect(published.has(definition)).toBe(true);
   for (const d of [...extension.extensionBoundaryDefinitions, ...extension.extensionShapeDefinitions])
     expect(direct.has(d.paramsSchema), d.name).toBe(true);
   for (const d of extension.extensionClipDefinitions) expect(direct.has(d.schema), d.kind).toBe(true);
@@ -150,6 +162,7 @@ it('matches public schemas and registered parameter contracts to executable evid
     evidence.index(schema, report);
     slices.push({ name, schema, report });
   }
+  expect(new Set(slices.map(slice => slice.name))).toEqual(new Set(Object.keys(nested)));
   for (const { name, schema, report } of slices) {
     evidence.link(schema, report);
     expect(

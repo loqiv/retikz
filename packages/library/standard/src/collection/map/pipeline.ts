@@ -1,7 +1,5 @@
-import type { CompositeLayoutContext, CompositeLayoutRequest } from '@retikz/core';
-
 import { layoutCells, measureCell } from '../_cell';
-import type { CellAnswer, CellPlacement, CellRun } from '../_cell';
+import type { CellLayout, CellPlacement, CellRun } from '../_cell';
 import type { CanonicalMap } from './resolve';
 import { resolveMap } from './resolve';
 import type { IRMap } from './schema';
@@ -10,11 +8,7 @@ import type { IRMap } from './schema';
 export const prepareMap = (source: IRMap): CanonicalMap => resolveMap(source);
 
 /** 计算键值映射集合的尺寸贡献或双列键值单元格布局 */
-export const layoutMap = (
-  structure: CanonicalMap,
-  request: CompositeLayoutRequest,
-  base: CompositeLayoutContext,
-): CellAnswer => {
+export const layoutMap: CellLayout<CanonicalMap> = (structure, request, base) => {
   const context: CellRun = { context: base, request, ordinal: 0 };
 
   const { namespace: _namespace, type: _type, entries, defaultCell, layout, label, ...scope } = structure;

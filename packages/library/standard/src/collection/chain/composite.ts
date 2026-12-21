@@ -2,9 +2,10 @@ import type { CompositeDefinition, CoreDependencyProvider, CoreProviderContribut
 import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 
-import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { composeCells } from '../_cell';
 import type { CellOutput } from '../_cell';
+import { StandardCollectionType } from '../constants';
 import { prepareChain, layoutChain } from './pipeline';
 import type { ChainStructure } from './pipeline';
 import { ChainSchema } from './schema';
@@ -23,10 +24,10 @@ export const chainDefinition: CompositeDefinition<
   ChainStructure,
   CellOutput,
   typeof STANDARD_NAMESPACE,
-  typeof StandardType.Chain
+  typeof StandardCollectionType.Chain
 > = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Chain,
+  type: StandardCollectionType.Chain,
   schema: ChainSchema,
   prepare: prepareChain,
   layout: layoutChain,
@@ -41,12 +42,12 @@ export const chainDefinition: CompositeDefinition<
 export const createChain = (input: InputChainConfig): IRChain => ({
   ...input,
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Chain,
+  type: StandardCollectionType.Chain,
 });
 
 /** 链式复合组件的按需依赖提供者，供能力解析器自动注册 `standard:chain` 及其单元格裁剪所需的路径裁剪扩展 */
 export const chainProvider: CoreDependencyProvider = {
-  key: { capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardType.Chain },
+  key: { capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardCollectionType.Chain },
   dependencies: [pathClipProvider.key],
   makeDefinition: () => chainDefinition,
 };

@@ -112,6 +112,15 @@ export function validatePackedFiles(packageName, packedFiles) {
     }
   }
 
+  // CLI 的 schema layout 在运行时读取随包目录；仅验证 ESM 导入不能发现清单漏发。
+  if (packageName === '@retikz/layout') {
+    const packed = new Set(packedFiles.map(file => toPosixPath(file.path)));
+    for (const asset of ['manifest.json', 'SKILL.md', 'references/placement.md', 'examples/showcase.json']) {
+      const required = 'skills/retikz-layout/' + asset;
+      if (!packed.has(required)) diagnostics.push(packageName + ' is missing required packed file: ' + required);
+    }
+  }
+
   diagnostics.push(...validateDistFiles(packageName, distFiles));
 
   return diagnostics;

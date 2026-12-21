@@ -451,7 +451,7 @@ export type IRQueue = Omit<
 ```ts
 export const queueDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: StandardType.Queue,
+  type: StandardCollectionType.Queue,
   schema: QueueSchema,
   prepare: prepareQueue,
   layout: layoutQueue,

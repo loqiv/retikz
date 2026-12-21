@@ -1,14 +1,4 @@
-import type {
-  CompositeLayoutContext,
-  CompositeLayoutRequest,
-  CompositeLayoutResult,
-  CompositeLayout,
-  CompositeOutputContext,
-  LayoutChildPlacement,
-  IRChild,
-  IRPath,
-  IRStep,
-} from '@retikz/core';
+import type { CompositeDefinition, LayoutChildPlacement, IRChild, IRPath, IRStep } from '@retikz/core';
 import { resolveUniqueId } from '@retikz/foundation';
 import { intrinsicLayoutProposal, calculateLayoutAxisSize } from '@retikz/layout';
 
@@ -45,15 +35,13 @@ type TreeSelection = {
   placed: Array<{ measured: MeasuredTreeItem }>;
 };
 
+type TreeComposite = CompositeDefinition<IRTree, CanonicalTree, TreeSelection>;
+
 /** 规范化树集合配置并生成稳定的布局结构输入 */
-export const prepareTree = (source: IRTree): CanonicalTree => resolveTree(source);
+export const prepareTree: TreeComposite['prepare'] = source => resolveTree(source);
 
 /** 计算树集合的尺寸贡献或层级节点定位布局 */
-export const layoutTree = (
-  { root, emptyNode, scope, layout }: CanonicalTree,
-  request: CompositeLayoutRequest,
-  context: CompositeLayoutContext,
-): CompositeLayoutResult<TreeSelection> => {
+export const layoutTree: TreeComposite['layout'] = ({ root, emptyNode, scope, layout }, request, context) => {
   const horizontal = layout.direction === 'right' || layout.direction === 'left';
   const reverse = layout.direction === 'up' || layout.direction === 'left';
   const isContribution = request.kind === 'contribution';
@@ -209,10 +197,10 @@ export const layoutTree = (
 };
 
 /** 按树节点选定布局组装显式节点、匿名作用域、父子连线与整体标签输出 */
-export const composeTree = (
-  { scope, label }: CanonicalTree,
-  { allocationBounds, outputInput: { nodes, anonymous, placed } }: CompositeLayout<TreeSelection>,
-  context: CompositeOutputContext,
+export const composeTree: TreeComposite['compose'] = (
+  { scope, label },
+  { allocationBounds, outputInput: { nodes, anonymous, placed } },
+  context,
 ) => {
   const paths: Array<IRPath> = [];
   for (const { measured: parent } of placed) {

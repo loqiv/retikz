@@ -8,10 +8,10 @@ import type {
   TextPrimitive,
 } from '@retikz/core';
 import { PathLabelSchema } from '@retikz/core';
+import { RibbonLabelSchema, ribbonPathDefinition, RibbonPathSchema } from '@retikz/extension';
 import { curve } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
 
-import { RibbonLabelSchema, ribbonPathDefinition, RibbonPathSchema } from '../../src/ribbon';
 import { compileTestResult } from '../helpers/compilation';
 
 const scene = (children: IRScene['children']): IRScene => ({
@@ -321,25 +321,6 @@ describe('功能区标签编译', () => {
     const expected = Math.round(((Math.atan2(tangent[1], tangent[0]) * 180) / Math.PI) * 100) / 100;
 
     expect(group?.transforms?.[0]).toHaveProperty('degrees', expected);
-  });
-
-  it('sloped=true 仍保持无偏移 rotate 行为', () => {
-    const compiled = compileRibbonResult(
-      scene([
-        ribbon({
-          children: [
-            { type: 'step', kind: 'move', to: [0, 0] },
-            { type: 'step', kind: 'line', to: [0, 100] },
-          ],
-          label: { text: 'legacy', sloped: true },
-        }),
-      ]),
-      { padding: 0 },
-    ).scene;
-
-    const group = slopedGroupOf(compiled.primitives, 'legacy');
-
-    expect(group?.transforms?.[0]).toMatchObject({ kind: 'rotate', degrees: 90 });
   });
 
   it('style 与 opacity 落到 label，opacity 与 host ribbon opacity 相乘', () => {

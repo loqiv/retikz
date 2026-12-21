@@ -1,7 +1,5 @@
-import type { CompositeLayoutContext, CompositeLayoutRequest } from '@retikz/core';
-
 import { layoutCells, measureCell } from '../_cell';
-import type { CellAnswer, CellExtra, CellPlacement, CellRun, MeasuredCell, SelectedCellContent } from '../_cell';
+import type { CellExtra, CellLayout, CellPlacement, CellRun, MeasuredCell, SelectedCellContent } from '../_cell';
 import { measureCollectionIndex, measureCollectionIndexSize } from '../_index';
 import type { CanonicalMatrix } from './resolve';
 import { resolveMatrix } from './resolve';
@@ -11,11 +9,7 @@ import type { IRMatrix } from './schema';
 export const prepareMatrix = (source: IRMatrix): CanonicalMatrix => resolveMatrix(source);
 
 /** 计算矩阵集合的尺寸贡献或二维网格单元格与行列索引布局 */
-export const layoutMatrix = (
-  structure: CanonicalMatrix,
-  request: CompositeLayoutRequest,
-  base: CompositeLayoutContext,
-): CellAnswer => {
+export const layoutMatrix: CellLayout<CanonicalMatrix> = (structure, request, base) => {
   const context: CellRun = { context: base, request, ordinal: 0 };
 
   const { namespace: _namespace, type: _type, items, layout, index, defaultCell, label, ...scope } = structure;

@@ -1,4 +1,5 @@
 import type { DataRecord } from '@retikz/data';
+import type { Position } from '@retikz/math';
 
 import type {
   CoordinateFrame,
@@ -38,7 +39,7 @@ export const datumAnchor = (
   frame: CoordinateFrame,
   context: MarkResolveContext,
   intervalContext?: IntervalContext,
-): [number, number] | null => {
+): Position | null => {
   const { row } = instance;
   const { definition, operation } = resolveMarkOperation(mark, context);
   if (operation.type === PlotMark.Interval) {

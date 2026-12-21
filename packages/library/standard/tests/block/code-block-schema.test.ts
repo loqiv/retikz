@@ -3,8 +3,8 @@ import { literal } from 'zod';
 
 import * as Standard from '../../src/block';
 
-describe('代码内容 Source 契约', () => {
-  it('往返订购共享事实，而无需具体化演示或默认值', () => {
+describe('代码块 Source 契约', () => {
+  it('往返保留共享代码元数据，不物化默认值或展示样式', () => {
     const method = {
       id: 'find',
       name: 'find',

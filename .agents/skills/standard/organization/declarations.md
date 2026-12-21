@@ -26,6 +26,7 @@
 - 互斥判别值达到 3 个及以上（含默认分支）时，使用 `switch/case`，不用 `if/else if/else` 链（数值区间、`in` 窄化与异构可选字段组合除外）。
 - 简单的条件返回值优先使用三元表达式，不拆成冗余的 `if/return`；分支含多条语句或嵌套过深时改用 `if` / `switch`。
 - 数组类型写 `Array<T>`，不用 `T[]`；函数优先箭头形式，仅重载、`function*` 生成器、`asserts` 或必要 hoisting 例外；函数体仅含单条 `return` 的箭头函数省略花括号与 `return`（由 Oxlint `eslint/arrow-body-style` 强制）。
+- 实现已有契约接口的独立回调函数（如 `CompositeDefinition['prepare' | 'layout' | 'compose']`）时，直接将函数变量标注为契约成员类型，不重复手写各参数与返回值类型。
 - 避免仅为筛选聚合或取极值链式调用 `map` / `filter` / `sort` 产生多余中间数组与排序，优先使用单遍循环或 `reduce`。
 - 追踪循环内是否发生变更时，优先用显式 `for...of` 或数字计数（如 `changedCount`），不在 `.map` 等回调闭包内改写外层 `let` 布尔标志，以免触发 `oxlint` `no-unnecessary-condition` 误报并便于提前短路。
 

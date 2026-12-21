@@ -4,9 +4,9 @@ Optional Core capability definitions and presets for Retikz:
 
 - **Node shapes**: `contour`, `cross`, `sector`, `star`, `trapezoid`, `parallelogram`, `hexagon`, `cylinder`, `ellipticCapsule`
 - **Arrows**: `diamond`, `openDiamond`, `bar`, `crowFoot`, `straightBarb`, `kite`, `openKite`, `square`, `openSquare`
-- **Boundaries & Marks**: named path boundaries (`boundary`) and path marks (`mark`)
+- **Boundaries & Marks**: node connection boundaries (`Node.boundary`) and path marks (`Path.marks`)
 - **Clips & Patterns**: `pathClipDefinition` / `pathClipProvider` and repeatable fill `pattern` definitions
-- **Ribbons**: variable-width `ribbon` path definitions, width profiles, and custom caps
+- **Ribbons**: `ribbon` paths from a centerline with a width profile and caps, or from two explicit paths (`mode: "boundary"`, `upper`, `lower`)
 - **Animation presets**: `grow`, `growUp`, `pulse`, `spin`, `flash`, `blink`, `wiggle`
 
 ## Install

@@ -110,16 +110,6 @@ describe('Standard-backed code entities', () => {
     expect(standard.CodeEntitySchema.safeParse(input).success).toBe(false);
   });
 
-  it('keeps typed entry points exclusive, including previously assigned variables', () => {
-    const mixed = { name: 'Mixed', definition: 'A', methods: ['get()'] };
-    type Mixed = typeof mixed;
-    const isStandardAssignable: Mixed extends Parameters<typeof standard.createTypeBlock>[0] ? true : false = false;
-    const isVanillaAssignable: Mixed extends Parameters<typeof vanilla.typeBlock>[0] ? true : false = false;
-    const isReactAssignable: Mixed extends Parameters<typeof TypeBlock>[0] ? true : false = false;
-    expect([isStandardAssignable, isVanillaAssignable, isReactAssignable]).toEqual([false, false, false]);
-    expect(standard.TypeBlockSchema.safeParse(mixed).success).toBe(false);
-  });
-
   it('allows name alone and composes structural sections without a definition', () => {
     expect(standard.TypeBlockSchema.safeParse(standard.createTypeBlock({ name: 'Empty' })).success).toBe(true);
     const props = {

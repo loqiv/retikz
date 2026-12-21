@@ -1,12 +1,8 @@
 import type {
   CompositeChildHandle,
-  CompositeStructureContext,
+  CompositeDefinition,
   CompositeLayoutContext,
-  CompositeOutputContext,
-  CompositeLayoutRequest,
   CompositeLayoutResult,
-  CompositeLayout,
-  CompositeOutput,
   CompositeSlotTransfer,
   LayoutAlignmentGuide,
   LayoutChildHandle,
@@ -81,8 +77,17 @@ type SelectedLegendChild = {
   alignmentGuides: ReadonlyArray<LayoutAlignmentGuide> | undefined;
 };
 
+type LegendComposite = CompositeDefinition<
+  IRLegend,
+  LegendStructure,
+  LegendLayoutOutput,
+  string,
+  string,
+  LegendArtifact
+>;
+
 /** 规范化图例配置并准备标题、色带或条目轨道的子项结构句柄 */
-export const prepareLegend = (source: IRLegend, base: CompositeStructureContext): LegendStructure => {
+export const prepareLegend: LegendComposite['prepare'] = (source, base) => {
   const node = resolveLegend(source);
   const context = base.withScope(node);
   const title =
@@ -170,11 +175,7 @@ const finish = (outputInput: LegendLayoutOutput): CompositeLayoutResult<LegendLa
 };
 
 /** 计算图例容器在条目或色带模式下的尺寸贡献与子项布局 */
-export const layoutLegend = (
-  input: LegendStructure,
-  request: CompositeLayoutRequest,
-  base: CompositeLayoutContext,
-): CompositeLayoutResult<LegendLayoutOutput> => {
+export const layoutLegend: LegendComposite['layout'] = (input, request, base) => {
   const { node, title: titleHandle } = input;
   const context = base.withScope(node);
   if (!input.ramp) {
@@ -303,11 +304,7 @@ export const layoutLegend = (
 };
 
 /** 按图例选定布局输出最终作用域树及可选几何产物 */
-export const composeLegend = (
-  { node }: LegendStructure,
-  { outputInput }: CompositeLayout<LegendLayoutOutput>,
-  context: CompositeOutputContext,
-): CompositeOutput<LegendArtifact> => {
+export const composeLegend: LegendComposite['compose'] = ({ node }, { outputInput }, context) => {
   const { container, title, body, ticks } = outputInput;
   const { width, height } = container.allocationBounds;
   const overflow =

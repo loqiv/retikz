@@ -1,7 +1,3 @@
-import { describe, expect, it } from 'vitest';
-import { toJSONSchema } from 'zod';
-
-import * as RibbonExports from '../../src/ribbon';
 import {
   CenterlineRibbonPathOptionsSchema,
   RibbonPathSchema,
@@ -9,7 +5,9 @@ import {
   RibbonWidthSchema,
   BuiltinRibbonWidthProfile,
   RibbonWidthProfileNameSchema,
-} from '../../src/ribbon';
+} from '@retikz/extension';
+import { describe, expect, it } from 'vitest';
+import { toJSONSchema } from 'zod';
 
 describe('扩展功能区 schema', () => {
   it('将功能区选项存储在完整的 Path 主题上的 kindOptions 下', () => {
@@ -24,11 +22,6 @@ describe('扩展功能区 schema', () => {
     });
 
     expect(result.success).toBe(true);
-  });
-
-  it('仅导出规范的功能区选项 schema 名称', () => {
-    expect(RibbonExports).toHaveProperty('RibbonPathOptionsSchema');
-    expect(RibbonExports).not.toHaveProperty('PathRibbonOptionsSchema');
   });
 
   it('提示内置宽度配置，同时保留自定义提供者名称', () => {

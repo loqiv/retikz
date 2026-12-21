@@ -160,7 +160,7 @@ console.log(renderToSvg(compileResult.scene));
 |          | `width.name`          | 已注册 profile 名称，内置提供 `bulge`                                             |
 |          | `width.params`        | 对应 profile 的 JSON 参数，具体字段由该 profile 定义                              |
 |          | `width.params.base`   | `bulge` 的两端基础宽度，必填非负数                                                |
-|          | `width.params.peak`   | `bulge` 的中点峰值宽度，必填非负数                                                |
+|          | `width.params.peak`   | `bulge` 的中点宽度，必填非负数，可小于两端宽度 `base`                             |
 
 四种 `kindOptions.width` 的完整写法如下：
 

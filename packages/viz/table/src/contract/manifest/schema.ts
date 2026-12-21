@@ -1,4 +1,4 @@
-import { CssColorSchema, OpacitySchema, PaintValueSchema, ThemeMode } from '@retikz/core';
+import { CssColorSchema, OpacitySchema, PaintValueSchema, Side, ThemeMode } from '@retikz/core';
 import {
   NonBlankStringSchema,
   NonNegativeIntegerSchema,
@@ -255,7 +255,7 @@ const refineTableLayoutManifest = (
   });
 };
 
-const TableBorderSideSchema = zodEnum(['top', 'right', 'bottom', 'left']);
+const TableBorderSideSchema = zodEnum([Side.Top, Side.Right, Side.Bottom, Side.Left]);
 
 const TableBorderOrientationSchema = zodEnum(['horizontal', 'vertical']);
 
@@ -301,7 +301,7 @@ const TableOuterBorderSourceSchema = strictObject({
 
 const TableGridBorderSourceSchema = strictObject({
   kind: literal('default').describe('Discriminator for a Table default border source.'),
-  scope: zodEnum(['horizontal', 'vertical']).describe('Internal grid default scope.'),
+  scope: TableBorderOrientationSchema.describe('Internal grid default scope.'),
   boundaryIndex: NonNegativeIntegerSchema.describe('Canonical internal boundary index.'),
 });
 

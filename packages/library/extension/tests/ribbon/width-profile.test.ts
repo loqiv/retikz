@@ -1,9 +1,8 @@
 import type { IRScene, PathCommand, PathPrimitive, ScenePrimitive } from '@retikz/core';
+import { createRibbonPathDefinition, defineRibbonWidthProfile, ribbonPathDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 
-import { createRibbonPathDefinition, defineRibbonWidthProfile, ribbonPathDefinition } from '../../src/ribbon';
 import { widthFunction } from '../../src/ribbon/geometry/width';
-import { BUILTIN_RIBBON_WIDTH_PROFILES } from '../../src/ribbon/profile-registry';
 import { compileTestResult } from '../helpers/compilation';
 
 const scene = (children: IRScene['children']): IRScene => ({
@@ -38,7 +37,7 @@ const compileToRibbonScene = (input: IRScene, options: Parameters<typeof compile
   });
 };
 
-describe('延长色带宽度轮廓', () => {
+describe('Ribbon 宽度轮廓', () => {
   it('独立宽度采样保留端点零值并按控制点线性插值', () => {
     const sample = widthFunction(
       {
@@ -73,9 +72,7 @@ describe('延长色带宽度轮廓', () => {
     expect(extreme(0.5)).toBe(Number.MAX_VALUE);
   });
 
-  it('内置凸起，无选项和峰值中点', () => {
-    expect(BUILTIN_RIBBON_WIDTH_PROFILES.map(definition => definition.name)).toContain('bulge');
-
+  it('内置 bulge 在两端取基底宽度、中点取峰值', () => {
     const compiled = compileToRibbonScene(
       scene([
         {
@@ -177,7 +174,10 @@ describe('延长色带宽度轮廓', () => {
     ).toThrow();
   });
 
-  it('具有自适应采样和对齐的凸起', () => {
+  it.each([
+    { maxSamples: 8, samples: 5 },
+    { maxSamples: 3, samples: 3 },
+  ])('自适应采样受 maxSamples=$maxSamples 限制并保持左对齐', ({ maxSamples, samples }) => {
     const compiled = compileToRibbonScene(
       scene([
         {
@@ -185,7 +185,7 @@ describe('延长色带宽度轮廓', () => {
           kind: 'ribbon',
           kindOptions: {
             width: { kind: 'profile', name: 'bulge', params: { base: 4, peak: 12 } },
-            sampling: { kind: 'adaptive', tolerance: 5, maxSamples: 8 },
+            sampling: { kind: 'adaptive', tolerance: 5, maxSamples },
             align: 'left',
           },
           children: [
@@ -198,13 +198,44 @@ describe('延长色带宽度轮廓', () => {
     ).scene;
     const prim = firstPathPrim(compiled.primitives);
 
-    expect(prim.commands.length).toBeGreaterThan(5);
+    // 两侧各 samples 个点，最后一条命令闭合轮廓。
+    expect(prim.commands).toHaveLength(2 * samples + 1);
     expect(commandPoint(prim.commands[0])).toEqual([0, 4]);
+    expect(commandPoint(prim.commands[(samples - 1) / 2])).toEqual([10, 12]);
+    expect(commandPoint(prim.commands[samples - 1])).toEqual([20, 4]);
+    expect(commandPoint(prim.commands[2 * samples - 1])).toEqual([0, 0]);
+    expect(prim.commands.at(-1)).toEqual({ kind: 'close' });
+  });
 
-    const lowerStart = prim.commands.at(-2);
-
-    expect(lowerStart).toBeDefined();
-
-    if (lowerStart !== undefined) expect(commandPoint(lowerStart)).toEqual([0, 0]);
+  it.each([
+    { interpolation: 'linear', width: 8 },
+    { interpolation: 'smooth', width: 6.5 },
+  ] as const)('stops 在四分之一处按 $interpolation 插值', ({ interpolation, width }) => {
+    const compiled = compileToRibbonScene(
+      scene([
+        {
+          type: 'path',
+          kind: 'ribbon',
+          kindOptions: {
+            width: {
+              kind: 'stops',
+              interpolation,
+              stops: [
+                { offset: 0, value: 4 },
+                { offset: 1, value: 20 },
+              ],
+            },
+            sampling: { kind: 'fixed', samples: 5 },
+            align: 'left',
+          },
+          children: [
+            { type: 'step', kind: 'move', to: [0, 0] },
+            { type: 'step', kind: 'line', to: [20, 0] },
+          ],
+        },
+      ]),
+    );
+    const path = firstPathPrim(compiled.scene.primitives);
+    expect(commandPoint(path.commands[1])).toEqual([5, width]);
   });
 });

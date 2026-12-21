@@ -1,25 +1,26 @@
 import type { MarkEmitContext, PathPrimitive, ScenePrimitive } from '@retikz/core';
+import type { Position } from '@retikz/math';
 
 import { markerStyleOf } from '../../marker-style';
 
 /** 单条开放标记线段的起止坐标 */
 type OpenMarkerSubpath = Readonly<{
   /** 线段在箭头局部坐标系中的起点 */
-  from: [number, number];
+  from: Position;
   /** 线段在箭头局部坐标系中的终点 */
-  to: [number, number];
+  to: Position;
 }>;
 
 /** 根据有序顶点列表构造闭合标记路径图元。至少包含一个顶点，且上下文的 `lineJoin` 优先于传入默认值 */
 export const buildClosedPath = (
   context: MarkEmitContext,
-  points: ReadonlyArray<[number, number]>,
+  points: ReadonlyArray<Position>,
   lineJoin?: PathPrimitive['lineJoin'],
 ): ScenePrimitive => ({
   type: 'path',
   commands: [
     { kind: 'move', to: points[0] },
-    ...points.slice(1).map((point): { kind: 'line'; to: [number, number] } => ({ kind: 'line', to: point })),
+    ...points.slice(1).map((point): { kind: 'line'; to: Position } => ({ kind: 'line', to: point })),
     { kind: 'close' },
   ],
   ...markerStyleOf(context),

@@ -1,12 +1,4 @@
-import type {
-  CompositeChildHandle,
-  CompositeStructureContext,
-  CompositeOutputContext,
-  CompositeLayoutContext,
-  CompositeLayout,
-  CompositeLayoutResult,
-  CompositeOutput,
-} from '@retikz/core';
+import type { CompositeChildHandle, CompositeDefinition } from '@retikz/core';
 import { createCompositeContextKey } from '@retikz/core';
 import type { CompositeLayoutRequest, LayoutContribution } from '@retikz/core';
 import type { LayoutAlignmentGuide, LayoutProposal } from '@retikz/core';
@@ -510,18 +502,23 @@ export type GridLayoutOutput = {
   alignmentGuides: Array<LayoutAlignmentGuide> | undefined;
 };
 
+type GridComposite = CompositeDefinition<
+  IRGridLayout,
+  GridStructure,
+  GridLayoutOutput,
+  string,
+  string,
+  GridLayoutArtifact
+>;
+
 /** 规范化 Grid 容器配置并声明稳定的直接子项句柄 */
-export const prepareGrid = (source: IRGridLayout, context: CompositeStructureContext): GridStructure => ({
+export const prepareGrid: GridComposite['prepare'] = (source, context) => ({
   node: resolveGridGroup(source, source.children ?? []),
   children: declareItems(source.children ?? [], context),
 });
 
 /** 按父级请求求解 Grid 容器的单轴/双轴尺寸贡献或完整局部布局 */
-export const layoutGrid = (
-  { node, children }: GridStructure,
-  request: CompositeLayoutRequest,
-  context: CompositeLayoutContext,
-): CompositeLayoutResult<GridLayoutOutput> => {
+export const layoutGrid: GridComposite['layout'] = ({ node, children }, request, context) => {
   const result = calculateGridAllocation(
     node,
     createDefinitionDemand({ context, children, proposal: request.proposal, evaluation: request }, 'Grid'),
@@ -549,11 +546,7 @@ export const layoutGrid = (
 };
 
 /** 放置已选 Grid 子项并按需生成辅助线与布局产物 */
-export const composeGrid = (
-  { node }: GridStructure,
-  { outputInput: result }: CompositeLayout<GridLayoutOutput>,
-  context: CompositeOutputContext,
-): CompositeOutput<GridLayoutArtifact> => {
+export const composeGrid: GridComposite['compose'] = ({ node }, { outputInput: result }, context) => {
   const { measured, allocation, content, placedBySource, positionedColumns, positionedRows } = result;
   const outputChildren = placeItems(context, placedBySource);
   const guides = resolveLayoutGuides(context);

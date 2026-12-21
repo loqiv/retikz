@@ -1,6 +1,5 @@
+import { PathClipCommandSchema } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
-
-import { PathClipCommandSchema } from '../../src/clip';
 
 describe('PathClipCommandSchema 严格的对象行为', () => {
   it('移动命令拒绝未知字段', () => {
