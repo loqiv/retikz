@@ -25,9 +25,9 @@ description: 位置比例尺把数值、时间和分类字段映射成坐标、�
 
 `linear`、`log`、`sqrt` 与 `symlog` 共享同一张可交互图表。先在 controls 中选择数据，再切换 scale 并调整对应参数，可以直接观察映射变化。
 
-Plot 默认直接使用数据推断出的连续 domain，不额外增加边界留白。需要给具体图形预留空间时，显式设置 `domainPadding`；Chart 等高层封装可以再按自身图形语义提供默认策略。
+连续位置尺度省略 `domainPadding` 时，点图元默认用 `max-radius` 为两端留出最大点半径。设置尺度的 `domainPadding: 0` 可关闭两端留白。只想排除某一层时，在该点图元上设置 `autoPadding: false`（IR 中为 `properties.autoPadding`），其他层仍可贡献留白。
 
-裸数字与省略 `kind` 的对象使用 scale range 输出单位，因此 x / y 能得到相同的实际留白距离；例如 `10` 表示两端各预留 10 个 user units。只有 `{ kind: 'ratio', lower?, upper? }` 明确使用原始 domain 跨度比例，比例必须落在 `0 <= value < 1`。对象可以只设置一端，未设置的一端为 `0`。
+裸数字与省略 `kind` 的对象使用 scale range 输出单位，因此 x / y 能得到相同的实际留白距离；例如 `10` 表示两端各预留 10 个 user units。只有 `{ kind: 'ratio', lower?, upper? }` 明确使用原始 domain 跨度比例，比例必须落在 `0 <= value < 1`。只设置一端时，`range` 的另一端仍可自动留白，`ratio` 的另一端为 `0`。
 
 <ComponentPreview
   mode="showcase"
@@ -115,8 +115,14 @@ mark 分支的 `clearance` 是图元外缘到自动边界的最小净空，使�
 分类折线可显式使用点位：
 
 ```tsx
-<Plot rows={rows} model={[{ name: 'segment', type: 'categorical' }]}>
-  <PathMark encodings={{ order: 'segment', position: { x: 'segment', y: 'revenue' } }} />
+<Plot
+  rows={rows}
+  model={[
+    { name: 'segment', type: 'categorical' },
+    { name: 'revenue', type: 'continuous' },
+  ]}
+>
+  <PathMark encodings={{ order: 'segment', position: { x: { field: 'segment' }, y: { field: 'revenue' } } }} />
   <PlotScale dimension="x" type="point" />
   <PlotAxis dimension="x" />
 </Plot>

@@ -1,6 +1,6 @@
 import { BuiltinDataTransform } from '@retikz/data';
 import { positionField } from '@retikz/plot';
-import type { IRPlotChannel, IRPlotIntervalMark, LabelResolver } from '@retikz/plot';
+import type { IRPlotIntervalMark, LabelResolver } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
 import type { PlotDeclarationNormalizationState, PlotDeclarationScopeContext } from './contracts';
@@ -20,13 +20,6 @@ export const recordResolveLabel = (
   }
 
   into.resolveLabels[id] = resolveLabel;
-};
-
-/** 收集颜色字段供自动比例尺装配，固定颜色不参与 */
-export const recordFieldColor = (into: PlotDeclarationNormalizationState, binding: IRPlotChannel | undefined): void => {
-  if (binding === undefined) return;
-  into.colored = true;
-  into.colorFields.push(typeof binding === 'string' ? binding : binding.field);
 };
 
 /** 将区间作者糖展开为分组 Source，数据算法仍交给 Data */
@@ -68,7 +61,7 @@ export const normalizeIntervalDeclaration = (
   if (percent === true && explicitArrangement !== undefined && explicitArrangement !== 'normalize-stack') {
     throw new RetikzPlotVanillaError('Interval percent cannot be mixed with another arrangement');
   }
-  if (stackOffset !== undefined && explicitArrangement === 'normalize-stack') {
+  if (stackOffset !== undefined && arrangement === 'normalize-stack') {
     throw new RetikzPlotVanillaError('Interval stackOffset cannot be mixed with normalize-stack');
   }
 
@@ -176,10 +169,8 @@ export const normalizeIntervalDeclaration = (
     encodings.color = arrangementGroup;
   if (Object.keys(encodings.position ?? {}).length === 0) delete encodings.position;
   if (Object.keys(encodings.bounds ?? {}).length === 0) delete encodings.bounds;
-  if (typeof encodings.color === 'string') encodings.color = { field: encodings.color, scale: '__color' };
 
   const mark: IRPlotIntervalMark = { ...context, ...source, type: 'interval', encodings, properties };
   into.marks.push(mark);
-  recordFieldColor(into, encodings.color);
   recordResolveLabel(into, mark.id, resolveLabel);
 };

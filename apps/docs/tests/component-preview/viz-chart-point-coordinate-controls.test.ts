@@ -145,9 +145,9 @@ describe('Viz Chart Point 系列坐标控件', () => {
       for (const lang of ['zh', 'en'] as const) {
         const contract = createPreviewControlContract(lang);
 
-        expect(contract.controls.sections[0]?.controls[0]?.kind).toBe('table');
+        expect(contract.controls.sections[0].controls[0].kind).toBe('table');
 
-        const coordinateControl = contract.controls.sections[1]?.controls[0];
+        const coordinateControl = contract.controls.sections[1].controls[0];
 
         expect(coordinateControl).toMatchObject({ kind: 'select', defaultValue: 'cartesian2D' });
         expect(contract.canonicalValues[coordinateControl.id]).toBe('cartesian2D');

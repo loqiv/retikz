@@ -24,7 +24,13 @@ export type FieldFormatDefinition = {
  * const yuanFormat = defineFieldFormat({
  *   name: 'yuan',
  *   type: FieldMeasurementType.Continuous,
- *   parse: raw => (typeof raw === 'string' && raw.endsWith('元') ? Number(raw.slice(0, -1)) : undefined),
+ *   parse: raw => {
+ *     if (typeof raw !== 'string' || !raw.endsWith('元')) return undefined;
+ *     const amount = raw.slice(0, -1).trim();
+ *     if (!amount) return undefined;
+ *     const value = Number(amount);
+ *     return Number.isFinite(value) ? value : undefined;
+ *   },
  * });
  * const registry = resolveFormatRegistry([yuanFormat]);
  * ```

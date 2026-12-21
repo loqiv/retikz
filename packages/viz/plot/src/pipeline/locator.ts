@@ -299,7 +299,7 @@ export const buildPlotLocatorFromDataArtifact = (
 
       const seriesValue = entry.meta.series;
 
-      return seriesValue === value || String(seriesValue) === String(value);
+      return seriesValue != null && (seriesValue === value || String(seriesValue) === String(value));
     });
     if (entries.length > 0) {
       const contexts = new Set(
@@ -312,7 +312,7 @@ export const buildPlotLocatorFromDataArtifact = (
           }),
         ),
       );
-      if (!hasContext && contexts.size > 1) return null;
+      if (contexts.size > 1) return null;
 
       const position: [number, number] = [
         entries.reduce((sum, entry) => sum + entry.position[0], 0) / entries.length,
@@ -346,7 +346,7 @@ export const buildPlotLocatorFromDataArtifact = (
     for (const [transformedIndex, row] of rows.entries()) {
       // 系列值匹配：先精确相等，再按字符串比对（兼容 resolve 传入的字符串形式数值）
       const fieldValue = readFieldPath(row, seriesField);
-      if (fieldValue !== value && String(fieldValue) !== String(value)) continue;
+      if (fieldValue == null || (fieldValue !== value && String(fieldValue) !== String(value))) continue;
 
       const position =
         mark.type === PlotMark.Interval
@@ -395,6 +395,8 @@ export const buildPlotLocatorFromDataArtifact = (
     } else {
       return null; // 有 plotId 但前缀不符
     }
+
+    if (rest.at(-2) === 'datum' && rest.at(-1)?.trim() === '') return null;
 
     if (rest[0] === 'view' && rest.length === 4 && rest[2] === 'datum') {
       const index = Number(rest[3]);

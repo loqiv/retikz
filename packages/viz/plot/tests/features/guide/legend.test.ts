@@ -348,8 +348,12 @@ describe('createPlotCompositeDefinitions legend — review 修复回归（sector
     expect(glyphs.every(node => node.style?.strokeWidth === 0)).toBe(true);
   });
 
-  it('形状图例字形使用标记填充颜色', () => {
-    const outer = expandOf(shapeLegendSpec(), { d: ORDINAL_ROWS });
+  it.each([0, 1])('形状图例字形使用标记色槽 %i 的填充颜色', defaultColorIndex => {
+    const spec = shapeLegendSpec();
+    const outer = expandOf(
+      { ...spec, marks: spec.marks.map(mark => ({ ...mark, defaultColorIndex })) },
+      { d: ORDINAL_ROWS },
+    );
     const legend = findLegendLayer(outer);
     const mark = findMarkLayer(outer);
 

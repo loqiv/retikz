@@ -1,7 +1,8 @@
 import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import * as compiler from 'typescript/sync';
 
 import { referenceGroups } from './reference-groups';
 import type { ApiReferenceLanguage } from './tex';
@@ -17,13 +18,12 @@ let schemaNames: Map<string, string> | undefined;
 /** 文档注册名可能加 owner 前缀；源码标题仍使用真实公开名称 */
 export const schemaReferenceName = (name: string): string => {
   if (!schemaNames) {
+    using api = new compiler.API();
     schemaNames = new Map();
-    const source = ts.createSourceFile(
+    const source = api.createSourceFile(
       'registry.ts',
       readFileSync(path.join(contents, '../components/mdx-content/zod-schema/schema-registry.ts'), 'utf8'),
-      ts.ScriptTarget.Latest,
-      true,
-    );
+    ).sourceFile;
     const namespaces = new Set(
       source.statements.filter(ts.isImportDeclaration).flatMap(statement => {
         const bindings = statement.importClause?.namedBindings;
@@ -43,7 +43,7 @@ export const schemaReferenceName = (name: string): string => {
         )
           schemaNames!.set(node.name.getText(source).replace(/['"]/gu, ''), schema.name.text);
       }
-      ts.forEachChild(node, visit);
+      node.forEachChild(visit);
     };
     visit(source);
   }
@@ -57,13 +57,10 @@ const sourceDeclarations = (): Map<string, Array<Declaration>> => {
   const files = globSync('packages/**/src/**/*.{ts,tsx}', { cwd: root })
     .map(file => file.replaceAll('\\', '/'))
     .sort();
+  using api = new compiler.API();
   for (const filePath of files) {
-    const file = ts.createSourceFile(
-      filePath,
-      readFileSync(path.join(root, filePath), 'utf8'),
-      ts.ScriptTarget.Latest,
-      true,
-    );
+    using retained = api.createSourceFile(filePath, readFileSync(path.join(root, filePath), 'utf8'));
+    const file = retained.sourceFile;
     for (const statement of file.statements) {
       const nodes = ts.isVariableStatement(statement)
         ? statement.declarationList.declarations.flatMap((decl): Array<ts.VariableDeclaration | ts.BindingElement> =>
@@ -71,17 +68,15 @@ const sourceDeclarations = (): Map<string, Array<Declaration>> => {
           )
         : [statement];
       for (const node of nodes) {
-        if (
-          !(
-            ts.isBindingElement(node) ||
-            ts.isVariableDeclaration(node) ||
-            ts.isFunctionDeclaration(node) ||
-            ts.isTypeAliasDeclaration(node) ||
-            ts.isInterfaceDeclaration(node) ||
-            ts.isEnumDeclaration(node) ||
-            ts.isClassDeclaration(node)
-          )
-        )
+        if (!(
+          ts.isBindingElement(node) ||
+          ts.isVariableDeclaration(node) ||
+          ts.isFunctionDeclaration(node) ||
+          ts.isTypeAliasDeclaration(node) ||
+          ts.isInterfaceDeclaration(node) ||
+          ts.isEnumDeclaration(node) ||
+          ts.isClassDeclaration(node)
+        ))
           continue;
         if (!node.name || !ts.isIdentifier(node.name)) continue;
         const name = node.name.text;
@@ -89,7 +84,7 @@ const sourceDeclarations = (): Map<string, Array<Declaration>> => {
           name,
           path: filePath,
           startLine: file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1,
-          text: ts.createPrinter({ removeComments: true }).printNode(ts.EmitHint.Unspecified, node, file).trim(),
+          text: ts.isVariableDeclaration(node) ? node.getText(file) : api.printer.printNode(node).trim(),
         };
         const items = declarations.get(name) ?? [];
         items.push(item);

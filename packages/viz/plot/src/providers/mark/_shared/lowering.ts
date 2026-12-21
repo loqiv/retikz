@@ -191,11 +191,10 @@ const textForLabel = (
   label: IRPlotMarkNodeLabel | IRPlotMarkPathLabel,
   row: DataRecord | undefined,
   labelResolver: ChannelValueResolver<LabelText> | undefined,
-  index: number,
   field?: string,
 ): LabelText | undefined => {
   if (row === undefined) return label.text;
-  if (index === 0 && labelResolver !== undefined) return labelResolver(row);
+  if (labelResolver !== undefined) return labelResolver(row);
   return labelOf(label.text, row, undefined, undefined, field, label.displayFormat);
 };
 
@@ -227,7 +226,9 @@ export const buildNodeMarkLabels = (
     { length: Math.max(hosts.length, bindings.length) },
     (_, index) => hosts[index] ?? {},
   ).flatMap((label, index): Array<IRNodeLabel> => {
-    const text = textForLabel(label, row, labelResolver, index, bindings[index]?.text);
+    const resolver =
+      index === 0 ? labelResolver : channels && channelValueOf<LabelText>(channels, `label.${index}.text`);
+    const text = textForLabel(label, row, resolver, bindings[index]?.text);
     if (text === undefined) return [];
     const output: IRNodeLabel = { ...omitDisplayFormat(label), text };
     if (row !== undefined)
@@ -261,7 +262,9 @@ export const buildGeometryMarkLabels = (
     { length: Math.max(hosts.length, bindings.length) },
     (_, index) => hosts[index] ?? {},
   ).flatMap((label, index): Array<IRPathLabel> => {
-    const text = textForLabel(label, row, labelResolver, index, bindings[index]?.text);
+    const resolver =
+      index === 0 ? labelResolver : channels && channelValueOf<LabelText>(channels, `label.${index}.text`);
+    const text = textForLabel(label, row, resolver, bindings[index]?.text);
     if (text === undefined) return [];
     const output: IRPathLabel = { ...omitDisplayFormat(label), text };
     if (row !== undefined)

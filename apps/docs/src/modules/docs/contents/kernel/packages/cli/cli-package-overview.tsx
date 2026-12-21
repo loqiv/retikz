@@ -59,8 +59,10 @@ const CliPackageOverview: FC<CliPackageOverviewProps> = props => {
             dependencies={[
               '@retikz/core',
               '@retikz/foundation',
+              '@retikz/layout',
               '@retikz/reconciler',
               '@retikz/render',
+              'zod',
               '@retikz/tex (optional peer)',
               '@napi-rs/canvas (optional)',
             ]}

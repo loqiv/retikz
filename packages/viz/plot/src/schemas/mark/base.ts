@@ -4,6 +4,7 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import { array, boolean, number } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
+import { DEFAULT_CONTRIBUTE_TO_DOMAIN } from '../../shared';
 import { PlotLayerSchema } from '../plot/layer';
 
 /**
@@ -41,7 +42,7 @@ export const MarkTransformSchema = array(DataTransformDeclarationSchema).describ
 /** 各图元共享的身份、坐标视图与局部变换字段 */
 export const markBase = {
   contributeToDomain: boolean()
-    .default(true)
+    .default(DEFAULT_CONTRIBUTE_TO_DOMAIN)
     .optional()
     .describe('Include data-space positions in inferred domains; edges never contribute'),
   id: NonBlankStringSchema.optional().describe('Optional mark handle used by generated scope and anchor targets'),

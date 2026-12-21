@@ -1,0 +1,19 @@
+---
+title: '@retikz/layout'
+description: 按排版需求选用布局容器，查看随包技能并渲染嵌套示例。
+---
+
+需要排列一组图元时，在 [Core 绘图技能](/kernel/tooling/skill/core) 的基础上加载 `retikz-layout`。标签换行用 `flex`，面板跨列用 `grid`，徽章叠放用 `overlay`，多行共享列宽用 `track`。容器和普通图元可以放在同一个场景的 `children` 中。
+
+CLI 已注册这四种容器。若要按下方路径读取技能和示例，请把与 `retikz doctor --json` 所示版本一致的 `@retikz/layout` 装为项目直接依赖，并按[项目加载指南](/kernel/packages/cli/skills)注册技能。
+
+```bash
+pnpm exec retikz schema layout grid --path columns,children.column
+pnpm exec retikz render node_modules/@retikz/layout/skills/retikz-layout/examples/showcase.json -o layout.svg --json
+```
+
+打开 `layout.svg`，上方是横排的三个流程标签和右侧的状态徽章，下方两行测试结果的 `Passed` 应当左对齐。修改标签长度时，用 `size.x` 限定容器宽度，场景的 `viewBox` 只控制取景范围。
+
+查询子项时，先区分容器的放置规则和子图元自身的字段。Grid 的列位置查 `retikz schema layout grid --path children.column`。如果子图元是节点，内边距查 `retikz schema core node --path layout.padding`。直接展开 `children.child.children` 会同时列出路径步骤和分组子项，输出可能超过终端上限。
+
+<PackageSkill skill="retikz-layout" />

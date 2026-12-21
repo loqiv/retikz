@@ -8,7 +8,7 @@ import type { IRDataScalarValue } from '../../model';
 import { BuiltinDataScale } from '../constants';
 import { defineScale } from '../contract';
 import type { ScaleResolution, ScaleResolveContext, ScaleValue } from '../contract';
-import { isContinuousFieldCompatible, numericDomain } from './shared';
+import { numericDomain } from './shared';
 
 const gradientParamsSchema = strictObject({
   scheme: string()
@@ -72,7 +72,7 @@ const gradientResolution = (
 export const sequentialDefinition = defineScale({
   kind: BuiltinDataScale.Sequential,
   paramsSchema: gradientParamsSchema,
-  isFieldCompatible: isContinuousFieldCompatible,
+  isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => gradientResolution(context, params.scheme, false),
 });
 

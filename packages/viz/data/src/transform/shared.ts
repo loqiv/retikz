@@ -7,7 +7,7 @@ import { RetikzDataError } from '../error';
 import { prepareFieldReader } from '../model';
 import type { IRDataReducerMetrics, IRDataReducerOperation } from '../operators/reducer';
 import { reducerOutputFieldsOf } from '../operators/reducer';
-import { readSourceIndices, readSourceIndicesOf, SOURCE_INDICES, withGroupProvenance } from '../provenance';
+import { readSourceIndicesOf, SOURCE_INDICES, withGroupProvenance } from '../provenance';
 import type { DataTransformContext, DataTransformSemanticContext } from './contract';
 import { plannedReducerOutputs } from './operators';
 
@@ -81,6 +81,24 @@ type TransformRowGroup = {
 /** 将 `undefined`、`null` 与非有限数值归入同一缺失分组的哨兵符号 */
 const MISSING_GROUP_KEY = Symbol('missing-group-key');
 
+/** 在一次变换内共享分组键。对象按序列化结果映射到独立标记，避免与同内容的字符串合组。 */
+export const createGroupKeyResolver = (): ((value: unknown) => unknown) => {
+  let objects: Map<string, symbol> | undefined;
+  return value => {
+    if (value === undefined || value === null || (typeof value === 'number' && !Number.isFinite(value)))
+      return MISSING_GROUP_KEY;
+    if (typeof value !== 'object') return value;
+    objects ??= new Map();
+    const serialized = JSON.stringify(value);
+    let key = objects.get(serialized);
+    if (key === undefined) {
+      key = Symbol();
+      objects.set(serialized, key);
+    }
+    return key;
+  };
+};
+
 /** ⚡按字段列表逐层分组：外层预编译字段 reader，避免逐行路径解析与跨模块 getter 开销 */
 export const groupRowsByFields = (
   rows: Array<DataRecord>,
@@ -89,6 +107,7 @@ export const groupRowsByFields = (
   if (fields.length === 0) return [{ rows, values: {} }];
 
   const readers = fields.map(prepareFieldReader);
+  const groupKey = createGroupKeyResolver();
   const groups: Array<TransformRowGroup> = [];
 
   // 按当前字段拆分父组，并按首次出现顺序递归展开下一层
@@ -102,42 +121,16 @@ export const groupRowsByFields = (
       return;
     }
 
-    const primitivePartitions = new Map<unknown, Array<DataRecord>>();
-    let objectPartitions: Map<string, Array<DataRecord>> | undefined;
-    const partitionList: Array<Array<DataRecord>> = [];
+    const partitions = new Map<unknown, Array<DataRecord>>();
     const read = readers[fieldIndex];
-
     for (const row of members) {
-      const raw = read(row);
-      if (raw !== null && typeof raw === 'object') {
-        objectPartitions ??= new Map();
-        const objectKey = JSON.stringify(raw);
-        let partition = objectPartitions.get(objectKey);
-        if (partition === undefined) {
-          partition = [row];
-          objectPartitions.set(objectKey, partition);
-          partitionList.push(partition);
-        } else {
-          partition.push(row);
-        }
-        continue;
-      }
-
-      const key =
-        raw === undefined || raw === null || (typeof raw === 'number' && !Number.isFinite(raw))
-          ? MISSING_GROUP_KEY
-          : raw;
-      let partition = primitivePartitions.get(key);
-      if (partition === undefined) {
-        partition = [row];
-        primitivePartitions.set(key, partition);
-        partitionList.push(partition);
-      } else {
-        partition.push(row);
-      }
+      const key = groupKey(read(row));
+      const partition = partitions.get(key);
+      if (partition === undefined) partitions.set(key, [row]);
+      else partition.push(row);
     }
 
-    for (const partition of partitionList) appendGroups(partition, fieldIndex + 1);
+    for (const partition of partitions.values()) appendGroups(partition, fieldIndex + 1);
   };
 
   appendGroups(rows, 0);
@@ -155,11 +148,7 @@ export const linearSamplesOf = (extent: readonly [number, number], sampleCount: 
   );
 };
 
-/**
- * ⚡为同一分组的采样输出行预收集一次组级来源索引：
- * 内置 `withGroupProvenance` 直接提取索引数组；自定义回调则在首个真实采样行上观察输出形态（零额外调用），
- * 若原样返回或仅挂载 `SOURCE_INDICES` 则自动特化为 O(1) 复用，避免每个采样点重复扫描全组成员行。
- */
+/** 仅内置组来源可预收集索引，自定义回调可按采样点决定来源。 */
 export const prepareSampleProvenance = (
   members: Array<DataRecord>,
   context: DataTransformContext,
@@ -169,33 +158,7 @@ export const prepareSampleProvenance = (
     return indices.length === 0 ? row => row : row => ({ ...row, [SOURCE_INDICES]: [...indices] });
   }
 
-  let delegate: ((row: DataRecord) => DataRecord) | undefined;
-  return row => {
-    if (delegate !== undefined) return delegate(row);
-    const stamped = context.groupProvenance(row, members);
-    if (stamped === row) {
-      delegate = item => item;
-      return stamped;
-    }
-    const rowKeys = Object.keys(row);
-    const stampedKeys = Object.keys(stamped);
-    const stampedSymbols = Object.getOwnPropertySymbols(stamped);
-    if (
-      stampedKeys.length === rowKeys.length &&
-      stampedSymbols.length === 1 &&
-      stampedSymbols[0] === SOURCE_INDICES &&
-      rowKeys.every(key => Object.is(stamped[key], row[key]))
-    ) {
-      const indices = readSourceIndices(stamped);
-      if (indices !== undefined) {
-        const cached = [...indices];
-        delegate = item => ({ ...item, [SOURCE_INDICES]: [...cached] });
-        return stamped;
-      }
-    }
-    delegate = item => context.groupProvenance(item, members);
-    return stamped;
-  };
+  return row => context.groupProvenance(row, members);
 };
 
 /** 统计归约动态输出字段的冲突校验约束 */

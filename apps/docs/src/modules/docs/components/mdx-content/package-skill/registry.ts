@@ -12,6 +12,10 @@ import coreGenerator from '../../../../../../../../packages/kernel/core/skills/r
 import coreSkill from '../../../../../../../../packages/kernel/core/skills/retikz-core/SKILL.md?raw';
 import texShowcase from '../../../../../../../../packages/kernel/tex/skills/retikz-tex/examples/showcase.json?raw';
 import texSkill from '../../../../../../../../packages/kernel/tex/skills/retikz-tex/SKILL.md?raw';
+import layoutShowcase from '../../../../../../../../packages/library/layout/skills/retikz-layout/examples/showcase.json?raw';
+import layoutManifest from '../../../../../../../../packages/library/layout/skills/retikz-layout/manifest.json?raw';
+import layoutPlacement from '../../../../../../../../packages/library/layout/skills/retikz-layout/references/placement.md?raw';
+import layoutSkill from '../../../../../../../../packages/library/layout/skills/retikz-layout/SKILL.md?raw';
 import type { SkillEntry, SkillLocalizedText, SkillTreeNode } from './types';
 
 /** 提取 YAML frontmatter 中的简单键值对（name / description） */
@@ -149,6 +153,52 @@ export const PACKAGE_SKILLS = {
         en: 'Compute the frame and node positions from a destination list, generate curved routes with shared styles, and write compact JSON IR to scene.json.',
       },
       content: coreGenerator,
+    },
+  ],
+  'retikz-layout': [
+    createSkillMarkdownEntry(
+      'SKILL.md',
+      '@retikz/layout/skills/retikz-layout/SKILL.md',
+      layoutSkill,
+      'retikz-layout',
+      '在场景中排列子图元，让标签换行、面板跨列或多行共享列宽。',
+      'Arrange scene children in wrapping groups, spanning panels or aligned rows.',
+    ),
+    {
+      id: 'manifest.json',
+      kind: 'manifest',
+      format: 'json',
+      title: 'manifest.json',
+      packagePath: '@retikz/layout/skills/retikz-layout/manifest.json',
+      description: {
+        zh: '查询四种布局容器的名称和输入 Schema。',
+        en: 'Find the query names and input schemas for all four containers.',
+      },
+      content: layoutManifest,
+    },
+    {
+      id: 'references/placement.md',
+      kind: 'reference',
+      format: 'markdown',
+      title: 'placement.md',
+      packagePath: '@retikz/layout/skills/retikz-layout/references/placement.md',
+      description: {
+        zh: '选择尺寸、间距、对齐方式和子项位置。',
+        en: 'Choose sizing, gaps, alignment and item placement.',
+      },
+      content: layoutPlacement,
+    },
+    {
+      id: 'examples/showcase.json',
+      kind: 'example',
+      format: 'json',
+      title: 'showcase.json',
+      packagePath: '@retikz/layout/skills/retikz-layout/examples/showcase.json',
+      description: {
+        zh: '渲染包含流程、状态徽章和测试结果的嵌套布局。',
+        en: 'Render nested containers for a pipeline, a status badge and test results.',
+      },
+      content: layoutShowcase,
     },
   ],
   'retikz-tex': [

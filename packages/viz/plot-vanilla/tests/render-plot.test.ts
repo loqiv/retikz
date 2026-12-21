@@ -84,6 +84,22 @@ const findSceneGroup = (primitives: Array<ScenePrimLike>, id: string): ScenePrim
 };
 
 describe('renderPlot 薄包装（SSR SVG 串）', () => {
+  it.each([false, true])('自定义位置字段在预准备血缘中保留所有图元，行采样 %s', sample => {
+    const { lineage } = renderPlot(spec, data, {
+      definitions: {
+        channels: [
+          { kind: 'position', channel: 'custom-x', role: 'x', pick: () => ({ field: 'revenue', scale: 'x' }) },
+        ],
+      },
+      lineage: { scaleMappings: true, ...(sample ? { rowValues: { fields: ['revenue'], maxRows: 1 } } : {}) },
+    });
+    expect(lineage.marks).toHaveLength(2);
+    expect(lineage.scales?.find(scale => scale.name === 'x')?.channels?.map(channel => channel.field)).toEqual([
+      'revenue',
+      'revenue',
+    ]);
+  });
+
   it('同步绘图与 lineage 从同一次字段解析读取数据，保留选择的原始样本', () => {
     const payload = new Date('2026-01-01');
     let calls = 0;

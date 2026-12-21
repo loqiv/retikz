@@ -1,6 +1,7 @@
 import type { DataRecord } from '../../_shared';
 import { RetikzDataError } from '../../error';
 import { inferCategoryDomain, prepareFieldReader } from '../../model';
+import { createGroupKeyResolver } from '../shared';
 import type {
   IRDataDeriveIntervalTransform,
   IRDataJitterTransform,
@@ -26,6 +27,26 @@ export const DEFAULT_JITTER_X_FIELD = 'x';
 
 /** `jitter` 变换默认被扰动的 `y` 字段名 */
 export const DEFAULT_JITTER_Y_FIELD = 'y';
+
+/** 非负数之和首次溢出时切换到同一缩放单位，后续累加与求份额沿用该单位。 */
+class ShareTotal {
+  private sum = 0;
+  private scale = 1;
+
+  add(value: number): void {
+    const next = this.sum + value / this.scale;
+    if (Number.isFinite(next)) {
+      this.sum = next;
+      return;
+    }
+    this.scale = Number.MAX_VALUE;
+    this.sum = this.sum / this.scale + value / this.scale;
+  }
+
+  share(value: number): number {
+    return this.sum === 0 ? 0 : value / this.scale / this.sum;
+  }
+}
 
 /** ⚡`stack` 变换实现：预编译字段 reader 并内联有限数判定，免循环内路径解析与跨模块 getter 开销 */
 export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransform): Array<DataRecord> => {
@@ -103,14 +124,11 @@ export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransf
       continue;
     }
 
-    const total =
-      offset === StackOffset.Normalize || offset === StackOffset.Center
-        ? values.reduce((sum, value) => sum + value, 0)
-        : 0;
-    const scale = offset === StackOffset.Normalize ? (total === 0 ? 0 : 1 / total) : 1;
-    let cumulative = offset === StackOffset.Center ? (-total * scale) / 2 : 0;
+    const total = offset === StackOffset.Normalize ? new ShareTotal() : undefined;
+    if (total) for (const value of values) total.add(value);
+    let cumulative = offset === StackOffset.Center ? -values.reduce((sum, value) => sum + value, 0) / 2 : 0;
     positions.forEach((position, index) => {
-      const segment = (values[index] ?? 0) * scale;
+      const segment = total === undefined ? values[index] : total.share(values[index]);
       const y0 = cumulative;
       const y1 = cumulative + segment;
       cumulative = y1;
@@ -125,34 +143,12 @@ export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransf
 export const applyNormalize = (rows: Array<DataRecord>, operation: IRDataNormalizeTransform): Array<DataRecord> => {
   const outField = operation.params.as ?? operation.params.field;
   const scale = operation.params.basis === NormalizeBasis.Percent ? 100 : 1;
-  const groupBy = operation.params.groupBy;
   const segments = new Array<number>(rows.length);
-
-  if (groupBy === undefined) {
-    const readField = prepareFieldReader(operation.params.field);
-    let sum = 0;
-    for (let index = 0; index < rows.length; index++) {
-      const value = readField(rows[index]);
-      const finite = typeof value === 'number' && Number.isFinite(value);
-      if (finite && value < 0) {
-        throw new RetikzDataError(
-          `data: normalize transform does not support negative values in field "${operation.params.field}"; handle signed data before normalization`,
-        );
-      }
-      const segment = finite ? value : 0;
-      segments[index] = segment;
-      sum += segment;
-    }
-    return rows.map((row, index) => ({
-      ...row,
-      [outField]: sum === 0 ? 0 : (segments[index] / sum) * scale,
-    }));
-  }
-
-  type GroupSumTrie = { children: Map<unknown, GroupSumTrie>; sum: number };
-  const root: GroupSumTrie = { children: new Map(), sum: 0 };
-  const leaves = new Array<GroupSumTrie>(rows.length);
-  const groupReaders = groupBy.map(prepareFieldReader);
+  type GroupSumTrie = { children: Map<unknown, GroupSumTrie>; total: ShareTotal };
+  const root: GroupSumTrie = { children: new Map(), total: new ShareTotal() };
+  const groupKey = createGroupKeyResolver();
+  const groupReaders = operation.params.groupBy?.map(prepareFieldReader) ?? [];
+  const totals = groupReaders.length === 0 ? undefined : new Array<ShareTotal>(rows.length);
   const readValue = prepareFieldReader(operation.params.field);
 
   for (let index = 0; index < rows.length; index++) {
@@ -168,26 +164,24 @@ export const applyNormalize = (rows: Array<DataRecord>, operation: IRDataNormali
     const segment = finite ? value : 0;
     let node = root;
     for (const readGroup of groupReaders) {
-      const key = readGroup(row) ?? null;
+      const key = groupKey(readGroup(row));
       let next = node.children.get(key);
       if (next === undefined) {
-        next = { children: new Map(), sum: 0 };
+        next = { children: new Map(), total: new ShareTotal() };
         node.children.set(key, next);
       }
       node = next;
     }
 
     segments[index] = segment;
-    leaves[index] = node;
-    node.sum += segment;
+    if (totals) totals[index] = node.total;
+    node.total.add(segment);
   }
 
-  return rows.map((row, index) => {
-    const sum = leaves[index].sum;
-    const share = sum === 0 ? 0 : (segments[index] / sum) * scale;
-
-    return { ...row, [outField]: share };
-  });
+  return rows.map((row, index) => ({
+    ...row,
+    [outField]: (totals?.[index] ?? root.total).share(segments[index]) * scale,
+  }));
 };
 
 /** `derive-interval` 变换实现：逐行派生 `[startField, endField]` 区间，保持行数不变。同时提供 `startFrom` 和 `endFrom` 时优先按双端点读取，否则生成 `[baseline, from]` */

@@ -1,10 +1,13 @@
-import type { IRNodeStyle, IRPathStyle } from '@retikz/core';
+import type { IRNodeStyle, IRPathStyle, Side } from '@retikz/core';
 import { defineTheme } from '@retikz/core';
 import type { LaneThemeDefinition } from '@retikz/lane';
 import type { LinkThemeDefinition } from '@retikz/link';
 import type { FlowDiagramProps } from '@retikz/link-react/flow';
 import { defineFlowTheme } from '@retikz/link/flow';
 import { defineTableTheme } from '@retikz/table';
+
+/** 逻辑图中按边和比例定位的 Flow 端点。 */
+export const logicFigureEndpoint = (id: string, side: Side, fraction: number) => ({ id, anchor: { side, fraction } });
 
 const logicFigureThemeName = 'docs.logic';
 

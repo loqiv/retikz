@@ -62,6 +62,7 @@
     "build": "vite build",
     "lint": "oxlint .",
     "preview": "vite preview",
+    "eval:check": "vitest run --config vitest.eval.config.ts",
     "test": "vitest",
     "test:run": "vitest run",
     "test:changed": "vitest run --changed --passWithNoTests"
@@ -91,7 +92,6 @@
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vite-plugin-dts": "catalog:",
     "vitest": "catalog:"
   }
 }

@@ -17,12 +17,12 @@ Retikz 的两个顶层领域分组职责正交、互不依赖：
 
 遵循两条命名与边界约束：**分组名 `diagram` 不兼任包名**；**包名采用简短英文单词表达上位结构职能，且不与子入口名重复**。遵循“按需建包、不预建空包”原则：
 
-| 包族（各含核心 + `-vanilla` + `-react`） | 空间句法与底层范式 | 子入口规划 | 状态 |
-| :--- | :--- | :--- | :--- |
-| **`@retikz/link`** | `Link + Grouping`：节点、嵌套容器与显式连接网络（遵循极简隐喻原则，不混入 UML 强约定符号） | `./flow`（首批）；未来 `./architecture`、`./state` | **当前落地** |
-| **`@retikz/lane`** | `Progression Axis × Parallel Lanes`：单向主推进轴（拓扑序 / 步序 / 阶段 / 时间刻度）× 并行轨道 + 轨上节点/区间条 + 跨轨连接与片段围栏 | `./branch`（首批）；未来 `./sequence`、`./timeline`、`./roadmap`、`./gantt`、`./journey` | **当前落地** |
-| **`@retikz/tree`** | `Strict Tree`：单父严格递归树（无边表，Tidy / 径向 / 双侧展开，无交叉保证） | `./mindmap`、`./org`、`./fishbone`、`./wbs`、`./outline` | 未来按需 |
-| **`@retikz/model`** | `Link + Grouping + Structured Block` + 行业强约定符号（UML / ER），深度复用 `Standard Block` 与字段级连接 | `./class`、`./er`、`./struct` | 未来按需 |
+| 包族（各含核心 + `-vanilla` + `-react`） | 空间句法与底层范式                                                                                                                    | 子入口规划                                                                               | 状态         |
+| :--------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------- | :----------- |
+| **`@retikz/link`**                       | `Link + Grouping`：节点、嵌套容器与显式连接网络（遵循极简隐喻原则，不混入 UML 强约定符号）                                            | `./flow`（首批）；未来 `./architecture`、`./state`                                       | **当前落地** |
+| **`@retikz/lane`**                       | `Progression Axis × Parallel Lanes`：单向主推进轴（拓扑序 / 步序 / 阶段 / 时间刻度）× 并行轨道 + 轨上节点/区间条 + 跨轨连接与片段围栏 | `./branch`（首批）；未来 `./sequence`、`./timeline`、`./roadmap`、`./gantt`、`./journey` | **当前落地** |
+| **`@retikz/tree`**                       | `Strict Tree`：单父严格递归树（无边表，Tidy / 径向 / 双侧展开，无交叉保证）                                                           | `./mindmap`、`./org`、`./fishbone`、`./wbs`、`./outline`                                 | 未来按需     |
+| **`@retikz/model`**                      | `Link + Grouping + Structured Block` + 行业强约定符号（UML / ER），深度复用 `Standard Block` 与字段级连接                             | `./class`、`./er`、`./struct`                                                            | 未来按需     |
 
 ### 共享能力演进策略
 

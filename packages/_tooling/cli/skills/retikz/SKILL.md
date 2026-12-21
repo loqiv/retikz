@@ -1,6 +1,6 @@
 ---
 name: retikz
-description: Use the installed Retikz CLI to validate and render JSON scenes, diagnose errors and discover providers. Pair with retikz-core for drawings and retikz-tex for optional formulas (公式 / LaTeX).
+description: Use the installed Retikz CLI to discover schemas and providers, validate and render JSON scenes, and diagnose errors.
 ---
 
 ## Start with the task

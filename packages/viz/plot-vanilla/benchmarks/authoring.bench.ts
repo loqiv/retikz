@@ -1,0 +1,26 @@
+import { expect } from 'vitest';
+
+import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
+import { plot } from '../src';
+
+for (const count of [8, 64]) {
+  defineBenchmark(
+    { id: `authoring/layers/n=${count}`, dimensions: ['plot', '独立字段的点图层', `${count} 层`] },
+    () => {
+      const marks = Array.from({ length: count }, (_, i) => ({
+        type: 'point' as const,
+        id: `layer-${i}`,
+        encodings: { position: { x: { field: 'day' }, y: { field: `value${i}` } } },
+      }));
+      const input = { data: { reference: 'orders' }, coordinate: { type: 'cartesian2D' as const }, scales: [], marks };
+      return {
+        run: () => plot(input),
+        verify: spec => {
+          expect(spec.data.reference).toBe('orders');
+          expect(spec.marks).toMatchObject(marks);
+        },
+      };
+    },
+    count === 64,
+  );
+}

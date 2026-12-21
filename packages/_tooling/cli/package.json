@@ -53,8 +53,10 @@
   "dependencies": {
     "@retikz/core": "workspace:^",
     "@retikz/foundation": "workspace:^",
+    "@retikz/layout": "workspace:^",
     "@retikz/reconciler": "workspace:^",
-    "@retikz/render": "workspace:^"
+    "@retikz/render": "workspace:^",
+    "zod": "catalog:"
   },
   "peerDependencies": {
     "@retikz/tex": "workspace:^"
@@ -69,8 +71,7 @@
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",
-    "vite": "catalog:",
-    "vite-plugin-dts": "catalog:"
+    "vite": "catalog:"
   },
   "optionalDependencies": {
     "@napi-rs/canvas": "catalog:"

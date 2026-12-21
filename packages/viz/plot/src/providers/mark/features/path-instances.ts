@@ -1,4 +1,4 @@
-import type { IRChild, IRPath, IRStep, IRTarget, IRPaintValue } from '@retikz/core';
+import type { IRChild, IRNodeLabel, IRPath, IRStep, IRTarget, IRPaintValue } from '@retikz/core';
 
 import type { CoordinateFrame, MarkChannels, InputMarkInstance, MarkLoweringContext } from '../../../contract';
 import { mapPositionInput, markInstances, unencodedMarkProperties } from '../../../contract';
@@ -115,7 +115,13 @@ export const lowerPathInstances = (
       (row === undefined ? undefined : channelValueOf<string>(channels, 'color')?.(row)) ??
       channelDefaultOf<string>(channels, 'color') ??
       DEFAULT_FILL;
-    const resolvedLabels = buildGeometryMarkLabels(label, row, undefined, mark.encodings.label, channels);
+    const resolvedLabels = buildGeometryMarkLabels(
+      label,
+      row,
+      channelValueOf<IRNodeLabel['text']>(channels, 'label'),
+      mark.encodings.label,
+      channels,
+    );
     const fill =
       (row === undefined ? undefined : channelValueOf<IRPaintValue>(channels, 'fill')?.(row)) ??
       channelDefaultOf<IRPaintValue>(channels, 'fill');

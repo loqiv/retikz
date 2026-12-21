@@ -98,16 +98,16 @@ export type PlotsLoweringOptions = {
   /** 本地同步数据计算实现 */
   implementations?: PlotImplementations;
   /**
-   * 是否开启来源追踪，开启后写入图层与系列 `meta` 及 `<plotId>.` 前缀内部标识
+   * 开启图层与系列来源追踪。有 Plot `id` 时生成带此前缀的内部标识。`datumProvenance: true` 或提供 `datumIdField` 也会开启追踪
    * @default false
    */
   provenance?: boolean;
   /**
-   * 是否为每个数据项节点写入逐数据项来源 `meta`（需同时开启 `provenance`）
+   * 为每个数据项节点写入来源 `meta`，同时开启图层与系列追踪
    * @default false
    */
   datumProvenance?: boolean;
-  /** 数据项标识字段名，将该字段值绑定为 `<plotId>.datum.<值>` 形式的节点 `id`；缺字段或重复值时报错 */
+  /** 指定字段即开启来源追踪。有 Plot `id` 时按字段生成 `<plotId>.datum.<规范化值>`，字段缺失、跨图元重复或规范化后冲突均报错 */
   datumIdField?: string;
   /** 供 `AnchorId.generator` 引用的运行时标识生成函数表 */
   anchorIdGenerators?: Record<string, AnchorIdGenerator>;

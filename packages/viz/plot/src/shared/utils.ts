@@ -1,5 +1,8 @@
 import type { IRChild, IRNode, IRPathBase, IRScope } from '@retikz/core';
 
+/** 数据空间中的图元默认参与位置域推断 */
+export const DEFAULT_CONTRIBUTE_TO_DOMAIN = true;
+
 /** 默认整图宽度（user units），用于 lowering 与 locator 缺省尺寸 */
 export const DEFAULT_PLOT_WIDTH = 480;
 

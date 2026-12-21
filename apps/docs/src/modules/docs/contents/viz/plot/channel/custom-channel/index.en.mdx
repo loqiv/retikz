@@ -19,7 +19,7 @@ After learning [field and constant bindings](/viz/plot/channel/binding), you can
 
 ## Minimal result
 
-The `intensity` channel below maps field values into `[0.3, 1]` and also accepts a numeric constant that directly represents opacity. Use the panel to switch between field and constant bindings; switch source files to inspect the definition, data, and host injection:
+The `intensity` channel below maps field values into `[0.3, 1]` while the constant mode uses `properties.opacity.overall`. Use the panel to switch between field and constant bindings; switch source files to inspect the definition, data, and host injection:
 
 <ComponentPreview
   files={['custom-channel', 'custom-channel.preview.tsx', 'custom-channel.definition.ts', 'custom-channel.data.ts']}
@@ -49,7 +49,7 @@ This example uses `defineNodeChannel` because opacity is delivered to each point
 ```ts
 import { channelField, defineNodeChannel, markChannelEncoding } from '@retikz/plot';
 
-/** 自定义 intensity 通道：字段值映射到 opacity，固定透明度使用 properties.opacity */
+/** Map a field to opacity and use properties.opacity for fixed values */
 export const intensityChannel = defineNodeChannel<number>({
   channel: 'intensity',
   output: { outputKind: 'number', range: [0.3, 1], clamp: true },
@@ -112,15 +112,15 @@ Inject the definition on `Plot`, then reference its registered name in the child
 
 ```tsx
 <Plot rows={customChannelPoints} definitions={{ channels: [intensityChannel] }}>
-  <PointMark encodings={{ intensity: 'score', position: { x: 'x', y: 'y' } }} />
+  <PointMark encodings={{ intensity: 'score', position: { x: { field: 'x' }, y: { field: 'y' } } }} />
 </Plot>
 ```
 
 Write fields under `encodings`; set fixed opacity with `properties.opacity.overall`:
 
 ```tsx
-<PointMark encodings={{ intensity: 'score' }} />
-<PointMark properties={{ opacity: { overall: 0.65 } }} />
+<PointMark encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, intensity: 'score' }} />
+<PointMark encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } } }} properties={{ opacity: { overall: 0.65 } }} />
 ```
 
 </DocTab>

@@ -1,5 +1,5 @@
 import type { DataTransformImplementationProvider } from '@retikz/data';
-import { createDataTransformExecutor } from '@retikz/data';
+import { createDataTransformExecutor, RetikzDataError } from '@retikz/data';
 import { preparePlotData, PlotSchema } from '@retikz/plot';
 import { embed, compileToScene, scene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
@@ -24,6 +24,26 @@ const spec = () =>
   });
 
 describe('异步 Plot 编写', () => {
+  it.each([false, true])('同步与异步回放保留事件回调错误的原因和身份，异步=%s', async asyncMode => {
+    for (const cause of [new Error('observer'), new RetikzDataError('data observer')]) {
+      const options = {
+        lineage: {
+          data: {
+            sink: () => {
+              throw cause;
+            },
+          },
+        },
+      };
+      const run = async () =>
+        asyncMode
+          ? renderPlotAsync(spec(), { rows: { kind: 'rows', rows } }, options)
+          : renderPlot(spec(), { rows }, options);
+      if (cause instanceof RetikzDataError) await expect(run()).rejects.toBe(cause);
+      else await expect(run()).rejects.toMatchObject({ cause, code: 'DATA_ERROR' });
+    }
+  });
+
   it('保留行和规范结果的内置 SVG 等价性', async () => {
     const plot = spec();
     const expected = renderPlot(plot, { rows });

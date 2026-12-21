@@ -178,7 +178,7 @@ export declare const readSourceIndices: (row: DataRecord) => Array<number> | und
 
 **Recording options**
 
-#### <ApiSourceLink label={"DataLineageOptions"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={169}>DataLineageOptions</ApiSourceLink>
+#### <ApiSourceLink label={"DataLineageOptions"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={170}>DataLineageOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -685,7 +685,9 @@ export type DataLineageSampleEvent = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataLineageSink"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={166}>DataLineageSink</ApiSourceLink>
+#### <ApiSourceLink label={"DataLineageSink"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={167}>DataLineageSink</ApiSourceLink>
+
+A synchronous throw interrupts execution. The recorder rethrows `RetikzDataError` directly and wraps other errors in `RetikzDataError` with the original error as `cause`.
 
 <DocTabs defaultValue="members">
 
@@ -696,7 +698,7 @@ export type DataLineageSampleEvent = {
 | Category   | Name    | Type / signature   | Description                                                     |
 | ---------- | ------- | ------------------ | --------------------------------------------------------------- |
 | Parameters | `event` | `DataLineageEvent` | Data lineage event emitted for this step                        |
-| Returns    | —       | `void`             | Return value is ignored and does not affect transform execution |
+| Returns    | —       | `void`             | The recorder ignores return values and does not await promises. |
 
 </ApiTable>
 
@@ -712,7 +714,7 @@ export type DataLineageSink = (event: DataLineageEvent) => void;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataLineageRun"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={267}>DataLineageRun</ApiSourceLink>
+#### <ApiSourceLink label={"DataLineageRun"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={268}>DataLineageRun</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

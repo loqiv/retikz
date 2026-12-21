@@ -130,6 +130,7 @@ export type CoordinateDefinitionResolveContext = {
  * 坐标系运行时定义
  * @description definition 是含函数的运行时对象，不进入 JSON IR；IR 只保存 `{ type, ...config }` 形态的 coordinate operation
  * @template TCoordinateOperation 坐标系 schema 解析的操作类型，关联尺度绑定与坐标解析
+ * @template TType 坐标系注册键，默认取操作的 `type`
  */
 export type CoordinateDefinition<
   TCoordinateOperation extends IRPlotCoordinateOperation = IRPlotCoordinateOperation,
@@ -214,6 +215,7 @@ export const bindCoordinateScaleNames = (
  *   roles 决定 mark 必填位置通道，resolve 把 JSON operation 解析成运行时 frame 与 guide 层。内置坐标系和
  *   自定义坐标系都应通过这个对象进入 registry，避免内置白名单与扩展补丁接口分叉
  * @remarks 当前 helper 只做 `CoordinateDefinition` 类型约束并原样返回定义对象；保留稳定入口是为了与其它 registry API 对齐，并为后续运行时校验、默认值归一或泛型收敛预留 contract hook
+ * @template TType 从定义的 `type` 推断的注册键，约束坐标操作的判别值
  * @template TCoordinateOperation 坐标系 schema 解析的操作类型，关联尺度绑定与坐标解析
  * @param def 坐标配置 Schema、位置角色与解析能力
  * @returns 原样返回传入的定义对象

@@ -423,6 +423,18 @@ export const CoordinateCompositionSchema = strictObject({
       refineCoordinateArrangements(composition.arrangements, explicitViewIds, registeredViewIds, ctx);
     }
 
+    composition.views?.forEach((view, index) => {
+      const placement = view.placement;
+      if (placement?.kind !== CoordinateViewPlacementKind.Slot) return;
+      const owner = composition.arrangements?.find(item => item.id === placement.arrangement);
+      if (owner?.kind !== CoordinateArrangementKind.Tracks || !owner.tracks.some(track => track.id === placement.slot))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['views', index, 'placement', 'slot'],
+          message: `unknown slot "${placement.slot}" in arrangement "${placement.arrangement}"`,
+        });
+    });
+
     if (registeredViewIds.size === 0) {
       ctx.addIssue({
         code: 'custom',

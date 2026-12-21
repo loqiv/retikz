@@ -74,6 +74,8 @@ export type IRDataSummarizeTransform = ZodInfer<typeof SummarizeTransformSchema>
 
 单行选择仅支持内置子集：`min` / `max`（`tie` 仅限 `first` / `last`）、`first` / `last`、`top` / `bottom`（`n` 固定为 `1`）与 `nth`。选择器包含 `by` 时写入选中行的该字段值，否则写入排名。
 
+组内没有选中行时，`annotate` 向每行的 `as` 列写入 `undefined`，覆盖同名旧值，保留全部明细行。例如，`nth` 的 `index: 1` 取第二名。单行组的旧排名 `99` 会被清空，双行组的两行都写入 `2`。
+
 #### <ApiSourceLink label={"IRDataAnnotateTransform"} path={"packages/viz/data/src/transform/aggregation/schema.ts"} startLine={106}>IRDataAnnotateTransform</ApiSourceLink> / <ApiSourceLink label={"IRDataAnnotateSelector"} path={"packages/viz/data/src/transform/aggregation/schema.ts"} startLine={103}>IRDataAnnotateSelector</ApiSourceLink> / <ApiSourceLink label={"AnnotateTransformSchema"} path={"packages/viz/data/src/transform/aggregation/schema.ts"} startLine={92}>AnnotateTransformSchema</ApiSourceLink> / <ApiSourceLink label={"AnnotateParamsSchema"} path={"packages/viz/data/src/transform/aggregation/schema.ts"} startLine={58}>AnnotateParamsSchema</ApiSourceLink> / <ApiSourceLink label={"AnnotateSelectorSchema"} path={"packages/viz/data/src/transform/aggregation/schema.ts"} startLine={50}>AnnotateSelectorSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
@@ -133,7 +135,7 @@ export type IRDataAnnotateSelector = ZodInfer<typeof AnnotateSelectorSchema>;
   description="指定回填的单行选择结果。"
   descriptions={{
     selector: '内置单行选择器；top、bottom 的 n 固定为 1，并列策略只能为 first 或 last',
-    as: '注解输出字段',
+    as: '向每行写入所选行的 by 字段值或一基排名。未选中时用 undefined 覆盖该列。',
   }}
 />
 

@@ -1,0 +1,31 @@
+export const operatorCompileOnceI18n = {
+  zh: {
+    resDesc: '分组循环前只执行一次：查找定义、Schema 校验并绑定同步实现',
+    resBodyTitle: 'Body (once)',
+    resFoot: 'Selector（resolveSelectorComputation）与 Regression（resolveDataRegression）遵循完全相同的外提模式',
+    resStep1: '查 definition 并用 definition.schema.parse(operation) 收窄参数',
+    resStep2: '从实现注册表取出同步 implementation（缺失时立即抛错）',
+    resStep3: '返回捕获 parsed 与 implementation 的纯同步闭包',
+    runDesc: '每个分组直接调用该闭包，零重复 Schema 解析与注册表查找',
+    runBodyTitle: 'Per-group execution',
+    runStep1: '同步执行 implementation.reduce(rows, parsed)',
+    runStep2: '异常边界统一包装为 RetikzDataError（透传同类错误）',
+    runStep3: '若启用 context.lineage，记录本次归约血缘事件',
+    edgeReuse: '返回闭包复用',
+  },
+  en: {
+    resDesc: 'Runs once before the group loop: resolves definition, parses schema, and binds sync implementation',
+    resBodyTitle: 'Body (once)',
+    resFoot:
+      'Selectors (resolveSelectorComputation) and regressions (resolveDataRegression) use the same hoisted pattern',
+    resStep1: 'Look up definition and parse operation with definition.schema',
+    resStep2: 'Fetch sync implementation from registry (throw if missing)',
+    resStep3: 'Return a sync closure capturing parsed params and implementation',
+    runDesc: 'Invoked directly per group with zero repeated schema parsing or registry lookup',
+    runBodyTitle: 'Per-group execution',
+    runStep1: 'Run implementation.reduce(rows, parsed) synchronously',
+    runStep2: 'Wrap unexpected errors in RetikzDataError (rethrow domain errors)',
+    runStep3: 'If context.lineage is active, emit reducer lineage event',
+    edgeReuse: 'Returns closure',
+  },
+} as const;

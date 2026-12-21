@@ -1,6 +1,6 @@
 import type { DataLineageOptions, DataLineageRun, DataTransformResult, DataView, Datasets } from '@retikz/data';
 import {
-  applyDataTransformsToDataView,
+  applyDataTransforms,
   createDataView,
   assertAllValuesValid,
   assertBoundData,
@@ -29,9 +29,11 @@ export const preparePlotDataScopes = (
   node: IRPlot,
   datasets: Datasets,
   options: PlotsLoweringOptions,
-  lineageOptions?: DataLineageOptions,
-  preparedData?: PreparedPlotData,
-  skipRootMarks = false,
+  {
+    lineageOptions,
+    preparedData,
+    skipRootMarks = false,
+  }: { lineageOptions?: DataLineageOptions; preparedData?: PreparedPlotData; skipRootMarks?: boolean } = {},
 ) => {
   if (preparedData === undefined && !Object.hasOwn(datasets, node.data.reference)) {
     throw new RetikzPlotError(`plot: dataset "${node.data.reference}" not found in provided datasets`);
@@ -110,7 +112,7 @@ export const preparePlotDataScopes = (
   const rootTransformResult =
     preparedData !== undefined
       ? { dataView: normalizedDataView, lineage: preparedData.root.lineage ?? { events: [] } }
-      : applyDataTransformsToDataView(
+      : applyDataTransforms(
           normalizedDataView,
           node.transform?.map(declaration => declaration.operation),
           {
@@ -156,7 +158,7 @@ export const preparePlotDataScopes = (
       };
     }
 
-    const result = applyDataTransformsToDataView(inputDataView, transform, {
+    const result = applyDataTransforms(inputDataView, transform, {
       provenance: true,
       registries: { transforms: dataTransformRegistry },
       context: transformContext,
@@ -221,7 +223,7 @@ export const preparePlotLineageData = (
   lineage: DataLineageOptions,
 ): PreparedPlotData => {
   const { rootDataView, rootTransformResult, rootMarkResults, executeMarkTransform, registries } =
-    preparePlotDataScopes(node, datasets, options, lineage);
+    preparePlotDataScopes(node, datasets, options, { lineageOptions: lineage });
   const composition = resolveComposition(node);
   const reserved = new Set(composition.coordinateScopes.scopes.map(scope => scope.id));
   const panels = composition.facets.flatMap(facet => resolveFacetPanels(facet, rootDataView.rows, reserved));

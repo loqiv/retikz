@@ -62,7 +62,11 @@ export type IRDataStackTransform = ZodInfer<typeof StackTransformSchema>;
 
 ## normalize
 
-`normalize` divides each value by its group total. fraction produces shares from 0 to 1, and percent from 0 to 100. Row count and input order are preserved. Omitting as overwrites the source field; setting as adds a field. Finite negative values fail, missing or non-finite values count as zero, and a zero total produces zero shares. Its Schema is `NormalizeTransformSchema`; parameters are listed below:
+`normalize` divides each value by its group total. fraction produces shares from 0 to 1, and percent from 0 to 100. Row count and input order are preserved. Omitting as overwrites the source field; setting as adds a field. Finite negative values fail, missing or non-finite values count as zero, and a zero total produces zero shares.
+
+`groupBy` uses the same keys as `summarize`. `null`, `undefined`, `NaN` and both infinities form one missing group. Objects group by their `JSON.stringify` output and stay separate from strings with the same text. Interleaved groups keep their original row order.
+
+For two values of `1e308`, the sum exceeds the finite number range. Each row still receives a share of `0.5` or `50` percent. With `offset: 'normalize'`, `stack` produces intervals `[0, 0.5]` and `[0.5, 1]`.
 
 #### <ApiSourceLink label={"IRDataNormalizeTransform"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={209}>IRDataNormalizeTransform</ApiSourceLink> / <ApiSourceLink label={"NormalizeTransformSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={97}>NormalizeTransformSchema</ApiSourceLink> / <ApiSourceLink label={"NormalizeParamsSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={76}>NormalizeParamsSchema</ApiSourceLink>
 

@@ -3,15 +3,15 @@ title: Channels
 description: 'Channels connect fields or fixed values to visual results such as position, color, and size.'
 ---
 
-A channel describes two things: where a value comes from and which visual result it controls. For example, `x="gdp"` uses the `gdp` field for position, while `color="region"` uses the `region` field for color.
+A channel maps a value to a visual property. In `encodings`, `position: { x: { field: 'gdp' }, y: { value: 80 } }` uses `gdp` for the horizontal position and fixes the vertical position at the data value 80. `color: 'region'` sets the color by region.
 
 ## Responsibilities
 
-| Topic                                               | Problem it solves                                        | Reach for it when                                                        |
-| --------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------ |
-| [Channel binding](/viz/plot/channel/binding)        | How fields or fixed values are written on mark props     | You want to confirm what `x="date"`, `color="region"`, or `y={80}` means |
-| [Built-in channels](/viz/plot/channel/builtin)      | Which options control position, color, size, text, paths | You want to choose channels such as `color`, `size`, or `strokeWidth`    |
-| [Custom channels](/viz/plot/channel/custom-channel) | How to define and register new channel rules             | You need a project-specific visual channel                               |
+| Topic                                               | Problem it solves                                        | Reach for it when                                                     |
+| --------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------- |
+| [Channel binding](/viz/plot/channel/binding)        | How to bind a field or a fixed value                     | You want to distinguish `field` from `value` in position bindings     |
+| [Built-in channels](/viz/plot/channel/builtin)      | Which options control position, color, size, text, paths | You want to choose channels such as `color`, `size`, or `strokeWidth` |
+| [Custom channels](/viz/plot/channel/custom-channel) | How to define and register new channel rules             | You need a project-specific visual channel                            |
 
 ## How It Works
 

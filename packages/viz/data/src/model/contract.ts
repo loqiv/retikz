@@ -9,6 +9,8 @@ export type FieldMeasurementTypeMap = Map<string, FieldMeasurementType>;
  * 逻辑字段名到原始数据路径的映射，未声明的字段默认沿用逻辑字段名
  * @example
  * ```ts
+ * import type { FieldSourcePathMap } from '@retikz/data';
+ *
  * // 原始行：{ customer: { city: '杭州' }, total: 120 }
  * const fieldMap: FieldSourcePathMap = { city: 'customer.city', sales: 'total' };
  * ```

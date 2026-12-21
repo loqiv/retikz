@@ -155,6 +155,8 @@ For `summarize → sort` where the external provider supports only `sort`, the t
 
 Configuration inherits in order **executor defaults < host root < per-declaration**, with `mode` and `external` inherited independently. Routing is fixed during preflight; runtime exceptions, cancellations, or invalid results never trigger `hybrid` fallback.
 
+A provider must return nonempty diagnostics with `unsupported` or an implementation referencing the same `stage.definition` object. Missing registration, a failed query, empty diagnostics or a definition mismatch reject `prepare` even in `hybrid` mode. No local fallback occurs in those cases.
+
 ## Validation, cancellation, and data bindings
 
 External stages return `{ rows, model, lineage? }`, validated before the next stage runs (even empty `rows` must carry the complete `model`). Cancellation flows through `AbortSignal`.
@@ -167,6 +169,10 @@ Async preparation accepts three runtime binding kinds via `dataBindings`:
 | `result` | Already-normalized `DataTransformResult`, skipping source parsing                              |
 | `source` | Native source handle (requires explicit `data.model`), read by provider or `materializeSource` |
 
+Neither `source` nor `result` accepts a source `format`. A native source needs a complete set of field names at intake. Types may still be unspecified. If the first stage is local or the chain is empty, preflight returns `NO_MATERIALIZER` without `materializeSource`. Materialization happens only at execution. Row values are checked once materialization or an external stage returns rows. An existing `result` is checked immediately for model and typed values, and tags from the previous dataset are removed on intake.
+
+Fields match by name. They may be reordered and unspecified types may be filled in. Known types and category order must agree.
+
 ## Full lifecycle
 
 <ComponentPreview files="computation-execution" type="flow" mode="simple" />
@@ -178,6 +184,42 @@ Internally, execution spans three lifecycles behind the public `prepare → bind
 | `TransformExecutor`     | Holds registries and defaults across requests; runs whole-chain preflight via `prepare` |
 | `PreparedTransformPlan` | Fixed stage plan from one `prepare` call; `bind` can attach multiple partitions         |
 | `TransformExecution`    | Single-use execution handle; consumed on first `execute`, never retryable               |
+
+`bind` requires the same input kind and, for native sources, the very same source handle. Mismatched models, provenance requirements or invalid result values cause synchronous errors. The first `execute()` consumes the handle even if the signal is already aborted. An already aborted signal or a repeated call throws synchronously. Failures after computation starts reject the promise. Put both `bind` and `await handle.execute()` inside the same `try` block.
+
+### Reading all preflight diagnostics
+
+`executeDataTransforms` rejects when preflight returns `unsupported`. The error joins the messages and takes `details.operationIndex` only from the first diagnostic, if present. Call `executor.prepare` directly to display each code and path. This provider reports two diagnostics for stage `0`. Preflight stops there without binding an input or running a computation.
+
+```ts
+import { createDataTransformExecutor, resolveDataTransforms } from '@retikz/data';
+
+const model = [{ name: 'value', type: 'continuous' as const }];
+const resolution = resolveDataTransforms([{ operation: { kind: 'sort', params: { field: 'value' } } }], model);
+const executor = createDataTransformExecutor({
+  dataExecution: { mode: 'external', external: 'archive' },
+  externalProviders: [
+    {
+      name: 'archive',
+      provider: {
+        resolve: (_, { operationIndex }) => ({
+          kind: 'unsupported',
+          diagnostics: [
+            { operationIndex, code: 'FIELD', path: 'params.field', message: 'Field is not indexed' },
+            { operationIndex, code: 'ORDER', path: 'params.order', message: 'Stable ordering is unavailable' },
+          ],
+        }),
+      },
+    },
+  ],
+});
+const plan = await executor.prepare({ kind: 'result', model }, resolution);
+if (plan.kind === 'unsupported') {
+  for (const { operationIndex, code, path, message } of plan.diagnostics) {
+    console.log(operationIndex, code, path, message);
+  }
+}
+```
 
 ## Related props
 
@@ -201,7 +243,8 @@ See [Transform API Reference](/viz/data/transform/reference) for complete signat
       name: 'createDataTransformExecutor',
       kind: 'function',
       type: '<TSource = never>(options?: DataTransformExecutionOptions<TSource>) => DataTransformExecutor<TSource>',
-      description: 'Creates an executor with named `externalProviders`, local implementations, and defaults.',
+      description:
+        'Configures named `externalProviders`, local implementations and defaults. Supply `materializeSource` for a native source with a local first stage or no stages.',
     },
     {
       name: 'executeDataTransforms',

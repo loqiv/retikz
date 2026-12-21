@@ -52,9 +52,9 @@ Core 已为 Shape、Boundary、Clip、Arrow、Pattern、Path Generator 与 Path 
 `@retikz/standard` 为迁入的官方 provider implementations 提供以下公共入口：
 
 ```ts
-import { CrossShapeDefinition } from '@retikz/standard/shape';
 import { DiamondArrowDefinition } from '@retikz/standard/arrow';
 import { CompoundClipDefinition } from '@retikz/standard/clip';
+import { CrossShapeDefinition } from '@retikz/standard/shape';
 ```
 
 每个子入口只导出该能力族的稳定定义、名称常量、定义参数类型、单项 Definition，以及需要传递依赖或聚合所属方参数时使用的 provider。它不创建跨能力的 Standard registry，不改变 Core definition 类型，也不暴露私有几何 helper。
@@ -69,7 +69,14 @@ import { CompoundClipDefinition } from '@retikz/standard/clip';
 
 ```ts
 type ProviderCapability =
-  'shape' | 'boundary' | 'clip' | 'arrow' | 'pattern' | 'pathGenerator' | 'pathKind' | 'composite';
+  | 'shape'
+  | 'boundary'
+  | 'clip'
+  | 'arrow'
+  | 'pattern'
+  | 'pathGenerator'
+  | 'pathKind'
+  | 'composite';
 
 type CoreProviderKey =
   | Readonly<{
