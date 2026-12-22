@@ -1,0 +1,14 @@
+{
+  "id": "extension.tile-fills",
+  "packages": ["@retikz/cli", "@retikz/core", "@retikz/extension"],
+  "prompt": "画一张 SVG，只展示三种无缝重复填充图案。将整个画幅从左到右分成等宽、紧挨的三段，依次铺满错行圆点、蜂窝网、连续波浪线。每段至少四个周期，不留外边距，不画边框或文字。",
+  "variants": [
+    {
+      "frame": [450, 120]
+    }
+  ],
+  "acceptance": {
+    "semantic": ["三种纹理顺序正确；相邻点行错开，蜂窝为连续六边形，波浪为曲线。"],
+    "visual": ["三段等宽且相接，铺满画幅；周期足够，重复处无断缝，不越界。"]
+  }
+}

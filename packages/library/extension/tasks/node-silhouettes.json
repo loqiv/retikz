@@ -1,0 +1,14 @@
+{
+  "id": "extension.node-silhouettes",
+  "packages": ["@retikz/cli", "@retikz/core", "@retikz/extension"],
+  "prompt": "画一张 SVG，只画四个不同的节点外形，中心依次为 (70,70)、(190,70)、(310,70)、(430,70)，外框均为 88 × 72 px。依次为带顶面椭圆的直立圆柱、左右各有 16 px 斜肩的六边形、顶边为底边一半的等腰梯形、左右两端各深 18 px 的水平椭圆胶囊。",
+  "variants": [
+    {
+      "frame": [500, 140]
+    }
+  ],
+  "acceptance": {
+    "semantic": ["四个轮廓次序与尺寸正确，梯形上窄下宽，胶囊左右收圆。"],
+    "visual": ["圆柱顶面闭合；六边形两端尖点居中，外形互不重叠。"]
+  }
+}

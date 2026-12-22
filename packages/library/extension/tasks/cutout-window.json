@@ -1,0 +1,14 @@
+{
+  "id": "extension.cutout-window",
+  "packages": ["@retikz/cli", "@retikz/core", "@retikz/extension"],
+  "prompt": "画一张 SVG，将三条等宽竖向色块（从左到右蓝、绿、橙，分界 x=105 和 195）一起裁剪到中心 (150,110)、水平半径 130、垂直半径 90 的椭圆内；再挖去同心半径 52 的圆孔。只留裁剪结果，孔内和椭圆外透明。",
+  "variants": [
+    {
+      "frame": [300, 220]
+    }
+  ],
+  "acceptance": {
+    "semantic": ["三种颜色和分界正确，外椭圆与内圆同心，孔贯穿三色。"],
+    "visual": ["轮廓平滑，色块无间隙，不以白色遮盖冒充透明。"]
+  }
+}
