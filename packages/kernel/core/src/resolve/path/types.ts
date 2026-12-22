@@ -44,7 +44,7 @@ export type PathLabelGeometryOptions = Omit<IRPathLabel, 'text' | 'textColor' | 
 /** 已补齐默认值的标签位置与断线配置 */
 export type CanonicalPathLabelPlacement = Omit<
   PathLabelGeometryOptions,
-  'position' | 'side' | 'distance' | 'interrupt' | 'gap'
+  'position' | 'side' | 'distance' | 'keepUpright' | 'interrupt' | 'gap'
 > & {
   /** 路径上的归一化位置 */
   position: number;
@@ -56,6 +56,8 @@ export type CanonicalPathLabelPlacement = Omit<
   side: NonNullable<IRPathLabel['side']>;
   /** 相对宿主的距离 */
   distance: number;
+  /** 是否自动翻正倒置的倾斜标签 */
+  keepUpright: boolean;
   /** 是否中断宿主描边 */
   interrupt: boolean;
   /** 断口留白 */
@@ -68,6 +70,7 @@ export type CanonicalPathLabel = Omit<
   | 'position'
   | 'side'
   | 'distance'
+  | 'keepUpright'
   | 'interrupt'
   | 'gap'
   | 'text'
@@ -91,6 +94,8 @@ export type CanonicalPathLabel = Omit<
   side: NonNullable<IRPathLabel['side']>;
   /** 相对宿主线的偏移距离 */
   distance: number;
+  /** 是否自动翻正倒置的倾斜标签 */
+  keepUpright: boolean;
   /** 是否在兼容的宿主描边上产生断口 */
   interrupt: boolean;
   /** 断口相对标签视觉边界每侧的额外留白 */

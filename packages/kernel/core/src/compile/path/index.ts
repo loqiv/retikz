@@ -1,4 +1,6 @@
 export * from './compile';
+export { placePathLabel } from './label';
+export type { PlacedPathLabel } from './label';
 export { samplePathRoute } from './stroke';
 export type {
   LoweredStrokeBody,
