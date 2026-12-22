@@ -153,7 +153,7 @@ export const pairs: Array<[PlotCase, PlotCase]> = [
       expected: {
         ...base,
         scales: [],
-        composition: { defaultView: 'a', views },
+        view: { defaultView: 'a', views },
         marks: [{ ...point, coordinateView: 'b' }],
         guides: [{ type: 'axis', dimension: 'x' }],
       },
@@ -164,7 +164,7 @@ export const pairs: Array<[PlotCase, PlotCase]> = [
       expected: {
         ...base,
         scales: [],
-        composition: { defaultView: 'a', views },
+        view: { defaultView: 'a', views },
         marks: [point],
         guides: [{ type: 'axis', dimension: 'x', coordinateView: 'b' }],
       },

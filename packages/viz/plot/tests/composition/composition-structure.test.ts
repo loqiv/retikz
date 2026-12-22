@@ -10,7 +10,7 @@ const baseSpec = {
     { type: 'linear', name: 'xMonth' },
     { type: 'linear', name: 'yRevenue' },
   ],
-  composition: {
+  view: {
     defaultView: 'main',
     views: [{ id: 'main', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } }],
   },
@@ -27,12 +27,10 @@ const baseSpec = {
 describe('组合结构 schema', () => {
   it('拒绝不存在的排列或命名槽位', () => {
     const view = {
-      ...baseSpec.composition.views[0],
+      ...baseSpec.view.views[0],
       placement: { kind: 'slot', arrangement: 'lanes', slot: 'missing' },
     };
-    expect(() => PlotSchema.parse({ ...baseSpec, composition: { defaultView: 'main', views: [view] } })).toThrow(
-      /slot/,
-    );
+    expect(() => PlotSchema.parse({ ...baseSpec, view: { defaultView: 'main', views: [view] } })).toThrow(/slot/);
   });
   it('组合将往返视为 json', () => {
     const parsed = PlotSchema.parse(JSON.parse(JSON.stringify(baseSpec)));
@@ -43,8 +41,8 @@ describe('组合结构 schema', () => {
   it('具有多级头部解析的方面排列', () => {
     const spec = {
       ...baseSpec,
-      composition: {
-        ...baseSpec.composition,
+      view: {
+        ...baseSpec.view,
         arrangements: [
           {
             kind: 'facet',
@@ -70,8 +68,8 @@ describe('组合结构 schema', () => {
   it('使用生成的视图模板解析来跟踪排列', () => {
     const spec = {
       ...baseSpec,
-      composition: {
-        ...baseSpec.composition,
+      view: {
+        ...baseSpec.view,
         arrangements: [
           {
             kind: 'tracks',
@@ -96,8 +94,8 @@ describe('组合结构 schema', () => {
   it('拒绝混合面和轨道排列', () => {
     const spec = {
       ...baseSpec,
-      composition: {
-        ...baseSpec.composition,
+      view: {
+        ...baseSpec.view,
         arrangements: [
           {
             kind: 'facet',
@@ -145,8 +143,8 @@ describe('组合结构 schema', () => {
   it('负间距被拒绝', () => {
     const spec = {
       ...baseSpec,
-      composition: {
-        ...baseSpec.composition,
+      view: {
+        ...baseSpec.view,
         spacing: { panelGap: -1 },
       },
     };

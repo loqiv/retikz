@@ -22,7 +22,7 @@ const dualAxisSpec = {
     { type: 'linear', name: 'yTemp' },
     { type: 'linear', name: 'yRain' },
   ],
-  composition: {
+  view: {
     defaultView: 'temp',
     views: [
       {
@@ -67,7 +67,7 @@ const sharedYOverlaySpec = {
     { type: 'linear', name: 'xCalendar' },
     { type: 'linear', name: 'yShared' },
   ],
-  composition: {
+  view: {
     defaultView: 'elapsed',
     views: [
       {
@@ -181,7 +181,7 @@ describe('同面板多轴叠加方案', () => {
   it('覆盖循环被拒绝', () => {
     const spec = {
       ...dualAxisSpec,
-      composition: {
+      view: {
         defaultView: 'a',
         views: [
           {
@@ -277,9 +277,9 @@ describe('同面板多轴叠加下降', () => {
   it('按极坐标的半径绑定共享同名域，独立角度绑定不合并', () => {
     const spec = parsePlotIR({
       ...sharedYOverlaySpec,
-      composition: {
-        ...sharedYOverlaySpec.composition,
-        views: sharedYOverlaySpec.composition.views.map(view => ({
+      view: {
+        ...sharedYOverlaySpec.view,
+        views: sharedYOverlaySpec.view.views.map(view => ({
           ...view,
           coordinate: { type: 'polar2D', angle: view.coordinate.x, radius: view.coordinate.y },
         })),

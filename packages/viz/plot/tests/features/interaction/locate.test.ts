@@ -293,7 +293,7 @@ describe('基准定位器 - 快乐路径', () => {
         { type: 'linear', name: 'yScale' },
         { type: 'ordinal', name: 'colorScale' },
       ],
-      composition: {
+      view: {
         defaultView: 'root',
         views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'xScale', y: 'yScale' } }],
         arrangements: [{ kind: 'facet', id: 'panel', view: 'root', column: { field: 'panel' } }],

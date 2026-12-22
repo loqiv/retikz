@@ -30,7 +30,7 @@ const baseFacetSpec = {
     { type: 'linear', name: 'xMonth' },
     { type: 'linear', name: 'yRevenue' },
   ],
-  composition: {
+  view: {
     defaultView: 'root',
     views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } }],
     arrangements: [
@@ -113,8 +113,8 @@ describe('分面网格数据路由 schema', () => {
   it('方面行列显示空 schema 解析', () => {
     const spec = {
       ...baseFacetSpec,
-      composition: {
-        ...baseFacetSpec.composition,
+      view: {
+        ...baseFacetSpec.view,
         arrangements: [
           facetArrangement({
             id: 'region-channel',
@@ -133,8 +133,8 @@ describe('分面网格数据路由 schema', () => {
   it('facet 多级维度 schema 解析', () => {
     const spec = {
       ...baseFacetSpec,
-      composition: {
-        ...baseFacetSpec.composition,
+      view: {
+        ...baseFacetSpec.view,
         arrangements: [
           facetArrangement({
             id: 'region-channel',
@@ -154,8 +154,8 @@ describe('分面网格数据路由 schema', () => {
   it('没有行或列的构面被拒绝', () => {
     const spec = {
       ...baseFacetSpec,
-      composition: {
-        ...baseFacetSpec.composition,
+      view: {
+        ...baseFacetSpec.view,
         arrangements: [facetArrangement({ id: 'bad' })],
       },
     };
@@ -166,8 +166,8 @@ describe('分面网格数据路由 schema', () => {
   it('重复的构面 ID 被拒绝', () => {
     const spec = {
       ...baseFacetSpec,
-      composition: {
-        ...baseFacetSpec.composition,
+      view: {
+        ...baseFacetSpec.view,
         arrangements: [
           facetArrangement({ id: 'region', column: { field: 'region' } }),
           facetArrangement({ id: 'region', column: { field: 'channel' } }),
@@ -181,8 +181,8 @@ describe('分面网格数据路由 schema', () => {
   it('方面 ID 与范围 ID 冲突被拒绝', () => {
     const spec = {
       ...baseFacetSpec,
-      composition: {
-        ...baseFacetSpec.composition,
+      view: {
+        ...baseFacetSpec.view,
         arrangements: [facetArrangement({ id: 'root', column: { field: 'region' } })],
       },
     };
@@ -193,8 +193,8 @@ describe('分面网格数据路由 schema', () => {
   it('未知时拒绝面尺度共享模式', () => {
     const spec = {
       ...baseFacetSpec,
-      composition: {
-        ...baseFacetSpec.composition,
+      view: {
+        ...baseFacetSpec.view,
         arrangements: [
           facetArrangement({ id: 'region', column: { field: 'region' }, resolve: { scale: { y: 'free' } } }),
         ],
@@ -214,9 +214,9 @@ describe('小面网格数据路由下沉', () => {
           ...baseFacetSpec,
           scales: [...baseFacetSpec.scales, { name: 'alt', type: 'linear', domain: [0, 500] }],
           marks: [...baseFacetSpec.marks, { ...baseFacetSpec.marks[0], coordinateView: 'root' }],
-          composition: {
-            ...baseFacetSpec.composition,
-            views: [...baseFacetSpec.composition.views, { id: 'other', coordinate }],
+          view: {
+            ...baseFacetSpec.view,
+            views: [...baseFacetSpec.view.views, { id: 'other', coordinate }],
             arrangements: [
               facetArrangement({
                 id: 'facets',
@@ -272,8 +272,8 @@ describe('小面网格数据路由下沉', () => {
   it('行列空分面设为显示时生成所有组合', () => {
     const spec = {
       ...baseFacetSpec,
-      composition: {
-        ...baseFacetSpec.composition,
+      view: {
+        ...baseFacetSpec.view,
         arrangements: [
           facetArrangement({
             id: 'region-channel',
@@ -300,8 +300,8 @@ describe('小面网格数据路由下沉', () => {
   it('多级行面路由元组面板值', () => {
     const spec = {
       ...baseFacetSpec,
-      composition: {
-        ...baseFacetSpec.composition,
+      view: {
+        ...baseFacetSpec.view,
         arrangements: [
           facetArrangement({
             id: 'region-channel',
@@ -332,8 +332,8 @@ describe('小面网格数据路由下沉', () => {
   it('多级分面按级别对行和列标签条进行分组', () => {
     const spec = {
       ...baseFacetSpec,
-      composition: {
-        ...baseFacetSpec.composition,
+      view: {
+        ...baseFacetSpec.view,
         arrangements: [
           facetArrangement({
             id: 'region-channel',
@@ -399,8 +399,8 @@ describe('小面网格数据路由下沉', () => {
   ] as const)('构面标题可见性对于每个维度都是独立的', ({ header, expectedDimension }) => {
     const spec = {
       ...baseFacetSpec,
-      composition: {
-        ...baseFacetSpec.composition,
+      view: {
+        ...baseFacetSpec.view,
         arrangements: [
           facetArrangement({
             id: 'region-channel',
@@ -420,8 +420,8 @@ describe('小面网格数据路由下沉', () => {
   it('小平面标签带与面板网格保留标签间隙', () => {
     const spec = {
       ...baseFacetSpec,
-      composition: {
-        ...baseFacetSpec.composition,
+      view: {
+        ...baseFacetSpec.view,
         spacing: { labelGap: 12 },
         arrangements: [
           facetArrangement({
@@ -458,8 +458,8 @@ describe('小面网格数据路由下沉', () => {
   it('分面标签带使用一个标签带作为默认间隙', () => {
     const spec = {
       ...baseFacetSpec,
-      composition: {
-        ...baseFacetSpec.composition,
+      view: {
+        ...baseFacetSpec.view,
         arrangements: [
           facetArrangement({
             id: 'region-channel',
@@ -491,8 +491,8 @@ describe('小面网格数据路由下沉', () => {
   it('分面标题标签样式控制行旋转', () => {
     const spec = {
       ...baseFacetSpec,
-      composition: {
-        ...baseFacetSpec.composition,
+      view: {
+        ...baseFacetSpec.view,
         arrangements: [
           facetArrangement({
             id: 'channel',
@@ -532,8 +532,8 @@ describe('小面网格数据路由下沉', () => {
           lineHeight: 1.4,
         },
       },
-      composition: {
-        ...baseFacetSpec.composition,
+      view: {
+        ...baseFacetSpec.view,
         arrangements: [
           facetArrangement({
             id: 'region-channel',
@@ -578,8 +578,8 @@ describe('小面网格数据路由下沉', () => {
   it('小平面尺寸标签覆盖标题文本块', () => {
     const spec = {
       ...baseFacetSpec,
-      composition: {
-        ...baseFacetSpec.composition,
+      view: {
+        ...baseFacetSpec.view,
         arrangements: [
           facetArrangement({
             id: 'channel',
@@ -635,8 +635,8 @@ describe('小面网格数据路由下沉', () => {
     ];
     const spec = {
       ...baseFacetSpec,
-      composition: {
-        ...baseFacetSpec.composition,
+      view: {
+        ...baseFacetSpec.view,
         spacing: { panelGap: 24 },
         arrangements: [
           facetArrangement({
@@ -679,8 +679,8 @@ describe('小面网格数据路由下沉', () => {
   it('共享 y 比例使用所有面板行作为域', () => {
     const spec = {
       ...baseFacetSpec,
-      composition: {
-        ...baseFacetSpec.composition,
+      view: {
+        ...baseFacetSpec.view,
         arrangements: [
           facetArrangement({
             id: 'region',
@@ -703,8 +703,8 @@ describe('小面网格数据路由下沉', () => {
   it('分面字段缺失时明确报错', () => {
     const spec = {
       ...baseFacetSpec,
-      composition: {
-        ...baseFacetSpec.composition,
+      view: {
+        ...baseFacetSpec.view,
         arrangements: [facetArrangement({ id: 'missing', column: { field: 'missingField' } })],
       },
     };

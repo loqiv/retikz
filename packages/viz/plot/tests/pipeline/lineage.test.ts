@@ -453,7 +453,7 @@ describe('绘制血缘运行时间', () => {
     const spec = PlotSchema.parse({
       ...base,
       coordinate: undefined,
-      composition: { defaultView: 'a', views: ['a', 'b'].map(id => ({ id, coordinate: base.coordinate })) },
+      view: { defaultView: 'a', views: ['a', 'b'].map(id => ({ id, coordinate: base.coordinate })) },
       marks: [base.marks[0], { ...base.marks[0], id: 'other', coordinateView: 'b' }],
     });
     const locator = createPlotLineageLocator(spec, datasets, { environment: {}, lineage: { locatorAnchors: true } });
@@ -466,7 +466,7 @@ describe('绘制血缘运行时间', () => {
     const spec = PlotSchema.parse({
       ...pointSpec(),
       coordinate: undefined,
-      composition: {
+      view: {
         defaultView: 'polar',
         views: [{ id: 'polar', coordinate: { type: 'polar2D', angle: 'xRegion', radius: 'yRevenue' } }],
       },

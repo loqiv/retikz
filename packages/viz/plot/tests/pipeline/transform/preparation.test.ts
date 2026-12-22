@@ -43,7 +43,7 @@ describe('Plot 全范围数据准备', () => {
   it('为根变换使用 hybrid，为普通及 facet 图元使用独立 builtin 策略', async () => {
     const spec = specOf();
     spec.dataExecution = { root: { mode: 'hybrid', external: 'fixture' }, marks: { mode: 'builtin' } };
-    spec.composition = {
+    spec.view = {
       defaultView: 'main',
       views: [{ id: 'main', coordinate: { type: 'cartesian2D' } }],
       arrangements: [{ kind: 'facet', id: 'groups', view: 'main', column: { field: 'group' } }],
@@ -193,7 +193,7 @@ describe('Plot 全范围数据准备', () => {
       },
     };
     const spec = specOf();
-    spec.composition = {
+    spec.view = {
       defaultView: 'main',
       views: [{ id: 'main', coordinate: { type: 'cartesian2D' } }],
       arrangements: [{ kind: 'facet', id: 'groups', view: 'main', column: { field: 'group' } }],

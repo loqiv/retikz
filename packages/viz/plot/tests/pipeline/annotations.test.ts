@@ -262,7 +262,7 @@ describe('独立注释', () => {
   it('每个实际分面仅绘制一次且不生成缺失分区', () => {
     const source = plot([{ ...point, id: 'reference', properties: { ...point.properties } }]);
     delete source.coordinate;
-    source.composition = {
+    source.view = {
       defaultView: 'main',
       views: [{ id: 'main', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
       arrangements: [{ kind: 'facet', id: 'groups', view: 'main', column: { field: 'group' } }],

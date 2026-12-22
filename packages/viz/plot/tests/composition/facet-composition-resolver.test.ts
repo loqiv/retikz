@@ -1,25 +1,25 @@
 import { describe, expect, it } from 'vitest';
 
-import * as composition from '../../src/resolve/composition';
+import * as view from '../../src/resolve/view';
 
-type FacetCompositionResolver = (
+type FacetViewResolver = (
   configuration: Record<string, unknown>,
   context: Record<string, unknown>,
 ) => Record<string, unknown>;
 
-const plotFacetCompositionResolver = (): FacetCompositionResolver => {
-  const resolver = (composition as Record<string, unknown>).resolvePlotFacetComposition;
+const plotFacetViewResolver = (): FacetViewResolver => {
+  const resolver = (view as Record<string, unknown>).resolvePlotFacetView;
 
-  expect(resolver, 'Plot composition must export resolvePlotFacetComposition').toBeTypeOf('function');
-  return resolver as FacetCompositionResolver;
+  expect(resolver, 'Plot view must export resolvePlotFacetView').toBeTypeOf('function');
+  return resolver as FacetViewResolver;
 };
 
-describe('resolvePlotFacetComposition', () => {
-  it('围绕配方坐标构建完整的合成', () => {
+describe('resolvePlotFacetView', () => {
+  it('围绕配方坐标构建完整的视图结构', () => {
     const coordinate = { type: 'cartesian2D', x: 'billLength', y: 'flipperLength' };
 
     expect(
-      plotFacetCompositionResolver()(
+      plotFacetViewResolver()(
         { id: 'species', column: { field: 'species' }, spacing: { panelGap: 12 } },
         { coordinate },
       ),
@@ -43,7 +43,7 @@ describe('resolvePlotFacetComposition', () => {
     const panelCoordinate = { type: 'polar2D', angle: 'xScale', radius: 'yScale' };
 
     expect(
-      plotFacetCompositionResolver()(
+      plotFacetViewResolver()(
         { id: 'region', row: { field: 'region' }, empty: 'show' },
         {
           coordinate,

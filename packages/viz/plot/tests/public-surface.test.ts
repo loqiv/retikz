@@ -10,11 +10,13 @@ describe('@retikz/plot 公开接口', () => {
     expect(plot).not.toHaveProperty('resolvePlotTransformRegistry');
   });
 
-  it('从包根导出构面配置 schema 和组合解析器', () => {
+  it('从包根导出构面配置 schema 和视图解析器', () => {
     const publicSurface = plot as Record<string, unknown>;
 
     expect(publicSurface.PlotFacetConfigurationSchema).toBeDefined();
-    expect(publicSurface.resolvePlotFacetComposition).toBeTypeOf('function');
+    expect(publicSurface.PlotViewSchema).toBeDefined();
+    expect(publicSurface.ViewTargetSelectorSchema).toBeDefined();
+    expect(publicSurface.resolvePlotFacetView).toBeTypeOf('function');
   });
 
   it('从包根导出 Plot 拥有的构面分区原子', () => {

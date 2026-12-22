@@ -757,7 +757,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
           { type: 'linear', name: 'track1Y', domain: [0, 10], domainPadding: 0 },
           { type: 'linear', name: 'track2Y', domain: [0, 10], reverse: true, domainPadding: 0 },
         ],
-        composition: {
+        view: {
           defaultView: 't1',
           arrangements: [
             {
@@ -821,7 +821,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
           { type: 'band', name: 'x', domain: ['A', 'B'], reverse: true },
           { type: 'linear', name: 'y', domain: [0, 10], reverse: true, domainPadding: 0 },
         ],
-        composition: {
+        view: {
           defaultView: 'root',
           views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
           arrangements: [{ kind: 'facet', id: 'f', view: 'root', column: { field: 'g' } }],

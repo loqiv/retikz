@@ -253,7 +253,7 @@ describe('Plot Source 默认并引导下降', () => {
           { type: 'linear', name: 'x' },
           { type: 'linear', name: 'y' },
         ],
-        composition: {
+        view: {
           defaultView: 'root',
           views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
           arrangements: [

@@ -88,7 +88,7 @@ describe('共享标记填充', () => {
         { type: 'axis', dimension: 'x' },
         { type: 'axis', dimension: 'y' },
       ],
-      composition: {
+      view: {
         defaultView: 'root',
         views: [{ id: 'root', coordinate }],
         arrangements: [
@@ -529,7 +529,7 @@ describe('标记填充共享坐标视图', () => {
       scales: scales.map(scale =>
         scale.name === 'x' ? { ...scale, domainPadding: { kind: 'mark', marks: ['dots', 'overlay-dots'] } } : scale,
       ),
-      composition: {
+      view: {
         defaultView: 'root',
         views: [
           { id: 'root', coordinate },

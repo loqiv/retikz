@@ -295,7 +295,7 @@ describe('数据绑定注释', () => {
   it('聚合实际的分面分区并保留作用域定位器标识', async () => {
     const source = plot([{ ...path, transforms: summarize, properties: { ...path.properties } }]);
     delete source.coordinate;
-    source.composition = {
+    source.view = {
       defaultView: 'main',
       views: [{ id: 'main', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
       arrangements: [{ kind: 'facet', id: 'groups', view: 'main', column: { field: 'group' } }],

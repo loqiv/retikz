@@ -1398,7 +1398,7 @@ describe('lowerGuide（契约）', () => {
     expect(() =>
       expandOf({
         ...spec,
-        composition: {
+        view: {
           defaultView: 'root',
           views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } }],
           spacing: { axisGap: 12 },

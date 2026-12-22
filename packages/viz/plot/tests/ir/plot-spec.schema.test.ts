@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import * as plotSchemas from '../../src/schemas/plot';
-import { PlotSchema } from '../../src/schemas/plot';
+import * as plotSchemas from '../../src/schemas';
+import { PlotSchema } from '../../src/schemas';
 
 type FacetConfigurationSchemaContract = {
   parse: (input: unknown) => unknown;

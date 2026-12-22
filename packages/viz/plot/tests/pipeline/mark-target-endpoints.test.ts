@@ -297,7 +297,7 @@ describe('标记目标连接', () => {
     const faceted = PlotSchema.parse({
       ...source,
       coordinate: undefined,
-      composition: {
+      view: {
         defaultView: 'root',
         views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
         arrangements: [{ kind: 'facet', id: 'panels', view: 'root', column: { field: 'panel' } }],

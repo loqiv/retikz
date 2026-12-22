@@ -816,7 +816,7 @@ describe('标记放置管线', () => {
         { type: 'point', name: 'x' },
         { type: 'linear', name: 'y', domainPadding: 0 },
       ],
-      composition: {
+      view: {
         defaultView: 'root',
         views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
         arrangements: [{ kind: 'facet', id: 'panels', view: 'root', column: { field: 'panel' } }],

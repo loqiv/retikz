@@ -24,7 +24,7 @@ const overlaySpec = {
     { type: 'linear', name: 'yTemp' },
     { type: 'linear', name: 'yRain' },
   ],
-  composition: {
+  view: {
     defaultView: 'temp',
     views: [
       { id: 'temp', coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yTemp' } },
@@ -58,7 +58,7 @@ const facetSpec = {
     { type: 'linear', name: 'xDay' },
     { type: 'linear', name: 'yTemp' },
   ],
-  composition: {
+  view: {
     defaultView: 'root',
     views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yTemp' } }],
     arrangements: [
@@ -77,7 +77,7 @@ const trackSpec = {
     { type: 'linear', name: 'xDay' },
     { type: 'linear', name: 'yValue' },
   ],
-  composition: {
+  view: {
     defaultView: 'temp',
     arrangements: [
       {
