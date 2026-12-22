@@ -19,7 +19,7 @@ import { defineControlledPreview } from '../src/modules/docs/preview';
 
 const englishLegendSource = defineControlledPreview(createPreviewControlContract('en'), values =>
   LegendColorFormsPreview(
-    { orient: 'auto', swatchSize: 14, rampLength: 118, rampThickness: 14, scheme: 'blues', ...values },
+    { direction: 'auto', swatchSize: 14, rampLength: 118, rampThickness: 14, scheme: 'blues', ...values },
     'en',
   ),
 ).source;

@@ -33,7 +33,7 @@ const buildColorScale = (values: LegendColorFormsPreviewValues): IRPlotScale => 
 export type LegendColorFormsPreviewValues = {
   form: 'swatch' | 'ramp' | 'binned';
   position: 'right' | 'left' | 'top' | 'bottom';
-  orient: 'auto' | 'vertical' | 'horizontal';
+  direction: 'auto' | 'vertical' | 'horizontal';
   tickCount: number;
   showLabels: boolean;
   format: '~s' | '.0f' | '.1f';
@@ -54,7 +54,7 @@ export const LegendColorFormsPreview = (values: LegendColorFormsPreviewValues, l
     scale: 'legendColor',
     title: form === 'swatch' ? i18n.region : form === 'ramp' ? i18n.population : i18n.populationRange,
     position: values.position,
-    ...(form === 'swatch' && values.orient !== 'auto' ? { orient: values.orient } : {}),
+    ...(form === 'swatch' && values.direction !== 'auto' ? { direction: values.direction } : {}),
     ...(form === 'ramp' ? { ticks: { count: values.tickCount } } : {}),
     tickLabels: values.showLabels ? (form === 'ramp' ? { format: values.format } : {}) : false,
     ...(form === 'swatch'
