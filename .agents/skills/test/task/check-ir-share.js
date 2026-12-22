@@ -26,17 +26,13 @@ const isRecord = value => value !== null && typeof value === 'object' && !Array.
 /** @param {Record<string, unknown>} value @param {string[]} keys */
 const only = (value, keys) => Object.keys(value).every(key => keys.includes(key));
 
-/** 只扣除单个 Standard 组件的平移外壳，绝不扣除子树。
+/** 只扣除单个目标组件的平移外壳，绝不扣除子树。
  * @param {Record<string, unknown>} scope
+ * @param {string} target
  */
-function placementBytes(scope) {
+function placementBytes(scope, target) {
   const { children, position, transforms } = scope;
-  if (
-    scope.type !== 'scope' ||
-    !Array.isArray(children) ||
-    children.length !== 1 ||
-    children[0]?.namespace !== 'standard'
-  )
+  if (scope.type !== 'scope' || !Array.isArray(children) || children.length !== 1 || children[0]?.namespace !== target)
     return 0;
   const offset =
     only(scope, ['type', 'children', 'position']) &&
@@ -49,6 +45,48 @@ function placementBytes(scope) {
     transforms.length === 1 &&
     transforms[0]?.kind === 'translate';
   return offset || translation ? bytes(scope) - bytes(children[0]) : 0;
+}
+
+/** @param {Record<string, unknown>} node */
+function plainBox(node) {
+  return (
+    node.type === 'node' &&
+    (!node.shape || node.shape === 'rectangle') &&
+    only(node, ['type', 'position', 'layout', 'style', 'shape', 'id', 'text', 'cornerRadius']) &&
+    (node.text === undefined || (typeof node.text === 'string' && !node.text.includes('$')))
+  );
+}
+
+/** 只认连续的开放路线，不能把手绘轮廓或拼进第二条线的装饰算作载体。
+ * @param {Record<string, unknown>} path
+ */
+function openRoute(path) {
+  const { children } = path;
+  return (
+    path.type === 'path' &&
+    Array.isArray(children) &&
+    children.length > 1 &&
+    children.every(
+      (s, i) => s.type === 'step' && (i === 0 ? s.kind === 'move' : ['line', 'curve', 'cubic', 'arc'].includes(s.kind)),
+    )
+  );
+}
+
+/** 扩展值仍按注册表单独计量。仅识别直接承载它的无文字节点、开放路径与裁剪外壳。
+ * @param {Record<string, unknown>} item
+ */
+function providerHost(item) {
+  if (item.type === 'node')
+    return !item.text && only(item, ['type', 'position', 'layout', 'style', 'shape', 'boundary', 'id', 'cornerRadius']);
+  if (item.type === 'scope') return !!item.clip && only(item, ['type', 'clip', 'children', 'position', 'id']);
+  if (!openRoute(item) || !only(item, ['type', 'children', 'style', 'arrow', 'marks', 'kind', 'kindOptions', 'id']))
+    return false;
+  if (
+    isRecord(item.arrow) &&
+    Object.entries(item.arrow).some(([k, v]) => fieldOwner(item, k, v, 'core') !== 'extension')
+  )
+    return false;
+  return !Array.isArray(item.marks) || item.marks.every(m => fieldOwner(item, 'marks', m, 'core') === 'extension');
 }
 
 /** Legend 的 label 必须是绘图子项。只排除由图例定位的纯文本载体，不豁免自由文本或装饰。
@@ -105,8 +143,19 @@ function measure(scene, target) {
   }
   const totalBytes = bytes(scene.children) + (scene.animations ? bytes(scene.animations) : 0);
   const byOwner = new Map([['core', totalBytes]]);
-  let placement = 0;
-  let legendText = 0;
+  const excludedBytes = {
+    placement: 0,
+    legendText: 0,
+    layoutContent: 0,
+    providerHost: 0,
+    clipContent: 0,
+    portLines: 0,
+  };
+  const ports = new Set(
+    scene.children
+      .filter(n => n.type === 'node' && n.id && fieldOwner(n, 'boundary', n.boundary, 'core') === 'extension')
+      .map(n => n.id),
+  );
 
   /** 仅在归属改变时从父级扣除整棵子树，再递归分摊其内部的跨包内容。
    * @param {string} from @param {string} to @param {number} size
@@ -132,24 +181,67 @@ function measure(scene, target) {
     const next = fieldOwner(parent, key, value, owner);
     if (next !== owner) transfer(owner, next, bytes(value));
     if (isRecord(value)) {
-      if (target === 'standard' && next === 'core') {
-        placement += placementBytes(value);
-        if (inLegend && key === 'label' && isLegendText(value)) legendText += bytes(value);
-      }
+      const before = byOwner.get('extension') ?? 0;
       const legend = value.type ? value.namespace === 'standard' && value.type === 'legend' : inLegend;
       for (const [field, child] of Object.entries(value)) visit(child, next, field, value, legend);
+      if (next !== 'core' || !primitives.has(String(value.type))) return;
+      if (target === 'standard' || target === 'layout') excludedBytes.placement += placementBytes(value, target);
+      if (target === 'standard' && inLegend && key === 'label' && isLegendText(value))
+        excludedBytes.legendText += bytes(value);
+      const provided = (byOwner.get('extension') ?? 0) - before;
+      if (
+        target === 'layout' &&
+        owner === 'layout' &&
+        (key === 'child' || key === 'slots') &&
+        !provided &&
+        plainBox(value) &&
+        Array.isArray(value.position) &&
+        value.position.every(n => n === 0)
+      ) {
+        excludedBytes.layoutContent += bytes(value);
+      }
+      if (target !== 'extension' || owner !== 'core') return;
+      if (
+        value.type === 'scope' &&
+        Array.isArray(value.children) &&
+        providerHost(value) &&
+        fieldOwner(value, 'clip', value.clip, 'core') === 'extension'
+      ) {
+        excludedBytes.providerHost += bytes(value) - bytes(value.clip) - bytes(value.children);
+      } else if (value.type !== 'scope' && provided && providerHost(value)) {
+        excludedBytes.providerHost += bytes(value) - provided;
+      } else if (
+        !provided &&
+        !value.text &&
+        plainBox(value) &&
+        parent.type === 'scope' &&
+        fieldOwner(parent, 'clip', parent.clip, 'core') === 'extension'
+      ) {
+        excludedBytes.clipContent += bytes(value);
+      } else if (
+        !provided &&
+        openRoute(value) &&
+        only(value, ['type', 'children', 'style', 'id']) &&
+        Array.isArray(value.children) &&
+        value.children.length === 2 &&
+        value.children[1].kind === 'line' &&
+        value.children.some(s => isRecord(s.to) && only(s.to, ['id']) && ports.has(s.to.id))
+      ) {
+        excludedBytes.portLines += bytes(value);
+      }
     }
   }
 
   visit(scene.children, 'core', 'children', scene);
   const targetBytes = byOwner.get(target) ?? 0;
-  const effectiveBytes = totalBytes - placement - legendText;
+  const effectiveBytes = totalBytes - Object.values(excludedBytes).reduce((sum, n) => sum + n, 0);
+  if (effectiveBytes < targetBytes || effectiveBytes <= 0) throw new Error('必要载体字节与目标包字节重叠');
   return {
     totalBytes,
     targetBytes,
     bytesByOwner: Object.fromEntries(byOwner),
     rawShare: targetBytes / totalBytes,
-    excludedBytes: { placement, legendText },
+    excludedBytes,
     effectiveBytes,
     share: targetBytes / effectiveBytes,
     design: targetBytes * 10 >= effectiveBytes * 9 ? 'pass' : 'design_failed',
