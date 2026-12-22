@@ -1,6 +1,7 @@
 import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
+import { channelField, defineNodeChannel, markChannelEncoding } from '../../../src/contract';
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import type { IRPlot } from '../../../src/schemas';
@@ -66,8 +67,38 @@ const collectScopes = (scope: IRScope): Array<IRScope> => {
 };
 
 describe('通道核心覆盖（契约）', () => {
-  it('将 cornerRadius 独立下发到节点和路径标记', () => {
-    const spec = PlotSchema.parse({
+  it('将固定 cornerRadius 独立下发到节点和路径标记，未注册字段编码报错并允许自定义注册', () => {
+    const staticSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x' },
+        { type: 'linear', name: 'y' },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'point',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+          properties: { cornerRadius: 4 },
+        },
+        {
+          type: 'path',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+          properties: { cornerRadius: 4 },
+        },
+      ],
+    });
+    const rows = [
+      { x: 0, y: 0, radius: 6 },
+      { x: 1, y: 1, radius: 6 },
+    ];
+    const output = expandOf(staticSpec, { d: rows });
+    expect(collectNodes(output).some(node => node.cornerRadius === 4)).toBe(true);
+    expect(collectPaths(output).some(path => path.cornerRadius === 4)).toBe(true);
+
+    const encodedSpec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
       data: { reference: 'd' },
@@ -78,17 +109,29 @@ describe('通道核心覆盖（契约）', () => {
       coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
       marks: [
         { type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, cornerRadius: 'radius' } },
-        { type: 'path', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, cornerRadius: 'radius' } },
       ],
     });
-    const output = expandOf(spec, {
-      d: [
-        { x: 0, y: 0, radius: 4 },
-        { x: 1, y: 1, radius: 4 },
-      ],
+    expect(() => expandOf(encodedSpec, { d: rows })).toThrow(/channel "cornerRadius" is not registered/);
+
+    const customCornerRadius = defineNodeChannel<number>({
+      channel: 'cornerRadius',
+      output: { outputKind: 'number', range: [0, 0] },
+      resolve: (_ctx, mark) => {
+        const binding = markChannelEncoding(mark, 'cornerRadius');
+        if (binding === undefined) return undefined;
+        const field = channelField(binding);
+        return { resolver: row => (typeof row[field] === 'number' ? row[field] : undefined) };
+      },
+      deliver: (node, value) => {
+        node.cornerRadius = value;
+      },
     });
-    expect(collectNodes(output).some(node => node.cornerRadius === 4)).toBe(true);
-    expect(collectPaths(output).some(path => path.cornerRadius === 4)).toBe(true);
+    const customOutput = lowerPlotWithDataArtifact(
+      encodedSpec,
+      { d: rows },
+      { ...opts, definitions: { channels: [customCornerRadius] }, textMeasurer: measureLabel },
+    ).child as IRScope;
+    expect(collectNodes(customOutput).every(node => node.cornerRadius === 6)).toBe(true);
   });
   it('恒定风格通道传递到核心范围', () => {
     const spec = PlotSchema.parse({
@@ -273,7 +316,7 @@ describe('通道核心覆盖（契约）', () => {
     expect(nodes.map(node => node.style?.textColor)).toEqual(['#ef4444', '#2563eb']);
   });
 
-  it.each(['固定属性', '字段编码'] as const)('节点标量和枚举通道传递到核心节点：%s', alignment => {
+  it('节点固定排版与外观属性传递到核心节点，收敛字段不作为内置通道', () => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -287,7 +330,6 @@ describe('通道核心覆盖（契约）', () => {
         {
           type: 'point',
           encodings: {
-            ...(alignment === '字段编码' ? { align: 'align' } : {}),
             text: 'label',
             position: { x: { field: 'x' }, y: { field: 'y' } },
           },
@@ -313,7 +355,7 @@ describe('通道核心覆盖（契约）', () => {
       scale: { default: 1.1, x: 1.2, y: 0.9 },
       style: { shadow: 'md', blendMode: 'multiply' },
       layout: {
-        textAlign: alignment === '字段编码' ? 'start' : 'end',
+        textAlign: 'end',
         lineHeight: 18,
         maxTextWidth: 72,
         minimumSize: { default: 14, width: 16 },
@@ -321,6 +363,31 @@ describe('通道核心覆盖（契约）', () => {
         margin: { default: 1, right: 2 },
       },
     });
+
+    for (const target of ['align', 'shadow', 'blendMode', 'padding', 'margin', 'minimumSize', 'scale'] as const) {
+      const rejected = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'linear', name: 'x', domainPadding: 0 },
+          { type: 'linear', name: 'y', domainPadding: 0 },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        marks: [
+          {
+            type: 'point',
+            encodings: {
+              position: { x: { field: 'x' }, y: { field: 'y' } },
+              [target]: 'val',
+            },
+          },
+        ],
+      });
+      expect(() => firstLayer(rejected, { d: [{ x: 0, y: 0, val: 'x' }] })).toThrow(
+        new RegExp(`channel "${target}" is not registered`),
+      );
+    }
   });
 
   it('标记颜色将缩放颜色传递给核心节点颜色', () => {
@@ -453,7 +520,7 @@ describe('通道核心覆盖（契约）', () => {
 });
 
 describe('共享图形样式传递', () => {
-  it.each(['point', 'path', 'interval'])('为 %s 提供固定和编码的描边字段', type => {
+  it.each(['point', 'path', 'interval'])('为 %s 提供固定描边字段与共享视觉编码', type => {
     const make = (encoded: boolean) =>
       PlotSchema.parse({
         namespace: 'plot',
@@ -469,25 +536,35 @@ describe('共享图形样式传递', () => {
             type,
             encodings: {
               position: { x: { field: 'x' }, y: { field: 'y' } },
-              ...(encoded ? { dashOffset: 'offset', lineCap: 'cap', lineJoin: 'join' } : {}),
+              ...(encoded ? { zIndex: 'z' } : {}),
             },
-            properties: { dashOffset: -2, lineCap: 'round', lineJoin: 'bevel', fill: 0, stroke: 0.4, opacity: 0.6 },
+            properties: {
+              dashPattern: [6, 2],
+              dashOffset: -2,
+              lineCap: 'round',
+              lineJoin: 'bevel',
+              fill: 0,
+              stroke: 0.4,
+              opacity: 0.6,
+            },
           },
         ],
       });
     for (const encoded of [false, true]) {
       const output = expandOf(make(encoded), {
         d: [
-          { x: 0, y: 1, offset: 3, cap: 'square', join: 'miter' },
-          { x: 1, y: 2, offset: 3, cap: 'square', join: 'miter' },
+          { x: 0, y: 1, z: 5 },
+          { x: 1, y: 2, z: 5 },
         ],
       });
       const elements = type === 'path' ? collectPaths(output) : collectNodes(output);
       expect(elements.length).toBeGreaterThan(0);
+      if (encoded) expect(elements[0].zIndex).toBe(5);
       expect(elements[0].style).toMatchObject({
-        dashOffset: encoded ? 3 : -2,
-        lineCap: encoded ? 'square' : 'round',
-        lineJoin: encoded ? 'miter' : 'bevel',
+        dashPattern: [6, 2],
+        dashOffset: -2,
+        lineCap: 'round',
+        lineJoin: 'bevel',
       });
       const fixedStyle = { fill: 0, stroke: 0.4, opacity: { overall: 0.6 } };
       if (type === 'path') expect(elements[0].style).toMatchObject(fixedStyle);
@@ -501,6 +578,41 @@ describe('共享图形样式传递', () => {
             }),
           ]),
         );
+    }
+
+    const rejectedTargets =
+      type === 'path'
+        ? (['dashOffset', 'lineCap', 'lineJoin', 'fillRule', 'rotate', 'scale', 'shadow', 'blendMode'] as const)
+        : (['dashOffset', 'lineCap', 'lineJoin', 'dotted', 'font', 'boundary', 'shadow', 'blendMode'] as const);
+    for (const target of rejectedTargets) {
+      const rejected = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'linear', name: 'x' },
+          { type: 'linear', name: 'y' },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        marks: [
+          {
+            type,
+            encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, [target]: 'v' },
+          },
+        ],
+      });
+      const expectedError =
+        type === 'path' && target === 'rotate'
+          ? /mark "path" does not consume channel "rotate"/
+          : new RegExp(`channel "${target}" is not registered`);
+      expect(() =>
+        expandOf(rejected, {
+          d: [
+            { x: 0, y: 1, v: 3 },
+            { x: 1, y: 2, v: 3 },
+          ],
+        }),
+      ).toThrow(expectedError);
     }
   });
   it('在对填充因子进行编码时保留标量整体不透明度', () => {

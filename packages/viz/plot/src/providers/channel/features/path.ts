@@ -1,4 +1,3 @@
-import { PathLineCap, PathLineJoin, PathFillRule, PathScaleSchema } from '@retikz/core';
 import type { JsonValue } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 
@@ -8,16 +7,12 @@ import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark, IRPlotChannel } from '../../../schemas';
 import {
   dashPatternValue,
-  shadowValue,
   OPACITY_MIN,
   STROKE_WIDTH_MAX,
   STROKE_WIDTH_MIN,
-  blendModeValues,
   createMarkValueResolver,
   resolveNumericChannel,
 } from '../_shared';
-
-const finiteNumber = (value: unknown): number | undefined => (isFiniteNumber(value) ? value : undefined);
 
 const opacityNumber = (value: unknown): number | undefined =>
   isFiniteNumber(value) && value >= 0 && value <= 1 ? value : undefined;
@@ -67,7 +62,6 @@ const pathNumericChannels: {
   strokeWidth: PathChannelDefinition<number>;
   opacity: PathChannelDefinition<number>;
   fillOpacity: PathChannelDefinition<number>;
-  cornerRadius: PathChannelDefinition<number>;
 } = {
   strokeWidth: definePathChannel<number>({
     channel: 'strokeWidth',
@@ -118,32 +112,9 @@ const pathNumericChannels: {
       };
     },
   }),
-  cornerRadius: definePathChannel<number>({
-    channel: 'cornerRadius',
-    output: { outputKind: 'number', range: [0, 0] },
-    resolve: (ctx, mark) => resolveNumericChannel(ctx, markChannelEncoding(mark, 'cornerRadius'), 'cornerRadius'),
-    deliver: (path, value) => {
-      path.cornerRadius = value;
-    },
-  }),
 };
 
-const lineCapValues: ReadonlySet<string> = new Set(Object.values(PathLineCap));
-
-const lineJoinValues: ReadonlySet<string> = new Set(Object.values(PathLineJoin));
-
-const fillRuleValues: ReadonlySet<string> = new Set(Object.values(PathFillRule));
-
 const directPathChannels = {
-  dashOffset: defineSimplePathChannel<number>(
-    'dashOffset',
-    { outputKind: 'number', range: [0, 0] },
-    value => (isFiniteNumber(value) ? value : undefined),
-    (path, value) => {
-      path.style = { ...path.style, dashOffset: value };
-    },
-  ),
-
   strokeOpacity: defineSimplePathChannel<number>(
     'strokeOpacity',
     { outputKind: 'number', range: [0.2, 1], clamp: true },
@@ -166,33 +137,6 @@ const directPathChannels = {
       path.zIndex = value;
     },
   ),
-  rotate: defineSimplePathChannel<number>(
-    'rotate',
-    { outputKind: 'number', range: [0, 0] },
-    finiteNumber,
-    (path, value) => {
-      path.rotate = value;
-    },
-  ),
-  scale: defineSimplePathChannel(
-    'scale',
-    { outputKind: 'json' },
-    value => {
-      const parsed = PathScaleSchema.safeParse(value);
-      return parsed.success ? parsed.data : undefined;
-    },
-    (path, value) => {
-      path.scale = value;
-    },
-  ),
-  fillRule: defineSimplePathChannel<PathFillRule>(
-    'fillRule',
-    { outputKind: 'symbol', palette: [...fillRuleValues] },
-    value => (typeof value === 'string' && fillRuleValues.has(value) ? (value as PathFillRule) : undefined),
-    (path, value) => {
-      path.style = { ...path.style, fillRule: value };
-    },
-  ),
   dashPattern: defineSimplePathChannel<Array<number>>(
     'dashPattern',
     { outputKind: 'array' },
@@ -201,49 +145,12 @@ const directPathChannels = {
       path.style = { ...path.style, dashPattern: value };
     },
   ),
-  shadow: defineSimplePathChannel('shadow', { outputKind: 'json' }, shadowValue, (path, value) => {
-    path.style = { ...path.style, shadow: value };
-  }),
-  blendMode: defineSimplePathChannel(
-    'blendMode',
-    { outputKind: 'symbol', palette: [...blendModeValues.values()] },
-    value => (typeof value === 'string' ? blendModeValues.get(value) : undefined),
-    (path, value) => {
-      path.style = { ...path.style, blendMode: value };
-    },
-  ),
 };
 
 /** 允许直接交付到 core Path 的内置通道名集合 */
 export const BUILTIN_PATH_CHANNELS = {
   ...pathNumericChannels,
   ...directPathChannels,
-  lineCap: definePathChannel<PathLineCap>({
-    channel: 'lineCap',
-    output: { outputKind: 'symbol', palette: [...lineCapValues] },
-    resolve: (ctx, mark) =>
-      createMarkValueResolver<PathLineCap>(markChannelEncoding(mark, 'lineCap'), ctx.model, {
-        channelName: 'lineCap',
-        parse: value => (typeof value === 'string' && lineCapValues.has(value) ? (value as PathLineCap) : undefined),
-        diagnostics: ctx.diagnostics,
-      }),
-    deliver: (path, value) => {
-      path.style = { ...path.style, lineCap: value };
-    },
-  }),
-  lineJoin: definePathChannel<PathLineJoin>({
-    channel: 'lineJoin',
-    output: { outputKind: 'symbol', palette: [...lineJoinValues] },
-    resolve: (ctx, mark) =>
-      createMarkValueResolver<PathLineJoin>(markChannelEncoding(mark, 'lineJoin'), ctx.model, {
-        channelName: 'lineJoin',
-        parse: value => (typeof value === 'string' && lineJoinValues.has(value) ? (value as PathLineJoin) : undefined),
-        diagnostics: ctx.diagnostics,
-      }),
-    deliver: (path, value) => {
-      path.style = { ...path.style, lineJoin: value };
-    },
-  }),
 };
 
 /** 内置 Path 通道 definition 集合 */

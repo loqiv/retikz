@@ -109,7 +109,6 @@ export const PointMarkEncodingSchema = NodeEncodingSchema.extend({
   size: ChannelSchema.optional(),
   shape: ChannelSchema.optional(),
   rotate: ChannelSchema.optional(),
-  minimumSize: ChannelSchema.optional(),
 }).describe('Point field encodings; fixed values belong to properties');
 
 /** 校验逐记录点的身份、字段编码与固定属性 */

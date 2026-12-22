@@ -10,21 +10,7 @@ const NodeLabelEncodingValueSchema = union([NonBlankStringSchema, NodeLabelEncod
 
 /** 校验节点宿主的外观与标签字段编码；具体图元另行组合位置和构造规则 */
 export const NodeEncodingSchema = VisualEncodingSchema.extend({
-  align: ChannelSchema.optional(),
-  lineHeight: ChannelSchema.optional(),
-  maxTextWidth: ChannelSchema.optional(),
-  cornerRadius: ChannelSchema.optional(),
-  scale: ChannelSchema.optional(),
-  padding: ChannelSchema.optional(),
-  margin: ChannelSchema.optional(),
   dashed: ChannelSchema.optional(),
-  dotted: ChannelSchema.optional(),
-  dashPattern: ChannelSchema.optional(),
-  dashOffset: ChannelSchema.optional(),
-  lineCap: ChannelSchema.optional(),
-  lineJoin: ChannelSchema.optional(),
-  font: ChannelSchema.optional(),
-  boundary: ChannelSchema.optional(),
   label: union([NodeLabelEncodingValueSchema, array(NodeLabelEncodingValueSchema).min(1)])
     .optional()
     .describe(

@@ -29,6 +29,7 @@ import type { IRPlotMark, IRPlotPointMark } from '../../../schemas';
 import { PlotMark, PointMarkSchema } from '../../../schemas';
 import { authoredMarkProperty, runWithDiagnosticRowIndex } from '../../../shared';
 import {
+  applyStaticNodeProperties,
   assertFixedRolesMapped,
   attachMarkAnchor,
   attachDatumLabel,
@@ -142,12 +143,7 @@ const lowerPoint = (
       nodeKind: 'pointGlyph' | 'pointText',
       deliveries: ReturnType<typeof evaluateChannelDeliveries>,
     ): void => {
-      if (mark.properties?.textWrap !== undefined || mark.properties?.textOverflow !== undefined)
-        node.layout = {
-          ...node.layout,
-          ...(mark.properties.textWrap === undefined ? {} : { textWrap: mark.properties.textWrap }),
-          ...(mark.properties.textOverflow === undefined ? {} : { textOverflow: mark.properties.textOverflow }),
-        };
+      applyStaticNodeProperties(node, mark, nodeKind);
       if (constantZIndex !== undefined) node.zIndex = constantZIndex;
 
       for (const { entry, value } of deliveries) {
@@ -385,19 +381,13 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
 
       const row = target.instance.kind === 'row' ? target.instance.row : undefined;
       const sizeDelivery = channels.nodeDeliveries?.find(delivery => delivery.channel === 'size');
-      const minimumSizeDelivery = channels.nodeDeliveries?.find(delivery => delivery.channel === 'minimumSize');
-      const scaleDelivery = channels.nodeDeliveries?.find(delivery => delivery.channel === 'scale');
       const strokeDelivery = channels.nodeDeliveries?.find(delivery => delivery.channel === 'strokeWidth');
       const size =
         ((row === undefined ? undefined : sizeDelivery?.resolver(row)) as number | undefined) ??
         authoredMarkProperty<number>(mark, 'size');
-      const minimumSize =
-        ((row === undefined ? undefined : minimumSizeDelivery?.resolver(row)) as number | IRBoxSize | undefined) ??
-        authoredMarkProperty<number | IRBoxSize>(mark, 'minimumSize');
+      const minimumSize = authoredMarkProperty<number | IRBoxSize>(mark, 'minimumSize');
       const radius = size ?? (minimumSize === undefined ? POINT_DEFAULT_RADIUS : minimumSizeRadiusOf(minimumSize));
-      const scale =
-        ((row === undefined ? undefined : scaleDelivery?.resolver(row)) as number | IRAxisScale | undefined) ??
-        authoredMarkProperty<number | IRAxisScale>(mark, 'scale');
+      const scale = authoredMarkProperty<number | IRAxisScale>(mark, 'scale');
       const strokeWidth =
         ((row === undefined ? undefined : strokeDelivery?.resolver(row)) as number | undefined) ??
         markProperty<number>(mark, 'strokeWidth') ??

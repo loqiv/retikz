@@ -16,7 +16,9 @@ Core 已提供独立的颜色、填充、描边、透明度、效果和文本布
 
 ## 决策
 
-固定样式复用 Core 的值域和语义片段，Plot 只拥有数据编码、属性覆盖与几何构造语义。Point、Interval、Path 及关系几何共享适用的描边字段。基础 Mark 的 dashOffset 支持有限正负数；Point/Interval 的 lineCap、lineJoin 与 Core Node 对齐，并支持对应字段编码。未设置时继续继承既有默认，不人为物化新的缺省值。
+固定样式复用 Core 的值域和语义片段，Plot 只拥有数据编码、属性覆盖与几何构造语义。Point、Interval、Path 及关系几何共享适用的固定描边、盒模型、排版、变换与特效字段（如 `dashOffset`、`lineCap`、`lineJoin`、`cornerRadius`、`dotted`、`fillRule`、`padding`、`margin`、`minimumSize`、`scale`、`font`、`boundary`、`textAlign`、`lineHeight`、`maxTextWidth`、`shadow`、`blendMode` 及路径 `rotate`）。基础 Mark 的 `dashOffset` 支持有限正负数；Point/Interval 的 `lineCap`、`lineJoin` 与 Core Node 对齐。未设置时继续继承既有默认，不人为物化新的缺省值。
+
+内置视觉 `encodings` 收敛为直接承载数据表达的核心通道：共享 `VisualEncodingSchema` 仅内置 `color`、`fill`、`stroke`、`strokeWidth`、`opacity`（`overall`/`fill`/`stroke`）、`dashPattern`、`zIndex`；`NodeEncodingSchema` 追加节点虚线预设 `dashed` 与 `label`；`PathEncodingSchema` 追加 `label`；`PointMarkEncodingSchema` 追加 `text`、`textColor`、`size`、`shape`、`rotate`。上述固定外观、排版与工艺属性不再作为内置通道保留；如需按数据行映射，通过 `defineNodeChannel` / `definePathChannel` 自定义注册。
 
 固定 fill、stroke 支持 Core PaintValue，即 CSS 颜色、归一化上下文颜色权重或结构化 Paint。文字颜色复用 ContextualColor；数值表示相对最终有效主色的权重，不能当作数据尺度输入。字段颜色仍经 Plot 颜色比例尺解析。
 

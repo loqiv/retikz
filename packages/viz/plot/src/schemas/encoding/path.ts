@@ -1,7 +1,6 @@
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { array, union } from 'zod';
 
-import { ChannelSchema } from './channel';
 import { LabelEncodingSchema } from './label';
 import { VisualEncodingSchema } from './visual';
 
@@ -10,14 +9,6 @@ const PathLabelEncodingValueSchema = union([NonBlankStringSchema, LabelEncodingS
 
 /** 校验路径宿主的外观与标签字段编码；不包含顶点、端点、分组或排序规则 */
 export const PathEncodingSchema = VisualEncodingSchema.extend({
-  rotate: ChannelSchema.optional(),
-  scale: ChannelSchema.optional(),
-  fillRule: ChannelSchema.optional(),
-  dashPattern: ChannelSchema.optional(),
-  dashOffset: ChannelSchema.optional(),
-  lineCap: ChannelSchema.optional(),
-  lineJoin: ChannelSchema.optional(),
-  cornerRadius: ChannelSchema.optional(),
   label: union([PathLabelEncodingValueSchema, array(PathLabelEncodingValueSchema).min(1)])
     .optional()
     .describe(

@@ -18,6 +18,6 @@ export const authoredMarkProperty = <T>(mark: IRPlotMark, target: string): T | u
     case 'strokeOpacity':
       return (typeof opacity === 'number' ? undefined : opacity?.stroke) as T | undefined;
     default:
-      return properties?.[target === 'align' ? 'textAlign' : target] as T | undefined;
+      return properties?.[target] as T | undefined;
   }
 };

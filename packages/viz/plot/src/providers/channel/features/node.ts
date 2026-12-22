@@ -1,26 +1,5 @@
-import type {
-  IRContextualColor,
-  IRAxisScale,
-  IRBoundary,
-  IRBoxSize,
-  IRBoxSpacing,
-  IRFont,
-  IRShapeValue,
-} from '@retikz/core';
-import {
-  PathLineCapSchema,
-  PathLineJoinSchema,
-  PathLineCap,
-  PathLineJoin,
-  NodeTextAlign,
-  ContextualColorSchema,
-  AxisScaleSchema,
-  BoundarySchema,
-  BoxSizeSchema,
-  BoxSpacingSchema,
-  FontSchema,
-  ShapeNameSchema,
-} from '@retikz/core';
+import type { IRContextualColor, IRShapeValue } from '@retikz/core';
+import { ContextualColorSchema, ShapeNameSchema } from '@retikz/core';
 import { FieldMeasurementType, inferCategoryDomain, inferFieldType, readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
@@ -38,11 +17,9 @@ import { BuiltinPlotScale } from '../../../schemas';
 import { PLOT_SHAPE_PALETTE } from '../../theme';
 import {
   dashPatternValue,
-  shadowValue,
   OPACITY_MIN,
   STROKE_WIDTH_MAX,
   STROKE_WIDTH_MIN,
-  blendModeValues,
   createMarkValueResolver,
   booleanChannelValue,
   reportChannelRowFailure,
@@ -54,36 +31,6 @@ export const SIZE_MAX_RADIUS = 20;
 
 /** size 通道最小半径（px，user units；对齐散点默认直径 10 量级）；core 换算细节，不外泄 IR */
 const SIZE_MIN_RADIUS = 2;
-
-const positiveNumber = (value: unknown): number | undefined => (isFiniteNumber(value) && value > 0 ? value : undefined);
-
-const nonnegativeNumber = (value: unknown): number | undefined =>
-  isFiniteNumber(value) && value >= 0 ? value : undefined;
-
-const boxSpacingValue = (value: unknown): number | IRBoxSpacing | undefined => {
-  if (isFiniteNumber(value) && value >= 0) return value;
-  const result = BoxSpacingSchema.safeParse(value);
-  return result.success ? result.data : undefined;
-};
-
-const axisScaleValue = (value: unknown): number | IRAxisScale | undefined => {
-  if (isFiniteNumber(value) && value > 0) return value;
-  const result = AxisScaleSchema.safeParse(value);
-  return result.success ? result.data : undefined;
-};
-
-const boxSizeValue = (value: unknown): number | IRBoxSize | undefined => {
-  if (isFiniteNumber(value) && value >= 0) return value;
-  const result = BoxSizeSchema.safeParse(value);
-  return result.success ? result.data : undefined;
-};
-
-const schemaValue =
-  <TValue>(schema: { safeParse: (value: unknown) => { success: boolean; data?: TValue } }) =>
-  (value: unknown): TValue | undefined => {
-    const result = schema.safeParse(value);
-    return result.success ? result.data : undefined;
-  };
 
 const defineSimpleNodeChannel = <TValue extends JsonValue>(
   channel: string,
@@ -344,109 +291,9 @@ const numericNodeChannels: {
   }),
 };
 
-const textAlignValues: ReadonlySet<string> = new Set(Object.values(NodeTextAlign));
-
 const directNodeChannels = {
-  dashOffset: defineSimpleNodeChannel<number>(
-    'dashOffset',
-    { outputKind: 'number', range: [0, 0] },
-    value => (isFiniteNumber(value) ? value : undefined),
-    (node, value) => {
-      node.style = { ...node.style, dashOffset: value };
-    },
-  ),
-  lineCap: defineSimpleNodeChannel<PathLineCap>(
-    'lineCap',
-    { outputKind: 'symbol', palette: Object.values(PathLineCap) },
-    value => {
-      const parsed = PathLineCapSchema.safeParse(value);
-      return parsed.success ? parsed.data : undefined;
-    },
-    (node, value) => {
-      node.style = { ...node.style, lineCap: value };
-    },
-  ),
-  lineJoin: defineSimpleNodeChannel<PathLineJoin>(
-    'lineJoin',
-    { outputKind: 'symbol', palette: Object.values(PathLineJoin) },
-    value => {
-      const parsed = PathLineJoinSchema.safeParse(value);
-      return parsed.success ? parsed.data : undefined;
-    },
-    (node, value) => {
-      node.style = { ...node.style, lineJoin: value };
-    },
-  ),
-  align: defineSimpleNodeChannel<'start' | 'middle' | 'end'>(
-    'align',
-    { outputKind: 'symbol', palette: [...textAlignValues] },
-    value =>
-      typeof value === 'string' && textAlignValues.has(value) ? (value as 'start' | 'middle' | 'end') : undefined,
-    (node, value) => {
-      node.layout = { ...node.layout, textAlign: value };
-    },
-  ),
-  lineHeight: defineSimpleNodeChannel<number>(
-    'lineHeight',
-    { outputKind: 'number', range: [0, 0] },
-    positiveNumber,
-    (node, value) => {
-      node.layout = { ...node.layout, lineHeight: value };
-    },
-  ),
-  maxTextWidth: defineSimpleNodeChannel<number>(
-    'maxTextWidth',
-    { outputKind: 'number', range: [0, 0] },
-    positiveNumber,
-    (node, value) => {
-      node.layout = { ...node.layout, maxTextWidth: value };
-    },
-  ),
-  cornerRadius: defineSimpleNodeChannel<number>(
-    'cornerRadius',
-    { outputKind: 'number', range: [0, 0] },
-    nonnegativeNumber,
-    (node, value) => {
-      node.cornerRadius = value;
-    },
-  ),
-  scale: defineSimpleNodeChannel<JsonValue>(
-    'scale',
-    { outputKind: 'json' },
-    value => axisScaleValue(value),
-    (node, value) => {
-      node.scale = value as number | IRAxisScale;
-    },
-  ),
-  minimumSize: defineSimpleNodeChannel<JsonValue>(
-    'minimumSize',
-    { outputKind: 'json' },
-    value => boxSizeValue(value),
-    (node, value) => {
-      node.layout = { ...node.layout, minimumSize: value as number | IRBoxSize };
-    },
-  ),
-  padding: defineSimpleNodeChannel<JsonValue>(
-    'padding',
-    { outputKind: 'json' },
-    value => boxSpacingValue(value),
-    (node, value) => {
-      node.layout = { ...node.layout, padding: value as number | IRBoxSpacing };
-    },
-  ),
-  margin: defineSimpleNodeChannel<JsonValue>(
-    'margin',
-    { outputKind: 'json' },
-    value => boxSpacingValue(value),
-    (node, value) => {
-      node.layout = { ...node.layout, margin: value as number | IRBoxSpacing };
-    },
-  ),
   dashed: defineSimpleNodeChannel<boolean>('dashed', { outputKind: 'boolean' }, booleanChannelValue, (node, value) => {
     node.style = { ...node.style, dashed: value };
-  }),
-  dotted: defineSimpleNodeChannel<boolean>('dotted', { outputKind: 'boolean' }, booleanChannelValue, (node, value) => {
-    node.style = { ...node.style, dotted: value };
   }),
   dashPattern: defineSimpleNodeChannel<Array<number>>(
     'dashPattern',
@@ -454,33 +301,6 @@ const directNodeChannels = {
     dashPatternValue,
     (node, value) => {
       node.style = { ...node.style, dashPattern: value };
-    },
-  ),
-  font: defineSimpleNodeChannel<JsonValue>(
-    'font',
-    { outputKind: 'object' },
-    value => schemaValue<IRFont>(FontSchema)(value),
-    (node, value) => {
-      node.style = { ...node.style, font: value as IRFont };
-    },
-  ),
-  boundary: defineSimpleNodeChannel<JsonValue>(
-    'boundary',
-    { outputKind: 'json' },
-    value => schemaValue<IRBoundary>(BoundarySchema)(value),
-    (node, value) => {
-      node.boundary = value as IRBoundary;
-    },
-  ),
-  shadow: defineSimpleNodeChannel('shadow', { outputKind: 'json' }, shadowValue, (node, value) => {
-    node.style = { ...node.style, shadow: value };
-  }),
-  blendMode: defineSimpleNodeChannel(
-    'blendMode',
-    { outputKind: 'symbol', palette: [...blendModeValues.values()] },
-    value => (typeof value === 'string' ? blendModeValues.get(value) : undefined),
-    (node, value) => {
-      node.style = { ...node.style, blendMode: value };
     },
   ),
 };

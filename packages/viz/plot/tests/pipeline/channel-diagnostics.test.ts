@@ -505,20 +505,20 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
             strokeWidth: 'sw',
-            lineCap: 'cap',
+            dashPattern: 'dash',
           },
-          properties: { strokeWidth: 4, lineCap: 'round' },
+          properties: { strokeWidth: 4, dashPattern: [6, 2] },
         },
       ]);
       const pathRes = lowerOf(pathSpec, [
-        { x: 0, y: 0, sw: null, cap: 'badCap' },
-        { x: 5, y: 5, sw: 2, cap: 'butt' },
+        { x: 0, y: 0, sw: null, dash: 'badPattern' },
+        { x: 5, y: 5, sw: 2, dash: [2, 2] },
       ]);
-      expect(collectPaths(pathRes.child)[0].style).toMatchObject({ strokeWidth: 4, lineCap: 'round' });
+      expect(collectPaths(pathRes.child)[0].style).toMatchObject({ strokeWidth: 4, dashPattern: [6, 2] });
       expect(pathRes.warnings).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ code: PlotWarningCode.MissingChannelValue, channel: 'strokeWidth', count: 1 }),
-          expect.objectContaining({ code: PlotWarningCode.InvalidChannelValue, channel: 'lineCap', count: 1 }),
+          expect.objectContaining({ code: PlotWarningCode.InvalidChannelValue, channel: 'dashPattern', count: 1 }),
         ]),
       );
 

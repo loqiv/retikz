@@ -21,8 +21,7 @@ export const VisualEncodingSchema = strictObject({
   stroke: ChannelSchema.optional(),
   strokeWidth: ChannelSchema.optional(),
   opacity: OpacityEncodingSchema.optional(),
-  shadow: ChannelSchema.optional(),
-  blendMode: ChannelSchema.optional(),
+  dashPattern: ChannelSchema.optional(),
   zIndex: ChannelSchema.optional(),
 })
   .catchall(ChannelSchema.transform((binding): JsonValue => binding))

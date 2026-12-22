@@ -1,4 +1,3 @@
-import { BlendMode, GraphicEffectsSchema } from '@retikz/core';
 import type { DataRecord, FieldModel, FieldMeasurementType } from '@retikz/data';
 import { isInvalidNormalizedField, readFieldPath } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
@@ -76,17 +75,6 @@ export const STROKE_WIDTH_MIN = 0.5;
 
 /** 数值描边宽度通道的默认最大输出值 */
 export const STROKE_WIDTH_MAX = 4;
-
-/** 节点和路径通道按输入字符串查找受支持的混合模式 */
-export const blendModeValues: ReadonlyMap<string, BlendMode> = new Map(
-  Object.values(BlendMode).map(mode => [mode, mode]),
-);
-
-/** 复用 Core 的预设和自定义阴影校验 */
-export const shadowValue = (value: unknown) => {
-  const result = GraphicEffectsSchema.shape.shadow.safeParse(value);
-  return result.success ? result.data : undefined;
-};
 
 /**
  * 将图元视觉通道的字段编码解析为逐行属性值函数，供内置图元与通道定义复用

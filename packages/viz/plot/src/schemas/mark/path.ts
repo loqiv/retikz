@@ -265,8 +265,6 @@ export const PathMarkSchema = strictObject({
       for (const field of ['closed', 'closure', 'connectNulls', 'cornerRadius', 'marks', 'arrow'] as const) {
         if (properties[field] !== undefined) issue(['properties', field], `Ribbon cannot use ${field}`);
       }
-      if (mark.encodings.cornerRadius !== undefined)
-        issue(['encodings', 'cornerRadius'], 'Ribbon cannot use cornerRadius');
 
       for (const label of labels) {
         if (typeof label !== 'string' && ('interrupt' in label || 'gap' in label))

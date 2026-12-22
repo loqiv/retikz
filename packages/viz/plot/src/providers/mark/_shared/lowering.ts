@@ -311,6 +311,120 @@ export const attachDatumLabel = (
 };
 
 /**
+ * 将未由通道编码覆盖的固定 Node 外观、排版与几何属性原地写入单个 Core 节点
+ * @param node 目标 Core 节点
+ * @param mark 所属图元声明
+ * @param nodeKind 当前节点的几何形态类别
+ */
+export const applyStaticNodeProperties = (
+  node: IRNode,
+  mark: IRPlotMark,
+  nodeKind: 'pointGlyph' | 'pointText' | 'cell',
+): void => {
+  const cornerRadius = markProperty<number>(mark, 'cornerRadius');
+  if (cornerRadius !== undefined) node.cornerRadius = cornerRadius;
+  const scale = markProperty<IRNode['scale']>(mark, 'scale');
+  if (scale !== undefined) node.scale = scale;
+  const boundary = markProperty<IRNode['boundary']>(mark, 'boundary');
+  if (boundary !== undefined) node.boundary = boundary;
+
+  const dotted = markProperty<boolean>(mark, 'dotted');
+  const dashOffset = markProperty<number>(mark, 'dashOffset');
+  const lineCap = markProperty<NonNullable<IRNode['style']>['lineCap']>(mark, 'lineCap');
+  const lineJoin = markProperty<NonNullable<IRNode['style']>['lineJoin']>(mark, 'lineJoin');
+  const font = markProperty<NonNullable<IRNode['style']>['font']>(mark, 'font');
+  const shadow = markProperty<NonNullable<IRNode['style']>['shadow']>(mark, 'shadow');
+  const blendMode = markProperty<NonNullable<IRNode['style']>['blendMode']>(mark, 'blendMode');
+  if (
+    dotted !== undefined ||
+    dashOffset !== undefined ||
+    lineCap !== undefined ||
+    lineJoin !== undefined ||
+    font !== undefined ||
+    shadow !== undefined ||
+    blendMode !== undefined
+  ) {
+    node.style = {
+      ...node.style,
+      ...(dotted === undefined ? {} : { dotted }),
+      ...(dashOffset === undefined ? {} : { dashOffset }),
+      ...(lineCap === undefined ? {} : { lineCap }),
+      ...(lineJoin === undefined ? {} : { lineJoin }),
+      ...(font === undefined ? {} : { font }),
+      ...(shadow === undefined ? {} : { shadow }),
+      ...(blendMode === undefined ? {} : { blendMode }),
+    };
+  }
+
+  const textAlign = markProperty<NonNullable<IRNode['layout']>['textAlign']>(mark, 'textAlign');
+  const lineHeight = markProperty<number>(mark, 'lineHeight');
+  const maxTextWidth = markProperty<number>(mark, 'maxTextWidth');
+  const textWrap = markProperty<NonNullable<IRNode['layout']>['textWrap']>(mark, 'textWrap');
+  const textOverflow = markProperty<NonNullable<IRNode['layout']>['textOverflow']>(mark, 'textOverflow');
+  const minimumSize =
+    nodeKind === 'cell' ? undefined : markProperty<NonNullable<IRNode['layout']>['minimumSize']>(mark, 'minimumSize');
+  const padding = markProperty<NonNullable<IRNode['layout']>['padding']>(mark, 'padding');
+  const margin = markProperty<NonNullable<IRNode['layout']>['margin']>(mark, 'margin');
+  if (
+    textAlign !== undefined ||
+    lineHeight !== undefined ||
+    maxTextWidth !== undefined ||
+    textWrap !== undefined ||
+    textOverflow !== undefined ||
+    minimumSize !== undefined ||
+    padding !== undefined ||
+    margin !== undefined
+  ) {
+    node.layout = {
+      ...node.layout,
+      ...(textAlign === undefined ? {} : { textAlign }),
+      ...(lineHeight === undefined ? {} : { lineHeight }),
+      ...(maxTextWidth === undefined ? {} : { maxTextWidth }),
+      ...(textWrap === undefined ? {} : { textWrap }),
+      ...(textOverflow === undefined ? {} : { textOverflow }),
+      ...(minimumSize === undefined ? {} : { minimumSize }),
+      ...(padding === undefined ? {} : { padding }),
+      ...(margin === undefined ? {} : { margin }),
+    };
+  }
+};
+
+/** 将未由通道编码覆盖的固定 Path 外观、变换与圆角属性原地写入单个 Core 路径 */
+const applyStaticPathProperties = (path: IRPath, mark: IRPlotMark): void => {
+  const cornerRadius = markProperty<number>(mark, 'cornerRadius');
+  if (cornerRadius !== undefined) path.cornerRadius = cornerRadius;
+  const rotate = markProperty<number>(mark, 'rotate');
+  if (rotate !== undefined) path.rotate = rotate;
+  const scale = markProperty<IRPath['scale']>(mark, 'scale');
+  if (scale !== undefined) path.scale = scale;
+
+  const fillRule = markProperty<NonNullable<IRPath['style']>['fillRule']>(mark, 'fillRule');
+  const dashOffset = markProperty<number>(mark, 'dashOffset');
+  const lineCap = markProperty<NonNullable<IRPath['style']>['lineCap']>(mark, 'lineCap');
+  const lineJoin = markProperty<NonNullable<IRPath['style']>['lineJoin']>(mark, 'lineJoin');
+  const shadow = markProperty<NonNullable<IRPath['style']>['shadow']>(mark, 'shadow');
+  const blendMode = markProperty<NonNullable<IRPath['style']>['blendMode']>(mark, 'blendMode');
+  if (
+    fillRule !== undefined ||
+    dashOffset !== undefined ||
+    lineCap !== undefined ||
+    lineJoin !== undefined ||
+    shadow !== undefined ||
+    blendMode !== undefined
+  ) {
+    path.style = {
+      ...path.style,
+      ...(fillRule === undefined ? {} : { fillRule }),
+      ...(dashOffset === undefined ? {} : { dashOffset }),
+      ...(lineCap === undefined ? {} : { lineCap }),
+      ...(lineJoin === undefined ? {} : { lineJoin }),
+      ...(shadow === undefined ? {} : { shadow }),
+      ...(blendMode === undefined ? {} : { blendMode }),
+    };
+  }
+};
+
+/**
  * 将已解析的逐行 Node 通道值原地写入单个 Core 节点
  * @param node 目标 Core 节点
  * @param mark 所属图元声明
@@ -325,6 +439,7 @@ export const applyNodeChannelDeliveries = (
   channels: MarkChannels,
   nodeKind: 'pointGlyph' | 'pointText' | 'cell',
 ): void => {
+  applyStaticNodeProperties(node, mark, nodeKind);
   for (const entry of channels.nodeDeliveries ?? []) {
     const value = entry.resolver(row);
     if (value !== undefined) entry.deliver(node, value, { mark, row, nodeKind });
@@ -345,6 +460,7 @@ export const applyPathChannelDeliveries = (
   row: DataRecord | undefined,
   channels: MarkChannels,
 ): IRPath | null => {
+  applyStaticPathProperties(path, mark);
   if (row !== undefined)
     for (const entry of channels.pathDeliveries ?? []) {
       const value = entry.resolver(row);
