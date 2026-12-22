@@ -49,7 +49,7 @@ export type InputPlotLegend = {
    */
   position?: 'right' | 'left' | 'top' | 'bottom';
   /** 条目排布方向；省略时左右边默认 `vertical`，上下边默认 `horizontal` */
-  orient?: 'vertical' | 'horizontal';
+  direction?: 'vertical' | 'horizontal';
   /** 连续色带的刻度来源；尺寸图例仅读取 `count`，离散色块与形状图例忽略此字段 */
   ticks?: IRPlotLegendGuide['ticks'];
   /**

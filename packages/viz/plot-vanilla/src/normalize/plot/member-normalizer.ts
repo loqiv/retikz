@@ -120,14 +120,15 @@ export const applyDeclaration = (
       ...(grid !== undefined ? { grid } : {}),
     });
   } else if (declaration.kind === 'legend') {
-    const { channel, scale, title, position, orient, ticks, tickLabels, style, layer } = child.props as InputPlotLegend;
+    const { channel, scale, title, position, direction, ticks, tickLabels, style, layer } =
+      child.props as InputPlotLegend;
     into.guides.push({
       type: PlotGuide.Legend,
       channel,
       ...(scale !== undefined ? { scale } : {}),
       ...(title !== undefined ? { title } : {}),
       ...(position !== undefined ? { position } : {}),
-      ...(orient !== undefined ? { orient } : {}),
+      ...(direction !== undefined ? { direction } : {}),
       ...(ticks !== undefined ? { ticks } : {}),
       ...(tickLabels !== undefined ? { tickLabels } : {}),
       ...(style !== undefined ? { style } : {}),
