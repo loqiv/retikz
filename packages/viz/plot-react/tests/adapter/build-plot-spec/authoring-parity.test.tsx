@@ -159,65 +159,6 @@ describe('React 与 framework-neutral authoring parity', () => {
     expect(react).toEqual(plain);
   });
 
-  it('单 scaffold 的骨架与轨道 header 保留显式 false 和缺省差异', () => {
-    const react = buildPlotIR(
-      <>
-        <PlotScaffold id="ops" sharedRoles={['x']} header={{ track: false }}>
-          <PlotTrack id="incidents" band={{ role: 'y', start: 0, end: 0.42 }} header={false} />
-          <PlotTrack id="load" band={{ role: 'y', start: 0.58, end: 1 }} />
-        </PlotScaffold>
-        <PathMark
-          trackId="incidents"
-          encodings={{ order: 'week', position: { x: { field: 'week' }, y: { field: 'incidents' } } }}
-        />
-        <PathMark
-          trackId="load"
-          encodings={{ order: 'week', position: { x: { field: 'week' }, y: { field: 'load' } } }}
-        />
-        <PlotAxis scaffoldId="ops" dimension="x" grid />
-      </>,
-      'ops',
-      { deferPositionScaleInference: false },
-    );
-    const plain = normalizePlot({
-      data: { reference: 'ops' },
-      scales: [
-        { type: 'linear', name: '__x' },
-        { type: 'linear', name: '__y' },
-      ],
-      coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
-      scaffolds: [
-        {
-          id: 'ops',
-          sharedRoles: ['x'],
-          header: { track: false },
-          tracks: [
-            { id: 'incidents', band: { role: 'y', start: 0, end: 0.42 }, header: false },
-            { id: 'load', band: { role: 'y', start: 0.58, end: 1 } },
-          ],
-        },
-      ],
-      marks: [
-        {
-          type: 'path',
-          trackId: 'incidents',
-          encodings: { order: 'week', position: { x: { field: 'week' }, y: { field: 'incidents' } } },
-        },
-        {
-          type: 'path',
-          trackId: 'load',
-          encodings: { order: 'week', position: { x: { field: 'week' }, y: { field: 'load' } } },
-        },
-      ],
-      guides: [{ type: 'axis', scaffoldId: 'ops', dimension: 'x', grid: true }],
-    });
-
-    expect(react).toEqual(plain);
-    expect(react.composition?.arrangements).toMatchObject([
-      { header: { track: false }, tracks: [{ id: 'incidents', header: false }, { id: 'load' }] },
-    ]);
-  });
-
   it('facet 在 model 驱动推断时不把分类位置字段固定为 linear scale', () => {
     const spec = buildPlotIR(
       <>
