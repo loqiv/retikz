@@ -694,27 +694,27 @@ it('透传 warnings 白名单与 onWarning 回调并保持 renderPlot 字符串�
     marks: [
       {
         type: 'point',
-        encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, label: { font: { family: 'fam' } } },
-        properties: { label: { text: 'T', font: { family: 'serif' } } },
+        encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, label: { font: { size: 'sz' } } },
+        properties: { label: { text: 'T', font: { size: 12 } } },
       },
     ],
   };
   const received: Array<{ code: string; channel: string }> = [];
   const svg = renderPlot(
     diagSpec,
-    { rows: [{ x: 1, y: 2, fam: 1 }] },
+    { rows: [{ x: 1, y: 2, sz: -1 }] },
     {
       onWarning: warning => received.push({ code: warning.code, channel: warning.channel }),
     },
   );
   expect(typeof svg).toBe('string');
   expect(svg).toContain('<svg');
-  expect(received).toEqual([{ code: 'invalid-channel-value', channel: 'label.font.family' }]);
+  expect(received).toEqual([{ code: 'invalid-channel-value', channel: 'label.font.size' }]);
 
   const silenced: Array<unknown> = [];
   renderPlot(
     diagSpec,
-    { rows: [{ x: 1, y: 2, fam: 1 }] },
+    { rows: [{ x: 1, y: 2, sz: -1 }] },
     {
       warnings: [],
       onWarning: warning => silenced.push(warning),
@@ -725,7 +725,7 @@ it('透传 warnings 白名单与 onWarning 回调并保持 renderPlot 字符串�
   // B-10: 同一 Scene 中两个兄弟嵌入 Plot 可分别使用不同 warnings 白名单与不同 onWarning 回调，互不冲突也不串继承
   const siblingA: Array<string> = [];
   const siblingB: Array<string> = [];
-  const siblingRows = [{ x: 1, y: 2, fam: 1 }];
+  const siblingRows = [{ x: 1, y: 2, sz: -1 }];
   const siblingScene = createScene({
     children: [
       embed<InputPlotEmbed>({

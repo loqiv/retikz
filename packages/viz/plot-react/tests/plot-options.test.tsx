@@ -172,23 +172,23 @@ describe('<Plot> warnings 与 onWarning 透传', () => {
     const received: Array<{ code: string; channel: string }> = [];
     renderToStaticMarkup(
       <Plot
-        rows={[{ x: 1, y: 2, fam: 1 }]}
+        rows={[{ x: 1, y: 2, sz: -1 }]}
         onWarning={warning => received.push({ code: warning.code, channel: warning.channel })}
       >
         <PointMark
-          encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, label: { font: { family: 'fam' } } }}
-          properties={{ label: { text: 'T', font: { family: 'serif' } } }}
+          encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, label: { font: { size: 'sz' } } }}
+          properties={{ label: { text: 'T', font: { size: 12 } } }}
         />
       </Plot>,
     );
-    expect(received).toEqual([{ code: 'invalid-channel-value', channel: 'label.font.family' }]);
+    expect(received).toEqual([{ code: 'invalid-channel-value', channel: 'label.font.size' }]);
 
     const silenced: Array<unknown> = [];
     renderToStaticMarkup(
-      <Plot rows={[{ x: 1, y: 2, fam: 1 }]} warnings={[]} onWarning={warning => silenced.push(warning)}>
+      <Plot rows={[{ x: 1, y: 2, sz: -1 }]} warnings={[]} onWarning={warning => silenced.push(warning)}>
         <PointMark
-          encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, label: { font: { family: 'fam' } } }}
-          properties={{ label: { text: 'T', font: { family: 'serif' } } }}
+          encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, label: { font: { size: 'sz' } } }}
+          properties={{ label: { text: 'T', font: { size: 12 } } }}
         />
       </Plot>,
     );
@@ -201,19 +201,19 @@ describe('<Plot> warnings 与 onWarning 透传', () => {
       <Layout>
         <Plot
           id="p-a"
-          rows={[{ x: 1, y: 2, fam: 1 }]}
+          rows={[{ x: 1, y: 2, sz: -1 }]}
           warnings={[]}
           onWarning={warning => embeddedA.push(warning.code)}
         >
           <PointMark
-            encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, label: { font: { family: 'fam' } } }}
-            properties={{ label: { text: 'A', font: { family: 'serif' } } }}
+            encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, label: { font: { size: 'sz' } } }}
+            properties={{ label: { text: 'A', font: { size: 12 } } }}
           />
         </Plot>
-        <Plot id="p-b" rows={[{ x: 1, y: 2, fam: 1 }]} onWarning={warning => embeddedB.push(warning.code)}>
+        <Plot id="p-b" rows={[{ x: 1, y: 2, sz: -1 }]} onWarning={warning => embeddedB.push(warning.code)}>
           <PointMark
-            encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, label: { font: { family: 'fam' } } }}
-            properties={{ label: { text: 'B', font: { family: 'serif' } } }}
+            encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, label: { font: { size: 'sz' } } }}
+            properties={{ label: { text: 'B', font: { size: 12 } } }}
           />
         </Plot>
       </Layout>,
