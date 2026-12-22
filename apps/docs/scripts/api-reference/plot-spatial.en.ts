@@ -9,6 +9,8 @@ const translations: Partial<Record<string, string>> = {
     'Bound position dimension; in polar coordinates `x` is angular and `y` is radial',
   '位置留白；分类比例尺保留类别域并压缩输出范围':
     'Position padding; categorical scales retain their category domain and compress the output range',
+  '是否反转输出映射方向；省略或 `false` 时保持原方向':
+    'Whether to reverse the output mapping direction; keeps the original direction when omitted or `false`',
   对数底数: 'Logarithm base',
   '显式数值或时间定义域；省略时从绑定数据推断':
     'Explicit numeric or temporal domain; inferred from bound data when omitted',
@@ -70,8 +72,14 @@ const translations: Partial<Record<string, string>> = {
     'Maps a data value to a role output coordinate (direct for continuous, band center for band, point position for point); returns `NaN` for invalid values',
   '返回当前输入定义域；连续比例尺返回 `[min, max]`，分类比例尺返回类别序列':
     'Returns the current input domain: `[min, max]` for continuous scales or the category sequence for categorical scales',
+  '返回当前实际生效的输出范围 `[start, end]`（已应用 `reverse`）':
+    'Returns the effective output range `[start, end]` after applying `reverse`',
   '返回当前输出范围 `[start, end]`': 'Returns the current output range `[start, end]`',
+  '按逻辑布局范围 `[start, end]` 更新比例尺输出范围；若比例尺启用 `reverse` 则内部自动翻转':
+    'Updates the scale output range from a logical layout range `[start, end]`, automatically flipping it when `reverse` is enabled',
   '更新比例尺输出范围 `[start, end]`': 'Updates the scale output range `[start, end]`',
+  '指定 role 的逻辑布局范围覆盖（未应用目标比例尺 `reverse`）；用于 scaffold track 与 placement 约束传递角色范围':
+    'Logical layout range overrides per role (before applying the target scale’s `reverse`), used by scaffold tracks and placement containment',
   '当前值域下的离散刻度步长；连续比例尺为 `0`': 'Discrete tick step under the current range; `0` for continuous scales',
   '供引导组件格式化标签使用的刻度值族；自定义比例尺可省略以保留原刻度标签':
     'Tick value family used by guides to format labels; custom scales may omit it to preserve original tick labels',
