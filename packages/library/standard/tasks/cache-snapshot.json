@@ -1,0 +1,25 @@
+{
+  "id": "standard.cache-snapshot",
+  "packages": ["@retikz/cli", "@retikz/core", "@retikz/standard"],
+  "prompt": "给新同事画一张“为什么缓存不会过期”的调试图。沿一次调用从包入口追到实例。包 @demo/cache 的根入口只导出 makeCache，实现在 factory 模块；该模块从 store 导入 Cache，另有私有函数 checkCapacity。把包和模块分开画，连到公开函数 makeCache<T>(options: Options): Cache<T>。函数先检查容量，再构造并返回实例。旁边单列过期规则：没有传 ttl 就永不过期，传入正数则按秒过期。下方对照声明和运行时：配置类型 Options 的 capacity 是必填数值，ttl 是可选数值；本次调用 makeCache<string>(opts)，传入的对象 opts 只有 capacity 为 3。类 Cache<T> 有公开构造函数接收 options: Options，私有属性 size: number，公开方法 clear(): void，公开静态计数 created: number。分组标明成员权限和归属。返回实例 recent 的 size 为 0。让读者能对照类型与实值，并从本次输入看出过期规则命中了哪一条。",
+  "variants": [
+    {
+      "frame": [1920, 1200]
+    }
+  ],
+  "acceptance": {
+    "semantic": [
+      "@demo/cache 根入口仅导出 makeCache；factory 从 store 导入 Cache，checkCapacity 归模块私有。",
+      "makeCache<T> 接收 options: Options，先检查容量，再构造并返回 Cache<T>。",
+      "Options 声明必填数值 capacity 和可选数值 ttl；opts 只有 capacity = 3，没有把缺省 ttl 画成 0。",
+      "过期规则区分未传与正秒数，明确本次因未传 ttl 而永不过期，与 size 无关。",
+      "Cache<T> 的公开构造参数为 options: Options；size 是私有数值属性，clear(): void 为公开实例方法，created 是公开静态数值属性。",
+      "调用 makeCache<string>(opts) 返回 recent，类型为 Cache<string>，当前 size 明确为 0。"
+    ],
+    "visual": [
+      "包与模块分开呈现，可沿入口追到函数，模块私有成员不混在导出区。",
+      "过期规则单列，本次命中分支可对应到 opts；下方 Options 与 opts、Cache 与 recent 分别对照。",
+      "类的构造、属性、方法与静态成员归属清晰，权限标记、泛型和可选标记或等价文字可读。"
+    ]
+  }
+}
