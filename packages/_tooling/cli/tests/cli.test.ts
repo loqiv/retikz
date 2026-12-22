@@ -7,6 +7,10 @@ import { fileURLToPath } from 'node:url';
 
 import { createLayoutProbeRecoverableError, RetikzCoreError, RetikzCoreErrorCode } from '@retikz/core';
 import { SceneReconciler } from '@retikz/reconciler';
+import { StandardBlockType } from '@retikz/standard/block';
+import { StandardCollectionType } from '@retikz/standard/collection';
+import { StandardPresentationType } from '@retikz/standard/presentation';
+import { StandardShapeType } from '@retikz/standard/shape';
 import { assert, expect, onTestFinished, test, vi } from 'vitest';
 
 import { selectSchema } from '../src/core/schema-query.js';
@@ -70,7 +74,7 @@ test('doctor advertises delivered formats and CLI version; schema uses resolvabl
     const definition = type.$ref ? detail.schema.$defs[type.$ref.split('/').at(-1)] : type;
     expect(definition.const ?? definition.enum?.[0]).toBe(name);
   }
-  expect(doctor.packages).toEqual(['core', 'extension', 'layout']);
+  expect(doctor.packages).toEqual(['core', 'extension', 'layout', 'standard']);
 
   const { schema } = (await cli(['schema', 'core', 'scene', '--depth', '0'])).data;
   assert.ok(schema.properties.children);
@@ -146,6 +150,44 @@ test('extension provider schema, authoring, resolution and geometry errors are i
     const receipt = await cli(['validate', '-'], 3, JSON.stringify({ type: 'scene', version: 1, children: [child] }));
     expect(receipt.errors[0].code).toBe(code);
   }
+});
+
+test('standard catalog resolves all four subpaths and its examples compile with shared dependencies', async () => {
+  const catalog = (await cli(['schema', 'standard'])).data;
+  expect(catalog.version).toBe((await cli(['doctor'])).data.versions['@retikz/standard']);
+  const names = catalog.schemas.map(({ name }: { name: string }) => name);
+  const expected = [StandardShapeType, StandardPresentationType, StandardCollectionType, StandardBlockType].flatMap(
+    types => Object.values(types),
+  );
+  expect([...names].sort()).toEqual(expected.sort());
+  const batch = await describeSchema('standard', names);
+  expect(batch.schemas.map(item => item.name)).toEqual(names);
+  expect((await cli(['schema', 'standard', 'tree', '--path', 'layout.levelGap'])).data.schema.default).toBe(32);
+  const examples = new URL('../../../library/standard/skills/retikz-standard/examples/', import.meta.url);
+  const directory = await mkdtemp(join(tmpdir(), 'retikz-standard-'));
+  onTestFinished(() => rm(directory, { recursive: true, force: true }));
+  for (const [name, markers] of [
+    ['outlines', ['<path']],
+    ['guides', ['Station', '<path']],
+    ['collections', ['Parse', 'OUT']],
+    ['cards', ['Sensor', 'sample']],
+  ] as const) {
+    const source = fileURLToPath(new URL(name + '.json', examples));
+    const target = join(directory, name + '.svg');
+    expect((await cli(['validate', source])).warnings).toEqual([]);
+    expect((await cli(['render', source, '-o', target])).warnings).toEqual([]);
+    const content = await readFile(target, 'utf8');
+    for (const marker of markers) expect(content).toContain(marker);
+  }
+});
+
+test('standard rejects invalid composite inputs before rendering', async () => {
+  const scene = JSON.stringify({
+    type: 'scene',
+    version: 1,
+    children: [{ namespace: 'standard', type: 'polygon', center: [0, 0], radius: 20, sides: 2 }],
+  });
+  expect((await cli(['validate', '-'], 3, scene)).errors[0].code).toBe('IR_SCHEMA');
 });
 
 test('layout catalog resolves input schemas and the installed composites render nested children', async () => {

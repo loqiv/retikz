@@ -120,6 +120,7 @@
     "skillCore": "@retikz/core",
     "skillExtension": "@retikz/extension",
     "skillLayout": "@retikz/layout",
+    "skillStandard": "@retikz/standard",
     "skillTex": "@retikz/tex",
     "pkgFoundation": "foundation",
     "pkgCore": "core",

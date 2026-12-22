@@ -517,6 +517,9 @@ importers:
       '@retikz/render':
         specifier: workspace:^
         version: link:../../kernel/render
+      '@retikz/standard':
+        specifier: workspace:^
+        version: link:../../library/standard
       zod:
         specifier: 'catalog:'
         version: 4.6.7

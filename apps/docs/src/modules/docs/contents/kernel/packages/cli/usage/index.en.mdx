@@ -18,7 +18,7 @@ Run `doctor` first to check installed versions, deliverable formats, and the act
 retikz doctor --json
 ```
 
-Check `data.measurer` (`'canvas'` or `'fallback'`), `data.formats` (`['svg', 'png']` or `['svg']`), and `data.packages` (currently `['core', 'extension', 'layout']`). For font-sensitive layouts or PNG export, confirm `data.measurer` is `'canvas'`.
+Check `data.measurer` (`'canvas'` or `'fallback'`), `data.formats` (`['svg', 'png']` or `['svg']`), and `data.packages` (currently `['core', 'extension', 'layout', 'standard']`). For font-sensitive layouts or PNG export, confirm `data.measurer` is `'canvas'`.
 
 </DocStep>
 <DocStep title="Explore input schemas in three levels">
@@ -26,7 +26,7 @@ Check `data.measurer` (`'canvas'` or `'fallback'`), `data.formats` (`['svg', 'pn
 `retikz schema` exports live input-side views directly from installed packages' Zod schemas, narrowing from packages to components to author fields:
 
 ```sh
-# 1. List supported short package keys (currently core, extension and layout)
+# 1. List supported short package keys (currently core, extension, layout and standard)
 retikz schema
 
 # 2. List the 5 queryable components in core (scene / scope / node / coordinate / path)
@@ -50,6 +50,8 @@ retikz schema core scene --depth 0 > scene-schema.json
 Have the agent query the field on the known component. For example, `children.children` on `scene` covers both path steps and nested elements. To list step kinds, run `retikz schema core path --path children.kind --json`. For element types inside a scope, use `retikz schema core scope --path children.type --json`. Resolve local references from `data.schema` in the compact receipt.
 
 For wrapping, spans, layers or aligned rows, list containers with `retikz schema layout`. Inspect sizing and spans with `retikz schema layout grid --path "columns,children.column"`. The [Layout Skill](/kernel/tooling/skill/layout) includes a runnable nested scene.
+
+To draw grid lines rather than arrange children, inspect spacing and major lines with `retikz schema standard grid --path line`. See the [Standard Skill](/kernel/tooling/skill/standard) for trees, queues and cards.
 
 For a star, query `retikz schema extension star-shape`, put the parameters in `shape.params` and set `shape.type` to `star`. See the [Extension Skill](/kernel/tooling/skill/extension) for clips, patterns and ribbons.
 
@@ -169,7 +171,7 @@ pnpm exec retikz render node_modules/@retikz/tex/skills/retikz-tex/examples/show
 ## Errors and limitations
 
 - **Fallback text metrics**: If `retikz doctor --json` reports `data.measurer` as `"fallback"` and you need native metrics or PNG, install optional dependencies in the CLI environment (for example `npm install --include=optional @retikz/cli@<version>`) and run `doctor` again to confirm `"canvas"`.
-- **Schema lookup**: `retikz schema` lists queryable packages, currently `core`, `extension` and `layout`. Enabling formulas does not add a `tex` entry. Look up node text with `retikz schema core node --path text`.
+- **Schema lookup**: `retikz schema` lists queryable packages, currently `core`, `extension`, `layout` and `standard`. Enabling formulas does not add a `tex` entry. Look up node text with `retikz schema core node --path text`.
 - **Input and bitmap caps**: Inputs are capped at 8 MiB, 500,000 JSON values, and 128 nesting levels; see [Commands & Receipts](/kernel/packages/cli/commands#input-and-bitmap-limits) for PNG bounds.
 
 ## Further reading

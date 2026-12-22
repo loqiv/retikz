@@ -33,6 +33,18 @@ import layoutShowcase from '../../../../../../../../packages/library/layout/skil
 import layoutManifest from '../../../../../../../../packages/library/layout/skills/retikz-layout/manifest.json?raw';
 import layoutPlacement from '../../../../../../../../packages/library/layout/skills/retikz-layout/references/placement.md?raw';
 import layoutSkill from '../../../../../../../../packages/library/layout/skills/retikz-layout/SKILL.md?raw';
+import standardCardsExample from '../../../../../../../../packages/library/standard/skills/retikz-standard/examples/cards.json?raw';
+import standardCollectionsExample from '../../../../../../../../packages/library/standard/skills/retikz-standard/examples/collections.json?raw';
+import standardGuidesExample from '../../../../../../../../packages/library/standard/skills/retikz-standard/examples/guides.json?raw';
+import standardOutlinesExample from '../../../../../../../../packages/library/standard/skills/retikz-standard/examples/outlines.json?raw';
+import standardManifest from '../../../../../../../../packages/library/standard/skills/retikz-standard/manifest.json?raw';
+import standardCards from '../../../../../../../../packages/library/standard/skills/retikz-standard/references/cards.md?raw';
+import standardCollections from '../../../../../../../../packages/library/standard/skills/retikz-standard/references/collections.md?raw';
+import standardEntities from '../../../../../../../../packages/library/standard/skills/retikz-standard/references/entities.md?raw';
+import standardHost from '../../../../../../../../packages/library/standard/skills/retikz-standard/references/host.md?raw';
+import standardPresentation from '../../../../../../../../packages/library/standard/skills/retikz-standard/references/presentation.md?raw';
+import standardShapes from '../../../../../../../../packages/library/standard/skills/retikz-standard/references/shapes.md?raw';
+import standardSkill from '../../../../../../../../packages/library/standard/skills/retikz-standard/SKILL.md?raw';
 import type { SkillEntry, SkillLocalizedText, SkillTreeNode } from './types';
 
 /** 提取 YAML frontmatter 中的简单键值对（name / description） */
@@ -278,6 +290,124 @@ export const PACKAGE_SKILLS = {
       packagePath: '@retikz/extension/skills/retikz-extension/examples/ribbons.json',
       description: { zh: '对照中心线和双边界流带。', en: 'Compare centerline and two-edge ribbons.' },
       content: extensionRibbonsExample,
+    },
+  ],
+  'retikz-standard': [
+    createSkillMarkdownEntry(
+      'SKILL.md',
+      '@retikz/standard/skills/retikz-standard/SKILL.md',
+      standardSkill,
+      'retikz-standard',
+      '按绘图目标选择标准组件与查询入口。',
+      'Choose a component and query by drawing goal.',
+    ),
+    {
+      id: 'manifest.json',
+      kind: 'manifest',
+      format: 'json',
+      title: 'manifest.json',
+      packagePath: '@retikz/standard/skills/retikz-standard/manifest.json',
+      description: { zh: '查找内置组件名称与输入契约。', en: 'Find component names and their input contracts.' },
+      content: standardManifest,
+    },
+    {
+      id: 'references/shapes.md',
+      kind: 'reference',
+      format: 'markdown',
+      title: 'shapes.md',
+      packagePath: '@retikz/standard/skills/retikz-standard/references/shapes.md',
+      description: { zh: '按尺寸和角度构造轮廓。', en: 'Construct outlines from dimensions and angles.' },
+      content: standardShapes,
+    },
+    {
+      id: 'references/presentation.md',
+      kind: 'reference',
+      format: 'markdown',
+      title: 'presentation.md',
+      packagePath: '@retikz/standard/skills/retikz-standard/references/presentation.md',
+      description: { zh: '对齐网格、刻度、图例与外框。', en: 'Align grids, ticks, legends and frames.' },
+      content: standardPresentation,
+    },
+    {
+      id: 'references/collections.md',
+      kind: 'reference',
+      format: 'markdown',
+      title: 'collections.md',
+      packagePath: '@retikz/standard/skills/retikz-standard/references/collections.md',
+      description: {
+        zh: '排列单元格、分支序列与有序树。',
+        en: 'Arrange cells, branching sequences and ordered trees.',
+      },
+      content: standardCollections,
+    },
+    {
+      id: 'references/cards.md',
+      kind: 'reference',
+      format: 'markdown',
+      title: 'cards.md',
+      packagePath: '@retikz/standard/skills/retikz-standard/references/cards.md',
+      description: { zh: '组合标题、分区、字段和页脚。', en: 'Compose headings, sections, fields and footers.' },
+      content: standardCards,
+    },
+    {
+      id: 'references/entities.md',
+      kind: 'reference',
+      format: 'markdown',
+      title: 'entities.md',
+      packagePath: '@retikz/standard/skills/retikz-standard/references/entities.md',
+      description: {
+        zh: '区分声明、实例、函数和模块。',
+        en: 'Distinguish declarations, instances, functions and modules.',
+      },
+      content: standardEntities,
+    },
+    {
+      id: 'references/host.md',
+      kind: 'reference',
+      format: 'markdown',
+      title: 'host.md',
+      packagePath: '@retikz/standard/skills/retikz-standard/references/host.md',
+      description: {
+        zh: '在 JavaScript 宿主中注册组件和自定义卡片。',
+        en: 'Register components and custom cards in JavaScript.',
+      },
+      content: standardHost,
+    },
+    {
+      id: 'examples/outlines.json',
+      kind: 'example',
+      format: 'json',
+      title: 'outlines.json',
+      packagePath: '@retikz/standard/skills/retikz-standard/examples/outlines.json',
+      description: { zh: '查看圆环、八边形与星形的叠放。', en: 'Layer a ring segment, octagon and star.' },
+      content: standardOutlinesExample,
+    },
+    {
+      id: 'examples/guides.json',
+      kind: 'example',
+      format: 'json',
+      title: 'guides.json',
+      packagePath: '@retikz/standard/skills/retikz-standard/examples/guides.json',
+      description: { zh: '渲染带坐标网格与图例的测点。', en: 'Render a station with a coordinate grid and key.' },
+      content: standardGuidesExample,
+    },
+    {
+      id: 'examples/collections.json',
+      kind: 'example',
+      format: 'json',
+      title: 'collections.json',
+      packagePath: '@retikz/standard/skills/retikz-standard/examples/collections.json',
+      description: { zh: '比较分支序列、矩阵与队列。', en: 'Compare a branching chain, matrix and queue.' },
+      content: standardCollectionsExample,
+    },
+    {
+      id: 'examples/cards.json',
+      kind: 'example',
+      format: 'json',
+      title: 'cards.json',
+      packagePath: '@retikz/standard/skills/retikz-standard/examples/cards.json',
+      description: { zh: '并排查看仪器卡和函数卡。', en: 'Compare an instrument card and a function card.' },
+      content: standardCardsExample,
     },
   ],
   'retikz-layout': [

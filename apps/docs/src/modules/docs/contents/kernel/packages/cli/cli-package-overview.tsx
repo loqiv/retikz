@@ -63,6 +63,7 @@ const CliPackageOverview: FC<CliPackageOverviewProps> = props => {
               '@retikz/layout',
               '@retikz/reconciler',
               '@retikz/render',
+              '@retikz/standard',
               'zod',
               '@retikz/tex (optional peer)',
               '@napi-rs/canvas (optional)',

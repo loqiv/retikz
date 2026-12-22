@@ -20,7 +20,7 @@ Retikz 的 Agent Skill 采用**随包分发、按包分层**的方式组织，�
 
 ## 在项目中加载绘图技能
 
-如果宿主从项目的 `.agents/skills/` 加载技能，普通绘图使用 `retikz` 和 `retikz-core`；绘制扩展形状、路径标记或流带时加入 `retikz-extension`，自动排版时加入 `retikz-layout`，涉及公式或 LaTeX 时再加 `retikz-tex`。先将所需 npm 包安装为项目的直接依赖，再复制或链接下表对应的完整目录。使用副本时，升级包后也要更新副本。
+如果宿主从项目的 `.agents/skills/` 加载技能，普通绘图使用 `retikz` 和 `retikz-core`；绘制扩展形状、路径标记或流带时加入 `retikz-extension`，绘制数据结构、图例或卡片时加入 `retikz-standard`，自动排版时加入 `retikz-layout`，涉及公式或 LaTeX 时再加 `retikz-tex`。先将所需 npm 包安装为项目的直接依赖，再复制或链接下表对应的完整目录。使用副本时，升级包后也要更新副本。
 
 | 安装包中的目录                                            | 项目中的目录                       |
 | --------------------------------------------------------- | ---------------------------------- |
@@ -28,6 +28,7 @@ Retikz 的 Agent Skill 采用**随包分发、按包分层**的方式组织，�
 | `node_modules/@retikz/core/skills/retikz-core/`           | `.agents/skills/retikz-core/`      |
 | `node_modules/@retikz/extension/skills/retikz-extension/` | `.agents/skills/retikz-extension/` |
 | `node_modules/@retikz/layout/skills/retikz-layout/`       | `.agents/skills/retikz-layout/`    |
+| `node_modules/@retikz/standard/skills/retikz-standard/`   | `.agents/skills/retikz-standard/`  |
 | `node_modules/@retikz/tex/skills/retikz-tex/`             | `.agents/skills/retikz-tex/`       |
 
 从 Core 的场景示例开始，写入紧凑 JSON。要出图就直接运行 `render --json`，失败时查看回执中的 `errors`；只检查场景时用 `validate`。不确定字段时用 `schema --path` 查询对应分支，输出后端不可用时用 `doctor` 排查。
@@ -45,6 +46,7 @@ Retikz 的 Agent Skill 采用**随包分发、按包分层**的方式组织，�
 | [@retikz/core](/kernel/tooling/skill/core)           | `retikz-core`      | `retikz schema core`      | 默认启用                           |
 | [@retikz/extension](/kernel/tooling/skill/extension) | `retikz-extension` | `retikz schema extension` | 默认启用                           |
 | [@retikz/layout](/kernel/tooling/skill/layout)       | `retikz-layout`    | `retikz schema layout`    | 默认启用                           |
+| [@retikz/standard](/kernel/tooling/skill/standard)   | `retikz-standard`  | `retikz schema standard`  | 默认启用                           |
 | [@retikz/tex](/kernel/tooling/skill/tex)             | `retikz-tex`       | 公式使用 Core 文本字段    | `render --tex` 或 `validate --tex` |
 
 ## 延伸阅读

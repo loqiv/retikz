@@ -45,6 +45,7 @@ const packages = await describeSchema();
 // 2. 列出 core 包的可查询组件
 const catalog = await describeSchema('core');
 const star = await describeSchema('extension', 'star-shape', { path: 'points' });
+const levels = await describeSchema('standard', 'tree', { path: 'layout.levelGap' });
 const columns = await describeSchema('layout', 'grid', { path: 'columns' });
 
 // 3. 按作者字段路径与深度获取组件 Schema 视图（也支持 paths 批量路径或组件名数组批查）
@@ -56,7 +57,7 @@ const batch = await describeSchema('core', ['node', 'path'], { depth: 1 });
 const fullScene = await describeSchema('core', 'scene', { depth: 0 });
 ```
 
-`prepareDiagram` 已注册 Extension 绘图定义和四种 Layout 容器。`describeSchema` 返回对象，不受交互终端字符上限影响。
+`prepareDiagram` 已注册 Extension 绘图定义、四种 Layout 容器和 Standard 内置组件。`describeSchema` 返回对象，不受交互终端字符上限影响。
 
 与命令行规则一致：`path` / `paths` 仅在传入单个 `packageId` 与 `name` 时有效且二者互斥；`depth` 省略时默认为 `1`，必须为非负安全整数。
 

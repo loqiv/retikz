@@ -121,6 +121,20 @@ const PACKAGES = [
     description: 'Flex, grid, overlay and shared track layouts for scene children.',
     load: async (): Promise<Record<string, unknown>> => import('@retikz/layout'),
   },
+  {
+    name: 'standard',
+    packageName: '@retikz/standard',
+    description: 'Measured shapes, grids, axes, legends, surfaces, collections and structured cards.',
+    load: async (): Promise<Record<string, unknown>> => {
+      const [shape, presentation, collection, block] = await Promise.all([
+        import('@retikz/standard/shape'),
+        import('@retikz/standard/presentation'),
+        import('@retikz/standard/collection'),
+        import('@retikz/standard/block'),
+      ]);
+      return { ...shape, ...presentation, ...collection, ...block };
+    },
+  },
 ] as const;
 
 /** CLI 当前注册的可查询包短名列表 */

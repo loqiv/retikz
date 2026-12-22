@@ -18,6 +18,10 @@ Automatic arrangement in rows, grids, layers and aligned lists. See `node_module
 
 `retikz schema layout` lists containers. Use `retikz schema layout grid --path columns` for column sizes. `validate` and `render` accept containers directly.
 
+## `standard` (`@retikz/standard`)
+
+Measured paths, guides, legends, surfaces, data structures and cards. Read `node_modules/@retikz/standard/skills/retikz-standard/SKILL.md`. Use `retikz schema standard tree classBlock` for author inputs. Standard grid draws lines; Layout grid places children. Validation and rendering register both.
+
 ## `tex` (`@retikz/tex`)
 
 Optional formula typesetting (公式 / LaTeX).

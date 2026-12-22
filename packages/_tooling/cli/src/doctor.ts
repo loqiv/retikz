@@ -26,6 +26,7 @@ export const inspectRuntime = async () => {
     '@retikz/core',
     '@retikz/extension',
     '@retikz/layout',
+    '@retikz/standard',
     '@retikz/reconciler',
     '@retikz/render',
   ];

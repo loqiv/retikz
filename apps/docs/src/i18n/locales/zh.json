@@ -120,6 +120,7 @@
     "skillCore": "@retikz/core",
     "skillExtension": "@retikz/extension",
     "skillLayout": "@retikz/layout",
+    "skillStandard": "@retikz/standard",
     "skillTex": "@retikz/tex",
     "pkgFoundation": "foundation · 基座",
     "pkgCore": "core · 编译核心",

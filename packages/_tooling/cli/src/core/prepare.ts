@@ -1,6 +1,7 @@
 import {
   DEFAULT_CANONICAL_THEME,
   isLayoutProbeRecoverableError,
+  resolveCoreProviderDependencies,
   RetikzCoreError,
   RetikzCoreErrorCode,
   SceneSchema,
@@ -26,6 +27,32 @@ import {
   RetikzLayoutErrorCode,
 } from '@retikz/layout';
 import { SceneReconciler } from '@retikz/reconciler';
+import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard';
+import { codeEntityProviderContribution, blockProviderContribution } from '@retikz/standard/block';
+import {
+  arrayProviderContribution,
+  chainProviderContribution,
+  mapProviderContribution,
+  matrixProviderContribution,
+  queueProviderContribution,
+  stackProviderContribution,
+  treeProviderContribution,
+} from '@retikz/standard/collection';
+import {
+  axesDefinition,
+  gridDefinition,
+  legendProviderContribution,
+  surfaceProviderContribution,
+} from '@retikz/standard/presentation';
+import {
+  arcDefinition,
+  circleDefinition,
+  ellipseDefinition,
+  polygonDefinition,
+  rectangleDefinition,
+  sectorDefinition,
+  starDefinition,
+} from '@retikz/standard/shape';
 import { ZodError } from 'zod';
 
 import { RetikzCliError, RetikzCliErrorCode } from './error.js';
@@ -160,11 +187,28 @@ const layoutInputErrorCodes = new Set<RetikzLayoutErrorCode>([
   RetikzLayoutErrorCode.GeometryInvalid,
 ]);
 
-/** 每份已校验 IR 独占一个编译会话；快照诊断为唯一告警来源 */
-const compileIR = (ir: IRScene, lowerTex?: TexLowerer): PreparedDiagram => {
-  const session = new SceneReconciler({
-    measureText,
-    lowerTex,
+const standardInputErrorCodes = new Set<RetikzStandardErrorCode>([
+  RetikzStandardErrorCode.AuthoringInvalid,
+  RetikzStandardErrorCode.GeometryInvalid,
+  RetikzStandardErrorCode.ResolveInvalid,
+]);
+
+// 共用 Core 的依赖解析，合并 Standard 依赖与宿主直接注册的布局、裁剪定义。
+const drawingDefinitions = resolveCoreProviderDependencies({
+  contributions: [
+    surfaceProviderContribution,
+    legendProviderContribution,
+    arrayProviderContribution,
+    chainProviderContribution,
+    mapProviderContribution,
+    matrixProviderContribution,
+    queueProviderContribution,
+    stackProviderContribution,
+    treeProviderContribution,
+    blockProviderContribution,
+    codeEntityProviderContribution,
+  ],
+  definitions: {
     shapes: extensionShapeDefinitions,
     boundaries: extensionBoundaryDefinitions,
     arrows: extensionArrowDefinitions,
@@ -172,7 +216,30 @@ const compileIR = (ir: IRScene, lowerTex?: TexLowerer): PreparedDiagram => {
     clips: extensionClipDefinitions,
     patterns: extensionPatternDefinitions,
     paths: [ribbonPathDefinition],
-    composites: [flexLayoutDefinition, gridLayoutDefinition, overlayLayoutDefinition, trackLayoutDefinition],
+    composites: [
+      flexLayoutDefinition,
+      gridLayoutDefinition,
+      overlayLayoutDefinition,
+      trackLayoutDefinition,
+      arcDefinition,
+      circleDefinition,
+      ellipseDefinition,
+      polygonDefinition,
+      rectangleDefinition,
+      sectorDefinition,
+      starDefinition,
+      axesDefinition,
+      gridDefinition,
+    ],
+  },
+});
+
+/** 每份已校验 IR 独占一个编译会话；快照诊断为唯一告警来源 */
+const compileIR = (ir: IRScene, lowerTex?: TexLowerer): PreparedDiagram => {
+  const session = new SceneReconciler({
+    measureText,
+    lowerTex,
+    ...drawingDefinitions,
     onWarn: () => {},
   });
   try {
@@ -199,7 +266,8 @@ const compileIR = (ir: IRScene, lowerTex?: TexLowerer): PreparedDiagram => {
     if (
       (failure instanceof RetikzCoreError && inputErrorCodes.has(failure.code)) ||
       (failure instanceof RetikzExtensionError && extensionInputErrorCodes.has(failure.code)) ||
-      (failure instanceof RetikzLayoutError && layoutInputErrorCodes.has(failure.code))
+      (failure instanceof RetikzLayoutError && layoutInputErrorCodes.has(failure.code)) ||
+      (failure instanceof RetikzStandardError && standardInputErrorCodes.has(failure.code))
     ) {
       const diagnostic: Diagnostic = { code: failure.code, message: failure.message };
       const path = failure.details.fieldPath;

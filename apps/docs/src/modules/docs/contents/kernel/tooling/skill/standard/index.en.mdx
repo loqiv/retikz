@@ -1,0 +1,17 @@
+---
+title: '@retikz/standard'
+description: Explore data structures, measured outlines, coordinate grids and cards through runnable scenes.
+---
+
+Load `retikz-standard` alongside the [Core drawing Skill](/kernel/tooling/skill/core). Add children with `namespace: "standard"` to draw branching sequences, indexed collections or code cards. The CLI registers built-in components. To read the Skill files, install `@retikz/standard` directly at the version shown by `retikz doctor --json`.
+
+The example joins two parallel branches at a single destination. Inspect the branch options, then render and open `collections.svg` to see where the two routes meet.
+
+```bash
+pnpm exec retikz schema standard chain --path layout
+pnpm exec retikz render node_modules/@retikz/standard/skills/retikz-standard/examples/collections.json -o collections.svg --json
+```
+
+Use `standard grid` to draw grid lines and [`layout grid`](/kernel/tooling/skill/layout) to place drawings in rows and columns. Custom code cards require a JavaScript host; do not put factory functions in JSON.
+
+<PackageSkill skill="retikz-standard" />
