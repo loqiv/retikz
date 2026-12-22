@@ -7,7 +7,11 @@ import corePaintExample from '../../../../../../../../packages/kernel/core/skill
 import corePathStepsExample from '../../../../../../../../packages/kernel/core/skills/retikz-core/examples/path-steps.json?raw';
 import coreShowcaseExample from '../../../../../../../../packages/kernel/core/skills/retikz-core/examples/showcase.json?raw';
 import coreManifest from '../../../../../../../../packages/kernel/core/skills/retikz-core/manifest.json?raw';
-import coreFieldsRef from '../../../../../../../../packages/kernel/core/skills/retikz-core/references/fields.md?raw';
+import coreHostRef from '../../../../../../../../packages/kernel/core/skills/retikz-core/references/host.md?raw';
+import coreNodesRef from '../../../../../../../../packages/kernel/core/skills/retikz-core/references/nodes.md?raw';
+import corePaintRef from '../../../../../../../../packages/kernel/core/skills/retikz-core/references/paint.md?raw';
+import corePathsRef from '../../../../../../../../packages/kernel/core/skills/retikz-core/references/paths.md?raw';
+import coreScopesRef from '../../../../../../../../packages/kernel/core/skills/retikz-core/references/scopes.md?raw';
 import coreGenerator from '../../../../../../../../packages/kernel/core/skills/retikz-core/scripts/generate-scene.js?raw';
 import coreSkill from '../../../../../../../../packages/kernel/core/skills/retikz-core/SKILL.md?raw';
 import texShowcase from '../../../../../../../../packages/kernel/tex/skills/retikz-tex/examples/showcase.json?raw';
@@ -16,10 +20,14 @@ import extensionConnectionsExample from '../../../../../../../../packages/librar
 import extensionRibbonsExample from '../../../../../../../../packages/library/extension/skills/retikz-extension/examples/ribbons.json?raw';
 import extensionWindowsExample from '../../../../../../../../packages/library/extension/skills/retikz-extension/examples/windows.json?raw';
 import extensionManifest from '../../../../../../../../packages/library/extension/skills/retikz-extension/manifest.json?raw';
-import extensionConnections from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/connections.md?raw';
-import extensionHost from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/host.md?raw';
-import extensionRibbons from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/ribbons.md?raw';
-import extensionSurfaces from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/surfaces.md?raw';
+import extensionAnimationRef from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/animation.md?raw';
+import extensionArrowsMarksRef from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/arrows-marks.md?raw';
+import extensionBoundariesRef from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/boundaries.md?raw';
+import extensionClipsRef from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/clips.md?raw';
+import extensionHostRef from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/host.md?raw';
+import extensionPatternsRef from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/patterns.md?raw';
+import extensionRibbonsRef from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/ribbons.md?raw';
+import extensionShapesRef from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/shapes.md?raw';
 import extensionSkill from '../../../../../../../../packages/library/extension/skills/retikz-extension/SKILL.md?raw';
 import layoutShowcase from '../../../../../../../../packages/library/layout/skills/retikz-layout/examples/showcase.json?raw';
 import layoutManifest from '../../../../../../../../packages/library/layout/skills/retikz-layout/manifest.json?raw';
@@ -68,6 +76,25 @@ const createSkillMarkdownEntry = (
   };
 };
 
+/** 从随包参考文件名派生文档树路径和安装路径。 */
+const referenceEntry = (
+  owner: 'core' | 'extension',
+  title: string,
+  content: string,
+  description: SkillEntry['description'],
+): SkillEntry => {
+  const id = `references/${title}`;
+  return {
+    id,
+    kind: 'reference',
+    format: 'markdown',
+    title,
+    packagePath: `@retikz/${owner}/skills/retikz-${owner}/${id}`,
+    description,
+    content,
+  };
+};
+
 /** 随包 Skill 目录真源映射，直接从仓库包内文件加载 */
 export const PACKAGE_SKILLS = {
   'retikz-core': [
@@ -91,18 +118,26 @@ export const PACKAGE_SKILLS = {
       },
       content: coreManifest,
     },
-    {
-      id: 'references/fields.md',
-      kind: 'reference',
-      packagePath: '@retikz/core/skills/retikz-core/references/fields.md',
-      format: 'markdown',
-      title: 'fields.md',
-      description: {
-        zh: '按需查阅材质、定位、标注、路径、分组与动画的用法，以及需要宿主支持的能力。',
-        en: 'Look up paint, placement, labels, paths, groups, animation and features that require host support.',
-      },
-      content: coreFieldsRef,
-    },
+    referenceEntry('core', 'paint.md', corePaintRef, {
+      zh: '渐变、图案、投影与描边。',
+      en: 'Gradients, patterns, shadows and strokes.',
+    }),
+    referenceEntry('core', 'nodes.md', coreNodesRef, {
+      zh: '节点形状、锚点、标签与文本布局。',
+      en: 'Node shapes, anchors, labels and text layout.',
+    }),
+    referenceEntry('core', 'paths.md', corePathsRef, {
+      zh: '路径步骤、路由、箭头、标记与标注。',
+      en: 'Path steps, routing, arrows, marks and labels.',
+    }),
+    referenceEntry('core', 'scopes.md', coreScopesRef, {
+      zh: '分组变换、样式继承、标识与动画轨道。',
+      en: 'Group transforms, inherited styles, identity and animation tracks.',
+    }),
+    referenceEntry('core', 'host.md', coreHostRef, {
+      zh: '在应用中注册自定义定义，生成动画轨道。',
+      en: 'Register custom definitions and build animation tracks in a host.',
+    }),
     {
       id: 'examples/paint-and-clip.json',
       kind: 'example',
@@ -182,51 +217,38 @@ export const PACKAGE_SKILLS = {
       description: { zh: '查找可查询的参数和流带分支。', en: 'Look up parameter schemas and ribbon branches.' },
       content: extensionManifest,
     },
-    {
-      id: 'references/connections.md',
-      kind: 'reference',
-      format: 'markdown',
-      title: 'connections.md',
-      packagePath: '@retikz/extension/skills/retikz-extension/references/connections.md',
-      description: {
-        zh: '按轮廓、接线位置和端点选择形状与标记。',
-        en: 'Choose outlines, connection points, arrows and marks.',
-      },
-      content: extensionConnections,
-    },
-    {
-      id: 'references/surfaces.md',
-      kind: 'reference',
-      format: 'markdown',
-      title: 'surfaces.md',
-      packagePath: '@retikz/extension/skills/retikz-extension/references/surfaces.md',
-      description: {
-        zh: '用裁剪限定可见区域，用图案填充轮廓。',
-        en: 'Clip a group or fill an outline with a repeating pattern.',
-      },
-      content: extensionSurfaces,
-    },
-    {
-      id: 'references/ribbons.md',
-      kind: 'reference',
-      format: 'markdown',
-      title: 'ribbons.md',
-      packagePath: '@retikz/extension/skills/retikz-extension/references/ribbons.md',
-      description: { zh: '控制流带的宽度、端帽、采样和标签。', en: 'Control ribbon width, caps, sampling and labels.' },
-      content: extensionRibbons,
-    },
-    {
-      id: 'references/host.md',
-      kind: 'reference',
-      format: 'markdown',
-      title: 'host.md',
-      packagePath: '@retikz/extension/skills/retikz-extension/references/host.md',
-      description: {
-        zh: '将动画预设写成轨道，在宿主注册自定义能力。',
-        en: 'Convert presets to tracks and register custom definitions in a host.',
-      },
-      content: extensionHost,
-    },
+    referenceEntry('extension', 'shapes.md', extensionShapesRef, {
+      zh: '选择节点轮廓，设置形状参数与专属锚点。',
+      en: 'Choose outlines, shape parameters and named anchors.',
+    }),
+    referenceEntry('extension', 'boundaries.md', extensionBoundariesRef, {
+      zh: '指定连线落点、端口与连接面。',
+      en: 'Set connection points, ports and boundaries.',
+    }),
+    referenceEntry('extension', 'arrows-marks.md', extensionArrowsMarksRef, {
+      zh: '设置端点箭头和沿线标记的方向、尺寸与参数。',
+      en: 'Set orientation, size and parameters for arrowheads and path marks.',
+    }),
+    referenceEntry('extension', 'clips.md', extensionClipsRef, {
+      zh: '用局部轮廓和复合裁剪创建窗口与孔洞。',
+      en: 'Create windows and holes with local and compound clips.',
+    }),
+    referenceEntry('extension', 'patterns.md', extensionPatternsRef, {
+      zh: '选择重复图案，设置颜色、间距和尺寸。',
+      en: 'Choose repeating motifs, colors, spacing and size.',
+    }),
+    referenceEntry('extension', 'ribbons.md', extensionRibbonsRef, {
+      zh: '控制流带的宽度、端帽、采样和标签。',
+      en: 'Control ribbon width, caps, sampling and labels.',
+    }),
+    referenceEntry('extension', 'animation.md', extensionAnimationRef, {
+      zh: '将动画预设写成 JSON 轨道。',
+      en: 'Translate animation presets into JSON tracks.',
+    }),
+    referenceEntry('extension', 'host.md', extensionHostRef, {
+      zh: '在应用中注册扩展定义，自定义流带轮廓与端帽。',
+      en: 'Register extension definitions and customize ribbon profiles and caps in a host.',
+    }),
     {
       id: 'examples/connections.json',
       kind: 'example',

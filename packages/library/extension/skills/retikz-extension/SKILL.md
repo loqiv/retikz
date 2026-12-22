@@ -3,26 +3,29 @@ name: retikz-extension
 description: Draw specialized Retikz nodes, connection ports, arrows, path marks, clipped patterns and variable-width ribbons. Translate animation presets into JSON tracks. Use with Retikz Core scenes. 扩展形状、连接面、箭头、路径标记、裁剪、填充图案、流带与动画。
 ---
 
-# Extension drawing recipes
+# Draw with Extension
 
-Use a Core scene: `{"type":"scene","version":1,"children":[…]}`. The matching Retikz CLI registers the definitions below automatically for `validate` and `render`. No plugin flag, imports or extra scene namespace. If missing, check `retikz doctor --json` for `extension` and its version. An npm install alone does **not** register definitions in your own host.
+The installed CLI registers Extension in ordinary Core scenes. These are ready-to-use fields for a JS generator, not separate scene types. Use the relevant recipe first. Only open a linked topic for a missing detail, or an example for a complete scene.
 
-Choose the field by what should change. The fragments below go **on** the indicated element, not inside `style` unless shown.
+## Geometry
 
-- **Node outline**: `"shape":{"type":"star","params":{"points":5,"innerRadius":12,"outerRadius":26}}`. Also contour, cross, sector, trapezoid, parallelogram, hexagon, cylinder and ellipticCapsule. **Connection point only**: add `"boundary":{"type":"horizontalPorts","params":{"gap":4}}` and target `"to":{"id":"store"}`. [Shapes, anchors and nine boundaries](references/connections.md).
-- **Path ends**: `"arrow":{"end":{"shape":"kite"}}`. **Along the path**: `"marks":[{"shape":"ticks","position":0.5,"params":{"count":2}}]`. [All arrowheads and marks](references/connections.md) · [connected nodes](examples/connections.json).
-- **Crop a group**: on a scope, `"clip":{"kind":"circle","params":{"cx":60,"cy":60,"r":48}}`. **Repeat a texture**: on a node or path, `"style":{"fill":{"kind":"pattern","shape":"waves","size":12,"color":"#15576d"}}`. [Clip commands, holes and motifs](references/surfaces.md) · [animated star and patterned windows](examples/windows.json).
-- **Vary a band's width**: on a path with open steps, `"kind":"ribbon","kindOptions":{"mode":"centerline","width":{"kind":"taper","start":24,"end":4}}`. For two authored edges use boundary mode **instead of** children. [Width, caps, labels and sampling](references/ribbons.md) · [both modes](examples/ribbons.json).
-- **Animate**: put tracks in `animations`, never preset names or functions. [Seven recipes, JS host registration and custom profiles/caps](references/host.md). SVG can animate; PNG is static.
+- **Nodes**: `shape:'cylinder'` (also hexagon, cross, ellipticCapsule, parallelogram, trapezoid) or `shape:{type:'star',params:{points:5,innerRadius:12,outerRadius:26}}`. Contour and sector also require params. [Shape parameters and anchors](references/shapes.md)
+- **Attachment**: to change only where a line lands, use e.g. `boundary:{type:'sidePorts',params:{count:2,sides:['left']}}` and `to:{id:'n'}` without an explicit anchor. [Port and boundary options](references/boundaries.md)
+- **Path ends**: `arrow:{start:{shape:'bar'},end:{shape:'crowFoot'}}` for one-to-many; use kite for direction. Set both shapes on one path. [Example](examples/connections.json)
+- **Along a path**: `marks:[{shape:'chevrons',position:0.25},{shape:'ticks',position:0.5,params:{count:2}}]`. Position is the fraction of distance from the start, orientation follows the tangent. Use `rotate:0` for page-upright glyphs (e.g. oplus); keep auto rotation for directional symbols. For bullseye, fill paints the center dot, so contrast it with the ground. For oplus, `params:{filled:true}` uses fill for the backing disk; stroke draws the plus. [All tips and marks](references/arrows-marks.md)
+- **Sizing**: both tips and marks use multipliers. Divide the desired nominal length and width by the **path stroke width**. For a 24 × 24 box on an 8-wide path set `length:3,width:3`. Mark strokeWidth and spacing are **local** to the symbol and grow with its box. Try `strokeWidth:1` and default spacing for grouped strokes.
+- **Bands**: path with style.fill, open steps and `kind:'ribbon',kindOptions:{mode:'centerline',width:{kind:'fixed',value:12}}`. Also taper, stops and profile. For authored edges use `kindOptions:{mode:'boundary',upper,lower}` with two same-direction step arrays instead of children. [Widths, caps, labels](references/ribbons.md) · [Examples](examples/ribbons.json)
 
-## Query only what is missing
+## Surfaces and motion
 
-Use `retikz schema extension` for the [catalog](manifest.json). Names are case-sensitive. For **params only**, append `-shape` or `-boundary` to the exact name. Use `-mark` only for oplus, otimes, asterisk, ticks, chevrons, halfCircle and breakMark. Other marks have no separate query or nonempty params. Batch related names, e.g. `retikz schema extension star-shape sidePorts-boundary`. Clips include the wrapper: `retikz schema extension path-clip --path params.commands`. For a band query `retikz schema extension ribbon-centerline --path "width,end"`. Use `--depth 0` for a full selected branch. Shared fields live in Core, e.g. `retikz schema core path --path "arrow,marks"`. Open names and JSON params still require a matching definition at compile time.
+- **Repeat a texture**: `style:{fill:{kind:'pattern',shape:'waves',size:24,stroke:'#123',strokeWidth:2,lineCap:'square',background:'#fff'}}`. Also bricks, honeycomb, triangles, chevron and crosses. Square caps extend strokes across tile seams. For checkerboard, staggeredDots and stars use fill instead of stroke. Scale size, radius and strokeWidth in proportion. A pattern fills the actual contour; no extra clip needed. [Motif sizing and paint](references/patterns.md)
+- **Crop a group**: use a scope with `position:[x,y],clip:{kind:'circle',params:{cx:40,cy:40,r:32}}` in local coordinates. Also ellipse, polygon, path and compound. For translucent strokes use `style.opacity` with `{stroke:0.4}`. [Clip commands and holes](references/clips.md) · [Example](examples/windows.json)
+- **Animate**: `animations:[{property:'rotate',origin:[x,y],duration:2000,iterations:'infinite',easing:'linear',keyframes:[{at:0,value:0},{at:1,value:360}]}]`. Clockwise degrees. Share a duration in ms; repeat values to hold still. Static rotation uses `transforms:[{kind:'rotate',degrees:30,pivot:[x,y]}]`. SVG can animate; PNG is static. [Preset tracks](references/animation.md)
 
-From a project with the matching package directly installed, try:
+For JavaScript hosts only: [register definitions and custom ribbons](references/host.md).
 
-```bash
-pnpm exec retikz render node_modules/@retikz/extension/skills/retikz-extension/examples/connections.json -o connections.svg --json
-```
+## Generate and verify
 
-Use `retikz validate scene.json --json` for checks without export. On exit 3 inspect `errors`: fix the indicated provider's params, missing reference or geometry before rendering again. Do not bypass a failed provider by silently changing the requested shape.
+Use a short generator, one definition per repeated unit. Derive labels and checks from the same data. Give the subject space; keep text out of paths and motion envelopes. Run generation, CLI render (includes validation) and checks together. Inspect the actual export for geometry, legibility and seams. Report only discrepancies rather than printing XML; fix defects in the generator.
+
+Batch only missing fields by [catalog name](manifest.json), e.g. `retikz schema extension star-shape ticks-mark`. Use `retikz schema core path --path "arrow,marks"` for shared fields. If a provider is missing, check `retikz doctor --json`.
