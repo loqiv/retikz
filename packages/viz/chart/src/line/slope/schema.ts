@@ -21,7 +21,6 @@ export const SlopePointPropertiesSchema = PointPropertiesSchema.pick({
 /** 坡度图两端连接直线的常量描边样式 schema */
 export const SlopePathPropertiesSchema = PathPropertiesSchema.pick({
   stroke: true,
-  strokeWidth: true,
   opacity: true,
   lineCap: true,
   lineJoin: true,

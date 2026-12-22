@@ -62,14 +62,8 @@ const RegressionPropertiesBaseSchema = strictObject({
     .describe('Ordered additional fits; replaces inherited entries, with an empty array clearing them'),
 });
 
-/** Regression authored mark 的拟合和外观 properties */
-const RegressionMarkPropertiesSchema = RegressionPropertiesBaseSchema.describe(
-  'Regression authored mark fitting and constant appearance properties',
-);
-
 /** Regression recipe 的拟合、外观与位置 domain 留白 */
 export const RegressionChartPropertiesSchema = RegressionPropertiesBaseSchema.extend({
-  autoPadding: PointAutoPaddingSchema.optional(),
   domainPadding: PointPositionDomainPaddingSchema.optional(),
 }).describe('Regression Chart fitting and constant appearance properties');
 
@@ -92,7 +86,9 @@ export const RegressionChartMarkSchema = strictObject({
     .optional()
     .describe('Show observation points for this mark alongside all fitted trends'),
   encodings: RegressionMarkEncodingsSchema.optional(),
-  properties: RegressionMarkPropertiesSchema.optional(),
+  properties: RegressionPropertiesBaseSchema.optional().describe(
+    'Regression authored mark fitting and constant appearance properties',
+  ),
 }).describe('Regression Chart mark payload');
 
 /** Regression recipe 的严格 envelope */

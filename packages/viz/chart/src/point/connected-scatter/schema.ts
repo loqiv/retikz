@@ -48,7 +48,6 @@ export const ConnectedScatterChartPropertiesSchema = ConnectedScatterMarkPropert
     .describe(
       'Color allocation: series shares point/path colors (default); mark assigns consecutive palette colors to each series point and path; muted shares series colors and defaults path.opacity.stroke to 0.6 without changing points',
     ),
-  autoPadding: PointAutoPaddingSchema.optional(),
   domainPadding: PointPositionDomainPaddingSchema.optional(),
 }).describe('Connected Scatter recipe properties');
 

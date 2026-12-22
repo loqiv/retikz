@@ -46,7 +46,6 @@ const RangedDotMarkPropertiesSchema = strictObject({
 
 /** 范围点配方的属性 */
 export const RangedDotChartPropertiesSchema = RangedDotMarkPropertiesSchema.extend({
-  autoPadding: PointAutoPaddingSchema.optional(),
   domainPadding: PointPositionDomainPaddingSchema.optional(),
 }).describe('Ranged Dot recipe properties');
 
