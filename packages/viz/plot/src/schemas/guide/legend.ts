@@ -1,7 +1,7 @@
 import { PaintValueSchema, Side, TextBlockSchema } from '@retikz/core';
 import type { ValueOf } from '@retikz/foundation';
 import { NonBlankStringSchema, PositiveNumberSchema } from '@retikz/foundation';
-import { LayoutGapSchema } from '@retikz/layout';
+import { LayoutGapSchema, LayoutRowColumnGapSchema } from '@retikz/layout';
 import { LegendDirection } from '@retikz/standard/presentation';
 import type { infer as ZodInfer } from 'zod';
 import { array, enum as zodEnum, literal, object, strictObject, union } from 'zod';
@@ -18,11 +18,13 @@ export const LegendSymbolFit = {
   Preserve: 'preserve',
 } as const;
 
-/** 校验图例视觉样式，位置、朝向和刻度等语义仍由图例根字段控制 */
+/** 校验图例视觉样式，位置、方向和刻度等语义仍由图例根字段控制 */
 export const LegendGuideStyleSchema = strictObject({
   swatchSize: PositiveNumberSchema.optional().describe('Legend swatch baseline size in user units'),
-  swatchGap: LayoutGapSchema.optional().describe('Gap between a legend swatch and its label, in user units'),
-  entryGap: LayoutGapSchema.optional().describe('Gap between adjacent legend entries, in user units'),
+  sampleGap: LayoutGapSchema.optional().describe('Gap between a legend sample and its label, in user units'),
+  gap: LayoutRowColumnGapSchema.optional().describe(
+    'Gap between adjacent legend entries; a number applies uniformly to row and column',
+  ),
   titleGap: LayoutGapSchema.optional().describe('Gap between legend title and the first entry, in user units'),
   rampLength: PositiveNumberSchema.optional().describe('Continuous legend ramp long edge length in user units'),
   rampThickness: PositiveNumberSchema.optional().describe('Continuous legend ramp short edge thickness in user units'),
@@ -38,7 +40,7 @@ export const LegendGuideStyleSchema = strictObject({
   title: GuideTextStyleSchema.optional().describe('Legend title text style'),
   label: GuideTextStyleSchema.optional().describe('Legend entry label text style'),
 }).describe(
-  'Legend visual style tokens. Semantic fields such as position, orient, ticks, and tick label format stay on the legend guide root',
+  'Legend visual style tokens. Semantic fields such as position, direction, ticks, and tick label format stay on the legend guide root',
 );
 
 /** 校验非位置通道图例，其表达形式由颜色比例尺或通道定义决定 */
@@ -75,7 +77,7 @@ export const LegendGuideSchema = object({
     .describe(
       'Which side of the plot area the legend reserves a band on; omit = right (default applied during lowering)',
     ),
-  orient: zodEnum(LegendDirection)
+  direction: zodEnum(LegendDirection)
     .optional()
     .describe(
       'How legend entries are laid out; omit to derive from position (left/right -> vertical, top/bottom -> horizontal, applied during lowering)',
@@ -87,7 +89,7 @@ export const LegendGuideSchema = object({
     .optional()
     .describe('Legend label switch and ramp tick label format; false hides labels, object formats ramp tick labels'),
   style: LegendGuideStyleSchema.optional().describe(
-    'Legend-local visual token overrides. This does not change channel, scale, position, orient, or tick source semantics',
+    'Legend-local visual token overrides. This does not change channel, scale, position, direction, or tick source semantics',
   ),
 }).describe(
   'Legend guide: visualizes a non-positional channel, with form derived from the color scale or channel definition',

@@ -2,6 +2,7 @@ import type { IRChild, IRNode, IRScope } from '@retikz/core';
 import { ChildSchema } from '@retikz/core';
 import { TrackLayoutArtifactSchema } from '@retikz/layout';
 import { DEFAULT_EPSILON } from '@retikz/math';
+import { LegendSchema } from '@retikz/standard/presentation';
 import { describe, expect, it } from 'vitest';
 
 import { createPlotCompositeDefinitions } from '../../../src';
@@ -1195,4 +1196,46 @@ describe('透明度图例继承共同的 mark 颜色', () => {
       }
     });
   }
+
+  it('tickLabels 为 false 时离散图例直接省略条目标签而不生成空文本节点', () => {
+    const outer = expandOf(ordinalColorLegendSpec({ tickLabels: false }), { d: ORDINAL_ROWS });
+    const legend = findLegendLayer(outer);
+    expect(legend).toBeDefined();
+    expect(labelsOf(legend as IRScope)).toEqual([]);
+    expect(swatchNodesOf(legend as IRScope)).toHaveLength(3);
+  });
+
+  it('direction、sampleGap 与行列对象 gap 会直接传给 Standard Legend 排版', () => {
+    const spec = ordinalColorLegendSpec({
+      position: 'bottom',
+      direction: 'horizontal',
+      style: { sampleGap: 14, gap: { row: 6, column: 28 } },
+    });
+    const outer = expandOf(spec, { d: ORDINAL_ROWS });
+    const legend = findLegendLayer(outer);
+    expect(legend).toBeDefined();
+
+    const standardLegend = LegendSchema.parse(legend!.children[0]);
+    expect(standardLegend.content.kind).toBe('items');
+    if (standardLegend.content.kind !== 'items') throw new Error('Expected items legend');
+    expect(standardLegend.content.direction).toBe('horizontal');
+    expect(standardLegend.content.sampleGap).toBe(14);
+    expect(standardLegend.content.gap).toEqual({ row: 6, column: 28 });
+
+    const narrowArtifacts = legendArtifactsOf(
+      ordinalColorLegendSpec({
+        position: 'bottom',
+        direction: 'horizontal',
+        style: { sampleGap: 4, gap: { row: 6, column: 8 } },
+      }),
+      { d: ORDINAL_ROWS },
+    );
+    const wideArtifacts = legendArtifactsOf(spec, { d: ORDINAL_ROWS });
+    const narrowItems = TrackLayoutArtifactSchema.parse(narrowArtifacts[0].value).items;
+    const wideItems = TrackLayoutArtifactSchema.parse(wideArtifacts[0].value).items;
+
+    expect(wideItems[1].itemBounds.x - wideItems[0].itemBounds.x).toBeGreaterThan(
+      narrowItems[1].itemBounds.x - narrowItems[0].itemBounds.x,
+    );
+  });
 });

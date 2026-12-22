@@ -9,8 +9,8 @@ import { requireScaleDefinition } from './scale';
 
 export const resolveLegendPlacement = (guide: IRPlotLegendGuide) => {
   const position = guide.position ?? 'right';
-  const orient = guide.orient ?? (position === 'top' || position === 'bottom' ? 'horizontal' : 'vertical');
-  return { position, orient } as const;
+  const direction = guide.direction ?? (position === 'top' || position === 'bottom' ? 'horizontal' : 'vertical');
+  return { position, direction } as const;
 };
 
 /** 判断两个 descriptor 数组字段是否逐项一致 */

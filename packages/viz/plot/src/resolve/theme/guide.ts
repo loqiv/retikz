@@ -23,8 +23,8 @@ const DEFAULT_TYPOGRAPHY: PlotTypographyStyle = {
 
 const DEFAULT_LEGEND: CanonicalLegendGuideTokens = {
   swatchSize: 14,
-  swatchGap: 6,
-  entryGap: 6,
+  sampleGap: 6,
+  gap: 6,
   titleGap: 6,
   rampLength: 100,
   rampThickness: 12,
@@ -55,8 +55,8 @@ const guideThemeFromDefaults = (defaults: IRPlotDefaults, palette: CanonicalPlot
     axis: defaults.axis ?? {},
     legend: {
       swatchSize: legend?.swatchSize ?? DEFAULT_LEGEND.swatchSize,
-      swatchGap: legend?.swatchGap ?? DEFAULT_LEGEND.swatchGap,
-      entryGap: legend?.entryGap ?? DEFAULT_LEGEND.entryGap,
+      sampleGap: legend?.sampleGap ?? DEFAULT_LEGEND.sampleGap,
+      gap: legend?.gap ?? DEFAULT_LEGEND.gap,
       titleGap: legend?.titleGap ?? DEFAULT_LEGEND.titleGap,
       rampLength: legend?.rampLength ?? DEFAULT_LEGEND.rampLength,
       rampThickness: legend?.rampThickness ?? DEFAULT_LEGEND.rampThickness,
@@ -231,8 +231,8 @@ export const resolveLegendGuideTokens = (
   local: LegendStyle | undefined,
 ): CanonicalLegendGuideTokens => ({
   swatchSize: local?.swatchSize ?? theme.legend.swatchSize,
-  swatchGap: local?.swatchGap ?? theme.legend.swatchGap,
-  entryGap: local?.entryGap ?? theme.legend.entryGap,
+  sampleGap: local?.sampleGap ?? theme.legend.sampleGap,
+  gap: local?.gap ?? theme.legend.gap,
   titleGap: local?.titleGap ?? theme.legend.titleGap,
   rampLength: local?.rampLength ?? theme.legend.rampLength,
   rampThickness: local?.rampThickness ?? theme.legend.rampThickness,

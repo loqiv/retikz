@@ -24,8 +24,8 @@ export type CanonicalLegendGuideTokens = Required<
   Pick<
     LegendStyle,
     | 'swatchSize'
-    | 'swatchGap'
-    | 'entryGap'
+    | 'sampleGap'
+    | 'gap'
     | 'titleGap'
     | 'rampLength'
     | 'rampThickness'

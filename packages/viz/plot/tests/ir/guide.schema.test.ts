@@ -239,7 +239,7 @@ describe('GuideSchema 契约', () => {
     expect(AxisGuideSchema.parse(ratioGuide)).toEqual(ratioGuide);
   });
 
-  it('轴标题接受填充锚点移位和布局', () => {
+  it('轴标题接受填充锚点和移位', () => {
     const guide = {
       type: 'axis',
       dimension: 'x',
@@ -249,7 +249,6 @@ describe('GuideSchema 契约', () => {
         placement: 'very-near-end',
         anchor: { align: 'end', baseline: 'top' },
         shift: { along: -6, normal: 2 },
-        layout: { reserveSpace: false, avoidTickLabels: true, avoidLineMarks: true, overflow: 'flush' },
       },
     };
 
@@ -266,13 +265,10 @@ describe('GuideSchema 契约', () => {
     ).toThrow();
   });
 
-  it('轴标题拒绝间隙和空布局对象', () => {
+  it('轴标题拒绝未知字段和空配置对象', () => {
     expect(() => AxisGuideSchema.parse({ type: 'axis', dimension: 'x', title: { text: 'x', gap: 4 } })).toThrow();
     expect(() => AxisGuideSchema.parse({ type: 'axis', dimension: 'x', title: { text: 'x', shift: {} } })).toThrow();
     expect(() => AxisGuideSchema.parse({ type: 'axis', dimension: 'x', title: { text: 'x', anchor: {} } })).toThrow();
-    expect(() =>
-      AxisGuideSchema.parse({ type: 'axis', dimension: 'x', title: { text: 'x', layout: { overflow: 'clip' } } }),
-    ).toThrow();
   });
 
   it('轴标题方向接受语义旋转模式', () => {
@@ -641,10 +637,10 @@ describe('LegendGuideSchema 契约', () => {
       scale: '__size_population',
       title: 'Population',
       position: 'bottom',
-      orient: 'horizontal',
+      direction: 'horizontal',
       ticks: { count: 4 },
       tickLabels: { format: '.1f' },
-      style: { swatchSize: 12, label: { textColor: '#334155' } },
+      style: { swatchSize: 12, sampleGap: 6, gap: { row: 8, column: 14 }, label: { textColor: '#334155' } },
     };
 
     expect(LegendGuideSchema.parse(guide)).toEqual(guide);
@@ -690,8 +686,33 @@ describe('LegendGuideSchema 契约', () => {
     expect(() => LegendGuideSchema.parse({ type: 'legend', channel: 'color', position: 'center' })).toThrow();
   });
 
-  it('传说坏东方被拒绝', () => {
-    expect(() => LegendGuideSchema.parse({ type: 'legend', channel: 'color', orient: 'diagonal' })).toThrow();
+  it('图例非法排列方向被拒绝', () => {
+    expect(() => LegendGuideSchema.parse({ type: 'legend', channel: 'color', direction: 'diagonal' })).toThrow();
+  });
+
+  it('图例样式支持 sampleGap 与数值或行列对象 gap，并拒绝旧名', () => {
+    expect(
+      LegendGuideSchema.parse({
+        type: 'legend',
+        channel: 'color',
+        style: { sampleGap: 6, gap: 10 },
+      }).style,
+    ).toEqual({ sampleGap: 6, gap: 10 });
+
+    expect(
+      LegendGuideSchema.parse({
+        type: 'legend',
+        channel: 'color',
+        style: { gap: { row: 6, column: 12 } },
+      }).style,
+    ).toEqual({ gap: { row: 6, column: 12 } });
+
+    expect(LegendGuideSchema.safeParse({ type: 'legend', channel: 'color', style: { swatchGap: 6 } }).success).toBe(
+      false,
+    );
+    expect(LegendGuideSchema.safeParse({ type: 'legend', channel: 'color', style: { entryGap: 8 } }).success).toBe(
+      false,
+    );
   });
 
   it.each(['', '   '])('图例空白刻度 %j 被拒绝', scale => {
@@ -768,7 +789,7 @@ describe('GuideSchema 歧视性工会契约', () => {
       scale: '__color',
       title: 'Density',
       position: 'left',
-      orient: 'vertical',
+      direction: 'vertical',
       ticks: { count: 5 },
       tickLabels: false,
     };

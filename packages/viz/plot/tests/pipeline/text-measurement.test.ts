@@ -71,9 +71,8 @@ const compile = (...args: Parameters<typeof compileFrame>) => leaves(compileFram
 
 const legendLabels = (...args: Parameters<typeof compileFrame>) => {
   const frame = compileFrame(...args);
-  const tracks = frame.artifacts.filter(a => a.namespace === 'layout');
-  expect(tracks).toHaveLength(1);
-  const items = TrackLayoutArtifactSchema.parse(tracks[0].value).items;
+  expect(frame.artifacts).toHaveLength(1);
+  const items = TrackLayoutArtifactSchema.parse(frame.artifacts[0].value).items;
   return items.map(item => {
     if (!item.slots[1]) throw new Error('Expected a positioned legend label');
     return item.slots[1].slotBounds;
@@ -194,7 +193,7 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
             channel: 'color',
             scale: 'color',
             position: 'right',
-            orient: 'vertical',
+            direction: 'vertical',
             style: { label: { maxTextWidth: 20, lineHeight: 24 } },
           },
         ],
@@ -220,7 +219,7 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
 
   it('横向图例按实际中英文字宽移动后续条目', () => {
     const extra = {
-      guides: [{ type: 'legend', channel: 'color', scale: 'color', position: 'bottom', orient: 'horizontal' }],
+      guides: [{ type: 'legend', channel: 'color', scale: 'color', position: 'bottom', direction: 'horizontal' }],
     };
     const [, small] = legendLabels(text => ({ width: text.length * 4, height: 10 }), extra);
     const [, wide] = legendLabels(text => ({ width: text.length * 12, height: 10 }), extra);

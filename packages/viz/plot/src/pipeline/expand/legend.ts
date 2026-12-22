@@ -1,8 +1,9 @@
-import type { IRScope, IRShapeValue } from '@retikz/core';
+import type { IRGradientStop, IRScope, IRShapeValue } from '@retikz/core';
 import { categoricalColorAt } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
 import { createDataView, FieldMeasurementType, resolveScale } from '@retikz/data';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
+import type { IRLegend, IRLegendItem, LegendDirection } from '@retikz/standard/presentation';
 import { tickFormat as d3TickFormat } from 'd3-scale';
 
 import type { AnyChannelDefinition, MarkChannels, PositionScale, ScaleDescriptor } from '../../contract';
@@ -11,13 +12,37 @@ import { resolveGuideTicks, resolveLegendBinding, resolveLegendPlacement } from 
 import type { ChannelResolveContext } from '../../resolve/channel';
 import { resolveMarkChannels } from '../../resolve/channel';
 import { createPositionScale } from '../../resolve/scale';
-import type { CanonicalPlotGuideTheme } from '../../resolve/theme';
+import type { CanonicalLegendGuideTokens, CanonicalPlotGuideTheme } from '../../resolve/theme';
 import { resolveLegendGuideTokens } from '../../resolve/theme';
 import type { IRPlot, IRPlotLegendGuide } from '../../schemas';
-import { LegendSymbolFit, PlotLayerZIndex, BuiltinPlotScale } from '../../schemas';
-import type { LegendEntry, LegendLoweringOptions } from '../guide';
-import { lowerLegend } from '../guide';
+import { BuiltinPlotScale, LegendSymbolFit, PlotLayerZIndex } from '../../schemas';
+import {
+  createLegendGlyph,
+  createLegendLayerScope,
+  createLegendOverlaySample,
+  createLegendRampSample,
+  createLegendTextNode,
+} from '../guide';
 import type { MarkDataView } from './types';
+
+/** 单个图例在其所在边的预留带宽或带高（用户单位），在无文字度量时采用固定估算值 */
+const LEGEND_BAND_EXTENT = 80;
+
+/** legend 与主体绘图区之间的间距（user units）；在预留带内让出，避免图例紧贴内容 */
+const LEGEND_CONTENT_GAP = 24;
+
+/** 构建 Standard Legend 正文内容时共享的只读上下文 */
+type LegendContentContext = Readonly<{
+  guide: IRPlotLegendGuide;
+  direction: LegendDirection;
+  fontSize: number;
+  style: CanonicalLegendGuideTokens;
+  showLabels: boolean;
+  fallbackColor: string;
+}>;
+
+type ResolvedColorBinding = Extract<ReturnType<typeof resolveLegendBinding>, { kind: 'color' }>;
+type ResolvedChannelBinding = Extract<ReturnType<typeof resolveLegendBinding>, { kind: 'channel' }>;
 
 /** 收集所有 mark 在非位置通道上的字段描述符；具名比例尺按名称消歧，默认比例尺按通道、字段与类型签名区分 */
 export const collectChannelDescriptors = (
@@ -27,11 +52,6 @@ export const collectChannelDescriptors = (
   resolveChannels?: (view: MarkDataView) => MarkChannels,
 ): Array<ScaleDescriptor> => {
   const out: Array<ScaleDescriptor> = [];
-
-  const register = (descriptor: ScaleDescriptor | undefined): void => {
-    if (descriptor) out.push(descriptor);
-  };
-
   const rootDataView = createDataView(channelCtx.rows, channelCtx.model);
 
   for (const view of markDataViews ??
@@ -44,12 +64,13 @@ export const collectChannelDescriptors = (
         model: view.dataView.model,
       });
 
-    for (const descriptor of markChannels.descriptors ?? []) register(descriptor);
+    out.push(...(markChannels.descriptors ?? []));
   }
 
   return out;
 };
 
+/** 构造供连续色带与梯度刻度复用的归一化位置比例尺 */
 const legendRampTickScale = (
   domain: readonly [number, number],
   fieldType: FieldMeasurementType | undefined,
@@ -72,13 +93,13 @@ const niceNumericTicks = (
   const { values, labels } = legendRampTickScale(domain, undefined).ticks(count);
   const span = hi - lo;
 
-  return values.map((value, index) => ({
-    value: typeof value === 'number' ? value : Number(value),
-    offset: span === 0 ? 0.5 : ((typeof value === 'number' ? value : Number(value)) - lo) / span,
-    label: labels[index],
-  }));
+  return values.map((value, index) => {
+    const numeric = typeof value === 'number' ? value : Number(value);
+    return { value: numeric, offset: span === 0 ? 0.5 : (numeric - lo) / span, label: labels[index] };
+  });
 };
 
+/** 按图例刻度源与格式化器生成连续色带的归一化刻度列表 */
 const legendRampTicks = (
   descriptor: ScaleDescriptor,
   guide: IRPlotLegendGuide,
@@ -88,103 +109,274 @@ const legendRampTicks = (
   const ticks = resolveGuideTicks(scale, guide.ticks, guide.tickLabels === false ? undefined : guide.tickLabels);
   const span = domain[1] - domain[0];
 
-  return ticks.values.map((value, index) => {
-    const numeric = Number(value);
-    return {
-      offset: span === 0 ? 0.5 : (numeric - domain[0]) / span,
-      label: ticks.labels[index],
-    };
-  });
+  return ticks.values.map((value, index) => ({
+    offset: span === 0 ? 0.5 : (Number(value) - domain[0]) / span,
+    label: ticks.labels[index],
+  }));
 };
 
-/** legend lowering 的固定公共字段（与具体形态和条目求值无关） */
-type LegendLoweringBase = {
-  channel: string;
-  position: 'right' | 'left' | 'top' | 'bottom';
-  orient: 'vertical' | 'horizontal';
-  fontSize: number;
-  band: BoundsRect;
-  id: string;
-  zIndex: number;
-  style: LegendLoweringOptions['style'];
+/** 按分箱边界数组生成单档区间文字标签 */
+const formatBinnedIntervalLabel = (
+  index: number,
+  edges: ReadonlyArray<number>,
+  options: Readonly<{ format?: (value: number) => string; separator: string; emptyLabel?: string }>,
+): string => {
+  if (edges.length === 0 && options.emptyLabel !== undefined) return options.emptyLabel;
+  const format = options.format ?? String;
+  const lower = index === 0 ? undefined : edges[index - 1];
+  const upper = index < edges.length ? edges[index] : undefined;
+  if (lower === undefined && upper !== undefined) return `< ${format(upper)}`;
+  if (lower !== undefined && upper === undefined) return `≥ ${format(lower)}`;
+  return `${format(lower as number)}${options.separator}${format(upper as number)}`;
 };
 
-/** 消费通道颜色比例尺描述符并按图例形态（ramp、分箱 swatch 或离散 swatch）生成图例选项 */
-const buildColorLegendOptions = (
-  descriptor: ScaleDescriptor,
-  guide: IRPlotLegendGuide,
-  base: LegendLoweringBase,
-  showLabels: boolean,
-): LegendLoweringOptions => {
-  // 标题只在用户显式给时渲染（field 名仅作占位 fallback 的语义来源，不自动生成标题 Node，避免与条目标签混淆）
-  const title = guide.title;
+/** 构造尺寸通道符号半径适配函数，按 `symbolFit`（fit / preserve）与 `symbolScale` 缩放原始半径 */
+const createRadiusFitter = (
+  range: ReadonlyArray<unknown>,
+  style: CanonicalLegendGuideTokens,
+): ((value: number) => number) => {
+  const radiusLimit = style.symbolSize / Math.SQRT2;
+  const maxRadius = range.reduce<number>(
+    (maximum, value) => (typeof value === 'number' ? Math.max(maximum, value) : maximum),
+    0,
+  );
+  const fitScale =
+    style.symbolFit === LegendSymbolFit.Fit && Number.isFinite(maxRadius) && maxRadius > 0
+      ? Math.min(1, radiusLimit / maxRadius)
+      : 1;
+  return value =>
+    (style.symbolFit === LegendSymbolFit.Fit ? Math.min(value * fitScale, radiusLimit) : value) * style.symbolScale;
+};
+
+/** 按 `showLabels` 决定是否附加条目标签节点，`tickLabels: false` 时直接省略 `label` */
+const optionalLabel = (text: string, ctx: LegendContentContext) =>
+  ctx.showLabels ? { label: createLegendTextNode(text, ctx.style.label, ctx.fontSize) } : {};
+
+/** 组装 Standard 离散条目图例内容 */
+const createItemsContent = (items: Array<IRLegendItem>, ctx: LegendContentContext): IRLegend['content'] => ({
+  kind: 'items',
+  direction: ctx.direction,
+  gap: ctx.style.gap,
+  sampleGap: ctx.style.sampleGap,
+  items,
+});
+
+/** 组装 Standard 连续色带图例内容，并按归一化偏移升序排列刻度 */
+const createRampContent = (
+  stops: Array<IRGradientStop>,
+  ticks: Array<{ offset: number; label: string }>,
+  ctx: LegendContentContext,
+): IRLegend['content'] => ({
+  kind: 'ramp',
+  direction: ctx.direction,
+  sampleGap: ctx.style.sampleGap,
+  sample: createLegendRampSample(ctx.direction, stops, ctx.style),
+  ticks: ticks
+    .map(tick => ({ offset: tick.offset, label: createLegendTextNode(tick.label, ctx.style.label, ctx.fontSize) }))
+    .sort((a, b) => a.offset - b.offset),
+});
+
+/** 消费颜色通道绑定（连续色带、分箱色块、离散色块及叠加分类符号）生成 Standard 图例内容 */
+const buildColorLegendContent = (
+  binding: ResolvedColorBinding,
+  ctx: LegendContentContext,
+): IRLegend['content'] | null => {
+  const { descriptor, layers } = binding;
   const resolution = descriptor.colorScale;
   if (resolution === undefined) {
     throw new RetikzPlotError(
-      `plot: legend channel "${guide.channel}" has no color scale descriptor; cannot derive a color legend`,
+      `plot: legend channel "${ctx.guide.channel}" has no color scale descriptor; cannot derive a color legend`,
     );
   }
 
-  // 连续色带 ramp：sequential / diverging（沿带等距采样色 + nice 刻度；domain = resolution.domain [lo, hi]）
   if (resolution.legendForm === 'ramp') {
     const lo = Number(resolution.domain[0]);
     const hi = Number(resolution.domain[resolution.domain.length - 1]);
     const STOP_COUNT = 8;
-    const stops = Array.from({ length: STOP_COUNT }, (_unused, index) => {
+    const stops = Array.from({ length: STOP_COUNT }, (_, index) => {
       const t = index / (STOP_COUNT - 1);
       return { offset: t, color: resolution.of(lo + (hi - lo) * t) ?? '' };
     });
-    const ticks = showLabels ? legendRampTicks(descriptor, guide, [lo, hi]) : [];
-
-    return { ...base, form: 'ramp', title, entries: [], ramp: { stops, ticks } };
+    const ticks = ctx.showLabels ? legendRampTicks(descriptor, ctx.guide, [lo, hi]) : [];
+    return createRampContent(stops, ticks, ctx);
   }
 
-  // 分箱 swatch：quantize / threshold / quantile → 每档色块 + 区间标签（闭开口：[a, b)，末档闭）；edges = 档间内部边界
+  const side = ctx.style.swatchSize;
+  const sampleOfColor = (color: string, index: number) =>
+    layers === undefined
+      ? createLegendGlyph('rectangle', side, side, color)
+      : createLegendOverlaySample(
+          layers.map(({ symbol, colors }) => {
+            const paint = symbol.paint ?? colors?.range[index];
+            if (paint === undefined) throw new RetikzPlotError('Composite legend symbol has no resolved color');
+            return { kind: symbol.kind, paint };
+          }),
+          side,
+        );
+
   if (resolution.edges !== undefined) {
     const edges = resolution.edges;
     const colors = resolution.range;
-    const formatNumber = d3TickFormat(edges[0] ?? 0, edges.at(-1) ?? 1, 10);
-    const entries: Array<LegendEntry> = colors.map((color, index): LegendEntry => {
-      // 区间标签：首档 < e0、末档 ≥ e_last、中间 [e_{i-1}, e_i)
-      const lower = index === 0 ? undefined : edges[index - 1];
-      const upper = index < edges.length ? edges[index] : undefined;
-      const label = !showLabels
-        ? ''
-        : lower === undefined && upper !== undefined
-          ? `< ${formatNumber(upper)}`
-          : lower !== undefined && upper === undefined
-            ? `≥ ${formatNumber(lower)}`
-            : `${formatNumber(lower as number)}–${formatNumber(upper as number)}`;
-
-      return { label, color };
-    });
-
-    return { ...base, form: 'swatch', title, entries };
+    if (resolution.scaleType === BuiltinPlotScale.Quantile && colors.length === 0) return null;
+    const format = d3TickFormat(edges[0] ?? 0, edges.at(-1) ?? 1, 10);
+    const items = colors.map((color, index) => ({
+      sample: sampleOfColor(color, index),
+      ...optionalLabel(formatBinnedIntervalLabel(index, edges, { format, separator: '–' }), ctx),
+    }));
+    return createItemsContent(items, ctx);
   }
 
-  // ordinal 离散 swatch：每类别一色块 + 类别标签（domain = 类别序、range = 对应色，与实绘同源）
-  const entries: Array<LegendEntry> = resolution.domain.map((category, index): LegendEntry => ({
-    label: showLabels ? String(category) : '',
-    color: resolution.range[index],
+  if (resolution.scaleType === BuiltinPlotScale.Quantile && resolution.domain.length === 0) return null;
+  const items = resolution.domain.map((category, index) => ({
+    sample: sampleOfColor(resolution.range[index], index),
+    ...optionalLabel(String(category), ctx),
   }));
-
-  return { ...base, form: 'swatch', title, entries };
+  return createItemsContent(items, ctx);
 };
 
-/** 单个图例在其所在边的预留带宽或带高（用户单位），在无文字度量时采用固定估算值 */
-const LEGEND_BAND_EXTENT = 80;
+/** 消费非颜色通道绑定（symbol、size、opacity 或自定义色带/色块通道）生成 Standard 图例内容 */
+const buildChannelLegendContent = (
+  binding: ResolvedChannelBinding,
+  ctx: LegendContentContext,
+): IRLegend['content'] | null => {
+  const { descriptor, channelOutput, legendForm, opacityColor } = binding;
+  const { style, guide, fallbackColor } = ctx;
+  const defaultColor = descriptor.defaultColor ?? fallbackColor;
 
-/** legend 与主体绘图区之间的间距（user units）；在预留带内让出，避免图例紧贴内容 */
-const LEGEND_CONTENT_GAP = 24;
+  if (legendForm === 'symbol') {
+    if (channelOutput?.outputKind !== 'symbol') {
+      throw new RetikzPlotError(
+        `plot: channel "${guide.channel}" legend form "symbol" requires outputKind "symbol"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
+      );
+    }
+    if (descriptor.scaleType === 'quantile' && descriptor.mapping?.thresholds === undefined) return null;
+    const edges = descriptor.mapping?.thresholds;
+    const source = edges === undefined ? descriptor.domain : descriptor.range;
+    const items = source.map((category, index) => ({
+      sample: createLegendGlyph(
+        descriptor.range[index] as IRShapeValue,
+        style.symbolSize,
+        style.symbolSize,
+        defaultColor,
+      ),
+      ...optionalLabel(
+        edges === undefined
+          ? String(category)
+          : formatBinnedIntervalLabel(index, edges, { separator: ' – < ', emptyLabel: 'All values' }),
+        ctx,
+      ),
+    }));
+    return createItemsContent(items, ctx);
+  }
+
+  if (descriptor.scaleType === 'quantile' && descriptor.mapping?.thresholds === undefined) return null;
+  const numericMapping = descriptor.mapping;
+  if (channelOutput?.outputKind === 'number' && numericMapping === undefined) {
+    throw new RetikzPlotError(`legend for channel "${guide.channel}" requires the channel mapping`);
+  }
+  const numericValue = (value: string | number | boolean | null): number => {
+    const mapped = numericMapping?.map(value);
+    if (typeof mapped !== 'number' || !Number.isFinite(mapped) || mapped < 0 || (legendForm !== 'size' && mapped > 1)) {
+      throw new RetikzPlotError(`invalid numeric legend output for channel "${guide.channel}"`);
+    }
+    return mapped;
+  };
+  const fitRadius = createRadiusFitter(descriptor.range, style);
+
+  if (
+    channelOutput?.outputKind === 'number' &&
+    (numericMapping?.thresholds !== undefined || descriptor.scaleType === 'ordinal')
+  ) {
+    const edges = numericMapping?.thresholds;
+    const source = edges === undefined ? descriptor.domain : descriptor.range;
+    const items = source.map((value, index) => {
+      const mapped = edges === undefined ? numericValue(value as string | number) : Number(value);
+      const labelText =
+        edges === undefined
+          ? String(value)
+          : formatBinnedIntervalLabel(index, edges, { separator: ' – < ', emptyLabel: 'All values' });
+      const sample =
+        legendForm === 'size'
+          ? createLegendGlyph('circle', fitRadius(mapped) * Math.SQRT2, fitRadius(mapped) * Math.SQRT2, defaultColor)
+          : createLegendGlyph('rectangle', style.swatchSize, style.swatchSize, opacityColor, mapped);
+      return { sample, ...optionalLabel(labelText, ctx) };
+    });
+    return createItemsContent(items, ctx);
+  }
+
+  if (legendForm === 'size') {
+    if (channelOutput?.outputKind !== 'number') {
+      throw new RetikzPlotError(
+        `plot: channel "${guide.channel}" legend form "size" requires outputKind "number"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
+      );
+    }
+    const [lo, hi] = [Number(descriptor.domain[0]), Number(descriptor.domain[descriptor.domain.length - 1])];
+    const ticks = niceNumericTicks([lo, hi], guide.ticks?.count ?? 3).filter(tick => tick.value > 0);
+    const reps = ticks.length > 0 ? ticks : [{ value: hi, offset: 1, label: String(hi) }];
+    const items = reps.map(tick => {
+      const side = fitRadius(numericValue(tick.value)) * Math.SQRT2;
+      return {
+        sample: createLegendGlyph('circle', side, side, defaultColor),
+        ...optionalLabel(tick.label, ctx),
+      };
+    });
+    return createItemsContent(items, ctx);
+  }
+
+  if (legendForm === 'ramp') {
+    if (channelOutput?.outputKind !== 'color' && channelOutput?.outputKind !== 'number') {
+      throw new RetikzPlotError(
+        `plot: channel "${guide.channel}" legend form "ramp" requires outputKind "color" or "number"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
+      );
+    }
+    const [lo, hi] = [Number(descriptor.domain[0]), Number(descriptor.domain[descriptor.domain.length - 1])];
+    const stops: Array<IRGradientStop> =
+      channelOutput.outputKind === 'color'
+        ? descriptor.range.map((color, index) => ({
+            offset: descriptor.range.length === 1 ? 0 : index / (descriptor.range.length - 1),
+            color: String(color),
+          }))
+        : Array.from({ length: 33 }, (_, index) => {
+            const offset = index / 32;
+            return { offset, color: opacityColor, opacity: numericValue(lo + (hi - lo) * offset) };
+          });
+    const normalizedStops =
+      stops.length === 1
+        ? [
+            { ...stops[0], offset: 0 },
+            { ...stops[0], offset: 1 },
+          ]
+        : stops;
+    const ticks = ctx.showLabels ? legendRampTicks(descriptor, guide, [lo, hi]) : [];
+    return createRampContent(normalizedStops, ticks, ctx);
+  }
+
+  if (channelOutput?.outputKind === 'color') {
+    const items = descriptor.domain.map((category, index) => ({
+      sample: createLegendGlyph('rectangle', style.swatchSize, style.swatchSize, String(descriptor.range[index])),
+      ...optionalLabel(String(category), ctx),
+    }));
+    return createItemsContent(items, ctx);
+  }
+
+  if (channelOutput?.outputKind !== 'number') {
+    throw new RetikzPlotError(
+      `plot: channel "${guide.channel}" legend form "swatch" requires outputKind "color" or "number"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
+    );
+  }
+
+  const [lo, hi] = [Number(descriptor.domain[0]), Number(descriptor.domain[descriptor.domain.length - 1])];
+  const ticks = niceNumericTicks([lo, hi], guide.ticks?.count ?? 3);
+  const items = ticks.map(tick => ({
+    sample: createLegendGlyph('rectangle', style.swatchSize, style.swatchSize, opacityColor, numericValue(tick.value)),
+    ...optionalLabel(tick.label, ctx),
+  }));
+  return createItemsContent(items, ctx);
+};
 
 /** 据 legend guide 估算各边预留带宽供 plotArea 收窄，同侧多个图例累加 */
 export const legendReserveOf = (legendGuides: Array<IRPlotLegendGuide>): Partial<BoundsInsets> => {
-  const reserve: BoundsInsets = {
-    right: 0,
-    left: 0,
-    top: 0,
-    bottom: 0,
-  };
+  const reserve: BoundsInsets = { right: 0, left: 0, top: 0, bottom: 0 };
 
   for (const guide of legendGuides) {
     reserve[resolveLegendPlacement(guide).position] += LEGEND_BAND_EXTENT;
@@ -210,7 +402,6 @@ export const reserveLegendBands = (
 
     switch (position) {
       case 'left':
-        // 带右沿留 GAP 到 plot 左边（content 从带左起摆，本就远离 plot；右沿额外让 GAP）
         return { x: 4, y: plotArea.y + offset, width: Math.max(0, plotArea.x - 4 - LEGEND_CONTENT_GAP), height };
       case 'top':
         return {
@@ -263,222 +454,35 @@ export const buildLegendLayers = (
   },
 ): Array<IRScope> => {
   const scaleByName = new Map(node.scales.map(scale => [scale.name, scale] as const));
+  const fallbackColor = categoricalColorAt(resolvedTheme.palette.series, 0);
+
   return legendGuides.flatMap((guide, legendIndex): IRScope | Array<IRScope> => {
     const band = bands[legendIndex] ?? { x: 0, y: 0, width: 0, height: 0 };
-    const { position, orient } = resolveLegendPlacement(guide);
+    const { direction } = resolveLegendPlacement(guide);
     const id = legendLayerId(node.id, guide.channel, legendIndex, legendGuides.length);
     const style = resolveLegendGuideTokens(resolvedTheme, guide.style);
-    const base: LegendLoweringBase = {
+    const binding = resolveLegendBinding(guide, channelDescriptors, { scaleByName, scaleRegistry, channelRegistry });
+    const ctx: LegendContentContext = {
+      guide,
+      direction,
+      fontSize,
+      style,
+      showLabels: guide.tickLabels !== false,
+      fallbackColor,
+    };
+    const content =
+      binding.kind === 'color' ? buildColorLegendContent(binding, ctx) : buildChannelLegendContent(binding, ctx);
+    if (content === null) return [];
+
+    return createLegendLayerScope({
       channel: guide.channel,
-      position,
-      orient,
+      title: guide.title,
       fontSize,
       band,
       id,
       zIndex: guide.layer?.zIndex ?? PlotLayerZIndex.Legend,
       style,
-    };
-    const showLabels = guide.tickLabels !== false;
-    const binding = resolveLegendBinding(guide, channelDescriptors, { scaleByName, scaleRegistry, channelRegistry });
-    const { descriptor } = binding;
-    if (binding.kind === 'color') {
-      const options = buildColorLegendOptions(descriptor, guide, base, showLabels);
-      const { layers } = binding;
-      if (layers !== undefined) {
-        options.entries = options.entries.map((entry, index) => ({
-          ...entry,
-          symbols: layers.map(({ symbol, colors }) => {
-            const paint = symbol.paint ?? colors?.range[index];
-            if (paint === undefined) throw new RetikzPlotError('Composite legend symbol has no resolved color');
-            return { kind: symbol.kind, paint };
-          }),
-        }));
-      }
-
-      if (descriptor.colorScale?.scaleType === BuiltinPlotScale.Quantile && options.entries.length === 0) return [];
-      return lowerLegend(options);
-    }
-
-    const { channelOutput, legendForm, opacityColor } = binding;
-    // 标题只在用户显式给时渲染（见 buildColorLegendOptions 同注）
-    const title = guide.title;
-    if (legendForm === 'symbol') {
-      if (channelOutput?.outputKind !== 'symbol') {
-        throw new RetikzPlotError(
-          `plot: channel "${guide.channel}" legend form "symbol" requires outputKind "symbol"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
-        );
-      }
-
-      if (descriptor.scaleType === 'quantile' && descriptor.mapping?.thresholds === undefined) return [];
-      const edges = descriptor.mapping?.thresholds;
-      const entries: Array<LegendEntry> = (edges === undefined ? descriptor.domain : descriptor.range).map(
-        (category, index) => ({
-          label: !showLabels
-            ? ''
-            : edges === undefined
-              ? String(category)
-              : edges.length === 0
-                ? 'All values'
-                : index === 0
-                  ? `< ${edges[0]}`
-                  : index === edges.length
-                    ? `≥ ${edges[index - 1]}`
-                    : `${edges[index - 1]} – < ${edges[index]}`,
-          shape: descriptor.range[index] as IRShapeValue,
-          symbolSize: style.symbolSize,
-          color: descriptor.defaultColor ?? categoricalColorAt(resolvedTheme.palette.series, 0),
-        }),
-      );
-
-      return lowerLegend({ ...base, form: 'swatch', title, entries });
-    }
-
-    if (descriptor.scaleType === 'quantile' && descriptor.mapping?.thresholds === undefined) return [];
-    const numericMapping = descriptor.mapping;
-    if (channelOutput?.outputKind === 'number' && numericMapping === undefined)
-      throw new RetikzPlotError(`legend for channel "${guide.channel}" requires the channel mapping`);
-    const numericValue = (value: string | number | boolean | null): number => {
-      const mapped = numericMapping?.map(value);
-      if (typeof mapped !== 'number' || !Number.isFinite(mapped) || mapped < 0 || (legendForm !== 'size' && mapped > 1))
-        throw new RetikzPlotError(`invalid numeric legend output for channel "${guide.channel}"`);
-      return mapped;
-    };
-    const radiusLimit = style.symbolSize / Math.SQRT2;
-    const maxRadius = descriptor.range.reduce<number>(
-      (maximum, value) => (typeof value === 'number' ? Math.max(maximum, value) : maximum),
-      0,
-    );
-    const fitRadius = (value: number): number =>
-      (style.symbolFit === LegendSymbolFit.Fit
-        ? Math.min(value * (maxRadius > 0 ? Math.min(1, radiusLimit / maxRadius) : 1), radiusLimit)
-        : value) * style.symbolScale;
-    if (
-      channelOutput?.outputKind === 'number' &&
-      (numericMapping?.thresholds !== undefined || descriptor.scaleType === 'ordinal')
-    ) {
-      const edges = numericMapping?.thresholds;
-      const entries: Array<LegendEntry> = (edges === undefined ? descriptor.domain : descriptor.range).map(
-        (value, index) => {
-          const mapped = edges === undefined ? numericValue(value as string | number) : Number(value);
-          const label =
-            edges === undefined
-              ? String(value)
-              : edges.length === 0
-                ? 'All values'
-                : index === 0
-                  ? `< ${edges[0]}`
-                  : index === edges.length
-                    ? `≥ ${edges[index - 1]}`
-                    : `${edges[index - 1]} – < ${edges[index]}`;
-          return {
-            label: showLabels ? label : '',
-            color:
-              legendForm === 'size'
-                ? (descriptor.defaultColor ?? categoricalColorAt(resolvedTheme.palette.series, 0))
-                : opacityColor,
-            ...(legendForm === 'size' ? { radius: fitRadius(mapped) } : { opacity: mapped }),
-          };
-        },
-      );
-      return lowerLegend({ ...base, form: 'swatch', title, entries });
-    }
-
-    if (legendForm === 'size') {
-      if (channelOutput?.outputKind !== 'number') {
-        throw new RetikzPlotError(
-          `plot: channel "${guide.channel}" legend form "size" requires outputKind "number"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
-        );
-      }
-
-      const [lo, hi] = [Number(descriptor.domain[0]), Number(descriptor.domain[descriptor.domain.length - 1])];
-      const ticks = niceNumericTicks([lo, hi], guide.ticks?.count ?? 3).filter(tick => tick.value > 0);
-      const reps = ticks.length > 0 ? ticks : [{ value: hi, offset: 1, label: String(hi) }];
-
-      // 半径据 descriptor range（与 mark 实绘同源）线性插值（sqrt domain→radius）
-      const rMax = maxRadius;
-      const radiusScale = (value: number): number => {
-        if (descriptor.mapping === undefined) throw new RetikzPlotError('size legend requires the channel mapping');
-        const radius = descriptor.mapping.map(value);
-        if (typeof radius !== 'number' || !Number.isFinite(radius) || radius < 0)
-          throw new RetikzPlotError('invalid size legend mapping');
-        return radius;
-      };
-      const symbolRadiusLimit = style.symbolSize / Math.SQRT2;
-      const fitScale =
-        style.symbolFit === LegendSymbolFit.Fit && Number.isFinite(rMax) && rMax > 0
-          ? Math.min(1, symbolRadiusLimit / rMax)
-          : 1;
-      const entries: Array<LegendEntry> = reps.map(tick => ({
-        label: showLabels ? tick.label : '',
-        color: descriptor.defaultColor ?? categoricalColorAt(resolvedTheme.palette.series, 0),
-        radius:
-          (style.symbolFit === LegendSymbolFit.Fit
-            ? Math.min(radiusScale(tick.value) * fitScale, symbolRadiusLimit)
-            : radiusScale(tick.value)) * style.symbolScale,
-      }));
-
-      return lowerLegend({ ...base, form: 'swatch', title, entries });
-    }
-
-    if (legendForm === 'ramp') {
-      if (channelOutput?.outputKind !== 'color' && channelOutput?.outputKind !== 'number') {
-        throw new RetikzPlotError(
-          `plot: channel "${guide.channel}" legend form "ramp" requires outputKind "color" or "number"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
-        );
-      }
-
-      const [lo, hi] = [Number(descriptor.domain[0]), Number(descriptor.domain[descriptor.domain.length - 1])];
-      const stops =
-        channelOutput.outputKind === 'color'
-          ? descriptor.range.map((color, index) => ({
-              offset: descriptor.range.length === 1 ? 0 : index / (descriptor.range.length - 1),
-              color: String(color),
-            }))
-          : Array.from({ length: 33 }, (_, index) => {
-              const offset = index / 32;
-              return { offset, color: opacityColor, opacity: numericValue(lo + (hi - lo) * offset) };
-            });
-      const normalizedStops =
-        stops.length === 1
-          ? [
-              { ...stops[0], offset: 0 },
-              { ...stops[0], offset: 1 },
-            ]
-          : stops;
-      const ticks = showLabels ? legendRampTicks(descriptor, guide, [lo, hi]) : [];
-
-      return lowerLegend({
-        ...base,
-        form: 'ramp',
-        title,
-        entries: [],
-        ramp: { stops: normalizedStops, ticks },
-      });
-    }
-
-    if (channelOutput?.outputKind === 'color') {
-      const entries: Array<LegendEntry> = descriptor.domain.map((category, index) => ({
-        label: showLabels ? String(category) : '',
-        color: String(descriptor.range[index]),
-      }));
-      return lowerLegend({ ...base, form: 'swatch', title, entries });
-    }
-
-    if (channelOutput?.outputKind !== 'number') {
-      throw new RetikzPlotError(
-        `plot: channel "${guide.channel}" legend form "swatch" requires outputKind "color" or "number"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
-      );
-    }
-
-    // number swatch 用透明度表达
-    const [lo, hi] = [Number(descriptor.domain[0]), Number(descriptor.domain[descriptor.domain.length - 1])];
-    const ticks = niceNumericTicks([lo, hi], guide.ticks?.count ?? 3);
-    const entries: Array<LegendEntry> = ticks.map(tick => ({
-      label: showLabels ? tick.label : '',
-      color: opacityColor,
-      opacity: numericValue(tick.value),
-    }));
-
-    return lowerLegend({ ...base, form: 'swatch', title, entries });
+      content,
+    });
   });
 };
