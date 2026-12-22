@@ -72,14 +72,9 @@ export const MarkNodeLabelSchema = strictObject({
   ...NodeLabelSchema.shape,
   text: NodeLabelSchema.shape.text.optional(),
   displayFormat: NonBlankStringSchema.optional(),
-})
-  .refine(label => label.placement !== 'inside' || !label.pin, {
-    path: ['pin'],
-    error: 'Node label pin is only supported for outside placement.',
-  })
-  .describe(
-    'Plot label attached to a core Node.label host; all geometry fields are inherited from core NodeLabelSchema',
-  );
+}).describe(
+  'Plot label attached to a core Node.label host; all geometry fields are inherited from core NodeLabelSchema',
+);
 
 /** 校验单个或按声明顺序排列的节点宿主标签 */
 export const MarkNodeLabelListSchema = union([

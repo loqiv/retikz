@@ -133,15 +133,10 @@ describe('宿主拥有的默认值', () => {
     );
   });
 
-  it('拒绝继承引入的 pin 冲突并接受明确的 false', () => {
-    expect(() =>
-      render({ node: { label: { pin: true } } }, [{ type: 'node', label: { text: 'x', placement: 'inside' } }]),
-    ).toThrow(/pin/i);
+  it('继承引入的 pin 在 placement 为 inside 时自动忽略', () => {
     expect(
-      render({ node: { label: { pin: true } } }, [
-        { type: 'node', label: { text: 'x', placement: 'inside', pin: false } },
-      ]),
-    ).toEqual(render({}, [{ type: 'node', label: { text: 'x', placement: 'inside', pin: false } }]));
+      render({ node: { label: { pin: true } } }, [{ type: 'node', label: { text: 'x', placement: 'inside' } }]),
+    ).toEqual(render({}, [{ type: 'node', label: { text: 'x', placement: 'inside' } }]));
   });
 });
 

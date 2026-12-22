@@ -98,7 +98,7 @@ Node.position 可省略，Core 解析时使用局部原点 [0, 0]；直接 schem
     distance: '节点边框到旋转后标签框的净距，以用户单位计；缺省时使用 labelDistance',
     rotate: '标签绕自身中心旋转；radial 沿附着点的外向方向，tangent 在此基础上加 90°',
     keepUpright: '若旋转会使标签倒置，则将其翻转 180°',
-    pin: '设为 true 或传入样式对象时绘制引线；placement 为 inside 时不能启用',
+    pin: '设为 true 或传入样式对象时绘制引线；仅在 placement 为 outside 时生效，inside 时忽略',
   }}
 />
 

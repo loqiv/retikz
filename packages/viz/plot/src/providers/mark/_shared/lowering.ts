@@ -35,7 +35,6 @@ import {
   pathStepTargets,
   markChannelEncoding,
 } from '../../../contract';
-import { RetikzPlotError } from '../../../error';
 import type {
   IRPlotLabelEncoding,
   IRPlotAnchorId,
@@ -211,7 +210,6 @@ const collapseResolvedLabels = <T>(labels: Array<T>): T | Array<T> | undefined =
  * @param encodings 标签字段编码配置
  * @param channels 已解析的图元通道集合（含标签叶子样式投递）
  * @returns 单个 Core 节点标签、标签数组或 `undefined`
- * @throws {RetikzPlotError} 当标签配置为 `placement: 'inside'` 且同时启用 `pin` 时抛出
  */
 export const buildNodeMarkLabels = (
   labels: string | IRPlotMarkNodeLabel | ReadonlyArray<string | IRPlotMarkNodeLabel> | undefined,
@@ -235,8 +233,6 @@ export const buildNodeMarkLabels = (
     const output: IRNodeLabel = { ...omitDisplayFormat(label), text };
     if (row !== undefined)
       for (const delivery of channels?.labelDeliveries ?? []) if (delivery.index === index) delivery.apply(output, row);
-    if (row === undefined && output.placement === 'inside' && output.pin)
-      throw new RetikzPlotError(`Node label[${index}] violates host constraints: pin requires outside placement`);
     return [output];
   });
   return collapseResolvedLabels(resolved);

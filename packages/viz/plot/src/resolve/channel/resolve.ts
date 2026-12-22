@@ -1,4 +1,3 @@
-import { hasNodeLabelPinPlacementConflict } from '@retikz/core';
 import { readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
@@ -19,7 +18,6 @@ import {
   markProperty,
   labelEntries,
   labelEncodingBindings,
-  PlotWarningCode,
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { formatFieldLabelValue, isBuiltinChannelName, reportChannelRowFailure } from '../../providers';
@@ -169,24 +167,6 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
               return;
             }
             if (isBuiltin) {
-              // 内置节点标签只有 placement 通道可能触发 pin + inside 宿主互斥约束，其余内置通道直接原地写入免拷贝
-              if (
-                host === 'node' &&
-                target === 'placement' &&
-                hasNodeLabelPinPlacementConflict({ placement: value, pin: 'pin' in output ? output.pin : undefined })
-              ) {
-                if (diagnostics?.isEnabled(PlotWarningCode.ChannelHostConstraint)) {
-                  diagnostics.report({
-                    code: PlotWarningCode.ChannelHostConstraint,
-                    channel: channelName,
-                    labelIndex: index,
-                    field,
-                    row,
-                    message: `${location}: encoded value conflicts with host constraint (pin requires outside placement)`,
-                  });
-                }
-                return;
-              }
               try {
                 definition.deliver(output, value, host);
               } catch (cause) {
@@ -194,31 +174,12 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
               }
               return;
             }
-            // 自定义标签通道对可序列化标签对象深拷贝隔离，确保回调抛错或触发宿主约束时绝不污染原固定属性（含嵌套 pin）
+            // 自定义标签通道对可序列化标签对象深拷贝隔离，确保回调抛错时不污染原固定属性
             const draft = structuredClone(output);
             try {
               definition.deliver(draft, value, host);
             } catch (cause) {
               throw new RetikzPlotError(`${location}: label channel delivery failed`, { cause });
-            }
-            if (
-              host === 'node' &&
-              hasNodeLabelPinPlacementConflict({
-                placement: 'placement' in draft ? draft.placement : undefined,
-                pin: 'pin' in draft ? draft.pin : undefined,
-              })
-            ) {
-              if (diagnostics?.isEnabled(PlotWarningCode.ChannelHostConstraint)) {
-                diagnostics.report({
-                  code: PlotWarningCode.ChannelHostConstraint,
-                  channel: channelName,
-                  labelIndex: index,
-                  field,
-                  row,
-                  message: `${location}: encoded value conflicts with host constraint (pin requires outside placement)`,
-                });
-              }
-              return;
             }
             Object.assign(output, draft);
           },

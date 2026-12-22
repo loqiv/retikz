@@ -71,21 +71,6 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
           ],
         }),
       ).toThrow();
-
-      expect(() =>
-        PlotSchema.parse({
-          namespace: 'plot',
-          type: 'plot',
-          data: { reference: 'd' },
-          marks: [
-            {
-              type: 'point',
-              encodings: { position: { x: { value: 1 }, y: { value: 1 } } },
-              properties: { label: { text: 'bad', placement: 'inside', pin: true } },
-            },
-          ],
-        }),
-      ).toThrow(/pin/i);
     });
 
     it('TC-02: 未注册通道、未知 scale 与非法显式 scale range 均抛错且不触发 onWarning', () => {
@@ -326,7 +311,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       );
     });
 
-    it('TC-08: 行级宿主约束冲突（pin: true + inside）回退 placement，默认静默、显式启用才告警', () => {
+    it('TC-08: 行级 label.placement=inside 可与固定 pin: true 组合并由 Core 在编译期忽略引线', () => {
       const spec = makeSpec([
         {
           type: 'point',
@@ -342,25 +327,14 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         { x: 2, y: 2, pos: 'outside' },
       ];
 
-      const defaultRes = lowerOf(spec, rows);
-      expect(collectNodes(defaultRes.child).map(node => node.label)).toEqual([
-        { text: 'T', pin: true, placement: 'outside' },
-        { text: 'T', pin: true, placement: 'outside' },
-      ]);
-      expect(defaultRes.warnings).toEqual([]);
-
-      const enabledRes = lowerOf(spec, rows, {
+      const res = lowerOf(spec, rows, {
         warnings: [...DEFAULT_PLOT_WARNINGS, PlotWarningCode.ChannelHostConstraint],
       });
-      expect(enabledRes.warnings).toEqual([
-        expect.objectContaining({
-          code: PlotWarningCode.ChannelHostConstraint,
-          channel: 'label.placement',
-          labelIndex: 0,
-          count: 1,
-          sampleRowIndices: [0],
-        }),
+      expect(collectNodes(res.child).map(node => node.label)).toEqual([
+        { text: 'T', pin: true, placement: 'inside' },
+        { text: 'T', pin: true, placement: 'outside' },
       ]);
+      expect(res.warnings).toEqual([]);
     });
 
     it('TC-12: invalid:error / validateData.sampleRows 前置失败零回调，且 label.text 有固定值回退、无固定值省略', () => {

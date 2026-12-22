@@ -1,9 +1,8 @@
 import type { PropertyPath, ParsedCssColor } from '@retikz/foundation';
 import { parseStaticCssColor } from '@retikz/foundation';
 
-import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { IRNode, IRNodeLabel, IRNodeLabelDefault } from '../../schemas';
-import { hasNodeLabelPinPlacementConflict, NodeTextColor } from '../../schemas';
+import { NodeLabelPlacement, NodeTextColor } from '../../schemas';
 import { resolvePaint } from '../resource';
 import { resolveDropShadow, resolveGraphicOpacity, mergeNodeLabelDefaults, resolveContextualColor } from '../style';
 import type { TextLineColorSource } from '../text';
@@ -145,7 +144,7 @@ const expandNodeLabelPosition = (position: IRNodeLabel['position']): CanonicalNo
   return position;
 };
 
-/** 用标签默认配置补齐单个标签，并拒绝内部标签使用引线 */
+/** 用标签默认配置补齐单个标签，内部放置时忽略引线配置 */
 const expandNodeLabel = (
   label: IRNodeLabel,
   labelDefault: IRNodeLabelDefault,
@@ -161,9 +160,7 @@ const expandNodeLabel = (
     distance: configuration.distance ?? labelDistance,
   };
   if (normalized.textColor === undefined && color !== undefined) normalized.textColor = color;
-  if (hasNodeLabelPinPlacementConflict(normalized)) {
-    throw new RetikzCoreError(RetikzCoreErrorCode.Resolve, 'Node label pin is only supported for outside placement');
-  }
+  if (normalized.placement === NodeLabelPlacement.Inside) normalized.pin = undefined;
 
   return normalized;
 };

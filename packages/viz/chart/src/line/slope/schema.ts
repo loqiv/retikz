@@ -31,12 +31,7 @@ export const SlopePathPropertiesSchema = PathPropertiesSchema.pick({
 }).extend({ strokeWidth: PathPropertiesSchema.shape.strokeWidth.unwrap().default(2).optional() });
 
 /** 单个实体标签的样式；内容固定来自 entity，复用节点标签布局契约 */
-export const SlopeLabelPropertiesSchema = strictObject(MarkNodeLabelSchema.shape)
-  .omit({ text: true })
-  .refine(label => label.placement !== 'inside' || !label.pin, {
-    path: ['pin'],
-    error: 'Node label pin is only supported for outside placement.',
-  });
+export const SlopeLabelPropertiesSchema = strictObject(MarkNodeLabelSchema.shape).omit({ text: true });
 
 /** 坡度图公开属性 */
 export const SlopeChartPropertiesSchema = strictObject({
