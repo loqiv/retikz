@@ -42,12 +42,6 @@ export const AxisCardinalSide = {
   Left: Side.Left,
 } as const;
 
-/** 坐标轴基线范围关键字常量 */
-export const AxisLineExtentTarget = {
-  /** 覆盖完整绘图区范围 */
-  PlotArea: 'plotArea',
-} as const;
-
 /**
  * 坐标轴网格投放模式
  * @description `local` 只投放到坐标轴绑定的坐标视图；`all` 投放到组合结构选中的坐标视图；`selected` 使用显式选择器
@@ -270,9 +264,6 @@ export type AxisCardinalSide = ValueOf<typeof AxisCardinalSide>;
 
 /** 坐标轴网格投放模式取值 */
 export type AxisGridApplyTo = ValueOf<typeof AxisGridApplyTo>;
-
-/** 坐标轴基线范围关键字取值 */
-export type AxisLineExtentTarget = ValueOf<typeof AxisLineExtentTarget>;
 
 /** 固定间隔刻度来源类型取值 */
 export type GuideTickIntervalKind = ValueOf<typeof GuideTickIntervalKind>;

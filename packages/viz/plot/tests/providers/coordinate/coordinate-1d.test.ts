@@ -452,30 +452,30 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
   });
 
   // C12：斜角 1D 轴 line.extent 与 line.arrow
-  it('斜角 cartesian1D 支持 line.extent 与 line.arrow 及端点刻度避让', () => {
+  it('斜角 cartesian1D 支持 line.arrow 及端点刻度避让', () => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
       data: { reference: 'd' },
-      scales: [{ type: 'linear', name: 'xs', domain: [0, 10] }],
+      scales: [{ type: 'linear', name: 'xs', domain: [0, 10], domainPadding: 0 }],
       coordinate: { type: 'cartesian1D', x: 'xs', direction: 30 },
       marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'v' } } } }],
       guides: [
         {
           type: 'axis',
           dimension: 'x',
-          ticks: { values: [2, 5, 8] },
-          line: { extent: { from: 2, to: 8 }, arrow: { positive: true } },
+          ticks: { values: [0, 5, 10] },
+          line: { arrow: { positive: true } },
         },
       ],
     });
-    const root = expandOf(spec, { d: [{ v: 2 }, { v: 5 }, { v: 8 }] }, { ...opts, provenance: true });
+    const root = expandOf(spec, { d: [{ v: 0 }, { v: 5 }, { v: 10 }] }, { ...opts, provenance: true });
     const markPts = positionsOf(root.children[0] as IRScope);
     const axisPaths = pathsOf(axisLayersOf(root)[0]);
     const axisLine = axisPaths.find(path => path.arrow !== undefined);
     expect(axisLine).toBeDefined();
     expect(axisLine?.arrow?.end).toBeDefined();
-    // 轴线端点精确落在 v=2 和 v=8 对应的斜线点上
+    // 轴线端点精确落在 v=0 和 v=10 对应的斜线点上
     const steps = axisLine?.children ?? [];
     const fromStep = steps[0] as { to: [number, number] };
     const toStep = steps[1] as { to: [number, number] };
@@ -483,7 +483,7 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
     expect(fromStep.to[1]).toBeCloseTo(markPts[0][1], 5);
     expect(toStep.to[0]).toBeCloseTo(markPts[2][0], 5);
     expect(toStep.to[1]).toBeCloseTo(markPts[2][1], 5);
-    // 靠近正端箭头的 v=8 刻度短线被隐藏，剩余 2 条刻度短线（每条 2 step = 4 steps）
+    // 靠近正端箭头的 v=10 刻度短线被隐藏，剩余 2 条刻度短线（每条 2 step = 4 steps）
     const tickPath = axisPaths.find(path => path.arrow === undefined);
     expect(tickPath?.children.length).toBe(4);
   });

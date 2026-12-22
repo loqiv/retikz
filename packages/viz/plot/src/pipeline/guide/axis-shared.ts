@@ -10,7 +10,6 @@ import { RetikzPlotError } from '../../error';
 import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
 import type { AxisGridConfig } from '../../resolve';
 import {
-  AxisLineExtentTarget,
   AxisTickLabelOrientation,
   AxisTickMarkKind,
   AxisTickShapeOrientation,
@@ -212,12 +211,12 @@ export const axisLineStyleOf = (guide: IRPlotAxisGuide): IRPlotGuideLineStyle | 
 export const axisLineTokenOf = (guide: IRPlotAxisGuide): AxisLineToken | undefined =>
   guide.line !== undefined && guide.line !== false ? guide.line : undefined;
 
-/** 校验非笛卡尔坐标轴未使用仅限笛卡尔的箭头与数据范围主线配置 */
+/** 校验非笛卡尔坐标轴未使用仅限笛卡尔的端点箭头主线配置 */
 export const assertNoCartesianOnlyAxisLineGeometry = (guide: IRPlotAxisGuide): void => {
   const line = axisLineTokenOf(guide);
   if (line === undefined) return;
-  if (line.arrow !== undefined || (line.extent !== undefined && line.extent !== AxisLineExtentTarget.PlotArea)) {
-    throw new RetikzPlotError('plot: axis line arrow and data extent are only supported for cartesian axes');
+  if (line.arrow !== undefined) {
+    throw new RetikzPlotError('plot: axis line arrow is only supported for cartesian axes');
   }
 };
 

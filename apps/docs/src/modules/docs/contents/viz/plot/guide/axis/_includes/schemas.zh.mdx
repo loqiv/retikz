@@ -27,7 +27,7 @@
 
 <ZodSchema
   name="AxisLineSchema"
-  description="坐标轴基线的线样式、可见 extent 与两端箭头。"
+  description="坐标轴基线的线样式与两端箭头。"
   descriptions={{
     stroke: '基线描边 paint。',
     strokeWidth: '基线描边宽度。',
@@ -36,7 +36,6 @@
     dashOffset: '基线虚线偏移。',
     lineCap: '基线端点样式。',
     lineJoin: '基线拐角连接样式。',
-    extent: '基线沿所绑定维度的范围；省略或 plotArea 表示整个可见图区。',
     arrow: '按轴的负向 / 正向端点指定箭头。',
     'arrow.negative': '轴负方向端点的箭头开关或视觉细节。',
     'arrow.positive': '轴正方向端点的箭头开关或视觉细节。',

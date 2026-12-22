@@ -947,8 +947,8 @@ describe('Plot 比例尺方向反转行为契约', () => {
     const yTitle = collectNodes(yScope).find(n => n.text === 'YTitle')!;
     expect((yTitle.position as [number, number])[1]).toBeCloseTo(yBottom);
 
-    // Cartesian2D origin placement + extent: { from, to } + reverse: 0 轴线落在反转后的 0 位且主线从 from 到 to 递减
-    const originExtent = lowerOf(
+    // Cartesian2D origin placement + reverse: 0 轴线落在反转后的 0 位且主线从数据低端到高端递减
+    const originAxis = lowerOf(
       {
         namespace: 'plot',
         type: 'plot',
@@ -965,7 +965,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
             id: 'ox',
             dimension: 'x',
             placement: { kind: 'origin', origin: 0 },
-            line: { extent: { from: -5, to: 5 }, arrow: { positive: true } },
+            line: { arrow: { positive: true } },
           },
         ],
       },
@@ -976,14 +976,14 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const oxFrame = originExtent.dataArtifact.frameByCoordinateScopeId.get('default')!;
-    const oxScope = findScope(originExtent.child, s => s.id === 'ox')!;
+    const oxFrame = originAxis.dataArtifact.frameByCoordinateScopeId.get('default')!;
+    const oxScope = findScope(originAxis.child, s => s.id === 'ox')!;
     const oxLine = collectPaths(oxScope).find(p => p.arrow !== undefined)!;
     const oxFrom = (oxLine.children[0] as { to: [number, number] }).to;
     const oxTo = (oxLine.children[1] as { to: [number, number] }).to;
     expect(oxFrom[1]).toBeCloseTo(oxFrame.roleScales!.y!.coordinate(0));
-    expect(oxFrom[0]).toBeCloseTo(oxFrame.roleScales!.x!.coordinate(-5));
-    expect(oxTo[0]).toBeCloseTo(oxFrame.roleScales!.x!.coordinate(5));
+    expect(oxFrom[0]).toBeCloseTo(oxFrame.roleScales!.x!.coordinate(-10));
+    expect(oxTo[0]).toBeCloseTo(oxFrame.roleScales!.x!.coordinate(10));
     expect(oxFrom[0]).toBeGreaterThan(oxTo[0]);
 
     // Cartesian1D 反转轴：atEnd 在左端，shift.along 沿数据递增方向（向左）偏移

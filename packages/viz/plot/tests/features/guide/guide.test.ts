@@ -994,13 +994,12 @@ describe('lowerGuide（契约）', () => {
     expect(axisPath.arrow).toEqual({ end: { shape: 'stealth', length: 8 } });
   });
 
-  it('轴线负箭头和范围下层到路径', () => {
+  it('轴线负箭头下沉到路径', () => {
     const { axisLayer } = lowerGuide(
       {
         type: 'axis',
         dimension: 'x',
         line: {
-          extent: { from: 1, to: 2 },
           arrow: { negative: true },
         },
       },
@@ -1008,8 +1007,8 @@ describe('lowerGuide（契约）', () => {
     );
     const axisPath = (axisLayer as IRScope).children[0] as IRPath;
 
-    expect(axisPath.children[0]).toEqual({ type: 'step', kind: 'move', to: [80, 260] });
-    expect(axisPath.children[1]).toEqual({ type: 'step', kind: 'line', to: [120, 260] });
+    expect(axisPath.children[0]).toEqual({ type: 'step', kind: 'move', to: [40, 260] });
+    expect(axisPath.children[1]).toEqual({ type: 'step', kind: 'line', to: [440, 260] });
     expect(axisPath.arrow).toEqual({ start: {} });
   });
 
@@ -1220,13 +1219,12 @@ describe('lowerGuide（契约）', () => {
     expect(((gridLayer as IRScope).children[0] as IRPath).children).toHaveLength(6);
   });
 
-  it('y 轴正向箭头及延伸范围遵循坐标轴方向', () => {
+  it('y 轴正向箭头遵循坐标轴方向', () => {
     const { axisLayer } = lowerGuide(
       {
         type: 'axis',
         dimension: 'y',
         line: {
-          extent: { from: 9, to: 11 },
           arrow: { positive: { shape: 'stealth', length: 8 } },
         },
       },
@@ -1234,8 +1232,8 @@ describe('lowerGuide（契约）', () => {
     );
     const axisPath = (axisLayer as IRScope).children[0] as IRPath;
 
-    expect(axisPath.children[0]).toEqual({ type: 'step', kind: 'move', to: [40, 35] });
-    expect(axisPath.children[1]).toEqual({ type: 'step', kind: 'line', to: [40, -15] });
+    expect(axisPath.children[0]).toEqual({ type: 'step', kind: 'move', to: [40, 260] });
+    expect(axisPath.children[1]).toEqual({ type: 'step', kind: 'line', to: [40, 10] });
     expect(axisPath.arrow).toEqual({ end: { shape: 'stealth', length: 8 } });
   });
 

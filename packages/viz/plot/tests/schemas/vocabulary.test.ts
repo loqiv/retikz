@@ -14,7 +14,6 @@ import {
 } from '@retikz/data';
 import { RibbonAlignment, RibbonTaperInterpolation } from '@retikz/extension';
 import {
-  AxisLineExtentTarget,
   AxisTitleBaseline,
   CoordinateArrangementKind,
   CoordinateViewPlacementKind,
@@ -60,7 +59,6 @@ describe('schema 词汇常量', () => {
   it('从其所属模块导出封闭图 schema 词汇', () => {
     expect(Object.values(CoordinateViewPlacementKind).sort()).toEqual(['overlay', 'root', 'slot']);
     expect(Object.values(CoordinateArrangementKind).sort()).toEqual(['facet', 'tracks']);
-    expect(Object.values(AxisLineExtentTarget)).toEqual(['plotArea']);
     expect(Object.values(AxisTitleBaseline).sort()).toEqual(['bottom', 'middle', 'top']);
     expect(Object.values(PairMeasureOperationKind)).toEqual(['difference']);
     expect(Object.values(NormalizeBasis).sort()).toEqual(['fraction', 'percent']);

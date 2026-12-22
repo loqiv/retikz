@@ -42,7 +42,6 @@ import {
   AxisCrossingLabelPolicy,
   AxisCrossingTickPolicy,
   AxisGridApplyTo,
-  AxisLineExtentTarget,
   AxisPlacementKind,
   AxisTickDensityKind,
   AxisTickEndpointAffect,
@@ -207,14 +206,6 @@ export const GuideTickLabelFormatSchema = strictObject({
   ),
 }).describe('Shared guide tick label formatting options');
 
-const AxisLineExtentSchema = union([
-  literal(AxisLineExtentTarget.PlotArea),
-  strictObject({
-    from: AxisGuideValueSchema.describe('Axis baseline negative-direction endpoint value'),
-    to: AxisGuideValueSchema.describe('Axis baseline positive-direction endpoint value'),
-  }),
-]).describe('Axis baseline extent along the bound dimension');
-
 const AxisArrowEndSchema = union([boolean(), ArrowStyleSchema]).describe('Axis arrow endpoint switch or visual detail');
 
 const AxisLineArrowSchema = strictObject({
@@ -227,15 +218,12 @@ const AxisLineArrowSchema = strictObject({
   )
   .describe('Axis endpoint arrows keyed by negative / positive axis direction');
 
-/** 校验轴基线样式与端点结构几何 */
+/** 校验轴基线样式与端点箭头 */
 export const AxisLineSchema = GuideLineStyleSchema.extend({
-  extent: AxisLineExtentSchema.optional().describe(
-    'Axis baseline extent; omit or plotArea spans the visible plot area',
-  ),
   arrow: AxisLineArrowSchema.optional().describe('Axis endpoint arrows by negative / positive direction'),
 })
   .strict()
-  .describe('Axis baseline line style and structural endpoint geometry');
+  .describe('Axis baseline line style and endpoint arrows');
 
 /** 校验从候选刻度筛选可见刻度的密度策略 */
 export const AxisTickDensitySchema = discriminatedUnion('kind', [

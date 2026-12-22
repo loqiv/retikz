@@ -123,7 +123,7 @@ const renderContinuousScene = (values: AxisCartesianPlaygroundValues) => {
         <PlotAxis
           dimension="x"
           placement={{ kind: 'origin', origin: 0, tickSide: 'bottom' }}
-          line={{ arrow, extent: { from: -35, to: 35 } }}
+          line={arrow ? { arrow } : undefined}
           ticks={{ ...ticks, endpoint }}
           crossing={crossing}
           grid={grid}
@@ -132,7 +132,7 @@ const renderContinuousScene = (values: AxisCartesianPlaygroundValues) => {
         <PlotAxis
           dimension="y"
           placement={{ kind: 'origin', origin: 0, tickSide: 'left' }}
-          line={{ arrow, extent: { from: -5, to: 35 } }}
+          line={arrow ? { arrow } : undefined}
           ticks={{ values: [0, 10, 20, 30], endpoint }}
           crossing={{ value: 0, tick: 'hide', label: 'hide' }}
           title={{ text: 'y', placement: 'at-end', orientation: 'horizontal' }}

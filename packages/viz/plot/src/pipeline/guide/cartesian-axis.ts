@@ -19,7 +19,6 @@ import {
   AxisCrossingCorner,
   AxisCrossingLabelPolicy,
   AxisCrossingTickPolicy,
-  AxisLineExtentTarget,
   AxisPlacementKind,
   AxisTickEndpointAffect,
 } from '../../schemas';
@@ -512,26 +511,8 @@ export const lowerCartesianGuide = (
         ? right + offset
         : left - offset;
   const tickDirection = side === AxisCardinalSide.Top || side === AxisCardinalSide.Left ? -1 : 1;
-  const axisLineToken = axisLineTokenOf(guide);
-
   // ---- 轴层 ----
   const axisLine: Segment = (() => {
-    const extent = axisLineToken?.extent;
-    if (extent !== undefined && extent !== AxisLineExtentTarget.PlotArea) {
-      const from = project.coordinate(extent.from);
-      const to = project.coordinate(extent.to);
-
-      return isX
-        ? [
-            [from, axisY],
-            [to, axisY],
-          ]
-        : [
-            [axisX, from],
-            [axisX, to],
-          ];
-    }
-
     const [rangeStart, rangeEnd] = project.range();
 
     return isX
@@ -737,13 +718,8 @@ export const lowerCartesian1DGuide = (
     shiftedOrigin[1] + tangent[1] * scalar,
   ];
 
-  const axisLineToken = axisLineTokenOf(guide);
-  const extent = axisLineToken?.extent;
   const [rangeStart, rangeEnd] = scale.range();
-  const axisRange: readonly [number, number] =
-    extent !== undefined && extent !== AxisLineExtentTarget.PlotArea
-      ? [scale.coordinate(extent.from), scale.coordinate(extent.to)]
-      : [rangeStart, rangeEnd];
+  const axisRange: readonly [number, number] = [rangeStart, rangeEnd];
   const geometry: Cartesian1DGeometry = { tangent, normal, shiftedOrigin, axisRange, pointAtScalar };
 
   const tickLength = axisTickLengthOf(guide);

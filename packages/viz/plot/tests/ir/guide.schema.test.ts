@@ -182,14 +182,13 @@ describe('GuideSchema 契约', () => {
     ).toThrow();
   });
 
-  it('轴线接受高级几何形状', () => {
+  it('轴线接受原点放置与端点箭头', () => {
     const guide = {
       type: 'axis',
       dimension: 'x',
       placement: { kind: 'origin', origin: 0, tickSide: 'bottom', offset: 2 },
       line: {
         lineCap: 'round',
-        extent: { from: -5, to: 5 },
         arrow: {
           negative: true,
           positive: { shape: 'stealth', length: 8, width: 6 },
@@ -198,6 +197,9 @@ describe('GuideSchema 契约', () => {
     };
 
     expect(AxisGuideSchema.parse(guide)).toEqual(guide);
+    expect(() =>
+      AxisGuideSchema.parse({ type: 'axis', dimension: 'x', line: { extent: { from: -5, to: 5 } } }),
+    ).toThrow();
   });
 
   it('轴线空箭头对象被拒绝', () => {
