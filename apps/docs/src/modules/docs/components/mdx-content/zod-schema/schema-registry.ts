@@ -2218,11 +2218,6 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'NodeLabelEncoding',
     url: '/viz/plot/channel/reference#nodelabelencodingschema',
   },
-  PathLabelEncodingSchema: {
-    schema: IRPlot.PathLabelEncodingSchema,
-    label: 'PathLabelEncoding',
-    url: '/viz/plot/channel/reference#pathlabelencodingschema',
-  },
   LabelEncodingSchema: {
     schema: IRPlot.LabelEncodingSchema,
     label: 'LabelEncoding',

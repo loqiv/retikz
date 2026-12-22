@@ -62,38 +62,31 @@ Combines node appearance with interval positions, grouping and bound encodings.
 
 <ZodSchema name="OpacityEncodingSchema" />
 
-#### <ApiSourceLink label={"LabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={20}>LabelEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={18}>LabelEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="LabelEncodingSchema" />
 
 `encodings.label: 'name'` is shorthand for `{ text: 'name' }`, a field binding; `properties.label: 'Highlight'` is fixed text. Use an object for additional settings. Non-empty arrays can mix strings and objects, with one label per entry.
 
-| Target                      | Encoding                                                     |
-| --------------------------- | ------------------------------------------------------------ |
-| `text`                      | Field name; fixed `displayFormat` controls formatting        |
-| `font.size`, `font.weight`  | Field name or numeric `{ field, scale }` mapping             |
-| `font.family`, `font.style` | Field name; reads the font family or style directly          |
-| `textColor`, `opacity`      | Field name or explicit scale; opacity is a label-only scalar |
-| Host attachment properties  | Field names with separate Node and Geometry constraints      |
+| Target                     | Encoding                                                                |
+| -------------------------- | ----------------------------------------------------------------------- |
+| `text`                     | Field name; fixed `displayFormat` controls formatting                   |
+| `font.size`, `font.weight` | Field name or numeric `{ field, scale }` mapping                        |
+| `textColor`, `opacity`     | Field name or explicit scale; opacity is a label-only scalar            |
+| `position`                 | Field name validated against the Node or Geometry attachment contract   |
+| Node-specific attachment   | `placement` and `rotate` field names (Node host only)                   |
 
-Unencoded font leaves retain fixed settings and inheritance. Failed bindings do not fall back to fixed values. A style-only binding still creates data-driven Mark instances. Path labels use the first row of each actual segment, not one label per vertex.
+Unencoded font leaves retain fixed settings and inheritance. Row-level missing, invalid, or host-constrained values emit diagnostics according to `warnings` and fall back to `properties.label` / theme / defaults. A style-only binding still creates data-driven Mark instances. Path labels reuse `LabelEncodingSchema` directly and use the first row of each actual segment, not one label per vertex.
 
 #### <ApiSourceLink label={"LabelFontEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={9}>LabelFontEncodingSchema</ApiSourceLink>
 
-<ZodSchema name="LabelFontEncodingSchema" description="Independent size, weight, family and style field bindings." />
+<ZodSchema name="LabelFontEncodingSchema" description="Independent size and weight field bindings." />
 
-#### <ApiSourceLink label={"NodeLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={37}>NodeLabelEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NodeLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={31}>NodeLabelEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="NodeLabelEncodingSchema"
-  description="Node labels add placement, align and rotate to the shared position, distance and keepUpright targets."
-/>
-
-#### <ApiSourceLink label={"PathLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={44}>PathLabelEncodingSchema</ApiSourceLink>
-
-<ZodSchema
-  name="PathLabelEncodingSchema"
-  description="Geometry labels add side and sloped to the shared position, distance and keepUpright targets; position describes placement along the path."
+  description="Node labels add placement and rotate to the shared text, font, textColor, opacity and position targets."
 />
 
 ## Channel definitions

@@ -89,7 +89,7 @@ x、y、z 全部必填。
   descriptions={{ overall: '整体透明度字段。', fill: '填充透明度字段。', stroke: '描边透明度字段。' }}
 />
 
-#### <ApiSourceLink label={"LabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={20}>LabelEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={18}>LabelEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="LabelEncodingSchema"
@@ -99,32 +99,25 @@ x、y、z 全部必填。
 
 `encodings.label: 'name'` 等价于 `{ text: 'name' }`，表示字段绑定；`properties.label: '重点'` 表示固定文字。需要细化时改用对象，非空数组可混合字符串与对象，每一项对应一个标签。
 
-| 目标                        | 编码形式                                    |
-| --------------------------- | ------------------------------------------- |
-| `text`                      | 字段名，格式由固定属性 `displayFormat` 控制 |
-| `font.size`、`font.weight`  | 字段名，或 `{ field, scale }` 数值映射      |
-| `font.family`、`font.style` | 字段名，直接读取字体族或字形                |
-| `textColor`、`opacity`      | 字段名或显式尺度；透明度为标签自身的标量    |
-| 宿主附着属性                | 字段名；Node 与 Geometry 各自限制可用属性   |
+| 目标                       | 编码形式                                               |
+| -------------------------- | ------------------------------------------------------ |
+| `text`                     | 字段名，格式由固定属性 `displayFormat` 控制            |
+| `font.size`、`font.weight` | 字段名，或 `{ field, scale }` 数值映射                 |
+| `textColor`、`opacity`     | 字段名或显式尺度；透明度为标签自身的标量               |
+| `position`                 | 字段名；Node 与 Geometry 各自校验宿主附着位置契约      |
+| 节点专属附着属性           | `placement`、`rotate` 字段名（仅 Node 宿主支持）       |
 
-未编码的字体叶子保留固定配置及继承；编码失败不会回退固定值。只有样式绑定字段时，也按数据行生成 Mark。Path 标签使用实际线段首行，不为每个顶点生成标签。
+未编码的字体叶子保留固定配置及继承；单行缺测、非法值或宿主约束冲突按告警配置发出诊断并回退到 `properties.label` / 主题 / 默认值。只有样式绑定字段时，也按数据行生成 Mark。Path 标签直接复用 `LabelEncodingSchema` 并使用实际线段首行，不为每个顶点生成标签。
 
 #### <ApiSourceLink label={"LabelFontEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={9}>LabelFontEncodingSchema</ApiSourceLink>
 
-<ZodSchema name="LabelFontEncodingSchema" description="字号、字重、字体族和字形的独立字段编码。" />
+<ZodSchema name="LabelFontEncodingSchema" description="字号与字重的独立字段编码。" />
 
-#### <ApiSourceLink label={"NodeLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={37}>NodeLabelEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NodeLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={31}>NodeLabelEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="NodeLabelEncodingSchema"
-  description="节点标签额外支持 placement、align、rotate，并复用共同的 position、distance、keepUpright 字段。"
-/>
-
-#### <ApiSourceLink label={"PathLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={44}>PathLabelEncodingSchema</ApiSourceLink>
-
-<ZodSchema
-  name="PathLabelEncodingSchema"
-  description="几何标签额外支持 side、sloped，并复用共同的 position、distance、keepUpright 字段。"
+  description="节点标签额外支持 placement 与 rotate，并复用共同的 text、font、textColor、opacity、position 字段。"
 />
 
 ## 通道定义

@@ -273,7 +273,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'LabelEncodingSchema',
         'LabelFontEncodingSchema',
         'NodeLabelEncodingSchema',
-        'PathLabelEncodingSchema',
       ],
     },
     {
