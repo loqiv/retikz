@@ -174,6 +174,21 @@ describe('Flow 关系路径标签', () => {
       width: 40,
       height: 10,
     });
+
+    const reversedRoute = {
+      kind: 'straight' as const,
+      points: [[100, 0] as [number, number], [0, 0] as [number, number]],
+    };
+    const uprightTop = flowRouteLabelBounds(reversedRoute, {
+      ...relation,
+      labelPlacement: { sloped: true, side: 'top' },
+    })!;
+    const upsideDownTop = flowRouteLabelBounds(reversedRoute, {
+      ...relation,
+      labelPlacement: { sloped: true, side: 'top', keepUpright: false },
+    })!;
+    expect(uprightTop.y + uprightTop.height).toBeCloseTo(-4);
+    expect(upsideDownTop.y).toBeCloseTo(4);
   });
 
   it.each(['straight', 'orthogonal', '-|', '|-', 'bend'] as const)('完整标签字段在 %s 上编译', kind => {
