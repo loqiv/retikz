@@ -1,0 +1,140 @@
+{
+  "components": {
+    "rectangle": {
+      "schema": "RectangleSchema",
+      "description": "Draw a rectangle or square from corners, size or center."
+    },
+    "circle": {
+      "schema": "CircleSchema",
+      "description": "Draw a full or partial circle by radius, diameter, endpoints or fitted box."
+    },
+    "ellipse": {
+      "schema": "EllipseSchema",
+      "description": "Fit an ellipse or draw it from two radii or diameters."
+    },
+    "polygon": {
+      "schema": "PolygonSchema",
+      "description": "Draw a regular polygon by side length or circumradius."
+    },
+    "star": {
+      "schema": "StarSchema",
+      "description": "Alternate outer points and inner valleys at a specified rotation."
+    },
+    "arc": {
+      "schema": "ArcSchema",
+      "description": "Trace an open circular or elliptical arc, or close it by chord or radii."
+    },
+    "sector": {
+      "schema": "SectorSchema",
+      "description": "Fill a circular or elliptical wedge or annular sector."
+    },
+    "grid": {
+      "schema": "GridSchema",
+      "description": "Draw a Cartesian lattice with independent line styles, major lines and a border."
+    },
+    "axes": {
+      "schema": "AxesSchema",
+      "description": "Place mathematical axes, ticks, labels and guides about one origin."
+    },
+    "legend": {
+      "schema": "LegendSchema",
+      "description": "Arrange sample and label pairs or annotate a continuous ramp."
+    },
+    "surface": {
+      "schema": "SurfaceSchema",
+      "description": "Frame one child with padding, background, border and optional clipping."
+    },
+    "array": {
+      "schema": "ArraySchema",
+      "description": "Place indexed cells in one row or column."
+    },
+    "map": {
+      "schema": "MapSchema",
+      "description": "Display ordered key/value rows or nested JSON objects."
+    },
+    "matrix": {
+      "schema": "MatrixSchema",
+      "description": "Arrange rectangular cell data with row and column labels."
+    },
+    "stack": {
+      "schema": "StackSchema",
+      "description": "Show last-in first-out cells, an open end and operation arrows."
+    },
+    "queue": {
+      "schema": "QueueSchema",
+      "description": "Show first-in first-out cells with two open ends and operation arrows."
+    },
+    "chain": {
+      "schema": "ChainSchema",
+      "description": "Connect sequential steps and nested parallel branches."
+    },
+    "tree": {
+      "schema": "TreeSchema",
+      "description": "Arrange ordered children recursively, preserving empty slots."
+    },
+    "block": {
+      "schema": "BlockSchema",
+      "description": "Group a card header, body and footer."
+    },
+    "blockHeader": {
+      "schema": "BlockHeaderSchema",
+      "description": "Place a title and description between optional prefix and suffix drawings."
+    },
+    "blockTitle": {
+      "schema": "BlockTitleSchema",
+      "description": "Style the main text of a card heading."
+    },
+    "blockDescription": {
+      "schema": "BlockDescriptionSchema",
+      "description": "Add secondary text below a heading."
+    },
+    "blockContent": {
+      "schema": "BlockContentSchema",
+      "description": "Group drawings and sections inside a card."
+    },
+    "blockSection": {
+      "schema": "BlockSectionSchema",
+      "description": "Arrange fields with a heading, summary and footnote."
+    },
+    "blockField": {
+      "schema": "BlockFieldSchema",
+      "description": "Display a label and value or a standalone value in a section."
+    },
+    "blockFooter": {
+      "schema": "BlockFooterSchema",
+      "description": "Place notes or drawings below the body."
+    },
+    "objectBlock": {
+      "schema": "ObjectBlockSchema",
+      "description": "Show a concrete object's attributes, current values and methods."
+    },
+    "typeBlock": {
+      "schema": "TypeBlockSchema",
+      "description": "Describe a type expression or structural members."
+    },
+    "classBlock": {
+      "schema": "ClassBlockSchema",
+      "description": "Group class attributes, constructors, methods and static members by visibility and role."
+    },
+    "instanceBlock": {
+      "schema": "InstanceBlockSchema",
+      "description": "Show construction calls and current state of a named instance."
+    },
+    "functionBlock": {
+      "schema": "FunctionBlockSchema",
+      "description": "Explain parameters, a function body and its return value."
+    },
+    "logicBlock": {
+      "schema": "LogicBlockSchema",
+      "description": "Describe a rule or procedure in sections."
+    },
+    "packageBlock": {
+      "schema": "PackageBlockSchema",
+      "description": "Distinguish dependencies, entry points, modules and public exports."
+    },
+    "moduleBlock": {
+      "schema": "ModuleBlockSchema",
+      "description": "Separate imports, submodules, exports and private implementation."
+    }
+  }
+}

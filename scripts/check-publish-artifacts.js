@@ -14,6 +14,41 @@ const allowedPackedRootFiles = new Set(['LICENSE', 'README.md', 'package.json'])
 
 const allowedPackedDirectories = ['bin/', 'skills/'];
 
+const packedSkillAssets = new Map([
+  ['@retikz/layout', ['references/placement.md', 'examples/showcase.json']],
+  [
+    '@retikz/extension',
+    [
+      'references/shapes.md',
+      'references/boundaries.md',
+      'references/arrows-marks.md',
+      'references/clips.md',
+      'references/patterns.md',
+      'references/ribbons.md',
+      'references/animation.md',
+      'references/host.md',
+      'examples/connections.json',
+      'examples/windows.json',
+      'examples/ribbons.json',
+    ],
+  ],
+  [
+    '@retikz/standard',
+    [
+      'references/shapes.md',
+      'references/presentation.md',
+      'references/collections.md',
+      'references/cards.md',
+      'references/entities.md',
+      'references/host.md',
+      'examples/outlines.json',
+      'examples/guides.json',
+      'examples/collections.json',
+      'examples/cards.json',
+    ],
+  ],
+]);
+
 const scriptPath = fileURLToPath(import.meta.url);
 
 const repoRoot = path.resolve(path.dirname(scriptPath), '..');
@@ -113,24 +148,9 @@ export function validatePackedFiles(packageName, packedFiles) {
   }
 
   // CLI 在运行时读取随包目录；仅验证 ESM 导入不能发现清单或配套示例漏发。
-  if (packageName === '@retikz/layout' || packageName === '@retikz/extension') {
+  const assets = packedSkillAssets.get(packageName);
+  if (assets) {
     const packed = new Set(packedFiles.map(file => toPosixPath(file.path)));
-    const assets =
-      packageName === '@retikz/layout'
-        ? ['references/placement.md', 'examples/showcase.json']
-        : [
-            'references/shapes.md',
-            'references/boundaries.md',
-            'references/arrows-marks.md',
-            'references/clips.md',
-            'references/patterns.md',
-            'references/ribbons.md',
-            'references/animation.md',
-            'references/host.md',
-            'examples/connections.json',
-            'examples/windows.json',
-            'examples/ribbons.json',
-          ];
     const prefix = 'skills/retikz-' + packageName.slice('@retikz/'.length) + '/';
     for (const asset of ['manifest.json', 'SKILL.md', ...assets]) {
       const required = prefix + asset;
