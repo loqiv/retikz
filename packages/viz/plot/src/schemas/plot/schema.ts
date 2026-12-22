@@ -13,16 +13,6 @@ import { PlotAxisRulesSchema, PlotDefaultsSchema } from '../theme';
 import { CoordinateArrangementKind, PlotViewSchema } from '../view';
 import { PLOT_NAMESPACE, PlotType } from './constants';
 
-const registeredViewIdsOf = (viewRegistry: ZodInfer<typeof PlotViewSchema>): Set<string> =>
-  new Set([
-    ...(viewRegistry.views ?? []).map(view => view.id),
-    ...(viewRegistry.arrangements ?? []).flatMap(arrangement =>
-      arrangement.kind === CoordinateArrangementKind.Tracks
-        ? arrangement.tracks.map(track => resolveTrackViewId(arrangement, track))
-        : [],
-    ),
-  ]);
-
 /** 分别配置 Plot 根管线与各图层局部管线的数据执行默认项 */
 export const PlotScopedDataExecutionSchema = strictObject({
   root: DataExecutionSchema.describe('Execution defaults for the plot root transform pipeline'),
@@ -43,6 +33,7 @@ const PlotBaseSchema = CompositeBaseSchema.extend({
     'Composite type within the plot namespace: the top-level grammar-of-graphics spec node',
   ),
   id: NonBlankStringSchema.optional().describe('Optional plot handle used as the outer scope id and anchor target'),
+  /** @todo 多表数据源: 后续支持根级默认 `Plot.data?` 与图元局部 `mark.data?: DataReferenceSchema` 覆盖，需在 ADR 中明确与 `Plot.transform`、Facet 切分/广播、`preparePlotData` 多源准备及 `lineage` / `locator` 的边界契约 */
   data: DataReferenceSchema.describe(
     'Data binding: a named reference to an externally-supplied dataset plus an optional data model. The dataset values never enter the IR; they are injected at compile time via createPlotCompositeDefinitions(datasets).',
   ),
@@ -57,6 +48,7 @@ const PlotBaseSchema = CompositeBaseSchema.extend({
   scales: array(PlotScaleOperationSchema).describe(
     'Named scale ops; built-ins are statically validated, custom types are validated at lowering against runtime scale definitions. Referenced by coordinate roles and non-positional channels by name',
   ),
+  /** @todo 视觉默认与规则体系: `defaultPlot` 与 `plotRules` 待 Core 视觉系统设计完成后统一重新设计 */
   defaultPlot: PlotDefaultsSchema.optional().describe(
     'Sparse Plot Source visual defaults for existing plot area, typography, axes, legends, and palettes',
   ),
@@ -119,7 +111,17 @@ export const PlotSchema: ZodObject<typeof PlotBaseSchema.shape & { marks: ZodArr
         });
       }
 
-      const viewIds = spec.view !== undefined ? registeredViewIdsOf(spec.view) : new Set(['default']);
+      const viewIds =
+        spec.view !== undefined
+          ? new Set([
+              ...(spec.view.views ?? []).map(view => view.id),
+              ...(spec.view.arrangements ?? []).flatMap(arrangement =>
+                arrangement.kind === CoordinateArrangementKind.Tracks
+                  ? arrangement.tracks.map(track => resolveTrackViewId(arrangement, track))
+                  : [],
+              ),
+            ])
+          : new Set(['default']);
 
       spec.marks.forEach((mark, index) => {
         if (mark.coordinateView !== undefined && !viewIds.has(mark.coordinateView)) {
