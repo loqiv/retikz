@@ -46,7 +46,7 @@
     },
     "array": {
       "schema": "ArraySchema",
-      "description": "Place indexed cells in one row or column."
+      "description": "Expand a JSON array or display indexed cells in a row or column."
     },
     "map": {
       "schema": "MapSchema",
@@ -54,7 +54,7 @@
     },
     "matrix": {
       "schema": "MatrixSchema",
-      "description": "Arrange rectangular cell data with row and column labels."
+      "description": "Arrange rectangular JSON rows or cells with row and column labels."
     },
     "stack": {
       "schema": "StackSchema",

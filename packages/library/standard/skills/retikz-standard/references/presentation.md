@@ -1,52 +1,43 @@
-# Guides and keys
+# Scales and legends
 
-Use [part and at](../SKILL.md). In a **grid**, line origins are absolute coordinates, defaulting to the lower bound. Align each direction to the reference point, not necessarily the corner. For **axes**, convert both points and tick distances to screen units: `[ox+x*s,oy-y*s]` and `value*s`. Positive y runs up.
+Use [part and at](../SKILL.md) for whole components. Generate lines and ticks from spacing, not paths.
+
+## Grid and axes
 
 ```js
-const ink = { stroke: '#345', strokeWidth: 2 };
-const lines = origin => ({ origin, spacing: 20, style: { stroke: '#dee' }, major: { every: 4, style: ink } });
-const grid = part('grid', {
-  bounds: { start: [40, 20], end: [280, 180] },
-  line: { vertical: lines(120), horizontal: lines(100) },
+const lines = origin => ({
+  origin,
+  spacing: 16,
+  style: { stroke: '#dde' },
+  major: { every: 4, style: { stroke: '#89a', strokeWidth: 1.5 } },
 });
-const axis = (negative, positive) => ({
-  extent: { negative, positive },
-  line: { arrows: 'positive', style: ink },
-  ticks: { source: { kind: 'spacing', spacing: 40 }, side: 'negative', length: 6, endpointGap: 0, style: ink },
+const grid = part('grid', {
+  bounds: { start: [16, 16], end: [336, 208] },
+  line: { vertical: lines(144), horizontal: lines(112) },
+});
+const axis = extent => ({
+  extent,
+  line: { arrows: 'positive' },
+  ticks: { source: { kind: 'spacing', spacing: 32 }, length: 6 },
 });
 const axes = part('axes', {
-  origin: { position: [120, 100], label: 'O' },
-  x: { ...axis(80, 160), label: 'u' },
-  y: axis(80, 80),
+  origin: { position: [144, 112], label: 'O' },
+  x: axis({ negative: 128, positive: 192 }),
+  y: axis(96),
 });
 ```
 
-- Grid: alternative bounds `{position:[cx,cy],width,height}`. Each direction can includeBoundary or offset its major line indices. Add `border:{padding:4,extendLines:true}` for a frame.
-- Axes: line, grid, label and ticks belong under x or y. A numeric extent is symmetric. Axis names default to x and y. Hide any label (including the origin) with `label:false`, a line with `line:false`.
-- Ticks: `endpointGap:0` includes endpoints. Explicit `source:{kind:'values',values:[-40,20,60]}` requires increasing nonzero distances in range. To label emitted ticks add `labels:{offset:10,entries:[{value:-40,text:'-1'},{value:80,text:'2'}]}` inside ticks. Use textColor, not stroke or fill, on label text.
+Grid line origins are absolute, defaulting to lower bounds. Use `line:{spacing:16}` for uniform lines. Bounds also accept position (center), width and height. Use includeBoundary, major offsets or `border:{padding:4,extendLines:true}` when needed.
 
-## Labels near plotted paths
+Axes: x goes right, y up. Convert units once: [ox+x*s,oy-y*s]. Numeric extent is symmetric. Labels default to x and y; hide with `label:false`. Grid, line and tick styles use stroke and strokeWidth, not lineWidth or fill. Use `endpointGap:0` for end ticks, `source:{kind:'values',values:[-32,64]}` for sorted nonzero distances. To label emitted ticks add `labels:{offset:10,entries:[{value:-32,text:'-1'}]}` inside ticks. Check crossings in dense plots.
 
-In dense plots omit `ticks.labels`. Place numbers **and point names** in free space after all curves and marks. Avoid the adjacent segments as well as the mark. Give both kinds of label an opaque backing matching the plot. Don't obscure ticks or marks.
+## Legends and surfaces
 
-```js
-const plotLabel = (text, x = 0, y = 0) => ({
-  type: 'node',
-  position: [x, y],
-  text,
-  layout: { padding: 2 },
-  style: { fill: '#fff', stroke: 'none', textColor: '#234', font: { size: 16 } },
-});
-```
-
-Check crossings visually. An SVG arrowhead can be an ordinary path; counting marker tags is not a visibility check.
-
-## Legends and frames
-
-**legend** takes `content`. Samples, labels and optional title are drawings. Use unique keys. Place the entire legend with `at`. For discrete items:
+Samples and labels are child drawings, not strings. The legend places them. Give each item or tick a unique key.
 
 ```js
-const key = part('legend', {
+const label = text => ({ type: 'node', position: [0, 0], text, style: { fill: 'none', stroke: 'none' } });
+const items = part('legend', {
   content: {
     kind: 'items',
     direction: 'vertical',
@@ -56,16 +47,11 @@ const key = part('legend', {
       {
         key: 'sun',
         sample: part('circle', { center: [0, 0], radius: 6, style: { fill: '#fc0' } }),
-        label: plotLabel('Sun'),
+        label: label('Sun'),
       },
     ],
   },
 });
-```
-
-For horizontal items set direction to horizontal; use `wrap:'wrap'` with constrained space. For a continuous key, supply a painted bar. Offsets increase from 0 to 1 in sample space; compute them from values, not ordinals.
-
-```js
 const fill = {
   kind: 'linearGradient',
   angle: 0,
@@ -74,14 +60,15 @@ const fill = {
     { offset: 1, color: '#950' },
   ],
 };
-const scale = part('legend', {
+const ramp = part('legend', {
   content: {
     kind: 'ramp',
     direction: 'horizontal',
-    sample: part('rectangle', { corner1: [0, 0], width: 180, height: 16, style: { fill, stroke: 'none' } }),
-    ticks: [10, 30, 60].map(v => ({ key: String(v), offset: (v - 10) / 50, label: plotLabel(String(v)) })),
+    sample: part('rectangle', { corner1: [0, 0], width: 210, height: 16, style: { fill, stroke: 'none' } }),
+    ticks: [10, 30, 60].map(v => ({ key: String(v), offset: (v - 10) / 50, label: label(String(v)) })),
   },
 });
+const frame = child => part('surface', { child, padding: 12, border: { stroke: '#345' }, cornerRadius: 8 });
 ```
 
-**surface** wraps one `child`, not a children array. It has no `size`; size the artwork itself. For several drawings wrap a Core scope. Use `padding:12,background:{fill:'#f3f7fa'},border:{stroke:'#345',strokeWidth:1},cornerRadius:8,overflow:'clip'`. Background, clip and border share the corners. Overflow is visible by default. [Complete scene](../examples/guides.json).
+Ramp offsets are fractions of the value range, not ordinal positions. Items also support horizontal direction and `wrap:'wrap'`. Surface frames one child, not children; size the artwork, not the surface. Background and border share corners with `overflow:'clip'`. [Scene](../examples/guides.json)

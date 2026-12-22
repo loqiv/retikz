@@ -14,7 +14,6 @@
     },
     {
       "type": "scope",
-      "transforms": [{ "kind": "translate", "x": 0, "y": 150 }],
       "children": [
         {
           "namespace": "standard",
@@ -25,12 +24,13 @@
           ],
           "index": { "row": { "labels": ["IN", "OUT"] }, "column": { "start": 1 } }
         }
-      ]
+      ],
+      "position": [0, 150]
     },
     {
       "type": "scope",
-      "transforms": [{ "kind": "translate", "x": 180, "y": 150 }],
-      "children": [{ "namespace": "standard", "type": "queue", "items": ["p", "q", "r"], "arrow": true }]
+      "children": [{ "namespace": "standard", "type": "queue", "arrow": true, "data": [3, 6, 9] }],
+      "position": [180, 150]
     }
   ]
 }

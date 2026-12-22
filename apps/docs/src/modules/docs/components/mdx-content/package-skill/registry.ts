@@ -298,8 +298,8 @@ export const PACKAGE_SKILLS = {
       '@retikz/standard/skills/retikz-standard/SKILL.md',
       standardSkill,
       'retikz-standard',
-      '按绘图目标选择标准组件与查询入口。',
-      'Choose a component and query by drawing goal.',
+      '从尺寸、数据或字段创建标准组件，并按需查阅示例。',
+      'Build components from dimensions, data or fields and open recipes as needed.',
     ),
     {
       id: 'manifest.json',
@@ -335,8 +335,8 @@ export const PACKAGE_SKILLS = {
       title: 'collections.md',
       packagePath: '@retikz/standard/skills/retikz-standard/references/collections.md',
       description: {
-        zh: '排列单元格、分支序列与有序树。',
-        en: 'Arrange cells, branching sequences and ordered trees.',
+        zh: '直接展示 JSON 数据，排列队列、栈、分支序列和有序树。',
+        en: 'Display JSON data and arrange queues, stacks, branching sequences and ordered trees.',
       },
       content: standardCollections,
     },
@@ -379,7 +379,10 @@ export const PACKAGE_SKILLS = {
       format: 'json',
       title: 'outlines.json',
       packagePath: '@retikz/standard/skills/retikz-standard/examples/outlines.json',
-      description: { zh: '查看圆环、八边形与星形的叠放。', en: 'Layer a ring segment, octagon and star.' },
+      description: {
+        zh: '用尺寸叠放圆、环形扇片、八边形与星形。',
+        en: 'Layer a circle, ring segment, octagon and star by size.',
+      },
       content: standardOutlinesExample,
     },
     {

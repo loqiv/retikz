@@ -1,19 +1,39 @@
-# Cells, sequences and trees
+# Collections
 
-Use [part and at](../SKILL.md) to position a whole structure. Compute a snapshot once in the generator. Reuse its labels and values for tables and cell highlights. Use Core nodes for captions; a cell table is a matrix, not a grid. For an array, matrix, queue, stack or tree in a translated scope, place the **top-left of the layout**, not the root, center or bottom. Growing up reverses cell placement inside that box. Arrows and labels may extend outside it.
+Use [part and at](../SKILL.md) once per structure. The origin is the layout's top left, even for upward growth. Leave space for indexes and arrows outside it. Do not measure or position individual cells.
 
-## Cells
+## JSON values
 
-Use one source per collection. `items` accepts strings or cells such as `{content:'ok',style:{fill:'#134f76',opacity:{fill:1},textColor:'#fff'},layout:{width:64,height:36}}`. Ordinary cells default to 14% fill opacity (map keys: 40%). For light text on a dark cell, explicitly set `style.opacity.fill` to 1; numeric opacity controls the whole cell. Cell content can also be one child. For uniform cells use `defaultCell:{layout:{width:64,height:36,padding:0},style:{stroke:'#abc',textColor:'#123'}}`; override only differences per cell. Use `layout.padding` and `layout.overflow:'clip'` inside a cell. For raw JSON use `data` instead; nonempty arrays and objects expand recursively by default. Use `dataExpand:false` for text, or `['array']` or `['map']` to restrict expansion. Use `skeleton:{count:4}` or `skeleton:{labels:['a','b']}` for a schematic linear collection.
+```js
+part('array', { data: [14, 6], index: { start: 1 } });
+part('map', { data: { name: 'Ada', scores: [9, 8] } });
+part('matrix', {
+  data: [
+    [4, 5],
+    [2, 3],
+  ],
+  index: { row: { labels: ['u', 'v'] }, column: { start: 0 } },
+});
+part('queue', { data: [7, 8], arrow: true, layout: { direction: 'right' } });
+part('stack', { data: [1, 2], arrow: true, layout: { direction: 'up' } });
+```
 
-- **array**: `{items:['X','Y'],index:{labels:['u','v'],position:'after'},layout:{direction:'row',gap:4}}`. Switch to column for vertical order. Before means above or left; after means below or right. Use `index:{start:10,style:{textColor:'#234',font:{size:12}}}` instead of labels for automatic numbering. Width `'content'` fits one cell; `'auto'` shares the maximum. Display labels are not IDs. Give cells unique IDs or use `cellIdMode:'index'` with a parent ID; string identity needs distinct string items.
-- **map**: `{entries:[{key:'Team',value:'North'},{key:'Team',value:'West'}]}`. Ordered entries allow repeated keys. Size both columns with `defaultCell:{key:{layout:{width:80}},value:{layout:{width:150}}}`. Each role accepts its own style. Alternatives: `data:{region:'West'}` or `skeleton:{keys:['region']}`.
-- **matrix**: `{items:[['a','b'],['c','d']],index:{row:{labels:['r','s']},column:{start:1}}}`. For a table, put headings in the first row and use `layout:{gap:2},defaultCell:{layout:{width:72,height:36}}`. Supply equal row lengths, including blanks. Use `data` for numeric rows, `skeleton:{rows:3,columns:4}` or a rectangular skeleton.labels for empty or schematic grids.
+Pass input collections straight to `data` unless display syntax matters. Use **one source**. `data` shows JSON strings with quotes and expands nested arrays and objects. Use `dataExpand:false` for text or `['map']` or `['array']` for selective expansion. For unquoted labels use `items:['a','b']` instead; matrix rows must have equal lengths. Map uses `entries:[{key:'ID',value:'a'}]` for display strings or repeating keys. For empty diagrams use `skeleton` with count or labels, keys for maps, rows and columns for matrices.
 
-## Flow
+Queue order is front to back, output first, input last. Stack order is bottom to top, both arrows at the open end. Directions: up, down, left, right. Use `arrow:{output:true}` for one arrow; `layout.reverseArrows:true` swaps stack arrow sides. Rails use `border` or false. Padding is top-level (default 8), gap is under layout (8); allow 32 units plus stroke clearance past arrow ends.
 
-- **queue**: `{items:['K','L'],layout:{direction:'right'},arrow:true}`. Items run front to back; output at the first cell, input at the last. **stack**: `{items:['a','b'],layout:{direction:'up'},arrow:true}` runs bottom to top; both operations use the open end. Use `layout.reverseArrows:true` on a stack to swap arrow sides, not cell order. Both accept up/down/left/right and share padding, border and arrow styles. Reuse one options object; look up shared fields once. For one arrow use `arrow:{output:true}`. Customize with `arrow:{input:{style:{stroke:'#234'}},output:true}`. The outer rails take `border:{style:{stroke:'#234'}}` or false. Both default to `padding:8` per side even without rails and `layout.gap:8` between cells. Count both pads plus cell sizes and gaps; reserve 32 units plus stroke clearance beyond each end with an arrow.
-- **chain**: `{items:['Start',{kind:'parallel',branches:[{items:['P','Q']},{items:['R']}]},'End'],layout:{direction:'right',branchGap:20}}`. A configured step needs `kind:'cell'`. Branches may nest. Use down for vertical flow, `spacing:'steps'` for shared tracks or independent for unequal runs. `branchAlign:{branch:0}` selects the baseline. Set `defaultConnection:{route:'auto',path:{arrow:{end:{shape:'stealth'}}}}` to route arrows. For skeletons use `skeleton:{items:['X',{branches:[['P'],['Q']]}]}`.
-- **tree**: `{root:{content:'N',children:[null,'R']},layout:{direction:'down',levelGap:36,siblingGap:20}}`. Use null for a missing slot, a string for a leaf and an object for descendants. For even slots use `defaultNode:{shape:'circle',layout:{padding:0,minimumSize:{width:36,height:36}}}` and `defaultConnection:{route:'straight',path:{style:{stroke:'#789'}}}`. Gaps separate level and subtree edges, not centers. Null slots take space; parents center between their first and last child slots. Override `node` or incoming `connection` on an item, never an incoming edge on the root. Set a connection to false to hide it.
+Use `defaultCell:{layout:{width:58,height:32,padding:0},style:{font:{size:14},textColor:'#123',stroke:'#789',strokeWidth:1}}` for uniform cells. Cell style belongs here, not on the collection. Map uses `defaultCell:{key:{layout:{width:70}},value:{layout:{width:90}}}`. Override only exceptions with `{content:'ok',style:{fill:'#164',opacity:{fill:1},textColor:'#fff'}}`. Content may be a child. Default fill opacity is 14% (map keys 40%). Array layout direction is row or column. Index labels can use `position:'after'`; display labels are not IDs. For stable references use distinct cell IDs or a parent ID with `cellIdMode:'index'`.
 
-[Working collection scene](../examples/collections.json)
+## Branches
+
+```js
+part('tree', { root: { content: 'A', children: ['B', { content: 'C', children: [null, 'D'] }] } });
+part('chain', {
+  items: ['In', { kind: 'parallel', branches: [{ items: ['a', 'b'] }, { items: ['c'] }] }, 'Out'],
+  defaultConnection: { route: 'auto', path: { arrow: { end: { shape: 'stealth' } } } },
+});
+```
+
+Tree: null reserves a slot. Use `layout:{direction:'down',levelGap:36,siblingGap:20}`. For equal circles set `defaultNode:{shape:'circle',layout:{minimumSize:40,padding:0}}`. Use `defaultConnection:{route:'straight',path:{style:{stroke:'#456',strokeWidth:1}}}` for straight edges, or a child's node and incoming connection (false hides it; none on root).
+
+Chain: the example computes all edges. Set route to `'straight'` for separate direct arrows or keep `'auto'` for shared trunks. Branches can nest. A configured step needs `kind:'cell'`. Use `layout:{direction:'right',branchGap:20,spacing:'steps'}` for shared tracks, down for vertical flow, `branchAlign:{branch:0}` for a baseline. [Scene](../examples/collections.json)

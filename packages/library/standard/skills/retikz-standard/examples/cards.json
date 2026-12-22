@@ -36,7 +36,6 @@
     },
     {
       "type": "scope",
-      "transforms": [{ "kind": "translate", "x": 260, "y": 0 }],
       "children": [
         {
           "namespace": "standard",
@@ -45,7 +44,8 @@
           "params": [{ "name": "id", "type": "string" }],
           "returns": "number"
         }
-      ]
+      ],
+      "position": [260, 0]
     }
   ]
 }

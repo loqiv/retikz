@@ -1,6 +1,16 @@
 # Code diagrams
 
-Each of these is one Standard child with `name` and optional description, id and [card surface](cards.md). Supply structured facts, not source to parse. Member IDs identify rows; do not confuse them with names. Use a string for a bare name or provide a record for types, visibility and signatures.
+Use one [part](../SKILL.md) per entity; place the whole card with at. The component computes the header, section order, rows and signatures. No block wrapper, source parser or manual field positions. Supply a name, optional description, id and [frame](cards.md). Member IDs identify rows, not names.
+
+```js
+const param = { name: 'count', type: 'number' };
+part('packageBlock', { name: 'tools', exports: ['read'] });
+part('moduleBlock', { name: 'input', imports: ['Reader'] });
+part('typeBlock', { name: 'Limit', attributes: [param] });
+part('objectBlock', { name: 'limit', attributes: [{ name: 'count', value: 8 }] });
+part('functionBlock', { name: 'read', params: [param], returns: 'string' });
+part('logicBlock', { name: 'Validate', body: 'Check bounds' });
+```
 
 - **typeBlock**: `{name:'Tag',definition:'string | number'}` or a structure with attributes and methods, never both. For a generic, `templates:['T']` or `[{id:'t',text:'T'}]`.
 - **objectBlock**: `{name:'entry',attributes:[{name:'enabled',type:'boolean',value:false}]}`. Keep literal values, including 0 and null. Optional attributes use `optional:true`.

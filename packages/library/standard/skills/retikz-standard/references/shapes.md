@@ -1,6 +1,6 @@
 # Measured paths
 
-Use the `part` helper from the [entry](../SKILL.md). Fields below go beside `type`, not in `params`. Supply one sizing form. Coordinates are screen units; angles in degrees start at the right and increase clockwise.
+Pass dimensions to [part](../SKILL.md); no vertex lists, Bézier approximations or endpoint calculations. Fields go beside `type`, not in `params`. Supply one sizing form. Angles in degrees start at the right and increase clockwise. For a measured outline use `style:{fill:'none'}` if needed.
 
 - **rectangle**: `{corner1:[8,8],width:90,height:48,cornerRadius:6}`. Or use two opposite targets `corner1,corner2`, or `center` with `width,height` or `side`.
 - **circle**: `{center:[80,60],radius:36}`; replace radius with diameter, or specify diameter endpoints `from,to`. Fit `box:{x,y,width,height}` or `corner1,corner2` with `fit:'contain'` (shorter side) or `'cover'` (longer side).
@@ -9,7 +9,7 @@ Use the `part` helper from the [entry](../SKILL.md). Fields below go beside `typ
 - **arc**: `{center:[80,60],radius:45,startAngle:0,sweepAngle:-90}`. Choose exactly two of startAngle, endAngle and sweepAngle. `close:'open'` is the default; `'chord'` joins endpoints and `'sector'` joins both to the center. Partial circle and ellipse use `closed` instead of `close` and default to chord; omit closure on full shapes.
 - **sector**: `{center:[80,60],radius:45,innerRadius:30,startAngle:15,endAngle:155}`. Omit innerRadius for a solid wedge. Arc and sector also take elliptical radii. For a ring, give a literal center and match inner and outer radius forms; neither inner axis can exceed its outer axis.
 
-For related arcs, share the geometry, including the required radius:
+For related arcs, share the geometry, including the required radius. [Scene](../examples/outlines.json)
 
 ```js
 const sweep = (x, y) => ({ center: [x, y], radius: 45, startAngle: 10, sweepAngle: 80 });

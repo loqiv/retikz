@@ -18,7 +18,6 @@
     { "namespace": "standard", "type": "circle", "center": [200, 60], "radius": 6, "style": { "fill": "#16a38b" } },
     {
       "type": "scope",
-      "transforms": [{ "kind": "translate", "x": 305, "y": 35 }],
       "children": [
         {
           "namespace": "standard",
@@ -45,14 +44,15 @@
                     "type": "node",
                     "position": [0, 0],
                     "text": "Station",
-                    "style": { "textColor": "#234361", "fill": "none", "stroke": "none" }
+                    "style": { "fill": "none", "stroke": "none" }
                   }
                 }
               ]
             }
           }
         }
-      ]
+      ],
+      "position": [305, 35]
     }
   ]
 }

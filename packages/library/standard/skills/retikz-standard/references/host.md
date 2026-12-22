@@ -1,6 +1,6 @@
 # JavaScript hosts
 
-Only for code using the library directly. CLI scenes contain no factories or callbacks. The package root exposes the namespace and errors. Use the four public subpaths for schemas, factories and registrations.
+For library hosts only. The [CLI](../SKILL.md) already registers built-ins: send plain JSON, not factories or callbacks. The package root exposes the namespace and errors. Use the four public subpaths for schemas, factories and registrations.
 
 ```js
 import { resolveCoreProviderDependencies } from '@retikz/core';
