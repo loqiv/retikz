@@ -213,6 +213,7 @@ export {
   NodeLabelPlacement,
   NodeLabelPosition,
   NodeLabelSchema,
+  hasNodeLabelPinPlacementConflict,
   NodeLayoutSchema,
   NodeSchema,
   NodeStrokeSchema,

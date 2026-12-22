@@ -25,6 +25,7 @@ import { isJsonStructurallyEqual, encodePropertyPath, readPropertyPath } from '@
 
 import type { LayoutInstance, ProvidedInputs } from '../../runtime';
 import { readBinding } from '../../runtime';
+import { attachCompileWarningPublishHook } from '../../shared';
 import type { SubtreeCompileRuntime } from '../subtree';
 import { raiseLayoutChildFailure } from './failure';
 import { createCompositeBoundChild, createCompositeScopeChild, readCompositeChild } from './handle';
@@ -247,13 +248,15 @@ export const createCompositeCallbackContext = (
         );
       },
 
-      warn: (code, message, subPath) => {
+      warn: (code, message, subPath, warnOptions) => {
         check();
-        (probeContext.checkWarning ?? runtime.state.workspace.diagnosticCollector.collect)({
+        const warning = {
           code,
           message,
           path: subPath === undefined || subPath.length === 0 ? compositeIrPath : [...compositeIrPath, ...subPath],
-        });
+        };
+        attachCompileWarningPublishHook(warning, warnOptions?.onPublish);
+        (probeContext.checkWarning ?? runtime.state.workspace.diagnosticCollector.collect)(warning);
       },
     };
     const getOrCreateChild: CompositeStructureContext['getOrCreateChild'] = (key, create) => {

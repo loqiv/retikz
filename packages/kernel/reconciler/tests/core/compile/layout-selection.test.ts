@@ -554,3 +554,67 @@ it.each([true, false])('局部名称可向外读取，但放置时同名遮蔽�
   if (shadow) expect(compile).toThrow(/environment/);
   else expect(compile().scene.primitives).toHaveLength(1);
 });
+
+it.each([false, true])(
+  'CompositeContext.warn 的 onPublish 仅在布局最终采纳发布时触发一次，试算丢弃不泄漏：%s',
+  accept => {
+    const published: Array<string> = [];
+    const coreWarnings: Array<string> = [];
+    const leaf = defineComposite({
+      namespace: 'selection',
+      type: 'leaf',
+      schema: schema('leaf'),
+      prepare: () => undefined,
+      layout: (_, request) =>
+        request.kind === 'contribution'
+          ? { kind: 'contribution', contribution: { axis: request.axis, width: 10, height: 10 } }
+          : { kind: 'layout', layout: { allocationBounds, outputInput: undefined } },
+      compose: (_, __, ctx) => {
+        ctx.warn('leaf-warn', 'leaf emitted warning', undefined, { onPublish: () => published.push('leaf-warn') });
+        return { children: [{ type: 'node', position: [5, 5], shape: 'circle', layout: { minimumSize: 4 } }] };
+      },
+    });
+    const parent = defineComposite({
+      namespace: 'selection',
+      type: 'parent',
+      schema: schema('parent'),
+      prepare: (_, ctx) => ({
+        probed: ctx.getOrCreateChild('probed', () => ({ namespace: 'selection', type: 'leaf' })),
+        fallback: ctx.getOrCreateChild('fallback', () => ({ type: 'node', text: 'fallback' })),
+      }),
+      layout: ({ probed, fallback }, { proposal }, ctx) => {
+        const laid = ctx.tryLayoutChild(probed, proposal);
+        if (laid.kind === 'failed') return ctx.raise(laid.failure);
+        // 触发沙箱 compose 的视觉包络探测
+        expect(ctx.tryMeasureVisualBounds(laid.result).kind).toBe('resolved');
+        if (accept) {
+          return {
+            kind: 'layout',
+            layout: { allocationBounds, placements: [{ layout: laid.result }], outputInput: laid.result },
+          };
+        }
+        const alt = ctx.tryLayoutChild(fallback, proposal);
+        if (alt.kind === 'failed') return ctx.raise(alt.failure);
+        return {
+          kind: 'layout',
+          layout: { allocationBounds, placements: [{ layout: alt.result }], outputInput: alt.result },
+        };
+      },
+      compose: (_, { outputInput }, ctx) => ({ children: [ctx.placeChild(outputInput)] }),
+    });
+
+    compileTestResult(
+      { ...scene, children: [...scene.children] },
+      { composites: [parent, leaf], onWarn: w => coreWarnings.push(w.code) },
+      { shouldCaptureArtifacts: false },
+    );
+
+    if (accept) {
+      expect(published).toEqual(['leaf-warn']);
+      expect(coreWarnings).toEqual(['leaf-warn']);
+    } else {
+      expect(published).toEqual([]);
+      expect(coreWarnings).toEqual([]);
+    }
+  },
+);

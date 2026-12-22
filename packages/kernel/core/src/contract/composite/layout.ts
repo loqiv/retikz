@@ -205,6 +205,12 @@ export interface CompositeChildHandle {
   readonly [compositeChildBrand]: never;
 }
 
+/** 复合组件通过 `CompositeContext.warn` 报告诊断时的可选发布钩子配置 */
+export type CompositeWarnOptions = Readonly<{
+  /** 仅当该条诊断所属布局被最终采纳并正式发布时触发一次的回调；试算丢弃时不触发 */
+  onPublish?: () => void;
+}>;
+
 /** 结构、布局与输出三个阶段共享的只读环境 */
 export type CompositeContext = Readonly<{
   /** 当前作用域生效的规范化主题 */
@@ -212,7 +218,7 @@ export type CompositeContext = Readonly<{
   /** 读取最近祖先提供的子树上下文值，未提供时返回 `undefined` */
   readContext: <TValue>(key: CompositeContextKey<TValue>) => TValue | undefined;
   /** 发出组件诊断告警，`subPath` 省略时定位到当前组件来源路径 */
-  warn: (code: string, message: string, subPath?: PropertyPath) => void;
+  warn: (code: string, message: string, subPath?: PropertyPath, options?: CompositeWarnOptions) => void;
 }>;
 
 /** 结构声明阶段上下文，用于按稳定局部键声明直接子项并捕获入口环境 */

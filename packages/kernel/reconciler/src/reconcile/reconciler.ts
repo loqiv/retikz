@@ -3,7 +3,13 @@ import { RetikzError } from '@retikz/foundation';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../error';
 import type { CompileOptions, SceneCompilationSnapshot } from '../execute';
-import { compileScene, createCompileRuntime, createSceneBindingResolver, formatCompileWarning } from '../execute';
+import {
+  compileScene,
+  compileWarningPublishHookOf,
+  createCompileRuntime,
+  createSceneBindingResolver,
+  formatCompileWarning,
+} from '../execute';
 import type { SceneCommit, WeaveBatch, WeavePreparedUpdate } from '../weave';
 import { WeaveManager } from '../weave';
 import {
@@ -331,6 +337,10 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
             cause,
           });
         }
+      }
+      // 仅对最终采纳发布的诊断触发组件级发布回调，避免试算丢弃泄漏或重放重复触发，且保持调用方异常透传
+      for (const warning of candidate.compilation.diagnostics) {
+        compileWarningPublishHookOf(warning)?.();
       }
     }
     return candidate;

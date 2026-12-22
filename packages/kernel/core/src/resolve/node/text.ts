@@ -3,7 +3,7 @@ import { parseStaticCssColor } from '@retikz/foundation';
 
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { IRNode, IRNodeLabel, IRNodeLabelDefault } from '../../schemas';
-import { NodeTextColor } from '../../schemas';
+import { hasNodeLabelPinPlacementConflict, NodeTextColor } from '../../schemas';
 import { resolvePaint } from '../resource';
 import { resolveDropShadow, resolveGraphicOpacity, mergeNodeLabelDefaults, resolveContextualColor } from '../style';
 import type { TextLineColorSource } from '../text';
@@ -161,7 +161,7 @@ const expandNodeLabel = (
     distance: configuration.distance ?? labelDistance,
   };
   if (normalized.textColor === undefined && color !== undefined) normalized.textColor = color;
-  if (normalized.placement === 'inside' && normalized.pin) {
+  if (hasNodeLabelPinPlacementConflict(normalized)) {
     throw new RetikzCoreError(RetikzCoreErrorCode.Resolve, 'Node label pin is only supported for outside placement');
   }
 

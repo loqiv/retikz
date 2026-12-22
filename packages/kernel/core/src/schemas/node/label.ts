@@ -40,6 +40,10 @@ export const NodeLabelPinSchema = strictObject({
   opacity: OpacitySchema.optional().describe('Overrides the effective label opacity; omitted values inherit it.'),
 }).describe('Leader line style overrides for an outside node label.');
 
+/** 判断节点标签配置是否触发 `inside` 放置与 `pin` 引线互斥约束 */
+export const hasNodeLabelPinPlacementConflict = (label: Readonly<{ placement?: unknown; pin?: unknown }>): boolean =>
+  label.placement === NodeLabelPlacement.Inside && Boolean(label.pin);
+
 /** 校验节点标签的非内容配置及内外放置与引线约束 */
 export const NodeLabelConfigSchema = strictObject({
   ...createLabelVisualStyleShape({
@@ -73,7 +77,7 @@ export const NodeLabelConfigSchema = strictObject({
     .optional()
     .describe('Draws a leader line with true or a style object. Cannot be enabled with inside placement.'),
 })
-  .refine(label => label.placement !== NodeLabelPlacement.Inside || !label.pin, {
+  .refine(label => !hasNodeLabelPinPlacementConflict(label), {
     path: ['pin'],
     error: 'Node label pin is only supported for outside placement.',
   })
