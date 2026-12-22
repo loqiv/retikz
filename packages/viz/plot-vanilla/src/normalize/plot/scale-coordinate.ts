@@ -43,7 +43,7 @@ type InputPointScale = Extract<InputPlotScale, { type: 'point' }>;
 
 type PositionScaleOptions = Pick<
   InputContinuousScale,
-  'base' | 'constant' | 'domain' | 'domainPadding' | 'singleValueSpan'
+  'base' | 'constant' | 'domain' | 'domainPadding' | 'reverse' | 'singleValueSpan'
 >;
 
 const isContinuousScaleProps = (options: InputPlotScale | undefined): options is InputContinuousScale =>
@@ -54,26 +54,29 @@ const continuousPositionScaleOptions = (options: PositionScaleOptions | undefine
   ...(options?.constant !== undefined ? { constant: options.constant } : {}),
   ...(options?.domain !== undefined ? { domain: options.domain } : {}),
   ...(options?.domainPadding !== undefined ? { domainPadding: options.domainPadding } : {}),
+  ...(options?.reverse !== undefined ? { reverse: options.reverse } : {}),
   ...(options?.singleValueSpan !== undefined ? { singleValueSpan: options.singleValueSpan } : {}),
 });
 
 const pointPositionScaleOptions = (
   options: InputPointScale | undefined,
-): Pick<InputPointScale, 'align' | 'domain' | 'domainPadding' | 'padding'> => ({
+): Pick<InputPointScale, 'align' | 'domain' | 'domainPadding' | 'padding' | 'reverse'> => ({
   ...(options?.domain !== undefined ? { domain: options.domain } : {}),
   ...(options?.domainPadding !== undefined ? { domainPadding: options.domainPadding } : {}),
   ...(options?.padding !== undefined ? { padding: options.padding } : {}),
   ...(options?.align !== undefined ? { align: options.align } : {}),
+  ...(options?.reverse !== undefined ? { reverse: options.reverse } : {}),
 });
 
 const bandPositionScaleOptions = (
   options: InputBandScale | undefined,
-): Pick<InputBandScale, 'align' | 'domain' | 'domainPadding' | 'paddingInner' | 'paddingOuter'> => ({
+): Pick<InputBandScale, 'align' | 'domain' | 'domainPadding' | 'paddingInner' | 'paddingOuter' | 'reverse'> => ({
   ...(options?.domain !== undefined ? { domain: options.domain } : {}),
   ...(options?.domainPadding !== undefined ? { domainPadding: options.domainPadding } : {}),
   ...(options?.paddingInner !== undefined ? { paddingInner: options.paddingInner } : {}),
   ...(options?.paddingOuter !== undefined ? { paddingOuter: options.paddingOuter } : {}),
   ...(options?.align !== undefined ? { align: options.align } : {}),
+  ...(options?.reverse !== undefined ? { reverse: options.reverse } : {}),
 });
 
 /** 按作者侧位置比例尺类型与选项构造规范 Plot 比例尺 */

@@ -2,6 +2,7 @@ import { PlotCoordinateSchema, PlotSchema } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
 
 import { normalizePlot, normalizePlotDeclarations, renderPlot } from '../../../src';
+import { buildPositionScale } from '../../../src/normalize/plot/scale-coordinate';
 
 describe('字段模型和简写', () => {
   const position = { x: { field: 'category' }, y: { field: 'value' } };
@@ -552,5 +553,37 @@ describe('normalizePlot', () => {
         ],
       }),
     ).toThrow(/plot authoring:.*composition.*facet.*scaffold/i);
+  });
+
+  it('P-14: InputPlotScale 在 continuous / band / point 上无损透传 reverse 布尔选项', () => {
+    expect(buildPositionScale('__y', 'linear', { dimension: 'y', type: 'linear', reverse: true })).toEqual({
+      type: 'linear',
+      name: '__y',
+      reverse: true,
+    });
+    expect(buildPositionScale('__x', 'band', { dimension: 'x', type: 'band', reverse: true })).toEqual({
+      type: 'band',
+      name: '__x',
+      reverse: true,
+    });
+    expect(buildPositionScale('__x', 'point', { dimension: 'x', type: 'point', reverse: false })).toEqual({
+      type: 'point',
+      name: '__x',
+      reverse: false,
+    });
+
+    const spec = normalizePlot({
+      data: { reference: 'sales' },
+      scales: [
+        { type: 'band', name: 'x', reverse: true },
+        { type: 'linear', name: 'y', reverse: true },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [{ type: 'interval', encodings: { position: { x: { field: 'cat' }, y: { field: 'val' } } } }],
+    });
+    expect(spec.scales).toEqual([
+      { type: 'band', name: 'x', reverse: true },
+      { type: 'linear', name: 'y', reverse: true },
+    ]);
   });
 });
