@@ -761,13 +761,14 @@ describe('Chart 提供者通过 Core 编译', () => {
     }
   });
 
-  it('自动尺寸映射拒绝负值，显式线性尺寸映射控制半径', () => {
+  it('自动尺寸映射对负值发出告警并回退默认半径，显式线性尺寸映射控制半径', () => {
     const negativeSource = BubbleChartSchema.parse({
       namespace: 'chart',
       type: 'point',
       data: { reference: 'bubble.rows' },
       recipe: { chartType: 'bubble', encodings: { x: 'x', y: 'y', size: 'size' } },
     });
+    const negativeWarnings: Array<string> = [];
     const negativeDefinitions = resolveCoreProviderDependencies({
       contributions: [
         createBubbleChartProviderContribution(),
@@ -776,7 +777,16 @@ describe('Chart 提供者通过 Core 编译', () => {
       ],
     });
 
-    expect(() => compileTestResult(sceneOf(negativeSource), negativeDefinitions)).toThrow(/size|sqrt|negative|domain/i);
+    const negativeResult = compileTestResult(sceneOf(negativeSource), {
+      ...negativeDefinitions,
+      onWarn: warning => negativeWarnings.push(warning.code),
+    });
+    expect(
+      scenePrimitivesOfType(negativeResult.scene.primitives, 'ellipse').filter(
+        primitive => primitive.fillOpacity === 0.7,
+      ),
+    ).toHaveLength(1);
+    expect(negativeWarnings).toContain('invalid-channel-value');
 
     const linearSource = BubbleChartSchema.parse({
       namespace: 'chart',
