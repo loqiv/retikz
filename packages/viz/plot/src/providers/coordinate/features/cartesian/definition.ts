@@ -367,9 +367,13 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
       guide => collectedTicks ?? ctx.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined),
     );
 
-    // 初始端标签沿轴预留：按标签最终固定旋转角后的包围盒计算，在收敛前即响应宿主文本测量宽度且避免旋转标签误触发溢出
+    // 初始端标签沿轴预留：按标签最终固定旋转角后的包围盒及比例尺实际首尾方向计算，在收敛前即响应宿主文本测量宽度且避免旋转标签误触发溢出
     let guideReserve: BoundsInsets = { top: 0, right: 0, bottom: 0, left: 0 };
     if (ctx.plotAreaOverride === undefined) {
+      const [provisionalStart, provisionalEnd] = scale.range();
+      const rangeSign = provisionalEnd >= provisionalStart ? 1 : -1;
+      const effectiveDirectionX = directionX * rangeSign;
+      const effectiveDirectionY = directionY * rangeSign;
       let initialLeft = 0;
       let initialRight = 0;
       let initialTop = 0;
@@ -391,14 +395,14 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
           labelRotate,
         );
         if (absX > 1e-6) {
-          const leftHalf = (directionX >= 0 ? first.width : last.width) / 2;
-          const rightHalf = (directionX >= 0 ? last.width : first.width) / 2;
+          const leftHalf = (effectiveDirectionX >= 0 ? first.width : last.width) / 2;
+          const rightHalf = (effectiveDirectionX >= 0 ? last.width : first.width) / 2;
           if (leftHalf > initialLeft) initialLeft = leftHalf;
           if (rightHalf > initialRight) initialRight = rightHalf;
         }
         if (absY > 1e-6) {
-          const topHalf = (directionY >= 0 ? first.height : last.height) / 2;
-          const bottomHalf = (directionY >= 0 ? last.height : first.height) / 2;
+          const topHalf = (effectiveDirectionY >= 0 ? first.height : last.height) / 2;
+          const bottomHalf = (effectiveDirectionY >= 0 ? last.height : first.height) / 2;
           if (topHalf > initialTop) initialTop = topHalf;
           if (bottomHalf > initialBottom) initialBottom = bottomHalf;
         }

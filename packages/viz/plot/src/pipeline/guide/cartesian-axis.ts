@@ -373,9 +373,12 @@ const buildCartesian1DTitleNode = (
   const labelGap = configuredLabelGap ?? DEFAULT_AXIS_LABEL_GAP;
   const tickLength = axisTickLengthOf(guide);
 
-  // 1D 轴省略或 auto 连续保持屏幕水平，不随角度跳变
+  const lineTangent: Readonly<Vector2> =
+    geometry.axisRange[1] >= geometry.axisRange[0] ? geometry.tangent : [-geometry.tangent[0], -geometry.tangent[1]];
+
+  // 1D 轴省略或 auto 连续保持屏幕水平，不随角度跳变；旋转基于正立轴向，锚点与沿轴偏移跟随数据递增方向
   const rotate = axisTitleRotateOf(title, undefined, geometry.tangent);
-  const titleStyle = axisTitleTextStyleOf(title, geometry.tangent);
+  const titleStyle = axisTitleTextStyleOf(title, lineTangent);
   const titlePadding = title.padding ?? labelGap;
   const titleSize =
     title.text === undefined
@@ -404,7 +407,7 @@ const buildCartesian1DTitleNode = (
     basePoint[0] + geometry.normal[0] * labelOffset,
     basePoint[1] + geometry.normal[1] * labelOffset,
   ];
-  const position = shiftedAxisTitlePosition(basePosition, geometry.tangent, geometry.normal, title.shift);
+  const position = shiftedAxisTitlePosition(basePosition, lineTangent, geometry.normal, title.shift);
 
   return {
     type: 'node',
@@ -529,19 +532,35 @@ export const lowerCartesianGuide = (
           ];
     }
 
+    const [rangeStart, rangeEnd] = project.range();
+
     return isX
-      ? [
-          [left, axisY],
-          [right, axisY],
-        ]
-      : [
-          [axisX, bottom],
-          [axisX, top],
-        ];
+      ? rangeStart <= rangeEnd
+        ? [
+            [left, axisY],
+            [right, axisY],
+          ]
+        : [
+            [right, axisY],
+            [left, axisY],
+          ]
+      : rangeStart >= rangeEnd
+        ? [
+            [axisX, bottom],
+            [axisX, top],
+          ]
+        : [
+            [axisX, top],
+            [axisX, bottom],
+          ];
   })();
   const axisRange: readonly [number, number] = isX
     ? [axisLine[0][0], axisLine[1][0]]
     : [axisLine[0][1], axisLine[1][1]];
+  const axisTangent = unitVectorOf([axisLine[1][0] - axisLine[0][0], axisLine[1][1] - axisLine[0][1]]);
+  // 水平反转轴的切向为 (-1, 0)，文字旋转规范为正立 (+1, 0) 以避免 180° 倒置或产生 -0 角度
+  const uprightAxisTangent: Vector2 =
+    isX && axisTangent[0] < 0 && Math.abs(axisTangent[1]) <= 1e-6 ? [-axisTangent[0], 0] : axisTangent;
 
   const tickLineStyle = axisTickLineStyleOf(guide);
   const shapeTickEnabled = hasAxisTickShape(guide);
@@ -582,8 +601,8 @@ export const lowerCartesianGuide = (
         visibleTickMarkEntries.map(entry => {
           const p = entry.projected;
           return isX
-            ? { point: [p, axisY], normal: [0, tickDirection], tangent: [1, 0] }
-            : { point: [axisX, p], normal: [tickDirection, 0], tangent: [0, -1] };
+            ? { point: [p, axisY], normal: [0, tickDirection], tangent: axisTangent }
+            : { point: [axisX, p], normal: [tickDirection, 0], tangent: axisTangent };
         }),
       )
     : [];
@@ -643,7 +662,7 @@ export const lowerCartesianGuide = (
             axis: isX ? 'x' : 'y',
             axisRange: isX ? [left, right] : [top, bottom],
             sideNormal: isX ? [0, tickDirection] : [tickDirection, 0],
-            axisTangent: isX ? [1, 0] : [0, -1],
+            axisTangent: uprightAxisTangent,
           }),
           ...cornerLabels,
         ];
@@ -654,8 +673,7 @@ export const lowerCartesianGuide = (
     const title = axisTitleOf(guide);
     if (title === null) return null;
 
-    const axisTangent = unitVectorOf([axisLine[1][0] - axisLine[0][0], axisLine[1][1] - axisLine[0][1]]);
-    const rotate = axisTitleRotateOf(title, isX ? undefined : cartesianYAxisTitleRotateOf(side), axisTangent);
+    const rotate = axisTitleRotateOf(title, isX ? undefined : cartesianYAxisTitleRotateOf(side), uprightAxisTangent);
     const titleStyle = axisTitleTextStyleOf(title, axisTangent);
     const titlePadding = title.padding ?? labelGap;
     const titleSize =

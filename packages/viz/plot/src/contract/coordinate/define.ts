@@ -65,7 +65,7 @@ export type CoordinateDefinitionResolveContext = {
   legendReserve: Partial<BoundsInsets>;
   /** overlay scope 共享的目标 plotArea；给定时坐标系仍独立训练 scale，但使用该矩形作为 range */
   plotAreaOverride?: BoundsRect;
-  /** 指定 role 的最终 range；用于 scaffold track 把局部 role 映射进 track band */
+  /** 指定 role 的逻辑布局范围覆盖（未应用目标比例尺 `reverse`）；用于 scaffold track 与 placement 约束传递角色范围 */
   roleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>;
   /** 坐标轴与网格的 role 边界覆盖；空对象使用布局范围，省略时沿用最终 role range，刻度仍使用映射比例尺 */
   guideRoleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>;

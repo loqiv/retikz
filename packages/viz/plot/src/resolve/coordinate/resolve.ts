@@ -282,10 +282,11 @@ export const resolveCoordinateFrame = (
 
     const rawRange = 'range' in operation ? operation.range : undefined;
     const cartesian = coordinateOperation.type === 'cartesian2D' || coordinateOperation.type === 'cartesian1D';
-    const increasing =
+    const baseIncreasing =
       Array.isArray(rawRange) && typeof rawRange[0] === 'number' && typeof rawRange[1] === 'number'
         ? rawRange[1] >= rawRange[0]
         : !(cartesian && role === 'y');
+    const increasing = operation.reverse === true ? !baseIncreasing : baseIncreasing;
 
     const automatic = resolvePointPadding(
       markDataViewsForRole(role),
@@ -423,6 +424,7 @@ export const resolveCoordinateFrame = (
             }),
             operation.name,
             positionPolicy,
+            operation.reverse,
           );
         }),
       );
@@ -566,6 +568,7 @@ export const resolveCoordinateFrame = (
       mapping,
       initialRange:
         'range' in operation && Array.isArray(operation.range) ? (operation.range as [number, number]) : range,
+      reverse: operation.reverse,
       minimum: automatic?.minimum,
       participants: automatic?.points.map(({ view }) => view.mark),
     });

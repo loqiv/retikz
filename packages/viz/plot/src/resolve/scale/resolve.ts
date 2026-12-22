@@ -15,7 +15,13 @@ import { safeExtent, POSITION_SCALE_POLICIES } from '../../providers';
 import type { IRPlotMark, IRPlotScale, IRPlotScaleOperation } from '../../schemas';
 import { PathClosureKind, PlotMark, BuiltinPlotScale } from '../../schemas';
 import { resolvePaddedDomain, DEFAULT_POW_EXPONENT } from './domain';
-import { createPositionScale, resolvePositionMapping, createDomainPaddingScale, resolveColorMapping } from './mapping';
+import {
+  createPositionScale,
+  resolvePositionMapping,
+  createDomainPaddingScale,
+  orientNumericRange,
+  resolveColorMapping,
+} from './mapping';
 import type { ScaleResolveContext } from './types';
 
 /**
@@ -78,7 +84,7 @@ export const resolveBuiltinPositionOperation = (
           scaleName: operation.name,
           family: 'linear',
           domain: operation.domain ?? safeExtent(values.filter(isFiniteNumber)),
-          range: operation.range ?? fallbackRange,
+          range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
           domainPadding: operation.domainPadding,
           singleValueSpan: operation.singleValueSpan,
         }),
@@ -97,7 +103,7 @@ export const resolveBuiltinPositionOperation = (
           scaleName: operation.name,
           family: 'log',
           domain,
-          range: operation.range ?? fallbackRange,
+          range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
           domainPadding: operation.domainPadding,
           singleValueSpan: operation.singleValueSpan,
           base: operation.base,
@@ -119,7 +125,7 @@ export const resolveBuiltinPositionOperation = (
           scaleName: operation.name,
           family: 'pow',
           domain: sourceDomain,
-          range: operation.range ?? fallbackRange,
+          range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
           domainPadding: operation.domainPadding,
           singleValueSpan: operation.singleValueSpan,
           exponent,
@@ -135,7 +141,7 @@ export const resolveBuiltinPositionOperation = (
           domain:
             operation.domain ??
             safeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0)),
-          range: operation.range ?? fallbackRange,
+          range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
           domainPadding: operation.domainPadding,
           singleValueSpan: operation.singleValueSpan,
         }),
@@ -147,7 +153,7 @@ export const resolveBuiltinPositionOperation = (
           scaleName: operation.name,
           family: 'symlog',
           domain: operation.domain ?? safeExtent(values.filter(isFiniteNumber)),
-          range: operation.range ?? fallbackRange,
+          range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
           domainPadding: operation.domainPadding,
           singleValueSpan: operation.singleValueSpan,
           constant: operation.constant,
@@ -162,7 +168,7 @@ export const resolveBuiltinPositionOperation = (
           domain:
             operation.domain ??
             safeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0)),
-          range: operation.range ?? fallbackRange,
+          range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
           domainPadding: operation.domainPadding,
           singleValueSpan: operation.singleValueSpan,
         }),
@@ -177,7 +183,7 @@ export const resolveBuiltinPositionOperation = (
           scaleName: operation.name,
           family: 'time',
           domain,
-          range: fallbackRange,
+          range: orientNumericRange(fallbackRange, operation.reverse),
           domainPadding: operation.domainPadding,
           singleValueSpan: operation.singleValueSpan,
         }),
@@ -222,12 +228,12 @@ export const resolvePositionScale = (
         : Math.abs(fallbackRange[1] - fallbackRange[0]);
     if (divisor <= 0 || lower + upper >= divisor)
       throw new RetikzPlotError('categorical domainPadding leaves no positive range');
-    return createDomainPaddingScale(mapping, operation.name, policy).createScale(
+    return createDomainPaddingScale(mapping, operation.name, policy, operation.reverse).createScale(
       { lower: lower / divisor, upper: upper / divisor },
-      fallbackRange,
+      orientNumericRange(fallbackRange, operation.reverse),
     );
   }
-  return createPositionScale(mapping, operation.type, policy);
+  return createPositionScale(mapping, operation.type, policy, operation.reverse);
 };
 
 /**

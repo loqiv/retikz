@@ -84,6 +84,10 @@ export const DomainPaddingSchema = union([
   'Position scale domain padding; numbers and omitted kind use range output units, kind ratio uses source domain span fractions, and kind mark derives automatic ends from mark extents',
 );
 
+const scaleReverseShape = {
+  reverse: data.ScaleOperationSchema.shape.reverse,
+} as const;
+
 const continuousPositionDomainShape = {
   domainPadding: DomainPaddingSchema.optional().describe(
     'Numbers use range output units, ratio uses source domain span fractions, and mark uses named mark extents. When omitted, point layers can reserve their maximum radius. Set 0 to disable padding at both ends',
@@ -105,6 +109,7 @@ export const LinearScaleSchema = object({
     .describe('[start, end] output extent in plot-area units; omit to derive from the coordinate extent at lowering'),
   nice: boolean().optional().describe('Round the domain to nice human-readable numbers; default false'),
   clamp: boolean().optional().describe('Clamp out-of-domain inputs to the range ends; default false'),
+  ...scaleReverseShape,
   ...continuousPositionDomainShape,
 }).describe('Linear scale: a continuous numeric mapping from domain to range');
 
@@ -131,6 +136,7 @@ export const BandScaleSchema = object({
   align: NormalizedFractionSchema.optional().describe(
     'How outer padding is distributed around the bands, 0..1; default 0.5 (centered)',
   ),
+  ...scaleReverseShape,
 }).describe('Band scale: maps a discrete category set to equal-width bands across the range');
 
 /** 校验将离散类别映射为等距零宽位置的点比例尺 */
@@ -149,6 +155,7 @@ export const PointScaleSchema = object({
     ),
   padding: NormalizedFractionSchema.optional().describe('Outer padding as a fraction of step, 0..1; default 0.5'),
   align: NormalizedFractionSchema.optional().describe('How padding is distributed, 0..1; default 0.5 (centered)'),
+  ...scaleReverseShape,
 }).describe('Point scale: degenerate band (zero width) placing categories on evenly spaced positions');
 
 /** 校验离散类别到离散视觉输出范围的顺序比例尺 */
@@ -173,6 +180,7 @@ export const OrdinalScaleSchema = object({
     .describe(
       'Output values cycled across the domain (e.g. color strings); omit to use a default categorical color scheme',
     ),
+  ...scaleReverseShape,
 }).describe('Ordinal scale: discrete domain to discrete output range (colors); the workhorse for series color');
 
 /** 校验以毫秒时间戳为输入、按可读时间边界生成刻度的时间比例尺 */
@@ -188,6 +196,7 @@ export const TimeScaleSchema = object({
     .optional()
     .describe('Round the domain outward to nice time boundaries (day / month / year); default false'),
   clamp: boolean().optional().describe('Clamp out-of-domain instants to the range ends; default false'),
+  ...scaleReverseShape,
   ...continuousPositionDomainShape,
 }).describe(
   'Time scale: continuous mapping from time instants (epoch ms) to range; ticks land on human-readable time boundaries',
@@ -210,6 +219,7 @@ export const LogScaleSchema = object({
   base: number().gt(1).optional().describe('Logarithm base; default 10'),
   nice: boolean().optional().describe('Round the domain outward to nice powers of the base; default false'),
   clamp: boolean().optional().describe('Clamp out-of-domain inputs to the range ends; default false'),
+  ...scaleReverseShape,
   ...continuousPositionDomainShape,
 }).describe(
   'Log scale: continuous logarithmic mapping; valid only on point / line marks (interval / area baseline includes 0)',
@@ -230,6 +240,7 @@ export const PowScaleSchema = object({
   exponent: number().optional().describe('Power exponent; default 2'),
   nice: boolean().optional().describe('Round the domain to nice numbers; default false'),
   clamp: boolean().optional().describe('Clamp out-of-domain inputs to the range ends; default false'),
+  ...scaleReverseShape,
   ...continuousPositionDomainShape,
 }).describe('Pow scale: continuous power mapping y = m·x^exponent + b; valid only on point / line marks');
 
@@ -251,6 +262,7 @@ export const SqrtScaleSchema = object({
     ),
   nice: boolean().optional().describe('Round the domain to nice numbers; default false'),
   clamp: boolean().optional().describe('Clamp out-of-domain inputs to the range ends; default false'),
+  ...scaleReverseShape,
   ...continuousPositionDomainShape,
 }).describe(
   'Sqrt scale: continuous square-root mapping (area-perceptual); valid only on point / line marks; also the default derivation target for the size channel',
@@ -278,6 +290,7 @@ export const SymlogScaleSchema = object({
     ),
   nice: boolean().optional().describe('Round the domain to nice numbers; default false'),
   clamp: boolean().optional().describe('Clamp out-of-domain inputs to the range ends; default false'),
+  ...scaleReverseShape,
   ...continuousPositionDomainShape,
 }).describe(
   'Symlog scale: continuous bi-symmetric-log mapping, linear near zero and logarithmic in the tails, so it handles wide-range data that crosses or includes zero (unlike log); valid only on point / line marks',
@@ -299,6 +312,7 @@ export const RadialScaleSchema = object({
     ),
   nice: boolean().optional().describe('Round the domain to nice numbers; default false'),
   clamp: boolean().optional().describe('Clamp out-of-domain inputs to the range ends; default false'),
+  ...scaleReverseShape,
   ...continuousPositionDomainShape,
 }).describe(
   'Radial scale: continuous mapping whose output radius is area-true (encoded area is proportional to value); the natural value scale for polar / rose (Nightingale) charts',
@@ -325,6 +339,7 @@ export const SequentialColorScaleSchema = object({
     ),
   nice: boolean().optional().describe('Round the domain to nice human-readable numbers; default false'),
   clamp: boolean().optional().describe('Clamp out-of-domain inputs to the color band ends; default false'),
+  ...scaleReverseShape,
 }).describe(
   'Sequential color scale: a continuous monotone domain mapped to a one-directional color band; the workhorse for continuous / temporal color',
 );
@@ -350,6 +365,7 @@ export const DivergingColorScaleSchema = object({
     ),
   nice: boolean().optional().describe('Round the domain to nice human-readable numbers; default false'),
   clamp: boolean().optional().describe('Clamp out-of-domain inputs to the color band ends; default false'),
+  ...scaleReverseShape,
 }).describe(
   'Diverging color scale: a continuous domain with a meaningful midpoint mapped to a two-sided color band (distinct hues either side, pale center); for profit / loss or deviation-from-mean quantities',
 );
@@ -378,6 +394,7 @@ export const QuantizeColorScaleSchema = object({
   range: union([array(number()).min(2), array(string()).min(2)])
     .optional()
     .describe('Explicit discrete bin colors that override scheme; the array length is the bin count'),
+  ...scaleReverseShape,
 }).describe(
   'Quantize color scale: a continuous domain cut into equal-width bins, each bin mapped to one discrete color sampled from a scheme or taken from range',
 );
@@ -401,6 +418,7 @@ export const ThresholdColorScaleSchema = object({
     .describe(
       'Explicit discrete bin colors that override scheme; length must equal breakpoints.length + 1 (enforced at lowering)',
     ),
+  ...scaleReverseShape,
 }).describe(
   'Threshold color scale: user-defined ascending breakpoints cut the domain into bins, each bin mapped to one discrete color sampled from a scheme or taken from range',
 );
@@ -424,6 +442,7 @@ export const QuantileColorScaleSchema = object({
   range: union([array(number()).min(2), array(string()).min(2)])
     .optional()
     .describe('Explicit discrete bin colors that override scheme; the array length is the bin count'),
+  ...scaleReverseShape,
 }).describe(
   'Quantile color scale: the bound data is cut at quantiles into bins of roughly equal sample count, each bin mapped to one discrete color; the quantile boundaries come from the data, so this scale takes no explicit numeric domain',
 );
@@ -453,6 +472,7 @@ export const ScaleSchema = discriminatedUnion('type', [
 export const CustomScaleSchema = strictObject({
   domain: data.ScaleOperationSchema.shape.domain,
   range: data.ScaleOperationSchema.shape.range,
+  reverse: data.ScaleOperationSchema.shape.reverse,
   params: data.ScaleOperationSchema.shape.params,
   domainPadding: DomainPaddingSchema.optional(),
   type: PlotScaleTypeSchema.refine(type => !BUILTIN_SCALE_TYPES.has(type), {

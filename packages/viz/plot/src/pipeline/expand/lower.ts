@@ -31,7 +31,7 @@ import type {
   DimensionRole,
   PreparedPlotData,
 } from '../../contract';
-import { PositionScaleContinuity, rootMeta, slug } from '../../contract';
+import { PositionScaleContinuity, readCoordinateScaleNames, rootMeta, slug } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import {
   bindPositionFields,
@@ -77,7 +77,7 @@ import {
   withAxisGapOffsets,
 } from '../../resolve/composition';
 import type { CoordinateFrameResolution, CoordinateResolveContext } from '../../resolve/coordinate';
-import { resolveCoordinateFrame } from '../../resolve/coordinate';
+import { requireCoordinateDefinition, resolveCoordinateFrame } from '../../resolve/coordinate';
 import { resolveMarkOperation } from '../../resolve/mark';
 import {
   createMarkPaddingContext,
@@ -114,7 +114,13 @@ import { createAnchorRegistry } from '../anchors';
 import { lowerCustomAxis, lowerGuide } from '../guide';
 import { resolveMarkPlacement, calculateMarkPlacementRangeOverrides } from '../placement';
 import { createDatumIdRegistrar } from '../provenance';
-import { intersectContainmentRanges, withEnabledAxisGrid, withoutAxisGrid, withScopeContext } from './composition';
+import {
+  intersectContainmentRanges,
+  logicalRoleRangesOf,
+  withEnabledAxisGrid,
+  withoutAxisGrid,
+  withScopeContext,
+} from './composition';
 import { preparePlotDataScopes } from './data-scopes';
 import { resolveScopedFrames } from './frame';
 import { lowerFrameGridLayers } from './grid';
@@ -1060,6 +1066,14 @@ export const lowerPlotWithDataArtifact = (
       let resolution = resolveCoordinateFrame(panelNode, frameContext());
       if (!hasPlacementMark) return resolution;
 
+      const panelScaleByName = new Map(panelNode.scales.map(scale => [scale.name, scale] as const));
+      const panelScaleNames =
+        panelNode.coordinate === undefined
+          ? undefined
+          : readCoordinateScaleNames(
+              requireCoordinateDefinition(panelNode.coordinate, coordinateRegistry),
+              panelNode.coordinate,
+            );
       const boundaryRanges = Object.fromEntries(
         resolution.frame.roles.flatMap(role => {
           const range = resolution.frame.roleScales?.[role]?.range();
@@ -1128,7 +1142,10 @@ export const lowerPlotWithDataArtifact = (
         }
 
         currentRanges = nextRanges;
-        resolution = resolveCoordinateFrame(panelNode, frameContext(nextByRole));
+        resolution = resolveCoordinateFrame(
+          panelNode,
+          frameContext(logicalRoleRangesOf(nextByRole, panelScaleNames, panelScaleByName)),
+        );
       }
 
       if (!didConverge) {

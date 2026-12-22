@@ -43,9 +43,9 @@ export type PositionScale = {
   ticks: (count?: number) => TickSet;
   /** 供引导组件格式化标签使用的刻度值族；自定义比例尺可省略以保留原刻度标签 */
   tickKind?: PositionTickKind;
-  /** 返回当前输出范围 `[start, end]` */
+  /** 返回当前实际生效的输出范围 `[start, end]`（已应用 `reverse`） */
   range: () => [number, number];
-  /** 更新比例尺输出范围 `[start, end]` */
+  /** 按逻辑布局范围 `[start, end]` 更新比例尺输出范围；若比例尺启用 `reverse` 则内部自动翻转 */
   setRange: (range: readonly [number, number]) => void;
 };
 

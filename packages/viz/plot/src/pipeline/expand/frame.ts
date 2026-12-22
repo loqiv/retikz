@@ -6,6 +6,7 @@ import type { BoundsRect } from '@retikz/math';
 import type { AnyCoordinateDefinition, CoordinateFrame, DimensionRole, ProvenanceContext } from '../../contract';
 import { readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
+import { orientNumericRange } from '../../resolve';
 import {
   axisGridApplyToOf,
   axisGridSelectorOf,
@@ -34,7 +35,14 @@ import { requireCoordinateDefinition, resolveCoordinateFrame } from '../../resol
 import type { CoordinateFrameResolution, CoordinateResolveContext, MarkDataView } from '../../resolve/coordinate';
 import { AxisGridApplyTo, CoordinateViewPlacementKind, ScaffoldFrameMode } from '../../schemas';
 import type { IRPlot, IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotGuide } from '../../schemas';
-import { intersectContainmentRanges, withEnabledAxisGrid, withoutAxisGrid, withScopeContext } from './composition';
+import {
+  intersectContainmentRanges,
+  isBoundRoleReversed,
+  isCoordinateRoleReversed,
+  withEnabledAxisGrid,
+  withoutAxisGrid,
+  withScopeContext,
+} from './composition';
 import { lowerFrameGridLayers } from './grid';
 import type { PlotLayoutOptions } from './types';
 
@@ -234,6 +242,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     trackScopesByScaffold.set(scope.placement.scaffold, entries);
   }
 
+  const scaleByName = new Map(node.scales.map(scale => [scale.name, scale] as const));
   const scaleNames = new Map(
     coordinateScopes.scopes.map(
       scope =>
@@ -245,6 +254,8 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
   );
   const coordinateScaleNameOf = (scope: CoordinateScopeRegistryEntry, role: DimensionRole) =>
     scaleNames.get(scope)?.[role];
+  const isScopeRoleReversed = (scope: CoordinateScopeRegistryEntry, role: DimensionRole): boolean =>
+    isBoundRoleReversed(scaleNames.get(scope), role, scaleByName);
 
   const scopeSharesAxisRole = (
     source: CoordinateScopeRegistryEntry,
@@ -368,6 +379,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     const scaffoldFrame = scaffold !== undefined ? resolveScaffoldFrame(scaffold) : undefined;
     const roleMarkDataViews: Record<string, Array<MarkDataView>> = {};
     const roleRangeOverrides: Partial<Record<DimensionRole, readonly [number, number]>> = {};
+    const guideRoleRangeOverrides: Partial<Record<DimensionRole, readonly [number, number]>> = {};
     if (scaffold !== undefined && track !== undefined && scaffoldFrame !== undefined) {
       const scopeRoles = rolesOf(scope.coordinate);
       const scaffoldScopeIds = new Set((trackScopesByScaffold.get(scaffold.id) ?? []).map(entry => entry.id));
@@ -378,24 +390,40 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
       for (const role of scaffold.sharedRoles) {
         assertScaffoldRole(role, scopeRoles, scaffold.id);
         roleMarkDataViews[role] = scaffoldMarkDataViews;
-        roleRangeOverrides[role] = roleRangeOf(scaffoldFrame, role, `scaffold "${scaffold.id}"`);
+        const scaffoldReversed = isCoordinateRoleReversed(scaffold.coordinate, role, coordinateRegistry, scaleByName);
+        const scopeReversed = isScopeRoleReversed(scope, role);
+        const logicalRange = orientNumericRange(
+          roleRangeOf(scaffoldFrame, role, `scaffold "${scaffold.id}"`),
+          scaffoldReversed,
+        );
+        roleRangeOverrides[role] = logicalRange;
+        guideRoleRangeOverrides[role] = orientNumericRange(logicalRange, scopeReversed);
       }
 
       assertTrackRole(track.band.role, scopeRoles, scope.id);
+      const scaffoldBandReversed = isCoordinateRoleReversed(
+        scaffold.coordinate,
+        track.band.role,
+        coordinateRegistry,
+        scaleByName,
+      );
+      const scopeBandReversed = isScopeRoleReversed(scope, track.band.role);
       const baseBandRange = roleRangeOf(scaffoldFrame, track.band.role, `scaffold "${scaffold.id}"`);
-      roleRangeOverrides[track.band.role] = bandRangeOf(baseBandRange, track, scaffold);
+      const bandSlice = bandRangeOf(baseBandRange, track, scaffold);
+      const logicalBandSlice = orientNumericRange(bandSlice, scaffoldBandReversed);
+      roleRangeOverrides[track.band.role] = logicalBandSlice;
+      guideRoleRangeOverrides[track.band.role] = orientNumericRange(logicalBandSlice, scopeBandReversed);
     }
-
-    const guideRoleRangeOverrides = { ...roleRangeOverrides };
 
     for (const [role, placementRange] of Object.entries(placementRoleRangeOverridesByScope?.get(scope.id) ?? {})) {
       if (placementRange === undefined) continue;
 
+      const logicalPlacementRange = orientNumericRange(placementRange, isScopeRoleReversed(scope, role));
       const currentRange = roleRangeOverrides[role];
       roleRangeOverrides[role] =
         currentRange === undefined
-          ? placementRange
-          : intersectContainmentRanges(currentRange, placementRange, role, scope.id);
+          ? logicalPlacementRange
+          : intersectContainmentRanges(currentRange, logicalPlacementRange, role, scope.id);
     }
 
     const scopedMarkDataViews = markDataViews.filter(

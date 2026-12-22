@@ -18,6 +18,10 @@ import { DEFAULT_PLOT_COLORS, sampleSchemeColors, toHexColor } from '../../provi
 import type { IRPlotScaleOperation } from '../../schemas';
 import type { ScaleResolveContext } from './types';
 
+/** 按 `reverse` 开关定向二元数值范围；`reverse === true` 时返回 `[end, start]`，否则返回 `[start, end]` */
+export const orientNumericRange = (range: readonly [number, number], reverse: boolean | undefined): [number, number] =>
+  reverse === true ? [range[1], range[0]] : [range[0], range[1]];
+
 /** 将宿主声明中的数学配置交给 Data，名称和布局选项不进入参数 */
 export const dataScaleOperationOf = (operation: IRPlotScaleOperation): IRDataScaleOperation => {
   if (!isBuiltinScaleOperation(operation))
@@ -25,6 +29,7 @@ export const dataScaleOperationOf = (operation: IRPlotScaleOperation): IRDataSca
       kind: operation.type,
       domain: operation.domain,
       range: operation.range,
+      ...(operation.reverse === undefined ? {} : { reverse: operation.reverse }),
       params: operation.params,
     };
   const params: JsonObject = {};
@@ -54,6 +59,7 @@ export const dataScaleOperationOf = (operation: IRPlotScaleOperation): IRDataSca
     kind: operation.type,
     domain: 'domain' in operation ? operation.domain : undefined,
     range: 'range' in operation ? operation.range : undefined,
+    ...(operation.reverse === undefined ? {} : { reverse: operation.reverse }),
     params,
   };
 };
@@ -79,11 +85,12 @@ export const resolveAttributeMapping = (
 export const scaleScalarOf = (value: unknown): IRDataScalarValue =>
   typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? value : null;
 
-/** 将独立数学映射投影为坐标消费者；更新范围不改变其他视图 */
+/** 将独立数学映射投影为坐标消费者；`setRange` 接收逻辑布局范围并保持 `reverse` 方向，更新不改变其他视图 */
 export const createPositionScale = (
   initial: ScaleResolution,
   type: string,
   policy: PositionScalePolicy,
+  reverse?: boolean,
 ): PositionScale => {
   let current = initial;
   const numericRange = (): [number, number] => {
@@ -128,7 +135,7 @@ export const createPositionScale = (
     range: numericRange,
     setRange: range => {
       if (current.rebuild === undefined) throw new RetikzPlotError(`scale "${type}" does not support range rebuilding`);
-      current = current.rebuild({ range });
+      current = current.rebuild({ range: orientNumericRange(range, reverse) });
     },
   };
 };
@@ -162,11 +169,12 @@ export const resolvePositionMapping = (
   }
 };
 
-/** 读取自动留白需要的数学能力，Plot 保留布局协调 */
+/** 读取自动留白需要的数学能力；`createScale` 接收生效范围，其返回的 `PositionScale.setRange` 接收逻辑范围并保持 `reverse` */
 export const createDomainPaddingScale = (
   mapping: ScaleResolution,
   name: string,
   policy: PositionScalePolicy,
+  reverse?: boolean,
 ): DomainPaddingScale => {
   const rebuild = mapping.rebuild;
   if (rebuild === undefined) throw new RetikzPlotError(`scale "${name}" does not support mark domainPadding`);
@@ -185,7 +193,7 @@ export const createDomainPaddingScale = (
     parameter: radial
       ? (position, range) => (square(position) - square(range[0])) / (square(range[1]) - square(range[0]))
       : undefined,
-    createScale: (padding, range) => {
+    createScale: (padding, effectiveRange) => {
       const span = 1 / (1 - padding.lower - padding.upper);
       const invert = normalized.invert;
       const parameter = (value: number): number => (radial ? Math.sign(value) * Math.sqrt(Math.abs(value)) : value);
@@ -207,7 +215,7 @@ export const createDomainPaddingScale = (
         const padded = rebuild({ domain: discrete ? undefined : domain, range: nextRange });
         return { ...padded, range: [...next], rebuild: changes => build(changes.range ?? next) };
       };
-      return createPositionScale(build(range), name, policy);
+      return createPositionScale(build(effectiveRange), name, policy, reverse);
     },
   };
 };

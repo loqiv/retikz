@@ -1,10 +1,13 @@
 import type { IRChild, IRNode, IRPathBase, IRScope } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
 
-import type { DimensionRole } from '../../contract';
+import type { AnyCoordinateDefinition, DimensionRole } from '../../contract';
+import { readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
+import { orientNumericRange } from '../../resolve';
 import { isAxisGuide } from '../../resolve/composition';
-import type { IRPlotAxisGuide, IRPlotGuide } from '../../schemas';
+import { requireCoordinateDefinition } from '../../resolve/coordinate';
+import type { IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotGuide, IRPlotScaleOperation } from '../../schemas';
 
 const mergeContextMeta = (meta: JsonObject | undefined, context: JsonObject): JsonObject => ({
   ...(meta ?? {}),
@@ -38,6 +41,43 @@ export const intersectContainmentRanges = (
   }
 
   return currentRange[0] <= currentRange[1] ? [low, high] : [high, low];
+};
+
+/** 按坐标绑定表判断指定角色所绑定比例尺是否启用了 `reverse` */
+export const isBoundRoleReversed = (
+  scaleNames: Partial<Record<DimensionRole, string>> | undefined,
+  role: DimensionRole,
+  scaleByName: ReadonlyMap<string, IRPlotScaleOperation>,
+): boolean => {
+  const scaleName = scaleNames?.[role];
+  return scaleName !== undefined && scaleByName.get(scaleName)?.reverse === true;
+};
+
+/** 查询任意坐标操作在指定角色上的绑定比例尺是否启用了 `reverse` */
+export const isCoordinateRoleReversed = (
+  coordinate: IRPlotCoordinateOperation,
+  role: DimensionRole,
+  coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>,
+  scaleByName: ReadonlyMap<string, IRPlotScaleOperation>,
+): boolean =>
+  isBoundRoleReversed(
+    readCoordinateScaleNames(requireCoordinateDefinition(coordinate, coordinateRegistry), coordinate),
+    role,
+    scaleByName,
+  );
+
+/** 将各角色的生效范围覆盖还原为逻辑范围（供 `roleRangeOverrides` / `PositionScale.setRange` 消费） */
+export const logicalRoleRangesOf = (
+  effectiveRanges: Partial<Record<DimensionRole, readonly [number, number]>>,
+  scaleNames: Partial<Record<DimensionRole, string>> | undefined,
+  scaleByName: ReadonlyMap<string, IRPlotScaleOperation>,
+): Partial<Record<DimensionRole, readonly [number, number]>> => {
+  const logical: Partial<Record<DimensionRole, readonly [number, number]>> = {};
+  for (const [role, range] of Object.entries(effectiveRanges)) {
+    if (range === undefined) continue;
+    logical[role] = orientNumericRange(range, isBoundRoleReversed(scaleNames, role, scaleByName));
+  }
+  return logical;
 };
 
 const isIRScope = (child: IRChild): child is IRScope => !('namespace' in child) && child.type === 'scope';

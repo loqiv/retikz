@@ -390,12 +390,14 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
     projectPolar,
     projectCell: (cell, options) => {
       const [startAngle, endAngle] = requireCellInterval(cell, 'x');
-      const [innerRadius, outerRadius] = requireCellInterval(cell, 'y');
+      const [r0, r1] = requireCellInterval(cell, 'y');
+      const [innerRadius, outerRadius] = r0 <= r1 ? [r0, r1] : [r1, r0];
       const pull = options?.pull ?? 0;
       const center = pull === 0 ? input.center : pointAtArcAngle(input.center, pull, (startAngle + endAngle) / 2);
       const interpolation = options?.interpolation ?? input.interpolation;
       if (options?.connection !== 'straight' && interpolation === PolarInterpolation.Polar) {
-        return { kind: 'sector', center, innerRadius, outerRadius, startAngle, endAngle };
+        const [sectorStart, sectorEnd] = startAngle <= endAngle ? [startAngle, endAngle] : [endAngle, startAngle];
+        return { kind: 'sector', center, innerRadius, outerRadius, startAngle: sectorStart, endAngle: sectorEnd };
       }
 
       const fullSweep = options?.connection !== 'straight' && isClosedPolarSweep(startAngle, endAngle);
@@ -658,7 +660,8 @@ export const densifyPolarSegments = (
     const last = vertices[vertices.length - 1];
     let closureTheta = first.theta;
     if (isClosedPolarSweep(frame.startAngle, frame.endAngle)) {
-      if (frame.endAngle > frame.startAngle) {
+      const [angleStart, angleEnd] = frame.primary.range();
+      if (angleEnd > angleStart) {
         while (closureTheta <= last.theta + DEFAULT_EPSILON) closureTheta += 360;
       } else {
         while (closureTheta >= last.theta - DEFAULT_EPSILON) closureTheta -= 360;

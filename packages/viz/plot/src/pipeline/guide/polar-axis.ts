@@ -224,7 +224,14 @@ export const lowerAngularAxis = (
   if (tickPath) axisChildren.push(tickPath);
   axisChildren.push(...tickShapeNodes);
 
-  const tangentSign = frame.endAngle >= frame.startAngle ? 1 : -1;
+  const [angleRangeStart, angleRangeEnd] = scale.range();
+  const frameAngularSign = frame.endAngle >= frame.startAngle ? 1 : -1;
+  const isAngularReversed =
+    angleRangeStart !== angleRangeEnd && (angleRangeEnd >= angleRangeStart ? 1 : -1) !== frameAngularSign;
+  const [angleStart, angleEnd] = isAngularReversed
+    ? [frame.endAngle, frame.startAngle]
+    : [frame.startAngle, frame.endAngle];
+  const tangentSign = angleEnd >= angleStart ? 1 : -1;
   const labels: Array<IRNode> = showLabels
     ? (() => {
         const tickTangents: Array<Vector2> = [];
@@ -268,7 +275,7 @@ export const lowerAngularAxis = (
   const title = axisTitleOf(guide);
   if (title !== null) {
     const placementRatio = axisTitlePlacementRatioOf(title.placement);
-    const titleAngle = frame.startAngle + (frame.endAngle - frame.startAngle) * placementRatio;
+    const titleAngle = angleStart + (angleEnd - angleStart) * placementRatio;
     const titleRadians = titleAngle * DEG_TO_RAD;
     const axisTangent: Vector2 = [-Math.sin(titleRadians) * tangentSign, Math.cos(titleRadians) * tangentSign];
     const axisNormal: Vector2 = [Math.cos(titleRadians), Math.sin(titleRadians)];
@@ -410,12 +417,19 @@ export const lowerRadialAxis = (
 
   const title = axisTitleOf(guide);
   if (title !== null) {
+    const [radiusRangeStart, radiusRangeEnd] = scale.range();
+    const isRadialReversed = radiusRangeStart > radiusRangeEnd;
+    const [radiusStart, radiusEnd] = isRadialReversed
+      ? [frame.outerRadius, frame.innerRadius]
+      : [frame.innerRadius, frame.outerRadius];
+    const radialDirectionSign = isRadialReversed ? -1 : 1;
+    const directedAxisTangent: Vector2 = [axisTangent[0] * radialDirectionSign, axisTangent[1] * radialDirectionSign];
     const placementRatio = axisTitlePlacementRatioOf(title.placement);
-    const titleRadius = frame.innerRadius + (frame.outerRadius - frame.innerRadius) * placementRatio;
+    const titleRadius = radiusStart + (radiusEnd - radiusStart) * placementRatio;
     const titlePoint = projectRadius(titleRadius);
     const axisNormal: Vector2 = [-tangent[0], -tangent[1]];
     const rotate = axisTitleRotateOf(title, undefined, axisTangent);
-    const titleStyle = axisTitleTextStyleOf(title, axisTangent);
+    const titleStyle = axisTitleTextStyleOf(title, directedAxisTangent);
     const titleSize =
       title.text === undefined
         ? { width: 0, height: 0 }
@@ -436,7 +450,7 @@ export const lowerRadialAxis = (
     const basePosition: Position = [titlePoint[0] + axisNormal[0] * offset, titlePoint[1] + axisNormal[1] * offset];
     labels.push({
       type: 'node',
-      position: shiftedAxisTitlePosition(basePosition, axisTangent, axisNormal, title.shift),
+      position: shiftedAxisTitlePosition(basePosition, directedAxisTangent, axisNormal, title.shift),
       text: title.text,
       ...guideTextSourceProps(titleStyle, fontSize),
       ...(rotate !== undefined ? { rotate } : {}),
