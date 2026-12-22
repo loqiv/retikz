@@ -1,9 +1,6 @@
 import type { ValueOf } from '@retikz/foundation';
 
-/**
- * 内置坐标系类型常量
- * @description 成员值即 IR 中 `coordinate.type` 的判别字符串，也可直接书写对应字面量（如 `'cartesian2D'`）
- */
+/** 内置坐标系类型常量 */
 export const BuiltinPlotCoordinate = {
   /** 二维笛卡尔空间（x 水平、y 垂直） */
   Cartesian2D: 'cartesian2D',
@@ -18,10 +15,7 @@ export const BuiltinPlotCoordinate = {
 /** 内置坐标系类型取值 */
 export type BuiltinPlotCoordinate = ValueOf<typeof BuiltinPlotCoordinate>;
 
-/**
- * 几何连线的连接模式常量
- * @description 跨坐标系的图元连线方式：控制 PathMark 与 IntervalMark 是在坐标空间沿几何插值，还是先投影端点再以屏幕直线直连
- */
+/** 几何连线的连接模式常量 */
 export const CoordinateConnection = {
   /** 沿当前坐标系几何插值并投影连接（数据坐标端点的默认方式） */
   Coordinate: 'coordinate',

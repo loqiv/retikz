@@ -5,10 +5,7 @@ import type { infer as ZodInfer } from 'zod';
 
 import { BuiltinPlotCoordinate } from './constants';
 
-/**
- * 一维笛卡尔坐标系方向关键字常量
- * @description 为高频轴向提供语义化关键字：`horizontal` 等价 `0°`（水平向右），`vertical` 等价 `-90°`（竖直向上）；任意角度可直接写有限数值度数
- */
+/** 一维笛卡尔坐标系方向关键字常量 */
 export const Cartesian1DDirectionKeyword = {
   /** 水平向右（等价 `0°`，沿 `+x` 展开） */
   Horizontal: 'horizontal',

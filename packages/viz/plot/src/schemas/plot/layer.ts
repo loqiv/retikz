@@ -3,10 +3,7 @@ import type { ValueOf } from '@retikz/foundation';
 import type { infer as ZodInfer } from 'zod';
 import { strictObject } from 'zod';
 
-/**
- * Plot 语义图层的默认 core zIndex
- * @description 数值只表达跨语义层的默认堆叠；同层内仍由源码顺序或局部机制决定
- */
+/** Plot 语义图层的默认 core zIndex（仅表达跨层默认堆叠） */
 export const PlotLayerZIndex = {
   /** Plot 背景层，位于所有可视内容下方 */
   Background: -1000,

@@ -44,11 +44,7 @@ export type ChannelValueResolver<T extends JsonValue = JsonValue> = (row: DataRe
  */
 export type LabelResolver = (row: DataRecord) => string;
 
-/**
- * 通道 definition 类型
- * @description 按最终消费面分类：position 由坐标系 role 消费，mark 由 mark lowering 按图元语义消费，
- *   scope / node / path 直接落到 core IRScope / IRNode / IRPath
- */
+/** 通道 definition 类型 */
 export const ChannelDefinitionKind = {
   /** 位置通道：由坐标系 role 消费 */
   Position: 'position',

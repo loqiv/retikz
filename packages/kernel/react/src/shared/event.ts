@@ -25,10 +25,7 @@ export type HydrationEventProps = {
   onWheel?: HydrationHandler;
 };
 
-/**
- * `HydrationEventProps` 属性名到 `RetikzEvent` 事件名的映射表
- * @description 作为唯一真源将组件上的 `on<Event>` 属性转换为注册表中的事件键（例如 `onClick` 对应 `click`、`onPointerEnter` 对应 `pointerEnter`），避免在收集逻辑中分散维护字符串规则
- */
+/** `HydrationEventProps` 属性名到 `RetikzEvent` 事件名的映射表 */
 export const EVENT_PROP_TO_NAME = {
   onClick: 'click',
   onDoubleClick: 'doubleClick',

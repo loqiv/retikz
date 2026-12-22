@@ -5,14 +5,11 @@ import type { input as ZodInput } from 'zod';
 
 import { BuiltinPlotCoordinate } from './constants';
 
-/**
- * Polar2D 相邻位置的连接空间
- * @description polar 先在角度/半径输出空间插值再投影；chord 先投影顶点再以屏幕直线连接
- */
+/** Polar2D 相邻位置的连接空间 */
 export const PolarInterpolation = {
-  /** 极坐标输出空间连续插值 */
+  /** 先在角度与半径输出空间连续插值再投影 */
   Polar: 'polar',
-  /** 屏幕空间顶点直连 */
+  /** 先投影顶点再以屏幕空间直线连接 */
   Chord: 'chord',
 } as const;
 

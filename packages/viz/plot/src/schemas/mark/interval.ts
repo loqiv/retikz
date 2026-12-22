@@ -20,10 +20,7 @@ import { AnchorIdSchema, hasValidAnchorSource } from './anchor';
 import { PlotMark, markBase } from './base';
 import { MarkNodeLabelListSchema } from './label';
 
-/**
- * 区间图元单维区间来源类型常量
- * @description 指定每个坐标角色如何构造 `[lo, hi]` 区间：按分类带宽（`band`）、从基线延伸到值（`span`）、显式上下界字段（`extent`）、按权重连续累加（`proportional`）或占满坐标域（`full`）
- */
+/** 区间图元单维区间来源类型常量 */
 export const IntervalBoundKind = {
   /** 以位置通道为中心、以 band 比例尺带宽为宽度；配置 `group` 字段时可将带宽等分为子带（分组柱状图） */
   Band: 'band',

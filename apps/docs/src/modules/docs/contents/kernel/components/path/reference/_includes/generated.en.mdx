@@ -952,7 +952,7 @@ export type PathDefinitionLayout<TOutputInput> = Readonly<{
 | Member                   | Type                           | Default | Description                                     |
 | ------------------------ | ------------------------------ | ------- | ----------------------------------------------- |
 | `TKind` (Type parameter) | `extends 'stroke' \| 'labels'` | —       | Part kind (`'stroke'` or `'labels'`)            |
-| `__@pathPartBrand@704`   | `TKind`                        | —       | —                                               |
+| `__@pathPartBrand@708`   | `TKind`                        | —       | —                                               |
 | `readonly boundsPoints`  | `ReadonlyArray<IRPosition>`    | —       | Complete allocation points in local coordinates |
 
 </ApiTable>
@@ -1010,7 +1010,7 @@ export type PathStrokeGeometry = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"WayDSL"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={193}>WayDSL</ApiSourceLink>
+#### <ApiSourceLink label={"WayDSL"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={190}>WayDSL</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1040,7 +1040,7 @@ export type WayDSL<TTarget = IRTarget, TControl = IRPosition, TAxisTarget = IRAx
 
 </DocTabs>
 
-#### <ApiSourceLink label={"WayItem"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={170}>WayItem</ApiSourceLink>
+#### <ApiSourceLink label={"WayItem"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={167}>WayItem</ApiSourceLink>
 
 Coordinates, polar positions, and node reference strings expand to `line` (or `move` for the first item); `WayRelativeItem` expands to a relative offset; `horizontalTo`/`verticalTo` expand to axis lines; fold, Bézier, and bend operators combine with the next item; arc, circle, and ellipse operators center on the previous item; `DrawWay.Cycle` closes the current subpath
 
@@ -1084,9 +1084,7 @@ export type WayItem<TTarget = IRTarget, TControl = IRPosition, TAxisTarget = IRA
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DrawWay"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={29}>DrawWay</ApiSourceLink>
-
-`Cycle` closes back to the start; `Hv`, `Vh`, `Hvh`, and `Vhv` represent two- or three-segment orthogonal bends; `Relative` and `Accumulate` distinguish non-accumulating and accumulating relative offsets (always reference via `DrawWay.*` rather than hardcoding strings)
+#### <ApiSourceLink label={"DrawWay"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={26}>DrawWay</ApiSourceLink>
 
 ```ts
 export const DrawWay = {

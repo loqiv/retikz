@@ -41,10 +41,7 @@ export const PathMarkKind = { Stroke: 'stroke', Ribbon: 'ribbon' } as const;
 /** PathMark 支持的路径几何种类取值 */
 export type PathMarkKind = ValueOf<typeof PathMarkKind>;
 
-/**
- * `PathMark` 相邻点连接曲线类型常量
- * @description 控制相邻有序数据点之间的插值连接方式，编译时会下沉为 Core Path 的直线或三次贝塞尔步骤
- */
+/** `PathMark` 相邻点连接曲线类型常量 */
 export const PathCurve = {
   /** 折线连接：每相邻两点用直线段连接 */
   Linear: 'linear',
@@ -71,10 +68,7 @@ export const PathCurve = {
 /** PathMark 相邻点连接方式取值 */
 export type PathCurve = ValueOf<typeof PathCurve>;
 
-/**
- * `PathMark` 闭合策略常量
- * @description `cycle` 首尾直接闭合；`baseline` 回到常量基线闭合；`stack` 回到逐行基线字段闭合，适用于堆叠面积图
- */
+/** `PathMark` 闭合策略常量 */
 export const PathClosureKind = {
   /** 首尾直接闭合，形成多边形或雷达轮廓 */
   Cycle: 'cycle',

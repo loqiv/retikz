@@ -596,7 +596,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '路径 `way` 简写数组中的单个元素': 'A single item in a path `way` shorthand array',
   '坐标、极坐标或节点引用字符串会展开为 `line`（首项为 `move`）；`WayRelativeItem` 展开为相对偏移；`horizontalTo`/`verticalTo` 展开为单轴直线；折线、贝塞尔与弯曲算子与下一项合并；圆弧、整圆、整椭圆算子以上一项为圆心；`DrawWay.Cycle` 闭合当前子路径':
     'Coordinates, polar positions, and node reference strings expand to `line` (or `move` for the first item); `WayRelativeItem` expands to a relative offset; `horizontalTo`/`verticalTo` expand to axis lines; fold, Bézier, and bend operators combine with the next item; arc, circle, and ellipse operators center on the previous item; `DrawWay.Cycle` closes the current subpath',
-  '路径 `way` 简写数组使用的关键字常量': 'Keyword constants used in path `way` shorthand arrays',
+  '路径 `way` 简写数组使用的关键字常量（请通过 `DrawWay.*` 引用，避免硬编码底层字符串）':
+    'Keyword constants used in path `way` shorthand arrays (always reference via `DrawWay.*` rather than hardcoding internal strings)',
   '`Cycle` 表示闭合回起点；`Hv`、`Vh`、`Hvh`、`Vhv` 表示两段或三段正交折线；`Relative` 与 `Accumulate` 用于区分非累积与累积相对偏移项（请始终通过 `DrawWay.*` 引用，不要硬编码底层字符串）':
     '`Cycle` closes back to the start; `Hv`, `Vh`, `Hvh`, and `Vhv` represent two- or three-segment orthogonal bends; `Relative` and `Accumulate` distinguish non-accumulating and accumulating relative offsets (always reference via `DrawWay.*` rather than hardcoding strings)',
   "混合模式；省略或 `'normal'` 等价于普通 source-over 混合":

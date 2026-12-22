@@ -7,10 +7,7 @@ import type { infer as ZodInfer } from 'zod';
 import { DEFAULT_CONTRIBUTE_TO_DOMAIN } from '../../shared';
 import { PlotLayerSchema } from '../plot/layer';
 
-/**
- * 内置图元类型常量
- * @description 成员值即 IR 中 `mark.type` 的判别字符串，也可直接书写对应字面量（如 `'point'`），包含 `point`、`path`、`interval` 三类抽象几何图元
- */
+/** 内置图元类型常量 */
 export const PlotMark = {
   /** 零维点图元：在坐标位置绘制散点、符号或文本节点 */
   Point: 'point',

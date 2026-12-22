@@ -383,8 +383,24 @@ const translations: Partial<Record<string, string>> = {
   '标签通道定义；`kind` 可省略，返回时固定为 `ChannelDefinitionKind.Label`':
     'Label channel definition. The optional `kind` is always `ChannelDefinitionKind.Label` in the result.',
   补充种类判别后的标签通道定义对象: 'Label channel definition with its kind set',
-  '读取图元指定视觉目标的字段编码，其中透明度因子映射到 `opacity` 的子成员':
-    'Reads a visual target’s field encoding, mapping opacity factors to members of `opacity`',
+  '读取图元指定视觉目标的字段编码，其中透明度因子映射到 `opacity` 简写或其子成员':
+    'Reads a visual target’s field encoding, mapping opacity factors to the `opacity` shorthand or its sub-members',
+  '逐行通道值解析器；返回 undefined 表示该行不应用该通道':
+    'Per-row channel value resolver; returns `undefined` to skip applying the channel for that row',
+  '从当前数据行生成标签文本的运行时回调，不写入 IR':
+    'Runtime callback that generates label text from the current data row; not serialized into IR',
+  '`values` 存放按名字索引的求值器（如 color / label 这种 mark 需要特殊消费的通道）；\n`defaults` 存放同名默认值；`scopeDeliveries` / `nodeDeliveries` / `pathDeliveries`\n存放直接落到 core IRScope / IRNode / IRPath 的通道交付项':
+    '`values` holds named evaluators (for channels with custom mark consumption such as color / label); `defaults` holds matching fallback defaults; `scopeDeliveries`, `nodeDeliveries`, and `pathDeliveries` hold deliveries written directly to core IRScope, IRNode, and IRPath',
+  '当前图元的运行期数据异常诊断上报器（未启用对应告警类型时短路无分配）':
+    'Runtime data-anomaly diagnostic reporter for the current mark (short-circuits with zero allocation when the warning kind is disabled)',
+  从当前图元读取通道绑定: 'Reads the channel binding from the current mark',
+  '用于一一落到 core IRScope 既有属性，或写入 `nodeDefault` / `pathDefault` / `labelDefault` / `arrowDefault`。\n它表达“这一层共享默认值”；逐 datum 的属性应使用 NodeChannelDefinition / PathChannelDefinition':
+    'Maps directly to existing core IRScope properties or writes `nodeDefault` / `pathDefault` / `labelDefault` / `arrowDefault`. Expresses layer-shared defaults; use NodeChannelDefinition or PathChannelDefinition for per-datum attributes',
+  '用于一一落到 core IRPath 既有标量属性的通道，例如 strokeWidth / opacity 这类路径级属性。\n`color` 这种不同 mark 会映射到 node fill、path stroke 或 path fill 的通道应保持为 MarkChannelDefinition':
+    'Channel mapped directly to existing scalar core IRPath properties such as strokeWidth or opacity. Channels like `color` that map differently across marks (node fill vs path stroke/fill) should remain MarkChannelDefinition',
+  '编码行值缺失或非法时回退的固定 paint 属性':
+    'Static paint fallback used when an encoded row value is missing or invalid',
+  可选运行期诊断上报器: 'Optional runtime diagnostic reporter',
   待读取的图元声明: 'Mark declaration to read',
   '视觉目标通道名（如 `fill`、`opacity`、`fillOpacity`、`strokeOpacity`）':
     'Visual target name such as `fill`, `opacity`, `fillOpacity`, or `strokeOpacity`',

@@ -1,9 +1,6 @@
 import type { ValueOf } from '@retikz/foundation';
 
-/**
- * 内置比例尺类型常量
- * @description 成员值即 IR 中 `scale.type` 的判别字符串，也可直接书写对应字面量（如 `'linear'`）
- */
+/** 内置比例尺类型常量 */
 export const BuiltinPlotScale = {
   /** 连续线性映射 */
   Linear: 'linear',
