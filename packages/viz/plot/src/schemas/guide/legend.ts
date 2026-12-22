@@ -18,10 +18,6 @@ export const LegendSymbolFit = {
   Preserve: 'preserve',
 } as const;
 
-const LegendTitleTextSchema = TextBlockSchema.refine(textBlockHasContent, {
-  message: 'legend title text must not be empty',
-});
-
 /** 校验图例视觉样式，位置、朝向和刻度等语义仍由图例根字段控制 */
 export const LegendGuideStyleSchema = strictObject({
   swatchSize: PositiveNumberSchema.optional().describe('Legend swatch baseline size in user units'),
@@ -69,9 +65,11 @@ export const LegendGuideSchema = object({
     .optional()
     .describe('Ordered overlaid symbols for a categorical color legend; each requires a paint or bound scale'),
   layer: PlotLayerSchema.optional().describe('Semantic plot layer override applied to the generated legend scope'),
-  title: LegendTitleTextSchema.optional().describe(
-    'Legend title text block rendered above the entries; omit for no title',
-  ),
+  title: TextBlockSchema.refine(textBlockHasContent, {
+    message: 'legend title text must not be empty',
+  })
+    .optional()
+    .describe('Legend title text block rendered above the entries; omit for no title'),
   position: zodEnum(Side)
     .optional()
     .describe(

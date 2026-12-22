@@ -373,10 +373,6 @@ export const TrackArrangementTrackSchema = strictObject({
   header: boolean().optional().describe('Whether this track label is visible'),
 }).describe('Track registered under a shared track arrangement');
 
-const TrackHeaderSchema = strictObject({
-  track: boolean().optional().describe('Whether generated track labels are visible'),
-}).describe('Track arrangement header visibility');
-
 /** 校验为共享轨道派生坐标视图的排列配置 */
 export const TrackArrangementSchema = strictObject({
   kind: literal(CoordinateArrangementKind.Tracks).describe('Arrangement discriminator: shared coordinate tracks'),
@@ -389,7 +385,11 @@ export const TrackArrangementSchema = strictObject({
     .optional()
     .describe('Frame sharing mode for track views; omit to share the track arrangement frame'),
   tracks: array(TrackArrangementTrackSchema).min(1).describe('Tracks mounted in this arrangement'),
-  header: TrackHeaderSchema.optional().describe('Track label visibility'),
+  header: strictObject({
+    track: boolean().optional().describe('Whether generated track labels are visible'),
+  })
+    .optional()
+    .describe('Track label visibility'),
   resolve: CompositionResolveSchema.optional().describe('Track-local scale, axis, and grid resolution policy'),
   spacing: CompositionSpacingSchema.optional().describe('Track-local spacing override'),
   viewIdTemplate: NonBlankStringSchema.optional().describe(

@@ -6,18 +6,18 @@ import { BuiltinPlotCoordinate } from './constants';
 import { Cartesian1DSchema, Polar1DSchema } from './coordinate-1d';
 import { Cartesian2DSchema, Polar2DSchema } from './coordinate-2d';
 
-const CustomCoordinateObjectSchema = looseObject({
+/** 校验自定义坐标操作的开放配置，具体约束由匹配的运行时定义处理 */
+export const CustomCoordinateSchema = looseObject({
   type: NonBlankStringSchema.refine(type => !Object.values(BuiltinPlotCoordinate).some(builtin => builtin === type), {
     message: 'custom coordinate type must not collide with a built-in coordinate type',
   }).describe(
     'Discriminator: custom coordinate operation type; must be a non-blank, non-built-in identifier registered through options.definitions.coordinates',
   ),
-});
-
-/** 校验自定义坐标操作的开放配置，具体约束由匹配的运行时定义处理 */
-export const CustomCoordinateSchema = CustomCoordinateObjectSchema.catchall(JsonValueSchema).describe(
-  'Custom coordinate operation: type is any non-built-in identifier; its config is validated at lowering time against the matching CoordinateDefinition supplied via options.definitions.coordinates. Position roles come from the definition, not the operation.',
-);
+})
+  .catchall(JsonValueSchema)
+  .describe(
+    'Custom coordinate operation: type is any non-built-in identifier; its config is validated at lowering time against the matching CoordinateDefinition supplied via options.definitions.coordinates. Position roles come from the definition, not the operation.',
+  );
 
 /** 校验内置一维、二维笛卡尔或极坐标配置 */
 export const PlotCoordinateSchema = discriminatedUnion('type', [

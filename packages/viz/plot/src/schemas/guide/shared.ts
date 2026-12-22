@@ -69,7 +69,10 @@ export const GuideTickIntervalSchema = discriminatedUnion('kind', [
   }),
 ]).describe('Fixed-interval candidate tick source. Priority is values > interval > count');
 
-/** 校验显式值、固定间隔或数量提示形式的刻度来源 */
+/**
+ * 校验显式值、固定间隔或数量提示形式的刻度来源
+ * @description 三者均可选且解析时仅生效一项，优先级从高到低为 `values` > `interval` > `count`，低优先级字段会被忽略
+ */
 export const GuideTickSourceSchema = strictObject({
   count: PositiveIntegerSchema.optional().describe(
     'Target number of guide ticks; ignored when values or interval are provided',

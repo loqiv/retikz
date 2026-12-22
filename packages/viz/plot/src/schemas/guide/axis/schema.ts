@@ -99,23 +99,15 @@ export const AxisLineSchema = GuideLineStyleSchema.extend({
   .strict()
   .describe('Axis baseline line style and endpoint arrows');
 
-const AxisTitleTextSchema = TextBlockSchema.refine(textBlockHasContent, {
-  message: 'axis title text must not be empty',
-});
-
 const AxisTitlePlacementSchema = union([zodEnum(PathLabelPosition), NormalizedFractionSchema]).describe(
   'Axis title position along the baseline: keyword or normalized number from negative to positive direction',
 );
 
-const AxisTitleAnchorAlignSchema = zodEnum([AxisTitleAnchor.Start, AxisTitleAnchor.Center, AxisTitleAnchor.End]);
-
-const AxisTitleAnchorBaselineSchema = zodEnum(AxisTitleBaseline);
-
 const AxisTitleAnchorObjectSchema = strictObject({
-  align: AxisTitleAnchorAlignSchema.optional().describe('Horizontal title anchor relative to the axis direction'),
-  baseline: AxisTitleAnchorBaselineSchema.optional().describe(
-    'Vertical title baseline hint reserved for text renderers',
-  ),
+  align: zodEnum([AxisTitleAnchor.Start, AxisTitleAnchor.Center, AxisTitleAnchor.End])
+    .optional()
+    .describe('Horizontal title anchor relative to the axis direction'),
+  baseline: zodEnum(AxisTitleBaseline).optional().describe('Vertical title baseline hint reserved for text renderers'),
 })
   .refine(
     anchor => anchor.align !== undefined || anchor.baseline !== undefined,
@@ -146,7 +138,9 @@ const AxisTitleLayoutSchema = union([
 
 /** 校验坐标轴标题文本、外观及放置方式 */
 export const AxisTitleSchema = strictObject({
-  text: AxisTitleTextSchema.describe('Axis title text block'),
+  text: TextBlockSchema.refine(textBlockHasContent, {
+    message: 'axis title text must not be empty',
+  }).describe('Axis title text block'),
   padding: LayoutGapSchema.optional().describe('Padding from the tick label band to the title center, in user units'),
   placement: AxisTitlePlacementSchema.optional().describe('Axis title position along the axis baseline; omit = midway'),
   orientation: zodEnum(AxisTitleOrientation).optional().describe('Axis title rotation strategy; omit = auto'),

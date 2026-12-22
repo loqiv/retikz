@@ -68,21 +68,6 @@ const axisGridProjectionShape = {
   select: GuideTargetSelectorSchema.optional().describe('Explicit target selector; required when applyTo is selected'),
 } as const;
 
-const axisGridSourceShape = {
-  ticks: GuideTickSourceSchema.optional().describe('Grid tick source. Omit to reuse the visible axis ticks'),
-  density: AxisTickDensitySchema.optional().describe(
-    'Visible grid tick density strategy; omit = all candidate grid ticks',
-  ),
-  includeDomain: boolean()
-    .optional()
-    .describe(
-      'Whether to append missing scale-range endpoints as plot-area boundaries after grid source and density; omit = false',
-    ),
-  bandPosition: NormalizedFractionSchema.optional().describe(
-    'Position inside a band scale used by grid lines; omit = 0.5',
-  ),
-} as const;
-
 const AxisMinorGridSchema = strictObject({
   ticks: GuideTickSourceSchema.describe('Minor grid tick source'),
   density: AxisTickDensitySchema.optional().describe(
@@ -102,7 +87,18 @@ export const AxisGridSchema = strictObject(axisGridProjectionShape)
 /** 校验坐标轴网格的投影、刻度来源与线条样式 */
 export const AxisGridComponentSchema = strictObject({
   ...axisGridProjectionShape,
-  ...axisGridSourceShape,
+  ticks: GuideTickSourceSchema.optional().describe('Grid tick source. Omit to reuse the visible axis ticks'),
+  density: AxisTickDensitySchema.optional().describe(
+    'Visible grid tick density strategy; omit = all candidate grid ticks',
+  ),
+  includeDomain: boolean()
+    .optional()
+    .describe(
+      'Whether to append missing scale-range endpoints as plot-area boundaries after grid source and density; omit = false',
+    ),
+  bandPosition: NormalizedFractionSchema.optional().describe(
+    'Position inside a band scale used by grid lines; omit = 0.5',
+  ),
   minor: union([literal(false), AxisMinorGridSchema])
     .optional()
     .describe('Minor grid line configuration; false disables minor grid'),

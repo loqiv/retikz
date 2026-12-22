@@ -57,17 +57,14 @@ export const JitterPositionAdjustmentSchema = strictObject({
   seed: number().optional().describe('Deterministic random seed; default 0'),
 }).describe('Role-space deterministic jitter applied after position scale mapping and before coordinate projection');
 
-/** 自定义位置调整操作的基础对象 Schema */
-const CustomPositionAdjustmentObjectSchema = looseObject({
+/** 校验由运行时能力定义进一步解析的自定义位置调整操作 */
+export const CustomPositionAdjustmentSchema = looseObject({
   kind: NonBlankStringSchema.refine(kind => kind !== BuiltinPlotPositionAdjustment.Jitter, {
     message: 'custom position adjustment kind must not collide with a built-in kind',
   }).describe('Custom adjustment discriminator resolved through PlotsLoweringOptions.definitions.positionAdjustments'),
-});
-
-/** 校验由运行时能力定义进一步解析的自定义位置调整操作 */
-export const CustomPositionAdjustmentSchema = CustomPositionAdjustmentObjectSchema.catchall(JsonValueSchema).describe(
-  'Custom JSON-safe position adjustment operation validated by a runtime definition',
-);
+})
+  .catchall(JsonValueSchema)
+  .describe('Custom JSON-safe position adjustment operation validated by a runtime definition');
 
 /** 内置与自定义位置调整操作联合 Schema */
 export const PositionAdjustmentOperationSchema = union([
