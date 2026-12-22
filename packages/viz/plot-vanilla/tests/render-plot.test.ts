@@ -311,7 +311,7 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
     expect(result.lineage.hostMetadata).toEqual({ queryId: 'q-sales', datasetVersion: 'v1' });
     expect(result.lineage.marks[0]?.rowValues).toEqual([{ revenue: 10 }]);
     expect(result.lineage.scales?.map(scale => scale.name)).toEqual(['x', 'y']);
-    expect(result.lineage.layout).toMatchObject({ coordinateType: 'cartesian2D', hasComposition: false });
+    expect(result.lineage.layout).toMatchObject({ coordinateType: 'cartesian2D', hasView: false });
   });
 
   it('lineage=false 时保持原有 SVG 字符串返回值', () => {

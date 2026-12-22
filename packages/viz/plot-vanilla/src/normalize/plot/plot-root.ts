@@ -186,7 +186,7 @@ export const normalizePlotRoot = (
     guides,
     scales,
     coordinate,
-    composition: context.composition?.value,
+    view: context.view?.value,
     facets: collected.facets,
     scaffolds: collected.scaffolds,
   });
@@ -205,8 +205,8 @@ export const normalizePlotRoot = (
   return {
     ...(transforms.length > 0 ? { transform: transforms } : {}),
     scales: normalizedScales,
-    ...(normalizedAxisBinding.composition !== undefined
-      ? { composition: normalizedAxisBinding.composition }
+    ...(normalizedAxisBinding.view !== undefined
+      ? { view: normalizedAxisBinding.view }
       : { coordinate: normalizedAxisBinding.coordinate }),
     marks: normalizedAxisBinding.marks,
     guides: normalizedAxisBinding.guides,

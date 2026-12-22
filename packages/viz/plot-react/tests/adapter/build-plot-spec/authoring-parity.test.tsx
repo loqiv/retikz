@@ -37,7 +37,7 @@ describe('React 与 framework-neutral authoring parity', () => {
     };
     const react = buildPlotIR(
       <>
-        <PointMark id="nodes" anchorId={{ field: 'id' }} encodings={{ position }} />
+        <PointMark id="nodes" encodings={{ position, anchorId: 'id' }} />
         <PathMark encodings={endpoints} />
       </>,
       'points',
@@ -51,7 +51,7 @@ describe('React 与 framework-neutral authoring parity', () => {
         { name: '__y', type: 'linear' },
       ],
       marks: [
-        { type: 'point', id: 'nodes', anchorId: { field: 'id' }, encodings: { position } },
+        { type: 'point', id: 'nodes', encodings: { position, anchorId: 'id' } },
         { type: 'path', encodings: endpoints },
       ],
     });
@@ -176,7 +176,7 @@ describe('React 与 framework-neutral authoring parity', () => {
     );
 
     expect(spec.scales).toEqual([]);
-    expect(spec.composition?.views).toEqual([{ id: 'salesPanel', coordinate: { type: 'cartesian2D' } }]);
+    expect(spec.view?.views).toEqual([{ id: 'salesPanel', coordinate: { type: 'cartesian2D' } }]);
     expect(() => compilePlot(spec, { sales: [{ region: 'north', month: 'Jan', revenue: 10 }] })).not.toThrow();
   });
 
@@ -198,7 +198,7 @@ describe('React 与 framework-neutral authoring parity', () => {
     );
 
     expect(spec.scales).toEqual([{ type: 'time', name: '__x' }]);
-    expect(spec.composition?.views).toEqual([{ id: 'salesPanel', coordinate: { type: 'cartesian2D', x: '__x' } }]);
+    expect(spec.view?.views).toEqual([{ id: 'salesPanel', coordinate: { type: 'cartesian2D', x: '__x' } }]);
     expect(() =>
       compilePlot(spec, {
         sales: [
@@ -224,7 +224,7 @@ describe('React 与 framework-neutral authoring parity', () => {
     );
 
     expect(spec.scales).toEqual([]);
-    expect(spec.composition?.arrangements?.[0]).toMatchObject({
+    expect(spec.view?.arrangements?.[0]).toMatchObject({
       kind: 'tracks',
       coordinate: { type: 'cartesian2D' },
     });
@@ -326,7 +326,7 @@ describe('React 与 framework-neutral authoring parity', () => {
   });
 
   it('显式 composition 的 scale binding 产出完全一致', () => {
-    const composition = {
+    const view = {
       defaultView: 'temp',
       views: [
         { id: 'temp', coordinate: { type: 'cartesian2D' as const } },
@@ -344,7 +344,7 @@ describe('React 与 framework-neutral authoring parity', () => {
         <PointMark encodings={{ position: { x: { field: 'day' }, y: { field: 'temperature' } } }} />
       </>,
       'weather',
-      { composition },
+      { view },
     );
     const plain = normalizePlot({
       data: { reference: 'weather' },
@@ -353,7 +353,7 @@ describe('React 与 framework-neutral authoring parity', () => {
         { type: 'linear', name: '__y' },
       ],
       coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
-      composition,
+      view,
       marks: [{ type: 'point', encodings: { position: { x: { field: 'day' }, y: { field: 'temperature' } } } }],
     });
 

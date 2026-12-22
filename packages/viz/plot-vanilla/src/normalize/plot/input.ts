@@ -11,7 +11,7 @@ import type {
   IRPlotScaleOperation,
 } from '@retikz/plot';
 
-import type { PlotComposition, SharedScaffold } from './contracts';
+import type { PlotView, SharedScaffold } from './contracts';
 import type { InputPlotPathMark } from './input-marks';
 
 /** 分面维度输入：字段名简写或完整的分面维度配置 */
@@ -56,9 +56,9 @@ export type InputPlotScaffold = Omit<SharedScaffold, 'kind' | 'coordinate'> & {
   /** 轨道内使用的坐标系；缺省继承 Plot 坐标系 */
   coordinate?: SharedScaffold['coordinate'];
   /** 当前轨道排列的间距配置 */
-  spacing?: PlotComposition['spacing'];
+  spacing?: PlotView['spacing'];
   /** 当前轨道排列的比例尺、坐标轴与网格合并解析策略 */
-  resolve?: PlotComposition['resolve'];
+  resolve?: PlotView['resolve'];
 };
 
 /** 标记数组中可能提供位置轴绑定的字段；联合类型按成员判断 */
@@ -67,7 +67,7 @@ type PlotAxisBinding<TMark> = TMark extends unknown
   : never;
 
 /**
- * 创建 `IRPlot` 的框架无关编写输入；空间定义可来自 `coordinate`、`composition` 或归一化时展开的拓扑与轴绑定简写
+ * 创建 `IRPlot` 的框架无关编写输入；空间定义可来自 `coordinate`、`view` 或归一化时展开的拓扑与轴绑定简写
  * @template TMark 图元列表中各成员的输入类型
  */
 export type InputPlot<TMark extends InputPlotMark = InputPlotMark> = Omit<
@@ -84,7 +84,7 @@ export type InputPlot<TMark extends InputPlotMark = InputPlotMark> = Omit<
   scaffolds?: Array<InputPlotScaffold>;
 } & (
     | { coordinate: IRPlotCoordinateOperation }
-    | { composition: PlotComposition }
+    | { view: PlotView }
     | { facets: Array<InputPlotFacet> }
     | { scaffolds: Array<InputPlotScaffold> }
     | ([PlotAxisBinding<TMark>] extends [never] ? never : unknown)
@@ -100,8 +100,8 @@ export type PlotBindingsNormalizationContext = {
   scales: ReadonlyArray<IRPlotScaleOperation>;
   /** Plot 默认坐标系 */
   coordinate?: IRPlotCoordinateOperation;
-  /** 显式组合布局；不能与分面或轨道绑定简写混用 */
-  composition?: IRPlot['composition'];
+  /** 显式多视图结构；不能与分面或轨道绑定简写混用 */
+  view?: IRPlot['view'];
   /** 待展开的分面声明 */
   facets: ReadonlyArray<InputPlotFacet>;
   /** 待展开的共享轨道声明 */
@@ -116,8 +116,8 @@ export type PlotBindingsNormalizationResult = {
   guides: Array<IRPlotGuide>;
   /** 轴绑定展开后的比例尺列表 */
   scales: Array<IRPlotScaleOperation>;
-  /** 未使用组合布局时的规范坐标系 */
+  /** 未使用多视图结构时的规范坐标系 */
   coordinate?: IRPlotCoordinateOperation;
-  /** 显式提供或由绑定简写展开得到的组合布局 */
-  composition?: IRPlot['composition'];
+  /** 显式提供或由绑定简写展开得到的多视图结构 */
+  view?: IRPlot['view'];
 };

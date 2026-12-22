@@ -171,7 +171,7 @@ export const resolvePlotAuthoring = (
       width: props.width,
       height: props.height,
       coordinate: props.coordinate,
-      composition: props.composition,
+      view: props.view,
       model: props.model,
       defaultPlot: props.defaultPlot,
       plotRules: props.plotRules,

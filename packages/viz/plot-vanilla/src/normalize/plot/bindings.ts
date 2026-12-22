@@ -7,10 +7,10 @@ import type {
   IRPlotMark,
   IRPlotScaleOperation,
 } from '@retikz/plot';
-import { BuiltinPlotCoordinate, BuiltinPlotScale, PlotGuide, resolvePlotFacetComposition } from '@retikz/plot';
+import { BuiltinPlotCoordinate, BuiltinPlotScale, PlotGuide, resolvePlotFacetView } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
-import type { ScaffoldTrack, Arrangement, PlotComposition, SharedScaffold } from './contracts';
+import type { Arrangement, PlotView, ScaffoldTrack, SharedScaffold } from './contracts';
 import type {
   InputPlotFacet,
   InputPlotGuide,
@@ -23,7 +23,7 @@ import type {
 import { normalizePlotPathMark } from './path';
 import { AUTO_X, AUTO_Y } from './scale-coordinate';
 
-type CoordinateView = NonNullable<PlotComposition['views']>[number];
+type CoordinateView = NonNullable<PlotView['views']>[number];
 
 type FacetGrid = Extract<Arrangement, { kind: 'facet' }>;
 
@@ -256,26 +256,23 @@ const fillCoordinateScaleBindings = (
   return input;
 };
 
-/** 递归补齐显式 composition 中 view 与 track coordinate 的 scale 绑定 */
-const fillCompositionScaleBindings = (
-  composition: IRPlot['composition'],
-  defaults: IRPlotCoordinateOperation,
-): IRPlot['composition'] => {
-  if (composition === undefined || !hasCoordinateScaleBindings(defaults)) return composition;
+/** 递归补齐显式 view 中 view 与 track coordinate 的 scale 绑定 */
+const fillViewScaleBindings = (viewRegistry: IRPlot['view'], defaults: IRPlotCoordinateOperation): IRPlot['view'] => {
+  if (viewRegistry === undefined || !hasCoordinateScaleBindings(defaults)) return viewRegistry;
 
   return {
-    ...composition,
-    ...(composition.views !== undefined
+    ...viewRegistry,
+    ...(viewRegistry.views !== undefined
       ? {
-          views: composition.views.map(view => ({
+          views: viewRegistry.views.map(view => ({
             ...view,
             coordinate: fillCoordinateScaleBindings(view.coordinate, defaults),
           })),
         }
       : {}),
-    ...(composition.arrangements !== undefined
+    ...(viewRegistry.arrangements !== undefined
       ? {
-          arrangements: composition.arrangements.map(arrangement =>
+          arrangements: viewRegistry.arrangements.map(arrangement =>
             arrangement.kind === 'tracks'
               ? {
                   ...arrangement,
@@ -333,13 +330,13 @@ const normalizeScaffold = (scaffold: InputPlotScaffold, coordinate: IRPlotCoordi
   };
 };
 
-/** 把 facet 与 scaffold authoring 声明装配为 canonical composition 与绑定索引 */
-const buildTopologyComposition = (
+/** 把 facet 与 scaffold authoring 声明装配为 canonical view 与绑定索引 */
+const buildTopologyView = (
   facets: ReadonlyArray<InputPlotFacet>,
   scaffolds: ReadonlyArray<InputPlotScaffold>,
   coordinate: IRPlotCoordinateOperation,
 ): {
-  composition: PlotComposition;
+  view: PlotView;
   facetViewById: Map<string, string>;
   trackViewById: Map<string, string>;
   scaffoldDefaultViewById: Map<string, string>;
@@ -371,7 +368,7 @@ const buildTopologyComposition = (
   }
 
   for (const facetInput of facets) {
-    const facetComposition = resolvePlotFacetComposition(normalizeFacetConfiguration(facetInput), {
+    const facetView = resolvePlotFacetView(normalizeFacetConfiguration(facetInput), {
       coordinate,
       ...(facetInput.view !== undefined ? { templateViewId: facetInput.view } : {}),
       ...(facetInput.coordinate !== undefined
@@ -379,13 +376,13 @@ const buildTopologyComposition = (
         : {}),
       ...(facetInput.viewIdTemplate !== undefined ? { panelViewIdTemplate: facetInput.viewIdTemplate } : {}),
     });
-    const facet = facetComposition.arrangements?.[0] as FacetGrid;
+    const facet = facetView.arrangements?.[0] as FacetGrid;
     if (facetViewById.has(facet.id))
       throw new RetikzPlotVanillaError(`${ERROR_PREFIX} duplicate facet id "${facet.id}"`);
 
-    facetViewById.set(facet.id, facetComposition.defaultView);
+    facetViewById.set(facet.id, facetView.defaultView);
     facetSpecs.push(facet);
-    views.push(...(facetComposition.views ?? []));
+    views.push(...(facetView.views ?? []));
   }
 
   const defaultView = views.at(0)?.id ?? scaffoldSpecs[0]?.tracks[0]?.view;
@@ -396,7 +393,7 @@ const buildTopologyComposition = (
   }
 
   return {
-    composition: {
+    view: {
       defaultView,
       ...(views.length > 0 ? { views } : {}),
       arrangements: [...scaffoldSpecs, ...facetSpecs],
@@ -415,11 +412,12 @@ const normalizeTopologyBindings = (
   coordinate: IRPlotCoordinateOperation,
   { facets, scaffolds }: { facets: ReadonlyArray<InputPlotFacet>; scaffolds: ReadonlyArray<InputPlotScaffold> },
 ): PlotBindingsNormalizationResult => {
-  const { composition, facetViewById, trackViewById, scaffoldDefaultViewById } = buildTopologyComposition(
-    facets,
-    scaffolds,
-    coordinate,
-  );
+  const {
+    view: topologyView,
+    facetViewById,
+    trackViewById,
+    scaffoldDefaultViewById,
+  } = buildTopologyView(facets, scaffolds, coordinate);
   return {
     marks: marks.map(mark => {
       if (mark.facetId !== undefined) {
@@ -470,13 +468,13 @@ const normalizeTopologyBindings = (
     }),
     scales:
       scaffolds.length > 0 ? appendMissingCartesianScales(scales, coordinate) : scales.map(scale => ({ ...scale })),
-    composition,
+    view: topologyView,
   };
 };
 
 /** 把编写期坐标轴、分面与轨道绑定简写展开为规范 `IRPlot` 字段 */
 export const normalizePlotBindings = (context: PlotBindingsNormalizationContext): PlotBindingsNormalizationResult => {
-  const { marks, guides, scales, coordinate, composition, facets, scaffolds } = context;
+  const { marks, guides, scales, coordinate, view, facets, scaffolds } = context;
   marks.forEach(assertMarkBindingCompatibility);
   guides.forEach(assertGuideBindingCompatibility);
 
@@ -497,8 +495,8 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
   }
 
   if (hasTopologyBinding || hasTopologyDeclarations) {
-    if (composition !== undefined) {
-      throw new RetikzPlotVanillaError(`${ERROR_PREFIX} composition cannot be mixed with facet/scaffold binding sugar`);
+    if (view !== undefined) {
+      throw new RetikzPlotVanillaError(`${ERROR_PREFIX} view cannot be mixed with facet/scaffold binding sugar`);
     }
 
     const effectiveCoordinate = coordinate ?? {
@@ -514,10 +512,10 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
       marks: marks.map(stripMarkBindings),
       guides: guides.map(stripGuideBindings),
       scales: scales.map(scale => ({ ...scale })),
-      ...(composition !== undefined && coordinate !== undefined
-        ? { composition: fillCompositionScaleBindings(composition, coordinate) }
-        : composition !== undefined
-          ? { composition: { ...composition } }
+      ...(view !== undefined && coordinate !== undefined
+        ? { view: fillViewScaleBindings(view, coordinate) }
+        : view !== undefined
+          ? { view: { ...view } }
           : coordinate !== undefined
             ? { coordinate: { ...coordinate } }
             : {}),
@@ -588,12 +586,11 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
     }
   }
 
-  const explicitComposition =
-    composition !== undefined ? fillCompositionScaleBindings(composition, effectiveCoordinate) : undefined;
-  if (explicitComposition !== undefined) {
+  const explicitView = view !== undefined ? fillViewScaleBindings(view, effectiveCoordinate) : undefined;
+  if (explicitView !== undefined) {
     const viewIds = new Set<string>();
-    for (const view of explicitComposition.views ?? []) viewIds.add(view.id);
-    for (const arrangement of explicitComposition.arrangements ?? []) {
+    for (const item of explicitView.views ?? []) viewIds.add(item.id);
+    for (const arrangement of explicitView.arrangements ?? []) {
       if (arrangement.kind !== 'tracks') continue;
       const template = arrangement.viewIdTemplate ?? '{arrangement}.track.{track}';
       for (const track of arrangement.tracks) viewIds.add(trackViewIdOf(track, arrangement.id, template));
@@ -602,7 +599,7 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
     for (const axisId of [...xAxisIds, ...yAxisIds]) {
       if (!viewIds.has(axisId)) {
         throw new RetikzPlotVanillaError(
-          `${ERROR_PREFIX} axis id "${axisId}" requires an explicit composition view with the same id`,
+          `${ERROR_PREFIX} axis id "${axisId}" requires an explicit view with the same id`,
         );
       }
     }
@@ -630,12 +627,12 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
     return withGuideScope(guide, coordinateView);
   });
 
-  if (explicitComposition !== undefined) {
+  if (explicitView !== undefined) {
     return {
       marks: normalizedMarks,
       guides: normalizedGuides,
       scales: scales.map(scale => ({ ...scale })),
-      composition: explicitComposition,
+      view: explicitView,
     };
   }
 
@@ -672,7 +669,7 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
     marks: normalizedMarks,
     guides: normalizedGuides,
     scales: insertAxisBindingScales(scales, xAxisIds, yAxisIds, xName, yName),
-    composition: {
+    view: {
       defaultView: DEFAULT_AXIS_SCOPE,
       views: [
         {

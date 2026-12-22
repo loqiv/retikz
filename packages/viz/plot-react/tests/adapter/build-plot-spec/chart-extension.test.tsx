@@ -2,7 +2,7 @@ import type { DataRecord } from '@retikz/data';
 import type { PropertyPath } from '@retikz/foundation';
 import { isRetikzError, RetikzError } from '@retikz/foundation';
 import type { IRPlotGuide, IRPlotScaleOperation } from '@retikz/plot';
-import type { PlotAuthoringContext, PlotComposition, PlotDeclarationSource } from '@retikz/plot-vanilla';
+import type { PlotAuthoringContext, PlotDeclarationSource, PlotView } from '@retikz/plot-vanilla';
 import { RetikzPlotVanillaError, RetikzPlotVanillaErrorCode } from '@retikz/plot-vanilla';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -126,7 +126,7 @@ describe('Plot 图表扩展声明规范化', () => {
   it('通过规范绑定规范化传递源感知显式集合和组合', () => {
     const scales: Array<IRPlotScaleOperation> = [{ type: 'linear', name: 'recipe.x' }];
     const guides: Array<IRPlotGuide> = [{ type: 'axis', dimension: 'x' }];
-    const composition: PlotComposition = {
+    const view: PlotView = {
       defaultView: 'main',
       views: [{ id: 'main', coordinate: { type: 'cartesian2D', x: 'recipe.x' } }],
     };
@@ -135,14 +135,14 @@ describe('Plot 图表扩展声明规范化', () => {
       {
         scales: { value: scales, path: ['spec', 'scales'] },
         guides: { value: guides, path: ['spec', 'guides'] },
-        composition: { value: composition, path: ['spec', 'composition'] },
+        view: { value: view, path: ['spec', 'view'] },
       },
     );
 
     expect(result).toEqual({
       fragment: {
         scales,
-        composition,
+        view,
         marks: [{ type: 'point', encodings: { position: { x: { field: 'amount' }, y: { field: 'margin' } } } }],
         guides,
       },
@@ -238,17 +238,17 @@ describe('Plot 图表扩展声明规范化', () => {
     expectDeclarationError(
       () =>
         normalizeExtension(children, {
-          composition: {
+          view: {
             value: {
               defaultView: 'main',
               views: [{ id: 'main', coordinate: { type: 'cartesian2D' } }],
             },
-            path: ['props', 'composition'],
+            path: ['props', 'view'],
           },
         }),
       'PLOT_VANILLA_NORMALIZE_DECLARATION_SOURCE_DUPLICATE',
       ['children', 1, 'children', 1],
-      ['props', 'composition'],
+      ['props', 'view'],
     );
   });
 

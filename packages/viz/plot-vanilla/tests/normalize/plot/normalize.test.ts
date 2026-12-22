@@ -82,7 +82,7 @@ describe('字段模型和简写', () => {
 describe('normalizePlot', () => {
   it('普通输入没有坐标、组合或空间简写时不会产生无效 Source', () => {
     expect(() => normalizePlot({ data: { reference: 'rows' }, scales: [], facets: [], marks: [] })).toThrow(
-      /coordinate.*composition/,
+      /coordinate.*view/,
     );
   });
   it('保留独立的 root 与 marks 数据执行配置', () => {
@@ -346,7 +346,7 @@ describe('normalizePlot', () => {
 
     const spec = normalizePlot(input);
 
-    expect(spec.composition).toEqual({
+    expect(spec.view).toEqual({
       defaultView: 'salesPanel',
       views: [{ id: 'salesPanel', coordinate: { type: 'cartesian2D' } }],
       arrangements: [
@@ -404,7 +404,7 @@ describe('normalizePlot', () => {
     });
 
     expect(spec.scales).toEqual(scales);
-    expect(spec.composition).toEqual({
+    expect(spec.view).toEqual({
       defaultView: 'regionTemplate',
       views: [{ id: 'regionTemplate', coordinate: { type: 'cartesian2D', x: 'xScale', y: 'yScale' } }],
       arrangements: [
@@ -449,7 +449,7 @@ describe('normalizePlot', () => {
       ],
     });
 
-    expect(spec.composition).toMatchObject({
+    expect(spec.view).toMatchObject({
       defaultView: 'regionTemplate',
       views: [{ id: 'regionTemplate' }, { id: 'channelTemplate' }],
       arrangements: [
@@ -489,7 +489,7 @@ describe('normalizePlot', () => {
       { data: { reference: 'sales' }, mode: 'plot-root' },
     );
 
-    expect(declaration.fragment.composition).toEqual(plain.composition);
+    expect(declaration.fragment.view).toEqual(plain.view);
     expect(plain.scales).toEqual([]);
     expect(declaration.fragment.scales).toEqual([]);
     const data = { sales: xValues.map((x, y) => ({ channel: 'store', region: 'north', x, y })) };
@@ -530,7 +530,7 @@ describe('normalizePlot', () => {
     const second = normalizePlot(input);
 
     expect(first).toEqual(second);
-    expect(first.composition?.arrangements?.[0]).toMatchObject({ kind: 'tracks', id: 'ops' });
+    expect(first.view?.arrangements?.[0]).toMatchObject({ kind: 'tracks', id: 'ops' });
     expect(input).toEqual(snapshot);
   });
 
@@ -539,7 +539,7 @@ describe('normalizePlot', () => {
       normalizePlot({
         data: { reference: 'sales' },
         scales: [],
-        composition: {
+        view: {
           defaultView: 'main',
           views: [{ id: 'main', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
         },
@@ -552,7 +552,7 @@ describe('normalizePlot', () => {
           },
         ],
       }),
-    ).toThrow(/plot authoring:.*composition.*facet.*scaffold/i);
+    ).toThrow(/plot authoring:.*view.*facet.*scaffold/i);
   });
 
   it('P-14: InputPlotScale 在 continuous / band / point 上无损透传 reverse 布尔选项', () => {

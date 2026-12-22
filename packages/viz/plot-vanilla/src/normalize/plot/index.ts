@@ -11,7 +11,7 @@ export type {
   PlotAuthoringDeclarations,
   PlotAuthoringRuntime,
   PlotAuthoringRuntimeSource,
-  PlotComposition,
+  PlotView,
   PlotDeclarationCollection,
   PlotDeclarationKind,
   PlotDeclarationSource,

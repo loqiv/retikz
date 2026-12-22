@@ -170,7 +170,7 @@ describe('Plot 成员提取表征', () => {
       'weather',
     );
 
-    expect(spec.composition).toEqual({
+    expect(spec.view).toEqual({
       defaultView: 'default',
       views: [
         { id: 'default', coordinate: { type: 'cartesian2D', x: '__x', y: '__y.default' } },
