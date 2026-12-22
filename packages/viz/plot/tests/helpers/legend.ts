@@ -21,6 +21,6 @@ export const labelsOf = (scope: IRScope): Array<IRNode> => {
   const { content, title } = LegendSchema.parse(scope.children[0]);
   const entries = content.kind === 'ramp' ? content.ticks : content.items;
   return [...(title ? [title] : []), ...entries.flatMap(entry => (entry.label ? [entry.label] : []))].filter(
-    (child): child is IRNode => child.type === 'node',
+    (child): child is IRNode => typeof child !== 'string' && child.type === 'node',
   );
 };

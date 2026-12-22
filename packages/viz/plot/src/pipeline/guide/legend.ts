@@ -129,8 +129,7 @@ export const lowerLegend = (options: LegendLoweringOptions): IRScope => {
             { kind: 'linearGradient', angle: vertical ? 90 : 0, stops: ramp.stops },
           ),
           ticks: ramp.ticks
-            .map((tick, index) => ({
-              key: String(index),
+            .map(tick => ({
               offset: tick.offset,
               label: textNode(tick.label, style.label),
             }))
@@ -141,8 +140,7 @@ export const lowerLegend = (options: LegendLoweringOptions): IRScope => {
           direction: orient,
           gap: style.entryGap,
           sampleGap: style.swatchGap,
-          items: options.entries.map((entry, index) => ({
-            key: String(index),
+          items: options.entries.map(entry => ({
             sample: sampleOf(entry),
             label: textNode(entry.label, style.label),
           })),

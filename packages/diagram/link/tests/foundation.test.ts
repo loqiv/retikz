@@ -1,8 +1,14 @@
 import type { CanonicalTheme, IRChild, IRScope, ScenePrimitive } from '@retikz/core';
 import { DEFAULT_CANONICAL_THEME, defineTheme, LayoutAxisProposalKind, ThemeMode } from '@retikz/core';
 import type { IRFlexLayout } from '@retikz/layout';
-import { FlexLayoutArtifactSchema, FlexLayoutDirection, FlexLayoutSchema, LayoutAlignment } from '@retikz/layout';
-import { LegendArtifactSchema, LegendSchema } from '@retikz/standard/presentation';
+import {
+  FlexLayoutArtifactSchema,
+  FlexLayoutDirection,
+  FlexLayoutSchema,
+  LayoutAlignment,
+  TrackLayoutArtifactSchema,
+} from '@retikz/layout';
+import { LegendSchema } from '@retikz/standard/presentation';
 import { describe, expect, it } from 'vitest';
 
 import type { LinkThemeDefinition } from '../src/_link';
@@ -364,22 +370,19 @@ describe('Diagram Foundation 提供者集成', () => {
       }),
       drawing: { ...drawing, meta: { secret: 'drawing-source-only' } },
     });
-    const compositeTypes = output.artifacts
-
-      .map(artifact => artifact.type);
+    const compositeTypes = output.artifacts.map(artifact => artifact.type);
     const flexArtifacts = output.artifacts
       .filter(artifact => artifact.namespace === 'layout' && artifact.type === 'flex')
       .map(artifact => FlexLayoutArtifactSchema.parse(artifact.value));
     const flexItems = flexArtifacts.flatMap(artifact => artifact.items);
-    const legendArtifactValue = output.artifacts.find(
-      artifact => artifact.namespace === 'standard' && artifact.type === 'legend',
-    )?.value;
-    const legendArtifact = LegendArtifactSchema.parse(legendArtifactValue);
+    const trackArtifact = TrackLayoutArtifactSchema.parse(
+      output.artifacts.find(artifact => artifact.namespace === 'layout' && artifact.type === 'track')?.value,
+    );
     const textLines = primitivesOf(output.scene.primitives).flatMap(primitive =>
       primitive.type === 'text' ? primitive.lines.map(line => line.text) : [],
     );
 
-    expect(compositeTypes).toEqual(expect.arrayContaining(['flex', 'legend']));
+    expect(compositeTypes).toEqual(expect.arrayContaining(['flex', 'track']));
     expect(compositeTypes).not.toContain('foundation');
     expect(output.artifacts.some(artifact => artifact.namespace === 'link')).toBe(false);
     expect(flexItems.map(item => item.key)).toEqual(
@@ -394,7 +397,7 @@ describe('Diagram Foundation 提供者集成', () => {
       expect(item?.visualBounds.width).toBeGreaterThan(0);
     }
 
-    expect(legendArtifact).toMatchObject({ kind: 'items', items: [{ key: 'critical', sourceIndex: 0 }] });
+    expect(trackArtifact.items).toMatchObject([{ key: 'critical', sourceIndex: 0 }]);
     expect(textLines).toEqual(expect.arrayContaining(['Title', 'Description', 'Drawing', 'Critical']));
     expect(JSON.stringify(output.artifacts)).not.toContain('drawing-source-only');
     expect(JSON.stringify(output.scene)).toContain('drawing-source-only');
@@ -402,23 +405,19 @@ describe('Diagram Foundation 提供者集成', () => {
     expect(output.scene.layout.height).toBeGreaterThan(0);
   });
 
-  it('在依赖所属的 Legend 产物中保留渐变刻度标识', () => {
+  it('在依赖所属的渐变图例中完整编译刻度标签且不发布 Legend 产物', () => {
     const output = compileTestDiagramFoundation({
       presentation: LinkPresentationSchema.parse({ legend: rampLegend }),
       drawing,
     });
-    const value = output.artifacts.find(
-      artifact => artifact.namespace === 'standard' && artifact.type === 'legend',
-    )?.value;
-    const artifact = LegendArtifactSchema.parse(value);
+    const textLines = primitivesOf(output.scene.primitives).flatMap(primitive =>
+      primitive.type === 'text' ? primitive.lines.map(line => line.text) : [],
+    );
 
-    expect(artifact).toMatchObject({
-      kind: 'ramp',
-      ticks: [
-        { key: 'low', sourceIndex: 0 },
-        { key: 'high', sourceIndex: 1 },
-      ],
-    });
+    expect(output.artifacts.some(artifact => artifact.namespace === 'standard' && artifact.type === 'legend')).toBe(
+      false,
+    );
+    expect(textLines).toEqual(expect.arrayContaining(['Low', 'High', 'Drawing']));
   });
 
   it('让替换绘图几何图形确定完整的 Scene 分配', () => {
