@@ -1,5 +1,6 @@
 import type { IRDropShadow } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
+import { mergeBoundsRects } from '@retikz/math';
 
 import { DEFAULT_SHADOW_COLOR } from '../../_shared';
 import type { SvgNode } from '../types';
@@ -52,9 +53,15 @@ const shadowRegion = (s: IRDropShadow, region: BoundsRect): BoundsRect => {
 /** SVG feDropShadow 使用 Gaussian stdDeviation，内部保持单点映射便于后续校准 */
 const svgShadowStdDeviation = (s: IRDropShadow): number => (s.blur ?? 0) / 2;
 
-/** 将 `IRDropShadow` 物化为 `<filter><feDropShadow>` 节点（`id` 由调用方加前缀，`flood-color` 缺省半透明黑）；filter region 采用 `userSpaceOnUse` 并外扩 viewBox，避免共享滤镜在直线或小图元上被裁边 */
-export const buildShadowDefinition = (shadow: IRDropShadow, id: string, region: BoundsRect): SvgNode => {
-  const expanded = shadowRegion(shadow, region);
+/** 局部绘制边界已包含描边和投影，另保留外扩的画布范围以覆盖退化直线等图元。 */
+export const buildShadowDefinition = (
+  shadow: IRDropShadow,
+  id: string,
+  region: BoundsRect,
+  local: BoundsRect | undefined,
+): SvgNode => {
+  const viewport = shadowRegion(shadow, region);
+  const expanded = mergeBoundsRects(viewport, local) ?? viewport;
   return {
     tag: 'filter',
     attrs: {

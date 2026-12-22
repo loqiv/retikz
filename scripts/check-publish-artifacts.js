@@ -119,9 +119,13 @@ export function validatePackedFiles(packageName, packedFiles) {
       packageName === '@retikz/layout'
         ? ['references/placement.md', 'examples/showcase.json']
         : [
-            'references/connections.md',
-            'references/surfaces.md',
+            'references/shapes.md',
+            'references/boundaries.md',
+            'references/arrows-marks.md',
+            'references/clips.md',
+            'references/patterns.md',
             'references/ribbons.md',
+            'references/animation.md',
             'references/host.md',
             'examples/connections.json',
             'examples/windows.json',

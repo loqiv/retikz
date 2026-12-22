@@ -1,0 +1,5 @@
+# Paint and stroke
+
+- `retikz schema core node --path "style.fill.stops,style.shadow,style.blendMode" --json`: stops use offset 0–1, CSS color and optional opacity. A conicGradient takes stops, center and starting angle. A shadow object needs preset or both offsets. Use style.color as the master color; numeric fill/stroke are weights derived from it, not opacity. Rectangles and ellipses ignore fillRule.
+- `retikz schema core path --path style.fill --json`: pattern tiles use size, rotation, background and motif color. Set dots radius, or customize grid horizontalStyle/verticalStyle. lineStyleCycle repeats sparse `{period,overrides:[{index,style}]}` with distinct zero-based indices. For image use href and fit (cover/contain/fill). SVG links the source; Canvas needs a host image loader. Check conic paint support on the target Canvas.
+- Use dashPattern and dashOffset for stroke rhythm. Nodes also accept dashed/dotted presets. Omit dashPattern for solid lines without inherited dashes. lineJoin styles the stroke; cornerRadius changes geometry.
