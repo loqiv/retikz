@@ -202,6 +202,8 @@ const PlotComponent: FC<PlotProps> = props => {
     invalid,
     colorSchemes,
     anchorIdGenerators,
+    warnings,
+    onWarning,
     // IR / DSL 入口属性
     spec,
     datasets,
@@ -251,6 +253,8 @@ const PlotComponent: FC<PlotProps> = props => {
       ...(invalid === undefined ? {} : { invalid }),
       ...(colorSchemes === undefined ? {} : { colorSchemes }),
       ...(anchorIdGenerators === undefined ? {} : { anchorIdGenerators }),
+      ...(warnings === undefined ? {} : { warnings }),
+      ...(onWarning === undefined ? {} : { onWarning }),
       ...(spec === undefined ? {} : { spec }),
       ...(datasets === undefined ? {} : { datasets }),
       ...(preparedData === undefined ? {} : { preparedData }),
@@ -290,6 +294,7 @@ const PlotComponent: FC<PlotProps> = props => {
     layout,
     markTransformShortcuts,
     model,
+    onWarning,
     plotRules,
     preparedData,
     provenance,
@@ -298,6 +303,7 @@ const PlotComponent: FC<PlotProps> = props => {
     rows,
     spec,
     validateData,
+    warnings,
     width,
   ]);
 

@@ -2,7 +2,7 @@ import type { Datasets } from '@retikz/data';
 import { defineFieldOrder } from '@retikz/data';
 import type { IRPlot } from '@retikz/plot';
 import { definePositionAdjustment, createPlotCompositeDefinitions } from '@retikz/plot';
-import { renderToSvg } from '@retikz/vanilla';
+import { compileToScene, embed, renderToSvg, scene as createScene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject } from 'zod';
 
@@ -20,7 +20,8 @@ import {
   polarShareData,
   smoothData,
 } from '../../plot/tests/helpers/plot-spec-fixtures';
-import { renderPlot } from '../src';
+import type { InputPlotEmbed } from '../src';
+import { plotInputEmbedAdapter, renderPlot } from '../src';
 import { compileTestResult } from './helpers/compilation';
 
 const spec: IRPlot = {
@@ -678,4 +679,75 @@ it('将注册的类别顺序呈现为其显式域', () => {
     },
   };
   expect(renderPlot(ordered, rows, { definitions: { fieldOrders: [definition] } })).toEqual(renderPlot(expected, rows));
+});
+
+it('透传 warnings 白名单与 onWarning 回调并保持 renderPlot 字符串返回形态', () => {
+  const diagSpec: IRPlot = {
+    namespace: 'plot',
+    type: 'plot',
+    data: { reference: 'rows' },
+    scales: [
+      { type: 'linear', name: 'x', domain: [0, 10] },
+      { type: 'linear', name: 'y', domain: [0, 10] },
+    ],
+    coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+    marks: [
+      {
+        type: 'point',
+        encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, label: { font: { family: 'fam' } } },
+        properties: { label: { text: 'T', font: { family: 'serif' } } },
+      },
+    ],
+  };
+  const received: Array<{ code: string; channel: string }> = [];
+  const svg = renderPlot(
+    diagSpec,
+    { rows: [{ x: 1, y: 2, fam: 1 }] },
+    {
+      onWarning: warning => received.push({ code: warning.code, channel: warning.channel }),
+    },
+  );
+  expect(typeof svg).toBe('string');
+  expect(svg).toContain('<svg');
+  expect(received).toEqual([{ code: 'invalid-channel-value', channel: 'label.font.family' }]);
+
+  const silenced: Array<unknown> = [];
+  renderPlot(
+    diagSpec,
+    { rows: [{ x: 1, y: 2, fam: 1 }] },
+    {
+      warnings: [],
+      onWarning: warning => silenced.push(warning),
+    },
+  );
+  expect(silenced).toEqual([]);
+
+  // B-10: 同一 Scene 中两个兄弟嵌入 Plot 可分别使用不同 warnings 白名单与不同 onWarning 回调，互不冲突也不串继承
+  const siblingA: Array<string> = [];
+  const siblingB: Array<string> = [];
+  const siblingRows = [{ x: 1, y: 2, fam: 1 }];
+  const siblingScene = createScene({
+    children: [
+      embed<InputPlotEmbed>({
+        adapter: plotInputEmbedAdapter,
+        props: {
+          spec: { ...diagSpec, id: 'plot-a' },
+          datasets: { rows: siblingRows },
+          lowerOptions: { warnings: [], onWarning: warning => siblingA.push(warning.code) },
+        },
+      }),
+      embed<InputPlotEmbed>({
+        adapter: plotInputEmbedAdapter,
+        props: {
+          spec: { ...diagSpec, id: 'plot-b' },
+          datasets: { rows: siblingRows },
+          lowerOptions: { onWarning: warning => siblingB.push(warning.code) },
+        },
+      }),
+    ],
+  });
+  const siblingResult = compileToScene(siblingScene);
+  expect(renderToSvg(siblingResult.scene)).toContain('<svg');
+  expect(siblingA).toEqual([]);
+  expect(siblingB).toEqual(['invalid-channel-value']);
 });
