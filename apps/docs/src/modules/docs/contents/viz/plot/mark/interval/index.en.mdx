@@ -301,7 +301,7 @@ A heatmap uses `bounds={{ x: { kind: 'band' }, y: { kind: 'band' } }}` to form a
 - `angle` cannot be combined with `x` / `y`, `x0` / `x1`, `width`, `direction`, stacking, or `bounds`.
 - Explicit `bounds` cannot be combined with `direction`; express orientation through the bounds. Stacking requires `group` or `series` to identify segments, and `normalize-stack` rejects an additional `stackOffset`.
 - Explicit `interpolation` and `pull` are only supported in polar2D. A custom coordinate system must implement `projectCell` to draw intervals.
-- Invalid mapped positions and unrenderable projected geometry are skipped. The endpoint fields of an `extent` must be finite numbers or an error is raised. Negative proportional widths, accumulation overflow, and negative or non-finite outward offsets are also errors.
+- Invalid mapped positions, missing or unmappable `extent` endpoint field values, and unrenderable projected geometry are skipped as absent data (emitting an aggregated `skipped-position-datum` warning when enabled); unmappable static fixed `extent` endpoints still raise an error. Negative proportional widths and accumulation overflow also raise errors; row-level missing, negative, or non-finite `pull` values emit an aggregated warning and fall back to `properties.pull` or `0` (static negative `properties.pull` still raises an error).
 - `resolveLabel` is a runtime callback requiring a mark `id`; it is not serialized into IR. Projection generates the region shape, so Node geometry capabilities are not all exposed as IntervalMark properties.
 
 ## Implementation

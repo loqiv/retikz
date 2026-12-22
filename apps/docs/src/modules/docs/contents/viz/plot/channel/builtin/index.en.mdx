@@ -224,7 +224,7 @@ order and series live in `encodings`. They organize the data consumed by the mar
 ## Errors and limitations
 
 - **Check mark support first.** Point, path, and interval mark properties do not all have the same shape. Do not copy configurations between mark types without checking.
-- **Group by source.** `encodings` reads fields and `properties` supplies fixed values. An encoding wins at the same target; invalid bindings do not fall back.
+- **Group by source.** `encodings` reads fields and `properties` supplies fixed values. Valid rows use the encoding; static configuration or non-existent field errors fail fast, while row-level missing or invalid values emit an aggregated warning and fall back to `properties` and defaults.
 - **Distinguish mappings from direct values.** A point size field uses a square-root scale by default; a constant size is a radius. Shape fields must be categorical. Opacity ranges from 0 to 1; radii and stroke widths cannot be negative.
 - **Target the intended paint.** Use fill and stroke to control them independently. textColor affects node text; label.textColor affects external labels.
 - **Leave space for large marks and labels.** domainPadding expands position-scale domains. Large radii, rotation, or labels may need more room; check dimensions and domains if marks extend outside the drawing.

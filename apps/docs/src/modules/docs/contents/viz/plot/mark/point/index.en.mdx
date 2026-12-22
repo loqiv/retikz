@@ -227,7 +227,7 @@ Fill, stroke and opacity change how points look. This example offers three color
 
 | Property              | Meaning               | Description                                                                                                                                                                                |
 | --------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `size`                | Node radius           | Constants specify the radius directly; numeric fields use a square-root scale by default for area comparison. Negative values raise an error                                               |
+| `size`                | Node radius           | Constants specify a nonnegative radius directly (static negative values fail); numeric fields use a square-root scale by default, while row-level missing or negative values warn and fall back to `properties.size` or the default radius |
 | `minimumSize`         | Minimum visual size   | A number or an object with `width`, `height`, and `default`; `size` takes precedence for ordinary points. The Minimum size mode omits `size`                                               |
 | `color`               | Overall color         | Categorical fields map through a color scale; use an explicit constant binding for a fixed color. Explicit `fill` can override the node fill                                               |
 | `fill`                | Fill                  | Supports fields, constant colors, and Paint kinds `linearGradient`, `radialGradient`, `conicGradient`, `pattern`, and `image`; strings are interpreted as field names                      |
@@ -373,7 +373,7 @@ The x role is an angle in polar coordinates. Discrete angles use a tick-step rat
 ## Errors and limitations
 
 - Position bindings must satisfy the coordinate system: built-in one-dimensional coordinates use `x`, and two-dimensional coordinates use `x` and `y`. Optional component properties do not remove these requirements.
-- Ordinary points skip rows whose size field is missing, `null` or non-finite. Negative sizes raise an error. Text points use the text path and do not apply this size filter.
+- Ordinary points retain rows whose size field is missing, `null`, non-finite, or negative: they emit an aggregated warning and fall back to `properties.size` or the default radius (static negative `properties.size` still raises an error). Text points use the text path and do not apply this size rule.
 - Field-based `shape` mappings require categorical data. Continuous and temporal fields are rejected. Constant shapes use registered names or parameterized references.
 - `resolveLabel` is a runtime callback and requires a mark `id`. The callback is not stored in serializable IR.
 - Adjustments preserve declaration order within each stage. All role adjustments precede coordinate projection; screen adjustments follow it. Built-in jitter reproduces positions only when seed, effective row order, role, span and discrete scale step are unchanged.
@@ -400,7 +400,7 @@ A point mark ultimately lowers into a [Node](/kernel/components/node). Follow th
 
 1. **Position**: after input normalization, Plot obtains data views, applies transforms, and resolves channels. Position fields pass through scales and then coordinate projection: Cartesian components locate the center, while polar coordinates use angle and radius. With placement configured, role-stage adjustments run before projection and screen-stage adjustments afterward. Padding and layout solving supply the final scales and coordinate frames.
 2. **Draw**: each valid row creates a Node at its final position, supplying size, shape, color, and other channel values. The rectangle keeps its 48 × 28 screen dimensions in both coordinate systems; it does not become a sector. A text channel instead creates a text node and applies the `dx` and `dy` offsets.
-3. **Handle details**: Node handles strokes, text, labels, and anchors, then compiles to a Scene for SVG or Canvas. The figure adds a thicker stroke and a label without moving the center. Explicit orientation can also rotate the node, as explained next. Invalid positions or missing text skip the corresponding rows; ordinary points also skip missing or non-finite size fields, while negative sizes raise an error.
+3. **Handle details**: Node handles strokes, text, labels, and anchors, then compiles to a Scene for SVG or Canvas. The figure adds a thicker stroke and a label without moving the center. Explicit orientation can also rotate the node, as explained next. Invalid positions skip the corresponding rows; missing encoded text falls back to `properties.text` or skips when no fixed text is set; ordinary points warn and fall back to `properties.size` or the default radius when a row size is missing, non-finite, or negative.
 
 ### Orientation alignment
 

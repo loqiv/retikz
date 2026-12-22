@@ -193,7 +193,9 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 固定位置仍属于数据空间：`encodings.position.y: { value: 80 }` 表示数据值 80，随后经过比例尺与坐标投影。`{ edge: 'start' }` 和 `{ edge: 'end' }` 指向最终视图范围的边缘，详见[标注](/viz/plot/mark)。
 
-同一目标同时出现时，编码优先。字段不存在或尺度映射失败会报错，不使用固定属性作为回退。不同目标独立组合，例如编码 `opacity.overall` 时仍保留固定的 `opacity.fill` 与 `opacity.stroke`。
+同一目标同时出现时，合法数据行由 `encodings` 优先覆盖。静态声明错误（如 `properties` 非法、未知通道、未知比例尺、显式比例尺范围非法或引用不存在的字段）会直接报错；已存在字段在部分数据行出现缺测、非法值或宿主约束冲突时，视觉与标签通道会按 `properties` → 主题 → 默认值回退并发出聚合 `PlotWarning`，位置与端点通道则按该数据不存在直接跳过。不同目标独立组合，例如编码 `opacity.overall` 时仍保留固定的 `opacity.fill` 与 `opacity.stroke`。
+
+可以通过运行时选项 `warnings?: ReadonlyArray<PlotWarningCode>` 控制启用的告警白名单（默认开启 `['missing-channel-value', 'invalid-channel-value']`，`channel-host-constraint` 与 `skipped-position-datum` 默认静默；传 `[]` 关闭全部告警），并通过 `onWarning` 或 Core `onWarn` 接收聚合告警。
 
 在面板中切换位置字段，并将颜色、大小、形状分别切换为字段编码或固定属性。
 
@@ -211,7 +213,7 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 ## 错误与限制
 
-- `encodings` 中的字符串始终是字段名，`properties` 中的字符串始终是固定值，不根据数据猜测含义。
+- `encodings` 中的字符串始终是字段名，`properties` 中的字符串始终是固定值，不根据数据猜测含义。静态配置与不存在字段会直接报错，不能通过 `warnings: []` 屏蔽。
 - 字段名按完整键优先：同时存在直接属性 `"metrics.gdp"` 和嵌套对象时优先读取完整键，没有完整键才按点号查找。
 - 每种图元只接受已声明的编码目标。自定义通道也注册到 `encodings`，没有额外的 `channels` 字典。
 - `transforms` 是当前 Mark 的局部数据变换；Plot 根级变换仍使用 `transform`。字段必须存在于局部变换结果中。

@@ -301,7 +301,7 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 - `angle` 不能与 `x` / `y`、`x0` / `x1`、`width`、`direction`、堆叠或 `bounds` 混用。
 - 显式 `bounds` 不与 `direction` 混用；直接通过各维边界表达方向。堆叠需要 `group` 或 `series` 标识各段，`normalize-stack` 不接受额外 `stackOffset`。
 - `interpolation` 和 `pull` 的显式配置仅支持 polar2D。自定义坐标系必须提供 `projectCell` 才能绘制区间。
-- 位置映射无效或投影几何不可渲染时会跳过；`extent` 的端点字段必须是有限数值，否则报错。比例宽度为负、累计溢出或外拉距离为负 / 非有限数也会报错。
+- 位置映射无效、`extent` 端点字段缺测或不可映射，或投影几何不可渲染时会按该数据不存在跳过（开启 `skipped-position-datum` 时发出聚合告警）；`extent` 静态固定端点不可映射仍直接报错。比例宽度为负或累计溢出也会报错；`pull` 编码在单行出现缺测、负值或非有限数时发出聚合告警并回退到 `properties.pull` 或 `0`（静态负值 `properties.pull` 仍直接报错）。
 - `resolveLabel` 是运行时回调，需要图元 `id`，不会序列化到 IR。区域形状由投影生成，不能把 Node 的全部几何能力当作 IntervalMark 属性使用。
 
 ## 实现原理
