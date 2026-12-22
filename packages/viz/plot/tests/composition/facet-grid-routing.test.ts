@@ -700,46 +700,6 @@ describe('小面网格数据路由下沉', () => {
     expect(northTopY).toBeGreaterThan(southTopY);
   });
 
-  it('同步 y 比例使用所有面板行作为域', () => {
-    const spec = {
-      namespace: 'plot',
-      type: 'plot',
-      data: { reference: 'sales' },
-      scales: [
-        { type: 'linear', name: 'xMonth' },
-        { type: 'linear', name: 'yRevenue' },
-      ],
-      composition: {
-        defaultView: 'root',
-        views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } }],
-        arrangements: [
-          {
-            kind: 'facet',
-            id: 'region',
-            view: 'root',
-            column: { field: 'region', order: ['south'] },
-            resolve: { scale: { y: 'synchronized' } },
-          },
-        ],
-      },
-      marks: [
-        {
-          contributeToDomain: true,
-          type: 'point',
-          encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
-        },
-      ],
-    };
-    const outer = expandOf(PlotSchema.parse(spec));
-    const [south, north] = facetPanelsOf(outer);
-    const southNodes = allNodes(south);
-    const northNodes = allNodes(north);
-    const southTopY = Math.min(...southNodes.map(node => (node.position as [number, number])[1]));
-    const northTopY = Math.min(...northNodes.map(node => (node.position as [number, number])[1]));
-
-    expect(northTopY).toBeGreaterThan(southTopY);
-  });
-
   it('分面字段缺失时明确报错', () => {
     const spec = {
       ...baseFacetSpec,

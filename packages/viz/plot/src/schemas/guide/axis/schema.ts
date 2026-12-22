@@ -22,9 +22,7 @@ import {
   AxisCrossingLabelPolicy,
   AxisCrossingTickPolicy,
   AxisPlacementKind,
-  AxisTickLabelOverflow,
   AxisTitleAnchor,
-  AxisTitleBaseline,
   AxisTitleOrientation,
 } from './constants';
 import { AxisGridComponentSchema } from './grid';
@@ -103,38 +101,12 @@ const AxisTitlePlacementSchema = union([zodEnum(PathLabelPosition), NormalizedFr
   'Axis title position along the baseline: keyword or normalized number from negative to positive direction',
 );
 
-const AxisTitleAnchorObjectSchema = strictObject({
-  align: zodEnum([AxisTitleAnchor.Start, AxisTitleAnchor.Center, AxisTitleAnchor.End])
-    .optional()
-    .describe('Horizontal title anchor relative to the axis direction'),
-  baseline: zodEnum(AxisTitleBaseline).optional().describe('Vertical title baseline hint reserved for text renderers'),
-})
-  .refine(
-    anchor => anchor.align !== undefined || anchor.baseline !== undefined,
-    'axis title anchor object requires align or baseline',
-  )
-  .describe('Structured axis title text anchor');
-
-const AxisTitleAnchorSchema = union([zodEnum(AxisTitleAnchor), AxisTitleAnchorObjectSchema]).describe(
-  'Axis title anchor: auto/start/center/end shorthand or structured anchor object',
-);
-
 const AxisTitleShiftSchema = strictObject({
   along: number().optional().describe('Additional shift along the axis positive direction, in user units'),
   normal: number().optional().describe('Additional shift along the outward axis normal, in user units'),
 })
   .refine(shift => shift.along !== undefined || shift.normal !== undefined, 'axis title shift requires along or normal')
   .describe('Axis title local offset in axis tangent/normal coordinates');
-
-const AxisTitleLayoutSchema = union([
-  literal(false),
-  strictObject({
-    reserveSpace: boolean().optional().describe('Whether this title should participate in layout reservation'),
-    avoidTickLabels: boolean().optional().describe('Whether auto layout should avoid tick label bands'),
-    avoidLineMarks: boolean().optional().describe('Whether auto layout should avoid axis line endpoint marks'),
-    overflow: zodEnum(AxisTickLabelOverflow).optional().describe('How title overflow near axis endpoints is handled'),
-  }),
-]).describe('Axis title adaptive layout policy');
 
 /** 校验坐标轴标题文本、外观及放置方式 */
 export const AxisTitleSchema = strictObject({
@@ -145,9 +117,10 @@ export const AxisTitleSchema = strictObject({
   placement: AxisTitlePlacementSchema.optional().describe('Axis title position along the axis baseline; omit = midway'),
   orientation: zodEnum(AxisTitleOrientation).optional().describe('Axis title rotation strategy; omit = auto'),
   rotate: number().optional().describe('Axis title rotation in degrees around the title center'),
-  anchor: AxisTitleAnchorSchema.optional().describe('Axis title anchor relative to the title position'),
+  anchor: zodEnum(AxisTitleAnchor)
+    .optional()
+    .describe('Axis title alignment anchor along the axis direction; omit = auto'),
   shift: AxisTitleShiftSchema.optional().describe('Axis title local tangent/normal offset'),
-  layout: AxisTitleLayoutSchema.optional().describe('Axis title adaptive layout policy'),
   ...GuideTextStyleSchema.shape,
 }).describe('Axis title text block and style');
 

@@ -1,5 +1,5 @@
 import { GraphicFillSchema, GraphicOpacitySchema, GraphicStrokeSchema, ShapeValueSchema } from '@retikz/core';
-import { NonBlankStringSchema, NonNegativeNumberSchema, PositiveIntegerSchema } from '@retikz/foundation';
+import { NonNegativeNumberSchema, PositiveIntegerSchema } from '@retikz/foundation';
 import { LayoutGapSchema } from '@retikz/layout';
 import { array, boolean, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 
@@ -176,7 +176,6 @@ export const AxisTickLabelsSchema = strictObject({
     .optional()
     .describe('Explicit tick label orientation strategy; omit = horizontal with optional adaptive layout rotation'),
   rotate: number().optional().describe('Tick label rotation in degrees around the label center'),
-  anchor: NonBlankStringSchema.optional().describe('Semantic text anchor hint reserved for theme/layout resolvers'),
   layout: AxisTickLabelLayoutSchema.optional().describe('Adaptive tick label rotation, hiding, and boundary handling'),
   ...GuideTextStyleSchema.shape,
 }).describe('Axis tick label style. Text content comes from the resolved tick set');

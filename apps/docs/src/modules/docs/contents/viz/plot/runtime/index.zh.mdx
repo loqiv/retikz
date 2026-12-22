@@ -81,7 +81,7 @@ const position = locator.datum(0, { markIndex: 0 })?.position;
 
 ## 根配置参考
 
-#### <ApiSourceLink label={"PlotSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={506}>PlotSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={497}>PlotSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotSchema"
@@ -105,19 +105,18 @@ const position = locator.datum(0, { markIndex: 0 })?.position;
     coordinate: '单坐标系，与 composition 互斥。',
     composition: '组合视图，省略 coordinate 时必填。',
     guides: '坐标轴与图例。',
-    meta: '传递给场景的 JSON 元数据。',
     marks: '按声明顺序绘制的图元，至少一个。',
   }}
 />
 
-#### <ApiSourceLink label={"PlotDataExecutionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={229}>PlotDataExecutionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotDataExecutionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={228}>PlotDataExecutionSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotDataExecutionSchema"
   description="可共用一种执行策略，也可分别设置根级与图元策略。各条变换的显式声明优先。"
 />
 
-#### <ApiSourceLink label={"PlotScopedDataExecutionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={223}>PlotScopedDataExecutionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotScopedDataExecutionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={222}>PlotScopedDataExecutionSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotScopedDataExecutionSchema"

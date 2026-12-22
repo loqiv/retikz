@@ -20,17 +20,6 @@ export const PlotMark = {
 /** 内置图元类型取值 */
 export type PlotMark = ValueOf<typeof PlotMark>;
 
-/** 视觉值来自字段、常量或其它显式映射的判别方式 */
-export const MarkValueKind = {
-  /** 从数据字段解析视觉值 */
-  Field: 'field',
-  /** 直接使用常量视觉值 */
-  Constant: 'constant',
-} as const;
-
-/** 图元视觉值来源判别取值 */
-export type MarkValueKind = ValueOf<typeof MarkValueKind>;
-
 /** 校验根变换之后执行、仅供当前标记消费的数据变换序列 */
 export const MarkTransformSchema = array(DataTransformDeclarationSchema).describe(
   'Mark-local transform pipeline applied after the plot root transform to derive rows consumed only by this mark',

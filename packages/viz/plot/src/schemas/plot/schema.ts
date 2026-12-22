@@ -1,7 +1,6 @@
 import { BoxSpacingSchema, CompositeBaseSchema } from '@retikz/core';
 import { DataReferenceSchema, DataExecutionSchema, DataTransformDeclarationSchema } from '@retikz/data';
 import {
-  JsonObjectSchema,
   NonBlankStringSchema,
   NonNegativeNumberSchema,
   PositiveNumberSchema,
@@ -291,14 +290,13 @@ export const CoordinateViewPlacementSchema = discriminatedUnion('kind', [
   CoordinateViewOverlayPlacementSchema,
 ]).describe('Coordinate view placement kind and payload');
 
-/** 校验组合内注册的坐标视图、放置方式与元数据 */
+/** 校验组合内注册的坐标视图与放置方式 */
 export const CoordinateViewSchema = strictObject({
   id: NonBlankStringSchema.describe('Stable coordinate view id referenced by marks and axis guides'),
   coordinate: PlotCoordinateOperationSchema.describe('Coordinate operation owned by this view'),
   placement: CoordinateViewPlacementSchema.optional().describe(
     'Optional placement of this coordinate view in the plot composition; omit means root placement during normalization',
   ),
-  meta: JsonObjectSchema.optional().describe('Free-form JSON-serializable metadata for this coordinate view'),
 }).describe('Coordinate view registered inside a plot composition');
 
 const FacetHeaderLabelSchema = strictObject({
@@ -370,7 +368,6 @@ export const TrackArrangementTrackSchema = strictObject({
   band: ScaffoldTrackBandSchema.describe('Local role band assigned to this track'),
   order: number().optional().describe('Optional track ordering hint; omit to use declaration order'),
   coordinate: PlotCoordinateOperationSchema.optional().describe('Coordinate override for this track view'),
-  header: boolean().optional().describe('Whether this track label is visible'),
 }).describe('Track registered under a shared track arrangement');
 
 /** 校验为共享轨道派生坐标视图的排列配置 */
@@ -385,11 +382,6 @@ export const TrackArrangementSchema = strictObject({
     .optional()
     .describe('Frame sharing mode for track views; omit to share the track arrangement frame'),
   tracks: array(TrackArrangementTrackSchema).min(1).describe('Tracks mounted in this arrangement'),
-  header: strictObject({
-    track: boolean().optional().describe('Whether generated track labels are visible'),
-  })
-    .optional()
-    .describe('Track label visibility'),
   resolve: CompositionResolveSchema.optional().describe('Track-local scale, axis, and grid resolution policy'),
   spacing: CompositionSpacingSchema.optional().describe('Track-local spacing override'),
   viewIdTemplate: NonBlankStringSchema.optional().describe(
@@ -499,7 +491,6 @@ const PlotBaseSchema = CompositeBaseSchema.extend({
     .describe(
       'Guide layers (axes, each with optional grid lines), derived from scales + coordinate; omit for no guides. Grid lines draw behind marks; axis lines / ticks / labels around the plot area.',
     ),
-  meta: JsonObjectSchema.optional().describe('Free-form JSON-serializable source metadata copied into core IR meta'),
 });
 
 /** 保持图元 schema 的命名边界，避免根声明重复展开全部步骤与目标联合 */

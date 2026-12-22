@@ -1,5 +1,5 @@
 import { CssColorSchema, PaintValueSchema, ShapeValueSchema } from '@retikz/core';
-import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
+import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { LayoutGapSchema } from '@retikz/layout';
 import { array, boolean, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
@@ -42,7 +42,6 @@ const PlotAxisTickLabelsDefaultsSchema = union([
       .optional()
       .describe('Default tick label orientation strategy; overridden by local orientation or rotate'),
     rotate: number().optional().describe('Default tick label rotation in degrees around the label center'),
-    anchor: NonBlankStringSchema.optional().describe('Default semantic anchor hint for tick labels'),
     layout: AxisTickLabelLayoutSchema.optional().describe('Default tick label adaptive layout strategy'),
     ...GuideTextStyleSchema.shape,
   }),

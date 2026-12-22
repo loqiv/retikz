@@ -20,7 +20,7 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
 
 ## 坐标组合与分面
 
-#### <ApiSourceLink label={"CoordinateCompositionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={407}>CoordinateCompositionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateCompositionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={399}>CoordinateCompositionSchema</ApiSourceLink>
 
 <ZodSchema
   name="CoordinateCompositionSchema"
@@ -42,7 +42,7 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
   }}
 />
 
-#### <ApiSourceLink label={"CoordinateViewSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={295}>CoordinateViewSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateViewSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={294}>CoordinateViewSchema</ApiSourceLink>
 
 <ZodSchema
   name="CoordinateViewSchema"
@@ -51,11 +51,10 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
     id: '被图元和坐标轴引用的稳定视图 id。',
     coordinate: '该视图拥有的坐标操作。',
     placement: '在 Plot 组合中的根、slot 或 overlay 放置；省略时归一为根放置。',
-    meta: '该坐标视图的自由 JSON-safe 元数据。',
   }}
 />
 
-#### <ApiSourceLink label={"PlotFacetConfigurationSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={340}>PlotFacetConfigurationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotFacetConfigurationSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={338}>PlotFacetConfigurationSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotFacetConfigurationSchema"
@@ -83,7 +82,7 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
 
 `row` 与 `column` 至少声明一个。该原子配置不包含模板视图、坐标或 panel id 模板；这些低层控制只属于完整 `FacetArrangementSchema`。
 
-#### <ApiSourceLink label={"FacetArrangementSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={346}>FacetArrangementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FacetArrangementSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={344}>FacetArrangementSchema</ApiSourceLink>
 
 <ZodSchema
   name="FacetArrangementSchema"
@@ -115,7 +114,7 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
 
 `row` 与 `column` 至少声明一个。
 
-#### apps/docs/src/modules/docs/contents/viz/plot/coordinate/reference/_includes/generated.zh.mdx: TrackArrangementSchema (packages/viz/plot/src/schemas/plot/schema.ts) 381 -> 377 <ApiSourceLink label={"TrackArrangementSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={377}>TrackArrangementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"TrackArrangementSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={374}>TrackArrangementSchema</ApiSourceLink>
 
 <ZodSchema
   name="TrackArrangementSchema"
@@ -127,8 +126,6 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
     sharedRoles: '在各 track 之间共享 domain 与 range 的坐标角色。',
     frame: '各 track 的 frame 共享方式。',
     tracks: '挂载在该组合下的 track 列表。',
-    header: 'track 标签的可见性。',
-    'header.track': '生成的 track 标签是否可见。',
     resolve: 'track 局部的比例尺、坐标轴与网格解析策略。',
     'resolve.scale': '按坐标角色声明比例尺解析模式。',
     'resolve.axis': '按坐标角色声明坐标轴渲染模式。',
@@ -143,7 +140,7 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
   }}
 />
 
-#### <ApiSourceLink label={"BoxPaddingSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={234}>BoxPaddingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BoxPaddingSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={233}>BoxPaddingSchema</ApiSourceLink>
 
 <ZodSchema
   name="BoxPaddingSchema"
@@ -306,7 +303,7 @@ export type IRPlotPolar2DCoordinate = ZodInput<typeof Polar2DSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCustomCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={39}>IRPlotCustomCoordinate</ApiSourceLink> / apps/docs/src/modules/docs/contents/viz/plot/coordinate/reference/_includes/generated.zh.mdx: CustomCoordinateSchema (packages/viz/plot/src/schemas/coordinate/schema.ts) 18 -> 10 <ApiSourceLink label={"CustomCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={10}>CustomCoordinateSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCustomCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={39}>IRPlotCustomCoordinate</ApiSourceLink> / <ApiSourceLink label={"CustomCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={10}>CustomCoordinateSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

@@ -98,7 +98,7 @@ export type PlotAxisProps = InputPlotAxis;
 
 </DocTabs>
 
-#### apps/docs/src/modules/docs/contents/viz/plot/guide/axis/_includes/generated.zh.mdx: IRPlotAxisGuide (packages/viz/plot/src/schemas/guide/axis/schema.ts) 218 -> 212 <ApiSourceLink label={"IRPlotAxisGuide"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={212}>IRPlotAxisGuide</ApiSourceLink> / apps/docs/src/modules/docs/contents/viz/plot/guide/axis/_includes/generated.zh.mdx: AxisGuideSchema (packages/viz/plot/src/schemas/guide/axis/schema.ts) 178 -> 172 <ApiSourceLink label={"AxisGuideSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={172}>AxisGuideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotAxisGuide"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={185}>IRPlotAxisGuide</ApiSourceLink> / <ApiSourceLink label={"AxisGuideSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={145}>AxisGuideSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -135,11 +135,11 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisPlacementSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={74}>AxisPlacementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisPlacementSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={72}>AxisPlacementSchema</ApiSourceLink>
 
 <ZodSchema name="AxisPlacementSchema" description="自动、图区侧边、坐标原生边或直角原点轴放置联合。" />
 
-#### <ApiSourceLink label={"AxisLineSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={96}>AxisLineSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisLineSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={94}>AxisLineSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisLineSchema"
@@ -197,7 +197,6 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
     orientation:
       '刻度标签显式方向策略（horizontal 水平 0°、vertical 垂直 -90°、axis 沿轴切向）；省略时默认水平并允许自适应旋转。',
     rotate: '标签绕中心的显式旋转角，优先级高于 orientation。',
-    anchor: '供主题 / 布局 resolver 消费的语义锚点提示。',
     layout: '自动旋转、重叠隐藏与轴范围边界处理。',
     font: '刻度标签字体。',
     textColor: '刻度标签颜色。',
@@ -245,7 +244,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   descriptions={{ overflow: '超出轴跨度的标签处理方式，默认 flush。', tolerance: '边界容差，默认 1 个用户单位。' }}
 />
 
-#### apps/docs/src/modules/docs/contents/viz/plot/guide/axis/_includes/generated.zh.mdx: AxisTitleSchema (packages/viz/plot/src/schemas/guide/axis/schema.ts) 148 -> 140 <ApiSourceLink label={"AxisTitleSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={140}>AxisTitleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTitleSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={112}>AxisTitleSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTitleSchema"
@@ -260,7 +259,6 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
     shift: '轴切向 / 法向局部偏移。',
     'shift.along': '沿轴正方向的附加偏移，单位为用户坐标。',
     'shift.normal': '沿轴外法线方向的附加偏移，单位为用户坐标。',
-    layout: '标题空间预留与避让策略。',
     font: '轴标题字体。',
     textColor: '轴标题颜色。',
     opacity: '轴标题不透明度。',
@@ -272,7 +270,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### apps/docs/src/modules/docs/contents/viz/plot/guide/axis/_includes/generated.zh.mdx: AxisGridSchema (packages/viz/plot/src/schemas/guide/axis/grid.ts) 98 -> 83 <ApiSourceLink label={"AxisGridSchema"} path={"packages/viz/plot/src/schemas/guide/axis/grid.ts"} startLine={83}>AxisGridSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisGridSchema"} path={"packages/viz/plot/src/schemas/guide/axis/grid.ts"} startLine={83}>AxisGridSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisGridSchema"
@@ -283,7 +281,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### apps/docs/src/modules/docs/contents/viz/plot/guide/axis/_includes/generated.zh.mdx: AxisGridComponentSchema (packages/viz/plot/src/schemas/guide/axis/grid.ts) 103 -> 88 <ApiSourceLink label={"AxisGridComponentSchema"} path={"packages/viz/plot/src/schemas/guide/axis/grid.ts"} startLine={88}>AxisGridComponentSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisGridComponentSchema"} path={"packages/viz/plot/src/schemas/guide/axis/grid.ts"} startLine={88}>AxisGridComponentSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisGridComponentSchema"

@@ -53,8 +53,8 @@ describe('PlotSchema（契约）', () => {
     expect(PlotSchema.parse(baseLine)).toEqual(baseLine);
   });
 
-  it('绘制具有 id 和元有效的根', () => {
-    const spec = { ...baseLine, id: 'sales-chart', meta: { source: 'contract-example' } };
+  it('绘制具有 id 的根有效', () => {
+    const spec = { ...baseLine, id: 'sales-chart' };
 
     expect(PlotSchema.parse(spec)).toEqual(spec);
   });
@@ -101,12 +101,6 @@ describe('PlotSchema（契约）', () => {
     expect(() => PlotSchema.parse({ ...baseLine, marks: [] })).toThrow();
   });
 
-  it('绘图元嵌套 json 有效', () => {
-    const spec = { ...baseLine, meta: { a: { b: [1, true, null] } } };
-
-    expect(PlotSchema.parse(spec)).toEqual(spec);
-  });
-
   // 错误路径
   it('绘图缺少命名空间被拒绝', () => {
     const rest = {
@@ -122,10 +116,6 @@ describe('PlotSchema（契约）', () => {
 
   it('绘制错误的类型字面量被拒绝', () => {
     expect(() => PlotSchema.parse({ ...baseLine, type: 'chart' })).toThrow();
-  });
-
-  it('绘制元函数值被拒绝', () => {
-    expect(() => PlotSchema.parse({ ...baseLine, meta: { f: () => 1 } })).toThrow();
   });
 
   it('拒绝绘制数据内联值', () => {

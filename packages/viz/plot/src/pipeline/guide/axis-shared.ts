@@ -52,8 +52,6 @@ type AxisTitleTokenAnchor = NonNullable<AxisTitleToken['anchor']>;
 
 type AxisTitleShiftValue = NonNullable<AxisTitleToken['shift']>;
 
-type AxisTitleLayoutValue = NonNullable<AxisTitleToken['layout']>;
-
 type AxisTitleConfig = {
   text: IRNode['text'];
   padding?: number;
@@ -61,7 +59,6 @@ type AxisTitleConfig = {
   orientation?: AxisTitleTokenOrientation;
   anchor?: AxisTitleTokenAnchor;
   shift?: AxisTitleShiftValue;
-  layout?: AxisTitleLayoutValue;
 } & AxisTextStyle;
 
 type AxisMinorGridToken = Exclude<NonNullable<AxisGridConfig['minor']>, false>;
@@ -98,20 +95,12 @@ const shapeMarkSizeOf = (mark: AxisShapeTickMarkToken): { width: number; height:
   return { width, height, offset: mark.offset ?? Math.max(width, height) / 2 };
 };
 
-const axisTitleAnchorAlignTokenOf = (
-  anchor: AxisTitleTokenAnchor | undefined,
-): 'start' | 'center' | 'end' | undefined => {
-  if (anchor === undefined || anchor === AxisTitleAnchor.Auto) return undefined;
-  if (typeof anchor === 'string') return anchor;
-  return anchor.align;
-};
-
 const axisTitleAlignOf = (
   title: AxisTitleConfig,
   tangent: Readonly<Vector2>,
 ): IRPlotGuideTextStyle['textAlign'] | undefined => {
-  const align = axisTitleAnchorAlignTokenOf(title.anchor);
-  if (align === undefined) return undefined;
+  const align = title.anchor;
+  if (align === undefined || align === AxisTitleAnchor.Auto) return undefined;
   if (align === AxisTitleAnchor.Center) return 'middle';
   if (Math.abs(tangent[0]) < Math.abs(tangent[1])) return 'middle';
 
@@ -273,7 +262,6 @@ export const axisTitleOf = (guide: IRPlotAxisGuide): AxisTitleConfig | null => {
     orientation: guide.title.orientation,
     anchor: guide.title.anchor,
     shift: guide.title.shift,
-    layout: guide.title.layout,
     ...textStyleProps(guide.title),
   };
 };

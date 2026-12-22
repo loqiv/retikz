@@ -101,16 +101,6 @@ export const AxisTitleAnchor = {
   End: 'end',
 } as const;
 
-/** 坐标轴标题纵向基线锚点常量 */
-export const AxisTitleBaseline = {
-  /** 文本顶部对齐锚点 */
-  Top: 'top',
-  /** 文本垂直居中对齐锚点 */
-  Middle: 'middle',
-  /** 文本底部对齐锚点 */
-  Bottom: 'bottom',
-} as const;
-
 /** 坐标轴刻度标签旋转策略常量 */
 export const AxisTickLabelOrientation = {
   /** 保持屏幕水平（`0°`） */
@@ -189,9 +179,6 @@ export type AxisTickLabelOverflow = ValueOf<typeof AxisTickLabelOverflow>;
 
 /** 坐标轴标题对齐锚点取值 */
 export type AxisTitleAnchor = ValueOf<typeof AxisTitleAnchor>;
-
-/** 坐标轴标题纵向基线锚点取值 */
-export type AxisTitleBaseline = ValueOf<typeof AxisTitleBaseline>;
 
 /** 坐标轴刻度标签旋转策略取值 */
 export type AxisTickLabelOrientation = ValueOf<typeof AxisTickLabelOrientation>;

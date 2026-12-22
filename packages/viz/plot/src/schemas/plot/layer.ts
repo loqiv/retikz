@@ -17,8 +17,6 @@ export const PlotLayerZIndex = {
   FacetLabel: 300,
   /** 图例层，位于其它绘图内容之上 */
   Legend: 500,
-  /** 交互覆盖层，用于需要置于其他语义内容之上的交互反馈 */
-  Interaction: 900,
 } as const;
 
 /** Plot 语义图层默认堆叠次序取值 */

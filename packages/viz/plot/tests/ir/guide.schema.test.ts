@@ -247,7 +247,7 @@ describe('GuideSchema 契约', () => {
         text: 'x',
         padding: 8,
         placement: 'very-near-end',
-        anchor: { align: 'end', baseline: 'top' },
+        anchor: 'end',
         shift: { along: -6, normal: 2 },
       },
     };
@@ -268,7 +268,6 @@ describe('GuideSchema 契约', () => {
   it('轴标题拒绝未知字段和空配置对象', () => {
     expect(() => AxisGuideSchema.parse({ type: 'axis', dimension: 'x', title: { text: 'x', gap: 4 } })).toThrow();
     expect(() => AxisGuideSchema.parse({ type: 'axis', dimension: 'x', title: { text: 'x', shift: {} } })).toThrow();
-    expect(() => AxisGuideSchema.parse({ type: 'axis', dimension: 'x', title: { text: 'x', anchor: {} } })).toThrow();
   });
 
   it('轴标题方向接受语义旋转模式', () => {

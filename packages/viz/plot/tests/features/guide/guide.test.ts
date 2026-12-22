@@ -263,7 +263,7 @@ describe('lowerGuide（契约）', () => {
           padding: 10,
           placement: 'at-end',
           shift: { along: -6, normal: 2 },
-          anchor: { align: 'end' },
+          anchor: 'end',
         },
       },
       ctx,

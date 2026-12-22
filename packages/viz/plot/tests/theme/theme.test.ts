@@ -399,7 +399,7 @@ describe('Plot Source 默认并引导下降', () => {
       { axis: { ticks: { endpoint: { hideWhenArrow: true } } } },
       { axis: { title: { placement: 'at-end' } } },
       { axis: { title: { gap: 4 } } },
-      { axis: { title: { anchor: { align: 'end' } } } },
+      { axis: { title: { anchor: 'end' } } },
       { axis: { title: { shift: { normal: 2 } } } },
       { axis: { title: { layout: false } } },
     ];
