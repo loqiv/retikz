@@ -1,15 +1,21 @@
 ---
 name: retikz
-description: Use the installed Retikz CLI to discover schemas and providers, validate and render JSON scenes, and diagnose errors.
+description: Start here to draw with Retikz, discover schemas and providers, validate or render JSON scenes, and diagnose CLI errors.
 ---
 
 ## Start with the task
 
-Read only permitted packages' `skills/` trees or their matching registered copies, never root READMEs, package metadata, declarations, source or builds. Query schemas only for permitted packages.
+This is the only default Skill. For commands on an existing scene, use the commands below without loading drawing guides.
 
-For drawings, follow the loaded `retikz-core` Skill or read `node_modules/@retikz/core/skills/retikz-core/SKILL.md`. For measured outlines, grids or axes, legends, framed drawings, arrays, maps, matrices, stacks, queues, parallel chains, trees or structured cards and code diagrams, use `retikz-standard` when permitted: `node_modules/@retikz/standard/skills/retikz-standard/SKILL.md`. For specialized node shapes, ports, arrows, marks, clip windows, patterned fills, ribbon paths or animation recipes, use `retikz-extension` when permitted: `node_modules/@retikz/extension/skills/retikz-extension/SKILL.md`. When permitted, use `retikz-layout` for wrapping labels, panel grids, layered badges or aligned lists with missing values (自动排版). See `node_modules/@retikz/layout/skills/retikz-layout/SKILL.md`. For formulas (公式) or LaTeX, also follow the loaded `retikz-tex` Skill or read `node_modules/@retikz/tex/skills/retikz-tex/SKILL.md` and add `--tex` to the command you run.
+For a new drawing, **choose by what the engine can compute before writing coordinates or reading Core**. Open the matching guide first at `node_modules/@retikz/<pkg>/skills/retikz-<pkg>/SKILL.md`. Do not scan or preload guides.
 
-Start with the relevant Skill entry, not a batch of references. If it covers the task, draw now. Otherwise open only the topic that answers the missing question. Use the [package reference](references/packages.md) for command or package selection.
+- `standard`: use dimensions to construct measured shapes, scales to generate grids, axes and legends, or data to arrange trees, arrays, queues, stacks, matrices and branching chains. Use blocks for structured cards, labelled fields and code diagrams; surfaces frame and clip artwork. Start with this guide instead of plotting vertices, ticks, cells or rows by hand.
+- `layout`: arrange arbitrary children by wrapping, panel grids, overlays or shared columns. For drawn grid lines use `standard`.
+- `extension`: specialized shapes, ports, arrows, marks along paths, clips, tiled fills, ribbons and animation recipes.
+- `tex`: typeset formulas (公式 / LaTeX); add `--tex`.
+- `core`: start here for freeform drawings, paths, text and connections when no domain guide fits. Otherwise use Core only as needed for scene structure, paint and remaining primitives.
+
+Use the selected component for the calculation it owns. Open another guide only for a missing capability. Use installed packages' `skills/` trees and schema queries, not package READMEs, metadata, declarations, sources or builds. See the [package reference](references/packages.md) for command or package selection.
 
 Write compact UTF-8 JSON. For an image, run the local `render` command directly: it validates and compiles the scene. Probe the environment only on failure. Use `validate` only to check a scene without writing an image. Example (POSIX):
 
