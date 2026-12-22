@@ -1,3 +1,5 @@
+import { FieldMeasurementType } from '@retikz/data';
+
 import type { AnyChannelDefinition, PositionChannelDefinition, PositionScalePolicy } from '../../../contract';
 import { channelField, ChannelDefinitionKind, positionField } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
@@ -11,7 +13,7 @@ export const POSITION_SCALE_POLICIES: Readonly<Partial<Record<string, PositionSc
   sqrt: { continuity: 'continuous', allowsBaseline: false },
   symlog: { continuity: 'continuous', allowsBaseline: false },
   radial: { continuity: 'continuous', allowsBaseline: true, padding: 'radial' },
-  time: { continuity: 'continuous', allowsBaseline: true, tickKind: 'time' },
+  time: { continuity: 'continuous', allowsBaseline: true, tickKind: FieldMeasurementType.Temporal },
   band: { continuity: 'discrete', allowsBaseline: true },
   point: { continuity: 'discrete', allowsBaseline: true },
 };

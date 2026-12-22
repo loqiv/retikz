@@ -1,0 +1,102 @@
+import { PaintValueSchema, Side, TextBlockSchema } from '@retikz/core';
+import type { ValueOf } from '@retikz/foundation';
+import { NonBlankStringSchema, PositiveNumberSchema } from '@retikz/foundation';
+import { LayoutGapSchema } from '@retikz/layout';
+import { LegendDirection } from '@retikz/standard/presentation';
+import type { infer as ZodInfer } from 'zod';
+import { array, enum as zodEnum, literal, object, strictObject, union } from 'zod';
+
+import { textBlockHasContent } from '../../shared';
+import { PlotLayerSchema } from '../plot/layer';
+import { GuideTextStyleSchema, GuideTickLabelFormatSchema, GuideTickSourceSchema, PlotGuide } from './shared';
+
+/** 图例符号尺寸适配策略常量 */
+export const LegendSymbolFit = {
+  /** 将尺寸图例符号缩放适配到 `symbolSize` 盒内 */
+  Fit: 'fit',
+  /** 保留通道描述符给出的原始半径 */
+  Preserve: 'preserve',
+} as const;
+
+const LegendTitleTextSchema = TextBlockSchema.refine(textBlockHasContent, {
+  message: 'legend title text must not be empty',
+});
+
+/** 校验图例视觉样式，位置、朝向和刻度等语义仍由图例根字段控制 */
+export const LegendGuideStyleSchema = strictObject({
+  swatchSize: PositiveNumberSchema.optional().describe('Legend swatch baseline size in user units'),
+  swatchGap: LayoutGapSchema.optional().describe('Gap between a legend swatch and its label, in user units'),
+  entryGap: LayoutGapSchema.optional().describe('Gap between adjacent legend entries, in user units'),
+  titleGap: LayoutGapSchema.optional().describe('Gap between legend title and the first entry, in user units'),
+  rampLength: PositiveNumberSchema.optional().describe('Continuous legend ramp long edge length in user units'),
+  rampThickness: PositiveNumberSchema.optional().describe('Continuous legend ramp short edge thickness in user units'),
+  symbolSize: PositiveNumberSchema.optional().describe(
+    'Target visual box size for symbol-like legend entries; omit = swatchSize',
+  ),
+  symbolScale: PositiveNumberSchema.optional().describe(
+    'Scale factor applied to legend symbols after the fit strategy; omit = 1',
+  ),
+  symbolFit: zodEnum(LegendSymbolFit)
+    .optional()
+    .describe('How size legend symbols map descriptor radius into the legend symbol box; omit = fit'),
+  title: GuideTextStyleSchema.optional().describe('Legend title text style'),
+  label: GuideTextStyleSchema.optional().describe('Legend entry label text style'),
+}).describe(
+  'Legend visual style tokens. Semantic fields such as position, orient, ticks, and tick label format stay on the legend guide root',
+);
+
+/** 校验非位置通道图例，其表达形式由颜色比例尺或通道定义决定 */
+export const LegendGuideSchema = object({
+  type: literal(PlotGuide.Legend).describe(
+    'Discriminator: a legend that visualizes a non-positional channel as swatches, a ramp, binned classes, or graduated symbols',
+  ),
+  channel: NonBlankStringSchema.describe(
+    'Non-positional channel name this legend visualizes; resolved against the channel registry at lowering time',
+  ),
+  scale: NonBlankStringSchema.optional().describe(
+    'Disambiguating scale name when the channel is driven by more than one scale; omit when the channel has a single scale (more than one and omitted is a fail-loud error during lowering)',
+  ),
+  symbols: array(
+    strictObject({
+      kind: zodEnum(['point', 'line']).describe('Primitive used in an overlaid categorical legend symbol'),
+      scale: NonBlankStringSchema.optional().describe('Bound color scale with the same ordered domain as the legend'),
+      paint: PaintValueSchema.optional().describe('Explicit symbol paint; overrides scale color'),
+    }).refine(symbol => symbol.paint !== undefined || symbol.scale !== undefined, {
+      message: 'A legend symbol requires paint or scale',
+    }),
+  )
+    .min(1)
+    .optional()
+    .describe('Ordered overlaid symbols for a categorical color legend; each requires a paint or bound scale'),
+  layer: PlotLayerSchema.optional().describe('Semantic plot layer override applied to the generated legend scope'),
+  title: LegendTitleTextSchema.optional().describe(
+    'Legend title text block rendered above the entries; omit for no title',
+  ),
+  position: zodEnum(Side)
+    .optional()
+    .describe(
+      'Which side of the plot area the legend reserves a band on; omit = right (default applied during lowering)',
+    ),
+  orient: zodEnum(LegendDirection)
+    .optional()
+    .describe(
+      'How legend entries are laid out; omit to derive from position (left/right -> vertical, top/bottom -> horizontal, applied during lowering)',
+    ),
+  ticks: GuideTickSourceSchema.optional().describe(
+    'Legend ramp tick source; size legends read count only. Discrete legends ignore tick source but still honor tickLabels=false',
+  ),
+  tickLabels: union([literal(false), GuideTickLabelFormatSchema])
+    .optional()
+    .describe('Legend label switch and ramp tick label format; false hides labels, object formats ramp tick labels'),
+  style: LegendGuideStyleSchema.optional().describe(
+    'Legend-local visual token overrides. This does not change channel, scale, position, orient, or tick source semantics',
+  ),
+}).describe(
+  'Legend guide: visualizes a non-positional channel, with form derived from the color scale or channel definition',
+);
+
+/** 图例符号尺寸适配策略取值 */
+export type LegendSymbolFit = ValueOf<typeof LegendSymbolFit>;
+
+/** 图例引导组件 IR，具体展现形式由颜色比例尺或通道定义决定 */
+export type IRPlotLegendGuide = ZodInfer<typeof LegendGuideSchema>;

@@ -1,21 +1,6 @@
-import { Side } from '@retikz/core';
 import type { ValueOf } from '@retikz/foundation';
 
-/**
- * 引导组件（Guide）类型常量
- * @description 成员值即 IR 中 `guide.type` 的判别字符串，也可直接书写对应字面量（如 `'axis'`），用于将比例尺可视化为坐标轴或图例
- */
-export const PlotGuide = {
-  /** 坐标轴：包含轴线、刻度、刻度标签与可选对齐网格 */
-  Axis: 'axis',
-  /** 图例：将颜色、尺寸、透明度或形状等非位置比例尺可视化为色块、连续色带、分箱或分级符号 */
-  Legend: 'legend',
-} as const;
-
-/**
- * 坐标轴放置方式常量
- * @description `auto` 由坐标系按维度推断；`side` 放置在绘图区四边；`edge` 放置在坐标系原生边上；`origin` 穿过另一维度的指定数据值
- */
+/** 坐标轴放置方式常量 */
 export const AxisPlacementKind = {
   /** 由坐标系和绑定维度自动推断 */
   Auto: 'auto',
@@ -28,23 +13,8 @@ export const AxisPlacementKind = {
 } as const;
 
 /**
- * 笛卡尔式四方向坐标轴位置常量
- * @description 仅表达 `top`、`right`、`bottom`、`left` 四个方位；非四边形坐标系应使用 `auto` 或 `edge`
- */
-export const AxisCardinalSide = {
-  /** 绘图区上边 */
-  Top: Side.Top,
-  /** 绘图区右边 */
-  Right: Side.Right,
-  /** 绘图区下边 */
-  Bottom: Side.Bottom,
-  /** 绘图区左边 */
-  Left: Side.Left,
-} as const;
-
-/**
  * 坐标轴网格投放模式
- * @description `local` 只投放到坐标轴绑定的坐标视图；`all` 投放到组合结构选中的坐标视图；`selected` 使用显式选择器
+ * @todo 网格投影范围与目标选择器: 审查 `AxisGridApplyTo`（`local` / `all` / `none` / `selected`）、`grid.select`（`GuideTargetSelectorSchema`）与 `composition.resolve.grid` 的默认策略及多视图/分面/轨道投放语义，决定精简收敛还是补齐完整设计、文档示例与边界契约。
  */
 export const AxisGridApplyTo = {
   /** 只投放到坐标轴绑定的坐标视图 */
@@ -55,29 +25,6 @@ export const AxisGridApplyTo = {
   None: 'none',
   /** 只投放到选择器命中的坐标视图、分面面板或轨道 */
   Selected: 'selected',
-} as const;
-
-/** 固定间隔刻度来源类型常量 */
-export const GuideTickIntervalKind = {
-  /** 数值轴按固定数值步长生成刻度 */
-  Number: 'number',
-  /** 时间轴按固定 UTC 时间单位生成刻度 */
-  Time: 'time',
-  /** 分类型轴按类别序号间隔抽取刻度 */
-  Category: 'category',
-} as const;
-
-/** 时间刻度间隔单位常量 */
-export const GuideTickTimeUnit = {
-  Millisecond: 'millisecond',
-  Second: 'second',
-  Minute: 'minute',
-  Hour: 'hour',
-  Day: 'day',
-  Week: 'week',
-  Month: 'month',
-  Quarter: 'quarter',
-  Year: 'year',
 } as const;
 
 /** 刻度可见密度策略常量 */
@@ -216,60 +163,11 @@ export const AxisCrossingCorner = {
   BottomRight: 'bottom-right',
 } as const;
 
-/**
- * 图例放置位置常量
- * @description 决定图例在绘图区哪一侧预留布局带；省略时默认放置在 `right`
- */
-export const LegendPosition = {
-  /** 绘图区右侧 */
-  Right: Side.Right,
-  /** 绘图区左侧 */
-  Left: Side.Left,
-  /** 绘图区上方 */
-  Top: Side.Top,
-  /** 绘图区下方 */
-  Bottom: Side.Bottom,
-} as const;
-
-/**
- * 图例条目排布方向常量
- * @description 省略时按图例位置推导：位于左右两侧时默认 `vertical`，位于上下两侧时默认 `horizontal`
- */
-export const LegendOrient = {
-  /** 纵向堆叠（条目自上而下排列） */
-  Vertical: 'vertical',
-  /** 横向排布（条目自左而右排列） */
-  Horizontal: 'horizontal',
-} as const;
-
-/**
- * 图例符号尺寸适配策略常量
- * @description `fit` 将尺寸图例的符号缩放到 `symbolSize` 盒内；`preserve` 保留通道描述符给出的原始半径
- */
-export const LegendSymbolFit = {
-  /** 缩放适配到图例符号盒内 */
-  Fit: 'fit',
-  /** 保留通道描述符原始半径 */
-  Preserve: 'preserve',
-} as const;
-
-/** 引导组件类型取值 */
-export type PlotGuide = ValueOf<typeof PlotGuide>;
-
 /** 坐标轴放置方式取值 */
 export type AxisPlacementKind = ValueOf<typeof AxisPlacementKind>;
 
-/** 笛卡尔式四方向坐标轴位置取值 */
-export type AxisCardinalSide = ValueOf<typeof AxisCardinalSide>;
-
 /** 坐标轴网格投放模式取值 */
 export type AxisGridApplyTo = ValueOf<typeof AxisGridApplyTo>;
-
-/** 固定间隔刻度来源类型取值 */
-export type GuideTickIntervalKind = ValueOf<typeof GuideTickIntervalKind>;
-
-/** 时间刻度间隔单位取值 */
-export type GuideTickTimeUnit = ValueOf<typeof GuideTickTimeUnit>;
 
 /** 刻度可见密度策略取值 */
 export type AxisTickDensityKind = ValueOf<typeof AxisTickDensityKind>;
@@ -309,12 +207,3 @@ export type AxisCrossingLabelPolicy = ValueOf<typeof AxisCrossingLabelPolicy>;
 
 /** 坐标轴交叉值标签角落位置取值 */
 export type AxisCrossingCorner = ValueOf<typeof AxisCrossingCorner>;
-
-/** 图例放置位置取值 */
-export type LegendPosition = ValueOf<typeof LegendPosition>;
-
-/** 图例条目排布方向取值 */
-export type LegendOrient = ValueOf<typeof LegendOrient>;
-
-/** 图例符号尺寸适配策略取值 */
-export type LegendSymbolFit = ValueOf<typeof LegendSymbolFit>;

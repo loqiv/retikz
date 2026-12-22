@@ -50,8 +50,6 @@ import {
 import { FlowEdgeDirection } from '@retikz/link/flow';
 import {
   AxisPlacementKind,
-  LegendOrient,
-  LegendPosition,
   LegendSymbolFit,
   PathCurve,
   PolarInterpolation,
@@ -180,12 +178,6 @@ export const API_VALUE_REGISTRY = {
   },
   JitterAxis: {
     values: Object.values(JitterAxis),
-  },
-  LegendOrient: {
-    values: Object.values(LegendOrient),
-  },
-  LegendPosition: {
-    values: Object.values(LegendPosition),
   },
   LegendSymbolFit: {
     values: Object.values(LegendSymbolFit),

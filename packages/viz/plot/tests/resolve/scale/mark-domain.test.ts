@@ -358,7 +358,7 @@ describe('标记填充最终几何形状', () => {
     };
     const scale = frameOf(spec).roleScales!.x!;
 
-    expect(scale.tickKind).toBe('time');
+    expect(scale.tickKind).toBe('temporal');
     expect(scale.coordinate(0) - scale.range()[0]).toBeGreaterThanOrEqual(2);
     expect(scale.range()[1] - scale.coordinate(10)).toBeGreaterThanOrEqual(2);
   });

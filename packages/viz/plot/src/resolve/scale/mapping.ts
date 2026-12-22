@@ -118,14 +118,20 @@ export const createPositionScale = (
       return current.step ?? 0;
     },
     get tickKind() {
-      return policy.tickKind ?? (policy.continuity === 'discrete' ? 'category' : 'number');
+      return (
+        policy.tickKind ??
+        (policy.continuity === 'discrete' ? FieldMeasurementType.Categorical : FieldMeasurementType.Continuous)
+      );
     },
     ticks: count => {
       if (policy.continuity === 'discrete') return { values: [...current.domain], labels: current.domain.map(String) };
       if (current.ticks === undefined) throw new RetikzPlotError(`scale "${type}" does not provide ticks`);
       const values = [...current.ticks(count)];
       const [low, high] = current.domain.map(Number);
-      const timeFormatter = policy.tickKind === 'time' ? d3ScaleUtc().domain([low, high]).tickFormat(count) : undefined;
+      const timeFormatter =
+        policy.tickKind === FieldMeasurementType.Temporal
+          ? d3ScaleUtc().domain([low, high]).tickFormat(count)
+          : undefined;
       const format =
         timeFormatter !== undefined
           ? (value: number) => timeFormatter(new Date(value))

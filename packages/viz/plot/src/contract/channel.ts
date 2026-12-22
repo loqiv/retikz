@@ -10,7 +10,7 @@ import type {
 } from '@retikz/data';
 import type { JsonValue, ValueOf, WithOptionalProperties } from '@retikz/foundation';
 
-import type { IRPlot, IRPlotChannel, IRPlotMark, IRPlotScaleOperation, LegendChannelName } from '../schemas';
+import type { IRPlot, IRPlotChannel, IRPlotMark, IRPlotScaleOperation } from '../schemas';
 import type { DimensionRole } from './coordinate';
 import type { PlotWarningReporter } from './diagnostics';
 import type { ChannelScaleResolution, ChannelScaleResolveContext } from './scale';
@@ -127,7 +127,7 @@ export type ScaleDescriptor = {
   /** 图元实际使用的数学映射，图例按通道解释而不重建算法 */
   mapping?: ScaleResolution;
   /** 描述的非位置通道（color / size / opacity / shape / 自定义通道） */
-  channel: LegendChannelName;
+  channel: string;
   /** 绑定 scale 的 type 串 */
   scaleType: string;
   /** 域：连续 = [min, max]、分类 = 类别序、离散化 = 边界 / 类别 */
@@ -339,8 +339,8 @@ export type PositionScalePolicy = {
   continuity: 'continuous' | 'discrete';
   /** 是否允许 interval 或闭合面积使用零基线 */
   allowsBaseline: boolean;
-  /** 轴刻度的展示类型 */
-  tickKind?: 'number' | 'time' | 'category';
+  /** 轴刻度的测量类型 */
+  tickKind?: FieldMeasurementType;
   /** 在半径平方空间处理留白 */
   padding?: 'radial';
 };

@@ -11,6 +11,16 @@ const GUIDE_STYLE_KEYS = ['textColor', 'opacity'] as const;
 const resolveFontWithFallback = (font: IRFont | undefined, fallbackFontSize?: number): IRFont | undefined =>
   fallbackFontSize === undefined ? font : { ...font, size: font?.size ?? fallbackFontSize };
 
+/** 判断文本块是否包含非空文本或 TeX 片段 */
+export const textBlockHasContent = (value: IRTextBlock): boolean => {
+  if (typeof value === 'string') return value.length > 0;
+  return value.some(line => {
+    if (typeof line === 'string') return line.length > 0;
+    if ('text' in line) return line.text.length > 0;
+    return line.segments.some(segment => ('text' in segment ? segment.text : segment.tex).length > 0);
+  });
+};
+
 /** 将轴或图例的文本外观配置投影为 Core 无槽位文本块测量输入，未指定字号时回退到给定字号 */
 export const guideTextMeasurementOf = (
   text: IRTextBlock,

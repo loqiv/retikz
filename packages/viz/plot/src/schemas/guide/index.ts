@@ -1,3 +1,4 @@
-export * from './constants';
-export * from './schema';
-export * from './types';
+export * from './axis';
+export * from './guide';
+export * from './legend';
+export * from './shared';

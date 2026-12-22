@@ -26,7 +26,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     },
     {
       title: { zh: '位置映射', en: 'Position mapping' },
-      members: ['PositionScale', 'PositionScaleContinuity', 'PositionTickKind', 'TickSet'],
+      members: ['PositionScale', 'PositionScaleContinuity', 'TickSet'],
     },
     {
       title: { zh: '连续位置比例尺', en: 'Continuous position scales' },

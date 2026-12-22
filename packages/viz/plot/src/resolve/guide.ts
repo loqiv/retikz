@@ -1,4 +1,4 @@
-import { coerceTimestamp } from '@retikz/data';
+import { coerceTimestamp, FieldMeasurementType } from '@retikz/data';
 import type { IRDataScalarValue } from '@retikz/data';
 import { DEFAULT_EPSILON } from '@retikz/math';
 import { format as d3Format } from 'd3-format';
@@ -6,7 +6,7 @@ import { utcFormat as d3UtcFormat } from 'd3-time-format';
 
 import type { PositionScale, TickSet } from '../contract';
 import { RetikzPlotError } from '../error';
-import { AxisTickDensityKind, GuideTickIntervalKind, GuideTickTimeUnit } from '../schemas';
+import { AxisTickDensityKind, GuideTickTimeUnit } from '../schemas';
 import type { IRPlotAxisGuide, IRPlotGuideTickLabelFormat, IRPlotGuideTickSource } from '../schemas';
 
 /** 坐标轴网格启用且以对象配置时可用的字段 */
@@ -19,12 +19,12 @@ type GuideTickDensity = NonNullable<NonNullable<IRPlotAxisGuide['ticks']>['densi
 type GuideTickVisibilitySource = IRPlotGuideTickSource & { density?: GuideTickDensity };
 
 const parseExplicitTick = (scale: PositionScale, value: string | number): IRDataScalarValue => {
-  if (scale.tickKind === 'category') return value;
-  if (scale.tickKind === 'time') {
+  if (scale.tickKind === FieldMeasurementType.Categorical) return value;
+  if (scale.tickKind === FieldMeasurementType.Temporal) {
     const stamp = coerceTimestamp(value);
     if (stamp === undefined) {
       throw new RetikzPlotError(
-        `plot: time guide tick value must be an epoch millisecond or ISO-like string (got "${value}")`,
+        `plot: temporal guide tick value must be an epoch millisecond or ISO-like string (got "${value}")`,
       );
     }
 
@@ -33,7 +33,7 @@ const parseExplicitTick = (scale: PositionScale, value: string | number): IRData
 
   if (scale.tickKind === undefined) return value;
   if (typeof value !== 'number') {
-    throw new RetikzPlotError(`plot: numeric guide tick value must be a number (got "${value}")`);
+    throw new RetikzPlotError(`plot: continuous guide tick value must be a number (got "${value}")`);
   }
 
   return value;
@@ -45,8 +45,9 @@ const formatLabel = (
   value: IRDataScalarValue,
   fallback: string,
 ): string => {
-  if (format === undefined || scale.tickKind === undefined || scale.tickKind === 'category') return fallback;
-  if (scale.tickKind === 'time') return d3UtcFormat(format)(new Date(Number(value)));
+  if (format === undefined || scale.tickKind === undefined || scale.tickKind === FieldMeasurementType.Categorical)
+    return fallback;
+  if (scale.tickKind === FieldMeasurementType.Temporal) return d3UtcFormat(format)(new Date(Number(value)));
   return d3Format(format)(Number(value));
 };
 
@@ -62,9 +63,9 @@ const intervalDomain = (scale: PositionScale): [number, number] => {
 };
 
 const numberIntervalTicks = (scale: PositionScale, step: number, anchor: number | undefined): Array<number> => {
-  if (scale.tickKind !== 'number') {
+  if (scale.tickKind !== FieldMeasurementType.Continuous) {
     throw new RetikzPlotError(
-      `plot: number guide tick interval requires a numeric scale (got "${scale.tickKind ?? 'unknown'}")`,
+      `plot: continuous guide tick interval requires a continuous scale (got "${scale.tickKind ?? 'unknown'}")`,
     );
   }
 
@@ -133,9 +134,9 @@ const timeIntervalTicks = (
   step: number,
   anchor: string | number | undefined,
 ): Array<number> => {
-  if (scale.tickKind !== 'time') {
+  if (scale.tickKind !== FieldMeasurementType.Temporal) {
     throw new RetikzPlotError(
-      `plot: time guide tick interval requires a time scale (got "${scale.tickKind ?? 'unknown'}")`,
+      `plot: temporal guide tick interval requires a temporal scale (got "${scale.tickKind ?? 'unknown'}")`,
     );
   }
 
@@ -203,9 +204,9 @@ const categoryIntervalTicks = (
   step: number,
   offset: number | undefined,
 ): Array<string | number> => {
-  if (scale.tickKind !== 'category') {
+  if (scale.tickKind !== FieldMeasurementType.Categorical) {
     throw new RetikzPlotError(
-      `plot: category guide tick interval requires a category scale (got "${scale.tickKind ?? 'unknown'}")`,
+      `plot: categorical guide tick interval requires a categorical scale (got "${scale.tickKind ?? 'unknown'}")`,
     );
   }
 
@@ -225,9 +226,9 @@ const calculateIntervalTicks = (
   source: NonNullable<IRPlotGuideTickSource['interval']>,
 ): Array<IRDataScalarValue> => {
   switch (source.kind) {
-    case GuideTickIntervalKind.Number:
+    case FieldMeasurementType.Continuous:
       return numberIntervalTicks(scale, source.step, source.anchor);
-    case GuideTickIntervalKind.Time:
+    case FieldMeasurementType.Temporal:
       return timeIntervalTicks(scale, source.unit, source.step ?? 1, source.anchor);
     default:
       return categoryIntervalTicks(scale, source.step, source.offset);

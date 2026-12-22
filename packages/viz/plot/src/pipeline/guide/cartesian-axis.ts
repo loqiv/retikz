@@ -1,3 +1,4 @@
+import { Side } from '@retikz/core';
 import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
 import { vector2 } from '@retikz/math';
@@ -15,7 +16,6 @@ import { RetikzPlotError } from '../../error';
 import { defaultOriginAxisTickSideOf } from '../../providers';
 import type { IRPlotAxisGuide } from '../../schemas';
 import {
-  AxisCardinalSide,
   AxisCrossingCorner,
   AxisCrossingLabelPolicy,
   AxisCrossingTickPolicy,
@@ -160,15 +160,8 @@ const shouldHideEndpointTickLabel = (
 
 const unitVectorOf = (vector: Readonly<Vector2>): Vector2 => vector2.normalize([vector[0], vector[1]], [0, 0]);
 
-type CartesianAxisSide = 'top' | 'right' | 'bottom' | 'left';
-
-const cartesianAxisSideFromEdge = (edge: string): CartesianAxisSide => {
-  if (
-    edge !== AxisCardinalSide.Top &&
-    edge !== AxisCardinalSide.Right &&
-    edge !== AxisCardinalSide.Bottom &&
-    edge !== AxisCardinalSide.Left
-  ) {
+const cartesianAxisSideFromEdge = (edge: string): Side => {
+  if (edge !== Side.Top && edge !== Side.Right && edge !== Side.Bottom && edge !== Side.Left) {
     throw new RetikzPlotError(
       `plot: cartesian axis edge placement must be one of top, right, bottom, or left (got "${edge}")`,
     );
@@ -177,20 +170,20 @@ const cartesianAxisSideFromEdge = (edge: string): CartesianAxisSide => {
   return edge;
 };
 
-const cartesianAxisSideOf = (guide: IRPlotAxisGuide, isX: boolean): CartesianAxisSide => {
-  const assertCartesianAxisSideCompatible = (side: CartesianAxisSide, isXAxis: boolean): void => {
-    if (isXAxis && side !== AxisCardinalSide.Top && side !== AxisCardinalSide.Bottom) {
+const cartesianAxisSideOf = (guide: IRPlotAxisGuide, isX: boolean): Side => {
+  const assertCartesianAxisSideCompatible = (side: Side, isXAxis: boolean): void => {
+    if (isXAxis && side !== Side.Top && side !== Side.Bottom) {
       throw new RetikzPlotError(`plot: cartesian x axis only supports top or bottom side placement (got "${side}")`);
     }
 
-    if (!isXAxis && side !== AxisCardinalSide.Left && side !== AxisCardinalSide.Right) {
+    if (!isXAxis && side !== Side.Left && side !== Side.Right) {
       throw new RetikzPlotError(`plot: cartesian y axis only supports left or right side placement (got "${side}")`);
     }
   };
 
   const placement = guide.placement;
   if (placement === undefined || placement.kind === AxisPlacementKind.Auto) {
-    return isX ? AxisCardinalSide.Bottom : AxisCardinalSide.Left;
+    return isX ? Side.Bottom : Side.Left;
   }
 
   const side =
@@ -200,11 +193,11 @@ const cartesianAxisSideOf = (guide: IRPlotAxisGuide, isX: boolean): CartesianAxi
         ? (placement.tickSide ?? defaultOriginAxisTickSideOf(isX ? 'x' : 'y'))
         : placement.side;
   if (placement.kind === AxisPlacementKind.Origin) {
-    if (isX && side !== AxisCardinalSide.Top && side !== AxisCardinalSide.Bottom) {
+    if (isX && side !== Side.Top && side !== Side.Bottom) {
       throw new RetikzPlotError(`plot: cartesian x origin axis tickSide must be top or bottom (got "${side}")`);
     }
 
-    if (!isX && side !== AxisCardinalSide.Left && side !== AxisCardinalSide.Right) {
+    if (!isX && side !== Side.Left && side !== Side.Right) {
       throw new RetikzPlotError(`plot: cartesian y origin axis tickSide must be left or right (got "${side}")`);
     }
   }
@@ -222,7 +215,7 @@ const axisPlacementOffsetOf = (guide: IRPlotAxisGuide): number =>
     : 0;
 
 /** y 轴标题默认旋转：让文字局部顶部朝向轴线 */
-const cartesianYAxisTitleRotateOf = (side: CartesianAxisSide): number => (side === AxisCardinalSide.Right ? -90 : 90);
+const cartesianYAxisTitleRotateOf = (side: Side): number => (side === Side.Right ? -90 : 90);
 
 type CartesianTickEntry = {
   value: AxisGuideValue;
@@ -500,17 +493,17 @@ export const lowerCartesianGuide = (
   const originValue = originPlacement?.origin ?? 0;
   const axisY =
     originPlacement !== undefined && isX
-      ? projectY.coordinate(originValue) + (side === AxisCardinalSide.Top ? -offset : offset)
-      : side === AxisCardinalSide.Top
+      ? projectY.coordinate(originValue) + (side === Side.Top ? -offset : offset)
+      : side === Side.Top
         ? top - offset
         : bottom + offset;
   const axisX =
     originPlacement !== undefined && !isX
-      ? projectX.coordinate(originValue) + (side === AxisCardinalSide.Left ? -offset : offset)
-      : side === AxisCardinalSide.Right
+      ? projectX.coordinate(originValue) + (side === Side.Left ? -offset : offset)
+      : side === Side.Right
         ? right + offset
         : left - offset;
-  const tickDirection = side === AxisCardinalSide.Top || side === AxisCardinalSide.Left ? -1 : 1;
+  const tickDirection = side === Side.Top || side === Side.Left ? -1 : 1;
   // ---- 轴层 ----
   const axisLine: Segment = (() => {
     const [rangeStart, rangeEnd] = project.range();

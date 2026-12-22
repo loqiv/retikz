@@ -13,7 +13,7 @@ import { resolveMarkChannels } from '../../resolve/channel';
 import { createPositionScale } from '../../resolve/scale';
 import type { CanonicalPlotGuideTheme } from '../../resolve/theme';
 import { resolveLegendGuideTokens } from '../../resolve/theme';
-import type { IRPlot, IRPlotLegendGuide, LegendChannelName } from '../../schemas';
+import type { IRPlot, IRPlotLegendGuide } from '../../schemas';
 import { LegendSymbolFit, PlotLayerZIndex, BuiltinPlotScale } from '../../schemas';
 import type { LegendEntry, LegendLoweringOptions } from '../guide';
 import { lowerLegend } from '../guide';
@@ -56,7 +56,11 @@ const legendRampTickScale = (
 ): PositionScale => {
   const mapping = resolveScale({ kind: 'linear', domain: [...domain], range: [0, 1] }, { values: [] });
   const scale = createPositionScale(mapping, 'linear', { continuity: 'continuous', allowsBaseline: true });
-  return { ...scale, tickKind: fieldType === FieldMeasurementType.Temporal ? 'time' : 'number' };
+  return {
+    ...scale,
+    tickKind:
+      fieldType === FieldMeasurementType.Temporal ? FieldMeasurementType.Temporal : FieldMeasurementType.Continuous,
+  };
 };
 
 /** 数值刻度取整与格式化：复用坐标轴的刻度链，将数值定义域转为包含归一化偏移与标签的刻度项 */
@@ -95,7 +99,7 @@ const legendRampTicks = (
 
 /** legend lowering 的固定公共字段（与具体形态和条目求值无关） */
 type LegendLoweringBase = {
-  channel: LegendChannelName;
+  channel: string;
   position: 'right' | 'left' | 'top' | 'bottom';
   orient: 'vertical' | 'horizontal';
   fontSize: number;

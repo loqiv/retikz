@@ -1152,7 +1152,7 @@ lowering 内部类型，不进 IR。resolver 与 legend 共读同一 descriptor�
 
 | 成员            | 类型                               | 默认值 | 说明                                                            |
 | --------------- | ---------------------------------- | ------ | --------------------------------------------------------------- |
-| `channel`       | `LegendChannelName`                | —      | 描述的非位置通道（color / size / opacity / shape / 自定义通道） |
+| `channel`       | `string`                           | —      | 描述的非位置通道（color / size / opacity / shape / 自定义通道） |
 | `colorScale?`   | `ChannelScaleResolution`           | —      | color scale 的 legend 解析结果；仅 color-like mark 通道需要     |
 | `defaultColor?` | `string`                           | —      | 未绑定分类颜色时，mark 使用的有效默认颜色                       |
 | `domain`        | `ReadonlyArray<IRDataScalarValue>` | —      | 域：连续 = [min, max]、分类 = 类别序、离散化 = 边界 / 类别      |
@@ -1172,7 +1172,7 @@ lowering 内部类型，不进 IR。resolver 与 legend 共读同一 descriptor�
 ```ts
 export type ScaleDescriptor = {
   mapping?: ScaleResolution;
-  channel: LegendChannelName;
+  channel: string;
   scaleType: string;
   domain: ReadonlyArray<IRDataScalarValue>;
   range: ReadonlyArray<JsonValue>;

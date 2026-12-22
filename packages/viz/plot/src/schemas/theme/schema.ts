@@ -1,5 +1,6 @@
 import { CssColorSchema, PaintValueSchema, ShapeValueSchema } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
+import { LayoutGapSchema } from '@retikz/layout';
 import { array, boolean, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
@@ -8,7 +9,6 @@ import {
   AxisTickLabelOrientation,
   AxisTickMarkSchema,
   AxisTitleOrientation,
-  AxisTitlePaddingSchema,
   GuideLineStyleSchema,
   GuideTextStyleSchema,
   LegendGuideStyleSchema,
@@ -51,7 +51,7 @@ const PlotAxisTickLabelsDefaultsSchema = union([
 const PlotAxisTitleDefaultsSchema = union([
   literal(false),
   strictObject({
-    padding: AxisTitlePaddingSchema.optional().describe('Default padding from tick labels to axis title center'),
+    padding: LayoutGapSchema.optional().describe('Default padding from tick labels to axis title center'),
     orientation: zodEnum(AxisTitleOrientation)
       .optional()
       .describe('Default axis title orientation strategy; overridden by local orientation or rotate'),

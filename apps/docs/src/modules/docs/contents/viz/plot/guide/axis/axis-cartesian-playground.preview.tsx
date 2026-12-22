@@ -36,7 +36,7 @@ const buildTicks = (values: AxisCartesianPlaygroundValues) => {
         } as const);
 
   return {
-    interval: { kind: 'number' as const, step: Number(values.intervalStep), anchor: 0 },
+    interval: { kind: 'continuous' as const, step: Number(values.intervalStep), anchor: 0 },
     density: { kind: 'sample' as const, maxCount: values.maxCount, minGap: values.minGap },
     mark,
   };
@@ -46,7 +46,7 @@ const buildTicks = (values: AxisCartesianPlaygroundValues) => {
 const buildGrid = (values: AxisCartesianPlaygroundValues) => {
   const minor = values.showMinor
     ? {
-        ticks: { interval: { kind: 'number' as const, step: Number(values.minorStep) } },
+        ticks: { interval: { kind: 'continuous' as const, step: Number(values.minorStep) } },
         stroke: '#94a3b8',
         opacity: 0.35,
         dashPattern: [2, 3],
@@ -54,7 +54,7 @@ const buildGrid = (values: AxisCartesianPlaygroundValues) => {
     : undefined;
 
   return {
-    ticks: { interval: { kind: 'number' as const, step: Number(values.gridStep), anchor: 0 } },
+    ticks: { interval: { kind: 'continuous' as const, step: Number(values.gridStep), anchor: 0 } },
     includeDomain: values.includeDomain,
     stroke: '#94a3b8',
     opacity: values.gridOpacity,

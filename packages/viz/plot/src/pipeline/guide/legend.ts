@@ -1,9 +1,9 @@
-import type { IRChild, IRGradientStop, IRNode, IRScope, IRShapeValue } from '@retikz/core';
+import type { IRChild, IRGradientStop, IRNode, IRScope, IRShapeValue, Side } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 import { createLegend } from '@retikz/standard/presentation';
+import type { LegendDirection } from '@retikz/standard/presentation';
 
 import type { CanonicalLegendGuideTokens } from '../../resolve/theme';
-import type { LegendChannelName, LegendOrient, LegendPosition } from '../../schemas';
 import { PlotLayerZIndex } from '../../schemas';
 import { guideTextSourceProps } from '../../shared';
 
@@ -48,7 +48,7 @@ export type LegendLoweringOptions = {
   /** 图例形态：`swatch` 表示离散、分箱、尺寸或透明度条目，`ramp` 表示连续色带 */
   form: 'swatch' | 'ramp';
   /** 绑定通道，决定条目使用的视觉量 */
-  channel: LegendChannelName;
+  channel: string;
   /** 图例标题；省略时不绘制标题 */
   title?: IRNode['text'];
   /** 离散条目列表（`form === 'swatch'` 时使用） */
@@ -56,9 +56,9 @@ export type LegendLoweringOptions = {
   /** 连续色带配置（`form === 'ramp'` 时使用） */
   ramp?: LegendRamp;
   /** 图例所在边位置 */
-  position: LegendPosition;
+  position: Side;
   /** 条目排布方向 */
-  orient: LegendOrient;
+  orient: LegendDirection;
   /** 标签字号 */
   fontSize: number;
   /** 绘图区旁的预留带矩形，条目从左上角起排布 */

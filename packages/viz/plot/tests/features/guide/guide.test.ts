@@ -52,7 +52,7 @@ const fakeBandScale = (
   bandwidth,
   step: bandwidth,
   ticks: () => ({ values: Object.keys(coordinates), labels: Object.keys(coordinates) }),
-  tickKind: 'category',
+  tickKind: 'categorical',
   range: () => [scaleRange[0], scaleRange[1]],
   setRange: () => {},
 });

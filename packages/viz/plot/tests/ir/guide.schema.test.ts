@@ -57,7 +57,7 @@ describe('GuideSchema 契约', () => {
       type: 'axis',
       dimension: 'x',
       grid: {
-        ticks: { interval: { kind: 'number', step: 10 } },
+        ticks: { interval: { kind: 'continuous', step: 10 } },
         density: { kind: 'sample', maxCount: 4 },
         includeDomain: true,
         bandPosition: 0,
@@ -214,7 +214,7 @@ describe('GuideSchema 契约', () => {
       type: 'axis',
       dimension: 'x',
       ticks: {
-        interval: { kind: 'number', step: 10, anchor: 0 },
+        interval: { kind: 'continuous', step: 10, anchor: 0 },
         density: { kind: 'sample', maxCount: 6, minGap: 24 },
         mark: { kind: 'triangle', size: 6, orientation: 'outward', fill: 'currentColor' },
       },
@@ -388,7 +388,10 @@ describe('GuideSchema 契约', () => {
       AxisGuideSchema.parse({ type: 'axis', dimension: 'x', ticks: { density: { kind: 'sample' } } }),
     ).toThrow();
     expect(() =>
-      AxisGuideSchema.parse({ type: 'axis', dimension: 'x', ticks: { interval: { kind: 'number', step: 0 } } }),
+      AxisGuideSchema.parse({ type: 'axis', dimension: 'x', ticks: { interval: { kind: 'continuous', step: 0 } } }),
+    ).toThrow();
+    expect(() =>
+      AxisGuideSchema.parse({ type: 'axis', dimension: 'x', ticks: { interval: { kind: 'number', step: 10 } } }),
     ).toThrow();
     expect(() =>
       AxisGuideSchema.parse({ type: 'axis', dimension: 'x', ticks: { mark: { kind: 'line' }, length: 4 } }),

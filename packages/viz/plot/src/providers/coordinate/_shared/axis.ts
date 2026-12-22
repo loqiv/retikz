@@ -1,9 +1,10 @@
+import { Side } from '@retikz/core';
 import type { BoundsInsets } from '@retikz/math';
 
 import type { TickSet } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotAxisGuide } from '../../../schemas';
-import { AxisCardinalSide, AxisPlacementKind } from '../../../schemas';
+import { AxisPlacementKind } from '../../../schemas';
 
 /** 校验四边边距均为非负有限数；任一边非法时抛出 RetikzPlotError */
 export const assertNonNegativeMargins = (margins: BoundsInsets): void => {
@@ -30,8 +31,7 @@ export type AxisRoleOf = (dimension: string) => string;
  * @param dimension 坐标轴绑定的维度或角色名
  * @returns `x` 维度默认返回 `bottom`，其余维度默认返回 `left`
  */
-export const defaultOriginAxisTickSideOf = (dimension: string): AxisCardinalSide =>
-  dimension === 'x' ? AxisCardinalSide.Bottom : AxisCardinalSide.Left;
+export const defaultOriginAxisTickSideOf = (dimension: string): Side => (dimension === 'x' ? Side.Bottom : Side.Left);
 
 /** 计算坐标轴放置位置的归一化唯一键，用于检测同位置重复声明；offset 仅作几何位移，不参与唯一性判定 */
 export const axisPlacementKeyOf = (guide: IRPlotAxisGuide, roleOf: AxisRoleOf = dimension => dimension): string => {

@@ -296,7 +296,7 @@ export type IRPlotCustomScale = ZodInfer<typeof CustomScaleSchema>;
 
 ## Position mapping
 
-#### <ApiSourceLink label={"PositionScale"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={33}>PositionScale</ApiSourceLink>
+#### <ApiSourceLink label={"PositionScale"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={30}>PositionScale</ApiSourceLink>
 
 Encapsulates bandwidth, discrete step, and tick generation; `bandwidth` is always `0` for continuous and point scales
 
@@ -314,7 +314,7 @@ Encapsulates bandwidth, discrete step, and tick generation; `bandwidth` is alway
 | `range`              | `() => [`<br />`number,`<br />`number`<br />`]`                     | —       | Returns the effective output range `[start, end]` after applying `reverse`                                                                              |
 | `setRange`           | `(range: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —       | Updates the scale output range from a logical layout range `[start, end]`, automatically flipping it when `reverse` is enabled                          |
 | `readonly step`      | `number`                                                            | —       | Discrete tick step under the current range; `0` for continuous scales                                                                                   |
-| `tickKind?`          | `PositionTickKind`                                                  | —       | Tick value family used by guides to format labels; custom scales may omit it to preserve original tick labels                                           |
+| `tickKind?`          | `FieldMeasurementType`                                              | —       | Tick measurement type used by guides to format labels; custom scales may omit it to preserve original tick labels                                       |
 | `ticks`              | `(count?: number) => TickSet`                                       | —       | Generates tick values and formatted labels: numeric or temporal ticks for continuous scales, and one tick per category for categorical scales           |
 
 </ApiTable>
@@ -330,7 +330,7 @@ export type PositionScale = {
   readonly bandwidth: number;
   readonly step: number;
   ticks: (count?: number) => TickSet;
-  tickKind?: PositionTickKind;
+  tickKind?: FieldMeasurementType;
   range: () => [number, number];
   setRange: (range: readonly [number, number]) => void;
 };
@@ -340,7 +340,7 @@ export type PositionScale = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PositionScaleContinuity"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={19}>PositionScaleContinuity</ApiSourceLink>
+#### <ApiSourceLink label={"PositionScaleContinuity"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={16}>PositionScaleContinuity</ApiSourceLink>
 
 ```ts
 export const PositionScaleContinuity = {
@@ -349,12 +349,6 @@ export const PositionScaleContinuity = {
 } as const;
 
 export type PositionScaleContinuity = ValueOf<typeof PositionScaleContinuity>;
-```
-
-#### <ApiSourceLink label={"PositionTickKind"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={16}>PositionTickKind</ApiSourceLink>
-
-```ts
-export type PositionTickKind = 'number' | 'time' | 'category';
 ```
 
 #### <ApiSourceLink label={"TickSet"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={8}>TickSet</ApiSourceLink>
