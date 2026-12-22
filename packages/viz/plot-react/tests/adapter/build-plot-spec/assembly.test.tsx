@@ -126,23 +126,20 @@ describe('buildPlotIR 装配', () => {
     });
   });
 
-  it('图层支柱转发到标记和参考线', () => {
+  it('zIndex 属性转发到标记和参考线', () => {
     const spec = buildPlotIR(
       <>
-        <PointMark
-          layer={{ zIndex: 120 }}
-          encodings={{ color: 'kind', position: { x: { field: 'x' }, y: { field: 'y' } } }}
-        />
-        <PlotAxis dimension="x" layer={{ zIndex: 240 }} />
-        <PlotLegend channel="color" layer={{ zIndex: 520 }} />
+        <PointMark zIndex={120} encodings={{ color: 'kind', position: { x: { field: 'x' }, y: { field: 'y' } } }} />
+        <PlotAxis dimension="x" zIndex={240} />
+        <PlotLegend channel="color" zIndex={520} />
       </>,
       '__plot',
     );
 
-    expect(spec.marks[0]).toMatchObject({ layer: { zIndex: 120 } });
+    expect(spec.marks[0]).toMatchObject({ zIndex: 120 });
     expect(spec.guides).toEqual([
-      { type: 'axis', dimension: 'x', layer: { zIndex: 240 } },
-      { type: 'legend', channel: 'color', layer: { zIndex: 520 } },
+      { type: 'axis', dimension: 'x', zIndex: 240 },
+      { type: 'legend', channel: 'color', zIndex: 520 },
     ]);
   });
 

@@ -76,7 +76,7 @@ export const applyDeclaration = (
       trackId,
       placement,
       title,
-      layer,
+      zIndex,
       id,
     } = child.props as InputPlotAxis;
     if (scale !== undefined) {
@@ -110,7 +110,7 @@ export const applyDeclaration = (
       dimension,
       ...(id !== undefined ? { id } : {}),
       ...binding,
-      ...(layer !== undefined ? { layer } : {}),
+      ...(zIndex !== undefined ? { zIndex } : {}),
       ...(placement !== undefined ? { placement } : {}),
       ...(line !== undefined ? { line } : {}),
       ...(ticks !== undefined ? { ticks } : {}),
@@ -120,7 +120,7 @@ export const applyDeclaration = (
       ...(grid !== undefined ? { grid } : {}),
     });
   } else if (declaration.kind === 'legend') {
-    const { channel, scale, title, position, direction, ticks, tickLabels, style, layer } =
+    const { channel, scale, title, position, direction, ticks, tickLabels, style, zIndex } =
       child.props as InputPlotLegend;
     into.guides.push({
       type: PlotGuide.Legend,
@@ -132,7 +132,7 @@ export const applyDeclaration = (
       ...(ticks !== undefined ? { ticks } : {}),
       ...(tickLabels !== undefined ? { tickLabels } : {}),
       ...(style !== undefined ? { style } : {}),
-      ...(layer !== undefined ? { layer } : {}),
+      ...(zIndex !== undefined ? { zIndex } : {}),
     });
   } else if (declaration.kind === 'scale') {
     into.scales.push(child.props as InputPlotScale);
