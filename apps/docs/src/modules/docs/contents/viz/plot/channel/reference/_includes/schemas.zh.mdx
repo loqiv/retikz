@@ -113,9 +113,12 @@ x、y、z 全部必填。
 
 <ZodSchema
   name="NodeLabelEncodingSchema"
-  description="节点标签额外支持 placement、align、rotate、keepUpright，并复用共同的 position、distance 字段。"
+  description="节点标签额外支持 placement、align、rotate，并复用共同的 position、distance、keepUpright 字段。"
 />
 
 ## PathLabelEncodingSchema
 
-<ZodSchema name="PathLabelEncodingSchema" description="几何标签额外支持 side、sloped；position 表示沿路径的位置。" />
+<ZodSchema
+  name="PathLabelEncodingSchema"
+  description="几何标签额外支持 side、sloped，并复用共同的 position、distance、keepUpright 字段。"
+/>

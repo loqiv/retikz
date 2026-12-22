@@ -82,18 +82,18 @@ Unencoded font leaves retain fixed settings and inheritance. Failed bindings do 
 
 <ZodSchema name="LabelFontEncodingSchema" description="Independent size, weight, family and style field bindings." />
 
-#### <ApiSourceLink label={"NodeLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={35}>NodeLabelEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NodeLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={37}>NodeLabelEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="NodeLabelEncodingSchema"
-  description="Node labels add placement, align, rotate and keepUpright to the shared position and distance targets."
+  description="Node labels add placement, align and rotate to the shared position, distance and keepUpright targets."
 />
 
 #### <ApiSourceLink label={"PathLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={44}>PathLabelEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="PathLabelEncodingSchema"
-  description="Geometry labels add side and sloped; position describes placement along the path."
+  description="Geometry labels add side and sloped to the shared position, distance and keepUpright targets; position describes placement along the path."
 />
 
 ## Channel definitions

@@ -53,8 +53,9 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   路径段标签: 'Path segment label',
   '以 Step 子元素声明标签；显式 label 优先':
     'Declares a segment label as a Step child; an explicit label takes precedence',
-  '以子文本声明路径段标签，并配置沿段位置、偏移和描边中断':
-    'Text, placement and stroke interruption for a segment label',
+  '以子文本声明路径段标签，并配置沿段位置、偏移、倾斜正立与描边中断':
+    'Text, placement, upright rotation and stroke interruption for a segment label',
+  是否自动翻正倒置的倾斜标签: 'Whether to automatically flip upside-down sloped labels upright',
   '标签文字内容；必须是字符串': 'Label text; must be a string',
   路径步骤属性: 'Path step props',
   '显式圆心目标，省略时沿用 Core 弧段的圆心推导语义': 'Explicit arc center; omit it to let Core infer the center',
@@ -623,10 +624,10 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'Path configuration type after schema parsing; defaults to `IRPathBase`',
   '路径名称、schema 与编译回调': 'Path name, schema, and compile callback',
   原样返回路径定义: 'Returns the path definition unchanged',
-  '将路径标签位置简写换算为归一化比例，并补齐方向、距离和断线配置':
-    'Converts path label position shorthands to normalized ratios and fills in side, distance, and interruption defaults',
-  '默认位置为 `0.5`，距离和断口每侧留白均为 `4`；未指定 `side` 时，随线倾斜的标签居中，其余位于上方':
-    'Defaults position to `0.5`, distance and gap clearance to `4`; when `side` is omitted, sloped labels default to center and others default to top',
+  '将路径标签位置简写换算为归一化比例，并补齐方向、距离、正立翻转和断线配置':
+    'Converts path label position shorthands to normalized ratios and fills in side, distance, upright, and interruption defaults',
+  '默认位置为 `0.5`，距离和断口每侧留白均为 `4`，`keepUpright` 默认 `true`；未指定 `side` 时，随线倾斜的标签居中，其余位于上方':
+    'Defaults position to `0.5`, distance and gap clearance to `4`, and `keepUpright` to `true`; when `side` is omitted, sloped labels default to center and others default to top',
   标签的几何放置配置: 'Geometric placement options for the label',
   '宿主是否允许自动断线；为 `true` 且标签居中时，省略的 `interrupt` 取 `true`，显式值始终优先':
     'Whether the host supports automatic interruption; when `true` and centered, omitted `interrupt` defaults to `true` while explicit values take precedence',

@@ -7,7 +7,7 @@ description: 纵贯 Path 在 Core 中的声明解析与编译流程：路径定�
 
 ## 数据结构与转换主链
 
-一条路径在 Core 中依次经历三态数据结构：作者书写的 <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={117}>`IRPath`</ApiSourceLink>、绑定路径定义并补全默认样式的 <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={330}>`PathResolution`</ApiSourceLink>（内含 <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={170}>`CanonicalPath`</ApiSourceLink>），以及最终交付目标绑定、图元与可选描边分片的 <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={167}>`CompiledPath`</ApiSourceLink>：
+一条路径在 Core 中依次经历三态数据结构：作者书写的 <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={117}>`IRPath`</ApiSourceLink>、绑定路径定义并补全默认样式的 <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={335}>`PathResolution`</ApiSourceLink>（内含 <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={175}>`CanonicalPath`</ApiSourceLink>），以及最终交付目标绑定、图元与可选描边分片的 <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={167}>`CompiledPath`</ApiSourceLink>：
 
 <DocColumns cols={3}>
 <DocColumn title="IRPath" description="作者声明的路径步骤、装饰与样式简写">
@@ -85,11 +85,11 @@ CompiledPath
 
 ## 声明解析：策略断言、定义绑定与按需装饰
 
-在[契约 / 声明解析](/kernel/packages/core/resolution)的通用样式继承与主题混色基础上，<ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={470}>`resolvePath`</ApiSourceLink> 沿四步依赖链完成确定化——先合并样式与装饰色并前置拦截非法策略，再绑定 `PathDefinition` 决定是否因自定义 Schema 改写而补跑混色，最后规范步骤并仅对内置 `stroke` 立即绑定箭头与标记：
+在[契约 / 声明解析](/kernel/packages/core/resolution)的通用样式继承与主题混色基础上，<ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={472}>`resolvePath`</ApiSourceLink> 沿四步依赖链完成确定化——先合并样式与装饰色并前置拦截非法策略，再绑定 `PathDefinition` 决定是否因自定义 Schema 改写而补跑混色，最后规范步骤并仅对内置 `stroke` 立即绑定箭头与标记：
 
 <ComponentPreview files="path-resolve-flow" mode="simple" type="flow" />
 
-对应到输入结构、<ApiSourceLink label="PathResolveContext" path="packages/kernel/core/src/resolve/path/types.ts" startLine={274}>`PathResolveContext`</ApiSourceLink> 与 <ApiSourceLink label="resolvePathDefinition" path="packages/kernel/core/src/resolve/path/provider.ts" startLine={26}>`resolvePathDefinition`</ApiSourceLink> 查表逻辑如下：
+对应到输入结构、<ApiSourceLink label="PathResolveContext" path="packages/kernel/core/src/resolve/path/types.ts" startLine={279}>`PathResolveContext`</ApiSourceLink> 与 <ApiSourceLink label="resolvePathDefinition" path="packages/kernel/core/src/resolve/path/provider.ts" startLine={26}>`resolvePathDefinition`</ApiSourceLink> 查表逻辑如下：
 
 <ComponentPreview files="path-resolve" mode="simple" type="code" />
 

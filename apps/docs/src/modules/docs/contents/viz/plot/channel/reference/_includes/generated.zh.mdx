@@ -113,16 +113,19 @@ x、y、z 全部必填。
 
 <ZodSchema name="LabelFontEncodingSchema" description="字号、字重、字体族和字形的独立字段编码。" />
 
-#### <ApiSourceLink label={"NodeLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={35}>NodeLabelEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NodeLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={37}>NodeLabelEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="NodeLabelEncodingSchema"
-  description="节点标签额外支持 placement、align、rotate、keepUpright，并复用共同的 position、distance 字段。"
+  description="节点标签额外支持 placement、align、rotate，并复用共同的 position、distance、keepUpright 字段。"
 />
 
 #### <ApiSourceLink label={"PathLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={44}>PathLabelEncodingSchema</ApiSourceLink>
 
-<ZodSchema name="PathLabelEncodingSchema" description="几何标签额外支持 side、sloped；position 表示沿路径的位置。" />
+<ZodSchema
+  name="PathLabelEncodingSchema"
+  description="几何标签额外支持 side、sloped，并复用共同的 position、distance、keepUpright 字段。"
+/>
 
 ## 通道定义
 

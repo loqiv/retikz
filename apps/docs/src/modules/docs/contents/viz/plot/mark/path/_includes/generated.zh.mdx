@@ -68,6 +68,7 @@ export type IRPlotPathMark = ZodInfer<typeof PathMarkSchema>;
     position: '沿 host 的关键词或 0..1 归一化位置。',
     side: '相对标签锚点的标准侧。',
     sloped: '是否沿采样切线旋转。',
+    keepUpright: '是否在 sloped 为 true 且切向朝左时先翻转 180° 保持文字正立再按 side 偏移；默认 true。',
     interrupt: '是否请求在兼容宿主的描边中形成断口；省略时由宿主策略决定。',
     gap: '断口两侧的额外留白，单位为用户单位，默认 4。',
     placement: '外侧偏移或区域 host 内部放置。',
