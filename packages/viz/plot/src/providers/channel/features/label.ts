@@ -6,7 +6,7 @@ import type { ZodType } from 'zod';
 import type { LabelChannelDefinition, LabelHost } from '../../../contract';
 import { channelField, channelScale, defineLabelChannel } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import { booleanChannelValue, OPACITY_MIN, resolveNumericChannel } from '../_shared';
+import { OPACITY_MIN, resolveNumericChannel } from '../_shared';
 import { createColorChannelDefinition } from './paint';
 
 /** 创建复用 Core 值约束的标签叶子通道 */
@@ -44,9 +44,7 @@ const labelChannel = (
         resolver: row => {
           const value = color ? color.resolver(row) : numeric ? numeric.resolver(row) : readFieldPath(row, field);
           if (value === undefined || value === null) return undefined;
-          const parsed = schemas[host]!.safeParse(
-            target === 'sloped' || target === 'keepUpright' ? booleanChannelValue(value) : value,
-          );
+          const parsed = schemas[host]!.safeParse(value);
           if (!parsed.success || parsed.data === undefined) return undefined;
           return parsed.data as JsonValue;
         },
@@ -63,23 +61,12 @@ const common = (schema: ZodType): Record<LabelHost, ZodType> => ({ node: schema,
 
 /** 内置标签通道，与扩展共用统一注册和宿主校验 */
 export const LABEL_CHANNELS: ReadonlyArray<LabelChannelDefinition> = [
-  ...(['size', 'weight', 'family', 'style'] as const).map(leaf =>
-    labelChannel(
-      `font.${leaf}`,
-      common(FontSchema.shape[leaf]),
-      leaf === 'size' || leaf === 'weight' ? 'number' : 'direct',
-    ),
-  ),
+  ...(['size', 'weight'] as const).map(leaf => labelChannel(`font.${leaf}`, common(FontSchema.shape[leaf]), 'number')),
   labelChannel('textColor', common(NodeLabelSchema.shape.textColor), 'color'),
   labelChannel('opacity', common(NodeLabelSchema.shape.opacity), 'opacity'),
-  ...(['position', 'distance', 'keepUpright'] as const).map(target =>
-    labelChannel(target, {
-      node: NodeLabelSchema.shape[target],
-      geometry: PathLabelSchema.shape[target],
-    }),
-  ),
-  ...(['placement', 'align', 'rotate'] as const).map(target =>
-    labelChannel(target, { node: NodeLabelSchema.shape[target] }),
-  ),
-  ...(['side', 'sloped'] as const).map(target => labelChannel(target, { geometry: PathLabelSchema.shape[target] })),
+  labelChannel('position', {
+    node: NodeLabelSchema.shape.position,
+    geometry: PathLabelSchema.shape.position,
+  }),
+  ...(['placement', 'rotate'] as const).map(target => labelChannel(target, { node: NodeLabelSchema.shape[target] })),
 ];

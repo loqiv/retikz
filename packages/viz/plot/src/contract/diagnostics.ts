@@ -50,7 +50,7 @@ export type PlotWarning = {
 export type PlotWarningEvent = {
   /** 告警类型编码 */
   code: PlotWarningCode;
-  /** 目标通道名（如 `size`、`label.font.family`、`position`） */
+  /** 目标通道名（如 `size`、`label.font.size`、`position`） */
   channel: string;
   /** 标签索引（仅标签通道） */
   labelIndex?: number;

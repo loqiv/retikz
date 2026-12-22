@@ -253,15 +253,15 @@ describe('标签字段样式和简写', () => {
           type: 'path',
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
-            label: ['name', { text: 'value', font: { size: 'size', weight: 'weight' }, distance: 'gap' }],
+            label: ['name', { text: 'value', font: { size: 'size', weight: 'weight' }, position: 'pos' }],
           },
-          properties: { label: ['fallback', { font: { family: 'serif' }, side: 'bottom' }] },
+          properties: { label: ['fallback', { font: { family: 'serif' }, side: 'bottom', distance: 9 }] },
         },
       ]),
       {
         d: [
-          { x: 0, y: 0, name: 'A', value: 42, size: 18, weight: 700, gap: 9 },
-          { x: 1, y: 1, name: 'B', value: 99, size: 30, weight: 400, gap: 2 },
+          { x: 0, y: 0, name: 'A', value: 42, size: 18, weight: 700, pos: 0.25 },
+          { x: 1, y: 1, name: 'B', value: 99, size: 30, weight: 400, pos: 0.75 },
         ],
       },
     );
@@ -270,6 +270,7 @@ describe('标签字段样式和简写', () => {
       {
         text: '42',
         font: { family: 'serif', size: 18, weight: 700 },
+        position: 0.25,
         side: 'bottom',
         distance: 9,
       },
@@ -336,22 +337,23 @@ describe('标签依赖关系和目标契约', () => {
     expect(collectNodes(expandOf(spec, { d: [] }))[0].label).toEqual({ text: 'fixed' });
   });
 
-  it('解析数字字体比例并保留系列和样式字段', () => {
+  it('解析数字字体比例并保留固定字体族与字形配置', () => {
     const spec = fixedDomains([
-      constantPoint({
-        font: {
-          size: { field: 'value', scale: 'fontSize' },
-          weight: { field: 'value', scale: 'weight' },
-          family: 'family',
-          style: 'style',
+      constantPoint(
+        {
+          font: {
+            size: { field: 'value', scale: 'fontSize' },
+            weight: { field: 'value', scale: 'weight' },
+          },
         },
-      }),
+        { text: 'fixed', font: { family: 'serif', style: 'italic' } },
+      ),
     ]);
     spec.scales.push(
       { type: 'linear', name: 'fontSize', domain: [0, 10], range: [10, 30] },
       { type: 'linear', name: 'weight', domain: [0, 10], range: [400, 800] },
     );
-    const nodes = collectNodes(expandOf(spec, { d: [{ value: 5, family: 'serif', style: 'italic' }] }));
+    const nodes = collectNodes(expandOf(spec, { d: [{ value: 5 }] }));
     expect(nodes[0].label).toEqual({
       text: 'fixed',
       font: { size: 20, weight: 600, family: 'serif', style: 'italic' },
@@ -431,9 +433,9 @@ describe('标签依赖关系和目标契约', () => {
   });
 });
 
-it('使用布尔分类值进行标签方向', () => {
-  const root = expandOf(fixedDomains([constantPoint({ keepUpright: 'upright', rotate: 'angle' })]), {
-    d: [{ upright: true, angle: 180 }],
+it('使用角度字段控制节点标签旋转并保留固定 keepUpright 策略', () => {
+  const root = expandOf(fixedDomains([constantPoint({ rotate: 'angle' }, { text: 'fixed', keepUpright: true })]), {
+    d: [{ angle: 180 }],
   });
   expect(collectNodes(root)[0].label).toEqual({ text: 'fixed', keepUpright: true, rotate: 180 });
 });

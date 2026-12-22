@@ -14,7 +14,7 @@ keywords: PlotWarningCode、PlotWarning、PlotsLoweringOptions、DEFAULT_PLOT_WA
 
 Plot 当前对通道数据异常的处理存在三处割裂：
 
-1. 标签通道遇到行级缺测或非法值（如数值 `1` 绑定到 `label.font.family`）时直接抛出错误，中断整图绘制；
+1. 标签通道遇到行级缺测或非法值（如非法枚举绑定到 `label.placement` 或负值绑定到 `label.font.size`）时直接抛出错误，中断整图绘制；
 2. 节点与路径的普通直绑视觉通道遇到非法值时静默跳过，既不报错也不给出诊断，且因同目标固定属性在解析阶段已被预先剔除，跳过后无法回退到作者声明的 `properties`；
 3. 位置与端点通道遇到缺测或不可映射值时跳过该数据项，但没有统一的可观测警告通道，调用方无法按需监控数据质量或屏蔽已知噪音。
 
@@ -31,7 +31,7 @@ Plot 当前对通道数据异常的处理存在三处割裂：
    - `encodings` 引用的字段在当前有效数据作用域中根本不存在（在非空数据集下，既未声明于 `data.model`、未由前置变换产出、未由 `resolveField` 或字段格式提供，也不存在于任何数据行路径中）。
 
 2. **视觉与标签通道的行级异常：告警 + 回退到固定属性级联**：
-   - 绑定字段已存在，但在具体数据行出现缺测（`null` / `undefined`）、类型或值域不合法（如 `1` 绑定到 `label.font.family`、数值通道出现负值或非有限值、非法枚举、scale 输出超出目标契约），或与宿主固定配置组合触发约束冲突（如 `properties.label.pin: true` 遇上某行编码出的 `placement: 'inside'`）时，不中断编译；
+   - 绑定字段已存在，但在具体数据行出现缺测（`null` / `undefined`）、类型或值域不合法（如非法枚举绑定到 `label.placement`、数值通道出现负值或非有限值、scale 输出超出目标契约），或与宿主固定配置组合触发约束冲突（如 `properties.label.pin: true` 遇上某行编码出的 `placement: 'inside'`）时，不中断编译；
    - 该行跳过对该目标的编码覆盖，自然回退到同一目标的 `properties` → theme → 宿主／Core 默认值（包括 `point` 的 `size` 与 `domainPadding` 有效半径、`label[i].text` 与 `point.text` 的固定内容回退；若 `label[i]` 同时无固定 `text` 且编码 `text` 缺测，则省略该标签且不报样式告警）；
    - 丝带路径（`kind: 'ribbon'`）的宽度通道异常时，优先回退到 `properties.ribbon.width`（含 `fixed` / `taper`）；若未配置固定宽度且代表行无有效宽度，则记录告警并跳过该丝带段，不产出非法 Core IR；
    - 顶点路径（vertex `PathMark`）的段／系列级外观与标签通道按代表行（`rows[0]`）求值并计入告警；`series` 与 `color` 并存时忽略缺测颜色值做系列恒定校验，两个不同非空颜色值仍报配置错误；

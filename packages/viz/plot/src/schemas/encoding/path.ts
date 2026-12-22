@@ -2,11 +2,11 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import { array, union } from 'zod';
 
 import { ChannelSchema } from './channel';
-import { PathLabelEncodingSchema } from './label';
+import { LabelEncodingSchema } from './label';
 import { VisualEncodingSchema } from './visual';
 
 /** 路径标签的字段名简写等价于同一标签索引的 text 绑定 */
-const PathLabelEncodingValueSchema = union([NonBlankStringSchema, PathLabelEncodingSchema]);
+const PathLabelEncodingValueSchema = union([NonBlankStringSchema, LabelEncodingSchema]);
 
 /** 校验路径宿主的外观与标签字段编码；不包含顶点、端点、分组或排序规则 */
 export const PathEncodingSchema = VisualEncodingSchema.extend({

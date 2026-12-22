@@ -161,18 +161,27 @@ describe('标记 Source 字段编码和固定属性', () => {
     expect(PointMarkSchema.parse(input)).toMatchObject(input);
   });
 
-  it('路径标记标签编码与固定属性支持 keepUpright 且通道允许 geometry 宿主', () => {
+  it('路径标记固定属性保留 sloped/keepUpright，标签通道收口为 7 个核心目标', () => {
     const input = {
       type: 'path',
       encodings: {
         position: { x: { field: 'x' }, y: { field: 'y' } },
-        label: { text: 'name', sloped: 'isSloped', keepUpright: 'upright' },
+        label: { text: 'name', position: 'pos' },
       },
       properties: { label: { text: 'fixed', sloped: true, keepUpright: false } },
     };
     expect(MarkSchema.parse(input)).toMatchObject(input);
-    const keepUprightChannel = LABEL_CHANNELS.find(item => item.channel === 'label.keepUpright');
-    expect(keepUprightChannel?.hosts).toEqual(['node', 'geometry']);
+    expect(LABEL_CHANNELS.map(item => item.channel)).toEqual([
+      'label.font.size',
+      'label.font.weight',
+      'label.textColor',
+      'label.opacity',
+      'label.position',
+      'label.placement',
+      'label.rotate',
+    ]);
+    expect(LABEL_CHANNELS.find(item => item.channel === 'label.position')?.hosts).toEqual(['node', 'geometry']);
+    expect(LABEL_CHANNELS.find(item => item.channel === 'label.placement')?.hosts).toEqual(['node']);
   });
 
   it.each([

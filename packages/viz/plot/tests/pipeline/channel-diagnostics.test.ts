@@ -143,13 +143,13 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
           type: 'point',
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
-            label: { font: { family: 'typoFamily' } },
+            label: { font: { size: 'typoSize' } },
           },
           properties: { label: 'T' },
         },
       ]);
 
-      expect(() => lowerOf(spec, [{ x: 1, y: 2 }], { warnings: [], onWarning })).toThrow(/typoFamily/);
+      expect(() => lowerOf(spec, [{ x: 1, y: 2 }], { warnings: [], onWarning })).toThrow(/typoSize/);
       expect(onWarning).not.toHaveBeenCalled();
 
       // async rows binding
@@ -163,7 +163,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
           },
           { warnings: [] },
         ),
-      ).rejects.toThrow(/typoFamily/);
+      ).rejects.toThrow(/typoSize/);
 
       // async canonical result binding
       await expect(
@@ -186,7 +186,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
           },
           { warnings: [] },
         ),
-      ).rejects.toThrow(/typoFamily/);
+      ).rejects.toThrow(/typoSize/);
 
       // preparedData bypasses prepareRows -> must still fail in executeMarkTransform
       expect(() =>
@@ -211,7 +211,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
             panels: [],
           },
         }),
-      ).toThrow(/typoFamily/);
+      ).toThrow(/typoSize/);
     });
 
     it('TC-04: data.model 声明、transform 派生、仅返回 type 的 resolveField、嵌套自有 undefined 键与空数据集均放行', () => {
@@ -221,19 +221,19 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
           type: 'point',
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
-            label: { font: { family: 'meta.fam' } },
+            label: { placement: 'meta.place' },
           },
-          properties: { label: { text: 'T', font: { family: 'serif' } } },
+          properties: { label: { text: 'T', placement: 'outside' } },
         },
       ]);
-      const nestedResult = lowerOf(nestedSpec, [{ x: 1, y: 2, meta: { fam: undefined } }]);
-      expect(collectNodes(nestedResult.child)[0].label).toEqual({ text: 'T', font: { family: 'serif' } });
+      const nestedResult = lowerOf(nestedSpec, [{ x: 1, y: 2, meta: { place: undefined } }]);
+      expect(collectNodes(nestedResult.child)[0].label).toEqual({ text: 'T', placement: 'outside' });
       expect(nestedResult.warnings).toEqual([
         expect.objectContaining({
           code: PlotWarningCode.MissingChannelValue,
-          channel: 'label.font.family',
+          channel: 'label.placement',
           labelIndex: 0,
-          field: 'meta.fam',
+          field: 'meta.place',
           count: 1,
           sampleRowIndices: [0],
         }),
@@ -245,13 +245,13 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
           type: 'point',
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
-            label: { font: { family: 'virtualFam' } },
+            label: { placement: 'virtualPlace' },
           },
-          properties: { label: { text: 'T', font: { family: 'serif' } } },
+          properties: { label: { text: 'T', placement: 'outside' } },
         },
       ]);
       const resolvedResult = lowerOf(resolvedTypeSpec, [{ x: 1, y: 2 }], {
-        resolveField: field => (field === 'virtualFam' ? { type: FieldMeasurementType.Categorical } : undefined),
+        resolveField: field => (field === 'virtualPlace' ? { type: FieldMeasurementType.Categorical } : undefined),
       });
       expect(resolvedResult.warnings[0]?.code).toBe(PlotWarningCode.MissingChannelValue);
 
@@ -262,16 +262,16 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
   });
 
   describe('归一化后 missing vs invalid 精确区分与标签回退（TC-05、TC-08、TC-12）', () => {
-    it('TC-05: 区分同字段 null（missing）与非空非法值（invalid，如 1 绑 family、bad 绑连续 size）并回退 properties', () => {
+    it('TC-05: 区分同字段 null（missing）与非空非法值（invalid，如非法枚举绑 placement、bad 绑连续 size）并回退 properties', () => {
       const spec = makeSpec(
         [
           {
             type: 'point',
             encodings: {
               position: { x: { field: 'x' }, y: { field: 'y' } },
-              label: { font: { family: 'fam', size: 'sz' } },
+              label: { placement: 'place', font: { size: 'sz' } },
             },
-            properties: { label: { text: 'T', font: { family: 'serif', size: 12 } } },
+            properties: { label: { text: 'T', placement: 'outside', font: { size: 12 } } },
           },
         ],
         {
@@ -280,29 +280,29 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
             model: [
               { name: 'x', type: FieldMeasurementType.Continuous },
               { name: 'y', type: FieldMeasurementType.Continuous },
-              { name: 'fam', type: FieldMeasurementType.Categorical },
+              { name: 'place', type: FieldMeasurementType.Categorical },
               { name: 'sz', type: FieldMeasurementType.Continuous },
             ],
           },
         },
       );
       const { child, warnings } = lowerOf(spec, [
-        { x: 1, y: 1, fam: 1, sz: null },
-        { x: 2, y: 2, fam: 'monospace', sz: 'bad' },
-        { x: 3, y: 3, fam: 'sans-serif', sz: 18 },
+        { x: 1, y: 1, place: 1, sz: null },
+        { x: 2, y: 2, place: 'inside', sz: 'bad' },
+        { x: 3, y: 3, place: 'outside', sz: 18 },
       ]);
       expect(collectNodes(child).map(node => node.label)).toEqual([
-        { text: 'T', font: { family: 'serif', size: 12 } },
-        { text: 'T', font: { family: 'monospace', size: 12 } },
-        { text: 'T', font: { family: 'sans-serif', size: 18 } },
+        { text: 'T', placement: 'outside', font: { size: 12 } },
+        { text: 'T', placement: 'inside', font: { size: 12 } },
+        { text: 'T', placement: 'outside', font: { size: 18 } },
       ]);
       expect(warnings).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             code: PlotWarningCode.InvalidChannelValue,
-            channel: 'label.font.family',
+            channel: 'label.placement',
             labelIndex: 0,
-            field: 'fam',
+            field: 'place',
             count: 1,
             sampleRowIndices: [0],
           }),
@@ -785,21 +785,21 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
             type: 'point',
             encodings: {
               position: { x: { field: 'x' }, y: { field: 'y' } },
-              label: { font: { family: 'fam' } },
+              label: { placement: 'place' },
             },
-            properties: { label: { text: 'T', font: { family: 'serif' } } },
+            properties: { label: { text: 'T', placement: 'outside' } },
           },
         ],
       });
       const facetRes = lowerOf(facetSpec, [
-        { panel: 'P1', x: 1, y: 1, fam: 1 },
-        { panel: 'P1', x: 2, y: 2, fam: 'serif' },
-        { panel: 'P2', x: 1, y: 1, fam: 2 },
+        { panel: 'P1', x: 1, y: 1, place: 1 },
+        { panel: 'P1', x: 2, y: 2, place: 'outside' },
+        { panel: 'P2', x: 1, y: 1, place: 2 },
       ]);
       expect(facetRes.warnings).toEqual([
         expect.objectContaining({
           code: PlotWarningCode.InvalidChannelValue,
-          channel: 'label.font.family',
+          channel: 'label.placement',
           count: 2,
           sampleRowIndices: [0, 2],
         }),
@@ -812,12 +812,12 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
           type: 'point',
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
-            label: { font: { family: 'fam', size: 'sz' } },
+            label: { placement: 'place', font: { size: 'sz' } },
           },
-          properties: { label: { text: 'T', font: { family: 'serif', size: 12 } } },
+          properties: { label: { text: 'T', placement: 'outside', font: { size: 12 } } },
         },
       ]);
-      const rows = [{ x: 1, y: 1, fam: 1, sz: null }];
+      const rows = [{ x: 1, y: 1, place: 1, sz: null }];
 
       const silentCb = vi.fn();
       const silent = lowerOf(spec, rows, { warnings: [], onWarning: silentCb });
@@ -907,12 +907,12 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
           id: 'pts',
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
-            label: { font: { family: 'fam' } },
+            label: { font: { size: 'sz' } },
           },
-          properties: { label: { text: 'T', font: { family: 'serif' } } },
+          properties: { label: { text: 'T', font: { size: 12 } } },
         },
       ]);
-      const rows = [{ x: 1, y: 1, fam: 1 }];
+      const rows = [{ x: 1, y: 1, sz: -1 }];
       const coreWarnings: Array<CompileWarning> = [];
       const plotWarnings: Array<PlotWarning> = [];
 
@@ -930,7 +930,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       expect(coreWarnings).toEqual([
         expect.objectContaining({
           code: PlotWarningCode.InvalidChannelValue,
-          path: ['children', 0, 'marks', 0, 'encodings', 'label', 0, 'font', 'family'],
+          path: ['children', 0, 'marks', 0, 'encodings', 'label', 0, 'font', 'size'],
         }),
       ]);
 
@@ -1091,14 +1091,21 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
 
       const unsupportedHostSpec = makeSpec([
         {
-          type: 'point',
-          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, label: { sloped: 'flag' } },
+          type: 'path',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, label: { placement: 'place' } },
           properties: { label: { text: 'T' } },
         },
       ]);
-      expect(() => lowerOf(unsupportedHostSpec, [{ x: 1, y: 1, flag: true }], { warnings: [] })).toThrow(
-        /unsupported label host/i,
-      );
+      expect(() =>
+        lowerOf(
+          unsupportedHostSpec,
+          [
+            { x: 1, y: 1, place: 'outside' },
+            { x: 2, y: 2, place: 'outside' },
+          ],
+          { warnings: [] },
+        ),
+      ).toThrow(/unsupported label host/i);
 
       // B-04: IntervalMark 显式 extent 固定端点不可映射时抛出静态错误而非静默跳过
       const badFixedExtentSpec = makeSpec(
