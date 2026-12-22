@@ -10,14 +10,14 @@ import type { LegendItemProps, LegendRampProps, LegendTickProps, LegendTitleProp
 import { LegendItem, LegendRamp, LegendTick, LegendTitle } from './LegendMarkers';
 
 type LegendItemsChildren = Readonly<{
-  title?: InputChild;
-  items: Array<Readonly<{ key: string; sample: InputChild; label?: InputChild }>>;
+  title?: string | InputChild;
+  items: Array<Readonly<{ key?: string; sample: InputChild; label?: string | InputChild }>>;
 }>;
 
 type LegendRampChildren = Readonly<{
-  title?: InputChild;
+  title?: string | InputChild;
   sample: InputChild;
-  ticks: Array<Readonly<{ key: string; offset: number; label?: InputChild }>>;
+  ticks: Array<Readonly<{ key?: string; offset: number; label?: string | InputChild }>>;
 }>;
 
 /** 递归展开数组与 React `Fragment`，忽略 `null`、`undefined` 与布尔占位节点 */
@@ -55,14 +55,44 @@ const collectRequiredSlot = (children: ReactNode, label: string, embedIdPrefix: 
   return childrenInput[0];
 };
 
-/** 收集可选插槽中的零个或一个 React 绘图元素并转换为标准图例子节点，空插槽返回 `undefined`；元素非法或数量超限时抛出 `AuthoringInvalid` 错误 */
-const collectOptionalSlot = (children: ReactNode, label: string, embedIdPrefix: string): InputChild | undefined => {
+/** 收集必填文本或绘图插槽；全为纯字符串时拼接为字符串，否则要求恰好包含一个可转换 React 绘图元素 */
+const collectRequiredTextOrSlot = (children: ReactNode, label: string, embedIdPrefix: string): string | InputChild => {
   const nodes = flattenLegendNodes(children);
-  if (nodes.length === 0) return undefined;
+  if (nodes.length > 0 && nodes.every(node => typeof node === 'string')) return nodes.join('');
   if (nodes.length !== 1 || !isConvertibleElement(nodes[0])) {
     throw new RetikzStandardError({
       code: RetikzStandardErrorCode.AuthoringInvalid,
-      message: `${label} must contain at most one convertible React element.`,
+      message: `${label} must contain plain text or exactly one convertible React element.`,
+      details: { count: nodes.length, label },
+    });
+  }
+
+  const input = convertReactToInputScene(nodes[0], { embedIdPrefix });
+  const childrenInput = input.children;
+  if (childrenInput.length !== 1) {
+    throw new RetikzStandardError({
+      code: RetikzStandardErrorCode.AuthoringInvalid,
+      message: `${label} must contain exactly one authoring child.`,
+      details: { count: childrenInput.length, label },
+    });
+  }
+
+  return childrenInput[0];
+};
+
+/** 收集可选文本或绘图插槽；空插槽返回 `undefined`，全为纯字符串时拼接为字符串，否则要求至多包含一个可转换 React 绘图元素 */
+const collectOptionalTextOrSlot = (
+  children: ReactNode,
+  label: string,
+  embedIdPrefix: string,
+): string | InputChild | undefined => {
+  const nodes = flattenLegendNodes(children);
+  if (nodes.length === 0) return undefined;
+  if (nodes.every(node => typeof node === 'string')) return nodes.join('');
+  if (nodes.length !== 1 || !isConvertibleElement(nodes[0])) {
+    throw new RetikzStandardError({
+      code: RetikzStandardErrorCode.AuthoringInvalid,
+      message: `${label} must contain plain text or at most one convertible React element.`,
       details: { count: nodes.length, label },
     });
   }
@@ -85,7 +115,7 @@ export const convertLegendItemsChildren = (
   children: ReactNode,
   context: ReactInputEmbedContext,
 ): LegendItemsChildren => {
-  let title: InputChild | undefined;
+  let title: string | InputChild | undefined;
   const items: LegendItemsChildren['items'] = [];
 
   for (const [index, child] of flattenLegendNodes(children).entries()) {
@@ -98,7 +128,7 @@ export const convertLegendItemsChildren = (
         });
       }
 
-      const slot = collectRequiredSlot(child.props.children, 'LegendTitle', `${context.id}:title`);
+      const slot = collectRequiredTextOrSlot(child.props.children, 'LegendTitle', `${context.id}:title`);
       title = slot;
 
       continue;
@@ -110,10 +140,14 @@ export const convertLegendItemsChildren = (
         'LegendItem sample',
         `${context.id}:items:${index}:sample`,
       );
-      const label = collectOptionalSlot(child.props.children, 'LegendItem label', `${context.id}:items:${index}:label`);
+      const label = collectOptionalTextOrSlot(
+        child.props.children,
+        'LegendItem label',
+        `${context.id}:items:${index}:label`,
+      );
 
       items.push({
-        key: child.props.itemKey,
+        ...(child.props.itemKey === undefined ? {} : { key: child.props.itemKey }),
         sample,
         ...(label === undefined ? {} : { label }),
       });
@@ -132,7 +166,7 @@ export const convertLegendItemsChildren = (
 
 /** 解析连续色带形态 `Legend` 的直接子元素，提取可选标题、唯一连续样本与刻度列表；缺少或重复 `LegendRamp`、重复 `LegendTitle` 或存在非法子元素/插槽时抛出 `AuthoringInvalid` 错误 */
 export const convertLegendRampChildren = (children: ReactNode, context: ReactInputEmbedContext): LegendRampChildren => {
-  let title: InputChild | undefined;
+  let title: string | InputChild | undefined;
   let sample: InputChild | undefined;
   const ticks: LegendRampChildren['ticks'] = [];
 
@@ -146,7 +180,7 @@ export const convertLegendRampChildren = (children: ReactNode, context: ReactInp
         });
       }
 
-      const slot = collectRequiredSlot(child.props.children, 'LegendTitle', `${context.id}:title`);
+      const slot = collectRequiredTextOrSlot(child.props.children, 'LegendTitle', `${context.id}:title`);
       title = slot;
 
       continue;
@@ -168,10 +202,14 @@ export const convertLegendRampChildren = (children: ReactNode, context: ReactInp
     }
 
     if (isValidElement<LegendTickProps>(child) && child.type === LegendTick) {
-      const label = collectOptionalSlot(child.props.children, 'LegendTick label', `${context.id}:ticks:${index}:label`);
+      const label = collectOptionalTextOrSlot(
+        child.props.children,
+        'LegendTick label',
+        `${context.id}:ticks:${index}:label`,
+      );
 
       ticks.push({
-        key: child.props.itemKey,
+        ...(child.props.itemKey === undefined ? {} : { key: child.props.itemKey }),
         offset: child.props.offset,
         ...(label === undefined ? {} : { label }),
       });

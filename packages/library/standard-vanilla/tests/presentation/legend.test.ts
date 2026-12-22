@@ -10,7 +10,7 @@ import { embed, compileToScene, normalizeScene, renderToSvg, scene } from '@reti
 import { describe, expect, it } from 'vitest';
 
 import type { InputLegend } from '../../src/presentation';
-import { legend } from '../../src/presentation';
+import { legend, legendInputEmbedAdapter } from '../../src/presentation';
 
 const input = {
   id: 'authored-legend',
@@ -82,5 +82,145 @@ describe('图例（）', () => {
 
     expect(legendProvider.makeDefinition([])).toBe(legendDefinition);
     expect(vanillaOutput).toBe(directOutput);
+  });
+
+  it('允许省略条目与刻度 key 并在报错文案中回退为索引标识', () => {
+    const keylessItems = legend({
+      content: {
+        kind: LegendContentKind.Items,
+        items: [{ sample: { type: 'node', position: [0, 0], text: 'A' } }],
+      },
+    });
+    const normalizedItems = normalizeScene(scene({ children: [keylessItems] }));
+    expect(normalizedItems.ir.children[0]).toEqual(
+      createLegend({
+        content: {
+          kind: LegendContentKind.Items,
+          items: [{ sample: { type: 'node', position: [0, 0], text: 'A' } }],
+        },
+      }),
+    );
+
+    const keylessRamp = legend({
+      content: {
+        kind: LegendContentKind.Ramp,
+        sample: { type: 'node', position: [0, 0], text: 'R' },
+        ticks: [{ offset: 0, label: { type: 'node', position: [0, 0], text: 'Low' } }, { offset: 1 }],
+      },
+    });
+    const normalizedRamp = normalizeScene(scene({ children: [keylessRamp] }));
+    expect(normalizedRamp.ir.children[0]).toEqual(
+      createLegend({
+        content: {
+          kind: LegendContentKind.Ramp,
+          sample: { type: 'node', position: [0, 0], text: 'R' },
+          ticks: [{ offset: 0, label: { type: 'node', position: [0, 0], text: 'Low' } }, { offset: 1 }],
+        },
+      }),
+    );
+
+    const emptyNormalize = () => ({
+      children: [],
+      providerDependencies: { roots: [], providers: [] },
+      authoringSites: [],
+    });
+    expect(() =>
+      legendInputEmbedAdapter.lower(
+        {
+          content: {
+            kind: LegendContentKind.Items,
+            items: [{ sample: { type: 'node', position: [0, 0], text: 'A' } }],
+          },
+        },
+        { id: 'legend', kind: 'standard.legend', identityPath: ['legend'], normalizeChildren: emptyNormalize },
+      ),
+    ).toThrow(/Standard Legend item #0 sample/);
+    expect(() =>
+      legendInputEmbedAdapter.lower(
+        {
+          content: {
+            kind: LegendContentKind.Ramp,
+            sample: { type: 'node', position: [0, 0], text: 'R' },
+            ticks: [{ offset: 0, label: { type: 'node', position: [0, 0], text: 'Low' } }],
+          },
+        },
+        {
+          id: 'legend',
+          kind: 'standard.legend',
+          identityPath: ['legend'],
+          normalizeChildren: children => ({
+            children:
+              children.length === 1 && (children[0] as { text?: string }).text === 'R' ? [children[0] as never] : [],
+            providerDependencies: { roots: [], providers: [] },
+            authoringSites: [],
+          }),
+        },
+      ),
+    ).toThrow(/Standard Legend tick #0 label/);
+  });
+
+  it('允许在 title、items[].label 与 ticks[].label 中直接传入字符串并保留在 IR 中', () => {
+    const titleOnly = normalizeScene(
+      scene({
+        children: [legend({ title: 'Empty', content: { kind: LegendContentKind.Items, items: [] } })],
+      }),
+    );
+    expect(titleOnly.ir.children[0]).toEqual(
+      createLegend({ title: 'Empty', content: { kind: LegendContentKind.Items, items: [] } }),
+    );
+
+    const itemsLegend = normalizeScene(
+      scene({
+        children: [
+          legend({
+            title: 'Status',
+            content: {
+              kind: LegendContentKind.Items,
+              items: [{ sample: { type: 'node', position: [0, 0], text: '●' }, label: 'Active' }],
+            },
+          }),
+        ],
+      }),
+    );
+    expect(itemsLegend.ir.children[0]).toEqual(
+      createLegend({
+        title: 'Status',
+        content: {
+          kind: LegendContentKind.Items,
+          items: [{ sample: { type: 'node', position: [0, 0], text: '●' }, label: 'Active' }],
+        },
+      }),
+    );
+
+    const rampLegend = normalizeScene(
+      scene({
+        children: [
+          legend({
+            title: 'Intensity',
+            content: {
+              kind: LegendContentKind.Ramp,
+              sample: { type: 'node', position: [0, 0], text: 'R' },
+              ticks: [
+                { offset: 0, label: 'Low' },
+                { offset: 1, label: 'High' },
+              ],
+            },
+          }),
+        ],
+      }),
+    );
+    expect(rampLegend.ir.children[0]).toEqual(
+      createLegend({
+        title: 'Intensity',
+        content: {
+          kind: LegendContentKind.Ramp,
+          sample: { type: 'node', position: [0, 0], text: 'R' },
+          ticks: [
+            { offset: 0, label: 'Low' },
+            { offset: 1, label: 'High' },
+          ],
+        },
+      }),
+    );
   });
 });
