@@ -1,7 +1,6 @@
 import type { IRDataModel, IRDataTransform } from '@retikz/data';
-import { FieldMeasurementType } from '@retikz/data';
+import { BuiltinDataScale, FieldMeasurementType } from '@retikz/data';
 import type { IRPlotMark, IRPlotScale } from '@retikz/plot';
-import { BuiltinPlotScale } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
 import type {
@@ -30,9 +29,9 @@ const AUTO_COLOR = '__color';
 export const buildColorScale = (field: string, model: IRDataModel | undefined): IRPlotScale => {
   const type = model?.find(item => item.name === field)?.type;
   if (type === FieldMeasurementType.Continuous || type === FieldMeasurementType.Temporal)
-    return { type: BuiltinPlotScale.Sequential, name: AUTO_COLOR };
+    return { type: BuiltinDataScale.Sequential, name: AUTO_COLOR };
 
-  return { type: BuiltinPlotScale.Ordinal, name: AUTO_COLOR };
+  return { type: BuiltinDataScale.Ordinal, name: AUTO_COLOR };
 };
 
 type InputContinuousScale = Extract<InputPlotScale, { type: Exclude<InputPlotPositionScaleType, 'band' | 'point'> }>;
@@ -91,21 +90,21 @@ export const buildPositionScale = (
 
   switch (type) {
     case 'linear':
-      return { type: BuiltinPlotScale.Linear, name, ...scaleOptions };
+      return { type: BuiltinDataScale.Linear, name, ...scaleOptions };
     case 'time':
-      return { type: BuiltinPlotScale.Time, name, ...scaleOptions };
+      return { type: BuiltinDataScale.Time, name, ...scaleOptions };
     case 'band':
-      return { type: BuiltinPlotScale.Band, name, ...bandOptions };
+      return { type: BuiltinDataScale.Band, name, ...bandOptions };
     case 'point':
-      return { type: BuiltinPlotScale.Point, name, ...pointOptions };
+      return { type: BuiltinDataScale.Point, name, ...pointOptions };
     case 'log':
-      return { type: BuiltinPlotScale.Log, name, ...scaleOptions };
+      return { type: BuiltinDataScale.Log, name, ...scaleOptions };
     case 'sqrt':
-      return { type: BuiltinPlotScale.Sqrt, name, ...scaleOptions };
+      return { type: BuiltinDataScale.Sqrt, name, ...scaleOptions };
     case 'symlog':
-      return { type: BuiltinPlotScale.Symlog, name, ...scaleOptions };
+      return { type: BuiltinDataScale.Symlog, name, ...scaleOptions };
     case 'radial':
-      return { type: BuiltinPlotScale.Radial, name, ...scaleOptions };
+      return { type: BuiltinDataScale.Radial, name, ...scaleOptions };
     default:
       return type satisfies never;
   }
@@ -155,11 +154,11 @@ export const buildAngleScale = (
   }
 
   if (explicit !== undefined) return buildPositionScale(AUTO_ANGLE, explicit.type, explicit);
-  if (collected.hasSector) return { type: BuiltinPlotScale.Linear, name: AUTO_ANGLE };
-  if (collected.hasBar) return { type: BuiltinPlotScale.Band, name: AUTO_ANGLE };
-  if (collected.hasClosedLine) return { type: BuiltinPlotScale.Point, name: AUTO_ANGLE };
+  if (collected.hasSector) return { type: BuiltinDataScale.Linear, name: AUTO_ANGLE };
+  if (collected.hasBar) return { type: BuiltinDataScale.Band, name: AUTO_ANGLE };
+  if (collected.hasClosedLine) return { type: BuiltinDataScale.Point, name: AUTO_ANGLE };
 
-  return { type: BuiltinPlotScale.Linear, name: AUTO_ANGLE };
+  return { type: BuiltinDataScale.Linear, name: AUTO_ANGLE };
 };
 
 type ScaleRole = 'x' | 'y' | 'angle' | 'radius';

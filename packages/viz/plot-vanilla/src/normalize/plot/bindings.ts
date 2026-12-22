@@ -1,3 +1,4 @@
+import { BuiltinDataScale } from '@retikz/data';
 import type {
   IRPlot,
   IRPlotAxisGuide,
@@ -7,7 +8,7 @@ import type {
   IRPlotMark,
   IRPlotScaleOperation,
 } from '@retikz/plot';
-import { BuiltinPlotCoordinate, BuiltinPlotScale, PlotGuide, resolvePlotFacetView } from '@retikz/plot';
+import { BuiltinPlotCoordinate, PlotGuide, resolvePlotFacetView } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
 import type { Arrangement, PlotView, ScaffoldTrack, SharedScaffold } from './contracts';
@@ -136,11 +137,11 @@ const insertAxisBindingScales = (
   const hasXBinding = xAxisIds.length > 0;
   const hasYBinding = yAxisIds.length > 0;
   const baseXScale = scales.find(scale => scale.name === baseXScaleName) ?? {
-    type: BuiltinPlotScale.Linear,
+    type: BuiltinDataScale.Linear,
     name: baseXScaleName,
   };
   const baseYScale = scales.find(scale => scale.name === baseYScaleName) ?? {
-    type: BuiltinPlotScale.Linear,
+    type: BuiltinDataScale.Linear,
     name: baseYScaleName,
   };
   const xScales: Array<IRPlotScaleOperation> = xAxisIds.map(axisId => ({
@@ -193,8 +194,8 @@ const appendMissingCartesianScales = (
 
   const x = typeof coordinate.x === 'string' ? coordinate.x : AUTO_X;
   const y = typeof coordinate.y === 'string' ? coordinate.y : AUTO_Y;
-  if (!out.some(scale => scale.name === x)) out.unshift({ type: BuiltinPlotScale.Linear, name: x });
-  if (!out.some(scale => scale.name === y)) out.push({ type: BuiltinPlotScale.Linear, name: y });
+  if (!out.some(scale => scale.name === x)) out.unshift({ type: BuiltinDataScale.Linear, name: x });
+  if (!out.some(scale => scale.name === y)) out.push({ type: BuiltinDataScale.Linear, name: y });
 
   return out;
 };
