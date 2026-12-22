@@ -179,7 +179,7 @@ describe('Slope 两阶段配对', () => {
 
   it('分面不混合不同面板中的实体', () => {
     const plot = plotOf({ label: false }, { row: 'panel' });
-    expect(plot.composition).toBeDefined();
+    expect(plot.view).toBeDefined();
     expect(
       render(plot, [
         { name: 'A', before: 10, after: 20, panel: 'a' },

@@ -63,10 +63,7 @@ const resolveStripContinuityByRole = (
   context: ChartGuideDefaultsResolveContext,
 ): Readonly<Record<'x' | 'y', 'continuous' | 'discrete'>> => {
   if (context.spatial.coordinate === undefined) {
-    throw invalidStripTopology('Strip requires a coordinate with x and y scale bindings', [
-      'plotExtension',
-      'composition',
-    ]);
+    throw invalidStripTopology('Strip requires a coordinate with x and y scale bindings', ['plotExtension', 'view']);
   }
 
   const coordinate = context.spatial.coordinate;

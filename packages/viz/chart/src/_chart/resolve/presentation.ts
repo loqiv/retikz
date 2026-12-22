@@ -24,8 +24,8 @@ type TextSlot = 'title' | 'subtitle' | 'note' | 'source';
 /** 读取 Plot 默认视图实际使用的坐标系 */
 const defaultCoordinateTypeOf = (plot: IRPlot): string | undefined => {
   if (plot.coordinate !== undefined) return plot.coordinate.type;
-  const composition = plot.composition;
-  return composition?.views?.find(view => view.id === composition.defaultView)?.coordinate.type;
+  const viewRegistry = plot.view;
+  return viewRegistry?.views?.find(view => view.id === viewRegistry.defaultView)?.coordinate.type;
 };
 
 /** 按给定坐标系类型补齐 Chart 外部尺寸，同时保留 authored dimension 优先级 */

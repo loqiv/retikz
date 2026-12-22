@@ -97,9 +97,9 @@ const plotExtensionContextOf = (
     ...(extension?.scales === undefined
       ? {}
       : { scales: { value: extension.scales, path: extensionPropPath(extensionPath, 'scales') } }),
-    ...(extension?.composition === undefined
+    ...(extension?.view === undefined
       ? {}
-      : { composition: { value: extension.composition, path: extensionPropPath(extensionPath, 'composition') } }),
+      : { view: { value: extension.view, path: extensionPropPath(extensionPath, 'view') } }),
     ...(extension?.guides === undefined
       ? {}
       : { guides: { value: extension.guides, path: extensionPropPath(extensionPath, 'guides') } }),

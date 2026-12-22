@@ -1151,9 +1151,7 @@ describe('类型化点 Chart React 声明', () => {
           </>,
         ).source,
       ),
-    ).toThrowError(
-      expect.objectContaining({ issues: [expect.objectContaining({ path: ['plotExtension', 'composition'] })] }),
-    );
+    ).toThrowError(expect.objectContaining({ issues: [expect.objectContaining({ path: ['plotExtension', 'view'] })] }));
   });
 
   it('在显式 Plot 扩展标记之前渲染 Chart 拥有的标记', () => {

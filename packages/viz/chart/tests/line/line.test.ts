@@ -90,7 +90,7 @@ describe('Line 序列契约', () => {
       { x: 'C', y: 3, panel: 'b' },
     ];
     const plot = plotOf({}, encodings);
-    expect(plot.composition).toBeDefined();
+    expect(plot.view).toBeDefined();
     const paths = render(plot, rows);
     expect(paths).toHaveLength(2);
     expect(paths.map(path => path.children.length).sort()).toEqual([2, 3]);
