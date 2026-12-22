@@ -56,7 +56,7 @@ describe('<Plot> createPlotCompositeDefinitions option 转发', () => {
       >
         <PointMark
           id="nodes"
-          properties={{ anchorId: { generator: 'identity' } }}
+          anchorId={{ generator: 'identity' }}
           encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } } }}
         />
       </Plot>,

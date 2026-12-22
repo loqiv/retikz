@@ -37,7 +37,7 @@ describe('React 与 framework-neutral authoring parity', () => {
     };
     const react = buildPlotIR(
       <>
-        <PointMark id="nodes" encodings={{ position, anchorId: 'id' }} />
+        <PointMark id="nodes" anchorId={{ field: 'id' }} encodings={{ position }} />
         <PathMark encodings={endpoints} />
       </>,
       'points',
@@ -51,7 +51,7 @@ describe('React 与 framework-neutral authoring parity', () => {
         { name: '__y', type: 'linear' },
       ],
       marks: [
-        { type: 'point', id: 'nodes', encodings: { position, anchorId: 'id' } },
+        { type: 'point', id: 'nodes', anchorId: { field: 'id' }, encodings: { position } },
         { type: 'path', encodings: endpoints },
       ],
     });
