@@ -156,15 +156,13 @@ describe('标记位置几何输入', () => {
   });
 });
 
-it('往返简写标签并拒绝跨宿主或无效字体绑定', () => {
+it('往返简写标签并拒绝无效字体比例尺绑定', () => {
   const point = {
     type: 'point',
     encodings: { label: ['name', { font: { family: 'family', size: 'size' } }] },
     properties: { label: ['fixed', { text: 'other' }] },
   };
   expect(PointMarkSchema.parse(JSON.parse(JSON.stringify(point)))).toMatchObject(point);
-  expect(PointMarkSchema.safeParse({ type: 'point', encodings: { label: { sloped: 's' } } }).success).toBe(false);
-  expect(PathMarkSchema.safeParse({ type: 'path', encodings: { label: { rotate: 'r' } } }).success).toBe(false);
   expect(
     PointMarkSchema.safeParse({ type: 'point', encodings: { label: { font: { family: { field: 'f', scale: 's' } } } } })
       .success,

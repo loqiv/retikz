@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { treeifyError } from 'zod';
 
 import { ChannelSchema, MarkSchema, PointMarkSchema, PositionEncodingSchema } from '../../src';
+import { LABEL_CHANNELS } from '../../src/providers';
 
 describe('标记 Source 字段编码和固定属性', () => {
   it('保留字段字符串并通过 JSON 显式缩放绑定', () => {
@@ -158,6 +159,20 @@ describe('标记 Source 字段编码和固定属性', () => {
       properties: { label: [{ text: 'fixed', placement: 'outside' }, { displayFormat: '.2f' }] },
     };
     expect(PointMarkSchema.parse(input)).toMatchObject(input);
+  });
+
+  it('路径标记标签编码与固定属性支持 keepUpright 且通道允许 geometry 宿主', () => {
+    const input = {
+      type: 'path',
+      encodings: {
+        position: { x: { field: 'x' }, y: { field: 'y' } },
+        label: { text: 'name', sloped: 'isSloped', keepUpright: 'upright' },
+      },
+      properties: { label: { text: 'fixed', sloped: true, keepUpright: false } },
+    };
+    expect(MarkSchema.parse(input)).toMatchObject(input);
+    const keepUprightChannel = LABEL_CHANNELS.find(item => item.channel === 'label.keepUpright');
+    expect(keepUprightChannel?.hosts).toEqual(['node', 'geometry']);
   });
 
   it.each([

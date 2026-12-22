@@ -1,7 +1,7 @@
 import type { JsonValue } from '@retikz/foundation';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import type { infer as ZodInfer } from 'zod';
-import { never, strictObject } from 'zod';
+import { strictObject } from 'zod';
 
 import { ChannelSchema } from './channel';
 
@@ -25,29 +25,25 @@ export const LabelEncodingSchema = strictObject({
   position: NonBlankStringSchema.optional().describe(
     'Attachment position field; values follow the label host contract',
   ),
-  placement: NonBlankStringSchema.optional().describe('Inside or outside placement field for node labels only'),
   distance: NonBlankStringSchema.optional().describe('Label offset distance field in user units'),
+  keepUpright: NonBlankStringSchema.optional().describe(
+    'Boolean field controlling whether rotated or sloped labels flip upright',
+  ),
 })
   .catchall(ChannelSchema.transform((binding): JsonValue => binding))
   .describe('Detailed label field bindings matched by label index; additional targets require registered channels');
 
-/** 校验节点标签的字段编码，支持切向对齐、自身旋转和保持正立，排除路径专属字段 */
+/** 校验节点标签的字段编码，支持内外放置、切向对齐和自身旋转 */
 export const NodeLabelEncodingSchema = LabelEncodingSchema.extend({
+  placement: NonBlankStringSchema.optional().describe('Inside or outside placement field for node labels only'),
   align: NonBlankStringSchema.optional(),
   rotate: NonBlankStringSchema.optional(),
-  keepUpright: NonBlankStringSchema.optional(),
-  side: never().optional(),
-  sloped: never().optional(),
-}).describe('Node label field bindings; align, rotate and keepUpright are node-specific');
+}).describe('Node label field bindings; placement, align and rotate are node-specific');
 
-/** 校验路径标签的字段编码，支持侧向放置和沿切线旋转，排除节点专属字段 */
+/** 校验路径标签的字段编码，支持侧向放置和沿切线旋转 */
 export const PathLabelEncodingSchema = LabelEncodingSchema.extend({
-  placement: never().optional(),
   side: NonBlankStringSchema.optional(),
   sloped: NonBlankStringSchema.optional(),
-  align: never().optional(),
-  rotate: never().optional(),
-  keepUpright: never().optional(),
 }).describe('Path label field bindings; side and sloped are path-specific');
 
 /** 单个标签的共同字段编码；不包含字符串简写和宿主专属附着字段 */
