@@ -93,17 +93,17 @@ After choosing positions and visual encodings, adjust node appearance, label lay
 
 ### Nodes
 
-Node styles control shape size, corner radius, rotation, scale, and shadow. This example omits text so you can focus on the node bodies.
+Node styles control shape size, corner radius, rotation, scale, and shadow. This example omits text so you can focus on the node bodies. Aside from `rotate` (which supports both `encodings` and `properties`), these appearance and layout settings are fixed `properties`.
 
-| Property       | Values                                  | Effect and constraints                                                                      |
-| -------------- | --------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `minimumSize`  | Nonnegative number or size object       | Minimum node size; a datum’s size binding takes precedence when present.                    |
-| `padding`      | Number or spacing object                | Internal node spacing.                                                                      |
-| `cornerRadius` | Nonnegative number                      | Rectangle corner radius.                                                                    |
-| `rotate`       | Number                                  | Node rotation angle.                                                                        |
-| `scale`        | Number or axis-scale object             | Scales node appearance without changing positional field bindings.                          |
-| `shadow`       | Here: none, sm, md, lg, xl              | Shadow preset; none disables shadows, while the other presets change the shadow appearance. |
-| `blendMode`    | Here: normal, multiply, screen, overlay | Color compositing in overlapping regions; the result depends on the background and overlap. |
+| Property       | Values                                  | Effect and constraints                                                                                    |
+| -------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `minimumSize`  | Nonnegative number or size object       | Minimum node size (`properties`); a datum’s size binding takes precedence when present.                   |
+| `padding`      | Number or spacing object                | Internal node spacing (`properties`).                                                                     |
+| `cornerRadius` | Nonnegative number                      | Rectangle corner radius (`properties`).                                                                   |
+| `rotate`       | Field or number                         | Node rotation angle (`encodings` or `properties`).                                                        |
+| `scale`        | Number or axis-scale object             | Scales node appearance (`properties`) without changing positional field bindings.                         |
+| `shadow`       | Here: none, sm, md, lg, xl              | Shadow preset (`properties`); none disables shadows, while the other presets change the shadow appearance. |
+| `blendMode`    | Here: normal, multiply, screen, overlay | Color compositing in overlapping regions (`properties`); the result depends on the background and overlap. |
 
 Adjust minimum size and corner radius, then try rotation, scale, and shadow on the three rectangles.
 
@@ -118,16 +118,16 @@ Adjust minimum size and corner radius, then try rotation, scale, and shadow on t
 
 ### Text
 
-With text set, PointMark displays each data point as field text. This example covers text color, font, alignment, and wrapping. These text marks are separate from external label annotations.
+With text set, PointMark displays each data point as field text. This example covers text color, font, alignment, and wrapping. These text marks are separate from external label annotations. `text` and `textColor` support field `encodings`; typography and layout controls are fixed `properties`.
 
-| Property       | Values                           | Effect and constraints                       |
-| -------------- | -------------------------------- | -------------------------------------------- |
-| `text`         | Field name                       | Uses field text as the point mark’s content. |
-| `textColor`    | Field or explicit color constant | Color of text inside the node.               |
-| `align`        | start, middle, end               | Horizontal alignment of node text.           |
-| `font`         | Font object, e.g. `{ size: 14 }` | Font size, weight, and related settings.     |
-| `lineHeight`   | Positive number                  | Text line height.                            |
-| `maxTextWidth` | Positive number                  | Maximum text width, affecting wrapping.      |
+| Property       | Values                           | Effect and constraints                                   |
+| -------------- | -------------------------------- | -------------------------------------------------------- |
+| `text`         | Field name                       | Uses field text as the point mark’s content.             |
+| `textColor`    | Field or explicit color constant | Color of text inside the node.                           |
+| `textAlign`    | start, middle, end               | Horizontal alignment of node text (`properties`).        |
+| `font`         | Font object, e.g. `{ size: 14 }` | Font size, weight, and related settings (`properties`).  |
+| `lineHeight`   | Positive number                  | Text line height (`properties`).                         |
+| `maxTextWidth` | Positive number                  | Maximum text width, affecting wrapping (`properties`).   |
 
 Reduce the maximum text width to observe wrapping, then adjust font size, line height, and alignment.
 
@@ -167,17 +167,17 @@ The example labels three nodes with the tag field. Change the label position, di
 
 ### Paths
 
-Path styles control line paint, width, dashes, endpoints, and joins. Choose the feature you want to change, then adjust its property.
+Path styles control line paint, width, dashes, endpoints, and joins. Choose the feature you want to change, then adjust its property. `stroke`, `strokeWidth`, `opacity`, and `dashPattern` support both `encodings` and `properties`; `lineCap`, `lineJoin`, and `cornerRadius` are fixed `properties`.
 
 | Property       | Values                              | Effect and constraints                                                 |
 | -------------- | ----------------------------------- | ---------------------------------------------------------------------- |
 | `stroke`       | Field or explicit color constant    | Line paint.                                                            |
 | `strokeWidth`  | Numeric field or nonnegative number | Line width.                                                            |
 | `opacity`      | Field or 0–1                        | Opacity of the path.                                                   |
-| `dashPattern`  | Numeric array                       | Alternating dash and gap lengths; this example uses [7, 4] and [1, 4]. |
-| `lineCap`      | butt, round, square                 | Flat, rounded, or projecting square endpoints.                         |
-| `lineJoin`     | miter, round, bevel                 | Mitered, rounded, or beveled joins.                                    |
-| `cornerRadius` | Nonnegative number                  | Rounds the path geometry at corners.                                   |
+| `dashPattern`  | Field or numeric array              | Alternating dash and gap lengths; this example uses [7, 4] and [1, 4]. |
+| `lineCap`      | butt, round, square                 | Flat, rounded, or projecting square endpoints (`properties`).          |
+| `lineJoin`     | miter, round, bevel                 | Mitered, rounded, or beveled joins (`properties`).                     |
+| `cornerRadius` | Nonnegative number                  | Rounds the path geometry at corners (`properties`).                    |
 
 Set corner rounding to 0 and compare the three join styles, then increase the radius. Switch between dashed and dotted lines to observe how endpoint style affects them.
 

@@ -93,17 +93,17 @@ description: 选择 Plot 内置的位置、颜色、大小、形状和文本通�
 
 ### 节点
 
-节点样式控制形状的尺寸、圆角、旋转、缩放和阴影。本例不设置 text，观察重点是节点本身的外观。
+节点样式控制形状的尺寸、圆角、旋转、缩放和阴影。本例不设置 text，观察重点是节点本身的外观；除 `rotate` 同时支持 `encodings` 字段绑定外，其余均作为 `properties` 固定属性配置。
 
 | 属性           | 取值                                   | 作用与约束                                           |
 | -------------- | -------------------------------------- | ---------------------------------------------------- |
-| `minimumSize`  | 非负数字或尺寸对象                     | 节点最小尺寸约束；使用 size 时，数据点的 size 优先。 |
-| `padding`      | 数字或间距对象                         | 节点内边距。                                         |
-| `cornerRadius` | 非负数字                               | 矩形圆角半径。                                       |
-| `rotate`       | 数字                                   | 节点旋转角度。                                       |
-| `scale`        | 数字或轴向缩放对象                     | 缩放节点外观，不改变位置字段绑定。                   |
-| `shadow`       | 本例 none、sm、md、lg、xl              | 阴影预设；none 关闭阴影，其余预设呈现不同投影。      |
-| `blendMode`    | 本例 normal、multiply、screen、overlay | 重叠区域的颜色合成模式，效果取决于背景和重叠。       |
+| `minimumSize`  | 非负数字或尺寸对象                     | 节点最小尺寸约束（`properties`）；使用 size 时，数据点的 size 优先。 |
+| `padding`      | 数字或间距对象                         | 节点内边距（`properties`）。                         |
+| `cornerRadius` | 非负数字                               | 矩形圆角半径（`properties`）。                       |
+| `rotate`       | 字段名或数字                           | 节点旋转角度（支持 `encodings` 与 `properties`）。   |
+| `scale`        | 数字或轴向缩放对象                     | 缩放节点外观（`properties`），不改变位置字段绑定。   |
+| `shadow`       | 本例 none、sm、md、lg、xl              | 阴影预设（`properties`）；none 关闭阴影，其余预设呈现不同投影。 |
+| `blendMode`    | 本例 normal、multiply、screen、overlay | 重叠区域的颜色合成模式（`properties`），效果取决于背景和重叠。 |
 
 调整最小尺寸与圆角，再尝试旋转、缩放和阴影，观察三个矩形节点的变化。
 
@@ -118,16 +118,16 @@ description: 选择 Plot 内置的位置、颜色、大小、形状和文本通�
 
 ### 文字
 
-设置 text 后，PointMark 以字段文字显示数据点。本例单独展示文字颜色、字体、对齐与换行；这些文字不是图元外侧的 label 标签。
+设置 text 后，PointMark 以字段文字显示数据点。本例单独展示文字颜色、字体、对齐与换行；这些文字不是图元外侧的 label 标签。`text` 与 `textColor` 支持 `encodings` 字段绑定，其余排版设置作为 `properties` 固定属性配置。
 
-| 属性           | 取值                        | 作用与约束                 |
-| -------------- | --------------------------- | -------------------------- |
-| `text`         | 字段名                      | 将点图元主体改为字段文字。 |
-| `textColor`    | 字段名或显式颜色常量        | 节点内文字颜色。           |
-| `align`        | start、middle、end          | 节点内文字的水平对齐方式。 |
-| `font`         | 字体对象，如 `{ size: 14 }` | 字体大小、字重等设置。     |
-| `lineHeight`   | 正数                        | 文本行高。                 |
-| `maxTextWidth` | 正数                        | 文本最大宽度，影响换行。   |
+| 属性           | 取值                        | 作用与约束                             |
+| -------------- | --------------------------- | -------------------------------------- |
+| `text`         | 字段名                      | 将点图元主体改为字段文字。             |
+| `textColor`    | 字段名或显式颜色常量        | 节点内文字颜色。                       |
+| `textAlign`    | start、middle、end          | 节点内文字的水平对齐方式（`properties`）。 |
+| `font`         | 字体对象，如 `{ size: 14 }` | 字体大小、字重等设置（`properties`）。 |
+| `lineHeight`   | 正数                        | 文本行高（`properties`）。             |
+| `maxTextWidth` | 正数                        | 文本最大宽度，影响换行（`properties`）。 |
 
 缩小最大文字宽度观察换行，再调整字号、行高与对齐方式。
 
@@ -167,17 +167,17 @@ label 在图元旁附加说明文字，保留节点主体的形状。它适合�
 
 ### 路径
 
-路径样式控制线条的颜色、宽度、虚线、端点与折点。先选择希望改变的线条特征，再调整对应属性。
+路径样式控制线条的颜色、宽度、虚线、端点与折点。先选择希望改变的线条特征，再调整对应属性。其中 `stroke`、`strokeWidth`、`opacity`、`dashPattern` 支持 `encodings` 字段绑定与 `properties` 固定属性，`lineCap`、`lineJoin`、`cornerRadius` 为 `properties` 固定属性。
 
 | 属性           | 取值                 | 作用与约束                                        |
 | -------------- | -------------------- | ------------------------------------------------- |
 | `stroke`       | 字段名或显式颜色常量 | 线条颜色。                                        |
 | `strokeWidth`  | 数值字段或非负数字   | 线条宽度。                                        |
 | `opacity`      | 字段名或 0–1         | 整条路径的透明度。                                |
-| `dashPattern`  | 数字数组             | 交替指定线段与间隔长度；本例用 [7, 4] 和 [1, 4]。 |
-| `lineCap`      | butt、round、square  | 分别为平头、圆头、向外延伸的方头。                |
-| `lineJoin`     | miter、round、bevel  | 分别为尖角、圆角、斜角连接。                      |
-| `cornerRadius` | 非负数字             | 对路径折点做几何圆角。                            |
+| `dashPattern`  | 字段名或数字数组     | 交替指定线段与间隔长度；本例用 [7, 4] 和 [1, 4]。 |
+| `lineCap`      | butt、round、square  | 分别为平头、圆头、向外延伸的方头（`properties`）。 |
+| `lineJoin`     | miter、round、bevel  | 分别为尖角、圆角、斜角连接（`properties`）。      |
+| `cornerRadius` | 非负数字             | 对路径折点做几何圆角（`properties`）。            |
 
 先把路径圆角设为 0，对比三种连接方式；再增加圆角半径。切换虚线与点线时，可同时观察端点样式的影响。
 

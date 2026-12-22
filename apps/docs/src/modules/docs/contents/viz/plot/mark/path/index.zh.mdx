@@ -232,8 +232,8 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 | 属性                  | 含义             | 说明                                                                                      |
 | --------------------- | ---------------- | ----------------------------------------------------------------------------------------- |
 | `curve`               | 连接方式         | 默认 `linear`；可选择阶梯或平滑曲线。极坐标中的 `monotoneX`、`monotoneY` 按 `linear` 处理 |
-| `dashOffset`          | 虚线偏移         | 有限正负数；与 `dashPattern` 配合，支持固定属性和字段编码                                 |
-| `lineCap`、`lineJoin` | 描边端点与连接角 | 线帽为 butt / round / square，连接角为 miter / round / bevel；支持固定属性和字段编码      |
+| `dashOffset`          | 虚线偏移         | 有限正负数；与 `dashPattern` 配合，作为固定属性配置                                       |
+| `lineCap`、`lineJoin` | 描边端点与连接角 | 线帽为 butt / round / square，连接角为 miter / round / bevel；作为固定属性配置            |
 | `stroke`              | 描边颜色         | 支持字段或常量；需要强制常量时使用 `{ kind: 'constant', value }`                          |
 | `strokeWidth`         | 描边宽度         | 支持常量或字段映射，值非负                                                                |
 | `dashPattern`         | 虚线间隔         | 数值数组交替指定实线段与间隔长度；示例的虚线开关控制此属性                                |
