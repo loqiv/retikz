@@ -2,7 +2,7 @@
 
 **组件声明**
 
-#### <ApiSourceLink label={"Legend"} path={"packages/library/standard-react/src/presentation/legend/Legend.tsx"} startLine={98}>Legend</ApiSourceLink> / <ApiSourceLink label={"LegendProps"} path={"packages/library/standard-react/src/presentation/legend/Legend.tsx"} startLine={42}>LegendProps</ApiSourceLink>
+#### <ApiSourceLink label={"Legend"} path={"packages/library/standard-react/src/presentation/legend/Legend.tsx"} startLine={97}>Legend</ApiSourceLink> / <ApiSourceLink label={"LegendProps"} path={"packages/library/standard-react/src/presentation/legend/Legend.tsx"} startLine={41}>LegendProps</ApiSourceLink>
 
 通过 `kind` 显式区分两种互斥形态：
 
@@ -17,8 +17,8 @@
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `animations?`       | `LegendItemsFormProps['animations']`                                                                                                                                                                               | —                                                 | 作用于 scope 组整体的声明式动画 track；不参与布局，也不向 children 继承                       |
 | `boundingShape?`    | `"circle" \| "rectangle"`                                                                                                                                                                                          | —                                                 | 给 scope id 生成的合成引用边界：rectangle 或 circle                                           |
-| `clip?`             | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —                                                 | 以 scope 局部坐标描述的裁剪区域                                                               |
-| `contentAlign?`     | `"center" \| "start" \| "end"`                                                                                                                                                                                     | `"start"`                                         | 标题与主体结构块在 Legend 内容框物理 x 轴上的独立对齐方式                                     |
+| `clip?`             | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }`                                                                      | —                                                 | 以 scope 局部坐标描述的裁剪区域                                                               |
+| `contentAlign?`     | `"center" \| "end" \| "start"`                                                                                                                                                                                     | `"start"`                                         | 标题与主体结构块在 Legend 内容框物理 x 轴上的独立对齐方式                                     |
 | `defaults?`         | `LegendItemsFormProps['defaults']`                                                                                                                                                                                 | —                                                 | 后代默认值通道及继承屏障                                                                      |
 | `direction?`        | `"horizontal" \| "vertical"`                                                                                                                                                                                       | `"vertical"`                                      | 按编写顺序放置条目的物理主轴方向                                                              |
 | `id?`               | `string`                                                                                                                                                                                                           | —                                                 | 可选引用 id；非纯绘制时注册到父级命名空间                                                     |
@@ -32,10 +32,12 @@
 | `position?`         | `LegendItemsFormProps['position']`                                                                                                                                                                                 | `[0,0]`                                           | 父坐标系中的原点位置，或局部变换后的锚点对齐；缺省为 [0, 0]                                   |
 | `sampleGap?`        | `number`                                                                                                                                                                                                           | `8`                                               | 单个条目中样本与标签的水平间距                                                                |
 | `size?`             | `LegendItemsFormProps['size']`                                                                                                                                                                                     | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | 包含内边距的容器分配尺寸                                                                      |
-| `theme?`            | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —                                                 | 当前子树的稀疏 Theme 覆盖；name 与 mode 分别继承，只传给后代 Composite；Core 图元不会自动着色 |
+| `theme?`            | `{ name?: string \| undefined; mode?: "dark" \| "light" \| undefined; }`                                                                                                                                           | —                                                 | 当前子树的稀疏 Theme 覆盖；name 与 mode 分别继承，只传给后代 Composite；Core 图元不会自动着色 |
 | `titleGap?`         | `number`                                                                                                                                                                                                           | `8`                                               | 仅在标题与非空主体同时存在时使用的垂直间距                                                    |
 | `transforms?`       | `LegendItemsFormProps['transforms']`                                                                                                                                                                               | —                                                 | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析          |
 | `zIndex?`           | `number`                                                                                                                                                                                                           | —                                                 | scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序                   |
+| `props` (参数)      | `P`                                                                                                                                                                                                                | —                                                 | —                                                                                             |
+| `context?` (参数)   | `any`                                                                                                                                                                                                              | —                                                 | —                                                                                             |
 
 </ApiTable>
 
@@ -52,8 +54,8 @@
 | `readonly children?` | `ReactNode`                                  | —          | 可选的单个 `LegendTitle` 与按声明顺序排列的若干 `LegendItem` 标记组件（允许用 `Fragment` 分组） |
 | `gap?`               | `number \| { row: number; column: number; }` | `8`        | 相邻行列之间的物理间距；标量同时应用于两轴                                                      |
 | `readonly kind`      | `typeof LegendContentKind.Items`             | —          | 指定当前图例采用离散条目形态                                                                    |
-| `sampleAlign?`       | `"center" \| "start" \| "end"`               | `"center"` | 单个条目中样本与标签在 y 轴上的对齐方式                                                         |
-| `wrap?`              | `"wrap" \| "nowrap"`                         | `"nowrap"` | 受约束时条目是否形成额外的行或列                                                                |
+| `sampleAlign?`       | `"center" \| "end" \| "start"`               | `"center"` | 单个条目中样本与标签在 y 轴上的对齐方式                                                         |
+| `wrap?`              | `"nowrap" \| "wrap"`                         | `"nowrap"` | 受约束时条目是否形成额外的行或列                                                                |
 
 </ApiTable>
 
@@ -96,9 +98,11 @@ export type LegendProps = LegendItemsFormProps | LegendRampFormProps;
 
 <ApiTable>
 
-| 成员                | 类型        | 默认值 | 说明                                    |
-| ------------------- | ----------- | ------ | --------------------------------------- |
-| `readonly children` | `ReactNode` | —      | 表示图例标题的单个可转换 React 绘图元素 |
+| 成员                | 类型        | 默认值 | 说明                                            |
+| ------------------- | ----------- | ------ | ----------------------------------------------- |
+| `readonly children` | `ReactNode` | —      | 表示图例标题的纯文本或单个可转换 React 绘图元素 |
+| `props` (参数)      | `P`         | —      | —                                               |
+| `context?` (参数)   | `any`       | —      | —                                               |
 
 </ApiTable>
 
@@ -128,11 +132,13 @@ export type LegendTitleProps = Readonly<{
 
 <ApiTable>
 
-| 成员                 | 类型        | 默认值 | 说明                                                                |
-| -------------------- | ----------- | ------ | ------------------------------------------------------------------- |
-| `readonly children?` | `ReactNode` | —      | 紧随视觉样本显示的单个可选说明标签绘图元素                          |
-| `readonly itemKey`   | `string`    | —      | 条目在当前图例内稳定且唯一的非空标识，映射到标准图例项的 `key` 字段 |
-| `readonly sample`    | `ReactNode` | —      | 直观展示该条目样式的单个可转换 React 绘图元素                       |
+| 成员                 | 类型        | 默认值 | 说明                                                                                                  |
+| -------------------- | ----------- | ------ | ----------------------------------------------------------------------------------------------------- |
+| `readonly children?` | `ReactNode` | —      | 紧随视觉样本显示的纯文本或单个可选说明标签绘图元素                                                    |
+| `readonly itemKey?`  | `string`    | —      | 条目在当前图例内可选的稳定非空唯一标识，映射到标准图例项的 `key` 字段；省略时在解析阶段自动生成唯一键 |
+| `readonly sample`    | `ReactNode` | —      | 直观展示该条目样式的单个可转换 React 绘图元素                                                         |
+| `props` (参数)       | `P`         | —      | —                                                                                                     |
+| `context?` (参数)    | `any`       | —      | —                                                                                                     |
 
 </ApiTable>
 
@@ -144,7 +150,7 @@ export type LegendTitleProps = Readonly<{
 export declare const LegendItem: FC<LegendItemProps>;
 
 export type LegendItemProps = Readonly<{
-  itemKey: string;
+  itemKey?: string;
   sample: ReactNode;
   children?: ReactNode;
 }>;
@@ -167,6 +173,8 @@ export type LegendItemProps = Readonly<{
 | 成员                | 类型        | 默认值 | 说明                                              |
 | ------------------- | ----------- | ------ | ------------------------------------------------- |
 | `readonly children` | `ReactNode` | —      | 呈现连续渐变或标尺样式的单个可转换 React 绘图元素 |
+| `props` (参数)      | `P`         | —      | —                                                 |
+| `context?` (参数)   | `any`       | —      | —                                                 |
 
 </ApiTable>
 
@@ -196,11 +204,13 @@ export type LegendRampProps = Readonly<{
 
 <ApiTable>
 
-| 成员                 | 类型        | 默认值 | 说明                                                                  |
-| -------------------- | ----------- | ------ | --------------------------------------------------------------------- |
-| `readonly children?` | `ReactNode` | —      | 标注该刻度含义的单个可选说明标签绘图元素                              |
-| `readonly itemKey`   | `string`    | —      | 刻度在当前图例内稳定且唯一的非空标识，映射到标准图例刻度的 `key` 字段 |
-| `readonly offset`    | `number`    | —      | 刻度沿连续样本主轴的归一化位置（范围 `0` 到 `1`），需按声明顺序非递减 |
+| 成员                 | 类型        | 默认值 | 说明                                                                                                    |
+| -------------------- | ----------- | ------ | ------------------------------------------------------------------------------------------------------- |
+| `readonly children?` | `ReactNode` | —      | 标注该刻度含义的纯文本或单个可选说明标签绘图元素                                                        |
+| `readonly itemKey?`  | `string`    | —      | 刻度在当前图例内可选的稳定非空唯一标识，映射到标准图例刻度的 `key` 字段；省略时在解析阶段自动生成唯一键 |
+| `readonly offset`    | `number`    | —      | 刻度沿连续样本主轴的归一化位置（范围 `0` 到 `1`），需按声明顺序非递减                                   |
+| `props` (参数)       | `P`         | —      | —                                                                                                       |
+| `context?` (参数)    | `any`       | —      | —                                                                                                       |
 
 </ApiTable>
 
@@ -212,7 +222,7 @@ export type LegendRampProps = Readonly<{
 export declare const LegendTick: FC<LegendTickProps>;
 
 export type LegendTickProps = Readonly<{
-  itemKey: string;
+  itemKey?: string;
   offset: number;
   children?: ReactNode;
 }>;
@@ -226,7 +236,7 @@ export type LegendTickProps = Readonly<{
 
 #### <ApiSourceLink label={"InputLegend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={38}>InputLegend</ApiSourceLink>
 
-允许在标题、离散图例项的样本与标签、以及连续色带的样本与刻度标签等插槽中直接传入任意 Vanilla 子内容，由场景归一化阶段统一展开为可序列化的子节点
+允许在标题、离散图例项的样本与标签、以及连续色带的样本与刻度标签等插槽中直接传入任意 Vanilla 子内容（标题与标签亦支持纯文本简写），由场景归一化阶段统一展开为可序列化的子节点
 
 <DocTabs defaultValue="members">
 
@@ -239,7 +249,7 @@ export type LegendTickProps = Readonly<{
 | 成员      | 类型                                                | 默认值 | 说明                                                                              |
 | --------- | --------------------------------------------------- | ------ | --------------------------------------------------------------------------------- |
 | `content` | `InputLegendItemsContent \| InputLegendRampContent` | —      | 图例主体内容，按 `kind` 互斥选择离散图例项列表（`'items'`）或连续色带（`'ramp'`） |
-| `title?`  | `InputLegendChild`                                  | —      | 可选的图例标题，接受任意可归一化为单个子节点的文本或绘制内容                      |
+| `title?`  | `string \| InputChild`                              | —      | 可选的图例标题，接受纯文本或任意可归一化为单个子节点的绘制内容                    |
 
 </ApiTable>
 
@@ -249,7 +259,7 @@ export type LegendTickProps = Readonly<{
 
 ```ts
 export type InputLegend = Omit<InputLegendConfig, 'title' | 'content'> & {
-  title?: InputLegendChild;
+  title?: string | InputChild;
   content: InputLegendItemsContent | InputLegendRampContent;
 };
 ```
@@ -263,12 +273,18 @@ export type InputLegend = Omit<InputLegendConfig, 'title' | 'content'> & {
 在 `normalizeScene` 阶段批量归一化标题与主体各内容插槽（离散项的样本与标签，或连续色带的样本与刻度标签），构造图例复合节点并汇总图例及各插槽的编译依赖提供器、路径重映射后的运行时输入绑定与作者定位信息。若未通过 `normalizeScene` 提供 `normalizeChildren`，或任一插槽未能归一化为恰好一个子节点，下沉时会抛出 `RetikzStandardError`
 
 ```ts
-export declare const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend>;
+export declare const legendInputEmbedAdapter: {
+  kind: string;
+  lower: (
+    props: InputLegend,
+    context: import('@retikz/vanilla').InputEmbedContext,
+  ) => import('@retikz/vanilla').InputEmbedContribution;
+};
 ```
 
 **执行与辅助契约**
 
-#### <ApiSourceLink label={"legend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={239}>legend</ApiSourceLink>
+#### <ApiSourceLink label={"legend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={256}>legend</ApiSourceLink>
 
 返回的嵌入对象在场景归一化阶段通过 `legendInputEmbedAdapter` 下沉为图例复合节点；若 `input.id` 已指定，会同步作为该嵌入对象的标识
 
@@ -297,98 +313,13 @@ export declare const legend: (input: InputLegend) => InputEmbed<InputLegend>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LegendArtifact"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={311}>LegendArtifact</ApiSourceLink>
-
-**公共属性**
-
-<ApiTable>
-
-| 成员        | 类型                                                                                                                                                                                                                                                                            | 默认值 | 说明                                      |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------- |
-| `container` | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; contentBounds: { x: number; y: number; width: number; height: number; }; }`                                                                                                                      | —      | 求解后的 Legend 容器几何                  |
-| `title`     | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; slotBounds: { x: number; y: number; width: number; height: number; }; visualBounds: { x: number; y: number; width: number; height: number; }; translation: { x: number; y: number; }; } \| null` | —      | 求解后的标题 placement；省略标题时为 null |
-
-</ApiTable>
-
-公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
-
-<DocTabs defaultValue="items">
-
-<DocTab value="items" label="属性 · 离散条目">
-
-<ApiTable>
-
-| 成员         | 类型                                                               | 默认值 | 说明                                    |
-| ------------ | ------------------------------------------------------------------ | ------ | --------------------------------------- |
-| `bodyBounds` | `{ x: number; y: number; width: number; height: number; } \| null` | —      | 正文布局块的分配边界；没有条目时为 null |
-| `items`      | `Array<{ key: string; sourceIndex: number; }>`                     | —      | 按稳定编写顺序发布的离散条目产物        |
-| `kind`       | `"items"`                                                          | —      | 离散条目 Legend 产物的判别字段          |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="ramp" label="属性 · 连续样本">
-
-<ApiTable>
-
-| 成员         | 类型                                                                                                                                                                                                                                                                    | 默认值 | 说明                                   |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------- |
-| `bodyBounds` | `{ x: number; y: number; width: number; height: number; }`                                                                                                                                                                                                              | —      | 最终样本与非空刻度标签分配的并集       |
-| `kind`       | `"ramp"`                                                                                                                                                                                                                                                                | —      | 连续样本 Legend 产物的判别字段         |
-| `sample`     | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; slotBounds: { x: number; y: number; width: number; height: number; }; visualBounds: { x: number; y: number; width: number; height: number; }; translation: { x: number; y: number; }; }` | —      | 求解后的连续样本 placement             |
-| `ticks`      | `ZodInfer<typeof LegendArtifactSchema.shape["ticks"]>`                                                                                                                                                                                                                  | —      | 按稳定编写顺序发布的刻度 anchor 与标签 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type LegendArtifact = ZodInfer<typeof LegendArtifactSchema>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"LegendCompileArtifact"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={38}>LegendCompileArtifact</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员                  | 类型                                                                                             | 默认值 | 说明                           |
-| --------------------- | ------------------------------------------------------------------------------------------------ | ------ | ------------------------------ |
-| `readonly namespace`  | `"standard"`                                                                                     | —      | 产物所属复合组件的注册命名空间 |
-| `readonly occurrence` | `Readonly<{ sourcePath: PropertyPath; expansionPath: ReadonlyArray<CompileExpansionSegment>; }>` | —      | 产生该产物的最终编译位置定位符 |
-| `readonly type`       | `"legend"`                                                                                       | —      | 产物所属复合组件的注册类型     |
-| `readonly value`      | `LegendCompileArtifact["value"]`                                                                 | —      | 组件产出的领域数据             |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type LegendCompileArtifact = CompositeArtifactOf<typeof legendDefinition>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"InputLegendConfig"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={17}>InputLegendConfig</ApiSourceLink>
+#### <ApiSourceLink label={"InputLegendConfig"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={13}>InputLegendConfig</ApiSourceLink>
 
 ```ts
 export type InputLegendConfig = Omit<IRLegend, 'namespace' | 'type'>;
 ```
 
-#### <ApiSourceLink label={"createLegend"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={45}>createLegend</ApiSourceLink>
+#### <ApiSourceLink label={"createLegend"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={36}>createLegend</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -417,13 +348,13 @@ export declare const createLegend: (input: InputLegendConfig) => IRLegend;
 
 **持久化配置**
 
-#### <ApiSourceLink label={"IRLegend"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={299}>IRLegend</ApiSourceLink>
+#### <ApiSourceLink label={"IRLegend"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={197}>IRLegend</ApiSourceLink>
 
 ```ts
 export type IRLegend = Omit<ZodInput<typeof LegendSchema>, keyof IRScopeProperties> & IRScopeProperties;
 ```
 
-#### <ApiSourceLink label={"IRLegendItem"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={287}>IRLegendItem</ApiSourceLink>
+#### <ApiSourceLink label={"IRLegendItem"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={185}>IRLegendItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -431,11 +362,11 @@ export type IRLegend = Omit<ZodInput<typeof LegendSchema>, keyof IRScopeProperti
 
 <ApiTable>
 
-| 成员     | 类型                                               | 默认值 | 说明                                      |
-| -------- | -------------------------------------------------- | ------ | ----------------------------------------- |
-| `key`    | `string`                                           | —      | 当前 Legend 容器内稳定且唯一的条目标识    |
-| `label?` | `ZodInput<typeof LegendItemSchema.shape["label"]>` | —      | 解释样本含义的可选 JSON-safe Core child   |
-| `sample` | `IRChild`                                          | —      | 直观展示该条目含义的 JSON-safe Core child |
+| 成员     | 类型                                               | 默认值 | 说明                                                     |
+| -------- | -------------------------------------------------- | ------ | -------------------------------------------------------- |
+| `key?`   | `string`                                           | —      | 当前 Legend 容器内可选的稳定唯一条目标识；省略时自动生成 |
+| `label?` | `ZodInput<typeof LegendItemSchema.shape["label"]>` | —      | 解释样本含义的可选纯文本或 JSON-safe Core child          |
+| `sample` | `IRChild`                                          | —      | 直观展示该条目含义的 JSON-safe Core child                |
 
 </ApiTable>
 
@@ -451,7 +382,7 @@ export type IRLegendItem = ZodInput<typeof LegendItemSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRLegendItemsContent"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={290}>IRLegendItemsContent</ApiSourceLink>
+#### <ApiSourceLink label={"IRLegendItemsContent"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={188}>IRLegendItemsContent</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -459,15 +390,15 @@ export type IRLegendItem = ZodInput<typeof LegendItemSchema>;
 
 <ApiTable>
 
-| 成员           | 类型                                                                     | 默认值       | 说明                                       |
-| -------------- | ------------------------------------------------------------------------ | ------------ | ------------------------------------------ |
-| `direction?`   | `"horizontal" \| "vertical"`                                             | `"vertical"` | 按编写顺序放置条目的物理主轴方向           |
-| `gap?`         | `number \| { row: number; column: number; }`                             | `8`          | 相邻行列之间的物理间距；标量同时应用于两轴 |
-| `items`        | `Array<{ key: string; label?: IRChild \| undefined; sample: IRChild; }>` | —            | 按稳定编写顺序保存的离散图例条目           |
-| `kind`         | `"items"`                                                                | —            | 离散样本与标签列表的判别字段               |
-| `sampleAlign?` | `"center" \| "start" \| "end"`                                           | `"center"`   | 单个条目中样本与标签在 y 轴上的对齐方式    |
-| `sampleGap?`   | `number`                                                                 | `8`          | 单个条目中样本与标签的水平间距             |
-| `wrap?`        | `"wrap" \| "nowrap"`                                                     | `"nowrap"`   | 受约束时条目是否形成额外的行或列           |
+| 成员           | 类型                                                                                             | 默认值       | 说明                                       |
+| -------------- | ------------------------------------------------------------------------------------------------ | ------------ | ------------------------------------------ |
+| `direction?`   | `"horizontal" \| "vertical"`                                                                     | `"vertical"` | 按编写顺序放置条目的物理主轴方向           |
+| `gap?`         | `number \| { row: number; column: number; }`                                                     | `8`          | 相邻行列之间的物理间距；标量同时应用于两轴 |
+| `items`        | `Array<{ key?: string \| undefined; sample: IRChild; label?: string \| IRChild \| undefined; }>` | —            | 按稳定编写顺序保存的离散图例条目           |
+| `kind`         | `"items"`                                                                                        | —            | 离散样本与标签列表的判别字段               |
+| `sampleAlign?` | `"center" \| "end" \| "start"`                                                                   | `"center"`   | 单个条目中样本与标签在 y 轴上的对齐方式    |
+| `sampleGap?`   | `number`                                                                                         | `8`          | 单个条目中样本与标签的水平间距             |
+| `wrap?`        | `"nowrap" \| "wrap"`                                                                             | `"nowrap"`   | 受约束时条目是否形成额外的行或列           |
 
 </ApiTable>
 
@@ -483,7 +414,7 @@ export type IRLegendItemsContent = ZodInput<typeof LegendItemsContentSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRLegendRampContent"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={296}>IRLegendRampContent</ApiSourceLink>
+#### <ApiSourceLink label={"IRLegendRampContent"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={194}>IRLegendRampContent</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -491,13 +422,13 @@ export type IRLegendItemsContent = ZodInput<typeof LegendItemsContentSchema>;
 
 <ApiTable>
 
-| 成员         | 类型                                                                    | 默认值       | 说明                                    |
-| ------------ | ----------------------------------------------------------------------- | ------------ | --------------------------------------- |
-| `direction?` | `"horizontal" \| "vertical"`                                            | `"vertical"` | 解析归一化刻度位置的物理轴              |
-| `kind`       | `"ramp"`                                                                | —            | 连续样本与归一化刻度的判别字段          |
-| `sample`     | `IRChild`                                                               | —            | 显示连续视觉变化的 JSON-safe Core child |
-| `sampleGap?` | `number`                                                                | `8`          | 连续样本与可选刻度标签区域之间的间距    |
-| `ticks`      | `Array<{ key: string; offset: number; label?: IRChild \| undefined; }>` | —            | 按非递减编写顺序保存的归一化刻度        |
+| 成员         | 类型                                                                                            | 默认值       | 说明                                    |
+| ------------ | ----------------------------------------------------------------------------------------------- | ------------ | --------------------------------------- |
+| `direction?` | `"horizontal" \| "vertical"`                                                                    | `"vertical"` | 解析归一化刻度位置的物理轴              |
+| `kind`       | `"ramp"`                                                                                        | —            | 连续样本与归一化刻度的判别字段          |
+| `sample`     | `IRChild`                                                                                       | —            | 显示连续视觉变化的 JSON-safe Core child |
+| `sampleGap?` | `number`                                                                                        | `8`          | 连续样本与可选刻度标签区域之间的间距    |
+| `ticks`      | `Array<{ key?: string \| undefined; offset: number; label?: string \| IRChild \| undefined; }>` | —            | 按非递减编写顺序保存的归一化刻度        |
 
 </ApiTable>
 
@@ -513,7 +444,7 @@ export type IRLegendRampContent = ZodInput<typeof LegendRampContentSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRLegendTick"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={293}>IRLegendTick</ApiSourceLink>
+#### <ApiSourceLink label={"IRLegendTick"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={191}>IRLegendTick</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -521,11 +452,11 @@ export type IRLegendRampContent = ZodInput<typeof LegendRampContentSchema>;
 
 <ApiTable>
 
-| 成员     | 类型                                               | 默认值 | 说明                                      |
-| -------- | -------------------------------------------------- | ------ | ----------------------------------------- |
-| `key`    | `string`                                           | —      | 当前 Legend 容器内稳定且唯一的刻度标识    |
-| `label?` | `ZodInput<typeof LegendTickSchema.shape["label"]>` | —      | 解释刻度位置的可选 JSON-safe Core child   |
-| `offset` | `number`                                           | —      | 沿样本主轴的归一化编写位置，范围为 0 到 1 |
+| 成员     | 类型                                               | 默认值 | 说明                                                     |
+| -------- | -------------------------------------------------- | ------ | -------------------------------------------------------- |
+| `key?`   | `string`                                           | —      | 当前 Legend 容器内可选的稳定唯一刻度标识；省略时自动生成 |
+| `label?` | `ZodInput<typeof LegendTickSchema.shape["label"]>` | —      | 解释刻度位置的可选纯文本或 JSON-safe Core child          |
+| `offset` | `number`                                           | —      | 沿样本主轴的归一化编写位置，范围为 0 到 1                |
 
 </ApiTable>
 
@@ -541,15 +472,15 @@ export type IRLegendTick = ZodInput<typeof LegendTickSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LegendSchema"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={160}>LegendSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LegendSchema"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={134}>LegendSchema</ApiSourceLink>
 
 <ZodSchema name="LegendSchema" expandNested />
 
-`content.kind` 选择离散 items 或连续 ramp 输入。这里只展示持久化输入；编译后的 `LegendArtifactSchema` 位于实现原理中的产物说明。
+`content.kind` 选择离散 items 或连续 ramp 输入。
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"legendDefinition"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={20}>legendDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"legendDefinition"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={16}>legendDefinition</ApiSourceLink>
 
 ```ts
 export const legendDefinition: CompositeDefinition<
@@ -557,8 +488,7 @@ export const legendDefinition: CompositeDefinition<
   LegendStructure,
   LegendLayoutOutput,
   typeof STANDARD_NAMESPACE,
-  typeof StandardPresentationType.Legend,
-  LegendArtifact
+  typeof StandardPresentationType.Legend
 > = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardPresentationType.Legend,
@@ -566,11 +496,10 @@ export const legendDefinition: CompositeDefinition<
   prepare: prepareLegend,
   layout: layoutLegend,
   compose: composeLegend,
-  artifactSchema: LegendArtifactSchema,
 });
 ```
 
-#### <ApiSourceLink label={"legendProvider"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={52}>legendProvider</ApiSourceLink>
+#### <ApiSourceLink label={"legendProvider"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={43}>legendProvider</ApiSourceLink>
 
 ```ts
 export const legendProvider: CoreDependencyProvider = Object.freeze({
@@ -580,10 +509,11 @@ export const legendProvider: CoreDependencyProvider = Object.freeze({
 });
 ```
 
-#### <ApiSourceLink label={"legendProviderContribution"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={59}>legendProviderContribution</ApiSourceLink>
-
-图例完整能力贡献，包含图例自身及其依赖的轨道布局提供器。
+#### <ApiSourceLink label={"legendProviderContribution"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={50}>legendProviderContribution</ApiSourceLink>
 
 ```ts
-export declare const legendProviderContribution: CoreProviderContribution;
+export const legendProviderContribution: CoreProviderContribution = Object.freeze({
+  roots: Object.freeze([legendProvider.key]),
+  providers: Object.freeze([legendProvider, trackLayoutProvider]),
+});
 ```

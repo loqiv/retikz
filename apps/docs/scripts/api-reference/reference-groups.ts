@@ -2364,7 +2364,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '执行与辅助契约',
         en: 'Execution and supporting contracts',
       },
-      members: ['legend', 'LegendArtifact', 'LegendCompileArtifact', 'InputLegendConfig', 'createLegend'],
+      members: ['legend', 'InputLegendConfig', 'createLegend'],
       schemas: [],
     },
     {

@@ -170,7 +170,7 @@ import {
 import * as IRTable from '@retikz/table';
 import type { core, z } from 'zod';
 
-import { LegendArtifactSchemaZhLocalization, LegendSchemaZhLocalization } from './legend-schema-localizations';
+import { LegendSchemaZhLocalization } from './legend-schema-localizations';
 import { GridSchemaZhLocalization, GridLineSchemaZhLocalization } from './standard-presentation-localizations';
 import { standardSchemaLocalizations } from './standard-schema-localizations';
 
@@ -1424,12 +1424,6 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'Legend',
     url: '/library/standard/presentation/legend#legendschema',
     localizations: { zh: LegendSchemaZhLocalization },
-  },
-  LegendArtifactSchema: {
-    schema: StandardPresentationIR.LegendArtifactSchema,
-    label: 'LegendArtifact',
-    url: '/library/standard/presentation/legend#legendartifact',
-    localizations: { zh: LegendArtifactSchemaZhLocalization },
   },
   TreeSchema: {
     schema: StandardCollectionIR.TreeSchema,

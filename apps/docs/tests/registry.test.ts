@@ -17,7 +17,7 @@ import {
   ScaleSchema,
 } from '@retikz/plot';
 import { BlockSchema, BlockHeaderSchema, BlockSectionSchema } from '@retikz/standard/block';
-import { LegendArtifactSchema, LegendSchema, SurfaceSchema } from '@retikz/standard/presentation';
+import { LegendSchema, SurfaceSchema } from '@retikz/standard/presentation';
 import { TableSchema } from '@retikz/table';
 import GithubSlugger from 'github-slugger';
 import { describe, expect, it } from 'vitest';
@@ -50,10 +50,6 @@ describe('SCHEMA_REGISTRY', () => {
       LegendSchema: {
         schema: LegendSchema,
         url: '/library/standard/presentation/legend#legendschema',
-      },
-      LegendArtifactSchema: {
-        schema: LegendArtifactSchema,
-        url: '/library/standard/presentation/legend#legendartifact',
       },
       SurfaceSchema: {
         schema: SurfaceSchema,
@@ -98,7 +94,6 @@ describe('SCHEMA_REGISTRY', () => {
     expect(lookupSchema(RelativeTargetSchema)?.url).toBeUndefined();
     expect(lookupSchema(TableSchema)?.url).toBe('/viz/table/reference/contract-table#tableschema');
     expect(lookupSchema(LegendSchema)?.url).toBe('/library/standard/presentation/legend#legendschema');
-    expect(lookupSchema(LegendArtifactSchema)?.url).toBe('/library/standard/presentation/legend#legendartifact');
     expect(lookupSchema(SurfaceSchema)?.url).toBe('/library/standard/presentation/surface#surfaceschema');
   });
 

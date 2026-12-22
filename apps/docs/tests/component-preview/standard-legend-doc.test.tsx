@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import { ChildSchema, CompositeBaseSchema, defineComposite, naturalLayoutProposal } from '@retikz/core';
 import { trackLayoutDefinition } from '@retikz/layout';
-import { LegendArtifactSchema, legendDefinition, LegendSchema } from '@retikz/standard/presentation';
+import type { BoundsRect } from '@retikz/math';
+import { legendDefinition, LegendSchema } from '@retikz/standard/presentation';
 import type { FC } from 'react';
 import { describe, expect, it } from 'vitest';
+import { literal } from 'zod';
 
 import { getPreviewControlFields } from '@/modules/docs/components/component-preview/controls';
 import { buildPreviewIR } from '@/modules/docs/components/component-preview/utils';
@@ -24,7 +27,7 @@ import LegendRampZhDemo from '@/modules/docs/contents/library/standard/presentat
 import { expandMdxIncludes } from '@/modules/docs/lib';
 import type { PreviewControlsDefinition } from '@/modules/docs/preview';
 
-import { compileTestResultWithArtifacts } from '../helpers/compilation';
+import { compileTestResult } from '../helpers/compilation';
 
 const legendRoot = resolve(process.cwd(), 'src/modules/docs/contents/library/standard/presentation/legend');
 
@@ -51,16 +54,50 @@ const legendOf = (values: Parameters<typeof LegendPlaygroundPreview>[0]) => {
 
 const legendHorizontalCenterDelta = (Preview: FC): number => {
   const preview = buildPreviewIR(Preview);
-  const output = compileTestResultWithArtifacts(preview.ir, {
-    composites: [legendDefinition, trackLayoutDefinition],
-    padding: 0,
+  let bounds: BoundsRect | undefined;
+  const probe = defineComposite({
+    namespace: 'doc-probe',
+    type: 'measure',
+    schema: CompositeBaseSchema.extend({
+      namespace: literal('doc-probe'),
+      type: literal('measure'),
+      child: ChildSchema,
+    }),
+    prepare: (_, context) => context.getOrCreateChild('child', () => context.selectSourceChild(['child'])),
+    layout: (child, request, context) => {
+      const result = context.tryLayoutChild(child, naturalLayoutProposal);
+      if (result.kind === 'failed') return context.raise(result.failure);
+      const allocationBounds = context.getAllocationBounds(result.result);
+      if (request.kind === 'contribution') {
+        const { axis } = request;
+        return {
+          kind: 'contribution',
+          contribution:
+            axis === 'x'
+              ? { axis, width: allocationBounds.width }
+              : axis === 'y'
+                ? { axis, height: allocationBounds.height }
+                : { axis, width: allocationBounds.width, height: allocationBounds.height },
+        };
+      }
+      bounds = allocationBounds;
+      return {
+        kind: 'layout',
+        layout: {
+          allocationBounds,
+          placements: [{ layout: result.result, environment: {} }],
+          outputInput: result.result,
+        },
+      };
+    },
+    compose: (_, { outputInput }, context) => ({ children: [context.placeChild(outputInput)] }),
   });
+  const output = compileTestResult(
+    { ...preview.ir, children: [{ namespace: 'doc-probe', type: 'measure', child: preview.ir.children[0] }] },
+    { composites: [probe, legendDefinition, trackLayoutDefinition], padding: 0 },
+  );
+  if (bounds === undefined) throw new Error('Expected measured Legend bounds');
   const viewBox = output.scene.layout;
-  const envelope = output.artifacts.find(a => a.namespace === 'standard');
-  if (envelope === undefined) throw new Error('Expected a Legend compile artifact');
-
-  const artifact = LegendArtifactSchema.parse(envelope.value);
-  const bounds = artifact.container.allocationBounds;
   const legendCenter = bounds.x + bounds.width / 2;
   const viewBoxCenter = viewBox.x + viewBox.width / 2;
 
@@ -78,11 +115,8 @@ describe('Standard Legend 文档', () => {
       const source = readPage(language);
       expect(source).toContain('@include library/standard/presentation/legend/generated');
       const generated = readLegendFile(`_includes/generated.${language}.mdx`);
-      expect(source).toMatch(/^### LegendArtifactSchema$/m);
       expect(generated).toMatch(/^#### <ApiSourceLink[^\n]+>LegendSchema<\/ApiSourceLink>$/m);
-      for (const schema of ['LegendSchema', 'LegendArtifactSchema']) {
-        expect(source + generated).toContain(`<ZodSchema name="${schema}" expandNested />`);
-      }
+      expect(source + generated).toContain('<ZodSchema name="LegendSchema" expandNested />');
     }
   });
 
@@ -113,8 +147,10 @@ describe('Standard Legend 文档', () => {
     expect(en).toContain('zero or one `LegendTitle` and zero or more `LegendItem` markers');
     expect(zh).toContain('`LegendRamp` 必须且只能有 1 个');
     expect(en).toContain('exactly one `LegendRamp` is required');
-    expect(zh).toContain('required slot');
-    expect(en).toContain('required slot');
+    expect(zh).toContain('required sample');
+    expect(en).toContain('required sample');
+    expect(zh).toContain('required title');
+    expect(en).toContain('required title');
     expect(zh).toContain('optional label');
     expect(en).toContain('optional label');
     expect(zh).toMatch(/optional label[^\n]*恰好一个可转换的函数 element[^\n]*DOM \/ 对象型 wrapper/);
