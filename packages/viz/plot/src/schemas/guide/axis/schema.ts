@@ -150,7 +150,7 @@ export const AxisGuideSchema = object({
   ),
   id: NonBlankStringSchema.optional().describe('Optional guide handle used as the axis scope id and anchor target'),
   coordinateView: NonBlankStringSchema.optional().describe(
-    'Coordinate view id this axis is bound to; omit to use the plot composition default view',
+    'Coordinate view id this axis is bound to; omit to use the plot view default view',
   ),
   zIndex: DrawableInstanceSchema.shape.zIndex.describe(
     'Core zIndex override applied to the generated axis scope; axis grid keeps the grid layer',

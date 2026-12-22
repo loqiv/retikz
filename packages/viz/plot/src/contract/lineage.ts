@@ -135,8 +135,8 @@ export type PlotScaleLineage = {
 export type PlotLayoutLineage = {
   /** 坐标系类型 */
   coordinateType?: string;
-  /** 是否声明了坐标组合结构 */
-  hasComposition: boolean;
+  /** 是否声明了多视图结构 */
+  hasView: boolean;
   /** 组合结构中声明的坐标视图标识列表 */
   coordinateViews?: Array<string>;
   /** 组合结构中声明的分面排列摘要 */

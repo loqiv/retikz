@@ -5,12 +5,8 @@ import { RetikzPlotError } from '../../error';
 import { defaultOriginAxisTickSideOf } from '../../providers';
 import type { IRPlot, IRPlotAxisGuide, IRPlotFacetConfiguration, IRPlotGuide } from '../../schemas';
 import { AxisGridApplyTo, CoordinateArrangementKind, CoordinateViewPlacementKind, PlotGuide } from '../../schemas';
+import { resolveTrackViewId } from '../../shared';
 import type {
-  CompositionAxisPolicy,
-  CompositionLayout,
-  CompositionPolicyContext,
-  CompositionResolution,
-  CompositionResolve,
   CoordinateArrangement,
   CoordinateScopeRegistry,
   CoordinateScopeRegistryEntry,
@@ -18,23 +14,27 @@ import type {
   FacetPanelValue,
   FacetScalar,
   GridTargetSelector,
-  PlotFacetCompositionResolveContext,
-  ScaffoldTrack,
+  PlotFacetViewResolveContext,
   SharedScaffold,
+  ViewAxisPolicy,
+  ViewLayout,
+  ViewPolicyContext,
+  ViewResolution,
+  ViewResolve,
 } from './types';
 
 const DEFAULT_COORDINATE_SCOPE_ID = 'default';
 
 /**
- * 将可序列化的分面配置展开为完整的 Plot `composition` 结构
+ * 将可序列化的分面配置展开为完整的 Plot `view` 结构
  * @param configuration 分面标识、行列分区维度、空面板策略、标题与间距配置
  * @param context 提供模板视图坐标系及可选面板覆盖配置的上下文
- * @returns 包含模板视图与分面排列的完整 `IRPlot['composition']` 对象
+ * @returns 包含模板视图与分面排列的完整 `IRPlot['view']` 对象
  */
-export const resolvePlotFacetComposition = (
+export const resolvePlotFacetView = (
   configuration: IRPlotFacetConfiguration,
-  context: PlotFacetCompositionResolveContext,
-): NonNullable<IRPlot['composition']> => {
+  context: PlotFacetViewResolveContext,
+): NonNullable<IRPlot['view']> => {
   const templateViewId = context.templateViewId ?? `${configuration.id}Panel`;
   return {
     defaultView: templateViewId,
@@ -51,20 +51,13 @@ export const resolvePlotFacetComposition = (
   };
 };
 
-/** 解析 track 对应的 coordinate view id */
-const trackViewIdOf = (arrangement: SharedScaffold, track: ScaffoldTrack): string => {
-  if (track.view !== undefined) return track.view;
-  const template = arrangement.viewIdTemplate ?? '{arrangement}.track.{track}';
-  return template.replaceAll('{arrangement}', arrangement.id).replaceAll('{track}', track.id);
-};
-
-/** 解析 plot 的坐标简写或 composition 为统一坐标视图 registry */
+/** 解析 plot 的坐标简写或 view 为统一坐标视图 registry */
 const resolveCoordinateScopeRegistry = (node: IRPlot): CoordinateScopeRegistry => {
-  if (node.composition !== undefined) {
-    const scaffolds = (node.composition.arrangements ?? []).filter(
+  if (node.view !== undefined) {
+    const scaffolds = (node.view.arrangements ?? []).filter(
       (arrangement): arrangement is SharedScaffold => arrangement.kind === CoordinateArrangementKind.Tracks,
     );
-    const explicitScopes: Array<CoordinateScopeRegistryEntry> = (node.composition.views ?? []).map(view => {
+    const explicitScopes: Array<CoordinateScopeRegistryEntry> = (node.view.views ?? []).map(view => {
       const placement = view.placement;
       if (placement?.kind === CoordinateViewPlacementKind.Slot) {
         const scaffold = scaffolds.find(item => item.id === placement.arrangement);
@@ -87,7 +80,7 @@ const resolveCoordinateScopeRegistry = (node: IRPlot): CoordinateScopeRegistry =
     });
     const generatedTrackScopes: Array<CoordinateScopeRegistryEntry> = scaffolds.flatMap(scaffold =>
       scaffold.tracks.map(track => ({
-        id: trackViewIdOf(scaffold, track),
+        id: resolveTrackViewId(scaffold, track),
         coordinate: track.coordinate ?? scaffold.coordinate,
         placement: { kind: 'track', scaffold: scaffold.id, track: track.id },
         scaffold: scaffold.id,
@@ -102,13 +95,13 @@ const resolveCoordinateScopeRegistry = (node: IRPlot): CoordinateScopeRegistry =
     }
 
     return {
-      defaultScope: node.composition.defaultView,
+      defaultScope: node.view.defaultView,
       scopes: [...explicitScopes, ...generatedTrackScopes],
     };
   }
 
   if (node.coordinate === undefined) {
-    throw new RetikzPlotError('plot: IRPlot requires either coordinate shorthand or composition');
+    throw new RetikzPlotError('plot: IRPlot requires either coordinate shorthand or view');
   }
 
   return {
@@ -121,24 +114,24 @@ const resolveCoordinateScopeRegistry = (node: IRPlot): CoordinateScopeRegistry =
 export const coordinateScopeIdOf = (operation: { coordinateView?: string }, defaultScope: string): string =>
   operation.coordinateView ?? defaultScope;
 
-/** 解析 plot composition 的有效 arrangement、scope 与策略上下文 */
-export const resolveComposition = (node: IRPlot): CompositionResolution => {
-  const arrangements = node.composition?.arrangements ?? [];
+/** 解析 plot view 的有效 arrangement、scope 与策略上下文 */
+export const resolveView = (node: IRPlot): ViewResolution => {
+  const arrangements = node.view?.arrangements ?? [];
   const facets = arrangements.filter(
     (arrangement): arrangement is FacetGrid => arrangement.kind === CoordinateArrangementKind.Facet,
   );
   const scaffolds = arrangements.filter(
     (arrangement): arrangement is SharedScaffold => arrangement.kind === CoordinateArrangementKind.Tracks,
   );
-  const policyContext: CompositionPolicyContext = {
+  const policyContext: ViewPolicyContext = {
     hasFacets: facets.length > 0,
     hasScaffolds: scaffolds.length > 0,
   };
 
   return {
     coordinateScopes: resolveCoordinateScopeRegistry(node),
-    ...(node.composition?.spacing !== undefined ? { layout: node.composition.spacing } : {}),
-    ...(node.composition?.resolve !== undefined ? { resolve: node.composition.resolve } : {}),
+    ...(node.view?.spacing !== undefined ? { layout: node.view.spacing } : {}),
+    ...(node.view?.resolve !== undefined ? { resolve: node.view.resolve } : {}),
     arrangements,
     facets,
     scaffolds,
@@ -157,12 +150,12 @@ export const isLegendGuide = (guide: IRPlotGuide): guide is Extract<IRPlotGuide,
 export const axisGuideScopeIdOf = (guide: IRPlotAxisGuide, defaultScope: string): string =>
   guide.coordinateView ?? defaultScope;
 
-/** 解析 composition axis 的默认与显式输出策略 */
-export const compositionAxisPolicyOf = (
-  resolve: CompositionResolve | undefined,
-  context: CompositionPolicyContext,
+/** 解析多视图 axis 的默认与显式输出策略 */
+export const viewAxisPolicyOf = (
+  resolve: ViewResolve | undefined,
+  context: ViewPolicyContext,
   dimension: DimensionRole,
-): CompositionAxisPolicy => {
+): ViewAxisPolicy => {
   const mode = resolve?.axis?.[dimension];
   switch (mode) {
     case 'none':
@@ -176,26 +169,23 @@ export const compositionAxisPolicyOf = (
   }
 };
 
-/** 解析 composition grid 的默认与显式投放策略 */
-const compositionGridPlacementOf = (
-  resolve: CompositionResolve | undefined,
-  context: CompositionPolicyContext,
+/** 解析多视图 grid 的默认与显式投放策略 */
+const viewGridPlacementOf = (
+  resolve: ViewResolve | undefined,
+  context: ViewPolicyContext,
   dimension: DimensionRole,
 ): string =>
   resolve?.grid?.[dimension] ??
   (context.hasFacets || context.hasScaffolds ? AxisGridApplyTo.All : AxisGridApplyTo.Local);
 
-/** 合并根 composition 与 arrangement 的 layout 覆盖 */
-const mergeCompositionLayout = (
-  base: CompositionLayout | undefined,
-  override: CompositionLayout | undefined,
-): CompositionLayout | undefined => {
+/** 合并根 view 与 arrangement 的 layout 覆盖 */
+const mergeViewLayout = (base: ViewLayout | undefined, override: ViewLayout | undefined): ViewLayout | undefined => {
   if (override === undefined) return base;
   if (base === undefined) return { ...override };
   return { ...base, ...override };
 };
 
-const mergeCompositionResolveRecord = <T extends string>(
+const mergeViewResolveRecord = <T extends string>(
   base: Record<string, T> | undefined,
   override: Record<string, T> | undefined,
 ): Record<string, T> | undefined => {
@@ -204,47 +194,47 @@ const mergeCompositionResolveRecord = <T extends string>(
   return { ...base, ...override };
 };
 
-/** 合并根 composition 与 arrangement 的 scale/axis/grid resolve */
-const mergeCompositionResolve = (
-  base: CompositionResolve | undefined,
-  override: CompositionResolve | undefined,
-): CompositionResolve | undefined => {
+/** 合并根 view 与 arrangement 的 scale/axis/grid resolve */
+const mergeViewResolve = (
+  base: ViewResolve | undefined,
+  override: ViewResolve | undefined,
+): ViewResolve | undefined => {
   if (override === undefined) return base;
 
   return {
-    ...(mergeCompositionResolveRecord(base?.scale, override.scale) !== undefined
-      ? { scale: mergeCompositionResolveRecord(base?.scale, override.scale) }
+    ...(mergeViewResolveRecord(base?.scale, override.scale) !== undefined
+      ? { scale: mergeViewResolveRecord(base?.scale, override.scale) }
       : {}),
-    ...(mergeCompositionResolveRecord(base?.axis, override.axis) !== undefined
-      ? { axis: mergeCompositionResolveRecord(base?.axis, override.axis) }
+    ...(mergeViewResolveRecord(base?.axis, override.axis) !== undefined
+      ? { axis: mergeViewResolveRecord(base?.axis, override.axis) }
       : {}),
-    ...(mergeCompositionResolveRecord(base?.grid, override.grid) !== undefined
-      ? { grid: mergeCompositionResolveRecord(base?.grid, override.grid) }
+    ...(mergeViewResolveRecord(base?.grid, override.grid) !== undefined
+      ? { grid: mergeViewResolveRecord(base?.grid, override.grid) }
       : {}),
   };
 };
 
-/** 合并根 composition 与指定 arrangement 的 layout */
+/** 合并根 view 与指定 arrangement 的 layout */
 export const mergeArrangementLayout = (
-  base: CompositionLayout | undefined,
+  base: ViewLayout | undefined,
   arrangement: CoordinateArrangement | undefined,
-): CompositionLayout | undefined => mergeCompositionLayout(base, arrangement?.spacing);
+): ViewLayout | undefined => mergeViewLayout(base, arrangement?.spacing);
 
-/** 合并根 composition 与指定 arrangement 的 resolve */
+/** 合并根 view 与指定 arrangement 的 resolve */
 export const mergeArrangementPolicy = (
-  base: CompositionResolve | undefined,
+  base: ViewResolve | undefined,
   arrangement: CoordinateArrangement | undefined,
-): CompositionResolve | undefined => mergeCompositionResolve(base, arrangement?.resolve);
+): ViewResolve | undefined => mergeViewResolve(base, arrangement?.resolve);
 
 /** 解析 axis grid 的最终 applyTo 策略 */
 export const axisGridApplyToOf = (
   guide: IRPlotAxisGuide,
-  resolve: CompositionResolve | undefined,
-  context: CompositionPolicyContext,
+  resolve: ViewResolve | undefined,
+  context: ViewPolicyContext,
 ): string | null => {
   if (guide.grid === undefined || guide.grid === false) return null;
-  if (guide.grid === true) return compositionGridPlacementOf(resolve, context, guide.dimension);
-  return guide.grid.applyTo ?? compositionGridPlacementOf(resolve, context, guide.dimension);
+  if (guide.grid === true) return viewGridPlacementOf(resolve, context, guide.dimension);
+  return guide.grid.applyTo ?? viewGridPlacementOf(resolve, context, guide.dimension);
 };
 
 /** 读取 axis grid 的显式目标选择器 */
@@ -278,7 +268,7 @@ const axisGapKeyOf = (guide: IRPlotAxisGuide): string | null => {
   }
 };
 
-/** 为同侧或同 edge 的多根 axis 累加 composition axis gap */
+/** 为同侧或同 edge 的多根 axis 累加 view axis gap */
 export const withAxisGapOffsets = (
   guides: ReadonlyArray<IRPlotGuide>,
   axisGap: number | undefined,
@@ -315,9 +305,9 @@ export const withAxisGapOffsets = (
   });
 };
 
-/** 把 composition padding 作为默认 margin，并让 runtime margin 覆盖 */
-export const mergeCompositionMargin = (
-  padding: CompositionLayout['padding'] | undefined,
+/** 把 view padding 作为默认 margin，并让 runtime margin 覆盖 */
+export const mergeViewMargin = (
+  padding: ViewLayout['padding'] | undefined,
   margin: Partial<BoundsInsets> | undefined,
 ): Partial<BoundsInsets> | undefined => (padding === undefined ? margin : { ...padding, ...margin });
 

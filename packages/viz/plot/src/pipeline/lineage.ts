@@ -26,8 +26,8 @@ import { readCoordinateScaleNames } from '../contract';
 import { RetikzPlotError } from '../error';
 import { bindPositionFields, resolveCoordinateRegistry, MARK_REGISTRY } from '../providers';
 import { isSingleMark } from '../resolve';
-import { coordinateScopeIdOf, resolveComposition } from '../resolve/composition';
 import { resolvePlotLineageOptions } from '../resolve/lineage';
+import { coordinateScopeIdOf, resolveView } from '../resolve/view';
 import type { IRPlot, IRPlotMark } from '../schemas';
 import { CoordinateArrangementKind } from '../schemas';
 import type { PlotDataArtifact, PlotStandaloneOptions } from './expand';
@@ -136,21 +136,23 @@ const hostMetadataOf = (
 
 /** 生成 layout lineage 摘要 */
 const layoutLineageOf = (spec: IRPlot): NonNullable<PlotLineageLowerResult['lineage']['layout']> => {
-  const composition = spec.composition as
+  const viewRegistry = spec.view as
     | {
         views?: Array<{ id?: unknown }>;
         arrangements?: Array<{ kind?: unknown; id?: unknown; view?: unknown; tracks?: Array<unknown> }>;
       }
     | undefined;
-  const coordinateViews = composition?.views?.map(view => view.id).filter((id): id is string => typeof id === 'string');
-  const facets = composition?.arrangements
+  const coordinateViews = viewRegistry?.views
+    ?.map(view => view.id)
+    .filter((id): id is string => typeof id === 'string');
+  const facets = viewRegistry?.arrangements
     ?.filter(arrangement => arrangement.kind === CoordinateArrangementKind.Facet)
     .flatMap(arrangement =>
       typeof arrangement.id === 'string' && typeof arrangement.view === 'string'
         ? [{ id: arrangement.id, view: arrangement.view }]
         : [],
     );
-  const tracks = composition?.arrangements
+  const tracks = viewRegistry?.arrangements
     ?.filter(arrangement => arrangement.kind === CoordinateArrangementKind.Tracks)
     .flatMap(arrangement =>
       typeof arrangement.id === 'string' && Array.isArray(arrangement.tracks)
@@ -160,7 +162,7 @@ const layoutLineageOf = (spec: IRPlot): NonNullable<PlotLineageLowerResult['line
 
   return {
     coordinateType: spec.coordinate?.type,
-    hasComposition: spec.composition !== undefined,
+    hasView: spec.view !== undefined,
     ...(coordinateViews !== undefined && coordinateViews.length > 0 ? { coordinateViews } : {}),
     ...(facets !== undefined && facets.length > 0 ? { facets } : {}),
     ...(tracks !== undefined && tracks.length > 0 ? { tracks } : {}),
@@ -168,7 +170,7 @@ const layoutLineageOf = (spec: IRPlot): NonNullable<PlotLineageLowerResult['line
 };
 
 const scaleLineageOf = (spec: IRPlot, definitions: PlotLineageLowerOptions['definitions']): Array<PlotScaleLineage> => {
-  const { coordinateScopes, facets } = resolveComposition(spec);
+  const { coordinateScopes, facets } = resolveView(spec);
   const registry = resolveCoordinateRegistry(definitions?.coordinates);
   const byName = new Map<string, NonNullable<PlotScaleLineage['channels']>>();
   spec.marks.forEach((mark, markIndex) => {
@@ -249,7 +251,7 @@ const buildPlotLineage = (
   }
 
   const spec =
-    'compositionResolution' in dataArtifact
+    'viewResolution' in dataArtifact
       ? { ...source, marks: dataArtifact.markDataViews.map(view => view.mark) }
       : bindPositionFields(source, options.definitions?.channels);
   const rootKinds = operationKindsOf(spec.transform);
@@ -316,7 +318,7 @@ export const readPreparedPlotLineage = (
   prepared: PreparedPlotData,
   options: Pick<PlotLineageLowerOptions, 'lineage' | 'hostLineageMetadata'>,
 ): PlotLineageRun => {
-  const isFaceted = spec.composition?.arrangements?.some(arrangement => arrangement.kind === 'facet') === true;
+  const isFaceted = spec.view?.arrangements?.some(arrangement => arrangement.kind === 'facet') === true;
   const rootDataView = prepared.root;
   const markLineages = spec.marks.map((_, index) => ({
     events: isFaceted

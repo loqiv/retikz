@@ -23,7 +23,7 @@ import {
 import type { PlotDataPreparation, PlotDataPreparationOptions, PreparedPlotData } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { assertMarkEncodingFieldsAvailable, isSingleMark } from '../../resolve';
-import { resolveComposition, resolveFacetPanels } from '../../resolve/composition';
+import { resolveFacetPanels, resolveView } from '../../resolve/view';
 import type { IRPlot, IRPlotMark } from '../../schemas';
 import { collectMarkEncodingFields } from '../source-fields';
 import { preparePlotRegistries, prepareRows, getPlotDataExecution } from './data';
@@ -200,7 +200,7 @@ export const preparePlotData = async <TSource = never>(
             resolution.stages.length === 0 ? undefined : request.lineage,
           ),
     );
-  const composition = resolveComposition(spec);
+  const view = resolveView(spec);
   let consumed = false;
 
   return {
@@ -236,8 +236,8 @@ export const preparePlotData = async <TSource = never>(
               }),
         );
 
-      const scopeIds = new Set(composition.coordinateScopes.scopes.map(scope => scope.id));
-      const panels = composition.facets.flatMap(facet => resolveFacetPanels(facet, rootResult.rows, scopeIds));
+      const scopeIds = new Set(view.coordinateScopes.scopes.map(scope => scope.id));
+      const panels = view.facets.flatMap(facet => resolveFacetPanels(facet, rootResult.rows, scopeIds));
       const panelResults: Array<Array<DataTransformResult | undefined>> = [];
 
       for (const [panelIndex, panel] of panels.entries()) {

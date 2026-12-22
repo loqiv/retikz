@@ -12,8 +12,8 @@ import {
 import type { PreparedPlotData, ProvenanceContext } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { assertMarkEncodingFieldsAvailable, isSingleMark } from '../../resolve';
-import { resolveComposition, resolveFacetPanels } from '../../resolve/composition';
 import type { MarkDataView } from '../../resolve/coordinate';
+import { resolveFacetPanels, resolveView } from '../../resolve/view';
 import type { IRPlot, IRPlotMark } from '../../schemas';
 import { collectMarkEncodingFields } from '../source-fields';
 import { applyMarkTransforms, preparePlotRegistries, prepareRows, getPlotDataExecution } from './data';
@@ -229,9 +229,9 @@ export const preparePlotLineageData = (
 ): PreparedPlotData => {
   const { rootDataView, rootTransformResult, rootMarkResults, executeMarkTransform, registries } =
     preparePlotDataScopes(node, datasets, options, { lineageOptions: lineage });
-  const composition = resolveComposition(node);
-  const reserved = new Set(composition.coordinateScopes.scopes.map(scope => scope.id));
-  const panels = composition.facets.flatMap(facet => resolveFacetPanels(facet, rootDataView.rows, reserved));
+  const viewResolution = resolveView(node);
+  const reserved = new Set(viewResolution.coordinateScopes.scopes.map(scope => scope.id));
+  const panels = viewResolution.facets.flatMap(facet => resolveFacetPanels(facet, rootDataView.rows, reserved));
   const asResult = (result: PlotMarkDataResult): DataTransformResult | undefined => {
     if (isSingleMark(result.markDataView.mark, { registry: registries.marks })) return undefined;
     const { rows, model } = result.markDataView.dataView;

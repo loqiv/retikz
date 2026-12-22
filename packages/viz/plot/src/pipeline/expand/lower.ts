@@ -46,38 +46,6 @@ import {
 import { resolveGuideTicks, resolveMarkInstances, resolveMarkTargets, sampleVisibleGuideTicks } from '../../resolve';
 import type { ChannelResolveContext } from '../../resolve/channel';
 import { resolveMarkChannels } from '../../resolve/channel';
-import type {
-  CompositionLayout,
-  CompositionResolution,
-  CompositionResolve,
-  CoordinateArrangement,
-  FacetGrid,
-  FacetLabelDimension,
-  FacetPanel,
-  FacetScalar,
-  GridTargetSelector,
-} from '../../resolve/composition';
-import {
-  axisGridApplyToOf,
-  axisGridSelectorOf,
-  buildFacetLabelGroups,
-  compositionAxisPolicyOf,
-  coordinateScopeIdOf,
-  facetDimensionsOf,
-  facetHeaderLabelRotateOf,
-  facetHeaderLabelStyleOf,
-  facetLabelTextOf,
-  isAxisGuide,
-  isFacetHeaderVisible,
-  isLegendGuide,
-  mergeCompositionMargin,
-  mergeArrangementLayout,
-  mergeArrangementPolicy,
-  resolveComposition,
-  resolveFacetPanels,
-  scalarSelectorIncludes,
-  withAxisGapOffsets,
-} from '../../resolve/composition';
 import type { CoordinateFrameResolution, CoordinateResolveContext } from '../../resolve/coordinate';
 import { requireCoordinateDefinition, resolveCoordinateFrame } from '../../resolve/coordinate';
 import { resolveMarkOperation } from '../../resolve/mark';
@@ -94,6 +62,38 @@ import {
   resolvePlotGuideTheme,
   resolvePlotTheme,
 } from '../../resolve/theme';
+import type {
+  CoordinateArrangement,
+  FacetGrid,
+  FacetLabelDimension,
+  FacetPanel,
+  FacetScalar,
+  GridTargetSelector,
+  ViewLayout,
+  ViewResolution,
+  ViewResolve,
+} from '../../resolve/view';
+import {
+  axisGridApplyToOf,
+  axisGridSelectorOf,
+  buildFacetLabelGroups,
+  coordinateScopeIdOf,
+  facetDimensionsOf,
+  facetHeaderLabelRotateOf,
+  facetHeaderLabelStyleOf,
+  facetLabelTextOf,
+  isAxisGuide,
+  isFacetHeaderVisible,
+  isLegendGuide,
+  mergeArrangementLayout,
+  mergeArrangementPolicy,
+  mergeViewMargin,
+  resolveFacetPanels,
+  resolveView,
+  scalarSelectorIncludes,
+  viewAxisPolicyOf,
+  withAxisGapOffsets,
+} from '../../resolve/view';
 import type {
   IRPlot,
   IRPlotAreaDefaults,
@@ -117,18 +117,18 @@ import { createPlotWarningCollector, resolvePlotWarningSubPath } from '../diagno
 import { lowerCustomAxis, lowerGuide } from '../guide';
 import { resolveMarkPlacement, calculateMarkPlacementRangeOverrides } from '../placement';
 import { createDatumIdRegistrar } from '../provenance';
+import { preparePlotDataScopes } from './data-scopes';
+import { resolveScopedFrames } from './frame';
+import { lowerFrameGridLayers } from './grid';
+import { buildLegendLayers, collectChannelDescriptors, legendReserveOf, reserveLegendBands } from './legend';
+import type { PlotsLoweringOptions, PlotLayoutOptions, MarkDataView } from './types';
 import {
   intersectContainmentRanges,
   logicalRoleRangesOf,
   withEnabledAxisGrid,
   withoutAxisGrid,
   withScopeContext,
-} from './composition';
-import { preparePlotDataScopes } from './data-scopes';
-import { resolveScopedFrames } from './frame';
-import { lowerFrameGridLayers } from './grid';
-import { buildLegendLayers, collectChannelDescriptors, legendReserveOf, reserveLegendBands } from './legend';
-import type { PlotsLoweringOptions, PlotLayoutOptions, MarkDataView } from './types';
+} from './view';
 
 type ScopedPlacementRanges = ReadonlyMap<string, Partial<Record<DimensionRole, readonly [number, number]>>>;
 
@@ -377,8 +377,8 @@ export type PlotDataArtifact = {
   rootLineage?: DataLineageRun;
   /** 与实际 markDataViews 同序的图元局部数据追溯；仅在追溯入口生成 */
   markLineages?: Array<DataLineageRun>;
-  /** 基于 rootDataView 生成的规范化组合解析结果 */
-  compositionResolution: CompositionResolution;
+  /** 基于 rootDataView 生成的规范化多视图解析结果 */
+  viewResolution: ViewResolution;
   /** 本次场景下沉实际消费的图元数据视图 */
   markDataViews: Array<MarkDataView>;
   /** 本次场景下沉实际解析的坐标框架，以坐标作用域标识索引 */
@@ -429,20 +429,20 @@ export const lowerPlotWithDataArtifact = (
     throw new RetikzPlotError(`plot: height must be a positive finite number, got ${height}`);
   }
 
-  const compositionResolution = resolveComposition(node);
+  const viewResolution = resolveView(node);
   const {
     coordinateScopes,
-    layout: compositionLayout,
-    resolve: compositionResolve,
-    facets: compositionFacets,
-    scaffolds: compositionScaffolds,
-    policyContext: compositionPolicyContext,
-  } = compositionResolution;
+    layout: viewLayout,
+    resolve: viewResolve,
+    facets: viewFacets,
+    scaffolds: viewScaffolds,
+    policyContext: viewPolicyContext,
+  } = viewResolution;
   const { rootDataView, rootTransformResult, rootMarkResults, executeMarkTransform, provenance, registries } =
     preparePlotDataScopes(node, datasets, options, {
       lineageOptions,
       preparedData,
-      skipRootMarks: compositionFacets.length > 0,
+      skipRootMarks: viewFacets.length > 0,
     });
   const {
     scales: scaleRegistry,
@@ -470,7 +470,7 @@ export const lowerPlotWithDataArtifact = (
     return mergeAxisGuideDefaults(resolvePlotAxisGuideTheme(themeResolution, guide.dimension), guide);
   });
   const allGuides: Array<IRPlotGuide> = themedGuides;
-  const allGuidesWithCompositionGap = withAxisGapOffsets(allGuides, compositionLayout?.axisGap);
+  const allGuidesWithViewGap = withAxisGapOffsets(allGuides, viewLayout?.axisGap);
 
   assertFieldOrders(rootDataView.model, fieldOrderRegistry);
   const coordinateRegistry = resolveCoordinateRegistry(options.definitions?.coordinates);
@@ -604,14 +604,14 @@ export const lowerPlotWithDataArtifact = (
     height,
     options,
     markDataViews,
-    compositionLayout,
-    compositionResolve,
-    compositionFacets,
-    compositionScaffolds,
-    compositionPolicyContext,
+    viewLayout,
+    viewResolve,
+    viewFacets,
+    viewScaffolds,
+    viewPolicyContext,
     coordinateScopes,
     allGuides,
-    allGuidesWithCompositionGap,
+    allGuidesWithViewGap,
     provenance,
   };
 
@@ -674,11 +674,11 @@ export const lowerPlotWithDataArtifact = (
     return rangesByScope;
   };
 
-  const facets = compositionFacets;
-  const arrangementLayoutOf = (arrangement: CoordinateArrangement | undefined): CompositionLayout | undefined =>
-    mergeArrangementLayout(compositionLayout, arrangement);
-  const arrangementResolveOf = (arrangement: CoordinateArrangement | undefined): CompositionResolve | undefined =>
-    mergeArrangementPolicy(compositionResolve, arrangement);
+  const facets = viewFacets;
+  const arrangementLayoutOf = (arrangement: CoordinateArrangement | undefined): ViewLayout | undefined =>
+    mergeArrangementLayout(viewLayout, arrangement);
+  const arrangementResolveOf = (arrangement: CoordinateArrangement | undefined): ViewResolve | undefined =>
+    mergeArrangementPolicy(viewResolve, arrangement);
 
   // Plot 级 datum ID 登记器：同时配置 datumIdField 与 plotId 时创建并在所有图元间共享，
   // 若两个携带数据的图元生成相同的 `<plotId>.datum.<value>` 则立即报错
@@ -754,7 +754,7 @@ export const lowerPlotWithDataArtifact = (
       rootDataView,
       rootMarkDataViews,
       rootLineage: rootTransformResult.lineage,
-      compositionResolution,
+      viewResolution,
       markDataViews,
       frameByCoordinateScopeId: frameByScope,
     };
@@ -982,7 +982,7 @@ export const lowerPlotWithDataArtifact = (
       if (!isAxisGuide(guide)) return true;
       if (!matchesFacet(guide, panel.facet)) return false;
 
-      const policy = compositionAxisPolicyOf(resolve, { hasFacets: true, hasScaffolds: false }, guide.dimension);
+      const policy = viewAxisPolicyOf(resolve, { hasFacets: true, hasScaffolds: false }, guide.dimension);
       if (policy === 'none') return false;
       if (policy !== 'outerShared') {
         return true;
@@ -1004,7 +1004,7 @@ export const lowerPlotWithDataArtifact = (
       if (!isAxisGuide(guide)) return true;
 
       const resolve = arrangementResolveOf(panel.facet);
-      const policy = compositionAxisPolicyOf(resolve, { hasFacets: true, hasScaffolds: false }, guide.dimension);
+      const policy = viewAxisPolicyOf(resolve, { hasFacets: true, hasScaffolds: false }, guide.dimension);
       if (policy !== 'outerShared') return true;
 
       const sharing = resolve?.scale?.[guide.dimension] ?? 'shared';
@@ -1088,7 +1088,7 @@ export const lowerPlotWithDataArtifact = (
         panelDataView: DataView;
         panelMarkDataViews: Array<MarkDataView>;
         panelFrameGuides: Array<IRPlotGuide>;
-        panelLayout: CompositionLayout | undefined;
+        panelLayout: ViewLayout | undefined;
         roleMarkDataViews: Record<string, Array<MarkDataView>>;
       },
     ): CoordinateFrameResolution => {
@@ -1097,7 +1097,7 @@ export const lowerPlotWithDataArtifact = (
           width: panelWidth,
           height: panelHeight,
           legendReserve: {},
-          margin: mergeCompositionMargin(panelLayout?.padding, options.layout?.margin),
+          margin: mergeViewMargin(panelLayout?.padding, options.layout?.margin),
           labelGap: panelLayout?.labelGap,
           markDataViews: sharedViewsByFacet.get(panel.facet),
           domainPaddingScope: panel.id,
@@ -1217,7 +1217,7 @@ export const lowerPlotWithDataArtifact = (
         const panelNode: IRPlot = {
           ...node,
           coordinate: panel.facet.coordinate ?? templateOf(panel.facet).coordinate,
-          composition: undefined,
+          view: undefined,
           marks: panelMarkDataViews.map(view => view.mark),
           guides: panelFrameGuides,
         };
@@ -1280,7 +1280,7 @@ export const lowerPlotWithDataArtifact = (
                 coordinateResolveContextOf({ ...panelNode, guides: panelAxisGuides }, panelDataView, panelAxisGuides, {
                   width: panelWidth,
                   height: panelHeight,
-                  margin: mergeCompositionMargin(panelLayout?.padding, options.layout?.margin),
+                  margin: mergeViewMargin(panelLayout?.padding, options.layout?.margin),
                   labelGap: panelLayout?.labelGap,
                   plotAreaOverride: frameResolution.plotArea,
                   markDataViews: sharedViewsByFacet.get(panel.facet),
@@ -1308,7 +1308,7 @@ export const lowerPlotWithDataArtifact = (
             coordinateResolveContextOf({ ...panelNode, guides: panelGridGuides }, panelDataView, panelGridGuides, {
               width: panelWidth,
               height: panelHeight,
-              margin: mergeCompositionMargin(panelLayout?.padding, options.layout?.margin),
+              margin: mergeViewMargin(panelLayout?.padding, options.layout?.margin),
               labelGap: panelLayout?.labelGap,
               plotAreaOverride: frameResolution.plotArea,
               markDataViews: sharedViewsByFacet.get(panel.facet),
@@ -1490,7 +1490,7 @@ export const lowerPlotWithDataArtifact = (
     ...(lineageOptions !== undefined
       ? { markLineages: rootMarkResults.map(result => result.lineage ?? { events: [] }) }
       : {}),
-    compositionResolution,
+    viewResolution,
     markDataViews,
     frameByCoordinateScopeId: frameByScope,
   };

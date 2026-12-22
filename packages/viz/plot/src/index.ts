@@ -108,10 +108,10 @@ export {
   sampleSchemeColors,
   toHexColor,
 } from './providers';
-export type { PlotFacetCompositionResolveContext } from './resolve';
+export type { PlotFacetViewResolveContext } from './resolve';
 export {
   mergePlotDefaults,
-  resolvePlotFacetComposition,
+  resolvePlotFacetView,
   resolvePlotTheme,
   resolvePositionScaleContinuity,
   resolvePositionScalePolicy,

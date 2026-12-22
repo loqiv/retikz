@@ -5,14 +5,15 @@ import type {
   CoordinateViewPlacementKind,
   IRPlot,
   IRPlotCoordinateOperation,
+  PlotPartitionScalar,
 } from '../../schemas';
 import type { AxisGridConfig } from '../guide';
 
-/** Plot composition schema 的消费态 */
-export type Composition = NonNullable<IRPlot['composition']>;
+/** Plot view schema 的消费态 */
+export type PlotView = NonNullable<IRPlot['view']>;
 
-/** 将分面配置解析为完整 Plot `composition` 所需的上下文 */
-export type PlotFacetCompositionResolveContext = {
+/** 将分面配置解析为完整 Plot `view` 所需的上下文 */
+export type PlotFacetViewResolveContext = {
   /** 模板视图使用的主坐标系配置 */
   coordinate: IRPlotCoordinateOperation;
   /** 显式模板视图标识；省略时按 `${facetId}Panel` 派生 */
@@ -23,8 +24,8 @@ export type PlotFacetCompositionResolveContext = {
   panelViewIdTemplate?: string;
 };
 
-/** composition arrangement 联合 */
-export type CoordinateArrangement = NonNullable<Composition['arrangements']>[number];
+/** 视图 arrangement 联合 */
+export type CoordinateArrangement = NonNullable<PlotView['arrangements']>[number];
 
 /** facet arrangement 消费态 */
 export type FacetGrid = Extract<CoordinateArrangement, { kind: typeof CoordinateArrangementKind.Facet }>;
@@ -35,22 +36,22 @@ export type SharedScaffold = Extract<CoordinateArrangement, { kind: typeof Coord
 /** shared track arrangement 中的单个 track */
 export type ScaffoldTrack = SharedScaffold['tracks'][number];
 
-/** composition layout 消费态 */
-export type CompositionLayout = NonNullable<Composition['spacing']>;
+/** view spacing 消费态 */
+export type ViewLayout = NonNullable<PlotView['spacing']>;
 
-/** composition resolve 消费态 */
-export type CompositionResolve = NonNullable<Composition['resolve']>;
+/** view resolve 消费态 */
+export type ViewResolve = NonNullable<PlotView['resolve']>;
 
-/** composition 中 facet / track arrangement 的存在性上下文 */
-export type CompositionPolicyContext = {
-  /** 组合中是否存在分面排列 */
+/** 多视图中 facet / track arrangement 的存在性上下文 */
+export type ViewPolicyContext = {
+  /** 视图结构中是否存在分面排列 */
   hasFacets: boolean;
-  /** 组合中是否存在共享轨道排列 */
+  /** 视图结构中是否存在共享轨道排列 */
   hasScaffolds: boolean;
 };
 
-/** composition axis 输出策略消费值 */
-export type CompositionAxisPolicy = 'perScope' | 'outerShared' | 'none';
+/** 多视图 axis 输出策略消费值 */
+export type ViewAxisPolicy = 'perScope' | 'outerShared' | 'none';
 
 /** axis grid 显式目标选择器 */
 export type GridTargetSelector = NonNullable<AxisGridConfig['select']>;
@@ -67,7 +68,7 @@ export type FacetDimensionItem =
   | Exclude<FacetDimension, Array<unknown>>;
 
 /** facet 支持的 JSON scalar */
-export type FacetScalar = string | number | boolean | null;
+export type FacetScalar = PlotPartitionScalar;
 
 /** 多层 facet 维度值 */
 export type FacetTuple = Array<FacetScalar>;
@@ -96,10 +97,10 @@ export type FacetPanel = {
   rows: Array<DataRecord>;
 };
 
-/** 坐标视图在组合布局中的确定放置方式 */
+/** 坐标视图在多视图布局中的确定放置方式 */
 type CoordinateScopePlacement =
   | Exclude<
-      NonNullable<NonNullable<NonNullable<IRPlot['composition']>['views']>[number]['placement']>,
+      NonNullable<NonNullable<NonNullable<IRPlot['view']>['views']>[number]['placement']>,
       {
         kind: typeof CoordinateViewPlacementKind.Slot;
       }
@@ -119,7 +120,7 @@ export type CoordinateScopeRegistryEntry = {
   id: string;
   /** 该视图采用的坐标操作 */
   coordinate: IRPlotCoordinateOperation;
-  /** 视图在组合空间中的确定放置方式 */
+  /** 视图在多视图空间中的确定放置方式 */
   placement?: CoordinateScopePlacement;
   /** 视图所属的共享坐标骨架身份 */
   scaffold?: string;
@@ -135,20 +136,20 @@ export type CoordinateScopeRegistry = {
   scopes: Array<CoordinateScopeRegistryEntry>;
 };
 
-/** plot composition 的 Source IR 确定结果，供 pipeline 编排阶段消费 */
-export type CompositionResolution = {
+/** plot view 的 Source IR 确定结果，供 pipeline 编排阶段消费 */
+export type ViewResolution = {
   /** 已确定的坐标视图及默认选择 */
   coordinateScopes: CoordinateScopeRegistry;
-  /** 组合区域间距与外边距配置 */
-  layout?: CompositionLayout;
+  /** 视图区域间距与外边距配置 */
+  layout?: ViewLayout;
   /** 各维度的共享尺度与坐标轴策略 */
-  resolve?: CompositionResolve;
+  resolve?: ViewResolve;
   /** 已收集的分面与轨道排列声明 */
   arrangements: Array<CoordinateArrangement>;
   /** 供分面展开使用的排列声明 */
   facets: Array<FacetGrid>;
   /** 供共享坐标轨道装配使用的排列声明 */
   scaffolds: Array<SharedScaffold>;
-  /** 决定组合缺省策略的分面与轨道存在性 */
-  policyContext: CompositionPolicyContext;
+  /** 决定多视图缺省策略的分面与轨道存在性 */
+  policyContext: ViewPolicyContext;
 };

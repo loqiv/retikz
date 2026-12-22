@@ -16,8 +16,8 @@ import type {
   ProvenanceContext,
 } from '../contract';
 import { buildIntervalContext, intervalCellGeometry, MARK_REGISTRY } from '../providers';
-import { coordinateScopeIdOf } from '../resolve/composition';
 import { datumAnchor } from '../resolve/mark';
+import { coordinateScopeIdOf } from '../resolve/view';
 import { PlotMark } from '../schemas';
 import type { IRPlot, IRPlotMark } from '../schemas';
 import { DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../shared';
@@ -195,21 +195,18 @@ export const buildPlotLocatorFromDataArtifact = (
 ): PlotLocator => {
   const renderEntries = collectRenderDatumEntries(lowered.child);
   const renderSeriesEntries = collectRenderSeriesEntries(lowered.child);
-  const { compositionResolution, frameByCoordinateScopeId, markDataViews, rootMarkDataViews } = lowered.dataArtifact;
+  const { viewResolution, frameByCoordinateScopeId, markDataViews, rootMarkDataViews } = lowered.dataArtifact;
   const markRegistry = MARK_REGISTRY;
 
   // path datum没有独立Node；仅在实际lowering只有一个结构scope时，复用artifact的DataView与frame计算结构锚点
   const structuralMarkDataViewOf = (markIndex: number): MarkDataView | undefined => {
-    if (compositionResolution.facets.length > 0) return undefined;
+    if (viewResolution.facets.length > 0) return undefined;
     const candidates = markDataViews.filter(markDataView => markDataView.markIndex === markIndex);
     return candidates.length === 1 ? candidates[0] : undefined;
   };
 
   const structuralFrameOf = (markDataView: MarkDataView): CoordinateFrame | undefined => {
-    const coordinateScopeId = coordinateScopeIdOf(
-      markDataView.mark,
-      compositionResolution.coordinateScopes.defaultScope,
-    );
+    const coordinateScopeId = coordinateScopeIdOf(markDataView.mark, viewResolution.coordinateScopes.defaultScope);
     return frameByCoordinateScopeId.get(coordinateScopeId);
   };
 

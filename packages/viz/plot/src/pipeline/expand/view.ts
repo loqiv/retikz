@@ -5,8 +5,8 @@ import type { AnyCoordinateDefinition, DimensionRole } from '../../contract';
 import { readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { orientNumericRange } from '../../resolve';
-import { isAxisGuide } from '../../resolve/composition';
 import { requireCoordinateDefinition } from '../../resolve/coordinate';
+import { isAxisGuide } from '../../resolve/view';
 import type { IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotGuide, IRPlotScaleOperation } from '../../schemas';
 
 const mergeContextMeta = (meta: JsonObject | undefined, context: JsonObject): JsonObject => ({

@@ -7,34 +7,36 @@ import type { AnyCoordinateDefinition, CoordinateFrame, DimensionRole, Provenanc
 import { readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { orientNumericRange } from '../../resolve';
+import { requireCoordinateDefinition, resolveCoordinateFrame } from '../../resolve/coordinate';
+import type { CoordinateFrameResolution, CoordinateResolveContext, MarkDataView } from '../../resolve/coordinate';
 import {
   axisGridApplyToOf,
   axisGridSelectorOf,
   axisGuideScopeIdOf,
-  compositionAxisPolicyOf,
   coordinateScopeIdOf,
   isAxisGuide,
-  mergeCompositionMargin,
   matchesCoordinateScope,
   mergeArrangementLayout,
   mergeArrangementPolicy,
+  mergeViewMargin,
+  viewAxisPolicyOf,
   withAxisGapOffsets,
-} from '../../resolve/composition';
+} from '../../resolve/view';
 import type {
-  CompositionAxisPolicy,
-  CompositionLayout,
-  CompositionResolve,
   CoordinateArrangement,
   CoordinateScopeRegistry,
   CoordinateScopeRegistryEntry,
   FacetGrid,
   ScaffoldTrack,
   SharedScaffold,
-} from '../../resolve/composition';
-import { requireCoordinateDefinition, resolveCoordinateFrame } from '../../resolve/coordinate';
-import type { CoordinateFrameResolution, CoordinateResolveContext, MarkDataView } from '../../resolve/coordinate';
+  ViewAxisPolicy,
+  ViewLayout,
+  ViewResolve,
+} from '../../resolve/view';
 import { AxisGridApplyTo, CoordinateViewPlacementKind, ScaffoldFrameMode } from '../../schemas';
 import type { IRPlot, IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotGuide } from '../../schemas';
+import { lowerFrameGridLayers } from './grid';
+import type { PlotLayoutOptions } from './types';
 import {
   intersectContainmentRanges,
   isBoundRoleReversed,
@@ -42,9 +44,7 @@ import {
   withEnabledAxisGrid,
   withoutAxisGrid,
   withScopeContext,
-} from './composition';
-import { lowerFrameGridLayers } from './grid';
-import type { PlotLayoutOptions } from './types';
+} from './view';
 
 /** scoped/scaffold frame 解析所需的显式上下文 */
 type ScopedFramesResolveContext = {
@@ -69,27 +69,27 @@ type ScopedFramesResolveContext = {
   options: PlotLayoutOptions;
   /** 各 mark 局部变换后的有效数据视图 */
   markDataViews: Array<MarkDataView>;
-  /** 组合区域间距与外边距配置 */
-  compositionLayout?: CompositionLayout;
+  /** 视图区域间距与外边距配置 */
+  viewLayout?: ViewLayout;
   /** 各维度的共享尺度与坐标轴策略 */
-  compositionResolve?: CompositionResolve;
+  viewResolve?: ViewResolve;
   /** 需要展开的分面排列声明 */
-  compositionFacets: Array<FacetGrid>;
+  viewFacets: Array<FacetGrid>;
   /** 需要装配的共享轨道排列声明 */
-  compositionScaffolds: Array<SharedScaffold>;
-  /** 影响组合默认策略的排列存在性 */
-  compositionPolicyContext: {
-    /** 组合中是否存在分面排列 */
+  viewScaffolds: Array<SharedScaffold>;
+  /** 影响多视图默认策略的排列存在性 */
+  viewPolicyContext: {
+    /** 视图结构中是否存在分面排列 */
     hasFacets: boolean;
-    /** 组合中是否存在共享轨道排列 */
+    /** 视图结构中是否存在共享轨道排列 */
     hasScaffolds: boolean;
   };
   /** 已确定的坐标视图及默认选择 */
   coordinateScopes: CoordinateScopeRegistry;
   /** 当前 Plot 的完整辅助图元声明 */
   allGuides: Array<IRPlotGuide>;
-  /** 已应用组合间距偏移的辅助图元声明 */
-  allGuidesWithCompositionGap: Array<IRPlotGuide>;
+  /** 已应用多视图间距偏移的辅助图元声明 */
+  allGuidesWithViewGap: Array<IRPlotGuide>;
   /** 当前 Plot 启用溯源时的上下文，供网格层直出复用 */
   provenance?: ProvenanceContext;
   /** placement containment 对各 coordinate scope 提出的 role range 收窄 */
@@ -102,12 +102,12 @@ type ScopedFramesResolution = {
   scopeById: Map<string, CoordinateScopeRegistryEntry>;
   /** 生成写入输出图元的坐标作用域上下文 */
   scopeContextOf: (scope: CoordinateScopeRegistryEntry) => JsonObject;
-  /** 结合显式配置与组合种类确定指定维度的轴展示策略 */
+  /** 结合显式配置与多视图种类确定指定维度的轴展示策略 */
   axisPolicyFor: (
-    resolve: CompositionResolve | undefined,
+    resolve: ViewResolve | undefined,
     context: { hasFacets: boolean; hasScaffolds: boolean },
     dimension: DimensionRole,
-  ) => CompositionAxisPolicy;
+  ) => ViewAxisPolicy;
   /** 按坐标视图身份索引的有效坐标帧 */
   frameByScope: Map<string, CoordinateFrame>;
   /** 下沉后承载网格线的场景作用域 */
@@ -118,7 +118,7 @@ type ScopedFramesResolution = {
   plotArea: BoundsRect;
 };
 
-/** 解析 composition 中 root、overlay、track 与 scaffold 的共享 frame */
+/** 解析多视图中 root、overlay、track 与 scaffold 的共享 frame */
 export const resolveScopedFrames = (context: ScopedFramesResolveContext): ScopedFramesResolution => {
   const {
     node,
@@ -129,21 +129,21 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     buildCoordinateContext,
     coordinateRegistry,
     markDataViews,
-    compositionLayout,
-    compositionResolve,
-    compositionFacets,
-    compositionScaffolds,
-    compositionPolicyContext,
+    viewLayout,
+    viewResolve,
+    viewFacets,
+    viewScaffolds,
+    viewPolicyContext,
     coordinateScopes,
     allGuides,
-    allGuidesWithCompositionGap,
+    allGuidesWithViewGap,
     provenance,
     placementRoleRangeOverridesByScope,
   } = context;
 
   const scopeById = new Map(coordinateScopes.scopes.map(scope => [scope.id, scope] as const));
   const scopeContextOf = (scope: CoordinateScopeRegistryEntry): JsonObject => {
-    if (node.composition === undefined) return {};
+    if (node.view === undefined) return {};
 
     const scopeMeta: JsonObject = { coordinateView: scope.id };
     if (scope.placement?.kind === 'track') {
@@ -154,22 +154,22 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     return scopeMeta;
   };
 
-  const scaffoldById = new Map(compositionScaffolds.map(scaffold => [scaffold.id, scaffold] as const));
-  const arrangementLayoutOf = (arrangement: CoordinateArrangement | undefined): CompositionLayout | undefined =>
-    mergeArrangementLayout(compositionLayout, arrangement);
-  const arrangementResolveOf = (arrangement: CoordinateArrangement | undefined): CompositionResolve | undefined =>
-    mergeArrangementPolicy(compositionResolve, arrangement);
+  const scaffoldById = new Map(viewScaffolds.map(scaffold => [scaffold.id, scaffold] as const));
+  const arrangementLayoutOf = (arrangement: CoordinateArrangement | undefined): ViewLayout | undefined =>
+    mergeArrangementLayout(viewLayout, arrangement);
+  const arrangementResolveOf = (arrangement: CoordinateArrangement | undefined): ViewResolve | undefined =>
+    mergeArrangementPolicy(viewResolve, arrangement);
   const scopeArrangementOf = (scope: CoordinateScopeRegistryEntry): CoordinateArrangement | undefined =>
     scope.placement?.kind === 'track' ? scaffoldById.get(scope.placement.scaffold) : undefined;
-  const scopeLayoutOf = (scope: CoordinateScopeRegistryEntry): CompositionLayout | undefined =>
+  const scopeLayoutOf = (scope: CoordinateScopeRegistryEntry): ViewLayout | undefined =>
     arrangementLayoutOf(scopeArrangementOf(scope));
-  const scopeResolveOf = (scope: CoordinateScopeRegistryEntry): CompositionResolve | undefined =>
+  const scopeResolveOf = (scope: CoordinateScopeRegistryEntry): ViewResolve | undefined =>
     arrangementResolveOf(scopeArrangementOf(scope));
   const axisPolicyFor = (
-    resolve: CompositionResolve | undefined,
-    compositionState: { hasFacets: boolean; hasScaffolds: boolean },
+    resolve: ViewResolve | undefined,
+    viewState: { hasFacets: boolean; hasScaffolds: boolean },
     dimension: DimensionRole,
-  ): CompositionAxisPolicy => compositionAxisPolicyOf(resolve, compositionState, dimension);
+  ): ViewAxisPolicy => viewAxisPolicyOf(resolve, viewState, dimension);
 
   const rolesOf = (coordinate: IRPlotCoordinateOperation): ReadonlySet<DimensionRole> =>
     new Set(requireCoordinateDefinition(coordinate, coordinateRegistry).roles);
@@ -280,7 +280,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     const sourceScope = scopeById.get(axisGuideScopeIdOf(guide, coordinateScopes.defaultScope));
     if (sourceScope === undefined) return false;
 
-    const applyTo = axisGridApplyToOf(guide, scopeResolveOf(sourceScope), compositionPolicyContext);
+    const applyTo = axisGridApplyToOf(guide, scopeResolveOf(sourceScope), viewPolicyContext);
     switch (applyTo) {
       case null:
         return false;
@@ -308,7 +308,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
 
       const sourceScope = scopeById.get(axisGuideScopeIdOf(guide, coordinateScopes.defaultScope));
       if (sourceScope === undefined) continue;
-      if (axisGridApplyToOf(guide, scopeResolveOf(sourceScope), compositionPolicyContext) !== AxisGridApplyTo.Selected)
+      if (axisGridApplyToOf(guide, scopeResolveOf(sourceScope), viewPolicyContext) !== AxisGridApplyTo.Selected)
         continue;
 
       const count = coordinateScopes.scopes.filter(scope => axisGridTargetsScope(guide, scope)).length;
@@ -340,7 +340,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     const scaffoldNode: IRPlot = {
       ...node,
       coordinate: scaffold.coordinate,
-      composition: undefined,
+      view: undefined,
       marks: scaffoldMarkDataViews.map(view => view.mark),
       guides: [],
     };
@@ -348,7 +348,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     const resolved = resolveCoordinateFrame(
       scaffoldNode,
       buildCoordinateContext(scaffoldNode, dataView, [], {
-        margin: mergeCompositionMargin(scaffoldLayout?.padding, options.layout?.margin),
+        margin: mergeViewMargin(scaffoldLayout?.padding, options.layout?.margin),
         labelGap: scaffoldLayout?.labelGap,
         markDataViews: scaffoldMarkDataViews,
       }),
@@ -444,13 +444,11 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
 
     const scopedArrangement = scopeArrangementOf(scope);
     const scopedLayout = scopeLayoutOf(scope);
-    const rawScopedGuides = (scopedArrangement === undefined ? allGuidesWithCompositionGap : allGuides).filter(
-      guide => {
-        if (!isAxisGuide(guide)) return true;
-        if (axisGuideScopeIdOf(guide, coordinateScopes.defaultScope) !== scope.id) return false;
-        return axisPolicyFor(scopeResolveOf(scope), compositionPolicyContext, guide.dimension) !== 'none';
-      },
-    );
+    const rawScopedGuides = (scopedArrangement === undefined ? allGuidesWithViewGap : allGuides).filter(guide => {
+      if (!isAxisGuide(guide)) return true;
+      if (axisGuideScopeIdOf(guide, coordinateScopes.defaultScope) !== scope.id) return false;
+      return axisPolicyFor(scopeResolveOf(scope), viewPolicyContext, guide.dimension) !== 'none';
+    });
     const scopedAxisSourceGuides =
       scopedArrangement === undefined ? rawScopedGuides : withAxisGapOffsets(rawScopedGuides, scopedLayout?.axisGap);
     const scopedGridGuides = gridGuidesForScope(scope);
@@ -479,7 +477,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     const scopedNode: IRPlot = {
       ...node,
       coordinate: scope.coordinate,
-      composition: undefined,
+      view: undefined,
       marks: scopedMarkDataViews.map(view => view.mark),
       guides: scopedGuides,
     };
@@ -487,7 +485,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     const rawResolution = resolveCoordinateFrame(
       scopedNode,
       buildCoordinateContext(scopedNode, dataView, scopedGuides, {
-        margin: mergeCompositionMargin(scopedLayout?.padding, options.layout?.margin),
+        margin: mergeViewMargin(scopedLayout?.padding, options.layout?.margin),
         labelGap: scopedLayout?.labelGap,
         ...(targetPlotArea !== undefined ? { plotAreaOverride: targetPlotArea } : {}),
         ...(scaffoldFrame !== undefined && (scaffold?.frame ?? ScaffoldFrameMode.Shared) === ScaffoldFrameMode.Shared
@@ -520,7 +518,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
         resolveCoordinateFrame(
           { ...scopedNode, guides: scopedGridGuides },
           buildCoordinateContext({ ...scopedNode, guides: scopedGridGuides }, dataView, scopedGridGuides, {
-            margin: mergeCompositionMargin(scopedLayout?.padding, options.layout?.margin),
+            margin: mergeViewMargin(scopedLayout?.padding, options.layout?.margin),
             labelGap: scopedLayout?.labelGap,
             plotAreaOverride: rawResolution.plotArea,
             ...(Object.keys(roleRangeOverrides).length > 0 ? { roleRangeOverrides, guideRoleRangeOverrides } : {}),
@@ -546,7 +544,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     return resolved;
   };
 
-  const facets = compositionFacets;
+  const facets = viewFacets;
   if (facets.length === 0) assertSelectedGridTargetsScopes();
   const scopedFrames = coordinateScopes.scopes.map(resolveScopedFrame);
   const frameByScope = new Map(scopedFrames.map(scopeFrame => [scopeFrame.scopeId, scopeFrame.frame] as const));
