@@ -20,31 +20,31 @@ A custom coordinate can keep only `projectRoles` when placement is unused. Point
 
 ## Composition and facets
 
-#### <ApiSourceLink label={"CoordinateCompositionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={399}>CoordinateCompositionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={177}>PlotViewSchema</ApiSourceLink>
 
-<ZodSchema name="CoordinateCompositionSchema" />
+<ZodSchema name="PlotViewSchema" />
 
-#### <ApiSourceLink label={"CoordinateViewSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={294}>CoordinateViewSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={162}>CoordinateViewSchema</ApiSourceLink>
 
 <ZodSchema name="CoordinateViewSchema" />
 
-#### <ApiSourceLink label={"PlotFacetConfigurationSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={338}>PlotFacetConfigurationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotFacetConfigurationSchema"} path={"packages/viz/plot/src/schemas/view/facet.ts"} startLine={84}>PlotFacetConfigurationSchema</ApiSourceLink>
 
 <ZodSchema name="PlotFacetConfigurationSchema" />
 
 At least one of `row` and `column` must be declared. This shared authoring configuration does not include a template view, coordinate, or panel-id template; those low-level controls belong to the complete `FacetArrangementSchema`.
 
-#### <ApiSourceLink label={"FacetArrangementSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={344}>FacetArrangementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FacetArrangementSchema"} path={"packages/viz/plot/src/schemas/view/facet.ts"} startLine={90}>FacetArrangementSchema</ApiSourceLink>
 
 <ZodSchema name="FacetArrangementSchema" />
 
 At least one of `row` and `column` must be declared.
 
-#### <ApiSourceLink label={"TrackArrangementSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={374}>TrackArrangementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"TrackArrangementSchema"} path={"packages/viz/plot/src/schemas/view/tracks.ts"} startLine={37}>TrackArrangementSchema</ApiSourceLink>
 
 <ZodSchema name="TrackArrangementSchema" />
 
-#### <ApiSourceLink label={"BoxPaddingSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={233}>BoxPaddingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BoxPaddingSchema"} path={"packages/viz/plot/src/schemas/view/\_shared.ts"} startLine={94}>BoxPaddingSchema</ApiSourceLink>
 
 <ZodSchema name="BoxPaddingSchema" />
 

@@ -86,10 +86,10 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
 
 自定义 coordinate 不使用 placement 时可以只提供 `projectRoles`。Point 声明 placement 时必须同时提供两段投影；要求自动 containment 时还必须提供 `roleScales` 与 `placementBoundary`，缺失能力会 fail-loud。
 
-## CoordinateCompositionSchema
+## PlotViewSchema
 
 <ZodSchema
-  name="CoordinateCompositionSchema"
+  name="PlotViewSchema"
   description="Plot 内部的坐标视图注册表及组合策略。"
   descriptions={{
     defaultView: '图元或坐标轴未指定 coordinateView 时使用的视图 id。',

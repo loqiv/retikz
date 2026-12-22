@@ -82,7 +82,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       title: { zh: '坐标组合与分面', en: 'Composition and facets' },
       members: [],
       schemas: [
-        'CoordinateCompositionSchema',
+        'PlotViewSchema',
         'CoordinateViewSchema',
         'PlotFacetConfigurationSchema',
         'FacetArrangementSchema',
@@ -233,7 +233,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'AxisTitleSchema',
         'AxisGridSchema',
         'AxisGridComponentSchema',
-        'GuideTargetSelectorSchema',
+        'ViewTargetSelectorSchema',
       ],
     },
   ],

@@ -2147,10 +2147,10 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'PlotScopedDataExecution',
     url: '/viz/plot/runtime#plotscopeddataexecutionschema',
   },
-  CoordinateCompositionSchema: {
-    schema: IRPlot.CoordinateCompositionSchema,
-    label: 'CoordinateComposition',
-    url: '/viz/plot/coordinate/reference#coordinatecompositionschema',
+  PlotViewSchema: {
+    schema: IRPlot.PlotViewSchema,
+    label: 'PlotView',
+    url: '/viz/plot/coordinate/reference#plotviewschema',
   },
   CoordinateViewSchema: {
     schema: IRPlot.CoordinateViewSchema,
@@ -2577,10 +2577,10 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'LegendGuide',
     url: '/viz/plot/guide/legend#irplotlegendguide--legendguideschema',
   },
-  GuideTargetSelectorSchema: {
-    schema: IRPlot.GuideTargetSelectorSchema,
-    label: 'GuideTargetSelector',
-    url: '/viz/plot/guide/axis#guidetargetselectorschema',
+  ViewTargetSelectorSchema: {
+    schema: IRPlot.ViewTargetSelectorSchema,
+    label: 'ViewTargetSelector',
+    url: '/viz/plot/guide/axis#viewtargetselectorschema',
   },
   AxisPlacementSchema: {
     schema: IRPlot.AxisPlacementSchema,
