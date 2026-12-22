@@ -2,7 +2,7 @@
 
 ## Encoding inputs
 
-#### <ApiSourceLink label={"ChannelSchema"} path={"packages/viz/plot/src/schemas/encoding/channel.ts"} startLine={9}>ChannelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={10}>ChannelSchema</ApiSourceLink>
 
 <ZodSchema name="ChannelSchema" />
 
@@ -30,15 +30,15 @@ Requires x, y, and z.
 
 <ZodSchema name="Position3DEncodingSchema" />
 
-#### <ApiSourceLink label={"VisualEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={18}>VisualEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"VisualEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={60}>VisualEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="VisualEncodingSchema" />
 
-#### <ApiSourceLink label={"NodeEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/node.ts"} startLine={12}>NodeEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NodeEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={83}>NodeEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="NodeEncodingSchema" />
 
-#### <ApiSourceLink label={"PathEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/path.ts"} startLine={11}>PathEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={89}>PathEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="PathEncodingSchema" />
 
@@ -58,11 +58,11 @@ Combines node appearance with interval positions, grouping and bound encodings.
 
 <ZodSchema name="IntervalMarkEncodingSchema" />
 
-#### <ApiSourceLink label={"OpacityEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={8}>OpacityEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"OpacityEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={47}>OpacityEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="OpacityEncodingSchema" />
 
-#### <ApiSourceLink label={"LabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={18}>LabelEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={28}>LabelEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="LabelEncodingSchema" />
 
@@ -78,11 +78,11 @@ Combines node appearance with interval positions, grouping and bound encodings.
 
 Unencoded font leaves retain fixed settings and inheritance. Row-level missing, invalid, or host-constrained values emit diagnostics according to `warnings` and fall back to `properties.label` / theme / defaults. A style-only binding still creates data-driven Mark instances. Path labels reuse `LabelEncodingSchema` directly and use the first row of each actual segment, not one label per vertex.
 
-#### <ApiSourceLink label={"LabelFontEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={9}>LabelFontEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LabelFontEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={19}>LabelFontEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="LabelFontEncodingSchema" description="Independent size and weight field bindings." />
 
-#### <ApiSourceLink label={"NodeLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/label.ts"} startLine={31}>NodeLabelEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NodeLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={41}>NodeLabelEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="NodeLabelEncodingSchema"

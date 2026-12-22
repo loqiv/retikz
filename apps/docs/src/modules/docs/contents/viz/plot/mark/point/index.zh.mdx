@@ -243,7 +243,7 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 | `blendMode`           | 混合模式         | 控制与下方图形的颜色合成，例如 `normal`、`multiply`、`screen`                                                                      |
 | `zIndex`              | 节点绘制顺序     | 控制生成节点的绘制顺序；不等同于整个图元的语义 `layer`                                                                             |
 
-固定 `fill`、`stroke` 可使用 CSS 颜色、结构化 Paint 或 0–1 的主色权重（`0` 也是有效值）。固定 `opacity: 0.6` 等价于 `{ overall: 0.6 }`；`encodings.opacity` 仍按 `overall`、`fill`、`stroke` 分量绑定，只覆盖对应的固定分量。 `textColor` 支持 CSS 颜色或 0 到 1 的主色权重。
+固定 `fill`、`stroke` 可使用 CSS 颜色、结构化 Paint 或 0–1 的主色权重（`0` 也是有效值）。固定 `opacity: 0.6` 等价于 `{ overall: 0.6 }`；`encodings.opacity` 同样支持通道简写（等价于 `{ overall }`）或按 `overall`、`fill`、`stroke` 独立绑定，只覆盖对应的固定分量。 `textColor` 支持 CSS 颜色或 0 到 1 的主色权重。
 
 示例将节点成对重叠，便于观察混合模式与绘制顺序。先关闭自定义虚线和虚线，再开启点线比较描边；切换正序、倒序，观察重叠边缘的遮挡变化。
 

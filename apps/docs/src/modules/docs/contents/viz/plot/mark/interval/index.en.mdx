@@ -161,7 +161,7 @@ For horizontal bars, set `direction="horizontal"`, bind the numeric field to `x`
 | `stroke`, `strokeWidth`, `opacity` | Stroke and opacity    | Style the resulting region                                                                                       |
 | `label`                            | Data labels           | A field name, node label configuration, or ordered array                                                         |
 
-Fixed `fill` and `stroke` accept CSS colors, structured Paint, or a master color weight from 0 to 1 (`0` is valid). Fixed `opacity: 0.6` is equivalent to `{ overall: 0.6 }`. `encodings.opacity` still binds `overall`, `fill`, and `stroke` separately and overrides only the matching fixed factor.
+Fixed `fill` and `stroke` accept CSS colors, structured Paint, or a master color weight from 0 to 1 (`0` is valid). Fixed `opacity: 0.6` is equivalent to `{ overall: 0.6 }`. `encodings.opacity` also accepts a channel shorthand (equivalent to `{ overall }`) or separate `overall`, `fill`, and `stroke` bindings, overriding only the matching fixed factor.
 
 <ComponentPreview
   mode="showcase"
