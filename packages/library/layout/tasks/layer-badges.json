@@ -1,0 +1,14 @@
+{
+  "id": "layout.layer-badges",
+  "packages": ["@retikz/cli", "@retikz/core", "@retikz/layout"],
+  "prompt": "画一张 SVG，只做一组叠放：底层是铺满画幅的浅蓝矩形，正中心放深蓝色文字 Sync；右上角叠放红底白字的角标 NEW，左下角叠放白底深色字的角标 v2.1。两个角标按内容定宽，外边缘与相邻两边均内缩 12 px，不挤动中心文字。",
+  "variants": [
+    {
+      "frame": [340, 200]
+    }
+  ],
+  "acceptance": {
+    "semantic": ["底板、文字和两个角标顺序正确，Sync 保持在画幅中心。"],
+    "visual": ["两个角标各自贴角内缩 12 px，完整可见且不重叠。"]
+  }
+}

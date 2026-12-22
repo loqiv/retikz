@@ -1,0 +1,14 @@
+{
+  "id": "layout.spanning-cells",
+  "packages": ["@retikz/cli", "@retikz/core", "@retikz/layout"],
+  "prompt": "画一张 SVG，只画三列两行的色块网格。列宽依次 100、150、110 px，行高 90、110 px，横纵沟槽均为 10 px。A 横跨首行前两列，B 纵跨最右列，C、D 依次占底行前两格。字母在各自色块内居中，整个网格四周留 10 px。",
+  "variants": [
+    {
+      "frame": [400, 230]
+    }
+  ],
+  "acceptance": {
+    "semantic": ["A 跨两列、B 跨两行，跨度包含中间沟槽，C 和 D 各占一格。"],
+    "visual": ["外边缘及沟槽对齐，跨格色块内部无缝，四个字母居中。"]
+  }
+}
