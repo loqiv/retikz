@@ -1,0 +1,17 @@
+{
+  "id": "standard.ordered-branches",
+  "packages": ["@retikz/cli", "@retikz/core", "@retikz/standard"],
+  "prompt": "把两个独立结构并排画成一张 SVG，不加标题。左边是自顶向下的有序树：A 的孩子依次是 B、C、D，B 的孩子是 E、F，D 的孩子是 G、H。右边是从左到右的步骤链：先是 S，分成上支 P → Q 和下支 R，两支汇入 T。步骤之间用箭头，分支不交叉。",
+  "variants": [
+    {
+      "frame": [740, 320]
+    }
+  ],
+  "acceptance": {
+    "semantic": [
+      "树有八个节点，七条亲子边，兄弟次序正确，C 为叶子。",
+      "步骤链包含 S→P→Q→T 和 S→R→T 两路，共用 S 和 T。"
+    ],
+    "visual": ["树在左，链在右，上下支顺序正确，连线不穿过无关节点。"]
+  }
+}

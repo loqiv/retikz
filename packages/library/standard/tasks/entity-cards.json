@@ -1,0 +1,18 @@
+{
+  "id": "standard.entity-cards",
+  "packages": ["@retikz/cli", "@retikz/core", "@retikz/standard"],
+  "prompt": "按给定左上角坐标（px）在一张 SVG 中画八张独立的代码实体卡，只画卡片，不加连线。上排：(10,10) 包 kit 导出 open；(290,10) 模块 io 导入 File；(570,10) 类型 Options 有字段 path: string；(850,10) 对象 opts 的 path 值为 \"/a\"。下排：(10,245) 类 File 有私有属性 size: number 和公开方法 close(): void；(290,245) 实例 f 属于 File，size 为 0；(570,245) 函数 open(path: string): File；(850,245) 逻辑步骤 Guard 的内容为“检查路径”。",
+  "variants": [
+    {
+      "frame": [1120, 540]
+    }
+  ],
+  "acceptance": {
+    "semantic": [
+      "包、模块分别展示导出和导入；类型、对象分别展示字段类型和值。",
+      "类区分私有属性和公开方法及其类型；实例保留类名和零值。",
+      "函数签名完整；Guard 包含检查路径。"
+    ],
+    "visual": ["卡片左上角与给定坐标一致，八张卡独立可辨，内容不截断，无连线。"]
+  }
+}

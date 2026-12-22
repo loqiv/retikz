@@ -1,0 +1,17 @@
+{
+  "id": "standard.scaled-grid",
+  "packages": ["@retikz/cli", "@retikz/core", "@retikz/standard"],
+  "prompt": "画一张只含方格和坐标轴的 SVG。方格区宽 400 px、高 240 px，每格 20 px；以中心为原点，每四格加重一条线。x 向右、y 向上，正端带箭头，分别标 x、y，原点标 O。两轴每隔两格一条短刻度，不标数字。",
+  "variants": [
+    {
+      "frame": [480, 320]
+    }
+  ],
+  "acceptance": {
+    "semantic": [
+      "方格横向 20 格、纵向 12 格；粗线以中心为基准间隔 80 px。",
+      "两轴过中心，正方向和名称正确，刻度间隔 40 px，原点 O 只出现一次。"
+    ],
+    "visual": ["区分普通网线、加重线和轴；箭头与文字完整，不附数字。"]
+  }
+}

@@ -1,20 +1,15 @@
-# Standard 领域绘图题
+# Standard 单包题
 
-5 题，每题交付一张图。以下对照表供评审使用，不发给作答者。观察对象不是必选实现，等价手绘按相同的可见结果验收。
+同题 SVG 交付，以下观察点不发给作答者。对照[公开组件索引](../skills/retikz-standard/manifest.json)，34 个组件分属四组。计算单元按给定顺序各计一次，不按展开后图元数加权。
 
-| 家族         | 题目                                            | 主要绘制难点                                             | 可接受的等价做法                                     | 能出图但不通过的反例                           |
-| ------------ | ----------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------- |
-| Shape        | [型刀校准板](cutting-gauge.json)                | 按同一标尺构造七种刀样，区分弧、弓形与环形扇片           | 手算弧端点，用直弦闭合弓形                           | 把弓形两端连到圆心                             |
-| Presentation | [场地复测](survey-traverse.json)                | 对齐偏心原点、主次网格、改线与两种图例                   | 用同一标尺换算网格和点位，另按高程着色               | 把色带上的 0、2、7.5、10 等距排列              |
-| Collection   | [同一棵树，第五个访问谁？](tree-traversal.json) | 将同一输入分成两路，核对访问记录、待处理状态与最终名次   | 手排分格和方向箭头，队首 E、栈顶 G 与两行第 5 名一致 | 访问记录正确，却把 H 放在栈顶，表里仍写 G 第五 |
-| Block        | [馆藏标本卡](specimen-labels.json)              | 对齐异长字段，分开采集注记、保存说明和署名，裁切圆角插图 | 用普通文字与分区描边排卡，独立裁切岩样               | 将复核人混入采集区，或条带越过圆角             |
-| Block        | [缓存定义与快照](cache-snapshot.json)           | 从公开入口追到实例，区分声明、实值与缺省规则             | 用带图例的符号表示成员权限，用引线标出实际命中规则   | 把缺省 ttl 写成 0，或将 created 画成实例属性   |
+| 题目                               | 计算单元（分母）                                  | 对应组件                                                                                                | 可见反例                                   |
+| ---------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [几何轮廓](measured-outlines.json) | 顺序八个轮廓（8）                                 | rectangle、circle、ellipse、polygon、star、arc × 2、sector                                              | 弦闭合画成扇形                             |
+| [刻度方格](scaled-grid.json)       | 网线含加重、两轴含刻度（3）                       | grid、axes                                                                                              | 粗线从边界而非原点起算                     |
+| [两种图例](legend-pair.json)       | 离散项排列、色带刻度定位、两个内容自适应边框（4） | legend × 2、surface × 2                                                                                 | 四个标值等距                               |
+| [JSON 集合](json-collections.json) | 数组含下标、映射、矩阵、队列与栈含进出箭头（5）   | array、map、matrix、queue、stack                                                                        | 栈从底部出入                               |
+| [两种分支](ordered-branches.json)  | 树排布及亲子边、链分流及汇合（2）                 | tree、chain                                                                                             | 两支各自复制终点                           |
+| [记录卡](record-card.json)         | 卡头、正文分区、两组字段对齐、页脚（5）           | block、blockHeader、blockTitle、blockDescription、blockContent、blockSection、blockField、blockFooter   | 值与字段错行                               |
+| [实体卡](entity-cards.json)        | 八个实体各自的结构与字段排版（8）                 | packageBlock、moduleBlock、typeBlock、objectBlock、classBlock、instanceBlock、functionBlock、logicBlock | 用字符串拼接整段签名和成员手排，或丢失零值 |
 
-## 能力观察点
-
-- **Shape**：底板与刀样对应 Rectangle、Circle、Ellipse、Polygon、Star、Arc、Sector。
-- **Presentation**：Grid 与 Axes 共用坐标基准；Legend 分别解释类别与连续量，Surface 承托图例面板。
-- **Collection**：Tree 与 Map 表示同一份父子关系；Chain 表示分流和汇合。Array 记录已访问顺序，Queue 和 Stack 表示暂停时的待处理项，Matrix 按节点而非访问顺序对照名次。
-- **Block**：标本卡观察 Block、BlockHeader、BlockTitle、BlockDescription、BlockContent、BlockSection、BlockField、BlockFooter。缓存题沿 PackageBlock、ModuleBlock 追到 FunctionBlock 和 LogicBlock，再对照 TypeBlock 与 ObjectBlock、ClassBlock 与 InstanceBlock。
-
-是否采用组件看最终源 IR。仅查询 Schema、加载依赖或由其他组件内部展开，不计为作答者直接采用。
+只在计算替代统计中区分等价手绘与组件实现。图例由作者给归一化比例，组件计算像素位置；整体摆放不算内部手排。集合另记直接传 JSON、转换为有序项或逐格绘制。[原综合题](../../tasks/standard/README.md)单列。
