@@ -47,7 +47,7 @@ export type MarkAnchorIdentity = {
 /** 图元下沉期间注册、解析并校验锚点引用的运行时接口 */
 export type AnchorRegistry = {
   /** 一次求值同时取得实例身份和 Core 标识 */
-  identify: (spec: IRPlotAnchorId, instance: MarkInstance, owner: AnchorOwner, field?: string) => MarkAnchorIdentity;
+  identify: (spec: IRPlotAnchorId, instance: MarkInstance, owner: AnchorOwner) => MarkAnchorIdentity;
   /** 登记锚点归属，并拒绝重复标识 */
   register: (id: string, owner: AnchorOwner) => void;
   /** 登记锚点并生成给定位置的 Core Coordinate */

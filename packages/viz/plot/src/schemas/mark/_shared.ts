@@ -5,9 +5,7 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import type { infer as ZodInfer } from 'zod';
 import { array, boolean, number, strictObject, string, union } from 'zod';
 
-import { DEFAULT_CONTRIBUTE_TO_DOMAIN } from '../../shared';
-
-/** 内置图元类型常量 */
+/** 图元类型常量 */
 export const PlotMark = {
   /** 零维点图元：在坐标位置绘制散点、符号或文本节点 */
   Point: 'point',
@@ -17,18 +15,39 @@ export const PlotMark = {
   Interval: 'interval',
 } as const;
 
-/** 校验根变换之后执行、仅供当前标记消费的数据变换序列 */
-export const MarkTransformSchema = array(DataTransformDeclarationSchema).describe(
-  'Mark-local transform pipeline applied after the plot root transform to derive rows consumed only by this mark',
-);
+/** 校验生成 Core 节点或坐标标识的标记局部稳定锚点规则 */
+export const AnchorIdSchema = union([
+  strictObject({
+    field: NonBlankStringSchema.describe('Data field path providing the per-row anchor identity'),
+    prefix: NonBlankStringSchema.optional().describe(
+      'Optional id namespace under the current plot; defaults to the mark id, or mark.<index> when the mark has no id',
+    ),
+  }),
+  strictObject({
+    template: NonBlankStringSchema.describe(
+      'JSON-safe id template supporting {plotId}, {markId}, {markIndex}, {index}, and {field:name} placeholders',
+    ),
+  }),
+  strictObject({
+    generator: NonBlankStringSchema.describe(
+      'Runtime generator key resolved from PlotsLoweringOptions.anchorIdGenerators; the function itself is not stored in the IRPlot',
+    ),
+    prefix: NonBlankStringSchema.optional().describe(
+      'Optional id namespace passed to the generator context; defaults to the mark id, or mark.<index> when the mark has no id',
+    ),
+  }),
+]).describe('Mark-scoped stable anchor id rule for generated core Node / Coordinate ids');
 
 /** 各图元共享的身份、坐标视图与局部变换字段 */
 export const markBase = {
   contributeToDomain: boolean()
-    .default(DEFAULT_CONTRIBUTE_TO_DOMAIN)
+    .default(true)
     .optional()
     .describe('Include data-space positions in inferred domains; edges never contribute'),
   id: NonBlankStringSchema.optional().describe('Optional mark handle used by generated scope and anchor targets'),
+  anchorId: AnchorIdSchema.optional().describe(
+    'Stable anchor id rule written to generated core Node / Coordinate instances',
+  ),
   defaultColorGroup: NonBlankStringSchema.optional().describe(
     'Optional semantic group whose marks share one sequential palette.series slot when no explicit color is authored',
   ),
@@ -43,28 +62,10 @@ export const markBase = {
   coordinateView: NonBlankStringSchema.optional().describe(
     'Coordinate view id this mark is projected through; omit to use the plot composition default view',
   ),
-  transforms: MarkTransformSchema.optional().describe(
-    'Optional mark-local transform pipeline applied after the plot root transform',
-  ),
+  transforms: array(DataTransformDeclarationSchema)
+    .optional()
+    .describe('Optional mark-local transform pipeline applied after the plot root transform'),
 };
-
-/** 校验生成 Core 节点或坐标标识的标记局部稳定锚点规则 */
-export const AnchorIdSchema = strictObject({
-  prefix: NonBlankStringSchema.optional().describe(
-    'Optional id namespace under the current plot; defaults to the mark id, or mark.<index> when the mark has no id',
-  ),
-  template: NonBlankStringSchema.optional().describe(
-    'JSON-safe id template supporting {plotId}, {markId}, {markIndex}, {index}, and {field:name} placeholders',
-  ),
-  generator: NonBlankStringSchema.optional().describe(
-    'Runtime generator key resolved from PlotsLoweringOptions.anchorIdGenerators; the function itself is not stored in the IRPlot',
-  ),
-})
-  .refine(
-    spec => spec.template === undefined || spec.generator === undefined,
-    'anchorId template and generator are mutually exclusive',
-  )
-  .describe('Mark-scoped stable anchor id rule for generated core Node / Coordinate ids');
 
 /** 校验附着于 Core 节点宿主的标签，几何字段复用节点标签契约 */
 export const MarkNodeLabelSchema = strictObject({
@@ -87,22 +88,8 @@ export const MarkNodeLabelListSchema = union([
   array(union([string(), MarkNodeLabelSchema])).min(1),
 ]).describe('Single or multiple node-host labels; array order is preserved');
 
-/** 校验图元锚点标识来源是否合法；字段绑定、模板与运行时生成器三者互斥，全省略或仅指定一项时返回 true */
-export const hasValidAnchorSource = (mark: {
-  properties?: { anchorId?: { template?: string; generator?: string } };
-  encodings?: { anchorId?: string };
-}): boolean => {
-  const rule = mark.properties?.anchorId;
-  const field = mark.encodings?.anchorId;
-  if (rule === undefined && field === undefined) return true;
-  return [field, rule?.template, rule?.generator].filter(value => value !== undefined).length === 1;
-};
-
-/** 内置图元类型取值 */
+/** 图元类型取值 */
 export type PlotMark = ValueOf<typeof PlotMark>;
-
-/** 图元局部数据变换序列 */
-export type IRPlotMarkTransform = ZodInfer<typeof MarkTransformSchema>;
 
 /** 图元锚点标识规则配置 */
 export type IRPlotAnchorId = ZodInfer<typeof AnchorIdSchema>;

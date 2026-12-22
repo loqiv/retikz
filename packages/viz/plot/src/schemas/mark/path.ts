@@ -38,7 +38,7 @@ import type { ZodType, infer as ZodInfer } from 'zod';
 
 import { CoordinateConnection, PolarInterpolation } from '../coordinate';
 import { ChannelSchema, PathEncodingSchema, PositionEncodingSchema } from '../encoding';
-import { AnchorIdSchema, hasValidAnchorSource, markBase, PlotMark } from './_shared';
+import { markBase, PlotMark } from './_shared';
 
 /** PathMark 支持的路径几何种类 */
 export const PathMarkKind = { Stroke: 'stroke', Ribbon: 'ribbon' } as const;
@@ -249,9 +249,6 @@ export const PathPropertiesSchema = strictObject({
     'Path geometric corner radius: fixed core Path cornerRadius',
   ),
   zIndex: DrawableInstanceSchema.shape.zIndex,
-  anchorId: AnchorIdSchema.optional().describe(
-    'Stable id rule for generated per-datum core Coordinates along this path',
-  ),
   label: union([MarkPathLabelListSchema, PlotRibbonLabelsSchema])
     .optional()
     .describe('Host labels using the selected path kind contract'),
@@ -260,7 +257,6 @@ export const PathPropertiesSchema = strictObject({
 /** 校验按顶点组织的路径或逐实例完整端点，输入形态互斥 */
 export const PathMarkEncodingSchema = union([
   PathMarkAppearanceEncodingSchema.extend({
-    anchorId: NonBlankStringSchema.optional(),
     position: PositionEncodingSchema,
     steps: never().optional(),
     from: never().optional(),
@@ -270,7 +266,6 @@ export const PathMarkEncodingSchema = union([
     closure: strictObject({ baseline: NonBlankStringSchema }).optional(),
   }),
   PathMarkAppearanceEncodingSchema.extend({
-    anchorId: NonBlankStringSchema.optional(),
     from: PathEndpointSchema,
     steps: never().optional(),
     to: PathEndpointSchema,
@@ -280,7 +275,6 @@ export const PathMarkEncodingSchema = union([
     closure: never().optional(),
   }),
   PathMarkAppearanceEncodingSchema.extend({
-    anchorId: NonBlankStringSchema.optional(),
     steps: array(PlotPathStepSchema).min(2),
     from: never().optional(),
     to: never().optional(),
@@ -298,10 +292,6 @@ export const PathMarkSchema = strictObject({
   encodings: PathMarkEncodingSchema,
   properties: PathPropertiesSchema.optional(),
 })
-  .refine(hasValidAnchorSource, {
-    path: ['properties', 'anchorId'],
-    message: 'anchorId requires exactly one of field, template, or generator',
-  })
   .superRefine((mark, context) => {
     const { properties } = mark;
     const binding = mark.encodings.ribbon;

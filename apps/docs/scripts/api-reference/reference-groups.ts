@@ -181,7 +181,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'PlotRandomDistributionSchema',
         'JitterRatioSpanSchema',
         'CustomPositionAdjustmentSchema',
-        'MarkTransformSchema',
         'AnchorIdSchema',
       ],
     },

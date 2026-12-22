@@ -43,7 +43,7 @@ export const markProperty = <T>(mark: IRPlotMark, target: string): T | undefined
 
 /**
  * 返回剔除了已被字段编码覆盖的固定外观属性副本
- * @description `anchorId` 与 `label` 等结构目标保持原样；透明度按 `overall`、`fill`、`stroke` 独立因子剔除
+ * @description `label` 等结构目标保持原样；透明度按 `overall`、`fill`、`stroke` 独立因子剔除
  * @template T 具体图元类型
  * @param mark 待处理的图元声明
  * @returns 过滤后的图元属性对象；原图元未声明 `properties` 时返回 `undefined`
@@ -52,7 +52,7 @@ export const unencodedMarkProperties = <T extends IRPlotMark>(mark: T): T['prope
   if (mark.properties === undefined) return undefined;
   const properties: Record<string, unknown> = { ...mark.properties };
   for (const [target, binding] of Object.entries(mark.encodings ?? {})) {
-    if (target === 'anchorId' || target === 'label' || target === 'opacity') continue;
+    if (target === 'label' || target === 'opacity') continue;
     if (isChannelBinding(binding)) delete properties[target];
   }
   if (properties.opacity !== undefined) {

@@ -23,7 +23,8 @@ const MarkTarget: FC = () => (
     <PlotScale dimension="y" type="linear" domain={[0, 10]} />
     <PointMark
       id="nodes"
-      encodings={{ anchorId: 'id', position: { x: { field: 'x' }, y: { field: 'y' } }, label: { text: 'id' } }}
+      anchorId={{ field: 'id' }}
+      encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, label: { text: 'id' } }}
       properties={{ shape: 'circle', size: 8, label: { position: 'top', distance: 5 } }}
     />
     <PathMark

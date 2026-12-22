@@ -493,12 +493,12 @@ const PlotBaseSchema = CompositeBaseSchema.extend({
     ),
 });
 
-/** 保持图元 schema 的命名边界，避免根声明重复展开全部步骤与目标联合 */
+/** 校验不携带实际数据的可序列化绘图组合节点，编译时绑定外部数据并降低为 Core 图元 */
 export const PlotSchema: ZodObject<typeof PlotBaseSchema.shape & { marks: ZodArray<typeof MarkSchema> }> =
   PlotBaseSchema.extend({
     marks: array(MarkSchema)
       .min(1)
-      .describe('Built-in mark layers, drawn in array order (stable z-order): point, path, or interval'),
+      .describe('Mark layers, drawn in array order (stable z-order): point, path, or interval'),
   })
     .superRefine((spec, ctx) => {
       const scaleNames = new Set<string>();

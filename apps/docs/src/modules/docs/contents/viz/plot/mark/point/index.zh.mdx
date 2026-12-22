@@ -446,7 +446,7 @@ Plot 按图元实际使用的位置尺度汇总需求。最大半径加净空构
 
 ## 图元引用
 
-设置 Mark 的 `id` 和 `encodings.anchorId` 身份字段后，后面声明的 Path 可以通过 `mark + key` 连接其中一个节点。`key` 匹配最终数据行的身份值，不是拼接后的 Core id；固定模板或生成器则以其输出作为身份。数值 `1` 与字符串 `'1'` 视为同一身份，同一 Mark 内不得重复。用法见 [Path 图元目标](/viz/plot/mark/path#图元目标)。
+设置 Mark 的 `id` 和 `anchorId`（例如 `anchorId={{ field: '...' }}`）后，后面声明的 Path 可以通过 `mark + key` 连接其中一个节点。`key` 匹配最终数据行的身份值，不是拼接后的 Core id；固定模板或生成器则以其输出作为身份。数值 `1` 与字符串 `'1'` 视为同一身份，同一 Mark 内不得重复。用法见 [Path 图元目标](/viz/plot/mark/path#图元目标)。
 
 ## API 参考
 

@@ -41,16 +41,14 @@ const collectTransformPipelineFields = (
   return derived;
 };
 
-/** 仅收集单个图元 `encodings` 声明中引用的字段（排除 `properties.anchorId.template` 等非编码字段） */
+/** 仅收集单个图元 `encodings` 声明中引用的字段（排除 `anchorId` 等非编码字段） */
 export const collectMarkEncodingFields = (
   mark: IRPlotMark,
   markRegistry: Readonly<Record<IRPlotMark['type'], AnyMarkDefinition>> = MARK_REGISTRY,
 ): Set<string> => {
   const fields = new Set<string>();
   const encodingOnlyMark: IRPlotMark =
-    mark.properties?.anchorId === undefined
-      ? mark
-      : ({ ...mark, properties: { ...mark.properties, anchorId: undefined } } as IRPlotMark);
+    mark.anchorId === undefined ? mark : ({ ...mark, anchorId: undefined });
   collectMarkFields(encodingOnlyMark, createFieldCollector(fields), { registry: markRegistry });
   return fields;
 };
@@ -87,7 +85,7 @@ export const collectSourceFieldSets = (
         encodingSourceFields.add(field);
       }
     }
-    if (mark.properties?.anchorId !== undefined) {
+    if (mark.anchorId !== undefined) {
       const allMarkFields = new Set<string>();
       collectMarkFields(mark, createFieldCollector(allMarkFields), { registry: markRegistry });
       for (const field of allMarkFields) {

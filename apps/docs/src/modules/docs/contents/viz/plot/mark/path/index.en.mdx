@@ -332,7 +332,7 @@ Use `PathMark` to draw relationships between data coordinates or previously decl
 
 ### Mark targets
 
-An endpoint can reference generated geometry: `mark` selects the target Mark's `id`, and `key` selects an exposed instance identity. Declare targets before connections. The target uses `encodings.anchorId` to name its identity field; the connection uses `key.field` to read its current row or `key.value` for a fixed identity.
+An endpoint can reference generated geometry: `mark` selects the target Mark's `id`, and `key` selects an exposed instance identity. Declare targets before connections. The target uses `anchorId` (`{ field }`, `{ template }`, or `{ generator }`) to expose instance identities; the connection uses `key.field` to read its current row or `key.value` for a fixed identity.
 
 <ComponentPreview mode="showcase" files={['mark-target']} size="md" />
 

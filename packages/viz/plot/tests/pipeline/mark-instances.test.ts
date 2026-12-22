@@ -72,7 +72,7 @@ describe('标记实例源', () => {
 
   it('将真实的单个实例传递给锚点生成器，而无需数据元数据', () => {
     const generator = vi.fn(() => 'fixed');
-    const points = render({ ...fixedPoint, properties: { anchorId: { generator: 'fixed' } } }, rows, {
+    const points = render({ ...fixedPoint, anchorId: { generator: 'fixed' } }, rows, {
       anchorIdGenerators: { fixed: generator },
     });
     expect(generator).toHaveBeenCalledTimes(1);
@@ -85,13 +85,11 @@ describe('标记实例源', () => {
   });
 
   it('拒绝单个实例上的索引模板，而不是发明行索引', () => {
-    expect(() => render({ ...fixedPoint, properties: { anchorId: { template: 'point.{index}' } } }, rows)).toThrow(
-      /index.*row/i,
-    );
+    expect(() => render({ ...fixedPoint, anchorId: { template: 'point.{index}' } }, rows)).toThrow(/index.*row/i);
   });
 
   it('使用模板字段作为行依赖项并拒绝重复生成的 ID', () => {
-    const mark = { ...fixedPoint, properties: { anchorId: { template: 'point.{field:x}' } } };
+    const mark = { ...fixedPoint, anchorId: { template: 'point.{field:x}' } };
     expect(render(mark, rows).map(point => point.id)).toEqual(['point.2', 'point.8']);
     expect(render(mark, [])).toHaveLength(0);
     expect(() => render(mark, [rows[0], rows[0]])).toThrow(/duplicate anchor/i);

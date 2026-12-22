@@ -55,7 +55,6 @@ export const lowerPathInstances = (
       marks,
       arrow,
       zIndex,
-      anchorId: _anchorId,
       curve: _curve,
       closure: _closure,
       closed: _closed,

@@ -15,12 +15,11 @@ import {
 } from '../../providers';
 import type { IRPlot, IRPlotIntervalMark, IRPlotMark, IRPlotPositionBinding } from '../../schemas';
 import { PlotMark, IntervalBoundKind, PathClosureKind } from '../../schemas';
-import { DEFAULT_CONTRIBUTE_TO_DOMAIN } from '../../shared';
 import { isSingleMark } from '../mark';
 import type { MarkDataView } from './types';
 
 /** 判断图元是否参与位置通道的值域推断 */
-const contributesToDomain = (mark: IRPlotMark): boolean => mark.contributeToDomain ?? DEFAULT_CONTRIBUTE_TO_DOMAIN;
+const contributesToDomain = (mark: IRPlotMark): boolean => mark.contributeToDomain !== false;
 
 /** interval mark 在某 role 是否需把 baseline 0 纳入连续域（span / extent 值轴含 0；band / full 不需） */
 const intervalContributesBaseline = (mark: IRPlotIntervalMark, axis: 'primary' | 'secondary'): boolean => {

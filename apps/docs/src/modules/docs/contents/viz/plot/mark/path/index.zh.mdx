@@ -331,7 +331,7 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 ### 图元目标
 
-端点也可以连接已生成的图元：`mark` 指定目标 Mark 的 `id`，`key` 指定它暴露的实例身份。先声明目标，再声明连线；目标 Mark 用 `encodings.anchorId` 指定身份字段，连线用 `key.field` 读取当前行，或用 `key.value` 指定固定身份。
+端点也可以连接已生成的图元：`mark` 指定目标 Mark 的 `id`，`key` 指定它暴露的实例身份。先声明目标，再声明连线；目标 Mark 用 `anchorId`（`{ field }`、`{ template }` 或 `{ generator }`）暴露实例身份，连线用 `key.field` 读取当前行，或用 `key.value` 指定固定身份。
 
 <ComponentPreview mode="showcase" files={['mark-target']} size="md" />
 

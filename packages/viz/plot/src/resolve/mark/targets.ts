@@ -46,7 +46,7 @@ export const resolveMarkTargets = (
         throw new RetikzPlotError(`Target mark must be declared before the connection: ${context}`);
       if (declaration.type === 'path' && declaration.encodings.position === undefined)
         throw new RetikzPlotError(`Unsupported whole-path mark target: ${context}`);
-      if (declaration.properties?.anchorId === undefined && declaration.encodings?.anchorId === undefined)
+      if (declaration.anchorId === undefined)
         throw new RetikzPlotError(`Target mark does not expose anchorId: ${context}`);
       if (mark.properties?.connection === 'coordinate')
         throw new RetikzPlotError(`Mark references cannot use coordinate connection: ${context}`);

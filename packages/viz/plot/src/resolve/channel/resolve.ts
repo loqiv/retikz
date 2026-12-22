@@ -54,7 +54,6 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
     'ribbon',
     'label',
     'opacity',
-    'anchorId',
     'series',
     'order',
     'text',

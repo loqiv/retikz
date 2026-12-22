@@ -543,8 +543,7 @@ export const attachMarkAnchor = <T extends IRNode | IRPath>(
   ctx: MarkLoweringContext | undefined,
   role?: string,
 ): T => {
-  if ((mark.properties?.anchorId === undefined && mark.encodings?.anchorId === undefined) || ctx?.anchors === undefined)
-    return node;
+  if (mark.anchorId === undefined || ctx?.anchors === undefined) return node;
   const owner: AnchorOwner = {
     markType: mark.type,
     markId: mark.id,
@@ -552,7 +551,7 @@ export const attachMarkAnchor = <T extends IRNode | IRPath>(
     role,
     ...(instance.kind === 'single' ? { kind: 'single' } : { kind: 'row', transformedIndex: instance.transformedIndex }),
   };
-  const identity = ctx.anchors.identify(mark.properties?.anchorId ?? {}, instance, owner, mark.encodings?.anchorId);
+  const identity = ctx.anchors.identify(mark.anchorId, instance, owner);
   ctx.anchors.register(identity.id, owner);
   if (node.type === 'node') ctx.targets?.register(identity, owner, 'node');
   return { ...node, id: identity.id };
@@ -592,11 +591,14 @@ export const collectDatumLabelFields = (mark: PositionEncodedMark, fields: PlotF
   collectMarkLabelFields(mark.encodings?.label, fields);
 };
 
-/** 收集锚点 `template` 中 `{field:...}` 占位符引用的源字段 */
+/** 收集锚点 `field` 与 `template` 中 `{field:...}` 占位符引用的源字段 */
 export const collectAnchorIdFields = (anchorId: IRPlotAnchorId | undefined, fields: PlotFieldCollector): void => {
   if (anchorId === undefined) return;
-
-  if (anchorId.template === undefined) return;
+  if ('field' in anchorId) {
+    fields.addField(anchorId.field);
+    return;
+  }
+  if (!('template' in anchorId)) return;
 
   for (const match of anchorId.template.matchAll(/\{field:([^}]+)\}/g)) fields.addField(match[1]);
 };
@@ -617,8 +619,7 @@ export const collectCommonEncodingFields = (mark: PositionEncodedMark, fields: P
   collectPositionRoleFields(mark, fields);
   collectEncodingChannelFields(mark, fields);
   collectDatumLabelFields(mark, fields);
-  collectAnchorIdFields(mark.properties?.anchorId, fields);
-  fields.addField(mark.encodings?.anchorId);
+  collectAnchorIdFields(mark.anchorId, fields);
 };
 
 type ChannelDefinitionMap = Readonly<Record<string, { channel: string }>>;

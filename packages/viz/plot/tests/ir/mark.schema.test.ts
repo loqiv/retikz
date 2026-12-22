@@ -923,3 +923,39 @@ describe('Polar interpolation mark contract', () => {
     expect(() => MarkSchema.parse({ type, interpolation: 'spline', encoding })).toThrow();
   });
 });
+
+describe('Mark anchorId contract', () => {
+  const basePoint = {
+    type: 'point' as const,
+    encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+  };
+
+  it('accepts exclusive field, template, and generator forms on mark root', () => {
+    for (const anchorId of [
+      { field: 'id' },
+      { field: 'id', prefix: 'pt' },
+      { template: 'pt.{field:id}' },
+      { generator: 'custom' },
+      { generator: 'custom', prefix: 'pt' },
+    ]) {
+      expect(MarkSchema.parse({ ...basePoint, anchorId })).toEqual({
+        ...basePoint,
+        anchorId,
+        contributeToDomain: true,
+      });
+    }
+  });
+
+  it('rejects incomplete, mixed, or legacy nested anchorId forms', () => {
+    for (const invalid of [
+      { ...basePoint, anchorId: {} },
+      { ...basePoint, anchorId: { prefix: 'pt' } },
+      { ...basePoint, anchorId: { field: 'id', template: 'pt.{field:id}' } },
+      { ...basePoint, anchorId: { template: 'pt.{field:id}', prefix: 'pt' } },
+      { ...basePoint, anchorId: { template: 'pt.{field:id}', generator: 'custom' } },
+      { ...basePoint, properties: { anchorId: { prefix: 'pt' } } },
+    ]) {
+      expect(() => MarkSchema.parse(invalid)).toThrow();
+    }
+  });
+});

@@ -16,7 +16,7 @@ import type { infer as ZodInfer } from 'zod';
 
 import { CoordinateConnection, PolarInterpolation } from '../coordinate';
 import { ChannelSchema, NodeEncodingSchema, Position2DEncodingSchema, PositionInputSchema } from '../encoding';
-import { AnchorIdSchema, hasValidAnchorSource, markBase, MarkNodeLabelListSchema, PlotMark } from './_shared';
+import { markBase, MarkNodeLabelListSchema, PlotMark } from './_shared';
 
 /** 区间图元单维区间来源类型常量 */
 export const IntervalBoundKind = {
@@ -103,9 +103,6 @@ export const IntervalPropertiesSchema = strictObject({
   pull: NonNegativeNumberSchema.optional().describe(
     'Static radial offset in user units for polar cells; moves the local projection center along the final mid angle before sector or chord-contour projection',
   ),
-  anchorId: AnchorIdSchema.optional().describe(
-    'Stable id rule written to each generated core interval Node; takes precedence over datumIdField for the node id',
-  ),
   font: TextVisualSchema.shape.font,
   padding: NodeLayoutSchema.shape.padding,
   margin: NodeLayoutSchema.shape.margin,
@@ -127,7 +124,6 @@ export const IntervalBoundEncodingSchema = strictObject({
 
 /** 校验数据区间的位置、分组与边界编码 */
 export const IntervalMarkEncodingSchema = NodeEncodingSchema.extend({
-  anchorId: NonBlankStringSchema.optional(),
   position: Position2DEncodingSchema.omit({ z: true }).partial().optional(),
   series: NonBlankStringSchema.optional(),
   bounds: strictObject({
@@ -143,12 +139,7 @@ export const IntervalMarkSchema = strictObject({
   type: literal(PlotMark.Interval),
   encodings: IntervalMarkEncodingSchema.optional(),
   properties: IntervalPropertiesSchema.optional(),
-})
-  .refine(hasValidAnchorSource, {
-    path: ['properties', 'anchorId'],
-    message: 'anchorId requires exactly one of field, template, or generator',
-  })
-  .describe('Data interval mark');
+}).describe('Data interval mark');
 
 /** 区间图元单个坐标角色的区间来源配置 */
 export type IRPlotIntervalBound = ZodInfer<typeof IntervalBoundSchema>;

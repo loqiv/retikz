@@ -30,14 +30,13 @@ export const Coordinate1dCompositionPreview = (values: Coordinate1dCompositionPr
     <PlotScale dimension="x" type="linear" domain={[0, 12.5]} />
     <PointMark
       id="thing"
+      anchorId={{ field: 'thingId', prefix: 'thing' }}
       encodings={{
-        anchorId: 'thingId',
         fill: 'relationColor',
         ...(values.sourceLabelVisible ? { label: { text: 'thingLabel' } } : {}),
         position: { x: { field: 'thingX' } },
       }}
       properties={{
-        anchorId: { prefix: 'thing' },
         stroke: '#ffffff',
         strokeWidth: 1.5,
         size: values.sourcePointSize,
@@ -58,15 +57,14 @@ export const Coordinate1dCompositionPreview = (values: Coordinate1dCompositionPr
     />
     <PointMark
       id="practice"
+      anchorId={{ field: 'practiceId', prefix: 'practice' }}
       transforms={[{ operation: coordinate1DCompositionOperation }]}
       encodings={{
-        anchorId: 'practiceId',
         text: 'practiceGlyph',
         textColor: 'relationColor',
         position: { x: { field: 'practiceX' } },
       }}
       properties={{
-        anchorId: { prefix: 'practice' },
         font: {
           size: values.targetPointSize,
           weight: 'bold',

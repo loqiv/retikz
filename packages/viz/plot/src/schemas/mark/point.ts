@@ -18,7 +18,7 @@ import type { infer as ZodInfer } from 'zod';
 
 import { ChannelSchema, NodeEncodingSchema, PositionEncodingSchema } from '../encoding';
 import { MarkPlacementSchema } from '../placement';
-import { AnchorIdSchema, hasValidAnchorSource, markBase, MarkNodeLabelListSchema, PlotMark } from './_shared';
+import { markBase, MarkNodeLabelListSchema, PlotMark } from './_shared';
 
 const AutoPaddingKindSchema = zodEnum(['max-radius', 'point-aware']);
 
@@ -84,9 +84,6 @@ export const PointPropertiesSchema = strictObject({
     .describe(
       'Fine-tuning vertical offset (user units) from the projected anchor; positive = screen-down. Mainly for text points. Default 0',
     ),
-  anchorId: AnchorIdSchema.optional().describe(
-    'Stable id rule written to each generated core Node; takes precedence over datumIdField for the node id',
-  ),
   placement: MarkPlacementSchema.optional().describe(
     'Position adjustments applied after position scale mapping and before mark geometry',
   ),
@@ -100,7 +97,6 @@ export const PointPropertiesSchema = strictObject({
 
 /** 校验点的位置、内容及节点外观字段编码 */
 export const PointMarkEncodingSchema = NodeEncodingSchema.extend({
-  anchorId: NonBlankStringSchema.optional(),
   position: PositionEncodingSchema.optional(),
   text: NonBlankStringSchema.optional(),
   textColor: ChannelSchema.optional(),
@@ -115,12 +111,7 @@ export const PointMarkSchema = strictObject({
   type: literal(PlotMark.Point),
   encodings: PointMarkEncodingSchema,
   properties: PointPropertiesSchema.optional(),
-})
-  .refine(hasValidAnchorSource, {
-    path: ['properties', 'anchorId'],
-    message: 'anchorId requires exactly one of field, template, or generator',
-  })
-  .describe('Data point mark');
+}).describe('Data point mark');
 
 /** 点图元的自动留白策略配置，设为 `false` 可关闭隐式留白贡献 */
 export type IRPlotPointAutoPadding = ZodInfer<typeof PointAutoPaddingSchema>;

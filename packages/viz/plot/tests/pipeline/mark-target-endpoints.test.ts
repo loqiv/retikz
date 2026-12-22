@@ -19,8 +19,8 @@ const rows = [
 const nodes = {
   type: 'point',
   id: 'nodes',
-  encodings: { anchorId: 'id', position: { x: { field: 'x' }, y: { field: 'y' } } },
-  properties: { anchorId: { prefix: 'custom' } },
+  anchorId: { field: 'id', prefix: 'custom' },
+  encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
 };
 const connection = {
   type: 'path',
@@ -143,7 +143,7 @@ describe('标记目标连接', () => {
 
   it('拒绝重复的声明和目标而不暴露身份', () => {
     expect(() => lower(plot([nodes, nodes, connection]), { data: rows })).toThrow(/Duplicate mark id/);
-    const unnamedIdentity = { ...nodes, encodings: { position: nodes.encodings.position }, properties: {} };
+    const unnamedIdentity = { ...nodes, anchorId: undefined };
     expect(() => lower(plot([unnamedIdentity, connection]), { data: rows })).toThrow(/does not expose anchorId/);
   });
 
@@ -151,8 +151,8 @@ describe('标记目标连接', () => {
     const target = {
       type: 'path',
       id: 'nodes',
+      anchorId: { template: 'a' },
       encodings: { from: { x: { value: 0 }, y: { value: 0 } }, to: { x: { value: 1 }, y: { value: 1 } } },
-      properties: { anchorId: { template: 'a' } },
     };
     expect(() => lower(plot([target, connection]), { data: rows })).toThrow(/whole-path/);
   });
@@ -216,8 +216,8 @@ describe('标记目标连接', () => {
     const generator = vi.fn(() => 'generated');
     const target = {
       ...nodes,
+      anchorId: { generator: 'identity' },
       encodings: { position: { x: { value: 2 }, y: { value: 3 } } },
-      properties: { anchorId: { generator: 'identity' } },
     };
     const fixed = {
       ...connection,
@@ -231,8 +231,8 @@ describe('标记目标连接', () => {
   it('使用常量模板标识，而不创建数据行', () => {
     const target = {
       ...nodes,
+      anchorId: { template: 'fixed' },
       encodings: { position: { x: { value: 2 }, y: { value: 3 } } },
-      properties: { anchorId: { template: 'fixed' } },
     };
     const fixed = {
       ...connection,
@@ -263,7 +263,7 @@ describe('标记目标连接', () => {
   });
 
   it('引用路径顶点但拒绝其上的形状边界', () => {
-    const vertices = { type: 'path', id: 'nodes', encodings: nodes.encodings };
+    const vertices = { type: 'path', id: 'nodes', anchorId: nodes.anchorId, encodings: nodes.encodings };
     expect(paths(lower(plot([vertices, connection]), { data: rows }))).toHaveLength(3);
     const bounded = {
       ...connection,
@@ -276,8 +276,8 @@ describe('标记目标连接', () => {
     const intervals = {
       type: 'interval',
       id: 'nodes',
+      anchorId: { field: 'id' },
       encodings: {
-        anchorId: 'id',
         bounds: { x: { from: { field: 'x' }, to: { value: 9 } }, y: { from: { value: 0 }, to: { field: 'y' } } },
       },
       properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },

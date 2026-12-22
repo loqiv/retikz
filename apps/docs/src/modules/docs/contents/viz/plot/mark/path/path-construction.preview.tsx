@@ -28,10 +28,10 @@ export const PathConstructionPreview: FC<PathConstructionValues> = props => {
         <PlotScale dimension="y" type="linear" domain={[0, 400]} domainPadding={0} />
         <IntervalMark
           id="bars"
+          anchorId={{ field: 'slot' }}
           group="phase"
           arrangement="dodge"
           encodings={{
-            anchorId: 'slot',
             color: 'phase',
             position: { x: { field: 'pair' }, y: { field: 'value' } },
             label: { text: 'label' },

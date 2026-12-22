@@ -728,8 +728,7 @@ const pathAnchorCoordinates = (
   frame: CoordinateFrame,
   ctx: MarkLoweringContext | undefined,
 ): Array<IRCoordinate> => {
-  if ((mark.properties?.anchorId === undefined && mark.encodings.anchorId === undefined) || ctx?.anchors === undefined)
-    return [];
+  if (mark.anchorId === undefined || ctx?.anchors === undefined) return [];
 
   const coordinates: Array<IRCoordinate> = [];
   for (const [transformedIndex, row] of rows.entries()) {
@@ -743,12 +742,7 @@ const pathAnchorCoordinates = (
       markIndex: ctx.markIndex,
       transformedIndex,
     };
-    const identity = ctx.anchors.identify(
-      mark.properties?.anchorId ?? {},
-      { kind: 'row', row, transformedIndex },
-      owner,
-      mark.encodings.anchorId,
-    );
+    const identity = ctx.anchors.identify(mark.anchorId, { kind: 'row', row, transformedIndex }, owner);
     coordinates.push(ctx.anchors.coordinate(identity.id, position, owner));
     ctx.targets?.register(identity, owner, 'coordinate');
   }

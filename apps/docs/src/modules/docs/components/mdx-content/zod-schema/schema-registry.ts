@@ -2352,11 +2352,6 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'CustomPositionAdjustment',
     url: '/viz/plot/mark#custompositionadjustmentschema',
   },
-  MarkTransformSchema: {
-    schema: IRPlot.MarkTransformSchema,
-    label: 'MarkTransform',
-    url: '/viz/plot/mark#marktransformschema',
-  },
   AnchorIdSchema: {
     schema: IRPlot.AnchorIdSchema,
     label: 'AnchorId',

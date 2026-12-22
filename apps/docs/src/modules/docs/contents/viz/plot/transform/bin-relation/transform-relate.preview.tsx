@@ -35,14 +35,14 @@ export const TransformRelatePreview = (
       <PlotScale dimension="y" type="linear" domain={[20, 62]} />
       <PathMark
         id="trend"
+        anchorId={{ field: 'id', prefix: 'trend' }}
         encodings={{
           color: 'series',
           series: 'series',
           order: 'month',
-          anchorId: 'id',
           position: { x: { field: 'month' }, y: { field: 'value' } },
         }}
-        properties={{ strokeWidth: 2.2, anchorId: { prefix: 'trend' } }}
+        properties={{ strokeWidth: 2.2 }}
       />
       <PointMark
         encodings={{ stroke: 'series', position: { x: { field: 'month' }, y: { field: 'value' } } }}
