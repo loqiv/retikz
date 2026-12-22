@@ -1,7 +1,7 @@
 import type { IRGradientStop, IRScope, IRShapeValue } from '@retikz/core';
 import { categoricalColorAt } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
-import { createDataView, FieldMeasurementType, resolveScale } from '@retikz/data';
+import { BuiltinDataScale, createDataView, FieldMeasurementType, resolveScale } from '@retikz/data';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 import type { IRLegend, IRLegendItem, LegendDirection } from '@retikz/standard/presentation';
 import { tickFormat as d3TickFormat } from 'd3-scale';
@@ -15,7 +15,7 @@ import { createPositionScale } from '../../resolve/scale';
 import type { CanonicalLegendGuideTokens, CanonicalPlotGuideTheme } from '../../resolve/theme';
 import { resolveLegendGuideTokens } from '../../resolve/theme';
 import type { IRPlot, IRPlotLegendGuide } from '../../schemas';
-import { BuiltinPlotScale, LegendSymbolFit, PlotLayerZIndex } from '../../schemas';
+import { LegendSymbolFit, PlotLayerZIndex } from '../../schemas';
 import {
   createLegendGlyph,
   createLegendLayerScope,
@@ -217,7 +217,7 @@ const buildColorLegendContent = (
   if (resolution.edges !== undefined) {
     const edges = resolution.edges;
     const colors = resolution.range;
-    if (resolution.scaleType === BuiltinPlotScale.Quantile && colors.length === 0) return null;
+    if (resolution.scaleType === BuiltinDataScale.Quantile && colors.length === 0) return null;
     const format = d3TickFormat(edges[0] ?? 0, edges.at(-1) ?? 1, 10);
     const items = colors.map((color, index) => ({
       sample: sampleOfColor(color, index),
@@ -226,7 +226,7 @@ const buildColorLegendContent = (
     return createItemsContent(items, ctx);
   }
 
-  if (resolution.scaleType === BuiltinPlotScale.Quantile && resolution.domain.length === 0) return null;
+  if (resolution.scaleType === BuiltinDataScale.Quantile && resolution.domain.length === 0) return null;
   const items = resolution.domain.map((category, index) => ({
     sample: sampleOfColor(resolution.range[index], index),
     ...optionalLabel(String(category), ctx),

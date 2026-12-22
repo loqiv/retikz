@@ -1,5 +1,5 @@
 import type { ScaleDefinition } from '@retikz/data';
-import { coerceTimestamp, FieldMeasurementType } from '@retikz/data';
+import { BuiltinDataScale, coerceTimestamp, FieldMeasurementType } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 
 import type {
@@ -13,7 +13,7 @@ import { isBuiltinScaleOperation } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { safeExtent, POSITION_SCALE_POLICIES } from '../../providers';
 import type { IRPlotMark, IRPlotScale, IRPlotScaleOperation } from '../../schemas';
-import { PathClosureKind, PlotMark, BuiltinPlotScale } from '../../schemas';
+import { PathClosureKind, PlotMark } from '../../schemas';
 import { resolvePaddedDomain, DEFAULT_POW_EXPONENT } from './domain';
 import {
   createPositionScale,
@@ -77,7 +77,7 @@ export const resolveBuiltinPositionOperation = (
   if (!isBuiltinScaleOperation(operation)) return operation;
 
   switch (operation.type) {
-    case BuiltinPlotScale.Linear:
+    case BuiltinDataScale.Linear:
       return {
         ...operation,
         domain: resolvePaddedDomain({
@@ -89,7 +89,7 @@ export const resolveBuiltinPositionOperation = (
           singleValueSpan: operation.singleValueSpan,
         }),
       };
-    case BuiltinPlotScale.Log: {
+    case BuiltinDataScale.Log: {
       const domain =
         operation.domain ??
         (() => {
@@ -110,7 +110,7 @@ export const resolveBuiltinPositionOperation = (
         }),
       };
     }
-    case BuiltinPlotScale.Pow: {
+    case BuiltinDataScale.Pow: {
       const sourceDomain = operation.domain ?? safeExtent(values.filter(isFiniteNumber));
       const exponent = operation.exponent ?? DEFAULT_POW_EXPONENT;
       if (!Number.isInteger(exponent) && (sourceDomain[0] < 0 || sourceDomain[1] < 0)) {
@@ -132,7 +132,7 @@ export const resolveBuiltinPositionOperation = (
         }),
       };
     }
-    case BuiltinPlotScale.Sqrt:
+    case BuiltinDataScale.Sqrt:
       return {
         ...operation,
         domain: resolvePaddedDomain({
@@ -146,7 +146,7 @@ export const resolveBuiltinPositionOperation = (
           singleValueSpan: operation.singleValueSpan,
         }),
       };
-    case BuiltinPlotScale.Symlog:
+    case BuiltinDataScale.Symlog:
       return {
         ...operation,
         domain: resolvePaddedDomain({
@@ -159,7 +159,7 @@ export const resolveBuiltinPositionOperation = (
           constant: operation.constant,
         }),
       };
-    case BuiltinPlotScale.Radial:
+    case BuiltinDataScale.Radial:
       return {
         ...operation,
         domain: resolvePaddedDomain({
@@ -173,7 +173,7 @@ export const resolveBuiltinPositionOperation = (
           singleValueSpan: operation.singleValueSpan,
         }),
       };
-    case BuiltinPlotScale.Time: {
+    case BuiltinDataScale.Time: {
       const domain =
         operation.domain ??
         safeExtent(values.map(coerceTimestamp).filter((stamp): stamp is number => stamp !== undefined));
@@ -326,10 +326,10 @@ export const assertBaselineScaleCompatible = (
 export const derivePositionScale = (fieldType: FieldMeasurementType | undefined, name: string): IRPlotScale => {
   switch (fieldType) {
     case FieldMeasurementType.Temporal:
-      return { type: BuiltinPlotScale.Time, name };
+      return { type: BuiltinDataScale.Time, name };
     case FieldMeasurementType.Categorical:
-      return { type: BuiltinPlotScale.Band, name };
+      return { type: BuiltinDataScale.Band, name };
     default:
-      return { type: BuiltinPlotScale.Linear, name };
+      return { type: BuiltinDataScale.Linear, name };
   }
 };

@@ -1,3 +1,4 @@
+import { BuiltinDataScale } from '@retikz/data';
 import { DEG_TO_RAD, isFiniteNumber } from '@retikz/math';
 
 import type {
@@ -10,13 +11,7 @@ import type {
 import { PositionScaleContinuity } from '../../../../contract';
 import { RetikzPlotError } from '../../../../error';
 import type { IRPlotCoordinate, IRPlotPolar1DCoordinate } from '../../../../schemas';
-import {
-  BuiltinPlotCoordinate,
-  BuiltinPlotScale,
-  Polar1DSchema,
-  Polar2DSchema,
-  PolarInterpolation,
-} from '../../../../schemas';
+import { BuiltinPlotCoordinate, Polar1DSchema, Polar2DSchema, PolarInterpolation } from '../../../../schemas';
 import { assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
 import { createPolarCoordinate, isPolarDirectionEqual, createPolar1DCoordinate } from './frame';
 import { layoutPolarCoordinate } from './layout';
@@ -43,13 +38,13 @@ const axisRole = (dimension: string): string => {
 
 /** 连续角轴需要段内采样弯弧；分类角轴类别间无中间值，走弦 */
 const isContinuousAngleScale = (scaleType: string): boolean =>
-  scaleType === BuiltinPlotScale.Linear ||
-  scaleType === BuiltinPlotScale.Time ||
-  scaleType === BuiltinPlotScale.Log ||
-  scaleType === BuiltinPlotScale.Pow ||
-  scaleType === BuiltinPlotScale.Sqrt ||
-  scaleType === BuiltinPlotScale.Symlog ||
-  scaleType === BuiltinPlotScale.Radial;
+  scaleType === BuiltinDataScale.Linear ||
+  scaleType === BuiltinDataScale.Time ||
+  scaleType === BuiltinDataScale.Log ||
+  scaleType === BuiltinDataScale.Pow ||
+  scaleType === BuiltinDataScale.Sqrt ||
+  scaleType === BuiltinDataScale.Symlog ||
+  scaleType === BuiltinDataScale.Radial;
 
 const angularSkeleton = (scale: PositionScale, ticks: TickSet): Array<number> => {
   const angles: Array<number> = [];

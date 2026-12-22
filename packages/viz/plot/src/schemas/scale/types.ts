@@ -1,7 +1,7 @@
+import type { BuiltinDataScale } from '@retikz/data';
 import type { OpenString } from '@retikz/foundation';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
-import type { BuiltinPlotScale } from './constants';
 import type {
   BandScaleSchema,
   CategoryValueSchema,
@@ -26,7 +26,7 @@ import type {
 } from './schema';
 
 /** 比例尺类型，支持内置名称和已注册的自定义名称 */
-export type PlotScaleType = OpenString<BuiltinPlotScale>;
+export type PlotScaleType = OpenString<BuiltinDataScale>;
 
 /** 分类标量取值 */
 export type IRPlotCategoryValue = ZodInfer<typeof CategoryValueSchema>;

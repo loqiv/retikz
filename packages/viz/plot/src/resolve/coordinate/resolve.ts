@@ -1,4 +1,4 @@
-import { assertFieldOrders, createDataView, resolveCategoryDomain } from '@retikz/data';
+import { assertFieldOrders, BuiltinDataScale, createDataView, resolveCategoryDomain } from '@retikz/data';
 
 import type {
   AnyCoordinateDefinition,
@@ -18,7 +18,7 @@ import type {
   IRPlotPositionBinding,
   IRPlotScaleOperation,
 } from '../../schemas';
-import { PlotMark, BuiltinPlotScale, PlotGuide } from '../../schemas';
+import { PlotMark, PlotGuide } from '../../schemas';
 import type { PointPaddingResolution } from '../scale';
 import {
   assertBaselineScaleCompatible,
@@ -231,7 +231,7 @@ export const resolveCoordinateFrame = (
     if (
       order !== undefined &&
       isBuiltinScaleOperation(def) &&
-      (def.type === BuiltinPlotScale.Band || def.type === BuiltinPlotScale.Point) &&
+      (def.type === BuiltinDataScale.Band || def.type === BuiltinDataScale.Point) &&
       def.domain === undefined
     ) {
       return { ...def, domain: resolveCategoryDomain(values, order, fieldOrderRegistry) };

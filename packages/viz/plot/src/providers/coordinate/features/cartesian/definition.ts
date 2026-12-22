@@ -1,3 +1,4 @@
+import { BuiltinDataScale } from '@retikz/data';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
 import type {
@@ -25,7 +26,6 @@ import {
   AxisPlacementKind,
   AxisTickLabelOrientation,
   BuiltinPlotCoordinate,
-  BuiltinPlotScale,
   Cartesian1DDirectionKeyword,
   Cartesian1DSchema,
   Cartesian2DSchema,
@@ -104,12 +104,12 @@ const initialTickLabelRotateOf = (guide: IRPlotAxisGuide, axisAngle: number): nu
 
 /** 仅连续数值 scale 的显式 range 会阻止坐标系把 range 收敛到 plotArea（自定义 type 无内置 range 语义、按可收敛处理） */
 const hasExplicitContinuousRange = (def: IRPlotScaleOperation): boolean =>
-  (def.type === BuiltinPlotScale.Linear ||
-    def.type === BuiltinPlotScale.Log ||
-    def.type === BuiltinPlotScale.Pow ||
-    def.type === BuiltinPlotScale.Sqrt ||
-    def.type === BuiltinPlotScale.Symlog ||
-    def.type === BuiltinPlotScale.Radial) &&
+  (def.type === BuiltinDataScale.Linear ||
+    def.type === BuiltinDataScale.Log ||
+    def.type === BuiltinDataScale.Pow ||
+    def.type === BuiltinDataScale.Sqrt ||
+    def.type === BuiltinDataScale.Symlog ||
+    def.type === BuiltinDataScale.Radial) &&
   'range' in def &&
   def.range !== undefined;
 

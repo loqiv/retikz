@@ -1,5 +1,11 @@
 import type { IRPaintValue } from '@retikz/core';
-import { coerceTimestamp, readFieldPath, FieldMeasurementType, BuiltinCategoryOrderMode } from '@retikz/data';
+import {
+  BuiltinDataScale,
+  coerceTimestamp,
+  readFieldPath,
+  FieldMeasurementType,
+  BuiltinCategoryOrderMode,
+} from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 
 import type { ChannelScaleResolveContext, MarkChannelDefinition, ChannelPaletteContext } from '../../../contract';
@@ -13,7 +19,6 @@ import {
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotChannel, IRPlotMark, IRPlotScaleOperation } from '../../../schemas';
-import { BuiltinPlotScale } from '../../../schemas';
 import { authoredMarkProperty } from '../../../shared';
 import { reportChannelRowFailure } from '../_shared';
 
@@ -80,13 +85,13 @@ export const createColorChannelDefinition = (
 
       scaleOperation = found;
     } else {
-      scaleOperation = { type: BuiltinPlotScale.Ordinal, name: `__${options.channel}_${field}` };
+      scaleOperation = { type: BuiltinDataScale.Ordinal, name: `__${options.channel}_${field}` };
     }
 
     const rawValues = ctx.rows.map(row => readFieldPath(row, field));
     if (
       isBuiltinScaleOperation(scaleOperation) &&
-      scaleOperation.type === BuiltinPlotScale.Ordinal &&
+      scaleOperation.type === BuiltinDataScale.Ordinal &&
       scaleOperation.domain === undefined
     ) {
       const order = definition?.order;

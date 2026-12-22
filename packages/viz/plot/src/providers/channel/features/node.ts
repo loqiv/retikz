@@ -1,6 +1,12 @@
 import type { IRContextualColor, IRShapeValue } from '@retikz/core';
 import { ContextualColorSchema, ShapeNameSchema } from '@retikz/core';
-import { FieldMeasurementType, inferCategoryDomain, inferFieldType, readFieldPath } from '@retikz/data';
+import {
+  BuiltinDataScale,
+  FieldMeasurementType,
+  inferCategoryDomain,
+  inferFieldType,
+  readFieldPath,
+} from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 
@@ -13,7 +19,6 @@ import type {
 import { channelField, channelScale, markChannelEncoding, defineNodeChannel } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark } from '../../../schemas';
-import { BuiltinPlotScale } from '../../../schemas';
 import { PLOT_SHAPE_PALETTE } from '../../theme';
 import {
   dashPatternValue,
@@ -190,7 +195,7 @@ const resolveShapeChannel = (
       return resolved;
     },
     // shape legend：每类别一形状 swatch，domain = 类别序、range = 对应形状名
-    descriptor: { channel: 'shape', scaleType: BuiltinPlotScale.Ordinal, domain, range: shapes, field, fieldType },
+    descriptor: { channel: 'shape', scaleType: BuiltinDataScale.Ordinal, domain, range: shapes, field, fieldType },
   };
 };
 

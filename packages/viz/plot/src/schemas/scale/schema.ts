@@ -1,5 +1,5 @@
 import { CssColorSchema } from '@retikz/core';
-import * as data from '@retikz/data';
+import { BuiltinDataScale, ScaleOperationSchema } from '@retikz/data';
 import {
   createOpenStringSchema,
   NonBlankStringSchema,
@@ -11,10 +11,10 @@ import {
 } from '@retikz/foundation';
 import { array, boolean, discriminatedUnion, literal, number, object, strictObject, string, tuple, union } from 'zod';
 
-import { BUILTIN_SCALE_TYPES, BuiltinPlotColorScheme, PlotDomainPaddingKind, BuiltinPlotScale } from './constants';
+import { BUILTIN_SCALE_TYPES, BuiltinPlotColorScheme, PlotDomainPaddingKind } from './constants';
 
 /** 校验内置或已注册的自定义比例尺类型名称 */
-export const PlotScaleTypeSchema = createOpenStringSchema(BuiltinPlotScale).describe(
+export const PlotScaleTypeSchema = createOpenStringSchema(BuiltinDataScale).describe(
   'Built-in scale type or a custom registered scale type',
 );
 
@@ -27,6 +27,10 @@ export const ColorSchemeNameSchema = createOpenStringSchema(BuiltinPlotColorSche
 export const CategoryValueSchema = union([string(), number()]).describe(
   'A category value: string or number (the leaf a band / point scale domain element resolves to)',
 );
+
+const NumericPairSchema = tuple([number(), number()]);
+const BinCountSchema = PositiveIntegerSchema.min(2);
+const BinnedRangeSchema = union([array(number()).min(2), array(string()).min(2)]);
 
 const DomainPaddingRangeSchema = strictObject({
   kind: literal(PlotDomainPaddingKind.Range).optional().describe('Padding unit: range output units by default'),
@@ -85,7 +89,7 @@ export const DomainPaddingSchema = union([
 );
 
 const scaleReverseShape = {
-  reverse: data.ScaleOperationSchema.shape.reverse,
+  reverse: ScaleOperationSchema.shape.reverse,
 } as const;
 
 const continuousPositionDomainShape = {
@@ -97,36 +101,59 @@ const continuousPositionDomainShape = {
   ),
 } as const;
 
+const continuousNiceClampShape = {
+  nice: boolean().optional().describe('Round the domain to nice numbers; default false'),
+  clamp: boolean().optional().describe('Clamp out-of-domain inputs to the range ends; default false'),
+} as const;
+
+const colorNiceClampShape = {
+  nice: boolean().optional().describe('Round the domain to nice human-readable numbers; default false'),
+  clamp: boolean().optional().describe('Clamp out-of-domain inputs to the color band ends; default false'),
+} as const;
+
+const positionScaleNameField = NonBlankStringSchema.describe('Scale name; referenced by coordinate.x / coordinate.y');
+
+const positionScaleRangeField = NumericPairSchema.optional().describe(
+  '[start, end] output extent in plot-area units; omit to derive from the coordinate extent at lowering',
+);
+
+const categoricalPositionBaseShape = {
+  domainPadding: DomainPaddingSchema.optional().describe(
+    'Output range padding beyond existing categorical spacing; mark padding protects individual glyphs',
+  ),
+  name: positionScaleNameField,
+  domain: array(CategoryValueSchema)
+    .optional()
+    .describe(
+      'Explicit category order takes precedence. Otherwise use the bound field order when supported, then distinct values in first-seen order',
+    ),
+  ...scaleReverseShape,
+} as const;
+
+const colorScaleNameField = NonBlankStringSchema.describe(
+  'Scale name; referenced by a non-positional color channel scale ref',
+);
+
 /** 校验从数值定义域连续线性映射到输出范围的比例尺 */
 export const LinearScaleSchema = object({
-  type: literal(BuiltinPlotScale.Linear).describe('Discriminator: continuous linear scale'),
-  name: NonBlankStringSchema.describe('Scale name; referenced by coordinate.x / coordinate.y'),
-  domain: tuple([number(), number()])
-    .optional()
-    .describe('[min, max] input extent; omit to infer from the bound dataset fields at lowering'),
-  range: tuple([number(), number()])
-    .optional()
-    .describe('[start, end] output extent in plot-area units; omit to derive from the coordinate extent at lowering'),
+  type: literal(BuiltinDataScale.Linear).describe('Discriminator: continuous linear scale'),
+  name: positionScaleNameField,
+  domain: NumericPairSchema.optional().describe(
+    '[min, max] input extent; omit to infer from the bound dataset fields at lowering',
+  ),
+  range: positionScaleRangeField,
+  ...continuousNiceClampShape,
   nice: boolean().optional().describe('Round the domain to nice human-readable numbers; default false'),
-  clamp: boolean().optional().describe('Clamp out-of-domain inputs to the range ends; default false'),
   ...scaleReverseShape,
   ...continuousPositionDomainShape,
 }).describe('Linear scale: a continuous numeric mapping from domain to range');
 
 /** 校验将离散类别映射为等宽区间的带状比例尺 */
 export const BandScaleSchema = object({
-  domainPadding: DomainPaddingSchema.optional().describe(
-    'Output range padding beyond existing categorical spacing; mark padding protects individual glyphs',
-  ),
-  type: literal(BuiltinPlotScale.Band).describe(
+  ...categoricalPositionBaseShape,
+  type: literal(BuiltinDataScale.Band).describe(
     'Discriminator: categorical band scale; each category occupies one equal-width band',
   ),
-  name: NonBlankStringSchema.describe('Scale name; referenced by coordinate.x / coordinate.y'),
-  domain: array(CategoryValueSchema)
-    .optional()
-    .describe(
-      'Explicit category order takes precedence. Otherwise use the bound field order when supported, then distinct values in first-seen order',
-    ),
   paddingInner: NormalizedFractionSchema.optional().describe(
     'Gap between adjacent bands as a fraction of step, 0..1; default 0.1',
   ),
@@ -136,31 +163,21 @@ export const BandScaleSchema = object({
   align: NormalizedFractionSchema.optional().describe(
     'How outer padding is distributed around the bands, 0..1; default 0.5 (centered)',
   ),
-  ...scaleReverseShape,
 }).describe('Band scale: maps a discrete category set to equal-width bands across the range');
 
 /** 校验将离散类别映射为等距零宽位置的点比例尺 */
 export const PointScaleSchema = object({
-  domainPadding: DomainPaddingSchema.optional().describe(
-    'Output range padding beyond existing categorical spacing; mark padding protects individual glyphs',
-  ),
-  type: literal(BuiltinPlotScale.Point).describe(
+  ...categoricalPositionBaseShape,
+  type: literal(BuiltinDataScale.Point).describe(
     'Discriminator: categorical point scale; categories land on evenly spaced points (zero bandwidth)',
   ),
-  name: NonBlankStringSchema.describe('Scale name; referenced by coordinate.x / coordinate.y'),
-  domain: array(CategoryValueSchema)
-    .optional()
-    .describe(
-      'Explicit category order takes precedence. Otherwise use the bound field order when supported, then distinct values in first-seen order',
-    ),
   padding: NormalizedFractionSchema.optional().describe('Outer padding as a fraction of step, 0..1; default 0.5'),
   align: NormalizedFractionSchema.optional().describe('How padding is distributed, 0..1; default 0.5 (centered)'),
-  ...scaleReverseShape,
 }).describe('Point scale: degenerate band (zero width) placing categories on evenly spaced positions');
 
 /** 校验离散类别到离散视觉输出范围的顺序比例尺 */
 export const OrdinalScaleSchema = object({
-  type: literal(BuiltinPlotScale.Ordinal).describe(
+  type: literal(BuiltinDataScale.Ordinal).describe(
     'Discriminator: ordinal scale mapping a discrete domain to a discrete output range (typically colors)',
   ),
   name: NonBlankStringSchema.describe('Scale name; referenced by a non-positional channel scale ref'),
@@ -185,13 +202,11 @@ export const OrdinalScaleSchema = object({
 
 /** 校验以毫秒时间戳为输入、按可读时间边界生成刻度的时间比例尺 */
 export const TimeScaleSchema = object({
-  type: literal(BuiltinPlotScale.Time).describe('Discriminator: continuous time scale over epoch-millisecond instants'),
-  name: NonBlankStringSchema.describe('Scale name; referenced by coordinate.x / coordinate.y'),
-  domain: tuple([number(), number()])
-    .optional()
-    .describe(
-      '[startMs, endMs] epoch-millisecond extent; omit to infer from the bound field timestamps at lowering. Dates never enter the IR — only millisecond numbers',
-    ),
+  type: literal(BuiltinDataScale.Time).describe('Discriminator: continuous time scale over epoch-millisecond instants'),
+  name: positionScaleNameField,
+  domain: NumericPairSchema.optional().describe(
+    '[startMs, endMs] epoch-millisecond extent; omit to infer from the bound field timestamps at lowering. Dates never enter the IR — only millisecond numbers',
+  ),
   nice: boolean()
     .optional()
     .describe('Round the domain outward to nice time boundaries (day / month / year); default false'),
@@ -204,21 +219,17 @@ export const TimeScaleSchema = object({
 
 /** 校验连续对数映射的位置比例尺 */
 export const LogScaleSchema = object({
-  type: literal(BuiltinPlotScale.Log).describe(
+  type: literal(BuiltinDataScale.Log).describe(
     'Discriminator: continuous logarithmic scale (domain must be strictly positive)',
   ),
-  name: NonBlankStringSchema.describe('Scale name; referenced by coordinate.x / coordinate.y'),
-  domain: tuple([number(), number()])
-    .optional()
-    .describe(
-      '[min, max] input extent, both strictly > 0; omit to infer from the positive field values at lowering. Non-positive bounds are rejected at lowering',
-    ),
-  range: tuple([number(), number()])
-    .optional()
-    .describe('[start, end] output extent in plot-area units; omit to derive from the coordinate extent at lowering'),
+  name: positionScaleNameField,
+  domain: NumericPairSchema.optional().describe(
+    '[min, max] input extent, both strictly > 0; omit to infer from the positive field values at lowering. Non-positive bounds are rejected at lowering',
+  ),
+  range: positionScaleRangeField,
   base: number().gt(1).optional().describe('Logarithm base; default 10'),
+  ...continuousNiceClampShape,
   nice: boolean().optional().describe('Round the domain outward to nice powers of the base; default false'),
-  clamp: boolean().optional().describe('Clamp out-of-domain inputs to the range ends; default false'),
   ...scaleReverseShape,
   ...continuousPositionDomainShape,
 }).describe(
@@ -227,41 +238,31 @@ export const LogScaleSchema = object({
 
 /** 校验按指定指数进行连续幂映射的位置比例尺 */
 export const PowScaleSchema = object({
-  type: literal(BuiltinPlotScale.Pow).describe('Discriminator: continuous power scale'),
-  name: NonBlankStringSchema.describe('Scale name; referenced by coordinate.x / coordinate.y'),
-  domain: tuple([number(), number()])
-    .optional()
-    .describe(
-      '[min, max] input extent; omit to infer from the field values at lowering. A non-integer exponent requires a non-negative domain (rejected at lowering otherwise)',
-    ),
-  range: tuple([number(), number()])
-    .optional()
-    .describe('[start, end] output extent in plot-area units; omit to derive from the coordinate extent at lowering'),
+  type: literal(BuiltinDataScale.Pow).describe('Discriminator: continuous power scale'),
+  name: positionScaleNameField,
+  domain: NumericPairSchema.optional().describe(
+    '[min, max] input extent; omit to infer from the field values at lowering. A non-integer exponent requires a non-negative domain (rejected at lowering otherwise)',
+  ),
+  range: positionScaleRangeField,
   exponent: number().optional().describe('Power exponent; default 2'),
-  nice: boolean().optional().describe('Round the domain to nice numbers; default false'),
-  clamp: boolean().optional().describe('Clamp out-of-domain inputs to the range ends; default false'),
+  ...continuousNiceClampShape,
   ...scaleReverseShape,
   ...continuousPositionDomainShape,
 }).describe('Pow scale: continuous power mapping y = m·x^exponent + b; valid only on point / line marks');
 
 /** 校验按平方根映射数值的位置比例尺，可用于面积感知的尺寸编码 */
 export const SqrtScaleSchema = object({
-  type: literal(BuiltinPlotScale.Sqrt).describe(
+  type: literal(BuiltinDataScale.Sqrt).describe(
     'Discriminator: continuous square-root scale (pow with exponent 0.5; area-perceptual)',
   ),
   name: NonBlankStringSchema.describe('Scale name; referenced by coordinate.x / coordinate.y or a size channel'),
-  domain: tuple([number(), number()])
-    .optional()
-    .describe(
-      '[min, max] input extent, both ≥ 0; omit to infer from the field values at lowering. Negative bounds are rejected at lowering',
-    ),
-  range: tuple([number(), number()])
-    .optional()
-    .describe(
-      '[start, end] output extent in plot-area units (or px radius for a size channel); omit to derive at lowering',
-    ),
-  nice: boolean().optional().describe('Round the domain to nice numbers; default false'),
-  clamp: boolean().optional().describe('Clamp out-of-domain inputs to the range ends; default false'),
+  domain: NumericPairSchema.optional().describe(
+    '[min, max] input extent, both ≥ 0; omit to infer from the field values at lowering. Negative bounds are rejected at lowering',
+  ),
+  range: NumericPairSchema.optional().describe(
+    '[start, end] output extent in plot-area units (or px radius for a size channel); omit to derive at lowering',
+  ),
+  ...continuousNiceClampShape,
   ...scaleReverseShape,
   ...continuousPositionDomainShape,
 }).describe(
@@ -270,26 +271,18 @@ export const SqrtScaleSchema = object({
 
 /** 校验近零线性、两端对数且支持跨零数据的对称对数比例尺 */
 export const SymlogScaleSchema = object({
-  type: literal(BuiltinPlotScale.Symlog).describe(
+  type: literal(BuiltinDataScale.Symlog).describe(
     'Discriminator: continuous symmetric-log scale (linear near zero, logarithmic in the tails; admits zero and negative values)',
   ),
-  name: NonBlankStringSchema.describe('Scale name; referenced by coordinate.x / coordinate.y'),
-  domain: tuple([number(), number()])
-    .optional()
-    .describe(
-      '[min, max] input extent; may cross zero or be negative; omit to infer from the field values at lowering',
-    ),
-  range: tuple([number(), number()])
-    .optional()
-    .describe('[start, end] output extent in plot-area units; omit to derive from the coordinate extent at lowering'),
-  constant: number()
-    .gt(0)
-    .optional()
-    .describe(
-      'Width of the linear region around zero (the symlog constant); larger flattens more of the center toward linear; default 1',
-    ),
-  nice: boolean().optional().describe('Round the domain to nice numbers; default false'),
-  clamp: boolean().optional().describe('Clamp out-of-domain inputs to the range ends; default false'),
+  name: positionScaleNameField,
+  domain: NumericPairSchema.optional().describe(
+    '[min, max] input extent; may cross zero or be negative; omit to infer from the field values at lowering',
+  ),
+  range: positionScaleRangeField,
+  constant: PositiveNumberSchema.optional().describe(
+    'Width of the linear region around zero (the symlog constant); larger flattens more of the center toward linear; default 1',
+  ),
+  ...continuousNiceClampShape,
   ...scaleReverseShape,
   ...continuousPositionDomainShape,
 }).describe(
@@ -298,20 +291,17 @@ export const SymlogScaleSchema = object({
 
 /** 校验使面积与输入值成比例的半径映射比例尺 */
 export const RadialScaleSchema = object({
-  type: literal(BuiltinPlotScale.Radial).describe(
+  type: literal(BuiltinDataScale.Radial).describe(
     'Discriminator: continuous radial scale whose output radius is area-true (the square-root mapping that makes encoded area proportional to value)',
   ),
   name: NonBlankStringSchema.describe('Scale name; referenced by coordinate.x / coordinate.y or a polar radius role'),
-  domain: tuple([number(), number()])
-    .optional()
-    .describe('[min, max] input extent; omit to infer from the field values at lowering'),
-  range: tuple([number(), number()])
-    .optional()
-    .describe(
-      '[innerRadius, outerRadius] output extent in plot-area units; omit to derive from the coordinate extent at lowering',
-    ),
-  nice: boolean().optional().describe('Round the domain to nice numbers; default false'),
-  clamp: boolean().optional().describe('Clamp out-of-domain inputs to the range ends; default false'),
+  domain: NumericPairSchema.optional().describe(
+    '[min, max] input extent; omit to infer from the field values at lowering',
+  ),
+  range: NumericPairSchema.optional().describe(
+    '[innerRadius, outerRadius] output extent in plot-area units; omit to derive from the coordinate extent at lowering',
+  ),
+  ...continuousNiceClampShape,
   ...scaleReverseShape,
   ...continuousPositionDomainShape,
 }).describe(
@@ -320,15 +310,13 @@ export const RadialScaleSchema = object({
 
 /** 校验连续单调定义域到单向色带的颜色映射 */
 export const SequentialColorScaleSchema = object({
-  type: literal(BuiltinPlotScale.Sequential).describe(
+  type: literal(BuiltinDataScale.Sequential).describe(
     'Discriminator: continuous sequential color scale (monotone quantity to a one-directional color band)',
   ),
-  name: NonBlankStringSchema.describe('Scale name; referenced by a non-positional color channel scale ref'),
-  domain: tuple([number(), number()])
-    .optional()
-    .describe(
-      '[min, max] input extent; omit to infer from the bound color field at lowering. Endpoints must be finite; min must be < max (rejected at lowering otherwise); temporal fields use a timestamp extent',
-    ),
+  name: colorScaleNameField,
+  domain: NumericPairSchema.optional().describe(
+    '[min, max] input extent; omit to infer from the bound color field at lowering. Endpoints must be finite; min must be < max (rejected at lowering otherwise); temporal fields use a timestamp extent',
+  ),
   scheme: ColorSchemeNameSchema.optional().describe(
     'Named color scheme to interpolate across the domain; a built-in name or a custom one registered via options.colorSchemes; omit to default to viridis at lowering. Overridden by range when both are given',
   ),
@@ -337,8 +325,7 @@ export const SequentialColorScaleSchema = object({
     .describe(
       '[low, high] endpoint colors that override scheme; omit to derive endpoints from the named scheme at lowering',
     ),
-  nice: boolean().optional().describe('Round the domain to nice human-readable numbers; default false'),
-  clamp: boolean().optional().describe('Clamp out-of-domain inputs to the color band ends; default false'),
+  ...colorNiceClampShape,
   ...scaleReverseShape,
 }).describe(
   'Sequential color scale: a continuous monotone domain mapped to a one-directional color band; the workhorse for continuous / temporal color',
@@ -346,10 +333,10 @@ export const SequentialColorScaleSchema = object({
 
 /** 校验围绕有意义中点向两侧发散的连续颜色映射 */
 export const DivergingColorScaleSchema = object({
-  type: literal(BuiltinPlotScale.Diverging).describe(
+  type: literal(BuiltinDataScale.Diverging).describe(
     'Discriminator: continuous diverging color scale (a quantity with a meaningful midpoint to a two-sided color band)',
   ),
-  name: NonBlankStringSchema.describe('Scale name; referenced by a non-positional color channel scale ref'),
+  name: colorScaleNameField,
   domain: tuple([number(), number(), number()])
     .optional()
     .describe(
@@ -363,8 +350,7 @@ export const DivergingColorScaleSchema = object({
     .describe(
       '[low, mid, high] colors that override scheme; omit to derive the two-sided band from the named scheme at lowering',
     ),
-  nice: boolean().optional().describe('Round the domain to nice human-readable numbers; default false'),
-  clamp: boolean().optional().describe('Clamp out-of-domain inputs to the color band ends; default false'),
+  ...colorNiceClampShape,
   ...scaleReverseShape,
 }).describe(
   'Diverging color scale: a continuous domain with a meaningful midpoint mapped to a two-sided color band (distinct hues either side, pale center); for profit / loss or deviation-from-mean quantities',
@@ -372,28 +358,22 @@ export const DivergingColorScaleSchema = object({
 
 /** 校验将连续定义域等宽分箱并赋予离散颜色的比例尺 */
 export const QuantizeColorScaleSchema = object({
-  type: literal(BuiltinPlotScale.Quantize).describe(
+  type: literal(BuiltinDataScale.Quantize).describe(
     'Discriminator: quantize color scale (a continuous domain cut into equal-width bins, each bin a discrete color)',
   ),
-  name: NonBlankStringSchema.describe('Scale name; referenced by a non-positional color channel scale ref'),
-  domain: tuple([number(), number()])
-    .optional()
-    .describe(
-      '[min, max] input extent cut into equal-width bins; omit to infer [min, max] from the bound color field at lowering. Endpoints must be finite',
-    ),
-  count: number()
-    .int()
-    .min(2)
-    .optional()
-    .describe(
-      'Number of equal-width bins; omit to default to 5 at lowering. When range is given, the bin count is range.length; if count is also given it must equal range.length, otherwise lowering fails loud',
-    ),
+  name: colorScaleNameField,
+  domain: NumericPairSchema.optional().describe(
+    '[min, max] input extent cut into equal-width bins; omit to infer [min, max] from the bound color field at lowering. Endpoints must be finite',
+  ),
+  count: BinCountSchema.optional().describe(
+    'Number of equal-width bins; omit to default to 5 at lowering. When range is given, the bin count is range.length; if count is also given it must equal range.length, otherwise lowering fails loud',
+  ),
   scheme: ColorSchemeNameSchema.optional().describe(
     'Named color scheme sampled at count evenly spaced points to produce the discrete bin colors; a built-in name or a custom one registered via options.colorSchemes; omit to default to viridis at lowering. Overridden by range when both are given',
   ),
-  range: union([array(number()).min(2), array(string()).min(2)])
-    .optional()
-    .describe('Explicit discrete bin colors that override scheme; the array length is the bin count'),
+  range: BinnedRangeSchema.optional().describe(
+    'Explicit discrete bin colors that override scheme; the array length is the bin count',
+  ),
   ...scaleReverseShape,
 }).describe(
   'Quantize color scale: a continuous domain cut into equal-width bins, each bin mapped to one discrete color sampled from a scheme or taken from range',
@@ -401,10 +381,10 @@ export const QuantizeColorScaleSchema = object({
 
 /** 校验按显式升序断点分箱并赋予离散颜色的比例尺 */
 export const ThresholdColorScaleSchema = object({
-  type: literal(BuiltinPlotScale.Threshold).describe(
+  type: literal(BuiltinDataScale.Threshold).describe(
     'Discriminator: threshold color scale (user-defined breakpoints cut the domain into bins, each bin a discrete color)',
   ),
-  name: NonBlankStringSchema.describe('Scale name; referenced by a non-positional color channel scale ref'),
+  name: colorScaleNameField,
   breakpoints: array(number())
     .min(1)
     .describe(
@@ -413,11 +393,9 @@ export const ThresholdColorScaleSchema = object({
   scheme: ColorSchemeNameSchema.optional().describe(
     'Named color scheme sampled at breakpoints.length + 1 evenly spaced points to produce the discrete bin colors; a built-in name or a custom one registered via options.colorSchemes; omit to default to viridis at lowering. Overridden by range when both are given',
   ),
-  range: union([array(number()).min(2), array(string()).min(2)])
-    .optional()
-    .describe(
-      'Explicit discrete bin colors that override scheme; length must equal breakpoints.length + 1 (enforced at lowering)',
-    ),
+  range: BinnedRangeSchema.optional().describe(
+    'Explicit discrete bin colors that override scheme; length must equal breakpoints.length + 1 (enforced at lowering)',
+  ),
   ...scaleReverseShape,
 }).describe(
   'Threshold color scale: user-defined ascending breakpoints cut the domain into bins, each bin mapped to one discrete color sampled from a scheme or taken from range',
@@ -425,23 +403,19 @@ export const ThresholdColorScaleSchema = object({
 
 /** 校验按数据分位数分箱并赋予离散颜色的比例尺 */
 export const QuantileColorScaleSchema = object({
-  type: literal(BuiltinPlotScale.Quantile).describe(
+  type: literal(BuiltinDataScale.Quantile).describe(
     'Discriminator: quantile color scale (the data is cut at quantiles into bins of roughly equal sample count, each bin a discrete color)',
   ),
-  name: NonBlankStringSchema.describe('Scale name; referenced by a non-positional color channel scale ref'),
-  count: number()
-    .int()
-    .min(2)
-    .optional()
-    .describe(
-      'Number of quantile bins; omit to default to 5 at lowering. When range is given, the bin count is range.length; if count is also given it must equal range.length, otherwise lowering fails loud',
-    ),
+  name: colorScaleNameField,
+  count: BinCountSchema.optional().describe(
+    'Number of quantile bins; omit to default to 5 at lowering. When range is given, the bin count is range.length; if count is also given it must equal range.length, otherwise lowering fails loud',
+  ),
   scheme: ColorSchemeNameSchema.optional().describe(
     'Named color scheme sampled at count evenly spaced points to produce the discrete bin colors; a built-in name or a custom one registered via options.colorSchemes; omit to default to viridis at lowering. Overridden by range when both are given',
   ),
-  range: union([array(number()).min(2), array(string()).min(2)])
-    .optional()
-    .describe('Explicit discrete bin colors that override scheme; the array length is the bin count'),
+  range: BinnedRangeSchema.optional().describe(
+    'Explicit discrete bin colors that override scheme; the array length is the bin count',
+  ),
   ...scaleReverseShape,
 }).describe(
   'Quantile color scale: the bound data is cut at quantiles into bins of roughly equal sample count, each bin mapped to one discrete color; the quantile boundaries come from the data, so this scale takes no explicit numeric domain',
@@ -470,10 +444,10 @@ export const ScaleSchema = discriminatedUnion('type', [
 
 /** 校验带名称的自定义比例尺开放配置，具体结构由运行时定义校验 */
 export const CustomScaleSchema = strictObject({
-  domain: data.ScaleOperationSchema.shape.domain,
-  range: data.ScaleOperationSchema.shape.range,
-  reverse: data.ScaleOperationSchema.shape.reverse,
-  params: data.ScaleOperationSchema.shape.params,
+  domain: ScaleOperationSchema.shape.domain,
+  range: ScaleOperationSchema.shape.range,
+  reverse: ScaleOperationSchema.shape.reverse,
+  params: ScaleOperationSchema.shape.params,
   domainPadding: DomainPaddingSchema.optional(),
   type: PlotScaleTypeSchema.refine(type => !BUILTIN_SCALE_TYPES.has(type), {
     message: 'custom scale type must not collide with a built-in scale type',
