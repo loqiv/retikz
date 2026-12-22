@@ -480,7 +480,7 @@ export const buildLegendLayers = (
       fontSize,
       band,
       id,
-      zIndex: guide.layer?.zIndex ?? PlotLayerZIndex.Legend,
+      zIndex: guide.zIndex ?? PlotLayerZIndex.Legend,
       style,
       content,
     });

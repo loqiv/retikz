@@ -725,7 +725,7 @@ export const lowerPlotWithDataArtifact = (
     if (layer === null) return null;
 
     const scopedLayer = scopeContext === undefined ? layer : withScopeContext(layer, scopeContext);
-    return withLayerZIndex(scopedLayer, mark.layer?.zIndex ?? PlotLayerZIndex.Mark);
+    return withLayerZIndex(scopedLayer, mark.zIndex ?? PlotLayerZIndex.Mark);
   };
 
   const anchorRegistry = createAnchorRegistry({ plotId: node.id, generators: options.anchorIdGenerators });

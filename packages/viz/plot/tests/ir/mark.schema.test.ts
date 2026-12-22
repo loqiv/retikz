@@ -91,10 +91,10 @@ describe('MarkSchema (contract)', () => {
   });
 
   // 错误路径
-  it('标记接受图层 zindex', () => {
+  it('标记接受图层 zIndex', () => {
     const mark = {
       type: 'point',
-      layer: { zIndex: 120 },
+      zIndex: 120,
       encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
       properties: { autoPadding: 'max-radius' },
     };
@@ -102,19 +102,11 @@ describe('MarkSchema (contract)', () => {
     expect(MarkSchema.parse(mark)).toEqual({ ...mark, contributeToDomain: true });
   });
 
-  it('标记层拒绝分数 zindex 和未知字段', () => {
+  it('标记拒绝分数 zIndex', () => {
     expect(() =>
       MarkSchema.parse({
         type: 'point',
-        layer: { zIndex: 1.5 },
-        encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
-        properties: { autoPadding: 'max-radius' },
-      }),
-    ).toThrow();
-    expect(() =>
-      MarkSchema.parse({
-        type: 'point',
-        layer: { zIndex: 1, order: 2 },
+        zIndex: 1.5,
         encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
         properties: { autoPadding: 'max-radius' },
       }),

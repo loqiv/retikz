@@ -1,4 +1,4 @@
-import { ArrowStyleSchema, PathLabelPosition, Side, TextBlockSchema } from '@retikz/core';
+import { ArrowStyleSchema, DrawableInstanceSchema, PathLabelPosition, Side, TextBlockSchema } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeNumberSchema, NormalizedFractionSchema } from '@retikz/foundation';
 import { LayoutGapSchema } from '@retikz/layout';
 import type { infer as ZodInfer } from 'zod';
@@ -15,7 +15,6 @@ import {
 } from 'zod';
 
 import { textBlockHasContent } from '../../../shared';
-import { PlotLayerSchema } from '../../plot/layer';
 import { GuideLineStyleSchema, GuideTextStyleSchema, PlotGuide } from '../shared';
 import {
   AxisCrossingCorner,
@@ -153,8 +152,8 @@ export const AxisGuideSchema = object({
   coordinateView: NonBlankStringSchema.optional().describe(
     'Coordinate view id this axis is bound to; omit to use the plot composition default view',
   ),
-  layer: PlotLayerSchema.optional().describe(
-    'Semantic plot layer override applied to the generated axis scope; axis grid keeps the grid layer',
+  zIndex: DrawableInstanceSchema.shape.zIndex.describe(
+    'Core zIndex override applied to the generated axis scope; axis grid keeps the grid layer',
   ),
   placement: AxisPlacementSchema.optional().describe(
     'Axis placement mode; omit to infer an automatic placement from the active coordinate system and dimension',

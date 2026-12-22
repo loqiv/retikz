@@ -1,3 +1,4 @@
+import { DrawableInstanceSchema } from '@retikz/core';
 import { DataTransformDeclarationSchema } from '@retikz/data';
 import type { ValueOf } from '@retikz/foundation';
 import { NonBlankStringSchema } from '@retikz/foundation';
@@ -5,7 +6,6 @@ import { array, boolean, number } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { DEFAULT_CONTRIBUTE_TO_DOMAIN } from '../../shared';
-import { PlotLayerSchema } from '../plot/layer';
 
 /** 内置图元类型常量 */
 export const PlotMark = {
@@ -40,8 +40,8 @@ export const markBase = {
     .nonnegative()
     .optional()
     .describe('Explicit fallback index in palette.series; authored paints and field encodings take precedence'),
-  layer: PlotLayerSchema.optional().describe(
-    'Semantic plot layer override applied to the outer mark scope; mark datum zIndex remains a separate style channel',
+  zIndex: DrawableInstanceSchema.shape.zIndex.describe(
+    'Core zIndex override applied to the outer mark scope; mark datum zIndex remains a separate style channel',
   ),
   coordinateView: NonBlankStringSchema.optional().describe(
     'Coordinate view id this mark is projected through; omit to use the plot composition default view',

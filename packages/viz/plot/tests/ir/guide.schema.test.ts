@@ -23,19 +23,17 @@ describe('GuideSchema 契约', () => {
     expect(GuideSchema.parse(guide)).toEqual(guide);
   });
 
-  it('轴和图例接受图层 zindex', () => {
-    const axis = { type: 'axis', dimension: 'x', layer: { zIndex: 240 } };
-    const legend = { type: 'legend', channel: 'color', layer: { zIndex: 520 } };
+  it('轴和图例接受 zIndex', () => {
+    const axis = { type: 'axis', dimension: 'x', zIndex: 240 };
+    const legend = { type: 'legend', channel: 'color', zIndex: 520 };
 
     expect(AxisGuideSchema.parse(axis)).toEqual(axis);
     expect(LegendGuideSchema.parse(legend)).toEqual(legend);
   });
 
-  it('引导层拒绝分数 zindex 和未知字段', () => {
-    expect(() => AxisGuideSchema.parse({ type: 'axis', dimension: 'x', layer: { zIndex: 1.5 } })).toThrow();
-    expect(() =>
-      LegendGuideSchema.parse({ type: 'legend', channel: 'color', layer: { zIndex: 1, order: 2 } }),
-    ).toThrow();
+  it('轴和图例拒绝分数 zIndex', () => {
+    expect(() => AxisGuideSchema.parse({ type: 'axis', dimension: 'x', zIndex: 1.5 })).toThrow();
+    expect(() => LegendGuideSchema.parse({ type: 'legend', channel: 'color', zIndex: 1.5 })).toThrow();
   });
 
   it('图例样式接受大小符号布局标记', () => {

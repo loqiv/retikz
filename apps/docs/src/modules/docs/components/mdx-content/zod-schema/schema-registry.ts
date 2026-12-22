@@ -2662,11 +2662,6 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'BoxPadding',
     url: '/viz/plot/coordinate/reference#boxpaddingschema',
   },
-  PlotLayerSchema: {
-    schema: IRPlot.PlotLayerSchema,
-    label: 'PlotLayer',
-    url: '/viz/plot/mark#plotlayerschema',
-  },
   PlotDefaultsSchema: {
     schema: IRPlot.PlotDefaultsSchema,
     label: 'PlotDefaults',

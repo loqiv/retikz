@@ -240,7 +240,7 @@ describe('小面网格数据路由下沉', () => {
         marks: [
           {
             ...baseFacetSpec.marks[0],
-            layer: { zIndex: 123 },
+            zIndex: 123,
             encodings: {
               ...baseFacetSpec.marks[0].encodings,
               color: { field: 'region', scale: 'regions' },

@@ -436,7 +436,7 @@ export const guideScopeProps = (
   layer: 'axis' | 'grid',
   context: ProvenanceContext | undefined,
 ): { id?: string; meta?: ReturnType<typeof guideLayerMeta>; zIndex: number } => {
-  const zIndex = layer === 'grid' ? PlotLayerZIndex.Grid : (guide.layer?.zIndex ?? PlotLayerZIndex.Axis);
+  const zIndex = layer === 'grid' ? PlotLayerZIndex.Grid : (guide.zIndex ?? PlotLayerZIndex.Axis);
   if (!context) return { ...(layer === 'axis' && guide.id ? { id: guide.id } : {}), zIndex };
 
   const id = guideLayerId(context.plotId, guide.id, layer, guide.dimension, guide.coordinateView);

@@ -426,7 +426,7 @@ describe('createPlotCompositeDefinitions（契约）', () => {
       marks: [
         {
           type: 'point',
-          layer: { zIndex: 120 },
+          zIndex: 120,
           encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
           properties: { zIndex: 3 },
         },

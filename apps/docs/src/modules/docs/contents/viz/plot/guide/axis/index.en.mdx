@@ -215,7 +215,7 @@ PlotAxis creates candidate ticks with the priority `ticks.values > ticks.interva
 
 ### Semantic layers
 
-Axes sit above marks by default, while grids stay below them. `layer={{ zIndex }}` overrides only the axis scope; grid always uses its separate background layer so lines do not cover the data. The default order is grid `-300`, marks `0`, axis `200`, facet labels `300`, and legend `500`.
+Axes sit above marks by default, while grids stay below them. `zIndex` overrides only the axis scope; grid always uses its separate background layer so lines do not cover the data. The default order is grid `-300`, marks `0`, axis `200`, facet labels `300`, and legend `500`.
 
 <ComponentPreview files="axis-semantic-layers" size="md" hideCode type="flow" />
 

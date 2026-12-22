@@ -1,4 +1,4 @@
-import { PaintValueSchema, Side, TextBlockSchema } from '@retikz/core';
+import { DrawableInstanceSchema, PaintValueSchema, Side, TextBlockSchema } from '@retikz/core';
 import type { ValueOf } from '@retikz/foundation';
 import { NonBlankStringSchema, PositiveNumberSchema } from '@retikz/foundation';
 import { LayoutGapSchema, LayoutRowColumnGapSchema } from '@retikz/layout';
@@ -7,7 +7,6 @@ import type { infer as ZodInfer } from 'zod';
 import { array, enum as zodEnum, literal, object, strictObject, union } from 'zod';
 
 import { textBlockHasContent } from '../../shared';
-import { PlotLayerSchema } from '../plot/layer';
 import { GuideTextStyleSchema, GuideTickLabelFormatSchema, GuideTickSourceSchema, PlotGuide } from './shared';
 
 /** 图例符号尺寸适配策略常量 */
@@ -66,7 +65,7 @@ export const LegendGuideSchema = object({
     .min(1)
     .optional()
     .describe('Ordered overlaid symbols for a categorical color legend; each requires a paint or bound scale'),
-  layer: PlotLayerSchema.optional().describe('Semantic plot layer override applied to the generated legend scope'),
+  zIndex: DrawableInstanceSchema.shape.zIndex.describe('Core zIndex override applied to the generated legend scope'),
   title: TextBlockSchema.refine(textBlockHasContent, {
     message: 'legend title text must not be empty',
   })

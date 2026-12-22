@@ -183,7 +183,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'CustomPositionAdjustmentSchema',
         'MarkTransformSchema',
         'AnchorIdSchema',
-        'PlotLayerSchema',
       ],
     },
   ],

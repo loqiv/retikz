@@ -36,7 +36,7 @@ export type PlotLegendProps = InputPlotLegend;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotLegendGuide"} path={"packages/viz/plot/src/schemas/guide/legend.ts"} startLine={102}>IRPlotLegendGuide</ApiSourceLink> / <ApiSourceLink label={"LegendGuideSchema"} path={"packages/viz/plot/src/schemas/guide/legend.ts"} startLine={47}>LegendGuideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotLegendGuide"} path={"packages/viz/plot/src/schemas/guide/legend.ts"} startLine={101}>IRPlotLegendGuide</ApiSourceLink> / <ApiSourceLink label={"LegendGuideSchema"} path={"packages/viz/plot/src/schemas/guide/legend.ts"} startLine={46}>LegendGuideSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -58,7 +58,7 @@ export type IRPlotLegendGuide = ZodInfer<typeof LegendGuideSchema>;
     type: '图例 guide 判别值。',
     channel: '图例要可视化的非位置通道名。',
     scale: '同一通道由多个比例尺驱动时用于消歧的比例尺名。',
-    layer: '生成图例 Scope 的语义图层覆盖。',
+    zIndex: '生成图例 Scope 的 zIndex 覆盖。',
     title: '图例条目上方的非空标题文本块。',
     position: '图例预留空间的图区侧边，默认 right。',
     direction: '图例条目排列方向；省略时从 position 派生。',
@@ -72,7 +72,7 @@ export type IRPlotLegendGuide = ZodInfer<typeof LegendGuideSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LegendGuideStyleSchema"} path={"packages/viz/plot/src/schemas/guide/legend.ts"} startLine={22}>LegendGuideStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LegendGuideStyleSchema"} path={"packages/viz/plot/src/schemas/guide/legend.ts"} startLine={21}>LegendGuideStyleSchema</ApiSourceLink>
 
 <ZodSchema
   name="LegendGuideStyleSchema"
