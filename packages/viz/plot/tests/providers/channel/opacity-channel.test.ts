@@ -212,3 +212,41 @@ it('不透明度成员解析独立字段和命名比例', () => {
   expect(nodes[0].style?.opacity).toEqual({ overall: OPACITY_MIN, fill: 1, stroke: 0.6 });
   expect(nodes[1].style?.opacity).toEqual({ overall: 1, fill: OPACITY_MIN, stroke: 1 });
 });
+
+it('不透明度顶层简写与 overall 对象等价，且保留固定 fill/stroke 因子', () => {
+  const make = (opacity: IRPlotChannel | { overall: IRPlotChannel }) =>
+    PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domainPadding: 0 },
+        { type: 'linear', name: 'y', domainPadding: 0 },
+        { type: 'linear', name: 'alpha', domain: [0, 10] },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'point',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, opacity },
+          properties: { opacity: { overall: 0.9, fill: 0.4, stroke: 0.7 } },
+        },
+      ],
+    });
+  const data = {
+    d: [
+      { x: 0, y: 0, a: 0 },
+      { x: 1, y: 1, a: 10 },
+    ],
+  };
+
+  const fromField = firstLayer(make('a'), data);
+  const fromFieldOverall = firstLayer(make({ overall: 'a' }), data);
+  expect(fromField).toEqual(fromFieldOverall);
+  expect(fromField.defaults?.node?.style?.opacity).toEqual({ fill: 0.4, stroke: 0.7 });
+  expect(collectNodes(fromField).map(opacityOf)).toEqual([OPACITY_MIN, 1]);
+
+  const fromScale = firstLayer(make({ field: 'a', scale: 'alpha' }), data);
+  const fromScaleOverall = firstLayer(make({ overall: { field: 'a', scale: 'alpha' } }), data);
+  expect(fromScale).toEqual(fromScaleOverall);
+});

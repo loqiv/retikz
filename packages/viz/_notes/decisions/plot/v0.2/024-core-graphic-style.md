@@ -22,7 +22,7 @@ Core 已提供独立的颜色、填充、描边、透明度、效果和文本布
 
 固定 fill、stroke 支持 Core PaintValue，即 CSS 颜色、归一化上下文颜色权重或结构化 Paint。文字颜色复用 ContextualColor；数值表示相对最终有效主色的权重，不能当作数据尺度输入。字段颜色仍经 Plot 颜色比例尺解析。
 
-固定 opacity 支持数值或 { overall?, fill?, stroke? }，数值等价于 overall。字段编码保持独立因子对象，只覆盖同名因子；未编码因子仍保留固定配置及继承。最终透明度遵循 Core 的因子乘积语义。
+固定 opacity 支持数值或 { overall?, fill?, stroke? }，数值等价于 overall。字段编码同样支持顶层通道简写（等价于 `{ overall }`）或独立因子对象 `{ overall?, fill?, stroke? }`，只覆盖同名因子；未编码因子仍保留固定配置及继承。最终透明度遵循 Core 的因子乘积语义。
 
 样式、布局、变换与装饰按职责组合，不改变 encodings/properties 的外部组织方式，不将所有 Core 字段无约束开放给所有 Mark。无独立语义的样式 schema 别名删除，消费者直接使用权威原子，不保留兼容导出。
 

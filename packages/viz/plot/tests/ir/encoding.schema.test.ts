@@ -162,6 +162,15 @@ it('往返简写标签并拒绝已移除的字体叶绑定', () => {
     encodings: { label: ['name', { font: { size: 'size', weight: { field: 'w', scale: 'weightScale' } } }] },
     properties: { label: ['fixed', { text: 'other' }] },
   };
+  expect(PointMarkEncodingSchema.parse(JSON.parse(JSON.stringify(point.encodings)))).toMatchObject(point.encodings);
+  expect(PointMarkEncodingSchema.parse({ opacity: 'alpha' })).toEqual({ opacity: 'alpha' });
+  expect(PointMarkEncodingSchema.parse({ opacity: { field: 'alpha', scale: 'a' } })).toEqual({
+    opacity: { field: 'alpha', scale: 'a' },
+  });
+  expect(PointMarkEncodingSchema.parse({ opacity: { fill: 'f', stroke: 's' } })).toEqual({
+    opacity: { fill: 'f', stroke: 's' },
+  });
+  expect(PointMarkEncodingSchema.safeParse({ opacity: { field: 'alpha', fill: 'f' } }).success).toBe(false);
   expect(PointMarkSchema.parse(JSON.parse(JSON.stringify(point)))).toMatchObject(point);
   expect(PointMarkSchema.safeParse({ type: 'point', encodings: { label: { font: { family: 'f' } } } }).success).toBe(
     false,

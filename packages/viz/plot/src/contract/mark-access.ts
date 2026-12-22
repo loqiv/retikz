@@ -1,8 +1,11 @@
 import type { IRPlotChannel, IRPlotMark } from '../schemas';
 import { authoredMarkProperty } from '../shared';
 
+const isChannelBinding = (value: unknown): value is IRPlotChannel =>
+  typeof value === 'string' || (value !== null && typeof value === 'object' && 'field' in value);
+
 /**
- * 读取图元指定视觉目标的字段编码，其中透明度因子映射到 `opacity` 的子成员
+ * 读取图元指定视觉目标的字段编码，其中透明度因子映射到 `opacity` 简写或其子成员
  * @param mark 待读取的图元声明
  * @param target 视觉目标通道名（如 `fill`、`opacity`、`fillOpacity`、`strokeOpacity`）
  * @returns 对应的字段编码；未声明时返回 `undefined`
@@ -10,16 +13,17 @@ import { authoredMarkProperty } from '../shared';
 export const markChannelEncoding = (mark: IRPlotMark, target: string): IRPlotChannel | undefined => {
   const encodings = mark.encodings as
     | (Record<string, IRPlotChannel | undefined> & {
-        opacity?: { overall?: IRPlotChannel; fill?: IRPlotChannel; stroke?: IRPlotChannel };
+        opacity?: IRPlotChannel | { overall?: IRPlotChannel; fill?: IRPlotChannel; stroke?: IRPlotChannel };
       })
     | undefined;
+  const opacity = encodings?.opacity;
   switch (target) {
     case 'opacity':
-      return encodings?.opacity?.overall;
+      return opacity === undefined ? undefined : isChannelBinding(opacity) ? opacity : opacity.overall;
     case 'fillOpacity':
-      return encodings?.opacity?.fill;
+      return opacity === undefined || isChannelBinding(opacity) ? undefined : opacity.fill;
     case 'strokeOpacity':
-      return encodings?.opacity?.stroke;
+      return opacity === undefined || isChannelBinding(opacity) ? undefined : opacity.stroke;
     default:
       return encodings?.[target];
   }
@@ -48,9 +52,8 @@ export const unencodedMarkProperties = <T extends IRPlotMark>(mark: T): T['prope
   if (mark.properties === undefined) return undefined;
   const properties: Record<string, unknown> = { ...mark.properties };
   for (const [target, binding] of Object.entries(mark.encodings ?? {})) {
-    if (target === 'anchorId' || target === 'label') continue;
-    if (typeof binding === 'string' || (binding !== null && typeof binding === 'object' && 'field' in binding))
-      delete properties[target];
+    if (target === 'anchorId' || target === 'label' || target === 'opacity') continue;
+    if (isChannelBinding(binding)) delete properties[target];
   }
   if (properties.opacity !== undefined) {
     const opacity = Object.fromEntries(
