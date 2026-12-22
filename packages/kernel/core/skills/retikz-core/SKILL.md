@@ -59,7 +59,7 @@ writeFileSync('scene.json', JSON.stringify(scene), 'utf8');
 - `layout.textAlign` (start/middle/end) aligns lines, not the centered block. For flush text, place `{type:'coordinate',id:'c',position:[x,y]}` then use `position:{kind:'anchor',target:{id:'c'},selfAnchor:'left'}` (or right, top-left).
 - Group independent strokes of one style as move/line pairs; separate overlapping strokes, arrows and targets. Start with default arrow sizes; explicit length and width scale with stroke width. For inline text use `label:{text:'Flow',position:0.5,interrupt:true,gap:6,sloped:true}` on the path.
 
-Serialize once without indentation. In one PowerShell call, run the generator, render (includes validation) and check the export:
+Serialize once without indentation. In one PowerShell call, run the generator, render (includes validation) and check the export. Read SVG attributes by name, **never by attribute order**. Compare values locally and print only discrepancies. Avoid regex assertions on a whole SVG: failures can echo the entire drawing. Set the expected frame to match your scene:
 
 ```powershell
 node draw.js
@@ -68,8 +68,12 @@ $cli = '.\node_modules\.bin\retikz.cmd'
 & $cli render scene.json -o result.svg --json
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 [xml]$doc = Get-Content result.svg -Raw -Encoding UTF8
-$doc.svg.viewBox
-$doc.GetElementsByTagName('text') | ForEach-Object { $_.InnerText }
+$root = $doc.DocumentElement
+$expected = @{ width = '360'; height = '100'; viewBox = '0 0 360 100' }
+foreach ($name in $expected.Keys) {
+  $value = $root.GetAttribute($name)
+  if ($value -ne $expected[$name]) { throw "Unexpected $name = $value" }
+}
 ```
 
 For PNG only, change the extension and omit XML checks. If the viewer only accepts bitmaps, use `-o result.svg -o preview.png --bg white` in that same render call. View the preview, not SVG bytes; don't build a renderer. Canvas checks layout, not SVG pixels. Check actual SVG geometry and text too. Fix errors, warnings, clipping, connections and legibility in the generator, not the export. Keep any preview in temporary storage, outside the deliverables. Deliver only requested formats.
