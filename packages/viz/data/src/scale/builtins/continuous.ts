@@ -1,3 +1,4 @@
+import { PositiveNumberSchema } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 import {
   scaleLinear as d3ScaleLinear,
@@ -40,7 +41,7 @@ const logParamsSchema = continuousParamsSchema
 
 const powParamsSchema = continuousParamsSchema.extend({ exponent: number().default(2) });
 
-const symlogParamsSchema = continuousParamsSchema.extend({ constant: number().positive().default(1) });
+const symlogParamsSchema = continuousParamsSchema.extend({ constant: PositiveNumberSchema.default(1) });
 
 /** 校验并提取连续比例尺重建时的二元有限数值域 */
 const parseNumericRebuildDomain = (

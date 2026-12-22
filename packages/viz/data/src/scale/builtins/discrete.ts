@@ -1,4 +1,4 @@
-import { NonNegativeIntegerSchema, PositiveIntegerSchema } from '@retikz/foundation';
+import { NonNegativeIntegerSchema, NormalizedFractionSchema, PositiveIntegerSchema } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 import {
   scaleBand as d3ScaleBand,
@@ -25,17 +25,17 @@ const ordinalParamsSchema = strictObject({
 });
 
 const bandParamsSchema = strictObject({
-  paddingInner: number().min(0).max(1).default(0),
-  paddingOuter: number().min(0).max(1).default(0),
-  align: number().min(0).max(1).default(0.5),
+  paddingInner: NormalizedFractionSchema.default(0),
+  paddingOuter: NormalizedFractionSchema.default(0),
+  align: NormalizedFractionSchema.default(0.5),
 });
 
 const pointParamsSchema = strictObject({
-  padding: number().min(0).max(1).default(0),
-  align: number().min(0).max(1).default(0.5),
+  padding: NormalizedFractionSchema.default(0),
+  align: NormalizedFractionSchema.default(0.5),
 });
 
-const binsParamsSchema = strictObject({ count: number().int().positive().optional() }).describe(
+const binsParamsSchema = strictObject({ count: PositiveIntegerSchema.optional() }).describe(
   'Binning parameters only. Without an explicit count the number of bins follows the output range.',
 );
 
