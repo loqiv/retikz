@@ -216,6 +216,7 @@ export {
   NodeLayoutSchema,
   NodeSchema,
   NodeStrokeSchema,
+  NodeStyleSchema,
   NodeTargetSchema,
   NodeTextAlign,
   NodeTextColor,
