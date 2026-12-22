@@ -359,7 +359,6 @@ export const resolveChartPlot = (
     ...spatial,
     marks,
     ...(guides === undefined ? {} : { guides }),
-    ...(extension?.meta === undefined ? {} : { meta: extension.meta }),
   };
 
   try {

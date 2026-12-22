@@ -11,7 +11,6 @@ export const ChartPlotExtensionSchema: ZodObject<{
   composition: typeof PlotSchema.shape.composition;
   marks: ZodOptional<typeof PlotSchema.shape.marks>;
   guides: typeof PlotSchema.shape.guides;
-  meta: typeof PlotSchema.shape.meta;
 }> = strictObject({
   transform: PlotSchema.shape.transform,
   scales: PlotSchema.shape.scales.optional(),
@@ -20,7 +19,6 @@ export const ChartPlotExtensionSchema: ZodObject<{
   composition: PlotSchema.shape.composition,
   marks: PlotSchema.shape.marks.optional(),
   guides: PlotSchema.shape.guides,
-  meta: PlotSchema.shape.meta,
 }).describe('Optional explicit Plot refinement; recipe-generated Plot state is never stored here');
 
 /** Chart 中 Plot 扩展配置片段的 IR 类型 */
