@@ -50,9 +50,14 @@ const BUILTIN_CHANNEL_NAMES: ReadonlySet<string> = new Set<string>([
   'blendMode',
   'fillRule',
   'pull',
+  'ribbon.width',
+  'ribbon.endWidth',
   'geometry.width',
   'geometry.endWidth',
 ]);
+
+/** 判断通道名是否为 Plot 内置保留通道（内置通道已自行完成单次行级诊断上报，解析层不重复上报） */
+export const isBuiltinChannelName = (channel: string): boolean => BUILTIN_CHANNEL_NAMES.has(channel);
 
 /** 解析通道 registry 时可传入的自定义 definition 与文本选项 */
 type ChannelRegistryOptions = {

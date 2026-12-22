@@ -227,13 +227,15 @@ export const buildNodeMarkLabels = (
     (_, index) => hosts[index] ?? {},
   ).flatMap((label, index): Array<IRNodeLabel> => {
     const resolver =
-      index === 0 ? labelResolver : channels && channelValueOf<LabelText>(channels, `label.${index}.text`);
+      index === 0 && labelResolver !== undefined
+        ? labelResolver
+        : channels && channelValueOf<LabelText>(channels, `label.${index}.text`);
     const text = textForLabel(label, row, resolver, bindings[index]?.text);
     if (text === undefined) return [];
     const output: IRNodeLabel = { ...omitDisplayFormat(label), text };
     if (row !== undefined)
       for (const delivery of channels?.labelDeliveries ?? []) if (delivery.index === index) delivery.apply(output, row);
-    if (output.placement === 'inside' && output.pin)
+    if (row === undefined && output.placement === 'inside' && output.pin)
       throw new RetikzPlotError(`Node label[${index}] violates host constraints: pin requires outside placement`);
     return [output];
   });
@@ -263,7 +265,9 @@ export const buildGeometryMarkLabels = (
     (_, index) => hosts[index] ?? {},
   ).flatMap((label, index): Array<IRPathLabel> => {
     const resolver =
-      index === 0 ? labelResolver : channels && channelValueOf<LabelText>(channels, `label.${index}.text`);
+      index === 0 && labelResolver !== undefined
+        ? labelResolver
+        : channels && channelValueOf<LabelText>(channels, `label.${index}.text`);
     const text = textForLabel(label, row, resolver, bindings[index]?.text);
     if (text === undefined) return [];
     const output: IRPathLabel = { ...omitDisplayFormat(label), text };
@@ -333,15 +337,14 @@ export const applyNodeChannelDeliveries = (
  * @param mark 所属图元声明
  * @param row 当前数据行或代表行；独立实例为 `undefined`
  * @param channels 已解析的图元通道集合
- * @returns 应用通道与丝带配置后的 Core 路径
- * @throws {RetikzPlotError} 当丝带路径未能解析出有效宽度时抛出
+ * @returns 应用通道与丝带配置后的 Core 路径；丝带路径既无有效绑定宽度又无固定宽度兜底时返回 `null`
  */
 export const applyPathChannelDeliveries = (
   path: IRPath,
   mark: IRPlotMark,
   row: DataRecord | undefined,
   channels: MarkChannels,
-): IRPath => {
+): IRPath | null => {
   if (row !== undefined)
     for (const entry of channels.pathDeliveries ?? []) {
       const value = entry.resolver(row);
@@ -360,7 +363,7 @@ export const applyPathChannelDeliveries = (
       width = sourceWidth;
     } else {
       const start = widthValue ?? sourceWidth?.value;
-      if (start === undefined) throw new RetikzPlotError(`Path ${mark.id ?? ''} ribbon width did not resolve`);
+      if (start === undefined) return null;
       width = endValue === undefined ? { kind: 'fixed', value: start } : { kind: 'taper', start, end: endValue };
     }
     const { label, ...host } = path;

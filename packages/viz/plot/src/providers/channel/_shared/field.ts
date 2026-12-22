@@ -35,6 +35,13 @@ const applyDisplayFormat = (
   }
 };
 
+/** 按可选展示格式将已读取的非空字段值格式化为标签文本（避免重复读字段路径） */
+export const formatFieldLabelValue = (
+  value: unknown,
+  displayFormat: string | undefined,
+  fieldType: FieldMeasurementType | undefined,
+): string => (displayFormat !== undefined ? applyDisplayFormat(value, displayFormat, fieldType) : String(value));
+
 /**
  * text 内容通道某行解析为标签串
  * @description resolveLabel 最高优先；有字段编码时读取字段，否则使用固定内容
@@ -59,7 +66,7 @@ export const labelOf = (
     const value = readFieldPath(row, field);
     if (value === null || value === undefined) return undefined;
 
-    return displayFormat !== undefined ? applyDisplayFormat(value, displayFormat, fieldType) : String(value);
+    return formatFieldLabelValue(value, displayFormat, fieldType);
   }
   return text;
 };

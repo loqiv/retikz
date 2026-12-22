@@ -17,11 +17,19 @@ import type {
   InputMarkInstance,
   MarkLoweringContext,
 } from '../../../contract';
-import { markProperty, unencodedMarkProperties, markInstances, markInstanceKey } from '../../../contract';
+import {
+  markProperty,
+  unencodedMarkProperties,
+  markInstances,
+  markInstanceKey,
+  PlotWarningCode,
+} from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark, IRPlotPointMark } from '../../../schemas';
 import { PlotMark, PointMarkSchema } from '../../../schemas';
+import { authoredMarkProperty, runWithDiagnosticRowIndex } from '../../../shared';
 import {
+  assertFixedRolesMapped,
   attachMarkAnchor,
   attachDatumLabel,
   attachMarkLayer,
@@ -118,9 +126,13 @@ const lowerPoint = (
   const constantZIndex = markProperty<number>(mark, 'zIndex');
   const placed: Array<{ color: string | undefined; node: IRNode }> = [];
 
+  const diagnostics = ctx?.diagnostics;
+  const rowOffset = ctx?.rowIndexOffset ?? 0;
+
   for (const instance of markInstances(instances)) {
     const row = instance.kind === 'row' ? instance.row : undefined;
     const transformedIndex = instance.kind === 'row' ? instance.transformedIndex : undefined;
+    const occurrenceIndex = transformedIndex === undefined ? undefined : rowOffset + transformedIndex;
     const key = markInstanceKey(instance);
     const evaluateChannelDeliveries = () =>
       (channels.nodeDeliveries ?? []).map(entry => ({ entry, value: entry.resolver(row) }));
@@ -169,34 +181,57 @@ const lowerPoint = (
       const point = ctx?.positions ? ctx.positions.positionFor(key) : roleAnchor(mark, row, frame);
       if (!point) {
         if (instance.kind === 'single') throw new RetikzPlotError('Point requires a valid coordinate projection');
+        assertFixedRolesMapped(mark, frame);
+        if (diagnostics?.isEnabled(PlotWarningCode.SkippedPositionDatum)) {
+          diagnostics.report({
+            code: PlotWarningCode.SkippedPositionDatum,
+            channel: 'position',
+            row,
+            rowIndex: occurrenceIndex,
+            message: 'Point position field value is missing or unmappable; datum skipped',
+          });
+        }
         continue;
       }
 
-      const text = row === undefined ? mark.properties?.text : textOf?.(row);
-      const attachedLabel = buildNodeMarkLabels(mark.properties?.label, row, undefined, mark.encodings.label, channels);
-      if (text === undefined && attachedLabel === undefined) continue;
+      const lowerTextRow = (): void => {
+        const text = row === undefined ? mark.properties?.text : textOf?.(row);
+        const attachedLabel = buildNodeMarkLabels(
+          mark.properties?.label,
+          row,
+          undefined,
+          mark.encodings.label,
+          channels,
+        );
+        if (text === undefined && attachedLabel === undefined) return;
 
-      const deliveries = evaluateChannelDeliveries();
-      const position: Position = dx === 0 && dy === 0 ? point : [point[0] + dx, point[1] + dy];
-      const base: IRNode = {
-        type: 'node',
-        position,
-        text,
-        ...(attachedLabel === undefined ? {} : { label: attachedLabel }),
+        const deliveries = evaluateChannelDeliveries();
+        const position: Position = dx === 0 && dy === 0 ? point : [point[0] + dx, point[1] + dy];
+        const base: IRNode = {
+          type: 'node',
+          position,
+          text,
+          ...(attachedLabel === undefined ? {} : { label: attachedLabel }),
+        };
+        applyChannelDeliveries(base, 'pointText', deliveries);
+        placed.push({
+          color: row === undefined ? undefined : colorOf?.(row),
+          node:
+            row === undefined || transformedIndex === undefined
+              ? attachMarkAnchor(base, mark, instance, ctx)
+              : attachMarkAnchor(
+                  decorateDatum(base, row, transformedIndex, mark.type, markProvenance, undefined),
+                  mark,
+                  instance,
+                  ctx,
+                ),
+        });
       };
-      applyChannelDeliveries(base, 'pointText', deliveries);
-      placed.push({
-        color: row === undefined ? undefined : colorOf?.(row),
-        node:
-          row === undefined || transformedIndex === undefined
-            ? attachMarkAnchor(base, mark, instance, ctx)
-            : attachMarkAnchor(
-                decorateDatum(base, row, transformedIndex, mark.type, markProvenance, undefined),
-                mark,
-                instance,
-                ctx,
-              ),
-      });
+      if (occurrenceIndex !== undefined && diagnostics !== undefined) {
+        runWithDiagnosticRowIndex(diagnostics, occurrenceIndex, lowerTextRow);
+      } else {
+        lowerTextRow();
+      }
       continue;
     }
 
@@ -204,41 +239,57 @@ const lowerPoint = (
     const point = ctx?.positions ? ctx.positions.positionFor(key) : roleAnchor(mark, row, frame);
     if (!point) {
       if (instance.kind === 'single') throw new RetikzPlotError('Point requires a valid coordinate projection');
+      assertFixedRolesMapped(mark, frame);
+      if (diagnostics?.isEnabled(PlotWarningCode.SkippedPositionDatum)) {
+        diagnostics.report({
+          code: PlotWarningCode.SkippedPositionDatum,
+          channel: 'position',
+          row,
+          rowIndex: occurrenceIndex,
+          message: 'Point position field value is missing or unmappable; datum skipped',
+        });
+      }
       continue;
     }
 
-    const deliveries = evaluateChannelDeliveries();
-    if (deliveries.some(({ entry, value }) => entry.channel === 'size' && value === undefined)) continue;
+    const lowerGlyphRow = (): void => {
+      const deliveries = evaluateChannelDeliveries();
 
-    const base: IRNode = { type: 'node', position: point };
-    const fill = row === undefined ? undefined : fillOf?.(row);
-    if (fill !== undefined) base.style = { ...base.style, fill };
-    const stroke = row === undefined ? undefined : strokeOf?.(row);
-    if (stroke !== undefined) base.style = { ...base.style, stroke };
-    applyChannelDeliveries(base, 'pointGlyph', deliveries);
-    const fixedLabels =
-      row === undefined ? buildNodeMarkLabels(mark.properties?.label, undefined, undefined) : undefined;
-    const node =
-      row === undefined || transformedIndex === undefined
-        ? attachMarkAnchor(
-            { ...base, ...(fixedLabels === undefined ? {} : { label: fixedLabels }) },
-            mark,
-            instance,
-            ctx,
-          )
-        : attachDatumLabel(
-            attachMarkAnchor(
-              decorateDatum(base, row, transformedIndex, mark.type, markProvenance, undefined),
+      const base: IRNode = { type: 'node', position: point };
+      const fill = row === undefined ? undefined : fillOf?.(row);
+      if (fill !== undefined) base.style = { ...base.style, fill };
+      const stroke = row === undefined ? undefined : strokeOf?.(row);
+      if (stroke !== undefined) base.style = { ...base.style, stroke };
+      applyChannelDeliveries(base, 'pointGlyph', deliveries);
+      const fixedLabels =
+        row === undefined ? buildNodeMarkLabels(mark.properties?.label, undefined, undefined) : undefined;
+      const node =
+        row === undefined || transformedIndex === undefined
+          ? attachMarkAnchor(
+              { ...base, ...(fixedLabels === undefined ? {} : { label: fixedLabels }) },
               mark,
               instance,
               ctx,
-            ),
-            mark,
-            row,
-            labelOf,
-            channels,
-          );
-    placed.push({ color: row === undefined ? undefined : colorOf?.(row), node });
+            )
+          : attachDatumLabel(
+              attachMarkAnchor(
+                decorateDatum(base, row, transformedIndex, mark.type, markProvenance, undefined),
+                mark,
+                instance,
+                ctx,
+              ),
+              mark,
+              row,
+              labelOf,
+              channels,
+            );
+      placed.push({ color: row === undefined ? undefined : colorOf?.(row), node });
+    };
+    if (occurrenceIndex !== undefined && diagnostics !== undefined) {
+      runWithDiagnosticRowIndex(diagnostics, occurrenceIndex, lowerGlyphRow);
+    } else {
+      lowerGlyphRow();
+    }
   }
 
   if (placed.length === 0) return null;
@@ -302,10 +353,9 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
       if (roles.some(role => typeof fixedRoleValue(mark, role) === 'object'))
         throw new RetikzPlotError('Edge positions do not provide data-domain padding');
       const radius =
-        size === undefined || row === undefined
-          ? (mark.properties?.size ?? POINT_DEFAULT_RADIUS)
-          : (size.resolver(row) as number | undefined);
-      if (radius === undefined) return [];
+        (size === undefined || row === undefined ? undefined : (size.resolver(row) as number | undefined)) ??
+        mark.properties?.size ??
+        POINT_DEFAULT_RADIUS;
 
       return [
         {
@@ -340,14 +390,14 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
       const strokeDelivery = channels.nodeDeliveries?.find(delivery => delivery.channel === 'strokeWidth');
       const size =
         ((row === undefined ? undefined : sizeDelivery?.resolver(row)) as number | undefined) ??
-        markProperty<number>(mark, 'size');
+        authoredMarkProperty<number>(mark, 'size');
       const minimumSize =
         ((row === undefined ? undefined : minimumSizeDelivery?.resolver(row)) as number | IRBoxSize | undefined) ??
-        markProperty<number | IRBoxSize>(mark, 'minimumSize');
+        authoredMarkProperty<number | IRBoxSize>(mark, 'minimumSize');
       const radius = size ?? (minimumSize === undefined ? POINT_DEFAULT_RADIUS : minimumSizeRadiusOf(minimumSize));
       const scale =
         ((row === undefined ? undefined : scaleDelivery?.resolver(row)) as number | IRAxisScale | undefined) ??
-        markProperty<number | IRAxisScale>(mark, 'scale');
+        authoredMarkProperty<number | IRAxisScale>(mark, 'scale');
       const strokeWidth =
         ((row === undefined ? undefined : strokeDelivery?.resolver(row)) as number | undefined) ??
         markProperty<number>(mark, 'strokeWidth') ??

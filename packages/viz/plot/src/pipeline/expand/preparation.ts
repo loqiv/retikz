@@ -22,9 +22,10 @@ import {
 
 import type { PlotDataPreparation, PlotDataPreparationOptions, PreparedPlotData } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { isSingleMark } from '../../resolve';
+import { assertMarkEncodingFieldsAvailable, isSingleMark } from '../../resolve';
 import { resolveComposition, resolveFacetPanels } from '../../resolve/composition';
 import type { IRPlot, IRPlotMark } from '../../schemas';
+import { collectMarkEncodingFields } from '../source-fields';
 import { preparePlotRegistries, prepareRows, getPlotDataExecution } from './data';
 import type { PlotsLoweringOptions } from './types';
 
@@ -130,6 +131,24 @@ export const preparePlotData = async <TSource = never>(
       ? undefined
       : resolveDataTransforms(plotMarkTransformsOf(mark), model, semantic),
   );
+
+  // 对 canonical result / source 绑定同步核对图元 encoding 字段存在性（遵循空数据规则，且变换后不以变换前样本补证）
+  const sampleRows = input.kind === 'result' ? input.result.rows : undefined;
+  const hasExplicitModel = spec.data.model !== undefined || descriptor.model.length > 0;
+  for (const [markIndex, mark] of spec.marks.entries()) {
+    const resolution = markResolutions[markIndex];
+    if (resolution === undefined) continue;
+    const finalModel = resolution.stages.at(-1)?.outputModel ?? model;
+    const hasTransforms = rootResolution.stages.length > 0 || resolution.stages.length > 0;
+    assertMarkEncodingFieldsAvailable({
+      markIndex,
+      fields: collectMarkEncodingFields(mark, registries.marks),
+      model: finalModel,
+      rows: sampleRows,
+      hasTransforms,
+      hasExplicitModel,
+    });
+  }
 
   const prepareScope = async (
     scope: string,

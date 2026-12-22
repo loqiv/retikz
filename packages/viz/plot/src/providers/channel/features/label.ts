@@ -22,10 +22,12 @@ const labelChannel = (
       const field = channelField(binding);
       if (mapping === 'direct' && channelScale(binding) !== undefined)
         throw new RetikzPlotError(`Label ${target} only accepts a field binding`);
+      // 标签行级告警由 resolve 层携带准确 labelIndex 统一上报，此处剥离 diagnostics 防止重复计数
+      const silentContext = context.diagnostics === undefined ? context : { ...context, diagnostics: undefined };
       const numeric =
         mapping === 'opacity' || (mapping === 'number' && channelScale(binding) !== undefined)
           ? resolveNumericChannel(
-              context,
+              silentContext,
               binding,
               `label.${target}`,
               mapping === 'opacity' ? { range: [OPACITY_MIN, 1], clamp: true } : {},
@@ -33,19 +35,19 @@ const labelChannel = (
           : undefined;
       const color =
         mapping === 'color'
-          ? createColorChannelDefinition({ channel: `label.${target}`, pick: () => binding }).resolve(context, mark)
+          ? createColorChannelDefinition({ channel: `label.${target}`, pick: () => binding }).resolve(
+              silentContext,
+              mark,
+            )
           : undefined;
       return {
         resolver: row => {
-          const raw = readFieldPath(row, field);
-          if (raw === undefined || raw === null)
-            throw new RetikzPlotError(`Label ${target} field "${field}" is missing`);
-          const value = color ? color.resolver(row) : numeric ? numeric.resolver(row) : raw;
+          const value = color ? color.resolver(row) : numeric ? numeric.resolver(row) : readFieldPath(row, field);
+          if (value === undefined || value === null) return undefined;
           const parsed = schemas[host]!.safeParse(
             target === 'sloped' || target === 'keepUpright' ? booleanChannelValue(value) : value,
           );
-          if (!parsed.success || parsed.data === undefined)
-            throw new RetikzPlotError(`Invalid label ${target} value from field "${field}"`);
+          if (!parsed.success || parsed.data === undefined) return undefined;
           return parsed.data as JsonValue;
         },
       };

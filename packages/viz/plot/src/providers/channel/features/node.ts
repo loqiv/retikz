@@ -45,6 +45,7 @@ import {
   blendModeValues,
   createMarkValueResolver,
   booleanChannelValue,
+  reportChannelRowFailure,
   resolveNumericChannel,
 } from '../_shared';
 
@@ -96,22 +97,22 @@ const defineSimpleNodeChannel = <TValue extends JsonValue>(
     resolve: (ctx, mark) => {
       const encoding = markChannelEncoding(mark, channel);
       if (encoding !== undefined && channelScale(encoding) !== undefined && output.outputKind === 'number') {
-        const resolution = resolveNumericChannel(ctx, encoding, channel);
+        const resolution = resolveNumericChannel(ctx, encoding, channel, {
+          validateValue: value => parse(value) !== undefined,
+        });
         if (resolution === undefined) return undefined;
         return {
           ...resolution,
           resolver: row => {
             const value = resolution.resolver(row);
-            if (value === undefined) return undefined;
-            const parsed = parse(value);
-            if (parsed === undefined) throw new RetikzPlotError(`${channel} scale produced an invalid value`);
-            return parsed;
+            return value === undefined ? undefined : parse(value);
           },
         };
       }
       return createMarkValueResolver<TValue>(encoding, ctx.model, {
         channelName: channel,
         parse,
+        diagnostics: ctx.diagnostics,
       });
     },
     deliver,
@@ -128,11 +129,13 @@ export const resolveSizeChannel = (
   if (channelScale(channel) !== undefined)
     return resolveNumericChannel(ctx, channel, 'size', { range: [SIZE_MIN_RADIUS, SIZE_MAX_RADIUS] });
   const field = channelField(channel);
-  const numeric = rows.map(row => readFieldPath(row, field)).filter(isFiniteNumber);
-  if (numeric.some(value => value < 0)) throw new RetikzPlotError(`size channel field "${field}" has negative values`);
-  const maximum = numeric.reduce((max, value) => Math.max(max, value), 0);
+  const nonNegative = rows
+    .map(row => readFieldPath(row, field))
+    .filter((value): value is number => isFiniteNumber(value) && value >= 0);
+  const maximum = nonNegative.reduce((max, value) => Math.max(max, value), 0);
   const fieldType =
-    model.find(item => item.name === field)?.type ?? (numeric.length > 0 ? FieldMeasurementType.Continuous : undefined);
+    model.find(item => item.name === field)?.type ??
+    (nonNegative.length > 0 ? FieldMeasurementType.Continuous : undefined);
   const effective =
     fieldType === undefined &&
     rows.some(row => {
@@ -147,8 +150,10 @@ export const resolveSizeChannel = (
     type: 'sqrt',
     domain: [0, maximum],
     range: [SIZE_MIN_RADIUS, maximum === 0 ? SIZE_MIN_RADIUS : SIZE_MAX_RADIUS],
+    validateInput: raw => raw >= 0,
   });
-  if (result?.descriptor !== undefined) result.descriptor.fieldType = effective;
+  if (result === undefined) return undefined;
+  if (result.descriptor !== undefined) result.descriptor.fieldType = effective;
   return result;
 };
 
@@ -178,11 +183,21 @@ const resolveShapeChannel = (
         throw new RetikzPlotError(`shape scale "${scaleName}" must produce supported shape names`);
     }
     for (const value of mapping.range) assertShapeScaleValue(value);
+    const diagnostics = ctx.diagnostics;
     return {
       resolver: row => {
         const value = readFieldPath(row, field);
+        if (value === undefined || value === null) {
+          if (diagnostics !== undefined)
+            reportChannelRowFailure(diagnostics, { channel: 'shape', field, row, raw: value });
+          return undefined;
+        }
         const mapped = mapping.map(typeof value === 'string' || typeof value === 'number' ? value : null);
-        assertShapeScaleValue(mapped);
+        if (mapped === undefined || typeof mapped !== 'string' || !ShapeNameSchema.safeParse(mapped).success) {
+          if (diagnostics !== undefined)
+            reportChannelRowFailure(diagnostics, { channel: 'shape', field, row, raw: value });
+          return undefined;
+        }
         return mapped;
       },
       descriptor: {
@@ -217,10 +232,15 @@ const resolveShapeChannel = (
   const shapes = domain.map((_, index) => structuredClone(palette[index % palette.length]));
   const shapeByCategory = new Map(domain.map((category, index) => [category, shapes[index]] as const));
 
+  const diagnostics = ctx.diagnostics;
   return {
     resolver: row => {
       const value = readFieldPath(row, field);
-      return typeof value === 'string' || typeof value === 'number' ? shapeByCategory.get(value) : undefined;
+      const resolved = typeof value === 'string' || typeof value === 'number' ? shapeByCategory.get(value) : undefined;
+      if (resolved === undefined && diagnostics !== undefined) {
+        reportChannelRowFailure(diagnostics, { channel: 'shape', field, row, raw: value });
+      }
+      return resolved;
     },
     // shape legend：每类别一形状 swatch，domain = 类别序、range = 对应形状名
     descriptor: { channel: 'shape', scaleType: BuiltinPlotScale.Ordinal, domain, range: shapes, field, fieldType },
@@ -475,6 +495,7 @@ const textColorNodeChannel: NodeChannelDefinition<IRContextualColor> = defineNod
         const parsed = ContextualColorSchema.safeParse(value);
         return parsed.success ? parsed.data : undefined;
       },
+      diagnostics: ctx.diagnostics,
     }),
   deliver: (node, value, context) => {
     if (context.nodeKind === 'pointText') node.style = { ...node.style, textColor: value };

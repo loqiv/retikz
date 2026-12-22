@@ -276,24 +276,26 @@ describe('标签字段样式和简写', () => {
     ]);
   });
 
-  it('拒绝缺失的样式数据，而不是回退到固定属性', () => {
-    expect(() =>
-      expandOf(
-        baseSpec([
-          {
-            type: 'path',
-            encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, label: { font: { size: 'size' } } },
-            properties: { label: { text: 'constant', font: { size: 12 } } },
-          },
-        ]),
+  it('缺失的样式数据回退到固定属性并发出告警', () => {
+    const warnings: Array<{ code: string; channel: string }> = [];
+    const root = expandOf(
+      baseSpec([
         {
-          d: [
-            { x: 0, y: 0, size: null },
-            { x: 1, y: 1, size: 18 },
-          ],
+          type: 'path',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, label: { font: { size: 'size' } } },
+          properties: { label: { text: 'constant', font: { size: 12 } } },
         },
-      ),
-    ).toThrow(/label.*size/i);
+      ]),
+      {
+        d: [
+          { x: 0, y: 0, size: null },
+          { x: 1, y: 1, size: 18 },
+        ],
+      },
+      { ...opts, onWarning: warning => warnings.push({ code: warning.code, channel: warning.channel }) },
+    );
+    expect(collectPaths(markLayer(root, 0))[0].label).toEqual({ text: 'constant', font: { size: 12 } });
+    expect(warnings).toEqual([{ code: 'missing-channel-value', channel: 'label.font.size' }]);
   });
 });
 
@@ -373,16 +375,23 @@ describe('标签依赖关系和目标契约', () => {
     ]);
   });
 
-  it('在组合字段和固定属性后检查最终宿主约束', () => {
-    expect(() =>
-      expandOf(fixedDomains([constantPoint({ placement: 'placement' }, { text: 'x', pin: true })]), {
-        d: [{ placement: 'inside' }],
-      }),
-    ).toThrow(/label.*host constraints/i);
+  it('在组合字段和固定属性触发宿主约束冲突时回退 placement，显式启用后发出告警', () => {
+    const warnings: Array<{ code: string; channel: string }> = [];
+    const root = expandOf(
+      fixedDomains([constantPoint({ placement: 'placement' }, { text: 'x', pin: true })]),
+      { d: [{ placement: 'inside' }] },
+      {
+        ...opts,
+        warnings: ['channel-host-constraint'],
+        onWarning: warning => warnings.push({ code: warning.code, channel: warning.channel }),
+      },
+    );
+    expect(collectNodes(root)[0].label).toEqual({ text: 'x', pin: true });
+    expect(warnings).toEqual([{ code: 'channel-host-constraint', channel: 'label.placement' }]);
   });
 
-  it('当较早的标签缺少内容时，不会改变样式索引', () => {
-    const root = expandOf(fixedDomains([constantPoint(['missing', { text: 'name', font: { size: 'size' } }])]), {
+  it('当较早的标签缺少内容且无固定回退时，不会改变样式索引', () => {
+    const root = expandOf(fixedDomains([constantPoint(['missing', { text: 'name', font: { size: 'size' } }], {})]), {
       d: [{ missing: null, name: 'second', size: 15 }],
     });
     expect(collectNodes(root)[0].label).toEqual({ text: 'second', font: { size: 15 } });

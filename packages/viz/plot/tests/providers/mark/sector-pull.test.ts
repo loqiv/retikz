@@ -203,13 +203,27 @@ describe('IntervalMark.pull 扇形几何形状', () => {
     expect(() => expandOf(spec, { share })).toThrow(/pull|sector/i);
   });
 
-  it('字段绑定的 pull 无效时明确报错', () => {
+  it('字段绑定的 pull 负值回退到 0 并发出告警，非连续字段仍静态报错', () => {
     const spec = pieSpec({
       encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'label', pull: 'offset' },
     });
+    const unpulledSpec = pieSpec({
+      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'label' },
+    });
 
-    expect(() => expandOf(spec, { share: [{ label: 'A', value: 1, offset: -1 }] })).toThrow(/pull|non-negative/i);
-    expect(() => expandOf(spec, { share: [{ label: 'A', value: 1, offset: 'far' }] })).toThrow(/pull|numeric/i);
+    const warnings: Array<{ code: string; channel: string }> = [];
+    const fallbackNode = sectorNodes(
+      expandOf(
+        spec,
+        { share: [{ label: 'A', value: 1, offset: -1 }] },
+        { ...opts, onWarning: warning => warnings.push({ code: warning.code, channel: warning.channel }) },
+      ),
+    )[0];
+    const baselineNode = sectorNodes(firstLayer(unpulledSpec, { share: [{ label: 'A', value: 1, offset: 0 }] }))[0];
+    expect(vectorPosition(fallbackNode)).toEqual(vectorPosition(baselineNode));
+    expect(warnings).toEqual([{ code: 'invalid-channel-value', channel: 'pull' }]);
+
+    expect(() => expandOf(spec, { share: [{ label: 'A', value: 1, offset: 'far' }] })).toThrow(/pull.*continuous/i);
   });
 
   it('定位器基准锚遵循拉动的扇形几何形状', () => {

@@ -157,8 +157,8 @@ describe('PathMark 色带', () => {
       end: 4,
     });
   });
-  it('拒绝负解析宽度', () => {
-    expect(() => lower({ kind: 'ribbon' }, { width: 'width' }, -1)).toThrow(/width/i);
+  it('负解析宽度在无固定回退时跳过该丝带段并发出告警', () => {
+    expect(lower({ kind: 'ribbon' }, { width: 'width' }, -1)).toEqual([]);
   });
   it('拒绝源边界处不兼容的几何形状和宽度声明', () => {
     for (const properties of [

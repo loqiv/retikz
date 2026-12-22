@@ -502,7 +502,7 @@ describe('标记填充有效观测值', () => {
     expect(domainOf(transformed, duplicateRows)).toEqual(domainOf(base, compactRows));
   });
 
-  it('忽略缺失的位置和映射的大小', () => {
+  it('忽略缺失的位置，并为缺失映射大小的保留点应用默认半径留白', () => {
     const base = plotOf();
     const getDomain = (data: Array<Record<string, number | null>>) =>
       [
@@ -513,7 +513,9 @@ describe('标记填充有效观测值', () => {
         ).dataArtifact.frameByCoordinateScopeId.values(),
       ][0].roleScales!.x!.domain();
 
-    expect(getDomain([...rows, { x: null, y: 0, r: 30 }, { x: 0, y: 0, r: null }])).toEqual(getDomain(rows));
+    expect(getDomain([...rows, { x: null, y: 0, r: 30 }])).toEqual(getDomain(rows));
+    const withNullSize = getDomain([...rows, { x: 0, y: 0, r: null }]);
+    expect(withNullSize[0]).toBeLessThan(0);
   });
 });
 

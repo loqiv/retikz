@@ -2,6 +2,7 @@ import type { IRCoordinate, IRNodeTarget } from '@retikz/core';
 import type { Position } from '@retikz/math';
 
 import type { IRPlotAnchorId, IRPlotMarkTarget } from '../schemas';
+import type { PlotWarningReporter } from './diagnostics';
 import type { MarkInstance } from './mark';
 import type { MarkPositionResolution } from './position-adjustment';
 import type { MarkProvenance } from './provenance';
@@ -75,4 +76,8 @@ export type MarkLoweringContext = {
   targets?: MarkTargetResolution;
   /** Mark Placement pipeline 已解析的最终屏幕位置 */
   positions?: MarkPositionResolution;
+  /** 当前图元的运行期数据异常诊断上报器 */
+  diagnostics?: PlotWarningReporter;
+  /** 当前图元视图在按分面展平行序列中的起始 0-based 偏移量 */
+  rowIndexOffset?: number;
 };

@@ -11,12 +11,11 @@ import {
 
 import type { PreparedPlotData, ProvenanceContext } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { createFieldCollector } from '../../providers';
-import { isSingleMark } from '../../resolve';
+import { assertMarkEncodingFieldsAvailable, isSingleMark } from '../../resolve';
 import { resolveComposition, resolveFacetPanels } from '../../resolve/composition';
 import type { MarkDataView } from '../../resolve/coordinate';
-import { collectMarkFields } from '../../resolve/mark';
 import type { IRPlot, IRPlotMark } from '../../schemas';
+import { collectMarkEncodingFields } from '../source-fields';
 import { applyMarkTransforms, preparePlotRegistries, prepareRows, getPlotDataExecution } from './data';
 import { plotMarkTransformsOf } from './preparation';
 import type { PlotsLoweringOptions } from './types';
@@ -171,7 +170,12 @@ export const preparePlotDataScopes = (
     };
   };
 
-  // 校验最终逻辑模型中的字段依赖，允许字段内的缺失值但拒绝已移除字段
+  // 按声明槽缓存每个图元的 encoding 字段集合，避免在多分面作用域重复收集
+  const markEncodingFieldsByIndex = node.marks.map(mark => collectMarkEncodingFields(mark, markRegistry));
+  const hasRootTransforms = (node.transform?.length ?? 0) > 0;
+  const hasExplicitModel = node.data.model !== undefined;
+
+  // 校验最终逻辑模型中的字段依赖，允许字段内的缺失值但拒绝已移除或不存在的字段；空数据且无显式模型时放行
   const executeMarkTransform = (
     mark: IRPlotMark,
     markIndex: number,
@@ -179,14 +183,15 @@ export const preparePlotDataScopes = (
     prepared?: DataTransformResult,
   ): PlotMarkDataResult => {
     const result = transformMarkData(mark, markIndex, inputDataView, prepared);
-    const fields = new Set<string>();
-    collectMarkFields(mark, createFieldCollector(fields), { registry: markRegistry });
-    const available = new Set(result.markDataView.dataView.model.map(field => field.name));
-    for (const field of fields) {
-      if (!available.has(field)) {
-        throw new RetikzPlotError(`Mark ${markIndex} references field "${field}" absent from its final data model`);
-      }
-    }
+    const hasMarkTransforms = plotMarkTransformsOf(mark).length > 0;
+    assertMarkEncodingFieldsAvailable({
+      markIndex,
+      fields: markEncodingFieldsByIndex[markIndex] ?? collectMarkEncodingFields(mark, markRegistry),
+      model: result.markDataView.dataView.model,
+      rows: result.markDataView.dataView.rows,
+      hasTransforms: hasRootTransforms || hasMarkTransforms,
+      hasExplicitModel,
+    });
     return result;
   };
 

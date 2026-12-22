@@ -36,22 +36,22 @@ const defineSimplePathChannel = <T extends JsonValue>(
     resolve: (ctx, mark) => {
       const encoding = markChannelEncoding(mark, channel);
       if (encoding !== undefined && channelScale(encoding) !== undefined && output.outputKind === 'number') {
-        const resolution = resolveNumericChannel(ctx, encoding, channel);
+        const resolution = resolveNumericChannel(ctx, encoding, channel, {
+          validateValue: value => parse(value) !== undefined,
+        });
         if (resolution === undefined) return undefined;
         return {
           ...resolution,
           resolver: row => {
             const value = resolution.resolver(row);
-            if (value === undefined) return undefined;
-            const parsed = parse(value);
-            if (parsed === undefined) throw new RetikzPlotError(`${channel} scale produced an invalid value`);
-            return parsed;
+            return value === undefined ? undefined : parse(value);
           },
         };
       }
       return createMarkValueResolver<T>(encoding, ctx.model, {
         channelName: channel,
         parse,
+        diagnostics: ctx.diagnostics,
       });
     },
     deliver,
@@ -225,6 +225,7 @@ export const BUILTIN_PATH_CHANNELS = {
       createMarkValueResolver<PathLineCap>(markChannelEncoding(mark, 'lineCap'), ctx.model, {
         channelName: 'lineCap',
         parse: value => (typeof value === 'string' && lineCapValues.has(value) ? (value as PathLineCap) : undefined),
+        diagnostics: ctx.diagnostics,
       }),
     deliver: (path, value) => {
       path.style = { ...path.style, lineCap: value };
@@ -237,6 +238,7 @@ export const BUILTIN_PATH_CHANNELS = {
       createMarkValueResolver<PathLineJoin>(markChannelEncoding(mark, 'lineJoin'), ctx.model, {
         channelName: 'lineJoin',
         parse: value => (typeof value === 'string' && lineJoinValues.has(value) ? (value as PathLineJoin) : undefined),
+        diagnostics: ctx.diagnostics,
       }),
     deliver: (path, value) => {
       path.style = { ...path.style, lineJoin: value };
@@ -256,15 +258,7 @@ export const PATH_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
       if (binding === undefined) return undefined;
       const resolution = resolveNumericChannel(context, binding, `ribbon.${target}`);
       if (resolution === undefined) throw new RetikzPlotError(`Path ribbon.${target} cannot resolve its field`);
-      return {
-        ...resolution,
-        resolver: row => {
-          const width = resolution.resolver(row);
-          if (width === undefined || !Number.isFinite(width) || width < 0)
-            throw new RetikzPlotError(`Path ${mark.id ?? ''} ribbon.${target} must map to a non-negative finite width`);
-          return width;
-        },
-      };
+      return resolution;
     },
   })),
 ];

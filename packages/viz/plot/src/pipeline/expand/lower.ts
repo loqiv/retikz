@@ -14,7 +14,7 @@ import {
   LayoutChildProbeKind,
   DEFAULT_CANONICAL_THEME,
 } from '@retikz/core';
-import type { DataLineageOptions, DataLineageRun, DataRecord, DataView, Datasets, ScaleDefinition } from '@retikz/data';
+import type { DataLineageOptions, DataLineageRun, DataView, Datasets, ScaleDefinition } from '@retikz/data';
 import { assertFieldOrders, createDataView, resolveCategoryDomain } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import { trackLayoutDefinition } from '@retikz/layout';
@@ -29,6 +29,8 @@ import type {
   CoordinateFrame,
   DatumIdRegistrar,
   DimensionRole,
+  PlotWarning,
+  PlotWarningReporter,
   PreparedPlotData,
 } from '../../contract';
 import { PositionScaleContinuity, readCoordinateScaleNames, rootMeta, slug } from '../../contract';
@@ -111,6 +113,7 @@ import {
 } from '../../schemas';
 import { DEFAULT_FONT_SIZE, DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../../shared';
 import { createAnchorRegistry } from '../anchors';
+import { createPlotWarningCollector, resolvePlotWarningSubPath } from '../diagnostics';
 import { lowerCustomAxis, lowerGuide } from '../guide';
 import { resolveMarkPlacement, calculateMarkPlacementRangeOverrides } from '../placement';
 import { createDatumIdRegistrar } from '../provenance';
@@ -128,6 +131,22 @@ import { buildLegendLayers, collectChannelDescriptors, legendReserveOf, reserveL
 import type { PlotsLoweringOptions, PlotLayoutOptions, MarkDataView } from './types';
 
 type ScopedPlacementRanges = ReadonlyMap<string, Partial<Record<DimensionRole, readonly [number, number]>>>;
+
+type PlotCompositeOutputInput = Readonly<{
+  layout: LayoutChildHandle;
+  warnings: ReadonlyArray<PlotWarning>;
+  onWarning?: PlotsLoweringOptions['onWarning'];
+}>;
+
+type PlotCompositeRuntimeInput =
+  | PreparedPlotData
+  | Readonly<{
+      preparedData?: PreparedPlotData;
+      resolveLabel?: PlotsLoweringOptions['resolveLabel'];
+      hasWarnings?: boolean;
+      warnings?: PlotsLoweringOptions['warnings'];
+      onWarning?: PlotsLoweringOptions['onWarning'];
+    }>;
 
 const frameRoleRangesOf = (
   frames: ReadonlyMap<string, CoordinateFrame>,
@@ -372,6 +391,8 @@ export type PlotDataArtifactLowerResult = {
   child: IRChild;
   /** 本次下沉实际消费的数据产物 */
   dataArtifact: PlotDataArtifact;
+  /** 本次下沉中已启用的聚合告警列表；全部关闭或无异常时为空数组 */
+  readonly warnings: ReadonlyArray<PlotWarning>;
 };
 
 /** 解析并下沉 Plot IR 根节点为带 localNamespace 的 Core IR，同时返回可复用数据产物；启用溯源时写入来源元数据与带 plotId 前缀的内部 ID */
@@ -380,8 +401,20 @@ export const lowerPlotWithDataArtifact = (
   datasets: Datasets,
   options: PlotLayoutOptions,
   effectiveTheme: CanonicalTheme = DEFAULT_CANONICAL_THEME,
-  { lineageOptions, preparedData }: { lineageOptions?: DataLineageOptions; preparedData?: PreparedPlotData } = {},
+  {
+    lineageOptions,
+    preparedData,
+    emitWarnings = true,
+  }: { lineageOptions?: DataLineageOptions; preparedData?: PreparedPlotData; emitWarnings?: boolean } = {},
 ): PlotDataArtifactLowerResult => {
+  const warningCollector = createPlotWarningCollector(options.warnings);
+  const finalizeLowerResult = (child: IRChild, dataArtifact: PlotDataArtifact): PlotDataArtifactLowerResult => {
+    const warnings = warningCollector.flush();
+    if (emitWarnings && options.onWarning !== undefined) {
+      for (const warning of warnings) options.onWarning(warning);
+    }
+    return { child, dataArtifact, warnings };
+  };
   // 自描述尺寸：节点自带 width/height 优先（组合时各面板本性尺寸），缺省回退全局选项、再回退默认
   const node = bindPositionFields(plotSource, options.definitions?.channels);
   const width = node.width ?? options.layout?.width ?? DEFAULT_PLOT_WIDTH;
@@ -498,34 +531,35 @@ export const lowerPlotWithDataArtifact = (
     palette: resolvedTheme.palette,
   };
 
-  const markChannelCache = new WeakMap<IRPlotMark, WeakMap<Array<DataRecord>, Map<string, MarkChannels>>>();
+  // 按图元声明槽（markIndex）缓存通道与诊断上报器，避免复用同一 mark 对象与 rows 数组时发生跨槽串用
+  const markChannelCache = new Map<number, MarkChannels>();
   let facetChannelViews: ReadonlyArray<MarkDataView> | undefined;
+  const panelRowOffsetByView = new WeakMap<MarkDataView, number>();
+  const markDiagnosticsCache = new Map<number, PlotWarningReporter | undefined>();
+  const markDiagnosticsOf = (source: MarkDataView): PlotWarningReporter | undefined => {
+    const view = facetChannelViews?.[source.markIndex] ?? source;
+    if (markDiagnosticsCache.has(view.markIndex)) return markDiagnosticsCache.get(view.markIndex);
+    const reporter = warningCollector.forMark(view.markIndex, view.mark, view.dataView.rows);
+    markDiagnosticsCache.set(view.markIndex, reporter);
+    return reporter;
+  };
   const resolveCachedMarkChannels = (source: MarkDataView): MarkChannels => {
     const view = facetChannelViews?.[source.markIndex] ?? source;
+    const cached = markChannelCache.get(view.markIndex);
+    if (cached !== undefined) return cached;
+
     const defaultColor = categoricalColorAt(
       resolvedTheme.palette.series,
       defaultColorPaletteIndices[view.markIndex] ?? view.markIndex,
     );
-    let byRows = markChannelCache.get(view.mark);
-    if (byRows === undefined) {
-      byRows = new WeakMap();
-      markChannelCache.set(view.mark, byRows);
-    }
-    let byColor = byRows.get(view.dataView.rows);
-    if (byColor === undefined) {
-      byColor = new Map();
-      byRows.set(view.dataView.rows, byColor);
-    }
-    const cached = byColor.get(defaultColor);
-    if (cached !== undefined) return cached;
-
     const resolved = resolveMarkChannels(view.mark, {
       ...channelCtx,
       rows: view.dataView.rows,
       model: view.dataView.model,
       defaultColor,
+      diagnostics: markDiagnosticsOf(view),
     });
-    byColor.set(defaultColor, resolved);
+    markChannelCache.set(view.markIndex, resolved);
     return resolved;
   };
 
@@ -684,6 +718,8 @@ export const lowerPlotWithDataArtifact = (
         anchors,
         targets,
         ...(positions !== undefined ? { positions } : {}),
+        diagnostics: markDiagnosticsOf(view),
+        rowIndexOffset: panelRowOffsetByView.get(view) ?? 0,
       },
     );
     if (layer === null) return null;
@@ -752,9 +788,15 @@ export const lowerPlotWithDataArtifact = (
       };
     });
     const sharedFacetMarkDataViews: Array<MarkDataView> = node.marks.map((mark, markIndex) => {
-      const scopedDataViews = panelMarkResults.flatMap((result, index) =>
-        matchesFacet(mark, panels[index].facet) ? [result.markResults[markIndex].markDataView.dataView] : [],
-      );
+      let rowOffset = 0;
+      const scopedDataViews: Array<DataView> = [];
+      for (const [index, result] of panelMarkResults.entries()) {
+        if (!matchesFacet(mark, panels[index].facet)) continue;
+        const markView = result.markResults[markIndex].markDataView;
+        panelRowOffsetByView.set(markView, rowOffset);
+        rowOffset += markView.dataView.rows.length;
+        scopedDataViews.push(markView.dataView);
+      }
       const representativeDataView =
         scopedDataViews[0] ??
         executeMarkTransform(mark, markIndex, rootDataView, preparedData?.marks[markIndex]).markDataView.dataView;
@@ -1201,7 +1243,7 @@ export const lowerPlotWithDataArtifact = (
         };
       });
 
-    let preparedPanels = resolvePanelFrames();
+    let preparedPanels = warningCollector.runMuted(() => resolvePanelFrames());
     if (markPadding !== undefined) {
       let stable = false;
 
@@ -1211,7 +1253,7 @@ export const lowerPlotWithDataArtifact = (
           break;
         }
         markPadding.beginLayout();
-        preparedPanels = resolvePanelFrames();
+        preparedPanels = warningCollector.runMuted(() => resolvePanelFrames());
       }
 
       if (!stable) throw new RetikzPlotError('mark domainPadding facet layout did not converge');
@@ -1363,7 +1405,7 @@ export const lowerPlotWithDataArtifact = (
     if (node.id === undefined) {
       const base: IRScope = { type: 'scope', localNamespace: true, children };
       const child = provenance ? { ...base, meta: rootMeta(provenance.dataReference) } : base;
-      return { child, dataArtifact };
+      return finalizeLowerResult(child, dataArtifact);
     }
 
     const inner: IRScope = { type: 'scope', localNamespace: true, children };
@@ -1379,10 +1421,10 @@ export const lowerPlotWithDataArtifact = (
       layout: { minimumSize: { width: facetContentWidth, height: facetContentHeight }, padding: 0 },
     };
 
-    return { child: { type: 'scope', id: node.id, children: [innerContent, plotAreaCarrier] }, dataArtifact };
+    return finalizeLowerResult({ type: 'scope', id: node.id, children: [innerContent, plotAreaCarrier] }, dataArtifact);
   }
 
-  let scopedFramesResolution = resolveScopedFrames(scopedFramesContext);
+  let scopedFramesResolution = warningCollector.runMuted(() => resolveScopedFrames(scopedFramesContext));
   if (markPadding !== undefined) {
     const boundaryRangesByScope = hasPlacementMark ? frameRoleRangesOf(scopedFramesResolution.frameByScope) : new Map();
     let placementRangesByScope: ScopedPlacementRanges = new Map();
@@ -1391,7 +1433,9 @@ export const lowerPlotWithDataArtifact = (
     for (let pass = 0; pass < 12; pass += 1) {
       const paddingStable = markPadding.finishLayout();
       const nextRanges = hasPlacementMark
-        ? calculateScopedPlacementRanges(scopedFramesResolution.frameByScope, boundaryRangesByScope)
+        ? warningCollector.runMuted(() =>
+            calculateScopedPlacementRanges(scopedFramesResolution.frameByScope, boundaryRangesByScope),
+          )
         : new Map();
       const placementStable = arePlacementRangesEqual(placementRangesByScope, nextRanges);
       if (paddingStable && placementStable) {
@@ -1401,10 +1445,12 @@ export const lowerPlotWithDataArtifact = (
 
       placementRangesByScope = nextRanges;
       markPadding.beginLayout();
-      scopedFramesResolution = resolveScopedFrames({
-        ...scopedFramesContext,
-        placementRoleRangeOverridesByScope: placementRangesByScope,
-      });
+      scopedFramesResolution = warningCollector.runMuted(() =>
+        resolveScopedFrames({
+          ...scopedFramesContext,
+          placementRoleRangeOverridesByScope: placementRangesByScope,
+        }),
+      );
     }
 
     if (!stable) throw new RetikzPlotError('mark domainPadding shared layout did not converge');
@@ -1414,17 +1460,21 @@ export const lowerPlotWithDataArtifact = (
     let didPlacementConverge = false;
 
     for (let pass = 0; pass < 12; pass += 1) {
-      const nextRanges = calculateScopedPlacementRanges(scopedFramesResolution.frameByScope, boundaryRangesByScope);
+      const nextRanges = warningCollector.runMuted(() =>
+        calculateScopedPlacementRanges(scopedFramesResolution.frameByScope, boundaryRangesByScope),
+      );
       if (arePlacementRangesEqual(placementRangesByScope, nextRanges)) {
         didPlacementConverge = true;
         break;
       }
 
       placementRangesByScope = nextRanges;
-      scopedFramesResolution = resolveScopedFrames({
-        ...scopedFramesContext,
-        placementRoleRangeOverridesByScope: placementRangesByScope,
-      });
+      scopedFramesResolution = warningCollector.runMuted(() =>
+        resolveScopedFrames({
+          ...scopedFramesContext,
+          placementRoleRangeOverridesByScope: placementRangesByScope,
+        }),
+      );
     }
 
     if (!didPlacementConverge) {
@@ -1509,7 +1559,7 @@ export const lowerPlotWithDataArtifact = (
   if (node.id === undefined) {
     const base: IRScope = { type: 'scope', localNamespace: true, children };
     const child = provenance ? { ...base, meta: rootMeta(provenance.dataReference) } : base;
-    return { child, dataArtifact };
+    return finalizeLowerResult(child, dataArtifact);
   }
 
   // 有 id：外层面板作用域注册面板边界框，内层 localNamespace 作用域封装内部 datum/series ID 与 provenance meta，
@@ -1517,7 +1567,7 @@ export const lowerPlotWithDataArtifact = (
   const inner: IRScope = { type: 'scope', localNamespace: true, children };
   const innerContent: IRScope = provenance ? { ...inner, meta: rootMeta(provenance.dataReference) } : inner;
   if (!supportsPlotArea(defaultFrame)) {
-    return { child: { type: 'scope', id: node.id, children: [innerContent] }, dataArtifact };
+    return finalizeLowerResult({ type: 'scope', id: node.id, children: [innerContent] }, dataArtifact);
   }
 
   // plotArea 精确矩形 carrier：几何 = 扣除轴 / legend 后的绘图区；opacity 0 不可见，仅登记 bbox 锚
@@ -1530,17 +1580,8 @@ export const lowerPlotWithDataArtifact = (
     layout: { minimumSize: { width: plotArea.width, height: plotArea.height }, padding: 0 },
   };
 
-  return { child: { type: 'scope', id: node.id, children: [innerContent, plotAreaCarrier] }, dataArtifact };
+  return finalizeLowerResult({ type: 'scope', id: node.id, children: [innerContent, plotAreaCarrier] }, dataArtifact);
 };
-
-/** 把一个Plot IR根节点与外部数据下沉成Core IR */
-const lowerPlot = (
-  node: IRPlot,
-  datasets: Datasets,
-  options: PlotLayoutOptions,
-  effectiveTheme: CanonicalTheme = DEFAULT_CANONICAL_THEME,
-  preparedData?: PreparedPlotData,
-): IRChild => lowerPlotWithDataArtifact(node, datasets, options, effectiveTheme, { preparedData }).child;
 
 /**
  * 构造 Plot 与图例的组合节点下沉定义，供 Core 编译选项 `composites` 注入
@@ -1552,60 +1593,89 @@ export const createPlotCompositeDefinitions = (
   datasets: Datasets,
   options: PlotsLoweringOptions = {},
 ): [
-  CompositeDefinition<IRPlot, IRPlot, LayoutChildHandle, typeof PLOT_NAMESPACE, typeof PlotType.Plot>,
+  CompositeDefinition<IRPlot, IRPlot, PlotCompositeOutputInput, typeof PLOT_NAMESPACE, typeof PlotType.Plot>,
   typeof legendDefinition,
   typeof trackLayoutDefinition,
-] => [
-  defineComposite({
-    namespace: PLOT_NAMESPACE,
-    type: PlotType.Plot,
-    schema: PlotSchema,
-    prepare: (node: IRPlot) => node,
-    layout: (node, request, context) => {
-      const intrinsicWidth = node.width ?? options.layout?.width ?? DEFAULT_PLOT_WIDTH;
-      const intrinsicHeight = node.height ?? options.layout?.height ?? DEFAULT_PLOT_HEIGHT;
-      const width = calculatePlotAxisSize(intrinsicWidth, request.proposal.x);
-      const height = calculatePlotAxisSize(intrinsicHeight, request.proposal.y);
-      if (request.kind === 'contribution') {
-        const { axis } = request;
-        return {
-          kind: 'contribution',
-          contribution: axis === 'x' ? { axis, width } : axis === 'y' ? { axis, height } : { axis, width, height },
-        };
-      }
-      const loweredNode: IRPlot = { ...node, width, height };
-      const child = context.getOrCreateChild('plot:' + width + ':' + height, () => {
-        const input = context.runtimeInput as
-          | PreparedPlotData
-          | { resolveLabel: NonNullable<PlotsLoweringOptions['resolveLabel']>; preparedData?: PreparedPlotData }
-          | undefined;
-        const local = input !== undefined && 'resolveLabel' in input;
-        return lowerPlot(
-          loweredNode,
-          datasets,
-          {
-            ...options,
-            resolveLabel: local ? input.resolveLabel : options.resolveLabel,
-            textMeasurer: context.measureTextBlock,
-          },
-          context.theme,
-          local ? input.preparedData : input,
-        );
-      });
-      const probe = context.tryLayoutChild(child, request.proposal);
-      if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
+] => {
+  const warningsByChild = new WeakMap<
+    object,
+    Readonly<{ warnings: ReadonlyArray<PlotWarning>; onWarning?: PlotsLoweringOptions['onWarning'] }>
+  >();
 
-      return {
-        kind: 'layout',
-        layout: {
-          allocationBounds: { x: 0, y: 0, width, height },
-          placements: [{ layout: probe.result }],
-          outputInput: probe.result,
-        },
-      };
-    },
-    compose: (_, { outputInput }, ctx) => ({ children: [ctx.placeChild(outputInput)] }),
-  }),
-  legendDefinition,
-  trackLayoutDefinition,
-];
+  return [
+    defineComposite({
+      namespace: PLOT_NAMESPACE,
+      type: PlotType.Plot,
+      schema: PlotSchema,
+      prepare: (node: IRPlot) => node,
+      layout: (node, request, context) => {
+        const intrinsicWidth = node.width ?? options.layout?.width ?? DEFAULT_PLOT_WIDTH;
+        const intrinsicHeight = node.height ?? options.layout?.height ?? DEFAULT_PLOT_HEIGHT;
+        const width = calculatePlotAxisSize(intrinsicWidth, request.proposal.x);
+        const height = calculatePlotAxisSize(intrinsicHeight, request.proposal.y);
+        if (request.kind === 'contribution') {
+          const { axis } = request;
+          return {
+            kind: 'contribution',
+            contribution: axis === 'x' ? { axis, width } : axis === 'y' ? { axis, height } : { axis, width, height },
+          };
+        }
+        const loweredNode: IRPlot = { ...node, width, height };
+        const input = context.runtimeInput as PlotCompositeRuntimeInput | undefined;
+        const isEnvelope = input !== undefined && !('marks' in input);
+        const effectiveWarnings = isEnvelope && input.hasWarnings ? input.warnings : options.warnings;
+        const effectiveOnWarning = isEnvelope && 'onWarning' in input ? input.onWarning : options.onWarning;
+        let pendingWarnings: ReadonlyArray<PlotWarning> | undefined;
+        const child = context.getOrCreateChild('plot:' + width + ':' + height, () => {
+          const result = lowerPlotWithDataArtifact(
+            loweredNode,
+            datasets,
+            {
+              ...options,
+              warnings: effectiveWarnings,
+              onWarning: effectiveOnWarning,
+              resolveLabel: isEnvelope ? (input.resolveLabel ?? options.resolveLabel) : options.resolveLabel,
+              textMeasurer: context.measureTextBlock,
+            },
+            context.theme,
+            { preparedData: isEnvelope ? input.preparedData : input, emitWarnings: false },
+          );
+          pendingWarnings = result.warnings;
+          return result.child;
+        });
+        if (pendingWarnings !== undefined) {
+          warningsByChild.set(child, { warnings: pendingWarnings, onWarning: effectiveOnWarning });
+        }
+        const probe = context.tryLayoutChild(child, request.proposal);
+        if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
+
+        const cachedDiagnostics = warningsByChild.get(child);
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: { x: 0, y: 0, width, height },
+            placements: [{ layout: probe.result }],
+            outputInput: {
+              layout: probe.result,
+              warnings: cachedDiagnostics?.warnings ?? [],
+              onWarning: cachedDiagnostics?.onWarning ?? effectiveOnWarning,
+            },
+          },
+        };
+      },
+      compose: (_, { outputInput }, ctx) => {
+        for (const warning of outputInput.warnings) {
+          ctx.warn(
+            warning.code,
+            warning.message,
+            resolvePlotWarningSubPath(warning),
+            outputInput.onWarning === undefined ? undefined : { onPublish: () => outputInput.onWarning!(warning) },
+          );
+        }
+        return { children: [ctx.placeChild(outputInput.layout)] };
+      },
+    }),
+    legendDefinition,
+    trackLayoutDefinition,
+  ];
+};

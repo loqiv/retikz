@@ -14,6 +14,8 @@ import {
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotChannel, IRPlotMark, IRPlotScaleOperation } from '../../../schemas';
 import { BuiltinPlotScale } from '../../../schemas';
+import { authoredMarkProperty } from '../../../shared';
+import { reportChannelRowFailure } from '../_shared';
 
 /** 颜色通道 definition 的名称、取值与图例配置 */
 export type ColorChannelDefinitionOptions = {
@@ -23,6 +25,8 @@ export type ColorChannelDefinitionOptions = {
   pick: (mark: IRPlotMark) => IRPlotChannel | undefined;
   /** 无有效字段编码时使用的固定 paint 属性 */
   property?: (mark: IRPlotMark) => IRPaintValue | undefined;
+  /** 编码行值缺失或非法时回退的固定 paint 属性 */
+  fallback?: (mark: IRPlotMark) => IRPaintValue | undefined;
 };
 
 const colorResolveContext = (
@@ -97,8 +101,19 @@ export const createColorChannelDefinition = (
       colorResolveContext(colorFieldType, ctx.resolveColorScheme, ctx.palette),
     );
 
+    const fallback = options.fallback?.(mark);
+    const diagnostics = ctx.diagnostics;
     return {
-      resolver: row => resolution.of(readFieldPath(row, field)),
+      resolver: row => {
+        const raw = readFieldPath(row, field);
+        const mapped = resolution.of(raw);
+        if (mapped === undefined) {
+          if (diagnostics !== undefined)
+            reportChannelRowFailure(diagnostics, { channel: options.channel, field, row, raw });
+          return fallback;
+        }
+        return mapped;
+      },
       descriptor: {
         channel: options.channel,
         scaleType: resolution.scaleType,
@@ -129,15 +144,18 @@ export const createBuiltinPaintChannels = (): BuiltinPaintChannels => ({
     channel: 'color',
     pick: mark => markChannelEncoding(mark, 'color'),
     property: mark => markProperty<IRPaintValue>(mark, 'color'),
+    fallback: mark => authoredMarkProperty<IRPaintValue>(mark, 'color'),
   }),
   fill: createColorChannelDefinition({
     channel: 'fill',
     pick: mark => markChannelEncoding(mark, 'fill'),
     property: mark => markProperty<IRPaintValue>(mark, 'fill'),
+    fallback: mark => authoredMarkProperty<IRPaintValue>(mark, 'fill'),
   }),
   stroke: createColorChannelDefinition({
     channel: 'stroke',
     pick: mark => markChannelEncoding(mark, 'stroke'),
     property: mark => markProperty<IRPaintValue>(mark, 'stroke'),
+    fallback: mark => authoredMarkProperty<IRPaintValue>(mark, 'stroke'),
   }),
 });

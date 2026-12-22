@@ -6,6 +6,14 @@ import { createFieldCollector, MARK_REGISTRY } from '../providers';
 import { collectMarkFields } from '../resolve/mark';
 import type { IRPlot, IRPlotMark } from '../schemas';
 
+/** 单趟遍历 Plot 变换与图元后产出的外部源字段集合 */
+export type PlotSourceFieldSets = Readonly<{
+  /** Plot 引用的全部外部源字段（含变换输入与非编码属性） */
+  sourceFields: Set<string>;
+  /** 仅由图元 `encodings` 直接引用的外部源字段（排除变换派生与非编码属性） */
+  encodingSourceFields: Set<string>;
+}>;
+
 const markTransformOf = (mark: IRPlotMark): Array<IRDataTransformDeclaration> | undefined => mark.transforms;
 
 /** 按执行顺序收集 transform 管线依赖的外部字段并返回派生字段集合；同一步先读输入再登记输出，确保原位覆盖保留源字段 */
@@ -33,18 +41,33 @@ const collectTransformPipelineFields = (
   return derived;
 };
 
-/** 收集 plot spec 引用的外部源字段；派生字段会被排除，不参与 data.model strict 校验 */
-export const collectSourceFields = (
+/** 仅收集单个图元 `encodings` 声明中引用的字段（排除 `properties.anchorId.template` 等非编码字段） */
+export const collectMarkEncodingFields = (
+  mark: IRPlotMark,
+  markRegistry: Readonly<Record<IRPlotMark['type'], AnyMarkDefinition>> = MARK_REGISTRY,
+): Set<string> => {
+  const fields = new Set<string>();
+  const encodingOnlyMark: IRPlotMark =
+    mark.properties?.anchorId === undefined
+      ? mark
+      : ({ ...mark, properties: { ...mark.properties, anchorId: undefined } } as IRPlotMark);
+  collectMarkFields(encodingOnlyMark, createFieldCollector(fields), { registry: markRegistry });
+  return fields;
+};
+
+/** 单趟收集 plot spec 的全部外部源字段与编码外部源字段，避免重复遍历变换链与图元声明 */
+export const collectSourceFieldSets = (
   spec: IRPlot,
   dataTransformRegistry: ReadonlyMap<string, AnyDataTransformDefinition> = resolveDataTransformRegistry(),
   markRegistry: Readonly<Record<IRPlotMark['type'], AnyMarkDefinition>> = MARK_REGISTRY,
   registries?: DataOperatorRegistries,
-): Set<string> => {
-  const fields = new Set<string>();
+): PlotSourceFieldSets => {
+  const sourceFields = new Set<string>();
+  const encodingSourceFields = new Set<string>();
   const plotDerived = collectTransformPipelineFields(
     spec.transform ?? [],
     new Set(),
-    fields,
+    sourceFields,
     dataTransformRegistry,
     registries,
   );
@@ -53,17 +76,33 @@ export const collectSourceFields = (
     const markDerived = collectTransformPipelineFields(
       markTransformOf(mark) ?? [],
       plotDerived,
-      fields,
+      sourceFields,
       dataTransformRegistry,
       registries,
     );
-    const markFields = new Set<string>();
-    collectMarkFields(mark, createFieldCollector(markFields), { registry: markRegistry });
-
-    for (const field of markFields) {
-      if (!markDerived.has(field)) fields.add(field);
+    const encodingFields = collectMarkEncodingFields(mark, markRegistry);
+    for (const field of encodingFields) {
+      if (!markDerived.has(field)) {
+        sourceFields.add(field);
+        encodingSourceFields.add(field);
+      }
+    }
+    if (mark.properties?.anchorId !== undefined) {
+      const allMarkFields = new Set<string>();
+      collectMarkFields(mark, createFieldCollector(allMarkFields), { registry: markRegistry });
+      for (const field of allMarkFields) {
+        if (!markDerived.has(field)) sourceFields.add(field);
+      }
     }
   }
 
-  return fields;
+  return { sourceFields, encodingSourceFields };
 };
+
+/** 收集 plot spec 引用的外部源字段；派生字段会被排除，不参与 data.model strict 校验 */
+export const collectSourceFields = (
+  spec: IRPlot,
+  dataTransformRegistry: ReadonlyMap<string, AnyDataTransformDefinition> = resolveDataTransformRegistry(),
+  markRegistry: Readonly<Record<IRPlotMark['type'], AnyMarkDefinition>> = MARK_REGISTRY,
+  registries?: DataOperatorRegistries,
+): Set<string> => collectSourceFieldSets(spec, dataTransformRegistry, markRegistry, registries).sourceFields;

@@ -22,14 +22,17 @@ import {
   channelField,
   markInstances,
   mapPositionInput,
+  PlotWarningCode,
   positionField,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotPositionBinding, IRPlotIntervalBound, IRPlotIntervalMark, IRPlotMark } from '../../../schemas';
 import { IntervalBoundKind, IntervalMarkSchema, BuiltinPlotCoordinate, PlotMark } from '../../../schemas';
+import { runWithDiagnosticRowIndex } from '../../../shared';
 import type { CartesianCoordinateFrame } from '../../coordinate';
 import { isCartesianCoordinateFrame, isGenericCoordinateFrame, isPolarCoordinateFrame } from '../../coordinate';
 import {
+  assertFixedRolesMapped,
   mappedRoleValue,
   applyNodeChannelDeliveries,
   attachMarkAnchor,
@@ -475,15 +478,16 @@ const cellSeriesValue = (mark: IRPlotMark, row: DataRecord | undefined): unknown
     : undefined;
 
 const readPolarCellPull = (mark: IRPlotIntervalMark, row: DataRecord | undefined): number => {
-  const binding = mark.encodings?.pull;
-  const value = binding === undefined ? (mark.properties?.pull ?? 0) : readFieldPath(row!, channelField(binding));
-  if (!isFiniteNumber(value) || value < 0) {
+  const fallback = mark.properties?.pull ?? 0;
+  if (!isFiniteNumber(fallback) || fallback < 0) {
     throw new RetikzPlotError(
       'plot: interval pull requires a finite non-negative numeric value for polar cell geometry',
     );
   }
-
-  return value;
+  const binding = mark.encodings?.pull;
+  if (binding === undefined || row === undefined) return fallback;
+  const value = readFieldPath(row, channelField(binding));
+  return isFiniteNumber(value) && value >= 0 ? value : fallback;
 };
 
 /** 把 padAngle 应用到 cell 的角向输出区间，不修改原 cell */
@@ -581,67 +585,90 @@ const lowerCells = (
   const fillOf =
     mark.encodings?.fill !== undefined && !colorOf ? channelValueOf<IRPaintValue>(channels, 'fill') : undefined;
   const strokeOf = mark.encodings?.stroke !== undefined ? channelValueOf<IRPaintValue>(channels, 'stroke') : undefined;
+  const pullOf = mark.encodings?.pull !== undefined ? channelValueOf<number>(channels, 'pull') : undefined;
+  const pullFallback = mark.properties?.pull ?? 0;
+  const diagnostics = markContext?.diagnostics;
+  const rowOffset = markContext?.rowIndexOffset ?? 0;
   let kind: CellGeometry['kind'] | undefined;
 
   for (const instance of markInstances(instances)) {
     const row = instance.kind === 'row' ? instance.row : undefined;
     const transformedIndex = instance.kind === 'row' ? instance.transformedIndex : undefined;
-    const geometry = intervalCellGeometry(
-      mark,
-      row,
-      frame,
-      intervalContext,
-      row === undefined ? undefined : channelValueOf<number>(channels, 'pull')?.(row),
-    );
-    if (!geometry) continue;
-    if (!isRenderableCellGeometry(geometry)) continue;
+    const occurrenceIndex = transformedIndex === undefined ? undefined : rowOffset + transformedIndex;
 
-    kind = geometry.kind;
-    const cellNode = cellGeometryNode(geometry);
-    if (cellNode === null) continue;
+    const lowerRow = (): void => {
+      const pullOverride = row === undefined || pullOf === undefined ? undefined : (pullOf(row) ?? pullFallback);
+      const geometry = intervalCellGeometry(mark, row, frame, intervalContext, pullOverride);
+      if (!geometry) {
+        if (row !== undefined) {
+          assertFixedRolesMapped(mark, frame);
+          if (diagnostics?.isEnabled(PlotWarningCode.SkippedPositionDatum)) {
+            diagnostics.report({
+              code: PlotWarningCode.SkippedPositionDatum,
+              channel: 'position',
+              row,
+              rowIndex: occurrenceIndex,
+              message: 'Interval position or bound field value is missing or unmappable; datum skipped',
+            });
+          }
+        }
+        return;
+      }
+      if (!isRenderableCellGeometry(geometry)) return;
 
-    if (mark.properties?.textWrap !== undefined || mark.properties?.textOverflow !== undefined)
-      cellNode.layout = {
-        ...cellNode.layout,
-        ...(mark.properties.textWrap === undefined ? {} : { textWrap: mark.properties.textWrap }),
-        ...(mark.properties.textOverflow === undefined ? {} : { textOverflow: mark.properties.textOverflow }),
-      };
-    const fill = row === undefined ? undefined : fillOf?.(row);
-    if (fill !== undefined) cellNode.style = { ...cellNode.style, fill };
-    const stroke = row === undefined ? undefined : strokeOf?.(row);
-    if (stroke !== undefined) cellNode.style = { ...cellNode.style, stroke };
-    if (row !== undefined) applyNodeChannelDeliveries(cellNode, mark, row, channels, 'cell');
-    moveSectorCornerRadiusToShapeParams(cellNode);
-    const fixedLabels =
-      row === undefined ? buildNodeMarkLabels(mark.properties?.label, undefined, undefined) : undefined;
-    const node =
-      row === undefined || transformedIndex === undefined
-        ? attachMarkAnchor(
-            { ...cellNode, ...(fixedLabels === undefined ? {} : { label: fixedLabels }) },
-            mark,
-            instance,
-            markContext,
-          )
-        : attachDatumLabel(
-            attachMarkAnchor(
-              decorateDatum(
-                cellNode,
-                row,
-                transformedIndex,
-                mark.type,
-                markContext?.provenance,
-                cellSeriesValue(mark, row),
-              ),
+      kind = geometry.kind;
+      const cellNode = cellGeometryNode(geometry);
+      if (cellNode === null) return;
+
+      if (mark.properties?.textWrap !== undefined || mark.properties?.textOverflow !== undefined)
+        cellNode.layout = {
+          ...cellNode.layout,
+          ...(mark.properties.textWrap === undefined ? {} : { textWrap: mark.properties.textWrap }),
+          ...(mark.properties.textOverflow === undefined ? {} : { textOverflow: mark.properties.textOverflow }),
+        };
+      const fill = row === undefined ? undefined : fillOf?.(row);
+      if (fill !== undefined) cellNode.style = { ...cellNode.style, fill };
+      const stroke = row === undefined ? undefined : strokeOf?.(row);
+      if (stroke !== undefined) cellNode.style = { ...cellNode.style, stroke };
+      if (row !== undefined) applyNodeChannelDeliveries(cellNode, mark, row, channels, 'cell');
+      moveSectorCornerRadiusToShapeParams(cellNode);
+      const fixedLabels =
+        row === undefined ? buildNodeMarkLabels(mark.properties?.label, undefined, undefined) : undefined;
+      const node =
+        row === undefined || transformedIndex === undefined
+          ? attachMarkAnchor(
+              { ...cellNode, ...(fixedLabels === undefined ? {} : { label: fixedLabels }) },
               mark,
               instance,
               markContext,
-            ),
-            mark,
-            row,
-            labelOf,
-            channels,
-          );
-    placed.push({ color: row === undefined ? undefined : colorOf?.(row), node });
+            )
+          : attachDatumLabel(
+              attachMarkAnchor(
+                decorateDatum(
+                  cellNode,
+                  row,
+                  transformedIndex,
+                  mark.type,
+                  markContext?.provenance,
+                  cellSeriesValue(mark, row),
+                ),
+                mark,
+                instance,
+                markContext,
+              ),
+              mark,
+              row,
+              labelOf,
+              channels,
+            );
+      placed.push({ color: row === undefined ? undefined : colorOf?.(row), node });
+    };
+
+    if (occurrenceIndex !== undefined && diagnostics !== undefined) {
+      runWithDiagnosticRowIndex(diagnostics, occurrenceIndex, lowerRow);
+    } else {
+      lowerRow();
+    }
   }
 
   const defaultFill = channelDefaultOf<IRPaintValue>(channels, 'fill') ?? defaultColor ?? undefined;

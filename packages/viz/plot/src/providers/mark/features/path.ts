@@ -10,8 +10,9 @@ import type {
   MarkChannels,
   MarkLoweringContext,
   MarkProvenance,
+  PlotWarningReporter,
 } from '../../../contract';
-import { seriesPathMeta, slug, channelField } from '../../../contract';
+import { seriesPathMeta, slug, channelField, PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark, IRPlotPathClosure, IRPlotPathMark } from '../../../schemas';
 import {
@@ -21,6 +22,7 @@ import {
   PlotMark,
   PlotPathConnectNullsStyleSchema,
 } from '../../../schemas';
+import { authoredMarkProperty, runWithDiagnosticRowIndex, runWithDiagnosticsMuted } from '../../../shared';
 import type { PolarVertex } from '../../coordinate';
 import {
   densifyPolarSegments,
@@ -29,6 +31,7 @@ import {
   isPolarCoordinateFrame,
 } from '../../coordinate';
 import {
+  assertFixedRolesMapped,
   applyPathChannelDeliveries,
   attachMarkLayer,
   channelDefaultOf,
@@ -160,9 +163,14 @@ const splitRowsByProjectability = (
   rows: Array<DataRecord>,
   projectable: (row: DataRecord) => boolean,
   connectNulls: boolean,
+  onSkippedRow?: (row: DataRecord) => void,
 ): Array<PathRowSegment> => {
   if (connectNulls) {
-    const segment = rows.filter(projectable);
+    const segment: PathRowSegment = [];
+    for (const row of rows) {
+      if (projectable(row)) segment.push(row);
+      else onSkippedRow?.(row);
+    }
     return segment.length > 0 ? [segment] : [];
   }
 
@@ -172,9 +180,12 @@ const splitRowsByProjectability = (
   for (const row of rows) {
     if (projectable(row)) {
       current.push(row);
-    } else if (current.length > 0) {
-      segments.push(current);
-      current = [];
+    } else {
+      onSkippedRow?.(row);
+      if (current.length > 0) {
+        segments.push(current);
+        current = [];
+      }
     }
   }
 
@@ -188,13 +199,14 @@ const pathRowSegments = (
   rows: Array<DataRecord>,
   frame: CoordinateFrame,
   closure: IRPlotPathClosure | undefined,
+  onSkippedRow?: (row: DataRecord) => void,
 ): Array<PathRowSegment> => {
   const ordered = orderRows(rows, mark.encodings.order);
   const connectNulls = mark.properties?.connectNulls !== undefined && mark.properties.connectNulls !== false;
   const projectable = (row: DataRecord): boolean =>
     closure === undefined ? projectableTopPoint(mark, row, frame) : projectableClosurePoint(mark, row, frame, closure);
 
-  return splitRowsByProjectability(ordered, projectable, connectNulls);
+  return splitRowsByProjectability(ordered, projectable, connectNulls, onSkippedRow);
 };
 
 const buildConstantBaselinePoints = (
@@ -240,6 +252,7 @@ const buildLineStepSegments = (
   rows: Array<DataRecord>,
   frame: CoordinateFrame,
   closed: boolean,
+  onSkippedRow?: (row: DataRecord) => void,
 ): Array<PathStepSegment> => {
   const connectNulls = mark.properties?.connectNulls !== undefined && mark.properties.connectNulls !== false;
   if (!closed && connectNulls) {
@@ -247,6 +260,7 @@ const buildLineStepSegments = (
       orderRows(rows, mark.encodings.order),
       row => projectableTopPoint(mark, row, frame),
       false,
+      onSkippedRow,
     );
     const segments: Array<PathStepSegment> = [];
 
@@ -273,7 +287,7 @@ const buildLineStepSegments = (
     return segments;
   }
 
-  return pathRowSegments(mark, rows, frame, undefined).flatMap(segmentRows => {
+  return pathRowSegments(mark, rows, frame, undefined, onSkippedRow).flatMap(segmentRows => {
     const steps = pointsToCurveSteps(
       buildOutlinePoints(mark, segmentRows, frame, closed),
       closed,
@@ -338,14 +352,19 @@ const buildClosureStepSegment = (
   };
 };
 
+type PathClosureSegmentationOptions = {
+  closure: IRPlotPathClosure;
+  closed: boolean;
+  onSkippedRow?: (row: DataRecord) => void;
+};
+
 const buildClosureStepSegments = (
   mark: IRPlotPathMark,
   rows: Array<DataRecord>,
   frame: CoordinateFrame,
-  closure: IRPlotPathClosure,
-  closed: boolean,
+  { closure, closed, onSkippedRow }: PathClosureSegmentationOptions,
 ): Array<PathStepSegment> =>
-  pathRowSegments(mark, rows, frame, closure).flatMap(segmentRows => {
+  pathRowSegments(mark, rows, frame, closure, onSkippedRow).flatMap(segmentRows => {
     const segment = buildClosureStepSegment(mark, segmentRows, frame, closure, closed);
     return segment === null ? [] : [segment];
   });
@@ -370,7 +389,17 @@ export const buildSeriesPathScopes = (
     buildSteps: SeriesPathBuilder;
     paintOf: (seriesRows: Array<DataRecord>) => Partial<Pick<NonNullable<IRPath['style']>, 'fill' | 'stroke'>>;
   },
-  { channels, markProvenance }: { channels: MarkChannels; markProvenance: MarkProvenance | undefined },
+  {
+    channels,
+    markProvenance,
+    diagnostics,
+    rowIndexOf,
+  }: {
+    channels: MarkChannels;
+    markProvenance: MarkProvenance | undefined;
+    diagnostics?: PlotWarningReporter;
+    rowIndexOf?: (row: DataRecord) => number | undefined;
+  },
 ): Array<IRScope> => {
   const seriesValues = inferCategoryDomain(rows.map(row => readFieldPath(row, seriesField)));
   const plotId = markProvenance?.context.plotId;
@@ -397,25 +426,33 @@ export const buildSeriesPathScopes = (
     for (let index = 0; index < segments.length; index += 1) {
       const segment = segments[index];
       const row = segment.rows[0] ?? {};
-      const label = buildGeometryMarkLabels(
-        mark.properties?.label,
-        row,
-        channelValueOf<IRNodeLabel['text']>(channels, 'label'),
-        mark.encodings.label,
-        channels,
-      );
-      const path: IRPath = applyPathChannelDeliveries(
-        {
-          type: 'path',
-          ...pathMarkOptions(mark),
-          style: paintOf(segment.rows),
-          ...(label !== undefined ? { label } : {}),
-          children: segment.steps,
-        },
-        mark,
-        row,
-        channels,
-      );
+      const rowIndex = rowIndexOf?.(row);
+      const buildSegmentPath = (): IRPath | null => {
+        const label = buildGeometryMarkLabels(
+          mark.properties?.label,
+          row,
+          channelValueOf<IRNodeLabel['text']>(channels, 'label'),
+          mark.encodings.label,
+          channels,
+        );
+        return applyPathChannelDeliveries(
+          {
+            type: 'path',
+            ...pathMarkOptions(mark),
+            style: paintOf(segment.rows),
+            ...(label !== undefined ? { label } : {}),
+            children: segment.steps,
+          },
+          mark,
+          row,
+          channels,
+        );
+      };
+      const path =
+        rowIndex !== undefined && diagnostics !== undefined
+          ? runWithDiagnosticRowIndex(diagnostics, rowIndex, buildSegmentPath)
+          : buildSegmentPath();
+      if (path === null) continue;
       if (baseId !== undefined && segments.length > 1) {
         path.id = `${baseId}.segment.${index + 1}`;
       }
@@ -459,6 +496,7 @@ const assertColorConstantWithinSeries = (rows: Array<DataRecord>, seriesField: s
   for (const row of rows) {
     const seriesValue = readFieldPath(row, seriesField);
     const colorValue = readFieldPath(row, colorField);
+    if (colorValue === null || colorValue === undefined) continue;
     const set = colorsBySeries.get(seriesValue) ?? new Set<unknown>();
     set.add(colorValue);
     colorsBySeries.set(seriesValue, set);
@@ -493,33 +531,93 @@ const lowerPath = (
   rows: Array<DataRecord>,
   frame: CoordinateFrame,
   channels: MarkChannels,
-  markProvenance: MarkProvenance | undefined,
+  markContext?: Pick<MarkLoweringContext, 'provenance' | 'diagnostics' | 'rowIndexOffset'>,
 ): IRScope | null => {
   if (mark.type !== PlotMark.Path) return null;
   if (mark.properties?.interpolation !== undefined && !isPolarCoordinateFrame(frame)) {
     throw new RetikzPlotError('plot: path interpolation override is only supported under polar2D');
   }
 
+  const markProvenance = markContext?.provenance;
+  const diagnostics = markContext?.diagnostics;
+  const rowOffset = markContext?.rowIndexOffset ?? 0;
+
+  let occurrenceQueues: Map<DataRecord, Array<number>> | undefined;
+  let occurrenceFirst: Map<DataRecord, number> | undefined;
+  if (diagnostics !== undefined) {
+    occurrenceQueues = new Map();
+    occurrenceFirst = new Map();
+    for (let index = 0; index < rows.length; index++) {
+      const row = rows[index];
+      const occurrenceIndex = rowOffset + index;
+      const existing = occurrenceQueues.get(row);
+      if (existing === undefined) {
+        occurrenceQueues.set(row, [occurrenceIndex]);
+        occurrenceFirst.set(row, occurrenceIndex);
+      } else {
+        existing.push(occurrenceIndex);
+      }
+    }
+  }
+  const consumeRowIndex = (row: DataRecord): number | undefined => {
+    const queue = occurrenceQueues?.get(row);
+    if (queue === undefined || queue.length === 0) return occurrenceFirst?.get(row);
+    return queue.shift();
+  };
+  const peekRowIndex = (row: DataRecord): number | undefined => {
+    const queue = occurrenceQueues?.get(row);
+    return queue !== undefined && queue.length > 0 ? queue[0] : occurrenceFirst?.get(row);
+  };
+
+  const onSkippedRow = (row: DataRecord): void => {
+    assertFixedRolesMapped(mark, frame);
+    if (diagnostics?.isEnabled(PlotWarningCode.SkippedPositionDatum)) {
+      diagnostics.report({
+        code: PlotWarningCode.SkippedPositionDatum,
+        channel: 'position',
+        row,
+        rowIndex: consumeRowIndex(row),
+        message: 'Path position field value is missing or unmappable; datum skipped',
+      });
+    }
+  };
   const colorOf = channelValueOf<string>(channels, 'color');
   const defaultColor = channelDefaultOf<string>(channels, 'color');
   const closure = pathClosureOf(mark);
   const closed = mark.properties?.closed ?? (mark.properties?.kind !== 'ribbon' && isPolarCoordinateFrame(frame));
   const seriesField = pathSeriesField(mark, rows);
-  const defaultStroke = markPaintOf(mark, channels, 'stroke', rows, defaultColor ?? DEFAULT_FILL) ?? DEFAULT_FILL;
-  const defaultFill = markPaintOf(mark, channels, 'fill', rows, undefined);
-  const filled =
-    rows.some(row => {
-      const fill = markPaintOf(mark, channels, 'fill', [row], undefined);
-      return fill !== undefined && fill !== 'none';
-    }) ||
-    (defaultFill !== undefined && defaultFill !== 'none');
-  if (typeof mark.properties?.connectNulls === 'object' && (closed || closure !== undefined || filled)) {
+  const staticStroke =
+    channelDefaultOf<IRPaintValue>(channels, 'stroke') ??
+    authoredMarkProperty<IRPaintValue>(mark, 'stroke') ??
+    defaultColor ??
+    DEFAULT_FILL;
+  const staticFill =
+    channelDefaultOf<IRPaintValue>(channels, 'fill') ?? authoredMarkProperty<IRPaintValue>(mark, 'fill');
+  const hasStaticFill = staticFill !== undefined && staticFill !== 'none';
+  const hasConnectNullsStyle = typeof mark.properties?.connectNulls === 'object';
+  if (hasConnectNullsStyle && (closed || closure !== undefined || hasStaticFill)) {
     throw new RetikzPlotError('plot: connectNulls stroke configuration requires an open unfilled path');
   }
 
+  const assertConnectNullsUnfilled = (fill: IRPaintValue | undefined): void => {
+    if (hasConnectNullsStyle && fill !== undefined && fill !== 'none') {
+      throw new RetikzPlotError('plot: connectNulls stroke configuration requires an open unfilled path');
+    }
+  };
+
+  const isOpenSegmentFilled = (segmentRows: Array<DataRecord>): boolean => {
+    if (hasStaticFill) return true;
+    if (mark.encodings.fill === undefined) return false;
+    // 仅探测首条有效分段代表行，且在静默诊断下读取，避免对被跳过行或非代表行误报 paint 告警
+    const firstValid = pathRowSegments(mark, segmentRows, frame, undefined).at(0);
+    if (firstValid === undefined || firstValid.length === 0) return false;
+    const probeFill = runWithDiagnosticsMuted(diagnostics, () => markPaintOf(mark, channels, 'fill', firstValid));
+    return probeFill !== undefined && probeFill !== 'none';
+  };
+
   const lineSegments = (segmentRows: Array<DataRecord>): Array<PathStepSegment> =>
-    filled && !closed && !closure
-      ? pathRowSegments(mark, segmentRows, frame, undefined).flatMap(run => {
+    !closed && !closure && isOpenSegmentFilled(segmentRows)
+      ? pathRowSegments(mark, segmentRows, frame, undefined, onSkippedRow).flatMap(run => {
           const steps = pointsToCurveSteps(
             buildOutlinePoints(mark, run, frame, false),
             false,
@@ -527,7 +625,7 @@ const lowerPath = (
           );
           return steps === null ? [] : [{ rows: run, steps }];
         })
-      : buildLineStepSegments(mark, segmentRows, frame, closed);
+      : buildLineStepSegments(mark, segmentRows, frame, closed, onSkippedRow);
   if (seriesField) {
     const seriesScopes = buildSeriesPathScopes(
       mark,
@@ -535,9 +633,12 @@ const lowerPath = (
       seriesField,
       {
         buildSteps: seriesRows =>
-          closure ? buildClosureStepSegments(mark, seriesRows, frame, closure, closed) : lineSegments(seriesRows),
+          closure
+            ? buildClosureStepSegments(mark, seriesRows, frame, { closure, closed, onSkippedRow })
+            : lineSegments(seriesRows),
         paintOf: seriesRows => {
           const fill = markPaintOf(mark, channels, 'fill', seriesRows, undefined);
+          assertConnectNullsUnfilled(fill);
           return {
             stroke:
               markPaintOf(mark, channels, 'stroke', seriesRows, colorOf?.(seriesRows[0]) ?? DEFAULT_FILL) ??
@@ -546,7 +647,7 @@ const lowerPath = (
           };
         },
       },
-      { channels, markProvenance },
+      { channels, markProvenance, diagnostics, rowIndexOf: peekRowIndex },
     );
     return seriesScopes.length === 0
       ? null
@@ -561,16 +662,17 @@ const lowerPath = (
         };
   }
 
-  const segments = closure ? buildClosureStepSegments(mark, rows, frame, closure, closed) : lineSegments(rows);
+  const segments = closure
+    ? buildClosureStepSegments(mark, rows, frame, { closure, closed, onSkippedRow })
+    : lineSegments(rows);
   if (segments.length === 0) return null;
 
-  const stroke = defaultStroke;
-
-  return {
-    type: 'scope',
-    children: segments.map(segment => {
-      const row = segment.rows[0] ?? {};
+  const deliveredPaths = segments.flatMap(segment => {
+    const row = segment.rows[0] ?? {};
+    const rowIndex = peekRowIndex(row);
+    const buildDelivered = (): IRPath | null => {
       const fill = markPaintOf(mark, channels, 'fill', segment.rows);
+      assertConnectNullsUnfilled(fill);
       const label = buildGeometryMarkLabels(
         mark.properties?.label,
         row,
@@ -579,37 +681,39 @@ const lowerPath = (
         channels,
       );
 
-      return applyNullConnectionStyle(
-        applyPathChannelDeliveries(
-          {
-            type: 'path',
-            ...pathMarkOptions(mark),
-            style: {
-              ...(fill === undefined ? {} : { fill }),
-              stroke: markPaintOf(
-                mark,
-                channels,
-                'stroke',
-                segment.rows,
-                colorOf?.(row) ?? defaultColor ?? DEFAULT_FILL,
-              ),
-            },
-            ...(label !== undefined ? { label } : {}),
-            children: segment.steps,
+      return applyPathChannelDeliveries(
+        {
+          type: 'path',
+          ...pathMarkOptions(mark),
+          style: {
+            ...(fill === undefined ? {} : { fill }),
+            stroke: markPaintOf(mark, channels, 'stroke', segment.rows, colorOf?.(row) ?? defaultColor ?? DEFAULT_FILL),
           },
-          mark,
-          row,
-          channels,
-        ),
-        segment,
+          ...(label !== undefined ? { label } : {}),
+          children: segment.steps,
+        },
         mark,
+        row,
+        channels,
       );
-    }),
+    };
+    const delivered =
+      rowIndex !== undefined && diagnostics !== undefined
+        ? runWithDiagnosticRowIndex(diagnostics, rowIndex, buildDelivered)
+        : buildDelivered();
+    if (delivered === null) return [];
+    return [applyNullConnectionStyle(delivered, segment, mark)];
+  });
+  if (deliveredPaths.length === 0) return null;
+
+  return {
+    type: 'scope',
+    children: deliveredPaths,
     defaults: {
       path: {
         style: {
-          ...(defaultFill !== undefined ? { fill: defaultFill } : {}),
-          stroke,
+          ...(staticFill !== undefined ? { fill: staticFill } : {}),
+          stroke: staticStroke,
           strokeWidth: LINE_STROKE_WIDTH,
         },
       },
@@ -669,7 +773,7 @@ export const lowerPathLayer = (
     throw new RetikzPlotError(failLoudMessage(mark.type, frame.type));
   }
 
-  const layer = lowerPath(mark, rows, frame, channels, ctx?.provenance);
+  const layer = lowerPath(mark, rows, frame, channels, ctx);
   if (layer === null || mark.type !== PlotMark.Path) return layer;
 
   const coordinates = pathAnchorCoordinates(mark, rows, frame, ctx);

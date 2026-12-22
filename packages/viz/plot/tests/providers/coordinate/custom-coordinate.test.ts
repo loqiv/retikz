@@ -473,8 +473,8 @@ describe('custom coordinate — 契约 / fail-loud', () => {
         spec,
         {
           d: [
-            { x: 0, y: 0 },
-            { x: 10, y: 10 },
+            { x: 0, y: 0, baseline: 0 },
+            { x: 10, y: 10, baseline: 0 },
           ],
         },
         opts([bridgeCoordinate]),

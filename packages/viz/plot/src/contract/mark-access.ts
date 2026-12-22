@@ -1,4 +1,5 @@
 import type { IRPlotChannel, IRPlotMark } from '../schemas';
+import { authoredMarkProperty } from '../shared';
 
 /**
  * 读取图元指定视觉目标的字段编码，其中透明度因子映射到 `opacity` 的子成员
@@ -33,18 +34,7 @@ export const markChannelEncoding = (mark: IRPlotMark, target: string): IRPlotCha
  */
 export const markProperty = <T>(mark: IRPlotMark, target: string): T | undefined => {
   if (markChannelEncoding(mark, target) !== undefined) return undefined;
-  const properties: Record<string, unknown> | undefined = mark.properties;
-  const opacity = properties?.opacity as number | { overall?: number; fill?: number; stroke?: number } | undefined;
-  switch (target) {
-    case 'opacity':
-      return (typeof opacity === 'number' ? opacity : opacity?.overall) as T | undefined;
-    case 'fillOpacity':
-      return (typeof opacity === 'number' ? undefined : opacity?.fill) as T | undefined;
-    case 'strokeOpacity':
-      return (typeof opacity === 'number' ? undefined : opacity?.stroke) as T | undefined;
-    default:
-      return properties?.[target === 'align' ? 'textAlign' : target] as T | undefined;
-  }
+  return authoredMarkProperty<T>(mark, target);
 };
 
 /**

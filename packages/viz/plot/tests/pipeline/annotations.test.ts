@@ -83,10 +83,10 @@ describe('独立注释', () => {
     { name: 'fixed body text', properties: { text: 'Body' }, encodings: undefined, expected: 'Body' },
     { name: 'encoded body text', properties: {}, encodings: { text: 'title' }, expected: 'Bound body' },
     {
-      name: 'missing encoded text',
+      name: 'missing encoded text falls back to fixed text',
       properties: { text: 'Fallback' },
       encodings: { text: 'missing' },
-      expected: undefined,
+      expected: 'Fallback',
     },
   ])('将点注释主体和附加标签分开：$name', ({ properties, encodings, expected }) => {
     const source = plot([
@@ -102,7 +102,11 @@ describe('独立注释', () => {
       },
     ]);
     const output = nodes(
-      lowerPlotWithDataArtifact(source, { data: [{ title: 'Bound body' }] }, { textMeasurer: measureLabel }).child,
+      lowerPlotWithDataArtifact(
+        source,
+        { data: [{ title: 'Bound body', missing: null }] },
+        { textMeasurer: measureLabel },
+      ).child,
     );
     expect(output).toHaveLength(1);
     expect(output[0].text).toBe(expected);

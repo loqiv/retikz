@@ -1,10 +1,10 @@
 import { BlendMode, GraphicEffectsSchema } from '@retikz/core';
-import type { FieldModel, FieldMeasurementType } from '@retikz/data';
-import { readFieldPath } from '@retikz/data';
+import type { DataRecord, FieldModel, FieldMeasurementType } from '@retikz/data';
+import { isInvalidNormalizedField, readFieldPath } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 
-import type { ChannelResolution } from '../../../contract';
-import { channelField, channelScale } from '../../../contract';
+import type { ChannelResolution, PlotWarningReporter } from '../../../contract';
+import { channelField, channelScale, PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotChannel } from '../../../schemas';
 
@@ -30,6 +30,42 @@ export type MarkValueResolverOptions<T> = {
   expectedFieldType?: FieldMeasurementType;
   /** 把数据行中的原始字段值转换为属性值；返回 undefined 表示该行跳过该属性 */
   parse: (value: unknown) => T | undefined;
+  /** 可选运行期诊断上报器 */
+  diagnostics?: PlotWarningReporter;
+};
+
+/** 统一归类并上报单行通道值缺测或非法告警（未启用对应类型时零分配短路） */
+export const reportChannelRowFailure = (
+  diagnostics: PlotWarningReporter | undefined,
+  {
+    channel,
+    field,
+    labelIndex,
+    row,
+    raw,
+  }: {
+    channel: string;
+    field?: string;
+    labelIndex?: number;
+    row: DataRecord;
+    raw: unknown;
+  },
+): void => {
+  if (diagnostics === undefined) return;
+  const isMissing =
+    (raw === undefined || raw === null) && !(field !== undefined && isInvalidNormalizedField(row, field));
+  const code = isMissing ? PlotWarningCode.MissingChannelValue : PlotWarningCode.InvalidChannelValue;
+  if (!diagnostics.isEnabled(code)) return;
+  diagnostics.report({
+    code,
+    channel,
+    ...(labelIndex === undefined ? {} : { labelIndex }),
+    ...(field === undefined ? {} : { field }),
+    row,
+    message: isMissing
+      ? `Channel "${channel}" has missing value${field === undefined ? '' : ` from field "${field}"`}`
+      : `Channel "${channel}" has invalid value${field === undefined ? '' : ` from field "${field}"`}`,
+  });
 };
 
 /** `opacity` 通道连续映射的默认最小不透明度，避免最小值完全透明 */
@@ -80,7 +116,19 @@ export const createMarkValueResolver = <T>(
   return {
     field,
     fieldType,
-    resolver: row => options.parse(readFieldPath(row, field)),
+    resolver: row => {
+      const raw = readFieldPath(row, field);
+      const parsed = options.parse(raw);
+      if (parsed === undefined && options.diagnostics !== undefined) {
+        reportChannelRowFailure(options.diagnostics, {
+          channel: options.channelName,
+          field,
+          row,
+          raw,
+        });
+      }
+      return parsed;
+    },
   };
 };
 

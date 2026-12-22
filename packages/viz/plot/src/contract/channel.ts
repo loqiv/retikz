@@ -12,6 +12,7 @@ import type { JsonValue, ValueOf, WithOptionalProperties } from '@retikz/foundat
 
 import type { IRPlot, IRPlotChannel, IRPlotMark, IRPlotScaleOperation, LegendChannelName } from '../schemas';
 import type { DimensionRole } from './coordinate';
+import type { PlotWarningReporter } from './diagnostics';
 import type { ChannelScaleResolution, ChannelScaleResolveContext } from './scale';
 
 /** 通道解析可见的 palette 默认值；由 IRPlot.defaultPlot 在 lowering 前解析 */
@@ -290,6 +291,8 @@ export type ChannelDefinitionResolveContext = {
   resolveColorScheme: (name: string) => (t: number) => string;
   /** 当前主题提供的分类与连续颜色上下文 */
   palette?: ChannelPaletteContext;
+  /** 当前图元的运行期数据异常诊断上报器（未启用对应告警类型时短路无分配） */
+  diagnostics?: PlotWarningReporter;
 };
 
 /**
