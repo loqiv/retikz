@@ -9,15 +9,15 @@ This is the only default Skill. For commands on an existing scene, use the comma
 
 For a new drawing, **choose by what the engine can compute before writing coordinates or reading Core**. Open the matching guide first at `node_modules/@retikz/<pkg>/skills/retikz-<pkg>/SKILL.md`. Do not scan or preload guides.
 
-- `standard`: use dimensions to construct measured shapes, scales to generate grids, axes and legends, or data to arrange trees, arrays, queues, stacks, matrices and branching chains. Use blocks for structured cards, labelled fields and code diagrams; surfaces frame and clip artwork. Start with this guide instead of plotting vertices, ticks, cells or rows by hand.
+- `extension`: specialized node shapes (cylinders, capsules, trapezoids, slanted boxes, hexagons, crosses), connection ports, arrowheads, marks along paths, clips, repeating fills, ribbons and animation recipes. Start here even when exact dimensions are given.
+- `standard`: measured circles, ellipses, rectangles, regular polygons, stars, arcs and sectors; grids, axes and legends; trees, arrays, queues, stacks, matrices and branching chains. Use blocks for structured cards, labelled fields and code diagrams; surfaces frame and clip artwork.
 - `layout`: arrange arbitrary children by wrapping, panel grids, overlays or shared columns. For drawn grid lines use `standard`.
-- `extension`: specialized shapes, ports, arrows, marks along paths, clips, tiled fills, ribbons and animation recipes.
 - `tex`: typeset formulas (公式 / LaTeX); add `--tex`.
 - `core`: start here for freeform drawings, paths, text and connections when no domain guide fits. Otherwise use Core only as needed for scene structure, paint and remaining primitives.
 
 Use the selected component for the calculation it owns. Open another guide only for a missing capability. Use installed packages' `skills/` trees and schema queries, not package READMEs, metadata, declarations, sources or builds. See the [package reference](references/packages.md) for command or package selection.
 
-Write compact UTF-8 JSON. For an image, run the local `render` command directly: it validates and compiles the scene. Probe the environment only on failure. Use `validate` only to check a scene without writing an image. Example (POSIX):
+Write compact UTF-8 JSON: `{type:'scene',version:1,viewBox:{x:0,y:0,width,height},children}` in a JS generator. For an image, run local `render` directly. Fix the input and render again rather than rewriting the exported SVG. Probe the environment only on failure. Use `validate` only to check a scene without writing an image. Example (POSIX):
 
 ```sh
 ./node_modules/.bin/retikz render scene.json -o figure.svg --json

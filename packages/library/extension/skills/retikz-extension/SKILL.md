@@ -5,7 +5,20 @@ description: Draw specialized Retikz nodes, connection ports, arrows, path marks
 
 # Draw with Extension
 
-The installed CLI registers Extension in ordinary Core scenes. These are ready-to-use fields for a JS generator, not separate scene types. Use the relevant recipe first. Only open a linked topic for a missing detail, or an example for a complete scene.
+The CLI registers Extension on Core elements. Start from the relevant host, add the fields below, then render. Only open a linked topic for a missing detail.
+
+```js
+const box = (x, y, width, height) => ({
+  type: 'node',
+  position: [x, y],
+  layout: { padding: 0, minimumSize: { width, height } },
+});
+const line = (...points) => ({
+  type: 'path',
+  children: points.map((to, i) => ({ type: 'step', kind: i ? 'line' : 'move', to })),
+  style: { stroke: '#234', strokeWidth: 2 },
+});
+```
 
 ## Geometry
 
