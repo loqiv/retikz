@@ -16,9 +16,7 @@ import type { infer as ZodInfer } from 'zod';
 
 import { CoordinateConnection, PolarInterpolation } from '../coordinate';
 import { ChannelSchema, NodeEncodingSchema, Position2DEncodingSchema, PositionInputSchema } from '../encoding';
-import { AnchorIdSchema, hasValidAnchorSource } from './anchor';
-import { PlotMark, markBase } from './base';
-import { MarkNodeLabelListSchema } from './label';
+import { AnchorIdSchema, hasValidAnchorSource, markBase, MarkNodeLabelListSchema, PlotMark } from './_shared';
 
 /** 区间图元单维区间来源类型常量 */
 export const IntervalBoundKind = {

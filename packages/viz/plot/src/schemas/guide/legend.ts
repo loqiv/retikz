@@ -7,7 +7,7 @@ import type { infer as ZodInfer } from 'zod';
 import { array, enum as zodEnum, literal, object, strictObject, union } from 'zod';
 
 import { textBlockHasContent } from '../../shared';
-import { GuideTextStyleSchema, GuideTickLabelFormatSchema, GuideTickSourceSchema, PlotGuide } from './shared';
+import { GuideTextStyleSchema, GuideTickLabelFormatSchema, GuideTickSourceSchema, PlotGuide } from './_shared';
 
 /** 图例符号尺寸适配策略常量 */
 export const LegendSymbolFit = {

@@ -2,7 +2,7 @@ import { NonBlankStringSchema, NormalizedFractionSchema } from '@retikz/foundati
 import type { RefinementCtx } from 'zod';
 import { array, boolean, enum as zodEnum, literal, null as zodNull, number, strictObject, string, union } from 'zod';
 
-import { GuideLineStyleSchema, GuideTickSourceSchema } from '../shared';
+import { GuideLineStyleSchema, GuideTickSourceSchema } from '../_shared';
 import { AxisGridApplyTo } from './constants';
 import { AxisTickDensitySchema } from './ticks';
 

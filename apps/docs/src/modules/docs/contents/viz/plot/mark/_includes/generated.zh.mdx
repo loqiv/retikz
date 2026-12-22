@@ -2,7 +2,7 @@
 
 **共享图元配置**
 
-#### <ApiSourceLink label={"MarkSchema"} path={"packages/viz/plot/src/schemas/mark/mark.ts"} startLine={14}>MarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkSchema"} path={"packages/viz/plot/src/schemas/mark/schema.ts"} startLine={14}>MarkSchema</ApiSourceLink>
 
 <ZodSchema name="MarkSchema" description="Point、Path 与 Interval 内置图元的判别联合。" />
 
@@ -68,11 +68,11 @@
   descriptions={{ kind: '已注册的自定义 adjustment key，不得与内置 jitter 冲突。' }}
 />
 
-#### <ApiSourceLink label={"MarkTransformSchema"} path={"packages/viz/plot/src/schemas/mark/base.ts"} startLine={24}>MarkTransformSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkTransformSchema"} path={"packages/viz/plot/src/schemas/mark/_shared.ts"} startLine={21}>MarkTransformSchema</ApiSourceLink>
 
 <ZodSchema name="MarkTransformSchema" description="在 Plot 根变换后执行、且只影响当前图元的变换数组。" />
 
-#### <ApiSourceLink label={"AnchorIdSchema"} path={"packages/viz/plot/src/schemas/mark/anchor.ts"} startLine={27}>AnchorIdSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AnchorIdSchema"} path={"packages/viz/plot/src/schemas/mark/_shared.ts"} startLine={52}>AnchorIdSchema</ApiSourceLink>
 
 <ZodSchema
   name="AnchorIdSchema"

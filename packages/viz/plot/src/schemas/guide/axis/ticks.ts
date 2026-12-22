@@ -8,7 +8,7 @@ import {
   GuideTextStyleSchema,
   GuideTickLabelFormatSchema,
   GuideTickSourceSchema,
-} from '../shared';
+} from '../_shared';
 import {
   AxisTickDensityKind,
   AxisTickEndpointAffect,

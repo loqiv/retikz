@@ -2,11 +2,11 @@
 
 **共享样式与刻度**
 
-#### <ApiSourceLink label={"GuideSchema"} path={"packages/viz/plot/src/schemas/guide/guide.ts"} startLine={8}>GuideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"GuideSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={8}>GuideSchema</ApiSourceLink>
 
 <ZodSchema name="GuideSchema" description="AxisGuide 与 LegendGuide 的判别联合。" />
 
-#### <ApiSourceLink label={"GuideLineStyleSchema"} path={"packages/viz/plot/src/schemas/guide/shared.ts"} startLine={35}>GuideLineStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"GuideLineStyleSchema"} path={"packages/viz/plot/src/schemas/guide/_shared.ts"} startLine={35}>GuideLineStyleSchema</ApiSourceLink>
 
 <ZodSchema
   name="GuideLineStyleSchema"
@@ -22,7 +22,7 @@
   }}
 />
 
-#### <ApiSourceLink label={"GuideTextStyleSchema"} path={"packages/viz/plot/src/schemas/guide/shared.ts"} startLine={41}>GuideTextStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"GuideTextStyleSchema"} path={"packages/viz/plot/src/schemas/guide/_shared.ts"} startLine={41}>GuideTextStyleSchema</ApiSourceLink>
 
 <ZodSchema
   name="GuideTextStyleSchema"
@@ -39,7 +39,7 @@
   }}
 />
 
-#### <ApiSourceLink label={"GuideTickSourceSchema"} path={"packages/viz/plot/src/schemas/guide/shared.ts"} startLine={76}>GuideTickSourceSchema</ApiSourceLink>
+#### <ApiSourceLink label={"GuideTickSourceSchema"} path={"packages/viz/plot/src/schemas/guide/_shared.ts"} startLine={76}>GuideTickSourceSchema</ApiSourceLink>
 
 <ZodSchema
   name="GuideTickSourceSchema"
@@ -47,11 +47,11 @@
   descriptions={{ count: '目标刻度数。', values: '显式刻度值。', interval: '固定数值、时间或分类间隔。' }}
 />
 
-#### <ApiSourceLink label={"GuideTickIntervalSchema"} path={"packages/viz/plot/src/schemas/guide/shared.ts"} startLine={49}>GuideTickIntervalSchema</ApiSourceLink>
+#### <ApiSourceLink label={"GuideTickIntervalSchema"} path={"packages/viz/plot/src/schemas/guide/_shared.ts"} startLine={49}>GuideTickIntervalSchema</ApiSourceLink>
 
 <ZodSchema name="GuideTickIntervalSchema" description="数值步长、UTC 时间单位或分类步长刻度间隔联合。" />
 
-#### <ApiSourceLink label={"GuideTickLabelFormatSchema"} path={"packages/viz/plot/src/schemas/guide/shared.ts"} startLine={90}>GuideTickLabelFormatSchema</ApiSourceLink>
+#### <ApiSourceLink label={"GuideTickLabelFormatSchema"} path={"packages/viz/plot/src/schemas/guide/_shared.ts"} startLine={90}>GuideTickLabelFormatSchema</ApiSourceLink>
 
 <ZodSchema
   name="GuideTickLabelFormatSchema"

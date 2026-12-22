@@ -8,7 +8,7 @@
 export type PathMarkProps = ReactPathChildren<InputPlotPathMark>;
 ```
 
-#### <ApiSourceLink label={"IRPlotPathMark"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={302}>IRPlotPathMark</ApiSourceLink> / <ApiSourceLink label={"PathMarkSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={225}>PathMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPathMark"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={390}>IRPlotPathMark</ApiSourceLink> / <ApiSourceLink label={"PathMarkSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={295}>PathMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -43,7 +43,7 @@ export type IRPlotPathMark = ZodInfer<typeof PathMarkSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PlotPathStepSchema"} path={"packages/viz/plot/src/schemas/mark/path-step.ts"} startLine={38}>PlotPathStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotPathStepSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={136}>PlotPathStepSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotPathStepSchema"
@@ -52,11 +52,11 @@ export type IRPlotPathMark = ZodInfer<typeof PathMarkSchema>;
 
 目标位置接受 Core 绘图坐标、Plot 数据位置或图元引用；贝塞尔控制点只接受绝对坐标或数据位置。详细写法见[路径构造](/viz/plot/mark/path#路径构造)。
 
-#### <ApiSourceLink label={"PathClosureSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={136}>PathClosureSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathClosureSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={206}>PathClosureSchema</ApiSourceLink>
 
 <ZodSchema name="PathClosureSchema" description="直接回到起点、回到常量基线，或回到每行堆叠基线的闭合联合。" />
 
-#### <ApiSourceLink label={"MarkPathLabelSchema"} path={"packages/viz/plot/src/schemas/mark/label.ts"} startLine={21}>MarkPathLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkPathLabelSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={139}>MarkPathLabelSchema</ApiSourceLink>
 
 <ZodSchema
   name="MarkPathLabelSchema"

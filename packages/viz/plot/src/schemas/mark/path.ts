@@ -1,4 +1,6 @@
 import {
+  AxisLineTargetSchema,
+  createPathStepSchema,
   DrawableInstanceSchema,
   GraphicColorSchema,
   GraphicEffectsSchema,
@@ -6,11 +8,16 @@ import {
   GraphicFillSchema,
   GraphicOpacitySchema,
   GraphicStrokeSchema,
+  NodeTargetSchema,
   PathDecorationSchema,
   PathFillSchema,
   PathGeometrySchema,
+  PathLabelSchema,
   PathTransformSchema,
+  PositionSchema,
+  TargetSchema,
 } from '@retikz/core';
+import type { IRAxisLineTarget, IRTarget } from '@retikz/core';
 import { CenterlineRibbonPathOptionsSchema, RibbonLabelSchema } from '@retikz/extension';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
@@ -21,19 +28,17 @@ import {
   literal,
   never,
   number,
+  object,
   strictObject,
   string,
   union,
   enum as zodEnum,
 } from 'zod';
-import type { infer as ZodInfer } from 'zod';
+import type { ZodType, infer as ZodInfer } from 'zod';
 
 import { CoordinateConnection, PolarInterpolation } from '../coordinate';
 import { ChannelSchema, PathEncodingSchema, PositionEncodingSchema } from '../encoding';
-import { AnchorIdSchema, hasValidAnchorSource, PathEndpointSchema } from './anchor';
-import { PlotMark, markBase } from './base';
-import { MarkPathLabelListSchema } from './label';
-import { PlotPathStepSchema } from './path-step';
+import { AnchorIdSchema, hasValidAnchorSource, markBase, PlotMark } from './_shared';
 
 /** PathMark 支持的路径几何种类 */
 export const PathMarkKind = { Stroke: 'stroke', Ribbon: 'ribbon' } as const;
@@ -80,6 +85,71 @@ export const PathClosureKind = {
 
 /** PathMark 闭合策略取值 */
 export type PathClosureKind = ValueOf<typeof PathClosureKind>;
+
+/** 校验当前结果行的身份字段或固定身份 */
+export const MarkKeySchema = union([
+  strictObject({ field: NonBlankStringSchema }),
+  strictObject({ value: union([NonBlankStringSchema, number()]) }),
+]);
+
+/** 校验同一视图内的 Mark 实例目标 */
+export const MarkTargetSchema = strictObject({
+  mark: NonBlankStringSchema.describe('Explicit target mark id in the current plot view'),
+  key: MarkKeySchema.describe('Target identity value or field in the current connection row'),
+  anchor: NodeTargetSchema.shape.anchor,
+  offset: NodeTargetSchema.shape.offset,
+  boundary: NodeTargetSchema.shape.boundary,
+});
+
+/** 校验坐标输入或 Mark 实例引用 */
+export const PathEndpointSchema = union([PositionEncodingSchema, MarkTargetSchema]);
+
+// Core 的部分目标允许剥离未知字段；在解析前排除 Plot 位置与图元身份，避免混合输入被静默接受
+const coreTargetFieldsSchema = object({
+  x: never().optional(),
+  y: never().optional(),
+  z: never().optional(),
+  mark: never().optional(),
+});
+const coreTargetSchema: ZodType<IRTarget> = TargetSchema.and(coreTargetFieldsSchema.or(PositionSchema));
+const coreAxisTargetSchema: ZodType<IRAxisLineTarget> = AxisLineTargetSchema.and(
+  coreTargetFieldsSchema.or(PositionSchema),
+);
+
+/** 校验绘图空间目标、数据位置或图元实例引用 */
+export const PlotPathStepTargetSchema = union([coreTargetSchema, PositionEncodingSchema, MarkTargetSchema]);
+
+/** 校验只接受绝对笛卡尔坐标或数据投影的控制点 */
+export const PlotPathStepControlSchema = union([PositionSchema, PositionEncodingSchema]);
+
+/** 校验单轴步骤可消费的局部坐标或实例目标 */
+export const PlotPathStepAxisTargetSchema = union([coreAxisTargetSchema, PositionEncodingSchema, MarkTargetSchema]);
+
+/** 校验沿用 Core 构造约束的数据绑定路径步骤 */
+const pathStepSchema = createPathStepSchema(
+  PlotPathStepTargetSchema,
+  PlotPathStepControlSchema,
+  PlotPathStepAxisTargetSchema,
+).describe('Path construction after data position projection, with Core geometry parameters');
+
+/** 数据绑定步骤的公开解析契约，隐藏组合 schema 的内部类型展开 */
+export const PlotPathStepSchema: ZodType<IRPlotPathStep> = pathStepSchema;
+
+/** 校验附着于路径宿主的标签，几何字段复用 Core 路径标签契约 */
+export const MarkPathLabelSchema = strictObject({
+  ...PathLabelSchema.shape,
+  text: PathLabelSchema.shape.text.optional(),
+  displayFormat: NonBlankStringSchema.optional(),
+}).describe(
+  'Plot label attached to a path-like PathLabel host; all geometry fields are inherited from core PathLabelSchema',
+);
+
+/** 校验单个或按声明顺序排列的路径宿主标签 */
+export const MarkPathLabelListSchema = union([
+  string(),
+  MarkPathLabelSchema,
+  array(union([string(), MarkPathLabelSchema])).min(1),
+]).describe('Single or multiple path-host labels; array order is preserved');
 
 const PlotRibbonLabelSchema = RibbonLabelSchema.extend({
   text: RibbonLabelSchema.shape.text.optional(),
@@ -291,6 +361,24 @@ export const PathMarkSchema = strictObject({
     };
   })
   .describe('Data path mark; segment appearance uses its first row');
+
+/** 同一视图内的 Mark 实例引用目标 */
+export type IRPlotMarkTarget = ZodInfer<typeof MarkTargetSchema>;
+
+/** 路径端点目标，可为坐标位置编码或 Mark 实例引用 */
+export type IRPlotPathEndpoint = ZodInfer<typeof PathEndpointSchema>;
+
+/** 数据绑定路径步骤 IR */
+export type IRPlotPathStep = ZodInfer<typeof pathStepSchema>;
+
+/** 数据绑定路径步骤可引用的目标，支持绘图坐标、数据位置编码或图元实例引用 */
+export type IRPlotPathStepTarget = ZodInfer<typeof PlotPathStepTargetSchema>;
+
+/** 与 Core PathLabelSchema 对齐的路径宿主标签配置 */
+export type IRPlotMarkPathLabel = ZodInfer<typeof MarkPathLabelSchema>;
+
+/** 单个或数组形式的路径标签声明 */
+export type IRPlotMarkPathLabelList = ZodInfer<typeof MarkPathLabelListSchema>;
 
 /** 使用路径简写时可与几何独立提供的外观编码 */
 export type IRPlotPathAppearanceEncoding = ZodInfer<typeof PathMarkAppearanceEncodingSchema>;

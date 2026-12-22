@@ -18,9 +18,7 @@ import type { infer as ZodInfer } from 'zod';
 
 import { ChannelSchema, NodeEncodingSchema, PositionEncodingSchema } from '../encoding';
 import { MarkPlacementSchema } from '../placement';
-import { AnchorIdSchema, hasValidAnchorSource } from './anchor';
-import { PlotMark, markBase } from './base';
-import { MarkNodeLabelListSchema } from './label';
+import { AnchorIdSchema, hasValidAnchorSource, markBase, MarkNodeLabelListSchema, PlotMark } from './_shared';
 
 const AutoPaddingKindSchema = zodEnum(['max-radius', 'point-aware']);
 

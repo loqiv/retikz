@@ -15,7 +15,7 @@ import {
 } from 'zod';
 
 import { textBlockHasContent } from '../../../shared';
-import { GuideLineStyleSchema, GuideTextStyleSchema, PlotGuide } from '../shared';
+import { GuideLineStyleSchema, GuideTextStyleSchema, PlotGuide } from '../_shared';
 import {
   AxisCrossingCorner,
   AxisCrossingLabelPolicy,
