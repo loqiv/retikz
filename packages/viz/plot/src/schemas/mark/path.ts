@@ -2,17 +2,13 @@ import {
   AxisLineTargetSchema,
   createPathStepSchema,
   DrawableInstanceSchema,
-  GraphicColorSchema,
-  GraphicEffectsSchema,
   GraphicElementOpacitySchema,
-  GraphicFillSchema,
-  GraphicOpacitySchema,
   GraphicStrokeSchema,
   NodeTargetSchema,
   PathDecorationSchema,
-  PathFillSchema,
   PathGeometrySchema,
   PathLabelSchema,
+  PathStyleSchema,
   PathTransformSchema,
   PositionSchema,
   TargetSchema,
@@ -86,6 +82,126 @@ export const PathClosureKind = {
 /** PathMark 闭合策略取值 */
 export type PathClosureKind = ValueOf<typeof PathClosureKind>;
 
+/** 透传自 Core Path 宿主的静态外观、变换、装饰与实例属性 */
+const PathHostPropertiesSchema = strictObject({
+  ...PathStyleSchema.shape,
+  ...PathTransformSchema.shape,
+  ...PathDecorationSchema.omit({ label: true }).shape,
+  ...PathGeometrySchema.pick({ cornerRadius: true }).shape,
+  ...DrawableInstanceSchema.pick({
+    animations: true,
+    zIndex: true,
+    paintOnly: true,
+    pointerEvents: true,
+  }).shape,
+});
+
+/** 校验附着于路径宿主的标签，几何字段复用 Core 路径标签契约 */
+export const MarkPathLabelSchema = strictObject({
+  ...PathLabelSchema.shape,
+  text: PathLabelSchema.shape.text.optional(),
+  displayFormat: NonBlankStringSchema.optional(),
+}).describe(
+  'Plot label attached to a path-like PathLabel host; all geometry fields are inherited from core PathLabelSchema',
+);
+
+/** 校验单个或按声明顺序排列的路径宿主标签 */
+export const MarkPathLabelListSchema = union([
+  string(),
+  MarkPathLabelSchema,
+  array(union([string(), MarkPathLabelSchema])).min(1),
+]).describe('Single or multiple path-host labels; array order is preserved');
+
+const PlotRibbonLabelSchema = RibbonLabelSchema.extend({
+  text: RibbonLabelSchema.shape.text.optional(),
+  displayFormat: NonBlankStringSchema.optional(),
+});
+
+const PlotRibbonLabelsSchema = union([
+  string(),
+  PlotRibbonLabelSchema,
+  array(union([string(), PlotRibbonLabelSchema])).min(1),
+]);
+
+/** 数据路径的中心线带状选项；宽度也可由通道提供 */
+export const PlotPathRibbonSchema = CenterlineRibbonPathOptionsSchema.omit({ mode: true, label: true }).partial();
+
+/** 开放轨迹跨缺值连接段的常量描边覆盖 */
+export const PlotPathConnectNullsStyleSchema = strictObject({
+  ...GraphicStrokeSchema.shape,
+  ...GraphicElementOpacitySchema.shape,
+  dashPattern: GraphicStrokeSchema.shape.dashPattern.unwrap().default([6, 4]).optional(),
+}).describe('Stroke overrides for bridges across missing projected points in an open unfilled path');
+
+const PathCycleClosureSchema = strictObject({
+  kind: literal(PathClosureKind.Cycle).describe('Cycle closure: connect the final point back to the first point'),
+}).describe('Path cycle closure: closes the path as a polygon; set fill to render an area');
+
+const PathBaselineClosureSchema = strictObject({
+  kind: literal(PathClosureKind.Baseline).describe(
+    'Baseline closure: return from the upper outline to a baseline value',
+  ),
+  baseline: number()
+    .optional()
+    .describe(
+      'Constant baseline value for the return edge; omit to use 0 when it is inside the value-axis domain, otherwise the nearest value-axis domain edge. Finite-only to keep the IR JSON round-trippable',
+    ),
+}).describe('Path baseline closure: closes the upper outline down to a baseline; set fill to render an area');
+
+const PathStackClosureSchema = strictObject({
+  kind: literal(PathClosureKind.Stack).describe(
+    'Stack closure: return from the upper outline to a per-row baseline field',
+  ),
+}).describe(
+  'Path stack closure: closes the upper outline against a per-row lower-bound field; set fill to render an area',
+);
+
+/** 校验循环、基线或逐行堆叠基线闭合策略；几何闭合不自动开启填充 */
+export const PathClosureSchema = discriminatedUnion('kind', [
+  PathCycleClosureSchema,
+  PathBaselineClosureSchema,
+  PathStackClosureSchema,
+]).describe(
+  'Path closure strategy: cycle, baseline, or per-row stacked baseline. Providing closure makes PathMark geometrically closed; fill still controls whether the path is painted as an area',
+);
+
+/** Plot 路径图元特有的几何种类、连接曲线、闭合策略与标签配置 */
+const PathPlotPropertiesSchema = strictObject({
+  kind: zodEnum(PathMarkKind).optional().describe('Path geometry kind; omitted means stroke'),
+  ribbon: PlotPathRibbonSchema.optional(),
+  connection: zodEnum(CoordinateConnection)
+    .optional()
+    .describe(
+      'Coordinate interpolation for coordinate endpoints; straight connection when an endpoint references a mark',
+    ),
+  closed: boolean()
+    .optional()
+    .describe(
+      'Connect the last point back to the first, closing the path into a polygon; under polar this yields a radar outline. Default false',
+    ),
+  connectNulls: union([boolean(), PlotPathConnectNullsStyleSchema])
+    .optional()
+    .describe(
+      'False or omitted splits at invalid projected points. True or an object bridges open unfilled paths with a default dashed stroke; object fields override bridge stroke only. Closed or filled paths accept boolean only',
+    ),
+  closure: PathClosureSchema.optional().describe(
+    'Close the path using a cycle, a baseline, or a per-row stacked baseline. Set fill when the closed path should render as an area',
+  ),
+  curve: zodEnum(PathCurve).optional().describe('Connection curve between adjacent ordered points; default linear'),
+  interpolation: zodEnum(PolarInterpolation)
+    .optional()
+    .describe('Polar2D connection-space override; omit to inherit the resolved coordinate interpolation'),
+  label: union([MarkPathLabelListSchema, PlotRibbonLabelsSchema])
+    .optional()
+    .describe('Host labels using the selected path kind contract'),
+});
+
+/** 校验按记录顺序连接为一维轨迹的路径标记 */
+export const PathPropertiesSchema = strictObject({
+  ...PathHostPropertiesSchema.shape,
+  ...PathPlotPropertiesSchema.shape,
+}).describe('Fixed data path properties and construction rules');
+
 /** 校验当前结果行的身份字段或固定身份 */
 export const MarkKeySchema = union([
   strictObject({ field: NonBlankStringSchema }),
@@ -135,124 +251,12 @@ const pathStepSchema = createPathStepSchema(
 /** 数据绑定步骤的公开解析契约，隐藏组合 schema 的内部类型展开 */
 export const PlotPathStepSchema: ZodType<IRPlotPathStep> = pathStepSchema;
 
-/** 校验附着于路径宿主的标签，几何字段复用 Core 路径标签契约 */
-export const MarkPathLabelSchema = strictObject({
-  ...PathLabelSchema.shape,
-  text: PathLabelSchema.shape.text.optional(),
-  displayFormat: NonBlankStringSchema.optional(),
-}).describe(
-  'Plot label attached to a path-like PathLabel host; all geometry fields are inherited from core PathLabelSchema',
-);
-
-/** 校验单个或按声明顺序排列的路径宿主标签 */
-export const MarkPathLabelListSchema = union([
-  string(),
-  MarkPathLabelSchema,
-  array(union([string(), MarkPathLabelSchema])).min(1),
-]).describe('Single or multiple path-host labels; array order is preserved');
-
-const PlotRibbonLabelSchema = RibbonLabelSchema.extend({
-  text: RibbonLabelSchema.shape.text.optional(),
-  displayFormat: NonBlankStringSchema.optional(),
-});
-
-const PlotRibbonLabelsSchema = union([
-  string(),
-  PlotRibbonLabelSchema,
-  array(union([string(), PlotRibbonLabelSchema])).min(1),
-]);
-
-const PathCycleClosureSchema = strictObject({
-  kind: literal(PathClosureKind.Cycle).describe('Cycle closure: connect the final point back to the first point'),
-}).describe('Path cycle closure: closes the path as a polygon; set fill to render an area');
-
-const PathBaselineClosureSchema = strictObject({
-  kind: literal(PathClosureKind.Baseline).describe(
-    'Baseline closure: return from the upper outline to a baseline value',
-  ),
-  baseline: number()
-    .optional()
-    .describe(
-      'Constant baseline value for the return edge; omit to use 0 when it is inside the value-axis domain, otherwise the nearest value-axis domain edge. Finite-only to keep the IR JSON round-trippable',
-    ),
-}).describe('Path baseline closure: closes the upper outline down to a baseline; set fill to render an area');
-
-const PathStackClosureSchema = strictObject({
-  kind: literal(PathClosureKind.Stack).describe(
-    'Stack closure: return from the upper outline to a per-row baseline field',
-  ),
-}).describe(
-  'Path stack closure: closes the upper outline against a per-row lower-bound field; set fill to render an area',
-);
-
-/** 数据路径的中心线带状选项；宽度也可由通道提供 */
-export const PlotPathRibbonSchema = CenterlineRibbonPathOptionsSchema.omit({ mode: true, label: true }).partial();
-
 /** PathMark 外观绑定，附加中心线带宽通道 */
 export const PathMarkAppearanceEncodingSchema = PathEncodingSchema.extend({
   ribbon: strictObject({ width: ChannelSchema.optional(), endWidth: ChannelSchema.optional() })
     .optional()
     .describe('Ribbon widths in drawing units after optional channel scaling'),
 });
-
-/** 开放轨迹跨缺值连接段的常量描边覆盖 */
-export const PlotPathConnectNullsStyleSchema = strictObject({
-  ...GraphicStrokeSchema.shape,
-  ...GraphicElementOpacitySchema.shape,
-  dashPattern: GraphicStrokeSchema.shape.dashPattern.unwrap().default([6, 4]).optional(),
-}).describe('Stroke overrides for bridges across missing projected points in an open unfilled path');
-
-/** 校验循环、基线或逐行堆叠基线闭合策略；几何闭合不自动开启填充 */
-export const PathClosureSchema = discriminatedUnion('kind', [
-  PathCycleClosureSchema,
-  PathBaselineClosureSchema,
-  PathStackClosureSchema,
-]).describe(
-  'Path closure strategy: cycle, baseline, or per-row stacked baseline. Providing closure makes PathMark geometrically closed; fill still controls whether the path is painted as an area',
-);
-
-/** 校验按记录顺序连接为一维轨迹的路径标记 */
-export const PathPropertiesSchema = strictObject({
-  kind: zodEnum(PathMarkKind).optional().describe('Path geometry kind; omitted means stroke'),
-  ribbon: PlotPathRibbonSchema.optional(),
-  ...PathTransformSchema.shape,
-  ...PathDecorationSchema.shape,
-  ...GraphicColorSchema.shape,
-  ...GraphicFillSchema.shape,
-  ...GraphicStrokeSchema.shape,
-  ...GraphicOpacitySchema.shape,
-  ...GraphicEffectsSchema.shape,
-  ...PathFillSchema.shape,
-  connection: zodEnum(CoordinateConnection)
-    .optional()
-    .describe(
-      'Coordinate interpolation for coordinate endpoints; straight connection when an endpoint references a mark',
-    ),
-  closed: boolean()
-    .optional()
-    .describe(
-      'Connect the last point back to the first, closing the path into a polygon; under polar this yields a radar outline. Default false',
-    ),
-  connectNulls: union([boolean(), PlotPathConnectNullsStyleSchema])
-    .optional()
-    .describe(
-      'False or omitted splits at invalid projected points. True or an object bridges open unfilled paths with a default dashed stroke; object fields override bridge stroke only. Closed or filled paths accept boolean only',
-    ),
-  closure: PathClosureSchema.optional().describe(
-    'Close the path using a cycle, a baseline, or a per-row stacked baseline. Set fill when the closed path should render as an area',
-  ),
-  curve: zodEnum(PathCurve).optional().describe('Connection curve between adjacent ordered points; default linear'),
-  interpolation: zodEnum(PolarInterpolation)
-    .optional()
-    .describe('Polar2D connection-space override; omit to inherit the resolved coordinate interpolation'),
-  cornerRadius: PathGeometrySchema.shape.cornerRadius.describe(
-    'Path geometric corner radius: fixed core Path cornerRadius',
-  ),
-  zIndex: DrawableInstanceSchema.shape.zIndex,
-  label: union([MarkPathLabelListSchema, PlotRibbonLabelsSchema])
-    .optional()
-    .describe('Host labels using the selected path kind contract'),
-}).describe('Fixed data path properties and construction rules');
 
 /** 校验按顶点组织的路径或逐实例完整端点，输入形态互斥 */
 export const PathMarkEncodingSchema = union([
@@ -352,29 +356,29 @@ export const PathMarkSchema = strictObject({
   })
   .describe('Data path mark; segment appearance uses its first row');
 
-/** 同一视图内的 Mark 实例引用目标 */
-export type IRPlotMarkTarget = ZodInfer<typeof MarkTargetSchema>;
-
-/** 路径端点目标，可为坐标位置编码或 Mark 实例引用 */
-export type IRPlotPathEndpoint = ZodInfer<typeof PathEndpointSchema>;
-
-/** 数据绑定路径步骤 IR */
-export type IRPlotPathStep = ZodInfer<typeof pathStepSchema>;
-
-/** 数据绑定路径步骤可引用的目标，支持绘图坐标、数据位置编码或图元实例引用 */
-export type IRPlotPathStepTarget = ZodInfer<typeof PlotPathStepTargetSchema>;
-
 /** 与 Core PathLabelSchema 对齐的路径宿主标签配置 */
 export type IRPlotMarkPathLabel = ZodInfer<typeof MarkPathLabelSchema>;
 
 /** 单个或数组形式的路径标签声明 */
 export type IRPlotMarkPathLabelList = ZodInfer<typeof MarkPathLabelListSchema>;
 
-/** 使用路径简写时可与几何独立提供的外观编码 */
-export type IRPlotPathAppearanceEncoding = ZodInfer<typeof PathMarkAppearanceEncodingSchema>;
-
 /** PathMark 闭合策略配置 */
 export type IRPlotPathClosure = ZodInfer<typeof PathClosureSchema>;
+
+/** 同一视图内的 Mark 实例引用目标 */
+export type IRPlotMarkTarget = ZodInfer<typeof MarkTargetSchema>;
+
+/** 路径端点目标，可为坐标位置编码或 Mark 实例引用 */
+export type IRPlotPathEndpoint = ZodInfer<typeof PathEndpointSchema>;
+
+/** 数据绑定路径步骤可引用的目标，支持绘图坐标、数据位置编码或图元实例引用 */
+export type IRPlotPathStepTarget = ZodInfer<typeof PlotPathStepTargetSchema>;
+
+/** 数据绑定路径步骤 IR */
+export type IRPlotPathStep = ZodInfer<typeof pathStepSchema>;
+
+/** 使用路径简写时可与几何独立提供的外观编码 */
+export type IRPlotPathAppearanceEncoding = ZodInfer<typeof PathMarkAppearanceEncodingSchema>;
 
 /** 路径图元 IR，用于绘制折线、曲线、面积、丝带或闭合轮廓 */
 export type IRPlotPathMark = ZodInfer<typeof PathMarkSchema>;

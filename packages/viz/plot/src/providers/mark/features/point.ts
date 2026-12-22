@@ -124,7 +124,6 @@ const lowerPoint = (
   const textColorConstant = markProperty<string>(mark, 'textColor');
   const dx = mark.properties?.dx ?? 0;
   const dy = mark.properties?.dy ?? 0;
-  const constantZIndex = markProperty<number>(mark, 'zIndex');
   const placed: Array<{ color: string | undefined; node: IRNode }> = [];
 
   const diagnostics = ctx?.diagnostics;
@@ -144,7 +143,6 @@ const lowerPoint = (
       deliveries: ReturnType<typeof evaluateChannelDeliveries>,
     ): void => {
       applyStaticNodeProperties(node, mark, nodeKind);
-      if (constantZIndex !== undefined) node.zIndex = constantZIndex;
 
       for (const { entry, value } of deliveries) {
         if (value !== undefined) entry.deliver(node, value, { mark, row, nodeKind });

@@ -1,14 +1,4 @@
-import {
-  GraphicColorSchema,
-  GraphicEffectsSchema,
-  GraphicFillSchema,
-  GraphicOpacitySchema,
-  NodeLayoutSchema,
-  NodeSchema,
-  NodeStrokeSchema,
-  TextLayoutSchema,
-  TextVisualSchema,
-} from '@retikz/core';
+import { NodeLayoutSchema, NodeSchema, NodeStyleSchema } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { discriminatedUnion, enum as zodEnum, literal, number, strictObject } from 'zod';
@@ -34,6 +24,22 @@ export const IntervalBoundKind = {
 
 /** 区间图元单维区间来源类型取值 */
 export type IntervalBoundKind = ValueOf<typeof IntervalBoundKind>;
+
+const { boundary, animations, rotate, cornerRadius, scale, zIndex, paintOnly, pointerEvents } = NodeSchema.shape;
+
+/** 透传自 Core Node 宿主的静态外观、盒间距与实例属性（不含由单元几何决定的形状尺寸与内部正文） */
+const IntervalHostPropertiesSchema = strictObject({
+  ...NodeStyleSchema.omit({ textColor: true, font: true }).shape,
+  ...NodeLayoutSchema.pick({ padding: true, margin: true }).shape,
+  boundary,
+  animations,
+  rotate,
+  cornerRadius,
+  scale,
+  zIndex,
+  paintOnly,
+  pointerEvents,
+});
 
 const BandBoundSchema = strictObject({
   kind: literal(IntervalBoundKind.Band).describe(
@@ -79,14 +85,8 @@ export const IntervalBoundsSchema = strictObject({
   y: IntervalBoundSchema.optional(),
 }).describe('Interval construction for x/y; omitted modes are inferred from role scales');
 
-/** 校验由各角色区间与坐标系共同确定几何的区间标记 */
-export const IntervalPropertiesSchema = strictObject({
-  ...NodeStrokeSchema.shape,
-  ...GraphicColorSchema.shape,
-  ...GraphicFillSchema.shape,
-  ...GraphicOpacitySchema.shape,
-  ...GraphicEffectsSchema.shape,
-  ...TextLayoutSchema.shape,
+/** Plot 区间图元特有的构造规则、极坐标参数与标签配置 */
+const IntervalPlotPropertiesSchema = strictObject({
   connection: zodEnum(CoordinateConnection).default(CoordinateConnection.Coordinate).optional(),
   bounds: IntervalBoundsSchema.optional().describe(
     'Per-role interval bounds keyed by coordinate role; omit to infer from the coordinate role',
@@ -94,24 +94,21 @@ export const IntervalPropertiesSchema = strictObject({
   interpolation: zodEnum(PolarInterpolation)
     .optional()
     .describe('Polar2D cell-boundary override; omit to inherit the resolved coordinate interpolation'),
-  fill: GraphicFillSchema.shape.fill.describe(
-    'Interval cell fill: fixed CSS color, master color weight, or structured paint',
-  ),
   padAngle: NonNegativeNumberSchema.optional().describe(
     'Angular gap in degrees applied to polar cells; each cell shrinks by half this angle on both sides before sector or chord-contour projection. Cartesian cells ignore it',
   ),
   pull: NonNegativeNumberSchema.optional().describe(
     'Static radial offset in user units for polar cells; moves the local projection center along the final mid angle before sector or chord-contour projection',
   ),
-  font: TextVisualSchema.shape.font,
-  padding: NodeLayoutSchema.shape.padding,
-  margin: NodeLayoutSchema.shape.margin,
-  scale: NodeSchema.shape.scale,
-  boundary: NodeSchema.shape.boundary,
-  cornerRadius: NodeSchema.shape.cornerRadius,
   label: MarkNodeLabelListSchema.optional().describe(
     'Node-host label: lowered onto each datum Node.label (core border-relative placement)',
   ),
+});
+
+/** 校验由各角色区间与坐标系共同确定几何的区间标记 */
+export const IntervalPropertiesSchema = strictObject({
+  ...IntervalHostPropertiesSchema.shape,
+  ...IntervalPlotPropertiesSchema.shape,
 }).describe('Fixed interval construction rules and appearance');
 
 /** 校验区间角色的字段来源 */

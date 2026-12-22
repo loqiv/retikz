@@ -337,6 +337,8 @@ describe('通道核心覆盖（契约）', () => {
             textAlign: 'end',
             lineHeight: 18,
             maxTextWidth: 72,
+            width: 96,
+            fillRule: 'evenodd',
             cornerRadius: 4,
             scale: { default: 1.1, x: 1.2, y: 0.9 },
             minimumSize: { default: 14, width: 16 },
@@ -344,6 +346,18 @@ describe('通道核心覆盖（契约）', () => {
             margin: { default: 1, right: 2 },
             shadow: 'md',
             blendMode: 'multiply',
+            animations: [
+              {
+                property: 'opacity',
+                duration: 150,
+                keyframes: [
+                  { at: 0, value: 0 },
+                  { at: 1, value: 1 },
+                ],
+              },
+            ],
+            paintOnly: true,
+            pointerEvents: 'none',
           },
         },
       ],
@@ -353,11 +367,24 @@ describe('通道核心覆盖（契约）', () => {
     expect(node).toMatchObject({
       cornerRadius: 4,
       scale: { default: 1.1, x: 1.2, y: 0.9 },
-      style: { shadow: 'md', blendMode: 'multiply' },
+      animations: [
+        {
+          property: 'opacity',
+          duration: 150,
+          keyframes: [
+            { at: 0, value: 0 },
+            { at: 1, value: 1 },
+          ],
+        },
+      ],
+      paintOnly: true,
+      pointerEvents: 'none',
+      style: { fillRule: 'evenodd', shadow: 'md', blendMode: 'multiply' },
       layout: {
         textAlign: 'end',
         lineHeight: 18,
         maxTextWidth: 72,
+        width: 96,
         minimumSize: { default: 14, width: 16 },
         padding: { x: 3, y: 5 },
         margin: { default: 1, right: 2 },
@@ -649,5 +676,56 @@ describe('共享图形样式传递', () => {
         }),
       ]),
     );
+  });
+
+  it('Path 轨迹与实例模式均透传 animations、paintOnly、pointerEvents 与静态 zIndex，不污染 style', () => {
+    const animations = [
+      {
+        property: 'opacity',
+        duration: 180,
+        keyframes: [
+          { at: 0, value: 0 },
+          { at: 1, value: 1 },
+        ],
+      },
+    ] as const;
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domainPadding: 0 },
+        { type: 'linear', name: 'y', domainPadding: 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'path',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+          properties: { animations: [...animations], paintOnly: true, pointerEvents: 'none', zIndex: 4 },
+        },
+        {
+          type: 'path',
+          encodings: {
+            from: { x: { value: 0 }, y: { value: 0 } },
+            to: { x: { value: 1 }, y: { value: 1 } },
+          },
+          properties: { animations: [...animations], paintOnly: true, pointerEvents: 'none', zIndex: 9 },
+        },
+      ],
+    });
+    const output = expandOf(spec, {
+      d: [
+        { x: 0, y: 0 },
+        { x: 1, y: 1 },
+      ],
+    });
+    const paths = collectPaths(output);
+    expect(paths).toHaveLength(2);
+    expect(paths[0]).toMatchObject({ animations, paintOnly: true, pointerEvents: 'none', zIndex: 4 });
+    expect(paths[1]).toMatchObject({ animations, paintOnly: true, pointerEvents: 'none', zIndex: 9 });
+    expect(paths[1].style).not.toHaveProperty('animations');
+    expect(paths[1].style).not.toHaveProperty('paintOnly');
+    expect(paths[1].style).not.toHaveProperty('pointerEvents');
   });
 });

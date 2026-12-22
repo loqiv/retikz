@@ -1,4 +1,4 @@
-import type { CompileWarning, IRChild, IRPath, IRScope, ScenePrimitive } from '@retikz/core';
+import type { CompileWarning, IRChild, IRNode, IRPath, IRScope, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
@@ -320,8 +320,40 @@ describe('标记目标连接', () => {
   });
 });
 
-it('Interval 固定文本策略透传到每个区域节点', () => {
-  const flow = { textWrap: 'nowrap', textOverflow: { mode: 'clip' } } as const;
+it('Interval 拒绝无正文宿主的文本排版字段，并透传 Core 宿主外观与实例属性', () => {
+  for (const rejected of [
+    { font: { size: 12 } },
+    { textAlign: 'start' },
+    { lineHeight: 16 },
+    { maxTextWidth: 80 },
+    { textWrap: 'nowrap' },
+    { textOverflow: { mode: 'clip' } },
+  ]) {
+    expect(() =>
+      PlotSchema.parse(
+        plot([
+          {
+            type: 'interval',
+            encodings: {
+              bounds: { x: { from: { field: 'x' }, to: { value: 9 } }, y: { from: { value: 0 }, to: { field: 'y' } } },
+            },
+            properties: { ...rejected, bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
+          },
+        ]),
+      ),
+    ).toThrow();
+  }
+
+  const animations = [
+    {
+      property: 'opacity',
+      duration: 200,
+      keyframes: [
+        { at: 0, value: 0 },
+        { at: 1, value: 1 },
+      ],
+    },
+  ] as const;
   const tree = lower(
     plot([
       {
@@ -329,18 +361,35 @@ it('Interval 固定文本策略透传到每个区域节点', () => {
         encodings: {
           bounds: { x: { from: { field: 'x' }, to: { value: 9 } }, y: { from: { value: 0 }, to: { field: 'y' } } },
         },
-        properties: { ...flow, bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
+        properties: {
+          bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } },
+          fillRule: 'evenodd',
+          rotate: 15,
+          zIndex: 7,
+          animations: [...animations],
+          paintOnly: true,
+          pointerEvents: 'none',
+        },
       },
     ]),
     { data: rows },
   );
-  const layouts = (child: IRChild): Array<unknown> =>
-    child.type === 'node' && 'layout' in child
-      ? [child.layout]
+  const nodesOf = (child: IRChild): Array<IRNode> =>
+    child.type === 'node' && !('namespace' in child)
+      ? [child]
       : child.type === 'scope'
-        ? (child as IRScope).children.flatMap(layouts)
+        ? (child as IRScope).children.flatMap(nodesOf)
         : [];
-  expect(layouts(tree).filter(layout => layout && typeof layout === 'object' && 'textOverflow' in layout)).toEqual(
-    rows.map(() => expect.objectContaining(flow)),
-  );
+  const intervalNodes = nodesOf(tree).filter(node => node.zIndex === 7);
+  expect(intervalNodes).toHaveLength(rows.length);
+  for (const node of intervalNodes) {
+    expect(node).toMatchObject({
+      rotate: 15,
+      zIndex: 7,
+      animations,
+      paintOnly: true,
+      pointerEvents: 'none',
+      style: { fillRule: 'evenodd' },
+    });
+  }
 });

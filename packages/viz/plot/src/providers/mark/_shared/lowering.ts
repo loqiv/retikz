@@ -323,15 +323,29 @@ export const applyStaticNodeProperties = (
   if (scale !== undefined) node.scale = scale;
   const boundary = markProperty<IRNode['boundary']>(mark, 'boundary');
   if (boundary !== undefined) node.boundary = boundary;
+  const zIndex = markProperty<number>(mark, 'zIndex');
+  if (zIndex !== undefined) node.zIndex = zIndex;
+  if (nodeKind === 'cell') {
+    const rotate = markProperty<number>(mark, 'rotate');
+    if (rotate !== undefined) node.rotate = rotate;
+  }
+  const animations = markProperty<IRNode['animations']>(mark, 'animations');
+  if (animations !== undefined) node.animations = animations;
+  const paintOnly = markProperty<IRNode['paintOnly']>(mark, 'paintOnly');
+  if (paintOnly !== undefined) node.paintOnly = paintOnly;
+  const pointerEvents = markProperty<IRNode['pointerEvents']>(mark, 'pointerEvents');
+  if (pointerEvents !== undefined) node.pointerEvents = pointerEvents;
 
+  const fillRule = markProperty<NonNullable<IRNode['style']>['fillRule']>(mark, 'fillRule');
   const dotted = markProperty<boolean>(mark, 'dotted');
   const dashOffset = markProperty<number>(mark, 'dashOffset');
   const lineCap = markProperty<NonNullable<IRNode['style']>['lineCap']>(mark, 'lineCap');
   const lineJoin = markProperty<NonNullable<IRNode['style']>['lineJoin']>(mark, 'lineJoin');
-  const font = markProperty<NonNullable<IRNode['style']>['font']>(mark, 'font');
+  const font = nodeKind === 'cell' ? undefined : markProperty<NonNullable<IRNode['style']>['font']>(mark, 'font');
   const shadow = markProperty<NonNullable<IRNode['style']>['shadow']>(mark, 'shadow');
   const blendMode = markProperty<NonNullable<IRNode['style']>['blendMode']>(mark, 'blendMode');
   if (
+    fillRule !== undefined ||
     dotted !== undefined ||
     dashOffset !== undefined ||
     lineCap !== undefined ||
@@ -342,6 +356,7 @@ export const applyStaticNodeProperties = (
   ) {
     node.style = {
       ...node.style,
+      ...(fillRule === undefined ? {} : { fillRule }),
       ...(dotted === undefined ? {} : { dotted }),
       ...(dashOffset === undefined ? {} : { dashOffset }),
       ...(lineCap === undefined ? {} : { lineCap }),
@@ -352,11 +367,15 @@ export const applyStaticNodeProperties = (
     };
   }
 
-  const textAlign = markProperty<NonNullable<IRNode['layout']>['textAlign']>(mark, 'textAlign');
-  const lineHeight = markProperty<number>(mark, 'lineHeight');
-  const maxTextWidth = markProperty<number>(mark, 'maxTextWidth');
-  const textWrap = markProperty<NonNullable<IRNode['layout']>['textWrap']>(mark, 'textWrap');
-  const textOverflow = markProperty<NonNullable<IRNode['layout']>['textOverflow']>(mark, 'textOverflow');
+  const textAlign =
+    nodeKind === 'cell' ? undefined : markProperty<NonNullable<IRNode['layout']>['textAlign']>(mark, 'textAlign');
+  const lineHeight = nodeKind === 'cell' ? undefined : markProperty<number>(mark, 'lineHeight');
+  const maxTextWidth = nodeKind === 'cell' ? undefined : markProperty<number>(mark, 'maxTextWidth');
+  const textWrap =
+    nodeKind === 'cell' ? undefined : markProperty<NonNullable<IRNode['layout']>['textWrap']>(mark, 'textWrap');
+  const textOverflow =
+    nodeKind === 'cell' ? undefined : markProperty<NonNullable<IRNode['layout']>['textOverflow']>(mark, 'textOverflow');
+  const width = nodeKind === 'cell' ? undefined : markProperty<number>(mark, 'width');
   const minimumSize =
     nodeKind === 'cell' ? undefined : markProperty<NonNullable<IRNode['layout']>['minimumSize']>(mark, 'minimumSize');
   const padding = markProperty<NonNullable<IRNode['layout']>['padding']>(mark, 'padding');
@@ -367,6 +386,7 @@ export const applyStaticNodeProperties = (
     maxTextWidth !== undefined ||
     textWrap !== undefined ||
     textOverflow !== undefined ||
+    width !== undefined ||
     minimumSize !== undefined ||
     padding !== undefined ||
     margin !== undefined
@@ -378,6 +398,7 @@ export const applyStaticNodeProperties = (
       ...(maxTextWidth === undefined ? {} : { maxTextWidth }),
       ...(textWrap === undefined ? {} : { textWrap }),
       ...(textOverflow === undefined ? {} : { textOverflow }),
+      ...(width === undefined ? {} : { width }),
       ...(minimumSize === undefined ? {} : { minimumSize }),
       ...(padding === undefined ? {} : { padding }),
       ...(margin === undefined ? {} : { margin }),
@@ -385,7 +406,7 @@ export const applyStaticNodeProperties = (
   }
 };
 
-/** 将未由通道编码覆盖的固定 Path 外观、变换与圆角属性原地写入单个 Core 路径 */
+/** 将未由通道编码覆盖的固定 Path 外观、变换、圆角与实例属性原地写入单个 Core 路径 */
 const applyStaticPathProperties = (path: IRPath, mark: IRPlotMark): void => {
   const cornerRadius = markProperty<number>(mark, 'cornerRadius');
   if (cornerRadius !== undefined) path.cornerRadius = cornerRadius;
@@ -393,6 +414,14 @@ const applyStaticPathProperties = (path: IRPath, mark: IRPlotMark): void => {
   if (rotate !== undefined) path.rotate = rotate;
   const scale = markProperty<IRPath['scale']>(mark, 'scale');
   if (scale !== undefined) path.scale = scale;
+  const zIndex = markProperty<number>(mark, 'zIndex');
+  if (zIndex !== undefined) path.zIndex = zIndex;
+  const animations = markProperty<IRPath['animations']>(mark, 'animations');
+  if (animations !== undefined) path.animations = animations;
+  const paintOnly = markProperty<IRPath['paintOnly']>(mark, 'paintOnly');
+  if (paintOnly !== undefined) path.paintOnly = paintOnly;
+  const pointerEvents = markProperty<IRPath['pointerEvents']>(mark, 'pointerEvents');
+  if (pointerEvents !== undefined) path.pointerEvents = pointerEvents;
 
   const fillRule = markProperty<NonNullable<IRPath['style']>['fillRule']>(mark, 'fillRule');
   const dashOffset = markProperty<number>(mark, 'dashOffset');

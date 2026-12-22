@@ -1,17 +1,4 @@
-import {
-  BoxSpacingValueSchema,
-  DrawableInstanceSchema,
-  GraphicColorSchema,
-  GraphicEffectsSchema,
-  GraphicFillSchema,
-  GraphicOpacitySchema,
-  NodeLayoutSchema,
-  NodeSchema,
-  NodeStrokeSchema,
-  ShapeValueSchema,
-  TextLayoutSchema,
-  TextVisualSchema,
-} from '@retikz/core';
+import { BoxSpacingValueSchema, NodeLayoutSchema, NodeSchema, NodeStyleSchema } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import { enum as zodEnum, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
@@ -19,6 +6,35 @@ import type { infer as ZodInfer } from 'zod';
 import { ChannelSchema, NodeEncodingSchema, PositionEncodingSchema } from '../encoding';
 import { MarkPlacementSchema } from '../placement';
 import { markBase, MarkNodeLabelListSchema, PlotMark } from './_shared';
+
+const {
+  shape: nodeShape,
+  boundary,
+  animations,
+  rotate,
+  text,
+  cornerRadius,
+  scale,
+  zIndex,
+  paintOnly,
+  pointerEvents,
+} = NodeSchema.shape;
+
+/** 透传自 Core Node 宿主的静态外观、布局与实例属性 */
+const PointHostPropertiesSchema = strictObject({
+  ...NodeStyleSchema.shape,
+  ...NodeLayoutSchema.shape,
+  shape: nodeShape.describe("Constant core Node shape name for glyph points. Defaults to 'circle'."),
+  boundary,
+  animations,
+  rotate,
+  text,
+  cornerRadius,
+  scale,
+  zIndex,
+  paintOnly,
+  pointerEvents,
+});
 
 const AutoPaddingKindSchema = zodEnum(['max-radius', 'point-aware']);
 
@@ -42,38 +58,13 @@ export const MarkOrientationSchema = union([
   }),
 ]).describe('Node orientation reference; omitted means screen orientation');
 
-/** 校验逐记录生成点图形或文本节点的点标记 */
-export const PointPropertiesSchema = strictObject({
-  ...NodeStrokeSchema.shape,
-  ...GraphicColorSchema.shape,
-  ...GraphicFillSchema.shape,
-  ...GraphicOpacitySchema.shape,
-  ...GraphicEffectsSchema.shape,
-  ...TextLayoutSchema.shape,
+/** Plot 点图元特有的几何尺寸、朝向、防重叠排布与标签配置 */
+const PointPlotPropertiesSchema = strictObject({
   orientation: MarkOrientationSchema.optional(),
   autoPadding: PointAutoPaddingSchema.default('max-radius').optional(),
-  color: GraphicColorSchema.shape.color.describe('Glyph color: fixed color; overrides constant fill'),
-  textColor: TextVisualSchema.shape.textColor.describe(
-    'Text point color: fixed CSS color or master color weight, applied to fixed or field-bound text',
-  ),
   size: NonNegativeNumberSchema.optional().describe(
-    'Glyph size: field-bound datum channel via a sqrt radius scale or constant final radius',
+    'Constant final glyph radius in drawing units; overrides minimumSize for glyph points',
   ),
-  shape: ShapeValueSchema.optional().describe(
-    'Glyph shape: field-bound categorical channel or constant core Node shape name',
-  ),
-  fill: GraphicFillSchema.shape.fill.describe('Glyph fill: fixed core Node fill paint'),
-  rotate: number().optional().describe('Glyph rotation in degrees: fixed angle'),
-  minimumSize: NodeLayoutSchema.shape.minimumSize.describe(
-    'Minimum visual size: fixed number / {default,width,height}; overridden per datum by size',
-  ),
-  zIndex: DrawableInstanceSchema.shape.zIndex.describe('Drawing order hint: fixed zIndex'),
-  font: TextVisualSchema.shape.font,
-  padding: NodeLayoutSchema.shape.padding,
-  margin: NodeLayoutSchema.shape.margin,
-  scale: NodeSchema.shape.scale,
-  boundary: NodeSchema.shape.boundary,
-  cornerRadius: NodeSchema.shape.cornerRadius,
   dx: number()
     .optional()
     .describe(
@@ -90,9 +81,13 @@ export const PointPropertiesSchema = strictObject({
   label: MarkNodeLabelListSchema.optional().describe(
     'Node-host label: lowered onto each datum Node.label (core border-relative placement)',
   ),
-  width: NodeLayoutSchema.shape.width,
-  text: NodeSchema.shape.text,
   displayFormat: NonBlankStringSchema.optional(),
+});
+
+/** 校验逐记录生成点图形或文本节点的点标记 */
+export const PointPropertiesSchema = strictObject({
+  ...PointHostPropertiesSchema.shape,
+  ...PointPlotPropertiesSchema.shape,
 }).describe('Fixed point properties and construction parameters');
 
 /** 校验点的位置、内容及节点外观字段编码 */
@@ -116,11 +111,11 @@ export const PointMarkSchema = strictObject({
 /** 点图元的自动留白策略配置，设为 `false` 可关闭隐式留白贡献 */
 export type IRPlotPointAutoPadding = ZodInfer<typeof PointAutoPaddingSchema>;
 
+/** 节点相对屏幕或坐标角色的方向对齐配置 */
+export type IRPlotMarkOrientation = ZodInfer<typeof MarkOrientationSchema>;
+
 /** 点图元的位置、文本与节点外观字段编码 */
 export type IRPlotPointMarkEncoding = ZodInfer<typeof PointMarkEncodingSchema>;
 
 /** 点图元 IR，用于绘制散点、符号或文本节点 */
 export type IRPlotPointMark = ZodInfer<typeof PointMarkSchema>;
-
-/** 节点相对屏幕或坐标角色的方向对齐配置 */
-export type IRPlotMarkOrientation = ZodInfer<typeof MarkOrientationSchema>;
