@@ -1,8 +1,8 @@
-import { FieldMeasurementType } from '@retikz/data';
+import { BuiltinDataScale, FieldMeasurementType } from '@retikz/data';
 import { isRecord } from '@retikz/foundation';
 import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotGuide } from '@retikz/plot';
-import { PlotGuide, BuiltinPlotScale } from '@retikz/plot';
+import { PlotGuide } from '@retikz/plot';
 
 import { chartRecipeId } from '../../_chart/resolve';
 import type { ChartEncodingFieldConsumer } from '../../_chart/resolve';
@@ -56,7 +56,7 @@ export const pointPositionFieldConsumersOf = (
     scale: {
       family: 'position',
       positionRole: 'x',
-      recipeFallback: { name: chartRecipeId(chartType, 'scale.x'), type: BuiltinPlotScale.Linear },
+      recipeFallback: { name: chartRecipeId(chartType, 'scale.x'), type: BuiltinDataScale.Linear },
     },
   },
   {
@@ -64,7 +64,7 @@ export const pointPositionFieldConsumersOf = (
     scale: {
       family: 'position',
       positionRole: 'y',
-      recipeFallback: { name: chartRecipeId(chartType, 'scale.y'), type: BuiltinPlotScale.Linear },
+      recipeFallback: { name: chartRecipeId(chartType, 'scale.y'), type: BuiltinDataScale.Linear },
     },
   },
 ];

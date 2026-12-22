@@ -1,3 +1,4 @@
+import { BuiltinDataScale } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type {
   IRPlot,
@@ -6,7 +7,7 @@ import type {
   IRPlotFacetOptions,
   IRPlotPartitionDimension,
 } from '@retikz/plot';
-import { BuiltinPlotCoordinate, BuiltinPlotScale, PlotGuide } from '@retikz/plot';
+import { BuiltinPlotCoordinate, PlotGuide } from '@retikz/plot';
 
 import type {
   ChartGuideDefaultsResolveContext,
@@ -33,8 +34,8 @@ export const chartCartesian2DOf = (
 
   return {
     scales: [
-      { type: BuiltinPlotScale.Linear, name: x },
-      { type: BuiltinPlotScale.Linear, name: y },
+      { type: BuiltinDataScale.Linear, name: x },
+      { type: BuiltinDataScale.Linear, name: y },
     ],
     coordinate: { type: BuiltinPlotCoordinate.Cartesian2D, x, y },
   };
