@@ -315,7 +315,7 @@ describe('MarkSchema (contract)', () => {
     const m = {
       type: 'interval',
       encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } }, y: fullY }, color: 'label' },
-      properties: { connection: 'coordinate', pull: 12 },
+      properties: { connection: 'coordinate', polar: { pull: 12 } },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -326,7 +326,7 @@ describe('MarkSchema (contract)', () => {
       type: 'interval',
       encodings: {
         bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } }, y: fullY },
-        pull: 'offset',
+        polar: { pull: 'offset' },
         color: 'label',
       },
       properties: { connection: 'coordinate' },
@@ -343,9 +343,20 @@ describe('MarkSchema (contract)', () => {
       MarkSchema.parse({
         type: 'interval',
         encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } }, y: fullY }, color: 'label' },
-        properties: { connection: 'coordinate', pull: -1 },
+        properties: { connection: 'coordinate', polar: { pull: -1 } },
       }),
     ).toThrow();
+  });
+
+  it('IntervalMark 拒绝顶层平铺极坐标字段', () => {
+    for (const bad of [
+      { type: 'interval', properties: { padAngle: 4 } },
+      { type: 'interval', properties: { pull: 8 } },
+      { type: 'interval', properties: { interpolation: 'chord' } },
+      { type: 'interval', encodings: { pull: 'offset' } },
+    ]) {
+      expect(() => MarkSchema.parse(bad)).toThrow();
+    }
   });
 
   it('标记扇区省略编码是左到几何解析结果', () => {
@@ -463,22 +474,36 @@ describe('MarkSchema (contract)', () => {
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
   });
 
-  it('标记路径闭合堆叠有效', () => {
+  it('标记路径闭合堆叠有效（仅通过 encodings.closure.baseline 声明）', () => {
     const m = {
       type: 'path',
       encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'month' }, y: { field: 'y1' } } },
-      properties: { connection: 'coordinate', closure: { kind: 'stack' } },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
   });
 
-  it('标记路径闭合堆叠空基线字段被拒绝', () => {
+  it('标记路径闭合堆叠拒绝已移除的 properties.closure.kind=stack 与双声明冲突', () => {
     expect(() =>
       MarkSchema.parse({
         type: 'path',
         encodings: { closure: { baseline: '' }, position: { x: { field: 'month' }, y: { field: 'y1' } } },
+        properties: { connection: 'coordinate' },
+      }),
+    ).toThrow();
+    expect(() =>
+      MarkSchema.parse({
+        type: 'path',
+        encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'month' }, y: { field: 'y1' } } },
         properties: { connection: 'coordinate', closure: { kind: 'stack' } },
+      }),
+    ).toThrow();
+    expect(() =>
+      MarkSchema.parse({
+        type: 'path',
+        encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'month' }, y: { field: 'y1' } } },
+        properties: { connection: 'coordinate', closure: { kind: 'baseline' } },
       }),
     ).toThrow();
   });
@@ -936,10 +961,11 @@ describe('MarkSchema (contract)', () => {
 });
 
 describe('Polar interpolation mark contract', () => {
-  it.each(['path', 'interval'] as const)('rejects unknown %s interpolation', type => {
-    const encoding = { x: { field: 'x' }, y: { field: 'y' } };
+  it.each(['path', 'interval'] as const)('rejects unknown or top-level %s interpolation', type => {
+    const encodings = { position: { x: { field: 'x' }, y: { field: 'y' } } };
 
-    expect(() => MarkSchema.parse({ type, interpolation: 'spline', encoding })).toThrow();
+    expect(() => MarkSchema.parse({ type, encodings, properties: { polar: { interpolation: 'spline' } } })).toThrow();
+    expect(() => MarkSchema.parse({ type, encodings, properties: { interpolation: 'polar' } })).toThrow();
   });
 });
 

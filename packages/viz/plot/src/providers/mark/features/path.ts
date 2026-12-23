@@ -27,6 +27,7 @@ import {
   DEFAULT_CONNECT_NULLS_DASH_PATTERN,
   PathClosureKind,
   PathCurve,
+  PathMarkKind,
   PathMarkSchema,
   PlotMark,
 } from '../../../schemas';
@@ -78,6 +79,13 @@ const getPathCurve = (curve: PathCurve | undefined, frame: CoordinateFrame): Pat
 export const orderRows = (rows: Array<DataRecord>, order: string | undefined): Array<DataRecord> =>
   order ? [...rows].sort((a, b) => compareRowsByFieldPath(a, b, order)) : rows;
 
+type StrokePathProperties = Exclude<NonNullable<IRPlotPathMark['properties']>, { kind: typeof PathMarkKind.Ribbon }>;
+
+const strokePathPropertiesOf = (mark: IRPlotPathMark): StrokePathProperties | undefined =>
+  mark.properties?.kind === PathMarkKind.Ribbon ? undefined : mark.properties;
+
+type ResolvedPathClosure = IRPlotPathClosure | { kind: 'stack'; baselineField: string };
+
 /** 将有序数据行投影为路径上沿的屏幕坐标点序列；极坐标连续插值模式下沿段内采样成弧，其余模式直接投影顶点 */
 export const buildOutlinePoints = (
   mark: IRPlotPathMark,
@@ -85,7 +93,7 @@ export const buildOutlinePoints = (
   frame: CoordinateFrame,
   closed: boolean,
 ): Array<Position> => {
-  if (isPolarCoordinateFrame(frame) && (mark.properties?.interpolation ?? frame.interpolation) === 'polar') {
+  if (isPolarCoordinateFrame(frame) && (mark.properties?.polar?.interpolation ?? frame.interpolation) === 'polar') {
     const vertices = ordered
       .map(row => {
         const mapped = mapMarkRoles(mark, readRolePosition(mark, row), frame);
@@ -115,7 +123,15 @@ const pathDefaultBaseline = (frame: CoordinateFrame): number => {
   return Math.abs(min - ZERO_BASELINE) <= Math.abs(max - ZERO_BASELINE) ? min : max;
 };
 
-const pathClosureOf = (mark: IRPlotPathMark): IRPlotPathClosure | undefined => mark.properties?.closure;
+const resolvePathClosure = (mark: IRPlotPathMark): ResolvedPathClosure | undefined => {
+  const staticClosure = strokePathPropertiesOf(mark)?.closure;
+  const baselineField = mark.encodings.closure?.baseline;
+  if (staticClosure !== undefined && baselineField !== undefined) {
+    throw new RetikzPlotError('Static properties.closure cannot be combined with encodings.closure.baseline');
+  }
+  if (baselineField !== undefined) return { kind: 'stack', baselineField };
+  return staticClosure;
+};
 
 type PathRowSegment = Array<DataRecord>;
 
@@ -136,26 +152,22 @@ const projectBaselinePoint = (
   return mapped.every(Number.isFinite) ? frame.projectMappedRoles(mapped) : null;
 };
 
-/** 读取堆叠闭合所需的逐行基线字段 */
-export const requirePathBaselineField = (mark: IRPlotPathMark): string => {
-  const field = mark.encodings.closure?.baseline;
-  if (field === undefined) throw new RetikzPlotError('Stack path closure requires encodings.closure.baseline');
-  return field;
-};
+/** 读取逐行堆叠闭合声明的基线字段 */
+export const pathStackBaselineFieldOf = (mark: IRPlotPathMark): string | undefined => mark.encodings.closure?.baseline;
 
 const projectableClosurePoint = (
   mark: IRPlotPathMark,
   row: DataRecord,
   frame: CoordinateFrame,
-  closure: IRPlotPathClosure,
+  closure: ResolvedPathClosure,
 ): boolean => {
   if (!projectableTopPoint(mark, row, frame)) return false;
 
   switch (closure.kind) {
     case PathClosureKind.Baseline:
       return projectBaselinePoint(mark, row, frame, closure.baseline ?? pathDefaultBaseline(frame)) !== null;
-    case PathClosureKind.Stack:
-      return projectBaselinePoint(mark, row, frame, readFieldPath(row, requirePathBaselineField(mark))) !== null;
+    case 'stack':
+      return projectBaselinePoint(mark, row, frame, readFieldPath(row, closure.baselineField)) !== null;
     default:
       return true;
   }
@@ -200,11 +212,12 @@ const pathRowSegments = (
   mark: IRPlotPathMark,
   rows: Array<DataRecord>,
   frame: CoordinateFrame,
-  closure: IRPlotPathClosure | undefined,
+  closure: ResolvedPathClosure | undefined,
   onSkippedRow?: (row: DataRecord) => void,
 ): Array<PathRowSegment> => {
   const ordered = orderRows(rows, mark.encodings.order);
-  const connectNulls = mark.properties?.connectNulls !== undefined && mark.properties.connectNulls !== false;
+  const strokeProperties = strokePathPropertiesOf(mark);
+  const connectNulls = strokeProperties?.connectNulls !== undefined && strokeProperties.connectNulls !== false;
   const projectable = (row: DataRecord): boolean =>
     closure === undefined ? projectableTopPoint(mark, row, frame) : projectableClosurePoint(mark, row, frame, closure);
 
@@ -237,13 +250,13 @@ const buildClosureReturnPoints = (
   mark: IRPlotPathMark,
   ordered: Array<DataRecord>,
   frame: CoordinateFrame,
-  closure: IRPlotPathClosure,
+  closure: ResolvedPathClosure,
 ): Array<Position> => {
   switch (closure.kind) {
     case PathClosureKind.Baseline:
       return buildConstantBaselinePoints(mark, ordered, frame, closure.baseline ?? pathDefaultBaseline(frame));
-    case PathClosureKind.Stack:
-      return buildStackBaselinePoints(mark, ordered, frame, requirePathBaselineField(mark));
+    case 'stack':
+      return buildStackBaselinePoints(mark, ordered, frame, closure.baselineField);
     default:
       return [];
   }
@@ -256,7 +269,8 @@ const buildLineStepSegments = (
   closed: boolean,
   onSkippedRow?: (row: DataRecord) => void,
 ): Array<PathStepSegment> => {
-  const connectNulls = mark.properties?.connectNulls !== undefined && mark.properties.connectNulls !== false;
+  const strokeProperties = strokePathPropertiesOf(mark);
+  const connectNulls = strokeProperties?.connectNulls !== undefined && strokeProperties.connectNulls !== false;
   if (!closed && connectNulls) {
     const runs = splitRowsByProjectability(
       orderRows(rows, mark.encodings.order),
@@ -304,8 +318,8 @@ const DEFAULT_NULL_CONNECTION_STYLE = { dashPattern: [...DEFAULT_CONNECT_NULLS_D
 /** 通道描边生效后，仅覆盖跨缺值连接段 */
 const applyNullConnectionStyle = (path: IRPath, segment: PathStepSegment, mark: IRPlotPathMark): IRPath => {
   if (!segment.bridgesNulls) return path;
-  const overrides =
-    typeof mark.properties?.connectNulls === 'object' ? mark.properties.connectNulls : DEFAULT_NULL_CONNECTION_STYLE;
+  const connectNulls = strokePathPropertiesOf(mark)?.connectNulls;
+  const overrides = typeof connectNulls === 'object' ? connectNulls : DEFAULT_NULL_CONNECTION_STYLE;
   return {
     ...path,
     style: mergeGraphicStyle(path.style, DEFAULT_NULL_CONNECTION_STYLE, overrides),
@@ -325,7 +339,7 @@ const buildClosureStepSegment = (
   mark: IRPlotPathMark,
   segmentRows: PathRowSegment,
   frame: CoordinateFrame,
-  closure: IRPlotPathClosure,
+  closure: ResolvedPathClosure,
   closed: boolean,
 ): PathStepSegment | null => {
   if (closure.kind === PathClosureKind.Cycle) {
@@ -355,7 +369,7 @@ const buildClosureStepSegment = (
 };
 
 type PathClosureSegmentationOptions = {
-  closure: IRPlotPathClosure;
+  closure: ResolvedPathClosure;
   closed: boolean;
   onSkippedRow?: (row: DataRecord) => void;
 };
@@ -374,10 +388,13 @@ const buildClosureStepSegments = (
 /** 多系列 series 拆分通用：每条 series 一个 Scope，内部承载一个或多个 Path segment */
 type SeriesPathBuilder = (seriesRows: Array<DataRecord>) => Array<PathStepSegment>;
 
-const pathMarkOptions = (mark: IRPlotPathMark): Partial<Pick<IRPath, 'marks' | 'arrow'>> => ({
-  ...(mark.properties?.marks === undefined ? {} : { marks: mark.properties.marks }),
-  ...(mark.properties?.arrow === undefined ? {} : { arrow: mark.properties.arrow }),
-});
+const pathMarkOptions = (mark: IRPlotPathMark): Partial<Pick<IRPath, 'marks' | 'arrow'>> => {
+  const strokeProperties = strokePathPropertiesOf(mark);
+  return {
+    ...(strokeProperties?.marks === undefined ? {} : { marks: strokeProperties.marks }),
+    ...(strokeProperties?.arrow === undefined ? {} : { arrow: strokeProperties.arrow }),
+  };
+};
 
 /** 按系列字段拆分数据行并为每个非空系列构造独立 Core Scope；不同系列值规整后碰撞同一系列锚点 id 时抛出错误 */
 export const buildSeriesPathScopes = (
@@ -535,8 +552,8 @@ const lowerPath = (
   markContext?: Pick<MarkLoweringContext, 'provenance' | 'diagnostics' | 'rowIndexOffset'>,
 ): IRScope | null => {
   if (mark.type !== PlotMark.Path) return null;
-  if (mark.properties?.interpolation !== undefined && !isPolarCoordinateFrame(frame)) {
-    throw new RetikzPlotError('plot: path interpolation override is only supported under polar2D');
+  if (mark.properties?.polar !== undefined && !isPolarCoordinateFrame(frame)) {
+    throw new RetikzPlotError('plot: path polar options are only supported under polar2D');
   }
 
   const markProvenance = markContext?.provenance;
@@ -584,8 +601,9 @@ const lowerPath = (
   };
   const colorOf = channelValueOf<string>(channels, 'color');
   const defaultColor = channelDefaultOf<string>(channels, 'color');
-  const closure = pathClosureOf(mark);
-  const closed = mark.properties?.closed ?? (mark.properties?.kind !== 'ribbon' && isPolarCoordinateFrame(frame));
+  const strokeProperties = strokePathPropertiesOf(mark);
+  const closure = resolvePathClosure(mark);
+  const closed = strokeProperties?.closed ?? (mark.properties?.kind !== PathMarkKind.Ribbon && isPolarCoordinateFrame(frame));
   const seriesField = pathSeriesField(mark, rows);
   const staticStroke =
     channelDefaultOf<IRPaintValue>(channels, 'stroke') ??
@@ -595,7 +613,7 @@ const lowerPath = (
   const staticFill =
     channelDefaultOf<IRPaintValue>(channels, 'fill') ?? authoredMarkProperty<IRPaintValue>(mark, 'fill');
   const hasStaticFill = staticFill !== undefined && staticFill !== 'none';
-  const hasConnectNullsStyle = typeof mark.properties?.connectNulls === 'object';
+  const hasConnectNullsStyle = typeof strokeProperties?.connectNulls === 'object';
   if (hasConnectNullsStyle && (closed || closure !== undefined || hasStaticFill)) {
     throw new RetikzPlotError('plot: connectNulls stroke configuration requires an open unfilled path');
   }
@@ -761,8 +779,8 @@ export const lowerPathLayer = (
   const supportsGenericOpenPath =
     isGenericCoordinateFrame(frame) &&
     mark.type === PlotMark.Path &&
-    mark.properties?.closure === undefined &&
-    mark.properties?.closed !== true;
+    resolvePathClosure(mark) === undefined &&
+    strokePathPropertiesOf(mark)?.closed !== true;
   if (!isCartesianCoordinateFrame(frame) && !isPolarCoordinateFrame(frame) && !supportsGenericOpenPath) {
     throw new RetikzPlotError(failLoudMessage(mark.type, frame.type));
   }
@@ -776,13 +794,9 @@ export const lowerPathLayer = (
   return attachMarkLayer(anchoredLayer, mark, ctx);
 };
 
-/** 收集 path mark 独有字段：连接顺序与 series 拆分 */
+/** 收集 path mark 独有字段：连接顺序、series 拆分与逐行堆叠闭合基线字段 */
 const collectPathMarkChannelFields = (mark: IRPlotPathMark, fields: PlotFieldCollector): void => {
-  fields.addFields(
-    mark.encodings.order,
-    mark.encodings.series,
-    mark.properties?.closure?.kind === PathClosureKind.Stack ? mark.encodings.closure?.baseline : undefined,
-  );
+  fields.addFields(mark.encodings.order, mark.encodings.series, mark.encodings.closure?.baseline);
 };
 
 /** 内置 path mark definition */

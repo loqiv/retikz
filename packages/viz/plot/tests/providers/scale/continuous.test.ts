@@ -520,7 +520,6 @@ describe('createPlotCompositeDefinitions 路径闭合笛卡尔', () => {
   it('路径闭合堆叠使用每行基线字段', () => {
     const spec = pathSpec({
       encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'x' }, y: { field: 'y1' } } },
-      properties: { closure: { kind: 'stack' } },
     });
     const path = collectPaths(firstLayer(spec, { series: SERIES }, cartOpts))[0];
 
@@ -539,7 +538,7 @@ describe('createPlotCompositeDefinitions 路径闭合笛卡尔', () => {
   it('路径闭合堆叠将曲线应用于返回边缘', () => {
     const spec = pathSpec({
       encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'x' }, y: { field: 'y1' } } },
-      properties: { curve: 'cardinal', closure: { kind: 'stack' } },
+      properties: { curve: 'cardinal' },
     });
     const path = collectPaths(firstLayer(spec, { series: SERIES }, cartOpts))[0];
 
@@ -653,7 +652,7 @@ describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
 
   it('极坐标 Path 标记的 chord 覆盖仅保留投影顶点', () => {
     const path = collectPaths(
-      firstLayer(polarLineSpec({ properties: { closed: true, interpolation: 'chord' } }), { d: POLAR }, polarOpts),
+      firstLayer(polarLineSpec({ properties: { closed: true, polar: { interpolation: 'chord' } } }), { d: POLAR }, polarOpts),
     )[0];
 
     expect(isClosedSteps(path.children)).toBe(true);
@@ -662,7 +661,7 @@ describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
 
   it('极坐标 Path 标记的 polar 覆盖优先于 chord 坐标配置', () => {
     const spec = PlotSchema.parse({
-      ...polarLineSpec({ properties: { closed: false, interpolation: 'polar' } }),
+      ...polarLineSpec({ properties: { closed: false, polar: { interpolation: 'polar' } } }),
       coordinate: { type: 'polar2D', angle: 'a', radius: 'r', interpolation: 'chord' },
     });
     const path = collectPaths(firstLayer(spec, { d: POLAR }, polarOpts))[0];
@@ -722,7 +721,7 @@ describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
         {
           type: 'path',
           encodings: { position: { x: { field: 'x' }, y: { field: 'y1' } } },
-          properties: { interpolation: 'polar' },
+          properties: { polar: { interpolation: 'polar' } },
         },
       ],
     });
@@ -738,7 +737,7 @@ describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
         },
         cartOpts,
       ),
-    ).toThrow(/interpolation|polar2D/i);
+    ).toThrow(/polar|polar2D/i);
   });
 });
 
@@ -846,7 +845,7 @@ describe('createPlotCompositeDefinitions 极坐标面积路径', () => {
           type: 'path',
           ...extra,
           encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'dim' }, y: { field: 'y1' } } },
-          properties: { closure: { kind: 'stack' }, ...extra.properties },
+          ...(extra.properties === undefined ? {} : { properties: extra.properties }),
         },
       ],
     });

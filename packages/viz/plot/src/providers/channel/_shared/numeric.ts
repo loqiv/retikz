@@ -29,7 +29,7 @@ const NON_NEGATIVE_NUMERIC_CHANNELS = new Set([
   'size',
   'strokeWidth',
   'cornerRadius',
-  'pull',
+  'polar.pull',
   'ribbon.width',
   'ribbon.endWidth',
 ]);

@@ -10,7 +10,7 @@ import {
   unencodedMarkProperties,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import type { IRPlotPathMark, IRPlotPositionBinding, IRPlotPathEndpoint } from '../../../schemas';
+import type { CoordinateConnection, IRPlotPathMark, IRPlotPositionBinding, IRPlotPathEndpoint } from '../../../schemas';
 import {
   attachMarkLayer,
   attachMarkAnchor,
@@ -36,28 +36,80 @@ export const lowerPathInstances = (
   const children: Array<IRChild> = [];
   const diagnostics = context?.diagnostics;
   const rowOffset = context?.rowIndexOffset ?? 0;
-  const properties = unencodedMarkProperties(mark) ?? {};
-  const {
-    connection,
-    rotate,
-    scale,
-    cornerRadius,
-    label,
-    marks,
-    arrow,
-    zIndex,
-    animations,
-    paintOnly,
-    pointerEvents,
-    curve: _curve,
-    closure: _closure,
-    closed: _closed,
-    connectNulls: _connectNulls,
-    interpolation: _interpolation,
-    kind: _kind,
-    ribbon: _ribbon,
-    ...style
-  } = properties;
+  const properties = unencodedMarkProperties(mark);
+  let connection: CoordinateConnection | undefined;
+  let rotate: IRPath['rotate'];
+  let scale: IRPath['scale'];
+  let cornerRadius: IRPath['cornerRadius'];
+  let label: NonNullable<IRPlotPathMark['properties']>['label'];
+  let marks: IRPath['marks'];
+  let arrow: IRPath['arrow'];
+  let zIndex: IRPath['zIndex'];
+  let animations: IRPath['animations'];
+  let paintOnly: IRPath['paintOnly'];
+  let pointerEvents: IRPath['pointerEvents'];
+  let style: IRPath['style'] = {};
+  if (properties !== undefined) {
+    if (properties.kind === 'ribbon') {
+      const {
+        connection: c,
+        rotate: r,
+        scale: s,
+        label: l,
+        zIndex: z,
+        animations: anim,
+        paintOnly: po,
+        pointerEvents: pe,
+        curve: _curve,
+        polar: _polar,
+        kind: _kind,
+        ribbon: _ribbon,
+        ...rest
+      } = properties;
+      connection = c;
+      rotate = r;
+      scale = s;
+      label = l;
+      zIndex = z;
+      animations = anim;
+      paintOnly = po;
+      pointerEvents = pe;
+      style = rest;
+    } else {
+      const {
+        connection: c,
+        rotate: r,
+        scale: s,
+        cornerRadius: cr,
+        label: l,
+        marks: m,
+        arrow: a,
+        zIndex: z,
+        animations: anim,
+        paintOnly: po,
+        pointerEvents: pe,
+        curve: _curve,
+        closure: _closure,
+        closed: _closed,
+        connectNulls: _connectNulls,
+        polar: _polar,
+        kind: _kind,
+        ...rest
+      } = properties;
+      connection = c;
+      rotate = r;
+      scale = s;
+      cornerRadius = cr;
+      label = l;
+      marks = m;
+      arrow = a;
+      zIndex = z;
+      animations = anim;
+      paintOnly = po;
+      pointerEvents = pe;
+      style = rest;
+    }
+  }
 
   for (const instance of markInstances(input)) {
     const row = instance.kind === 'row' ? instance.row : undefined;

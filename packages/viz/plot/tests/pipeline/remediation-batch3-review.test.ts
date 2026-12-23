@@ -833,6 +833,8 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
       encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
       properties: { connectNulls: {} },
     });
-    expect(parsedEmptyObj.properties?.connectNulls).toEqual({ dashPattern: [6, 4] });
+    expect(parsedEmptyObj.properties?.kind !== 'ribbon' ? parsedEmptyObj.properties?.connectNulls : undefined).toEqual({
+      dashPattern: [6, 4],
+    });
   });
 });

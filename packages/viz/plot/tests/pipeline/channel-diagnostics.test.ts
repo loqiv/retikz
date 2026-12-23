@@ -1124,7 +1124,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
                 x: { from: { field: 'x0' }, to: { field: 'x1' } },
                 y: { from: { edge: 'start' }, to: { edge: 'end' } },
               },
-              pull: 'p',
+              polar: { pull: 'p' },
               series: 'k',
             },
           },
@@ -1136,7 +1136,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       ];
       const polarRes = lowerOf(polarPullSpec, polarRows);
       expect(polarRes.warnings).toEqual([
-        expect.objectContaining({ code: PlotWarningCode.InvalidChannelValue, channel: 'pull', count: 1 }),
+        expect.objectContaining({ code: PlotWarningCode.InvalidChannelValue, channel: 'polar.pull', count: 1 }),
       ]);
       const locator = createPlotLocator(polarPullSpec, { d: polarRows }, { environment: {} });
       expect(locator.series('A', { markIndex: 0 })).not.toBeNull();

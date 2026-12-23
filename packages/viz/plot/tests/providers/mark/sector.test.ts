@@ -199,7 +199,7 @@ describe('createPlotCompositeDefinitions 区间→polar2D 下的扇区（契约�
         {
           type: 'interval',
           encodings: { position: { x: { field: 'month' }, y: { field: 'amount' } } },
-          properties: { cornerRadius: 8, padAngle: 6 },
+          properties: { cornerRadius: 8, polar: { padAngle: 6 } },
         },
       ],
     });

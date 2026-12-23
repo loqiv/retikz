@@ -13,7 +13,7 @@ import { isBuiltinScaleOperation } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { safeExtent, POSITION_SCALE_POLICIES } from '../../providers';
 import type { IRPlotMark, IRPlotScale, IRPlotScaleOperation } from '../../schemas';
-import { PathClosureKind, PlotDomainPaddingKind, PlotMark } from '../../schemas';
+import { PathClosureKind, PathMarkKind, PlotDomainPaddingKind, PlotMark } from '../../schemas';
 import { resolvePaddedDomain, DEFAULT_POW_EXPONENT } from './domain';
 import {
   createPositionScale,
@@ -475,8 +475,9 @@ export const assertBaselineScaleCompatible = (
     mark =>
       mark.type === PlotMark.Interval ||
       (mark.type === PlotMark.Path &&
-        (mark.properties?.closure?.kind === PathClosureKind.Baseline ||
-          mark.properties?.closure?.kind === PathClosureKind.Stack)),
+        (mark.encodings.closure?.baseline !== undefined ||
+          (mark.properties?.kind !== PathMarkKind.Ribbon &&
+            mark.properties?.closure?.kind === PathClosureKind.Baseline))),
   );
   if (hasBaselineMark) {
     throw new RetikzPlotError(

@@ -71,7 +71,7 @@ export const createPolarPulledSpec = (): IRPlot => ({
           x: { from: { field: 'y0' }, to: { field: 'y1' } },
           y: { from: { edge: 'start' }, to: { edge: 'end' } },
         },
-        pull: 'offset',
+        polar: { pull: 'offset' },
         color: { field: 'label', scale: 'color' },
       },
     },

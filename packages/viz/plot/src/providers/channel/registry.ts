@@ -32,7 +32,7 @@ const BUILTIN_CHANNEL_NAMES: ReadonlySet<string> = new Set<string>([
   'zIndex',
   'dashed',
   'dashPattern',
-  'pull',
+  'polar.pull',
   'ribbon.width',
   'ribbon.endWidth',
 ]);

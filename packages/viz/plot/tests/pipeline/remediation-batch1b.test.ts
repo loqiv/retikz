@@ -394,7 +394,7 @@ describe('Batch 1b 坐标、布局、图元与边界修复', () => {
         {
           type: 'interval',
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
-          properties: { pull: 4 },
+          properties: { polar: { pull: 4 } },
         },
       ],
     });

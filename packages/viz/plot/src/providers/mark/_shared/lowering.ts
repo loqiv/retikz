@@ -524,7 +524,8 @@ export const collectEncodingChannelFields = (mark: PositionEncodedMark, fields: 
       }
       continue;
     }
-    if (['position', 'from', 'to', 'steps', 'opacity', 'label', 'bounds', 'closure'].includes(target)) continue;
+    if (['position', 'from', 'to', 'steps', 'opacity', 'label', 'bounds', 'closure', 'polar'].includes(target))
+      continue;
     if (isChannelBinding(binding)) fields.addChannel(binding);
   }
 };

@@ -12,9 +12,9 @@ import {
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
-import { requirePathBaselineField } from '../../providers';
+import { pathStackBaselineFieldOf } from '../../providers';
 import type { IRPlot, IRPlotIntervalMark, IRPlotMark } from '../../schemas';
-import { PlotMark, PathClosureKind } from '../../schemas';
+import { PathClosureKind, PathMarkKind, PlotMark } from '../../schemas';
 import type { MarkDataView } from '../mark';
 import { isSingleMark } from '../mark';
 
@@ -170,11 +170,15 @@ export const createRoleDataAccess = (
     if (includeBaseline) {
       for (const mark of node.marks) {
         if (contributesToDomain(mark) && mark.type === PlotMark.Path) {
-          if (mark.properties?.closure?.kind === PathClosureKind.Baseline) {
-            out.push(mark.properties.closure.baseline ?? 0);
-          } else if (mark.properties?.closure?.kind === PathClosureKind.Stack) {
+          const stackBaselineField = pathStackBaselineFieldOf(mark);
+          if (stackBaselineField !== undefined) {
             const markRows = sourceViews.find(view => view.mark === mark)?.dataView.rows ?? rows;
-            for (const row of markRows) out.push(readFieldPath(row, requirePathBaselineField(mark)));
+            for (const row of markRows) out.push(readFieldPath(row, stackBaselineField));
+          } else if (
+            mark.properties?.kind !== PathMarkKind.Ribbon &&
+            mark.properties?.closure?.kind === PathClosureKind.Baseline
+          ) {
+            out.push(mark.properties.closure.baseline ?? 0);
           }
         }
       }

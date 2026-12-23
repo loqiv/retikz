@@ -237,17 +237,14 @@ const cellSeriesValue = (mark: IRPlotMark, row: DataRecord | undefined): unknown
 
 const assertIntervalPolarPropertiesSupported = (mark: IRPlotIntervalMark, frame: CoordinateFrame): void => {
   if (isPolarCoordinateFrame(frame)) return;
-  if (mark.properties?.interpolation !== undefined) {
-    throw new RetikzPlotError('plot: interval interpolation override is only supported under polar2D');
-  }
-  if (mark.encodings?.pull !== undefined || mark.properties?.pull !== undefined) {
-    throw new RetikzPlotError('plot: interval pull is only supported for polar2D cell geometry');
+  if (mark.properties?.polar !== undefined || mark.encodings?.polar !== undefined) {
+    throw new RetikzPlotError('plot: interval polar options are only supported under polar2D');
   }
 };
 
 const readPolarCellPull = (mark: IRPlotIntervalMark, row: DataRecord | undefined): number => {
-  const fallback = mark.properties?.pull ?? 0;
-  const binding = mark.encodings?.pull;
+  const fallback = mark.properties?.polar?.pull ?? 0;
+  const binding = mark.encodings?.polar?.pull;
   if (binding === undefined || row === undefined) return fallback;
   const value = readFieldPath(row, channelField(binding));
   return isFiniteNumber(value) && value >= 0 ? value : fallback;
@@ -259,7 +256,7 @@ const paddedPolarCell = (cell: CoordinateCell, mark: IRPlotIntervalMark): Coordi
   if (interval === undefined) return cell;
 
   const [startAngle, endAngle] = interval;
-  const padAngle = mark.properties?.padAngle;
+  const padAngle = mark.properties?.polar?.padAngle;
   if (padAngle === undefined) return cell;
 
   const sweep = endAngle - startAngle;
@@ -277,7 +274,7 @@ const paddedPolarCell = (cell: CoordinateCell, mark: IRPlotIntervalMark): Coordi
   };
 };
 
-/** 解析单行区间图元在当前坐标帧中投影得到的单元几何形态；非 `polar2D` 配置 `interpolation` 或 `pull` 时抛出 `RetikzPlotError` */
+/** 解析单行区间图元在当前坐标帧中投影得到的单元几何形态；非 `polar2D` 配置 `polar` 时抛出 `RetikzPlotError` */
 export const intervalCellGeometry = (
   mark: IRPlotIntervalMark,
   row: DataRecord | undefined,
@@ -293,7 +290,7 @@ export const intervalCellGeometry = (
   if (isPolarCoordinateFrame(frame)) {
     return frame.projectCell(paddedPolarCell(cell, mark), {
       connection: mark.properties?.connection,
-      interpolation: mark.properties?.interpolation ?? frame.interpolation,
+      interpolation: mark.properties?.polar?.interpolation ?? frame.interpolation,
       pull: pull ?? readPolarCellPull(mark, row),
     });
   }
@@ -334,8 +331,8 @@ const lowerCells = (
   const fillOf =
     mark.encodings?.fill !== undefined && !colorOf ? channelValueOf<IRPaintValue>(channels, 'fill') : undefined;
   const strokeOf = mark.encodings?.stroke !== undefined ? channelValueOf<IRPaintValue>(channels, 'stroke') : undefined;
-  const pullOf = mark.encodings?.pull !== undefined ? channelValueOf<number>(channels, 'pull') : undefined;
-  const pullFallback = mark.properties?.pull ?? 0;
+  const pullOf = mark.encodings?.polar?.pull !== undefined ? channelValueOf<number>(channels, 'polar.pull') : undefined;
+  const pullFallback = mark.properties?.polar?.pull ?? 0;
   const diagnostics = markContext?.diagnostics;
   const rowOffset = markContext?.rowIndexOffset ?? 0;
   let kind: CellGeometry['kind'] | undefined;
@@ -438,10 +435,10 @@ export const lowerIntervalLayer = (
   return layer === null ? null : attachMarkLayer(layer, mark, ctx);
 };
 
-/** 收集 interval mark 独有字段：series、pull、分组/显式 bounds，以及被显式 bounds 覆盖但用于居中刻度标签的 position 字段 */
+/** 收集 interval mark 独有字段：series、polar.pull、分组/显式 bounds，以及被显式 bounds 覆盖但用于居中刻度标签的 position 字段 */
 const collectIntervalChannelFields = (mark: IRPlotIntervalMark, fields: PlotFieldCollector): void => {
   fields.addField(mark.encodings?.series);
-  fields.addChannel(mark.encodings?.pull);
+  fields.addChannel(mark.encodings?.polar?.pull);
   for (const input of Object.values(mark.encodings?.position ?? {})) fields.addField(positionField(input));
   const bounds = mark.encodings?.bounds;
   if (bounds !== undefined) {

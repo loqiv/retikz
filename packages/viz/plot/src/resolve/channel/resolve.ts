@@ -36,6 +36,7 @@ const STRUCTURED_TARGETS = new Set([
   'source',
   'target',
   'geometry',
+  'polar',
   'ribbon',
   'label',
   'opacity',

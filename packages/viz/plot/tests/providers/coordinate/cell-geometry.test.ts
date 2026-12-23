@@ -422,7 +422,7 @@ const polarBarSpec = (interpolation?: 'polar' | 'chord', markInterpolation?: 'po
     marks: [
       {
         type: 'interval',
-        ...(markInterpolation ? { properties: { interpolation: markInterpolation } } : {}),
+        ...(markInterpolation ? { properties: { polar: { interpolation: markInterpolation } } } : {}),
         encodings: { position: { x: { field: 'm' }, y: { field: 'v' } } },
       },
     ],
@@ -504,12 +504,12 @@ describe('polar interval / sector → sector 产物（byte-equal 回归基线）
         {
           type: 'interval',
           encodings: { position: { x: { field: 'm' }, y: { field: 'v' } } },
-          properties: { interpolation: 'chord' },
+          properties: { polar: { interpolation: 'chord' } },
         },
       ],
     });
 
-    expect(() => firstLayer(spec, { d: [{ m: 'A', v: 3 }] }, cartOpts)).toThrow(/interpolation|polar2D/i);
+    expect(() => firstLayer(spec, { d: [{ m: 'A', v: 3 }] }, cartOpts)).toThrow(/polar|polar2D/i);
   });
 
   it('饼图扇形标记节点', () => {
