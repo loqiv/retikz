@@ -6,29 +6,34 @@ import { boolean, discriminatedUnion, literal, strictObject, union } from 'zod';
 
 const pointPositionDomainPaddingFields = Object.keys(BoxSpacingSchema.shape);
 
-/** 复用间距字段并将比例限制在 1 以下 */
-const createRatioSpacingSchema = (field: keyof typeof BoxSpacingSchema.shape) =>
-  BoxSpacingSchema.shape[field].unwrap().lt(1).optional();
+const createPointPositionDomainPaddingBounds = (bound: typeof NonNegativeNumberSchema) => ({
+  default: bound.optional(),
+  x: bound.optional(),
+  y: bound.optional(),
+  left: bound.optional(),
+  right: bound.optional(),
+  top: bound.optional(),
+  bottom: bound.optional(),
+});
+
+const hasPointPositionDomainPaddingBound = (value: Record<string, unknown>): boolean =>
+  pointPositionDomainPaddingFields.some(field => value[field] !== undefined);
 
 const PointPositionDomainPaddingRangeSchema = strictObject({
   kind: literal(PlotDomainPaddingKind.Range).optional().describe('Domain padding unit; omitted means range'),
   ...BoxSpacingSchema.shape,
 });
 
+const PointPositionDomainPaddingRatioSchema = strictObject({
+  kind: literal(PlotDomainPaddingKind.Ratio).describe('Domain padding measured as a source-domain-span ratio'),
+  ...createPointPositionDomainPaddingBounds(NonNegativeNumberSchema.lt(1)),
+});
+
 const PointPositionDomainPaddingObjectSchema = discriminatedUnion('kind', [
   PointPositionDomainPaddingRangeSchema,
-  PointPositionDomainPaddingRangeSchema.extend({
-    kind: literal(PlotDomainPaddingKind.Ratio).describe('Domain padding measured as a source-domain-span ratio'),
-    default: createRatioSpacingSchema('default'),
-    x: createRatioSpacingSchema('x'),
-    y: createRatioSpacingSchema('y'),
-    left: createRatioSpacingSchema('left'),
-    right: createRatioSpacingSchema('right'),
-    top: createRatioSpacingSchema('top'),
-    bottom: createRatioSpacingSchema('bottom'),
-  }),
+  PointPositionDomainPaddingRatioSchema,
 ])
-  .refine(value => pointPositionDomainPaddingFields.some(field => value[field as keyof typeof value] !== undefined), {
+  .refine(hasPointPositionDomainPaddingBound, {
     message: 'at least one position domain padding value is required',
   })
   .meta({ description: BoxSpacingSchema.description });
