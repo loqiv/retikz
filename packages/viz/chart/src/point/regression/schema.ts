@@ -1,6 +1,6 @@
 import { DataRegressionMethodSchema, SmoothParamsSchema } from '@retikz/data';
 import { NonBlankStringSchema } from '@retikz/foundation';
-import { PathCurve, PathPropertiesSchema, PointAutoPaddingSchema } from '@retikz/plot';
+import { PathCurve, PointAutoPaddingSchema, StrokePathPropertiesSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
 import { array, boolean, literal, strictObject } from 'zod';
 
@@ -16,10 +16,10 @@ export const RegressionPointPropertiesSchema = ChartPointPropertiesSchema.descri
 );
 
 /** Regression 趋势默认连接策略；继承合并后才物化 */
-export const RegressionTrendCurveSchema = PathPropertiesSchema.shape.curve.unwrap().default(PathCurve.CatmullRom);
+export const RegressionTrendCurveSchema = StrokePathPropertiesSchema.shape.curve.unwrap().default(PathCurve.CatmullRom);
 
 /** Regression 趋势 Path 允许的精确常量 properties */
-export const RegressionTrendPropertiesSchema = PathPropertiesSchema.pick({
+export const RegressionTrendPropertiesSchema = StrokePathPropertiesSchema.pick({
   stroke: true,
   strokeWidth: true,
   opacity: true,

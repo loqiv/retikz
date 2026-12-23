@@ -1,5 +1,5 @@
 import { NonBlankStringSchema } from '@retikz/foundation';
-import { PathPropertiesSchema, PointAutoPaddingSchema } from '@retikz/plot';
+import { PointAutoPaddingSchema, StrokePathPropertiesSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
 import { array, boolean, enum as zodEnum, literal, strictObject } from 'zod';
 
@@ -15,7 +15,7 @@ export const ConnectedScatterPointPropertiesSchema = ChartPointPropertiesSchema.
 );
 
 /** 连接散点中的路径成员常量 */
-export const ConnectedScatterPathPropertiesSchema = PathPropertiesSchema.pick({
+export const ConnectedScatterPathPropertiesSchema = StrokePathPropertiesSchema.pick({
   curve: true,
   stroke: true,
   strokeWidth: true,

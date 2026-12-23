@@ -1,5 +1,5 @@
 import { NonBlankStringSchema } from '@retikz/foundation';
-import { PathPropertiesSchema, PointPropertiesSchema } from '@retikz/plot';
+import { PointPropertiesSchema, StrokePathPropertiesSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
 import { array, boolean, literal, strictObject, union } from 'zod';
 
@@ -19,7 +19,7 @@ export const LinePointPropertiesSchema = PointPropertiesSchema.pick({
 }).describe('Line Point constant properties without zIndex');
 
 /** 折线图中路径成员的常量视觉与连接属性 schema */
-export const LinePathPropertiesSchema = PathPropertiesSchema.pick({
+export const LinePathPropertiesSchema = StrokePathPropertiesSchema.pick({
   curve: true,
   stroke: true,
   opacity: true,
@@ -36,7 +36,7 @@ export const LinePathPropertiesSchema = PathPropertiesSchema.pick({
      * 路径描边宽度
      * @default 2
      */
-    strokeWidth: PathPropertiesSchema.shape.strokeWidth.unwrap().default(2).optional(),
+    strokeWidth: StrokePathPropertiesSchema.shape.strokeWidth.unwrap().default(2).optional(),
   })
   .describe('Line open Path constant properties');
 

@@ -1,5 +1,5 @@
 import { NonBlankStringSchema } from '@retikz/foundation';
-import { PathPropertiesSchema, PointAutoPaddingSchema, PointPropertiesSchema } from '@retikz/plot';
+import { PointAutoPaddingSchema, PointPropertiesSchema, StrokePathPropertiesSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
 import { array, boolean, literal, strictObject } from 'zod';
 
@@ -23,7 +23,7 @@ export const RangedDotPointPropertiesSchema = PointPropertiesSchema.pick({
 }).describe('Ranged Dot endpoint constant Point appearance');
 
 /** Ranged Dot connector 允许的常量 Path 表现 */
-export const RangedDotRangePropertiesSchema = PathPropertiesSchema.pick({
+export const RangedDotRangePropertiesSchema = StrokePathPropertiesSchema.pick({
   stroke: true,
   strokeWidth: true,
   opacity: true,
