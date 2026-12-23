@@ -33,8 +33,8 @@ import { coordinateScopeIdOf, doesItemMatchFacet, resolveFacetPanels, resolveVie
 import type { IRPlot, IRPlotMark } from '../schemas';
 import { CoordinateArrangementKind } from '../schemas';
 import type { PlotDataArtifact, PlotStandaloneOptions } from './expand';
-import { lowerStandalonePlot } from './expand';
-import { buildPlotLocatorFromDataArtifact, encodeFacetAddressValue } from './locator';
+import { assertPreparedPlotDataMatchesScopes, lowerStandalonePlot } from './expand';
+import { buildPlotLocatorFromDataArtifact, encodeFacetAddressValue, resolvePlotLocatorAvailability } from './locator';
 
 /** `lowerPlotWithLineage` 与 `createPlotLineageLocator` 的运行时选项 */
 export type PlotLineageLowerOptions = PlotStandaloneOptions & {
@@ -323,6 +323,7 @@ export const readPreparedPlotLineage = (
   const isFaceted = view.facets.length > 0;
   const scopeIds = new Set(view.coordinateScopes.scopes.map(scope => scope.id));
   const panels = isFaceted ? view.facets.flatMap(facet => resolveFacetPanels(facet, prepared.root.rows, scopeIds)) : [];
+  assertPreparedPlotDataMatchesScopes(spec, prepared, isFaceted ? panels : undefined, MARK_REGISTRY);
   const rootDataView = prepared.root;
   const markLineages = spec.marks.map((mark, index) => {
     if (!isFaceted) return { events: prepared.marks[index]?.lineage?.events ?? [] };
@@ -390,10 +391,11 @@ export const lowerPlotWithLineage = (
 
 /**
  * 创建同时解析场景锚点与数据溯源信息的 Plot 定位器
+ * @description 未传入 `preparedData` 且数据集缺失，或画布尺寸非法时与 `createPlotLocator` 一致返回恒返回 `null` 的空定位器
  * @param spec Plot IR 节点
  * @param datasets 外部数据集映射表
  * @param options 布局、扩展定义、主题与溯源选项
- * @param preparedData 可选的已准备数据结果；传入时跳过重复数据变换并复用已准备结果
+ * @param preparedData 可选的已准备数据结果；传入时跳过重复数据变换并复用已准备结果。为保留原始行 `sourceIdentity` 与数据变换事件，调用 `preparePlotData` 时须启用 `provenance: true`（及按需开启 `lineage`）
  * @returns 支持按数据项、系列值或点路径地址查询锚点与溯源信息的定位器
  */
 export const createPlotLineageLocator = (
@@ -402,11 +404,19 @@ export const createPlotLineageLocator = (
   options: PlotLineageLowerOptions,
   preparedData?: PreparedPlotData,
 ): PlotLineageLocator => {
+  const { width, height, valid } = resolvePlotLocatorAvailability(spec, datasets, options, preparedData);
+  if (!valid) {
+    return {
+      datum: () => null,
+      series: () => null,
+      resolve: () => null,
+    };
+  }
   const lineageOptions = resolvePlotLineageOptions(options.lineage);
   const lowered = lowerStandalonePlot(
     spec,
     datasets,
-    { ...options, provenance: true, datumProvenance: true },
+    { ...options, layout: { ...options.layout, width, height }, provenance: true, datumProvenance: true },
     lineageOptions.data,
     preparedData,
   );

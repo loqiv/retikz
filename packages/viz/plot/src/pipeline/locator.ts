@@ -32,18 +32,72 @@ import { lowerStandalonePlot } from './expand';
 type FacetAddressScalar = string | number | boolean | null;
 type FacetAddressValue = FacetAddressScalar | ReadonlyArray<FacetAddressScalar>;
 
-const encodeAddressComponent = (raw: string): string => encodeURIComponent(raw).replaceAll('.', '%2E');
+const CANONICAL_NUMBER_RE = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
+const LONE_SURROGATE_TOKEN_RE = /%u([0-9A-Fa-f]{4})/g;
 
+/** 可逆编码任意 JS 字符串（含孤立 UTF-16 代理项与点号），绝不抛 URIError */
+const encodeAddressComponent = (raw: string): string => {
+  let out = '';
+  for (let index = 0; index < raw.length; index += 1) {
+    const code = raw.charCodeAt(index);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = index + 1 < raw.length ? raw.charCodeAt(index + 1) : 0;
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        out += encodeURIComponent(raw.slice(index, index + 2));
+        index += 1;
+      } else {
+        out += `%u${code.toString(16).toUpperCase().padStart(4, '0')}`;
+      }
+      continue;
+    }
+    if (code >= 0xdc00 && code <= 0xdfff) {
+      out += `%u${code.toString(16).toUpperCase().padStart(4, '0')}`;
+      continue;
+    }
+    const char = raw[index];
+    out += char === '.' ? '%2E' : encodeURIComponent(char);
+  }
+  return out;
+};
+
+/** 严格解码由 `encodeAddressComponent` 生成的段，非法转义返回 `undefined` */
 const decodeAddressComponent = (encoded: string): string | undefined => {
   try {
-    return decodeURIComponent(encoded);
+    let out = '';
+    let lastIndex = 0;
+    LONE_SURROGATE_TOKEN_RE.lastIndex = 0;
+    for (
+      let match = LONE_SURROGATE_TOKEN_RE.exec(encoded);
+      match !== null;
+      match = LONE_SURROGATE_TOKEN_RE.exec(encoded)
+    ) {
+      out += decodeURIComponent(encoded.slice(lastIndex, match.index));
+      out += String.fromCharCode(Number.parseInt(match[1], 16));
+      lastIndex = match.index + match[0].length;
+    }
+    out += decodeURIComponent(encoded.slice(lastIndex));
+    return out;
   } catch {
     return undefined;
   }
 };
 
-const isPlainFacetSegment = (value: string): boolean =>
-  value.length > 0 && !value.startsWith('~') && !/[.%,]/.test(value);
+const isPlainFacetSegment = (value: string): boolean => {
+  if (value.length === 0 || value.startsWith('~') || /[.%,]/.test(value)) return false;
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = index + 1 < value.length ? value.charCodeAt(index + 1) : 0;
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        index += 1;
+        continue;
+      }
+      return false;
+    }
+    if (code >= 0xdc00 && code <= 0xdfff) return false;
+  }
+  return true;
+};
 
 const encodeFacetScalarSegment = (value: FacetAddressScalar): string | undefined => {
   if (value === null) return '~null';
@@ -56,15 +110,17 @@ const encodeFacetScalarSegment = (value: FacetAddressScalar): string | undefined
 };
 
 const decodeFacetScalarSegment = (segment: string): FacetAddressScalar | undefined => {
+  if (segment.length === 0) return undefined;
   if (!segment.startsWith('~')) return segment;
   if (segment === '~null') return null;
   if (segment === '~b:true') return true;
   if (segment === '~b:false') return false;
   if (segment.startsWith('~n:')) {
     const raw = decodeAddressComponent(segment.slice(3));
-    if (raw === undefined || raw.trim() === '') return undefined;
+    if (raw === undefined || !CANONICAL_NUMBER_RE.test(raw)) return undefined;
     const numeric = Number(raw);
-    return Number.isFinite(numeric) ? numeric : undefined;
+    if (!Number.isFinite(numeric) || Object.is(numeric, -0)) return undefined;
+    return numeric;
   }
   if (segment.startsWith('~s:')) return decodeAddressComponent(segment.slice(3));
   return undefined;
@@ -309,13 +365,21 @@ export const buildPlotLocatorFromDataArtifact = (
       if (!Number.isInteger(transformedIndex) || transformedIndex < 0 || transformedIndex >= rows.length) continue;
 
       const row = rows[transformedIndex];
+      const seriesField = seriesFieldOf(markDataView.mark);
+      const seriesValue = seriesField ? readFieldPath(row, seriesField) : undefined;
+      if (
+        scope.renderedSeries !== undefined &&
+        (typeof seriesValue !== 'string' && typeof seriesValue !== 'number'
+          ? true
+          : !scope.renderedSeries.has(seriesValue))
+      ) {
+        continue;
+      }
       const rawPosition = datumAnchor(markDataView.mark, { kind: 'row', row, transformedIndex }, frame, {
         registry: markRegistry,
       });
       if (rawPosition === null) continue;
 
-      const seriesField = seriesFieldOf(markDataView.mark);
-      const seriesValue = seriesField ? readFieldPath(row, seriesField) : undefined;
       const meta: JsonObject = {
         ...(scopeContext ?? {}),
         ...datumMeta(
@@ -407,6 +471,14 @@ export const buildPlotLocatorFromDataArtifact = (
         // 系列值匹配：先精确相等，再按字符串比对（兼容 resolve 传入的字符串形式数值）
         const fieldValue = readFieldPath(row, seriesField);
         if (fieldValue == null || (fieldValue !== value && String(fieldValue) !== String(value))) continue;
+        if (
+          scope.renderedSeries !== undefined &&
+          (typeof fieldValue !== 'string' && typeof fieldValue !== 'number'
+            ? true
+            : !scope.renderedSeries.has(fieldValue))
+        ) {
+          continue;
+        }
 
         const rawPosition =
           mark.type === PlotMark.Interval
@@ -506,13 +578,28 @@ export const buildPlotLocatorFromDataArtifact = (
   return { datum, series, resolve };
 };
 
+/** 解析定位器生效画布尺寸并检查数据集可用性，供普通定位器与血缘定位器共用 */
+export const resolvePlotLocatorAvailability = (
+  spec: IRPlot,
+  datasets: Datasets,
+  options: PlotStandaloneOptions,
+  preparedData?: PreparedPlotData,
+): Readonly<{ width: number; height: number; valid: boolean }> => {
+  const width = spec.width ?? options.layout?.width ?? DEFAULT_PLOT_WIDTH;
+  const height = spec.height ?? options.layout?.height ?? DEFAULT_PLOT_HEIGHT;
+  const dataset = Object.hasOwn(datasets, spec.data.reference) ? datasets[spec.data.reference] : undefined;
+  const hasDataset = preparedData !== undefined || Boolean(dataset);
+  const sizeValid = Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0;
+  return { width, height, valid: hasDataset && sizeValid };
+};
+
 /**
  * 使用与 Plot 编译相同的 `spec`、`datasets` 和 `options` 创建场景锚点定位器
  * @description 定位器直接消费一次完整下沉产出的场景与运行时产物；未传入 `preparedData` 且数据集缺失，或画布尺寸非法时返回恒返回 `null` 的空定位器
  * @param spec Plot IR 节点
  * @param datasets 外部数据集映射表
  * @param options 布局、扩展定义与主题等独立编译选项
- * @param preparedData 可选的已准备数据结果；传入时跳过外部数据集查表与重复数据变换
+ * @param preparedData 可选的已准备数据结果；传入时跳过外部数据集查表与重复数据变换。若需在结果 `meta` 中保留原始 `sourceIndex`，准备阶段须开启 `provenance: true`
  * @returns 支持按数据项、系列值或点路径地址查询场景锚点的定位器
  */
 export const createPlotLocator = (
@@ -521,14 +608,10 @@ export const createPlotLocator = (
   options: PlotStandaloneOptions,
   preparedData?: PreparedPlotData,
 ): PlotLocator => {
-  const width = spec.width ?? options.layout?.width ?? DEFAULT_PLOT_WIDTH;
-  const height = spec.height ?? options.layout?.height ?? DEFAULT_PLOT_HEIGHT;
+  const { width, height, valid } = resolvePlotLocatorAvailability(spec, datasets, options, preparedData);
 
   // 数据集缺失（且未提供 preparedData）或尺寸非法时给出空 locator（解析全 null），而非抛——保 resolve 永不 throw 的契约
-  const dataset = Object.hasOwn(datasets, spec.data.reference) ? datasets[spec.data.reference] : undefined;
-  const hasDataset = preparedData !== undefined || Boolean(dataset);
-  const sizeValid = Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0;
-  if (!hasDataset || !sizeValid) {
+  if (!valid) {
     return {
       datum: () => null,
       series: () => null,

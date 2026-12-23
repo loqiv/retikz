@@ -118,7 +118,7 @@ import { createPlotWarningCollector, resolvePlotWarningSubPath } from '../diagno
 import { lowerCustomAxis, lowerGuide } from '../guide';
 import { resolveMarkPlacement, calculateMarkPlacementRangeOverrides } from '../placement';
 import { createDatumIdRegistrar } from '../provenance';
-import { preparePlotDataScopes } from './data-scopes';
+import { assertPreparedPlotDataMatchesScopes, preparePlotDataScopes, resolveMarkOutputModel } from './data-scopes';
 import { resolveScopedFrames } from './frame';
 import { lowerFrameGridLayers } from './grid';
 import { buildLegendLayers, collectChannelDescriptors, legendReserveOf, reserveLegendBands } from './legend';
@@ -378,7 +378,36 @@ export type PlotStructuralScope = Readonly<{
   offset: Vector2;
   /** 该作用域携带的布局上下文元数据 */
   scopeContext?: JsonObject;
+  /** 对于带 series 编码的已绘制 path 图层，记录实际下沉产出的系列集合，过滤未绘出的单点系列 */
+  renderedSeries?: ReadonlySet<string | number>;
 }>;
+
+/** 检查已下沉图层中的 IRPath 信息，区分是否含逐行 datum 路径并收集实际绘出的 series 键 */
+const inspectRenderedPathLayer = (
+  child: IRChild,
+  renderedSeries: Set<string | number>,
+  inheritedSeries?: string | number,
+): { hasPath: boolean; hasDatumPath: boolean } => {
+  if (child.type === 'path') {
+    const meta = (child as { meta?: JsonObject }).meta;
+    const series = typeof meta?.series === 'string' || typeof meta?.series === 'number' ? meta.series : inheritedSeries;
+    if (series !== undefined) renderedSeries.add(series);
+    const hasDatumPath = typeof meta?.transformedIndex === 'number' && Number.isInteger(meta.transformedIndex);
+    return { hasPath: true, hasDatumPath };
+  }
+  if (child.type !== 'scope') return { hasPath: false, hasDatumPath: false };
+  const scope = child as IRScope;
+  const scopeSeries = scope.meta?.series;
+  const nextSeries = typeof scopeSeries === 'string' || typeof scopeSeries === 'number' ? scopeSeries : inheritedSeries;
+  let hasPath = false;
+  let hasDatumPath = false;
+  for (const item of scope.children) {
+    const result = inspectRenderedPathLayer(item, renderedSeries, nextSeries);
+    if (result.hasPath) hasPath = true;
+    if (result.hasDatumPath) hasDatumPath = true;
+  }
+  return { hasPath, hasDatumPath };
+};
 
 /** Plot 数据阶段的一次性解析产物，供场景下沉与运行时附属结果共用 */
 export type PlotDataArtifact = {
@@ -787,12 +816,9 @@ export const lowerPlotWithDataArtifact = (
     const matchesFacet = (item: { coordinateView?: string }, facet: FacetGrid) => doesItemMatchFacet(item, facet);
     const usedFacetScopeIds = new Set(coordinateScopes.scopes.map(scope => scope.id));
     const panels = facets.flatMap(facet => resolveFacetPanels(facet, rootDataView.rows, usedFacetScopeIds));
-    if (
-      preparedData !== undefined &&
-      (preparedData.panels.length !== panels.length ||
-        preparedData.panels.some(panel => panel.length !== node.marks.length))
-    )
-      throw new RetikzPlotError('Plot prepared facet scopes do not match the current source');
+    if (preparedData !== undefined) {
+      assertPreparedPlotDataMatchesScopes(node, preparedData, panels, registries.marks);
+    }
 
     const panelMarkResults = panels.map((panel, panelIndex) => {
       const panelDataView = createDataView(panel.rows, rootDataView.model);
@@ -817,16 +843,14 @@ export const lowerPlotWithDataArtifact = (
         rowOffset += markView.dataView.rows.length;
         scopedDataViews.push(markView.dataView);
       }
-      const representativeDataView =
-        scopedDataViews[0] ??
-        executeMarkTransform(mark, markIndex, rootDataView, preparedData?.marks[markIndex]).markDataView.dataView;
+      const model = scopedDataViews[0]?.model ?? resolveMarkOutputModel(mark, rootDataView.model, registries);
 
       return {
         markIndex,
         mark,
         dataView: createDataView(
           scopedDataViews.flatMap(dataView => dataView.rows),
-          representativeDataView.model,
+          model,
         ),
       };
     });
@@ -1364,18 +1388,40 @@ export const lowerPlotWithDataArtifact = (
           resolvedTheme.typography.textColor ?? 'currentColor',
         );
 
+        const translateX = facetArea.x + rowLabelWidth + panel.columnIndex * panelStrideX;
+        const translateY = facetArea.y + panel.rowIndex * panelStrideY;
         const panelAnchors = createAnchorRegistry({ plotId: node.id, generators: options.anchorIdGenerators });
         const panelTargets = resolveMarkTargets(panelNode.marks, node.marks);
-        const markLayers: Array<IRChild> = panelMarkDataViews
-          .map(view =>
-            lowerMarkLayer(
-              view,
-              frameResolution.frame,
-              { width: panelWidth, height: panelHeight },
-              { anchors: panelAnchors, targets: panelTargets, scopeContext: panelContext },
-            ),
-          )
-          .filter((layer): layer is IRChild => layer !== null);
+        const markLayers: Array<IRChild> = [];
+        for (const view of panelMarkDataViews) {
+          const layer = lowerMarkLayer(
+            view,
+            frameResolution.frame,
+            { width: panelWidth, height: panelHeight },
+            { anchors: panelAnchors, targets: panelTargets, scopeContext: panelContext },
+          );
+          if (layer === null) continue;
+          markLayers.push(layer);
+          if (view.mark.type === 'path') {
+            const renderedSeries = new Set<string | number>();
+            const inspection = inspectRenderedPathLayer(layer, renderedSeries);
+            if (!inspection.hasPath || inspection.hasDatumPath) continue;
+            structuralScopes.push({
+              markDataView: view,
+              frame: frameResolution.frame,
+              offset: [translateX, translateY],
+              scopeContext: panelContext,
+              ...(provenance !== undefined && view.mark.encodings.series !== undefined ? { renderedSeries } : {}),
+            });
+          } else {
+            structuralScopes.push({
+              markDataView: view,
+              frame: frameResolution.frame,
+              offset: [translateX, translateY],
+              scopeContext: panelContext,
+            });
+          }
+        }
 
         const meta: JsonObject = { source: 'plot', layer: 'facetPanel', facet: panel.facet.id };
         if (panel.row !== undefined) meta.row = panel.row;
@@ -1405,16 +1451,6 @@ export const lowerPlotWithDataArtifact = (
           ],
         };
 
-        const translateX = facetArea.x + rowLabelWidth + panel.columnIndex * panelStrideX;
-        const translateY = facetArea.y + panel.rowIndex * panelStrideY;
-        for (const view of panelMarkDataViews) {
-          structuralScopes.push({
-            markDataView: view,
-            frame: frameResolution.frame,
-            offset: [translateX, translateY],
-            scopeContext: panelContext,
-          });
-        }
         if (translateX === 0 && translateY === 0) return base;
 
         return {
@@ -1556,12 +1592,6 @@ export const lowerPlotWithDataArtifact = (
 
       const scope = scopeById.get(coordinateScopeId);
       const scopeContext = scope === undefined ? undefined : scopeContextOf(scope);
-      structuralScopes.push({
-        markDataView: view,
-        frame,
-        offset: [0, 0],
-        ...(scopeContext === undefined ? {} : { scopeContext }),
-      });
       const semanticLayer = lowerMarkLayer(
         view,
         frame,
@@ -1573,6 +1603,26 @@ export const lowerPlotWithDataArtifact = (
         },
       );
       if (semanticLayer === null) return null;
+      if (mark.type === 'path') {
+        const renderedSeries = new Set<string | number>();
+        const inspection = inspectRenderedPathLayer(semanticLayer, renderedSeries);
+        if (inspection.hasPath && !inspection.hasDatumPath) {
+          structuralScopes.push({
+            markDataView: view,
+            frame,
+            offset: [0, 0],
+            ...(scopeContext === undefined ? {} : { scopeContext }),
+            ...(provenance !== undefined && mark.encodings.series !== undefined ? { renderedSeries } : {}),
+          });
+        }
+      } else {
+        structuralScopes.push({
+          markDataView: view,
+          frame,
+          offset: [0, 0],
+          ...(scopeContext === undefined ? {} : { scopeContext }),
+        });
+      }
       const declarationOrder = scopeOrderById.get(coordinateScopeId) ?? markIndex;
       const zIndex =
         scope?.placement?.kind === CoordinateViewPlacementKind.Overlay

@@ -388,7 +388,11 @@ describe('基准定位器 — 边界', () => {
       coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
       // series-bearing mark：point 无 series 字段（schema 会剥离），改用 line（含 series）
       marks: [
-        { type: 'path', encodings: { series: 'city', position: { x: { field: 'month' }, y: { field: 'revenue' } } } },
+        {
+          type: 'path',
+          encodings: { series: 'city', position: { x: { field: 'month' }, y: { field: 'revenue' } } },
+          properties: { connectNulls: true },
+        },
       ],
     });
     const locator = createPlotLocator(spec, { sales: rows }, { ...opts, environment: {} });

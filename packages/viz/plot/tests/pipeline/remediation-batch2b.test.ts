@@ -1,9 +1,17 @@
 import type { IRChild, IRPath, IRScope } from '@retikz/core';
-import { createDataTransformExecutor } from '@retikz/data';
+import { createDataTransformExecutor, defineDataTransform, defineDataTransformImplementation } from '@retikz/data';
 import type { DataTransformImplementationProvider } from '@retikz/data';
+import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
+import { strictObject } from 'zod';
 
-import { createPlotLineageLocator, createPlotLocator, preparePlotData } from '../../src/pipeline';
+import {
+  createPlotLineageLocator,
+  createPlotLocator,
+  preparePlotData,
+  preparePlotLineageData,
+  readPreparedPlotLineage,
+} from '../../src/pipeline';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { decodeFacetAddressValue, encodeFacetAddressValue } from '../../src/pipeline/locator';
 import { PlotSchema } from '../../src/schemas';
@@ -366,7 +374,184 @@ describe('Batch 2b Prepared Locator、上下文 Path 定位与类型敏感分面
     expect(boolHit!.lineage.locatorAnchor?.address).toBe('typed.facet.f.row.~b:true.datum.0');
     expect(nullHit!.lineage.locatorAnchor?.address).toBe('typed.facet.f.row.~null.datum.0');
 
-    // 畸形地址永不抛错
+    // 畸形地址永不抛错，且拒绝十六进制数字与空裸元组成员
     expect(lineageLocator.resolve('typed.facet.f.row.~s:%ZZ.datum.0')).toBeNull();
+    expect(lineageLocator.resolve('typed.facet.f.row.~n:0x1.datum.0')).toBeNull();
+    expect(decodeFacetAddressValue('~n:0x1')).toBeUndefined();
+    expect(decodeFacetAddressValue('~t:A,,B')).toBeUndefined();
+    expect(decodeFacetAddressValue('~t:A,~s:,B')).toEqual(['A', '', 'B']);
+
+    // 孤立代理项字符串键可逆编码且不抛 URIError
+    const surrogateKey = '.\uD800';
+    const encodedSurrogate = encodeFacetAddressValue(surrogateKey);
+    expect(encodedSurrogate).toBe('~s:%2E%uD800');
+    expect(decodeFacetAddressValue(encodedSurrogate!)).toBe(surrogateKey);
+    expect(decodeFacetAddressValue(encodeFacetAddressValue('%uD800')!)).toBe('%uD800');
+    const surrogateLocator = createPlotLineageLocator(
+      spec,
+      { d: [{ k: surrogateKey, x: 2, y: 3 }] },
+      { layout: { width: 300, height: 200 }, environment: {}, lineage: { locatorAnchors: true } },
+    );
+    const surrogateHit = surrogateLocator.datum(0, { facet: { id: 'f', row: surrogateKey } });
+    expect(surrogateHit?.lineage.locatorAnchor?.address).toBe('typed.facet.f.row.~s:%2E%uD800.datum.0');
+    expect(surrogateLocator.resolve(surrogateHit!.lineage.locatorAnchor!.address)?.anchor).toEqual(
+      surrogateHit!.anchor,
+    );
+  });
+
+  it('Batch 2 复审回归: 零面板分面零执行、预准备槽位严校验、血缘空定位器、未绘出路径不遮蔽与逐实例路径延迟 color', async () => {
+    // 1. 零面板分面在异步/同步/下沉中均不执行图元局部变换
+    let markCalls = 0;
+    const countDef = defineDataTransform({
+      kind: 'count-mark-exec',
+      paramsSchema: strictObject({ field: NonBlankStringSchema }),
+      inputFields: op => [op.params.field],
+      outputModel: () => ({ kind: 'preserve', outputs: [] }),
+    });
+    const countImpl = defineDataTransformImplementation({
+      definition: countDef,
+      apply: rows => {
+        markCalls += 1;
+        return rows;
+      },
+    });
+    const zeroPanelSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: {
+        reference: 'd',
+        model: [
+          { name: 'g', type: 'categorical' },
+          { name: 'x', type: 'continuous' },
+          { name: 'y', type: 'continuous' },
+        ],
+      },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10] },
+        { type: 'linear', name: 'y', domain: [0, 10] },
+      ],
+      view: {
+        defaultView: 'v',
+        views: [{ id: 'v', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
+        arrangements: [{ kind: 'facet', id: 'f', view: 'v', column: { field: 'g' } }],
+      },
+      marks: [
+        {
+          type: 'point',
+          transforms: [{ operation: { kind: 'count-mark-exec', params: { field: 'x' } } }],
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+        },
+      ],
+    });
+    const countOpts = {
+      layout: { width: 300, height: 200 },
+      definitions: { dataTransforms: [countDef] },
+      implementations: { dataTransforms: [countImpl] },
+    };
+    const emptyPrepared = await (
+      await preparePlotData(zeroPanelSpec, { dataBindings: { d: { kind: 'rows', rows: [] } } }, countOpts)
+    ).execute();
+    expect(markCalls).toBe(0);
+    lowerPlotWithDataArtifact(zeroPanelSpec, { d: [] }, { ...countOpts, textMeasurer: measureLabel }, undefined, {
+      preparedData: emptyPrepared,
+    });
+    expect(markCalls).toBe(0);
+    preparePlotLineageData(zeroPanelSpec, { d: [] }, countOpts, {});
+    expect(markCalls).toBe(0);
+
+    // 2. 预准备数据缺槽与多余面板在 lower 和 readPreparedPlotLineage 均 fail-loud
+    const validPrepared = preparePlotLineageData(zeroPanelSpec, { d: [{ g: 'A', x: 1, y: 2 }] }, countOpts, {});
+    const missingSlot = { ...validPrepared, panels: [[undefined]] };
+    expect(() =>
+      lowerPlotWithDataArtifact(zeroPanelSpec, {}, { ...countOpts, textMeasurer: measureLabel }, undefined, {
+        preparedData: missingSlot,
+      }),
+    ).toThrow(/prepared facet scopes/);
+    expect(() => readPreparedPlotLineage(zeroPanelSpec, missingSlot, {})).toThrow(/prepared facet scopes/);
+    const extraPanel = { ...validPrepared, panels: [...validPrepared.panels, validPrepared.panels[0]] };
+    expect(() => readPreparedPlotLineage(zeroPanelSpec, extraPanel, {})).toThrow(/prepared facet scopes/);
+
+    // 3. createPlotLineageLocator 缺数据集或零宽时与 createPlotLocator 一致返回空定位器
+    expect(createPlotLineageLocator(zeroPanelSpec, {}, { environment: {} }).datum(0)).toBeNull();
+    expect(
+      createPlotLineageLocator(
+        zeroPanelSpec,
+        {},
+        { layout: { width: 0, height: 200 }, environment: {} },
+        validPrepared,
+      ).datum(0),
+    ).toBeNull();
+
+    // 4. 未绘出的单点 path 不产生虚假命中，也不遮蔽同面板的真实 point
+    const mixedFacetSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      id: 'mix',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      view: {
+        defaultView: 'v',
+        views: [{ id: 'v', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
+        arrangements: [{ kind: 'facet', id: 'f', view: 'v', column: { field: 'g' } }],
+      },
+      marks: [
+        { type: 'path', encodings: { series: 's', position: { x: { field: 'x' }, y: { field: 'y' } } } },
+        { type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+      ],
+    });
+    const mixedRows = [
+      { g: 'A', s: 'S1', x: 1, y: 2 },
+      { g: 'A', s: 'S1', x: 8, y: 8 },
+      { g: 'B', s: 'S2', x: 5, y: 5 }, // B 面板仅 1 点，path 不绘制
+    ];
+    const mixedLocator = createPlotLocator(
+      mixedFacetSpec,
+      { d: mixedRows },
+      { layout: { width: 400, height: 200 }, environment: {} },
+    );
+    expect(mixedLocator.datum(0, { facet: { id: 'f', column: 'B' }, markIndex: 0 })).toBeNull();
+    expect(mixedLocator.series('S2', { facet: { id: 'f', column: 'B' }, markIndex: 0 })).toBeNull();
+    // 同面板不传 markIndex 时仅命中真实 point，不被未绘制 path 歧义屏蔽
+    const bHit = mixedLocator.datum(0, { facet: { id: 'f', column: 'B' } });
+    expect(bHit).not.toBeNull();
+    expect(bHit!.meta.mark).toBe('point');
+
+    // 5. 逐实例 path（from/to）绑定 stroke 时不触发未消费的 color 回退告警
+    const warnings: Array<string> = [];
+    const instancePathSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+        { type: 'ordinal', name: 'c', domain: ['ok'], range: ['#222222'] },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'path',
+          encodings: {
+            from: { x: { field: 'x1' }, y: { field: 'y1' } },
+            to: { x: { field: 'x2' }, y: { field: 'y2' } },
+            stroke: 's',
+            color: { field: 'bad', scale: 'c' },
+          },
+        },
+      ],
+    });
+    lowerPlotWithDataArtifact(
+      instancePathSpec,
+      { d: [{ x1: 1, y1: 1, x2: 9, y2: 9, s: '#ff0000', bad: null }] },
+      {
+        layout: { width: 300, height: 200 },
+        textMeasurer: measureLabel,
+        onWarning: warning => warnings.push(warning.channel),
+      },
+    );
+    expect(warnings.filter(channel => channel === 'color')).toHaveLength(0);
   });
 });

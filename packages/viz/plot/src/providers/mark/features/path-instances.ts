@@ -143,10 +143,6 @@ export const lowerPathInstances = (
     }
 
     const deliverInstance = (): void => {
-      const color =
-        (row === undefined ? undefined : channelValueOf<string>(channels, 'color')?.(row)) ??
-        channelDefaultOf<string>(channels, 'color') ??
-        DEFAULT_FILL;
       const resolvedLabels = buildGeometryMarkLabels(
         label,
         row,
@@ -160,7 +156,9 @@ export const lowerPathInstances = (
       const stroke =
         (row === undefined ? undefined : channelValueOf<IRPaintValue>(channels, 'stroke')?.(row)) ??
         channelDefaultOf<IRPaintValue>(channels, 'stroke') ??
-        color;
+        (row === undefined ? undefined : channelValueOf<string>(channels, 'color')?.(row)) ??
+        channelDefaultOf<string>(channels, 'color') ??
+        DEFAULT_FILL;
       let child: IRPath = {
         type: 'path',
         ...(rotate === undefined ? {} : { rotate }),

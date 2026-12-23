@@ -232,10 +232,8 @@ export const preparePlotData = async <TSource = never>(
       const markResults: Array<DataTransformResult | undefined> = [];
 
       for (const [index, prepared] of marks.entries()) {
-        const mark = spec.marks[index];
-        const belongsToFacet = hasFacets && view.facets.some(facet => doesItemMatchFacet(mark, facet));
         markResults.push(
-          prepared === undefined || belongsToFacet
+          prepared === undefined || hasFacets
             ? undefined
             : await run(`mark[${index}]`, prepared, {
                 kind: 'result',

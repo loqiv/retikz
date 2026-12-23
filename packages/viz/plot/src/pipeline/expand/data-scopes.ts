@@ -1,4 +1,11 @@
-import type { DataLineageOptions, DataLineageRun, DataTransformResult, DataView, Datasets } from '@retikz/data';
+import type {
+  DataLineageOptions,
+  DataLineageRun,
+  DataTransformResult,
+  DataView,
+  Datasets,
+  FieldModel,
+} from '@retikz/data';
 import {
   applyDataTransforms,
   createDataView,
@@ -6,20 +13,78 @@ import {
   assertBoundData,
   assertFieldOrders,
   mergeDataExecution,
+  resolveDataTransforms,
   tagSourceIndex,
 } from '@retikz/data';
 
 import type { PreparedPlotData, ProvenanceContext } from '../../contract';
 import { RetikzPlotError } from '../../error';
+import type { AnyMarkDefinition } from '../../providers';
 import { bindPositionFields } from '../../providers';
 import { assertMarkEncodingFieldsAvailable, isSingleMark } from '../../resolve';
 import type { MarkDataView } from '../../resolve/coordinate';
+import type { FacetPanel } from '../../resolve/view';
 import { doesItemMatchFacet, resolveFacetPanels, resolveView } from '../../resolve/view';
-import type { IRPlot, IRPlotMark } from '../../schemas';
+import type { IRPlot, IRPlotMark, PlotMark } from '../../schemas';
 import { collectMarkEncodingFields } from '../source-fields';
 import { applyMarkTransforms, preparePlotRegistries, prepareRows, getPlotDataExecution } from './data';
 import { plotMarkTransformsOf } from './preparation';
-import type { PlotsLoweringOptions } from './types';
+import type { PlotsLoweringOptions, PreparedPlotRegistries } from './types';
+
+/** 静态推导单个图元局部变换链的输出字段模型，避免零面板时为取模型而执行变换 */
+export const resolveMarkOutputModel = (
+  mark: IRPlotMark,
+  inputModel: FieldModel,
+  registries: PreparedPlotRegistries,
+): FieldModel => {
+  const declarations = plotMarkTransformsOf(mark);
+  if (declarations.length === 0) return inputModel;
+  const resolution = resolveDataTransforms(declarations, inputModel, {
+    registries: {
+      transforms: registries.dataTransforms,
+      reducers: registries.transformContext.registries?.reducers,
+      selectors: registries.transformContext.registries?.selectors,
+      regressions: registries.transformContext.registries?.regressions,
+    },
+  });
+  return resolution.stages.at(-1)?.outputModel ?? resolution.inputModel;
+};
+
+/** 校验预准备数据与当前 Plot 作用域、分面面板及应执行图元槽位的一致性 */
+export const assertPreparedPlotDataMatchesScopes = (
+  node: IRPlot,
+  preparedData: PreparedPlotData,
+  panels: ReadonlyArray<FacetPanel> | undefined,
+  markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>>,
+): void => {
+  if (preparedData.marks.length !== node.marks.length) {
+    throw new RetikzPlotError('Plot prepared mark scopes do not match the current source');
+  }
+  if (panels === undefined) {
+    for (const [markIndex, mark] of node.marks.entries()) {
+      if (isSingleMark(mark, { registry: markRegistry })) continue;
+      if (preparedData.marks[markIndex] === undefined) {
+        throw new RetikzPlotError('Plot prepared mark scopes do not match the current source');
+      }
+    }
+    return;
+  }
+  if (preparedData.panels.length !== panels.length) {
+    throw new RetikzPlotError('Plot prepared facet scopes do not match the current source');
+  }
+  for (const [panelIndex, panel] of panels.entries()) {
+    const preparedPanel = preparedData.panels[panelIndex];
+    if (preparedPanel.length !== node.marks.length) {
+      throw new RetikzPlotError('Plot prepared facet scopes do not match the current source');
+    }
+    for (const [markIndex, mark] of node.marks.entries()) {
+      if (isSingleMark(mark, { registry: markRegistry }) || !doesItemMatchFacet(mark, panel.facet)) continue;
+      if (preparedPanel[markIndex] === undefined) {
+        throw new RetikzPlotError('Plot prepared facet scopes do not match the current source');
+      }
+    }
+  }
+};
 
 /** 一个作用域内单个图元的确定数据与可选事件 */
 type PlotMarkDataResult = { markDataView: MarkDataView; lineage?: DataLineageRun };
@@ -95,6 +160,9 @@ export const preparePlotDataScopes = (
   } = registries;
 
   assertFieldOrders(node.data.model, fieldOrderRegistry);
+  if (preparedData !== undefined && !skipRootMarks) {
+    assertPreparedPlotDataMatchesScopes(node, preparedData, undefined, markRegistry);
+  }
 
   // 调色板解析器共用内置色带与 options.colorSchemes，供通道比例尺取色与图例色带使用
 
@@ -240,13 +308,7 @@ export const preparePlotLineageData = (
     const { rows, model } = result.markDataView.dataView;
     return { rows, model, ...(result.lineage === undefined ? {} : { lineage: result.lineage }) };
   };
-  const marks = hasFacets
-    ? node.marks.map((mark, index) =>
-        viewResolution.facets.some(facet => doesItemMatchFacet(mark, facet))
-          ? undefined
-          : asResult(executeMarkTransform(mark, index, rootDataView)),
-      )
-    : rootMarkResults.map(asResult);
+  const marks = hasFacets ? node.marks.map(() => undefined) : rootMarkResults.map(asResult);
   return {
     root: { rows: rootDataView.rows, model: rootDataView.model, lineage: rootTransformResult.lineage },
     marks,

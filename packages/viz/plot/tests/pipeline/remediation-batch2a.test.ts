@@ -29,7 +29,14 @@ describe('Batch 2a 统一数据路由与执行资格', () => {
       role: 'x',
       pick: mark => (mark.encodings as Record<string, unknown> | undefined)?.customX as string | undefined,
     };
-    const spec = PlotSchema.parse({
+    const customYChannel: PositionChannelDefinition = {
+      kind: ChannelDefinitionKind.Position,
+      channel: 'customY',
+      role: 'y',
+      pick: mark => (mark.encodings as Record<string, unknown> | undefined)?.customY as string | undefined,
+    };
+    // 1. 合法 PlotSchema.parse：显式 position.x = { edge: 'start' }（1D 合法位置）不被 customX 覆写，同时缺失的 y 由 customY 补齐
+    const specEdge = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
       data: { reference: 'd' },
@@ -42,48 +49,70 @@ describe('Batch 2a 统一数据路由与执行资格', () => {
         {
           type: 'point',
           encodings: {
-            position: { x: { edge: 'start' }, y: { field: 'y' } },
+            position: { x: { edge: 'start' } },
             customX: 'xVal',
+            customY: 'yVal',
           },
         },
       ],
     });
-
-    // 显式 { edge: 'start' } 保持优先不被 customX 覆写
     const preparedEdge = await preparePlotData(
-      spec,
-      { dataBindings: { d: { kind: 'rows', rows: [{ xVal: 5, y: 5 }] } } },
-      { definitions: { channels: [customXChannel] } },
+      specEdge,
+      { dataBindings: { d: { kind: 'rows', rows: [{ xVal: 5, yVal: 5 }] } } },
+      { definitions: { channels: [customXChannel, customYChannel] } },
     );
-    await expect(preparedEdge.execute()).resolves.toBeDefined();
+    const executedEdge = await preparedEdge.execute();
+    const loweredEdge = lowerPlotWithDataArtifact(
+      specEdge,
+      { d: [{ xVal: 5, yVal: 5 }] },
+      {
+        layout: { width: 200, height: 100 },
+        definitions: { channels: [customXChannel, customYChannel] },
+        textMeasurer: measureLabel,
+      },
+      undefined,
+      { preparedData: executedEdge },
+    );
+    expect(loweredEdge.child.type).toBe('scope');
 
-    // 无 position.x 时，customX.pick 生效
-    const rawMissingX = {
-      ...spec,
+    // 2. 合法 PlotSchema.parse：完全省略 position，由 customX + customY 完整提供坐标绑定
+    const specOmittedPos = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
       marks: [
         {
-          type: 'point' as const,
+          type: 'point',
           encodings: {
-            position: { y: { field: 'y' } } as unknown as { x: { field: string }; y: { field: string } },
             customX: 'xVal',
+            customY: 'yVal',
           },
         },
       ],
-    };
-    const preparedMissing = await preparePlotData(
-      rawMissingX,
-      { dataBindings: { d: { kind: 'rows', rows: [{ xVal: 5, y: 5 }] } } },
-      { definitions: { channels: [customXChannel] } },
+    });
+    const preparedOmitted = await preparePlotData(
+      specOmittedPos,
+      { dataBindings: { d: { kind: 'rows', rows: [{ xVal: 5, yVal: 5 }] } } },
+      { definitions: { channels: [customXChannel, customYChannel] } },
     );
-    const executed = await preparedMissing.execute();
-    const lowered = lowerPlotWithDataArtifact(
-      rawMissingX,
-      { d: [{ xVal: 5, y: 5 }] },
-      { layout: { width: 200, height: 100 }, definitions: { channels: [customXChannel] }, textMeasurer: measureLabel },
+    const executedOmitted = await preparedOmitted.execute();
+    const loweredOmitted = lowerPlotWithDataArtifact(
+      specOmittedPos,
+      { d: [{ xVal: 5, yVal: 5 }] },
+      {
+        layout: { width: 200, height: 100 },
+        definitions: { channels: [customXChannel, customYChannel] },
+        textMeasurer: measureLabel,
+      },
       undefined,
-      { preparedData: executed },
+      { preparedData: executedOmitted },
     );
-    expect(lowered.child.type).toBe('scope');
+    expect(loweredOmitted.child.type).toBe('scope');
 
     // collectSourceFieldSets 收集分面字段并排除根变换派生字段
     const deriveFacetDef = defineDataTransform({
