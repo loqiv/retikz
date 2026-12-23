@@ -20,7 +20,7 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
 
 ## 坐标组合与分面
 
-#### <ApiSourceLink label={"PlotViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={177}>PlotViewSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={212}>PlotViewSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotViewSchema"
@@ -42,7 +42,7 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
   }}
 />
 
-#### <ApiSourceLink label={"CoordinateViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={162}>CoordinateViewSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={197}>CoordinateViewSchema</ApiSourceLink>
 
 <ZodSchema
   name="CoordinateViewSchema"
@@ -114,7 +114,7 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
 
 `row` 与 `column` 至少声明一个。
 
-#### <ApiSourceLink label={"TrackArrangementSchema"} path={"packages/viz/plot/src/schemas/view/tracks.ts"} startLine={37}>TrackArrangementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"TrackArrangementSchema"} path={"packages/viz/plot/src/schemas/view/tracks.ts"} startLine={127}>TrackArrangementSchema</ApiSourceLink>
 
 <ZodSchema
   name="TrackArrangementSchema"
@@ -402,7 +402,7 @@ export type CoordinateDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={289}>AnyCoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={295}>AnyCoordinateDefinition</ApiSourceLink>
 
 registry 需要存放不同 operation 泛型的 definition；取出后由具体 schema parse 收窄，因此 resolve 入参在表内用 never 防止误调
 
@@ -446,7 +446,7 @@ export type AnyCoordinateDefinition = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={222}>defineCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={228}>defineCoordinate</ApiSourceLink>
 
 这是坐标系扩展的唯一注册单元：schema 决定 IR 中允许的 coordinate operation，
 roles 决定 mark 必填位置通道，resolve 把 JSON operation 解析成运行时 frame 与 guide 层。内置坐标系和
@@ -673,10 +673,11 @@ export type CoordinateResolution = {
 
 ## 比例尺绑定
 
-#### <ApiSourceLink label={"DimensionRole"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={12}>DimensionRole</ApiSourceLink>
+#### <ApiSourceLink label={"DimensionRole"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={13}>DimensionRole</ApiSourceLink>
 
-内置坐标系使用 x / y；自定义 CoordinateDefinition 可声明任意非空字符串角色。
-schema 只保留 JSON 形状，角色是否被坐标系支持由 definition.roles 在 lowering 阶段校验
+内置 `PositionEncodingSchema` 接受从 `x` 开始的连续角色（`x`、`x/y`、`x/y/z`）；
+自定义 `CoordinateDefinition` 若需绑定其余角色，可通过自定义 `PositionChannelDefinition` 或 `scaleBinding` 接入。
+角色是否被当前坐标系支持由 `definition.roles` 在 lowering 阶段校验
 
 ```ts
 export type DimensionRole = string;
@@ -742,7 +743,42 @@ export type CoordinateScaleBinding<TCoordinateOperation extends IRPlotCoordinate
 
 </DocTabs>
 
-#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={168}>readCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleBindingDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={153}>CoordinateScaleBindingDefinition</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员                     | 类型                                                                                                                                                                                             | 默认值 | 说明                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | -------------------------------------------------- |
+| `readonly roles`         | `ReadonlyArray<DimensionRole>`                                                                                                                                                                   | —      | 坐标系支持的位置角色列表                           |
+| `readonly scaleBinding?` | `Readonly<{`<br />`read: (operation: never) => CoordinateScaleNames;`<br />`bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;`<br />`}>` | —      | 可选的比例尺名称读写钩子；省略时按角色同名字段读写 |
+| `readonly schema`        | `ZodType`                                                                                                                                                                                        | —      | 校验坐标操作的 Zod schema                          |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type CoordinateScaleBindingDefinition = Readonly<{
+  roles: ReadonlyArray<DimensionRole>;
+  schema: ZodType;
+  scaleBinding?: Readonly<{
+    read: (operation: never) => CoordinateScaleNames;
+    bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;
+  }>;
+}>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={174}>readCoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -774,7 +810,7 @@ export declare const readCoordinateScaleNames: <TCoordinateOperation extends IRP
 
 </DocTabs>
 
-#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={191}>bindCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={197}>bindCoordinateScaleNames</ApiSourceLink>
 
 消费原始 Source operation；自定义 hook 与默认同名字段路径直接返回类型化绑定结果，不重复解析
 
@@ -811,7 +847,7 @@ export declare const bindCoordinateScaleNames: (
 
 ## 位置投影
 
-#### <ApiSourceLink label={"CoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={25}>CoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={26}>CoordinateFrame</ApiSourceLink>
 
 内置坐标系与自定义注册坐标系均满足此接口；内置帧可附带专属字段并由类型守卫收窄。
 编译阶段构造一次，供图元、引导组件与定位器共享；遇到非有限输入时投影返回 `null`
@@ -872,7 +908,7 @@ export type CoordinateFrame = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={230}>CoordinateFrameOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={236}>CoordinateFrameOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -914,10 +950,10 @@ export type CoordinateFrameOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={265}>createCoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={271}>createCoordinateFrame</ApiSourceLink>
 
 把 definition 注册 type、roles 与 projectRoles 包成 CoordinateFrame。`type` 会保留调用方注册的真实判别值，
-不会压成 `custom`；point/path/region 等按 `projectRoles` 投影。第四参 options 逐项声明额外能力：
+不会压成 `custom`；point/path/region 等按 `projectRoles` 投影，当 `roles.length === 2` 时 `project` 自动委托给 `projectRoles([x, y])`，否则固定返回 `null`。第四参 options 逐项声明额外能力：
 roleScales 允许 guide / interval 构造读取 scale，mapRoles / projectMappedRoles 开启两段 position projection，
 placementBoundary 开启 role-space containment，tangentAt 提供局部切向，projectSegment 提供坐标路径，projectCell 开启 cell 类 mark。
 supportsPlotArea 默认开启，可显式设为 false；其它未声明的能力保持不可用并由消费方 fail-loud
@@ -955,7 +991,7 @@ export declare const createCoordinateFrame: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingCapability"} path={"packages/viz/plot/src/contract/domain-padding.ts"} startLine={38}>CoordinateDomainPaddingCapability</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDomainPaddingCapability"} path={"packages/viz/plot/src/contract/domain-padding.ts"} startLine={61}>CoordinateDomainPaddingCapability</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -963,10 +999,10 @@ export declare const createCoordinateFrame: (
 
 <ApiTable>
 
-| 成员       | 类型                                           | 默认值 | 说明                                                                    |
-| ---------- | ---------------------------------------------- | ------ | ----------------------------------------------------------------------- |
-| `measure?` | `CoordinateDomainPaddingCapability["measure"]` | —      | 将屏幕外缘及净空转成两端 role range 距离；循环角色返回 null，不制造接缝 |
-| `roles`    | `ReadonlyArray<string>`                        | —      | 支持逐点留白的轴向角色                                                  |
+| 成员       | 类型                                                                                         | 默认值 | 说明                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------- |
+| `measure?` | `(context: CoordinateDomainPaddingMeasureContext) => CoordinateDomainPaddingExtents \| null` | —      | 将屏幕外缘及净空转成两端 role range 距离；循环角色返回 null，不制造接缝 |
+| `roles`    | `ReadonlyArray<string>`                                                                      | —      | 支持逐点留白的轴向角色                                                  |
 
 </ApiTable>
 
@@ -977,19 +1013,73 @@ export declare const createCoordinateFrame: (
 ```ts
 export type CoordinateDomainPaddingCapability = {
   roles: ReadonlyArray<string>;
-  measure?: (context: {
-    frame: CoordinateFrame;
-    role: string;
-    mappedRoles: ReadonlyArray<number>;
-    extent: number;
-    clearance: {
-      lower: number;
-      upper: number;
-    };
-  }) => {
-    lower: number;
-    upper: number;
-  } | null;
+  measure?: (context: CoordinateDomainPaddingMeasureContext) => CoordinateDomainPaddingExtents | null;
+};
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"CoordinateDomainPaddingExtents"} path={"packages/viz/plot/src/contract/domain-padding.ts"} startLine={39}>CoordinateDomainPaddingExtents</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员    | 类型     | 默认值 | 说明                           |
+| ------- | -------- | ------ | ------------------------------ |
+| `lower` | `number` | —      | 角色定义域下端的外延距离或净空 |
+| `upper` | `number` | —      | 角色定义域上端的外延距离或净空 |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type CoordinateDomainPaddingExtents = {
+  lower: number;
+  upper: number;
+};
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"CoordinateDomainPaddingMeasureContext"} path={"packages/viz/plot/src/contract/domain-padding.ts"} startLine={47}>CoordinateDomainPaddingMeasureContext</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员          | 类型                             | 默认值 | 说明                             |
+| ------------- | -------------------------------- | ------ | -------------------------------- |
+| `clearance`   | `CoordinateDomainPaddingExtents` | —      | 两端额外净空                     |
+| `extent`      | `number`                         | —      | 当前角色上的图元外缘半径         |
+| `frame`       | `CoordinateFrame`                | —      | 当前坐标帧                       |
+| `mappedRoles` | `ReadonlyArray<number>`          | —      | 按坐标角色顺序排列的最终映射位置 |
+| `role`        | `string`                         | —      | 当前测量角色                     |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type CoordinateDomainPaddingMeasureContext = {
+  frame: CoordinateFrame;
+  role: string;
+  mappedRoles: ReadonlyArray<number>;
+  extent: number;
+  clearance: CoordinateDomainPaddingExtents;
 };
 ```
 
@@ -1110,7 +1200,7 @@ export type CellGeometry =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CellProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={15}>CellProjectionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CellProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={16}>CellProjectionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1138,7 +1228,7 @@ export type CellProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CellProjectableCoordinate"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={163}>CellProjectableCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"CellProjectableCoordinate"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={239}>CellProjectableCoordinate</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

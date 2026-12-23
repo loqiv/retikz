@@ -414,6 +414,39 @@ const translations: Partial<Record<string, string>> = {
   新建的名称索引及其完整定义列表: 'New name index and its complete definition list',
   '自定义名称为空、重复或与内置保留名称冲突':
     'A custom name is empty, duplicated, or conflicts with a reserved built-in name',
+  '通道类型：position / label / mark / scope / node / path':
+    'Channel kind: position / label / mark / scope / node / path',
+  '把解析值落到 core IRScope 的既有属性或 defaults 默认配置':
+    'Writes the resolved value to an existing core IRScope property or its defaults',
+  '默认值，供 mark 在无字段编码时上提到 `defaults.node` / `defaults.path`':
+    'Fallback default lifted to `defaults.node` / `defaults.path` when no field encoding is present',
+  '用于一一落到 core IRScope 既有属性，或写入 `defaults.style` / `defaults.node` / `defaults.path` / `defaults.label` / `defaults.arrow`。\n它表达“这一层共享默认值”；逐 datum 的属性应使用 NodeChannelDefinition / PathChannelDefinition':
+    'Maps directly to existing core IRScope properties or writes `defaults.style` / `defaults.node` / `defaults.path` / `defaults.label` / `defaults.arrow`. Expresses layer-shared defaults; use NodeChannelDefinition or PathChannelDefinition for per-datum attributes',
+  '把解析值落到 core IRScope 的级联属性或 defaults 默认配置':
+    'Writes the resolved value to cascading core IRScope properties or defaults',
+  '颜色通道 definition 的名称、绑定读取与固定回退配置':
+    'Name, binding reader, and static fallback options for a color channel definition',
+  '`labelOf` 解析标签文本时的可选字段、格式化与运行时回调配置':
+    'Optional field binding, formatting, and runtime callback options for `labelOf`',
+  字段值的显示格式串: 'Display format specifier for the field value',
+  '可选的字段编码；缺值时不回退到固定内容':
+    'Optional field binding; does not fall back to static text when the field value is missing',
+  '字段类型；`temporal` 使用 UTC 时间格式，其余使用数值格式':
+    'Field measurement type; `temporal` uses UTC time formatting while other types use numeric formatting',
+  优先于声明内容的运行时标签回调: 'Runtime label callback taking precedence over authored text',
+  绑定的数据字段名: 'Bound data field name',
+  '绑定字段的解析类型；字段类型未知时省略': 'Resolved measurement type of the bound field; omitted when unknown',
+  '创建 mark 字段值 resolver 时的字段类型与解析策略':
+    'Field type and parsing strategy options for creating a mark field value resolver',
+  '允许绑定的字段类型；省略表示不做类型限制': 'Permitted field measurement type; omitted to allow any field type',
+  将内容通道或固定文本在当前行解析为标签串:
+    'Resolves a content field binding or static text into a label string for the current row',
+  '`options.resolveLabel` 最高优先；声明了 `options.field` 时读取字段并按格式串格式化，否则返回固定 `text`':
+    '`options.resolveLabel` takes highest precedence; when `options.field` is set, reads and formats the field value; otherwise returns static `text`',
+  '可选字段编码、类型、展示格式与运行时回调配置':
+    'Optional field binding, field type, display format, and runtime callback options',
+  '格式化文本或常量内容；字段为空或没有内容时返回 `undefined`':
+    'Formatted text or static content, or `undefined` when missing or empty',
 };
 
 const missing = new Set<string>();

@@ -2,7 +2,7 @@
 
 ## Encoding inputs
 
-#### <ApiSourceLink label={"ChannelSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={10}>ChannelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={20}>ChannelSchema</ApiSourceLink>
 
 <ZodSchema name="ChannelSchema" />
 
@@ -30,15 +30,15 @@ Requires x, y, and z.
 
 <ZodSchema name="Position3DEncodingSchema" />
 
-#### <ApiSourceLink label={"VisualEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={60}>VisualEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"VisualEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={72}>VisualEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="VisualEncodingSchema" />
 
-#### <ApiSourceLink label={"NodeEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={83}>NodeEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NodeEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={85}>NodeEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="NodeEncodingSchema" />
 
-#### <ApiSourceLink label={"PathEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={89}>PathEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={91}>PathEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="PathEncodingSchema" />
 
@@ -46,7 +46,7 @@ Requires x, y, and z.
 
 <ZodSchema name="PlotPointMarkEncodingSchema" />
 
-#### <ApiSourceLink label={"PathMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={262}>PathMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={274}>PathMarkEncodingSchema</ApiSourceLink>
 
 Vertex-sequence and complete-endpoint inputs are mutually exclusive.
 
@@ -58,11 +58,11 @@ Combines node appearance with interval positions, grouping and bound encodings.
 
 <ZodSchema name="IntervalMarkEncodingSchema" />
 
-#### <ApiSourceLink label={"OpacityEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={47}>OpacityEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"OpacityEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={58}>OpacityEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="OpacityEncodingSchema" />
 
-#### <ApiSourceLink label={"LabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={28}>LabelEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={39}>LabelEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="LabelEncodingSchema" />
 
@@ -78,11 +78,11 @@ Combines node appearance with interval positions, grouping and bound encodings.
 
 Unencoded font leaves retain fixed settings and inheritance. Row-level missing, invalid, or host-constrained values emit diagnostics according to `warnings` and fall back to `properties.label` / theme / defaults. A style-only binding still creates data-driven Mark instances. Path labels reuse `LabelEncodingSchema` directly and use the first row of each actual segment, not one label per vertex.
 
-#### <ApiSourceLink label={"LabelFontEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={19}>LabelFontEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LabelFontEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={29}>LabelFontEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="LabelFontEncodingSchema" description="Independent size and weight field bindings." />
 
-#### <ApiSourceLink label={"NodeLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={41}>NodeLabelEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NodeLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={52}>NodeLabelEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="NodeLabelEncodingSchema"
@@ -164,7 +164,7 @@ export declare const defineNodeChannel: <T extends JsonValue>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineLabelChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={562}>defineLabelChannel</ApiSourceLink>
+#### <ApiSourceLink label={"defineLabelChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={572}>defineLabelChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -264,7 +264,7 @@ export declare const defineScopeChannel: <T extends JsonValue>(
 | Member    | Type                                                     | Default | Description                                                                                 |
 | --------- | -------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------- |
 | `channel` | `string`                                                 | —       | Channel registration key                                                                    |
-| `kind`    | `"position"`                                             | —       | Channel kind: position / mark / scope / node / path                                         |
+| `kind`    | `"position"`                                             | —       | Channel kind: position / label / mark / scope / node / path                                 |
 | `pick`    | `ChannelBindingResolver`                                 | —       | Reads the channel binding for this position role from a mark                                |
 | `role`    | `DimensionRole`                                          | —       | Coordinate role name                                                                        |
 | `scales?` | `Readonly<Partial<Record<string, PositionScalePolicy>>>` | —       | Mathematical mappings and consumption policies explicitly accepted by this position channel |
@@ -299,7 +299,7 @@ export type PositionChannelDefinition = BaseChannelDefinition<typeof ChannelDefi
 | -------------------- | --------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `T` (Type parameter) | `extends JsonValue = JsonValue`                                                                     | —       | Visual value type resolved, delivered, or shared across a layer                                                                    |
 | `channel`            | `string`                                                                                            | —       | Channel registration key                                                                                                           |
-| `kind`               | `"mark"`                                                                                            | —       | Channel kind: position / mark / scope / node / path                                                                                |
+| `kind`               | `"mark"`                                                                                            | —       | Channel kind: position / label / mark / scope / node / path                                                                        |
 | `resolve`            | `(ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => MarkChannelResolution<T> \| undefined` | —       | Combines the data context and mark binding to return a row resolver and optional legend descriptor; returns undefined when unbound |
 
 </ApiTable>
@@ -335,7 +335,7 @@ Resolves channel values directly into existing core IRNode properties, including
 | `T` (Type parameter) | `extends JsonValue = JsonValue`                                                                 | —       | Visual value type resolved, delivered, or shared across a layer                                                                                             |
 | `channel`            | `string`                                                                                        | —       | Channel registration key                                                                                                                                    |
 | `deliver`            | `(node: IRNode, value: T, context: NodeChannelDeliveryContext) => void`                         | —       | Writes each resolved row value to existing core IRNode properties<br />Does not write position or geometry; new rendering capabilities belong in core first |
-| `kind`               | `"node"`                                                                                        | —       | Channel kind: position / mark / scope / node / path                                                                                                         |
+| `kind`               | `"node"`                                                                                        | —       | Channel kind: position / label / mark / scope / node / path                                                                                                 |
 | `legend?`            | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                      | —       | Legend form, such as graduated symbols for `size`, a continuous ramp for `opacity`, or symbols for `shape`. Omit when there is no legend.                   |
 | `output`             | `ChannelOutputSpace`                                                                            | —       | Output space and default range or palette                                                                                                                   |
 | `resolve`            | `(ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<T> \| undefined` | —       | Combines the data context and mark binding to return a row resolver and optional legend descriptor; returns undefined when unbound                          |
@@ -376,7 +376,7 @@ Channel mapped directly to existing scalar core IRPath properties such as stroke
 | `T` (Type parameter) | `extends JsonValue = JsonValue`                                                                 | —       | Visual value type resolved, delivered, or shared across a layer                                                                    |
 | `channel`            | `string`                                                                                        | —       | Channel registration key                                                                                                           |
 | `deliver`            | `(path: IRPath, value: T, context: PathChannelDeliveryContext) => void`                         | —       | Writes each resolved row value to existing core IRPath properties                                                                  |
-| `kind`               | `"path"`                                                                                        | —       | Channel kind: position / mark / scope / node / path                                                                                |
+| `kind`               | `"path"`                                                                                        | —       | Channel kind: position / label / mark / scope / node / path                                                                        |
 | `legend?`            | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                      | —       | Legend form, such as a continuous ramp for `opacity` or graduated symbols for `strokeWidth`. Omit when there is no legend.         |
 | `output`             | `ChannelOutputSpace`                                                                            | —       | Output space and default range or palette                                                                                          |
 | `resolve`            | `(ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<T> \| undefined` | —       | Combines the data context and mark binding to return a row resolver and optional legend descriptor; returns undefined when unbound |
@@ -404,7 +404,7 @@ export type PathChannelDefinition<T extends JsonValue = JsonValue> = BaseChannel
 
 #### <ApiSourceLink label={"ScopeChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={396}>ScopeChannelDefinition</ApiSourceLink>
 
-Maps directly to existing core IRScope properties or writes `nodeDefault` / `pathDefault` / `labelDefault` / `arrowDefault`. Expresses layer-shared defaults; use NodeChannelDefinition or PathChannelDefinition for per-datum attributes
+Maps directly to existing core IRScope properties or writes `defaults.style` / `defaults.node` / `defaults.path` / `defaults.label` / `defaults.arrow`. Expresses layer-shared defaults; use NodeChannelDefinition or PathChannelDefinition for per-datum attributes
 
 <DocTabs defaultValue="members">
 
@@ -416,8 +416,8 @@ Maps directly to existing core IRScope properties or writes `nodeDefault` / `pat
 | -------------------- | ---------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `T` (Type parameter) | `extends JsonValue = JsonValue`                                                                      | —       | Visual value type resolved, delivered, or shared across a layer                                                                        |
 | `channel`            | `string`                                                                                             | —       | Channel registration key                                                                                                               |
-| `deliver`            | `(scope: IRScope, value: T, context: ScopeChannelDeliveryContext) => void`                           | —       | Writes the resolved value to existing core IRScope properties or every-X defaults                                                      |
-| `kind`               | `"scope"`                                                                                            | —       | Channel kind: position / mark / scope / node / path                                                                                    |
+| `deliver`            | `(scope: IRScope, value: T, context: ScopeChannelDeliveryContext) => void`                           | —       | Writes the resolved value to an existing core IRScope property or its defaults                                                         |
+| `kind`               | `"scope"`                                                                                            | —       | Channel kind: position / label / mark / scope / node / path                                                                            |
 | `legend?`            | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                           | —       | Legend representation; omitted for channels without a legend                                                                           |
 | `output`             | `ChannelOutputSpace`                                                                                 | —       | Output space and default range or palette                                                                                              |
 | `resolve`            | `(ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ScopeChannelResolution<T> \| undefined` | —       | Combines the data context and mark binding to return a layer-wide value and optional legend descriptor; returns undefined when unbound |
@@ -464,12 +464,12 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member    | Type                                                                                                                                    | Default | Description                                         |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------- |
-| `deliver` | `(label: LabelChannelTarget, value: JsonValue, host: LabelHost) => void`                                                                | —       | Writes a resolved value to a Core label             |
-| `hosts`   | `ReadonlyArray<LabelHost>`                                                                                                              | —       | Label hosts allowed to consume this channel         |
-| `kind`    | `"label"`                                                                                                                               | —       | Channel kind: position / mark / scope / node / path |
-| `resolve` | `(context: ChannelDefinitionResolveContext, binding: IRPlotChannel, host: LabelHost, mark: IRPlotMark) => ChannelResolution<JsonValue>` | —       | Resolves row values from a field binding and host   |
+| Member    | Type                                                                                                                                    | Default | Description                                                 |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------- |
+| `deliver` | `(label: LabelChannelTarget, value: JsonValue, host: LabelHost) => void`                                                                | —       | Writes a resolved value to a Core label                     |
+| `hosts`   | `ReadonlyArray<LabelHost>`                                                                                                              | —       | Label hosts allowed to consume this channel                 |
+| `kind`    | `"label"`                                                                                                                               | —       | Channel kind: position / label / mark / scope / node / path |
+| `resolve` | `(context: ChannelDefinitionResolveContext, binding: IRPlotChannel, host: LabelHost, mark: IRPlotMark) => ChannelResolution<JsonValue>` | —       | Resolves row values from a field binding and host           |
 
 </ApiTable>
 
@@ -481,7 +481,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 | Member    | Type                                                                                                | Default | Description                                                                                                                        |
 | --------- | --------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `kind`    | `"mark"`                                                                                            | —       | Channel kind: position / mark / scope / node / path                                                                                |
+| `kind`    | `"mark"`                                                                                            | —       | Channel kind: position / label / mark / scope / node / path                                                                        |
 | `resolve` | `(ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => MarkChannelResolution<T> \| undefined` | —       | Combines the data context and mark binding to return a row resolver and optional legend descriptor; returns undefined when unbound |
 
 </ApiTable>
@@ -495,7 +495,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | Member    | Type                                                                                            | Default | Description                                                                                                                                                 |
 | --------- | ----------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `deliver` | `(node: IRNode, value: T, context: NodeChannelDeliveryContext) => void`                         | —       | Writes each resolved row value to existing core IRNode properties<br />Does not write position or geometry; new rendering capabilities belong in core first |
-| `kind`    | `"node"`                                                                                        | —       | Channel kind: position / mark / scope / node / path                                                                                                         |
+| `kind`    | `"node"`                                                                                        | —       | Channel kind: position / label / mark / scope / node / path                                                                                                 |
 | `legend?` | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                      | —       | Legend form, such as graduated symbols for `size`, a continuous ramp for `opacity`, or symbols for `shape`. Omit when there is no legend.                   |
 | `output`  | `ChannelOutputSpace`                                                                            | —       | Output space and default range or palette                                                                                                                   |
 | `resolve` | `(ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<T> \| undefined` | —       | Combines the data context and mark binding to return a row resolver and optional legend descriptor; returns undefined when unbound                          |
@@ -511,7 +511,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | Member    | Type                                                                                            | Default | Description                                                                                                                        |
 | --------- | ----------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `deliver` | `(path: IRPath, value: T, context: PathChannelDeliveryContext) => void`                         | —       | Writes each resolved row value to existing core IRPath properties                                                                  |
-| `kind`    | `"path"`                                                                                        | —       | Channel kind: position / mark / scope / node / path                                                                                |
+| `kind`    | `"path"`                                                                                        | —       | Channel kind: position / label / mark / scope / node / path                                                                        |
 | `legend?` | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                      | —       | Legend form, such as a continuous ramp for `opacity` or graduated symbols for `strokeWidth`. Omit when there is no legend.         |
 | `output`  | `ChannelOutputSpace`                                                                            | —       | Output space and default range or palette                                                                                          |
 | `resolve` | `(ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<T> \| undefined` | —       | Combines the data context and mark binding to return a row resolver and optional legend descriptor; returns undefined when unbound |
@@ -526,7 +526,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 | Member    | Type                                                     | Default | Description                                                                                 |
 | --------- | -------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------- |
-| `kind`    | `"position"`                                             | —       | Channel kind: position / mark / scope / node / path                                         |
+| `kind`    | `"position"`                                             | —       | Channel kind: position / label / mark / scope / node / path                                 |
 | `pick`    | `ChannelBindingResolver`                                 | —       | Reads the channel binding for this position role from a mark                                |
 | `role`    | `DimensionRole`                                          | —       | Coordinate role name                                                                        |
 | `scales?` | `Readonly<Partial<Record<string, PositionScalePolicy>>>` | —       | Mathematical mappings and consumption policies explicitly accepted by this position channel |
@@ -541,8 +541,8 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 | Member    | Type                                                                                                 | Default | Description                                                                                                                            |
 | --------- | ---------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `deliver` | `(scope: IRScope, value: T, context: ScopeChannelDeliveryContext) => void`                           | —       | Writes the resolved value to existing core IRScope properties or every-X defaults                                                      |
-| `kind`    | `"scope"`                                                                                            | —       | Channel kind: position / mark / scope / node / path                                                                                    |
+| `deliver` | `(scope: IRScope, value: T, context: ScopeChannelDeliveryContext) => void`                           | —       | Writes the resolved value to an existing core IRScope property or its defaults                                                         |
+| `kind`    | `"scope"`                                                                                            | —       | Channel kind: position / label / mark / scope / node / path                                                                            |
 | `legend?` | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                           | —       | Legend representation; omitted for channels without a legend                                                                           |
 | `output`  | `ChannelOutputSpace`                                                                                 | —       | Output space and default range or palette                                                                                              |
 | `resolve` | `(ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ScopeChannelResolution<T> \| undefined` | —       | Combines the data context and mark binding to return a layer-wide value and optional legend descriptor; returns undefined when unbound |
@@ -640,13 +640,13 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> =
 
 <ApiTable>
 
-| Member    | Type                                                                                                                                    | Default | Description                                         |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------- |
-| `channel` | `string`                                                                                                                                | —       | Channel registration key                            |
-| `deliver` | `(label: LabelChannelTarget, value: JsonValue, host: LabelHost) => void`                                                                | —       | Writes a resolved value to a Core label             |
-| `hosts`   | `ReadonlyArray<LabelHost>`                                                                                                              | —       | Label hosts allowed to consume this channel         |
-| `kind`    | `"label"`                                                                                                                               | —       | Channel kind: position / mark / scope / node / path |
-| `resolve` | `(context: ChannelDefinitionResolveContext, binding: IRPlotChannel, host: LabelHost, mark: IRPlotMark) => ChannelResolution<JsonValue>` | —       | Resolves row values from a field binding and host   |
+| Member    | Type                                                                                                                                    | Default | Description                                                 |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------- |
+| `channel` | `string`                                                                                                                                | —       | Channel registration key                                    |
+| `deliver` | `(label: LabelChannelTarget, value: JsonValue, host: LabelHost) => void`                                                                | —       | Writes a resolved value to a Core label                     |
+| `hosts`   | `ReadonlyArray<LabelHost>`                                                                                                              | —       | Label hosts allowed to consume this channel                 |
+| `kind`    | `"label"`                                                                                                                               | —       | Channel kind: position / label / mark / scope / node / path |
+| `resolve` | `(context: ChannelDefinitionResolveContext, binding: IRPlotChannel, host: LabelHost, mark: IRPlotMark) => ChannelResolution<JsonValue>` | —       | Resolves row values from a field binding and host           |
 
 </ApiTable>
 
@@ -659,7 +659,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> =
 | Member    | Type                                                     | Default | Description                                                                                 |
 | --------- | -------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------- |
 | `channel` | `string`                                                 | —       | Channel registration key                                                                    |
-| `kind`    | `"position"`                                             | —       | Channel kind: position / mark / scope / node / path                                         |
+| `kind`    | `"position"`                                             | —       | Channel kind: position / label / mark / scope / node / path                                 |
 | `pick`    | `ChannelBindingResolver`                                 | —       | Reads the channel binding for this position role from a mark                                |
 | `role`    | `DimensionRole`                                          | —       | Coordinate role name                                                                        |
 | `scales?` | `Readonly<Partial<Record<string, PositionScalePolicy>>>` | —       | Mathematical mappings and consumption policies explicitly accepted by this position channel |
@@ -1051,12 +1051,12 @@ export type ChannelResolution<T> = {
 
 <ApiTable>
 
-| Member               | Type                            | Default | Description                                                                                           |
-| -------------------- | ------------------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
-| `T` (Type parameter) | `extends JsonValue = JsonValue` | —       | Visual value type resolved, delivered, or shared across a layer                                       |
-| `defaultValue?`      | `JsonValue`                     | —       | Default value that a mark may promote to nodeDefault or pathDefault when no field encoding is present |
-| `descriptor?`        | `ScaleDescriptor`               | —       | Optional legend descriptor                                                                            |
-| `resolver`           | `ChannelValueResolver<T>`       | —       | Row-wise channel value resolver                                                                       |
+| Member               | Type                            | Default | Description                                                                                    |
+| -------------------- | ------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
+| `T` (Type parameter) | `extends JsonValue = JsonValue` | —       | Visual value type resolved, delivered, or shared across a layer                                |
+| `defaultValue?`      | `JsonValue`                     | —       | Fallback default lifted to `defaults.node` / `defaults.path` when no field encoding is present |
+| `descriptor?`        | `ScaleDescriptor`               | —       | Optional legend descriptor                                                                     |
+| `resolver`           | `ChannelValueResolver<T>`       | —       | Row-wise channel value resolver                                                                |
 
 </ApiTable>
 
@@ -1205,13 +1205,13 @@ export type MarkChannels = {
 
 <ApiTable>
 
-| Member    | Type                                                                                                                                    | Default | Description                                         |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------- |
-| `channel` | `string`                                                                                                                                | —       | Channel registration key                            |
-| `deliver` | `(label: LabelChannelTarget, value: JsonValue, host: LabelHost) => void`                                                                | —       | Writes a resolved value to a Core label             |
-| `hosts`   | `ReadonlyArray<LabelHost>`                                                                                                              | —       | Label hosts allowed to consume this channel         |
-| `kind`    | `"label"`                                                                                                                               | —       | Channel kind: position / mark / scope / node / path |
-| `resolve` | `(context: ChannelDefinitionResolveContext, binding: IRPlotChannel, host: LabelHost, mark: IRPlotMark) => ChannelResolution<JsonValue>` | —       | Resolves row values from a field binding and host   |
+| Member    | Type                                                                                                                                    | Default | Description                                                 |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------- |
+| `channel` | `string`                                                                                                                                | —       | Channel registration key                                    |
+| `deliver` | `(label: LabelChannelTarget, value: JsonValue, host: LabelHost) => void`                                                                | —       | Writes a resolved value to a Core label                     |
+| `hosts`   | `ReadonlyArray<LabelHost>`                                                                                                              | —       | Label hosts allowed to consume this channel                 |
+| `kind`    | `"label"`                                                                                                                               | —       | Channel kind: position / label / mark / scope / node / path |
+| `resolve` | `(context: ChannelDefinitionResolveContext, binding: IRPlotChannel, host: LabelHost, mark: IRPlotMark) => ChannelResolution<JsonValue>` | —       | Resolves row values from a field binding and host           |
 
 </ApiTable>
 
@@ -1444,11 +1444,11 @@ export type PathChannelDelivery = {
 
 <ApiTable>
 
-| Member    | Type                                                                               | Default | Description                                                                        |
-| --------- | ---------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------- |
-| `channel` | `string`                                                                           | —       | Channel name for diagnostics and debugging, outside IR                             |
-| `deliver` | `(scope: IRScope, value: JsonValue, context: ScopeChannelDeliveryContext) => void` | —       | Writes the resolved value to cascading core IRScope properties or every-X defaults |
-| `value`   | `JsonValue`                                                                        | —       | Resolved layer-wide channel value                                                  |
+| Member    | Type                                                                               | Default | Description                                                                |
+| --------- | ---------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------- |
+| `channel` | `string`                                                                           | —       | Channel name for diagnostics and debugging, outside IR                     |
+| `deliver` | `(scope: IRScope, value: JsonValue, context: ScopeChannelDeliveryContext) => void` | —       | Writes the resolved value to cascading core IRScope properties or defaults |
+| `value`   | `JsonValue`                                                                        | —       | Resolved layer-wide channel value                                          |
 
 </ApiTable>
 
@@ -1478,7 +1478,7 @@ export const SIZE_MAX_RADIUS = 20;
 
 ## Definition factories
 
-#### <ApiSourceLink label={"ColorChannelDefinitionOptions"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={21}>ColorChannelDefinitionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ColorChannelDefinitionOptions"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={26}>ColorChannelDefinitionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1512,7 +1512,7 @@ export type ColorChannelDefinitionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createColorChannelDefinition"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={52}>createColorChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"createColorChannelDefinition"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={57}>createColorChannelDefinition</ApiSourceLink>
 
 Maps fields through a channel scale. Continuous and temporal fields require an explicit color scale. Without a binding, the channel reads the fixed property.
 
@@ -1599,7 +1599,7 @@ export declare const channelScale: (channel: IRPlotChannel) => string | undefine
 
 </DocTabs>
 
-#### <ApiSourceLink label={"markChannelEncoding"} path={"packages/viz/plot/src/contract/mark-access.ts"} startLine={13}>markChannelEncoding</ApiSourceLink>
+#### <ApiSourceLink label={"markChannelEncoding"} path={"packages/viz/plot/src/contract/mark-access.ts"} startLine={26}>markChannelEncoding</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1659,7 +1659,7 @@ export type PlotFieldCollector = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"channelValue"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={18}>channelValue</ApiSourceLink>
+#### <ApiSourceLink label={"channelValue"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={17}>channelValue</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1687,9 +1687,43 @@ export declare const channelValue: (channel: IRPlotChannel | undefined, row: Dat
 
 </DocTabs>
 
-#### <ApiSourceLink label={"labelOf"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={56}>labelOf</ApiSourceLink>
+#### <ApiSourceLink label={"LabelResolveOptions"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={42}>LabelResolveOptions</ApiSourceLink>
 
-resolveLabel takes precedence; reads the encoded field when present, otherwise uses fixed content
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable>
+
+| Member                    | Type                   | Default | Description                                                                                          |
+| ------------------------- | ---------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
+| `readonly displayFormat?` | `string`               | —       | Display format specifier for the field value                                                         |
+| `readonly field?`         | `string`               | —       | Optional field binding; does not fall back to static text when the field value is missing            |
+| `readonly fieldType?`     | `FieldMeasurementType` | —       | Field measurement type; `temporal` uses UTC time formatting while other types use numeric formatting |
+| `readonly resolveLabel?`  | `LabelResolver`        | —       | Runtime label callback taking precedence over authored text                                          |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type LabelResolveOptions = Readonly<{
+  fieldType?: FieldMeasurementType;
+  resolveLabel?: LabelResolver;
+  field?: string;
+  displayFormat?: string;
+}>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"labelOf"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={61}>labelOf</ApiSourceLink>
+
+`options.resolveLabel` takes highest precedence; when `options.field` is set, reads and formats the field value; otherwise returns static `text`
 
 <DocTabs defaultValue="members">
 
@@ -1697,15 +1731,12 @@ resolveLabel takes precedence; reads the encoded field when present, otherwise u
 
 <ApiTable variant="parameters">
 
-| Category   | Name             | Type / signature                             | Description                                                                          |
-| ---------- | ---------------- | -------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Parameters | `text`           | `IRNodeLabel['text'] \| undefined`           | Fixed text content                                                                   |
-|            | `row`            | `DataRecord`                                 | Data row used by the current mark                                                    |
-|            | `fieldType?`     | `FieldMeasurementType`                       | Field type; temporal fields use UTC date formatting, others use numeric formatting   |
-|            | `resolveLabel?`  | `LabelResolver`                              | Runtime label callback taking precedence over declared content; omitted to read text |
-|            | `field?`         | `string`                                     | Optional field encoding; invalid values do not fall back to fixed content            |
-|            | `displayFormat?` | `string`                                     | Display format for field values                                                      |
-| Returns    | —                | `IRNodeLabel['text'] \| string \| undefined` | Formatted text or constant content; undefined for an empty field or absent content   |
+| Category   | Name       | Type / signature                             | Description                                                                      |
+| ---------- | ---------- | -------------------------------------------- | -------------------------------------------------------------------------------- |
+| Parameters | `text`     | `IRNodeLabel['text'] \| undefined`           | Fixed text content                                                               |
+|            | `row`      | `DataRecord`                                 | Data row used by the current mark                                                |
+|            | `options?` | `LabelResolveOptions`                        | Optional field binding, field type, display format, and runtime callback options |
+| Returns    | —          | `IRNodeLabel['text'] \| string \| undefined` | Formatted text or static content, or `undefined` when missing or empty           |
 
 </ApiTable>
 
@@ -1717,10 +1748,7 @@ resolveLabel takes precedence; reads the encoded field when present, otherwise u
 export declare const labelOf: (
   text: IRNodeLabel['text'] | undefined,
   row: DataRecord,
-  fieldType?: FieldMeasurementType,
-  resolveLabel?: LabelResolver,
-  field?: string,
-  displayFormat?: string,
+  options?: LabelResolveOptions,
 ) => IRNodeLabel['text'] | string | undefined;
 ```
 
@@ -1741,7 +1769,7 @@ export declare const labelOf: (
 | `T` (Type parameter) | `—`                                  | —       | Visual value type returned after successfully parsing a raw field                         |
 | `channelName`        | `string`                             | —       | Property or channel name used in errors                                                   |
 | `diagnostics?`       | `PlotWarningReporter`                | —       | Optional runtime diagnostic reporter                                                      |
-| `expectedFieldType?` | `FieldMeasurementType`               | —       | Allowed field types for field variants; omitted to allow any field type                   |
+| `expectedFieldType?` | `FieldMeasurementType`               | —       | Permitted field measurement type; omitted to allow any field type                         |
 | `parse`              | `(value: unknown) => T \| undefined` | —       | Converts a raw row field into a property value; undefined skips the property for that row |
 
 </ApiTable>
@@ -1771,13 +1799,13 @@ export type MarkValueResolverOptions<T> = {
 
 <ApiTable>
 
-| Member               | Type                                  | Default | Description                                                                    |
-| -------------------- | ------------------------------------- | ------- | ------------------------------------------------------------------------------ |
-| `T` (Type parameter) | `—`                                   | —       | Visual value type delivered to a mark after row resolution                     |
-| `descriptor?`        | `ScaleDescriptor`                     | —       | Scale descriptor; constant value encodings usually do not appear in legends    |
-| `field?`             | `string`                              | —       | Bound data field name; constants have no field name                            |
-| `fieldType?`         | `FieldMeasurementType`                | —       | Resolved type of the bound field; omitted for constants or unknown field types |
-| `resolver`           | `(row: DataRecord) => T \| undefined` | —       | Row-wise channel value resolver                                                |
+| Member               | Type                                  | Default | Description                                                                 |
+| -------------------- | ------------------------------------- | ------- | --------------------------------------------------------------------------- |
+| `T` (Type parameter) | `—`                                   | —       | Visual value type delivered to a mark after row resolution                  |
+| `descriptor?`        | `ScaleDescriptor`                     | —       | Scale descriptor; constant value encodings usually do not appear in legends |
+| `field?`             | `string`                              | —       | Bound data field name                                                       |
+| `fieldType?`         | `FieldMeasurementType`                | —       | Resolved measurement type of the bound field; omitted when unknown          |
+| `resolver`           | `(row: DataRecord) => T \| undefined` | —       | Row-wise channel value resolver                                             |
 
 </ApiTable>
 

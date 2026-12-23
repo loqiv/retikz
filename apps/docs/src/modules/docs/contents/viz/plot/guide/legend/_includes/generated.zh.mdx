@@ -14,13 +14,13 @@
 | ------------- | ---------------------------------------- | --------- | ------------------------------------------------------------------------ |
 | `channel`     | `string`                                 | —         | 要展示的非位置通道，如 `color`、`size`、`opacity` 或 `shape`             |
 | `direction?`  | `'vertical' \| 'horizontal'`             | —         | 条目排布方向；省略时左右边默认 `vertical`，上下边默认 `horizontal`       |
-| `layer?`      | `IRPlotLegendGuide['layer']`             | —         | 语义图层覆盖，控制图例外层作用域在 Plot 内的 `zIndex`                    |
 | `position?`   | `'right' \| 'left' \| 'top' \| 'bottom'` | `'right'` | 图例所在边位置                                                           |
 | `scale?`      | `string`                                 | —         | 消歧用的比例尺名称；同通道被多个比例尺驱动且省略此字段时在下沉阶段报错   |
 | `style?`      | `IRPlotLegendGuide['style']`             | —         | 图例本地视觉令牌，覆盖 Plot 主题中的图例默认值                           |
 | `tickLabels?` | `IRPlotLegendGuide['tickLabels']`        | —         | 省略时显示图例标签。传 `false` 隐藏，传对象设置连续色带的刻度标签格式    |
 | `ticks?`      | `IRPlotLegendGuide['ticks']`             | —         | 连续色带的刻度来源；尺寸图例仅读取 `count`，离散色块与形状图例忽略此字段 |
 | `title?`      | `IRPlotLegendGuide['title']`             | —         | 图例标题，支持字符串、多行文本与富文本块                                 |
+| `zIndex?`     | `IRPlotLegendGuide['zIndex']`            | —         | 图例外层作用域在 Plot 内的 `zIndex` 覆盖                                 |
 
 </ApiTable>
 
@@ -36,7 +36,7 @@ export type PlotLegendProps = InputPlotLegend;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotLegendGuide"} path={"packages/viz/plot/src/schemas/guide/legend.ts"} startLine={101}>IRPlotLegendGuide</ApiSourceLink> / <ApiSourceLink label={"LegendGuideSchema"} path={"packages/viz/plot/src/schemas/guide/legend.ts"} startLine={46}>LegendGuideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotLegendGuide"} path={"packages/viz/plot/src/schemas/guide/legend.ts"} startLine={101}>IRPlotLegendGuide</ApiSourceLink> / <ApiSourceLink label={"LegendGuideSchema"} path={"packages/viz/plot/src/schemas/guide/legend.ts"} startLine={49}>LegendGuideSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -72,7 +72,7 @@ export type IRPlotLegendGuide = ZodInfer<typeof LegendGuideSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LegendGuideStyleSchema"} path={"packages/viz/plot/src/schemas/guide/legend.ts"} startLine={21}>LegendGuideStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LegendGuideStyleSchema"} path={"packages/viz/plot/src/schemas/guide/legend.ts"} startLine={24}>LegendGuideStyleSchema</ApiSourceLink>
 
 <ZodSchema
   name="LegendGuideStyleSchema"

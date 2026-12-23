@@ -470,6 +470,32 @@ const translations: Partial<Record<string, string>> = {
   按坐标类型索引的完整定义表: 'Complete definition registry indexed by coordinate type',
   'Schema 缺少非空字面量 type、位置角色重复或注册类型冲突':
     'The schema lacks a nonempty literal type, position roles are duplicated, or registered types conflict',
+  '位置比例尺拓扑连续性（`discrete` 或 `continuous`）；手写自定义桩省略时按 `bandwidth > 0` 推导':
+    'Topological continuity of the position scale (`discrete` or `continuous`); inferred from `bandwidth > 0` when omitted on hand-written stubs',
+  '供引导组件格式化标签使用的刻度测量类型；自定义比例尺可省略以保留原刻度标签':
+    'Tick measurement type used by guide formatters; custom scales may omit this to keep raw tick labels',
+  坐标定义参与位置比例尺名称读写时的最小结构契约:
+    'Minimal structural contract required from a coordinate definition to read or write position scale names',
+  坐标系支持的位置角色列表: 'Position roles supported by the coordinate system',
+  '校验坐标操作的 Zod schema': 'Zod schema validating the coordinate operation',
+  '可选的比例尺名称读写钩子；省略时按角色同名字段读写':
+    'Optional scale-name read/write hooks; falls back to same-name fields per role when omitted',
+  从已解析坐标操作读取各角色的比例尺名称: 'Reads scale names per role from a parsed coordinate operation',
+  将角色比例尺名称写回坐标操作: 'Writes role scale names back to a coordinate operation',
+  坐标角色两端的留白距离或净空度量: 'Padding extents or clearance at both ends of a coordinate role',
+  角色定义域下端的外延距离或净空: 'Extent or clearance at the lower domain end of the role',
+  角色定义域上端的外延距离或净空: 'Extent or clearance at the upper domain end of the role',
+  坐标系逐点留白度量回调的输入上下文:
+    'Input context passed to a coordinate system’s per-point domain padding measurement callback',
+  当前坐标帧: 'Current coordinate frame',
+  当前测量角色: 'Role currently being measured',
+  按坐标角色顺序排列的最终映射位置: 'Final mapped positions ordered by coordinate roles',
+  当前角色上的图元外缘半径: 'Mark outer radius along the current role',
+  两端额外净空: 'Additional clearance at both ends',
+  '把 definition 注册 type、roles 与 projectRoles 包成 CoordinateFrame。`type` 会保留调用方注册的真实判别值，\n  不会压成 `custom`；point/path/region 等按 `projectRoles` 投影，当 `roles.length === 2` 时 `project` 自动委托给 `projectRoles([x, y])`，否则固定返回 `null`。第四参 options 逐项声明额外能力：\n  roleScales 允许 guide / interval 构造读取 scale，mapRoles / projectMappedRoles 开启两段 position projection，\n  placementBoundary 开启 role-space containment，tangentAt 提供局部切向，projectSegment 提供坐标路径，projectCell 开启 cell 类 mark。\n  supportsPlotArea 默认开启，可显式设为 false；其它未声明的能力保持不可用并由消费方 fail-loud':
+    'Wraps the registered type, roles, and projectRoles into a CoordinateFrame, preserving the actual type rather than replacing it with custom. Marks project through projectRoles; `project` delegates to `projectRoles([x, y])` when `roles.length === 2` and otherwise returns `null`. Options declare role scales, split projection, placement boundaries, tangents, coordinate paths, and cell projection. Plot-area support defaults to enabled and can be disabled explicitly; undeclared capabilities remain unavailable and consumers fail explicitly when they require them.',
+  '内置 `PositionEncodingSchema` 接受从 `x` 开始的连续角色（`x`、`x/y`、`x/y/z`）；\n自定义 `CoordinateDefinition` 若需绑定其余角色，可通过自定义 `PositionChannelDefinition` 或 `scaleBinding` 接入。\n角色是否被当前坐标系支持由 `definition.roles` 在 lowering 阶段校验':
+    'Built-in `PositionEncodingSchema` accepts contiguous roles starting from `x` (`x`, `x/y`, `x/y/z`). Custom `CoordinateDefinition`s that need additional roles can wire them via custom `PositionChannelDefinition` or `scaleBinding`. Whether a role is supported by the active coordinate system is validated against `definition.roles` during lowering.',
 };
 const normalizedTranslations = new Map<string, string>();
 for (const [key, value] of Object.entries(translations)) {

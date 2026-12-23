@@ -8,17 +8,18 @@
 
 <ApiTable>
 
-| 成员                  | 类型                                | 默认值 | 说明                                                              |
-| --------------------- | ----------------------------------- | ------ | ----------------------------------------------------------------- |
-| `contributeToDomain?` | `false \| true`                     | —      | —                                                                 |
-| `defaultColorGroup?`  | `string`                            | —      | —                                                                 |
-| `defaultColorIndex?`  | `number`                            | —      | —                                                                 |
-| `encodings`           | `InputPlotPointMark['encodings']`   | —      | —                                                                 |
-| `id?`                 | `string`                            | —      | —                                                                 |
-| `layer?`              | `{ zIndex?: number \| undefined; }` | —      | —                                                                 |
-| `properties?`         | `InputPlotPointMark['properties']`  | —      | —                                                                 |
-| `resolveLabel?`       | `LabelResolver`                     | —      | 根据当前数据行动态计算标签文本的运行时函数；启用时图元需配置 `id` |
-| `transforms?`         | `InputPlotPointMark['transforms']`  | —      | —                                                                 |
+| 成员                  | 类型                                                                                                                                | 默认值 | 说明                                                              |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------- |
+| `anchorId?`           | `{ field: string; prefix?: string \| undefined; } \| { template: string; } \| { generator: string; prefix?: string \| undefined; }` | —      | —                                                                 |
+| `contributeToDomain?` | `boolean`                                                                                                                           | —      | 是否把数据空间位置纳入比例尺自动定义域推导，默认 `true`           |
+| `defaultColorGroup?`  | `string`                                                                                                                            | —      | —                                                                 |
+| `defaultColorIndex?`  | `number`                                                                                                                            | —      | —                                                                 |
+| `encodings`           | `InputPlotPointMark['encodings']`                                                                                                   | —      | —                                                                 |
+| `id?`                 | `string`                                                                                                                            | —      | —                                                                 |
+| `properties?`         | `Omit<NonNullable<PointMarkParsed['properties']>, 'autoPadding'> & {`<br />`autoPadding?: IRPlotPointAutoPadding;`<br />`}`         | —      | 固定点属性与构造参数                                              |
+| `resolveLabel?`       | `LabelResolver`                                                                                                                     | —      | 根据当前数据行动态计算标签文本的运行时函数；启用时图元需配置 `id` |
+| `transforms?`         | `InputPlotPointMark['transforms']`                                                                                                  | —      | —                                                                 |
+| `zIndex?`             | `number`                                                                                                                            | —      | —                                                                 |
 
 </ApiTable>
 
@@ -116,19 +117,18 @@ export type PointMarkProps = InputPlotPointMark;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPointMark"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={121}>IRPlotPointMark</ApiSourceLink> / <ApiSourceLink label={"PointMarkSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={104}>PointMarkSchema</ApiSourceLink>
-
-<DocTabs defaultValue="definition">
-
-<DocTab value="definition" label="类型定义">
+#### <ApiSourceLink label={"IRPlotPointMark"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={123}>IRPlotPointMark</ApiSourceLink>
 
 ```ts
-export type IRPlotPointMark = ZodInfer<typeof PointMarkSchema>;
+export type IRPlotPointMark = Omit<PointMarkParsed, 'contributeToDomain' | 'properties'> & {
+  contributeToDomain?: boolean;
+  properties?: Omit<NonNullable<PointMarkParsed['properties']>, 'autoPadding'> & {
+    autoPadding?: IRPlotPointAutoPadding;
+  };
+};
 ```
 
-</DocTab>
-
-<DocTab value="schema" label="Schema">
+#### <ApiSourceLink label={"PointMarkSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={104}>PointMarkSchema</ApiSourceLink>
 
 <ZodSchema
   name="PointMarkSchema"
@@ -147,11 +147,7 @@ export type IRPlotPointMark = ZodInfer<typeof PointMarkSchema>;
   }}
 />
 
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"MarkNodeLabelSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={71}>MarkNodeLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkNodeLabelSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={73}>MarkNodeLabelSchema</ApiSourceLink>
 
 <ZodSchema
   name="MarkNodeLabelSchema"

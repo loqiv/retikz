@@ -2,6 +2,9 @@
 const translations: Partial<Record<string, string>> = {
   'PointMark 组件的 React 作者属性': 'React props for PointMark',
   '点图元 IR，用于绘制散点、符号或文本节点': 'Point mark IR for scatter plots, symbols or text nodes',
+  '是否把数据空间位置纳入比例尺自动定义域推导，默认 `true`':
+    'Whether data-space positions participate in automatic scale domain inference; defaults to `true`',
+  固定点属性与构造参数: 'Fixed point properties and construction parameters',
   '根据当前数据行动态计算标签文本的运行时函数；启用时图元需配置 `id`':
     'Runtime function computing the label text for the current row. Requires a mark `id`.',
   '节点方向参考；默认屏幕方向，坐标方向与 rotate 偏移组合':

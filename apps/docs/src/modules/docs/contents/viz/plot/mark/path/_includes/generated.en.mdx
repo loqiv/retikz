@@ -8,27 +8,22 @@
 export type PathMarkProps = ReactPathChildren<InputPlotPathMark>;
 ```
 
-#### <ApiSourceLink label={"IRPlotPathMark"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={384}>IRPlotPathMark</ApiSourceLink> / <ApiSourceLink label={"PathMarkSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={293}>PathMarkSchema</ApiSourceLink>
-
-<DocTabs defaultValue="definition">
-
-<DocTab value="definition" label="Type definition">
+#### <ApiSourceLink label={"IRPlotPathMark"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={394}>IRPlotPathMark</ApiSourceLink>
 
 ```ts
-export type IRPlotPathMark = ZodInfer<typeof PathMarkSchema>;
+export type IRPlotPathMark = Omit<PathMarkParsed, 'contributeToDomain' | 'properties'> & {
+  contributeToDomain?: boolean;
+  properties?: Omit<NonNullable<PathMarkParsed['properties']>, 'connectNulls'> & {
+    connectNulls?: boolean | ZodInput<typeof PlotPathConnectNullsStyleSchema>;
+  };
+};
 ```
 
-</DocTab>
-
-<DocTab value="schema" label="Schema">
+#### <ApiSourceLink label={"PathMarkSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={305}>PathMarkSchema</ApiSourceLink>
 
 <ZodSchema name="PathMarkSchema" />
 
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"PlotPathStepSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={252}>PlotPathStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotPathStepSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={264}>PlotPathStepSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotPathStepSchema"
@@ -37,10 +32,10 @@ export type IRPlotPathMark = ZodInfer<typeof PathMarkSchema>;
 
 Targets accept Core drawing coordinates, Plot data positions, or mark references. Bezier control points accept only absolute coordinates or data positions. See [Path construction](/viz/plot/mark/path#path-construction).
 
-#### <ApiSourceLink label={"PathClosureSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={160}>PathClosureSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathClosureSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={170}>PathClosureSchema</ApiSourceLink>
 
 <ZodSchema name="PathClosureSchema" />
 
-#### <ApiSourceLink label={"MarkPathLabelSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={100}>MarkPathLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkPathLabelSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={105}>MarkPathLabelSchema</ApiSourceLink>
 
 <ZodSchema name="MarkPathLabelSchema" />
