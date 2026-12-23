@@ -86,16 +86,19 @@ describe('Batch 1b 坐标、布局、图元与边界修复', () => {
       { layout: { width: 400, height: 300 }, textMeasurer: measureLabel },
     );
 
-    const legendComposite = collectLegends(result.child)[0];
-    expect(legendComposite).toBeDefined();
+    const legendScope = (result.child as { children?: ReadonlyArray<Record<string, unknown>> }).children?.find(
+      child => child.type === 'scope' && collectLegends(child).length > 0,
+    );
+    expect(legendScope).toBeDefined();
+    const translate = (legendScope?.transforms as ReadonlyArray<{ kind?: string; x?: number }> | undefined)?.find(
+      item => item.kind === 'translate',
+    );
+    expect(translate?.x).toBeDefined();
+    expect(translate?.x).toBeLessThan(400);
     const frame = result.dataArtifact.frameByCoordinateScopeId.get('default');
     expect(frame).toBeDefined();
     if (frame && 'center' in frame && Array.isArray(frame.center)) {
       expect(frame.center[0]).toBeLessThan(200);
-    }
-    const legendPos = legendComposite.position as [number, number] | undefined;
-    if (Array.isArray(legendPos)) {
-      expect(legendPos[0]).toBeLessThan(400);
     }
 
     const zeroSweepSpec = PlotSchema.parse({
@@ -322,6 +325,51 @@ describe('Batch 1b 坐标、布局、图元与边界修复', () => {
     padded.setRange([20, 70]);
     expect(padded.coordinate(0)).toBeCloseTo(30, 6);
     expect(padded.coordinate(100)).toBeCloseTo(60, 6);
+
+    const explicitRangePadded = resolvePositionScale(
+      {
+        type: 'linear',
+        name: 'x',
+        domain: [0, 100],
+        range: [0, 100],
+        domainPadding: { kind: 'range', lower: 10, upper: 10 },
+      },
+      [],
+      [0, 100],
+      { registry: resolvePlotScaleRegistry() },
+    );
+    explicitRangePadded.setRange([20, 70]);
+    expect(explicitRangePadded.coordinate(0)).toBeCloseTo(30, 6);
+    expect(explicitRangePadded.coordinate(100)).toBeCloseTo(60, 6);
+
+    const timeScale = resolvePositionScale(
+      { type: 'time', name: 't', domain: [Date.UTC(2024, 0, 1), Date.UTC(2024, 3, 1)] },
+      [],
+      [0, 100],
+      { registry: resolvePlotScaleRegistry() },
+    );
+    expect(
+      resolveGuideTicks(timeScale, { interval: { kind: 'temporal', unit: 'month', step: 1_000_000_000 } }).values,
+    ).toEqual([Date.UTC(2024, 0, 1)]);
+
+    const edgeTopLayout = layoutPlotArea({
+      size: { width: 400, height: 300 },
+      axes: [
+        {
+          guide: {
+            type: 'axis',
+            dimension: 'x',
+            placement: { kind: 'edge', edge: 'top' },
+            ticks: { mark: { kind: 'line', length: 12 } },
+            tickLabels: false,
+          },
+          ticks: { values: [0, 100], labels: ['0', '100'] },
+        },
+      ],
+      text: { fontSize: 12, measure: measureLabel },
+    });
+    expect(edgeTopLayout.margins.top).toBe(12);
+    expect(edgeTopLayout.margins.bottom).toBe(0);
 
     expect(toHexColor('rgba(255, 0, 0, 0.5)')).toBe('rgba(255, 0, 0, 0.5)');
     expect(toHexColor('rgb(255, 0, 0)')).toBe('#ff0000');

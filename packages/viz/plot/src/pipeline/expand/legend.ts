@@ -219,7 +219,7 @@ const buildColorLegendContent = (
     const edges = resolution.edges;
     const colors = resolution.range;
     if (resolution.scaleType === BuiltinDataScale.Quantile && colors.length === 0) return null;
-    if (edges.length > 0 && colors.length !== edges.length + 1) {
+    if (colors.length !== edges.length + 1) {
       throw new RetikzPlotError(
         `plot: binned color legend expected ${edges.length + 1} colors for ${edges.length} thresholds, got ${colors.length}`,
       );

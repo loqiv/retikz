@@ -50,6 +50,10 @@ const measureLabelBand = (
 const axisSideOf = (guide: IRPlotAxisGuide): 'top' | 'right' | 'bottom' | 'left' | 'origin' => {
   if (guide.placement?.kind === AxisPlacementKind.Origin) return 'origin';
   if (guide.placement?.kind === AxisPlacementKind.Side) return guide.placement.side;
+  if (guide.placement?.kind === AxisPlacementKind.Edge) {
+    const edge = guide.placement.edge;
+    if (edge === 'top' || edge === 'right' || edge === 'bottom' || edge === 'left') return edge;
+  }
   return guide.dimension === 'x' ? 'bottom' : 'left';
 };
 
@@ -67,8 +71,13 @@ export const layoutPlotArea = (context: PlotAreaLayoutContext): PlotAreaLayout =
     const side = axisSideOf(axis.guide);
     if (side === 'origin') continue;
 
-    const showTicks = axis.guide.ticks?.mark !== false;
-    const tickLength = showTicks ? DEFAULT_AXIS_TICK_LENGTH : 0;
+    const tickMark = axis.guide.ticks?.mark;
+    const showTicks = tickMark !== false;
+    const tickLength = !showTicks
+      ? 0
+      : typeof tickMark === 'object' && tickMark.kind === 'line' && tickMark.length !== undefined
+        ? tickMark.length
+        : DEFAULT_AXIS_TICK_LENGTH;
     const showLabels = axis.guide.tickLabels !== false;
     const band = showLabels
       ? measureLabelBand(axis.ticks.labels, fontSize, measure, axis.guide.tickLabels || {})

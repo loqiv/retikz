@@ -220,6 +220,10 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
       ctx.guideRoleRangeOverrides === undefined
         ? radiusScale.range()
         : (ctx.guideRoleRangeOverrides.y ?? layoutRadiusRange);
+    const guideStartAngle =
+      ctx.guideRoleRangeOverrides?.x !== undefined ? ctx.guideRoleRangeOverrides.x[0] : coordinate.startAngle;
+    const guideEndAngle =
+      ctx.guideRoleRangeOverrides?.x !== undefined ? ctx.guideRoleRangeOverrides.x[1] : coordinate.endAngle;
     const guideFrame =
       ctx.guideRoleRangeOverrides === undefined
         ? frame
@@ -227,8 +231,8 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
             center: layout.center,
             innerRadius: Math.min(guideRadiusRange[0], guideRadiusRange[1]),
             outerRadius: Math.max(guideRadiusRange[0], guideRadiusRange[1]),
-            startAngle: guideAngleRange[0],
-            endAngle: guideAngleRange[1],
+            startAngle: guideStartAngle,
+            endAngle: guideEndAngle,
             interpolation,
             angularSkeleton: skeletonAngles,
             primary:

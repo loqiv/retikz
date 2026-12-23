@@ -68,6 +68,38 @@ export const requireScaleDefinition = (
   return def;
 };
 
+const inferBuiltinContinuousDomain = (
+  operation: IRPlotScale,
+  values: ReadonlyArray<unknown>,
+): [number, number] | undefined => {
+  switch (operation.type) {
+    case BuiltinDataScale.Linear:
+    case BuiltinDataScale.Pow:
+    case BuiltinDataScale.Symlog:
+      return operation.domain ?? safeExtent(values.filter(isFiniteNumber));
+    case BuiltinDataScale.Log:
+      return (
+        operation.domain ??
+        (() => {
+          const positiveValues = values.filter((value): value is number => isFiniteNumber(value) && value > 0);
+          return positiveValues.length === 0 ? [1, 10] : safeExtent(positiveValues);
+        })()
+      );
+    case BuiltinDataScale.Sqrt:
+    case BuiltinDataScale.Radial:
+      return (
+        operation.domain ?? safeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0))
+      );
+    case BuiltinDataScale.Time:
+      return (
+        operation.domain ??
+        safeExtent(values.map(coerceTimestamp).filter((stamp): stamp is number => stamp !== undefined))
+      );
+    default:
+      return undefined;
+  }
+};
+
 /** 为内置 position scale 计算默认定义域、单值展开与 domainPadding；自定义 definition 保持原 operation 不变 */
 export const resolveBuiltinPositionOperation = (
   operation: IRPlotScaleOperation,
@@ -268,8 +300,10 @@ export const resolvePositionScale = (
     };
   }
 
-  const hasExplicitRange = 'range' in operation && operation.range !== undefined;
-  if (!hasExplicitRange && hasStaticRangeDomainPadding(operation)) {
+  if (hasStaticRangeDomainPadding(operation) && isBuiltinScaleOperation(operation)) {
+    const baseDomain = inferBuiltinContinuousDomain(operation, values);
+    const baseOperation: IRPlotScale =
+      baseDomain === undefined ? operation : ({ ...operation, domain: baseDomain } as IRPlotScale);
     let current = createPositionScale(mapping, operation.type, policy, operation.reverse);
     return {
       coordinate: value => current.coordinate(value),
@@ -286,8 +320,10 @@ export const resolvePositionScale = (
       ticks: count => current.ticks(count),
       range: () => current.range(),
       setRange: nextRange => {
-        const nextOperation = resolveBuiltinPositionOperation(operation, values, nextRange);
-        const nextMapping = resolvePositionMapping(nextOperation, values, nextRange, context);
+        const rangeClearedOperation =
+          'range' in baseOperation ? ({ ...baseOperation, range: undefined } as IRPlotScale) : baseOperation;
+        const nextOperation = resolveBuiltinPositionOperation(rangeClearedOperation, [], nextRange);
+        const nextMapping = resolvePositionMapping(nextOperation, [], nextRange, context);
         current = createPositionScale(nextMapping, operation.type, policy, operation.reverse);
       },
     };

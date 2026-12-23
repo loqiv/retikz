@@ -56,10 +56,10 @@ export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout 
     const explicit: Partial<BoundsInsets> = context.margin ?? {};
     const layoutReserve = context.reserve ?? {};
     const margins: BoundsInsets = {
-      top: explicit.top ?? layoutReserve.top ?? 0,
-      right: explicit.right ?? layoutReserve.right ?? 0,
-      bottom: explicit.bottom ?? layoutReserve.bottom ?? 0,
-      left: explicit.left ?? layoutReserve.left ?? 0,
+      top: Math.max(explicit.top ?? layoutReserve.top ?? 0, layoutReserve.top ?? 0),
+      right: Math.max(explicit.right ?? layoutReserve.right ?? 0, layoutReserve.right ?? 0),
+      bottom: Math.max(explicit.bottom ?? layoutReserve.bottom ?? 0, layoutReserve.bottom ?? 0),
+      left: Math.max(explicit.left ?? layoutReserve.left ?? 0, layoutReserve.left ?? 0),
     };
     assertNonNegativeMargins(margins);
     plotArea = {

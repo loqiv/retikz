@@ -173,12 +173,27 @@ const timeIntervalTicks = (
     }
 
     let stepIndex = Math.ceil((lo - anchorStamp) / unitMs);
-    while (anchorStamp + (stepIndex - 1) * unitMs >= lo) stepIndex -= 1;
-    while (anchorStamp + stepIndex * unitMs < lo) stepIndex += 1;
+    if (!Number.isFinite(stepIndex)) {
+      throw new RetikzPlotError('plot: guide tick interval step cannot advance from the given anchor');
+    }
+    while (Number.isFinite(anchorStamp + (stepIndex - 1) * unitMs) && anchorStamp + (stepIndex - 1) * unitMs >= lo) {
+      const prev = stepIndex - 1;
+      if (prev === stepIndex) {
+        throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
+      }
+      stepIndex = prev;
+    }
+    while (Number.isFinite(anchorStamp + stepIndex * unitMs) && anchorStamp + stepIndex * unitMs < lo) {
+      const next = stepIndex + 1;
+      if (next === stepIndex) {
+        throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
+      }
+      stepIndex = next;
+    }
 
-    for (; ; stepIndex += 1) {
+    for (;;) {
       const value = anchorStamp + stepIndex * unitMs;
-      if (value > hi) break;
+      if (!Number.isFinite(value) || value > hi) break;
       if (values.length >= MAX_INTERVAL_TICKS) {
         throw new RetikzPlotError(
           `plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`,
@@ -188,6 +203,11 @@ const timeIntervalTicks = (
         throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
       }
       if (value >= lo) values.push(value);
+      const nextIndex = stepIndex + 1;
+      if (nextIndex === stepIndex) {
+        throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
+      }
+      stepIndex = nextIndex;
     }
 
     return values;
@@ -196,16 +216,31 @@ const timeIntervalTicks = (
   const anchorDate = new Date(anchorStamp);
   const loDate = new Date(lo);
   const monthStep = calendarUnitMonths(unit) * step;
+  if (!Number.isFinite(monthStep) || monthStep <= 0) {
+    throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
+  }
   const monthSpan =
     (loDate.getUTCFullYear() - anchorDate.getUTCFullYear()) * 12 + (loDate.getUTCMonth() - anchorDate.getUTCMonth());
   let stepIndex = Math.floor(monthSpan / monthStep);
 
-  while (addUtcMonthsFromAnchor(anchorDate, (stepIndex - 1) * monthStep) >= lo) stepIndex -= 1;
-  while (addUtcMonthsFromAnchor(anchorDate, stepIndex * monthStep) < lo) stepIndex += 1;
+  for (;;) {
+    const prevIndex = stepIndex - 1;
+    if (prevIndex === stepIndex) break;
+    const prevValue = addUtcMonthsFromAnchor(anchorDate, prevIndex * monthStep);
+    if (!Number.isFinite(prevValue) || prevValue < lo) break;
+    stepIndex = prevIndex;
+  }
+  for (;;) {
+    const currentValue = addUtcMonthsFromAnchor(anchorDate, stepIndex * monthStep);
+    if (!Number.isFinite(currentValue) || currentValue >= lo) break;
+    const nextIndex = stepIndex + 1;
+    if (nextIndex === stepIndex) break;
+    stepIndex = nextIndex;
+  }
 
-  for (; ; stepIndex += 1) {
+  for (;;) {
     const value = addUtcMonthsFromAnchor(anchorDate, stepIndex * monthStep);
-    if (value > hi) break;
+    if (!Number.isFinite(value) || value > hi) break;
     if (values.length >= MAX_INTERVAL_TICKS) {
       throw new RetikzPlotError(`plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`);
     }
@@ -213,6 +248,11 @@ const timeIntervalTicks = (
       throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
     }
     if (value >= lo) values.push(value);
+    const nextIndex = stepIndex + 1;
+    if (nextIndex === stepIndex) {
+      throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
+    }
+    stepIndex = nextIndex;
   }
 
   return values;
