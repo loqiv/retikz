@@ -1,6 +1,5 @@
 import type { DataRecord, IRDataFieldDefinition } from '@retikz/data';
 import { BuiltinCategoryOrderMode, FieldMeasurementType, readFieldPath } from '@retikz/data';
-import { isJsonStructurallyEqual } from '@retikz/foundation';
 
 import type { DimensionRole, TickSet } from '../../contract';
 import {
@@ -207,6 +206,14 @@ export const createRoleDataAccess = (
     return values.length > 0 ? { values, labels } : undefined;
   };
 
+  const isSameRoleOrder = (
+    left: NonNullable<IRDataFieldDefinition['order']>,
+    right: NonNullable<IRDataFieldDefinition['order']>,
+  ): boolean => {
+    if (typeof left === 'string' || typeof right === 'string') return left === right;
+    return left.length === right.length && left.every((value, index) => value === right[index]);
+  };
+
   // 解析某角色的有效排序并检查绑定字段之间的顺序冲突：
   // 收集该角色各绑定字段的非默认 order（非 'appearance'），多于 1 个不同排序时报错，恰好 1 个时返回，否则返回 undefined
   const resolveRoleOrder = (role: DimensionRole): NonNullable<IRDataFieldDefinition['order']> | undefined => {
@@ -229,7 +236,7 @@ export const createRoleDataAccess = (
       return undefined;
     }
 
-    if (found.some(order => !isJsonStructurallyEqual(order, found[0]))) {
+    if (found.some(order => !isSameRoleOrder(order, found[0]))) {
       throw new RetikzPlotError(
         `plot: coordinate.${role} binds fields with conflicting orders; give the scale an explicit domain`,
       );

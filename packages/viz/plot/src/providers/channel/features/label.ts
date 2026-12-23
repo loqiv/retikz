@@ -95,6 +95,6 @@ export const LABEL_CHANNELS: ReadonlyArray<LabelChannelDefinition> = [
     node: value => (typeof value === 'string' && VALID_NODE_PLACEMENTS.has(value) ? value : undefined),
   }),
   labelChannel('rotate', {
-    node: value => (isFiniteNumber(value) ? value : undefined),
+    node: schemaValidatorOf(NodeLabelSchema.shape.rotate),
   }),
 ];

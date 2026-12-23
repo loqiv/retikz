@@ -75,7 +75,7 @@ describe('分散 Chart 精确的 Source schema', () => {
         encodings: {
           x: {
             field: 'amount',
-            scale: { operation: { type: 'log', name: 'amountScale', zero: false } },
+            scale: { operation: { type: 'log', name: 'amountScale', base: 10 } },
           },
           y: {
             aggregate: { kind: 'mean', field: 'margin', as: 'meanMargin' },

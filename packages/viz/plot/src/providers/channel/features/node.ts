@@ -104,6 +104,9 @@ export const resolveSizeChannel = (
 };
 
 /** 解析 `shape` 通道为逐行形状名称；未指定比例尺时要求分类字段并按定义域顺序循环取用当前形状调色板 */
+const cloneShapeValue = (shape: IRShapeValue): IRShapeValue =>
+  typeof shape === 'string' ? shape : structuredClone(shape);
+
 const resolveShapeChannel = (
   ctx: ChannelDefinitionResolveContext,
   mark: IRPlotMark,
@@ -183,7 +186,7 @@ const resolveShapeChannel = (
   const values = rows.map(row => readFieldPath(row, field));
   const domain = ctx.resolveCategoryDomain(values, fieldDef?.order);
   const palette = channelPalette?.shape ?? PLOT_SHAPE_PALETTE;
-  const shapes = domain.map((_, index) => palette[index % palette.length]);
+  const shapes = domain.map((_, index) => cloneShapeValue(palette[index % palette.length]));
   const shapeByCategory = new Map(domain.map((category, index) => [category, shapes[index]] as const));
 
   const diagnostics = ctx.diagnostics;
@@ -361,7 +364,7 @@ const shapeNodeChannel: NodeChannelDefinition<JsonValue> = defineNodeChannel<Jso
   legend: 'symbol',
   resolve: resolveShapeChannel,
   deliver: (node, value, context) => {
-    if (context.nodeKind === 'pointGlyph') node.shape = value as IRShapeValue;
+    if (context.nodeKind === 'pointGlyph') node.shape = cloneShapeValue(value as IRShapeValue);
   },
 });
 

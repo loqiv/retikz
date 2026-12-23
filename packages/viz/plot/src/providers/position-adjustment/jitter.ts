@@ -96,14 +96,14 @@ const jitterDefinition = {
   kind: BuiltinPlotPositionAdjustment.Jitter,
   space: 'role',
   schema: JitterPositionAdjustmentSchema,
-  containment: {
+  containment: Object.freeze({
     policy: 'contain',
     measure: (operation, context) => {
       const role = jitterRoleOf(operation, context);
       const halfSpan = jitterSpanOf(operation, context, role) / 2;
       return { space: 'role', byRole: { [role]: { lower: halfSpan, upper: halfSpan } } };
     },
-  },
+  }),
   initialize: (operation, context) => {
     const role = jitterRoleOf(operation, context);
     const roleIndex = context.roles.indexOf(role);
@@ -130,4 +130,4 @@ const jitterDefinition = {
 } satisfies RolePositionAdjustmentDefinition<IRPlotJitterPositionAdjustment>;
 
 /** 在角色空间生成确定性随机位移的 jitter 定义，保留具体操作参数类型 */
-export const jitterPositionAdjustmentDefinition = definePositionAdjustment(jitterDefinition);
+export const jitterPositionAdjustmentDefinition = Object.freeze(definePositionAdjustment(jitterDefinition));

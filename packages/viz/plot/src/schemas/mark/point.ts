@@ -68,12 +68,12 @@ const PointPlotPropertiesSchema = strictObject({
   dx: number()
     .optional()
     .describe(
-      'Fine-tuning horizontal offset (user units) from the projected anchor; positive = right. Mainly for text points; prefer label position/distance. Default 0',
+      'Fine-tuning horizontal offset (user units) from the projected anchor; positive = right. Applies to both symbol points (included in automatic padding) and text nodes; prefer label position/distance for attached labels. Default 0',
     ),
   dy: number()
     .optional()
     .describe(
-      'Fine-tuning vertical offset (user units) from the projected anchor; positive = screen-down. Mainly for text points. Default 0',
+      'Fine-tuning vertical offset (user units) from the projected anchor; positive = screen-down. Applies to both symbol points (included in automatic padding) and text nodes. Default 0',
     ),
   placement: MarkPlacementSchema.optional().describe(
     'Position adjustments applied after position scale mapping and before mark geometry',

@@ -726,8 +726,8 @@ describe('Chart 提供者通过 Core 编译', () => {
     const result = compileTestResult(sceneOf(source), compileDefinitionsOf([createBubbleChartProviderContribution()]));
     const ids = sceneIdsOf(result.scene.primitives);
 
-    expect(ids).toContain('__chart.bubble.composition.facet.panel._.3');
-    expect(ids).toContain('__chart.bubble.composition.facet.panel._.5');
+    expect(ids).toContain('__chart.bubble.composition.facet.panel._.%v3');
+    expect(ids).toContain('__chart.bubble.composition.facet.panel._.%v5');
     expect(ids.some(id => id.startsWith('__chart.scatter.composition.facet'))).toBe(false);
   });
 
@@ -875,7 +875,9 @@ describe('Chart 提供者通过 Core 编译', () => {
 
     const definitions = compileDefinitionsOf([createScatterChartProviderContribution()]);
     if (height === 120) {
-      expect(() => compileTestResult(sceneOf(source), definitions)).toThrow(/margins.*exceed.*canvas/);
+      expect(() => compileTestResult(sceneOf(source), definitions)).toThrow(
+        /margins.*exceed.*canvas|mark domainPadding has no feasible positive range/,
+      );
       return;
     }
 
@@ -966,8 +968,8 @@ describe('Chart 提供者通过 Core 编译', () => {
     const result = compileTestResult(sceneOf(source), compileDefinitionsOf([createScatterChartProviderContribution()]));
     const ids = sceneIdsOf(result.scene.primitives);
 
-    expect(ids).toContain('__chart.scatter.composition.facet.panel._.3');
-    expect(ids).toContain('__chart.scatter.composition.facet.panel._.5');
+    expect(ids).toContain('__chart.scatter.composition.facet.panel._.%v3');
+    expect(ids).toContain('__chart.scatter.composition.facet.panel._.%v5');
   });
 
   it('在 Chart 编码解析结果和 Plot 下沉之间共享自定义运行时定义', () => {
