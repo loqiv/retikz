@@ -229,7 +229,7 @@ describe('normalizePlot', () => {
             path: [1],
           },
           {
-            kind: 'path-mark',
+            kind: 'link-mark',
             props: {
               encodings: {
                 from: { x: 'sourceAngle', y: 'sourceRadius' },
@@ -249,7 +249,7 @@ describe('normalizePlot', () => {
     expect(declaration.fragment.marks).toMatchObject([
       { type: 'path', properties: { polar: { interpolation: 'polar' } } },
       { type: 'interval', properties: { polar: { interpolation: 'chord' } } },
-      { type: 'path', properties: { polar: { interpolation: 'chord' } } },
+      { type: 'link', properties: { polar: { interpolation: 'chord' } } },
     ]);
   });
 

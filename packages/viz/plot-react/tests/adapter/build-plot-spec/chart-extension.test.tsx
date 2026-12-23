@@ -8,7 +8,15 @@ import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { buildPlotExtensionAuthoring } from '../../../src';
-import { PlotAxis, PlotFacet, PlotLegend, PlotScale, PlotTransform, PointMark } from '../../../src/components';
+import {
+  LinkMark,
+  PlotAxis,
+  PlotFacet,
+  PlotLegend,
+  PlotScale,
+  PlotTransform,
+  PointMark,
+} from '../../../src/components';
 import { Plot } from '../../../src/Plot';
 
 const extensionContext = (overrides: Partial<PlotAuthoringContext> = {}): PlotAuthoringContext => ({
@@ -178,6 +186,22 @@ describe('Plot 图表扩展声明规范化', () => {
         normalizeExtension(<PointMark encodings={{ position: { x: { field: 'amount' }, y: { field: 'margin' } } }} />, {
           marks,
         }),
+      'PLOT_VANILLA_NORMALIZE_DECLARATION_SOURCE_DUPLICATE',
+      ['children', 0],
+      ['props', 'marks'],
+    );
+
+    expectDeclarationError(
+      () =>
+        normalizeExtension(
+          <LinkMark
+            encodings={{
+              from: { x: { field: 'x1' }, y: { field: 'y1' } },
+              to: { x: { field: 'x2' }, y: { field: 'y2' } },
+            }}
+          />,
+          { marks },
+        ),
       'PLOT_VANILLA_NORMALIZE_DECLARATION_SOURCE_DUPLICATE',
       ['children', 0],
       ['props', 'marks'],

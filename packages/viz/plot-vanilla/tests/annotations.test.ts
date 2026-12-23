@@ -21,7 +21,7 @@ describe('常量标记渲染', () => {
           properties: { fill: 'blue' },
         },
         {
-          type: 'path',
+          type: 'link',
           contributeToDomain: false,
           encodings: { from: { x: { edge: 'start' }, y: { value: 5 } }, to: { x: { edge: 'end' }, y: { value: 5 } } },
           properties: { stroke: 'red' },

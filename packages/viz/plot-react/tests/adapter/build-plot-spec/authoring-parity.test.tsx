@@ -8,7 +8,7 @@ import { buildPlotIR } from '../../../src/adapter';
 import { collectPlotDeclarations } from '../../../src/adapter/collector';
 import { PlotFacet, PlotScaffold, PlotTrack } from '../../../src/components/composition';
 import { PlotAxis } from '../../../src/components/guides';
-import { IntervalMark, PathMark, PointMark } from '../../../src/components/marks';
+import { IntervalMark, LinkMark, PathMark, PointMark } from '../../../src/components/marks';
 import { PlotScale } from '../../../src/components/PlotScale';
 import { compileTestResult } from '../../helpers/compilation';
 
@@ -37,8 +37,8 @@ describe('React 与 framework-neutral authoring parity', () => {
     };
     const react = buildPlotIR(
       <>
-        <PointMark id="nodes" encodings={{ position, anchorId: 'id' }} />
-        <PathMark encodings={endpoints} />
+        <PointMark id="nodes" anchorId={{ field: 'id' }} encodings={{ position }} />
+        <LinkMark encodings={endpoints} />
       </>,
       'points',
       { deferPositionScaleInference: false },
@@ -51,8 +51,8 @@ describe('React 与 framework-neutral authoring parity', () => {
         { name: '__y', type: 'linear' },
       ],
       marks: [
-        { type: 'point', id: 'nodes', encodings: { position, anchorId: 'id' } },
-        { type: 'path', encodings: endpoints },
+        { type: 'point', id: 'nodes', anchorId: { field: 'id' }, encodings: { position } },
+        { type: 'link', encodings: endpoints },
       ],
     });
     expect(react).toEqual(plain);
@@ -373,9 +373,9 @@ it('三种图元在 React、Vanilla 与 JSON 入口保留同一份 Core 样式',
   const intervalProperties = { ...properties } as const;
   const encodings = {
     position: { x: { field: 'x' }, y: { field: 'y' } },
-    dashOffset: 'offset',
-    lineCap: 'cap',
-    lineJoin: 'join',
+    strokeWidth: 'width',
+    dashPattern: 'dash',
+    channels: { customCap: 'cap' },
   };
   const react = buildPlotIR(
     <>

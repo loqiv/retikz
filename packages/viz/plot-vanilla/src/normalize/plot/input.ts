@@ -4,21 +4,16 @@ import type {
   IRPlotCoordinateOperation,
   IRPlotFacetConfiguration,
   IRPlotGuide,
-  IRPlotIntervalMark,
+  IRPlotLinkMark,
   IRPlotMark,
-  IRPlotPathMark,
-  IRPlotPointMark,
   IRPlotScaleOperation,
 } from '@retikz/plot';
 
 import type { PlotView, SharedScaffold } from './contracts';
-import type { InputPlotPathMark } from './input-marks';
+import type { InputPlotLinkMarkBase } from './input-marks';
 
 /** 分面维度输入：字段名简写或完整的分面维度配置 */
 export type InputPlotFacetDimension = string | NonNullable<IRPlotFacetConfiguration['row']>;
-
-/** 支持按坐标轴分配 coordinate view 的内置 position mark */
-type PlotAxisBindableMark = IRPlotPathMark | IRPlotPointMark | IRPlotIntervalMark;
 
 /**
  * 视图或作用域绑定简写；可以全部省略，指定时仅允许选择其中一种绑定键
@@ -28,11 +23,9 @@ export type PlotViewBinding<TKey extends string> = Partial<RequireExactlyOne<Rec
 
 /** Plot 图元的编写输入 */
 export type InputPlotMark =
-  | (Exclude<PlotAxisBindableMark, IRPlotPathMark> &
+  | (Exclude<IRPlotMark, IRPlotLinkMark> &
       PlotViewBinding<'coordinateView' | 'facetId' | 'trackId' | 'xAxisId' | 'yAxisId'>)
-  | (InputPlotPathMark & { type: 'path' })
-  | (Exclude<IRPlotMark, PlotAxisBindableMark> &
-      PlotViewBinding<'coordinateView' | 'facetId' | 'trackId'> & { xAxisId?: never; yAxisId?: never });
+  | (InputPlotLinkMarkBase & { type: 'link' });
 
 /** Plot 引导元素的编写输入 */
 export type InputPlotGuide = IRPlotGuide & PlotViewBinding<'coordinateView' | 'facetId' | 'scaffoldId' | 'trackId'>;

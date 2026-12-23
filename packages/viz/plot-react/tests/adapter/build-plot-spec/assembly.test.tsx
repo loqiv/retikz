@@ -112,17 +112,23 @@ describe('buildPlotIR 装配', () => {
     });
   });
 
-  it('点扩展字段保留在编码中', () => {
+  it('点扩展字段保留在编码 channels 中', () => {
     const spec = buildPlotIR(
       <PointMark
-        encodings={{ intensity: 'score', threshold: 'limit', position: { x: { field: 'x' }, y: { field: 'y' } } }}
+        encodings={{
+          channels: { intensity: 'score', threshold: 'limit' },
+          position: { x: { field: 'x' }, y: { field: 'y' } },
+        }}
       />,
       '__plot',
     );
 
     expect(spec.marks[0]).toEqual({
       type: 'point',
-      encodings: { intensity: 'score', threshold: 'limit', position: { x: { field: 'x' }, y: { field: 'y' } } },
+      encodings: {
+        channels: { intensity: 'score', threshold: 'limit' },
+        position: { x: { field: 'x' }, y: { field: 'y' } },
+      },
     });
   });
 

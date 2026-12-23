@@ -29,7 +29,12 @@ import { assembledTransformsOf } from './topology';
 
 const GUIDE_DECLARATION_KINDS: ReadonlySet<PlotDeclarationKind> = new Set(['axis', 'legend']);
 const VIEW_DECLARATION_KINDS: ReadonlySet<PlotDeclarationKind> = new Set(['facet', 'scaffold']);
-const MARK_DECLARATION_KINDS: ReadonlySet<PlotDeclarationKind> = new Set(['path-mark', 'point-mark', 'interval-mark']);
+const MARK_DECLARATION_KINDS: ReadonlySet<PlotDeclarationKind> = new Set([
+  'path-mark',
+  'link-mark',
+  'point-mark',
+  'interval-mark',
+]);
 
 /** 创建携带稳定来源路径的 Plot declaration 错误 */
 const plotDeclarationError = (

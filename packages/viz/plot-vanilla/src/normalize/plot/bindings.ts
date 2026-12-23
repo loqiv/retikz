@@ -21,7 +21,7 @@ import type {
   InputPlotFacetDimension,
   PlotBindingsNormalizationResult,
 } from './input';
-import { normalizePlotPathMark } from './path';
+import { normalizePlotLinkMark } from './link';
 import { AUTO_X, AUTO_Y } from './scale-coordinate';
 
 type CoordinateView = NonNullable<PlotView['views']>[number];
@@ -53,9 +53,9 @@ const stripMarkBindings = (mark: InputPlotMark): IRPlotMark => {
     stripped = rest;
   }
 
-  if (stripped.type !== 'path') return stripped;
-  const normalized = normalizePlotPathMark(stripped);
-  return (normalized as unknown) === stripped ? (stripped as IRPlotMark) : { ...normalized, type: 'path' };
+  if (stripped.type !== 'link') return stripped;
+  const normalized = normalizePlotLinkMark(stripped);
+  return (normalized as unknown) === stripped ? (stripped as IRPlotMark) : { ...normalized, type: 'link' };
 };
 
 /** 移除 guide 上的 authoring-only binding 字段 */

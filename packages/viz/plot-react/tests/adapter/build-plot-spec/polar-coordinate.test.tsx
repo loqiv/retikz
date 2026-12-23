@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createPolarPieSpec } from '../../../../plot/tests/helpers/plot-spec-fixtures';
 import { buildPlotIR } from '../../../src/adapter';
 import { PlotAxis } from '../../../src/components/guides';
-import { IntervalMark, PathMark } from '../../../src/components/marks';
+import { IntervalMark, LinkMark, PathMark } from '../../../src/components/marks';
 import { PlotScale } from '../../../src/components/PlotScale';
 
 describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
@@ -20,7 +20,7 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
           encodings={{ position: { x: { field: 'angle' }, y: { field: 'radius' } } }}
           properties={{ polar: { interpolation: 'chord' } }}
         />
-        <PathMark
+        <LinkMark
           encodings={{
             from: { x: { field: 'sourceAngle' }, y: { field: 'sourceRadius' } },
             to: { x: { field: 'targetAngle' }, y: { field: 'targetRadius' } },
@@ -36,7 +36,7 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
     expect(spec.marks).toMatchObject([
       { type: 'path', properties: { polar: { interpolation: 'polar' } } },
       { type: 'interval', properties: { polar: { interpolation: 'chord' } } },
-      { type: 'path', properties: { polar: { interpolation: 'chord' } } },
+      { type: 'link', properties: { polar: { interpolation: 'chord' } } },
     ]);
     expect(() => PlotSchema.parse(spec)).not.toThrow();
   });

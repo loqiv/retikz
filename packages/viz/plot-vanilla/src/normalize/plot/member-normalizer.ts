@@ -1,14 +1,14 @@
 import type { IRDataTransformDeclaration } from '@retikz/data';
-import { PathMarkKind, PlotGuide } from '@retikz/plot';
+import { PlotGuide } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
 import type { PlotDeclarationNormalizationState, PlotAuthoringDeclaration, AxisBoundMark } from './contracts';
 import type { InputPlotFacet, InputPlotScaffold } from './input';
 import type { InputPlotAxis, InputPlotLegend } from './input-guides';
-import type { InputPlotIntervalMark, InputPlotPathMark, InputPlotPointMark } from './input-marks';
+import type { InputPlotIntervalMark, InputPlotLinkMark, InputPlotPathMark, InputPlotPointMark } from './input-marks';
 import type { InputPlotScale } from './input-scales';
 import { normalizeIntervalDeclaration, recordResolveLabel } from './interval';
-import { normalizePlotPathMark } from './path';
+import { normalizePlotLinkMark } from './link';
 
 /** 把单个 JSON-safe declaration 写入 normalization 累加器 */
 export const applyDeclaration = (
@@ -36,32 +36,38 @@ export const applyDeclaration = (
     throw new RetikzPlotVanillaError('buildPlotIR: <PlotTrack> must be declared inside <PlotScaffold>');
   }
 
-  if (declaration.kind === 'path-mark' || declaration.kind === 'point-mark') {
+  if (declaration.kind === 'link-mark') {
+    const props = child.props as InputPlotLinkMark;
+    const { resolveLabel } = props;
+    const source = normalizePlotLinkMark(props);
+    const mark = { ...context, ...source, type: 'link' } as AxisBoundMark;
+    into.marks.push(mark);
+    recordResolveLabel(into, source.id, resolveLabel);
+  } else if (declaration.kind === 'path-mark' || declaration.kind === 'point-mark') {
     const props = child.props as InputPlotPathMark | InputPlotPointMark;
-    const { resolveLabel, ...rawSource } = props;
-    const source = declaration.kind === 'path-mark' ? normalizePlotPathMark(props as InputPlotPathMark) : rawSource;
+    const { resolveLabel, ...source } = props;
     const type = declaration.kind === 'path-mark' ? 'path' : 'point';
     const path = type === 'path' ? (props as InputPlotPathMark) : undefined;
-    const series = path?.encodings?.series;
+    const series = path?.encodings.series;
     const encodings: typeof source.encodings =
       type === 'path' &&
       series !== undefined &&
-      source.encodings?.color === undefined &&
+      source.encodings.color === undefined &&
       source.properties?.color === undefined
         ? Object.assign({}, source.encodings, { color: series })
         : source.encodings;
     const mark = {
       ...context,
       ...source,
-      ...(encodings === undefined ? {} : { encodings }),
+      encodings,
       type,
     } as AxisBoundMark;
     into.marks.push(mark);
     recordResolveLabel(into, source.id, resolveLabel);
     if (
-      (path?.properties?.kind !== PathMarkKind.Ribbon &&
-        (path?.properties?.closed === true || path?.properties?.closure !== undefined)) ||
-      path?.encodings?.closure !== undefined
+      path?.properties?.closed === true ||
+      path?.properties?.closure !== undefined ||
+      path?.encodings.closure !== undefined
     ) {
       into.hasClosedLine = true;
     }

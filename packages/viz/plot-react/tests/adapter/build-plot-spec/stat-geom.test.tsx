@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { boxplotOutside, boxplotSummary } from '../../../../plot/tests/helpers/plot-spec-fixtures';
 import { buildPlotIR } from '../../../src/adapter';
-import { IntervalMark, PointMark, PathMark } from '../../../src/components/marks';
+import { IntervalMark, LinkMark, PointMark } from '../../../src/components/marks';
 
 describe('buildPlotIR stat-geom 结构组合', () => {
   it('箱线图合成使用现有标记和标记局部变换', () => {
@@ -18,7 +18,7 @@ describe('buildPlotIR stat-geom 结构组合', () => {
             },
           }}
         />
-        <PathMark
+        <LinkMark
           properties={{}}
           transforms={[{ operation: boxplotSummary }]}
           encodings={{
@@ -26,7 +26,7 @@ describe('buildPlotIR stat-geom 结构组合', () => {
             to: { x: { field: 'boxX1' }, y: { field: 'median' } },
           }}
         />
-        <PathMark
+        <LinkMark
           properties={{}}
           transforms={[{ operation: boxplotSummary }]}
           encodings={{
@@ -43,7 +43,7 @@ describe('buildPlotIR stat-geom 结构组合', () => {
       { deferPositionScaleInference: true },
     );
 
-    expect(spec.marks.map(mark => mark.type)).toEqual(['interval', 'path', 'path', 'point']);
+    expect(spec.marks.map(mark => mark.type)).toEqual(['interval', 'link', 'link', 'point']);
     expect(spec.marks[0]).toMatchObject({
       type: 'interval',
       transforms: [{ operation: boxplotSummary }],

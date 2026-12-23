@@ -1,5 +1,5 @@
 import type { IRPlotCoordinateOperation, IRPlotScale } from '@retikz/plot';
-import { BuiltinPlotCoordinate, PathMarkKind, PlotGuide, PlotMark } from '@retikz/plot';
+import { BuiltinPlotCoordinate, PlotGuide, PlotMark } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
 import { normalizePlotBindings } from './bindings';
@@ -63,12 +63,7 @@ export const normalizePlotRoot = (
 
   if (
     coordKind === 'polar2D' &&
-    collected.marks.some(
-      mark =>
-        mark.type === PlotMark.Path &&
-        mark.properties?.kind !== PathMarkKind.Ribbon &&
-        mark.properties?.closed !== false,
-    )
+    collected.marks.some(mark => mark.type === PlotMark.Path && mark.properties?.closed !== false)
   ) {
     collected.hasClosedLine = true;
   }

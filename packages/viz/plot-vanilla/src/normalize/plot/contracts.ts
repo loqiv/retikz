@@ -12,7 +12,7 @@ import type {
   PlotsLoweringOptions,
 } from '@retikz/plot';
 
-import type { InputPlotGuide, InputPlotFacet, InputPlotMark, InputPlotScaffold } from './input';
+import type { InputPlotGuide, InputPlotFacet, InputPlotScaffold, PlotViewBinding } from './input';
 import type { InputPlotScale } from './input-scales';
 
 /** Plot 坐标系编写输入：字符串简写、内置对象配置或自定义坐标配置 */
@@ -194,7 +194,8 @@ export type PlotAuthoringRuntime = {
 };
 
 /** 绑定 view 作用域的 mark */
-export type AxisBoundMark = Extract<InputPlotMark, IRPlotMark>;
+export type AxisBoundMark = IRPlotMark &
+  PlotViewBinding<'coordinateView' | 'facetId' | 'trackId' | 'xAxisId' | 'yAxisId'>;
 
 /** 绘图多视图的排列方式 */
 export type Arrangement = NonNullable<PlotView['arrangements']>[number];
@@ -251,6 +252,7 @@ export type PlotDeclarationKind =
   | 'scaffold'
   | 'track'
   | 'path-mark'
+  | 'link-mark'
   | 'point-mark'
   | 'interval-mark'
   | 'axis'
