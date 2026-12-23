@@ -26,10 +26,16 @@ import type {
 } from '../contract';
 import { readCoordinateScaleNames } from '../contract';
 import { RetikzPlotError } from '../error';
-import { bindPositionFields, resolveCoordinateRegistry, MARK_REGISTRY } from '../providers';
-import { isSingleMark } from '../resolve';
-import { resolvePlotLineageOptions } from '../resolve/lineage';
-import { coordinateScopeIdOf, doesItemMatchFacet, resolveFacetPanels, resolveView } from '../resolve/view';
+import { resolveCoordinateRegistry, MARK_REGISTRY } from '../providers';
+import {
+  bindPositionFields,
+  coordinateScopeIdOf,
+  doesItemMatchFacet,
+  isSingleMark,
+  resolveFacetPanels,
+  resolvePlotLineageOptions,
+  resolveView,
+} from '../resolve';
 import type { IRPlot, IRPlotMark } from '../schemas';
 import { CoordinateArrangementKind } from '../schemas';
 import type { PlotDataArtifact, PlotStandaloneOptions } from './expand';

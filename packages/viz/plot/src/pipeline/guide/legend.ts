@@ -3,7 +3,7 @@ import type { BoundsRect } from '@retikz/math';
 import type { IRLegend, LegendDirection } from '@retikz/standard/presentation';
 import { createLegend } from '@retikz/standard/presentation';
 
-import type { CanonicalLegendGuideTokens } from '../../resolve/theme';
+import type { CanonicalLegendGuideTokens } from '../../resolve';
 import type { IRPlotLegendGuide } from '../../schemas';
 import { PlotLayerZIndex } from '../../schemas';
 import { guideTextSourceProps } from '../../shared';

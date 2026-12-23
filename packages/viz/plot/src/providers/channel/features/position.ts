@@ -1,9 +1,9 @@
 import { FieldMeasurementType } from '@retikz/data';
 
 import type { AnyChannelDefinition, PositionChannelDefinition, PositionScalePolicy } from '../../../contract';
-import { channelField, ChannelDefinitionKind, positionField } from '../../../contract';
+import { ChannelDefinitionKind, positionField } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import type { IRPlot, IRPlotPositionBinding } from '../../../schemas';
+import type { IRPlotPositionBinding } from '../../../schemas';
 
 /** 内置位置通道对数学映射的消费策略 */
 export const POSITION_SCALE_POLICIES: Readonly<Partial<Record<string, PositionScalePolicy>>> = {
@@ -45,27 +45,4 @@ export const createPositionChannelDefinitions = (
     out.set(definition.role, definition);
   }
   return out;
-};
-
-export const bindPositionFields = (source: IRPlot, channels?: ReadonlyArray<AnyChannelDefinition>): IRPlot => {
-  if (!channels?.some(channel => channel.kind === 'position')) return source;
-  const roles = channels.flatMap(channel => (channel.kind === 'position' ? [channel.role] : []));
-  const definitions = createPositionChannelDefinitions(roles, channels);
-  const marks = source.marks.map(mark => {
-    const position = mark.encodings?.position as Record<string, IRPlotPositionBinding | undefined> | undefined;
-    const bindings: Record<string, IRPlotPositionBinding | undefined> = position ? { ...position } : {};
-    let changed = false;
-    for (const [role, definition] of definitions) {
-      const current = position?.[role];
-      if (current !== undefined && !('field' in current)) continue;
-      const picked = definition.pick(mark);
-      if (picked !== undefined) {
-        bindings[role] = { field: channelField(picked) };
-        changed = true;
-      }
-    }
-    if (!changed) return mark;
-    return Object.assign({}, mark, { encodings: { ...mark.encodings, position: bindings } });
-  });
-  return { ...source, marks };
 };

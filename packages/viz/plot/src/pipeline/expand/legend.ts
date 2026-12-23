@@ -8,12 +8,20 @@ import { tickFormat as d3TickFormat } from 'd3-scale';
 
 import type { AnyChannelDefinition, MarkChannels, PositionScale, ScaleDescriptor } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { resolveGuideTicks, resolveLegendBinding, resolveLegendPlacement } from '../../resolve';
-import type { ChannelResolveContext } from '../../resolve/channel';
-import { resolveMarkChannels } from '../../resolve/channel';
-import { createPositionScale } from '../../resolve/scale';
-import type { CanonicalLegendGuideTokens, CanonicalPlotGuideTheme } from '../../resolve/theme';
-import { resolveLegendGuideTokens } from '../../resolve/theme';
+import type {
+  CanonicalLegendGuideTokens,
+  CanonicalPlotGuideTheme,
+  ChannelResolveContext,
+  MarkDataView,
+} from '../../resolve';
+import {
+  createPositionScale,
+  resolveGuideTicks,
+  resolveLegendBinding,
+  resolveLegendGuideTokens,
+  resolveLegendPlacement,
+  resolveMarkChannels,
+} from '../../resolve';
 import type { IRPlot, IRPlotLegendGuide } from '../../schemas';
 import { LegendSymbolFit, PlotLayerZIndex } from '../../schemas';
 import {
@@ -23,7 +31,6 @@ import {
   createLegendRampSample,
   createLegendTextNode,
 } from '../guide';
-import type { MarkDataView } from './types';
 
 /** 单个图例在其所在边的预留带宽或带高（用户单位），在无文字度量时采用固定估算值 */
 const LEGEND_BAND_EXTENT = 80;

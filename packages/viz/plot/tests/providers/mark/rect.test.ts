@@ -5,10 +5,15 @@ import { describe, expect, it } from 'vitest';
 import type { CoordinateFrame, IntervalContext, PositionScale } from '../../../src/contract';
 import type { CoordinateCell } from '../../../src/contract';
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
+import { lowerMark as lowerMarkDefinition } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
-import { buildIntervalContext, intervalCell } from '../../../src/providers';
-import { lowerMark as lowerMarkDefinition, MARK_REGISTRY } from '../../../src/providers';
-import { createCartesianCoordinate, createPolarCoordinate } from '../../../src/providers';
+import {
+  buildIntervalContext,
+  createCartesianCoordinate,
+  createPolarCoordinate,
+  intervalCell,
+  MARK_REGISTRY,
+} from '../../../src/providers';
 import { datumAnchor as resolveDatumAnchor, resolveMarkOperation } from '../../../src/resolve/mark';
 import type { IRPlot, IRPlotIntervalMark } from '../../../src/schemas';
 import { PlotSchema } from '../../../src/schemas';

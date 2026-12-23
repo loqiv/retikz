@@ -27,8 +27,6 @@ import type {
 import type { AnyMarkDefinition } from '../../providers';
 import type { PlotMark } from '../../schemas';
 
-export type { CoordinateFrameResolution, MarkDataView } from '../../resolve/coordinate';
-
 /** Plot 运行时布局覆盖，未声明字段沿用默认布局值 */
 export type PlotLayoutOverrides = {
   /**

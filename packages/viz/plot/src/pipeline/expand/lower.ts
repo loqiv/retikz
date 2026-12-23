@@ -37,48 +37,35 @@ import type {
 import { PositionScaleContinuity, readCoordinateScaleNames, rootMeta, slug } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import {
-  bindPositionFields,
   isPolarCoordinateFrame,
   resolveCoordinateRegistry,
-  lowerMark,
   createColorSchemeResolver,
   resolveChannelRegistry,
 } from '../../providers';
-import { resolveGuideTicks, resolveMarkInstances, resolveMarkTargets, sampleVisibleGuideTicks } from '../../resolve';
-import type { ChannelResolveContext } from '../../resolve/channel';
-import { resolveMarkChannels } from '../../resolve/channel';
-import type { CoordinateFrameResolution, CoordinateResolveContext } from '../../resolve/coordinate';
-import { requireCoordinateDefinition, resolveCoordinateFrame } from '../../resolve/coordinate';
-import { resolveMarkOperation } from '../../resolve/mark';
-import {
-  createMarkPaddingContext,
-  markDomainPaddingOf,
-  resolveAttributeMapping,
-  resolveChannelScale,
-  resolvePositionScaleContinuity,
-} from '../../resolve/scale';
-import {
-  mergeAxisGuideDefaults,
-  resolvePlotAxisGuideTheme,
-  resolvePlotGuideTheme,
-  resolvePlotTheme,
-} from '../../resolve/theme';
 import type {
+  ChannelResolveContext,
   CoordinateArrangement,
+  CoordinateFrameResolution,
+  CoordinateResolveContext,
   FacetGrid,
   FacetLabelDimension,
   FacetPanel,
   FacetScalar,
   GridTargetSelector,
+  MarkDataView,
   ViewLayout,
   ViewResolution,
   ViewResolve,
-} from '../../resolve/view';
+} from '../../resolve';
 import {
   axisGridApplyToOf,
   axisGridSelectorOf,
+  bindPositionFields,
   buildFacetLabelGroups,
   coordinateScopeIdOf,
+  createMarkPaddingContext,
+  doesFacetValueMatch,
+  doesItemMatchFacet,
   facetDimensionsOf,
   facetHeaderLabelRotateOf,
   facetHeaderLabelStyleOf,
@@ -86,16 +73,30 @@ import {
   isAxisGuide,
   isFacetHeaderVisible,
   isLegendGuide,
+  markDomainPaddingOf,
   mergeArrangementLayout,
   mergeArrangementPolicy,
+  mergeAxisGuideDefaults,
   mergeViewMargin,
+  requireCoordinateDefinition,
+  resolveAttributeMapping,
+  resolveChannelScale,
+  resolveCoordinateFrame,
   resolveFacetPanels,
+  resolveGuideTicks,
+  resolveMarkChannels,
+  resolveMarkInstances,
+  resolveMarkOperation,
+  resolveMarkTargets,
+  resolvePlotAxisGuideTheme,
+  resolvePlotGuideTheme,
+  resolvePlotTheme,
+  resolvePositionScaleContinuity,
   resolveView,
-  doesFacetValueMatch,
-  doesItemMatchFacet,
+  sampleVisibleGuideTicks,
   viewAxisPolicyOf,
   withAxisGapOffsets,
-} from '../../resolve/view';
+} from '../../resolve';
 import type {
   IRPlot,
   IRPlotAreaDefaults,
@@ -122,7 +123,8 @@ import { assertPreparedPlotDataMatchesScopes, preparePlotDataScopes, resolveMark
 import { resolveScopedFrames } from './frame';
 import { lowerFrameGridLayers } from './grid';
 import { buildLegendLayers, collectChannelDescriptors, legendReserveOf, reserveLegendBands } from './legend';
-import type { PlotsLoweringOptions, PlotLayoutOptions, MarkDataView } from './types';
+import { lowerMark } from './mark';
+import type { PlotsLoweringOptions, PlotLayoutOptions } from './types';
 import {
   intersectContainmentRanges,
   logicalRoleRangesOf,

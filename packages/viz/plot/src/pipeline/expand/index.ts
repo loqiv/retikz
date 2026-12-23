@@ -4,14 +4,8 @@ export { applyMarkTransforms, prepareRows } from './data';
 export { assertPreparedPlotDataMatchesScopes, preparePlotLineageData } from './data-scopes';
 export type { PlotDataArtifact, PlotDataArtifactLowerResult, PlotStructuralScope } from './lower';
 export { createPlotCompositeDefinitions } from './lower';
+export { lowerMark } from './mark';
 export { preparePlotData } from './preparation';
 export type { PlotCompileEnvironment, PlotStandaloneOptions } from './standalone';
 export { lowerStandalonePlot } from './standalone';
-export type {
-  CoordinateFrameResolution,
-  MarkDataView,
-  PlotDefinitions,
-  PlotImplementations,
-  PlotLayoutOverrides,
-  PlotsLoweringOptions,
-} from './types';
+export type { PlotDefinitions, PlotImplementations, PlotLayoutOverrides, PlotsLoweringOptions } from './types';

@@ -3,8 +3,7 @@ import { collectDataTransformFields, resolveDataTransformRegistry } from '@retik
 
 import type { AnyMarkDefinition } from '../providers';
 import { createFieldCollector, MARK_REGISTRY } from '../providers';
-import { collectMarkFields } from '../resolve/mark';
-import { facetDimensionsOf } from '../resolve/view';
+import { collectMarkFields, facetDimensionsOf } from '../resolve';
 import type { IRPlot, IRPlotMark } from '../schemas';
 import { CoordinateArrangementKind } from '../schemas';
 

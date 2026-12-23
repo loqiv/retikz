@@ -16,8 +16,7 @@ import type {
   ProvenanceContext,
 } from '../contract';
 import { buildIntervalContext, intervalCellGeometry, MARK_REGISTRY } from '../providers';
-import { datumAnchor } from '../resolve/mark';
-import { doesFacetValueMatch } from '../resolve/view';
+import { datumAnchor, doesFacetValueMatch } from '../resolve';
 import { PlotMark } from '../schemas';
 import type { IRPlot, IRPlotMark } from '../schemas';
 import { DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../shared';

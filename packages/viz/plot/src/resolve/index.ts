@@ -1,10 +1,11 @@
-export { hasCustomExtentAxisTicksForRole } from './coordinate';
-export { assertMarkEncodingFieldsAvailable, assertSourceEncodingFieldsAvailable } from './field-availability';
+export * from './channel';
+export * from './coordinate';
+export * from './field-availability';
 export * from './guide';
 export * from './legend';
-export { isSingleMark, resolveMarkInstances, resolveMarkTargets } from './mark';
+export * from './lineage';
+export * from './mark';
 export * from './position-adjustment';
-export { orientNumericRange, resolvePositionScaleContinuity, resolvePositionScalePolicy } from './scale';
-export { mergePlotDefaults, resolvePlotTheme } from './theme';
-export type { PlotFacetViewResolveContext } from './view';
-export { resolvePlotFacetView } from './view';
+export * from './scale';
+export * from './theme';
+export * from './view';

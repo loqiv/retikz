@@ -20,11 +20,15 @@ import {
 import type { PreparedPlotData, ProvenanceContext } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
-import { bindPositionFields } from '../../providers';
-import { assertMarkEncodingFieldsAvailable, isSingleMark } from '../../resolve';
-import type { MarkDataView } from '../../resolve/coordinate';
-import type { FacetPanel } from '../../resolve/view';
-import { doesItemMatchFacet, resolveFacetPanels, resolveView } from '../../resolve/view';
+import type { FacetPanel, MarkDataView } from '../../resolve';
+import {
+  assertMarkEncodingFieldsAvailable,
+  bindPositionFields,
+  doesItemMatchFacet,
+  isSingleMark,
+  resolveFacetPanels,
+  resolveView,
+} from '../../resolve';
 import type { IRPlot, IRPlotMark, PlotMark } from '../../schemas';
 import { collectMarkEncodingFields } from '../source-fields';
 import { applyMarkTransforms, preparePlotRegistries, prepareRows, getPlotDataExecution } from './data';

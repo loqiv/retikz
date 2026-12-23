@@ -4,7 +4,13 @@ import { contourShapeDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 import { literal, object } from 'zod';
 
-import type { CoordinateCell, CoordinateFrame, IntervalContext, PositionScale } from '../../../src/contract';
+import type {
+  CartesianCoordinateFrame,
+  CoordinateCell,
+  CoordinateFrame,
+  IntervalContext,
+  PositionScale,
+} from '../../../src/contract';
 import {
   cellGeometryAnchor,
   createCoordinateFrame,
@@ -13,11 +19,14 @@ import {
   RETIKZ_POLAR_SEGMENT_SAMPLES,
 } from '../../../src/contract';
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
+import { lowerMark as lowerMarkDefinition } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
-import type { CartesianCoordinateFrame } from '../../../src/providers';
-import { buildIntervalContext } from '../../../src/providers';
-import { lowerMark as lowerMarkDefinition, MARK_REGISTRY } from '../../../src/providers';
-import { createCartesianCoordinate, createPolarCoordinate } from '../../../src/providers';
+import {
+  buildIntervalContext,
+  createCartesianCoordinate,
+  createPolarCoordinate,
+  MARK_REGISTRY,
+} from '../../../src/providers';
 import { datumAnchor as resolveDatumAnchor, resolveMarkOperation } from '../../../src/resolve/mark';
 import type { IRPlot, IRPlotIntervalMark } from '../../../src/schemas';
 import { PlotSchema, PolarInterpolation } from '../../../src/schemas';

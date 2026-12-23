@@ -22,9 +22,14 @@ import {
 
 import type { PlotDataPreparation, PlotDataPreparationOptions, PreparedPlotData } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { bindPositionFields } from '../../providers';
-import { assertMarkEncodingFieldsAvailable, isSingleMark } from '../../resolve';
-import { doesItemMatchFacet, resolveFacetPanels, resolveView } from '../../resolve/view';
+import {
+  assertMarkEncodingFieldsAvailable,
+  bindPositionFields,
+  doesItemMatchFacet,
+  isSingleMark,
+  resolveFacetPanels,
+  resolveView,
+} from '../../resolve';
 import type { IRPlot, IRPlotMark } from '../../schemas';
 import { collectMarkEncodingFields } from '../source-fields';
 import { preparePlotRegistries, prepareRows, getPlotDataExecution } from './data';

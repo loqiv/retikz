@@ -6,9 +6,20 @@ import type { BoundsRect } from '@retikz/math';
 import type { AnyCoordinateDefinition, CoordinateFrame, DimensionRole, ProvenanceContext } from '../../contract';
 import { bindCoordinateScaleNames, readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { orientNumericRange } from '../../resolve';
-import { requireCoordinateDefinition, resolveCoordinateFrame } from '../../resolve/coordinate';
-import type { CoordinateFrameResolution, CoordinateResolveContext, MarkDataView } from '../../resolve/coordinate';
+import type {
+  CoordinateArrangement,
+  CoordinateFrameResolution,
+  CoordinateResolveContext,
+  CoordinateScopeRegistry,
+  CoordinateScopeRegistryEntry,
+  FacetGrid,
+  MarkDataView,
+  ScaffoldTrack,
+  SharedScaffold,
+  ViewAxisPolicy,
+  ViewLayout,
+  ViewResolve,
+} from '../../resolve';
 import {
   axisGridApplyToOf,
   axisGridSelectorOf,
@@ -19,20 +30,12 @@ import {
   mergeArrangementLayout,
   mergeArrangementPolicy,
   mergeViewMargin,
+  orientNumericRange,
+  requireCoordinateDefinition,
+  resolveCoordinateFrame,
   viewAxisPolicyOf,
   withAxisGapOffsets,
-} from '../../resolve/view';
-import type {
-  CoordinateArrangement,
-  CoordinateScopeRegistry,
-  CoordinateScopeRegistryEntry,
-  FacetGrid,
-  ScaffoldTrack,
-  SharedScaffold,
-  ViewAxisPolicy,
-  ViewLayout,
-  ViewResolve,
-} from '../../resolve/view';
+} from '../../resolve';
 import {
   AxisGridApplyTo,
   AxisPlacementKind,
