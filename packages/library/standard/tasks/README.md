@@ -1,15 +1,15 @@
 # Standard 单包题
 
-同题 SVG 交付，以下观察点不发给作答者。对照[公开组件索引](../skills/retikz-standard/manifest.json)，34 个组件分属四组。计算单元按给定顺序各计一次，不按展开后图元数加权。
+按[覆盖检查](../../../../.agents/skills/test/task/cases.md#内置能力覆盖)逐变体核对 34 个公开组件。单包题只给题面和指定原始输入，标准答案、采用证据和反例留在测评侧。
 
-| 题目                               | 计算单元（分母）                                  | 对应组件                                                                                                | 可见反例                                   |
-| ---------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [几何轮廓](measured-outlines.json) | 顺序八个轮廓（8）                                 | rectangle、circle、ellipse、polygon、star、arc × 2、sector                                              | 弦闭合画成扇形                             |
-| [刻度方格](scaled-grid.json)       | 网线含加重、两轴含刻度（3）                       | grid、axes                                                                                              | 粗线从边界而非原点起算                     |
-| [两种图例](legend-pair.json)       | 离散项排列、色带刻度定位、两个内容自适应边框（4） | legend × 2、surface × 2                                                                                 | 四个标值等距                               |
-| [JSON 集合](json-collections.json) | 数组含下标、映射、矩阵、队列与栈含进出箭头（5）   | array、map、matrix、queue、stack                                                                        | 栈从底部出入                               |
-| [两种分支](ordered-branches.json)  | 树排布及亲子边、链分流及汇合（2）                 | tree、chain                                                                                             | 两支各自复制终点                           |
-| [记录卡](record-card.json)         | 卡头、正文分区、两组字段对齐、页脚（5）           | block、blockHeader、blockTitle、blockDescription、blockContent、blockSection、blockField、blockFooter   | 值与字段错行                               |
-| [实体卡](entity-cards.json)        | 八个实体各自的结构与字段排版（8）                 | packageBlock、moduleBlock、typeBlock、objectBlock、classBlock、instanceBlock、functionBlock、logicBlock | 用字符串拼接整段签名和成员手排，或丢失零值 |
+| 题目                                  | 计算单元（分母）                                               | 采用证据                                                          | 反例                                      |
+| ------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------- |
+| [几何轮廓](measured-outlines.json)    | 顺序八个轮廓（8）                                              | 七类形状，圆弧开口与弦闭合各一次                                  | 弦闭合画成扇形                            |
+| [刻度方格](scaled-grid.json)          | 网线含加重、两轴含刻度（3）                                    | grid、axes                                                        | 粗线从边界而非原点起算                    |
+| [两种图例](legend-pair.json)          | 离散项排列、色带刻度定位、两处自适应边框（4）                  | legend、surface 各两组                                            | 四个标值等距                              |
+| [显式集合](explicit-collections.json) | 数组、映射、矩阵、队列、栈（5）                                | 显式项与有序键值对，保留重复键、自定义行列标                      | A 被覆盖、显示项多出引号                  |
+| [文件集合](json-collections.json)     | 五个顶层集合、两个嵌套集合（7）                                | 从[输入文件](inputs/collections.json)读取，组件接收原始数据并展开 | 硬编码、提前摊平、丢失假值                |
+| [两种分支](ordered-branches.json)     | 树排布及亲子边、链分流及汇合（2）                              | tree、chain                                                       | 两支各自复制终点                          |
+| [包结构](code-block.json)             | 八种代码实体的内部排版及清单的卡头、分区、字段对齐、页脚（12） | 八种实体与八种 Block 基础组件在同一张图中呈现                     | 入口与导出混列、手排清单、丢失 0 或 false |
 
-只在计算替代统计中区分等价手绘与组件实现。图例由作者给归一化比例，组件计算像素位置；整体摆放不算内部手排。集合另记直接传 JSON、转换为有序项或逐格绘制。[原综合题](../../tasks/standard/README.md)单列。
+集合另核对生成过程：文件读取、直接传数据、转换为有序项、手工排格分开记录。树和链无相同的五类数据入口，单独验收。图例由作者给归一化比例，组件计算像素位置。整体摆放不算内部手排。[原综合题](../../tasks/standard/README.md)单列。
