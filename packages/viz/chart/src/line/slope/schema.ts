@@ -1,5 +1,5 @@
 import { NonBlankStringSchema } from '@retikz/foundation';
-import { MarkNodeLabelSchema, PointPropertiesSchema, StrokePathPropertiesSchema } from '@retikz/plot';
+import { MarkNodeLabelSchema, PointPropertiesSchema, StrokeLinkPropertiesSchema } from '@retikz/plot';
 import { array, boolean, literal, strictObject, tuple, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
@@ -19,7 +19,7 @@ export const SlopePointPropertiesSchema = PointPropertiesSchema.pick({
 });
 
 /** 坡度图两端连接直线的常量描边样式 schema */
-export const SlopePathPropertiesSchema = StrokePathPropertiesSchema.pick({
+export const SlopePathPropertiesSchema = StrokeLinkPropertiesSchema.pick({
   stroke: true,
   opacity: true,
   lineCap: true,
@@ -28,7 +28,7 @@ export const SlopePathPropertiesSchema = StrokePathPropertiesSchema.pick({
   dashOffset: true,
   shadow: true,
   blendMode: true,
-}).extend({ strokeWidth: StrokePathPropertiesSchema.shape.strokeWidth.unwrap().default(2).optional() });
+}).extend({ strokeWidth: StrokeLinkPropertiesSchema.shape.strokeWidth.unwrap().default(2).optional() });
 
 /** 单个实体标签的样式；内容固定来自 entity，复用节点标签布局契约 */
 export const SlopeLabelPropertiesSchema = strictObject(MarkNodeLabelSchema.shape).omit({ text: true });

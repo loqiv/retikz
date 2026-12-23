@@ -49,7 +49,7 @@ export const resolveSlopeMarkGroup = (
   const path = properties.path ?? {};
   const marks: [IRPlotMark, ...Array<IRPlotMark>] = [
     {
-      type: PlotMark.Path,
+      type: PlotMark.Link,
       encodings: {
         from: positions[0],
         to: positions[1],

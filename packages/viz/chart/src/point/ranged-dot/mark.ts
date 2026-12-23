@@ -89,7 +89,7 @@ export const resolveRangedDotMarkGroup = (
 
   return [
     {
-      type: PlotMark.Path,
+      type: PlotMark.Link,
       encodings: { from, to, ...(color === undefined ? {} : { color }) },
       properties: style,
     },

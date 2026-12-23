@@ -61,7 +61,7 @@ describe('Chart Vanilla 编写', () => {
       plotExtension: {
         marks: [
           {
-            type: 'path',
+            type: 'link',
             id: 'flow',
             contributeToDomain: true,
             encodings: { from: { x: { value: 1 }, y: { value: 2 } }, to: { x: { value: 2 }, y: { value: 4 } } },
