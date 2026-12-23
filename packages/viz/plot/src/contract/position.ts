@@ -3,7 +3,8 @@ import { readFieldPath } from '@retikz/data';
 
 import { RetikzPlotError } from '../error';
 import type { IRPlotIntervalBoundEncoding, IRPlotIntervalMark, IRPlotMark, IRPlotPositionBinding } from '../schemas';
-import { pathStepTargets } from './path-step';
+import { PlotMark } from '../schemas';
+import { linkStepTargets } from './link-step';
 import type { PositionScale } from './scale';
 
 /** 区间图元单个坐标角色的显式 `[from, to]` 边界编码 */
@@ -11,7 +12,9 @@ export type IntervalExtentBound = Extract<IRPlotIntervalBoundEncoding, { from: I
 
 /** 读取图元在指定坐标角色上声明的单点位置输入 */
 export const positionForRole = (mark: IRPlotMark, role: string): IRPlotPositionBinding | undefined =>
-  (mark.encodings?.position as Partial<Record<string, IRPlotPositionBinding>> | undefined)?.[role];
+  mark.type === PlotMark.Link
+    ? undefined
+    : (mark.encodings?.position as Partial<Record<string, IRPlotPositionBinding>> | undefined)?.[role];
 
 /** 读取区间图元在指定坐标角色上声明的显式 `[from, to]` 边界编码 */
 export const intervalExtentBoundOf = (mark: IRPlotIntervalMark, role: string): IntervalExtentBound | undefined => {
@@ -53,18 +56,18 @@ export const mapPositionInput = (
 
 /** 按图元几何结构枚举实际消费的全部非空位置输入记录 */
 export const markPositionInputs = (mark: IRPlotMark): Array<Partial<Record<string, IRPlotPositionBinding>>> => {
-  if (mark.type === 'path' && mark.encodings.steps !== undefined) {
-    return mark.encodings.steps.flatMap(step =>
-      pathStepTargets(step).flatMap(({ target }) => ('x' in target ? [target] : [])),
-    );
-  }
-  if (mark.type === 'path' && mark.encodings.from !== undefined) {
+  if (mark.type === PlotMark.Link) {
+    if ('steps' in mark.encodings) {
+      return mark.encodings.steps.flatMap(step =>
+        linkStepTargets(step).flatMap(({ target }) => ('x' in target ? [target] : [])),
+      );
+    }
     const positions: Array<Partial<Record<string, IRPlotPositionBinding>>> = [];
     for (const endpoint of [mark.encodings.from, mark.encodings.to])
       if (!('mark' in endpoint)) positions.push(endpoint);
     return positions;
   }
-  if (mark.type === 'interval') {
+  if (mark.type === PlotMark.Interval) {
     const positions: Array<Partial<Record<string, IRPlotPositionBinding>>> = [];
     const rawPosition = mark.encodings?.position;
     if (rawPosition !== undefined) {

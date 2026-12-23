@@ -1,4 +1,10 @@
-import { DrawableInstanceSchema, NodeLabelSchema } from '@retikz/core';
+import {
+  DrawableInstanceSchema,
+  NodeLabelSchema,
+  PathLabelSchema,
+  PathStyleSchema,
+  PathTransformSchema,
+} from '@retikz/core';
 import { DataTransformDeclarationSchema } from '@retikz/data';
 import type { ValueOf } from '@retikz/foundation';
 import { NonBlankStringSchema } from '@retikz/foundation';
@@ -9,8 +15,10 @@ import { array, boolean, number, strictObject, string, union } from 'zod';
 export const PlotMark = {
   /** 零维点图元：在坐标位置绘制散点、符号或文本节点 */
   Point: 'point',
-  /** 一维路径图元：按顺序连接点列或端点，用于折线、曲线、面积、丝带或闭合轮廓 */
+  /** 集合型路径图元：按顺序连接多行顶点，用于折线、曲线、面积或雷达轮廓 */
   Path: 'path',
+  /** 逐行连接图元：每行绘制独立两点连线、显式步骤路径或中心线丝带 */
+  Link: 'link',
   /** 区间图元：将各位置角色的区间积经坐标系投影为条形、矩形、扇区或色块 */
   Interval: 'interval',
 } as const;
@@ -85,6 +93,34 @@ export const MarkNodeLabelListSchema = union([
   array(union([string(), MarkNodeLabelSchema])).min(1),
 ]).describe('Single or multiple node-host labels; array order is preserved');
 
+/** 路径与连接图元共享的 Core Path 宿主外观、变换与实例属性 */
+export const PathSharedHostPropertiesSchema = strictObject({
+  ...PathStyleSchema.shape,
+  ...PathTransformSchema.shape,
+  ...DrawableInstanceSchema.pick({
+    animations: true,
+    zIndex: true,
+    paintOnly: true,
+    pointerEvents: true,
+  }).shape,
+});
+
+/** 校验附着于路径宿主的标签，几何字段复用 Core 路径标签契约 */
+export const MarkPathLabelSchema = strictObject({
+  ...PathLabelSchema.shape,
+  text: PathLabelSchema.shape.text.optional(),
+  displayFormat: NonBlankStringSchema.optional(),
+}).describe(
+  'Plot label attached to a path-like PathLabel host; all geometry fields are inherited from core PathLabelSchema',
+);
+
+/** 校验单个或按声明顺序排列的路径宿主标签 */
+export const MarkPathLabelListSchema = union([
+  string(),
+  MarkPathLabelSchema,
+  array(union([string(), MarkPathLabelSchema])).min(1),
+]).describe('Single or multiple path-host labels; array order is preserved');
+
 /** 图元锚点标识规则配置 */
 export type IRPlotAnchorId = ZodInfer<typeof AnchorIdSchema>;
 
@@ -93,3 +129,9 @@ export type IRPlotMarkNodeLabel = ZodInfer<typeof MarkNodeLabelSchema>;
 
 /** 单个或数组形式的节点标签声明 */
 export type IRPlotMarkNodeLabelList = ZodInfer<typeof MarkNodeLabelListSchema>;
+
+/** 与 Core PathLabelSchema 对齐的路径类宿主标签配置 */
+export type IRPlotMarkPathLabel = ZodInfer<typeof MarkPathLabelSchema>;
+
+/** 单个或数组形式的路径标签声明 */
+export type IRPlotMarkPathLabelList = ZodInfer<typeof MarkPathLabelListSchema>;

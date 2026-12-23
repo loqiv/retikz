@@ -76,20 +76,10 @@ const toJsonValue = (value: unknown): JsonValue | undefined => {
   return String(value);
 };
 
-/** 编码中的 JSON 值与尚未物化的可选字段 */
-type EncodingValue =
-  | string
-  | number
-  | boolean
-  | null
-  | undefined
-  | ReadonlyArray<EncodingValue>
-  | { [key: string]: EncodingValue };
-
-/** 按已校验的编码目标路径记录字段；固定属性不建立数据 lineage */
+/** 按已校验的编码目标路径记录字段；固定属性与非字段元数据不建立数据 lineage */
 const markEncodingFields = (mark: IRPlotMark): PlotMarkLineage['encoding'] => {
   const out: NonNullable<PlotMarkLineage['encoding']> = [];
-  const visit = (binding: EncodingValue, channel: string): void => {
+  const visit = (binding: unknown, channel: string): void => {
     if (typeof binding === 'string') {
       out.push({ channel, field: binding });
       return;
@@ -104,9 +94,62 @@ const markEncodingFields = (mark: IRPlotMark): PlotMarkLineage['encoding'] => {
       });
       return;
     }
-    for (const [target, value] of Object.entries(binding)) visit(value, `${channel}.${target}`);
+    for (const [target, value] of Object.entries(binding)) {
+      if (
+        target === 'channels' &&
+        value !== undefined &&
+        value !== null &&
+        typeof value === 'object' &&
+        !Array.isArray(value)
+      ) {
+        for (const [customChannel, customBinding] of Object.entries(value)) {
+          visit(customBinding, `${channel}.${customChannel}`);
+        }
+      } else {
+        visit(value, `${channel}.${target}`);
+      }
+    }
   };
-  for (const [target, binding] of Object.entries(mark.encodings ?? {})) visit(binding, target);
+  const visitLinkTarget = (targetValue: unknown, channel: string): void => {
+    if (
+      targetValue === undefined ||
+      targetValue === null ||
+      typeof targetValue !== 'object' ||
+      Array.isArray(targetValue)
+    )
+      return;
+    if ('mark' in targetValue) {
+      if ('key' in targetValue) {
+        const key = (targetValue as { key: unknown }).key;
+        if (key !== null && typeof key === 'object' && 'field' in key) {
+          out.push({ channel: `${channel}.key`, field: (key as { field: string }).field });
+        }
+      }
+      return;
+    }
+    if ('x' in targetValue) visit(targetValue, channel);
+  };
+  for (const [target, binding] of Object.entries(mark.encodings ?? {})) {
+    if (target === 'channels' && binding !== undefined && typeof binding === 'object' && !Array.isArray(binding)) {
+      for (const [channel, channelBinding] of Object.entries(binding)) visit(channelBinding, channel);
+    } else if (target === 'from' || target === 'to') {
+      visitLinkTarget(binding, target);
+    } else if (target === 'steps' && Array.isArray(binding)) {
+      for (let index = 0; index < binding.length; index += 1) {
+        const step = binding[index] as Record<string, unknown>;
+        for (const key of ['to', 'from', 'control', 'control1', 'control2', 'center'] as const) {
+          if (key in step) visitLinkTarget(step[key], `steps.${index}.${key}`);
+        }
+        if (Array.isArray(step.points)) {
+          for (let pointIndex = 0; pointIndex < step.points.length; pointIndex += 1) {
+            visitLinkTarget(step.points[pointIndex], `steps.${index}.points.${pointIndex}`);
+          }
+        }
+      }
+    } else {
+      visit(binding, target);
+    }
+  }
   return out;
 };
 

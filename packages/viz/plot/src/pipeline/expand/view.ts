@@ -240,32 +240,28 @@ export const withGuideMasterColor = (layer: IRScope, masterColor: string): IRSco
       }
     : layer;
 
-/** 检查已下沉图层中的 IRPath 信息，区分是否含逐行 datum 路径并收集实际绘出的 series 键 */
+/** 检查已下沉图层是否含有效 IRPath 并收集实际绘出的 series 键 */
 export const inspectRenderedPathLayer = (
   child: IRChild,
   renderedSeries: Set<string | number>,
   inheritedSeries?: string | number,
-): { hasPath: boolean; hasDatumPath: boolean } => {
+): boolean => {
   if (child.type === 'path') {
     const meta = (child as { meta?: JsonObject }).meta;
     const series = typeof meta?.series === 'string' || typeof meta?.series === 'number' ? meta.series : inheritedSeries;
     if (series !== undefined) renderedSeries.add(series);
-    const hasDatumPath = typeof meta?.transformedIndex === 'number' && Number.isInteger(meta.transformedIndex);
-    return { hasPath: true, hasDatumPath };
+    return true;
   }
-  if (child.type !== 'scope') return { hasPath: false, hasDatumPath: false };
+  if (child.type !== 'scope') return false;
 
   const scope = child as IRScope;
   const scopeSeries = scope.meta?.series;
   const nextSeries = typeof scopeSeries === 'string' || typeof scopeSeries === 'number' ? scopeSeries : inheritedSeries;
   let hasPath = false;
-  let hasDatumPath = false;
   for (const item of scope.children) {
-    const result = inspectRenderedPathLayer(item, renderedSeries, nextSeries);
-    if (result.hasPath) hasPath = true;
-    if (result.hasDatumPath) hasDatumPath = true;
+    if (inspectRenderedPathLayer(item, renderedSeries, nextSeries)) hasPath = true;
   }
-  return { hasPath, hasDatumPath };
+  return hasPath;
 };
 
 /** 把坐标作用域上下文递归写入下沉产物的元数据，保留输入子图类型 */

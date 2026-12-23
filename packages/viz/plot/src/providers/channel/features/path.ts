@@ -5,6 +5,7 @@ import type { AnyChannelDefinition, PathChannelDefinition } from '../../../contr
 import { ChannelDefinitionKind, markChannelEncoding, channelScale, definePathChannel } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark, IRPlotChannel } from '../../../schemas';
+import { LinkMarkKind, PlotMark } from '../../../schemas';
 import {
   dashPatternValue,
   OPACITY_MIN,
@@ -158,18 +159,18 @@ export const BUILTIN_PATH_CHANNELS = {
   ...directPathChannels,
 };
 
-/** 内置 Path 通道 definition 集合 */
+/** 内置 Path / Link 通道 definition 集合 */
 export const PATH_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   ...Object.values(BUILTIN_PATH_CHANNELS),
   ...(['width', 'endWidth'] as const).map((target): AnyChannelDefinition => ({
     channel: `ribbon.${target}`,
     kind: ChannelDefinitionKind.Mark,
     resolve: (context, mark) => {
-      if (mark.type !== 'path' || mark.properties?.kind !== 'ribbon') return undefined;
+      if (mark.type !== PlotMark.Link || mark.properties?.kind !== LinkMarkKind.Ribbon) return undefined;
       const binding = mark.encodings.ribbon?.[target];
       if (binding === undefined) return undefined;
       const resolution = resolveNumericChannel(context, binding, `ribbon.${target}`);
-      if (resolution === undefined) throw new RetikzPlotError(`Path ribbon.${target} cannot resolve its field`);
+      if (resolution === undefined) throw new RetikzPlotError(`Link ribbon.${target} cannot resolve its field`);
       return resolution;
     },
   })),

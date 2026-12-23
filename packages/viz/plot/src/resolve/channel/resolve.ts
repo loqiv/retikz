@@ -23,27 +23,8 @@ import {
 import { RetikzPlotError } from '../../error';
 import { formatFieldLabelValue, isBuiltinChannelName, reportChannelRowFailure } from '../../providers';
 import type { IRPlotMark, IRPlotLabelEncoding } from '../../schemas';
-import { PlotMark } from '../../schemas';
 import { resolveMarkOperation } from '../mark';
 import type { ChannelResolveContext } from './types';
-
-const STRUCTURED_TARGETS = new Set([
-  'position',
-  'from',
-  'steps',
-  'to',
-  'bounds',
-  'closure',
-  'source',
-  'target',
-  'geometry',
-  'ribbon',
-  'label',
-  'opacity',
-  'series',
-  'order',
-  'text',
-]);
 
 /** 查找 legend / guide 消费的 channel definition；具体输出能力由 resolve owner 统一提供 */
 export const findChannelDefinition = (
@@ -58,10 +39,19 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
   const operation = operationResolution.operation;
   const channelKinds = operationResolution.definition.channelKinds?.(operation as never);
 
-  for (const channel of Object.keys(mark.encodings ?? {})) {
-    if (STRUCTURED_TARGETS.has(channel) || (channel === 'polar' && mark.type === PlotMark.Interval)) continue;
+  for (const channel of Object.keys(mark.encodings?.channels ?? {})) {
+    if (isBuiltinChannelName(channel)) {
+      throw new RetikzPlotError(
+        `plot: built-in channel "${channel}" must be declared directly on mark.encodings, not under encodings.channels`,
+      );
+    }
     const definition = channelRegistry.get(channel);
     if (!definition) throw new RetikzPlotError(`plot: channel "${channel}" is not registered`);
+    if (definition.kind === ChannelDefinitionKind.Label) {
+      throw new RetikzPlotError(
+        `plot: label channel "${channel}" must be declared under encodings.label.channels, not encodings.channels`,
+      );
+    }
     if (
       channelKinds !== undefined &&
       !channelRegistry.definitions.some(
@@ -136,6 +126,15 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
         }
         return formatFieldLabelValue(raw, format, type);
       };
+    }
+    if ('channels' in label && label.channels !== undefined) {
+      for (const target of Object.keys(label.channels)) {
+        if (isBuiltinChannelName(`label.${target}`)) {
+          throw new RetikzPlotError(
+            `Mark "${mark.id ?? mark.type}" label[${index}].channels.${target}: built-in label channel must be declared directly on label, not under label.channels`,
+          );
+        }
+      }
     }
     for (const [target, binding] of labelEncodingBindings(label)) {
       const channelName = `label.${target}`;

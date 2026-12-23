@@ -1,7 +1,7 @@
 import { NodeLayoutSchema, NodeSchema, NodeStyleSchema } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import { enum as zodEnum, literal, strictObject, union } from 'zod';
-import type { infer as ZodInfer } from 'zod';
+import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { CoordinateConnection, PolarInterpolation } from '../coordinate';
 import { ChannelSchema, NodeEncodingSchema, Position2DEncodingSchema, PositionInputSchema } from '../encoding';
@@ -65,7 +65,8 @@ export const IntervalBoundEncodingSchema = union([
 ]).describe('Single-role interval bound encoding: explicit [from, to] endpoints or grouped band dodge');
 
 /** 校验数据区间的位置、分组、边界与极坐标通道编码 */
-export const IntervalMarkEncodingSchema = NodeEncodingSchema.extend({
+export const IntervalMarkEncodingSchema = strictObject({
+  ...NodeEncodingSchema.shape,
   position: Position2DEncodingSchema.omit({ z: true }).partial().optional(),
   series: NonBlankStringSchema.optional(),
   bounds: strictObject({
@@ -97,15 +98,5 @@ export type IRPlotIntervalPolarProperties = ZodInfer<typeof IntervalPolarPropert
 /** 区间图元单个坐标角色的边界特化编码 */
 export type IRPlotIntervalBoundEncoding = ZodInfer<typeof IntervalBoundEncodingSchema>;
 
-type IntervalMarkParsed = ZodInfer<typeof IntervalMarkSchema>;
-
 /** 区间图元 IR，用于绘制柱状图、直方图、热力图、径向柱或饼环图 */
-export type IRPlotIntervalMark = Omit<IntervalMarkParsed, 'contributeToDomain' | 'properties'> & {
-  /** 是否把数据空间位置纳入比例尺自动定义域推导，默认 `true` */
-  contributeToDomain?: boolean;
-  /** 固定区间外观、连接方式、极坐标专属配置与标签配置 */
-  properties?: Omit<NonNullable<IntervalMarkParsed['properties']>, 'connection'> & {
-    /** 相邻点连接模式，省略时默认 `'coordinate'` */
-    connection?: CoordinateConnection;
-  };
-};
+export type IRPlotIntervalMark = ZodInput<typeof IntervalMarkSchema>;

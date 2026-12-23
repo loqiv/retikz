@@ -2,15 +2,16 @@ import type { IRNodeTarget } from '@retikz/core';
 import { readFieldPath } from '@retikz/data';
 
 import type { AnchorOwner, MarkTargetResolution } from '../../contract';
-import { pathStepTargets } from '../../contract';
+import { linkStepTargets } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { IRPlotMark } from '../../schemas';
+import { PlotMark } from '../../schemas';
 
 /** 解析身份数据值，数值与同形字符串共享身份 */
-const parseTargetKey = (value: unknown, context: string): string => {
+const parseTargetKey = (value: unknown, describeContext: () => string): string => {
   if ((typeof value === 'string' && value.trim().length > 0) || (typeof value === 'number' && Number.isFinite(value)))
     return String(value);
-  throw new RetikzPlotError(`Invalid mark target key ${String(value)}: ${context}`);
+  throw new RetikzPlotError(`Invalid mark target key ${String(value)}: ${describeContext()}`);
 };
 
 /** 创建单个实际视图的身份解析上下文，几何仍由 Core 消费 */
@@ -24,32 +25,35 @@ export const resolveMarkTargets = (
     if (declarations.has(mark.id)) throw new RetikzPlotError(`Duplicate mark id "${mark.id}"`);
     declarations.set(mark.id, mark);
   }
+  const orderIndex = new Map<IRPlotMark, number>();
+  for (let index = 0; index < declarationOrder.length; index += 1) {
+    orderIndex.set(declarationOrder[index], index);
+  }
   for (const mark of marks) {
-    if (mark.type !== 'path') continue;
+    if (mark.type !== PlotMark.Link) continue;
     const references =
-      mark.encodings.steps !== undefined
+      'steps' in mark.encodings
         ? mark.encodings.steps.flatMap((step, index) =>
-            pathStepTargets(step).map(({ role, target }) => ({ role: `steps.${index}.${role}`, target })),
+            linkStepTargets(step).map(({ role, target }) => ({ role: `steps.${index}.${role}`, target })),
           )
-        : mark.encodings.from === undefined
-          ? []
-          : [
-              { role: 'from', target: mark.encodings.from },
-              { role: 'to', target: mark.encodings.to },
-            ];
+        : [
+            { role: 'from', target: mark.encodings.from },
+            { role: 'to', target: mark.encodings.to },
+          ];
+    const markOrder = orderIndex.get(mark) ?? -1;
     for (const { role, target: reference } of references) {
       if (!('mark' in reference)) continue;
-      const context = `mark "${mark.id ?? declarationOrder.indexOf(mark)}" endpoint ${role} -> mark "${reference.mark}"`;
+      const contextOf = () => `mark "${mark.id ?? markOrder}" endpoint ${role} -> mark "${reference.mark}"`;
       const declaration = declarations.get(reference.mark);
-      if (declaration === undefined) throw new RetikzPlotError(`Unknown target mark: ${context}`);
-      if (declarationOrder.indexOf(declaration) >= declarationOrder.indexOf(mark))
-        throw new RetikzPlotError(`Target mark must be declared before the connection: ${context}`);
-      if (declaration.type === 'path' && declaration.encodings.position === undefined)
-        throw new RetikzPlotError(`Unsupported whole-path mark target: ${context}`);
+      if (declaration === undefined) throw new RetikzPlotError(`Unknown target mark: ${contextOf()}`);
+      if ((orderIndex.get(declaration) ?? -1) >= markOrder)
+        throw new RetikzPlotError(`Target mark must be declared before the connection: ${contextOf()}`);
+      if (declaration.type === PlotMark.Link)
+        throw new RetikzPlotError(`Unsupported whole-path mark target: ${contextOf()}`);
       if (declaration.anchorId === undefined)
-        throw new RetikzPlotError(`Target mark does not expose anchorId: ${context}`);
+        throw new RetikzPlotError(`Target mark does not expose anchorId: ${contextOf()}`);
       if (mark.properties?.connection === 'coordinate')
-        throw new RetikzPlotError(`Mark references cannot use coordinate connection: ${context}`);
+        throw new RetikzPlotError(`Mark references cannot use coordinate connection: ${contextOf()}`);
     }
   }
   const targets = new Map<string, Map<string, { id: string; kind: 'node' | 'coordinate' }>>();
@@ -59,7 +63,7 @@ export const resolveMarkTargets = (
   return {
     register: (identity, owner, kind) => {
       if (owner.markId === undefined) return;
-      const key = parseTargetKey(identity.key, ownerText(owner));
+      const key = parseTargetKey(identity.key, () => ownerText(owner));
       let entries = targets.get(owner.markId);
       if (entries === undefined) {
         entries = new Map();
@@ -69,19 +73,21 @@ export const resolveMarkTargets = (
       entries.set(key, { id: identity.id, kind });
     },
     reference: (reference, instance, owner) => {
-      const context = `${ownerText(owner)} -> mark "${reference.mark}"`;
+      const describeContext = () => `${ownerText(owner)} -> mark "${reference.mark}"`;
       const key = parseTargetKey(
         'value' in reference.key
           ? reference.key.value
           : instance.kind === 'row'
             ? readFieldPath(instance.row, reference.key.field)
             : undefined,
-        context,
+        describeContext,
       );
       const resolved = targets.get(reference.mark)?.get(key);
-      if (resolved === undefined) throw new RetikzPlotError(`Missing mark target key "${key}": ${context}`);
+      if (resolved === undefined) throw new RetikzPlotError(`Missing mark target key "${key}": ${describeContext()}`);
       if (resolved.kind === 'coordinate' && (reference.anchor !== undefined || reference.boundary !== undefined))
-        throw new RetikzPlotError(`Coordinate target key "${key}" does not support anchor or boundary: ${context}`);
+        throw new RetikzPlotError(
+          `Coordinate target key "${key}" does not support anchor or boundary: ${describeContext()}`,
+        );
       const target: IRNodeTarget = {
         id: resolved.id,
         ...(reference.anchor === undefined ? {} : { anchor: reference.anchor }),

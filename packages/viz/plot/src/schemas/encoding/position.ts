@@ -45,10 +45,10 @@ export const Position3DEncodingSchema = strictObject({
   z: PositionInputSchema,
 }).describe('Three-dimensional position: x, y and z are required');
 
-/** 校验一至三维位置，坐标角色必须从 x 开始连续提供 */
+/** 校验一至三维位置，坐标角色必须从 x 开始连续提供（优先匹配最常见的二维位置） */
 export const PositionEncodingSchema = union([
-  Position1DEncodingSchema,
   Position2DEncodingSchema,
+  Position1DEncodingSchema,
   Position3DEncodingSchema,
 ]).describe('Position inputs with consecutive roles: x, x/y, or x/y/z');
 

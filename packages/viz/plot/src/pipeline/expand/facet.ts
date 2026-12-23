@@ -56,7 +56,7 @@ import {
   withAxisGapOffsets,
 } from '../../resolve';
 import type { IRPlot, IRPlotAxisGuide, IRPlotGuide, IRPlotLegendGuide, IRPlotMark } from '../../schemas';
-import { AxisGridApplyTo, PlotLayerZIndex } from '../../schemas';
+import { AxisGridApplyTo, PlotLayerZIndex, PlotMark } from '../../schemas';
 import { DEFAULT_FONT_SIZE } from '../../shared';
 import { createAnchorRegistry } from '../anchors';
 import type { PlotWarningCollector } from '../diagnostics';
@@ -728,10 +728,9 @@ const lowerFacetPanelScope = (
     );
     if (layer === null) continue;
     markLayers.push(layer);
-    if (view.mark.type === 'path') {
+    if (view.mark.type === PlotMark.Path) {
       const renderedSeries = new Set<string | number>();
-      const inspection = inspectRenderedPathLayer(layer, renderedSeries);
-      if (!inspection.hasPath || inspection.hasDatumPath) continue;
+      if (!inspectRenderedPathLayer(layer, renderedSeries)) continue;
       structuralScopes.push({
         markDataView: view,
         frame: frameResolution.frame,
@@ -739,7 +738,7 @@ const lowerFacetPanelScope = (
         scopeContext: panelContext,
         ...(provenance !== undefined && view.mark.encodings.series !== undefined ? { renderedSeries } : {}),
       });
-    } else {
+    } else if (view.mark.type !== PlotMark.Link) {
       structuralScopes.push({
         markDataView: view,
         frame: frameResolution.frame,

@@ -77,8 +77,15 @@ import {
   sampleVisibleGuideTicks,
   withAxisGapOffsets,
 } from '../../resolve';
-import type { IRPlot, IRPlotAxisGuide, IRPlotGuide, IRPlotLegendGuide, IRPlotMark, PlotMark } from '../../schemas';
-import { CoordinateViewPlacementKind, PLOT_NAMESPACE, PlotLayerZIndex, PlotSchema, PlotType } from '../../schemas';
+import type { IRPlot, IRPlotAxisGuide, IRPlotGuide, IRPlotLegendGuide, IRPlotMark } from '../../schemas';
+import {
+  CoordinateViewPlacementKind,
+  PLOT_NAMESPACE,
+  PlotLayerZIndex,
+  PlotMark,
+  PlotSchema,
+  PlotType,
+} from '../../schemas';
 import { DEFAULT_FONT_SIZE, DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../../shared';
 import { createAnchorRegistry } from '../anchors';
 import type { PlotWarningCollector } from '../diagnostics';
@@ -833,10 +840,9 @@ export const lowerPlotWithDataArtifact = (
       );
       if (semanticLayer === null) return null;
 
-      if (mark.type === 'path') {
+      if (mark.type === PlotMark.Path) {
         const renderedSeries = new Set<string | number>();
-        const inspection = inspectRenderedPathLayer(semanticLayer, renderedSeries);
-        if (inspection.hasPath && !inspection.hasDatumPath) {
+        if (inspectRenderedPathLayer(semanticLayer, renderedSeries)) {
           structuralScopes.push({
             markDataView: view,
             frame,
@@ -845,7 +851,7 @@ export const lowerPlotWithDataArtifact = (
             ...(provenance !== undefined && mark.encodings.series !== undefined ? { renderedSeries } : {}),
           });
         }
-      } else {
+      } else if (mark.type !== PlotMark.Link) {
         structuralScopes.push({
           markDataView: view,
           frame,

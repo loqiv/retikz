@@ -1,7 +1,7 @@
 import { BoxSpacingValueSchema, NodeLayoutSchema, NodeSchema, NodeStyleSchema } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import { enum as zodEnum, literal, number, strictObject, union } from 'zod';
-import type { infer as ZodInfer } from 'zod';
+import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { ChannelSchema, NodeEncodingSchema, PositionEncodingSchema } from '../encoding';
 import { MarkPlacementSchema } from '../placement';
@@ -91,7 +91,8 @@ export const PointPropertiesSchema = strictObject({
 }).describe('Fixed point properties and construction parameters');
 
 /** 校验点的位置、内容及节点外观字段编码 */
-export const PointMarkEncodingSchema = NodeEncodingSchema.extend({
+export const PointMarkEncodingSchema = strictObject({
+  ...NodeEncodingSchema.shape,
   position: PositionEncodingSchema.optional(),
   text: NonBlankStringSchema.optional(),
   textColor: ChannelSchema.optional(),
@@ -117,15 +118,5 @@ export type IRPlotMarkOrientation = ZodInfer<typeof MarkOrientationSchema>;
 /** 点图元的位置、文本与节点外观字段编码 */
 export type IRPlotPointMarkEncoding = ZodInfer<typeof PointMarkEncodingSchema>;
 
-type PointMarkParsed = ZodInfer<typeof PointMarkSchema>;
-
 /** 点图元 IR，用于绘制散点、符号或文本节点 */
-export type IRPlotPointMark = Omit<PointMarkParsed, 'contributeToDomain' | 'properties'> & {
-  /** 是否把数据空间位置纳入比例尺自动定义域推导，默认 `true` */
-  contributeToDomain?: boolean;
-  /** 固定点属性与构造参数 */
-  properties?: Omit<NonNullable<PointMarkParsed['properties']>, 'autoPadding'> & {
-    /** 自动留白策略，省略时等价于 `'max-radius'` */
-    autoPadding?: IRPlotPointAutoPadding;
-  };
-};
+export type IRPlotPointMark = ZodInput<typeof PointMarkSchema>;
