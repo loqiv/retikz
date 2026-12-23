@@ -120,16 +120,39 @@ export const resolveView = (node: IRPlot): ViewResolution => {
   const facets = arrangements.filter(
     (arrangement): arrangement is FacetGrid => arrangement.kind === CoordinateArrangementKind.Facet,
   );
+  if (facets.length > 1) {
+    throw new RetikzPlotError('plot: view supports at most one facet arrangement in the same plot');
+  }
   const scaffolds = arrangements.filter(
     (arrangement): arrangement is SharedScaffold => arrangement.kind === CoordinateArrangementKind.Tracks,
   );
+  if (facets.length > 0 && scaffolds.length > 0) {
+    throw new RetikzPlotError('plot: view cannot mix facet and track arrangements in the same plot');
+  }
+  const coordinateScopes = resolveCoordinateScopeRegistry(node);
+  if (facets.length === 1) {
+    const facetViewId = facets[0].view;
+    if (coordinateScopes.scopes.some(scope => scope.id !== facetViewId)) {
+      throw new RetikzPlotError('plot: facet plot cannot register unused non-facet coordinate views');
+    }
+    if (node.marks.some(mark => mark.coordinateView !== undefined && mark.coordinateView !== facetViewId)) {
+      throw new RetikzPlotError(`plot: facet plot marks must target facet view "${facetViewId}"`);
+    }
+    if (
+      (node.guides ?? []).some(
+        guide => isAxisGuide(guide) && guide.coordinateView !== undefined && guide.coordinateView !== facetViewId,
+      )
+    ) {
+      throw new RetikzPlotError(`plot: facet plot axis guides must target facet view "${facetViewId}"`);
+    }
+  }
   const policyContext: ViewPolicyContext = {
     hasFacets: facets.length > 0,
     hasScaffolds: scaffolds.length > 0,
   };
 
   return {
-    coordinateScopes: resolveCoordinateScopeRegistry(node),
+    coordinateScopes,
     ...(node.view?.spacing !== undefined ? { layout: node.view.spacing } : {}),
     ...(node.view?.resolve !== undefined ? { resolve: node.view.resolve } : {}),
     arrangements,

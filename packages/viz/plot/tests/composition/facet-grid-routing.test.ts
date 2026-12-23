@@ -206,17 +206,16 @@ describe('分面网格数据路由 schema', () => {
 });
 
 describe('小面网格数据路由下沉', () => {
-  it('按指定视图继承分面坐标，只绘制模板绑定及未限定的图元', () => {
+  it('按指定视图继承分面坐标，并拒绝未被引用的非分面视图与孤立图元', () => {
     const coordinate = { type: 'cartesian2D', x: 'xMonth', y: 'alt' };
     const render = (explicit: boolean) =>
       expandOf(
         parsePlotIR({
           ...baseFacetSpec,
           scales: [...baseFacetSpec.scales, { name: 'alt', type: 'linear', domain: [0, 500] }],
-          marks: [...baseFacetSpec.marks, { ...baseFacetSpec.marks[0], coordinateView: 'root' }],
           view: {
-            ...baseFacetSpec.view,
-            views: [...baseFacetSpec.view.views, { id: 'other', coordinate }],
+            defaultView: 'other',
+            views: [{ id: 'other', coordinate }],
             arrangements: [
               facetArrangement({
                 id: 'facets',
@@ -230,6 +229,25 @@ describe('小面网格数据路由下沉', () => {
       );
     expect(allNodes(render(false))).toEqual(allNodes(render(true)));
     expect(allNodes(render(false))).toHaveLength(salesRows.length);
+
+    expect(() =>
+      parsePlotIR({
+        ...baseFacetSpec,
+        scales: [...baseFacetSpec.scales, { name: 'alt', type: 'linear', domain: [0, 500] }],
+        marks: [...baseFacetSpec.marks, { ...baseFacetSpec.marks[0], coordinateView: 'root' }],
+        view: {
+          ...baseFacetSpec.view,
+          views: [...baseFacetSpec.view.views, { id: 'other', coordinate }],
+          arrangements: [
+            facetArrangement({
+              id: 'facets',
+              view: 'other',
+              column: { field: 'region' },
+            }),
+          ],
+        },
+      }),
+    ).toThrow(/non-facet/i);
   });
   it('整图只输出一个图例，显式图层顺序作用于每个分面', () => {
     const root = expandOf(

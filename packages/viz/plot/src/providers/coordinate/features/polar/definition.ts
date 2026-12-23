@@ -371,7 +371,7 @@ const polar1DCoordinateDefinition: CoordinateDefinition<IRPlotPolar1DCoordinate>
     return {
       frame,
       plotArea: layout.plotArea,
-      gridLayers: [],
+      gridLayers: lowered.flatMap(layer => (layer.gridLayer ? [layer.gridLayer] : [])),
       axisLayers: lowered.flatMap(layer => (layer.axisLayer ? [layer.axisLayer] : [])),
     };
   },

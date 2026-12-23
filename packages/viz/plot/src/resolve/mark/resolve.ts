@@ -51,7 +51,11 @@ export const datumAnchor = (
     return cellAnchor(definition.buildCell(operation as never, instance, frame, intervalContext), frame);
   }
 
-  return roleAnchor(operation, row, frame);
+  const anchor = roleAnchor(operation, row, frame);
+  if (anchor === null || operation.type !== PlotMark.Point) return anchor;
+  const dx = operation.properties?.dx ?? 0;
+  const dy = operation.properties?.dy ?? 0;
+  return dx === 0 && dy === 0 ? anchor : [anchor[0] + dx, anchor[1] + dy];
 };
 
 /** 按 Definition 声明的有效字段消费者确定实例来源 */

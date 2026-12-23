@@ -32,7 +32,8 @@ export const lowerFrameGridLayers = ({
   marks,
 }: InputFrameGridLowering): Array<IRScope> | undefined => {
   if (gridGuides.length === 0) return [];
-  if (frame.type === BuiltinPlotCoordinate.Cartesian1D || frame.type === BuiltinPlotCoordinate.Polar1D) return [];
+  if (frame.type === BuiltinPlotCoordinate.Cartesian1D) return [];
+  if (frame.type === BuiltinPlotCoordinate.Polar1D) return undefined;
   if (hasPlacementOverride) return undefined;
 
   const hasProportionalInterval = marks.some(

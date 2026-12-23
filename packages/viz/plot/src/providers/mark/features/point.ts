@@ -249,7 +249,8 @@ const lowerPoint = (
     const lowerGlyphRow = (): void => {
       const deliveries = evaluateChannelDeliveries();
 
-      const base: IRNode = { type: 'node', position: point };
+      const position: Position = dx === 0 && dy === 0 ? point : [point[0] + dx, point[1] + dy];
+      const base: IRNode = { type: 'node', position };
       const fill = row === undefined ? undefined : fillOf?.(row);
       if (fill !== undefined) base.style = { ...base.style, fill };
       const stroke = row === undefined ? undefined : strokeOf?.(row);
@@ -341,6 +342,7 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
       throw new RetikzPlotError('Text points do not provide size-only domain padding');
 
     const size = channels.nodeDeliveries?.find(delivery => delivery.channel === 'size');
+    const offsetExtent = Math.hypot(mark.properties?.dx ?? 0, mark.properties?.dy ?? 0);
 
     return markInstances(instances).flatMap(instance => {
       const row = instance.kind === 'row' ? instance.row : undefined;
@@ -355,7 +357,7 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
         {
           key: markInstanceKey(instance),
           values: roles.map(role => roleValue(mark, role, row)),
-          extent: roles.map(() => radius),
+          extent: roles.map(() => radius + offsetExtent),
         },
       ];
     });
@@ -374,7 +376,7 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
         instance,
         roleValues: roleValues(mark, instance.kind === 'row' ? instance.row : undefined, frame),
       })),
-    normalExtent: (mark, target, _unitNormal, channels) => {
+    normalExtent: (mark, target, unitNormal, channels) => {
       if (mark.encodings.text !== undefined || mark.properties?.text !== undefined) return undefined;
 
       const row = target.instance.kind === 'row' ? target.instance.row : undefined;
@@ -390,8 +392,11 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
         ((row === undefined ? undefined : strokeDelivery?.resolver(row)) as number | undefined) ??
         markProperty<number>(mark, 'strokeWidth') ??
         0;
+      const offsetExtent = Math.abs(
+        (mark.properties?.dx ?? 0) * unitNormal[0] + (mark.properties?.dy ?? 0) * unitNormal[1],
+      );
 
-      return radius * maximumScaleOf(scale) + strokeWidth / 2;
+      return radius * maximumScaleOf(scale) + strokeWidth / 2 + offsetExtent;
     },
   },
   lower: lowerPoint,

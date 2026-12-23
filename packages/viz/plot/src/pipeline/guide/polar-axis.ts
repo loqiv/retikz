@@ -3,8 +3,10 @@ import type { Position, Vector2 } from '@retikz/math';
 import { DEG_TO_RAD, pointAtArcAngle } from '@retikz/math';
 
 import type { GuideContext, LoweredGuide, PolarCoordinateFrame, ProvenanceContext, TickSet } from '../../contract';
+import { RetikzPlotError } from '../../error';
 import { layoutPolarAngularLabel, polarFixedRadiusSteps } from '../../providers';
 import type { IRPlotAxisGuide } from '../../schemas';
+import { AxisPlacementKind } from '../../schemas';
 import { DEFAULT_AXIS_LABEL_GAP, guideTextMeasurementOf, guideTextSourceProps, snapTrigZero } from '../../shared';
 import type { Segment } from './axis-shared';
 import {
@@ -176,7 +178,19 @@ export const lowerAngularAxis = (
   const labelGap = configuredLabelGap ?? DEFAULT_AXIS_LABEL_GAP;
   const ticks = angularTicks ?? { values: [], labels: [] };
   const scale = frame.primary;
-  const outer = frame.outerRadius;
+  let outer = frame.outerRadius;
+  let tickSign = 1;
+  if (guide.placement?.kind === AxisPlacementKind.Edge) {
+    const offset = guide.placement.offset ?? 0;
+    if (guide.placement.edge === 'outer') {
+      outer = frame.outerRadius + offset;
+    } else if (guide.placement.edge === 'inner') {
+      outer = Math.max(0, frame.innerRadius - offset);
+      tickSign = -1;
+    } else {
+      throw new RetikzPlotError(`plot: unsupported polar angular axis edge "${guide.placement.edge}"`);
+    }
+  }
   const tickLength = axisTickLengthOf(guide);
   const tickLabelGap = axisTickLabelGapOf(guide);
   const tickLabelStyle = axisTickLabelStyleOf(guide);
@@ -194,7 +208,7 @@ export const lowerAngularAxis = (
             const theta = scale.coordinate(value);
             return [
               finitePolarPoint(frame.center, theta, outer),
-              finitePolarPoint(frame.center, theta, outer + tickLength),
+              finitePolarPoint(frame.center, theta, Math.max(0, outer + tickSign * tickLength)),
             ];
           }),
           tickLineStyle,
@@ -209,7 +223,7 @@ export const lowerAngularAxis = (
 
           return {
             point,
-            normal: [Math.cos(radians), Math.sin(radians)],
+            normal: [Math.cos(radians) * tickSign, Math.sin(radians) * tickSign],
             tangent: [-Math.sin(radians), Math.cos(radians)],
           };
         }),
@@ -345,10 +359,21 @@ export const lowerRadialAxis = (
   const labelGap = configuredLabelGap ?? DEFAULT_AXIS_LABEL_GAP;
   const ticks = radialTicks ?? { values: [], labels: [] };
   const scale = frame.secondary;
-  const baseAngle = frame.startAngle;
+  let baseAngle = frame.startAngle;
+  let radialOffset = 0;
+  if (guide.placement?.kind === AxisPlacementKind.Edge) {
+    if (guide.placement.edge === 'start') {
+      baseAngle = frame.startAngle;
+    } else if (guide.placement.edge === 'end') {
+      baseAngle = frame.endAngle;
+    } else {
+      throw new RetikzPlotError(`plot: unsupported polar radial axis edge "${guide.placement.edge}"`);
+    }
+    radialOffset = guide.placement.offset ?? 0;
+  }
   // 与 mark 及多边形网格共用映射后投影；无效比例尺输出沿用显性非有限坐标
-  const projectRadius = (radius: number): Position => frame.projectMappedRoles([baseAngle, radius]) ?? [NaN, NaN];
-  const unitPoint = projectRadius(1);
+  const projectRawRadius = (radius: number): Position => frame.projectMappedRoles([baseAngle, radius]) ?? [NaN, NaN];
+  const unitPoint = projectRawRadius(1);
   const direction = Math.atan2(unitPoint[1] - frame.center[1], unitPoint[0] - frame.center[0]);
   const axisTangent: Vector2 = [Math.cos(direction), Math.sin(direction)];
   const tickLength = axisTickLengthOf(guide);
@@ -359,6 +384,10 @@ export const lowerRadialAxis = (
   // 辐条切向单位向量（垂直于辐条）；刻度短线与标签沿此方向朝一侧（-tangent）偏移，与 cartesian / angular 轴一致
   // 不沿辐条方向画刻度——否则首尾刻度会沿辐条越出内 / 外圆端点（各多出半个刻度长）
   const tangent: Vector2 = [-axisTangent[1], axisTangent[0]];
+  const projectRadius = (radius: number): Position => {
+    const raw = projectRawRadius(radius);
+    return radialOffset === 0 ? raw : [raw[0] - tangent[0] * radialOffset, raw[1] - tangent[1] * radialOffset];
+  };
 
   // ---- 轴层 ----
   const axisLineStyle = axisLineStyleOf(guide);

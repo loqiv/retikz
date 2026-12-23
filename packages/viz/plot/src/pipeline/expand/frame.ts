@@ -33,7 +33,13 @@ import type {
   ViewLayout,
   ViewResolve,
 } from '../../resolve/view';
-import { AxisGridApplyTo, CoordinateViewPlacementKind, ScaffoldFrameMode } from '../../schemas';
+import {
+  AxisGridApplyTo,
+  AxisPlacementKind,
+  BuiltinPlotCoordinate,
+  CoordinateViewPlacementKind,
+  ScaffoldFrameMode,
+} from '../../schemas';
 import type { IRPlot, IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotGuide } from '../../schemas';
 import { lowerFrameGridLayers } from './grid';
 import type { PlotLayoutOptions } from './types';
@@ -358,6 +364,54 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     return resolved;
   };
 
+  const isOuterTrackForGuide = (
+    scaffold: SharedScaffold,
+    track: ScaffoldTrack,
+    guide: IRPlotAxisGuide,
+    scaffoldFrame: CoordinateFrameResolution,
+  ): boolean => {
+    if (!scaffold.sharedRoles.includes(guide.dimension)) return true;
+    if (guide.placement?.kind === AxisPlacementKind.Origin) return true;
+
+    const sameBandTracks = scaffold.tracks.filter(candidate => candidate.band.role === track.band.role);
+    if (sameBandTracks.length <= 1) return true;
+
+    const baseBandRange = roleRangeOf(scaffoldFrame, track.band.role, `scaffold "${scaffold.id}"`);
+    const bandExtents = sameBandTracks.map(candidate => {
+      const [s, e] = bandRangeOf(baseBandRange, candidate, scaffold);
+      return { id: candidate.id, lo: Math.min(s, e), hi: Math.max(s, e) };
+    });
+    const current = bandExtents.find(entry => entry.id === track.id);
+    if (current === undefined) return false;
+
+    const placement = guide.placement;
+    const preferMin = (() => {
+      if (scaffoldFrame.frame.type === BuiltinPlotCoordinate.Polar2D) {
+        return placement?.kind === AxisPlacementKind.Edge && placement.edge === 'inner';
+      }
+      if (track.band.role === 'y') {
+        return (
+          (placement?.kind === AxisPlacementKind.Side && placement.side === 'top') ||
+          (placement?.kind === AxisPlacementKind.Edge && placement.edge === 'top')
+        );
+      }
+      if (track.band.role === 'x') {
+        return !(
+          (placement?.kind === AxisPlacementKind.Side && placement.side === 'right') ||
+          (placement?.kind === AxisPlacementKind.Edge && placement.edge === 'right')
+        );
+      }
+      return true;
+    })();
+
+    if (preferMin) {
+      const minLo = Math.min(...bandExtents.map(entry => entry.lo));
+      return Math.abs(current.lo - minLo) <= 1e-6;
+    }
+    const maxHi = Math.max(...bandExtents.map(entry => entry.hi));
+    return Math.abs(current.hi - maxHi) <= 1e-6;
+  };
+
   const resolveScopedFrame = (scope: CoordinateScopeRegistryEntry): CoordinateFrameResolution & { scopeId: string } => {
     const cached = resolvedFrames.get(scope.id);
     if (cached !== undefined) return cached;
@@ -387,7 +441,13 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
         scaffoldScopeIds.has(coordinateScopeIdOf(view.mark, coordinateScopes.defaultScope)),
       );
 
+      const effectiveTrackScaleResolve = scopeResolveOf(scope)?.scale;
       for (const role of scaffold.sharedRoles) {
+        if (effectiveTrackScaleResolve?.[role] === 'independent') {
+          throw new RetikzPlotError(
+            `plot: tracks arrangement "${scaffold.id}" cannot mark shared role "${role}" as independent in resolve.scale`,
+          );
+        }
         assertScaffoldRole(role, scopeRoles, scaffold.id);
         roleMarkDataViews[role] = scaffoldMarkDataViews;
         const scaffoldReversed = isCoordinateRoleReversed(scaffold.coordinate, role, coordinateRegistry, scaleByName);
@@ -398,6 +458,12 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
         );
         roleRangeOverrides[role] = logicalRange;
         guideRoleRangeOverrides[role] = orientNumericRange(logicalRange, scopeReversed);
+      }
+
+      for (const [role, mode] of Object.entries(effectiveTrackScaleResolve ?? {})) {
+        if (mode === 'shared' && !scaffold.sharedRoles.includes(role) && scopeRoles.has(role)) {
+          roleMarkDataViews[role] = scaffoldMarkDataViews;
+        }
       }
 
       assertTrackRole(track.band.role, scopeRoles, scope.id);
@@ -444,10 +510,30 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
 
     const scopedArrangement = scopeArrangementOf(scope);
     const scopedLayout = scopeLayoutOf(scope);
+    const defaultScopeEntry = scopeById.get(coordinateScopes.defaultScope);
     const rawScopedGuides = (scopedArrangement === undefined ? allGuidesWithViewGap : allGuides).filter(guide => {
       if (!isAxisGuide(guide)) return true;
-      if (axisGuideScopeIdOf(guide, coordinateScopes.defaultScope) !== scope.id) return false;
-      return axisPolicyFor(scopeResolveOf(scope), viewPolicyContext, guide.dimension) !== 'none';
+      const policy = axisPolicyFor(scopeResolveOf(scope), viewPolicyContext, guide.dimension);
+      if (policy === 'none') return false;
+      if (scaffold !== undefined && track !== undefined && scaffoldFrame !== undefined) {
+        if (guide.coordinateView === undefined) {
+          if (
+            defaultScopeEntry?.placement?.kind === 'track' &&
+            defaultScopeEntry.placement.scaffold === scaffold.id &&
+            scaffold.sharedRoles.includes(guide.dimension) &&
+            policy === 'outerShared'
+          ) {
+            return isOuterTrackForGuide(scaffold, track, guide, scaffoldFrame);
+          }
+          return axisGuideScopeIdOf(guide, coordinateScopes.defaultScope) === scope.id;
+        }
+        if (guide.coordinateView !== scope.id) return false;
+        if (policy === 'outerShared' && scaffold.sharedRoles.includes(guide.dimension)) {
+          return isOuterTrackForGuide(scaffold, track, guide, scaffoldFrame);
+        }
+        return true;
+      }
+      return axisGuideScopeIdOf(guide, coordinateScopes.defaultScope) === scope.id;
     });
     const scopedAxisSourceGuides =
       scopedArrangement === undefined ? rawScopedGuides : withAxisGapOffsets(rawScopedGuides, scopedLayout?.axisGap);

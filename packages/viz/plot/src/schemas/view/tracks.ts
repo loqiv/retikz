@@ -58,6 +58,7 @@ export const refineTrackArrangement = (
   arrangementIndex: number,
   registeredViewIds: Set<string>,
   ctx: RefinementCtx,
+  viewResolve?: ZodInfer<typeof ViewResolveSchema>,
 ): void => {
   if (arrangement.sharedRoles.length === 0 && arrangement.frame === ScaffoldFrameMode.Independent) {
     ctx.addIssue({
@@ -65,6 +66,17 @@ export const refineTrackArrangement = (
       path: ['arrangements', arrangementIndex, 'sharedRoles'],
       message: `tracks arrangement "${arrangement.id}" with independent frame must declare at least one shared role`,
     });
+  }
+
+  const effectiveScaleResolve = { ...(viewResolve?.scale ?? {}), ...(arrangement.resolve?.scale ?? {}) };
+  for (const role of arrangement.sharedRoles) {
+    if (effectiveScaleResolve[role] === 'independent') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['arrangements', arrangementIndex, 'resolve', 'scale', role],
+        message: `tracks arrangement "${arrangement.id}" cannot mark shared role "${role}" as independent in resolve.scale`,
+      });
+    }
   }
 
   const trackIds = new Set<string>();

@@ -83,8 +83,10 @@ const refineCoordinateViews = (
 /** 校验分面与共享轨道排列标识、模板引用与衍生视图冲突 */
 const refineCoordinateArrangements = (
   arrangements: ReadonlyArray<ZodInfer<typeof CoordinateArrangementSchema>>,
+  explicitViews: ReadonlyArray<ZodInfer<typeof CoordinateViewSchema>>,
   explicitViewIds: ReadonlySet<string>,
   registeredViewIds: Set<string>,
+  viewResolve: ZodInfer<typeof ViewResolveSchema> | undefined,
   ctx: RefinementCtx,
 ): void => {
   const arrangementIds = new Set<string>();
@@ -94,6 +96,26 @@ const refineCoordinateArrangements = (
       code: 'custom',
       path: ['arrangements'],
       message: 'view cannot mix facet and track arrangements in the same plot',
+    });
+  }
+
+  const facetArrangements = arrangements.filter(arrangement => arrangement.kind === CoordinateArrangementKind.Facet);
+  if (facetArrangements.length > 1) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['arrangements'],
+      message: 'view supports at most one facet arrangement in the same plot',
+    });
+  } else if (facetArrangements.length === 1) {
+    const facetViewId = facetArrangements[0].view;
+    explicitViews.forEach((view, index) => {
+      if (view.id !== facetViewId) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['views', index, 'id'],
+          message: `facet plot cannot register unused non-facet coordinate view "${view.id}"`,
+        });
+      }
     });
   }
 
@@ -124,7 +146,7 @@ const refineCoordinateArrangements = (
     }
 
     if (arrangement.kind === CoordinateArrangementKind.Tracks) {
-      refineTrackArrangement(arrangement, arrangementIndex, registeredViewIds, ctx);
+      refineTrackArrangement(arrangement, arrangementIndex, registeredViewIds, ctx, viewResolve);
     }
   });
 };
@@ -190,7 +212,14 @@ export const PlotViewSchema = strictObject({
     const registeredViewIds = new Set(explicitViewIds);
 
     if (viewRegistry.arrangements !== undefined) {
-      refineCoordinateArrangements(viewRegistry.arrangements, explicitViewIds, registeredViewIds, ctx);
+      refineCoordinateArrangements(
+        viewRegistry.arrangements,
+        viewRegistry.views ?? [],
+        explicitViewIds,
+        registeredViewIds,
+        viewRegistry.resolve,
+        ctx,
+      );
     }
 
     viewRegistry.views?.forEach((view, index) => {

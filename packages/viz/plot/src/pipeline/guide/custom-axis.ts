@@ -52,8 +52,14 @@ export const lowerCustomAxis = (
   measure: TextBlockMeasurer,
 ): LoweredGuide => {
   assertNoCartesianOnlyAxisLineGeometry(guide);
-  if (guide.placement?.kind === AxisPlacementKind.Origin) {
-    throw new RetikzPlotError('plot: origin axis placement is only supported for cartesian axes');
+  if (guide.placement !== undefined && guide.placement.kind !== AxisPlacementKind.Auto) {
+    throw new RetikzPlotError(`plot: "${guide.placement.kind}" axis placement is not supported for custom axes`);
+  }
+  if (guide.crossing !== undefined && guide.crossing !== false) {
+    throw new RetikzPlotError('plot: axis crossing is only supported for cartesian2D axes');
+  }
+  if (guide.ticks?.endpoint !== undefined) {
+    throw new RetikzPlotError('plot: ticks.endpoint is only supported for cartesian axes');
   }
 
   const scale = frame.roleScales?.[guide.dimension];

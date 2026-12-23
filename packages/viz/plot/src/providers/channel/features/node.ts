@@ -1,12 +1,6 @@
 import type { IRContextualColor, IRShapeValue } from '@retikz/core';
 import { ContextualColorSchema, ShapeNameSchema } from '@retikz/core';
-import {
-  BuiltinDataScale,
-  FieldMeasurementType,
-  inferCategoryDomain,
-  inferFieldType,
-  readFieldPath,
-} from '@retikz/data';
+import { BuiltinDataScale, FieldMeasurementType, inferFieldType, readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 
@@ -119,16 +113,24 @@ const resolveShapeChannel = (
   if (!channel) return undefined;
   const field = channelField(channel);
   const scaleName = channelScale(channel);
+  const fieldDef = model.find(item => item.name === field);
   if (scaleName !== undefined) {
     const operation = ctx.node.scales.find(item => item.name === scaleName);
     if (operation === undefined) throw new RetikzPlotError(`shape references unknown scale "${scaleName}"`);
-    const mapping = ctx.resolveScaleMapping(operation, {
-      fieldType: model.find(item => item.name === field)?.type,
-      values: rows.map(row => {
-        const value = readFieldPath(row, field);
-        return typeof value === 'string' || typeof value === 'number' ? value : null;
-      }),
-    });
+    const rawValues = rows.map(row => readFieldPath(row, field));
+    const orderedDomain =
+      fieldDef?.order === undefined || ('domain' in operation && operation.domain !== undefined)
+        ? undefined
+        : ctx.resolveCategoryDomain(rawValues, fieldDef.order);
+    const mapping = ctx.resolveScaleMapping(
+      orderedDomain !== undefined && operation.type === BuiltinDataScale.Ordinal
+        ? { ...operation, domain: orderedDomain }
+        : operation,
+      {
+        fieldType: fieldDef?.type,
+        values: rawValues.map(value => (typeof value === 'string' || typeof value === 'number' ? value : null)),
+      },
+    );
     function assertShapeScaleValue(value: number | string | undefined): asserts value is string | undefined {
       if (value === undefined) return;
       if (typeof value !== 'string' || !ShapeNameSchema.safeParse(value).success)
@@ -171,7 +173,7 @@ const resolveShapeChannel = (
     };
   }
 
-  const fieldType = model.find(definition => definition.name === field)?.type;
+  const fieldType = fieldDef?.type;
   if (fieldType !== undefined && fieldType !== FieldMeasurementType.Categorical) {
     throw new RetikzPlotError(
       `plot: shape channel field "${field}" is ${fieldType}; shape requires a categorical field`,
@@ -179,7 +181,7 @@ const resolveShapeChannel = (
   }
 
   const values = rows.map(row => readFieldPath(row, field));
-  const domain = inferCategoryDomain(values);
+  const domain = ctx.resolveCategoryDomain(values, fieldDef?.order);
   const palette = channelPalette?.shape ?? PLOT_SHAPE_PALETTE;
   const shapes = domain.map((_, index) => structuredClone(palette[index % palette.length]));
   const shapeByCategory = new Map(domain.map((category, index) => [category, shapes[index]] as const));

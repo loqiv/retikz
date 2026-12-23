@@ -143,11 +143,14 @@ const mergeAxisTicks = (
 const mergeAxisTickLabels = (
   theme: IRPlotAxisDefaults['tickLabels'] | undefined,
   local: IRPlotAxisGuide['tickLabels'],
+  typography: PlotTypographyStyle,
 ): IRPlotAxisGuide['tickLabels'] => {
   if (local === false) return false;
   if (theme === false && local === undefined) return false;
   if (theme === undefined) return local;
-  if (theme === false) return local;
+  if (theme === false) {
+    return { ...typography, ...local, ...mergeGuideTextStyle(typography, local) };
+  }
 
   const themeTickLabels = stripConflictingAxisTextRotation(theme, local);
   return { ...themeTickLabels, ...(local ?? {}), ...mergeGuideTextStyle(themeTickLabels, local) };
@@ -156,12 +159,21 @@ const mergeAxisTickLabels = (
 const mergeAxisTitle = (
   theme: IRPlotAxisDefaults['title'] | undefined,
   local: IRPlotAxisGuide['title'],
+  typography: PlotTypographyStyle,
 ): IRPlotAxisGuide['title'] => {
   if (local === undefined) return undefined;
-  if (typeof local === 'string') return theme === undefined || theme === false ? local : { text: local, ...theme };
+  if (theme === false) {
+    if (typeof local === 'string') return { text: local, ...typography };
+    return {
+      ...typography,
+      ...local,
+      ...mergeGuideTextStyle(typography, local),
+    } satisfies Exclude<NonNullable<IRPlotAxisGuide['title']>, string>;
+  }
+  if (typeof local === 'string') return theme === undefined ? local : { text: local, ...theme };
 
   const themeTitle: AxisTitleDefaults | undefined =
-    theme === undefined || theme === false ? undefined : stripConflictingAxisTextRotation(theme, local);
+    theme === undefined ? undefined : stripConflictingAxisTextRotation(theme, local);
 
   return {
     ...themeTitle,
@@ -206,6 +218,7 @@ export const mergeAxisGuideDefaults = (theme: CanonicalPlotGuideTheme, guide: IR
           ...mergeGuideTextStyle(theme.typography, theme.axis.tickLabels),
         },
     guide.tickLabels,
+    theme.typography,
   ),
   ...(guide.title === undefined
     ? {}
@@ -218,6 +231,7 @@ export const mergeAxisGuideDefaults = (theme: CanonicalPlotGuideTheme, guide: IR
                 ...mergeGuideTextStyle(theme.typography, theme.axis.title),
               },
           guide.title,
+          theme.typography,
         ),
       }),
   ...(theme.axis.grid === undefined && guide.grid === undefined
