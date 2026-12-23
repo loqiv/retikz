@@ -31,7 +31,9 @@ Put a single open centerline in `children`. Start with a move step, then draw a 
 - `stops` for at least two offset/value pairs. Offsets in [0,1] are sorted before evaluation. Prefer distinct offsets. Interpolation is `linear` by default; choose `smooth` for soft transitions or `step` for jumps.
 - `{"kind":"profile","name":"bulge","params":{"base":8,"peak":24}}` for a sine half-wave. Both numbers required; peak is the midpoint width and can be smaller than base. Query `retikz schema extension ribbon-bulge`.
 
-Use `align` center (default), left or right relative to travel. `sampling` accepts `{"kind":"fixed","samples":64}` (default) or `{"kind":"adaptive","tolerance":3,"maxSamples":256}` for a positive target segment length. Counts are integers 2–512; adaptive maximum defaults to 512. Feature points such as stops are additional. Query `retikz schema extension ribbon-sampling`.
+`align` defaults to `center`. For tangent (dx,dy), `left` extends toward (−dy,dx), `right` the opposite. With screen y increasing downward, a left-to-right band uses `right` **above** the line and `left` **below** it.
+
+Omit `sampling` for ordinary drawings. Denser sampling increases SVG size; override it only for a requested resolution or visible faceting. Use `{"kind":"fixed","samples":64}` (default) or `{"kind":"adaptive","tolerance":3,"maxSamples":256}` for a positive target segment length. Counts are integers 2–512; adaptive maximum defaults to 512. Feature points such as stops are additional. Query `retikz schema extension ribbon-sampling`.
 
 ### Ends and text
 
@@ -39,7 +41,7 @@ Each `start` / `end` under `kindOptions` accepts `direction`, `cap` and `label`.
 
 `cap.name`: `butt` ends flush (default), `square` extends half the local width, `round` makes a semicircle. Omit their params. For `arc` use a nonzero width, cap-local `params.center` (outward x, section-axis y), positive `radius` reaching **both** side points and optional `sweep` `short` (default) or `long`. For center [x,0] set radius to `hypot(x, width / 2)`. At [0,0] both sweeps give the same outward semicircle. Query `retikz schema extension ribbon-endpoint ribbon-arc`.
 
-For a cap caption set e.g. `kindOptions.end.label` to `{"text":"Out"}`. For a band caption use `kindOptions.label` (one object or nonempty list), e.g. `{"text":"Flow","position":0.5,"placement":"inside"}`. Outside is the default; inside defaults to centered. Use `sloped` for tangent alignment. No `interrupt` or `gap`. Query `retikz schema extension ribbon-centerline --path "label,end"` or `retikz schema extension ribbon-label`.
+For a cap caption set e.g. `kindOptions.end.label` to `{"text":"Out"}`. For a band caption use `kindOptions.label` (one object or nonempty list), e.g. `{"text":"Flow","position":0.5,"placement":"inside","textColor":"#fff"}`. Inside defaults to centered. Outside (default) can use `"side":"bottom","distance":6`. Use `sloped` for tangent alignment. No `interrupt` or `gap`. Query `retikz schema extension ribbon-centerline --path "label,end"` or `retikz schema extension ribbon-label`.
 
 ## Two explicit edges
 
