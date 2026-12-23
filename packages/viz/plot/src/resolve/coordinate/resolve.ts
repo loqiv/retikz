@@ -581,7 +581,9 @@ export const resolveCoordinateFrame = (
             if (target.screenOffset === undefined) return [radius, radius];
             const [dx, dy] = target.screenOffset;
             const unitNormal =
-              effectiveMapped == null ? null : (paddingFrame.placementBoundary?.unitNormal(role, effectiveMapped) ?? null);
+              effectiveMapped == null
+                ? null
+                : (paddingFrame.placementBoundary?.unitNormal(role, effectiveMapped) ?? null);
             if (unitNormal === null) {
               const isotropic = radius + Math.hypot(dx, dy);
               return [isotropic, isotropic];

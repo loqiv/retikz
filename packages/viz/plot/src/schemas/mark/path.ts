@@ -126,10 +126,13 @@ const PlotRibbonLabelsSchema = union([
 /** 数据路径的中心线带状选项；宽度也可由通道提供 */
 export const PlotPathRibbonSchema = CenterlineRibbonPathOptionsSchema.omit({ mode: true, label: true }).partial();
 
+/** 开放轨迹跨缺值连接段的默认虚线模式 */
+export const DEFAULT_CONNECT_NULLS_DASH_PATTERN: readonly [number, number] = [6, 4];
+
 /** 开放轨迹跨缺值连接段的常量描边覆盖 */
 export const PlotPathConnectNullsStyleSchema = strictObject({
   ...GraphicStrokeSchema.shape,
-  dashPattern: GraphicStrokeSchema.shape.dashPattern.unwrap().default([6, 4]),
+  dashPattern: GraphicStrokeSchema.shape.dashPattern.unwrap().default([...DEFAULT_CONNECT_NULLS_DASH_PATTERN]),
   ...GraphicElementOpacitySchema.shape,
 }).describe(
   'Stroke overrides for bridges across missing projected points in an open unfilled path; dashPattern defaults to [6, 4]',

@@ -19,13 +19,14 @@ const polarDirectionSign = (component: number): -1 | 0 | 1 => {
 const polarLabelRadialSupport = (horizontal: number, vertical: number, width: number, height: number): number =>
   Math.abs(horizontal) * (width / 2) + Math.abs(vertical) * (height / 2);
 
-/** 计算角向标签在极坐标外圈之外的屏幕中心位置与水平对齐方式，沿径向额外外移矩形支撑距离使其内侧与刻度末端加间距处相切 */
+/** 计算角向标签在极坐标环外侧（`direction = 1`）或环内侧（`direction = -1`）的屏幕中心位置与水平对齐方式 */
 export const layoutPolarAngularLabel = (
   { center, outerRadius }: { center: Readonly<Position>; outerRadius: number },
   label: PolarAngularLabel,
   fontSize: number,
   radialOffset = DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP,
   measure: TextBlockMeasurer,
+  direction: 1 | -1 = 1,
 ): PolarAngularLabelLayout => {
   const radians = (label.angle * Math.PI) / 180;
   const horizontal = Math.cos(radians);
@@ -36,11 +37,12 @@ export const layoutPolarAngularLabel = (
   const projectedVertical = verticalSign === 0 ? 0 : vertical;
   const { width, height } = measure(guideTextMeasurementOf(label.text, label.style ?? {}, fontSize));
   const support = polarLabelRadialSupport(projectedHorizontal, projectedVertical, width, height);
-  const labelRadius = outerRadius + radialOffset + support;
+  const labelRadius = Math.max(0, outerRadius + direction * (radialOffset + support));
+  const effectiveHorizontalSign = horizontalSign * direction;
 
   return {
     position: [center[0] + projectedHorizontal * labelRadius, center[1] + projectedVertical * labelRadius],
-    align: horizontalSign < 0 ? 'end' : horizontalSign > 0 ? 'start' : 'middle',
+    align: effectiveHorizontalSign < 0 ? 'end' : effectiveHorizontalSign > 0 ? 'start' : 'middle',
   };
 };
 
@@ -83,6 +85,7 @@ export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout 
   for (const label of context.angularLabels) {
     if (!Number.isFinite(label.angle)) continue;
 
+    const labelRadialOffset = label.radialOffset ?? radialOffset;
     const radians = (label.angle * Math.PI) / 180;
     const horizontal = Math.cos(radians);
     const vertical = Math.sin(radians);
@@ -100,8 +103,8 @@ export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout 
     } else {
       const horizontalLimit =
         horizontalSign > 0
-          ? (maxX - center[0] - labelWidth / 2) / horizontal - radialOffset - support
-          : (center[0] - minX - labelWidth / 2) / -horizontal - radialOffset - support;
+          ? (maxX - center[0] - labelWidth / 2) / horizontal - labelRadialOffset - support
+          : (center[0] - minX - labelWidth / 2) / -horizontal - labelRadialOffset - support;
       outerRadius = Math.min(outerRadius, horizontalLimit);
     }
 
@@ -110,8 +113,8 @@ export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout 
     } else {
       const verticalLimit =
         verticalSign > 0
-          ? (maxY - center[1] - labelHeight / 2) / vertical - radialOffset - support
-          : (center[1] - minY - labelHeight / 2) / -vertical - radialOffset - support;
+          ? (maxY - center[1] - labelHeight / 2) / vertical - labelRadialOffset - support
+          : (center[1] - minY - labelHeight / 2) / -vertical - labelRadialOffset - support;
       outerRadius = Math.min(outerRadius, verticalLimit);
     }
   }

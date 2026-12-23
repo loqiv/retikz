@@ -8,7 +8,7 @@ import type {
   IRNodeLabel,
   IRScope,
 } from '@retikz/core';
-import type { Position } from '@retikz/math';
+import type { Position, Vector2 } from '@retikz/math';
 
 import type {
   CoordinateFrame,
@@ -342,7 +342,9 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
       throw new RetikzPlotError('Text points do not provide size-only domain padding');
 
     const size = channels.nodeDeliveries?.find(delivery => delivery.channel === 'size');
-    const offsetExtent = Math.hypot(mark.properties?.dx ?? 0, mark.properties?.dy ?? 0);
+    const dx = mark.properties?.dx ?? 0;
+    const dy = mark.properties?.dy ?? 0;
+    const screenOffset: Readonly<Vector2> | undefined = dx === 0 && dy === 0 ? undefined : [dx, dy];
 
     return markInstances(instances).flatMap(instance => {
       const row = instance.kind === 'row' ? instance.row : undefined;
@@ -357,7 +359,8 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
         {
           key: markInstanceKey(instance),
           values: roles.map(role => roleValue(mark, role, row)),
-          extent: roles.map(() => radius + offsetExtent),
+          extent: roles.map(() => radius),
+          ...(screenOffset === undefined ? {} : { screenOffset }),
         },
       ];
     });

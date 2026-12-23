@@ -257,6 +257,15 @@ export const resolvePositionScale = (
 
   const mapping = resolvePositionMapping(effectiveOperation, values, fallbackRange, context);
   if (!isBuiltinScaleOperation(operation) && operation.domainPadding !== undefined) {
+    const [rawRangeStart, rawRangeEnd] = mapping.range;
+    if (
+      typeof rawRangeStart !== 'number' ||
+      !Number.isFinite(rawRangeStart) ||
+      typeof rawRangeEnd !== 'number' ||
+      !Number.isFinite(rawRangeEnd)
+    ) {
+      throw new RetikzPlotError(`position scale "${operation.name}" requires a numeric range`);
+    }
     const padding = operation.domainPadding;
     if (typeof padding === 'object' && padding.kind === 'mark')
       throw new RetikzPlotError('mark domainPadding requires a coordinate padding context');

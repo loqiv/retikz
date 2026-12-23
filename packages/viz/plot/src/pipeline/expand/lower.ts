@@ -219,9 +219,9 @@ const assertPlacementRangeCompatible = (
 ): void => {
   if (boundaryRange === undefined || areRangesEqual(candidateRange, boundaryRange)) return;
 
-  const scaleName = readCoordinateScaleNames(requireCoordinateDefinition(coordinate, coordinateRegistry), coordinate)[
-    role
-  ];
+  const definition = requireCoordinateDefinition(coordinate, coordinateRegistry);
+  const parsedCoordinate = definition.schema.parse(coordinate) as IRPlotCoordinateOperation;
+  const scaleName = readCoordinateScaleNames(definition, parsedCoordinate)[role];
   if (scaleName === undefined) return;
 
   const scaleOperation = plot.scales.find(operation => operation.name === scaleName);
@@ -502,6 +502,15 @@ export const lowerPlotWithDataArtifact = (
   );
   const resolvedTheme = resolvePlotGuideTheme(themeResolution);
   const defaultColorPaletteIndices = defaultColorPaletteIndicesOf(node.marks);
+  const explicitGridAxisKeyOf = (guide: IRPlotAxisGuide): string =>
+    `${guide.coordinateView ?? ''}::${guide.dimension}::${guide.id ?? ''}`;
+  const explicitGridAxisKeys = new Set<string>(
+    (node.guides ?? [])
+      .filter(
+        (guide): guide is IRPlotAxisGuide => isAxisGuide(guide) && guide.grid !== undefined && guide.grid !== false,
+      )
+      .map(explicitGridAxisKeyOf),
+  );
   const themedGuides: Array<IRPlotGuide> = (node.guides ?? []).map(guide => {
     if (!isAxisGuide(guide)) return guide;
     return mergeAxisGuideDefaults(resolvePlotAxisGuideTheme(themeResolution, guide.dimension), guide);
@@ -539,7 +548,14 @@ export const lowerPlotWithDataArtifact = (
     lowerGuide: (guide, ctx, guideProvenance) =>
       lowerGuide(guide, { ...ctx, textMeasurer: options.textMeasurer }, guideProvenance),
     lowerCustomAxis: (frame, guide, fontSize, guideProvenance) =>
-      lowerCustomAxis(frame, guide, fontSize, guideProvenance, options.textMeasurer),
+      lowerCustomAxis(
+        frame,
+        guide,
+        fontSize,
+        guideProvenance,
+        options.textMeasurer,
+        explicitGridAxisKeys.has(explicitGridAxisKeyOf(guide)),
+      ),
     resolveGuideTicks,
     sampleVisibleGuideTicks,
     ...overrides,

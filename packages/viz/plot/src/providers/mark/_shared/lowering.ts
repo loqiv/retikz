@@ -23,6 +23,7 @@ import type {
   MarkProvenance,
 } from '../../../contract';
 import {
+  isChannelBinding,
   labelEntries,
   labelEncodingBindings,
   ChannelDefinitionKind,
@@ -38,7 +39,6 @@ import {
 import type {
   IRPlotLabelEncoding,
   IRPlotAnchorId,
-  IRPlotChannel,
   IRPlotIntervalMark,
   IRPlotMark,
   IRPlotMarkPathLabel,
@@ -587,15 +587,6 @@ export const collectPositionRoleFields = (mark: PositionEncodedMark, fields: Plo
   for (const position of markPositionInputs(mark))
     for (const input of Object.values(position)) fields.addField(positionField(input));
 };
-
-const isChannelBinding = (value: unknown): value is IRPlotChannel =>
-  typeof value === 'string' ||
-  (typeof value === 'object' &&
-    value !== null &&
-    'field' in value &&
-    typeof value.field === 'string' &&
-    'scale' in value &&
-    typeof value.scale === 'string');
 
 /** 收集图元编码中直接声明的视觉通道与丝带宽度字段 */
 export const collectEncodingChannelFields = (mark: PositionEncodedMark, fields: PlotFieldCollector): void => {

@@ -1,6 +1,6 @@
 import type { CoordinateFrame, PolarCoordinateFrame } from '../../../contract';
 import { BuiltinPlotCoordinate } from '../../../schemas';
-import type { CartesianCoordinateFrame } from '../features';
+import type { CartesianCoordinateFrame, Polar1DCoordinateFrame } from '../features';
 
 /**
  * 判断运行时坐标帧是否为内置二维笛卡尔帧
@@ -18,6 +18,14 @@ export const isCartesianCoordinateFrame = (coordinate: CoordinateFrame): coordin
  */
 export const isPolarCoordinateFrame = (coordinate: CoordinateFrame): coordinate is PolarCoordinateFrame =>
   coordinate.type === BuiltinPlotCoordinate.Polar2D;
+
+/**
+ * 判断运行时坐标帧是否为内置一维极坐标帧
+ * @param coordinate 待检测的运行时坐标帧
+ * @returns 为内置一维极坐标帧时返回 `true`
+ */
+export const isPolar1DCoordinateFrame = (coordinate: CoordinateFrame): coordinate is Polar1DCoordinateFrame =>
+  coordinate.type === BuiltinPlotCoordinate.Polar1D;
 
 /**
  * 判断运行时坐标帧是否为非内置自定义坐标系创建的通用坐标帧

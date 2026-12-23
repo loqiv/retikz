@@ -4,7 +4,7 @@ import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 
 import type { AnyCoordinateDefinition, CoordinateFrame, DimensionRole, ProvenanceContext } from '../../contract';
-import { readCoordinateScaleNames } from '../../contract';
+import { bindCoordinateScaleNames, readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { orientNumericRange } from '../../resolve';
 import { requireCoordinateDefinition, resolveCoordinateFrame } from '../../resolve/coordinate';
@@ -249,14 +249,12 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
   }
 
   const scaleByName = new Map(node.scales.map(scale => [scale.name, scale] as const));
+  const readParsedScaleNames = (coordinate: IRPlotCoordinateOperation) => {
+    const definition = requireCoordinateDefinition(coordinate, coordinateRegistry);
+    return readCoordinateScaleNames(definition, definition.schema.parse(coordinate) as IRPlotCoordinateOperation);
+  };
   const scaleNames = new Map(
-    coordinateScopes.scopes.map(
-      scope =>
-        [
-          scope,
-          readCoordinateScaleNames(requireCoordinateDefinition(scope.coordinate, coordinateRegistry), scope.coordinate),
-        ] as const,
-    ),
+    coordinateScopes.scopes.map(scope => [scope, readParsedScaleNames(scope.coordinate)] as const),
   );
   const coordinateScaleNameOf = (scope: CoordinateScopeRegistryEntry, role: DimensionRole) =>
     scaleNames.get(scope)?.[role];
@@ -379,12 +377,21 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     const baseBandRange = roleRangeOf(scaffoldFrame, track.band.role, `scaffold "${scaffold.id}"`);
     const bandExtents = sameBandTracks.map(candidate => {
       const [s, e] = bandRangeOf(baseBandRange, candidate, scaffold);
-      return { id: candidate.id, lo: Math.min(s, e), hi: Math.max(s, e) };
+      return { id: candidate.id, start: s, end: e, lo: Math.min(s, e), hi: Math.max(s, e) };
     });
     const current = bandExtents.find(entry => entry.id === track.id);
     if (current === undefined) return false;
 
     const placement = guide.placement;
+    if (scaffoldFrame.frame.type === BuiltinPlotCoordinate.Polar2D && track.band.role === 'x') {
+      const targetAngle =
+        placement?.kind === AxisPlacementKind.Edge && placement.edge === 'end' ? baseBandRange[1] : baseBandRange[0];
+      const distanceOf = (entry: (typeof bandExtents)[number]): number =>
+        Math.min(Math.abs(entry.start - targetAngle), Math.abs(entry.end - targetAngle));
+      const minDistance = Math.min(...bandExtents.map(distanceOf));
+      return Math.abs(distanceOf(current) - minDistance) <= 1e-6;
+    }
+
     const preferMin = (() => {
       if (scaffoldFrame.frame.type === BuiltinPlotCoordinate.Polar2D) {
         return placement?.kind === AxisPlacementKind.Edge && placement.edge === 'inner';
@@ -434,14 +441,61 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     const roleMarkDataViews: Record<string, Array<MarkDataView>> = {};
     const roleRangeOverrides: Partial<Record<DimensionRole, readonly [number, number]>> = {};
     const guideRoleRangeOverrides: Partial<Record<DimensionRole, readonly [number, number]>> = {};
+    let effectiveScopeCoordinate = scope.coordinate;
     if (scaffold !== undefined && track !== undefined && scaffoldFrame !== undefined) {
       const scopeRoles = rolesOf(scope.coordinate);
-      const scaffoldScopeIds = new Set((trackScopesByScaffold.get(scaffold.id) ?? []).map(entry => entry.id));
+      const scaffoldRoles = rolesOf(scaffold.coordinate);
+      const scaffoldTrackScopes = trackScopesByScaffold.get(scaffold.id) ?? [];
+      const scaffoldScopeIds = new Set(scaffoldTrackScopes.map(entry => entry.id));
       const scaffoldMarkDataViews = markDataViews.filter(view =>
         scaffoldScopeIds.has(coordinateScopeIdOf(view.mark, coordinateScopes.defaultScope)),
       );
+      const scaffoldScaleNames = readParsedScaleNames(scaffold.coordinate);
 
       const effectiveTrackScaleResolve = scopeResolveOf(scope)?.scale;
+      for (const role of Object.keys(effectiveTrackScaleResolve ?? {})) {
+        if (!scaffoldRoles.has(role)) {
+          throw new RetikzPlotError(
+            `plot: tracks arrangement "${scaffold.id}" resolve.scale references unknown coordinate role "${role}"`,
+          );
+        }
+      }
+
+      const sharedScaleRoles = new Set<DimensionRole>(scaffold.sharedRoles);
+      for (const [role, mode] of Object.entries(effectiveTrackScaleResolve ?? {})) {
+        if (mode === 'shared') sharedScaleRoles.add(role);
+      }
+
+      const inheritedSharedScaleBindings: Partial<Record<DimensionRole, string>> = {};
+      for (const role of sharedScaleRoles) {
+        const scaffoldBound = scaffoldScaleNames[role];
+        const explicitBindings = new Set<string>();
+        const effectiveBindings = new Set<string>();
+        for (const trackScope of scaffoldTrackScopes) {
+          const trackBound = coordinateScaleNameOf(trackScope, role);
+          if (trackBound !== undefined) explicitBindings.add(trackBound);
+          const resolvedBinding = trackBound ?? scaffoldBound;
+          if (resolvedBinding !== undefined) effectiveBindings.add(resolvedBinding);
+        }
+        const conflictBindings = effectiveBindings.size > 1 ? effectiveBindings : explicitBindings;
+        if (conflictBindings.size > 1) {
+          throw new RetikzPlotError(
+            `plot: tracks arrangement "${scaffold.id}" shared role "${role}" has conflicting scale bindings: ${[...conflictBindings].join(', ')}`,
+          );
+        }
+        const [sharedBinding] = effectiveBindings;
+        if (effectiveBindings.size === 1 && coordinateScaleNameOf(scope, role) === undefined && scopeRoles.has(role)) {
+          inheritedSharedScaleBindings[role] = sharedBinding;
+        }
+      }
+      if (Object.keys(inheritedSharedScaleBindings).length > 0) {
+        effectiveScopeCoordinate = bindCoordinateScaleNames(
+          requireCoordinateDefinition(scope.coordinate, coordinateRegistry),
+          scope.coordinate,
+          inheritedSharedScaleBindings,
+        );
+      }
+
       for (const role of scaffold.sharedRoles) {
         if (effectiveTrackScaleResolve?.[role] === 'independent') {
           throw new RetikzPlotError(
@@ -510,28 +564,36 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
 
     const scopedArrangement = scopeArrangementOf(scope);
     const scopedLayout = scopeLayoutOf(scope);
-    const defaultScopeEntry = scopeById.get(coordinateScopes.defaultScope);
-    const rawScopedGuides = (scopedArrangement === undefined ? allGuidesWithViewGap : allGuides).filter(guide => {
+    const guideCandidates = scopedArrangement === undefined ? allGuidesWithViewGap : allGuides;
+    const rawScopedGuides = guideCandidates.filter(guide => {
       if (!isAxisGuide(guide)) return true;
       const policy = axisPolicyFor(scopeResolveOf(scope), viewPolicyContext, guide.dimension);
       if (policy === 'none') return false;
       if (scaffold !== undefined && track !== undefined && scaffoldFrame !== undefined) {
-        if (guide.coordinateView === undefined) {
-          if (
-            defaultScopeEntry?.placement?.kind === 'track' &&
-            defaultScopeEntry.placement.scaffold === scaffold.id &&
-            scaffold.sharedRoles.includes(guide.dimension) &&
-            policy === 'outerShared'
-          ) {
-            return isOuterTrackForGuide(scaffold, track, guide, scaffoldFrame);
+        const sourceScopeId = axisGuideScopeIdOf(guide, coordinateScopes.defaultScope);
+        const sourceScope = scopeById.get(sourceScopeId);
+        const sourceInScaffold =
+          sourceScope?.placement?.kind === 'track' && sourceScope.placement.scaffold === scaffold.id;
+        if (policy === 'outerShared' && scaffold.sharedRoles.includes(guide.dimension) && sourceInScaffold) {
+          if (!isOuterTrackForGuide(scaffold, track, guide, scaffoldFrame)) return false;
+          if (sourceScopeId === scope.id || guide.coordinateView === undefined) return true;
+          const sourcePlacement = sourceScope.placement;
+          const sourceTrack =
+            sourcePlacement?.kind === 'track'
+              ? scaffold.tracks.find(candidate => candidate.id === sourcePlacement.track)
+              : undefined;
+          if (sourceTrack === undefined || isOuterTrackForGuide(scaffold, sourceTrack, guide, scaffoldFrame)) {
+            return false;
           }
-          return axisGuideScopeIdOf(guide, coordinateScopes.defaultScope) === scope.id;
+          const scopeHasOwnAxis = guideCandidates.some(
+            candidate =>
+              isAxisGuide(candidate) &&
+              candidate.dimension === guide.dimension &&
+              axisGuideScopeIdOf(candidate, coordinateScopes.defaultScope) === scope.id,
+          );
+          return !scopeHasOwnAxis;
         }
-        if (guide.coordinateView !== scope.id) return false;
-        if (policy === 'outerShared' && scaffold.sharedRoles.includes(guide.dimension)) {
-          return isOuterTrackForGuide(scaffold, track, guide, scaffoldFrame);
-        }
-        return true;
+        return sourceScopeId === scope.id;
       }
       return axisGuideScopeIdOf(guide, coordinateScopes.defaultScope) === scope.id;
     });
@@ -562,7 +624,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
       : withoutAxisGrid(scopedAxisSourceGuides);
     const scopedNode: IRPlot = {
       ...node,
-      coordinate: scope.coordinate,
+      coordinate: effectiveScopeCoordinate,
       view: undefined,
       marks: scopedMarkDataViews.map(view => view.mark),
       guides: scopedGuides,

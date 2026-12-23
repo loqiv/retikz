@@ -555,6 +555,20 @@ export type AnyChannelDefinition =
     };
 
 /**
+ * 判断未知值是否符合 `IRPlotChannel` 通道绑定形态（裸字段字符串或 `{ field, scale }`）
+ * @param value 待检测的编码属性值
+ * @returns 属于合法 `IRPlotChannel` 绑定时返回 `true`
+ */
+export const isChannelBinding = (value: unknown): value is IRPlotChannel =>
+  typeof value === 'string' ||
+  (typeof value === 'object' &&
+    value !== null &&
+    'field' in value &&
+    typeof value.field === 'string' &&
+    'scale' in value &&
+    typeof value.scale === 'string');
+
+/**
  * 定义标签字段通道，复用统一通道注册、解析与投递链路
  * @param definition 标签通道定义；`kind` 可省略，返回时固定为 `ChannelDefinitionKind.Label`
  * @returns 补充种类判别后的标签通道定义对象

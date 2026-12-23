@@ -15,7 +15,13 @@ import type {
 import { seriesPathMeta, slug, channelField, PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark, IRPlotPathClosure, IRPlotPathMark } from '../../../schemas';
-import { PathClosureKind, PathCurve, PathMarkSchema, PlotMark } from '../../../schemas';
+import {
+  DEFAULT_CONNECT_NULLS_DASH_PATTERN,
+  PathClosureKind,
+  PathCurve,
+  PathMarkSchema,
+  PlotMark,
+} from '../../../schemas';
 import { authoredMarkProperty, runWithDiagnosticRowIndex, runWithDiagnosticsMuted } from '../../../shared';
 import type { PolarVertex } from '../../coordinate';
 import {
@@ -291,7 +297,7 @@ const buildLineStepSegments = (
   });
 };
 
-const DEFAULT_NULL_CONNECTION_STYLE = { dashPattern: [6, 4] };
+const DEFAULT_NULL_CONNECTION_STYLE = { dashPattern: [...DEFAULT_CONNECT_NULLS_DASH_PATTERN] };
 
 /** 通道描边生效后，仅覆盖跨缺值连接段 */
 const applyNullConnectionStyle = (path: IRPath, segment: PathStepSegment, mark: IRPlotPathMark): IRPath => {

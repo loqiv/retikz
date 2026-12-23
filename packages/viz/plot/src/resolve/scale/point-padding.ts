@@ -79,17 +79,32 @@ export const resolvePointPadding = (
     }
     const mark = view.mark;
 
-    let radius = 0;
+    let lowerExtent = 0;
+    let upperExtent = 0;
     if (mark.type === 'point') {
-      radius =
+      const radius =
         mark.encodings.size !== undefined &&
         channelScale(mark.encodings.size) !== undefined &&
         maximumRadius !== undefined
           ? maximumRadius(view)
           : maximumRadiusOf(mark.encodings.size ?? mark.properties?.size, scales);
+      const isTextPoint = mark.encodings.text !== undefined || mark.properties?.text !== undefined;
+      const dx = isTextPoint ? 0 : (mark.properties?.dx ?? 0);
+      const dy = isTextPoint ? 0 : (mark.properties?.dy ?? 0);
+      if (cartesian) {
+        const shift = role === 'y' ? dy : dx;
+        const startExtent = Math.max(0, radius - shift);
+        const endExtent = Math.max(0, radius + shift);
+        lowerExtent = increasing ? startExtent : endExtent;
+        upperExtent = increasing ? endExtent : startExtent;
+      } else {
+        const isotropic = radius + Math.hypot(dx, dy);
+        lowerExtent = isotropic;
+        upperExtent = isotropic;
+      }
     }
-    result.minimum.lower = Math.max(result.minimum.lower, radius + clearance.lower);
-    result.minimum.upper = Math.max(result.minimum.upper, radius + clearance.upper);
+    result.minimum.lower = Math.max(result.minimum.lower, lowerExtent + clearance.lower);
+    result.minimum.upper = Math.max(result.minimum.upper, upperExtent + clearance.upper);
   }
   return result;
 };

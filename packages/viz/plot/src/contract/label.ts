@@ -1,4 +1,5 @@
 import type { IRPlotChannel, IRPlotLabelEncoding } from '../schemas';
+import { isChannelBinding } from './channel';
 
 /**
  * 将字符串内容简写、单个标签对象或标签数组统一为保留声明顺序的标签列表
@@ -14,15 +15,6 @@ export const labelEntries = <T extends { text?: unknown }>(
   return entries.map(entry => (typeof entry === 'string' ? { text: entry } : entry));
 };
 
-const isPlotChannelBinding = (value: unknown): value is IRPlotChannel =>
-  typeof value === 'string' ||
-  (typeof value === 'object' &&
-    value !== null &&
-    'field' in value &&
-    typeof value.field === 'string' &&
-    'scale' in value &&
-    typeof value.scale === 'string');
-
 /**
  * 展开标签编码中除 `text` 外的字体叶子与视觉通道绑定
  * @param label 单个标签的详细字段编码对象
@@ -36,7 +28,7 @@ export const labelEncodingBindings = (label: IRPlotLabelEncoding): Array<[string
       for (const [leaf, field] of Object.entries<IRPlotChannel | undefined>(label.font ?? {})) {
         if (field !== undefined) bindings.push([`font.${leaf}`, field]);
       }
-    } else if (isPlotChannelBinding(binding)) {
+    } else if (isChannelBinding(binding)) {
       bindings.push([target, binding]);
     }
   }

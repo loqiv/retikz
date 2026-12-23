@@ -9,8 +9,15 @@ import type {
 } from '../../../../contract';
 import { PositionScaleContinuity } from '../../../../contract';
 import { RetikzPlotError } from '../../../../error';
-import type { IRPlotCoordinate, IRPlotPolar1DCoordinate } from '../../../../schemas';
-import { BuiltinPlotCoordinate, Polar1DSchema, Polar2DSchema, PolarInterpolation } from '../../../../schemas';
+import type { IRPlotAxisGuide, IRPlotCoordinate, IRPlotPolar1DCoordinate } from '../../../../schemas';
+import {
+  AxisPlacementKind,
+  BuiltinPlotCoordinate,
+  Polar1DSchema,
+  Polar2DSchema,
+  PolarInterpolation,
+} from '../../../../schemas';
+import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../../shared';
 import { addMarginReserve, assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
 import { createPolarCoordinate, isPolarDirectionEqual, createPolar1DCoordinate } from './frame';
 import { layoutPolarCoordinate } from './layout';
@@ -47,12 +54,36 @@ const angularSkeleton = (scale: PositionScale, ticks: TickSet): Array<number> =>
   return angles;
 };
 
-/** 将可见角向刻度投影为极坐标布局需要的角度与文本 */
+/** 将可见角向刻度投影为极坐标布局需要的角度、文本与外圈径向偏移（内环标签不占外圈空间） */
 const polarAngularLayoutLabelsOf = (
+  guide: IRPlotAxisGuide,
   scale: PositionScale,
   ticks: TickSet | undefined,
-): Array<{ angle: number; text: string }> =>
-  ticks?.values.map((value, index) => ({ angle: scale.coordinate(value), text: ticks.labels[index] ?? '' })) ?? [];
+): Array<{
+  angle: number;
+  text: string;
+  style: NonNullable<Exclude<IRPlotAxisGuide['tickLabels'], boolean>>;
+  radialOffset: number;
+}> => {
+  if (guide.dimension !== 'x' || guide.tickLabels === false || ticks === undefined) return [];
+  if (guide.placement?.kind === AxisPlacementKind.Edge && guide.placement.edge === 'inner') return [];
+  const edgeOffset =
+    guide.placement?.kind === AxisPlacementKind.Edge && guide.placement.edge === 'outer'
+      ? Math.max(0, guide.placement.offset ?? 0)
+      : 0;
+  const tickLength =
+    guide.ticks === undefined ? DEFAULT_AXIS_TICK_LENGTH : (guide.ticks.length ?? DEFAULT_AXIS_TICK_LENGTH);
+  const tickLabelGap =
+    typeof guide.tickLabels === 'object' ? (guide.tickLabels.gap ?? DEFAULT_AXIS_LABEL_GAP) : DEFAULT_AXIS_LABEL_GAP;
+  const style = guide.tickLabels || {};
+  const radialOffset = edgeOffset + tickLength + tickLabelGap;
+  return ticks.values.map((value, index) => ({
+    angle: scale.coordinate(value),
+    text: ticks.labels[index] ?? '',
+    style,
+    radialOffset,
+  }));
+};
 
 const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
   type: BuiltinPlotCoordinate.Polar2D,
@@ -142,15 +173,9 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
         ? undefined
         : ctx.sampleVisibleGuideTicks(ticks, guide.ticks, value => angleScale.coordinate(value));
     });
-    const layoutAngularLabels = ctx.axisGuides.flatMap((guide, index) => {
-      if (guide.dimension !== 'x' || guide.tickLabels === false) return [];
-      const visible = visibleAngularTicksByGuide[index];
-      if (visible === undefined) return [];
-      return polarAngularLayoutLabelsOf(angleScale, visible).map(label => ({
-        ...label,
-        style: guide.tickLabels || {},
-      }));
-    });
+    const layoutAngularLabels = ctx.axisGuides.flatMap((guide, index) =>
+      polarAngularLayoutLabelsOf(guide, angleScale, visibleAngularTicksByGuide[index]),
+    );
 
     const layout = layoutPolarCoordinate({
       size: { width: ctx.width, height: ctx.height },
@@ -297,15 +322,9 @@ const polar1DCoordinateDefinition: CoordinateDefinition<IRPlotPolar1DCoordinate>
         ? undefined
         : ctx.sampleVisibleGuideTicks(ticks, guide.ticks, value => angleScale.coordinate(value));
     });
-    const layoutAngularLabels = ctx.axisGuides.flatMap((guide, index) => {
-      if (guide.dimension !== 'x' || guide.tickLabels === false) return [];
-      const visible = visibleAngularTicksByGuide[index];
-      if (visible === undefined) return [];
-      return polarAngularLayoutLabelsOf(angleScale, visible).map(label => ({
-        ...label,
-        style: guide.tickLabels || {},
-      }));
-    });
+    const layoutAngularLabels = ctx.axisGuides.flatMap((guide, index) =>
+      polarAngularLayoutLabelsOf(guide, angleScale, visibleAngularTicksByGuide[index]),
+    );
 
     const layout = layoutPolarCoordinate({
       size: { width: ctx.width, height: ctx.height },

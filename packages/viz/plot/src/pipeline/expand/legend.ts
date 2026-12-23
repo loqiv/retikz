@@ -1,5 +1,5 @@
 import type { IRGradientStop, IRScope, IRShapeValue } from '@retikz/core';
-import { categoricalColorAt } from '@retikz/core';
+import { categoricalColorAt, CssColorSchema } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
 import { BuiltinDataScale, createDataView, FieldMeasurementType, resolveScale } from '@retikz/data';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
@@ -354,16 +354,19 @@ const buildChannelLegendContent = (
       );
     }
     const [lo, hi] = [Number(descriptor.domain[0]), Number(descriptor.domain[descriptor.domain.length - 1])];
+    const colorMapping = descriptor.mapping;
     const stops: Array<IRGradientStop> =
       channelOutput.outputKind === 'color'
-        ? descriptor.mapping !== undefined
+        ? colorMapping !== undefined
           ? Array.from({ length: 8 }, (_, index) => {
               const offset = index / 7;
-              const sampled = descriptor.mapping!.map(lo + (hi - lo) * offset);
-              return {
-                offset,
-                color: String(sampled ?? descriptor.range[Math.min(index, descriptor.range.length - 1)] ?? ''),
-              };
+              const sampled = colorMapping.map(lo + (hi - lo) * offset);
+              if (typeof sampled !== 'string' || !CssColorSchema.safeParse(sampled).success) {
+                throw new RetikzPlotError(
+                  `plot: color legend "${guide.channel}" received invalid ramp color at offset ${offset}`,
+                );
+              }
+              return { offset, color: sampled };
             })
           : descriptor.range.map((color, index) => ({
               offset: descriptor.range.length === 1 ? 0 : index / (descriptor.range.length - 1),

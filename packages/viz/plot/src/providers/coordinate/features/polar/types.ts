@@ -11,6 +11,8 @@ export type PolarAngularLabel = {
   text: string;
   /** 标签字体与换行配置 */
   style?: IRPlotGuideTextStyle;
+  /** 从基准半径到标签内边界的径向偏移（含轴外移、刻度长与标签间距）；省略时采用默认刻度长加间距 */
+  radialOffset?: number;
 };
 
 /** 极坐标角向标签的屏幕空间布局结果 */

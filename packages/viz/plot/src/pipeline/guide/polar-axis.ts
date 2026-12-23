@@ -179,14 +179,14 @@ export const lowerAngularAxis = (
   const ticks = angularTicks ?? { values: [], labels: [] };
   const scale = frame.primary;
   let outer = frame.outerRadius;
-  let tickSign = 1;
+  let radialSign: 1 | -1 = 1;
   if (guide.placement?.kind === AxisPlacementKind.Edge) {
     const offset = guide.placement.offset ?? 0;
     if (guide.placement.edge === 'outer') {
       outer = frame.outerRadius + offset;
     } else if (guide.placement.edge === 'inner') {
       outer = Math.max(0, frame.innerRadius - offset);
-      tickSign = -1;
+      radialSign = -1;
     } else {
       throw new RetikzPlotError(`plot: unsupported polar angular axis edge "${guide.placement.edge}"`);
     }
@@ -208,7 +208,7 @@ export const lowerAngularAxis = (
             const theta = scale.coordinate(value);
             return [
               finitePolarPoint(frame.center, theta, outer),
-              finitePolarPoint(frame.center, theta, Math.max(0, outer + tickSign * tickLength)),
+              finitePolarPoint(frame.center, theta, Math.max(0, outer + radialSign * tickLength)),
             ];
           }),
           tickLineStyle,
@@ -223,7 +223,7 @@ export const lowerAngularAxis = (
 
           return {
             point,
-            normal: [Math.cos(radians) * tickSign, Math.sin(radians) * tickSign],
+            normal: [Math.cos(radians) * radialSign, Math.sin(radians) * radialSign],
             tangent: [-Math.sin(radians), Math.cos(radians)],
           };
         }),
@@ -263,6 +263,7 @@ export const lowerAngularAxis = (
             fontSize,
             tickLength + tickLabelGap,
             measure,
+            radialSign,
           );
 
           return {
@@ -292,7 +293,7 @@ export const lowerAngularAxis = (
     const titleAngle = angleStart + (angleEnd - angleStart) * placementRatio;
     const titleRadians = titleAngle * DEG_TO_RAD;
     const axisTangent: Vector2 = [-Math.sin(titleRadians) * tangentSign, Math.cos(titleRadians) * tangentSign];
-    const axisNormal: Vector2 = [Math.cos(titleRadians), Math.sin(titleRadians)];
+    const axisNormal: Vector2 = [Math.cos(titleRadians) * radialSign, Math.sin(titleRadians) * radialSign];
     const rotate = axisTitleRotateOf(title, undefined, axisTangent);
     const titleStyle = axisTitleTextStyleOf(title, axisTangent);
     const titleSize =
@@ -306,16 +307,13 @@ export const lowerAngularAxis = (
         return Math.abs(axisNormal[0]) * size.width + Math.abs(axisNormal[1]) * size.height;
       }),
     );
-    const basePosition = finitePolarPoint(
-      frame.center,
-      titleAngle,
-      outer +
-        tickLength +
-        tickLabelGap +
-        labelBand +
-        (title.padding ?? labelGap) +
-        (Math.abs(axisNormal[0]) * titleSize.width + Math.abs(axisNormal[1]) * titleSize.height) / 2,
-    );
+    const titleOffset =
+      tickLength +
+      tickLabelGap +
+      labelBand +
+      (title.padding ?? labelGap) +
+      (Math.abs(axisNormal[0]) * titleSize.width + Math.abs(axisNormal[1]) * titleSize.height) / 2;
+    const basePosition = finitePolarPoint(frame.center, titleAngle, Math.max(0, outer + radialSign * titleOffset));
     labels.push({
       type: 'node',
       position: shiftedAxisTitlePosition(basePosition, axisTangent, axisNormal, title.shift),
@@ -361,11 +359,14 @@ export const lowerRadialAxis = (
   const scale = frame.secondary;
   let baseAngle = frame.startAngle;
   let radialOffset = 0;
+  let edgeSign: 1 | -1 = -1;
   if (guide.placement?.kind === AxisPlacementKind.Edge) {
     if (guide.placement.edge === 'start') {
       baseAngle = frame.startAngle;
+      edgeSign = -1;
     } else if (guide.placement.edge === 'end') {
       baseAngle = frame.endAngle;
+      edgeSign = 1;
     } else {
       throw new RetikzPlotError(`plot: unsupported polar radial axis edge "${guide.placement.edge}"`);
     }
@@ -381,12 +382,15 @@ export const lowerRadialAxis = (
   const tickLabelStyle = axisTickLabelStyleOf(guide);
   const showLabels = tickLabelStyle !== false;
 
-  // 辐条切向单位向量（垂直于辐条）；刻度短线与标签沿此方向朝一侧（-tangent）偏移，与 cartesian / angular 轴一致
-  // 不沿辐条方向画刻度——否则首尾刻度会沿辐条越出内 / 外圆端点（各多出半个刻度长）
+  // 由原生边（start/end）和扇区扫描方向统一推导外法向，轴线外移、刻度、标签与标题均指向扇区外侧
   const tangent: Vector2 = [-axisTangent[1], axisTangent[0]];
+  const sweepSign: 1 | -1 = frame.endAngle >= frame.startAngle ? 1 : -1;
+  const outwardNormal: Vector2 = [edgeSign * sweepSign * tangent[0], edgeSign * sweepSign * tangent[1]];
   const projectRadius = (radius: number): Position => {
     const raw = projectRawRadius(radius);
-    return radialOffset === 0 ? raw : [raw[0] - tangent[0] * radialOffset, raw[1] - tangent[1] * radialOffset];
+    return radialOffset === 0
+      ? raw
+      : [raw[0] + outwardNormal[0] * radialOffset, raw[1] + outwardNormal[1] * radialOffset];
   };
 
   // ---- 轴层 ----
@@ -404,7 +408,7 @@ export const lowerRadialAxis = (
           ticks.values.map(value => {
             const radius = scale.coordinate(value);
             const point = projectRadius(radius);
-            return [point, [point[0] - tangent[0] * tickLength, point[1] - tangent[1] * tickLength]];
+            return [point, [point[0] + outwardNormal[0] * tickLength, point[1] + outwardNormal[1] * tickLength]];
           }),
           tickLineStyle,
         );
@@ -417,7 +421,7 @@ export const lowerRadialAxis = (
 
           return {
             point,
-            normal: [-tangent[0], -tangent[1]],
+            normal: outwardNormal,
             tangent: axisTangent,
           };
         }),
@@ -432,11 +436,13 @@ export const lowerRadialAxis = (
           const point = projectRadius(radius);
           const text = ticks.labels[index];
 
-          // 标签在刻度外侧（与刻度同侧、沿 -tangent），偏移 = 刻度长 + gap + 半字高
+          // 标签在刻度外侧（与刻度同侧、沿 outwardNormal），偏移 = 刻度长 + gap + 半字高
           const size = measure(guideTextMeasurementOf(text, tickLabelStyle, fontSize));
           const offset =
-            tickLength + tickLabelGap + (Math.abs(tangent[0]) * size.width + Math.abs(tangent[1]) * size.height) / 2;
-          const position: Position = [point[0] - tangent[0] * offset, point[1] - tangent[1] * offset];
+            tickLength +
+            tickLabelGap +
+            (Math.abs(outwardNormal[0]) * size.width + Math.abs(outwardNormal[1]) * size.height) / 2;
+          const position: Position = [point[0] + outwardNormal[0] * offset, point[1] + outwardNormal[1] * offset];
 
           return { type: 'node', position, text, ...guideTextSourceProps(tickLabelStyle, fontSize) };
         }),
@@ -456,7 +462,7 @@ export const lowerRadialAxis = (
     const placementRatio = axisTitlePlacementRatioOf(title.placement);
     const titleRadius = radiusStart + (radiusEnd - radiusStart) * placementRatio;
     const titlePoint = projectRadius(titleRadius);
-    const axisNormal: Vector2 = [-tangent[0], -tangent[1]];
+    const axisNormal: Vector2 = outwardNormal;
     const rotate = axisTitleRotateOf(title, undefined, axisTangent);
     const titleStyle = axisTitleTextStyleOf(title, directedAxisTangent);
     const titleSize =

@@ -63,6 +63,7 @@ const refineTrackArrangementLocal = (
   }
 
   const trackIds = new Set<string>();
+  const localViewIds = new Set<string>();
   const tracksByRole = new Map<string, Array<(typeof arrangement.tracks)[number]>>();
   arrangement.tracks.forEach((track, trackIndex) => {
     if (trackIds.has(track.id)) {
@@ -74,6 +75,16 @@ const refineTrackArrangementLocal = (
     }
 
     trackIds.add(track.id);
+    const trackView = resolveTrackViewId(arrangement, track);
+    if (localViewIds.has(trackView)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [...pathPrefix, 'tracks', trackIndex, 'view'],
+        message: `track view id "${trackView}" conflicts with another track in arrangement "${arrangement.id}"`,
+      });
+    }
+    localViewIds.add(trackView);
+
     if (track.band.start >= track.band.end) {
       ctx.addIssue({
         code: 'custom',
@@ -152,8 +163,12 @@ export const refineTrackArrangement = (
     }
   }
 
+  const arrangementLocalViewIds = new Set<string>();
   arrangement.tracks.forEach((track, trackIndex) => {
     const trackView = resolveTrackViewId(arrangement, track);
+    if (arrangementLocalViewIds.has(trackView)) return;
+    arrangementLocalViewIds.add(trackView);
+
     if (registeredViewIds.has(trackView)) {
       ctx.addIssue({
         code: 'custom',

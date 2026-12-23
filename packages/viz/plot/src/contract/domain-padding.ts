@@ -1,3 +1,5 @@
+import type { Vector2 } from '@retikz/math';
+
 import type { MarkChannels } from './channel';
 import type { CoordinateFrame } from './coordinate';
 import type { InputMarkInstance } from './mark';
@@ -11,6 +13,8 @@ export type DomainPaddingTarget = {
   values: ReadonlyArray<unknown>;
   /** 各角色方向上的尺寸半径，单位为屏幕输出单位 */
   extent: ReadonlyArray<number>;
+  /** 屏幕空间固定偏移 `[dx, dy]`；提供时按各角色边界法向分别折算两端外延 */
+  screenOffset?: Readonly<Vector2>;
 };
 
 /**

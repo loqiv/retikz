@@ -1,4 +1,5 @@
 import type { IRNode, IRPath, IRScope, IRStep, TextBlockMeasurer } from '@retikz/core';
+import { FieldMeasurementType } from '@retikz/data';
 import { vector2 } from '@retikz/math';
 import type { Position, Vector2 } from '@retikz/math';
 
@@ -50,6 +51,7 @@ export const lowerCustomAxis = (
   fontSize: number,
   context: ProvenanceContext | undefined,
   measure: TextBlockMeasurer,
+  rejectGrid = true,
 ): LoweredGuide => {
   assertNoCartesianOnlyAxisLineGeometry(guide);
   if (guide.placement !== undefined && guide.placement.kind !== AxisPlacementKind.Auto) {
@@ -60,6 +62,11 @@ export const lowerCustomAxis = (
   }
   if (guide.ticks?.endpoint !== undefined) {
     throw new RetikzPlotError('plot: ticks.endpoint is only supported for cartesian axes');
+  }
+  if (rejectGrid && guide.grid !== undefined && guide.grid !== false) {
+    throw new RetikzPlotError(
+      'plot: custom axis helper does not render grid lines; provide gridLayers in CoordinateDefinition.resolve or disable guide.grid',
+    );
   }
 
   const scale = frame.roleScales?.[guide.dimension];
@@ -97,31 +104,39 @@ export const lowerCustomAxis = (
 
   const projectAt = (value: unknown): Position | null => frame.projectRoles(valuesAt(value));
 
-  const numericTicks = tickEntries
-    .map(entry => (typeof entry.raw === 'number' && Number.isFinite(entry.raw) ? entry.raw : NaN))
-    .filter(Number.isFinite);
-  const allNumericTicks = numericTicks.length === tickEntries.length;
-  const lo = allNumericTicks ? numericTicks[0] : 0;
-  const hi = allNumericTicks ? numericTicks[numericTicks.length - 1] : 0;
+  const isDiscreteScale = scale.tickKind === FieldMeasurementType.Categorical || scale.bandwidth > 0 || scale.step > 0;
+  const numericTicks = isDiscreteScale
+    ? []
+    : tickEntries
+        .map(entry => (typeof entry.raw === 'number' && Number.isFinite(entry.raw) ? entry.raw : NaN))
+        .filter(Number.isFinite);
+  const useContinuousRawDomain = !isDiscreteScale && numericTicks.length === tickEntries.length;
+  const lo = useContinuousRawDomain ? numericTicks[0] : 0;
+  const hi = useContinuousRawDomain ? numericTicks[numericTicks.length - 1] : 0;
   const span = hi - lo;
   const [rangeStart, rangeEnd] = scale.range();
+  const hasMappedRange = Number.isFinite(rangeStart) && Number.isFinite(rangeEnd);
+  const mappedSpan = hasMappedRange ? rangeEnd - rangeStart : 0;
+  const mappedEpsilon = mappedSpan === 0 ? 1 : mappedSpan * 1e-3;
+  const DEFAULT_FALLBACK_TANGENT: Vector2 = [1, 0];
+  const isNonZeroVector = (v: Vector2): boolean => Math.hypot(v[0], v[1]) > 1e-12;
 
   const axisLineStyle = axisLineStyleOf(guide);
   const tickLineStyle = axisTickLineStyleOf(guide);
   const shapeTickEnabled = hasAxisTickShape(guide);
 
-  // 轴线：优先沿 mapped range 参数密采样（兼顾分类与连续），否则对连续数值采样或连接分类刻度点
+  // 轴线：优先沿 mapped range 参数密采样（兼顾分类与连续），否则对连续数值采样或连接离散刻度点
   const axisLinePoints: Array<Position> = (() => {
-    if (frame.projectMappedRoles !== undefined && Number.isFinite(rangeStart) && Number.isFinite(rangeEnd)) {
+    if (frame.projectMappedRoles !== undefined && hasMappedRange) {
       const points: Array<Position> = [];
       for (let i = 0; i <= CUSTOM_AXIS_SAMPLES; i += 1) {
-        const mapped = rangeStart + ((rangeEnd - rangeStart) * i) / CUSTOM_AXIS_SAMPLES;
+        const mapped = rangeStart + (mappedSpan * i) / CUSTOM_AXIS_SAMPLES;
         const point = frame.projectMappedRoles(mappedValuesAt(mapped));
         if (point) points.push(point);
       }
       return points;
     }
-    if (allNumericTicks) {
+    if (useContinuousRawDomain) {
       const points: Array<Position> = [];
       for (let i = 0; i <= CUSTOM_AXIS_SAMPLES; i += 1) {
         const point = projectAt(lo + (span * i) / CUSTOM_AXIS_SAMPLES);
@@ -136,7 +151,7 @@ export const lowerCustomAxis = (
   })();
   const axisLinePath = axisLineStyle === false ? null : polylinePath(axisLinePoints);
 
-  // 刻度与标签优先使用映射后参数的解析切向，缺省使用邻近投影差分或相邻刻度向量
+  // 刻度与标签优先使用解析切向，其次沿映射空间差分，再退回连续原值差分或相邻刻度向量（单刻度时采用确定性切向）
   const epsilon = span === 0 ? 1 : span * 1e-3;
   const projectedTicks = tickEntries.map(entry => projectAt(entry.raw));
 
@@ -157,10 +172,18 @@ export const lowerCustomAxis = (
     const point = projectedTicks[entryIndex];
     if (!point) return null;
 
-    if (allNumericTicks && typeof entry.raw === 'number') {
+    if (frame.projectMappedRoles !== undefined) {
+      const before = frame.projectMappedRoles(mappedValuesAt(entry.mapped - mappedEpsilon)) ?? point;
+      const after = frame.projectMappedRoles(mappedValuesAt(entry.mapped + mappedEpsilon)) ?? point;
+      const mappedTangent: Vector2 = [after[0] - before[0], after[1] - before[1]];
+      if (isNonZeroVector(mappedTangent)) return [point, mappedTangent];
+    }
+
+    if (useContinuousRawDomain && typeof entry.raw === 'number') {
       const before = projectAt(entry.raw - epsilon) ?? point;
       const after = projectAt(entry.raw + epsilon) ?? point;
-      return [point, [after[0] - before[0], after[1] - before[1]]];
+      const rawTangent: Vector2 = [after[0] - before[0], after[1] - before[1]];
+      if (isNonZeroVector(rawTangent)) return [point, rawTangent];
     }
 
     const prev =
@@ -169,23 +192,35 @@ export const lowerCustomAxis = (
         .reverse()
         .find((item): item is Position => item !== null) ?? point;
     const next = projectedTicks.slice(entryIndex + 1).find((item): item is Position => item !== null) ?? point;
-    return [point, [next[0] - prev[0], next[1] - prev[1]]];
+    const chordTangent: Vector2 = [next[0] - prev[0], next[1] - prev[1]];
+    return [point, isNonZeroVector(chordTangent) ? chordTangent : DEFAULT_FALLBACK_TANGENT];
   };
 
   const titlePointAndTangent = (ratio: number): [Position, Vector2] | null => {
-    if (frame.tangentAt && frame.projectMappedRoles && Number.isFinite(rangeStart) && Number.isFinite(rangeEnd)) {
-      const mapped = mappedValuesAt(rangeStart + (rangeEnd - rangeStart) * ratio);
+    if (frame.tangentAt && frame.projectMappedRoles && hasMappedRange) {
+      const mapped = mappedValuesAt(rangeStart + mappedSpan * ratio);
       const origin = frame.projectMappedRoles(mapped);
       const tangent = frame.tangentAt(guide.dimension, mapped);
       return origin && tangent ? [origin, tangent] : null;
     }
-    if (allNumericTicks) {
+    if (frame.projectMappedRoles !== undefined && hasMappedRange) {
+      const targetMapped = rangeStart + mappedSpan * ratio;
+      const point = frame.projectMappedRoles(mappedValuesAt(targetMapped));
+      if (point) {
+        const before = frame.projectMappedRoles(mappedValuesAt(targetMapped - mappedEpsilon)) ?? point;
+        const after = frame.projectMappedRoles(mappedValuesAt(targetMapped + mappedEpsilon)) ?? point;
+        const mappedTangent: Vector2 = [after[0] - before[0], after[1] - before[1]];
+        return [point, isNonZeroVector(mappedTangent) ? mappedTangent : DEFAULT_FALLBACK_TANGENT];
+      }
+    }
+    if (useContinuousRawDomain) {
       const value = lo + span * ratio;
       const point = projectAt(value);
       if (!point) return null;
       const before = projectAt(value - epsilon) ?? point;
       const after = projectAt(value + epsilon) ?? point;
-      return [point, [after[0] - before[0], after[1] - before[1]]];
+      const rawTangent: Vector2 = [after[0] - before[0], after[1] - before[1]];
+      return [point, isNonZeroVector(rawTangent) ? rawTangent : DEFAULT_FALLBACK_TANGENT];
     }
     if (axisLinePoints.length === 0) return null;
     const clampedIndex = Math.max(
@@ -195,7 +230,8 @@ export const lowerCustomAxis = (
     const point = axisLinePoints[clampedIndex];
     const prev = axisLinePoints[Math.max(0, clampedIndex - 1)];
     const next = axisLinePoints[Math.min(axisLinePoints.length - 1, clampedIndex + 1)];
-    return [point, [next[0] - prev[0], next[1] - prev[1]]];
+    const chordTangent: Vector2 = [next[0] - prev[0], next[1] - prev[1]];
+    return [point, isNonZeroVector(chordTangent) ? chordTangent : DEFAULT_FALLBACK_TANGENT];
   };
 
   const tickSegments: Array<Segment> = [];

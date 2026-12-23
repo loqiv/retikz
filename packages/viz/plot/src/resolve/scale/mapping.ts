@@ -206,11 +206,20 @@ export const createDomainPaddingScale = (
       const span = 1 / (1 - padding.lower - padding.upper);
       const invert = normalized.invert;
       const parameter = (value: number): number => (radial ? Math.sign(value) * Math.sqrt(Math.abs(value)) : value);
+      const resolveInvertedBound = (target: number, fallbackRaw: unknown): number => {
+        const inverted = invert?.(parameter(target));
+        if (typeof inverted === 'number' && Number.isFinite(inverted)) return inverted;
+        const fallback = Number(fallbackRaw);
+        if (!Number.isFinite(fallback)) {
+          throw new RetikzPlotError(`scale "${name}" inverse could not resolve padded domain bound`);
+        }
+        return fallback;
+      };
       const domain: [number, number] = discrete
         ? [0, 1]
         : [
-            invert?.(parameter(-padding.lower * span)) ?? Number(mapping.domain[0]),
-            invert?.(parameter(1 + padding.upper * span)) ?? Number(mapping.domain[mapping.domain.length - 1]),
+            resolveInvertedBound(-padding.lower * span, mapping.domain[0]),
+            resolveInvertedBound(1 + padding.upper * span, mapping.domain[mapping.domain.length - 1]),
           ];
       const build = (next: readonly [number, number]): ScaleResolution => {
         const start = padding.lower + (discrete ? 0 : normalize(domain[0])) / span;
@@ -276,7 +285,7 @@ export const resolveColorMapping = (
         mathematical.range = sampleSchemeColors(scheme, count, context.resolveColorScheme);
       }
     }
-  } else {
+  } else if (mathematical.range === undefined) {
     const customScheme = operation.params?.scheme;
     if (typeof customScheme === 'string' && customScheme.trim().length > 0) {
       interpolators.set(customScheme, context.resolveColorScheme(customScheme));
@@ -290,13 +299,30 @@ export const resolveColorMapping = (
     },
     scaleContext.registry,
   );
+  const isContinuousCustomColorMapping = (): boolean => {
+    if (context.fieldType === FieldMeasurementType.Categorical) {
+      return false;
+    }
+    const numericDomain = mapping.domain.filter(
+      (value): value is number => typeof value === 'number' && Number.isFinite(value),
+    );
+    if (numericDomain.length !== mapping.domain.length || numericDomain.length < 2) return false;
+    for (let index = 1; index < numericDomain.length; index += 1) {
+      const midpoint = (numericDomain[index - 1] + numericDomain[index]) / 2;
+      if (midpoint !== numericDomain[index - 1] && midpoint !== numericDomain[index]) {
+        const probe = mapping.map(midpoint);
+        return typeof probe === 'string' && CssColorSchema.safeParse(probe).success;
+      }
+    }
+    return false;
+  };
   const legend =
     operation.type === 'ordinal'
       ? 'categories'
       : mapping.thresholds !== undefined || ['quantize', 'quantile', 'threshold'].includes(operation.type)
         ? 'bins'
         : !builtin
-          ? mapping.ticks !== undefined
+          ? isContinuousCustomColorMapping()
             ? 'continuous'
             : 'categories'
           : mapping.ticks !== undefined ||
@@ -307,10 +333,12 @@ export const resolveColorMapping = (
             ? 'continuous'
             : 'categories';
   const validRangeColors = new Set<string>();
+  const rangeColors: Array<string> = [];
   for (const value of mapping.range) {
     if (typeof value !== 'string' || !CssColorSchema.safeParse(value).success)
       throw new RetikzPlotError(`scale "${operation.name}" is not a color scale`);
     validRangeColors.add(value);
+    rangeColors.push(value);
   }
   const edges = mapping.thresholds;
   const categories = legend === 'categories';
@@ -329,7 +357,7 @@ export const resolveColorMapping = (
     of: value => convert(isBuiltinScaleOperation(operation) && !ordinal ? toNumber(value) : scaleScalarOf(value)),
     legendForm: legend === 'continuous' ? 'ramp' : 'swatch',
     domain: legend === 'bins' ? [] : mapping.domain,
-    range: !categories ? (mapping.range as ReadonlyArray<string>) : mapping.domain.map(value => convert(value) ?? ''),
+    range: !categories ? rangeColors : mapping.domain.map(value => convert(value) ?? ''),
     edges: edges === undefined ? undefined : [...edges],
     scaleType: operation.type,
   };
