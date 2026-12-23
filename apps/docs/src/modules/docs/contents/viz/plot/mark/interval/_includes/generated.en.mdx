@@ -21,7 +21,7 @@
 | `group?`              | `string`                                                                                                                            | —       | Grouping field used by the arrangement                                                           |
 | `id?`                 | `string`                                                                                                                            | —       | —                                                                                                |
 | `percent?`            | `boolean`                                                                                                                           | —       | Percentage stacking shorthand                                                                    |
-| `properties?`         | `Omit<NonNullable<IntervalMarkParsed['properties']>, 'connection'> & {`<br />`connection?: CoordinateConnection;`<br />`}`          | —       | Fixed interval appearance, connection, polar parameters, and label options                       |
+| `properties?`         | `Omit<NonNullable<IntervalMarkParsed['properties']>, 'connection'> & {`<br />`connection?: CoordinateConnection;`<br />`}`          | —       | Fixed interval appearance, connection, polar-specific parameters, and label options              |
 | `resolveLabel?`       | `LabelResolver`                                                                                                                     | —       | Runtime function computing the label text for the current row. Requires a mark `id`.             |
 | `stack?`              | `boolean`                                                                                                                           | —       | Stacking shorthand                                                                               |
 | `stackOffset?`        | `'zero' \| 'normalize' \| 'diverging' \| 'center' \| 'overlap'`                                                                     | —       | Stack baseline algorithm                                                                         |
@@ -127,7 +127,7 @@ export type IntervalMarkProps = InputPlotIntervalMark;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotIntervalMark"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={91}>IRPlotIntervalMark</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotIntervalMark"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={103}>IRPlotIntervalMark</ApiSourceLink>
 
 ```ts
 export type IRPlotIntervalMark = Omit<IntervalMarkParsed, 'contributeToDomain' | 'properties'> & {
@@ -138,10 +138,14 @@ export type IRPlotIntervalMark = Omit<IntervalMarkParsed, 'contributeToDomain' |
 };
 ```
 
-#### <ApiSourceLink label={"IntervalMarkSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={78}>IntervalMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IntervalMarkSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={87}>IntervalMarkSchema</ApiSourceLink>
 
 <ZodSchema name="IntervalMarkSchema" />
 
-#### <ApiSourceLink label={"IntervalBoundEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={50}>IntervalBoundEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IntervalBoundEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={55}>IntervalBoundEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="IntervalBoundEncodingSchema" />
+
+#### <ApiSourceLink label={"IntervalPolarPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={27}>IntervalPolarPropertiesSchema</ApiSourceLink>
+
+<ZodSchema name="IntervalPolarPropertiesSchema" />

@@ -6,15 +6,18 @@ import { DataTransformSchema } from '@retikz/data';
 import { BranchDiagramSchema } from '@retikz/lane/branch';
 import { FlowDiagramSchema, FlowEdgeSchema, FlowNodeSchema } from '@retikz/link/flow';
 import {
-  PlotCoordinateSchema,
-  VisualEncodingSchema,
   GuideSchema,
+  IntervalPolarPropertiesSchema,
   MarkSchema,
+  PathPolarPropertiesSchema,
+  PlotCoordinateSchema,
   PlotDefaultsSchema,
-  PlotLayerSchema,
   PlotSchema,
   PlotThemeResolutionSchema,
+  RibbonPathPropertiesSchema,
   ScaleSchema,
+  StrokePathPropertiesSchema,
+  VisualEncodingSchema,
 } from '@retikz/plot';
 import { BlockSchema, BlockHeaderSchema, BlockSectionSchema } from '@retikz/standard/block';
 import { LegendSchema, SurfaceSchema } from '@retikz/standard/presentation';
@@ -44,7 +47,10 @@ describe('SCHEMA_REGISTRY', () => {
       ScaleSchema: { schema: ScaleSchema },
       PlotCoordinateSchema: { schema: PlotCoordinateSchema },
       GuideSchema: { schema: GuideSchema },
-      PlotLayerSchema: { schema: PlotLayerSchema },
+      IntervalPolarPropertiesSchema: { schema: IntervalPolarPropertiesSchema },
+      PathPolarPropertiesSchema: { schema: PathPolarPropertiesSchema },
+      StrokePathPropertiesSchema: { schema: StrokePathPropertiesSchema },
+      RibbonPathPropertiesSchema: { schema: RibbonPathPropertiesSchema },
       PlotDefaultsSchema: { schema: PlotDefaultsSchema },
       PlotThemeResolutionSchema: { schema: PlotThemeResolutionSchema },
       LegendSchema: {

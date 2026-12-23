@@ -207,14 +207,22 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     {
       title: { zh: '组件属性', en: 'Component properties' },
       members: ['IntervalMarkProps', 'IRPlotIntervalMark'],
-      schemas: ['IntervalMarkSchema', 'IntervalBoundEncodingSchema'],
+      schemas: ['IntervalMarkSchema', 'IntervalBoundEncodingSchema', 'IntervalPolarPropertiesSchema'],
     },
   ],
   'viz/plot/mark/path': [
     {
       title: { zh: '组件属性', en: 'Component properties' },
       members: ['PathMarkProps', 'IRPlotPathMark'],
-      schemas: ['PathMarkSchema', 'PlotPathStepSchema', 'PathClosureSchema', 'MarkPathLabelSchema'],
+      schemas: [
+        'PathMarkSchema',
+        'StrokePathPropertiesSchema',
+        'RibbonPathPropertiesSchema',
+        'PathPolarPropertiesSchema',
+        'PlotPathStepSchema',
+        'PathClosureSchema',
+        'MarkPathLabelSchema',
+      ],
     },
   ],
   'viz/plot/guide/axis': [

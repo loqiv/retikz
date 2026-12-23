@@ -21,7 +21,7 @@
 | `group?`              | `string`                                                                                                                            | —      | 排布使用的分组字段                                                |
 | `id?`                 | `string`                                                                                                                            | —      | —                                                                 |
 | `percent?`            | `boolean`                                                                                                                           | —      | 百分比堆叠简写                                                    |
-| `properties?`         | `Omit<NonNullable<IntervalMarkParsed['properties']>, 'connection'> & {`<br />`connection?: CoordinateConnection;`<br />`}`          | —      | 固定区间外观、连接方式、极坐标参数与标签配置                      |
+| `properties?`         | `Omit<NonNullable<IntervalMarkParsed['properties']>, 'connection'> & {`<br />`connection?: CoordinateConnection;`<br />`}`          | —      | 固定区间外观、连接方式、极坐标专属配置与标签配置                  |
 | `resolveLabel?`       | `LabelResolver`                                                                                                                     | —      | 根据当前数据行动态计算标签文本的运行时函数；启用时图元需配置 `id` |
 | `stack?`              | `boolean`                                                                                                                           | —      | 堆叠简写                                                          |
 | `stackOffset?`        | `'zero' \| 'normalize' \| 'diverging' \| 'center' \| 'overlap'`                                                                     | —      | 堆叠基线算法                                                      |
@@ -127,7 +127,7 @@ export type IntervalMarkProps = InputPlotIntervalMark;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotIntervalMark"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={91}>IRPlotIntervalMark</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotIntervalMark"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={103}>IRPlotIntervalMark</ApiSourceLink>
 
 ```ts
 export type IRPlotIntervalMark = Omit<IntervalMarkParsed, 'contributeToDomain' | 'properties'> & {
@@ -138,7 +138,7 @@ export type IRPlotIntervalMark = Omit<IntervalMarkParsed, 'contributeToDomain' |
 };
 ```
 
-#### <ApiSourceLink label={"IntervalMarkSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={78}>IntervalMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IntervalMarkSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={87}>IntervalMarkSchema</ApiSourceLink>
 
 <ZodSchema
   name="IntervalMarkSchema"
@@ -152,14 +152,21 @@ export type IRPlotIntervalMark = Omit<IntervalMarkParsed, 'contributeToDomain' |
     defaultColorIndex: '没有显式颜色或字段映射时使用的色板索引。',
     contributeToDomain: '是否用数据空间位置推断定义域，默认参与。',
     transforms: '在根级 transform 之后执行，仅影响该图元。',
-    encodings: '按坐标角色绑定区间位置、显式起止边界或分组子带与视觉通道。',
-    properties: '外观、连接方式、扇区间隔、外拉距离与标签等静态设置。',
+    encodings: '按坐标角色绑定区间位置、显式起止边界或分组子带、极坐标外拉与视觉通道。',
+    properties: '外观、连接方式、极坐标配置与标签等静态设置。',
   }}
 />
 
-#### <ApiSourceLink label={"IntervalBoundEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={50}>IntervalBoundEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IntervalBoundEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={55}>IntervalBoundEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="IntervalBoundEncodingSchema"
   description="单角色区间边界特化编码：显式起止边界（from / to）或分类槽内分组子带（group），二者互斥。"
+/>
+
+#### <ApiSourceLink label={"IntervalPolarPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={27}>IntervalPolarPropertiesSchema</ApiSourceLink>
+
+<ZodSchema
+  name="IntervalPolarPropertiesSchema"
+  description="仅适用于 polar2D 坐标系的区间静态配置（interpolation、padAngle、pull）；非 polar2D 坐标系下传入直接报错。"
 />

@@ -12,9 +12,27 @@
     defaultColorIndex: '没有显式颜色或字段映射时使用的色板索引。',
     contributeToDomain: '是否用数据空间位置推断定义域，默认参与。',
     transforms: '在根级 transform 之后执行，仅影响该图元。',
-    encodings: '路径位置、排序、系列或端点与步骤的绑定。',
-    properties: '连接、闭合、描边与标签等设置。',
+    encodings: '路径位置、排序、系列、逐行闭合基线、丝带宽度或端点与步骤的绑定。',
+    properties: '按路径类型区分的静态配置：stroke（折线 / 闭合区域）或 ribbon（流带），含极坐标配置与标签。',
   }}
+/>
+
+## StrokePathPropertiesSchema
+
+<ZodSchema
+  name="StrokePathPropertiesSchema"
+  description="描边折线与闭合区域路径的静态属性（kind 可省略或为 'stroke'）。"
+/>
+
+## RibbonPathPropertiesSchema
+
+<ZodSchema name="RibbonPathPropertiesSchema" description="流带路径的静态属性（必须设置 kind: 'ribbon'）。" />
+
+## PathPolarPropertiesSchema
+
+<ZodSchema
+  name="PathPolarPropertiesSchema"
+  description="仅适用于 polar2D 坐标系的路径静态配置（interpolation）；非 polar2D 坐标系下传入直接报错。"
 />
 
 ## PlotPathStepSchema
@@ -28,7 +46,10 @@
 
 ## PathClosureSchema
 
-<ZodSchema name="PathClosureSchema" description="直接回到起点、回到常量基线，或回到每行堆叠基线的闭合联合。" />
+<ZodSchema
+  name="PathClosureSchema"
+  description="静态闭合联合：直接回到起点（cycle）或回到常量基线（baseline）；逐行堆叠基线由 encodings.closure.baseline 声明并与静态 closure 互斥。"
+/>
 
 ## MarkPathLabelSchema
 

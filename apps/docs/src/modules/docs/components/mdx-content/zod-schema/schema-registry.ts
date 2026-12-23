@@ -2372,6 +2372,21 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'PlotPathStep',
     url: '/viz/plot/mark/path#plotpathstepschema',
   },
+  PathPolarPropertiesSchema: {
+    schema: IRPlot.PathPolarPropertiesSchema,
+    label: 'PathPolarProperties',
+    url: '/viz/plot/mark/path#pathpolarpropertiesschema',
+  },
+  StrokePathPropertiesSchema: {
+    schema: IRPlot.StrokePathPropertiesSchema,
+    label: 'StrokePathProperties',
+    url: '/viz/plot/mark/path#strokepathpropertiesschema',
+  },
+  RibbonPathPropertiesSchema: {
+    schema: IRPlot.RibbonPathPropertiesSchema,
+    label: 'RibbonPathProperties',
+    url: '/viz/plot/mark/path#ribbonpathpropertiesschema',
+  },
   IntervalMarkSchema: {
     schema: IRPlot.IntervalMarkSchema,
     label: 'IntervalMark',
@@ -2381,6 +2396,11 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     schema: IRPlot.IntervalBoundEncodingSchema,
     label: 'IntervalBoundEncoding',
     url: '/viz/plot/mark/interval#intervalboundencodingschema',
+  },
+  IntervalPolarPropertiesSchema: {
+    schema: IRPlot.IntervalPolarPropertiesSchema,
+    label: 'IntervalPolarProperties',
+    url: '/viz/plot/mark/interval#intervalpolarpropertiesschema',
   },
   PathClosureSchema: {
     schema: IRPlot.PathClosureSchema,

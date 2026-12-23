@@ -8,18 +8,16 @@
 export type PathMarkProps = ReactPathChildren<InputPlotPathMark>;
 ```
 
-#### <ApiSourceLink label={"IRPlotPathMark"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={394}>IRPlotPathMark</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPathMark"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={420}>IRPlotPathMark</ApiSourceLink>
 
 ```ts
 export type IRPlotPathMark = Omit<PathMarkParsed, 'contributeToDomain' | 'properties'> & {
   contributeToDomain?: boolean;
-  properties?: Omit<NonNullable<PathMarkParsed['properties']>, 'connectNulls'> & {
-    connectNulls?: boolean | ZodInput<typeof PlotPathConnectNullsStyleSchema>;
-  };
+  properties?: StrokePathPropertiesInput | RibbonPathPropertiesInput;
 };
 ```
 
-#### <ApiSourceLink label={"PathMarkSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={305}>PathMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathMarkSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={318}>PathMarkSchema</ApiSourceLink>
 
 <ZodSchema
   name="PathMarkSchema"
@@ -33,12 +31,30 @@ export type IRPlotPathMark = Omit<PathMarkParsed, 'contributeToDomain' | 'proper
     defaultColorIndex: '没有显式颜色或字段映射时使用的色板索引。',
     contributeToDomain: '是否用数据空间位置推断定义域，默认参与。',
     transforms: '在根级 transform 之后执行，仅影响该图元。',
-    encodings: '路径位置、排序、系列或端点与步骤的绑定。',
-    properties: '连接、闭合、描边与标签等设置。',
+    encodings: '路径位置、排序、系列、逐行闭合基线、丝带宽度或端点与步骤的绑定。',
+    properties: '按路径类型区分的静态配置：stroke（折线 / 闭合区域）或 ribbon（流带），含极坐标配置与标签。',
   }}
 />
 
-#### <ApiSourceLink label={"PlotPathStepSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={264}>PlotPathStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"StrokePathPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={173}>StrokePathPropertiesSchema</ApiSourceLink>
+
+<ZodSchema
+  name="StrokePathPropertiesSchema"
+  description="描边折线与闭合区域路径的静态属性（kind 可省略或为 'stroke'）。"
+/>
+
+#### <ApiSourceLink label={"RibbonPathPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={202}>RibbonPathPropertiesSchema</ApiSourceLink>
+
+<ZodSchema name="RibbonPathPropertiesSchema" description="流带路径的静态属性（必须设置 kind: 'ribbon'）。" />
+
+#### <ApiSourceLink label={"PathPolarPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={166}>PathPolarPropertiesSchema</ApiSourceLink>
+
+<ZodSchema
+  name="PathPolarPropertiesSchema"
+  description="仅适用于 polar2D 坐标系的路径静态配置（interpolation）；非 polar2D 坐标系下传入直接报错。"
+/>
+
+#### <ApiSourceLink label={"PlotPathStepSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={271}>PlotPathStepSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotPathStepSchema"
@@ -47,11 +63,14 @@ export type IRPlotPathMark = Omit<PathMarkParsed, 'contributeToDomain' | 'proper
 
 目标位置接受 Core 绘图坐标、Plot 数据位置或图元引用；贝塞尔控制点只接受绝对坐标或数据位置。详细写法见[路径构造](/viz/plot/mark/path#路径构造)。
 
-#### <ApiSourceLink label={"PathClosureSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={170}>PathClosureSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathClosureSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={158}>PathClosureSchema</ApiSourceLink>
 
-<ZodSchema name="PathClosureSchema" description="直接回到起点、回到常量基线，或回到每行堆叠基线的闭合联合。" />
+<ZodSchema
+  name="PathClosureSchema"
+  description="静态闭合联合：直接回到起点（cycle）或回到常量基线（baseline）；逐行堆叠基线由 encodings.closure.baseline 声明并与静态 closure 互斥。"
+/>
 
-#### <ApiSourceLink label={"MarkPathLabelSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={105}>MarkPathLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkPathLabelSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={104}>MarkPathLabelSchema</ApiSourceLink>
 
 <ZodSchema
   name="MarkPathLabelSchema"

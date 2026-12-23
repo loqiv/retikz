@@ -259,13 +259,13 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 下面比较开放路径、首尾闭合和固定基线。`baseline` 省略时，值轴 domain 包含 0 就使用 0，否则使用离 0 最近的边界。
 
-| 属性                    | 含义         | 说明                                                            |
-| ----------------------- | ------------ | --------------------------------------------------------------- |
-| `closed`                | 首尾连接     | 笛卡尔坐标默认 `false`，极坐标默认 `true`                       |
-| `closure`               | 闭合边界     | `cycle` 回到首点，`baseline` 回到固定基线，`stack` 回到逐行基线 |
-| `closure.baseline`      | 固定基线值   | 仅 `baseline` 使用；省略时取 0 或离 0 最近的值域边界            |
-| `closure.baselineField` | 逐行基线字段 | `stack` 必填，指定每行下边界的字段                              |
-| `fill`                  | 区域填充     | 设置闭合区域的颜色或 Paint；`none` 隐藏填充                     |
+| 属性                          | 含义         | 说明                                                                            |
+| ----------------------------- | ------------ | ------------------------------------------------------------------------------- |
+| `closed`                      | 首尾连接     | 笛卡尔坐标默认 `false`，极坐标默认 `true`                                       |
+| `properties.closure`          | 静态闭合边界 | `cycle` 回到首点，`baseline` 回到固定基线；与 `encodings.closure.baseline` 互斥 |
+| `properties.closure.baseline` | 固定基线值   | 仅 `baseline` 使用；省略时取 0 或离 0 最近的值域边界                            |
+| `encodings.closure.baseline`  | 逐行基线字段 | 数据驱动的堆叠下边界字段；无需再写 `properties.closure`                         |
+| `fill`                        | 区域填充     | 设置闭合区域的颜色或 Paint；`none` 隐藏填充                                     |
 
 <ComponentPreview
   mode="showcase"
@@ -308,13 +308,13 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 | `chord` | 直接连接屏幕上的两个投影点                             |
 | `polar` | 在角度与半径之间补充位置，再逐个投影；同半径时形成圆弧 |
 
-默认插值由坐标系决定：连续角轴使用 `polar`，离散角轴使用 `chord`。PathMark 的 `interpolation` 可覆盖本条路径的选择；网格仍使用坐标系设置。下面两图显式设置不同的坐标插值，因此切换时路径与网格一起变化。
+默认插值由坐标系决定：连续角轴使用 `polar`，离散角轴使用 `chord`。PathMark 的 `properties.polar.interpolation` 可覆盖本条路径的选择；网格仍使用坐标系设置。下面两图显式设置不同的坐标插值，因此切换时路径与网格一起变化。
 
-| 属性                            | 含义         | 说明                                                                                               |
-| ------------------------------- | ------------ | -------------------------------------------------------------------------------------------------- |
-| `Plot.coordinate.interpolation` | 坐标插值     | `chord` 直连投影点；`polar` 在角度和半径之间采样后投影。连续角轴默认 `polar`，离散角轴默认 `chord` |
-| `interpolation`                 | 路径插值覆盖 | 仅适用于 `polar2D`；省略时继承坐标系，显式值只影响当前路径                                         |
-| `closed`                        | 首尾连接     | 控制是否补上末点到首点的连接；与插值方式独立                                                       |
+| 属性                             | 含义         | 说明                                                                                               |
+| -------------------------------- | ------------ | -------------------------------------------------------------------------------------------------- |
+| `Plot.coordinate.interpolation`  | 坐标插值     | `chord` 直连投影点；`polar` 在角度和半径之间采样后投影。连续角轴默认 `polar`，离散角轴默认 `chord` |
+| `properties.polar.interpolation` | 路径插值覆盖 | 仅适用于 `polar2D`；省略时继承坐标系，显式值只影响当前路径                                         |
+| `closed`                         | 首尾连接     | 控制是否补上末点到首点的连接；与插值方式独立                                                       |
 
 <ComponentPreview
   mode="showcase"
@@ -392,7 +392,7 @@ Plot
 
 数据位置 `{ x: { field: 'x' }, y: { field: 'y' } }` 先经过比例尺和坐标投影，再构造路线；控制点也遵循这个顺序。`[x, y]`、半径、相对偏移和角度使用 Core 绘图空间单位。单轴步骤始终沿投影后的水平或垂直方向。
 
-步骤中的数据位置参与 domain 推导，图元身份与固定绘图坐标不参与。显式步骤不使用 `series`、`order`、`curve`、`closure`、`closed`、`connectNulls`、`interpolation` 或 `connection`；闭合由 `cycle` 等步骤表达。某个数据位置无效时会报错，不会删掉该步骤后继续连接。
+步骤中的数据位置参与 domain 推导，图元身份与固定绘图坐标不参与。显式步骤不使用 `series`、`order`、`curve`、`closure`、`closed`、`connectNulls`、`polar` 或 `connection`；闭合由 `cycle` 等步骤表达。某个数据位置无效时会报错，不会删掉该步骤后继续连接。
 
 ### 路径类型
 
@@ -409,7 +409,7 @@ Plot
 完整 `from` / `to` 端点中的字段值缺失或映射为非有限值时，跳过该行路径，不补零；独立 Point 图元仍可显示有效端点。两个端点都会解析，缺失数据不会掩盖非法常量、缺少字段声明或无效目标引用；坐标投影错误仍会报错。
 
 - 内置二维笛卡尔与极坐标支持路径及闭合区域；通用坐标帧只支持未设置 `closure` 且 `closed` 不为 `true` 的开放路径。
-- `interpolation` 只能用于极坐标；其他坐标系下显式设置会报错。
+- `properties.polar`（`interpolation`）只能用于 `polar2D`；其他坐标系下显式设置会报错。
 - `color` 用于分类颜色，不接受连续或时间字段。
 - 闭合或填充路径不能给 `connectNulls` 传描边对象；改用 boolean。
 - 一段路径需要至少两个有效位置；孤立点应使用 [PointMark](/viz/plot/mark/point) 展示。
@@ -467,7 +467,7 @@ Plot
 - **离散角度默认直线连接**：每个角度代表一个独立类别，例如雷达图中的“速度、力量、耐力”。相邻类别之间没有可插值的中间类别，直接连接投影后的数据位置，可以突出各类别的数值及其对比，形成雷达图常见的折线轮廓。
 - **连续角度默认采样连接**：角度轴上的中间位置也有意义，例如从 0° 到 90° 之间存在连续的角度。对角度和半径插值后再投影，才能表现沿角度变化的路径；同半径的两个位置由此沿圆周连接，而不会被一条直线抄近路。
 
-这是根据角度尺度选择的默认策略，不是坐标系的强制限制。可以通过 `interpolation` 显式选择 `chord` 或 `polar`；采样后的点如何连接，仍由 `curve` 决定。
+这是根据角度尺度选择的默认策略，不是坐标系的强制限制。可以通过 `properties.polar.interpolation` 显式选择 `chord` 或 `polar`；采样后的点如何连接，仍由 `curve` 决定。
 
 ## API 参考
 

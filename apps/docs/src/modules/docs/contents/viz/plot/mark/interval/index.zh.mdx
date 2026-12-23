@@ -150,16 +150,16 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 横向柱使用 `direction="horizontal"`，同时把数值字段放在 `x`、分类字段放在 `y`。示例切换到极坐标后使用角向分类和径向数值，不提供横向柱选项。调整圆角、描边、透明度与标签，可以观察区域外观的变化。
 
-| 属性                               | 含义             | 说明                                                                                 |
-| ---------------------------------- | ---------------- | ------------------------------------------------------------------------------------ |
-| `x`、`y`                           | 位置字段         | 字段名或字段路径；极坐标中分别对应角向与径向                                         |
-| `direction`                        | 柱方向           | 默认 `vertical`；`horizontal` 交换分类与数值角色                                     |
-| `color`、`fill`                    | 区域颜色         | `color` 绑定颜色字段；`fill` 支持字段或常量                                          |
-| `cornerRadius`                     | 圆角             | 装饰投影后的区域，不改变数据区间                                                     |
-| `dashOffset`                       | 虚线偏移         | 有限正负数；与 `dashPattern` 配合，作为固定属性配置                                  |
-| `lineCap`、`lineJoin`              | 描边端点与连接角 | 线帽为 butt / round / square，连接角为 miter / round / bevel；作为固定属性配置       |
-| `stroke`、`strokeWidth`、`opacity` | 描边与透明度     | 控制最终区域的外观                                                                   |
-| `label`                            | 数据标签         | 字符串绑定字段，也可传节点标签配置或有序数组                                         |
+| 属性                               | 含义             | 说明                                                                           |
+| ---------------------------------- | ---------------- | ------------------------------------------------------------------------------ |
+| `x`、`y`                           | 位置字段         | 字段名或字段路径；极坐标中分别对应角向与径向                                   |
+| `direction`                        | 柱方向           | 默认 `vertical`；`horizontal` 交换分类与数值角色                               |
+| `color`、`fill`                    | 区域颜色         | `color` 绑定颜色字段；`fill` 支持字段或常量                                    |
+| `cornerRadius`                     | 圆角             | 装饰投影后的区域，不改变数据区间                                               |
+| `dashOffset`                       | 虚线偏移         | 有限正负数；与 `dashPattern` 配合，作为固定属性配置                            |
+| `lineCap`、`lineJoin`              | 描边端点与连接角 | 线帽为 butt / round / square，连接角为 miter / round / bevel；作为固定属性配置 |
+| `stroke`、`strokeWidth`、`opacity` | 描边与透明度     | 控制最终区域的外观                                                             |
+| `label`                            | 数据标签         | 字符串绑定字段，也可传节点标签配置或有序数组                                   |
 
 固定 `fill`、`stroke` 可使用 CSS 颜色、结构化 Paint 或 0–1 的主色权重（`0` 也是有效值）。固定 `opacity: 0.6` 等价于 `{ overall: 0.6 }`；`encodings.opacity` 同样支持通道简写（等价于 `{ overall }`）或按 `overall`、`fill`、`stroke` 独立绑定，只覆盖对应的固定分量。
 
@@ -228,12 +228,12 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 如果宽度本身代表数据，可用 `width` 按行顺序累加非负权重。例如宽度对应 GDP、高度对应成本，各行会占据相邻的连续区间。切换示例的区间来源，可以比较显式端点与比例宽度；极坐标中它们都映射为角区间。
 
-| 属性        | 含义     | 说明                                                                |
-| ----------- | -------- | ------------------------------------------------------------------- |
-| `x0`、`x1`  | 区间端点 | 必须成对提供，展开为 `encodings.bounds.x` 的 `{ from, to }`         |
-| `y`         | 区间高度 | 直方图中通常绑定计数或聚合结果                                      |
-| `width`     | 比例宽度 | 展开为单链 `stack` 变换与显式起止边界；不与 `x0` / `x1` 或分组混用  |
-| `transform` | 数据准备 | 可在图元局部执行变换；示例用 PlotTransform 在图层之前分箱           |
+| 属性        | 含义     | 说明                                                               |
+| ----------- | -------- | ------------------------------------------------------------------ |
+| `x0`、`x1`  | 区间端点 | 必须成对提供，展开为 `encodings.bounds.x` 的 `{ from, to }`        |
+| `y`         | 区间高度 | 直方图中通常绑定计数或聚合结果                                     |
+| `width`     | 比例宽度 | 展开为单链 `stack` 变换与显式起止边界；不与 `x0` / `x1` 或分组混用 |
+| `transform` | 数据准备 | 可在图元局部执行变换；示例用 PlotTransform 在图层之前分箱          |
 
 <ComponentPreview
   mode="showcase"
@@ -251,10 +251,10 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 单值 `encodings.position` 默认按各轴比例尺自动推导区间：离散比例尺取分类带宽，连续比例尺从基线 0 延伸至数据值。只有需要超出默认单值定位时，才在 `encodings.bounds` 中按角色二选一声明：
 
-| 形式               | 含义       | 说明                                                                             |
-| ------------------ | ---------- | -------------------------------------------------------------------------------- |
-| `{ from, to }`     | 显式起止   | 支持字段、常量或 `edge`（用 `{ from: { edge: 'start' }, to: { edge: 'end' } }` 铺满整轴） |
-| `{ group }`        | 分组子带   | 配合分类位置字段，将类别带宽等分为并排子带                                       |
+| 形式           | 含义     | 说明                                                                                      |
+| -------------- | -------- | ----------------------------------------------------------------------------------------- |
+| `{ from, to }` | 显式起止 | 支持字段、常量或 `edge`（用 `{ from: { edge: 'start' }, to: { edge: 'end' } }` 铺满整轴） |
+| `{ group }`    | 分组子带 | 配合分类位置字段，将类别带宽等分为并排子带                                                |
 
 热图只需为 `x`、`y` 绑定分类字段并配置双 `band` 比例尺（或在 `model` 中声明为 `categorical`），即可构成二维分类网格。示例将第二维改为 `encodings.bounds.y: { from: { edge: 'start' }, to: { edge: 'end' } }` 后，每个区间占满另一维；多行具有相同第一维时，这些区域会重叠。切换极坐标，可观察矩形网格变成环形网格。
 
@@ -275,14 +275,14 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 `angle` 绑定份额字段，按行累积为角区间，半径方向占满范围。在极坐标上设置 `innerRadius` 即可形成环图；它是坐标配置，不是 IntervalMark 属性。
 
-`padAngle` 在相邻扇区之间留出角度间隔，`pull` 沿扇区中线向外平移。示例提供饼图、环图和突出扇区预设，也可以直接调整各项参数。
+`properties.polar.padAngle` 在相邻扇区之间留出角度间隔，`properties.polar.pull`（或字段绑定 `encodings.polar.pull`）沿扇区中线向外平移。示例提供饼图、环图和突出扇区预设，也可以直接调整各项参数。
 
-| 属性       | 含义     | 说明                                     |
-| ---------- | -------- | ---------------------------------------- |
-| `angle`    | 份额字段 | 饼图 / 环图便捷入口，使用极坐标          |
-| `padAngle` | 角向间隔 | 单位为度；在区域投影之前收缩角区间       |
-| `pull`     | 外拉距离 | 非负绘图单位，可绑定字段或常量           |
-| `label`    | 扇区标签 | 使用节点标签配置，绑定来源字段或指定内容 |
+| 属性                                             | 含义     | 说明                                     |
+| ------------------------------------------------ | -------- | ---------------------------------------- |
+| `angle`                                          | 份额字段 | 饼图 / 环图便捷入口，使用极坐标          |
+| `properties.polar.padAngle`                      | 角向间隔 | 单位为度；在区域投影之前收缩角区间       |
+| `properties.polar.pull` / `encodings.polar.pull` | 外拉距离 | 非负绘图单位，可配置常量或绑定字段       |
+| `label`                                          | 扇区标签 | 使用节点标签配置，绑定来源字段或指定内容 |
 
 <ComponentPreview
   mode="showcase"
@@ -297,8 +297,8 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 - `width` 不能与显式 `encodings.bounds`、`x0` / `x1` 或系列排列配置混用。复杂排布可以预计算端点，再使用 `encodings.bounds` 的 `{ from, to }`。
 - `angle` 不能与 `x` / `y`、`x0` / `x1`、`width`、`direction`、堆叠或 `encodings.bounds` 混用。
 - 显式 `encodings.bounds` 不与 `direction`、`width` 或 `x0` / `x1` 混用；堆叠需要 `group` 或 `series` 标识各段，`normalize-stack` 不接受额外 `stackOffset`。
-- `interpolation` 和 `pull` 的显式配置仅支持 polar2D。自定义坐标系必须提供 `projectCell` 才能绘制区间。
-- 位置映射无效、显式 `{ from, to }` 端点字段缺测或不可映射，或投影几何不可渲染时会按该数据不存在跳过（开启 `skipped-position-datum` 时发出聚合告警）；显式静态固定端点不可映射仍直接报错。`pull` 编码在单行出现缺测、负值或非有限数时发出聚合告警并回退到 `properties.pull` 或 `0`（静态负值 `properties.pull` 仍直接报错）。
+- `properties.polar`（`interpolation`、`padAngle`、`pull`）和 `encodings.polar.pull` 仅支持 `polar2D`，在非极坐标下会直接报错。自定义坐标系必须提供 `projectCell` 才能绘制区间。
+- 位置映射无效、显式 `{ from, to }` 端点字段缺测或不可映射，或投影几何不可渲染时会按该数据不存在跳过（开启 `skipped-position-datum` 时发出聚合告警）；显式静态固定端点不可映射仍直接报错。`encodings.polar.pull` 编码在单行出现缺测、负值或非有限数时发出聚合告警并回退到 `properties.polar.pull` 或 `0`（静态负值 `properties.polar.pull` 仍直接报错）。
 - `resolveLabel` 是运行时回调，需要图元 `id`，不会序列化到 IR。区域形状由投影生成，不能把 Node 的全部几何能力当作 IntervalMark 属性使用。
 
 ## 实现原理

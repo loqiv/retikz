@@ -32,7 +32,7 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
             closure: { baseline: 'y0' },
             position: { x: { field: 'month' }, y: { field: 'y1' } },
           }}
-          properties={{ curve, closure: { kind: 'stack' }, stroke: 'none' }}
+          properties={{ curve, stroke: 'none' }}
         />
         <PathMark
           encodings={{
@@ -66,7 +66,7 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
             closure: { baseline: 'y0' },
             position: { x: { field: 'month' }, y: { field: 'y1' } },
           }}
-          properties={{ curve, closure: { kind: 'stack' }, stroke: 'none' }}
+          properties={{ curve, stroke: 'none' }}
         />
         <PathMark
           encodings={{

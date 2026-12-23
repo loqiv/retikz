@@ -5,8 +5,8 @@ const translations: Partial<Record<string, string>> = {
     'Interval mark IR for bars, histograms, heatmaps, radial bars, pies or donuts',
   '是否把数据空间位置纳入比例尺自动定义域推导，默认 `true`':
     'Whether data-space positions participate in automatic scale domain inference; defaults to `true`',
-  '固定区间外观、连接方式、极坐标参数与标签配置':
-    'Fixed interval appearance, connection, polar parameters, and label options',
+  '固定区间外观、连接方式、极坐标专属配置与标签配置':
+    'Fixed interval appearance, connection, polar-specific parameters, and label options',
   '根据当前数据行动态计算标签文本的运行时函数；启用时图元需配置 `id`':
     'Runtime function computing the label text for the current row. Requires a mark `id`.',
   '饼环份额字段，展开为累积区间': 'Pie or ring share field expanded into cumulative intervals',

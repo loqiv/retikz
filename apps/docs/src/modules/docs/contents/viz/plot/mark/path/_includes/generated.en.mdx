@@ -8,22 +8,32 @@
 export type PathMarkProps = ReactPathChildren<InputPlotPathMark>;
 ```
 
-#### <ApiSourceLink label={"IRPlotPathMark"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={394}>IRPlotPathMark</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPathMark"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={420}>IRPlotPathMark</ApiSourceLink>
 
 ```ts
 export type IRPlotPathMark = Omit<PathMarkParsed, 'contributeToDomain' | 'properties'> & {
   contributeToDomain?: boolean;
-  properties?: Omit<NonNullable<PathMarkParsed['properties']>, 'connectNulls'> & {
-    connectNulls?: boolean | ZodInput<typeof PlotPathConnectNullsStyleSchema>;
-  };
+  properties?: StrokePathPropertiesInput | RibbonPathPropertiesInput;
 };
 ```
 
-#### <ApiSourceLink label={"PathMarkSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={305}>PathMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathMarkSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={318}>PathMarkSchema</ApiSourceLink>
 
 <ZodSchema name="PathMarkSchema" />
 
-#### <ApiSourceLink label={"PlotPathStepSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={264}>PlotPathStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"StrokePathPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={173}>StrokePathPropertiesSchema</ApiSourceLink>
+
+<ZodSchema name="StrokePathPropertiesSchema" />
+
+#### <ApiSourceLink label={"RibbonPathPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={202}>RibbonPathPropertiesSchema</ApiSourceLink>
+
+<ZodSchema name="RibbonPathPropertiesSchema" />
+
+#### <ApiSourceLink label={"PathPolarPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={166}>PathPolarPropertiesSchema</ApiSourceLink>
+
+<ZodSchema name="PathPolarPropertiesSchema" />
+
+#### <ApiSourceLink label={"PlotPathStepSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={271}>PlotPathStepSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotPathStepSchema"
@@ -32,10 +42,10 @@ export type IRPlotPathMark = Omit<PathMarkParsed, 'contributeToDomain' | 'proper
 
 Targets accept Core drawing coordinates, Plot data positions, or mark references. Bezier control points accept only absolute coordinates or data positions. See [Path construction](/viz/plot/mark/path#path-construction).
 
-#### <ApiSourceLink label={"PathClosureSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={170}>PathClosureSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathClosureSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={158}>PathClosureSchema</ApiSourceLink>
 
 <ZodSchema name="PathClosureSchema" />
 
-#### <ApiSourceLink label={"MarkPathLabelSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={105}>MarkPathLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkPathLabelSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={104}>MarkPathLabelSchema</ApiSourceLink>
 
 <ZodSchema name="MarkPathLabelSchema" />

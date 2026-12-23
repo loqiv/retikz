@@ -257,21 +257,21 @@ Fixed `fill` and `stroke` accept CSS colors, structured Paint, or a master color
 
 `closed` connects the last point to the first. Cartesian paths default to open, while polar paths default to closed. Use `closure` to specify a region boundary and `fill` to give the region a fill color.
 
-| Closure           | Configuration                                         | Result                                  |
-| ----------------- | ----------------------------------------------------- | --------------------------------------- |
-| Cycle             | `closure={{ kind: 'cycle' }}`                         | Return from the last point to the first |
-| Constant baseline | `closure={{ kind: 'baseline', baseline: 0 }}`         | Return along a fixed value              |
-| Per-row baseline  | `closure={{ kind: 'stack', baselineField: 'lower' }}` | Read the lower boundary from each row   |
+| Closure           | Configuration                                                 | Result                                  |
+| ----------------- | ------------------------------------------------------------- | --------------------------------------- |
+| Cycle             | `properties={{ closure: { kind: 'cycle' } }}`                 | Return from the last point to the first |
+| Constant baseline | `properties={{ closure: { kind: 'baseline', baseline: 0 } }}` | Return along a fixed value              |
+| Per-row baseline  | `encodings={{ closure: { baseline: 'lower' } }}`              | Read the lower boundary from each row   |
 
 Compare open paths, cycle closure, and a constant baseline below. If `baseline` is omitted, it uses 0 when the value domain includes 0, otherwise the domain edge nearest 0.
 
-| Property                | Purpose                | Notes                                                                                                    |
-| ----------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------- |
-| `closed`                | Endpoint connection    | Defaults to `false` in Cartesian coordinates and `true` in polar coordinates                             |
-| `closure`               | Return boundary        | `cycle` returns to the first point, `baseline` to a fixed baseline, and `stack` along a per-row baseline |
-| `closure.baseline`      | Fixed baseline value   | Only used by `baseline`; defaults to 0 or the domain edge nearest 0                                      |
-| `closure.baselineField` | Per-row baseline field | Required for `stack`; names the lower-boundary field in each row                                         |
-| `fill`                  | Region fill            | Color or Paint for the closed region; `none` hides the fill                                              |
+| Property                      | Purpose                | Notes                                                                                                                    |
+| ----------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `closed`                      | Endpoint connection    | Defaults to `false` in Cartesian coordinates and `true` in polar coordinates                                             |
+| `properties.closure`          | Static return boundary | `cycle` returns to the first point, `baseline` to a fixed baseline; mutually exclusive with `encodings.closure.baseline` |
+| `properties.closure.baseline` | Fixed baseline value   | Only used by `baseline`; defaults to 0 or the domain edge nearest 0                                                      |
+| `encodings.closure.baseline`  | Per-row baseline field | Data-driven lower-boundary field for stacked areas; omit `properties.closure` when using it                              |
+| `fill`                        | Region fill            | Color or Paint for the closed region; `none` hides the fill                                                              |
 
 <ComponentPreview
   mode="showcase"
@@ -309,13 +309,13 @@ Closed paths, paths with `closure`, and filled paths accept only a boolean. Here
 
 Polar coordinates map x to angle and y to radius. Even with the same endpoints, two connections can follow different routes:
 
-The coordinate system defaults to `polar` for a continuous angular scale and `chord` for a discrete one. PathMark can override `interpolation` for its own path; the grid still uses the coordinate setting. The two plots below explicitly choose different coordinate interpolation, so their paths and grids change together.
+The coordinate system defaults to `polar` for a continuous angular scale and `chord` for a discrete one. PathMark can override `properties.polar.interpolation` for its own path; the grid still uses the coordinate setting. The two plots below explicitly choose different coordinate interpolation, so their paths and grids change together.
 
-| Property                        | Purpose                  | Notes                                                                                                                                                               |
-| ------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Plot.coordinate.interpolation` | Coordinate interpolation | `chord` joins projected points; `polar` samples angles and radii before projection. Defaults to `polar` for continuous angular scales and `chord` for discrete ones |
-| `interpolation`                 | Path override            | Only valid in `polar2D`; inherits the coordinate setting when omitted, otherwise affects only this path                                                             |
-| `closed`                        | Endpoint connection      | Connect the last point to the first, independently of interpolation                                                                                                 |
+| Property                         | Purpose                  | Notes                                                                                                                                                               |
+| -------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Plot.coordinate.interpolation`  | Coordinate interpolation | `chord` joins projected points; `polar` samples angles and radii before projection. Defaults to `polar` for continuous angular scales and `chord` for discrete ones |
+| `properties.polar.interpolation` | Path override            | Only valid in `polar2D`; inherits the coordinate setting when omitted, otherwise affects only this path                                                             |
+| `closed`                         | Endpoint connection      | Connect the last point to the first, independently of interpolation                                                                                                 |
 
 <ComponentPreview
   mode="showcase"
@@ -393,7 +393,7 @@ Full steps support `move`, `line`, `axis-line`, `fold`, `cycle`, `curve`, `cubic
 
 Data positions such as `{ x: { field: 'x' }, y: { field: 'y' } }`, including control points, pass through scales and coordinate projection before constructing the route. Tuples, radii, relative offsets and angles retain Core drawing-space units. Axis-line steps remain horizontal or vertical after projection.
 
-Data positions contribute to domains; target identities and fixed drawing coordinates do not. Explicit steps do not use `series`, `order`, `curve`, `closure`, `closed`, `connectNulls`, `interpolation`, or `connection`. Use steps such as `cycle` to close a path. An invalid data position fails the instance instead of dropping a step and reconnecting the remaining points.
+Data positions contribute to domains; target identities and fixed drawing coordinates do not. Explicit steps do not use `series`, `order`, `curve`, `closure`, `closed`, `connectNulls`, `polar`, or `connection`. Use steps such as `cycle` to close a path. An invalid data position fails the instance instead of dropping a step and reconnecting the remaining points.
 
 ### Path types
 
@@ -410,7 +410,7 @@ Sankey layout is separate from rendering. Without an explicit scale, width field
 When a field in a complete `from` / `to` endpoint is missing or maps to a non-finite value, that row produces no path; independent Point marks can still display valid endpoints. Both ends are resolved, so missing data does not hide invalid constants, undeclared fields, or invalid target references. Invalid coordinate projections still raise errors.
 
 - Built-in Cartesian 2D and polar 2D coordinates support paths and closed regions. Generic coordinate frames support open paths with no `closure` and `closed` other than `true`.
-- Explicit `interpolation` is only valid in polar coordinates. Other coordinate systems reject it.
+- Explicit `properties.polar` (`interpolation`) is only valid in `polar2D`. Other coordinate systems reject it.
 - `color` requires a categorical field; continuous and temporal fields are rejected.
 - Closed or filled paths reject stroke objects in `connectNulls`; use a boolean.
 - A path segment needs at least two valid positions. Use [PointMark](/viz/plot/mark/point) for isolated points.
@@ -468,7 +468,7 @@ The default polar connection depends on what the angle axis represents:
 - **Discrete angles default to straight connections**: each angle represents a separate category, such as “speed, strength, endurance” in a radar chart. There is no intermediate category to interpolate between adjacent categories. Connecting the projected data positions directly emphasizes their values and comparisons, producing the familiar polygonal radar outline.
 - **Continuous angles default to sampled connections**: intermediate positions on the angle axis are meaningful. For example, angles vary continuously between 0° and 90°. Interpolating angle and radius before projection follows that angular progression; two positions with the same radius follow the circle instead of taking a straight shortcut.
 
-These are defaults chosen from the angle scale, not restrictions imposed by the coordinate system. Set `interpolation` explicitly to choose `chord` or `polar`. The `curve` option still determines how the resulting samples are connected.
+These are defaults chosen from the angle scale, not restrictions imposed by the coordinate system. Set `properties.polar.interpolation` explicitly to choose `chord` or `polar`. The `curve` option still determines how the resulting samples are connected.
 
 ## API Reference
 
