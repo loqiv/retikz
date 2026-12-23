@@ -1,4 +1,4 @@
-import type { CssColorValue, ThemeMode } from '@retikz/core';
+import type { CssColorValue, IRShapeValue, ThemeMode } from '@retikz/core';
 import type { NonEmptyReadonlyArray } from '@retikz/foundation';
 
 import type {
@@ -12,16 +12,20 @@ import type {
 import { BuiltinPlotColorScheme, LegendSymbolFit, PlotShapePaletteSchema } from '../../schemas';
 
 /** shape 分类通道的默认八项有序调色板 */
-export const PLOT_SHAPE_PALETTE = PlotShapePaletteSchema.parse([
-  'circle',
-  'rectangle',
-  'diamond',
-  { type: 'polygon', params: { sides: 4, rotate: 45 } },
-  { type: 'polygon', params: { sides: 3, rotate: -90 } },
-  { type: 'polygon', params: { sides: 3, rotate: 90 } },
-  { type: 'polygon', params: { sides: 5, rotate: -90 } },
-  { type: 'polygon', params: { sides: 6, rotate: 0 } },
-]);
+export const PLOT_SHAPE_PALETTE: ReadonlyArray<IRShapeValue> = Object.freeze(
+  PlotShapePaletteSchema.parse([
+    'circle',
+    'rectangle',
+    'diamond',
+    { type: 'polygon', params: { sides: 4, rotate: 45 } },
+    { type: 'polygon', params: { sides: 3, rotate: -90 } },
+    { type: 'polygon', params: { sides: 3, rotate: 90 } },
+    { type: 'polygon', params: { sides: 5, rotate: -90 } },
+    { type: 'polygon', params: { sides: 6, rotate: 0 } },
+  ]).map(shape =>
+    typeof shape === 'string' ? shape : Object.freeze({ ...shape, params: Object.freeze({ ...shape.params }) }),
+  ),
+);
 
 /** 返回指定主题模式下的中性坐标轴视觉默认配置 */
 export const getNeutralAxisDefaults = (mode: ThemeMode): IRPlotAxisDefaults => {
@@ -96,7 +100,7 @@ export const getNeutralPaletteDefaults = (
   series: [...categorical],
   sequential: BuiltinPlotColorScheme.Viridis,
   diverging: BuiltinPlotColorScheme.RdBu,
-  shape: structuredClone(PLOT_SHAPE_PALETTE),
+  shape: [...structuredClone(PLOT_SHAPE_PALETTE)],
 });
 
 /** 返回指定主题模式下的中性绘图区视觉默认配置 */

@@ -179,6 +179,7 @@ export const preparePlotData = async <TSource = never>(
 
       return prepared;
     } catch (cause) {
+      if (cause instanceof RetikzPlotError) throw cause;
       throw new RetikzPlotError(
         `Plot ${scope} preparation failed: ${cause instanceof Error ? cause.message : String(cause)}`,
         { cause },

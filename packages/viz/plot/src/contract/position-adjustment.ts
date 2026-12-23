@@ -1,23 +1,11 @@
-import type { ValueOf } from '@retikz/foundation';
 import type { Position } from '@retikz/math';
 import type { ZodType } from 'zod';
 
 import type { IRPlotPositionAdjustmentOperation } from '../schemas';
 import type { MarkChannels } from './channel';
-import type { CoordinateFrame, DimensionRole } from './coordinate';
+import type { DimensionRole } from './coordinate';
 import type { MarkInstance } from './mark';
 import type { PositionScale } from './scale';
-
-/** Position Adjustment 的执行空间 */
-export const PositionAdjustmentSpace = {
-  /** position scale 已映射、coordinate 尚未投影的角色空间 */
-  Role: 'role',
-  /** coordinate 已投影、mark geometry 尚未生成的屏幕空间 */
-  Screen: 'screen',
-} as const;
-
-/** Position Adjustment 的执行空间值 */
-export type PositionAdjustmentSpace = ValueOf<typeof PositionAdjustmentSpace>;
 
 /** Mark 暴露给 placement pipeline 的稳定目标 */
 export type MarkPlacementTarget = {
@@ -242,16 +230,4 @@ export type MarkPositionResolution = {
   positionFor: (key: string) => Position | null;
   /** 按同一稳定 key 读取目标事实源，包含角色调整后的参数 */
   targetFor: (key: string) => ProjectedMarkPlacementTarget | undefined;
-};
-
-/** Position Adjustment 执行时的公共上下文 */
-export type PositionAdjustmentExecutionContext = {
-  /** 提供角色、尺度与坐标投影能力的有效坐标帧 */
-  frame: CoordinateFrame;
-  /** 当前 mark 已解析的视觉通道集合 */
-  channels: MarkChannels;
-  /** 当前绘图区宽度 */
-  width: number;
-  /** 当前绘图区高度 */
-  height: number;
 };

@@ -25,7 +25,7 @@ const IntervalHostPropertiesSchema = strictObject({
 
 /** Plot 区间图元特有的连接方式、极坐标参数与标签配置 */
 const IntervalPlotPropertiesSchema = strictObject({
-  connection: zodEnum(CoordinateConnection).default(CoordinateConnection.Coordinate).optional(),
+  connection: zodEnum(CoordinateConnection).default(CoordinateConnection.Coordinate),
   interpolation: zodEnum(PolarInterpolation)
     .optional()
     .describe('Polar2D cell-boundary override; omit to inherit the resolved coordinate interpolation'),
@@ -88,7 +88,12 @@ export type IRPlotIntervalBoundEncoding = ZodInfer<typeof IntervalBoundEncodingS
 type IntervalMarkParsed = ZodInfer<typeof IntervalMarkSchema>;
 
 /** 区间图元 IR，用于绘制柱状图、直方图、热力图、径向柱或饼环图 */
-export type IRPlotIntervalMark = Omit<IntervalMarkParsed, 'contributeToDomain'> & {
+export type IRPlotIntervalMark = Omit<IntervalMarkParsed, 'contributeToDomain' | 'properties'> & {
   /** 是否把数据空间位置纳入比例尺自动定义域推导，默认 `true` */
   contributeToDomain?: boolean;
+  /** 固定区间外观、连接方式、极坐标参数与标签配置 */
+  properties?: Omit<NonNullable<IntervalMarkParsed['properties']>, 'connection'> & {
+    /** 相邻点连接模式，省略时默认 `'coordinate'` */
+    connection?: CoordinateConnection;
+  };
 };

@@ -105,20 +105,7 @@ export const colorGroupedScope = (
   return { type: 'scope', children };
 };
 
-/**
- * 返回图元的常量透明度配置
- * @param opacity 图元属性中的透明度常量（标量或分因子对象）
- * @returns 原样返回传入的透明度配置
- */
-export const constantMarkOpacity = (
-  opacity: NonNullable<IRNodeDefault['style']>['opacity'],
-): NonNullable<IRNodeDefault['style']>['opacity'] => opacity;
-
-/**
- * 收集图元上未被字段编码覆盖、可提升为节点默认样式的描边与透明度常量
- * @param mark 图元声明
- * @returns 包含有效描边与透明度常量的节点默认样式片段
- */
+/** 收集图元上未被字段编码覆盖、可提升为节点默认样式的描边与透明度常量 */
 export const constantNodeStyleOverrides = (mark: IRPlotMark): Partial<IRNodeDefault> => {
   const stroke = markProperty<IRPaintValue>(mark, 'stroke');
   const strokeWidth = markProperty<number>(mark, 'strokeWidth');
@@ -138,42 +125,40 @@ export const constantNodeStyleOverrides = (mark: IRPlotMark): Partial<IRNodeDefa
   };
 };
 
-/**
- * 在来源追踪开启时为数据项节点或路径附加逐数据项 `meta` 与稳定 `id`
- * @template T Core 节点或路径类型
- * @param node 待装饰的 Core 节点或路径
- * @param row 当前数据行
- * @param transformedIndex 当前行在变换结果中的下标
- * @param markType 图元类型名
- * @param markProvenance 图元级来源追踪上下文；省略时原样返回 `node`
- * @param seriesValue 当前数据项所属的系列值
- * @returns 附加了来源元数据与数据项标识的副本，或未开启追踪时的原节点
- */
+/** 装饰数据项节点或路径所需的单行来源上下文 */
+export type DatumDecorationInput = Readonly<{
+  /** 当前数据行 */
+  row: DataRecord;
+  /** 当前行在变换结果中的下标 */
+  transformedIndex: number;
+  /** 图元类型名 */
+  markType: string;
+  /** 当前数据项所属的系列值 */
+  seriesValue?: unknown;
+}>;
+
+/** 在来源追踪开启时为数据项节点或路径附加逐数据项 `meta` 与稳定 `id` */
 export const decorateDatum = <T extends IRNode | IRPath>(
   node: T,
-  row: DataRecord,
-  transformedIndex: number,
-  markType: string,
-  markProvenance: MarkProvenance | undefined,
-  seriesValue: unknown,
+  datum: DatumDecorationInput,
+  markProvenance?: MarkProvenance,
 ): T => {
   if (!markProvenance) return node;
 
   const { context, markIndex, registerDatumId } = markProvenance;
   const decorated = { ...node };
   if (context.datumProvenance) {
-    decorated.meta = datumMeta(
-      context,
-      markType,
+    decorated.meta = datumMeta(context, {
+      markType: datum.markType,
       markIndex,
-      transformedIndex,
-      readSourceIndex(row),
-      seriesValue,
-      readSourceIndices(row),
-    );
+      transformedIndex: datum.transformedIndex,
+      sourceIndex: readSourceIndex(datum.row),
+      series: datum.seriesValue,
+      sourceIndices: readSourceIndices(datum.row),
+    });
   }
 
-  const datumId = registerDatumId?.(row);
+  const datumId = registerDatumId?.(datum.row);
   if (datumId !== undefined) decorated.id = datumId;
 
   return decorated;
@@ -182,6 +167,18 @@ export const decorateDatum = <T extends IRNode | IRPath>(
 type LabelText = IRNodeLabel['text'];
 
 type MarkLabelFieldSource = string | IRPlotLabelEncoding | ReadonlyArray<string | IRPlotLabelEncoding> | undefined;
+
+/** 解析图元标签时的可选行数据、通道解析器与编码上下文 */
+export type MarkLabelBuildOptions = Readonly<{
+  /** 当前数据行；独立实例省略 */
+  row?: DataRecord;
+  /** 首标签内容通道的逐行解析函数 */
+  labelResolver?: ChannelValueResolver<LabelText>;
+  /** 标签字段编码配置 */
+  encodings?: MarkLabelFieldSource;
+  /** 已解析的图元通道集合（含标签叶子样式投递） */
+  channels?: MarkChannels;
+}>;
 
 const omitDisplayFormat = <T extends { text?: unknown; displayFormat?: unknown }>(label: T): Omit<T, 'displayFormat'> =>
   Object.fromEntries(Object.entries(label).filter(([key]) => key !== 'displayFormat')) as Omit<T, 'displayFormat'>;
@@ -194,7 +191,7 @@ const textForLabel = (
 ): LabelText | undefined => {
   if (row === undefined) return label.text;
   if (labelResolver !== undefined) return labelResolver(row);
-  return labelOf(label.text, row, undefined, undefined, field, label.displayFormat);
+  return labelOf(label.text, row, { field, displayFormat: label.displayFormat });
 };
 
 const collapseResolvedLabels = <T>(labels: Array<T>): T | Array<T> | undefined => {
@@ -202,22 +199,15 @@ const collapseResolvedLabels = <T>(labels: Array<T>): T | Array<T> | undefined =
   return labels.length === 1 ? labels[0] : labels;
 };
 
-/**
- * 将图元的节点标签配置与字段编码解析为 Core 节点标签
- * @param labels 固定节点标签配置（字符串、单对象或数组）
- * @param row 当前数据行；独立实例为 `undefined`
- * @param labelResolver 首标签内容通道的逐行解析函数
- * @param encodings 标签字段编码配置
- * @param channels 已解析的图元通道集合（含标签叶子样式投递）
- * @returns 单个 Core 节点标签、标签数组或 `undefined`
- */
+/** 将图元的节点标签配置与字段编码解析为 Core 节点标签 */
 export const buildNodeMarkLabels = (
   labels: string | IRPlotMarkNodeLabel | ReadonlyArray<string | IRPlotMarkNodeLabel> | undefined,
-  row: DataRecord | undefined,
-  labelResolver: ChannelValueResolver<LabelText> | undefined,
-  encodings?: MarkLabelFieldSource,
-  channels?: MarkChannels,
+  options?: MarkLabelBuildOptions,
 ): IRNode['label'] | undefined => {
+  const row = options?.row;
+  const labelResolver = options?.labelResolver;
+  const encodings = options?.encodings;
+  const channels = options?.channels;
   const bindings = labelEntries(encodings);
   const hosts = labelEntries(labels);
   const resolved = Array.from(
@@ -238,22 +228,15 @@ export const buildNodeMarkLabels = (
   return collapseResolvedLabels(resolved);
 };
 
-/**
- * 将图元的路径标签配置与字段编码解析为 Core 路径标签
- * @param labels 固定路径标签配置（字符串、单对象或数组）
- * @param row 当前数据行；独立实例为 `undefined`
- * @param labelResolver 首标签内容通道的逐行解析函数
- * @param encodings 标签字段编码配置
- * @param channels 已解析的图元通道集合（含标签叶子样式投递）
- * @returns 单个 Core 路径标签、标签数组或 `undefined`
- */
+/** 将图元的路径标签配置与字段编码解析为 Core 路径标签 */
 export const buildGeometryMarkLabels = (
   labels: string | IRPlotMarkPathLabel | ReadonlyArray<string | IRPlotMarkPathLabel> | undefined,
-  row: DataRecord | undefined,
-  labelResolver: ChannelValueResolver<LabelText> | undefined,
-  encodings?: MarkLabelFieldSource,
-  channels?: MarkChannels,
+  options?: MarkLabelBuildOptions,
 ): IRPath['label'] | undefined => {
+  const row = options?.row;
+  const labelResolver = options?.labelResolver;
+  const encodings = options?.encodings;
+  const channels = options?.channels;
   const bindings = labelEntries(encodings);
   const hosts = labelEntries(labels);
   const resolved = Array.from(
@@ -277,15 +260,7 @@ export const buildGeometryMarkLabels = (
 
 type PositionEncodedMark = IRPlotPointMark | IRPlotPathMark | IRPlotIntervalMark;
 
-/**
- * 当位置图元配置了标签且当前行解析出内容时，将 Core 节点标签挂载到数据项节点
- * @param node 待挂载标签的 Core 节点
- * @param mark 所属图元声明
- * @param row 当前数据行
- * @param labelResolver 首标签内容通道的逐行解析函数
- * @param channels 已解析的图元通道集合
- * @returns 挂载标签后的节点副本，或无标签内容时的原节点
- */
+/** 当位置图元配置了标签且当前行解析出内容时，将 Core 节点标签挂载到数据项节点 */
 export const attachDatumLabel = (
   node: IRNode,
   mark: PositionEncodedMark,
@@ -297,10 +272,7 @@ export const attachDatumLabel = (
 
   const label = buildNodeMarkLabels(
     mark.properties?.label as string | IRPlotMarkNodeLabel | ReadonlyArray<string | IRPlotMarkNodeLabel> | undefined,
-    row,
-    labelResolver,
-    mark.encodings?.label,
-    channels,
+    { row, labelResolver, encodings: mark.encodings?.label, channels },
   );
 
   return label === undefined ? node : { ...node, label };

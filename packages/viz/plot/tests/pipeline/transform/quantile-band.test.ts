@@ -6,7 +6,7 @@ import {
 } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
-import { collectSourceFields } from '../../../src/pipeline/source-fields';
+import { collectSourceFieldSets } from '../../../src/pipeline/source-fields';
 import { PlotSchema } from '../../../src/schemas/plot';
 
 describe('分位数带统计 schema（契约）', () => {
@@ -455,6 +455,9 @@ describe('分位数带统计行为（契约）', () => {
       ],
     });
 
-    expect([...collectSourceFields(spec, resolveDataTransformRegistry())].sort()).toEqual(['group', 'value']);
+    expect([...collectSourceFieldSets(spec, resolveDataTransformRegistry()).sourceFields].sort()).toEqual([
+      'group',
+      'value',
+    ]);
   });
 });

@@ -2,7 +2,10 @@ import { inferFieldType, resolveFieldTypes } from '@retikz/data';
 import { FieldMeasurementType } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
-import { collectSourceFields } from '../../../src/pipeline/source-fields';
+import { collectSourceFieldSets } from '../../../src/pipeline/source-fields';
+
+const collectSourceFields = (...args: Parameters<typeof collectSourceFieldSets>): Set<string> =>
+  collectSourceFieldSets(...args).sourceFields;
 import type { IRPlot } from '../../../src/schemas';
 import { PlotSchema } from '../../../src/schemas';
 

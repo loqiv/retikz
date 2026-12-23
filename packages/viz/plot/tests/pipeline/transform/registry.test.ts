@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { object } from 'zod';
 
 import { createPlotCompositeDefinitions } from '../../../src/pipeline/expand';
-import { collectSourceFields } from '../../../src/pipeline/source-fields';
+import { collectSourceFieldSets } from '../../../src/pipeline/source-fields';
 import type { IRPlot } from '../../../src/schemas';
 import { PlotSchema } from '../../../src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
@@ -150,7 +150,7 @@ describe('转换注册表（契约）', () => {
 
   it('输入及输出字段参与源字段收集', () => {
     const spec = pointSpec([{ operation: { kind: 'double', params: { field: 'x', as: 'x2' } } }]);
-    const fields = collectSourceFields(spec, resolveDataTransformRegistry([doubleDefinition]));
+    const fields = collectSourceFieldSets(spec, resolveDataTransformRegistry([doubleDefinition])).sourceFields;
 
     expect([...fields].sort()).toEqual(['x', 'y']);
   });

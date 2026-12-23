@@ -101,47 +101,40 @@ export const seriesPathMeta = (markType: string, markIndex: number, series: unkn
   series: toJsonValue(series),
 });
 
-/**
- * 构造单个数据项节点的来源元数据
- * @param context 绘图级来源追踪上下文
- * @param markType 图元类型名
- * @param markIndex 图元在 `spec.marks` 中的序号
- * @param transformedIndex 当前行在变换后结果中的索引
- * @param sourceIndex 原始数据源中的单行索引
- * @param series 当前数据项所属的系列值
- * @param sourceIndices 聚合行对应的多个原始数据源索引列表；非空时优先于 `sourceIndex`
- * @returns 写入数据项节点的来源元数据对象
- */
-export const datumMeta = (
-  context: ProvenanceContext,
-  markType: string,
-  markIndex: number,
-  transformedIndex: number,
-  sourceIndex: number | undefined,
-  series: unknown,
-  sourceIndices?: Array<number>,
-): JsonObject => {
+/** 构造单个数据项来源元数据所需的输入 */
+export type DatumMetaInput = Readonly<{
+  /** 图元类型名 */
+  markType: string;
+  /** 图元在 `spec.marks` 中的序号 */
+  markIndex: number;
+  /** 当前行在变换后结果中的索引 */
+  transformedIndex: number;
+  /** 原始数据源中的单行索引 */
+  sourceIndex?: number;
+  /** 当前数据项所属的系列值 */
+  series?: unknown;
+  /** 聚合行对应的多个原始数据源索引列表；非空时优先于 `sourceIndex` */
+  sourceIndices?: ReadonlyArray<number>;
+}>;
+
+/** 构造单个数据项节点的来源元数据 */
+export const datumMeta = (context: ProvenanceContext, input: DatumMetaInput): JsonObject => {
   const meta: JsonObject = {
     source: PLOT_SOURCE,
     dataReference: context.dataReference,
-    mark: markType,
-    markIndex,
-    transformedIndex,
+    mark: input.markType,
+    markIndex: input.markIndex,
+    transformedIndex: input.transformedIndex,
   };
-  if (sourceIndices !== undefined && sourceIndices.length > 0) meta.sourceIndices = [...sourceIndices];
-  else if (sourceIndex !== undefined) meta.sourceIndex = sourceIndex;
-  if (series !== undefined) meta.series = toJsonValue(series);
+  if (input.sourceIndices !== undefined && input.sourceIndices.length > 0)
+    meta.sourceIndices = [...input.sourceIndices];
+  else if (input.sourceIndex !== undefined) meta.sourceIndex = input.sourceIndex;
+  if (input.series !== undefined) meta.series = toJsonValue(input.series);
 
   return meta;
 };
 
-/**
- * 生成图元图层 Scope 的稳定标识
- * @param plotId 绘图根节点标识
- * @param markId 图元显式声明的标识
- * @param markIndex 图元在 `spec.marks` 中的序号
- * @returns 绘图内唯一图层标识；未提供 `plotId` 时返回 `undefined`
- */
+/** 生成图元图层 Scope 的稳定标识 */
 export const markLayerId = (
   plotId: string | undefined,
   markId: string | undefined,
@@ -151,27 +144,27 @@ export const markLayerId = (
   return markId !== undefined ? `${plotId}.${markId}` : `${plotId}.mark.${markIndex}`;
 };
 
-/**
- * 生成坐标轴或网格图层 Scope 的稳定标识
- * @param plotId 绘图根节点标识
- * @param guideId 引导组件显式声明的标识
- * @param layer 引导图层类别（`'axis'` 或 `'grid'`）
- * @param dimension 绑定的坐标系维度名
- * @param coordinateView 可选的坐标视图标识
- * @returns 绘图内唯一引导图层标识；未提供 `plotId` 时返回 `undefined`
- */
-export const guideLayerId = (
-  plotId: string | undefined,
-  guideId: string | undefined,
-  layer: 'axis' | 'grid',
-  dimension: string,
-  coordinateView?: string,
-): string | undefined => {
+/** 生成坐标轴或网格图层 Scope 标识的输入 */
+export type GuideLayerIdInput = Readonly<{
+  /** 引导组件显式声明的标识 */
+  guideId?: string;
+  /** 引导图层类别（`'axis'` 或 `'grid'`） */
+  layer: 'axis' | 'grid';
+  /** 绑定的坐标系维度名 */
+  dimension: string;
+  /** 可选的坐标视图标识 */
+  coordinateView?: string;
+}>;
+
+/** 生成坐标轴或网格图层 Scope 的稳定标识 */
+export const guideLayerId = (plotId: string | undefined, input: GuideLayerIdInput): string | undefined => {
   if (plotId === undefined) return undefined;
-  if (guideId !== undefined) return layer === 'axis' ? `${plotId}.${guideId}` : `${plotId}.${guideId}.grid`;
-  if (coordinateView !== undefined) {
-    return `${plotId}.view.${slug(coordinateView)}.${layer}.${dimension}`;
+  if (input.guideId !== undefined) {
+    return input.layer === 'axis' ? `${plotId}.${input.guideId}` : `${plotId}.${input.guideId}.grid`;
+  }
+  if (input.coordinateView !== undefined) {
+    return `${plotId}.view.${slug(input.coordinateView)}.${input.layer}.${input.dimension}`;
   }
 
-  return `${plotId}.${layer}.${dimension}`;
+  return `${plotId}.${input.layer}.${input.dimension}`;
 };

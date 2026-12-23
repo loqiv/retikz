@@ -38,31 +38,37 @@ export const formatFieldLabelValue = (
   fieldType: FieldMeasurementType | undefined,
 ): string => (displayFormat !== undefined ? applyDisplayFormat(value, displayFormat, fieldType) : String(value));
 
+/** `labelOf` 解析标签文本时的可选字段、格式化与运行时回调配置 */
+export type LabelResolveOptions = Readonly<{
+  /** 字段类型；`temporal` 使用 UTC 时间格式，其余使用数值格式 */
+  fieldType?: FieldMeasurementType;
+  /** 优先于声明内容的运行时标签回调 */
+  resolveLabel?: LabelResolver;
+  /** 可选的字段编码；缺值时不回退到固定内容 */
+  field?: string;
+  /** 字段值的显示格式串 */
+  displayFormat?: string;
+}>;
+
 /**
- * text 内容通道某行解析为标签串
- * @description resolveLabel 最高优先；有字段编码时读取字段，否则使用固定内容
+ * 将内容通道或固定文本在当前行解析为标签串
+ * @description `options.resolveLabel` 最高优先；声明了 `options.field` 时读取字段并按格式串格式化，否则返回固定 `text`
  * @param text 固定文本内容
  * @param row 当前图元使用的数据行
- * @param fieldType 字段类型；temporal 使用 UTC 时间格式，其余使用数值格式
- * @param resolveLabel 优先于声明内容的运行时标签回调；省略时读取 text
- * @param field 可选的字段编码；无效值不回退到固定内容
- * @param displayFormat 字段值的显示格式
- * @returns 格式化文本或常量内容；字段为空或没有内容时返回 undefined
+ * @param options 可选字段编码、类型、展示格式与运行时回调配置
+ * @returns 格式化文本或常量内容；字段为空或没有内容时返回 `undefined`
  */
 export const labelOf = (
   text: IRNodeLabel['text'] | undefined,
   row: DataRecord,
-  fieldType?: FieldMeasurementType,
-  resolveLabel?: LabelResolver,
-  field?: string,
-  displayFormat?: string,
+  options?: LabelResolveOptions,
 ): IRNodeLabel['text'] | string | undefined => {
-  if (resolveLabel !== undefined) return String(resolveLabel(row));
-  if (field !== undefined) {
-    const value = readFieldPath(row, field);
+  if (options?.resolveLabel !== undefined) return String(options.resolveLabel(row));
+  if (options?.field !== undefined) {
+    const value = readFieldPath(row, options.field);
     if (value === null || value === undefined) return undefined;
 
-    return formatFieldLabelValue(value, displayFormat, fieldType);
+    return formatFieldLabelValue(value, options.displayFormat, options.fieldType);
   }
   return text;
 };

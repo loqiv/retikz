@@ -148,13 +148,12 @@ export const lowerPathInstances = (
     }
 
     const deliverInstance = (): void => {
-      const resolvedLabels = buildGeometryMarkLabels(
-        label,
+      const resolvedLabels = buildGeometryMarkLabels(label, {
         row,
-        channelValueOf<IRNodeLabel['text']>(channels, 'label'),
-        mark.encodings.label,
+        labelResolver: channelValueOf<IRNodeLabel['text']>(channels, 'label'),
+        encodings: mark.encodings.label,
         channels,
-      );
+      });
       const fill =
         (row === undefined ? undefined : channelValueOf<IRPaintValue>(channels, 'fill')?.(row)) ??
         channelDefaultOf<IRPaintValue>(channels, 'fill');
@@ -185,11 +184,8 @@ export const lowerPathInstances = (
       if (instance.kind === 'row') {
         child = decorateDatum(
           child,
-          instance.row,
-          instance.transformedIndex,
-          mark.type,
+          { row: instance.row, transformedIndex: instance.transformedIndex, markType: mark.type },
           context?.provenance,
-          undefined,
         );
       }
       children.push(attachMarkAnchor(child, mark, instance, context));

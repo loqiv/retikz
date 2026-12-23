@@ -23,11 +23,19 @@ const polarLabelRadialSupport = (horizontal: number, vertical: number, width: nu
 export const layoutPolarAngularLabel = (
   { center, outerRadius }: { center: Readonly<Position>; outerRadius: number },
   label: PolarAngularLabel,
-  fontSize: number,
-  radialOffset = DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP,
-  measure: TextBlockMeasurer,
-  direction: 1 | -1 = 1,
+  options: {
+    fontSize: number;
+    measure: TextBlockMeasurer;
+    radialOffset?: number;
+    direction?: 1 | -1;
+  },
 ): PolarAngularLabelLayout => {
+  const {
+    fontSize,
+    measure,
+    radialOffset = DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP,
+    direction = 1,
+  } = options;
   const radians = (label.angle * Math.PI) / 180;
   const horizontal = Math.cos(radians);
   const vertical = Math.sin(radians);

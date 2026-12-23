@@ -114,11 +114,3 @@ export const collectSourceFieldSets = (
 
   return { sourceFields, encodingSourceFields, facetOnlyFields };
 };
-
-/** 收集 plot spec 引用的外部源字段；派生字段会被排除，不参与 data.model strict 校验 */
-export const collectSourceFields = (
-  spec: IRPlot,
-  dataTransformRegistry: ReadonlyMap<string, AnyDataTransformDefinition> = resolveDataTransformRegistry(),
-  markRegistry: Readonly<Record<IRPlotMark['type'], AnyMarkDefinition>> = MARK_REGISTRY,
-  registries?: DataOperatorRegistries,
-): Set<string> => collectSourceFieldSets(spec, dataTransformRegistry, markRegistry, registries).sourceFields;

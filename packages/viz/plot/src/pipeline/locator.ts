@@ -381,15 +381,14 @@ export const buildPlotLocatorFromDataArtifact = (
 
       const meta: JsonObject = {
         ...(scopeContext ?? {}),
-        ...datumMeta(
-          metaContext,
-          markDataView.mark.type,
-          markDataView.markIndex,
+        ...datumMeta(metaContext, {
+          markType: markDataView.mark.type,
+          markIndex: markDataView.markIndex,
           transformedIndex,
-          readSourceIndex(row),
-          seriesValue,
-          readSourceIndices(row),
-        ),
+          sourceIndex: readSourceIndex(row),
+          series: seriesValue,
+          sourceIndices: readSourceIndices(row),
+        }),
       };
       hits.push({
         position: [rawPosition[0] + offset[0], rawPosition[1] + offset[1]],

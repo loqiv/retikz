@@ -191,13 +191,11 @@ const lowerPoint = (
 
       const lowerTextRow = (): void => {
         const text = row === undefined ? mark.properties?.text : textOf?.(row);
-        const attachedLabel = buildNodeMarkLabels(
-          mark.properties?.label,
+        const attachedLabel = buildNodeMarkLabels(mark.properties?.label, {
           row,
-          undefined,
-          mark.encodings.label,
+          encodings: mark.encodings.label,
           channels,
-        );
+        });
         if (text === undefined && attachedLabel === undefined) return;
 
         const deliveries = evaluateChannelDeliveries();
@@ -215,7 +213,7 @@ const lowerPoint = (
             row === undefined || transformedIndex === undefined
               ? attachMarkAnchor(base, mark, instance, ctx)
               : attachMarkAnchor(
-                  decorateDatum(base, row, transformedIndex, mark.type, markProvenance, undefined),
+                  decorateDatum(base, { row, transformedIndex, markType: mark.type }, markProvenance),
                   mark,
                   instance,
                   ctx,
@@ -257,8 +255,7 @@ const lowerPoint = (
       const stroke = row === undefined ? undefined : strokeOf?.(row);
       if (stroke !== undefined) base.style = { ...base.style, stroke };
       applyChannelDeliveries(base, 'pointGlyph', deliveries);
-      const fixedLabels =
-        row === undefined ? buildNodeMarkLabels(mark.properties?.label, undefined, undefined) : undefined;
+      const fixedLabels = row === undefined ? buildNodeMarkLabels(mark.properties?.label) : undefined;
       const node =
         row === undefined || transformedIndex === undefined
           ? attachMarkAnchor(
@@ -269,7 +266,7 @@ const lowerPoint = (
             )
           : attachDatumLabel(
               attachMarkAnchor(
-                decorateDatum(base, row, transformedIndex, mark.type, markProvenance, undefined),
+                decorateDatum(base, { row, transformedIndex, markType: mark.type }, markProvenance),
                 mark,
                 instance,
                 ctx,

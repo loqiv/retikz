@@ -528,40 +528,6 @@ export const lowerPlotWithDataArtifact = (
     fieldOrders: fieldOrderRegistry,
     scales: scaleRegistry,
   };
-  const coordinateResolveContextOf = (
-    source: IRPlot,
-    frameDataView: DataView,
-    guides: Array<IRPlotGuide>,
-    overrides: Partial<CoordinateResolveContext> = {},
-  ): CoordinateResolveContext => ({
-    coordinate: source.coordinate,
-    channels: options.definitions?.channels,
-    markPadding,
-    rows: frameDataView.rows,
-    model: frameDataView.model,
-    width,
-    height,
-    fontSize: options.layout?.fontSize ?? DEFAULT_FONT_SIZE,
-    margin: options.layout?.margin,
-    textMeasurer: options.textMeasurer,
-    provenance,
-    registries: coordinateRegistries,
-    legendReserve: legendReserveOf(guides.filter(isLegendGuide)),
-    lowerGuide: (guide, ctx, guideProvenance) =>
-      lowerGuide(guide, { ...ctx, textMeasurer: options.textMeasurer }, guideProvenance),
-    lowerCustomAxis: (frame, guide, fontSize, guideProvenance) =>
-      lowerCustomAxis(
-        frame,
-        guide,
-        fontSize,
-        guideProvenance,
-        options.textMeasurer,
-        explicitGridAxisKeys.has(explicitGridAxisKeyOf(guide)),
-      ),
-    resolveGuideTicks,
-    sampleVisibleGuideTicks,
-    ...overrides,
-  });
 
   // 通道注册表：先注册内置定义再合并自定义定义，统一解析 mark、node 与 path 通道
   const channelRegistry = resolveChannelRegistry({
@@ -649,6 +615,41 @@ export const lowerPlotWithDataArtifact = (
           view => resolveCachedMarkChannels(view),
         )
       : undefined;
+
+  const coordinateResolveContextOf = (
+    source: IRPlot,
+    frameDataView: DataView,
+    guides: Array<IRPlotGuide>,
+    overrides: Partial<CoordinateResolveContext> = {},
+  ): CoordinateResolveContext => ({
+    coordinate: source.coordinate,
+    channels: options.definitions?.channels,
+    markPadding,
+    rows: frameDataView.rows,
+    model: frameDataView.model,
+    width,
+    height,
+    fontSize: options.layout?.fontSize ?? DEFAULT_FONT_SIZE,
+    margin: options.layout?.margin,
+    textMeasurer: options.textMeasurer,
+    provenance,
+    registries: coordinateRegistries,
+    legendReserve: legendReserveOf(guides.filter(isLegendGuide)),
+    lowerGuide: (guide, ctx, guideProvenance) =>
+      lowerGuide(guide, { ...ctx, textMeasurer: options.textMeasurer }, guideProvenance),
+    lowerCustomAxis: (frame, guide, fontSize, guideProvenance) =>
+      lowerCustomAxis(
+        frame,
+        guide,
+        fontSize,
+        guideProvenance,
+        options.textMeasurer,
+        explicitGridAxisKeys.has(explicitGridAxisKeyOf(guide)),
+      ),
+    resolveGuideTicks,
+    sampleVisibleGuideTicks,
+    ...overrides,
+  });
 
   const scopedFramesContext = {
     buildCoordinateContext: coordinateResolveContextOf,

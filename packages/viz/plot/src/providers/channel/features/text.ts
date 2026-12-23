@@ -64,7 +64,9 @@ export const createBuiltinTextChannels = (options: BuiltinTextChannelOptions = {
       const diagnostics = ctx.diagnostics;
       return {
         resolver: row => {
-          if (runtime !== undefined) return labelOf(text, row, fieldType, runtime, field, displayFormat);
+          if (runtime !== undefined) {
+            return labelOf(text, row, { fieldType, resolveLabel: runtime, field, displayFormat });
+          }
           if (field !== undefined) {
             const raw = readFieldPath(row, field);
             if (raw === null || raw === undefined) {

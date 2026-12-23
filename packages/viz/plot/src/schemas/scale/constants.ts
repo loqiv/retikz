@@ -2,7 +2,7 @@ import { BuiltinDataScale } from '@retikz/data';
 import type { ValueOf } from '@retikz/foundation';
 
 /** 内置比例尺类型集合，用于自定义比例尺排除内置保留标识 */
-export const BUILTIN_SCALE_TYPES = new Set<string>(Object.values(BuiltinDataScale));
+export const BUILTIN_SCALE_TYPES: ReadonlySet<string> = new Set<string>(Object.values(BuiltinDataScale));
 
 /** 连续位置比例尺定义域留白单位常量 */
 export const PlotDomainPaddingKind = {

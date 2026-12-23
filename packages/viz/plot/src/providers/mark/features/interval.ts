@@ -399,8 +399,7 @@ const lowerCells = (
       if (row !== undefined) applyNodeChannelDeliveries(cellNode, mark, row, channels, 'cell');
       else applyStaticNodeProperties(cellNode, mark, 'cell');
       moveSectorCornerRadiusToShapeParams(cellNode);
-      const fixedLabels =
-        row === undefined ? buildNodeMarkLabels(mark.properties?.label, undefined, undefined) : undefined;
+      const fixedLabels = row === undefined ? buildNodeMarkLabels(mark.properties?.label) : undefined;
       const node =
         row === undefined || transformedIndex === undefined
           ? attachMarkAnchor(
@@ -413,11 +412,8 @@ const lowerCells = (
               attachMarkAnchor(
                 decorateDatum(
                   cellNode,
-                  row,
-                  transformedIndex,
-                  mark.type,
+                  { row, transformedIndex, markType: mark.type, seriesValue: cellSeriesValue(mark, row) },
                   markContext?.provenance,
-                  cellSeriesValue(mark, row),
                 ),
                 mark,
                 instance,

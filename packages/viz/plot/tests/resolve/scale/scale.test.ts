@@ -2,7 +2,7 @@ import { coerceTimestamp, inferCategoryDomain } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import { RetikzPlotError } from '../../../src';
-import { DEFAULT_TICK_COUNT, resolvePlotScaleRegistry } from '../../../src/providers';
+import { resolvePlotScaleRegistry } from '../../../src/providers';
 import { resolvePositionScale as resolvePositionScaleOp } from '../../../src/resolve/scale';
 import type { IRPlotScaleOperation } from '../../../src/schemas';
 
@@ -306,7 +306,7 @@ describe('scaleTicks（契约）', () => {
   it('scaleticks 默认计数', () => {
     const scale = resolvePositionScale({ type: 'linear', name: 'direct', domain: [0, 100] }, [], [0, 100]);
     const withDefault = scale.ticks();
-    const explicit = scale.ticks(DEFAULT_TICK_COUNT);
+    const explicit = scale.ticks(5);
 
     expect(withDefault.values).toEqual(explicit.values);
   });
@@ -412,7 +412,7 @@ describe('resolvePositionScale 线性后兼容（契约）', () => {
     expect(pos.coordinate(1)).toBe(240);
     expect(pos.bandwidth).toBe(0);
 
-    expect(pos.ticks(DEFAULT_TICK_COUNT).values).toContain(2);
+    expect(pos.ticks(5).values).toContain(2);
   });
 
   it('linear 跳过非数值', () => {

@@ -377,7 +377,7 @@ const buildClosureStepSegments = (
   });
 
 /** 多系列 series 拆分通用：每条 series 一个 Scope，内部承载一个或多个 Path segment */
-export type SeriesPathBuilder = (seriesRows: Array<DataRecord>) => Array<PathStepSegment>;
+type SeriesPathBuilder = (seriesRows: Array<DataRecord>) => Array<PathStepSegment>;
 
 const pathMarkOptions = (mark: IRPlotPathMark): Partial<Pick<IRPath, 'marks' | 'arrow'>> => ({
   ...(mark.properties?.marks === undefined ? {} : { marks: mark.properties.marks }),
@@ -435,13 +435,12 @@ export const buildSeriesPathScopes = (
       const row = segment.rows[0] ?? {};
       const rowIndex = rowIndexOf?.(row);
       const buildSegmentPath = (): IRPath | null => {
-        const label = buildGeometryMarkLabels(
-          mark.properties?.label,
+        const label = buildGeometryMarkLabels(mark.properties?.label, {
           row,
-          channelValueOf<IRNodeLabel['text']>(channels, 'label'),
-          mark.encodings.label,
+          labelResolver: channelValueOf<IRNodeLabel['text']>(channels, 'label'),
+          encodings: mark.encodings.label,
           channels,
-        );
+        });
         return applyPathChannelDeliveries(
           {
             type: 'path',
@@ -482,7 +481,6 @@ export const buildSeriesPathScopes = (
 
 /** 以分段首行作为代表行解析路径图元的填充或描边 paint，未绑定且无默认值时按需计算回退值 */
 export const markPaintOf = (
-  _mark: IRPlotMark,
   channels: MarkChannels,
   channel: 'fill' | 'stroke',
   rows: Array<DataRecord>,
@@ -619,7 +617,7 @@ const lowerPath = (
     // 仅探测首条有效分段代表行，且在静默诊断下读取，避免对被跳过行或非代表行误报 paint 告警
     const firstValid = pathRowSegments(mark, segmentRows, frame, undefined).at(0);
     if (firstValid === undefined || firstValid.length === 0) return false;
-    const probeFill = runWithDiagnosticsMuted(diagnostics, () => markPaintOf(mark, channels, 'fill', firstValid));
+    const probeFill = runWithDiagnosticsMuted(diagnostics, () => markPaintOf(channels, 'fill', firstValid));
     return probeFill !== undefined && probeFill !== 'none';
   };
 
@@ -645,11 +643,11 @@ const lowerPath = (
             ? buildClosureStepSegments(mark, seriesRows, frame, { closure, closed, onSkippedRow })
             : lineSegments(seriesRows),
         paintOf: seriesRows => {
-          const fill = markPaintOf(mark, channels, 'fill', seriesRows, undefined);
+          const fill = markPaintOf(channels, 'fill', seriesRows, undefined);
           assertConnectNullsUnfilled(fill);
           return {
             stroke:
-              markPaintOf(mark, channels, 'stroke', seriesRows, () => colorOf?.(seriesRows[0]) ?? DEFAULT_FILL) ??
+              markPaintOf(channels, 'stroke', seriesRows, () => colorOf?.(seriesRows[0]) ?? DEFAULT_FILL) ??
               DEFAULT_FILL,
             ...(fill !== undefined ? { fill } : {}),
           };
@@ -679,15 +677,14 @@ const lowerPath = (
     const row = segment.rows[0] ?? {};
     const rowIndex = peekRowIndex(row);
     const buildDelivered = (): IRPath | null => {
-      const fill = markPaintOf(mark, channels, 'fill', segment.rows);
+      const fill = markPaintOf(channels, 'fill', segment.rows);
       assertConnectNullsUnfilled(fill);
-      const label = buildGeometryMarkLabels(
-        mark.properties?.label,
+      const label = buildGeometryMarkLabels(mark.properties?.label, {
         row,
-        channelValueOf<IRNodeLabel['text']>(channels, 'label'),
-        mark.encodings.label,
+        labelResolver: channelValueOf<IRNodeLabel['text']>(channels, 'label'),
+        encodings: mark.encodings.label,
         channels,
-      );
+      });
 
       return applyPathChannelDeliveries(
         {
@@ -695,13 +692,7 @@ const lowerPath = (
           ...pathMarkOptions(mark),
           style: {
             ...(fill === undefined ? {} : { fill }),
-            stroke: markPaintOf(
-              mark,
-              channels,
-              'stroke',
-              segment.rows,
-              () => colorOf?.(row) ?? defaultColor ?? DEFAULT_FILL,
-            ),
+            stroke: markPaintOf(channels, 'stroke', segment.rows, () => colorOf?.(row) ?? defaultColor ?? DEFAULT_FILL),
           },
           ...(label !== undefined ? { label } : {}),
           children: segment.steps,

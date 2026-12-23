@@ -260,10 +260,12 @@ export const lowerAngularAxis = (
           const labelLayout = layoutPolarAngularLabel(
             { center: frame.center, outerRadius: outer },
             { angle: theta, text, style: tickLabelStyle },
-            fontSize,
-            tickLength + tickLabelGap,
-            measure,
-            radialSign,
+            {
+              fontSize,
+              measure,
+              radialOffset: tickLength + tickLabelGap,
+              direction: radialSign,
+            },
           );
 
           return {

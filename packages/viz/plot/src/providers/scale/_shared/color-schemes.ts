@@ -30,11 +30,8 @@ import { BuiltinPlotColorScheme } from '../../../schemas';
 /** 内置配色方案名集合；用于内置 resolver 与自定义 resolver 分流 */
 export const BUILTIN_COLOR_SCHEMES: ReadonlySet<string> = new Set<string>(Object.values(BuiltinPlotColorScheme));
 
-/** 默认目标刻度数（d3 ticks 的提示值，非硬约束——实际数量按 nice 区间取整定） */
-export const DEFAULT_TICK_COUNT = 5;
-
 /** 默认 Plot 分类调色板：来自 d3-scale-chromatic schemeCategory10 */
-export const DEFAULT_PLOT_COLORS = [...d3SchemeCategory10];
+export const DEFAULT_PLOT_COLORS: ReadonlyArray<string> = Object.freeze([...d3SchemeCategory10]);
 
 /**
  * 计算数值数组的 `[min, max]` 范围；空数组或无有效数值时回退为 `[0, 1]`
@@ -156,10 +153,3 @@ export const sampleSchemeColors = (
   if (count <= 1) return [toHexColor(interpolator(0.5))];
   return Array.from({ length: count }, (_unused, index) => toHexColor(interpolator(index / (count - 1))));
 };
-
-/**
- * 将数值（含时间戳）映射为颜色字符串的连续颜色求值函数
- * @param value 输入数值或毫秒时间戳
- * @returns 对应的颜色字符串
- */
-export type ColorScaleEvaluator = (value: number) => string;
