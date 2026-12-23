@@ -33,10 +33,16 @@ Axes: x goes right, y up. Convert units once: [ox+x*s,oy-y*s]. Numeric extent is
 
 ## Legends and surfaces
 
-Samples and labels are child drawings, not strings. The legend places them. Give each item or tick a unique key.
+Samples and labels are child drawings, not strings. The legend places them. Give each item or tick a unique key. Set label color with `style.textColor`, not `font.color`.
 
 ```js
-const label = text => ({ type: 'node', position: [0, 0], text, style: { fill: 'none', stroke: 'none' } });
+const label = text => ({
+  type: 'node',
+  position: [0, 0],
+  text,
+  layout: { padding: 0 },
+  style: { fill: 'none', stroke: 'none', textColor: '#234', font: { size: 16 } },
+});
 const items = part('legend', {
   content: {
     kind: 'items',
@@ -46,7 +52,7 @@ const items = part('legend', {
     items: [
       {
         key: 'sun',
-        sample: part('circle', { center: [0, 0], radius: 6, style: { fill: '#fc0' } }),
+        sample: part('circle', { center: [0, 0], radius: 6, style: { fill: '#fc0', stroke: 'none' } }),
         label: label('Sun'),
       },
     ],
@@ -71,4 +77,4 @@ const ramp = part('legend', {
 const frame = child => part('surface', { child, padding: 12, border: { stroke: '#345' }, cornerRadius: 8 });
 ```
 
-Ramp offsets are fractions of the value range, not ordinal positions. Items also support horizontal direction and `wrap:'wrap'`. Surface frames one child, not children; size the artwork, not the surface. Background and border share corners with `overflow:'clip'`. [Scene](../examples/guides.json)
+Ramp offsets are fractions of the value range, not ordinal positions. Ticks place labels without drawing lines. Use `sampleGap` for the distance to the labels. Allow half a label beyond each endpoint plus surface padding on both sides; `at` places the whole frame by its top left. Items also support horizontal direction and `wrap:'wrap'`. Surface frames one child, not children; size the artwork, not the surface. For independent frames, align their top edges and use consistent padding. Let heights follow the content rather than tuning gaps to force equal heights. Background and border share corners with `overflow:'clip'`. [Scene](../examples/guides.json)

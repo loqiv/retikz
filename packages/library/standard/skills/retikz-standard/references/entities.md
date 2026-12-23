@@ -1,6 +1,6 @@
 # Code diagrams
 
-Use one [part](../SKILL.md) per entity; place the whole card with at. The component computes the header, section order, rows and signatures. No block wrapper, source parser or manual field positions. Supply a name, optional description, id and [frame](cards.md). Member IDs identify rows, not names.
+Use one [part](../SKILL.md) per entity; place the whole card with at. The component computes the header, section order, rows and signatures. No block wrapper, source parser or manual field positions. Supply a name, optional description and id. For a fixed width add `size:{x:{kind:'fixed',value:240}}`; height fits content. See [frame](cards.md) only for custom styling. Member IDs identify rows, not names.
 
 ```js
 const param = { name: 'count', type: 'number' };
@@ -13,7 +13,7 @@ part('logicBlock', { name: 'Validate', body: 'Check bounds' });
 ```
 
 - **typeBlock**: `{name:'Tag',definition:'string | number'}` or a structure with attributes and methods, never both. For a generic, `templates:['T']` or `[{id:'t',text:'T'}]`.
-- **objectBlock**: `{name:'entry',attributes:[{name:'enabled',type:'boolean',value:false}]}`. Keep literal values, including 0 and null. Optional attributes use `optional:true`.
+- **objectBlock**: `{name:'entry',attributes:[{name:'enabled',type:'boolean',value:false}]}`. Keep literal values, including 0 and null. Strings display as supplied: use `value:JSON.stringify(s)` if the quotes must be visible. Optional attributes use `optional:true`.
 - **classBlock**: `{name:'Reader',constructor:[{params:['url']}],attributes:[{name:'url',type:'string',visibility:'private'}],methods:[{name:'read',params:[{name:'n',type:'number',defaultValue:1}],returns:'string',visibility:'public'}]}`. Omit constructor if absent. Separate staticAttributes and staticMethods. Use public, private or protected; `showVisibility:true` forces markers even for all-public members. Inline signature parameters cannot carry row IDs.
 - **instanceBlock**: `{name:'r',className:'Reader',constructors:[{params:['url']}],attributes:[{name:'open',value:true}]}`. Use plural constructors for calls and templates for concrete bindings.
 - **functionBlock**: use templates, params, body and returns. Return a text signature or `{fields:[{name:'ok',type:'boolean'}]}`. Parameters use defaultValue, not value.

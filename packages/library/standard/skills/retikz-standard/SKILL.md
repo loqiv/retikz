@@ -9,7 +9,7 @@ Supply dimensions, data or named fields. Let each component build its own geomet
 
 ```js
 const part = (type, props) => ({ namespace: 'standard', type, ...props });
-const at = (x, y, child) => ({ type: 'scope', position: [x, y], children: [child] });
+const at = (x, y, child) => ({ ...child, position: [x, y] });
 const scene = {
   type: 'scene',
   version: 1,
@@ -18,7 +18,7 @@ const scene = {
 };
 ```
 
-Write `JSON.stringify(scene)` as UTF-8. Omit viewBox for automatic bounds. Use only the matching recipe:
+Use `at` for a grid, axes, legend, surface, data structure or whole card. These accept `position` directly. For outlines use their own geometric coordinates. Write `JSON.stringify(scene)` as UTF-8. Omit viewBox for automatic bounds. Use only the matching recipe:
 
 - [Outlines](references/shapes.md): dimensions → rectangle, circle, ellipse, polygon, star, arc, sector.
 - [Guides](references/presentation.md): spacing → grid, axes; samples → legend; one framed child → surface.
