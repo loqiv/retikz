@@ -1,6 +1,6 @@
 # Shape: what is drawn
 
-Use `node.shape` as a name when defaults suffice, otherwise `{"type":"…","params":{…}}`. Always use an object with params for `star`, `sector` and `contour`. Set `layout.minimumSize` for a box. Query e.g. `retikz schema extension cross-shape --path height --depth 0`. Distances are in user units. Use nonnegative `cornerRadius` inside params on contour, sector, star, trapezoid, parallelogram and hexagon.
+Use `node.shape` as a name when defaults suffice, otherwise `{"type":"…","params":{…}}`. Always use an object with params for `star`, `sector` and `contour`. For box-sized shapes set `layout:{padding:0,minimumSize:{width,height}}`. The box sizes the geometry; the stroke straddles its edge. Do not retrace the shape as a clip to compensate for stroke width. Query e.g. `retikz schema extension cross-shape --path height --depth 0`. Distances are in user units. Use nonnegative `cornerRadius` inside params on contour, sector, star, trapezoid, parallelogram and hexagon.
 
 - `contour`: Irregular polygon: `points` such as `[[0,0],[40,0],[30,20],[0,15]]`. At least three ordered vertices; closes automatically and recenters on the bounding box. No contour-specific named anchors.
 - `cross`: Plus sign: positive `width` is arm thickness, `height` the reach from center. Each accepts a number or `{"default":10,"horizontal":14,"vertical":8}`. An object **requires** a positive `default` even when all overrides are given. Height also accepts individual top/right/bottom/left overrides, ahead of axis then default.
