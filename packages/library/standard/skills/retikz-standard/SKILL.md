@@ -26,4 +26,4 @@ Use `at` for a grid, axes, legend, surface, data structure or whole card. These 
 - [Cards](references/cards.md): record → block with header, sections, aligned fields and footer.
 - [Code](references/entities.md): declarations and values → ready-made entity cards.
 
-Start with the recipe's defaults. When no style is specified, avoid custom fonts, colors and per-item settings. Render first rather than querying every optional field. Check the result; make any fixes in the JSON and render again, never edit generated SVG. For a missing field query its owner, e.g. `retikz schema standard arc --path close --json`. [Names](manifest.json) · [Non-CLI hosts](references/host.md).
+Start with the recipe's defaults. When no style is specified, avoid custom fonts, colors and per-item settings. Render first rather than querying every optional field. For a missing field query its owner, e.g. `retikz schema standard arc --path close --json`. [Names](manifest.json) · [Non-CLI hosts](references/host.md).
