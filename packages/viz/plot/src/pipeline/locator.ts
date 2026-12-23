@@ -1,7 +1,7 @@
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { readSourceIndex, readSourceIndices, readFieldPath } from '@retikz/data';
 import type { Datasets, DataRecord } from '@retikz/data';
-import { isJsonStructurallyEqual, isRecord } from '@retikz/foundation';
+import { isRecord } from '@retikz/foundation';
 import type { JsonObject } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 
@@ -17,14 +17,12 @@ import type {
 } from '../contract';
 import { buildIntervalContext, intervalCellGeometry, MARK_REGISTRY } from '../providers';
 import { datumAnchor } from '../resolve/mark';
-import { coordinateScopeIdOf } from '../resolve/view';
+import { coordinateScopeIdOf, doesFacetValueMatch } from '../resolve/view';
 import { PlotMark } from '../schemas';
 import type { IRPlot, IRPlotMark } from '../schemas';
 import { DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../shared';
 import type { MarkDataView, PlotDataArtifactLowerResult, PlotStandaloneOptions, PlotsLoweringOptions } from './expand';
 import { lowerStandalonePlot } from './expand';
-
-type PlotFacetLocatorValue = Exclude<PlotFacetLocatorOptions['row'], undefined>;
 
 /** 取某 mark 的 series 字段名（无则 undefined）；只有 path / interval 含 series */
 const seriesFieldOf = (mark: IRPlotMark): string | undefined =>
@@ -161,16 +159,6 @@ const doesFacetMatch = (meta: JsonObject, facet: PlotFacetLocatorOptions | undef
 
   const facetMeta = found;
   if (facetMeta.id !== facet.id) return false;
-
-  const doesFacetValueMatch = (foundValue: unknown, expected: PlotFacetLocatorValue): boolean => {
-    const foundValues = Array.isArray(foundValue) ? foundValue : [foundValue];
-    const expectedValues = Array.isArray(expected) ? expected : [expected];
-    if (Array.isArray(expected)) {
-      return isJsonStructurallyEqual(foundValues, expectedValues);
-    }
-
-    return foundValues.some(value => isJsonStructurallyEqual(value, expected));
-  };
 
   if (facet.row !== undefined && !doesFacetValueMatch(facetMeta.row, facet.row)) return false;
   if (facet.column !== undefined && !doesFacetValueMatch(facetMeta.column, facet.column)) return false;

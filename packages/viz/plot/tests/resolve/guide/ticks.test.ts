@@ -104,4 +104,45 @@ describe('resolveGuideTicks 间隔和密度', () => {
 
     expect(() => resolveGuideTicks(scale, { interval: { kind: 'categorical', step: 1 } })).toThrow(/candidate ticks/);
   });
+
+  it('远程 anchor 的固定时间单位直接定位首个刻度而不误触上限', () => {
+    const start = Date.UTC(2025, 0, 1);
+    const end = Date.UTC(2025, 0, 7);
+    const scale = scaleOf('temporal', [start, end], []);
+    const ticks = resolveGuideTicks(scale, {
+      interval: { kind: 'temporal', unit: 'day', step: 1, anchor: 0 },
+    });
+
+    expect(ticks.values).toHaveLength(7);
+    expect(ticks.values[0]).toBe(start);
+    expect(ticks.values[6]).toBe(end);
+  });
+
+  it('月末 anchor 按月步进时钳位目标月末而非溢出跳月', () => {
+    const start = Date.UTC(2024, 0, 31);
+    const end = Date.UTC(2024, 3, 30);
+    const scale = scaleOf('temporal', [start, end], []);
+    const ticks = resolveGuideTicks(
+      scale,
+      { interval: { kind: 'temporal', unit: 'month', step: 1, anchor: '2024-01-31T00:00:00Z' } },
+      { format: '%Y-%m-%d' },
+    );
+
+    expect(ticks.labels).toEqual(['2024-01-31', '2024-02-29', '2024-03-31', '2024-04-30']);
+  });
+
+  it('公元 0-99 年月度时间刻度不触发 Date.UTC 1900 偏移', () => {
+    const start = new Date(0);
+    start.setUTCFullYear(50, 0, 1);
+    const end = new Date(0);
+    end.setUTCFullYear(50, 2, 1);
+    const scale = scaleOf('temporal', [start.getTime(), end.getTime()], []);
+    const ticks = resolveGuideTicks(scale, {
+      interval: { kind: 'temporal', unit: 'month', step: 1, anchor: start.getTime() },
+    });
+
+    expect(ticks.values).toHaveLength(3);
+    expect(new Date(ticks.values[1] as number).getUTCFullYear()).toBe(50);
+    expect(new Date(ticks.values[1] as number).getUTCMonth()).toBe(1);
+  });
 });

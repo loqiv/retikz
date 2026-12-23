@@ -103,28 +103,36 @@ const TIME_UNIT_MS: Record<'millisecond' | 'second' | 'minute' | 'hour' | 'day' 
   [GuideTickTimeUnit.Week]: 604_800_000,
 };
 
-const addUtcMonths = (stamp: number, months: number): number => {
-  const date = new Date(stamp);
-  return Date.UTC(
-    date.getUTCFullYear(),
-    date.getUTCMonth() + months,
-    date.getUTCDate(),
-    date.getUTCHours(),
-    date.getUTCMinutes(),
-    date.getUTCSeconds(),
-    date.getUTCMilliseconds(),
-  );
+const daysInUtcMonth = (year: number, month: number): number => {
+  const probe = new Date(0);
+  probe.setUTCFullYear(year, month + 1, 0);
+  return probe.getUTCDate();
 };
 
-const addTimeInterval = (stamp: number, unit: GuideTickTimeUnit, step: number): number => {
-  if (unit in TIME_UNIT_MS) return stamp + TIME_UNIT_MS[unit as keyof typeof TIME_UNIT_MS] * step;
+const addUtcMonthsFromAnchor = (anchorDate: Date, totalMonths: number): number => {
+  const zeroBasedMonth = anchorDate.getUTCFullYear() * 12 + anchorDate.getUTCMonth() + totalMonths;
+  const targetYear = Math.floor(zeroBasedMonth / 12);
+  const targetMonth = zeroBasedMonth - targetYear * 12;
+  const clampedDay = Math.min(anchorDate.getUTCDate(), daysInUtcMonth(targetYear, targetMonth));
+  const result = new Date(0);
+  result.setUTCFullYear(targetYear, targetMonth, clampedDay);
+  result.setUTCHours(
+    anchorDate.getUTCHours(),
+    anchorDate.getUTCMinutes(),
+    anchorDate.getUTCSeconds(),
+    anchorDate.getUTCMilliseconds(),
+  );
+  return result.getTime();
+};
+
+const calendarUnitMonths = (unit: GuideTickTimeUnit): number => {
   switch (unit) {
     case GuideTickTimeUnit.Month:
-      return addUtcMonths(stamp, step);
+      return 1;
     case GuideTickTimeUnit.Quarter:
-      return addUtcMonths(stamp, step * 3);
+      return 3;
     default:
-      return addUtcMonths(stamp, step * 12);
+      return 12;
   }
 };
 
@@ -148,52 +156,55 @@ const timeIntervalTicks = (
     );
   }
 
-  let value = anchorStamp;
-  let guard = 0;
-
-  while (value > lo) {
-    if (guard >= MAX_INTERVAL_TICKS) {
-      throw new RetikzPlotError(`plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`);
-    }
-
-    const previous = value;
-    value = addTimeInterval(value, unit, -step);
-    if (value === previous) {
-      throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
-    }
-
-    guard += 1;
-  }
-
-  while (addTimeInterval(value, unit, step) <= lo) {
-    if (guard >= MAX_INTERVAL_TICKS) {
-      throw new RetikzPlotError(`plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`);
-    }
-
-    const next = addTimeInterval(value, unit, step);
-    if (next === value) {
-      throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
-    }
-
-    value = next;
-    guard += 1;
-  }
-
   const values: Array<number> = [];
 
-  while (value <= hi) {
+  if (unit in TIME_UNIT_MS) {
+    const unitMs = TIME_UNIT_MS[unit as keyof typeof TIME_UNIT_MS] * step;
+    if (!Number.isFinite(unitMs) || unitMs <= 0) {
+      throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
+    }
+
+    let stepIndex = Math.ceil((lo - anchorStamp) / unitMs);
+    while (anchorStamp + (stepIndex - 1) * unitMs >= lo) stepIndex -= 1;
+    while (anchorStamp + stepIndex * unitMs < lo) stepIndex += 1;
+
+    for (; ; stepIndex += 1) {
+      const value = anchorStamp + stepIndex * unitMs;
+      if (value > hi) break;
+      if (values.length >= MAX_INTERVAL_TICKS) {
+        throw new RetikzPlotError(
+          `plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`,
+        );
+      }
+      if (values.length > 0 && value === values[values.length - 1]) {
+        throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
+      }
+      if (value >= lo) values.push(value);
+    }
+
+    return values;
+  }
+
+  const anchorDate = new Date(anchorStamp);
+  const loDate = new Date(lo);
+  const monthStep = calendarUnitMonths(unit) * step;
+  const monthSpan =
+    (loDate.getUTCFullYear() - anchorDate.getUTCFullYear()) * 12 + (loDate.getUTCMonth() - anchorDate.getUTCMonth());
+  let stepIndex = Math.floor(monthSpan / monthStep);
+
+  while (addUtcMonthsFromAnchor(anchorDate, (stepIndex - 1) * monthStep) >= lo) stepIndex -= 1;
+  while (addUtcMonthsFromAnchor(anchorDate, stepIndex * monthStep) < lo) stepIndex += 1;
+
+  for (; ; stepIndex += 1) {
+    const value = addUtcMonthsFromAnchor(anchorDate, stepIndex * monthStep);
+    if (value > hi) break;
     if (values.length >= MAX_INTERVAL_TICKS) {
       throw new RetikzPlotError(`plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`);
     }
-
-    if (value >= lo) values.push(value);
-    const next = addTimeInterval(value, unit, step);
-    if (next === value) {
+    if (values.length > 0 && value === values[values.length - 1]) {
       throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
     }
-
-    value = next;
-    guard += 1;
+    if (value >= lo) values.push(value);
   }
 
   return values;

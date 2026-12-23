@@ -90,7 +90,7 @@ import {
   mergeViewMargin,
   resolveFacetPanels,
   resolveView,
-  scalarSelectorIncludes,
+  doesFacetValueMatch,
   viewAxisPolicyOf,
   withAxisGapOffsets,
 } from '../../resolve/view';
@@ -1020,8 +1020,8 @@ export const lowerPlotWithDataArtifact = (
       if (selector.facet === undefined) return false;
 
       const facetMatches = selector.facet.arrangement === undefined || selector.facet.arrangement === panel.facet.id;
-      const rowMatches = scalarSelectorIncludes(selector.facet.row, panel.row);
-      const columnMatches = scalarSelectorIncludes(selector.facet.column, panel.column);
+      const rowMatches = doesFacetValueMatch(panel.row, selector.facet.row);
+      const columnMatches = doesFacetValueMatch(panel.column, selector.facet.column);
 
       return facetMatches && rowMatches && columnMatches;
     };

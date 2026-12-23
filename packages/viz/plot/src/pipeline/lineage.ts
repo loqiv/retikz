@@ -7,6 +7,7 @@ import type {
 } from '@retikz/data';
 import { readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
+import { isFiniteNumber } from '@retikz/math';
 
 import type {
   PlotDatumLineage,
@@ -45,8 +46,7 @@ export type PlotLineageLowerOptions = PlotStandaloneOptions & {
 /** 把任意值裁剪成 JSON-safe metadata */
 const toJsonValue = (value: unknown): JsonValue | undefined => {
   if (value === undefined) return undefined;
-  if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
-    return value;
+  if (value === null || typeof value === 'string' || isFiniteNumber(value) || typeof value === 'boolean') return value;
   if (Array.isArray(value)) {
     const values = value.map(item => toJsonValue(item)).filter((item): item is JsonValue => item !== undefined);
     return values;

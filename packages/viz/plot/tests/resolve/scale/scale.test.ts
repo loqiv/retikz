@@ -248,6 +248,29 @@ describe('resolvePositionScale 域填充单元', () => {
     expect(scale.domain()).toEqual([3.75, 6.25]);
   });
 
+  it('反转域的非负比例尺按比例留白时同时钳位上端至 0，线性比例尺仍允许负向扩展', () => {
+    const sqrtScale = resolvePositionScale(
+      { type: 'sqrt', name: 'y', domain: [10, 0], domainPadding: { kind: 'ratio', upper: 0.1 } },
+      [],
+      [0, 100],
+    );
+    expect(sqrtScale.domain()).toEqual([10, 0]);
+
+    const radialScale = resolvePositionScale(
+      { type: 'radial', name: 'r', domain: [10, 0], domainPadding: { kind: 'ratio', upper: 0.2 } },
+      [],
+      [0, 100],
+    );
+    expect(radialScale.domain()).toEqual([10, 0]);
+
+    const linearScale = resolvePositionScale(
+      { type: 'linear', name: 'y', domain: [10, 0], domainPadding: { kind: 'ratio', upper: 0.1 } },
+      [],
+      [0, 100],
+    );
+    expect(linearScale.domain()).toEqual([10, -1]);
+  });
+
   it('先在未限幅的原始映射上反算留白，再对最终定义域取整并限幅', () => {
     const scale = resolvePositionScale(
       {

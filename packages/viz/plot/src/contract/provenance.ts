@@ -1,5 +1,6 @@
 import type { DataRecord } from '@retikz/data';
 import type { JsonObject, JsonValue } from '@retikz/foundation';
+import { isFiniteNumber } from '@retikz/math';
 
 /**
  * 数据来源追踪下沉上下文，贯穿展开、图元与引导组件下沉阶段
@@ -46,8 +47,7 @@ const PLOT_SOURCE = 'plot';
 
 /** 把 series / datum 值收成 JSON-safe meta 标量 */
 const toJsonValue = (value: unknown): JsonValue => {
-  if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
-    return value;
+  if (value === null || typeof value === 'string' || isFiniteNumber(value) || typeof value === 'boolean') return value;
   return String(value);
 };
 

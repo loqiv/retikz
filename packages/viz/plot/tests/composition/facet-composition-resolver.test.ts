@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { datumMeta } from '../../src/contract/provenance';
 import * as view from '../../src/resolve/view';
 
 type FacetViewResolver = (
@@ -67,5 +68,35 @@ describe('resolvePlotFacetView', () => {
         },
       ],
     });
+  });
+
+  it('分面值拒绝 NaN/Infinity 且元数据保持 JSON 可序列化', () => {
+    const facet = {
+      kind: 'facet' as const,
+      id: 'f',
+      view: 'v',
+      row: { field: 'group' },
+    };
+
+    expect(() => view.resolveFacetPanels(facet, [{ group: Number.NaN }], new Set(['v']))).toThrow(/JSON scalar/);
+    expect(() => view.resolveFacetPanels(facet, [{ group: Number.POSITIVE_INFINITY }], new Set(['v']))).toThrow(
+      /JSON scalar/,
+    );
+
+    const panels = view.resolveFacetPanels(facet, [{ group: null }, { group: 'A' }], new Set(['v']));
+    expect(panels.map(panel => panel.row)).toEqual([null, 'A']);
+
+    const meta = datumMeta({ dataReference: 'd', datumProvenance: true }, 'point', 0, 0, 0, Number.NaN);
+    expect(meta.series).toBe('NaN');
+    expect(JSON.parse(JSON.stringify(meta))).toEqual(meta);
+  });
+
+  it('多层分面元组选择器按有序元组整项匹配而不误命中交叉元组', () => {
+    expect(view.doesFacetValueMatch(['North', 'East'], ['North', 'West'])).toBe(false);
+    expect(view.doesFacetValueMatch(['North', 'East'], ['North', 'East'])).toBe(true);
+    expect(view.doesFacetValueMatch(['North', 'East'], ['East', 'North'])).toBe(false);
+    expect(view.doesFacetValueMatch(['North', 'East'], 'North')).toBe(true);
+    expect(view.doesFacetValueMatch(1, '1')).toBe(false);
+    expect(view.doesFacetValueMatch(1, 1)).toBe(true);
   });
 });

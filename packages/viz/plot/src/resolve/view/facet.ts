@@ -2,6 +2,7 @@ import type { IRNode } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { readFieldPath } from '@retikz/data';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
+import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzPlotError } from '../../error';
 import { FacetEmptyPolicy } from '../../schemas';
@@ -40,7 +41,7 @@ export const facetHeaderLabelRotateOf = (facet: FacetGrid, dimension: FacetLabel
 };
 
 const isFacetScalar = (value: unknown): value is FacetScalar =>
-  value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
+  value === null || typeof value === 'string' || isFiniteNumber(value) || typeof value === 'boolean';
 
 const facetValueOf = (row: DataRecord, field: string): FacetScalar => {
   const value = readFieldPath(row, field);
@@ -79,13 +80,12 @@ const facetValueKey = (value: FacetTuple | undefined): string => (value === unde
 
 const orderedFacetValues = (dimension: FacetDimensionItem, rows: ReadonlyArray<DataRecord>): Array<FacetScalar> => {
   const out: Array<FacetScalar> = [];
-  const seen = new Set<string>();
+  const seen = new Set<FacetScalar>();
 
   const add = (value: FacetScalar): void => {
-    const key = JSON.stringify(value);
-    if (seen.has(key)) return;
+    if (seen.has(value)) return;
 
-    seen.add(key);
+    seen.add(value);
     out.push(value);
   };
 

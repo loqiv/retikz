@@ -1,3 +1,4 @@
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { BoundsInsets } from '@retikz/math';
 
 import type { DimensionRole } from '../../contract';
@@ -12,7 +13,6 @@ import type {
   CoordinateScopeRegistryEntry,
   FacetGrid,
   FacetPanelValue,
-  FacetScalar,
   GridTargetSelector,
   PlotFacetViewResolveContext,
   SharedScaffold,
@@ -241,18 +241,15 @@ export const axisGridApplyToOf = (
 export const axisGridSelectorOf = (guide: IRPlotAxisGuide): GridTargetSelector | undefined =>
   typeof guide.grid === 'object' ? guide.grid.select : undefined;
 
-const facetScalarKey = (value: FacetScalar): string => JSON.stringify(value);
-
-/** 判断 facet panel value 是否命中 selector value */
-export const scalarSelectorIncludes = (values: FacetPanelValue, value: FacetPanelValue): boolean => {
-  if (values === undefined) return true;
+/** 判断 facet panel value 是否命中 selector value（数组按有序元组整项匹配，标量按成员匹配） */
+export const doesFacetValueMatch = (value: unknown, expected: FacetPanelValue): boolean => {
+  if (expected === undefined) return true;
   if (value === undefined) return false;
 
-  const selectorValues = Array.isArray(values) ? values : [values];
   const panelValues = Array.isArray(value) ? value : [value];
-  const accepted = new Set(selectorValues.map(facetScalarKey));
+  if (Array.isArray(expected)) return isJsonStructurallyEqual(panelValues, expected);
 
-  return panelValues.some(item => accepted.has(facetScalarKey(item)));
+  return panelValues.some(item => isJsonStructurallyEqual(item, expected));
 };
 
 const axisGapKeyOf = (guide: IRPlotAxisGuide): string | null => {

@@ -125,7 +125,7 @@ const applyAdditiveRatioPadding = (
   const lower = domain[0] <= domain[1] ? domain[0] - span * padding.lower : domain[0] + span * padding.lower;
   const upper = domain[0] <= domain[1] ? domain[1] + span * padding.upper : domain[1] - span * padding.upper;
 
-  return [clampLowerZero ? Math.max(0, lower) : lower, upper];
+  return [clampLowerZero ? Math.max(0, lower) : lower, clampLowerZero ? Math.max(0, upper) : upper];
 };
 
 const applyLogRatioPadding = (
