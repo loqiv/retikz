@@ -143,7 +143,11 @@ export const prepareRows = (
   assertDatasetFieldMaps(spec, datasets, options.datasetFieldMaps);
   assertFieldOrders(spec.data.model, registries.fieldOrders);
   const { dataTransforms, transformContext, marks } = registries;
-  const { sourceFields: userSourceFields, encodingSourceFields } = collectSourceFieldSets(spec, dataTransforms, marks, {
+  const {
+    sourceFields: userSourceFields,
+    encodingSourceFields,
+    facetOnlyFields,
+  } = collectSourceFieldSets(spec, dataTransforms, marks, {
     reducers: transformContext.registries?.reducers,
     selectors: transformContext.registries?.selectors,
     regressions: transformContext.registries?.regressions,
@@ -194,9 +198,23 @@ export const prepareRows = (
   const trackInvalidFields =
     enabledWarnings.includes(PlotWarningCode.InvalidChannelValue) ||
     enabledWarnings.includes(PlotWarningCode.MissingChannelValue);
-  const normalized = resolveDataRows(ingested, fieldTypeMap, fieldMap, parsers, { trackInvalidFields });
-
   const declaredModelFields = new Set((spec.data.model ?? []).map(declaration => declaration.name));
+  // 仅用于分面分区且未声明模型、映射、格式或 resolveField 的字段保留原始 JSON 标量类型（避免将 boolean/null 强转为字符串或缺测）
+  const rowFieldTypeMap: FieldMeasurementTypeMap =
+    facetOnlyFields.size === 0
+      ? fieldTypeMap
+      : new Map(
+          [...fieldTypeMap].filter(
+            ([field]) =>
+              !facetOnlyFields.has(field) ||
+              declaredModelFields.has(field) ||
+              parsers.has(field) ||
+              resolvedFields.has(field) ||
+              (fieldMap !== undefined && Object.hasOwn(fieldMap, field)),
+          ),
+        );
+  const normalized = resolveDataRows(ingested, rowFieldTypeMap, fieldMap, parsers, { trackInvalidFields });
+
   assertSourceEncodingFieldsAvailable({
     reference: spec.data.reference,
     rows: ingested,
@@ -219,12 +237,12 @@ export const prepareRows = (
     dataView: createDataView(
       normalized,
       [...userSourceFields].map(name => {
-        const type = fieldTypeEvidence.has(name) ? fieldTypeMap.get(name) : undefined;
+        const type = fieldTypeEvidence.has(name) ? rowFieldTypeMap.get(name) : undefined;
         const order = spec.data.model?.find(field => field.name === name)?.order;
         return { name, ...(type === undefined ? {} : { type }), ...(order === undefined ? {} : { order }) };
       }),
     ),
-    fieldTypeMap,
+    fieldTypeMap: rowFieldTypeMap,
     normalized,
     registries,
   };

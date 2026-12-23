@@ -2,7 +2,7 @@ export type { PlotProviderParams } from './composite';
 export { createPlotProvider, createPlotProviderContribution, plotProviderKey } from './composite';
 export { applyMarkTransforms, prepareRows } from './data';
 export { preparePlotLineageData } from './data-scopes';
-export type { PlotDataArtifact, PlotDataArtifactLowerResult } from './lower';
+export type { PlotDataArtifact, PlotDataArtifactLowerResult, PlotStructuralScope } from './lower';
 export { createPlotCompositeDefinitions } from './lower';
 export { preparePlotData } from './preparation';
 export type { PlotCompileEnvironment, PlotStandaloneOptions } from './standalone';

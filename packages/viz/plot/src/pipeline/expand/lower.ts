@@ -18,7 +18,7 @@ import type { DataLineageOptions, DataLineageRun, DataView, Datasets, ScaleDefin
 import { assertFieldOrders, createDataView, resolveCategoryDomain } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import { trackLayoutDefinition } from '@retikz/layout';
-import type { BoundsRect, Position } from '@retikz/math';
+import type { BoundsRect, Position, Vector2 } from '@retikz/math';
 import { legendDefinition } from '@retikz/standard/presentation';
 
 import type {
@@ -368,6 +368,18 @@ const calculatePlotAxisSize = (intrinsic: number, proposal: LayoutAxisProposal):
   return intrinsic;
 };
 
+/** 下沉阶段保留的结构化作用域视图，供无独立 datum Node 的图元执行上下文锚点定位 */
+export type PlotStructuralScope = Readonly<{
+  /** 该作用域对应图元的实际数据视图 */
+  markDataView: MarkDataView;
+  /** 该作用域对应的运行时坐标帧 */
+  frame: CoordinateFrame;
+  /** 该作用域下沉到根坐标系的平移偏移 */
+  offset: Vector2;
+  /** 该作用域携带的布局上下文元数据 */
+  scopeContext?: JsonObject;
+}>;
+
 /** Plot 数据阶段的一次性解析产物，供场景下沉与运行时附属结果共用 */
 export type PlotDataArtifact = {
   /** 根级变换后的数据视图 */
@@ -384,6 +396,8 @@ export type PlotDataArtifact = {
   markDataViews: Array<MarkDataView>;
   /** 本次场景下沉实际解析的坐标框架，以坐标作用域标识索引 */
   frameByCoordinateScopeId: ReadonlyMap<string, CoordinateFrame>;
+  /** 各作用域下沉时对应的图元数据视图、坐标帧与屏幕平移偏移 */
+  structuralScopes: Array<PlotStructuralScope>;
 };
 
 /** Plot 下沉与数据产物的一次性运行结果 */
@@ -751,6 +765,7 @@ export const lowerPlotWithDataArtifact = (
 
   if (facets.length > 0) {
     const frameByScope = new Map<string, CoordinateFrame>();
+    const structuralScopes: Array<PlotStructuralScope> = [];
     const dataArtifact: PlotDataArtifact = {
       rootDataView,
       rootMarkDataViews,
@@ -758,6 +773,7 @@ export const lowerPlotWithDataArtifact = (
       viewResolution,
       markDataViews,
       frameByCoordinateScopeId: frameByScope,
+      structuralScopes,
     };
     if (!coordinateScopes.scopes.some(scope => scope.id === coordinateScopes.defaultScope)) {
       throw new RetikzPlotError(`plot: default coordinate view "${coordinateScopes.defaultScope}" is not registered`);
@@ -1391,6 +1407,14 @@ export const lowerPlotWithDataArtifact = (
 
         const translateX = facetArea.x + rowLabelWidth + panel.columnIndex * panelStrideX;
         const translateY = facetArea.y + panel.rowIndex * panelStrideY;
+        for (const view of panelMarkDataViews) {
+          structuralScopes.push({
+            markDataView: view,
+            frame: frameResolution.frame,
+            offset: [translateX, translateY],
+            scopeContext: panelContext,
+          });
+        }
         if (translateX === 0 && translateY === 0) return base;
 
         return {
@@ -1495,6 +1519,7 @@ export const lowerPlotWithDataArtifact = (
   }
 
   const { scopeById, scopeContextOf, frameByScope, gridLayers, axisLayers, plotArea } = scopedFramesResolution;
+  const structuralScopes: Array<PlotStructuralScope> = [];
   const dataArtifact: PlotDataArtifact = {
     rootDataView,
     rootMarkDataViews,
@@ -1505,6 +1530,7 @@ export const lowerPlotWithDataArtifact = (
     viewResolution,
     markDataViews,
     frameByCoordinateScopeId: frameByScope,
+    structuralScopes,
   };
 
   // 每个 mark 下沉成一个图层 Scope（样式上提到 nodeDefault/pathDefault）；空图层（无可绘制点）丢弃
@@ -1529,6 +1555,13 @@ export const lowerPlotWithDataArtifact = (
       }
 
       const scope = scopeById.get(coordinateScopeId);
+      const scopeContext = scope === undefined ? undefined : scopeContextOf(scope);
+      structuralScopes.push({
+        markDataView: view,
+        frame,
+        offset: [0, 0],
+        ...(scopeContext === undefined ? {} : { scopeContext }),
+      });
       const semanticLayer = lowerMarkLayer(
         view,
         frame,
@@ -1536,7 +1569,7 @@ export const lowerPlotWithDataArtifact = (
         {
           anchors: anchorRegistry,
           targets: targetsByScope.get(coordinateScopeId),
-          scopeContext: scope === undefined ? undefined : scopeContextOf(scope),
+          scopeContext,
         },
       );
       if (semanticLayer === null) return null;

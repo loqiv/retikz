@@ -6,6 +6,7 @@ import type {
   IRDataTransformDeclaration,
 } from '@retikz/data';
 import { readFieldPath } from '@retikz/data';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { JsonValue } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 
@@ -33,7 +34,7 @@ import type { IRPlot, IRPlotMark } from '../schemas';
 import { CoordinateArrangementKind } from '../schemas';
 import type { PlotDataArtifact, PlotStandaloneOptions } from './expand';
 import { lowerStandalonePlot } from './expand';
-import { buildPlotLocatorFromDataArtifact } from './locator';
+import { buildPlotLocatorFromDataArtifact, encodeFacetAddressValue } from './locator';
 
 /** `lowerPlotWithLineage` 与 `createPlotLineageLocator` 的运行时选项 */
 export type PlotLineageLowerOptions = PlotStandaloneOptions & {
@@ -392,12 +393,14 @@ export const lowerPlotWithLineage = (
  * @param spec Plot IR 节点
  * @param datasets 外部数据集映射表
  * @param options 布局、扩展定义、主题与溯源选项
+ * @param preparedData 可选的已准备数据结果；传入时跳过重复数据变换并复用已准备结果
  * @returns 支持按数据项、系列值或点路径地址查询锚点与溯源信息的定位器
  */
 export const createPlotLineageLocator = (
   spec: IRPlot,
   datasets: Datasets,
   options: PlotLineageLowerOptions,
+  preparedData?: PreparedPlotData,
 ): PlotLineageLocator => {
   const lineageOptions = resolvePlotLineageOptions(options.lineage);
   const lowered = lowerStandalonePlot(
@@ -405,6 +408,7 @@ export const createPlotLineageLocator = (
     datasets,
     { ...options, provenance: true, datumProvenance: true },
     lineageOptions.data,
+    preparedData,
   );
   const locator = buildPlotLocatorFromDataArtifact(spec, options, lowered);
   const lineage = buildPlotLineage(spec, options, lowered.dataArtifact);
@@ -470,7 +474,7 @@ export const createPlotLineageLocator = (
     return resolved !== null &&
       resolved.meta.markIndex === anchor.meta.markIndex &&
       resolved.meta.coordinateView === anchor.meta.coordinateView &&
-      resolved.meta.facet === anchor.meta.facet &&
+      isJsonStructurallyEqual(resolved.meta.facet, anchor.meta.facet) &&
       resolved.meta.track === anchor.meta.track
       ? address
       : undefined;
@@ -480,16 +484,24 @@ export const createPlotLineageLocator = (
     datum: (transformedIndex, opts) => {
       const anchor = locator.datum(transformedIndex, opts);
       const facet = opts?.facet;
+      const facetSegment =
+        facet?.row !== undefined && facet.column === undefined
+          ? (() => {
+              const encoded = encodeFacetAddressValue(facet.row);
+              return encoded === undefined ? undefined : `facet.${facet.id}.row.${encoded}.`;
+            })()
+          : facet?.column !== undefined && facet.row === undefined
+            ? (() => {
+                const encoded = encodeFacetAddressValue(facet.column);
+                return encoded === undefined ? undefined : `facet.${facet.id}.column.${encoded}.`;
+              })()
+            : undefined;
       const qualifier =
         opts?.coordinateView !== undefined
           ? `view.${opts.coordinateView}.`
           : opts?.track !== undefined
             ? `track.${opts.track}.`
-            : typeof facet?.row === 'string'
-              ? `facet.${facet.id}.row.${facet.row}.`
-              : typeof facet?.column === 'string'
-                ? `facet.${facet.id}.column.${facet.column}.`
-                : '';
+            : (facetSegment ?? '');
       const address = `${prefix}${qualifier}datum.${transformedIndex}`;
       return wrapDatum(opts === undefined ? address : qualifiedAddress(address, anchor), anchor);
     },
