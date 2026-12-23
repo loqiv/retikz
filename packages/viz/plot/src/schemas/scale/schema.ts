@@ -9,7 +9,7 @@ import {
   PositiveNumberSchema,
   NormalizedFractionSchema,
 } from '@retikz/foundation';
-import { array, boolean, discriminatedUnion, literal, number, object, strictObject, string, tuple, union } from 'zod';
+import { array, boolean, discriminatedUnion, literal, number, strictObject, string, tuple, union } from 'zod';
 
 import { BUILTIN_SCALE_TYPES, BuiltinPlotColorScheme, PlotDomainPaddingKind } from './constants';
 
@@ -57,10 +57,12 @@ export const DomainPaddingClearanceSchema = NonNegativeNumberSchema.default(0).d
 /** 指定图元提供的逐点自动留白约束 */
 export const MarkDomainPaddingSchema = strictObject({
   clearance: union([
-    DomainPaddingClearanceSchema,
+    NonNegativeNumberSchema.describe(
+      'Minimum clearance from protected mark extents to automatic plot-area edges in screen drawing units',
+    ),
     strictObject({
-      lower: DomainPaddingClearanceSchema.optional().describe('Minimum clearance at the first domain end'),
-      upper: DomainPaddingClearanceSchema.optional().describe('Minimum clearance at the last domain end'),
+      lower: NonNegativeNumberSchema.optional().describe('Minimum clearance at the first domain end'),
+      upper: NonNegativeNumberSchema.optional().describe('Minimum clearance at the last domain end'),
     }),
   ]).optional(),
   kind: literal('mark').describe('Compute automatic ends from named mark extents'),
@@ -135,21 +137,21 @@ const colorScaleNameField = NonBlankStringSchema.describe(
 );
 
 /** 校验从数值定义域连续线性映射到输出范围的比例尺 */
-export const LinearScaleSchema = object({
+export const LinearScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Linear).describe('Discriminator: continuous linear scale'),
   name: positionScaleNameField,
   domain: NumericPairSchema.optional().describe(
     '[min, max] input extent; omit to infer from the bound dataset fields at lowering',
   ),
   range: positionScaleRangeField,
-  ...continuousNiceClampShape,
+  clamp: continuousNiceClampShape.clamp,
   nice: boolean().optional().describe('Round the domain to nice human-readable numbers; default false'),
   ...scaleReverseShape,
   ...continuousPositionDomainShape,
 }).describe('Linear scale: a continuous numeric mapping from domain to range');
 
 /** 校验将离散类别映射为等宽区间的带状比例尺 */
-export const BandScaleSchema = object({
+export const BandScaleSchema = strictObject({
   ...categoricalPositionBaseShape,
   type: literal(BuiltinDataScale.Band).describe(
     'Discriminator: categorical band scale; each category occupies one equal-width band',
@@ -166,7 +168,7 @@ export const BandScaleSchema = object({
 }).describe('Band scale: maps a discrete category set to equal-width bands across the range');
 
 /** 校验将离散类别映射为等距零宽位置的点比例尺 */
-export const PointScaleSchema = object({
+export const PointScaleSchema = strictObject({
   ...categoricalPositionBaseShape,
   type: literal(BuiltinDataScale.Point).describe(
     'Discriminator: categorical point scale; categories land on evenly spaced points (zero bandwidth)',
@@ -176,7 +178,7 @@ export const PointScaleSchema = object({
 }).describe('Point scale: degenerate band (zero width) placing categories on evenly spaced positions');
 
 /** 校验离散类别到离散视觉输出范围的顺序比例尺 */
-export const OrdinalScaleSchema = object({
+export const OrdinalScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Ordinal).describe(
     'Discriminator: ordinal scale mapping a discrete domain to a discrete output range (typically colors)',
   ),
@@ -201,7 +203,7 @@ export const OrdinalScaleSchema = object({
 }).describe('Ordinal scale: discrete domain to discrete output range (colors); the workhorse for series color');
 
 /** 校验以毫秒时间戳为输入、按可读时间边界生成刻度的时间比例尺 */
-export const TimeScaleSchema = object({
+export const TimeScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Time).describe('Discriminator: continuous time scale over epoch-millisecond instants'),
   name: positionScaleNameField,
   domain: NumericPairSchema.optional().describe(
@@ -218,7 +220,7 @@ export const TimeScaleSchema = object({
 );
 
 /** 校验连续对数映射的位置比例尺 */
-export const LogScaleSchema = object({
+export const LogScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Log).describe(
     'Discriminator: continuous logarithmic scale (domain must be strictly positive)',
   ),
@@ -228,7 +230,7 @@ export const LogScaleSchema = object({
   ),
   range: positionScaleRangeField,
   base: number().gt(1).optional().describe('Logarithm base; default 10'),
-  ...continuousNiceClampShape,
+  clamp: continuousNiceClampShape.clamp,
   nice: boolean().optional().describe('Round the domain outward to nice powers of the base; default false'),
   ...scaleReverseShape,
   ...continuousPositionDomainShape,
@@ -237,7 +239,7 @@ export const LogScaleSchema = object({
 );
 
 /** 校验按指定指数进行连续幂映射的位置比例尺 */
-export const PowScaleSchema = object({
+export const PowScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Pow).describe('Discriminator: continuous power scale'),
   name: positionScaleNameField,
   domain: NumericPairSchema.optional().describe(
@@ -251,7 +253,7 @@ export const PowScaleSchema = object({
 }).describe('Pow scale: continuous power mapping y = m·x^exponent + b; valid only on point / line marks');
 
 /** 校验按平方根映射数值的位置比例尺，可用于面积感知的尺寸编码 */
-export const SqrtScaleSchema = object({
+export const SqrtScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Sqrt).describe(
     'Discriminator: continuous square-root scale (pow with exponent 0.5; area-perceptual)',
   ),
@@ -270,7 +272,7 @@ export const SqrtScaleSchema = object({
 );
 
 /** 校验近零线性、两端对数且支持跨零数据的对称对数比例尺 */
-export const SymlogScaleSchema = object({
+export const SymlogScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Symlog).describe(
     'Discriminator: continuous symmetric-log scale (linear near zero, logarithmic in the tails; admits zero and negative values)',
   ),
@@ -290,7 +292,7 @@ export const SymlogScaleSchema = object({
 );
 
 /** 校验使面积与输入值成比例的半径映射比例尺 */
-export const RadialScaleSchema = object({
+export const RadialScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Radial).describe(
     'Discriminator: continuous radial scale whose output radius is area-true (the square-root mapping that makes encoded area proportional to value)',
   ),
@@ -309,7 +311,7 @@ export const RadialScaleSchema = object({
 );
 
 /** 校验连续单调定义域到单向色带的颜色映射 */
-export const SequentialColorScaleSchema = object({
+export const SequentialColorScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Sequential).describe(
     'Discriminator: continuous sequential color scale (monotone quantity to a one-directional color band)',
   ),
@@ -332,7 +334,7 @@ export const SequentialColorScaleSchema = object({
 );
 
 /** 校验围绕有意义中点向两侧发散的连续颜色映射 */
-export const DivergingColorScaleSchema = object({
+export const DivergingColorScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Diverging).describe(
     'Discriminator: continuous diverging color scale (a quantity with a meaningful midpoint to a two-sided color band)',
   ),
@@ -357,7 +359,7 @@ export const DivergingColorScaleSchema = object({
 );
 
 /** 校验将连续定义域等宽分箱并赋予离散颜色的比例尺 */
-export const QuantizeColorScaleSchema = object({
+export const QuantizeColorScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Quantize).describe(
     'Discriminator: quantize color scale (a continuous domain cut into equal-width bins, each bin a discrete color)',
   ),
@@ -380,7 +382,7 @@ export const QuantizeColorScaleSchema = object({
 );
 
 /** 校验按显式升序断点分箱并赋予离散颜色的比例尺 */
-export const ThresholdColorScaleSchema = object({
+export const ThresholdColorScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Threshold).describe(
     'Discriminator: threshold color scale (user-defined breakpoints cut the domain into bins, each bin a discrete color)',
   ),
@@ -402,7 +404,7 @@ export const ThresholdColorScaleSchema = object({
 );
 
 /** 校验按数据分位数分箱并赋予离散颜色的比例尺 */
-export const QuantileColorScaleSchema = object({
+export const QuantileColorScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Quantile).describe(
     'Discriminator: quantile color scale (the data is cut at quantiles into bins of roughly equal sample count, each bin a discrete color)',
   ),

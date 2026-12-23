@@ -24,6 +24,7 @@ import {
   reportChannelRowFailure,
   resolveNumericChannel,
 } from '../_shared';
+import { createColorChannelDefinition } from './paint';
 
 /** size 通道自动半径映射的默认最大值 */
 export const SIZE_MAX_RADIUS = 20;
@@ -315,15 +316,31 @@ const directNodeChannels = {
 const textColorNodeChannel: NodeChannelDefinition<IRContextualColor> = defineNodeChannel<IRContextualColor>({
   channel: 'textColor',
   output: { outputKind: 'color' },
-  resolve: (ctx, mark) =>
-    createMarkValueResolver<IRContextualColor>(markChannelEncoding(mark, 'textColor'), ctx.model, {
-      channelName: 'textColor',
-      parse: value => {
+  resolve: (ctx, mark) => {
+    const binding = markChannelEncoding(mark, 'textColor');
+    if (binding === undefined) return undefined;
+    if (channelScale(binding) === undefined) {
+      return createMarkValueResolver<IRContextualColor>(binding, ctx.model, {
+        channelName: 'textColor',
+        parse: value => {
+          const parsed = ContextualColorSchema.safeParse(value);
+          return parsed.success ? parsed.data : undefined;
+        },
+        diagnostics: ctx.diagnostics,
+      });
+    }
+    const resolution = createColorChannelDefinition({ channel: 'textColor', pick: () => binding }).resolve(ctx, mark);
+    if (resolution === undefined) return undefined;
+    return {
+      resolver: row => {
+        const value = resolution.resolver(row);
+        if (value === undefined) return undefined;
         const parsed = ContextualColorSchema.safeParse(value);
         return parsed.success ? parsed.data : undefined;
       },
-      diagnostics: ctx.diagnostics,
-    }),
+      ...(resolution.descriptor !== undefined ? { descriptor: resolution.descriptor } : {}),
+    };
+  },
   deliver: (node, value, context) => {
     if (context.nodeKind === 'pointText') node.style = { ...node.style, textColor: value };
   },

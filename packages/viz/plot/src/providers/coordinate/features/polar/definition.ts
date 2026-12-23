@@ -1,4 +1,3 @@
-import { BuiltinDataScale } from '@retikz/data';
 import { DEFAULT_EPSILON, DEG_TO_RAD, isFiniteNumber } from '@retikz/math';
 
 import type {
@@ -35,16 +34,6 @@ const axisRole = (dimension: string): string => {
       return dimension;
   }
 };
-
-/** 连续角轴需要段内采样弯弧；分类角轴类别间无中间值，走弦 */
-const isContinuousAngleScale = (scaleType: string): boolean =>
-  scaleType === BuiltinDataScale.Linear ||
-  scaleType === BuiltinDataScale.Time ||
-  scaleType === BuiltinDataScale.Log ||
-  scaleType === BuiltinDataScale.Pow ||
-  scaleType === BuiltinDataScale.Sqrt ||
-  scaleType === BuiltinDataScale.Symlog ||
-  scaleType === BuiltinDataScale.Radial;
 
 const angularSkeleton = (scale: PositionScale, ticks: TickSet): Array<number> => {
   const angles: Array<number> = [];
@@ -328,7 +317,7 @@ const polar1DCoordinateDefinition: CoordinateDefinition<IRPlotPolar1DCoordinate>
     });
 
     const radius = radiusFraction * layout.outerRadius;
-    const continuousAngle = isContinuousAngleScale(angleScaleDef.type);
+    const continuousAngle = ctx.resolvePositionScaleContinuity(angleScaleDef) === PositionScaleContinuity.Continuous;
     const frame = createPolar1DCoordinate({
       center: layout.center,
       radius,

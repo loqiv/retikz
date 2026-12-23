@@ -1,8 +1,11 @@
 import { discriminatedUnion } from 'zod';
-import type { ZodType, input as ZodInput, infer as ZodInfer } from 'zod';
+import type { ZodType, input as ZodInput } from 'zod';
 
+import type { IRPlotIntervalMark } from './interval';
 import { IntervalMarkSchema } from './interval';
+import type { IRPlotPathMark } from './path';
 import { PathMarkSchema } from './path';
+import type { IRPlotPointMark } from './point';
 import { PointMarkSchema } from './point';
 
 /** 校验点、路径与区间图元 */
@@ -14,4 +17,4 @@ const markSchema = discriminatedUnion('type', [PointMarkSchema, PathMarkSchema, 
 export const MarkSchema: ZodType<IRPlotMark, ZodInput<typeof markSchema>> = markSchema;
 
 /** Plot 图元声明 */
-export type IRPlotMark = ZodInfer<typeof markSchema>;
+export type IRPlotMark = IRPlotPointMark | IRPlotPathMark | IRPlotIntervalMark;

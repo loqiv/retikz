@@ -120,7 +120,7 @@ describe('独立注释', () => {
       properties: {},
       contributeToDomain: false,
     };
-    expect(MarkSchema.parse(path)).toHaveProperty('properties.connection', 'coordinate');
+    expect(MarkSchema.parse(path)).not.toHaveProperty('properties.connection');
     const straight = MarkSchema.parse({
       ...path,
 

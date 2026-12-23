@@ -23,12 +23,13 @@ import { legendDefinition } from '@retikz/standard/presentation';
 
 import type {
   AnchorRegistry,
-  MarkChannels,
-  MarkTargetResolution,
   AnyChannelDefinition,
+  AnyCoordinateDefinition,
   CoordinateFrame,
   DatumIdRegistrar,
   DimensionRole,
+  MarkChannels,
+  MarkTargetResolution,
   PlotWarning,
   PlotWarningReporter,
   PreparedPlotData,
@@ -107,7 +108,6 @@ import {
   AxisGridApplyTo,
   CoordinateViewPlacementKind,
   PLOT_NAMESPACE,
-  BuiltinPlotCoordinate,
   PlotLayerZIndex,
   PlotSchema,
   PlotType,
@@ -195,20 +195,6 @@ const arePlacementRangesEqual = (left: ScopedPlacementRanges, right: ScopedPlace
 const supportsPlotArea = (frame: CoordinateFrame | undefined): boolean =>
   frame !== undefined && frame.supportsPlotArea !== false;
 
-const coordinateScaleNameOf = (coordinate: IRPlotCoordinateOperation, role: DimensionRole): string | undefined => {
-  const field =
-    coordinate.type === BuiltinPlotCoordinate.Polar1D || coordinate.type === BuiltinPlotCoordinate.Polar2D
-      ? role === 'x'
-        ? 'angle'
-        : role === 'y'
-          ? 'radius'
-          : role
-      : role;
-  const value = (coordinate as Record<string, unknown>)[field];
-
-  return typeof value === 'string' ? value : undefined;
-};
-
 const areRangesEqual = (left: readonly [number, number], right: readonly [number, number]): boolean =>
   Math.abs(left[0] - right[0]) <= 1e-6 && Math.abs(left[1] - right[1]) <= 1e-6;
 
@@ -222,13 +208,20 @@ const assertPlacementRangeCompatible = (
     boundaryRange,
   }: { candidateRange: readonly [number, number]; boundaryRange: readonly [number, number] | undefined },
   {
+    coordinateRegistry,
     scaleRegistry,
     channels,
-  }: { scaleRegistry: ReadonlyMap<string, ScaleDefinition>; channels: ReadonlyArray<AnyChannelDefinition> | undefined },
+  }: {
+    coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>;
+    scaleRegistry: ReadonlyMap<string, ScaleDefinition>;
+    channels: ReadonlyArray<AnyChannelDefinition> | undefined;
+  },
 ): void => {
   if (boundaryRange === undefined || areRangesEqual(candidateRange, boundaryRange)) return;
 
-  const scaleName = coordinateScaleNameOf(coordinate, role);
+  const scaleName = readCoordinateScaleNames(requireCoordinateDefinition(coordinate, coordinateRegistry), coordinate)[
+    role
+  ];
   if (scaleName === undefined) return;
 
   const scaleOperation = plot.scales.find(operation => operation.name === scaleName);
@@ -701,7 +694,7 @@ export const lowerPlotWithDataArtifact = (
             coordinateScope.coordinate,
             role,
             { candidateRange, boundaryRange: boundaryRangesByScope.get(scopeId)?.[role] },
-            { scaleRegistry, channels: options.definitions?.channels },
+            { coordinateRegistry, scaleRegistry, channels: options.definitions?.channels },
           );
         }
 
@@ -1212,7 +1205,7 @@ export const lowerPlotWithDataArtifact = (
                 panelNode.coordinate,
                 role,
                 { candidateRange, boundaryRange: boundaryRanges[role] },
-                { scaleRegistry, channels: options.definitions?.channels },
+                { coordinateRegistry, scaleRegistry, channels: options.definitions?.channels },
               );
             }
 

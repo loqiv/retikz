@@ -16,7 +16,7 @@ const refineAxisGridProjection = (grid: { applyTo?: string; select?: unknown }, 
     });
   }
 
-  if (grid.applyTo !== undefined && grid.applyTo !== AxisGridApplyTo.Selected && grid.select !== undefined) {
+  if (grid.applyTo !== AxisGridApplyTo.Selected && grid.select !== undefined) {
     ctx.addIssue({
       code: 'custom',
       path: ['select'],

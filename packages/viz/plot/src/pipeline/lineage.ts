@@ -137,29 +137,14 @@ const hostMetadataOf = (
 
 /** 生成 layout lineage 摘要 */
 const layoutLineageOf = (spec: IRPlot): NonNullable<PlotLineageLowerResult['lineage']['layout']> => {
-  const viewRegistry = spec.view as
-    | {
-        views?: Array<{ id?: unknown }>;
-        arrangements?: Array<{ kind?: unknown; id?: unknown; view?: unknown; tracks?: Array<unknown> }>;
-      }
-    | undefined;
-  const coordinateViews = viewRegistry?.views
-    ?.map(view => view.id)
-    .filter((id): id is string => typeof id === 'string');
+  const viewRegistry = spec.view;
+  const coordinateViews = viewRegistry?.views?.map(view => view.id);
   const facets = viewRegistry?.arrangements
     ?.filter(arrangement => arrangement.kind === CoordinateArrangementKind.Facet)
-    .flatMap(arrangement =>
-      typeof arrangement.id === 'string' && typeof arrangement.view === 'string'
-        ? [{ id: arrangement.id, view: arrangement.view }]
-        : [],
-    );
+    .map(arrangement => ({ id: arrangement.id, view: arrangement.view }));
   const tracks = viewRegistry?.arrangements
     ?.filter(arrangement => arrangement.kind === CoordinateArrangementKind.Tracks)
-    .flatMap(arrangement =>
-      typeof arrangement.id === 'string' && Array.isArray(arrangement.tracks)
-        ? [{ id: arrangement.id, count: arrangement.tracks.length }]
-        : [],
-    );
+    .map(arrangement => ({ id: arrangement.id, count: arrangement.tracks.length }));
 
   return {
     coordinateType: spec.coordinate?.type,
@@ -200,15 +185,14 @@ const scaleLineageOf = (spec: IRPlot, definitions: PlotLineageLowerOptions['defi
     }
   });
   return spec.scales.map(scale => {
-    const record = scale as { name?: unknown; type?: unknown; domain?: unknown; range?: unknown };
-    const name = typeof record.name === 'string' ? record.name : '';
-    const domain = toJsonValue(record.domain);
-    const range = toJsonValue(record.range);
+    const name = scale.name;
+    const domain = 'domain' in scale ? toJsonValue(scale.domain) : undefined;
+    const range = 'range' in scale ? toJsonValue(scale.range) : undefined;
     const channels = byName.get(name) ?? [];
 
     return {
       name,
-      type: typeof record.type === 'string' ? record.type : '',
+      type: scale.type,
       ...(domain !== undefined ? { domain } : {}),
       ...(range !== undefined ? { range } : {}),
       ...(channels.length > 0 ? { channels } : {}),
@@ -279,8 +263,7 @@ const buildPlotLineage = (
       markIndex,
       markType: mark.type,
     };
-    const markId = (mark as { id?: unknown }).id;
-    if (lineageOptions.markIdentity && typeof markId === 'string') markLineage.markId = markId;
+    if (lineageOptions.markIdentity && mark.id !== undefined) markLineage.markId = mark.id;
     if (lineageOptions.markEncoding) markLineage.encoding = markEncodingFields(mark);
     if (lineageOptions.transformScopes) {
       markLineage.transformScope = { root: rootKinds, mark: operationKindsOf(transform) };
@@ -436,7 +419,7 @@ export const createPlotLineageLocator = (
   ): PlotLineageAnchorResolution | null => {
     if (anchor === null) return null;
 
-    const meta = anchor.meta as Record<string, unknown>;
+    const meta = anchor.meta;
     if (typeof meta.markIndex !== 'number' || typeof meta.transformedIndex !== 'number') return null;
 
     const datumLineage: PlotDatumLineage = {

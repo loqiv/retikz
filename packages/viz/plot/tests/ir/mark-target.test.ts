@@ -8,7 +8,7 @@ const reference = { mark: 'nodes', key: { field: 'source' } };
 describe('标记目标端点', () => {
   it.each([coordinate, reference])('往返完整端点输入', from => {
     const mark = PathMarkSchema.parse({ type: 'path', encodings: { from, to: reference }, properties: {} });
-    expect(mark.properties?.connection).toBe('straight');
+    expect(mark.properties?.connection).toBeUndefined();
     expect(PathMarkSchema.parse(JSON.parse(JSON.stringify(mark)))).toEqual(mark);
   });
 

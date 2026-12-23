@@ -1,7 +1,7 @@
 import type { JsonValue } from '@retikz/foundation';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import type { infer as ZodInfer, ZodType } from 'zod';
-import { array, strictObject, union } from 'zod';
+import { array, object, strictObject, union } from 'zod';
 
 /**
  * 校验视觉通道的字段名简写或显式字段与比例尺绑定
@@ -25,7 +25,8 @@ export const LabelFontEncodingSchema = strictObject({
  * 校验单个标签的内容、共同外观与扩展目标的详细字段编码
  * @description 与 properties.label 按标签索引组合；常量不写入编码，额外目标必须经过通道注册和宿主校验
  */
-export const LabelEncodingSchema = strictObject({
+// 索引签名须保持 JsonValue 以兼容 extend 后的结构化字段（如 font / position / label / bounds）
+export const LabelEncodingSchema = object({
   text: NonBlankStringSchema.optional().describe('Label text field; formatting is configured in fixed properties'),
   font: LabelFontEncodingSchema.optional(),
   textColor: ChannelSchema.optional(),
@@ -57,7 +58,8 @@ export const OpacityEncodingSchema = union([
  * 校验图元共享外观的字段编码，不包含位置或特定宿主的几何属性
  * @description 额外键仅在形态上接受通道绑定，是否已注册及适用于当前图元由通道解析阶段校验
  */
-export const VisualEncodingSchema = strictObject({
+// 索引签名须保持 JsonValue 以兼容 extend 后的结构化字段（如 position / opacity / label / bounds）
+export const VisualEncodingSchema = object({
   color: ChannelSchema.optional(),
   fill: ChannelSchema.optional(),
   stroke: ChannelSchema.optional(),

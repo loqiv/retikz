@@ -33,47 +33,30 @@ export const TrackArrangementTrackSchema = strictObject({
   coordinate: PlotCoordinateOperationSchema.optional().describe('Coordinate override for this track view'),
 }).describe('Track registered under a shared track arrangement');
 
-/** 校验为共享轨道派生坐标视图的排列配置 */
-export const TrackArrangementSchema = strictObject({
-  kind: literal(CoordinateArrangementKind.Tracks).describe('Arrangement discriminator: shared coordinate tracks'),
-  id: NonBlankStringSchema.describe('Stable track arrangement id used to derive track view ids and provenance'),
-  coordinate: PlotCoordinateOperationSchema.describe('Base coordinate operation owned by this track arrangement'),
-  sharedRoles: array(NonBlankStringSchema).describe(
-    'Coordinate roles whose scale domain and range are shared across tracks',
-  ),
-  frame: zodEnum(ScaffoldFrameMode)
-    .optional()
-    .describe('Frame sharing mode for track views; omit to share the track arrangement frame'),
-  tracks: array(TrackArrangementTrackSchema).min(1).describe('Tracks mounted in this arrangement'),
-  resolve: ViewResolveSchema.optional().describe('Track-local scale, axis, and grid resolution policy'),
-  spacing: ViewSpacingSchema.optional().describe('Track-local spacing override'),
-  viewIdTemplate: NonBlankStringSchema.optional().describe(
-    'Track view id template supporting {arrangement} and {track} placeholders',
-  ),
-}).describe('Shared track arrangement that derives coordinate views for tracks');
-
-/** 校验共享轨道排列的共享角色、轨道标识唯一性、衍生视图冲突及同角色区间不重叠约束 */
-export const refineTrackArrangement = (
-  arrangement: ZodInfer<typeof TrackArrangementSchema>,
-  arrangementIndex: number,
-  registeredViewIds: Set<string>,
+const refineTrackArrangementLocal = (
+  arrangement: {
+    id: string;
+    sharedRoles: ReadonlyArray<string>;
+    frame?: ScaffoldFrameMode;
+    tracks: ReadonlyArray<{ id: string; band: { role: string; start: number; end: number } }>;
+    resolve?: ZodInfer<typeof ViewResolveSchema>;
+  },
   ctx: RefinementCtx,
-  viewResolve?: ZodInfer<typeof ViewResolveSchema>,
+  pathPrefix: ReadonlyArray<string | number> = [],
 ): void => {
   if (arrangement.sharedRoles.length === 0 && arrangement.frame === ScaffoldFrameMode.Independent) {
     ctx.addIssue({
       code: 'custom',
-      path: ['arrangements', arrangementIndex, 'sharedRoles'],
+      path: [...pathPrefix, 'sharedRoles'],
       message: `tracks arrangement "${arrangement.id}" with independent frame must declare at least one shared role`,
     });
   }
 
-  const effectiveScaleResolve = { ...(viewResolve?.scale ?? {}), ...(arrangement.resolve?.scale ?? {}) };
   for (const role of arrangement.sharedRoles) {
-    if (effectiveScaleResolve[role] === 'independent') {
+    if (arrangement.resolve?.scale?.[role] === 'independent') {
       ctx.addIssue({
         code: 'custom',
-        path: ['arrangements', arrangementIndex, 'resolve', 'scale', role],
+        path: [...pathPrefix, 'resolve', 'scale', role],
         message: `tracks arrangement "${arrangement.id}" cannot mark shared role "${role}" as independent in resolve.scale`,
       });
     }
@@ -82,20 +65,10 @@ export const refineTrackArrangement = (
   const trackIds = new Set<string>();
   const tracksByRole = new Map<string, Array<(typeof arrangement.tracks)[number]>>();
   arrangement.tracks.forEach((track, trackIndex) => {
-    const trackView = resolveTrackViewId(arrangement, track);
-    if (registeredViewIds.has(trackView)) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['arrangements', arrangementIndex, 'tracks', trackIndex, 'view'],
-        message: `track view id "${trackView}" conflicts with another coordinate view id`,
-      });
-    }
-
-    registeredViewIds.add(trackView);
     if (trackIds.has(track.id)) {
       ctx.addIssue({
         code: 'custom',
-        path: ['arrangements', arrangementIndex, 'tracks', trackIndex, 'id'],
+        path: [...pathPrefix, 'tracks', trackIndex, 'id'],
         message: `duplicate track id "${track.id}" in arrangement "${arrangement.id}"`,
       });
     }
@@ -104,7 +77,7 @@ export const refineTrackArrangement = (
     if (track.band.start >= track.band.end) {
       ctx.addIssue({
         code: 'custom',
-        path: ['arrangements', arrangementIndex, 'tracks', trackIndex, 'band'],
+        path: [...pathPrefix, 'tracks', trackIndex, 'band'],
         message: `track "${track.id}" band start must be less than end`,
       });
     }
@@ -112,7 +85,7 @@ export const refineTrackArrangement = (
     if (arrangement.sharedRoles.includes(track.band.role)) {
       ctx.addIssue({
         code: 'custom',
-        path: ['arrangements', arrangementIndex, 'tracks', trackIndex, 'band', 'role'],
+        path: [...pathPrefix, 'tracks', trackIndex, 'band', 'role'],
         message: `track "${track.id}" band role "${track.band.role}" must not appear in sharedRoles`,
       });
     }
@@ -131,10 +104,64 @@ export const refineTrackArrangement = (
       if (current.band.start < previous.band.end) {
         ctx.addIssue({
           code: 'custom',
-          path: ['arrangements', arrangementIndex, 'tracks'],
+          path: [...pathPrefix, 'tracks'],
           message: `tracks "${previous.id}" and "${current.id}" overlap on band role "${role}"`,
         });
       }
     }
   }
+};
+
+/** 校验为共享轨道派生坐标视图的排列配置 */
+export const TrackArrangementSchema = strictObject({
+  kind: literal(CoordinateArrangementKind.Tracks).describe('Arrangement discriminator: shared coordinate tracks'),
+  id: NonBlankStringSchema.describe('Stable track arrangement id used to derive track view ids and provenance'),
+  coordinate: PlotCoordinateOperationSchema.describe('Base coordinate operation owned by this track arrangement'),
+  sharedRoles: array(NonBlankStringSchema).describe(
+    'Coordinate roles whose scale domain and range are shared across tracks',
+  ),
+  frame: zodEnum(ScaffoldFrameMode)
+    .optional()
+    .describe('Frame sharing mode for track views; omit to share the track arrangement frame'),
+  tracks: array(TrackArrangementTrackSchema).min(1).describe('Tracks mounted in this arrangement'),
+  resolve: ViewResolveSchema.optional().describe('Track-local scale, axis, and grid resolution policy'),
+  spacing: ViewSpacingSchema.optional().describe('Track-local spacing override'),
+  viewIdTemplate: NonBlankStringSchema.optional().describe(
+    'Track view id template supporting {arrangement} and {track} placeholders',
+  ),
+})
+  .superRefine((arrangement, ctx) => refineTrackArrangementLocal(arrangement, ctx))
+  .describe('Shared track arrangement that derives coordinate views for tracks');
+
+/** 校验共享轨道排列与视图注册表间的视图标识冲突及继承的 scale 策略一致性 */
+export const refineTrackArrangement = (
+  arrangement: ZodInfer<typeof TrackArrangementSchema>,
+  arrangementIndex: number,
+  registeredViewIds: Set<string>,
+  ctx: RefinementCtx,
+  viewResolve?: ZodInfer<typeof ViewResolveSchema>,
+): void => {
+  const effectiveScaleResolve = { ...(viewResolve?.scale ?? {}), ...(arrangement.resolve?.scale ?? {}) };
+  for (const role of arrangement.sharedRoles) {
+    if (effectiveScaleResolve[role] === 'independent' && arrangement.resolve?.scale?.[role] !== 'independent') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['arrangements', arrangementIndex, 'resolve', 'scale', role],
+        message: `tracks arrangement "${arrangement.id}" cannot mark shared role "${role}" as independent in resolve.scale`,
+      });
+    }
+  }
+
+  arrangement.tracks.forEach((track, trackIndex) => {
+    const trackView = resolveTrackViewId(arrangement, track);
+    if (registeredViewIds.has(trackView)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['arrangements', arrangementIndex, 'tracks', trackIndex, 'view'],
+        message: `track view id "${trackView}" conflicts with another coordinate view id`,
+      });
+    }
+
+    registeredViewIds.add(trackView);
+  });
 };

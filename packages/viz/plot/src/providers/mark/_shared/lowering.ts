@@ -588,6 +588,15 @@ export const collectPositionRoleFields = (mark: PositionEncodedMark, fields: Plo
     for (const input of Object.values(position)) fields.addField(positionField(input));
 };
 
+const isChannelBinding = (value: unknown): value is IRPlotChannel =>
+  typeof value === 'string' ||
+  (typeof value === 'object' &&
+    value !== null &&
+    'field' in value &&
+    typeof value.field === 'string' &&
+    'scale' in value &&
+    typeof value.scale === 'string');
+
 /** 收集图元编码中直接声明的视觉通道与丝带宽度字段 */
 export const collectEncodingChannelFields = (mark: PositionEncodedMark, fields: PlotFieldCollector): void => {
   for (const [target, binding] of Object.entries(mark.encodings ?? {})) {
@@ -599,7 +608,7 @@ export const collectEncodingChannelFields = (mark: PositionEncodedMark, fields: 
       continue;
     }
     if (['position', 'from', 'to', 'steps', 'opacity', 'label', 'bounds', 'closure'].includes(target)) continue;
-    fields.addChannel(binding as IRPlotChannel | undefined);
+    if (isChannelBinding(binding)) fields.addChannel(binding);
   }
 };
 

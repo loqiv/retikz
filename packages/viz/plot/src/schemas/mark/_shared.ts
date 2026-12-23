@@ -42,7 +42,6 @@ export const AnchorIdSchema = union([
 export const markBase = {
   contributeToDomain: boolean()
     .default(true)
-    .optional()
     .describe('Include data-space positions in inferred domains; edges never contribute'),
   id: NonBlankStringSchema.optional().describe('Optional mark handle used by generated scope and anchor targets'),
   anchorId: AnchorIdSchema.optional().describe(

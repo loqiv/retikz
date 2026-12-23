@@ -4,10 +4,9 @@ import { channelScale } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { POINT_DEFAULT_RADIUS, SIZE_MAX_RADIUS } from '../../providers';
 import type { IRPlotChannel, IRPlotPointAutoPadding, IRPlotScaleOperation } from '../../schemas';
-import { PointPropertiesSchema } from '../../schemas';
 import type { MarkDataView } from '../coordinate';
 
-const DEFAULT_AUTO_PADDING = PointPropertiesSchema.shape.autoPadding.unwrap().parse(undefined);
+const DEFAULT_AUTO_PADDING: IRPlotPointAutoPadding = 'max-radius';
 
 /** 一个坐标角色的图元留白需求 */
 export type PointPaddingResolution = {

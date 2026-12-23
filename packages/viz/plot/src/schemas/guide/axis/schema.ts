@@ -2,17 +2,7 @@ import { ArrowStyleSchema, DrawableInstanceSchema, PathLabelPosition, Side, Text
 import { NonBlankStringSchema, NonNegativeNumberSchema, NormalizedFractionSchema } from '@retikz/foundation';
 import { LayoutGapSchema } from '@retikz/layout';
 import type { infer as ZodInfer } from 'zod';
-import {
-  boolean,
-  discriminatedUnion,
-  enum as zodEnum,
-  literal,
-  number,
-  object,
-  strictObject,
-  string,
-  union,
-} from 'zod';
+import { boolean, discriminatedUnion, enum as zodEnum, literal, number, strictObject, string, union } from 'zod';
 
 import { textBlockHasContent } from '../../../shared';
 import { GuideLineStyleSchema, GuideTextStyleSchema, PlotGuide } from '../_shared';
@@ -90,11 +80,10 @@ const AxisLineArrowSchema = strictObject({
   .describe('Axis endpoint arrows keyed by negative / positive axis direction');
 
 /** 校验轴基线样式与端点箭头 */
-export const AxisLineSchema = GuideLineStyleSchema.extend({
+export const AxisLineSchema = strictObject({
+  ...GuideLineStyleSchema.shape,
   arrow: AxisLineArrowSchema.optional().describe('Axis endpoint arrows by negative / positive direction'),
-})
-  .strict()
-  .describe('Axis baseline line style and endpoint arrows');
+}).describe('Axis baseline line style and endpoint arrows');
 
 const AxisTitlePlacementSchema = union([zodEnum(PathLabelPosition), NormalizedFractionSchema]).describe(
   'Axis title position along the baseline: keyword or normalized number from negative to positive direction',
@@ -141,7 +130,7 @@ const AxisCrossingSchema = union([
 ]).describe('Axis crossing tick and label conflict policy');
 
 /** 校验由绑定维度比例尺派生的坐标轴、标签与可选对齐网格 */
-export const AxisGuideSchema = object({
+export const AxisGuideSchema = strictObject({
   type: literal(PlotGuide.Axis).describe(
     'Discriminator: a coordinate axis (axis line + ticks + tick labels, with optional aligned grid lines)',
   ),

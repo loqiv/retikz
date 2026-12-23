@@ -87,7 +87,9 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
             ...descriptor,
             ...(typeof defaults.fill === 'string'
               ? { defaultColor: defaults.fill }
-              : { defaultColor: defaults.color as string }),
+              : typeof defaults.color === 'string'
+                ? { defaultColor: defaults.color }
+                : {}),
           }
         : descriptor,
     );

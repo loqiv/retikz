@@ -61,7 +61,7 @@ export const MarkOrientationSchema = union([
 /** Plot 点图元特有的几何尺寸、朝向、防重叠排布与标签配置 */
 const PointPlotPropertiesSchema = strictObject({
   orientation: MarkOrientationSchema.optional(),
-  autoPadding: PointAutoPaddingSchema.default('max-radius').optional(),
+  autoPadding: PointAutoPaddingSchema.default('max-radius'),
   size: NonNegativeNumberSchema.optional().describe(
     'Constant final glyph radius in drawing units; overrides minimumSize for glyph points',
   ),
@@ -117,5 +117,15 @@ export type IRPlotMarkOrientation = ZodInfer<typeof MarkOrientationSchema>;
 /** 点图元的位置、文本与节点外观字段编码 */
 export type IRPlotPointMarkEncoding = ZodInfer<typeof PointMarkEncodingSchema>;
 
+type PointMarkParsed = ZodInfer<typeof PointMarkSchema>;
+
 /** 点图元 IR，用于绘制散点、符号或文本节点 */
-export type IRPlotPointMark = ZodInfer<typeof PointMarkSchema>;
+export type IRPlotPointMark = Omit<PointMarkParsed, 'contributeToDomain' | 'properties'> & {
+  /** 是否把数据空间位置纳入比例尺自动定义域推导，默认 `true` */
+  contributeToDomain?: boolean;
+  /** 固定点属性与构造参数 */
+  properties?: Omit<NonNullable<PointMarkParsed['properties']>, 'autoPadding'> & {
+    /** 自动留白策略，省略时等价于 `'max-radius'` */
+    autoPadding?: IRPlotPointAutoPadding;
+  };
+};

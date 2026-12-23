@@ -4,7 +4,7 @@ import { NonBlankStringSchema, PositiveNumberSchema } from '@retikz/foundation';
 import { LayoutGapSchema, LayoutRowColumnGapSchema } from '@retikz/layout';
 import { LegendDirection } from '@retikz/standard/presentation';
 import type { infer as ZodInfer } from 'zod';
-import { array, enum as zodEnum, literal, object, strictObject, union } from 'zod';
+import { array, enum as zodEnum, literal, strictObject, union } from 'zod';
 
 import { textBlockHasContent } from '../../shared';
 import { GuideTextStyleSchema, GuideTickLabelFormatSchema, GuideTickSourceSchema, PlotGuide } from './_shared';
@@ -43,7 +43,7 @@ export const LegendGuideStyleSchema = strictObject({
 );
 
 /** 校验非位置通道图例，其表达形式由颜色比例尺或通道定义决定 */
-export const LegendGuideSchema = object({
+export const LegendGuideSchema = strictObject({
   type: literal(PlotGuide.Legend).describe(
     'Discriminator: a legend that visualizes a non-positional channel as swatches, a ramp, binned classes, or graduated symbols',
   ),

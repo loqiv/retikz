@@ -256,6 +256,55 @@ export const resolvePositionScale = (
   const effectiveOperation = resolveBuiltinPositionOperation(operation, values, fallbackRange);
 
   const mapping = resolvePositionMapping(effectiveOperation, values, fallbackRange, context);
+  if (!isBuiltinScaleOperation(operation) && operation.domainPadding !== undefined) {
+    const padding = operation.domainPadding;
+    if (typeof padding === 'object' && padding.kind === 'mark')
+      throw new RetikzPlotError('mark domainPadding requires a coordinate padding context');
+    const lower = typeof padding === 'number' ? padding : (padding.lower ?? 0);
+    const upper = typeof padding === 'number' ? padding : (padding.upper ?? 0);
+    if (lower > 0 || upper > 0) {
+      const isRatio = typeof padding === 'object' && padding.kind === 'ratio';
+      const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, policy, operation.reverse);
+      const buildCustomForRange = (targetRange: readonly [number, number]): PositionScale => {
+        const divisor = isRatio ? 1 + lower + upper : Math.abs(targetRange[1] - targetRange[0]);
+        if (divisor <= 0 || lower + upper >= divisor) {
+          throw new RetikzPlotError(
+            `plot: domainPadding on custom scale "${operation.name}" leaves no positive drawable range`,
+          );
+        }
+        return domainPaddingScale.createScale(
+          { lower: lower / divisor, upper: upper / divisor },
+          orientNumericRange(targetRange, operation.reverse),
+        );
+      };
+      const explicitRange =
+        Array.isArray(operation.range) &&
+        operation.range.length === 2 &&
+        operation.range.every((value): value is number => typeof value === 'number' && Number.isFinite(value))
+          ? ([operation.range[0], operation.range[1]] as const)
+          : undefined;
+      let current = buildCustomForRange(explicitRange ?? fallbackRange);
+      if (isRatio) return current;
+      return {
+        coordinate: value => current.coordinate(value),
+        domain: () => current.domain(),
+        get bandwidth() {
+          return current.bandwidth;
+        },
+        get step() {
+          return current.step;
+        },
+        get tickKind() {
+          return current.tickKind;
+        },
+        ticks: count => current.ticks(count),
+        range: () => current.range(),
+        setRange: nextRange => {
+          current = buildCustomForRange(nextRange);
+        },
+      };
+    }
+  }
   if (
     isBuiltinScaleOperation(operation) &&
     (operation.type === 'band' || operation.type === 'point') &&

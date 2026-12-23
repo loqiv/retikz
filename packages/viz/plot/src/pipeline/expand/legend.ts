@@ -280,12 +280,30 @@ const buildChannelLegendContent = (
   if (channelOutput?.outputKind === 'number' && numericMapping === undefined) {
     throw new RetikzPlotError(`legend for channel "${guide.channel}" requires the channel mapping`);
   }
+  const isOpacityChannel =
+    guide.channel === 'opacity' || guide.channel === 'fillOpacity' || guide.channel === 'strokeOpacity';
   const numericValue = (value: string | number | boolean | null): number => {
     const mapped = numericMapping?.map(value);
-    if (typeof mapped !== 'number' || !Number.isFinite(mapped) || mapped < 0 || (legendForm !== 'size' && mapped > 1)) {
+    if (
+      typeof mapped !== 'number' ||
+      !Number.isFinite(mapped) ||
+      ((isOpacityChannel || legendForm === 'size') && mapped < 0) ||
+      (isOpacityChannel && mapped > 1)
+    ) {
       throw new RetikzPlotError(`invalid numeric legend output for channel "${guide.channel}"`);
     }
     return mapped;
+  };
+  const numericRangeValues = descriptor.range.filter(
+    (item): item is number => typeof item === 'number' && Number.isFinite(item),
+  );
+  const numericRangeMin = numericRangeValues.length > 0 ? Math.min(...numericRangeValues) : 0;
+  const numericRangeMax = numericRangeValues.length > 0 ? Math.max(...numericRangeValues) : 1;
+  const sampleOpacityOf = (mapped: number): number => {
+    if (isOpacityChannel) return mapped;
+    if (numericRangeMax <= numericRangeMin) return 1;
+    const normalized = (mapped - numericRangeMin) / (numericRangeMax - numericRangeMin);
+    return Math.max(0.2, Math.min(1, 0.2 + normalized * 0.8));
   };
   const fitRadius = createRadiusFitter(descriptor.range, style);
 
@@ -304,7 +322,7 @@ const buildChannelLegendContent = (
       const sample =
         legendForm === 'size'
           ? createLegendGlyph('circle', fitRadius(mapped) * Math.SQRT2, fitRadius(mapped) * Math.SQRT2, defaultColor)
-          : createLegendGlyph('rectangle', style.swatchSize, style.swatchSize, opacityColor, mapped);
+          : createLegendGlyph('rectangle', style.swatchSize, style.swatchSize, opacityColor, sampleOpacityOf(mapped));
       return { sample, ...optionalLabel(labelText, ctx) };
     });
     return createItemsContent(items, ctx);
@@ -338,13 +356,22 @@ const buildChannelLegendContent = (
     const [lo, hi] = [Number(descriptor.domain[0]), Number(descriptor.domain[descriptor.domain.length - 1])];
     const stops: Array<IRGradientStop> =
       channelOutput.outputKind === 'color'
-        ? descriptor.range.map((color, index) => ({
-            offset: descriptor.range.length === 1 ? 0 : index / (descriptor.range.length - 1),
-            color: String(color),
-          }))
+        ? descriptor.mapping !== undefined
+          ? Array.from({ length: 8 }, (_, index) => {
+              const offset = index / 7;
+              const sampled = descriptor.mapping!.map(lo + (hi - lo) * offset);
+              return {
+                offset,
+                color: String(sampled ?? descriptor.range[Math.min(index, descriptor.range.length - 1)] ?? ''),
+              };
+            })
+          : descriptor.range.map((color, index) => ({
+              offset: descriptor.range.length === 1 ? 0 : index / (descriptor.range.length - 1),
+              color: String(color),
+            }))
         : Array.from({ length: 33 }, (_, index) => {
             const offset = index / 32;
-            return { offset, color: opacityColor, opacity: numericValue(lo + (hi - lo) * offset) };
+            return { offset, color: opacityColor, opacity: sampleOpacityOf(numericValue(lo + (hi - lo) * offset)) };
           });
     const normalizedStops =
       stops.length === 1
@@ -374,7 +401,13 @@ const buildChannelLegendContent = (
   const [lo, hi] = [Number(descriptor.domain[0]), Number(descriptor.domain[descriptor.domain.length - 1])];
   const ticks = niceNumericTicks([lo, hi], guide.ticks?.count ?? 3);
   const items = ticks.map(tick => ({
-    sample: createLegendGlyph('rectangle', style.swatchSize, style.swatchSize, opacityColor, numericValue(tick.value)),
+    sample: createLegendGlyph(
+      'rectangle',
+      style.swatchSize,
+      style.swatchSize,
+      opacityColor,
+      sampleOpacityOf(numericValue(tick.value)),
+    ),
     ...optionalLabel(tick.label, ctx),
   }));
   return createItemsContent(items, ctx);

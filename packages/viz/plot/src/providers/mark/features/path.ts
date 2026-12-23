@@ -15,13 +15,7 @@ import type {
 import { seriesPathMeta, slug, channelField, PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark, IRPlotPathClosure, IRPlotPathMark } from '../../../schemas';
-import {
-  PathClosureKind,
-  PathCurve,
-  PathMarkSchema,
-  PlotMark,
-  PlotPathConnectNullsStyleSchema,
-} from '../../../schemas';
+import { PathClosureKind, PathCurve, PathMarkSchema, PlotMark } from '../../../schemas';
 import { authoredMarkProperty, runWithDiagnosticRowIndex, runWithDiagnosticsMuted } from '../../../shared';
 import type { PolarVertex } from '../../coordinate';
 import {
@@ -297,16 +291,16 @@ const buildLineStepSegments = (
   });
 };
 
-const defaultNullConnectionStyle = PlotPathConnectNullsStyleSchema.parse({});
+const DEFAULT_NULL_CONNECTION_STYLE = { dashPattern: [6, 4] };
 
 /** 通道描边生效后，仅覆盖跨缺值连接段 */
 const applyNullConnectionStyle = (path: IRPath, segment: PathStepSegment, mark: IRPlotPathMark): IRPath => {
   if (!segment.bridgesNulls) return path;
   const overrides =
-    typeof mark.properties?.connectNulls === 'object' ? mark.properties.connectNulls : defaultNullConnectionStyle;
+    typeof mark.properties?.connectNulls === 'object' ? mark.properties.connectNulls : DEFAULT_NULL_CONNECTION_STYLE;
   return {
     ...path,
-    style: mergeGraphicStyle(path.style, defaultNullConnectionStyle, overrides),
+    style: mergeGraphicStyle(path.style, DEFAULT_NULL_CONNECTION_STYLE, overrides),
   };
 };
 

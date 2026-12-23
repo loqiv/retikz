@@ -117,6 +117,9 @@ export const createPositionScale = (
     get step() {
       return current.step ?? 0;
     },
+    get continuity() {
+      return policy.continuity;
+    },
     get tickKind() {
       return (
         policy.tickKind ??
@@ -273,6 +276,11 @@ export const resolveColorMapping = (
         mathematical.range = sampleSchemeColors(scheme, count, context.resolveColorScheme);
       }
     }
+  } else {
+    const customScheme = operation.params?.scheme;
+    if (typeof customScheme === 'string' && customScheme.trim().length > 0) {
+      interpolators.set(customScheme, context.resolveColorScheme(customScheme));
+    }
   }
   const mapping = resolveScale(
     mathematical,
@@ -287,13 +295,17 @@ export const resolveColorMapping = (
       ? 'categories'
       : mapping.thresholds !== undefined || ['quantize', 'quantile', 'threshold'].includes(operation.type)
         ? 'bins'
-        : mapping.ticks !== undefined ||
-            operation.type === 'sequential' ||
-            operation.type === 'diverging' ||
-            context.fieldType === FieldMeasurementType.Continuous ||
-            context.fieldType === FieldMeasurementType.Temporal
-          ? 'continuous'
-          : 'categories';
+        : !builtin
+          ? mapping.ticks !== undefined
+            ? 'continuous'
+            : 'categories'
+          : mapping.ticks !== undefined ||
+              operation.type === 'sequential' ||
+              operation.type === 'diverging' ||
+              context.fieldType === FieldMeasurementType.Continuous ||
+              context.fieldType === FieldMeasurementType.Temporal
+            ? 'continuous'
+            : 'categories';
   const validRangeColors = new Set<string>();
   for (const value of mapping.range) {
     if (typeof value !== 'string' || !CssColorSchema.safeParse(value).success)

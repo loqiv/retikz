@@ -1,4 +1,3 @@
-import { BuiltinDataScale } from '@retikz/data';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
 import type {
@@ -14,7 +13,7 @@ import type {
   PositionScale,
   TickSet,
 } from '../../../../contract';
-import { requireCellInterval } from '../../../../contract';
+import { PositionScaleContinuity, requireCellInterval } from '../../../../contract';
 import type {
   Cartesian1DDirection,
   IRPlotAxisGuide,
@@ -102,16 +101,13 @@ const initialTickLabelRotateOf = (guide: IRPlotAxisGuide, axisAngle: number): nu
   }
 };
 
-/** 仅连续数值 scale 的显式 range 会阻止坐标系把 range 收敛到 plotArea（自定义 type 无内置 range 语义、按可收敛处理） */
-const hasExplicitContinuousRange = (def: IRPlotScaleOperation): boolean =>
-  (def.type === BuiltinDataScale.Linear ||
-    def.type === BuiltinDataScale.Log ||
-    def.type === BuiltinDataScale.Pow ||
-    def.type === BuiltinDataScale.Sqrt ||
-    def.type === BuiltinDataScale.Symlog ||
-    def.type === BuiltinDataScale.Radial) &&
+/** 连续数值 scale（含自定义连续位置比例尺）显式声明数值二元 range 时，保留调用方 range 不被 plotArea 覆盖 */
+const hasExplicitContinuousRange = (def: IRPlotScaleOperation, continuity: PositionScaleContinuity): boolean =>
+  continuity === PositionScaleContinuity.Continuous &&
   'range' in def &&
-  def.range !== undefined;
+  Array.isArray(def.range) &&
+  def.range.length === 2 &&
+  def.range.every(value => typeof value === 'number' && Number.isFinite(value));
 
 /**
  * 创建二维笛卡尔运行时坐标帧
@@ -243,6 +239,10 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
     const yValues = ctx.collectPositionValues('y', { axis: 'secondary', includeBaseline: true });
     const xScaleDef = ctx.resolveScaleForRole('x', coordinate.x, xValues);
     const yScaleDef = ctx.resolveScaleForRole('y', coordinate.y, yValues);
+    const xContinuity = ctx.resolvePositionScaleContinuity(xScaleDef);
+    const yContinuity = ctx.resolvePositionScaleContinuity(yScaleDef);
+    const xHasExplicitRange = hasExplicitContinuousRange(xScaleDef, xContinuity);
+    const yHasExplicitRange = hasExplicitContinuousRange(yScaleDef, yContinuity);
     ctx.assertBaselineScaleCompatible(yScaleDef.type, ctx.marks, 'y');
 
     const xScale = ctx.buildPositionScale(xScaleDef, xValues, [0, ctx.width]);
@@ -286,8 +286,8 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
           margin: ctx.margin,
         }).plotArea;
 
-      if (!hasExplicitContinuousRange(xScaleDef)) xScale.setRange([plotArea.x, plotArea.x + plotArea.width]);
-      if (!hasExplicitContinuousRange(yScaleDef)) yScale.setRange([plotArea.y + plotArea.height, plotArea.y]);
+      if (!xHasExplicitRange) xScale.setRange([plotArea.x, plotArea.x + plotArea.width]);
+      if (!yHasExplicitRange) yScale.setRange([plotArea.y + plotArea.height, plotArea.y]);
       const layoutXRange = xScale.range();
       const layoutYRange = yScale.range();
       const xRangeOverride = ctx.roleRangeOverrides?.x;

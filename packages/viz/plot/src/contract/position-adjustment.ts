@@ -107,22 +107,8 @@ export type RolePositionAdjustmentEnvelope = {
   >;
 };
 
-/** screen-space adjustment 的保守偏移包络 */
-export type ScreenPositionAdjustmentEnvelope = {
-  /** 标识包络使用屏幕坐标 */
-  space: 'screen';
-  /** 可能向左产生的最大偏移量 */
-  left: number;
-  /** 可能向右产生的最大偏移量 */
-  right: number;
-  /** 可能向上产生的最大偏移量 */
-  top: number;
-  /** 可能向下产生的最大偏移量 */
-  bottom: number;
-};
-
 /** Position Adjustment 的保守偏移包络 */
-export type PositionAdjustmentEnvelope = RolePositionAdjustmentEnvelope | ScreenPositionAdjustmentEnvelope;
+export type PositionAdjustmentEnvelope = RolePositionAdjustmentEnvelope;
 
 /**
  * 在角色坐标空间调整位置的能力定义
@@ -155,7 +141,7 @@ export type RolePositionAdjustmentDefinition<
 
 /**
  * 在屏幕坐标空间调整位置的能力定义
- * @template TOperation schema 校验后用于屏幕空间位移初始化及包络测量的操作类型
+ * @template TOperation schema 校验后用于屏幕空间位移初始化的操作类型
  * @template TKind 位置调整注册键，默认取操作的 `kind`
  */
 export type ScreenPositionAdjustmentDefinition<
@@ -168,13 +154,6 @@ export type ScreenPositionAdjustmentDefinition<
   space: 'screen';
   /** 解析调整操作的 schema，其 `kind` 字段须与定义一致 */
   schema: ZodType<TOperation>;
-  /** 供绘图区留白计算使用的保守偏移包络能力 */
-  containment?: {
-    /** 要求布局为声明的调整包络预留空间 */
-    policy: 'contain';
-    /** 测量屏幕坐标中调整可能产生的保守偏移范围 */
-    measure: (operation: TOperation, context: ScreenPositionAdjustmentContext) => ScreenPositionAdjustmentEnvelope;
-  };
   /** 计算目标的最终屏幕位置，并按稳定键返回 */
   initialize: (
     operation: TOperation,
@@ -248,13 +227,6 @@ export type AnyPositionAdjustmentDefinition =
       space: 'screen';
       /** 解析调整操作的 schema */
       schema: ZodType;
-      /** 供绘图区留白计算使用的保守偏移包络能力 */
-      containment?: {
-        /** 要求布局为声明的调整包络预留空间 */
-        policy: 'contain';
-        /** 测量声明坐标空间中调整可能产生的保守偏移范围 */
-        measure: (operation: never, context: ScreenPositionAdjustmentContext) => ScreenPositionAdjustmentEnvelope;
-      };
       /** 在声明空间中计算调整结果，并按输入目标的稳定键返回 */
       initialize: (
         operation: never,

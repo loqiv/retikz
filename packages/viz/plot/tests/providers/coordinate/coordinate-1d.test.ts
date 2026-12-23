@@ -667,8 +667,8 @@ describe('polar1D 圆周坐标系 (contract)', () => {
     expect(root.children.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('在没有绘图区域的情况下，polar1d 不会发出网格', () => {
-    const spec = PlotSchema.parse({
+  it('polar1D 显式开启角向网格时输出辐条网格层，关闭时不输出', () => {
+    const enabled = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
       data: { reference: 'd' },
@@ -677,10 +677,17 @@ describe('polar1D 圆周坐标系 (contract)', () => {
       marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'deg' } } } }],
       guides: [{ type: 'axis', dimension: 'x', grid: true }],
     });
+    const disabled = PlotSchema.parse({
+      ...enabled,
+      guides: [{ type: 'axis', dimension: 'x', grid: false }],
+    });
 
-    expect(gridLayersOf(expandOf(spec, { d: [{ deg: 0 }, { deg: 180 }] }, { ...opts, provenance: true }))).toHaveLength(
-      0,
-    );
+    expect(
+      gridLayersOf(expandOf(enabled, { d: [{ deg: 0 }, { deg: 180 }] }, { ...opts, provenance: true })),
+    ).toHaveLength(1);
+    expect(
+      gridLayersOf(expandOf(disabled, { d: [{ deg: 0 }, { deg: 180 }] }, { ...opts, provenance: true })),
+    ).toHaveLength(0);
   });
 
   // 错误路径：sector 在 polar1D 无几何意义 → fail-loud
@@ -694,8 +701,13 @@ describe('polar1D 圆周坐标系 (contract)', () => {
       marks: [
         {
           type: 'interval',
-          encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'label' },
-          properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+          encodings: {
+            bounds: {
+              x: { from: { field: 'y0' }, to: { field: 'y1' } },
+              y: { from: { edge: 'start' }, to: { edge: 'end' } },
+            },
+            color: 'label',
+          },
         },
       ],
     });

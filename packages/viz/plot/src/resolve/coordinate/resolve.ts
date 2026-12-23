@@ -32,6 +32,7 @@ import {
   resolvePositionScalePolicy,
   resolvePositionMapping,
   createDomainPaddingScale,
+  scaleScalarOf,
 } from '../scale';
 import { intervalBoundConsumesRoleChannel, createRoleDataAccess } from './role-data';
 import type { CoordinateFrameResolution, CoordinateResolveContext, MarkDataView } from './types';
@@ -379,21 +380,26 @@ export const resolveCoordinateFrame = (
   const coordinateScaleNames = readCoordinateScaleNames(coordinateDefinition, parsedCoordinateOperation);
   const roleAxisFor = (role: DimensionRole): 'primary' | 'secondary' | undefined =>
     role === 'x' ? 'primary' : role === 'y' ? 'secondary' : undefined;
-  const hasMarkPadding = roles.some(role => {
-    const values = collectTrackedValues(role, roleAxisFor(role), role === 'y');
-    const scale = resolveScaleForDefinitionRole(role, coordinateScaleNames[role], values);
-    return markDomainPaddingOf(scale) !== undefined;
-  });
+  const paddedRoles = new Set(
+    roles.filter(role => {
+      const values = collectTrackedValues(role, roleAxisFor(role), role === 'y');
+      const scale = resolveScaleForDefinitionRole(role, coordinateScaleNames[role], values);
+      return markDomainPaddingOf(scale) !== undefined;
+    }),
+  );
   const mappingsByRole = new Map<string, DomainPaddingScale>();
-  if (hasMarkPadding) {
+  if (paddedRoles.size > 0) {
     if (markPadding === undefined || coordinateDefinition.domainPadding === undefined) {
       throw new RetikzPlotError(`coordinate "${coordinateOperation.type}" has no mark domainPadding capability`);
     }
 
-    for (const role of roles) {
-      if (!coordinateDefinition.domainPadding.roles.includes(role))
+    for (const role of paddedRoles) {
+      if (!coordinateDefinition.domainPadding.roles.includes(role)) {
         throw new RetikzPlotError(`coordinate role "${role}" does not support mark domainPadding`);
+      }
+    }
 
+    for (const role of roles) {
       const values = collectTrackedValues(role, roleAxisFor(role), role === 'y');
       const scaleName = coordinateScaleNames[role];
       const operation = resolveScaleForDefinitionRole(
@@ -412,22 +418,50 @@ export const resolveCoordinateFrame = (
 
       const positionPolicy = definition;
       const group = markPadding.groupOf(operation.name, role, markDataViewsForRole(role));
-      mappingsByRole.set(
-        role,
-        markPadding.mappingOf(group, () => {
-          const effective = resolveBuiltinPositionOperation({ ...operation, domainPadding: undefined }, values, [0, 1]);
-          return createDomainPaddingScale(
-            resolvePositionMapping(effective, values, [0, 1], {
-              registry: scaleRegistry,
-              channels: context.channels,
-              role,
-            }),
-            operation.name,
-            positionPolicy,
-            operation.reverse,
-          );
-        }),
-      );
+      if (paddedRoles.has(role)) {
+        mappingsByRole.set(
+          role,
+          markPadding.mappingOf(group, () => {
+            const effective = resolveBuiltinPositionOperation(
+              { ...operation, domainPadding: undefined },
+              values,
+              [0, 1],
+            );
+            return createDomainPaddingScale(
+              resolvePositionMapping(effective, values, [0, 1], {
+                registry: scaleRegistry,
+                channels: context.channels,
+                role,
+              }),
+              operation.name,
+              positionPolicy,
+              operation.reverse,
+            );
+          }),
+        );
+      } else {
+        // 非留白角色只需归一化样本以判定边界有效性，不要求实现留白所需的逆映射能力
+        const effective = resolveBuiltinPositionOperation({ ...operation, domainPadding: undefined }, values, [0, 1]);
+        const resolvedMapping = resolvePositionMapping(effective, values, [0, 1], {
+          registry: scaleRegistry,
+          channels: context.channels,
+          role,
+        });
+        const normalizedMapping = resolvedMapping.rebuild?.({ range: [0, 1], clamp: false }) ?? resolvedMapping;
+        const [r0, r1] = normalizedMapping.range;
+        const normalize = (value: unknown): number => {
+          const mapped = normalizedMapping.map(scaleScalarOf(value));
+          if (typeof mapped !== 'number' || !Number.isFinite(mapped)) return NaN;
+          if (typeof r0 === 'number' && typeof r1 === 'number' && r1 !== r0) return (mapped - r0) / (r1 - r0);
+          return mapped;
+        };
+        mappingsByRole.set(role, {
+          normalize,
+          createScale: () => {
+            throw new RetikzPlotError(`coordinate role "${role}" does not support mark domainPadding`);
+          },
+        });
+      }
     }
   }
 

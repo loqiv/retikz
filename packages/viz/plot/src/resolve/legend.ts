@@ -151,7 +151,7 @@ export const resolveLegendBinding = (
   // 非 color 通道：descriptor 提供 domain / range，definition.legend 决定可视形态
   if (!descriptor) {
     throw new RetikzPlotError(
-      `plot: legend channel "${guide.channel}" has no bound scale (no mark encodes ${guide.channel} by field); cannot derive a legend`,
+      `plot: legend channel "${guide.channel}" has no bound scale or active channel descriptor; cannot derive a legend`,
     );
   }
 

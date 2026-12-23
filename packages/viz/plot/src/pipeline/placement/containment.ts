@@ -51,7 +51,14 @@ export const calculateMarkPlacementRangeOverrides = (
   if (placement === undefined) return undefined;
 
   const definitions = placement.adjustments.map(operation => resolvePositionAdjustmentOperation(operation, registry));
-  const contained = definitions.filter(({ definition }) => definition.containment?.policy === 'contain');
+  const contained = definitions.filter(
+    (
+      entry,
+    ): entry is {
+      definition: Extract<AnyPositionAdjustmentDefinition, { space: 'role' }>;
+      operation: (typeof entry)['operation'];
+    } => entry.definition.space === 'role' && entry.definition.containment?.policy === 'contain',
+  );
   if (contained.length === 0) return undefined;
 
   const capability = resolution.definition.placement;
@@ -71,12 +78,6 @@ export const calculateMarkPlacementRangeOverrides = (
   const envelopeByRole = new Map<string, { lower: number; upper: number }>();
 
   for (const { definition, operation } of contained) {
-    if (definition.space === 'screen') {
-      throw new RetikzPlotError(
-        `plot: screen-space position adjustment "${operation.kind}" containment requires a screen boundary capability`,
-      );
-    }
-
     let envelope;
 
     try {

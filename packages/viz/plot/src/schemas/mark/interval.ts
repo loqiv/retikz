@@ -87,7 +87,7 @@ export const IntervalBoundsSchema = strictObject({
 
 /** Plot 区间图元特有的构造规则、极坐标参数与标签配置 */
 const IntervalPlotPropertiesSchema = strictObject({
-  connection: zodEnum(CoordinateConnection).default(CoordinateConnection.Coordinate).optional(),
+  connection: zodEnum(CoordinateConnection).default(CoordinateConnection.Coordinate),
   bounds: IntervalBoundsSchema.optional().describe(
     'Per-role interval bounds keyed by coordinate role; omit to infer from the coordinate role',
   ),
@@ -144,5 +144,15 @@ export type IRPlotIntervalBound = ZodInfer<typeof IntervalBoundSchema>;
 /** 区间图元按坐标角色声明的区间来源配置 */
 export type IRPlotIntervalBounds = ZodInfer<typeof IntervalBoundsSchema>;
 
+type IntervalMarkParsed = ZodInfer<typeof IntervalMarkSchema>;
+
 /** 区间图元 IR，用于绘制柱状图、直方图、热力图、径向柱或饼环图 */
-export type IRPlotIntervalMark = ZodInfer<typeof IntervalMarkSchema>;
+export type IRPlotIntervalMark = Omit<IntervalMarkParsed, 'contributeToDomain' | 'properties'> & {
+  /** 是否把数据空间位置纳入比例尺自动定义域推导，默认 `true` */
+  contributeToDomain?: boolean;
+  /** 固定区间外观、连接方式、极坐标参数与标签配置 */
+  properties?: Omit<NonNullable<IntervalMarkParsed['properties']>, 'connection'> & {
+    /** 相邻点连接模式，省略时默认 `'coordinate'` */
+    connection?: CoordinateConnection;
+  };
+};

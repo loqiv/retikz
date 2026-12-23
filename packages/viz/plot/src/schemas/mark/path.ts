@@ -30,7 +30,7 @@ import {
   union,
   enum as zodEnum,
 } from 'zod';
-import type { ZodType, infer as ZodInfer } from 'zod';
+import type { ZodType, infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { CoordinateConnection, PolarInterpolation } from '../coordinate';
 import { ChannelSchema, PathEncodingSchema, PositionEncodingSchema } from '../encoding';
@@ -129,9 +129,11 @@ export const PlotPathRibbonSchema = CenterlineRibbonPathOptionsSchema.omit({ mod
 /** 开放轨迹跨缺值连接段的常量描边覆盖 */
 export const PlotPathConnectNullsStyleSchema = strictObject({
   ...GraphicStrokeSchema.shape,
+  dashPattern: GraphicStrokeSchema.shape.dashPattern.unwrap().default([6, 4]),
   ...GraphicElementOpacitySchema.shape,
-  dashPattern: GraphicStrokeSchema.shape.dashPattern.unwrap().default([6, 4]).optional(),
-}).describe('Stroke overrides for bridges across missing projected points in an open unfilled path');
+}).describe(
+  'Stroke overrides for bridges across missing projected points in an open unfilled path; dashPattern defaults to [6, 4]',
+);
 
 const PathCycleClosureSchema = strictObject({
   kind: literal(PathClosureKind.Cycle).describe('Cycle closure: connect the final point back to the first point'),
@@ -227,8 +229,10 @@ const coreTargetFieldsSchema = object({
   z: never().optional(),
   mark: never().optional(),
 });
-const coreTargetSchema: ZodType<IRTarget> = TargetSchema.and(coreTargetFieldsSchema.or(PositionSchema));
-const coreAxisTargetSchema: ZodType<IRAxisLineTarget> = AxisLineTargetSchema.and(
+const coreTargetSchema: ZodType<IRTarget, ZodInput<typeof TargetSchema>> = TargetSchema.and(
+  coreTargetFieldsSchema.or(PositionSchema),
+);
+const coreAxisTargetSchema: ZodType<IRAxisLineTarget, ZodInput<typeof AxisLineTargetSchema>> = AxisLineTargetSchema.and(
   coreTargetFieldsSchema.or(PositionSchema),
 );
 
@@ -249,7 +253,7 @@ const pathStepSchema = createPathStepSchema(
 ).describe('Path construction after data position projection, with Core geometry parameters');
 
 /** 数据绑定步骤的公开解析契约，隐藏组合 schema 的内部类型展开 */
-export const PlotPathStepSchema: ZodType<IRPlotPathStep> = pathStepSchema;
+export const PlotPathStepSchema: ZodType<IRPlotPathStep, ZodInput<typeof pathStepSchema>> = pathStepSchema;
 
 /** PathMark 外观绑定，附加中心线带宽通道 */
 export const PathMarkAppearanceEncodingSchema = PathEncodingSchema.extend({
@@ -334,25 +338,21 @@ export const PathMarkSchema = strictObject({
       });
     }
 
+    if (typeof properties?.connectNulls === 'object') {
+      const staticFill = properties.fill;
+      if (
+        properties.closed === true ||
+        properties.closure !== undefined ||
+        (staticFill !== undefined && staticFill !== 'none')
+      ) {
+        issue(['properties', 'connectNulls'], 'connectNulls stroke configuration requires an open unfilled path');
+      }
+    }
+
     if (mark.encodings.steps === undefined) return;
     for (const field of ['curve', 'closure', 'closed', 'connectNulls', 'interpolation', 'connection'] as const) {
       if (mark.properties?.[field] !== undefined) issue(['properties', field], `Explicit steps cannot use ${field}`);
     }
-  })
-  .transform(mark => {
-    if (mark.encodings.steps !== undefined) return mark;
-    if (mark.properties === undefined || mark.properties.connection !== undefined) return mark;
-
-    const referencesMark =
-      mark.encodings.from !== undefined && ('mark' in mark.encodings.from || 'mark' in mark.encodings.to);
-
-    return {
-      ...mark,
-      properties: {
-        ...mark.properties,
-        connection: referencesMark ? CoordinateConnection.Straight : CoordinateConnection.Coordinate,
-      },
-    };
   })
   .describe('Data path mark; segment appearance uses its first row');
 
@@ -380,5 +380,15 @@ export type IRPlotPathStep = ZodInfer<typeof pathStepSchema>;
 /** 使用路径简写时可与几何独立提供的外观编码 */
 export type IRPlotPathAppearanceEncoding = ZodInfer<typeof PathMarkAppearanceEncodingSchema>;
 
+type PathMarkParsed = ZodInfer<typeof PathMarkSchema>;
+
 /** 路径图元 IR，用于绘制折线、曲线、面积、丝带或闭合轮廓 */
-export type IRPlotPathMark = ZodInfer<typeof PathMarkSchema>;
+export type IRPlotPathMark = Omit<PathMarkParsed, 'contributeToDomain' | 'properties'> & {
+  /** 是否把数据空间位置纳入比例尺自动定义域推导，默认 `true` */
+  contributeToDomain?: boolean;
+  /** 固定路径外观、连接、曲线、闭合与标签配置 */
+  properties?: Omit<NonNullable<PathMarkParsed['properties']>, 'connectNulls'> & {
+    /** 跨缺值连接开关或桥接段描边覆盖（对象形式默认虚线 `[6, 4]`） */
+    connectNulls?: boolean | ZodInput<typeof PlotPathConnectNullsStyleSchema>;
+  };
+};
