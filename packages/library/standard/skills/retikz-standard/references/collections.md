@@ -1,6 +1,6 @@
 # Collections
 
-Use [part and at](../SKILL.md) once per structure. The origin is the layout's top left, even for upward growth. Leave space for indexes and arrows outside it. Do not measure or position individual cells.
+Use [part and at](../SKILL.md) once per structure. For a collection's top left use `position:[x,y]` directly, even for upward growth. It includes index labels but excludes external arrows. Do not substitute `selfAnchor:'top-left'`: content bounds can omit cell padding. Never position individual cells.
 
 ## JSON values
 

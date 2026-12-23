@@ -4,7 +4,7 @@ Use one [part](../SKILL.md) per entity; place the whole card with at. The compon
 
 ```js
 const param = { name: 'count', type: 'number' };
-part('packageBlock', { name: 'tools', exports: ['read'] });
+part('packageBlock', { name: 'tools', note: 'v2.0', exports: ['read'] }); // version shown beside the name
 part('moduleBlock', { name: 'input', imports: ['Reader'] });
 part('typeBlock', { name: 'Limit', attributes: [param] });
 part('objectBlock', { name: 'limit', attributes: [{ name: 'count', value: 8 }] });
