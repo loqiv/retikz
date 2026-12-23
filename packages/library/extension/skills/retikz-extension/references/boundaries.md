@@ -1,6 +1,6 @@
 # Boundary: where a connector lands
 
-Start with [a store connected to a queue](../examples/connections.json). Coordinates increase right and down. Define node IDs before referencing them. A path starts with `{"type":"step","kind":"move","to":{"id":"store"}}`; follow with a `line` step to the other ID. Bare ID strings are not step targets.
+Define node IDs before referencing them. Use `line({id:'store'},{id:'queue'})` for [two nodes](../examples/connections.json). For an external point relative to a node, use `{type:'step',kind:'move',to:{id,anchor:'center',offset:[dx,dy]}}` (right, down), then `{type:'step',kind:'line',to:{id}}`. Only the start needs a fixed anchor. Bare ID strings are not step targets.
 
 `node.boundary` changes attachment, not paint. Use `"shape"` for the visual outline, a registered name, or `{"type":"sidePorts","params":{"sides":["left","right"],"count":3}}`. A boundary wins over a same-named shape. Use an ID target without an explicit anchor to let routing choose a port. For the first seven rules below `gap` defaults to 0; positive expands both half-axes, negative contracts. Leave positive dimensions.
 

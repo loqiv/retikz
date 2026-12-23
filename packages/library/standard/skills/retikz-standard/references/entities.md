@@ -4,7 +4,7 @@ Use one [part](../SKILL.md) per entity; place the whole card with at. The compon
 
 ```js
 const param = { name: 'count', type: 'number' };
-part('packageBlock', { name: 'tools', note: 'v2.0', exports: ['read'] }); // version shown beside the name
+part('packageBlock', { name: 'tools', description: 'v2.0', exports: ['read'] }); // version below the name
 part('moduleBlock', { name: 'input', imports: ['Reader'] });
 part('typeBlock', { name: 'Limit', attributes: [param] });
 part('objectBlock', { name: 'limit', attributes: [{ name: 'count', value: 8 }] });
@@ -19,5 +19,7 @@ part('logicBlock', { name: 'Validate', body: 'Check bounds' });
 - **functionBlock**: use templates, params, body and returns. Return a text signature or `{fields:[{name:'ok',type:'boolean'}]}`. Parameters use defaultValue, not value.
 - **logicBlock**: use a name and body without function parameters. Both bodies take text, a list of strings, fields or child drawings, or `{sections:[{title:'Guard',items:[{label:'Empty',value:'Stop'}],footnote:'Before parsing'}]}`. With grouped sections put IDs, titles and footnotes on each section, not on the whole body.
 - **packageBlock**: distinguish dependencies, entries (public paths), modules and exports (package-level names). **moduleBlock** groups imports, modules, exports and internals. Entries are bare names or `{name:'read',value:'(url): string',direction:'column'}`. Keep detail with its name.
+
+Prefer `description` for version text so font differences cannot crowd the name. Use `note` for an explicitly inline annotation.
 
 Use `sectionOrder` to put selected section keys first. Other nonempty sections follow. Use sectionIds, sectionTitles, sectionFootnotes and sectionFieldDirections keyed by those roles, e.g. `sectionTitles:{methods:'Operations'}`. hiddenSectionTitles accepts a boolean or a list of keys. Query a concrete entity such as `retikz schema standard classBlock --path "constructor,methods"` for its exact roles.

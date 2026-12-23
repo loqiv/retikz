@@ -5,15 +5,16 @@ Use [part and at](../SKILL.md) for whole components. Generate lines and ticks fr
 ## Grid and axes
 
 ```js
-const lines = origin => ({
-  origin,
+const center = [176, 112];
+const lines = {
+  origin: 0,
   spacing: 16,
   style: { stroke: '#dde' },
   major: { every: 4, style: { stroke: '#89a', strokeWidth: 1.5 } },
-});
+};
 const grid = part('grid', {
-  bounds: { start: [16, 16], end: [336, 208] },
-  line: { vertical: lines(144), horizontal: lines(112) },
+  bounds: { position: center, width: 320, height: 192 },
+  line: { vertical: lines, horizontal: lines },
 });
 const axis = extent => ({
   extent,
@@ -21,13 +22,13 @@ const axis = extent => ({
   ticks: { source: { kind: 'spacing', spacing: 32 }, length: 6 },
 });
 const axes = part('axes', {
-  origin: { position: [144, 112], label: 'O' },
-  x: axis({ negative: 128, positive: 192 }),
+  origin: { position: center, label: 'O' },
+  x: axis(160),
   y: axis(96),
 });
 ```
 
-Grid line origins are absolute, defaulting to lower bounds. Use `line:{spacing:16}` for uniform lines. Bounds also accept position (center), width and height. Use includeBoundary, major offsets or `border:{padding:4,extendLines:true}` when needed.
+For a center and dimensions, use `bounds.position` as above, not computed corners. Line origins are local to that center: use 0 on both axes for a centered grid. With explicit `bounds:{start:[x1,y1],end:[x2,y2]}`, origins use the same coordinates as the corners. Omitted origins default to lower bounds. Use `line:{spacing:16}` for uniform lines. Also: includeBoundary, major offsets, `border:{padding:4,extendLines:true}`.
 
 Axes: x goes right, y up. Convert units once: [ox+x*s,oy-y*s]. Numeric extent is symmetric. Labels default to x and y; hide with `label:false`. Grid, line and tick styles use stroke and strokeWidth, not lineWidth or fill. Use `endpointGap:0` for end ticks, `source:{kind:'values',values:[-32,64]}` for sorted nonzero distances. To label emitted ticks add `labels:{offset:10,entries:[{value:-32,text:'-1'}]}` inside ticks. Check crossings in dense plots.
 
