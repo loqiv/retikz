@@ -19,16 +19,16 @@ const label = text => ({
   position: [0, 0],
   text,
   layout: { padding: 0 },
-  style: { font: { size: 16 }, textColor: '#123', stroke: 'none', fill: 'none' },
+  style: { font: { family: 'Arial', size: 16 }, textColor: '#123', stroke: 'none', fill: 'none' },
 });
 ```
 
 - **Flex** for measured or wrapping rows. `group('flex', nodes.map(child => ({kind:'flex',child})), {size:{x:fixed(w),y:fixed(h)},gap,justifyContent:'center',alignItems:'center'})`. For wrapping, set `wrap:'wrap'` with finite width and use `alignContent:'start'` for packed lines. A label can be `{type:'node',position:[0,0],text,cornerRadius:12,layout:{padding:{x:12,y:0},minimumSize:{height:36}},style:{fill:'#def',stroke:'none'}}`. Let Flex measure the widths.
 - **Grid** for cells and spans. Use `group('grid', items, {columns:[fixed(a),fixed(b)],rows:[fixed(c),fixed(d)],gap})`. An item is `{kind:'grid',child,row:{start:0},column:{start:0,span:2}}`. Starts are zero-based. Include gaps when sizing a spanning child. Group a panel's background and contents in one local scope.
-- **Overlay** for layers. Use `group('overlay', items, {size:{x:fixed(w),y:fixed(h)}})`. Center by default. Inset a badge from the top right with `{kind:'overlay',child,justifySelf:'end',alignSelf:'start',offset:{x:-6,y:6},zIndex:1}`. Use start / center / end per axis. For exact placement see [placement](references/placement.md).
-- **Track** for aligned rows. Use `group('track', rows.map(slots => ({kind:'track',slots})), {size:{x:fixed(w)},gap,slotGap:12,tracks:[fixed(32),{kind:'fraction',factor:1},{size:{kind:'content',mode:'natural'},justify:'end'}]})`. Each row supplies an array of children. Use `null` for an empty slot. Plain text nodes can use `layout:{padding:0}`. Use a consistent font for aligned numbers.
+- **Overlay** for layers. Use `group('overlay', items, {size:{x:fixed(w),y:fixed(h)}})`. Center by default. Inset a badge from the top right with `{kind:'overlay',child,justifySelf:'end',alignSelf:'start',offset:{x:-6,y:6},zIndex:1}`. Use start / center / end per axis. For a centered title on a full panel, set text and fill on that same node. Use `layout:{padding:{x:8,y:4}}` on a badge so its width follows the text.
+- **Track** for aligned rows. Use `group('track', rows.map(slots => ({kind:'track',slots})), {size:{x:fixed(w)},gap,slotGap:12,alignItems:'first-baseline',tracks:[{justify:'start'},{size:{kind:'fraction',factor:1},justify:'start'},{size:{kind:'content',mode:'natural'},justify:'end'}]})`. Each row supplies an array of children. Use `null` for an empty slot. The first slot defaults to the widest content across rows. To center the group vertically add `size.y` with a fixed height and `alignContent:'center'`. Baseline alignment shares a text baseline within each row, even with mixed fonts.
 
-Set node `layout.minimumSize:{width,height}` for a fixed panel and `style.fill` to paint it. Track columns can use `{size:{kind:'content',mode:'natural'},justify:'start'}` to size to the widest value. In SVG check frame, text and relevant edges, allowing for rounding. Invisible rects are label boxes. Correct the generator, never rebuild the SVG from measured positions.
+Set node `layout.minimumSize:{width,height}` for a fixed panel and `style.fill` to paint it. Track columns can use `{size:{kind:'content',mode:'natural'},justify:'start'}` to size to the widest value. For SVG checks, measure the painted box, not text baselines or invisible label rects. Subpixel differences from rounded transforms are normal. Correct the generator, never rebuild the SVG from measured positions.
 
 For nesting, put a container where the parent expects a child, not directly in the parent's item array. For example, `group('grid', [{kind:'grid',child:group('flex',items,{wrap:'wrap'})}], {columns:[fixed(330)]})` gives the row a finite width. A scene's `viewBox` alone does not allocate a slot.
 
