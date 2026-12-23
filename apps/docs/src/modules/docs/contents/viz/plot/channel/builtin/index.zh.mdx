@@ -120,14 +120,14 @@ description: 选择 Plot 内置的位置、颜色、大小、形状和文本通�
 
 设置 text 后，PointMark 以字段文字显示数据点。本例单独展示文字颜色、字体、对齐与换行；这些文字不是图元外侧的 label 标签。`text` 与 `textColor` 支持 `encodings` 字段绑定，其余排版设置作为 `properties` 固定属性配置。
 
-| 属性           | 取值                                      | 作用与约束                                           |
-| -------------- | ----------------------------------------- | ---------------------------------------------------- |
-| `text`         | 字段名                                    | 将点图元主体改为字段文字。                           |
-| `textColor`    | 字段名、`{ field, scale }` 或显式颜色常量 | 节点内文字颜色（显式绑定比例尺时走颜色比例尺映射）。 |
-| `textAlign`    | start、middle、end                        | 节点内文字的水平对齐方式（`properties`）。           |
-| `font`         | 字体对象，如 `{ size: 14 }`               | 字体大小、字重等设置（`properties`）。               |
-| `lineHeight`   | 正数                                      | 文本行高（`properties`）。                           |
-| `maxTextWidth` | 正数                                      | 文本最大宽度，影响换行（`properties`）。             |
+| 属性           | 取值                                                            | 作用与约束                                                                                                                                                           |
+| -------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`         | 字段名                                                          | 将点图元主体改为字段文字。                                                                                                                                           |
+| `textColor`    | 字段名、`{ field, scale }` 或固定颜色（`properties.textColor`） | 节点内文字颜色：`encodings.textColor` 传字段名时直接读取颜色值或 0–1 主色权重，传 `{ field, scale }` 时经颜色比例尺映射；固定颜色直接配置在 `properties.textColor`。 |
+| `textAlign`    | start、middle、end                                              | 节点内文字的水平对齐方式（`properties`）。                                                                                                                           |
+| `font`         | 字体对象，如 `{ size: 14 }`                                     | 字体大小、字重等设置（`properties`）。                                                                                                                               |
+| `lineHeight`   | 正数                                                            | 文本行高（`properties`）。                                                                                                                                           |
+| `maxTextWidth` | 正数                                                            | 文本最大宽度，影响换行（`properties`）。                                                                                                                             |
 
 缩小最大文字宽度观察换行，再调整字号、行高与对齐方式。
 
@@ -213,7 +213,7 @@ label 在图元旁附加说明文字，保留节点主体的形状。它适合�
   caption="step=2 处的两点重叠，用于比较绘制顺序。"
 />
 
-order 和 series 位于图元配置顶层，不在 encoding 中。它们组织图元消费的数据，不是颜色或位置这类视觉编码。zIndex 只调整绘制次序，不改变路径连接或数据排序。
+`order` 和 `series` 位于 `encodings` 中。它们组织图元消费的数据，不是颜色或位置这类视觉编码。`zIndex` 只调整绘制次序，不改变路径连接或数据排序。
 
 <ComponentAlert
   type="tip"
@@ -238,51 +238,52 @@ order 和 series 位于图元配置顶层，不在 encoding 中。它们组织�
     {
       name: 'PointMark.encodings.position.x',
       kind: 'property',
-      type: 'string',
-      description: '位置字段；二维直角坐标下决定横坐标。',
+      type: 'IRPlotPositionBinding',
+      description: '位置输入（`{ field }`、`{ value }` 或 `{ edge }`）；二维直角坐标下决定横坐标。',
     },
     {
       name: 'PointMark.encodings.position.y',
       kind: 'property',
-      type: 'string',
-      description: '位置字段；二维直角坐标下决定纵坐标。',
+      type: 'IRPlotPositionBinding',
+      description: '位置输入（`{ field }`、`{ value }` 或 `{ edge }`）；二维直角坐标下决定纵坐标。',
     },
     {
       name: 'PointMark.encodings.color',
       kind: 'property',
       type: 'string | { field: string; scale: string }',
       description:
-        '字段名简写或显式绑定。字段形式读取 value 指定的字段，可用 scale 引用比例尺；常量形式使用固定 CSS 颜色。',
+        '字段名简写或 `{ field, scale }` 显式比例尺绑定；固定颜色请配置在 `properties.fill` / `properties.stroke`。',
     },
     {
       name: 'PointMark.encodings.size',
       kind: 'property',
       type: 'string | { field: string; scale: string }',
-      description: '字段映射点半径，非负数字直接指定半径；显式绑定中的 scale 可引用命名比例尺。',
+      description:
+        '字段名简写或 `{ field, scale }` 显式比例尺绑定，默认经平方根比例尺映射半径；固定半径请配置在 `properties.size`。',
     },
     {
       name: 'PointMark.encodings.text',
       kind: 'property',
       type: 'string',
-      description: '节点内显示的文字字段；会改变点图元的显示形式。',
+      description: '节点内显示的文字字段；会改变点图元的显示形式。固定文字请配置在 `properties.text`。',
     },
     {
-      name: 'PointMark.label',
+      name: 'PointMark.encodings.label',
       kind: 'property',
-      type: 'InputPlotNodeLabel | Array<InputPlotNodeLabel>',
-      description: '字段名或包含 field/value、位置和样式的对象；支持数组，省略时不生成标签。',
+      type: 'IRPlotNodeLabelEncoding | Array<IRPlotNodeLabelEncoding>',
+      description: '标签字段编码（字段名简写或对象/数组），按数组索引与 `properties.label` 中的固定布局和样式合并。',
     },
     {
       name: 'PathMark.encodings.order',
       kind: 'property',
       type: 'string',
-      description: '连接前按指定字段排序；不放在 encoding 中。',
+      description: '位于 `encodings` 中，连接前按指定字段排序。',
     },
     {
       name: 'PathMark.encodings.series',
       kind: 'property',
       type: 'string',
-      description: '按指定字段拆分路径系列；不放在 encoding 中。',
+      description: '位于 `encodings` 中，按指定字段拆分路径系列。',
     },
   ]}
 />

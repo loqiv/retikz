@@ -75,7 +75,7 @@ mark 分支的 `clearance` 是图元外缘到自动边界的最小净空，使�
 
 `clearance` 支持数值或 `{ lower?: number, upper?: number }`；数值同时用于两端，对象未指定端为 `0`。这里的 lower / upper 对应 domain 起止端，跟随 range 方向，不固定对应视觉左右；Chart 负责将四边净空转换为各轴的这两个端。
 
-内置支持 Cartesian2D 与 Polar2D 的全部连续位置尺度、band/point 分类尺度，以及 Point 图元。role-space placement 使用调整后的实际位置。分类域保持不变，通过压缩输出范围补齐留白；极坐标保护圆形、环形与扇形边界，整圆角轴不产生接缝。空数据不产生自动留白；基准 domain 外的点不参与约束，但绘制裁切语义不变。共享尺度使用同一最终 domain，无法满足的固定端或不支持的能力会报错。Chart 的 `point-aware` 策略自动生成这一配置。
+内置支持 Cartesian1D、Cartesian2D、Polar1D 与 Polar2D 的全部连续位置尺度、band/point 分类尺度，以及 Point 图元。`cartesian1D` 同时保留显式连续 `range` 的保护语义；role-space placement 使用调整后的实际位置。分类域保持不变，通过压缩输出范围补齐留白；极坐标保护圆形、环形、扇形与 `polar1D` 开弧边界，整圆角轴跳过逐点角向约束、不产生接缝。空数据不产生自动留白；基准 domain 外的点不参与约束，但绘制裁切语义不变。共享尺度使用同一最终 domain，无法满足的固定端或不支持的能力会报错。Chart 的 `point-aware` 策略自动生成这一配置。
 
 内置 Mark 提供 targets/extent。自定义数学比例尺通过 `invert` 与 `rebuild` 支持位置留白，位置通道声明连续性和零基线策略；Coordinate 的 `domainPadding` 提供坐标边界度量。尺寸求值不得依赖待求解的位置留白。参见 [点图留白策略对比](/viz/plot/mark/point#边缘留白)。
 

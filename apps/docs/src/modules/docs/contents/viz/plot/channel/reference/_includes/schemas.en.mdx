@@ -72,7 +72,7 @@ Combines node appearance with interval positions, grouping and bound encodings.
 | `position`                 | Field name validated against the Node or Geometry attachment contract |
 | Node-specific attachment   | `placement` and `rotate` field names (Node host only)                 |
 
-Unencoded font leaves retain fixed settings and inheritance. Row-level missing, invalid, or host-constrained values emit diagnostics according to `warnings` and fall back to `properties.label` / theme / defaults. A style-only binding still creates data-driven Mark instances. Path labels reuse `LabelEncodingSchema` directly and use the first row of each actual segment, not one label per vertex.
+Unencoded font leaves retain fixed settings and inheritance. Row-level missing or invalid values emit diagnostics according to `warnings` and fall back to `properties.label` / theme / defaults. A style-only binding still creates data-driven Mark instances. Path labels reuse `LabelEncodingSchema` directly and use the first row of each actual segment, not one label per vertex.
 
 ## LabelFontEncodingSchema
 

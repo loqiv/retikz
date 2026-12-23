@@ -227,8 +227,8 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
     {
       name: 'PointMark.encodings.position',
       kind: 'property',
-      type: 'Record<string, string>',
-      description: '坐标角色到字段名的映射。',
+      type: 'IRPlotPositionEncoding',
+      description: '坐标角色到位置输入（`{ field }`、`{ value }` 或 `{ edge }`）的映射。',
     },
     {
       name: 'PointMark.encodings.color',

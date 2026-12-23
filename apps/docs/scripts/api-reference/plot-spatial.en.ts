@@ -435,9 +435,7 @@ const translations: Partial<Record<string, string>> = {
     'Receives the raw Source operation and writes bindings through the custom hook or same-name fields without applying field transforms',
   '尚未应用字段转换的 Source 坐标操作': 'Source coordinate operation before field transforms',
 
-  建通用坐标帧: 'Creates a generic coordinate frame',
-  '把 definition 注册 type、roles 与 projectRoles 包成 CoordinateFrame。`type` 会保留调用方注册的真实判别值，\n  不会压成 `custom`；point/path/region 等按 `projectRoles` 投影。第四参 options 逐项声明额外能力：\n  roleScales 允许 guide / interval 构造读取 scale，mapRoles / projectMappedRoles 开启两段 position projection，\n  placementBoundary 开启 role-space containment，tangentAt 提供局部切向，projectSegment 提供坐标路径，projectCell 开启 cell 类 mark。\n  supportsPlotArea 默认开启，可显式设为 false；其它未声明的能力保持不可用并由消费方 fail-loud':
-    'Wraps the registered type, roles, and projectRoles into a CoordinateFrame, preserving the actual type rather than replacing it with custom. Marks project through projectRoles. Options declare role scales, split projection, placement boundaries, tangents, coordinate paths, and cell projection. Plot-area support defaults to enabled and can be disabled explicitly; undeclared capabilities remain unavailable and consumers fail explicitly when they require them.',
+  创建通用坐标帧: 'Creates a generic coordinate frame',
   '定义一个坐标系 definition': 'Defines a coordinate system',
   '这是坐标系扩展的唯一注册单元：schema 决定 IR 中允许的 coordinate operation，\n  roles 决定 mark 必填位置通道，resolve 把 JSON operation 解析成运行时 frame 与 guide 层。内置坐标系和\n  自定义坐标系都应通过这个对象进入 registry，避免内置白名单与扩展补丁接口分叉':
     'The shared registration unit for built-in and custom coordinates. schema defines permitted IR operations, roles defines required position channels, and resolve produces the runtime frame and guide layers.',

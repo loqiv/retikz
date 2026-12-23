@@ -899,7 +899,7 @@ export type IRPlotDomainPadding = ZodInfer<typeof DomainPaddingSchema>;
 
 连续位置比例尺共用 `domainPadding` 和 `singleValueSpan`。`domainPadding` 的裸数字与省略 kind 的对象使用 range 单位；`kind: 'ratio'` 才使用原始 domain 跨度比例。省略留白时，点图元默认按最大半径留出空间。设置 `domainPadding: 0` 关闭两端留白，或用 `properties.autoPadding: false` 排除单个点图层。
 
-`kind: 'mark'` 引用具名图元按外缘求解自动端，可选 `lower` / `upper` 固定一端。内置支持 linear/time 与无 placement 的 Cartesian2D；能力和失败边界见 [按图元外缘留白](/viz/plot/scale/position#按图元外缘留白)。
+`kind: 'mark'` 引用具名图元按外缘求解自动端，可选 `lower` / `upper` 固定一端。内置支持 Cartesian1D、Cartesian2D、Polar1D（开弧）与 Polar2D 的全部连续尺度、`band` / `point` 分类尺度及 role-space placement；能力和失败边界见 [按图元外缘留白](/viz/plot/scale/position#按图元外缘留白)。
 
 mark 分支的 `clearance` 是图元外缘到自动边界的最小净空，使用非负 range 单位，默认 `0`。例如 `{ kind: 'mark', marks: ['dots'], clearance: 8 }`。固定端不叠加净空；空有效点集不扩域，净空过大导致无解时会报错。
 

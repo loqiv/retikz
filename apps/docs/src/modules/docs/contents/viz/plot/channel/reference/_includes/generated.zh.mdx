@@ -62,7 +62,7 @@ x、y、z 全部必填。
   name="PlotPointMarkEncodingSchema"
   description="PointMark 的位置、文本和扩展通道编码。"
   descriptions={{
-    position: '坐标角色到字段名的映射。',
+    position: '坐标角色到位置输入（{ field }、{ value } 或 { edge }）的映射。',
     text: '存在时把点 lowering 为承载文本的无边框 Node，而非 glyph。',
     color: '图元 fill / stroke 颜色通道。',
 
@@ -107,7 +107,7 @@ x、y、z 全部必填。
 | `position`                 | 字段名；Node 与 Geometry 各自校验宿主附着位置契约 |
 | 节点专属附着属性           | `placement`、`rotate` 字段名（仅 Node 宿主支持）  |
 
-未编码的字体叶子保留固定配置及继承；单行缺测、非法值或宿主约束冲突按告警配置发出诊断并回退到 `properties.label` / 主题 / 默认值。只有样式绑定字段时，也按数据行生成 Mark。Path 标签直接复用 `LabelEncodingSchema` 并使用实际线段首行，不为每个顶点生成标签。
+未编码的字体叶子保留固定配置及继承；单行缺测或非法值按告警配置发出诊断并回退到 `properties.label` / 主题 / 默认值。只有样式绑定字段时，也按数据行生成 Mark。Path 标签直接复用 `LabelEncodingSchema` 并使用实际线段首行，不为每个顶点生成标签。
 
 #### <ApiSourceLink label={"LabelFontEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={29}>LabelFontEncodingSchema</ApiSourceLink>
 
