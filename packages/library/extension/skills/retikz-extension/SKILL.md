@@ -27,7 +27,7 @@ const line = (...points) => ({
 - **Path ends**: set both tips on one path, e.g. `arrow:{start:{shape:'bar'},end:{shape:'crowFoot'}}` for one-to-many. Use the requested endpoints unchanged. The engine trims the shaft, so its SVG path stops short of the tip. Do not compensate with overlap or shorter coordinates. Keep tip defaults unless dimensions are specified; use `scale` for proportional resizing. For filled tips use `diamond`, `kite`, `square`; outlines: `openDiamond`, `openKite`, `openSquare`. [Example](examples/connections.json)
 - **Along a path**: `marks:[{shape:'chevrons',position:0.25},{shape:'ticks',position:0.5,params:{count:2}}]`. Both counts range from 1 to 3. Position is a fraction of total arc length; orientation follows the tangent. Use `rotate:0` for page-upright glyphs (e.g. oplus); keep auto rotation for directional symbols. For bullseye, fill paints the center dot, so contrast it with the ground. For oplus, `params:{filled:true}` uses fill for the backing disk; stroke draws the plus. [All tips and marks](references/arrows-marks.md)
 - **Sizing**: tip and mark `length,width` multiply the **path stroke width**. For grouped marks on a 2-unit stroke try `length:10,width:10,strokeWidth:1` (20 × 20 nominal box). Mark stroke and spacing scale locally.
-- **Bands**: path with `style.fill`, open steps (cubic: `control1,control2,to`), `kind:'ribbon'` and `kindOptions:{mode:'centerline',width:{kind:'fixed',value:12}}`. For varying widths use `width:{kind:'stops',stops:[{offset:0,value:4},{offset:1,value:22}]}`. Offsets are arc-length fractions. Defaults: linear interpolation, flat ends. Check widths at the stops in the input and inspect the rendered silhouette and caps. Measure across the normal, not between the nearest outline vertices. Also taper, profile and two authored boundaries. [Widths, edges, caps and labels](references/ribbons.md) · [Examples](examples/ribbons.json)
+- **Bands**: path with `style.fill`, open steps (cubic: `control1,control2,to`), `kind:'ribbon'` and `kindOptions:{mode:'centerline',width:{kind:'fixed',value:12}}`. For varying widths use `width:{kind:'stops',stops:[{offset:0,value:4},{offset:1,value:22}]}`. Offsets are arc-length fractions. Defaults: linear interpolation, flat ends. Width is measured along the normal to the centerline by default. Also taper, profile and two authored boundaries. [Widths, edges, caps and labels](references/ribbons.md) · [Examples](examples/ribbons.json)
 
 ## Surfaces and motion
 
@@ -37,8 +37,8 @@ const line = (...points) => ({
 
 For JavaScript hosts only: [register definitions and custom ribbons](references/host.md).
 
-## Generate and verify
+## Generate the scene
 
-Define each repeated unit once. Derive labels and checks from the same data. Keep text clear of paths and motion envelopes. Inspect the actual export for geometry, legibility and seams.
+Define each repeated unit once and derive labels from its data. Keep text clear of paths and motion envelopes.
 
 Batch only missing fields by [catalog name](manifest.json), e.g. `retikz schema extension star-shape ticks-mark`. Use `retikz schema core path --path "arrow,marks"` for shared fields. If a provider is missing, check `retikz doctor --json`.
