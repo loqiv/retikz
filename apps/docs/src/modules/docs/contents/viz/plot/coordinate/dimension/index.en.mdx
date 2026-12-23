@@ -44,7 +44,7 @@ Polar coordinates map `x` to angular positions around the center and `y` to radi
 - Lines use a closed `<PathMark>` that connects the final point back to the first.
 - Areas still use `<IntervalMark>`, producing radial intervals separated by category.
 
-`interpolation` chooses the connection space between neighboring polar positions. When omitted, a continuous angular scale uses `polar`, interpolating in angular / radial output space before projection; a discrete angular scale uses `chord`, connecting projected vertices directly. An explicit coordinate value affects both the grid and inheriting marks. PathMark and IntervalMark may override it locally, while PointMark exposes no such setting because points have no adjacent boundary.
+`interpolation` chooses the connection space between neighboring polar positions. When omitted, a continuous angular scale uses `polar`, interpolating in angular / radial output space before projection; a discrete angular scale uses `chord`, connecting projected vertices directly. An explicit coordinate value affects both the grid and inheriting marks. PathMark, LinkMark, and IntervalMark may override it locally, while PointMark exposes no such setting because points have no adjacent boundary.
 
 The playground controls coordinate interpolation, along with `innerRadius`, the start angle, and the sweep angle. Sweep angle is a teaching parameter in the panel; the coordinate receives `endAngle = startAngle + sweepAngle`.
 

@@ -2,9 +2,13 @@
 
 ## Encoding inputs
 
-#### <ApiSourceLink label={"ChannelSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={20}>ChannelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={19}>ChannelSchema</ApiSourceLink>
 
 <ZodSchema name="ChannelSchema" />
+
+#### <ApiSourceLink label={"CustomChannelBindingsSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={28}>CustomChannelBindingsSchema</ApiSourceLink>
+
+<ZodSchema name="CustomChannelBindingsSchema" />
 
 #### <ApiSourceLink label={"PositionEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/position.ts"} startLine={49}>PositionEncodingSchema</ApiSourceLink>
 
@@ -30,15 +34,15 @@ Requires x, y, and z.
 
 <ZodSchema name="Position3DEncodingSchema" />
 
-#### <ApiSourceLink label={"VisualEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={72}>VisualEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"VisualEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={76}>VisualEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="VisualEncodingSchema" />
 
-#### <ApiSourceLink label={"NodeEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={85}>NodeEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NodeEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={88}>NodeEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="NodeEncodingSchema" />
 
-#### <ApiSourceLink label={"PathEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={91}>PathEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={95}>PathEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="PathEncodingSchema" />
 
@@ -46,11 +50,17 @@ Requires x, y, and z.
 
 <ZodSchema name="PlotPointMarkEncodingSchema" />
 
-#### <ApiSourceLink label={"PathMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={281}>PathMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={115}>PathMarkEncodingSchema</ApiSourceLink>
 
-Vertex-sequence and complete-endpoint inputs are mutually exclusive.
+Ordered multi-row trajectory encodings (`position`, `series`, `order`, `closure.baseline`, shared path appearance, and `channels`).
 
 <ZodSchema name="PathMarkEncodingSchema" />
+
+#### <ApiSourceLink label={"LinkMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={130}>LinkMarkEncodingSchema</ApiSourceLink>
+
+Per-row link encodings: complete endpoints (`from` / `to`) and explicit steps (`steps`) are mutually exclusive, with optional `ribbon` width, shared path appearance, and `channels`.
+
+<ZodSchema name="LinkMarkEncodingSchema" />
 
 #### <ApiSourceLink label={"IntervalMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={68}>IntervalMarkEncodingSchema</ApiSourceLink>
 
@@ -58,11 +68,11 @@ Combines node appearance with interval positions, grouping and bound encodings.
 
 <ZodSchema name="IntervalMarkEncodingSchema" />
 
-#### <ApiSourceLink label={"OpacityEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={58}>OpacityEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"OpacityEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={63}>OpacityEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="OpacityEncodingSchema" />
 
-#### <ApiSourceLink label={"LabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={39}>LabelEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={42}>LabelEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="LabelEncodingSchema" />
 
@@ -78,11 +88,11 @@ Combines node appearance with interval positions, grouping and bound encodings.
 
 Unencoded font leaves retain fixed settings and inheritance. Row-level missing or invalid values emit diagnostics according to `warnings` and fall back to `properties.label` / theme / defaults. A style-only binding still creates data-driven Mark instances. Path labels reuse `LabelEncodingSchema` directly and use the first row of each actual segment, not one label per vertex.
 
-#### <ApiSourceLink label={"LabelFontEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={29}>LabelFontEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LabelFontEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={33}>LabelFontEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="LabelFontEncodingSchema" description="Independent size and weight field bindings." />
 
-#### <ApiSourceLink label={"NodeLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={52}>NodeLabelEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NodeLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={56}>NodeLabelEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="NodeLabelEncodingSchema"
@@ -1599,7 +1609,7 @@ export declare const channelScale: (channel: IRPlotChannel) => string | undefine
 
 </DocTabs>
 
-#### <ApiSourceLink label={"markChannelEncoding"} path={"packages/viz/plot/src/contract/mark-access.ts"} startLine={28}>markChannelEncoding</ApiSourceLink>
+#### <ApiSourceLink label={"markChannelEncoding"} path={"packages/viz/plot/src/contract/mark-access.ts"} startLine={27}>markChannelEncoding</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1607,11 +1617,11 @@ export declare const channelScale: (channel: IRPlotChannel) => string | undefine
 
 <ApiTable variant="parameters">
 
-| Category   | Name     | Type / signature             | Description                                                                     |
-| ---------- | -------- | ---------------------------- | ------------------------------------------------------------------------------- |
-| Parameters | `mark`   | `IRPlotMark`                 | Mark declaration to read                                                        |
-|            | `target` | `string`                     | Visual target name such as `fill`, `opacity`, `fillOpacity`, or `strokeOpacity` |
-| Returns    | —        | `IRPlotChannel \| undefined` | Field binding, or `undefined` if omitted                                        |
+| Category   | Name     | Type / signature             | Description                                                                                                                                    |
+| ---------- | -------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Parameters | `mark`   | `IRPlotMark`                 | Mark declaration to read                                                                                                                       |
+|            | `target` | `string`                     | Built-in visual target or extension channel name (such as `fill`, `opacity`, `fillOpacity`, `strokeOpacity`, or a custom key under `channels`) |
+| Returns    | —        | `IRPlotChannel \| undefined` | Field binding, or `undefined` if omitted                                                                                                       |
 
 </ApiTable>
 

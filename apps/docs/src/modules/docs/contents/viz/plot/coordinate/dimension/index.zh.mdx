@@ -44,7 +44,7 @@ description: 根据位置字段的数量选择直角或极坐标投影，在平�
 - 线使用闭合的 `<PathMark>`，把最后一点连回第一点。
 - 面仍由 `<IntervalMark>` 实现，形成按分类分隔的径向区间。
 
-`interpolation` 决定相邻极坐标位置之间的连接空间。省略时，连续角向比例尺使用 `polar`，在角度 / 半径输出空间插值后再投影；离散角向比例尺使用 `chord`，直接连接投影顶点。coordinate 的显式值会同时作用于网格与可继承图元；PathMark 和 IntervalMark 可以再局部覆盖，PointMark 没有连接边界，因此不提供该配置。
+`interpolation` 决定相邻极坐标位置之间的连接空间。省略时，连续角向比例尺使用 `polar`，在角度 / 半径输出空间插值后再投影；离散角向比例尺使用 `chord`，直接连接投影顶点。coordinate 的显式值会同时作用于网格与可继承图元；PathMark、LinkMark 和 IntervalMark 可以再局部覆盖，PointMark 没有连接边界，因此不提供该配置。
 
 试验场可以控制坐标系的插值模式，并调整 `innerRadius`、起始角度和扫过角度。扫过角度是面板中的教学参数，实际传给 coordinate 的 `endAngle` 等于 `startAngle + sweepAngle`。
 

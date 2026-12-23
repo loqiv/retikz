@@ -9,6 +9,13 @@
   }}
 />
 
+## CustomChannelBindingsSchema
+
+<ZodSchema
+  name="CustomChannelBindingsSchema"
+  description="自定义扩展通道的显式命名空间（encodings.channels / label.channels），键为非空注册通道名。"
+/>
+
 ## PositionEncodingSchema
 
 由以下三个严格对象 Schema 组成联合，拒绝跳过位置角色或加入未知角色。
@@ -67,9 +74,15 @@ x、y、z 全部必填。
 
 ## PathMarkEncodingSchema
 
-顶点序列与完整端点两种输入互斥。
+多行有序顶点路径的编码结构（支持 `position`、`series`、`order`、`closure.baseline` 及共享路径外观与 `channels`）。
 
 <ZodSchema name="PathMarkEncodingSchema" />
+
+## LinkMarkEncodingSchema
+
+逐行链接图元的编码结构：成对端点（`from` / `to`）与显式步骤（`steps`）互斥，并支持 `ribbon` 宽度与共享路径外观及 `channels`。
+
+<ZodSchema name="LinkMarkEncodingSchema" />
 
 ## IntervalMarkEncodingSchema
 

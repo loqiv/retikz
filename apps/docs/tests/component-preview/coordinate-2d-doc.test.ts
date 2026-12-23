@@ -67,7 +67,7 @@ const plotMarkOf = <TValues extends object>(render: PreviewRender<TValues> | und
     ? undefined
     : {
         type: mark.type,
-        closed: mark.type === 'path' && mark.properties?.kind !== 'ribbon' ? mark.properties?.closed : undefined,
+        closed: mark.type === 'path' ? mark.properties?.closed : undefined,
       };
 };
 

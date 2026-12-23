@@ -1,5 +1,5 @@
 import { starShapeDefinition } from '@retikz/extension';
-import { PlotAxis, PointMark, PathMark } from '@retikz/plot-react';
+import { LinkMark, PlotAxis, PointMark } from '@retikz/plot-react';
 import { Layout } from '@retikz/react';
 
 import { PreviewPlot as Plot } from '@/modules/docs/components/component-preview/theme';
@@ -70,7 +70,7 @@ export const PointNodeShapePreview = (values: PointNodeShapePreviewValues) => (
         }}
       />
       {values.showRelations && (
-        <PathMark
+        <LinkMark
           encodings={{
             from: { mark: 'shape-nodes', key: { field: 'label' } },
             to: { mark: 'shape-nodes', key: { field: 'nextLabel' } },

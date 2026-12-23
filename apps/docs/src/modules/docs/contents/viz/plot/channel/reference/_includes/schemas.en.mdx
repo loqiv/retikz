@@ -2,6 +2,10 @@
 
 <ZodSchema name="ChannelSchema" />
 
+## CustomChannelBindingsSchema
+
+<ZodSchema name="CustomChannelBindingsSchema" />
+
 ## PositionEncodingSchema
 
 A union of the following three strict object schemas rejects skipped or unknown position roles.
@@ -44,9 +48,15 @@ Requires x, y, and z.
 
 ## PathMarkEncodingSchema
 
-Vertex-sequence and complete-endpoint inputs are mutually exclusive.
+Ordered multi-row trajectory encodings (`position`, `series`, `order`, `closure.baseline`, shared path appearance, and `channels`).
 
 <ZodSchema name="PathMarkEncodingSchema" />
+
+## LinkMarkEncodingSchema
+
+Per-row link encodings: complete endpoints (`from` / `to`) and explicit steps (`steps`) are mutually exclusive, with optional `ribbon` width, shared path appearance, and `channels`.
+
+<ZodSchema name="LinkMarkEncodingSchema" />
 
 ## IntervalMarkEncodingSchema
 

@@ -6,17 +6,23 @@ import { DataTransformSchema } from '@retikz/data';
 import { BranchDiagramSchema } from '@retikz/lane/branch';
 import { FlowDiagramSchema, FlowEdgeSchema, FlowNodeSchema } from '@retikz/link/flow';
 import {
+  CustomChannelBindingsSchema,
   GuideSchema,
   IntervalPolarPropertiesSchema,
+  LinkMarkEncodingSchema,
+  LinkMarkSchema,
+  LinkPolarPropertiesSchema,
   MarkSchema,
   PathPolarPropertiesSchema,
+  PathPropertiesSchema,
   PlotCoordinateSchema,
   PlotDefaultsSchema,
+  PlotLinkStepSchema,
   PlotSchema,
   PlotThemeResolutionSchema,
-  RibbonPathPropertiesSchema,
+  RibbonLinkPropertiesSchema,
   ScaleSchema,
-  StrokePathPropertiesSchema,
+  StrokeLinkPropertiesSchema,
   VisualEncodingSchema,
 } from '@retikz/plot';
 import { BlockSchema, BlockHeaderSchema, BlockSectionSchema } from '@retikz/standard/block';
@@ -48,9 +54,15 @@ describe('SCHEMA_REGISTRY', () => {
       PlotCoordinateSchema: { schema: PlotCoordinateSchema },
       GuideSchema: { schema: GuideSchema },
       IntervalPolarPropertiesSchema: { schema: IntervalPolarPropertiesSchema },
+      PathPropertiesSchema: { schema: PathPropertiesSchema },
       PathPolarPropertiesSchema: { schema: PathPolarPropertiesSchema },
-      StrokePathPropertiesSchema: { schema: StrokePathPropertiesSchema },
-      RibbonPathPropertiesSchema: { schema: RibbonPathPropertiesSchema },
+      LinkMarkSchema: { schema: LinkMarkSchema },
+      StrokeLinkPropertiesSchema: { schema: StrokeLinkPropertiesSchema },
+      RibbonLinkPropertiesSchema: { schema: RibbonLinkPropertiesSchema },
+      LinkPolarPropertiesSchema: { schema: LinkPolarPropertiesSchema },
+      PlotLinkStepSchema: { schema: PlotLinkStepSchema },
+      LinkMarkEncodingSchema: { schema: LinkMarkEncodingSchema },
+      CustomChannelBindingsSchema: { schema: CustomChannelBindingsSchema },
       PlotDefaultsSchema: { schema: PlotDefaultsSchema },
       PlotThemeResolutionSchema: { schema: PlotThemeResolutionSchema },
       LegendSchema: {

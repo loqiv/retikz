@@ -31,10 +31,10 @@ A point can bind size, shape, and opacity at the same time, requiring several de
 
 `opacity` illustrates why a built-in name can have different kinds. Users express the same property, but points write it to nodes and lines write it to paths. The built-in implementation therefore keeps two definitions with the same name:
 
-| Definition       | Consumer   | Delivery target              |
-| ---------------- | ---------- | ---------------------------- |
-| `opacity / node` | Point mark | Node `style.opacity.overall` |
-| `opacity / path` | Path mark  | Path `style.opacity.overall` |
+| Definition       | Consumer              | Delivery target              |
+| ---------------- | --------------------- | ---------------------------- |
+| `opacity / node` | Point / Interval mark | Node `style.opacity.overall` |
+| `opacity / path` | Path / Link mark      | Path `style.opacity.overall` |
 
 Point marks select the node definition, while path marks select the path definition; both are not applied to the same point. Both definitions declare `legend: 'ramp'`, so legends can read the form by name without knowing whether the data becomes points or lines. The name index keeps the first definition for that lookup; the complete list preserves both so one delivery target does not overwrite the other. This arrangement applies to built-ins; custom channels still cannot duplicate a name.
 
@@ -46,7 +46,7 @@ Point marks select the node definition, while path marks select the path definit
   caption="Top: lookup by channel name. Bottom: select delivery kinds. Both opacity entries remain in the full list."
 />
 
-After registration, mark resolution traverses applicable definitions and reads the size binding from `encodings.size`. Built-in and custom targets share `encodings`; unregistered or unconsumed targets fail. Fixed size comes from `properties.size`.
+After registration, mark resolution traverses applicable definitions and reads the size binding from `encodings.size`. Built-in targets live directly on `encodings`, while custom extension channels live under `encodings.channels`; unregistered or unconsumed targets fail. Fixed size comes from `properties.size`.
 
 <ComponentAlert
   type="tip"

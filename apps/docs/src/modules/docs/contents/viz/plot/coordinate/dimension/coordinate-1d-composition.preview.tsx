@@ -1,4 +1,4 @@
-﻿import { Plot, PlotAxis, PlotScale, PlotPathStep, PointMark, PathMark } from '@retikz/plot-react';
+﻿import { LinkMark, Plot, PlotAxis, PlotLinkStep, PlotScale, PointMark } from '@retikz/plot-react';
 
 import { coordinate1DCompositionOperation } from './coordinate-1d-composition.controls';
 import { coordinate1DCompositionRows } from './coordinate-1d-composition.zh.data';
@@ -88,7 +88,7 @@ export const Coordinate1dCompositionPreview = (values: Coordinate1dCompositionPr
         }}
       />
     ) : null}
-    <PathMark
+    <LinkMark
       encodings={{ color: 'relationColor' }}
       properties={{
         strokeWidth: values.relationStrokeWidth,
@@ -96,20 +96,20 @@ export const Coordinate1dCompositionPreview = (values: Coordinate1dCompositionPr
         opacity: { overall: values.relationOpacity },
       }}
     >
-      <PlotPathStep kind="move" to={{ mark: 'thing', key: { field: 'thingId' } }} />
+      <PlotLinkStep kind="move" to={{ mark: 'thing', key: { field: 'thingId' } }} />
       {values.routing === 'line' ? (
-        <PlotPathStep kind="line" to={{ mark: 'practice', key: { field: 'practiceId' } }} />
+        <PlotLinkStep kind="line" to={{ mark: 'practice', key: { field: 'practiceId' } }} />
       ) : values.routing === 'orthogonal' ? (
-        <PlotPathStep kind="fold" via={values.orthogonalVia} to={{ mark: 'practice', key: { field: 'practiceId' } }} />
+        <PlotLinkStep kind="fold" via={values.orthogonalVia} to={{ mark: 'practice', key: { field: 'practiceId' } }} />
       ) : (
-        <PlotPathStep
+        <PlotLinkStep
           kind="bend"
           to={{ mark: 'practice', key: { field: 'practiceId' } }}
           bendDirection={values.bendDirection}
           bendAngle={values.bendAngle}
         />
       )}
-    </PathMark>
+    </LinkMark>
     {values.axisVisible ? (
       <PlotAxis
         dimension="x"

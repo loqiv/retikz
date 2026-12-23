@@ -259,10 +259,8 @@ export const previewControlContract = {
     'PointMark.label.rotate',
     'PointMark.label.distance',
     'PointMark.font',
-    'PathMark.encodings.steps',
-    'PathMark.encodings.steps',
-    'PathMark.encodings.steps',
-    'PathMark.properties',
+    'LinkMark.encodings.steps',
+    'LinkMark.properties',
     'PlotAxis.line',
   ],
 } satisfies PreviewControlContract;

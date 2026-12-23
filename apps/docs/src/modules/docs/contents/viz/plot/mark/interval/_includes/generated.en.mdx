@@ -2,34 +2,34 @@
 
 **Component properties**
 
-#### <ApiSourceLink label={"IntervalMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={26}>IntervalMarkProps</ApiSourceLink>
+#### <ApiSourceLink label={"IntervalMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={30}>IntervalMarkProps</ApiSourceLink>
 
 **Common members**
 
 <ApiTable>
 
-| Member                | Type                                                                                                                                | Default | Description                                                                                      |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------ |
-| `anchorId?`           | `{ field: string; prefix?: string \| undefined; } \| { template: string; } \| { generator: string; prefix?: string \| undefined; }` | —       | —                                                                                                |
-| `angle?`              | `string`                                                                                                                            | —       | Pie or ring share field expanded into cumulative intervals                                       |
-| `arrangement?`        | `'dodge' \| 'stack' \| 'normalize-stack'`                                                                                           | —       | Arrangement of multiple series                                                                   |
-| `contributeToDomain?` | `boolean`                                                                                                                           | —       | Whether data-space positions participate in automatic scale domain inference; defaults to `true` |
-| `defaultColorGroup?`  | `string`                                                                                                                            | —       | —                                                                                                |
-| `defaultColorIndex?`  | `number`                                                                                                                            | —       | —                                                                                                |
-| `direction?`          | `'vertical' \| 'horizontal'`                                                                                                        | —       | Bar direction                                                                                    |
-| `encodings?`          | `InputPlotIntervalMark['encodings']`                                                                                                | —       | —                                                                                                |
-| `group?`              | `string`                                                                                                                            | —       | Grouping field used by the arrangement                                                           |
-| `id?`                 | `string`                                                                                                                            | —       | —                                                                                                |
-| `percent?`            | `boolean`                                                                                                                           | —       | Percentage stacking shorthand                                                                    |
-| `properties?`         | `Omit<NonNullable<IntervalMarkParsed['properties']>, 'connection'> & {`<br />`connection?: CoordinateConnection;`<br />`}`          | —       | Fixed interval appearance, connection, polar-specific parameters, and label options              |
-| `resolveLabel?`       | `LabelResolver`                                                                                                                     | —       | Runtime function computing the label text for the current row. Requires a mark `id`.             |
-| `stack?`              | `boolean`                                                                                                                           | —       | Stacking shorthand                                                                               |
-| `stackOffset?`        | `'zero' \| 'normalize' \| 'diverging' \| 'center' \| 'overlap'`                                                                     | —       | Stack baseline algorithm                                                                         |
-| `transforms?`         | `InputPlotIntervalMark['transforms']`                                                                                               | —       | —                                                                                                |
-| `width?`              | `string`                                                                                                                            | —       | Weight field for proportional intervals                                                          |
-| `x0?`                 | `string`                                                                                                                            | —       | Start field for histogram intervals                                                              |
-| `x1?`                 | `string`                                                                                                                            | —       | End field for histogram intervals                                                                |
-| `zIndex?`             | `number`                                                                                                                            | —       | —                                                                                                |
+| Member                | Type                                                                                                                                | Default | Description                                                                          |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------ |
+| `anchorId?`           | `{ field: string; prefix?: string \| undefined; } \| { template: string; } \| { generator: string; prefix?: string \| undefined; }` | —       | —                                                                                    |
+| `angle?`              | `string`                                                                                                                            | —       | Pie or ring share field expanded into cumulative intervals                           |
+| `arrangement?`        | `'dodge' \| 'stack' \| 'normalize-stack'`                                                                                           | —       | Arrangement of multiple series                                                       |
+| `contributeToDomain?` | `false \| true`                                                                                                                     | —       | —                                                                                    |
+| `defaultColorGroup?`  | `string`                                                                                                                            | —       | —                                                                                    |
+| `defaultColorIndex?`  | `number`                                                                                                                            | —       | —                                                                                    |
+| `direction?`          | `'vertical' \| 'horizontal'`                                                                                                        | —       | Bar direction                                                                        |
+| `encodings?`          | `InputPlotIntervalMark['encodings']`                                                                                                | —       | —                                                                                    |
+| `group?`              | `string`                                                                                                                            | —       | Grouping field used by the arrangement                                               |
+| `id?`                 | `string`                                                                                                                            | —       | —                                                                                    |
+| `percent?`            | `boolean`                                                                                                                           | —       | Percentage stacking shorthand                                                        |
+| `properties?`         | `InputPlotIntervalMark['properties']`                                                                                               | —       | —                                                                                    |
+| `resolveLabel?`       | `LabelResolver`                                                                                                                     | —       | Runtime function computing the label text for the current row. Requires a mark `id`. |
+| `stack?`              | `boolean`                                                                                                                           | —       | Stacking shorthand                                                                   |
+| `stackOffset?`        | `'zero' \| 'normalize' \| 'diverging' \| 'center' \| 'overlap'`                                                                     | —       | Stack baseline algorithm                                                             |
+| `transforms?`         | `InputPlotIntervalMark['transforms']`                                                                                               | —       | —                                                                                    |
+| `width?`              | `string`                                                                                                                            | —       | Weight field for proportional intervals                                              |
+| `x0?`                 | `string`                                                                                                                            | —       | Start field for histogram intervals                                                  |
+| `x1?`                 | `string`                                                                                                                            | —       | End field for histogram intervals                                                    |
+| `zIndex?`             | `number`                                                                                                                            | —       | —                                                                                    |
 
 </ApiTable>
 
@@ -127,20 +127,25 @@ export type IntervalMarkProps = InputPlotIntervalMark;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotIntervalMark"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={103}>IRPlotIntervalMark</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotIntervalMark"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={102}>IRPlotIntervalMark</ApiSourceLink> / <ApiSourceLink label={"IntervalMarkSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={88}>IntervalMarkSchema</ApiSourceLink>
+
+<DocTabs defaultValue="definition">
+
+<DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRPlotIntervalMark = Omit<IntervalMarkParsed, 'contributeToDomain' | 'properties'> & {
-  contributeToDomain?: boolean;
-  properties?: Omit<NonNullable<IntervalMarkParsed['properties']>, 'connection'> & {
-    connection?: CoordinateConnection;
-  };
-};
+export type IRPlotIntervalMark = ZodInput<typeof IntervalMarkSchema>;
 ```
 
-#### <ApiSourceLink label={"IntervalMarkSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={87}>IntervalMarkSchema</ApiSourceLink>
+</DocTab>
+
+<DocTab value="schema" label="Schema">
 
 <ZodSchema name="IntervalMarkSchema" />
+
+</DocTab>
+
+</DocTabs>
 
 #### <ApiSourceLink label={"IntervalBoundEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={55}>IntervalBoundEncodingSchema</ApiSourceLink>
 
