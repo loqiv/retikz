@@ -59,11 +59,11 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
     }),
     canonicalValues: { curvature: 0.5, widthFactor: 1, opacity: 0.65, labels: false },
     relatedApis: [
-      'PathMark.encodings.ribbon.width',
-      'PathMark.properties.opacity',
-      'PathMark.properties.label',
-      'PlotPathStep.control1',
-      'PlotPathStep.control2',
+      'LinkMark.encodings.ribbon.width',
+      'LinkMark.properties.opacity',
+      'LinkMark.properties.label',
+      'PlotLinkStep.control1',
+      'PlotLinkStep.control2',
     ],
   } satisfies PreviewControlContract;
 };

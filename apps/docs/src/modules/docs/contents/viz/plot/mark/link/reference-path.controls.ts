@@ -68,7 +68,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
       sloped: true,
       distance: 10,
     },
-    relatedApis: ['PathMark.encodings.to', 'PathMark.properties.connection', 'PathMark.properties.label'],
+    relatedApis: ['LinkMark.encodings.to', 'LinkMark.properties.connection', 'LinkMark.properties.label'],
   } satisfies PreviewControlContract;
 };
 /** 默认控件契约 */

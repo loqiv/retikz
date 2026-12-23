@@ -216,12 +216,23 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: ['PathMarkProps', 'IRPlotPathMark'],
       schemas: [
         'PathMarkSchema',
-        'StrokePathPropertiesSchema',
-        'RibbonPathPropertiesSchema',
+        'PathPropertiesSchema',
         'PathPolarPropertiesSchema',
-        'PlotPathStepSchema',
         'PathClosureSchema',
         'MarkPathLabelSchema',
+      ],
+    },
+  ],
+  'viz/plot/mark/link': [
+    {
+      title: { zh: '组件属性', en: 'Component properties' },
+      members: ['LinkMarkProps', 'IRPlotLinkMark'],
+      schemas: [
+        'LinkMarkSchema',
+        'StrokeLinkPropertiesSchema',
+        'RibbonLinkPropertiesSchema',
+        'LinkPolarPropertiesSchema',
+        'PlotLinkStepSchema',
       ],
     },
   ],
@@ -268,6 +279,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [],
       schemas: [
         'ChannelSchema',
+        'CustomChannelBindingsSchema',
         'PositionEncodingSchema',
         'Position1DEncodingSchema',
         'Position2DEncodingSchema',
@@ -277,6 +289,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'PathEncodingSchema',
         'PointMarkEncodingSchema',
         'PathMarkEncodingSchema',
+        'LinkMarkEncodingSchema',
         'IntervalMarkEncodingSchema',
         'OpacityEncodingSchema',
         'LabelEncodingSchema',

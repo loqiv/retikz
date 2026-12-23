@@ -1,4 +1,4 @@
-import { PathMark, PointMark, Plot, PlotAxis, PlotScale } from '@retikz/plot-react';
+import { LinkMark, PointMark, Plot, PlotAxis, PlotScale } from '@retikz/plot-react';
 import { Layout } from '@retikz/react';
 import type { FC } from 'react';
 
@@ -22,7 +22,7 @@ export const ReferencePathPreview: FC<ReferencePathValues> = values => (
     <Plot rows={[]} width={320} height={240} coordinate={values.coordinate === 'cartesian' ? undefined : 'polar2D'}>
       <PlotScale dimension="x" {...referenceXScale(values.coordinate)} />
       <PlotScale dimension="y" type="linear" domain={[0, 100]} domainPadding={0} />
-      <PathMark
+      <LinkMark
         contributeToDomain={false}
         encodings={{
           from: { x: { value: referenceX(values.coordinate, 10, 'A') }, y: { value: 70 } },

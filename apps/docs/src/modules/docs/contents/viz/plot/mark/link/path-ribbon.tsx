@@ -1,4 +1,4 @@
-import { PathMark, Plot, PlotPathStep, PlotScale } from '@retikz/plot-react';
+import { LinkMark, Plot, PlotLinkStep, PlotScale } from '@retikz/plot-react';
 import { Layout } from '@retikz/react';
 import type { FC } from 'react';
 
@@ -20,7 +20,7 @@ export const PathRibbonPreview: FC<PathRibbonProps> = props => {
       <Plot rows={createRibbonRows(curvature, widthFactor)} width={600} height={300} position={[10, 20]}>
         <PlotScale dimension="x" type="linear" domain={[0, 600]} domainPadding={0} />
         <PlotScale dimension="y" type="linear" domain={[0, 300]} domainPadding={0} />
-        <PathMark
+        <LinkMark
           transforms={[{ operation: { kind: 'select', params: { groupBy: ['flowId'], selector: { kind: 'first' } } } }]}
           encodings={{ ribbon: { width: 'width' }, fill: 'flowColor', ...(labels ? { label: { text: 'label' } } : {}) }}
           properties={{
@@ -30,15 +30,15 @@ export const PathRibbonPreview: FC<PathRibbonProps> = props => {
             label: { placement: 'inside', font: { size: 11 } },
           }}
         >
-          <PlotPathStep kind="move" to={{ x: { field: 'sourceX' }, y: { field: 'sourceY' } }} />
-          <PlotPathStep
+          <PlotLinkStep kind="move" to={{ x: { field: 'sourceX' }, y: { field: 'sourceY' } }} />
+          <PlotLinkStep
             kind="cubic"
             to={{ x: { field: 'targetX' }, y: { field: 'targetY' } }}
             control1={{ x: { field: 'control1X' }, y: { field: 'sourceY' } }}
             control2={{ x: { field: 'control2X' }, y: { field: 'targetY' } }}
           />
-        </PathMark>
-        <PathMark
+        </LinkMark>
+        <LinkMark
           transforms={[{ operation: { kind: 'select', params: { groupBy: ['nodeId'], selector: { kind: 'first' } } } }]}
           encodings={{
             fill: 'nodeColor',
@@ -49,13 +49,13 @@ export const PathRibbonPreview: FC<PathRibbonProps> = props => {
             label: { position: 0.125, side: 'top', distance: 3, font: { size: 11 } },
           }}
         >
-          <PlotPathStep kind="move" to={{ x: { field: 'x0' }, y: { field: 'y1' } }} />
-          <PlotPathStep
+          <PlotLinkStep kind="move" to={{ x: { field: 'x0' }, y: { field: 'y1' } }} />
+          <PlotLinkStep
             kind="rectangle"
             from={{ x: { field: 'x0' }, y: { field: 'y1' } }}
             to={{ x: { field: 'x1' }, y: { field: 'y0' } }}
           />
-        </PathMark>
+        </LinkMark>
       </Plot>
     </Layout>
   );

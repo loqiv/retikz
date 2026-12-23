@@ -1,4 +1,4 @@
-import { PathMark, Plot, PlotAxis, PlotScale, PointMark } from '@retikz/plot-react';
+import { LinkMark, Plot, PlotAxis, PlotScale, PointMark } from '@retikz/plot-react';
 import type { FC } from 'react';
 
 const rows = [
@@ -27,7 +27,7 @@ const MarkTarget: FC = () => (
       encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, label: { text: 'id' } }}
       properties={{ shape: 'circle', size: 8, label: { position: 'top', distance: 5 } }}
     />
-    <PathMark
+    <LinkMark
       encodings={{
         from: { mark: 'nodes', key: { field: 'id' } },
         to: { mark: 'nodes', key: { field: 'target' } },

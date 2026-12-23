@@ -52,6 +52,7 @@ export const apiReferenceBranchLabels: Readonly<
     },
   ],
   '@retikz/plot-react#IntervalMarkProps': markViewBranches,
+  '@retikz/plot-react#PathMarkProps': markViewBranches,
   '@retikz/plot-react#PointMarkProps': markViewBranches,
   '@retikz/plot-react#PlotAxisProps': [
     {
@@ -117,7 +118,7 @@ export const apiReferenceBranchLabels: Readonly<
     },
     { value: 'camera', field: 'property', type: '"viewBox"', label: { zh: '镜头', en: 'Camera' } },
   ],
-  '@retikz/plot-react#PathMarkProps': [
+  '@retikz/plot-react#LinkMarkProps': [
     { value: 'encodings', field: 'encodings', required: true, label: { zh: '显式编码', en: 'Explicit encodings' } },
     { value: 'way', field: 'way', required: true, label: { zh: '路径简写', en: 'Way shorthand' } },
     { value: 'children', field: 'children', required: true, label: { zh: '步骤子组件', en: 'Step children' } },

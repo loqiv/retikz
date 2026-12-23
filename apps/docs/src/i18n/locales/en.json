@@ -378,6 +378,7 @@
     "grammarGuide": "Guides",
     "compMark": "Marks",
     "compPathMark": "PathMark",
+    "compLinkMark": "LinkMark",
     "compPointMark": "PointMark",
     "compIntervalMark": "IntervalMark",
     "compAxis": "Axis",

@@ -1,4 +1,4 @@
-import { PathMark, Plot, PlotAxis, PlotPathStep, PlotScale, IntervalMark } from '@retikz/plot-react';
+import { IntervalMark, LinkMark, Plot, PlotAxis, PlotLinkStep, PlotScale } from '@retikz/plot-react';
 import { Layout } from '@retikz/react';
 import type { FC } from 'react';
 
@@ -38,7 +38,7 @@ export const PathConstructionPreview: FC<PathConstructionValues> = props => {
           }}
           properties={{ label: { position: 'center', distance: 0, textColor: '#ffffff', font: { size: 10 } } }}
         />
-        <PathMark
+        <LinkMark
           transforms={[
             {
               operation: {
@@ -63,23 +63,23 @@ export const PathConstructionPreview: FC<PathConstructionValues> = props => {
             label: { position: labelPosition, distance: 4, font: { size: 10 } },
           }}
         >
-          <PlotPathStep kind="move" to={{ mark: 'bars', key: { field: 'sourceId' }, anchor: 'top' }} />
+          <PlotLinkStep kind="move" to={{ mark: 'bars', key: { field: 'sourceId' }, anchor: 'top' }} />
           {kind === 'fold' && (
             <>
-              <PlotPathStep kind="line" to={{ relative: [0, -60] }} />
-              <PlotPathStep kind="line" to={{ relative: [24, 0] }} />
+              <PlotLinkStep kind="line" to={{ relative: [0, -60] }} />
+              <PlotLinkStep kind="line" to={{ relative: [24, 0] }} />
             </>
           )}
           {kind === 'line' ? (
-            <PlotPathStep kind="line" to={target} />
+            <PlotLinkStep kind="line" to={target} />
           ) : kind === 'bend' ? (
-            <PlotPathStep kind="bend" to={target} bendDirection={direction} bendAngle={angle} />
+            <PlotLinkStep kind="bend" to={target} bendDirection={direction} bendAngle={angle} />
           ) : via === '-|' || via === '|-' ? (
-            <PlotPathStep kind="fold" to={target} via={via} />
+            <PlotLinkStep kind="fold" to={target} via={via} />
           ) : (
-            <PlotPathStep kind="fold" to={target} via={via} fraction={fraction} />
+            <PlotLinkStep kind="fold" to={target} via={via} fraction={fraction} />
           )}
-        </PathMark>
+        </LinkMark>
         <PlotAxis dimension="x" />
         <PlotAxis dimension="y" />
       </Plot>

@@ -2177,6 +2177,11 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'Channel',
     url: '/viz/plot/channel/reference#channelschema',
   },
+  CustomChannelBindingsSchema: {
+    schema: IRPlot.CustomChannelBindingsSchema,
+    label: 'CustomChannelBindings',
+    url: '/viz/plot/channel/reference#customchannelbindingsschema',
+  },
   Position1DEncodingSchema: {
     schema: IRPlot.Position1DEncodingSchema,
     label: 'Position1DEncoding',
@@ -2236,6 +2241,11 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     schema: IRPlot.PathMarkEncodingSchema,
     label: 'PathMarkEncoding',
     url: '/viz/plot/channel/reference#pathmarkencodingschema',
+  },
+  LinkMarkEncodingSchema: {
+    schema: IRPlot.LinkMarkEncodingSchema,
+    label: 'LinkMarkEncoding',
+    url: '/viz/plot/channel/reference#linkmarkencodingschema',
   },
   IntervalMarkEncodingSchema: {
     schema: IRPlot.IntervalMarkEncodingSchema,
@@ -2367,25 +2377,40 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'PathMark',
     url: '/viz/plot/mark/path#irplotpathmark--pathmarkschema',
   },
-  PlotPathStepSchema: {
-    schema: IRPlot.PlotPathStepSchema,
-    label: 'PlotPathStep',
-    url: '/viz/plot/mark/path#plotpathstepschema',
+  PathPropertiesSchema: {
+    schema: IRPlot.PathPropertiesSchema,
+    label: 'PathProperties',
+    url: '/viz/plot/mark/path#pathpropertiesschema',
   },
   PathPolarPropertiesSchema: {
     schema: IRPlot.PathPolarPropertiesSchema,
     label: 'PathPolarProperties',
     url: '/viz/plot/mark/path#pathpolarpropertiesschema',
   },
-  StrokePathPropertiesSchema: {
-    schema: IRPlot.StrokePathPropertiesSchema,
-    label: 'StrokePathProperties',
-    url: '/viz/plot/mark/path#strokepathpropertiesschema',
+  LinkMarkSchema: {
+    schema: IRPlot.LinkMarkSchema,
+    label: 'LinkMark',
+    url: '/viz/plot/mark/link#irplotlinkmark--linkmarkschema',
   },
-  RibbonPathPropertiesSchema: {
-    schema: IRPlot.RibbonPathPropertiesSchema,
-    label: 'RibbonPathProperties',
-    url: '/viz/plot/mark/path#ribbonpathpropertiesschema',
+  StrokeLinkPropertiesSchema: {
+    schema: IRPlot.StrokeLinkPropertiesSchema,
+    label: 'StrokeLinkProperties',
+    url: '/viz/plot/mark/link#strokelinkpropertiesschema',
+  },
+  RibbonLinkPropertiesSchema: {
+    schema: IRPlot.RibbonLinkPropertiesSchema,
+    label: 'RibbonLinkProperties',
+    url: '/viz/plot/mark/link#ribbonlinkpropertiesschema',
+  },
+  LinkPolarPropertiesSchema: {
+    schema: IRPlot.LinkPolarPropertiesSchema,
+    label: 'LinkPolarProperties',
+    url: '/viz/plot/mark/link#linkpolarpropertiesschema',
+  },
+  PlotLinkStepSchema: {
+    schema: IRPlot.PlotLinkStepSchema,
+    label: 'PlotLinkStep',
+    url: '/viz/plot/mark/link#plotlinkstepschema',
   },
   IntervalMarkSchema: {
     schema: IRPlot.IntervalMarkSchema,

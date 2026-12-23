@@ -447,6 +447,10 @@ const translations: Partial<Record<string, string>> = {
     'Optional field binding, field type, display format, and runtime callback options',
   '格式化文本或常量内容；字段为空或没有内容时返回 `undefined`':
     'Formatted text or static content, or `undefined` when missing or empty',
+  '读取图元指定视觉目标或自定义扩展通道的字段编码，其中透明度因子映射到 `opacity` 简写或其子成员':
+    'Reads the field encoding for a built-in visual target or custom extension channel on a mark, mapping opacity factors to `opacity` shorthand or its sub-fields',
+  '视觉目标或扩展通道名（如 `fill`、`opacity`、`fillOpacity`、`strokeOpacity` 或 `channels` 中的自定义键）':
+    'Built-in visual target or extension channel name (such as `fill`, `opacity`, `fillOpacity`, `strokeOpacity`, or a custom key under `channels`)',
 };
 
 const missing = new Set<string>();
