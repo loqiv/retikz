@@ -470,9 +470,7 @@ describe('lowerGuide（契约）', () => {
     const { axisLayer } = lowerCustomAxis(
       frame,
       { type: 'axis', dimension: 'u', title: { text: 'u', placement: 'at-end' } },
-      11,
-      undefined,
-      measureLabel,
+      { fontSize: 11, measure: measureLabel },
     );
     const title = nodeByText(axisLayer as IRScope, 'u');
 

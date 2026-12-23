@@ -80,13 +80,23 @@ const refineCoordinateViews = (
   return ids;
 };
 
+type CoordinateArrangementRefinementInput = Readonly<{
+  arrangements: ReadonlyArray<ZodInfer<typeof CoordinateArrangementSchema>>;
+  explicitViews: ReadonlyArray<ZodInfer<typeof CoordinateViewSchema>>;
+  explicitViewIds: ReadonlySet<string>;
+  registeredViewIds: Set<string>;
+  viewResolve: ZodInfer<typeof ViewResolveSchema> | undefined;
+}>;
+
 /** 校验分面与共享轨道排列标识、模板引用与衍生视图冲突 */
 const refineCoordinateArrangements = (
-  arrangements: ReadonlyArray<ZodInfer<typeof CoordinateArrangementSchema>>,
-  explicitViews: ReadonlyArray<ZodInfer<typeof CoordinateViewSchema>>,
-  explicitViewIds: ReadonlySet<string>,
-  registeredViewIds: Set<string>,
-  viewResolve: ZodInfer<typeof ViewResolveSchema> | undefined,
+  {
+    arrangements,
+    explicitViews,
+    explicitViewIds,
+    registeredViewIds,
+    viewResolve,
+  }: CoordinateArrangementRefinementInput,
   ctx: RefinementCtx,
 ): void => {
   const arrangementIds = new Set<string>();
@@ -213,11 +223,13 @@ export const PlotViewSchema = strictObject({
 
     if (viewRegistry.arrangements !== undefined) {
       refineCoordinateArrangements(
-        viewRegistry.arrangements,
-        viewRegistry.views ?? [],
-        explicitViewIds,
-        registeredViewIds,
-        viewRegistry.resolve,
+        {
+          arrangements: viewRegistry.arrangements,
+          explicitViews: viewRegistry.views ?? [],
+          explicitViewIds,
+          registeredViewIds,
+          viewResolve: viewRegistry.resolve,
+        },
         ctx,
       );
     }

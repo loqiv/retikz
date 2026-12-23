@@ -125,15 +125,19 @@ const subBandIndexOf = (ctx: IntervalRoleContext, row: DataRecord | undefined): 
   return (typeof series === 'string' || typeof series === 'number' ? ctx.seriesRank.get(series) : undefined) ?? 0;
 };
 
+type RoleOutputIntervalOptions = Readonly<{
+  frame: CoordinateFrame;
+  ctx?: IntervalContext;
+  requireGroupedContext?: boolean;
+}>;
+
 /** 将单轴区间编码与比例尺解析为输出空间区间 `[lo, hi]`；非有限时返回 `null` */
 const resolveRoleOutputInterval = (
   role: DimensionRole,
   scale: PositionScale,
   mark: IRPlotIntervalMark,
   row: DataRecord | undefined,
-  frame: CoordinateFrame,
-  ctx?: IntervalContext,
-  requireGroupedContext = false,
+  { frame, ctx, requireGroupedContext = false }: RoleOutputIntervalOptions,
 ): [number, number] | null => {
   const extent = intervalExtentBoundOf(mark, role);
   if (extent !== undefined) {
@@ -184,10 +188,10 @@ export const intervalCell = (
   frame: CartesianCoordinateFrame | PolarCoordinateFrame,
   ctx: IntervalContext,
 ): CoordinateCell | null => {
-  const primary = resolveRoleOutputInterval('x', frame.primary, mark, row, frame, ctx);
+  const primary = resolveRoleOutputInterval('x', frame.primary, mark, row, { frame, ctx });
   if (primary === null) return null;
 
-  const secondary = resolveRoleOutputInterval('y', frame.secondary, mark, row, frame, ctx);
+  const secondary = resolveRoleOutputInterval('y', frame.secondary, mark, row, { frame, ctx });
   if (secondary === null) return null;
   if (frame.type === BuiltinPlotCoordinate.Polar2D) {
     if (Math.abs(primary[1] - primary[0]) < DEFAULT_EPSILON) return null;
@@ -214,7 +218,11 @@ const genericIntervalCell = (
       );
     }
 
-    const interval = resolveRoleOutputInterval(role, scale, mark, row, frame, ctx, true);
+    const interval = resolveRoleOutputInterval(role, scale, mark, row, {
+      frame,
+      ctx,
+      requireGroupedContext: true,
+    });
     if (interval === null) return null;
     intervals[role] = interval;
   }

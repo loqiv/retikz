@@ -44,14 +44,18 @@ const polylinePath = (points: ReadonlyArray<Readonly<Position>>): IRPath | null 
 /** 自定义坐标系轴线密采样点数（沿投影曲线取样连成轴线） */
 const CUSTOM_AXIS_SAMPLES = 40;
 
+type LowerCustomAxisOptions = Readonly<{
+  fontSize: number;
+  provenance?: ProvenanceContext;
+  measure: TextBlockMeasurer;
+  rejectGrid?: boolean;
+}>;
+
 /** 下沉自定义坐标系的曲线轴；沿 projectRoles 密采样轴线并在刻度法向摆放刻度与标签，缺少对应 roleScale 时返回空且暂不生成网格 */
 export const lowerCustomAxis = (
   frame: CoordinateFrame,
   guide: IRPlotAxisGuide,
-  fontSize: number,
-  context: ProvenanceContext | undefined,
-  measure: TextBlockMeasurer,
-  rejectGrid = true,
+  { fontSize, provenance, measure, rejectGrid = true }: LowerCustomAxisOptions,
 ): LoweredGuide => {
   assertNoCartesianOnlyAxisLineGeometry(guide);
   if (guide.placement !== undefined && guide.placement.kind !== AxisPlacementKind.Auto) {
@@ -324,7 +328,7 @@ export const lowerCustomAxis = (
 
   const axisLayer: IRScope = {
     type: 'scope',
-    ...guideScopeProps(guide, 'axis', context),
+    ...guideScopeProps(guide, 'axis', provenance),
     children: axisChildren,
     defaults: {
       path: {
