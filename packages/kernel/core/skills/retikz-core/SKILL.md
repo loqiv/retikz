@@ -16,7 +16,7 @@ With the CLI installed, start from this file; skip setup probes and help. Use th
 
 ## Generate one scene
 
-Use one UTF-8 ESM generator (`draw.js` in an ESM project). Nodes center on position. Omit viewBox for automatic bounds.
+UTF-8 generator example (`draw.js` in an ESM project). Nodes center on position. Omit viewBox for automatic bounds.
 
 ```js
 import { writeFileSync } from 'node:fs';
@@ -55,9 +55,10 @@ writeFileSync('scene.json', JSON.stringify(scene), 'utf8');
 ## Adapt the scene
 
 - For a dot use `shape:'circle', layout:{padding:0,minimumSize:8}`. For plain text use `style:{fill:'#00000000',stroke:'#00000000',textColor:ink}`. Set both paints on shapes inside a text scope.
+- Rotate a single text or shape node about its center with `rotate:-90` on the node. For a group or custom pivot use scope `transforms:[{kind:'rotate',degrees:-90,pivot:[x,y]}]`.
 - Use CSS font families, `weight` (normal, bold or number) and `style` (normal, italic or oblique). Prefer vector shapes to rare glyphs that may be missing. Styled lines: `text:[{text:'Title',font:{weight:'bold'}},{text:'Subtitle',fill:'#64748b'}]`.
 - `layout.textAlign` (start/middle/end) aligns lines, not the centered block. For flush text, place `{type:'coordinate',id:'c',position:[x,y]}` then use `position:{kind:'anchor',target:{id:'c'},selfAnchor:'left'}` (or right, top-left).
-- Group independent strokes of one style as move/line pairs; separate overlapping strokes, arrows and targets. Start with default arrow sizes; explicit length and width scale with stroke width. For inline text use `label:{text:'Flow',position:0.5,interrupt:true,gap:6,sloped:true}` on the path.
+- For compact SVG, collect disjoint, same-style ticks or hatch lines in one path: repeat `move`, `line` pairs. Keep overlaps, arrows, marks and named targets separate. Start with default arrow sizes; explicit length and width scale with stroke width. For inline text use `label:{text:'Flow',position:0.5,interrupt:true,gap:6,sloped:true}` on the path.
 
 ## When a detail is missing
 
