@@ -5,6 +5,7 @@ import type {
   CoordinateViewPlacementKind,
   IRPlot,
   IRPlotCoordinateOperation,
+  IRPlotCoordinateViewPlacement,
   PlotPartitionScalar,
 } from '../../schemas';
 import type { AxisGridConfig } from '../guide';
@@ -100,7 +101,7 @@ export type FacetPanel = {
 /** 坐标视图在多视图布局中的确定放置方式 */
 type CoordinateScopePlacement =
   | Exclude<
-      NonNullable<NonNullable<NonNullable<IRPlot['view']>['views']>[number]['placement']>,
+      IRPlotCoordinateViewPlacement,
       {
         kind: typeof CoordinateViewPlacementKind.Slot;
       }

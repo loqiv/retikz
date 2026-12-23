@@ -1,5 +1,6 @@
 import type { DataRecord, IRDataFieldDefinition } from '@retikz/data';
 import { BuiltinCategoryOrderMode, FieldMeasurementType, readFieldPath } from '@retikz/data';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 
 import type { DimensionRole, TickSet } from '../../contract';
 import {
@@ -228,8 +229,7 @@ export const createRoleDataAccess = (
       return undefined;
     }
 
-    const distinct = [...new Set(found.map(order => JSON.stringify(order)))];
-    if (distinct.length > 1) {
+    if (found.some(order => !isJsonStructurallyEqual(order, found[0]))) {
       throw new RetikzPlotError(
         `plot: coordinate.${role} binds fields with conflicting orders; give the scale an explicit domain`,
       );

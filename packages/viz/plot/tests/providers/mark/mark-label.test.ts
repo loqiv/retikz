@@ -377,19 +377,18 @@ describe('标签依赖关系和目标契约', () => {
     ]);
   });
 
-  it('在组合字段和固定属性触发宿主约束冲突时回退 placement，显式启用后发出告警', () => {
+  it('组合字段 placement=inside 与固定 pin=true 时直接透传给 Core 处理，不触发 Plot 告警', () => {
     const warnings: Array<{ code: string; channel: string }> = [];
     const root = expandOf(
       fixedDomains([constantPoint({ placement: 'placement' }, { text: 'x', pin: true })]),
       { d: [{ placement: 'inside' }] },
       {
         ...opts,
-        warnings: ['channel-host-constraint'],
         onWarning: warning => warnings.push({ code: warning.code, channel: warning.channel }),
       },
     );
-    expect(collectNodes(root)[0].label).toEqual({ text: 'x', pin: true });
-    expect(warnings).toEqual([{ code: 'channel-host-constraint', channel: 'label.placement' }]);
+    expect(collectNodes(root)[0].label).toEqual({ text: 'x', pin: true, placement: 'inside' });
+    expect(warnings).toEqual([]);
   });
 
   it('当较早的标签缺少内容且无固定回退时，不会改变样式索引', () => {

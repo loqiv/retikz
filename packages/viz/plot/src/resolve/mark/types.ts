@@ -1,7 +1,7 @@
 import type { DataView } from '@retikz/data';
 
 import type { AnyMarkDefinition } from '../../providers';
-import type { IRPlotMark } from '../../schemas';
+import type { IRPlotMark, PlotMark } from '../../schemas';
 
 /** 单个图元及其当前可见数据行的 lowering 视图 */
 export type MarkDataView = {
@@ -16,7 +16,7 @@ export type MarkDataView = {
 /** 图元领域解析器使用的内置行为定义表上下文 */
 export type MarkResolveContext = {
   /** provider 层的内置图元行为定义 */
-  registry: Readonly<Record<IRPlotMark['type'], AnyMarkDefinition>>;
+  registry: Readonly<Record<PlotMark, AnyMarkDefinition>>;
 };
 
 /** 已与行为定义配对的图元操作 */

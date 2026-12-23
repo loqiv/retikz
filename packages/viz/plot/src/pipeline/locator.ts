@@ -298,10 +298,10 @@ const doesFacetMatch = (meta: JsonObject, facet: PlotFacetLocatorOptions | undef
 const doesTrackMatch = (meta: JsonObject, track: PlotLocatorOptions['track']): boolean =>
   track === undefined ? true : meta.track === track;
 
-const doesContextMatch = (meta: JsonObject, opts: PlotLocatorOptions | undefined): boolean => {
-  if (opts?.coordinateView !== undefined && meta.coordinateView !== opts.coordinateView) return false;
-  if (!doesTrackMatch(meta, opts?.track)) return false;
-  return doesFacetMatch(meta, opts?.facet);
+const doesContextMatch = (meta: JsonObject, options: PlotLocatorOptions | undefined): boolean => {
+  if (options?.coordinateView !== undefined && meta.coordinateView !== options.coordinateView) return false;
+  if (!doesTrackMatch(meta, options?.track)) return false;
+  return doesFacetMatch(meta, options?.facet);
 };
 
 /** 从一次Plot lowering的数据artifact构建locator */

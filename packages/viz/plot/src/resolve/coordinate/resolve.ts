@@ -79,10 +79,8 @@ const assertKnownPositionEncodingRoles = (
   for (const mark of marks) {
     const encoding = Object.assign({}, ...markPositionInputs(mark));
     const boundRoles = mark.type === PlotMark.Interval ? Object.keys(mark.encodings?.bounds ?? {}) : [];
-    const properties =
-      mark.properties !== undefined && 'position' in mark.properties ? (mark.properties.position ?? {}) : {};
 
-    for (const key of new Set([...Object.keys(encoding ?? {}), ...boundRoles, ...Object.keys(properties)])) {
+    for (const key of new Set([...Object.keys(encoding ?? {}), ...boundRoles])) {
       if (!roleSet.has(key)) {
         throw new RetikzPlotError(
           `plot: ${coordinateType} coordinate system does not support encoding role "${key}" on ${mark.type} marks (valid roles: ${roles.join(', ')})`,

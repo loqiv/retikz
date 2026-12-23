@@ -100,7 +100,7 @@ export const getNeutralPaletteDefaults = (
   series: [...categorical],
   sequential: BuiltinPlotColorScheme.Viridis,
   diverging: BuiltinPlotColorScheme.RdBu,
-  shape: [...structuredClone(PLOT_SHAPE_PALETTE)],
+  shape: [...PLOT_SHAPE_PALETTE],
 });
 
 /** 返回指定主题模式下的中性绘图区视觉默认配置 */

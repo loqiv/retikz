@@ -47,7 +47,6 @@ import type {
   IRPlotPointMark,
 } from '../../../schemas';
 import { BUILTIN_NODE_CHANNELS, BUILTIN_PATH_CHANNELS, labelOf } from '../../channel';
-import type { MarkDefinition } from '../types';
 
 /** 折线默认描边宽度（user units） */
 export const LINE_STROKE_WIDTH = 2;
@@ -656,7 +655,7 @@ export const collectPathChannelFields = (mark: IRPlotMark, fields: PlotFieldColl
  * 返回 Node 类图元默认可消费的通道种类集合
  * @returns 包含 `Mark`、`Scope`、`Node`、`Label` 的通道种类集合
  */
-export const nodeChannelKinds = (): ReturnType<NonNullable<MarkDefinition['channelKinds']>> =>
+export const nodeChannelKinds = (): ReadonlySet<ChannelDefinitionKind> =>
   new Set([
     ChannelDefinitionKind.Mark,
     ChannelDefinitionKind.Scope,
@@ -668,7 +667,7 @@ export const nodeChannelKinds = (): ReturnType<NonNullable<MarkDefinition['chann
  * 返回 Path 类图元默认可消费的通道种类集合
  * @returns 包含 `Mark`、`Scope`、`Path`、`Label` 的通道种类集合
  */
-export const pathChannelKinds = (): ReturnType<NonNullable<MarkDefinition['channelKinds']>> =>
+export const pathChannelKinds = (): ReadonlySet<ChannelDefinitionKind> =>
   new Set([
     ChannelDefinitionKind.Mark,
     ChannelDefinitionKind.Scope,

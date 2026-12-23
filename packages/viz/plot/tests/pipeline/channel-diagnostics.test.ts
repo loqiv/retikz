@@ -328,7 +328,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       ];
 
       const res = lowerOf(spec, rows, {
-        warnings: [...DEFAULT_PLOT_WARNINGS, PlotWarningCode.ChannelHostConstraint],
+        warnings: [...DEFAULT_PLOT_WARNINGS],
       });
       expect(collectNodes(res.child).map(node => node.label)).toEqual([
         { text: 'T', pin: true, placement: 'inside' },

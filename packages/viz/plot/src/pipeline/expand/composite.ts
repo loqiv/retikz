@@ -11,7 +11,13 @@ import { PLOT_NAMESPACE, PlotType } from '../../schemas';
 import { createPlotCompositeDefinitions } from './lower';
 import type { PlotsLoweringOptions } from './types';
 
-const localLowerOptionKeys = new Set(['layout', 'definitions', 'implementations', 'datasetFieldMaps', 'resolveLabel']);
+const LOCAL_LOWER_OPTION_KEYS = new Set([
+  'layout',
+  'definitions',
+  'implementations',
+  'datasetFieldMaps',
+  'resolveLabel',
+]);
 
 /** Plot 提供者的运行时参数 */
 export type PlotProviderParams = Readonly<{
@@ -84,7 +90,7 @@ const mergeLowerOptions = (optionSets: Array<PlotsLoweringOptions>): PlotsLoweri
 
   for (const options of optionSets) {
     for (const [key, value] of Object.entries(options as Record<string, unknown>)) {
-      if (value === undefined || localLowerOptionKeys.has(key)) continue;
+      if (value === undefined || LOCAL_LOWER_OPTION_KEYS.has(key)) continue;
       if (Object.hasOwn(shared, key)) {
         const same =
           key === 'warnings'

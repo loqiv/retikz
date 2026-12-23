@@ -27,6 +27,7 @@ import {
   guideTextMeasurementOf,
   guideTextSourceProps,
   rightHandNormalOf,
+  rotatedBoxSizeOf,
   unitDirectionOf,
 } from '../../shared';
 import type { Segment, AxisLineToken, AxisTicksToken } from './axis-shared';
@@ -53,13 +54,7 @@ import {
   segmentsToPath,
   guideScopeProps,
 } from './axis-shared';
-import {
-  fixedAxisTickLabelRotateOf,
-  rotatedLabelSizeOf,
-  rotatedSizeOf,
-  nodePointOf,
-  layoutTickLabelNodes,
-} from './tick-label';
+import { fixedAxisTickLabelRotateOf, rotatedLabelSizeOf, nodePointOf, layoutTickLabelNodes } from './tick-label';
 
 /** 将显式启用的坐标轴端点转换为 Core 箭头 */
 const axisLineArrowsOf = (guide: IRPlotAxisGuide): IRPath['arrow'] => {
@@ -318,7 +313,7 @@ const buildCartesian1DTickLabels = (
           return [point[0] + vector[0] * distance, point[1] + vector[1] * distance];
         })()
       : (() => {
-          const rotated = rotatedSizeOf(
+          const rotated = rotatedBoxSizeOf(
             measure(guideTextMeasurementOf(entry.label, tickLabelStyle, fontSize)),
             fixedRotate,
           );
@@ -375,7 +370,7 @@ const buildCartesian1DTitleNode = (
   const titleSize =
     title.text === undefined
       ? { width: 0, height: 0 }
-      : rotatedSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
+      : rotatedBoxSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
 
   let labelBand = 0;
   for (const node of labels) {
@@ -653,7 +648,7 @@ export const lowerCartesianGuide = (
     const titleSize =
       title.text === undefined
         ? { width: 0, height: 0 }
-        : rotatedSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
+        : rotatedBoxSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
     const labelBand = Math.max(
       0,
       ...labels.map(node => {

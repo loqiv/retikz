@@ -35,8 +35,6 @@ const BUILTIN_CHANNEL_NAMES: ReadonlySet<string> = new Set<string>([
   'pull',
   'ribbon.width',
   'ribbon.endWidth',
-  'geometry.width',
-  'geometry.endWidth',
 ]);
 
 /** 判断通道名是否为 Plot 内置保留通道（内置通道已自行完成单次行级诊断上报，解析层不重复上报） */
@@ -80,15 +78,17 @@ export const resolveChannelRegistry = (options: ChannelRegistryOptions = {}): Ch
     addDefinition(def);
   }
 
+  const registeredCustomNames = new Set<string>();
   for (const def of options.custom ?? []) {
     if (BUILTIN_CHANNEL_NAMES.has(def.channel)) {
       throw new RetikzPlotError(`plot: custom channel "${def.channel}" collides with a built-in channel name`);
     }
 
-    if (definitions.some(registered => registered.channel === def.channel)) {
+    if (registeredCustomNames.has(def.channel)) {
       throw new RetikzPlotError(`plot: duplicate custom channel registration: "${def.channel}"`);
     }
 
+    registeredCustomNames.add(def.channel);
     addDefinition(def);
   }
 

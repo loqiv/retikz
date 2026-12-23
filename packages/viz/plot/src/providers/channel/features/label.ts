@@ -1,6 +1,7 @@
 import { FontSchema, NodeLabelSchema, PathLabelSchema } from '@retikz/core';
 import { readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
+import { isFiniteNumber } from '@retikz/math';
 import type { ZodType } from 'zod';
 
 import type { LabelChannelDefinition, LabelHost } from '../../../contract';
@@ -9,15 +10,26 @@ import { RetikzPlotError } from '../../../error';
 import { OPACITY_MIN, resolveNumericChannel } from '../_shared';
 import { createColorChannelDefinition } from './paint';
 
+type LabelValueValidator = (value: unknown) => JsonValue | undefined;
+
+const schemaValidatorOf =
+  (schema: ZodType): LabelValueValidator =>
+  value => {
+    const parsed = schema.safeParse(value);
+    return parsed.success && parsed.data !== undefined ? (parsed.data as JsonValue) : undefined;
+  };
+
+const VALID_NODE_PLACEMENTS: ReadonlySet<string> = new Set(['inside', 'outside']);
+
 /** 创建复用 Core 值约束的标签叶子通道 */
 const labelChannel = (
   target: string,
-  schemas: Partial<Record<LabelHost, ZodType>>,
+  validators: Partial<Record<LabelHost, LabelValueValidator>>,
   mapping: 'direct' | 'number' | 'color' | 'opacity' = 'direct',
 ): LabelChannelDefinition =>
   defineLabelChannel({
     channel: `label.${target}`,
-    hosts: Object.keys(schemas) as Array<LabelHost>,
+    hosts: Object.keys(validators) as Array<LabelHost>,
     resolve: (context, binding, host, mark) => {
       const field = channelField(binding);
       if (mapping === 'direct' && channelScale(binding) !== undefined)
@@ -40,13 +52,12 @@ const labelChannel = (
               mark,
             )
           : undefined;
+      const validate = validators[host]!;
       return {
         resolver: row => {
           const value = color ? color.resolver(row) : numeric ? numeric.resolver(row) : readFieldPath(row, field);
           if (value === undefined || value === null) return undefined;
-          const parsed = schemas[host]!.safeParse(value);
-          if (!parsed.success || parsed.data === undefined) return undefined;
-          return parsed.data as JsonValue;
+          return validate(value);
         },
       };
     },
@@ -57,16 +68,33 @@ const labelChannel = (
     },
   });
 
-const common = (schema: ZodType): Record<LabelHost, ZodType> => ({ node: schema, geometry: schema });
+const common = (validator: LabelValueValidator): Record<LabelHost, LabelValueValidator> => ({
+  node: validator,
+  geometry: validator,
+});
 
 /** 内置标签通道，与扩展共用统一注册和宿主校验 */
 export const LABEL_CHANNELS: ReadonlyArray<LabelChannelDefinition> = [
-  ...(['size', 'weight'] as const).map(leaf => labelChannel(`font.${leaf}`, common(FontSchema.shape[leaf]), 'number')),
-  labelChannel('textColor', common(NodeLabelSchema.shape.textColor), 'color'),
-  labelChannel('opacity', common(NodeLabelSchema.shape.opacity), 'opacity'),
+  labelChannel(
+    'font.size',
+    common(value => (isFiniteNumber(value) && value > 0 ? value : undefined)),
+    'number',
+  ),
+  labelChannel('font.weight', common(schemaValidatorOf(FontSchema.shape.weight)), 'number'),
+  labelChannel('textColor', common(schemaValidatorOf(NodeLabelSchema.shape.textColor)), 'color'),
+  labelChannel(
+    'opacity',
+    common(value => (isFiniteNumber(value) && value >= 0 && value <= 1 ? value : undefined)),
+    'opacity',
+  ),
   labelChannel('position', {
-    node: NodeLabelSchema.shape.position,
-    geometry: PathLabelSchema.shape.position,
+    node: schemaValidatorOf(NodeLabelSchema.shape.position),
+    geometry: schemaValidatorOf(PathLabelSchema.shape.position),
   }),
-  ...(['placement', 'rotate'] as const).map(target => labelChannel(target, { node: NodeLabelSchema.shape[target] })),
+  labelChannel('placement', {
+    node: value => (typeof value === 'string' && VALID_NODE_PLACEMENTS.has(value) ? value : undefined),
+  }),
+  labelChannel('rotate', {
+    node: value => (isFiniteNumber(value) ? value : undefined),
+  }),
 ];

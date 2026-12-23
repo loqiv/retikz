@@ -1,5 +1,5 @@
 import type { IRContextualColor, IRShapeValue } from '@retikz/core';
-import { ContextualColorSchema, ShapeNameSchema } from '@retikz/core';
+import { ContextualColorSchema } from '@retikz/core';
 import { BuiltinDataScale, FieldMeasurementType, inferFieldType, readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
@@ -32,6 +32,8 @@ export const SIZE_MAX_RADIUS = 20;
 /** size 通道最小半径（px，user units；对齐散点默认直径 10 量级）；core 换算细节，不外泄 IR */
 const SIZE_MIN_RADIUS = 2;
 
+const isValidShapeName = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
+
 const defineSimpleNodeChannel = <TValue extends JsonValue>(
   channel: string,
   output: NodeChannelDefinition<TValue>['output'],
@@ -50,10 +52,7 @@ const defineSimpleNodeChannel = <TValue extends JsonValue>(
         if (resolution === undefined) return undefined;
         return {
           ...resolution,
-          resolver: row => {
-            const value = resolution.resolver(row);
-            return value === undefined ? undefined : parse(value);
-          },
+          resolver: row => resolution.resolver(row) as TValue | undefined,
         };
       }
       return createMarkValueResolver<TValue>(encoding, ctx.model, {
@@ -134,7 +133,7 @@ const resolveShapeChannel = (
     );
     function assertShapeScaleValue(value: number | string | undefined): asserts value is string | undefined {
       if (value === undefined) return;
-      if (typeof value !== 'string' || !ShapeNameSchema.safeParse(value).success)
+      if (!isValidShapeName(value))
         throw new RetikzPlotError(`shape scale "${scaleName}" must produce supported shape names`);
     }
     for (const value of mapping.range) assertShapeScaleValue(value);
@@ -148,7 +147,7 @@ const resolveShapeChannel = (
           return undefined;
         }
         const mapped = mapping.map(typeof value === 'string' || typeof value === 'number' ? value : null);
-        if (mapped === undefined || typeof mapped !== 'string' || !ShapeNameSchema.safeParse(mapped).success) {
+        if (!isValidShapeName(mapped)) {
           if (diagnostics !== undefined)
             reportChannelRowFailure(diagnostics, { channel: 'shape', field, row, raw: value });
           return undefined;
@@ -184,7 +183,7 @@ const resolveShapeChannel = (
   const values = rows.map(row => readFieldPath(row, field));
   const domain = ctx.resolveCategoryDomain(values, fieldDef?.order);
   const palette = channelPalette?.shape ?? PLOT_SHAPE_PALETTE;
-  const shapes = domain.map((_, index) => structuredClone(palette[index % palette.length]));
+  const shapes = domain.map((_, index) => palette[index % palette.length]);
   const shapeByCategory = new Map(domain.map((category, index) => [category, shapes[index]] as const));
 
   const diagnostics = ctx.diagnostics;

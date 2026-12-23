@@ -4,7 +4,7 @@ import { collectDataTransformFields, resolveDataTransformRegistry } from '@retik
 import type { AnyMarkDefinition } from '../providers';
 import { createFieldCollector, MARK_REGISTRY } from '../providers';
 import { collectMarkFields, facetDimensionsOf } from '../resolve';
-import type { IRPlot, IRPlotMark } from '../schemas';
+import type { IRPlot, IRPlotMark, PlotMark } from '../schemas';
 import { CoordinateArrangementKind } from '../schemas';
 
 /** 单趟遍历 Plot 变换与图元后产出的外部源字段集合 */
@@ -47,7 +47,7 @@ const collectTransformPipelineFields = (
 /** 仅收集单个图元 `encodings` 声明中引用的字段（排除 `anchorId` 等非编码字段） */
 export const collectMarkEncodingFields = (
   mark: IRPlotMark,
-  markRegistry: Readonly<Record<IRPlotMark['type'], AnyMarkDefinition>> = MARK_REGISTRY,
+  markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>> = MARK_REGISTRY,
 ): Set<string> => {
   const fields = new Set<string>();
   const encodingOnlyMark: IRPlotMark = mark.anchorId === undefined ? mark : { ...mark, anchorId: undefined };
@@ -59,7 +59,7 @@ export const collectMarkEncodingFields = (
 export const collectSourceFieldSets = (
   spec: IRPlot,
   dataTransformRegistry: ReadonlyMap<string, AnyDataTransformDefinition> = resolveDataTransformRegistry(),
-  markRegistry: Readonly<Record<IRPlotMark['type'], AnyMarkDefinition>> = MARK_REGISTRY,
+  markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>> = MARK_REGISTRY,
   registries?: DataOperatorRegistries,
 ): PlotSourceFieldSets => {
   const sourceFields = new Set<string>();

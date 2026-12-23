@@ -11,8 +11,11 @@ import type { JsonValue } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 
 import type {
+  PlotAnchorResolution,
   PlotDatumLineage,
   PlotHostLineageMetadata,
+  PlotHostLineageMetadataOptions,
+  PlotLayoutLineage,
   PlotLineageAnchorResolution,
   PlotLineageLocator,
   PlotLineageLowerResult,
@@ -121,7 +124,7 @@ const sampleRows = (rows: Array<DataRecord>, options: DataValueSampleOptions): A
 
 /** 按开关透传宿主 metadata */
 const hostMetadataOf = (
-  options: false | NonNullable<PlotLineageOptions['hostMetadata']>,
+  options: false | PlotHostLineageMetadataOptions,
   metadata: PlotHostLineageMetadata | undefined,
 ): PlotHostLineageMetadata | undefined => {
   if (options === false || metadata === undefined) return undefined;
@@ -142,7 +145,7 @@ const hostMetadataOf = (
 };
 
 /** 生成 layout lineage 摘要 */
-const layoutLineageOf = (spec: IRPlot): NonNullable<PlotLineageLowerResult['lineage']['layout']> => {
+const layoutLineageOf = (spec: IRPlot): PlotLayoutLineage => {
   const viewRegistry = spec.view;
   const coordinateViews = viewRegistry?.views?.map(view => view.id);
   const facets = viewRegistry?.arrangements
@@ -415,13 +418,13 @@ export const createPlotLineageLocator = (
   const withLocatorAnchor = <T extends PlotDatumLineage | PlotSeriesLineage>(
     value: T,
     address: string | undefined,
-    anchor: NonNullable<ReturnType<typeof locator.datum>>,
+    anchor: PlotAnchorResolution,
   ): T =>
     !lineageOptions.locatorAnchors || address === undefined ? value : { ...value, locatorAnchor: { address, anchor } };
 
   const wrapDatum = (
     address: string | undefined,
-    anchor: ReturnType<typeof locator.datum> | null,
+    anchor: PlotAnchorResolution | null,
   ): PlotLineageAnchorResolution | null => {
     if (anchor === null) return null;
 
@@ -442,7 +445,7 @@ export const createPlotLineageLocator = (
   const wrapSeries = (
     address: string | undefined,
     seriesValue: string | number,
-    anchor: ReturnType<typeof locator.series> | null,
+    anchor: PlotAnchorResolution | null,
   ): PlotLineageAnchorResolution | null => {
     if (anchor === null) return null;
 

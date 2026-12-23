@@ -570,14 +570,14 @@ export const createPolar1DCoordinate = (input: InputPolar1DCoordinate): Polar1DC
     },
     tangentAt: (role, values) => {
       if (role !== 'x' || !Number.isFinite(values[0]) || Math.abs(input.radius) <= DEFAULT_EPSILON) return null;
-      const radians = (values[0] * Math.PI) / 180;
+      const radians = values[0] * DEG_TO_RAD;
       return [-input.radius * Math.sin(radians), input.radius * Math.cos(radians)];
     },
     placementBoundary: {
       isCyclic: role => role === 'x' && isClosedPolarSweep(input.startAngle, input.endAngle),
       unitNormal: (role, mappedRoles) => {
-        if (role !== 'x') return null;
-        const radians = (mappedRoles[0] * Math.PI) / 180;
+        if (role !== 'x' || !Number.isFinite(mappedRoles[0])) return null;
+        const radians = mappedRoles[0] * DEG_TO_RAD;
         return [-Math.sin(radians), Math.cos(radians)];
       },
       glyphExtentInRoleUnits: (role, _mappedRoles, screenExtent) =>

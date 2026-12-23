@@ -317,6 +317,7 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
   type: BuiltinPlotCoordinate.Cartesian1D,
   schema: Cartesian1DSchema,
   roles: ['x'],
+  domainPadding: { roles: ['x'] },
   resolve: (coordinate, ctx) => {
     const angle = resolveCartesian1DDirection(coordinate.direction);
     const [directionX, directionY] = unitDirectionOf(angle);
@@ -324,6 +325,12 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
     const absY = Math.abs(directionY);
     const values = ctx.collectPositionValues('x', { axis: 'primary' });
     const scaleDef = ctx.resolveScaleForRole('x', coordinate.x, values);
+    const hasExplicitRange =
+      'range' in scaleDef &&
+      Array.isArray(scaleDef.range) &&
+      scaleDef.range.length === 2 &&
+      scaleDef.range.every(value => typeof value === 'number') &&
+      ctx.resolvePositionScaleContinuity(scaleDef) === PositionScaleContinuity.Continuous;
 
     assertUniqueAxisPlacement(ctx.axisGuides);
     const baseInsets = addMarginReserve(ctx.margin, addMarginReserve(ctx.legendReserve, ctx.layoutReserve));
@@ -395,7 +402,7 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
       const halfLength = Math.min(halfAlongX, halfAlongY);
       origin = [centerX - directionX * halfLength, centerY - directionY * halfLength];
 
-      scale.setRange([0, 2 * halfLength]);
+      if (!hasExplicitRange) scale.setRange([0, 2 * halfLength]);
       const layoutRange = scale.range();
       const rangeOverride = ctx.roleRangeOverrides?.x;
       if (rangeOverride !== undefined) scale.setRange([rangeOverride[0], rangeOverride[1]]);

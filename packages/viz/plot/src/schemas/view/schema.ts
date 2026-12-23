@@ -190,6 +190,9 @@ export const CoordinateViewPlacementSchema = discriminatedUnion('kind', [
   CoordinateViewOverlayPlacementSchema,
 ]).describe('Coordinate view placement kind and payload');
 
+/** 坐标视图在多视图结构中的放置配置 */
+export type IRPlotCoordinateViewPlacement = ZodInfer<typeof CoordinateViewPlacementSchema>;
+
 /** 校验多视图结构内注册的坐标视图与放置方式 */
 export const CoordinateViewSchema = strictObject({
   id: NonBlankStringSchema.describe('Stable coordinate view id referenced by marks and axis guides'),

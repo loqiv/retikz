@@ -7,7 +7,13 @@ import { RetikzPlotError } from '../../error';
 import { layoutPolarAngularLabel, polarFixedRadiusSteps } from '../../providers';
 import type { IRPlotAxisGuide } from '../../schemas';
 import { AxisPlacementKind } from '../../schemas';
-import { DEFAULT_AXIS_LABEL_GAP, guideTextMeasurementOf, guideTextSourceProps, snapTrigZero } from '../../shared';
+import {
+  DEFAULT_AXIS_LABEL_GAP,
+  guideTextMeasurementOf,
+  guideTextSourceProps,
+  rotatedBoxSizeOf,
+  snapTrigZero,
+} from '../../shared';
 import type { Segment } from './axis-shared';
 import {
   axisLineStyleOf,
@@ -31,7 +37,7 @@ import {
   segmentsToPath,
   guideScopeProps,
 } from './axis-shared';
-import { rotatedLabelSizeOf, rotatedSizeOf, layoutTickLabelNodes } from './tick-label';
+import { rotatedLabelSizeOf, layoutTickLabelNodes } from './tick-label';
 
 /** 极坐标点投影的窄返回值 helper；角度或半径非有限时返回 [NaN, NaN] 使上游契约破坏显性暴露 */
 const finitePolarPoint = (center: Position, angleDeg: number, radius: number): Position =>
@@ -301,7 +307,7 @@ export const lowerAngularAxis = (
     const titleSize =
       title.text === undefined
         ? { width: 0, height: 0 }
-        : rotatedSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
+        : rotatedBoxSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
     const labelBand = Math.max(
       0,
       ...labels.map(node => {
@@ -470,7 +476,7 @@ export const lowerRadialAxis = (
     const titleSize =
       title.text === undefined
         ? { width: 0, height: 0 }
-        : rotatedSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
+        : rotatedBoxSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
     const labelBand = Math.max(
       0,
       ...labels.map(node => {

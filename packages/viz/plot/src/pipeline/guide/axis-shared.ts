@@ -1,6 +1,7 @@
 import { PathLabelPosition } from '@retikz/core';
 import type { IRNode, IRPath, IRStep } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
+import type { JsonObject } from '@retikz/foundation';
 import { RAD_TO_DEG } from '@retikz/math';
 import type { Position, Vector2 } from '@retikz/math';
 
@@ -435,7 +436,7 @@ export const guideScopeProps = (
   guide: IRPlotAxisGuide,
   layer: 'axis' | 'grid',
   context: ProvenanceContext | undefined,
-): { id?: string; meta?: ReturnType<typeof guideLayerMeta>; zIndex: number } => {
+): { id?: string; meta?: JsonObject; zIndex: number } => {
   const zIndex = layer === 'grid' ? PlotLayerZIndex.Grid : (guide.zIndex ?? PlotLayerZIndex.Axis);
   if (!context) return { ...(layer === 'axis' && guide.id ? { id: guide.id } : {}), zIndex };
 

@@ -1,36 +1,35 @@
+import { getNeutralLegendDefaults, getNeutralTypographyDefaults } from '../../providers';
 import type {
   IRPlotAxisDefaults,
   IRPlotAxisGuide,
   IRPlotDefaults,
   IRPlotGuideLineStyle,
   IRPlotThemeResolution,
+  IRPlotTypographyDefaults,
 } from '../../schemas';
 import { LegendSymbolFit } from '../../schemas';
 import { mergeGuideTextStyle, stripConflictingAxisTextRotation } from './mapping';
 import { resolvePlotAxisDefaults } from './token-rule';
 import type { CanonicalLegendGuideTokens, CanonicalPlotGuideTheme, CanonicalPlotPalette, LegendStyle } from './types';
 
-type PlotTypographyStyle = NonNullable<IRPlotDefaults['typography']>;
-
 type AxisTicksDefaults = NonNullable<IRPlotAxisDefaults['ticks']>;
 
 type AxisTitleDefaults = Exclude<NonNullable<IRPlotAxisDefaults['title']>, false>;
 
-const DEFAULT_TYPOGRAPHY: PlotTypographyStyle = {
-  font: { family: 'sans-serif', size: 12 },
-  textColor: 'currentColor',
-};
+const DEFAULT_TYPOGRAPHY: IRPlotTypographyDefaults = getNeutralTypographyDefaults('light');
+
+const NEUTRAL_LEGEND = getNeutralLegendDefaults('light');
 
 const DEFAULT_LEGEND: CanonicalLegendGuideTokens = {
-  swatchSize: 14,
-  sampleGap: 6,
-  gap: 6,
-  titleGap: 6,
-  rampLength: 100,
-  rampThickness: 12,
-  symbolSize: 14,
-  symbolScale: 1,
-  symbolFit: LegendSymbolFit.Fit,
+  swatchSize: NEUTRAL_LEGEND.swatchSize ?? 14,
+  sampleGap: NEUTRAL_LEGEND.sampleGap ?? 6,
+  gap: NEUTRAL_LEGEND.gap ?? 6,
+  titleGap: NEUTRAL_LEGEND.titleGap ?? 6,
+  rampLength: NEUTRAL_LEGEND.rampLength ?? 100,
+  rampThickness: NEUTRAL_LEGEND.rampThickness ?? 12,
+  symbolSize: NEUTRAL_LEGEND.symbolSize ?? 14,
+  symbolScale: NEUTRAL_LEGEND.symbolScale ?? 1,
+  symbolFit: NEUTRAL_LEGEND.symbolFit ?? LegendSymbolFit.Fit,
   title: DEFAULT_TYPOGRAPHY,
   label: DEFAULT_TYPOGRAPHY,
 };
@@ -143,7 +142,7 @@ const mergeAxisTicks = (
 const mergeAxisTickLabels = (
   theme: IRPlotAxisDefaults['tickLabels'] | undefined,
   local: IRPlotAxisGuide['tickLabels'],
-  typography: PlotTypographyStyle,
+  typography: IRPlotTypographyDefaults,
 ): IRPlotAxisGuide['tickLabels'] => {
   if (local === false) return false;
   if (theme === false && local === undefined) return false;
@@ -159,7 +158,7 @@ const mergeAxisTickLabels = (
 const mergeAxisTitle = (
   theme: IRPlotAxisDefaults['title'] | undefined,
   local: IRPlotAxisGuide['title'],
-  typography: PlotTypographyStyle,
+  typography: IRPlotTypographyDefaults,
 ): IRPlotAxisGuide['title'] => {
   if (local === undefined) return undefined;
   if (theme === false) {

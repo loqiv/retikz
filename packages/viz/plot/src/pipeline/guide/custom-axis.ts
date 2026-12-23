@@ -8,7 +8,7 @@ import { RetikzPlotError } from '../../error';
 import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
 import type { IRPlotAxisGuide } from '../../schemas';
 import { AxisPlacementKind } from '../../schemas';
-import { DEFAULT_AXIS_LABEL_GAP, guideTextMeasurementOf, guideTextSourceProps } from '../../shared';
+import { DEFAULT_AXIS_LABEL_GAP, guideTextMeasurementOf, guideTextSourceProps, rotatedBoxSizeOf } from '../../shared';
 import type { Segment, TickShapePlacement } from './axis-shared';
 import {
   axisLineStyleOf,
@@ -27,7 +27,7 @@ import {
   segmentsToPath,
   guideScopeProps,
 } from './axis-shared';
-import { rotatedLabelSizeOf, rotatedSizeOf, layoutTickLabelNodes } from './tick-label';
+import { rotatedLabelSizeOf, layoutTickLabelNodes } from './tick-label';
 
 /** 把一串屏幕点连成一条折线 Path（move + line steps）；点数 < 2 返回 null */
 const polylinePath = (points: ReadonlyArray<Readonly<Position>>): IRPath | null => {
@@ -292,7 +292,7 @@ export const lowerCustomAxis = (
       const titleSize =
         title.text === undefined
           ? { width: 0, height: 0 }
-          : rotatedSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
+          : rotatedBoxSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
       const labelBand = Math.max(
         0,
         ...labels.map(node => {

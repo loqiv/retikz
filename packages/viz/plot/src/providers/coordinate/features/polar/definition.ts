@@ -291,6 +291,31 @@ const polar1DCoordinateDefinition: CoordinateDefinition<IRPlotPolar1DCoordinate>
   type: BuiltinPlotCoordinate.Polar1D,
   schema: Polar1DSchema,
   roles: ['x'],
+  domainPadding: {
+    roles: ['x'],
+    measure: ({ frame, role, mappedRoles, extent, clearance }) => {
+      const boundary = frame.placementBoundary!;
+      if (boundary.isCyclic(role)) return null;
+
+      const measure = (screenExtent: number): number => {
+        if (screenExtent === 0) return 0;
+
+        const measured = boundary.glyphExtentInRoleUnits(role, mappedRoles, screenExtent);
+        if (measured === null || !Number.isFinite(measured)) {
+          throw new RetikzPlotError(
+            `polar domainPadding cannot contain glyph extent ${screenExtent} on role "${role}"`,
+          );
+        }
+
+        return measured;
+      };
+
+      return {
+        lower: measure(extent + clearance.lower),
+        upper: measure(extent + clearance.upper),
+      };
+    },
+  },
   scaleBinding: {
     read: coordinate => ({ x: coordinate.angle }),
     bind: (coordinate, scaleNames) => ({

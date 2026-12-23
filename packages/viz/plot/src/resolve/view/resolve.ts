@@ -224,16 +224,13 @@ const mergeViewResolve = (
 ): ViewResolve | undefined => {
   if (override === undefined) return base;
 
+  const scale = mergeViewResolveRecord(base?.scale, override.scale);
+  const axis = mergeViewResolveRecord(base?.axis, override.axis);
+  const grid = mergeViewResolveRecord(base?.grid, override.grid);
   return {
-    ...(mergeViewResolveRecord(base?.scale, override.scale) !== undefined
-      ? { scale: mergeViewResolveRecord(base?.scale, override.scale) }
-      : {}),
-    ...(mergeViewResolveRecord(base?.axis, override.axis) !== undefined
-      ? { axis: mergeViewResolveRecord(base?.axis, override.axis) }
-      : {}),
-    ...(mergeViewResolveRecord(base?.grid, override.grid) !== undefined
-      ? { grid: mergeViewResolveRecord(base?.grid, override.grid) }
-      : {}),
+    ...(scale !== undefined ? { scale } : {}),
+    ...(axis !== undefined ? { axis } : {}),
+    ...(grid !== undefined ? { grid } : {}),
   };
 };
 

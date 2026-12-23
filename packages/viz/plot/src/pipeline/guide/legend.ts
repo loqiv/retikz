@@ -1,10 +1,10 @@
-import type { IRGradientStop, IRNode, IRScope, IRShapeValue } from '@retikz/core';
+import type { IRGradientStop, IRNode, IRPaintValue, IRScope, IRShapeValue, IRTextBlock } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 import type { IRLegend, LegendDirection } from '@retikz/standard/presentation';
 import { createLegend } from '@retikz/standard/presentation';
 
 import type { CanonicalLegendGuideTokens } from '../../resolve';
-import type { IRPlotLegendGuide } from '../../schemas';
+import type { IRPlotGuideTextStyle, IRPlotLegendGuide } from '../../schemas';
 import { PlotLayerZIndex } from '../../schemas';
 import { guideTextSourceProps } from '../../shared';
 
@@ -13,7 +13,7 @@ export type LegendOverlaySymbol = Readonly<{
   /** 选择点状或线状图例符号 */
   kind: 'point' | 'line';
   /** 该符号与实际图元共用的绘制输入 */
-  paint: NonNullable<NonNullable<IRNode['style']>['fill']>;
+  paint: IRPaintValue;
 }>;
 
 /** `createLegendLayerScope` 入参，将已构造的 Standard `IRLegend` 内容封装进 Plot 图例语义层 */
@@ -21,7 +21,7 @@ export type LegendLayerScopeOptions = Readonly<{
   /** 绑定通道名，写入图例层 `meta.channel` */
   channel: IRPlotLegendGuide['channel'];
   /** 图例标题；省略时不绘制标题 */
-  title?: IRNode['text'];
+  title?: IRTextBlock;
   /** 标签与标题基准字号 */
   fontSize: number;
   /** 绘图区旁的预留带矩形，图例从左上角起排布 */
@@ -37,11 +37,7 @@ export type LegendLayerScopeOptions = Readonly<{
 }>;
 
 /** 按 Plot 辅助文字令牌构造无边框、零内边距的图例标题或条目标签节点 */
-export const createLegendTextNode = (
-  text: IRNode['text'],
-  tokens: CanonicalLegendGuideTokens['label'],
-  fontSize: number,
-): IRNode => {
+export const createLegendTextNode = (text: IRTextBlock, tokens: IRPlotGuideTextStyle, fontSize: number): IRNode => {
   const props = guideTextSourceProps(tokens, fontSize);
   return {
     type: 'node',
@@ -57,7 +53,7 @@ export const createLegendGlyph = (
   shape: IRShapeValue,
   width: number,
   height: number,
-  fill: NonNullable<NonNullable<IRNode['style']>['fill']>,
+  fill: IRPaintValue,
   opacity?: number,
 ): IRNode => ({
   type: 'node',

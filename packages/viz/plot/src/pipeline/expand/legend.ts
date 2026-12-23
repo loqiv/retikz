@@ -12,6 +12,7 @@ import type {
   CanonicalLegendGuideTokens,
   CanonicalPlotGuideTheme,
   ChannelResolveContext,
+  LegendBindingResolution,
   MarkDataView,
 } from '../../resolve';
 import {
@@ -48,8 +49,8 @@ type LegendContentContext = Readonly<{
   fallbackColor: string;
 }>;
 
-type ResolvedColorBinding = Extract<ReturnType<typeof resolveLegendBinding>, { kind: 'color' }>;
-type ResolvedChannelBinding = Extract<ReturnType<typeof resolveLegendBinding>, { kind: 'channel' }>;
+type ResolvedColorBinding = Extract<LegendBindingResolution, { kind: 'color' }>;
+type ResolvedChannelBinding = Extract<LegendBindingResolution, { kind: 'channel' }>;
 
 /** 收集所有 mark 在非位置通道上的字段描述符；具名比例尺按名称消歧，默认比例尺按通道、字段与类型签名区分 */
 export const collectChannelDescriptors = (

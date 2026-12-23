@@ -7,8 +7,6 @@ export const PlotWarningCode = {
   MissingChannelValue: 'missing-channel-value',
   /** 数据行值或经比例尺映射后的值不满足通道目标值域契约 */
   InvalidChannelValue: 'invalid-channel-value',
-  /** 数据行通道值与固定宿主配置组合触发宿主约束冲突 */
-  ChannelHostConstraint: 'channel-host-constraint',
   /** 位置或端点字段值在部分数据行缺测或不可映射，对应数据项按不存在跳过 */
   SkippedPositionDatum: 'skipped-position-datum',
 } as const;
@@ -16,7 +14,7 @@ export const PlotWarningCode = {
 /** Plot 运行时数据异常告警类型取值 */
 export type PlotWarningCode = ValueOf<typeof PlotWarningCode>;
 
-/** 默认启用的告警类型；宿主约束冲突与位置缺测跳过默认静默，可按需加入白名单启用 */
+/** 默认启用的告警类型；位置缺测跳过默认静默，可按需加入白名单启用 */
 export const DEFAULT_PLOT_WARNINGS: ReadonlyArray<PlotWarningCode> = [
   PlotWarningCode.MissingChannelValue,
   PlotWarningCode.InvalidChannelValue,

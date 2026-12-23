@@ -1,5 +1,6 @@
 import type { TextBlockMeasurer } from '@retikz/core';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
+import { DEG_TO_RAD } from '@retikz/math';
 
 import { RetikzPlotError } from '../../../../error';
 import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH, guideTextMeasurementOf } from '../../../../shared';
@@ -36,7 +37,7 @@ export const layoutPolarAngularLabel = (
     radialOffset = DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP,
     direction = 1,
   } = options;
-  const radians = (label.angle * Math.PI) / 180;
+  const radians = label.angle * DEG_TO_RAD;
   const horizontal = Math.cos(radians);
   const vertical = Math.sin(radians);
   const horizontalSign = polarDirectionSign(horizontal);
@@ -94,7 +95,7 @@ export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout 
     if (!Number.isFinite(label.angle)) continue;
 
     const labelRadialOffset = label.radialOffset ?? radialOffset;
-    const radians = (label.angle * Math.PI) / 180;
+    const radians = label.angle * DEG_TO_RAD;
     const horizontal = Math.cos(radians);
     const vertical = Math.sin(radians);
     const horizontalSign = polarDirectionSign(horizontal);
