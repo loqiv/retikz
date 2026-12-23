@@ -1,0 +1,38 @@
+{
+  "id": "extension.ribbon-gallery",
+  "packages": ["@retikz/cli", "@retikz/core", "@retikz/extension"],
+  "prompt": "画一张 SVG，自上而下画八条独立的蓝色实心流带，单位 px。除另有说明，基线是从 x=70 到 550 的水平直线，宽度以基线为中心，两端平切。① y=50，等宽 28，左端方形外伸、右端半圆，带内中央写 A。② y=140，从宽 40 线性收尖到 0，带宽全部在基线上方。③ y=210，从宽 6 平滑过渡到 40，带宽全部在基线下方。④ 中心线从 (70,330) 经控制点 (210,220)、(410,400) 到 (550,290)，带宽按弧长在起点、中点、终点依次为 10、46、18，分段线性插值。⑤ y=405，从 12 平滑增到全长 1/3 处的 44，再平滑降到末端 20，带外中央标 B。⑥ y=500，宽度分三段保持 12、36、20，在 1/3、2/3 处阶跃。⑦ y=590，宽度按半个正弦波从 24 鼓起到 52 再回到 24，右端加半径 15 的外凸短圆弧端帽。⑧ 直接用两条不同边界闭合：上边从 (70,660) 经控制点 (190,610)、(410,710) 到 (550,660)；下边从 (70,700) 直达 (550,690)。不画基线或其他内容。",
+  "variants": [
+    {
+      "frame": [620, 740],
+      "coverage": [
+        "ribbon.centerline",
+        "ribbon.boundary",
+        "ribbon.fixed",
+        "ribbon.taper",
+        "ribbon.stops",
+        "ribbon.profile",
+        "ribbon.bulge",
+        "ribbon.linear",
+        "ribbon.smooth",
+        "ribbon.step",
+        "ribbon.left",
+        "ribbon.right",
+        "ribbon.center",
+        "ribbon.butt",
+        "ribbon.round",
+        "ribbon.square",
+        "ribbon.arc",
+        "ribbon.inside",
+        "ribbon.outside"
+      ]
+    }
+  ],
+  "acceptance": {
+    "semantic": [
+      "逐条核对等宽、两种收放、三种多点插值、正弦鼓包、独立上下边界；第二、三条单侧位置正确。",
+      "方形外伸、半圆、平切和短圆弧端帽互异；A 在带内，B 在带外。"
+    ],
+    "visual": ["八条无交叠、缺口、自交、额外描边或辅助线，阶跃处不应变成渐变。"]
+  }
+}

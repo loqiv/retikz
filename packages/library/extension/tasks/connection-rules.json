@@ -1,0 +1,27 @@
+{
+  "id": "extension.connection-rules",
+  "packages": ["@retikz/cli", "@retikz/core", "@retikz/extension"],
+  "prompt": "画一张 SVG，比较九种节点连线吸附规则。按行从左到右排三行三列，列中心 x=100、360、620，行中心 y=90、270、450。每个节点只画 96 × 64 的矩形细边框，从相对中心偏移 (112,-56) 的外点画一条直线连到该节点。不画箭头、端口圆点和文字。第一行分别吸附到：四个边中点中方向最近的点；只允许左右边且端口在距顶 1/4 高度处；只允许上下边且端口在距左 3/4 宽度处。第二行：按八方位取边中点或角点；只允许右边三个内四等分点且取最近者；按同外框水平体育场形边界求交。第三行：按同外框圆角半径 20 的矩形求交；按仅右侧向外扩 10 的矩形求交；吸附到中心向右 8、向下 6 的点。求交沿外点到相应虚拟边界中心的射线，虚拟边界不画出来。",
+  "variants": [
+    {
+      "frame": [780, 540],
+      "coverage": [
+        "boundary.cardinal",
+        "boundary.horizontalPorts",
+        "boundary.verticalPorts",
+        "boundary.compass",
+        "boundary.sidePorts",
+        "boundary.capsule",
+        "boundary.roundedRect",
+        "boundary.paddedRect",
+        "boundary.center"
+      ]
+    }
+  ],
+  "acceptance": {
+    "semantic": [
+      "九个起点相对位置正确。依序核对右中、右上四分点、上边偏右、右上角、右边首个端口、体育场、圆角、单侧扩边和偏移中心。"
+    ],
+    "visual": ["只画九个原矩形和九条线，不因虚拟边界改变图形；最后一条进入节点内部。"]
+  }
+}
