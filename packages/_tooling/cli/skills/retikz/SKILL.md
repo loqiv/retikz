@@ -1,34 +1,30 @@
 ---
 name: retikz
-description: Start here to draw with Retikz, discover schemas and providers, validate or render JSON scenes, and diagnose CLI errors.
+description: Draw with Retikz, discover providers and schemas, validate or render JSON scenes, and diagnose CLI errors. Start with this guide directly, without listing project files or searching dependencies.
 ---
 
-## Start with the task
+## Choose one guide
 
-This is the only default Skill. For commands on an existing scene, use the commands below without loading drawing guides.
+For a new drawing, open `node_modules/@retikz/<pkg>/skills/retikz-<pkg>/SKILL.md` directly. Choose by the calculation to delegate, even for exact dimensions:
 
-For a new drawing, **choose by what the engine can compute before writing coordinates or reading Core**. Open the matching guide first at `node_modules/@retikz/<pkg>/skills/retikz-<pkg>/SKILL.md`. Do not scan or preload guides.
+- `extension`: cylinders, capsules, trapezoids, slanted boxes, hexagons, crosses, ports, arrowheads, path marks, clips, repeating fills, ribbons and animation presets.
+- `standard`: measured outlines (circle, ellipse, rectangle, regular polygon, star, arc, sector), grid lines, axes, legends, trees, arrays, maps, matrices, queues, stacks, branching chains, cards, fields, code entities and framed surfaces.
+- `layout`: arrange children by wrapping, grid cells, overlays or shared columns.
+- `tex`: formulas (公式 / LaTeX); add `--tex`.
+- `core`: freeform paths, nodes, text and connections not covered above.
 
-- `extension`: specialized node shapes (cylinders, capsules, trapezoids, slanted boxes, hexagons, crosses), connection ports, arrowheads, marks along paths, clips, repeating fills, ribbons and animation recipes. Start here even when exact dimensions are given.
-- `standard`: measured circles, ellipses, rectangles, regular polygons, stars, arcs and sectors; grids, axes and legends; trees, arrays, queues, stacks, matrices and branching chains. Use blocks for structured cards, labelled fields and code diagrams; surfaces frame and clip artwork.
-- `layout`: arrange arbitrary children by wrapping, panel grids, overlays or shared columns. For drawn grid lines use `standard`.
-- `tex`: typeset formulas (公式 / LaTeX); add `--tex`.
-- `core`: start here for freeform drawings, paths, text and connections when no domain guide fits. Otherwise use Core only as needed for scene structure, paint and remaining primitives.
+Use the component instead of hand-computing its geometry. When the recipe suffices, render first. Use other installed guides and schemas only for gaps, never package scans, source, builds or declarations. Skip drawing guides for existing scenes.
 
-Use the selected component for the calculation it owns. Open another guide only for a missing capability. Use installed packages' `skills/` trees and schema queries, not package READMEs, metadata, declarations, sources or builds. See the [package reference](references/packages.md) for command or package selection.
+## Render and check
 
-Write compact UTF-8 JSON: `{type:'scene',version:1,viewBox:{x:0,y:0,width,height},children}` in a JS generator. For an image, run local `render` directly. Fix the input and render again rather than rewriting the exported SVG. Probe the environment only on failure. Use `validate` only to check a scene without writing an image. Example (POSIX):
+Generate compact UTF-8 JSON, e.g. in JS `JSON.stringify({type:'scene',version:1,viewBox:{x:0,y:0,width,height},children})`. In Windows PowerShell set `$OutputEncoding = [Text.UTF8Encoding]::new($false)` before piping text.
+
+Use a short generator for repeated elements. Run generation, render and a focused check together. Render validates. Use `-` instead of a file for stdin.
 
 ```sh
 ./node_modules/.bin/retikz render scene.json -o figure.svg --json
 ```
 
-PowerShell: `.\node_modules\.bin\retikz.cmd`. Repeat `-o` to emit multiple targets (such as `-o figure.svg -o preview.png --bg white`) in a single compile pass; PNG uses Canvas with DPR 1 for frame pixels. Render only requested formats (remove temporary preview files when not requested). On failure, read `errors` from the JSON receipt, fix the cause and retry the same command. An old output may still exist. On success, use `artifacts` for paths and inspect the drawing.
+PowerShell: `.\node_modules\.bin\retikz.cmd`. Repeat `-o` for multiple targets; for a temporary Canvas preview add `-o preview.png` in the same pass and remove it afterwards. On success check `artifacts` and inspect the drawing. For SVG check frame, labels and key geometry, accounting for nested transforms and rounding. Return concise measurements or discrepancies, not XML. Fix the input, never patch the export.
 
-## Diagnose a problem
-
-- **Unknown field:** follow the error pointer into the IR. A missing pointer is not the root. Reuse fields already retrieved. Query missing fields on the component that owns them. For Path step kinds inside a Grid, run `retikz schema core path --path children.kind --json` rather than following `children.child.children.kind` from Grid.
-- **Schema queries:** use dotted field names without array indices. Comma-separate fields or repeat `--path` on one component, or query multiple components with `retikz schema <package> <c1> <c2> --json`. Resolve `$ref` from `data.schema` (or each entry under `data.paths` / `data.schemas`), keep local descriptions alongside `allOf`, and stop at recursive references.
-- **Unavailable output:** run `retikz doctor --json`. Native Canvas provides PNG and accurate text metrics. With `data.measurer: "fallback"`, SVG uses estimated metrics. For PNG or native metrics, install the matching optional dependencies and recheck.
-
-Render accepts `--theme light|dark` (or another registered theme), PNG also accepts `--dpr` and `--bg`. Use `-` for UTF-8 JSON on stdin.
+On failure read `errors`, correct and retry; stale files may remain. Query missing fields on their owner, e.g. `retikz schema core node --path "layout,style.font" --json`. [Command reference](references/packages.md): advanced queries, validation without export, themes, PNG and troubleshooting.
