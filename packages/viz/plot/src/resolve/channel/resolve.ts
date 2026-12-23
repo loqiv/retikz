@@ -23,6 +23,7 @@ import {
 import { RetikzPlotError } from '../../error';
 import { formatFieldLabelValue, isBuiltinChannelName, reportChannelRowFailure } from '../../providers';
 import type { IRPlotMark, IRPlotLabelEncoding } from '../../schemas';
+import { PlotMark } from '../../schemas';
 import { resolveMarkOperation } from '../mark';
 import type { ChannelResolveContext } from './types';
 
@@ -36,7 +37,6 @@ const STRUCTURED_TARGETS = new Set([
   'source',
   'target',
   'geometry',
-  'polar',
   'ribbon',
   'label',
   'opacity',
@@ -59,7 +59,7 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
   const channelKinds = operationResolution.definition.channelKinds?.(operation as never);
 
   for (const channel of Object.keys(mark.encodings ?? {})) {
-    if (STRUCTURED_TARGETS.has(channel)) continue;
+    if (STRUCTURED_TARGETS.has(channel) || (channel === 'polar' && mark.type === PlotMark.Interval)) continue;
     const definition = channelRegistry.get(channel);
     if (!definition) throw new RetikzPlotError(`plot: channel "${channel}" is not registered`);
     if (

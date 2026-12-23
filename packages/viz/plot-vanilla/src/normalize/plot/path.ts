@@ -1,5 +1,6 @@
 import { AxisLineTargetSchema } from '@retikz/core';
 import type { IRPlotPathMark, IRPlotPathStep } from '@retikz/plot';
+import { PathMarkKind } from '@retikz/plot';
 import { DrawWay, normalizePathArrow, parseTargetSugar, parseWayWithTargets } from '@retikz/vanilla';
 
 import { RetikzPlotVanillaError } from '../../error';
@@ -13,7 +14,7 @@ import type { InputPlotPathMark } from './input-marks';
  */
 export const normalizePlotPathMark = (input: InputPlotPathMark): Omit<IRPlotPathMark, 'type'> => {
   const { way, children, arrow, encodings, properties } = input;
-  if (properties?.kind === 'ribbon' && arrow !== undefined)
+  if (properties?.kind === PathMarkKind.Ribbon && arrow !== undefined)
     throw new RetikzPlotVanillaError('Ribbon paths cannot use arrow shorthand');
   const hasSourceGeometry =
     encodings !== undefined &&
@@ -22,7 +23,7 @@ export const normalizePlotPathMark = (input: InputPlotPathMark): Omit<IRPlotPath
     throw new RetikzPlotVanillaError('Path requires exactly one of way, children, steps, position, or from/to');
   if (way !== undefined || children !== undefined || encodings.steps !== undefined) {
     if (properties !== undefined) {
-      if (properties.kind === 'ribbon') {
+      if (properties.kind === PathMarkKind.Ribbon) {
         for (const field of ['curve', 'polar', 'connection'] as const) {
           if (properties[field] !== undefined) throw new RetikzPlotVanillaError(`Explicit steps cannot use ${field}`);
         }

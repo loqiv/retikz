@@ -652,7 +652,11 @@ describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
 
   it('极坐标 Path 标记的 chord 覆盖仅保留投影顶点', () => {
     const path = collectPaths(
-      firstLayer(polarLineSpec({ properties: { closed: true, polar: { interpolation: 'chord' } } }), { d: POLAR }, polarOpts),
+      firstLayer(
+        polarLineSpec({ properties: { closed: true, polar: { interpolation: 'chord' } } }),
+        { d: POLAR },
+        polarOpts,
+      ),
     )[0];
 
     expect(isClosedSteps(path.children)).toBe(true);
@@ -738,6 +742,62 @@ describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
         cartOpts,
       ),
     ).toThrow(/polar|polar2D/i);
+  });
+
+  it('from/to 路径在笛卡尔坐标拒绝 polar，在 polar2D 遵循 properties.polar.interpolation 覆盖', () => {
+    const cartEndpoints = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'path',
+          encodings: {
+            from: { x: { field: 'x0' }, y: { field: 'y0' } },
+            to: { x: { field: 'x1' }, y: { field: 'y1' } },
+          },
+          properties: { polar: { interpolation: 'chord' } },
+        },
+      ],
+    });
+    const rows = [{ x0: 0, y0: 5, x1: 9, y1: 10 }];
+    expect(() => firstLayer(cartEndpoints, { d: rows }, cartOpts)).toThrow(/polar|polar2D/i);
+
+    const makePolarEndpoints = (coordInterpolation: 'polar' | 'chord', markInterpolation?: 'polar' | 'chord') =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        coordinate: { type: 'polar2D', angle: 'a', radius: 'r', interpolation: coordInterpolation },
+        scales: [
+          { type: 'linear', name: 'a', domain: [0, 10], domainPadding: 0 },
+          { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+        ],
+        marks: [
+          {
+            type: 'path',
+            encodings: {
+              from: { x: { field: 'x0' }, y: { field: 'y0' } },
+              to: { x: { field: 'x1' }, y: { field: 'y1' } },
+            },
+            ...(markInterpolation === undefined ? {} : { properties: { polar: { interpolation: markInterpolation } } }),
+          },
+        ],
+      });
+
+    const polarOverride = collectPaths(firstLayer(makePolarEndpoints('chord', 'polar'), { d: rows }, polarOpts))[0];
+    const polarBaseline = collectPaths(firstLayer(makePolarEndpoints('polar'), { d: rows }, polarOpts))[0];
+    const chordOverride = collectPaths(firstLayer(makePolarEndpoints('polar', 'chord'), { d: rows }, polarOpts))[0];
+    const chordBaseline = collectPaths(firstLayer(makePolarEndpoints('chord'), { d: rows }, polarOpts))[0];
+
+    expect(polarOverride.children).toEqual(polarBaseline.children);
+    expect(chordOverride.children).toEqual(chordBaseline.children);
+    expect(polarOverride.children.length).toBeGreaterThan(chordOverride.children.length);
   });
 });
 

@@ -6,6 +6,7 @@ export {
   densifyPolarSegments,
   isClosedPolarSweep,
   polarFixedRadiusSteps,
+  projectPolarSegment,
 } from './frame';
 export * from './layout';
 export * from './types';

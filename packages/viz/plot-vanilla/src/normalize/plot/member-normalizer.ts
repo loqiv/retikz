@@ -1,5 +1,5 @@
 import type { IRDataTransformDeclaration } from '@retikz/data';
-import { PlotGuide } from '@retikz/plot';
+import { PathMarkKind, PlotGuide } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
 import type { PlotDeclarationNormalizationState, PlotAuthoringDeclaration, AxisBoundMark } from './contracts';
@@ -59,7 +59,7 @@ export const applyDeclaration = (
     into.marks.push(mark);
     recordResolveLabel(into, source.id, resolveLabel);
     if (
-      (path?.properties?.kind !== 'ribbon' &&
+      (path?.properties?.kind !== PathMarkKind.Ribbon &&
         (path?.properties?.closed === true || path?.properties?.closure !== undefined)) ||
       path?.encodings?.closure !== undefined
     ) {

@@ -1,4 +1,6 @@
-import type { IRPlotChannel, IRPlotMark } from '../schemas';
+import { RetikzPlotError } from '../error';
+import type { IRPlotChannel, IRPlotMark, IRPlotPathClosure, IRPlotPathMark } from '../schemas';
+import { PathMarkKind } from '../schemas';
 import { isChannelBinding } from './channel';
 
 /** 读取作者在 `mark.properties` 中声明的原始固定属性值（不因同目标存在字段编码而屏蔽），仅供内部异常行回退使用 */
@@ -67,4 +69,34 @@ export const unencodedMarkProperties = <T extends IRPlotMark>(mark: T): T['prope
     else properties.opacity = opacity;
   }
   return properties;
+};
+
+/** 描边路径主形态的固定属性（已排除丝带路径分支） */
+export type StrokePathProperties = Exclude<
+  NonNullable<IRPlotPathMark['properties']>,
+  { kind: typeof PathMarkKind.Ribbon }
+>;
+
+/** 读取描边路径主形态的固定属性；丝带路径或未配置属性时返回 `undefined` */
+export const strokePathPropertiesOf = (mark: IRPlotPathMark): StrokePathProperties | undefined =>
+  mark.properties?.kind === PathMarkKind.Ribbon ? undefined : mark.properties;
+
+/** 解析后的路径闭合策略：静态闭合（`cycle` / `baseline`）或数据驱动的逐行堆叠基线 */
+export type ResolvedPathClosure = IRPlotPathClosure | { kind: 'stack'; baselineField: string };
+
+/** 解析路径图元的闭合策略，并在丝带路径混用或静态与编码闭合冲突时抛出错误 */
+export const resolvePathClosure = (mark: IRPlotPathMark): ResolvedPathClosure | undefined => {
+  const baselineField = mark.encodings.closure?.baseline;
+  if (mark.properties?.kind === PathMarkKind.Ribbon) {
+    if (baselineField !== undefined) {
+      throw new RetikzPlotError('plot: ribbon cannot use encodings.closure');
+    }
+    return undefined;
+  }
+  const staticClosure = mark.properties?.closure;
+  if (staticClosure !== undefined && baselineField !== undefined) {
+    throw new RetikzPlotError('plot: static properties.closure cannot be combined with encodings.closure.baseline');
+  }
+  if (baselineField !== undefined) return { kind: 'stack', baselineField };
+  return staticClosure;
 };

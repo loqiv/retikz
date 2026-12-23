@@ -268,6 +268,45 @@ const projectPolarChord = (input: InputPolarCoordinate, thetaDeg: number, radius
   return start === null || end === null ? null : lerp(start, end, segment.ratio);
 };
 
+/** 按给定插值策略投影极坐标下两个映射角色端点之间的折线或圆弧采样点 */
+const projectPolarSegmentWith = (
+  projectMappedRoles: (values: ReadonlyArray<number>) => Position | null,
+  angularSkeleton: ReadonlyArray<number>,
+  from: ReadonlyArray<number>,
+  to: ReadonlyArray<number>,
+  interpolation: PolarInterpolation,
+): Array<Position> | null => {
+  if (from[0] === to[0]) {
+    const start = projectMappedRoles(from);
+    const end = projectMappedRoles(to);
+    return start && end ? [start, end] : null;
+  }
+  const angles =
+    interpolation === PolarInterpolation.Polar
+      ? Array.from(
+          { length: RETIKZ_POLAR_SEGMENT_SAMPLES + 2 },
+          (_, index) => from[0] + ((to[0] - from[0]) * index) / (RETIKZ_POLAR_SEGMENT_SAMPLES + 1),
+        )
+      : polarSegmentAngles(angularSkeleton, from[0], to[0]);
+  const points: Array<Position> = [];
+  for (const angle of angles) {
+    const ratio = (angle - from[0]) / (to[0] - from[0]);
+    const projected = projectMappedRoles([angle, from[1] + (to[1] - from[1]) * ratio]);
+    if (!projected) return null;
+    points.push(projected);
+  }
+  return points;
+};
+
+/** 按指定插值策略投影极坐标下两个映射角色端点之间的段路径 */
+export const projectPolarSegment = (
+  frame: PolarCoordinateFrame,
+  from: ReadonlyArray<number>,
+  to: ReadonlyArray<number>,
+  interpolation: PolarInterpolation = frame.interpolation,
+): Array<Position> | null =>
+  projectPolarSegmentWith(frame.projectMappedRoles, frame.angularSkeleton, from, to, interpolation);
+
 /** 创建二维极坐标运行时坐标帧；按屏幕 y 向下、`0°` 指向 `+x`、`90°` 指向 `+y` 投影，并支持 `sector` 与直弦 `contour` 单元投影 */
 export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordinateFrame => {
   const projectPolar = (thetaDeg: number, radius: number): Position | null =>
@@ -310,28 +349,8 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
     projectRoles: values => project(values[0], values[1]),
     mapRoles,
     projectMappedRoles,
-    projectSegment: (from, to) => {
-      if (from[0] === to[0]) {
-        const start = projectMappedRoles(from);
-        const end = projectMappedRoles(to);
-        return start && end ? [start, end] : null;
-      }
-      const angles =
-        input.interpolation === PolarInterpolation.Polar
-          ? Array.from(
-              { length: RETIKZ_POLAR_SEGMENT_SAMPLES + 2 },
-              (_, index) => from[0] + ((to[0] - from[0]) * index) / (RETIKZ_POLAR_SEGMENT_SAMPLES + 1),
-            )
-          : polarSegmentAngles(input.angularSkeleton, from[0], to[0]);
-      const points: Array<Position> = [];
-      for (const angle of angles) {
-        const ratio = (angle - from[0]) / (to[0] - from[0]);
-        const projected = projectMappedRoles([angle, from[1] + (to[1] - from[1]) * ratio]);
-        if (!projected) return null;
-        points.push(projected);
-      }
-      return points;
-    },
+    projectSegment: (from, to) =>
+      projectPolarSegmentWith(projectMappedRoles, input.angularSkeleton, from, to, input.interpolation),
     tangentAt: (role, values) => polarTangentAt(input, role, values),
     placementBoundary: {
       isCyclic: role => role === 'x' && isClosedPolarSweep(input.startAngle, input.endAngle),

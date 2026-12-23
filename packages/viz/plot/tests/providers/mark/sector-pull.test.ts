@@ -217,6 +217,37 @@ describe('IntervalMark.pull 扇形几何形状', () => {
     expect(() => expandOf(padAngleSpec, { share })).toThrow(/polar|polar2D/i);
   });
 
+  it('旧顶层 encodings.pull 在通道解析期报错', () => {
+    const spec = pieSpec({
+      encodings: { bounds: pieBounds, color: 'label', pull: 'offset' },
+    });
+
+    expect(() => expandOf(spec, { share })).toThrow(/pull/i);
+  });
+
+  it('PointMark 与 PathMark 拒绝未注册的 encodings.polar 键', () => {
+    const makeNonIntervalSpec = (markType: 'point' | 'path') =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'share' },
+        scales: [
+          { type: 'band', name: 'x' },
+          { type: 'linear', name: 'y', domainPadding: 0 },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        marks: [
+          {
+            type: markType,
+            encodings: { position: { x: { field: 'label' }, y: { field: 'value' } }, polar: 'offset' },
+          },
+        ],
+      });
+
+    expect(() => expandOf(makeNonIntervalSpec('point'), { share })).toThrow(/channel "polar" is not registered/i);
+    expect(() => expandOf(makeNonIntervalSpec('path'), { share })).toThrow(/channel "polar" is not registered/i);
+  });
+
   it('字段绑定的 pull 负值回退到 0 并发出告警，非连续字段仍静态报错', () => {
     const spec = pieSpec({
       encodings: { bounds: pieBounds, color: 'label', polar: { pull: 'offset' } },
@@ -237,7 +268,9 @@ describe('IntervalMark.pull 扇形几何形状', () => {
     expect(vectorPosition(fallbackNode)).toEqual(vectorPosition(baselineNode));
     expect(warnings).toEqual([{ code: 'invalid-channel-value', channel: 'polar.pull' }]);
 
-    expect(() => expandOf(spec, { share: [{ label: 'A', value: 1, offset: 'far' }] })).toThrow(/polar\.pull.*continuous/i);
+    expect(() => expandOf(spec, { share: [{ label: 'A', value: 1, offset: 'far' }] })).toThrow(
+      /polar\.pull.*continuous/i,
+    );
   });
 
   it('定位器基准锚遵循拉动的扇形几何形状', () => {

@@ -11,18 +11,21 @@ import type {
   MarkLoweringContext,
   MarkProvenance,
   PlotWarningReporter,
+  ResolvedPathClosure,
 } from '../../../contract';
 import {
   authoredMarkProperty,
   channelField,
   PlotWarningCode,
+  resolvePathClosure,
   runWithDiagnosticRowIndex,
   runWithDiagnosticsMuted,
   seriesPathMeta,
   slug,
+  strokePathPropertiesOf,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import type { IRPlotMark, IRPlotPathClosure, IRPlotPathMark } from '../../../schemas';
+import type { IRPlotMark, IRPlotPathMark } from '../../../schemas';
 import {
   DEFAULT_CONNECT_NULLS_DASH_PATTERN,
   PathClosureKind,
@@ -30,6 +33,7 @@ import {
   PathMarkKind,
   PathMarkSchema,
   PlotMark,
+  PolarInterpolation,
 } from '../../../schemas';
 import type { PolarVertex } from '../../coordinate';
 import {
@@ -79,12 +83,12 @@ const getPathCurve = (curve: PathCurve | undefined, frame: CoordinateFrame): Pat
 export const orderRows = (rows: Array<DataRecord>, order: string | undefined): Array<DataRecord> =>
   order ? [...rows].sort((a, b) => compareRowsByFieldPath(a, b, order)) : rows;
 
-type StrokePathProperties = Exclude<NonNullable<IRPlotPathMark['properties']>, { kind: typeof PathMarkKind.Ribbon }>;
-
-const strokePathPropertiesOf = (mark: IRPlotPathMark): StrokePathProperties | undefined =>
-  mark.properties?.kind === PathMarkKind.Ribbon ? undefined : mark.properties;
-
-type ResolvedPathClosure = IRPlotPathClosure | { kind: 'stack'; baselineField: string };
+/** 校验路径图元的极坐标专属配置仅用于 `polar2D` 坐标系，否则抛出错误 */
+export const assertPathPolarPropertiesSupported = (mark: IRPlotPathMark, frame: CoordinateFrame): void => {
+  if (mark.properties?.polar !== undefined && !isPolarCoordinateFrame(frame)) {
+    throw new RetikzPlotError('plot: path polar options are only supported under polar2D');
+  }
+};
 
 /** 将有序数据行投影为路径上沿的屏幕坐标点序列；极坐标连续插值模式下沿段内采样成弧，其余模式直接投影顶点 */
 export const buildOutlinePoints = (
@@ -93,7 +97,10 @@ export const buildOutlinePoints = (
   frame: CoordinateFrame,
   closed: boolean,
 ): Array<Position> => {
-  if (isPolarCoordinateFrame(frame) && (mark.properties?.polar?.interpolation ?? frame.interpolation) === 'polar') {
+  if (
+    isPolarCoordinateFrame(frame) &&
+    (mark.properties?.polar?.interpolation ?? frame.interpolation) === PolarInterpolation.Polar
+  ) {
     const vertices = ordered
       .map(row => {
         const mapped = mapMarkRoles(mark, readRolePosition(mark, row), frame);
@@ -123,16 +130,6 @@ const pathDefaultBaseline = (frame: CoordinateFrame): number => {
   return Math.abs(min - ZERO_BASELINE) <= Math.abs(max - ZERO_BASELINE) ? min : max;
 };
 
-const resolvePathClosure = (mark: IRPlotPathMark): ResolvedPathClosure | undefined => {
-  const staticClosure = strokePathPropertiesOf(mark)?.closure;
-  const baselineField = mark.encodings.closure?.baseline;
-  if (staticClosure !== undefined && baselineField !== undefined) {
-    throw new RetikzPlotError('Static properties.closure cannot be combined with encodings.closure.baseline');
-  }
-  if (baselineField !== undefined) return { kind: 'stack', baselineField };
-  return staticClosure;
-};
-
 type PathRowSegment = Array<DataRecord>;
 
 type PathStepSegment = { rows: PathRowSegment; steps: Array<IRStep>; bridgesNulls?: boolean };
@@ -152,20 +149,18 @@ const projectBaselinePoint = (
   return mapped.every(Number.isFinite) ? frame.projectMappedRoles(mapped) : null;
 };
 
-/** 读取逐行堆叠闭合声明的基线字段 */
-export const pathStackBaselineFieldOf = (mark: IRPlotPathMark): string | undefined => mark.encodings.closure?.baseline;
-
 const projectableClosurePoint = (
   mark: IRPlotPathMark,
   row: DataRecord,
   frame: CoordinateFrame,
   closure: ResolvedPathClosure,
+  resolvedBaseline: number | undefined,
 ): boolean => {
   if (!projectableTopPoint(mark, row, frame)) return false;
 
   switch (closure.kind) {
     case PathClosureKind.Baseline:
-      return projectBaselinePoint(mark, row, frame, closure.baseline ?? pathDefaultBaseline(frame)) !== null;
+      return projectBaselinePoint(mark, row, frame, resolvedBaseline) !== null;
     case 'stack':
       return projectBaselinePoint(mark, row, frame, readFieldPath(row, closure.baselineField)) !== null;
     default:
@@ -218,8 +213,12 @@ const pathRowSegments = (
   const ordered = orderRows(rows, mark.encodings.order);
   const strokeProperties = strokePathPropertiesOf(mark);
   const connectNulls = strokeProperties?.connectNulls !== undefined && strokeProperties.connectNulls !== false;
+  const resolvedBaseline =
+    closure?.kind === PathClosureKind.Baseline ? (closure.baseline ?? pathDefaultBaseline(frame)) : undefined;
   const projectable = (row: DataRecord): boolean =>
-    closure === undefined ? projectableTopPoint(mark, row, frame) : projectableClosurePoint(mark, row, frame, closure);
+    closure === undefined
+      ? projectableTopPoint(mark, row, frame)
+      : projectableClosurePoint(mark, row, frame, closure, resolvedBaseline);
 
   return splitRowsByProjectability(ordered, projectable, connectNulls, onSkippedRow);
 };
@@ -552,9 +551,7 @@ const lowerPath = (
   markContext?: Pick<MarkLoweringContext, 'provenance' | 'diagnostics' | 'rowIndexOffset'>,
 ): IRScope | null => {
   if (mark.type !== PlotMark.Path) return null;
-  if (mark.properties?.polar !== undefined && !isPolarCoordinateFrame(frame)) {
-    throw new RetikzPlotError('plot: path polar options are only supported under polar2D');
-  }
+  assertPathPolarPropertiesSupported(mark, frame);
 
   const markProvenance = markContext?.provenance;
   const diagnostics = markContext?.diagnostics;
@@ -603,7 +600,8 @@ const lowerPath = (
   const defaultColor = channelDefaultOf<string>(channels, 'color');
   const strokeProperties = strokePathPropertiesOf(mark);
   const closure = resolvePathClosure(mark);
-  const closed = strokeProperties?.closed ?? (mark.properties?.kind !== PathMarkKind.Ribbon && isPolarCoordinateFrame(frame));
+  const closed =
+    strokeProperties?.closed ?? (mark.properties?.kind !== PathMarkKind.Ribbon && isPolarCoordinateFrame(frame));
   const seriesField = pathSeriesField(mark, rows);
   const staticStroke =
     channelDefaultOf<IRPaintValue>(channels, 'stroke') ??
@@ -810,6 +808,7 @@ export const pathMarkDefinition: MarkDefinition<IRPlotPathMark> = {
     collectPathMarkChannelFields(mark, fields);
   },
   lower: (mark, input, frame, channels, context) => {
+    assertPathPolarPropertiesSupported(mark, frame);
     if (mark.encodings.from !== undefined || mark.encodings.steps !== undefined)
       return lowerPathInstances(mark, input, frame, channels, context);
     if (input.kind === 'single') return null;

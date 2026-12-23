@@ -1103,7 +1103,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         /fixed interval bound/i,
       );
 
-      // B-05: 极坐标 IntervalMark 的 pull 脏数据无固定 properties.pull 时回退为 0（不抛错），locator 同样不抛错
+      // B-05: 极坐标 IntervalMark 的 polar.pull 脏数据无固定 properties.polar.pull 时回退为 0（不抛错），locator 同样不抛错
       const polarPullSpec = PlotSchema.parse({
         namespace: 'plot',
         type: 'plot',

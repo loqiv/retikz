@@ -36,6 +36,9 @@ import { CoordinateConnection, PolarInterpolation } from '../coordinate';
 import { ChannelSchema, PathEncodingSchema, PositionEncodingSchema } from '../encoding';
 import { markBase, PlotMark } from './_shared';
 
+/** 开放轨迹跨缺值连接段的默认虚线模式 */
+export const DEFAULT_CONNECT_NULLS_DASH_PATTERN: readonly [number, number] = [6, 4];
+
 /** PathMark 支持的路径几何种类 */
 export const PathMarkKind = {
   /** 描边折线或闭合面积路径 */
@@ -84,9 +87,6 @@ export const PathClosureKind = {
 
 /** PathMark 静态闭合策略取值 */
 export type PathClosureKind = ValueOf<typeof PathClosureKind>;
-
-/** 开放轨迹跨缺值连接段的默认虚线模式 */
-export const DEFAULT_CONNECT_NULLS_DASH_PATTERN: readonly [number, number] = [6, 4];
 
 /** 描边与丝带路径共享的 Core Path 宿主外观、变换与实例属性 */
 const PathSharedHostPropertiesSchema = strictObject({
@@ -213,10 +213,11 @@ export const RibbonPathPropertiesSchema = strictObject({
   label: PlotRibbonLabelsSchema.optional().describe('Host labels attached to the ribbon centerline'),
 }).describe('Fixed ribbon path properties and construction rules');
 
-/** 校验描边路径或丝带路径的固定属性，两类主形态互斥 */
-export const PathPropertiesSchema = union([StrokePathPropertiesSchema, RibbonPathPropertiesSchema]).describe(
-  'Fixed data path properties and construction rules (stroke or ribbon)',
-);
+/** 校验描边路径或丝带路径的固定属性，两类主形态按 `kind` 互斥判别 */
+export const PathPropertiesSchema = discriminatedUnion('kind', [
+  StrokePathPropertiesSchema,
+  RibbonPathPropertiesSchema,
+]).describe('Fixed data path properties and construction rules (stroke or ribbon)');
 
 /** 校验当前结果行的身份字段或固定身份 */
 export const MarkKeySchema = union([
@@ -334,8 +335,7 @@ export const PathMarkSchema = strictObject({
         issue(['encodings', 'ribbon'], 'Width bindings cannot override profile or stops');
       if (binding?.endWidth !== undefined && width !== undefined && width.kind !== 'taper')
         issue(['encodings', 'ribbon', 'endWidth'], 'endWidth requires a taper width rule');
-      if (mark.encodings.closure !== undefined)
-        issue(['encodings', 'closure'], 'Ribbon cannot use encodings.closure');
+      if (mark.encodings.closure !== undefined) issue(['encodings', 'closure'], 'Ribbon cannot use encodings.closure');
       mark.encodings.steps?.forEach((step, index) => {
         if ('label' in step && step.label !== undefined)
           issue(['encodings', 'steps', index, 'label'], 'Ribbon cannot use step labels');
@@ -351,10 +351,7 @@ export const PathMarkSchema = strictObject({
 
     if (binding !== undefined) issue(['encodings', 'ribbon'], 'Ribbon channels require kind=ribbon');
     if (properties?.closure !== undefined && mark.encodings.closure !== undefined) {
-      issue(
-        ['properties', 'closure'],
-        'Static properties.closure cannot be combined with encodings.closure.baseline',
-      );
+      issue(['properties', 'closure'], 'Static properties.closure cannot be combined with encodings.closure.baseline');
     }
 
     if (typeof properties?.connectNulls === 'object') {
@@ -412,6 +409,11 @@ type StrokePathPropertiesInput = Omit<StrokePathPropertiesParsed, 'connectNulls'
 
 type RibbonPathPropertiesParsed = ZodInfer<typeof RibbonPathPropertiesSchema>;
 
+type RibbonPathPropertiesInput = Omit<RibbonPathPropertiesParsed, 'ribbon'> & {
+  /** 数据路径的中心线带状选项；带默认值的子项在输入侧可省略 */
+  ribbon?: ZodInput<typeof PlotPathRibbonSchema>;
+};
+
 type PathMarkParsed = ZodInfer<typeof PathMarkSchema>;
 
 /** 路径图元 IR，用于绘制折线、曲线、面积、丝带或闭合轮廓 */
@@ -419,5 +421,5 @@ export type IRPlotPathMark = Omit<PathMarkParsed, 'contributeToDomain' | 'proper
   /** 是否把数据空间位置纳入比例尺自动定义域推导，默认 `true` */
   contributeToDomain?: boolean;
   /** 固定路径外观、连接、曲线、闭合、极坐标与标签配置 */
-  properties?: StrokePathPropertiesInput | RibbonPathPropertiesParsed;
+  properties?: StrokePathPropertiesInput | RibbonPathPropertiesInput;
 };

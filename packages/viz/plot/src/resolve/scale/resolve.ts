@@ -9,11 +9,11 @@ import type {
   PositionScaleContinuity,
   PositionScalePolicy,
 } from '../../contract';
-import { isBuiltinScaleOperation } from '../../contract';
+import { isBuiltinScaleOperation, resolvePathClosure } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { safeExtent, POSITION_SCALE_POLICIES } from '../../providers';
 import type { IRPlotMark, IRPlotScale, IRPlotScaleOperation } from '../../schemas';
-import { PathClosureKind, PathMarkKind, PlotDomainPaddingKind, PlotMark } from '../../schemas';
+import { PathClosureKind, PlotDomainPaddingKind, PlotMark } from '../../schemas';
 import { resolvePaddedDomain, DEFAULT_POW_EXPONENT } from './domain';
 import {
   createPositionScale,
@@ -471,14 +471,12 @@ export const assertBaselineScaleCompatible = (
   const def = context.registry.get(valueScaleType);
   if (def === undefined || resolvePositionScalePolicy(valueScaleType, context)?.allowsBaseline !== false) return;
 
-  const hasBaselineMark = marks.some(
-    mark =>
-      mark.type === PlotMark.Interval ||
-      (mark.type === PlotMark.Path &&
-        (mark.encodings.closure?.baseline !== undefined ||
-          (mark.properties?.kind !== PathMarkKind.Ribbon &&
-            mark.properties?.closure?.kind === PathClosureKind.Baseline))),
-  );
+  const hasBaselineMark = marks.some(mark => {
+    if (mark.type === PlotMark.Interval) return true;
+    if (mark.type !== PlotMark.Path) return false;
+    const closure = resolvePathClosure(mark);
+    return closure?.kind === 'stack' || closure?.kind === PathClosureKind.Baseline;
+  });
   if (hasBaselineMark) {
     throw new RetikzPlotError(
       `nonlinear continuous scale (${valueScaleType}) cannot be used with interval/area/path closure because their baseline participates in the value axis; use a linear value scale or an open point/line mark`,

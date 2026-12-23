@@ -348,12 +348,12 @@ describe('MarkSchema (contract)', () => {
     ).toThrow();
   });
 
-  it('IntervalMark 拒绝顶层平铺极坐标字段', () => {
+  it('IntervalMark 拒绝顶层平铺极坐标属性与非法 polar 编码键', () => {
     for (const bad of [
       { type: 'interval', properties: { padAngle: 4 } },
       { type: 'interval', properties: { pull: 8 } },
       { type: 'interval', properties: { interpolation: 'chord' } },
-      { type: 'interval', encodings: { pull: 'offset' } },
+      { type: 'interval', encodings: { polar: { padAngle: 'a' } } },
     ]) {
       expect(() => MarkSchema.parse(bad)).toThrow();
     }

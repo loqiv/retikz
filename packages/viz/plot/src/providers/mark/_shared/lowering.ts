@@ -215,9 +215,10 @@ export const buildGeometryMarkLabels = (
   labels: string | IRPlotMarkPathLabel | ReadonlyArray<string | IRPlotMarkPathLabel> | undefined,
   options?: MarkLabelBuildOptions,
 ): IRPath['label'] | undefined => {
+  const encodings = options?.encodings;
+  if (labels === undefined && encodings === undefined) return undefined;
   const row = options?.row;
   const labelResolver = options?.labelResolver;
-  const encodings = options?.encodings;
   const channels = options?.channels;
   const bindings = labelEntries(encodings);
   const hosts = labelEntries(labels);
@@ -514,6 +515,18 @@ export const collectPositionRoleFields = (mark: PositionEncodedMark, fields: Plo
     for (const input of Object.values(position)) fields.addField(positionField(input));
 };
 
+const SKIPPED_ENCODING_TARGETS = new Set([
+  'position',
+  'from',
+  'to',
+  'steps',
+  'opacity',
+  'label',
+  'bounds',
+  'closure',
+  'polar',
+]);
+
 /** 收集图元编码中直接声明的视觉通道与丝带宽度字段 */
 export const collectEncodingChannelFields = (mark: PositionEncodedMark, fields: PlotFieldCollector): void => {
   for (const [target, binding] of Object.entries(mark.encodings ?? {})) {
@@ -524,8 +537,7 @@ export const collectEncodingChannelFields = (mark: PositionEncodedMark, fields: 
       }
       continue;
     }
-    if (['position', 'from', 'to', 'steps', 'opacity', 'label', 'bounds', 'closure', 'polar'].includes(target))
-      continue;
+    if (SKIPPED_ENCODING_TARGETS.has(target)) continue;
     if (isChannelBinding(binding)) fields.addChannel(binding);
   }
 };

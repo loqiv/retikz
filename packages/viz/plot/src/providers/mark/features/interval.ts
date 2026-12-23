@@ -274,8 +274,7 @@ const paddedPolarCell = (cell: CoordinateCell, mark: IRPlotIntervalMark): Coordi
   };
 };
 
-/** 解析单行区间图元在当前坐标帧中投影得到的单元几何形态；非 `polar2D` 配置 `polar` 时抛出 `RetikzPlotError` */
-export const intervalCellGeometry = (
+const projectIntervalCell = (
   mark: IRPlotIntervalMark,
   row: DataRecord | undefined,
   frame: CoordinateFrame,
@@ -283,7 +282,6 @@ export const intervalCellGeometry = (
   pull?: number,
 ): CellGeometry | null => {
   if (!hasProjectCell(frame)) return null;
-  assertIntervalPolarPropertiesSupported(mark, frame);
 
   const cell = markCell(mark, row, frame, ctx);
   if (!cell) return null;
@@ -296,6 +294,19 @@ export const intervalCellGeometry = (
   }
 
   return frame.projectCell(cell, { connection: mark.properties?.connection });
+};
+
+/** 解析单行区间图元在当前坐标帧中投影得到的单元几何形态；非 `polar2D` 配置 `polar` 时抛出 `RetikzPlotError` */
+export const intervalCellGeometry = (
+  mark: IRPlotIntervalMark,
+  row: DataRecord | undefined,
+  frame: CoordinateFrame,
+  ctx: IntervalContext | undefined,
+  pull?: number,
+): CellGeometry | null => {
+  if (!hasProjectCell(frame)) return null;
+  assertIntervalPolarPropertiesSupported(mark, frame);
+  return projectIntervalCell(mark, row, frame, ctx, pull);
 };
 
 const moveSectorCornerRadiusToShapeParams = (node: IRNode): void => {
@@ -343,8 +354,8 @@ const lowerCells = (
     const occurrenceIndex = transformedIndex === undefined ? undefined : rowOffset + transformedIndex;
 
     const lowerRow = (): void => {
-      const pullOverride = row === undefined || pullOf === undefined ? undefined : (pullOf(row) ?? pullFallback);
-      const geometry = intervalCellGeometry(mark, row, frame, intervalContext, pullOverride);
+      const pullOverride = row === undefined || pullOf === undefined ? pullFallback : (pullOf(row) ?? pullFallback);
+      const geometry = projectIntervalCell(mark, row, frame, intervalContext, pullOverride);
       if (!geometry) {
         if (row !== undefined) {
           if (diagnostics?.isEnabled(PlotWarningCode.SkippedPositionDatum)) {

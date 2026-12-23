@@ -11,6 +11,8 @@ import {
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { CoordinateConnection, IRPlotPathMark, IRPlotPositionBinding, IRPlotPathEndpoint } from '../../../schemas';
+import { PathMarkKind } from '../../../schemas';
+import { isPolarCoordinateFrame, projectPolarSegment } from '../../coordinate';
 import {
   attachMarkLayer,
   attachMarkAnchor,
@@ -23,7 +25,79 @@ import {
   DEFAULT_FILL,
   LINE_STROKE_WIDTH,
 } from '../_shared';
+import { assertPathPolarPropertiesSupported } from './path';
 import { lowerPathSteps } from './path-steps';
+
+type SplitPathInstanceProperties = {
+  connection?: CoordinateConnection;
+  rotate?: IRPath['rotate'];
+  scale?: IRPath['scale'];
+  cornerRadius?: IRPath['cornerRadius'];
+  label?: NonNullable<IRPlotPathMark['properties']>['label'];
+  marks?: IRPath['marks'];
+  arrow?: IRPath['arrow'];
+  zIndex?: IRPath['zIndex'];
+  animations?: IRPath['animations'];
+  paintOnly?: IRPath['paintOnly'];
+  pointerEvents?: IRPath['pointerEvents'];
+  style: IRPath['style'];
+};
+
+const splitPathInstanceProperties = (properties: IRPlotPathMark['properties']): SplitPathInstanceProperties => {
+  if (properties === undefined) return { style: {} };
+  if (properties.kind === PathMarkKind.Ribbon) {
+    const {
+      connection,
+      rotate,
+      scale,
+      label,
+      zIndex,
+      animations,
+      paintOnly,
+      pointerEvents,
+      curve: _curve,
+      polar: _polar,
+      kind: _kind,
+      ribbon: _ribbon,
+      ...style
+    } = properties;
+    return { connection, rotate, scale, label, zIndex, animations, paintOnly, pointerEvents, style };
+  }
+  const {
+    connection,
+    rotate,
+    scale,
+    cornerRadius,
+    label,
+    marks,
+    arrow,
+    zIndex,
+    animations,
+    paintOnly,
+    pointerEvents,
+    curve: _curve,
+    closure: _closure,
+    closed: _closed,
+    connectNulls: _connectNulls,
+    polar: _polar,
+    kind: _kind,
+    ...style
+  } = properties;
+  return {
+    connection,
+    rotate,
+    scale,
+    cornerRadius,
+    label,
+    marks,
+    arrow,
+    zIndex,
+    animations,
+    paintOnly,
+    pointerEvents,
+    style,
+  };
+};
 
 /** 按实例生成完整步骤或端点连接，共享路径宿主外观与追溯 */
 export const lowerPathInstances = (
@@ -33,83 +107,24 @@ export const lowerPathInstances = (
   channels: MarkChannels,
   context?: MarkLoweringContext,
 ): IRChild | null => {
+  assertPathPolarPropertiesSupported(mark, frame);
   const children: Array<IRChild> = [];
   const diagnostics = context?.diagnostics;
   const rowOffset = context?.rowIndexOffset ?? 0;
-  const properties = unencodedMarkProperties(mark);
-  let connection: CoordinateConnection | undefined;
-  let rotate: IRPath['rotate'];
-  let scale: IRPath['scale'];
-  let cornerRadius: IRPath['cornerRadius'];
-  let label: NonNullable<IRPlotPathMark['properties']>['label'];
-  let marks: IRPath['marks'];
-  let arrow: IRPath['arrow'];
-  let zIndex: IRPath['zIndex'];
-  let animations: IRPath['animations'];
-  let paintOnly: IRPath['paintOnly'];
-  let pointerEvents: IRPath['pointerEvents'];
-  let style: IRPath['style'] = {};
-  if (properties !== undefined) {
-    if (properties.kind === 'ribbon') {
-      const {
-        connection: c,
-        rotate: r,
-        scale: s,
-        label: l,
-        zIndex: z,
-        animations: anim,
-        paintOnly: po,
-        pointerEvents: pe,
-        curve: _curve,
-        polar: _polar,
-        kind: _kind,
-        ribbon: _ribbon,
-        ...rest
-      } = properties;
-      connection = c;
-      rotate = r;
-      scale = s;
-      label = l;
-      zIndex = z;
-      animations = anim;
-      paintOnly = po;
-      pointerEvents = pe;
-      style = rest;
-    } else {
-      const {
-        connection: c,
-        rotate: r,
-        scale: s,
-        cornerRadius: cr,
-        label: l,
-        marks: m,
-        arrow: a,
-        zIndex: z,
-        animations: anim,
-        paintOnly: po,
-        pointerEvents: pe,
-        curve: _curve,
-        closure: _closure,
-        closed: _closed,
-        connectNulls: _connectNulls,
-        polar: _polar,
-        kind: _kind,
-        ...rest
-      } = properties;
-      connection = c;
-      rotate = r;
-      scale = s;
-      cornerRadius = cr;
-      label = l;
-      marks = m;
-      arrow = a;
-      zIndex = z;
-      animations = anim;
-      paintOnly = po;
-      pointerEvents = pe;
-      style = rest;
-    }
-  }
+  const {
+    connection,
+    rotate,
+    scale,
+    cornerRadius,
+    label,
+    marks,
+    arrow,
+    zIndex,
+    animations,
+    paintOnly,
+    pointerEvents,
+    style,
+  } = splitPathInstanceProperties(unencodedMarkProperties(mark));
 
   for (const instance of markInstances(input)) {
     const row = instance.kind === 'row' ? instance.row : undefined;
@@ -196,7 +211,9 @@ export const lowerPathInstances = (
       const points =
         connection === 'straight'
           ? [frame.projectMappedRoles?.(start), frame.projectMappedRoles?.(end)]
-          : frame.projectSegment!(start, end);
+          : isPolarCoordinateFrame(frame) && mark.properties?.polar?.interpolation !== undefined
+            ? projectPolarSegment(frame, start, end, mark.properties.polar.interpolation)
+            : frame.projectSegment!(start, end);
       if (!points || points.length < 2 || points.some(point => !point || !point.every(Number.isFinite)))
         throw new RetikzPlotError('Path endpoints require valid mapped-role projection');
       const projected = points.filter((point): point is Position => point != null);
