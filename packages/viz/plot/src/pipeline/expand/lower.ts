@@ -91,6 +91,7 @@ import {
   resolveFacetPanels,
   resolveView,
   doesFacetValueMatch,
+  doesItemMatchFacet,
   viewAxisPolicyOf,
   withAxisGapOffsets,
 } from '../../resolve/view';
@@ -767,8 +768,7 @@ export const lowerPlotWithDataArtifact = (
       if (!scope) throw new RetikzPlotError(`plot: unknown facet view "${facet.view}"`);
       return scope;
     };
-    const matchesFacet = (item: { coordinateView?: string }, facet: FacetGrid) =>
-      item.coordinateView === undefined || item.coordinateView === templateOf(facet).id;
+    const matchesFacet = (item: { coordinateView?: string }, facet: FacetGrid) => doesItemMatchFacet(item, facet);
     const usedFacetScopeIds = new Set(coordinateScopes.scopes.map(scope => scope.id));
     const panels = facets.flatMap(facet => resolveFacetPanels(facet, rootDataView.rows, usedFacetScopeIds));
     if (
@@ -783,7 +783,9 @@ export const lowerPlotWithDataArtifact = (
       return {
         panelDataView,
         markResults: node.marks.map((mark, markIndex) =>
-          executeMarkTransform(mark, markIndex, panelDataView, preparedData?.panels[panelIndex]?.[markIndex]),
+          matchesFacet(mark, panel.facet)
+            ? executeMarkTransform(mark, markIndex, panelDataView, preparedData?.panels[panelIndex]?.[markIndex])
+            : undefined,
         ),
       };
     });
@@ -792,7 +794,9 @@ export const lowerPlotWithDataArtifact = (
       const scopedDataViews: Array<DataView> = [];
       for (const [index, result] of panelMarkResults.entries()) {
         if (!matchesFacet(mark, panels[index].facet)) continue;
-        const markView = result.markResults[markIndex].markDataView;
+        const markResult = result.markResults[markIndex];
+        if (markResult === undefined) continue;
+        const markView = markResult.markDataView;
         panelRowOffsetByView.set(markView, rowOffset);
         rowOffset += markView.dataView.rows.length;
         scopedDataViews.push(markView.dataView);
@@ -1208,7 +1212,7 @@ export const lowerPlotWithDataArtifact = (
         const panelResult = panelMarkResults[panelIndex];
         const panelDataView = panelResult.panelDataView;
         const panelMarkDataViews = panelResult.markResults
-          .map(markResult => markResult.markDataView)
+          .flatMap(markResult => (markResult === undefined ? [] : [markResult.markDataView]))
           .filter(view => matchesFacet(view.mark, panel.facet));
         const roleMarkDataViews: Record<string, Array<MarkDataView>> = {};
 
@@ -1632,7 +1636,7 @@ export const createPlotCompositeDefinitions = (
         const input = context.runtimeInput as PlotCompositeRuntimeInput | undefined;
         const isEnvelope = input !== undefined && !('marks' in input);
         const effectiveWarnings = isEnvelope && input.hasWarnings ? input.warnings : options.warnings;
-        const effectiveOnWarning = isEnvelope && 'onWarning' in input ? input.onWarning : options.onWarning;
+        const effectiveOnWarning = (isEnvelope ? input.onWarning : undefined) ?? options.onWarning;
         let pendingWarnings: ReadonlyArray<PlotWarning> | undefined;
         const child = context.getOrCreateChild('plot:' + width + ':' + height, () => {
           const result = lowerPlotWithDataArtifact(

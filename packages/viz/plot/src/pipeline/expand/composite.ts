@@ -85,14 +85,16 @@ const mergeLowerOptions = (optionSets: Array<PlotsLoweringOptions>): PlotsLoweri
   for (const options of optionSets) {
     for (const [key, value] of Object.entries(options as Record<string, unknown>)) {
       if (value === undefined || localLowerOptionKeys.has(key)) continue;
-      const same =
-        key === 'warnings'
-          ? isSameWarningList(shared[key] as ReadonlyArray<PlotWarningCode>, value as ReadonlyArray<PlotWarningCode>)
-          : Object.is(shared[key], value);
-      if (Object.hasOwn(shared, key) && !same) {
-        throw new RetikzPlotError(
-          `[retikz] Plot provider: plots in one compile assembly must share lower option "${key}".`,
-        );
+      if (Object.hasOwn(shared, key)) {
+        const same =
+          key === 'warnings'
+            ? isSameWarningList(shared[key] as ReadonlyArray<PlotWarningCode>, value as ReadonlyArray<PlotWarningCode>)
+            : Object.is(shared[key], value);
+        if (!same) {
+          throw new RetikzPlotError(
+            `[retikz] Plot provider: plots in one compile assembly must share lower option "${key}".`,
+          );
+        }
       }
 
       shared[key] = value;

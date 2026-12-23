@@ -4,7 +4,9 @@ import { collectDataTransformFields, resolveDataTransformRegistry } from '@retik
 import type { AnyMarkDefinition } from '../providers';
 import { createFieldCollector, MARK_REGISTRY } from '../providers';
 import { collectMarkFields } from '../resolve/mark';
+import { facetDimensionsOf } from '../resolve/view';
 import type { IRPlot, IRPlotMark } from '../schemas';
+import { CoordinateArrangementKind } from '../schemas';
 
 /** 单趟遍历 Plot 变换与图元后产出的外部源字段集合 */
 export type PlotSourceFieldSets = Readonly<{
@@ -47,8 +49,7 @@ export const collectMarkEncodingFields = (
   markRegistry: Readonly<Record<IRPlotMark['type'], AnyMarkDefinition>> = MARK_REGISTRY,
 ): Set<string> => {
   const fields = new Set<string>();
-  const encodingOnlyMark: IRPlotMark =
-    mark.anchorId === undefined ? mark : ({ ...mark, anchorId: undefined });
+  const encodingOnlyMark: IRPlotMark = mark.anchorId === undefined ? mark : { ...mark, anchorId: undefined };
   collectMarkFields(encodingOnlyMark, createFieldCollector(fields), { registry: markRegistry });
   return fields;
 };
@@ -69,6 +70,13 @@ export const collectSourceFieldSets = (
     dataTransformRegistry,
     registries,
   );
+
+  for (const arrangement of spec.view?.arrangements ?? []) {
+    if (arrangement.kind !== CoordinateArrangementKind.Facet) continue;
+    for (const dimension of [...facetDimensionsOf(arrangement.row), ...facetDimensionsOf(arrangement.column)]) {
+      if (!plotDerived.has(dimension.field)) sourceFields.add(dimension.field);
+    }
+  }
 
   for (const mark of spec.marks) {
     const markDerived = collectTransformPipelineFields(

@@ -52,15 +52,19 @@ export const bindPositionFields = (source: IRPlot, channels?: ReadonlyArray<AnyC
   const roles = channels.flatMap(channel => (channel.kind === 'position' ? [channel.role] : []));
   const definitions = createPositionChannelDefinitions(roles, channels);
   const marks = source.marks.map(mark => {
-    const position = mark.encodings?.position;
-    if (!position) return mark;
-    const bindings = { ...position };
+    const position = mark.encodings?.position as Record<string, IRPlotPositionBinding | undefined> | undefined;
+    const bindings: Record<string, IRPlotPositionBinding | undefined> = position ? { ...position } : {};
+    let changed = false;
     for (const [role, definition] of definitions) {
-      const current = position[role as keyof typeof position];
-      if (!current || !('field' in current)) continue;
+      const current = position?.[role];
+      if (current !== undefined && !('field' in current)) continue;
       const picked = definition.pick(mark);
-      if (picked !== undefined) Object.assign(bindings, { [role]: { field: channelField(picked) } });
+      if (picked !== undefined) {
+        bindings[role] = { field: channelField(picked) };
+        changed = true;
+      }
     }
+    if (!changed) return mark;
     return Object.assign({}, mark, { encodings: { ...mark.encodings, position: bindings } });
   });
   return { ...source, marks };

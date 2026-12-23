@@ -22,8 +22,9 @@ import {
 
 import type { PlotDataPreparation, PlotDataPreparationOptions, PreparedPlotData } from '../../contract';
 import { RetikzPlotError } from '../../error';
+import { bindPositionFields } from '../../providers';
 import { assertMarkEncodingFieldsAvailable, isSingleMark } from '../../resolve';
-import { resolveFacetPanels, resolveView } from '../../resolve/view';
+import { doesItemMatchFacet, resolveFacetPanels, resolveView } from '../../resolve/view';
 import type { IRPlot, IRPlotMark } from '../../schemas';
 import { collectMarkEncodingFields } from '../source-fields';
 import { preparePlotRegistries, prepareRows, getPlotDataExecution } from './data';
@@ -42,10 +43,11 @@ export const plotMarkTransformsOf = (mark: IRPlotMark): Array<IRDataTransformDec
  * @returns 准备完成后兑现为单次执行句柄的 Promise。准备失败时 Promise 拒绝，尚未开始执行图元计算
  */
 export const preparePlotData = async <TSource = never>(
-  spec: IRPlot,
+  rawSpec: IRPlot,
   request: PlotDataPreparationOptions<TSource>,
   options: PlotsLoweringOptions = {},
 ): Promise<PlotDataPreparation> => {
+  const spec = bindPositionFields(rawSpec, options.definitions?.channels);
   const reference = spec.data.reference;
   if (!Object.hasOwn(request.dataBindings, reference))
     throw new RetikzPlotError(`Plot data binding "${reference}" not found`);
@@ -224,34 +226,40 @@ export const preparePlotData = async <TSource = never>(
       };
 
       const rootResult = await run('root', root, input);
+      const scopeIds = new Set(view.coordinateScopes.scopes.map(scope => scope.id));
+      const panels = view.facets.flatMap(facet => resolveFacetPanels(facet, rootResult.rows, scopeIds));
+      const hasFacets = view.facets.length > 0;
       const markResults: Array<DataTransformResult | undefined> = [];
 
-      for (const [index, prepared] of marks.entries())
+      for (const [index, prepared] of marks.entries()) {
+        const mark = spec.marks[index];
+        const belongsToFacet = hasFacets && view.facets.some(facet => doesItemMatchFacet(mark, facet));
         markResults.push(
-          prepared === undefined
+          prepared === undefined || belongsToFacet
             ? undefined
             : await run(`mark[${index}]`, prepared, {
                 kind: 'result',
                 result: { rows: rootResult.rows, model: rootResult.model },
               }),
         );
+      }
 
-      const scopeIds = new Set(view.coordinateScopes.scopes.map(scope => scope.id));
-      const panels = view.facets.flatMap(facet => resolveFacetPanels(facet, rootResult.rows, scopeIds));
       const panelResults: Array<Array<DataTransformResult | undefined>> = [];
 
       for (const [panelIndex, panel] of panels.entries()) {
         const results: Array<DataTransformResult | undefined> = [];
 
-        for (const [markIndex, prepared] of marks.entries())
+        for (const [markIndex, prepared] of marks.entries()) {
+          const mark = spec.marks[markIndex];
           results.push(
-            prepared === undefined
+            prepared === undefined || !doesItemMatchFacet(mark, panel.facet)
               ? undefined
               : await run(`facet[${panelIndex}].mark[${markIndex}]`, prepared, {
                   kind: 'result',
                   result: { rows: panel.rows, model: rootResult.model },
                 }),
           );
+        }
 
         panelResults.push(results);
       }

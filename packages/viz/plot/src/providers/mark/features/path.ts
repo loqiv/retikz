@@ -473,18 +473,19 @@ export const buildSeriesPathScopes = (
   return scopes;
 };
 
-/** 以分段首行作为代表行解析路径图元的填充或描边 paint，未绑定且无默认值时返回回退值 */
+/** 以分段首行作为代表行解析路径图元的填充或描边 paint，未绑定且无默认值时按需计算回退值 */
 export const markPaintOf = (
-  mark: IRPlotMark,
+  _mark: IRPlotMark,
   channels: MarkChannels,
   channel: 'fill' | 'stroke',
   rows: Array<DataRecord>,
-  fallback?: IRPaintValue,
+  fallback?: IRPaintValue | (() => IRPaintValue | undefined),
 ): IRPaintValue | undefined => {
   const resolver = channelValueOf<IRPaintValue>(channels, channel);
-  return resolver !== undefined
-    ? resolver(rows[0] ?? {})
-    : (channelDefaultOf<IRPaintValue>(channels, channel) ?? fallback);
+  if (resolver !== undefined) return resolver(rows[0] ?? {});
+  const defaultValue = channelDefaultOf<IRPaintValue>(channels, channel);
+  if (defaultValue !== undefined) return defaultValue;
+  return typeof fallback === 'function' ? fallback() : fallback;
 };
 
 /**
@@ -641,7 +642,7 @@ const lowerPath = (
           assertConnectNullsUnfilled(fill);
           return {
             stroke:
-              markPaintOf(mark, channels, 'stroke', seriesRows, colorOf?.(seriesRows[0]) ?? DEFAULT_FILL) ??
+              markPaintOf(mark, channels, 'stroke', seriesRows, () => colorOf?.(seriesRows[0]) ?? DEFAULT_FILL) ??
               DEFAULT_FILL,
             ...(fill !== undefined ? { fill } : {}),
           };
@@ -687,7 +688,13 @@ const lowerPath = (
           ...pathMarkOptions(mark),
           style: {
             ...(fill === undefined ? {} : { fill }),
-            stroke: markPaintOf(mark, channels, 'stroke', segment.rows, colorOf?.(row) ?? defaultColor ?? DEFAULT_FILL),
+            stroke: markPaintOf(
+              mark,
+              channels,
+              'stroke',
+              segment.rows,
+              () => colorOf?.(row) ?? defaultColor ?? DEFAULT_FILL,
+            ),
           },
           ...(label !== undefined ? { label } : {}),
           children: segment.steps,

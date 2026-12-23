@@ -28,7 +28,7 @@ import { RetikzPlotError } from '../error';
 import { bindPositionFields, resolveCoordinateRegistry, MARK_REGISTRY } from '../providers';
 import { isSingleMark } from '../resolve';
 import { resolvePlotLineageOptions } from '../resolve/lineage';
-import { coordinateScopeIdOf, resolveView } from '../resolve/view';
+import { coordinateScopeIdOf, doesItemMatchFacet, resolveFacetPanels, resolveView } from '../resolve/view';
 import type { IRPlot, IRPlotMark } from '../schemas';
 import { CoordinateArrangementKind } from '../schemas';
 import type { PlotDataArtifact, PlotStandaloneOptions } from './expand';
@@ -316,32 +316,49 @@ const buildPlotLineage = (
 export const readPreparedPlotLineage = (
   spec: IRPlot,
   prepared: PreparedPlotData,
-  options: Pick<PlotLineageLowerOptions, 'lineage' | 'hostLineageMetadata'>,
+  options: Pick<PlotLineageLowerOptions, 'lineage' | 'hostLineageMetadata' | 'definitions'>,
 ): PlotLineageRun => {
-  const isFaceted = spec.view?.arrangements?.some(arrangement => arrangement.kind === 'facet') === true;
+  const view = resolveView(spec);
+  const isFaceted = view.facets.length > 0;
+  const scopeIds = new Set(view.coordinateScopes.scopes.map(scope => scope.id));
+  const panels = isFaceted ? view.facets.flatMap(facet => resolveFacetPanels(facet, prepared.root.rows, scopeIds)) : [];
   const rootDataView = prepared.root;
-  const markLineages = spec.marks.map((_, index) => ({
-    events: isFaceted
-      ? prepared.panels.flatMap(panel => panel[index]?.lineage?.events ?? [])
-      : (prepared.marks[index]?.lineage?.events ?? []),
-  }));
+  const markLineages = spec.marks.map((mark, index) => {
+    if (!isFaceted) return { events: prepared.marks[index]?.lineage?.events ?? [] };
+    const matchedEvents = prepared.panels.flatMap((panel, panelIndex) => {
+      const panelInfo = panels.at(panelIndex);
+      if (panelInfo !== undefined && !doesItemMatchFacet(mark, panelInfo.facet)) return [];
+      return panel[index]?.lineage?.events ?? [];
+    });
+    return {
+      events: matchedEvents.length > 0 ? matchedEvents : (prepared.marks[index]?.lineage?.events ?? []),
+    };
+  });
   const sampling = options.lineage && options.lineage.rowValues;
   const markDataViews = !sampling
     ? []
     : spec.marks.map((mark, markIndex) => {
-        const result = prepared.marks[markIndex] ?? prepared.root;
-        if (!isFaceted) return { mark, markIndex, dataView: result };
+        const fallbackResult = prepared.marks[markIndex] ?? prepared.root;
+        if (!isFaceted) return { mark, markIndex, dataView: fallbackResult };
         const rows: Array<DataRecord> = [];
-        for (const panel of prepared.panels) {
-          const source = panel[markIndex]?.rows;
-          if (source !== undefined)
-            for (const row of source) {
-              rows.push(row);
-              if (rows.length >= sampling.maxRows) break;
-            }
+        let model = fallbackResult.model;
+        let matchedAnyPanel = false;
+        for (const [panelIndex, panel] of prepared.panels.entries()) {
+          const panelInfo = panels.at(panelIndex);
+          if (panelInfo !== undefined && !doesItemMatchFacet(mark, panelInfo.facet)) continue;
+          const entry = panel[markIndex];
+          if (entry === undefined) continue;
+          if (!matchedAnyPanel) {
+            model = entry.model;
+            matchedAnyPanel = true;
+          }
+          for (const row of entry.rows) {
+            rows.push(row);
+            if (rows.length >= sampling.maxRows) break;
+          }
           if (rows.length >= sampling.maxRows) break;
         }
-        return { mark, markIndex, dataView: { rows, model: result.model } };
+        return { mark, markIndex, dataView: matchedAnyPanel ? { rows, model } : fallbackResult };
       });
   return buildPlotLineage(spec, options, {
     rootDataView,

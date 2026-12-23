@@ -11,9 +11,10 @@ import {
 
 import type { PreparedPlotData, ProvenanceContext } from '../../contract';
 import { RetikzPlotError } from '../../error';
+import { bindPositionFields } from '../../providers';
 import { assertMarkEncodingFieldsAvailable, isSingleMark } from '../../resolve';
 import type { MarkDataView } from '../../resolve/coordinate';
-import { resolveFacetPanels, resolveView } from '../../resolve/view';
+import { doesItemMatchFacet, resolveFacetPanels, resolveView } from '../../resolve/view';
 import type { IRPlot, IRPlotMark } from '../../schemas';
 import { collectMarkEncodingFields } from '../source-fields';
 import { applyMarkTransforms, preparePlotRegistries, prepareRows, getPlotDataExecution } from './data';
@@ -222,14 +223,16 @@ export const preparePlotDataScopes = (
  * @throws {RetikzPlotError} 缺少目标数据集、遇到非内置执行模式变换或引用不存在字段时抛出
  */
 export const preparePlotLineageData = (
-  node: IRPlot,
+  rawNode: IRPlot,
   datasets: Datasets,
   options: PlotsLoweringOptions,
   lineage: DataLineageOptions,
 ): PreparedPlotData => {
-  const { rootDataView, rootTransformResult, rootMarkResults, executeMarkTransform, registries } =
-    preparePlotDataScopes(node, datasets, options, { lineageOptions: lineage });
+  const node = bindPositionFields(rawNode, options.definitions?.channels);
   const viewResolution = resolveView(node);
+  const hasFacets = viewResolution.facets.length > 0;
+  const { rootDataView, rootTransformResult, rootMarkResults, executeMarkTransform, registries } =
+    preparePlotDataScopes(node, datasets, options, { lineageOptions: lineage, skipRootMarks: hasFacets });
   const reserved = new Set(viewResolution.coordinateScopes.scopes.map(scope => scope.id));
   const panels = viewResolution.facets.flatMap(facet => resolveFacetPanels(facet, rootDataView.rows, reserved));
   const asResult = (result: PlotMarkDataResult): DataTransformResult | undefined => {
@@ -237,12 +240,21 @@ export const preparePlotLineageData = (
     const { rows, model } = result.markDataView.dataView;
     return { rows, model, ...(result.lineage === undefined ? {} : { lineage: result.lineage }) };
   };
+  const marks = hasFacets
+    ? node.marks.map((mark, index) =>
+        viewResolution.facets.some(facet => doesItemMatchFacet(mark, facet))
+          ? undefined
+          : asResult(executeMarkTransform(mark, index, rootDataView)),
+      )
+    : rootMarkResults.map(asResult);
   return {
     root: { rows: rootDataView.rows, model: rootDataView.model, lineage: rootTransformResult.lineage },
-    marks: rootMarkResults.map(asResult),
+    marks,
     panels: panels.map(panel => {
       const view = createDataView(panel.rows, rootDataView.model);
-      return node.marks.map((mark, index) => asResult(executeMarkTransform(mark, index, view)));
+      return node.marks.map((mark, index) =>
+        doesItemMatchFacet(mark, panel.facet) ? asResult(executeMarkTransform(mark, index, view)) : undefined,
+      );
     }),
   };
 };

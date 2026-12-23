@@ -241,6 +241,10 @@ export const axisGridApplyToOf = (
 export const axisGridSelectorOf = (guide: IRPlotAxisGuide): GridTargetSelector | undefined =>
   typeof guide.grid === 'object' ? guide.grid.select : undefined;
 
+/** 判断图元或引导层是否路由到指定分面排列 */
+export const doesItemMatchFacet = (item: { coordinateView?: string }, facet: FacetGrid): boolean =>
+  item.coordinateView === undefined || item.coordinateView === facet.view;
+
 /** 判断 facet panel value 是否命中 selector value（数组按有序元组整项匹配，标量按成员匹配） */
 export const doesFacetValueMatch = (value: unknown, expected: FacetPanelValue): boolean => {
   if (expected === undefined) return true;

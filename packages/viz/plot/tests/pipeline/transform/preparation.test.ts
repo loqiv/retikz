@@ -70,8 +70,19 @@ describe('Plot 全范围数据准备', () => {
     });
     const prepared = await preparation.execute();
     expect(prepared.root.rows.map(row => row.root)).toEqual([11, 12]);
-    expect(prepared.marks[0]!.rows.map(row => row.local)).toEqual([11 / 23, 12 / 23]);
+    expect(prepared.marks[0]).toBeUndefined();
     expect(prepared.panels.map(panel => panel[0]!.rows.map(row => row.local))).toEqual([[1], [1]]);
+
+    // 非分面场景中根级图元继续按 marks 策略独立执行
+    const plainSpec = specOf();
+    plainSpec.dataExecution = { root: { mode: 'hybrid', external: 'fixture' }, marks: { mode: 'builtin' } };
+    const plainPrepared = await (
+      await preparePlotData(plainSpec, {
+        dataBindings: { rows: { kind: 'rows', rows } },
+        dataTransformExecutor: createDataTransformExecutor({ externalProviders: [{ name: 'fixture', provider }] }),
+      })
+    ).execute();
+    expect(plainPrepared.marks[0]!.rows.map(row => row.local)).toEqual([11 / 23, 12 / 23]);
 
     // marks 的 mode 可来自执行器默认值，但不得取得 root 的 provider 名称
     spec.dataExecution = { root: { mode: 'hybrid', external: 'fixture' }, marks: {} };
@@ -219,12 +230,7 @@ describe('Plot 全范围数据准备', () => {
     compileTestResult(source, options);
     compileTestResult(source, options);
 
-    expect(calls.filter(call => call.startsWith('execute'))).toEqual([
-      'execute:2',
-      'execute:2',
-      'execute:1',
-      'execute:1',
-    ]);
+    expect(calls.filter(call => call.startsWith('execute'))).toEqual(['execute:2', 'execute:1', 'execute:1']);
     await expect(plan.execute()).rejects.toThrow(/once/i);
   });
 

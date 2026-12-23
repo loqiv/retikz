@@ -62,7 +62,11 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
     if (!definition) throw new RetikzPlotError(`plot: channel "${channel}" is not registered`);
     if (
       channelKinds !== undefined &&
-      !channelRegistry.definitions.some(candidate => candidate.channel === channel && channelKinds.has(candidate.kind))
+      !channelRegistry.definitions.some(
+        candidate =>
+          candidate.channel === channel &&
+          (candidate.kind === ChannelDefinitionKind.Position || channelKinds.has(candidate.kind)),
+      )
     )
       throw new RetikzPlotError(`plot: mark "${mark.type}" does not consume channel "${channel}"`);
   }
