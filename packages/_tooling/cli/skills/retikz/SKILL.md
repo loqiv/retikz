@@ -7,8 +7,8 @@ description: Draw with Retikz, discover providers and schemas, validate or rende
 
 For a new drawing, open `node_modules/@retikz/<pkg>/skills/retikz-<pkg>/SKILL.md` directly. Choose by the calculation to delegate, even for exact dimensions:
 
-- `extension`: cylinders, capsules, trapezoids, slanted boxes, hexagons, crosses, ports, arrowheads, path marks, clips, repeating fills, ribbons and animation presets.
-- `standard`: measured outlines (circle, ellipse, rectangle, regular polygon, star, arc, sector), grid lines, axes, legends, trees, arrays, maps, matrices, queues, stacks, branching chains, cards, fields, code entities and framed surfaces.
+- `extension`: connectable node shapes (contour, cross, sector, star, trapezoid, parallelogram, hexagon, cylinder, elliptic capsule), even without edges; ports, arrowheads, path marks, clips, repeating fills, ribbons and animation presets.
+- `standard`: standalone outlines (circle, ellipse, rectangle, regular polygon, star, arc, sector), grid lines, axes, legends, trees, arrays, maps, matrices, queues, stacks, branching chains, cards, fields, code entities and framed surfaces.
 - `layout`: arrange children by wrapping, grid cells, overlays or shared columns.
 - `tex`: formulas (公式 / LaTeX); add `--tex`.
 - `core`: freeform paths, nodes, text and connections not covered above.
