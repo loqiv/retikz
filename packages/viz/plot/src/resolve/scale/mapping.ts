@@ -256,6 +256,7 @@ export const resolveColorMapping = (
     : ordinal
       ? (inferredCategories ?? [])
       : values.map(toNumber).filter((value): value is number => value !== undefined);
+
   const interpolators = new Map<string, (fraction: number) => string>();
   if (builtin) {
     if (ordinal) {
@@ -291,6 +292,7 @@ export const resolveColorMapping = (
       interpolators.set(customScheme, context.resolveColorScheme(customScheme));
     }
   }
+
   const mapping = resolveScale(
     mathematical,
     {
@@ -299,6 +301,7 @@ export const resolveColorMapping = (
     },
     scaleContext.registry,
   );
+
   const isContinuousCustomColorMapping = (): boolean => {
     if (context.fieldType === FieldMeasurementType.Categorical) {
       return false;
@@ -316,6 +319,7 @@ export const resolveColorMapping = (
     }
     return false;
   };
+
   const legend =
     operation.type === 'ordinal'
       ? 'categories'
@@ -332,6 +336,7 @@ export const resolveColorMapping = (
               context.fieldType === FieldMeasurementType.Temporal
             ? 'continuous'
             : 'categories';
+
   const validRangeColors = new Set<string>();
   const rangeColors: Array<string> = [];
   for (const value of mapping.range) {

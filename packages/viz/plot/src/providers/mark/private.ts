@@ -67,36 +67,38 @@ export const cellLayer = (
 
 /** 将 CellGeometry 装配为 Core Node（rect、sector 或 contour）；不可锚定的 contour 返回 null */
 export const cellGeometryNode = (geometry: CellGeometry): IRNode | null => {
-  if (geometry.kind === 'rect') {
-    return {
-      type: 'node',
-      position: geometry.position,
-      layout: { minimumSize: { width: geometry.width, height: geometry.height } },
-    };
-  }
+  switch (geometry.kind) {
+    case 'rect':
+      return {
+        type: 'node',
+        position: geometry.position,
+        layout: { minimumSize: { width: geometry.width, height: geometry.height } },
+      };
 
-  if (geometry.kind === 'sector') {
-    return {
-      type: 'node',
-      position: geometry.center,
-      shape: {
-        type: 'sector',
-        params: {
-          innerRadius: Math.min(geometry.innerRadius, geometry.outerRadius),
-          outerRadius: Math.max(geometry.innerRadius, geometry.outerRadius),
-          startAngle: geometry.startAngle,
-          endAngle: geometry.endAngle,
+    case 'sector':
+      return {
+        type: 'node',
+        position: geometry.center,
+        shape: {
+          type: 'sector',
+          params: {
+            innerRadius: Math.min(geometry.innerRadius, geometry.outerRadius),
+            outerRadius: Math.max(geometry.innerRadius, geometry.outerRadius),
+            startAngle: geometry.startAngle,
+            endAngle: geometry.endAngle,
+          },
         },
-      },
-    };
+      };
+
+    case 'contour': {
+      const position = cellGeometryAnchor(geometry);
+      if (position === null) return null;
+
+      return {
+        type: 'node',
+        position,
+        shape: { type: 'contour', params: { points: geometry.points } },
+      };
+    }
   }
-
-  const position = cellGeometryAnchor(geometry);
-  if (position === null) return null;
-
-  return {
-    type: 'node',
-    position,
-    shape: { type: 'contour', params: { points: geometry.points } },
-  };
 };

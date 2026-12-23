@@ -13,21 +13,6 @@ import { array, boolean, discriminatedUnion, literal, number, strictObject, stri
 
 import { BUILTIN_SCALE_TYPES, BuiltinPlotColorScheme, PlotDomainPaddingKind } from './constants';
 
-/** 校验内置或已注册的自定义比例尺类型名称 */
-export const PlotScaleTypeSchema = createOpenStringSchema(BuiltinDataScale).describe(
-  'Built-in scale type or a custom registered scale type',
-);
-
-/** 校验非空配色方案名称，具体内置或自定义配色在编译阶段解析 */
-export const ColorSchemeNameSchema = createOpenStringSchema(BuiltinPlotColorScheme).describe(
-  'Color scheme name: a built-in scheme (e.g. viridis / rdbu) or a custom name registered via options.colorSchemes. Validated as a non-blank string here; an unknown name fails loud at lowering. Interpolator functions never enter the IR — only the name string',
-);
-
-/** 校验离散比例尺接受的字符串或数值类别 */
-export const CategoryValueSchema = union([string(), number()]).describe(
-  'A category value: string or number (the leaf a band / point scale domain element resolves to)',
-);
-
 const NumericPairSchema = tuple([number(), number()]);
 const BinCountSchema = PositiveIntegerSchema.min(2);
 const BinnedRangeSchema = union([array(number()).min(2), array(string()).min(2)]);
@@ -49,6 +34,45 @@ const DomainPaddingObjectSchema = discriminatedUnion('kind', [
   message: 'domainPadding object requires lower or upper',
 });
 
+const scaleReverseShape = {
+  reverse: ScaleOperationSchema.shape.reverse,
+} as const;
+
+const continuousNiceClampShape = {
+  nice: boolean().optional().describe('Round the domain to nice numbers; default false'),
+  clamp: boolean().optional().describe('Clamp out-of-domain inputs to the range ends; default false'),
+} as const;
+
+const colorNiceClampShape = {
+  nice: boolean().optional().describe('Round the domain to nice human-readable numbers; default false'),
+  clamp: boolean().optional().describe('Clamp out-of-domain inputs to the color band ends; default false'),
+} as const;
+
+const positionScaleNameField = NonBlankStringSchema.describe('Scale name; referenced by coordinate.x / coordinate.y');
+
+const positionScaleRangeField = NumericPairSchema.optional().describe(
+  '[start, end] output extent in plot-area units; omit to derive from the coordinate extent at lowering',
+);
+
+const colorScaleNameField = NonBlankStringSchema.describe(
+  'Scale name; referenced by a non-positional color channel scale ref',
+);
+
+/** 校验内置或已注册的自定义比例尺类型名称 */
+export const PlotScaleTypeSchema = createOpenStringSchema(BuiltinDataScale).describe(
+  'Built-in scale type or a custom registered scale type',
+);
+
+/** 校验非空配色方案名称，具体内置或自定义配色在编译阶段解析 */
+export const ColorSchemeNameSchema = createOpenStringSchema(BuiltinPlotColorScheme).describe(
+  'Color scheme name: a built-in scheme (e.g. viridis / rdbu) or a custom name registered via options.colorSchemes. Validated as a non-blank string here; an unknown name fails loud at lowering. Interpolator functions never enter the IR — only the name string',
+);
+
+/** 校验离散比例尺接受的字符串或数值类别 */
+export const CategoryValueSchema = union([string(), number()]).describe(
+  'A category value: string or number (the leaf a band / point scale domain element resolves to)',
+);
+
 /** 自动留白时图元外缘到绘图区边界的最小净空 */
 export const DomainPaddingClearanceSchema = NonNegativeNumberSchema.default(0).describe(
   'Minimum clearance from protected mark extents to automatic plot-area edges in screen drawing units; defaults to 0',
@@ -56,6 +80,11 @@ export const DomainPaddingClearanceSchema = NonNegativeNumberSchema.default(0).d
 
 /** 指定图元提供的逐点自动留白约束 */
 export const MarkDomainPaddingSchema = strictObject({
+  kind: literal('mark').describe('Compute automatic ends from named mark extents'),
+  marks: array(NonBlankStringSchema)
+    .min(1)
+    .refine(marks => new Set(marks).size === marks.length, 'Duplicate mark reference')
+    .describe('Nonempty unique mark identities consuming this position scale'),
   clearance: union([
     NonNegativeNumberSchema.describe(
       'Minimum clearance from protected mark extents to automatic plot-area edges in screen drawing units',
@@ -65,11 +94,6 @@ export const MarkDomainPaddingSchema = strictObject({
       upper: NonNegativeNumberSchema.optional().describe('Minimum clearance at the last domain end'),
     }),
   ]).optional(),
-  kind: literal('mark').describe('Compute automatic ends from named mark extents'),
-  marks: array(NonBlankStringSchema)
-    .min(1)
-    .refine(marks => new Set(marks).size === marks.length, 'Duplicate mark reference')
-    .describe('Nonempty unique mark identities consuming this position scale'),
   lower: NonNegativeNumberSchema.optional().describe(
     'Fixed padding at the first domain end in range units; omitted means automatic',
   ),
@@ -90,10 +114,6 @@ export const DomainPaddingSchema = union([
   'Position scale domain padding; numbers and omitted kind use range output units, kind ratio uses source domain span fractions, and kind mark derives automatic ends from mark extents',
 );
 
-const scaleReverseShape = {
-  reverse: ScaleOperationSchema.shape.reverse,
-} as const;
-
 const continuousPositionDomainShape = {
   domainPadding: DomainPaddingSchema.optional().describe(
     'Numbers use range output units, ratio uses source domain span fractions, and mark uses named mark extents. When omitted, point layers can reserve their maximum radius. Set 0 to disable padding at both ends',
@@ -103,38 +123,18 @@ const continuousPositionDomainShape = {
   ),
 } as const;
 
-const continuousNiceClampShape = {
-  nice: boolean().optional().describe('Round the domain to nice numbers; default false'),
-  clamp: boolean().optional().describe('Clamp out-of-domain inputs to the range ends; default false'),
-} as const;
-
-const colorNiceClampShape = {
-  nice: boolean().optional().describe('Round the domain to nice human-readable numbers; default false'),
-  clamp: boolean().optional().describe('Clamp out-of-domain inputs to the color band ends; default false'),
-} as const;
-
-const positionScaleNameField = NonBlankStringSchema.describe('Scale name; referenced by coordinate.x / coordinate.y');
-
-const positionScaleRangeField = NumericPairSchema.optional().describe(
-  '[start, end] output extent in plot-area units; omit to derive from the coordinate extent at lowering',
-);
-
 const categoricalPositionBaseShape = {
-  domainPadding: DomainPaddingSchema.optional().describe(
-    'Output range padding beyond existing categorical spacing; mark padding protects individual glyphs',
-  ),
   name: positionScaleNameField,
   domain: array(CategoryValueSchema)
     .optional()
     .describe(
       'Explicit category order takes precedence. Otherwise use the bound field order when supported, then distinct values in first-seen order',
     ),
+  domainPadding: DomainPaddingSchema.optional().describe(
+    'Output range padding beyond existing categorical spacing; mark padding protects individual glyphs',
+  ),
   ...scaleReverseShape,
 } as const;
-
-const colorScaleNameField = NonBlankStringSchema.describe(
-  'Scale name; referenced by a non-positional color channel scale ref',
-);
 
 /** 校验从数值定义域连续线性映射到输出范围的比例尺 */
 export const LinearScaleSchema = strictObject({
@@ -152,10 +152,10 @@ export const LinearScaleSchema = strictObject({
 
 /** 校验将离散类别映射为等宽区间的带状比例尺 */
 export const BandScaleSchema = strictObject({
-  ...categoricalPositionBaseShape,
   type: literal(BuiltinDataScale.Band).describe(
     'Discriminator: categorical band scale; each category occupies one equal-width band',
   ),
+  ...categoricalPositionBaseShape,
   paddingInner: NormalizedFractionSchema.optional().describe(
     'Gap between adjacent bands as a fraction of step, 0..1; default 0.1',
   ),
@@ -169,10 +169,10 @@ export const BandScaleSchema = strictObject({
 
 /** 校验将离散类别映射为等距零宽位置的点比例尺 */
 export const PointScaleSchema = strictObject({
-  ...categoricalPositionBaseShape,
   type: literal(BuiltinDataScale.Point).describe(
     'Discriminator: categorical point scale; categories land on evenly spaced points (zero bandwidth)',
   ),
+  ...categoricalPositionBaseShape,
   padding: NormalizedFractionSchema.optional().describe('Outer padding as a fraction of step, 0..1; default 0.5'),
   align: NormalizedFractionSchema.optional().describe('How padding is distributed, 0..1; default 0.5 (centered)'),
 }).describe('Point scale: degenerate band (zero width) placing categories on evenly spaced positions');
@@ -446,11 +446,6 @@ export const ScaleSchema = discriminatedUnion('type', [
 
 /** 校验带名称的自定义比例尺开放配置，具体结构由运行时定义校验 */
 export const CustomScaleSchema = strictObject({
-  domain: ScaleOperationSchema.shape.domain,
-  range: ScaleOperationSchema.shape.range,
-  reverse: ScaleOperationSchema.shape.reverse,
-  params: ScaleOperationSchema.shape.params,
-  domainPadding: DomainPaddingSchema.optional(),
   type: PlotScaleTypeSchema.refine(type => !BUILTIN_SCALE_TYPES.has(type), {
     message: 'custom scale type must not collide with a built-in scale type',
   }).describe(
@@ -459,6 +454,11 @@ export const CustomScaleSchema = strictObject({
   name: NonBlankStringSchema.describe(
     'Scale name; referenced by a coordinate role or a non-positional channel scale ref',
   ),
+  domain: ScaleOperationSchema.shape.domain,
+  range: ScaleOperationSchema.shape.range,
+  reverse: ScaleOperationSchema.shape.reverse,
+  params: ScaleOperationSchema.shape.params,
+  domainPadding: DomainPaddingSchema.optional(),
 }).describe(
   'Custom scale op: type is any non-built-in identifier plus a name; its config is validated at lowering time against the matching ScaleDefinition supplied via options.definitions.scales',
 );

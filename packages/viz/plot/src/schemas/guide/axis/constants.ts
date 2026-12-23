@@ -12,6 +12,9 @@ export const AxisPlacementKind = {
   Origin: 'origin',
 } as const;
 
+/** 坐标轴放置方式取值 */
+export type AxisPlacementKind = ValueOf<typeof AxisPlacementKind>;
+
 /**
  * 坐标轴网格投放模式
  * @todo 网格投影范围与目标选择器: 审查 `AxisGridApplyTo`（`local` / `all` / `none` / `selected`）、`grid.select`（`ViewTargetSelectorSchema`）与 `view.resolve.grid` 的默认策略及多视图/分面/轨道投放语义，决定精简收敛还是补齐完整设计、文档示例与边界契约
@@ -27,6 +30,9 @@ export const AxisGridApplyTo = {
   Selected: 'selected',
 } as const;
 
+/** 坐标轴网格投放模式取值 */
+export type AxisGridApplyTo = ValueOf<typeof AxisGridApplyTo>;
+
 /** 刻度可见密度策略常量 */
 export const AxisTickDensityKind = {
   /** 保留全部候选刻度 */
@@ -34,6 +40,9 @@ export const AxisTickDensityKind = {
   /** 对候选刻度执行确定性抽样 */
   Sample: 'sample',
 } as const;
+
+/** 刻度可见密度策略取值 */
+export type AxisTickDensityKind = ValueOf<typeof AxisTickDensityKind>;
 
 /** 刻度标记形态常量 */
 export const AxisTickMarkKind = {
@@ -51,6 +60,9 @@ export const AxisTickMarkKind = {
   Custom: 'custom',
 } as const;
 
+/** 刻度标记形态取值 */
+export type AxisTickMarkKind = ValueOf<typeof AxisTickMarkKind>;
+
 /** 刻度端点避让影响范围常量 */
 export const AxisTickEndpointAffect = {
   /** 只隐藏刻度标记，保留刻度标签与网格 */
@@ -58,6 +70,9 @@ export const AxisTickEndpointAffect = {
   /** 同时隐藏刻度标记与刻度标签，网格仍使用原刻度来源 */
   MarkAndLabel: 'mark-and-label',
 } as const;
+
+/** 刻度端点避让影响范围取值 */
+export type AxisTickEndpointAffect = ValueOf<typeof AxisTickEndpointAffect>;
 
 /** 形状刻度标记方向策略常量 */
 export const AxisTickShapeOrientation = {
@@ -71,6 +86,9 @@ export const AxisTickShapeOrientation = {
   Fixed: 'fixed',
 } as const;
 
+/** 形状刻度标记方向策略取值 */
+export type AxisTickShapeOrientation = ValueOf<typeof AxisTickShapeOrientation>;
+
 /** 刻度标签重叠隐藏策略常量 */
 export const AxisTickLabelHideStrategy = {
   /** 顺序扫描，保留不与上一个可见标签重叠的标签 */
@@ -78,6 +96,9 @@ export const AxisTickLabelHideStrategy = {
   /** 按等间隔步长隔项隐藏，重叠时逐步扩大步长 */
   Parity: 'parity',
 } as const;
+
+/** 刻度标签重叠隐藏策略取值 */
+export type AxisTickLabelHideStrategy = ValueOf<typeof AxisTickLabelHideStrategy>;
 
 /** 刻度标签超出轴范围时的处理策略常量 */
 export const AxisTickLabelOverflow = {
@@ -88,6 +109,9 @@ export const AxisTickLabelOverflow = {
   /** 将首尾附近的标签推回轴范围内 */
   Flush: 'flush',
 } as const;
+
+/** 刻度标签越界处理策略取值 */
+export type AxisTickLabelOverflow = ValueOf<typeof AxisTickLabelOverflow>;
 
 /** 坐标轴标题沿轴向的对齐锚点常量 */
 export const AxisTitleAnchor = {
@@ -101,6 +125,9 @@ export const AxisTitleAnchor = {
   End: 'end',
 } as const;
 
+/** 坐标轴标题对齐锚点取值 */
+export type AxisTitleAnchor = ValueOf<typeof AxisTitleAnchor>;
+
 /** 坐标轴刻度标签旋转策略常量 */
 export const AxisTickLabelOrientation = {
   /** 保持屏幕水平（`0°`） */
@@ -110,6 +137,9 @@ export const AxisTickLabelOrientation = {
   /** 沿当前位置轴线切向显示 */
   Axis: 'axis',
 } as const;
+
+/** 坐标轴刻度标签旋转策略取值 */
+export type AxisTickLabelOrientation = ValueOf<typeof AxisTickLabelOrientation>;
 
 /** 坐标轴标题旋转策略常量 */
 export const AxisTitleOrientation = {
@@ -123,6 +153,9 @@ export const AxisTitleOrientation = {
   Axis: 'axis',
 } as const;
 
+/** 坐标轴标题旋转策略取值 */
+export type AxisTitleOrientation = ValueOf<typeof AxisTitleOrientation>;
+
 /** 坐标轴交叉值处刻度标记显示策略常量 */
 export const AxisCrossingTickPolicy = {
   /** 显示交叉值处的刻度标记 */
@@ -130,6 +163,9 @@ export const AxisCrossingTickPolicy = {
   /** 隐藏交叉值处的刻度标记 */
   Hide: 'hide',
 } as const;
+
+/** 坐标轴交叉值处刻度标记策略取值 */
+export type AxisCrossingTickPolicy = ValueOf<typeof AxisCrossingTickPolicy>;
 
 /** 坐标轴交叉值处刻度标签显示策略常量 */
 export const AxisCrossingLabelPolicy = {
@@ -140,6 +176,9 @@ export const AxisCrossingLabelPolicy = {
   /** 将交叉值处的刻度标签放置在交叉点角落 */
   Corner: 'corner',
 } as const;
+
+/** 坐标轴交叉值处刻度标签策略取值 */
+export type AxisCrossingLabelPolicy = ValueOf<typeof AxisCrossingLabelPolicy>;
 
 /** 坐标轴交叉值标签的角落位置常量 */
 export const AxisCrossingCorner = {
@@ -152,45 +191,6 @@ export const AxisCrossingCorner = {
   /** 右下角 */
   BottomRight: 'bottom-right',
 } as const;
-
-/** 坐标轴放置方式取值 */
-export type AxisPlacementKind = ValueOf<typeof AxisPlacementKind>;
-
-/** 坐标轴网格投放模式取值 */
-export type AxisGridApplyTo = ValueOf<typeof AxisGridApplyTo>;
-
-/** 刻度可见密度策略取值 */
-export type AxisTickDensityKind = ValueOf<typeof AxisTickDensityKind>;
-
-/** 刻度标记形态取值 */
-export type AxisTickMarkKind = ValueOf<typeof AxisTickMarkKind>;
-
-/** 刻度端点避让影响范围取值 */
-export type AxisTickEndpointAffect = ValueOf<typeof AxisTickEndpointAffect>;
-
-/** 形状刻度标记方向策略取值 */
-export type AxisTickShapeOrientation = ValueOf<typeof AxisTickShapeOrientation>;
-
-/** 刻度标签重叠隐藏策略取值 */
-export type AxisTickLabelHideStrategy = ValueOf<typeof AxisTickLabelHideStrategy>;
-
-/** 刻度标签越界处理策略取值 */
-export type AxisTickLabelOverflow = ValueOf<typeof AxisTickLabelOverflow>;
-
-/** 坐标轴标题对齐锚点取值 */
-export type AxisTitleAnchor = ValueOf<typeof AxisTitleAnchor>;
-
-/** 坐标轴刻度标签旋转策略取值 */
-export type AxisTickLabelOrientation = ValueOf<typeof AxisTickLabelOrientation>;
-
-/** 坐标轴标题旋转策略取值 */
-export type AxisTitleOrientation = ValueOf<typeof AxisTitleOrientation>;
-
-/** 坐标轴交叉值处刻度标记策略取值 */
-export type AxisCrossingTickPolicy = ValueOf<typeof AxisCrossingTickPolicy>;
-
-/** 坐标轴交叉值处刻度标签策略取值 */
-export type AxisCrossingLabelPolicy = ValueOf<typeof AxisCrossingLabelPolicy>;
 
 /** 坐标轴交叉值标签角落位置取值 */
 export type AxisCrossingCorner = ValueOf<typeof AxisCrossingCorner>;

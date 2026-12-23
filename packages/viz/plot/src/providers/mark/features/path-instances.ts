@@ -36,42 +36,46 @@ export const lowerPathInstances = (
   const children: Array<IRChild> = [];
   const diagnostics = context?.diagnostics;
   const rowOffset = context?.rowIndexOffset ?? 0;
+  const properties = unencodedMarkProperties(mark) ?? {};
+  const {
+    connection,
+    rotate,
+    scale,
+    cornerRadius,
+    label,
+    marks,
+    arrow,
+    zIndex,
+    animations,
+    paintOnly,
+    pointerEvents,
+    curve: _curve,
+    closure: _closure,
+    closed: _closed,
+    connectNulls: _connectNulls,
+    interpolation: _interpolation,
+    kind: _kind,
+    ribbon: _ribbon,
+    ...style
+  } = properties;
 
   for (const instance of markInstances(input)) {
     const row = instance.kind === 'row' ? instance.row : undefined;
     const occurrenceIndex = instance.kind === 'row' ? rowOffset + instance.transformedIndex : undefined;
+
     const mapEndpoint = (position: Partial<Record<string, IRPlotPositionBinding>>): Array<number> =>
       frame.roles.map(role => {
-        const scale = frame.roleScales?.[role];
-        if (scale === undefined || position[role] === undefined)
+        const roleScale = frame.roleScales?.[role];
+        if (roleScale === undefined || position[role] === undefined) {
           throw new RetikzPlotError('Path endpoint requires role ' + role);
-        const mapped = mapPositionInput(position[role], scale, row);
-        if (!Number.isFinite(mapped) && !('field' in position[role]))
+        }
+        const mapped = mapPositionInput(position[role], roleScale, row);
+        if (!Number.isFinite(mapped) && !('field' in position[role])) {
           throw new RetikzPlotError('Path endpoint cannot map role ' + role);
+        }
         return mapped;
       });
-    const properties = unencodedMarkProperties(mark) ?? {};
-    const {
-      connection,
-      rotate,
-      scale,
-      cornerRadius,
-      label,
-      marks,
-      arrow,
-      zIndex,
-      animations,
-      paintOnly,
-      pointerEvents,
-      curve: _curve,
-      closure: _closure,
-      closed: _closed,
-      connectNulls: _connectNulls,
-      interpolation: _interpolation,
-      kind: _kind,
-      ribbon: _ribbon,
-      ...style
-    } = properties;
+
     let steps: Array<IRStep>;
     if (mark.encodings.steps !== undefined) {
       steps = lowerPathSteps(mark, instance, frame, context);
@@ -121,8 +125,8 @@ export const lowerPathInstances = (
         { type: 'step', kind: 'line', to },
       ];
     } else {
-      const start = mapEndpoint(mark.encodings.from),
-        end = mapEndpoint(mark.encodings.to);
+      const start = mapEndpoint(mark.encodings.from);
+      const end = mapEndpoint(mark.encodings.to);
       if (connection !== 'straight' && frame.projectSegment === undefined)
         throw new RetikzPlotError('Coordinate connection requires projectSegment');
       if (!start.every(Number.isFinite) || !end.every(Number.isFinite)) {

@@ -470,14 +470,20 @@ export const applyPathChannelDeliveries = (
     const widthValue = row === undefined ? undefined : channelValueOf<number>(channels, 'ribbon.width')?.(row);
     const endValue = row === undefined ? undefined : channelValueOf<number>(channels, 'ribbon.endWidth')?.(row);
     let width: IRRibbonWidth;
-    if (sourceWidth?.kind === 'taper') {
-      width = { ...sourceWidth, start: widthValue ?? sourceWidth.start, end: endValue ?? sourceWidth.end };
-    } else if (sourceWidth?.kind === 'profile' || sourceWidth?.kind === 'stops') {
-      width = sourceWidth;
-    } else {
-      const start = widthValue ?? sourceWidth?.value;
-      if (start === undefined) return null;
-      width = endValue === undefined ? { kind: 'fixed', value: start } : { kind: 'taper', start, end: endValue };
+    switch (sourceWidth?.kind) {
+      case 'taper':
+        width = { ...sourceWidth, start: widthValue ?? sourceWidth.start, end: endValue ?? sourceWidth.end };
+        break;
+      case 'profile':
+      case 'stops':
+        width = sourceWidth;
+        break;
+      default: {
+        const start = widthValue ?? sourceWidth?.value;
+        if (start === undefined) return null;
+        width = endValue === undefined ? { kind: 'fixed', value: start } : { kind: 'taper', start, end: endValue };
+        break;
+      }
     }
     const { label, ...host } = path;
     return { ...host, kind: 'ribbon', kindOptions: { ...options, width, ...(label === undefined ? {} : { label }) } };

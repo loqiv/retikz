@@ -3,6 +3,16 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import type { infer as ZodInfer, ZodType } from 'zod';
 import { array, object, strictObject, union } from 'zod';
 
+/** 构造标签的字段名简写或非空标签编码数组校验器 */
+const createLabelEncodingListSchema = <TSchema extends ZodType>(entrySchema: TSchema) => {
+  const entry = union([NonBlankStringSchema, entrySchema]);
+  return union([entry, array(entry).min(1)])
+    .optional()
+    .describe(
+      'Single label binding or non-empty array; strings bind text fields, and entries match fixed labels by index',
+    );
+};
+
 /**
  * 校验视觉通道的字段名简写或显式字段与比例尺绑定
  * @description 对象形式必须同时提供 field 和 scale；此处不接受常量，固定外观由 properties 声明
@@ -71,25 +81,15 @@ export const VisualEncodingSchema = object({
   .catchall(ChannelSchema.transform((binding): JsonValue => binding))
   .describe('Declared shared visual field targets; additional field targets require registered channel definitions');
 
-/** 构造标签的字段名简写或非空标签编码数组校验器 */
-const labelEncodingListSchema = <TSchema extends ZodType>(entrySchema: TSchema) => {
-  const entry = union([NonBlankStringSchema, entrySchema]);
-  return union([entry, array(entry).min(1)])
-    .optional()
-    .describe(
-      'Single label binding or non-empty array; strings bind text fields, and entries match fixed labels by index',
-    );
-};
-
 /** 校验节点宿主的外观与标签字段编码；具体图元另行组合位置和构造规则 */
 export const NodeEncodingSchema = VisualEncodingSchema.extend({
   dashed: ChannelSchema.optional(),
-  label: labelEncodingListSchema(NodeLabelEncodingSchema),
+  label: createLabelEncodingListSchema(NodeLabelEncodingSchema),
 }).describe('Declared node-host visual field targets');
 
 /** 校验路径宿主的外观与标签字段编码；不包含顶点、端点、分组或排序规则 */
 export const PathEncodingSchema = VisualEncodingSchema.extend({
-  label: labelEncodingListSchema(LabelEncodingSchema),
+  label: createLabelEncodingListSchema(LabelEncodingSchema),
 }).describe('Declared path-host visual field targets');
 
 /** 字段名简写或显式 field/scale 绑定 */

@@ -166,7 +166,7 @@ export const createPlotWarningCollector = (
  * @param warning 已聚合的 Plot 告警条目
  * @returns 相对 `IRPlot` 根的属性路径
  */
-export const resolvePlotWarningSubPath = (warning: PlotWarning): PropertyPath => {
+export const plotWarningSubPathOf = (warning: PlotWarning): PropertyPath => {
   const base: Array<string | number> = ['marks', warning.markIndex, 'encodings'];
   if (warning.channel.startsWith('label.')) {
     const rest = warning.channel.slice('label.'.length).split('.');

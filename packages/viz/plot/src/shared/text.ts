@@ -12,7 +12,7 @@ const resolveFontWithFallback = (font: IRFont | undefined, fallbackFontSize?: nu
   fallbackFontSize === undefined ? font : { ...font, size: font?.size ?? fallbackFontSize };
 
 /** 判断文本块是否包含非空文本或 TeX 片段 */
-export const textBlockHasContent = (value: IRTextBlock): boolean => {
+export const hasTextBlockContent = (value: IRTextBlock): boolean => {
   if (typeof value === 'string') return value.length > 0;
   return value.some(line => {
     if (typeof line === 'string') return line.length > 0;

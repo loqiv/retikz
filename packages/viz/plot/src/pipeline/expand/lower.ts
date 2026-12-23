@@ -82,7 +82,7 @@ import { CoordinateViewPlacementKind, PLOT_NAMESPACE, PlotLayerZIndex, PlotSchem
 import { DEFAULT_FONT_SIZE, DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../../shared';
 import { createAnchorRegistry } from '../anchors';
 import type { PlotWarningCollector } from '../diagnostics';
-import { createPlotWarningCollector, resolvePlotWarningSubPath } from '../diagnostics';
+import { createPlotWarningCollector, plotWarningSubPathOf } from '../diagnostics';
 import { lowerCustomAxis, lowerGuide } from '../guide';
 import { calculateMarkPlacementRangeOverrides, resolveMarkPlacement } from '../placement';
 import { createDatumIdRegistrar } from '../provenance';
@@ -990,7 +990,7 @@ export const createPlotCompositeDefinitions = (
           ctx.warn(
             warning.code,
             warning.message,
-            resolvePlotWarningSubPath(warning),
+            plotWarningSubPathOf(warning),
             outputInput.onWarning === undefined ? undefined : { onPublish: () => outputInput.onWarning!(warning) },
           );
         }

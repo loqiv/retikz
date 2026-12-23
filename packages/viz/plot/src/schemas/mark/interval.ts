@@ -76,8 +76,8 @@ export const IntervalMarkEncodingSchema = NodeEncodingSchema.extend({
 
 /** 校验按坐标角色区间生成的数据图元 */
 export const IntervalMarkSchema = strictObject({
-  ...markBase,
   type: literal(PlotMark.Interval),
+  ...markBase,
   encodings: IntervalMarkEncodingSchema.optional(),
   properties: IntervalPropertiesSchema.optional(),
 }).describe('Data interval mark');

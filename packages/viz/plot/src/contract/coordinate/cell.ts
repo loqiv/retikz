@@ -86,16 +86,22 @@ export const contourAabbCenter = (points: ReadonlyArray<Position>): Position | n
  * @returns 锚点屏幕坐标；无法渲染时返回 `null`
  */
 export const cellGeometryAnchor = (geometry: CellGeometry): Position | null => {
-  if (geometry.kind === 'rect') return geometry.position;
-  if (geometry.kind === 'sector') {
-    const midAngle = (geometry.startAngle + geometry.endAngle) / 2;
-    const midRadius =
-      (Math.min(geometry.innerRadius, geometry.outerRadius) + Math.max(geometry.innerRadius, geometry.outerRadius)) / 2;
+  switch (geometry.kind) {
+    case 'rect':
+      return geometry.position;
 
-    return pointAtArcAngle(geometry.center, midRadius, midAngle);
+    case 'sector': {
+      const midAngle = (geometry.startAngle + geometry.endAngle) / 2;
+      const midRadius =
+        (Math.min(geometry.innerRadius, geometry.outerRadius) + Math.max(geometry.innerRadius, geometry.outerRadius)) /
+        2;
+
+      return pointAtArcAngle(geometry.center, midRadius, midAngle);
+    }
+
+    case 'contour':
+      return contourAabbCenter(geometry.points);
   }
-
-  return contourAabbCenter(geometry.points);
 };
 
 /**

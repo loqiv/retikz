@@ -1,10 +1,10 @@
 import { CompositeBaseSchema } from '@retikz/core';
 import { DataExecutionSchema, DataReferenceSchema, DataTransformDeclarationSchema } from '@retikz/data';
 import { NonBlankStringSchema, PositiveNumberSchema } from '@retikz/foundation';
-import type { infer as ZodInfer, input as ZodInput, ZodArray, ZodObject } from 'zod';
+import type { infer as ZodInfer, input as ZodInput, RefinementCtx, ZodArray, ZodObject } from 'zod';
 import { array, literal, strictObject, union } from 'zod';
 
-import { resolveTrackViewId } from '../../shared';
+import { formatTrackViewId } from '../../shared';
 import { PlotCoordinateOperationSchema } from '../coordinate';
 import { GuideSchema, PlotGuide } from '../guide';
 import { MarkSchema } from '../mark';
@@ -74,6 +74,82 @@ const PlotBaseSchema = CompositeBaseSchema.extend({
     ),
 });
 
+/** 校验同一 Plot 内比例尺名称唯一性 */
+const refinePlotScaleNames = (scales: ReadonlyArray<{ name: string }>, ctx: RefinementCtx): void => {
+  const scaleNames = new Set<string>();
+  scales.forEach((scale, index) => {
+    if (scaleNames.has(scale.name)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['scales', index, 'name'],
+        message: `scale name "${scale.name}" must be unique within a plot`,
+      });
+    }
+
+    scaleNames.add(scale.name);
+  });
+};
+
+/** 校验 coordinate 简写与 view 互斥，以及图元和坐标轴引用的 coordinateView 已注册 */
+const refinePlotCoordinateViews = (
+  spec: {
+    coordinate?: unknown;
+    view?: ZodInfer<typeof PlotViewSchema>;
+    marks: ReadonlyArray<{ coordinateView?: string }>;
+    guides?: ReadonlyArray<{ type: string; coordinateView?: string }>;
+  },
+  ctx: RefinementCtx,
+): void => {
+  if (spec.coordinate === undefined && spec.view === undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['coordinate'],
+      message: 'IRPlot requires either coordinate shorthand or view',
+    });
+  }
+
+  if (spec.coordinate !== undefined && spec.view !== undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['view'],
+      message: 'IRPlot cannot use coordinate shorthand and view together',
+    });
+  }
+
+  const viewIds =
+    spec.view !== undefined
+      ? new Set([
+          ...(spec.view.views ?? []).map(view => view.id),
+          ...(spec.view.arrangements ?? []).flatMap(arrangement =>
+            arrangement.kind === CoordinateArrangementKind.Tracks
+              ? arrangement.tracks.map(track => formatTrackViewId(arrangement, track))
+              : [],
+          ),
+        ])
+      : new Set(['default']);
+
+  spec.marks.forEach((mark, index) => {
+    if (mark.coordinateView !== undefined && !viewIds.has(mark.coordinateView)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['marks', index, 'coordinateView'],
+        message: `coordinateView "${mark.coordinateView}" does not reference a registered coordinate view`,
+      });
+    }
+  });
+
+  spec.guides?.forEach((guide, index) => {
+    if (guide.type !== PlotGuide.Axis) return;
+    if (guide.coordinateView !== undefined && !viewIds.has(guide.coordinateView)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['guides', index, 'coordinateView'],
+        message: `coordinateView "${guide.coordinateView}" does not reference a registered coordinate view`,
+      });
+    }
+  });
+};
+
 /** 校验不携带实际数据的可序列化绘图组合节点，编译时绑定外部数据并降低为 Core 图元 */
 export const PlotSchema: ZodObject<typeof PlotBaseSchema.shape & { marks: ZodArray<typeof MarkSchema> }> =
   PlotBaseSchema.extend({
@@ -82,67 +158,8 @@ export const PlotSchema: ZodObject<typeof PlotBaseSchema.shape & { marks: ZodArr
       .describe('Mark layers, drawn in array order (stable z-order): point, path, or interval'),
   })
     .superRefine((spec, ctx) => {
-      const scaleNames = new Set<string>();
-      spec.scales.forEach((scale, index) => {
-        if (scaleNames.has(scale.name)) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['scales', index, 'name'],
-            message: `scale name "${scale.name}" must be unique within a plot`,
-          });
-        }
-
-        scaleNames.add(scale.name);
-      });
-
-      if (spec.coordinate === undefined && spec.view === undefined) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['coordinate'],
-          message: 'IRPlot requires either coordinate shorthand or view',
-        });
-      }
-
-      if (spec.coordinate !== undefined && spec.view !== undefined) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['view'],
-          message: 'IRPlot cannot use coordinate shorthand and view together',
-        });
-      }
-
-      const viewIds =
-        spec.view !== undefined
-          ? new Set([
-              ...(spec.view.views ?? []).map(view => view.id),
-              ...(spec.view.arrangements ?? []).flatMap(arrangement =>
-                arrangement.kind === CoordinateArrangementKind.Tracks
-                  ? arrangement.tracks.map(track => resolveTrackViewId(arrangement, track))
-                  : [],
-              ),
-            ])
-          : new Set(['default']);
-
-      spec.marks.forEach((mark, index) => {
-        if (mark.coordinateView !== undefined && !viewIds.has(mark.coordinateView)) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['marks', index, 'coordinateView'],
-            message: `coordinateView "${mark.coordinateView}" does not reference a registered coordinate view`,
-          });
-        }
-      });
-
-      spec.guides?.forEach((guide, index) => {
-        if (guide.type !== PlotGuide.Axis) return;
-        if (guide.coordinateView !== undefined && !viewIds.has(guide.coordinateView)) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['guides', index, 'coordinateView'],
-            message: `coordinateView "${guide.coordinateView}" does not reference a registered coordinate view`,
-          });
-        }
-      });
+      refinePlotScaleNames(spec.scales, ctx);
+      refinePlotCoordinateViews(spec, ctx);
     })
     .describe(
       'Plot IR root: a JSON-serializable, data-free grammar-of-graphics composite node (namespace "plot"); bound to external data and lowered to core Scope/Node/Path/Step/Coordinate at compile time via createPlotCompositeDefinitions',

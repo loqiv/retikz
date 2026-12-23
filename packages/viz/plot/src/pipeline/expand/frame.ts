@@ -26,7 +26,7 @@ import {
   axisGuideScopeIdOf,
   coordinateScopeIdOf,
   isAxisGuide,
-  matchesCoordinateScope,
+  doesCoordinateScopeMatchSelector,
   mergeArrangementLayout,
   mergeArrangementPolicy,
   mergeViewMargin,
@@ -301,7 +301,7 @@ const axisGridTargetsScope = (
   }
 
   const selector = axisGridSelectorOf(guide);
-  return selector !== undefined && matchesCoordinateScope(selector, scope);
+  return selector !== undefined && doesCoordinateScopeMatchSelector(selector, scope);
 };
 
 const assertSelectedGridTargetsScopes = (runtime: ScopedFramesRuntime): void => {

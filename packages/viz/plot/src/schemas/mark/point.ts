@@ -102,8 +102,8 @@ export const PointMarkEncodingSchema = NodeEncodingSchema.extend({
 
 /** 校验逐记录点的身份、字段编码与固定属性 */
 export const PointMarkSchema = strictObject({
-  ...markBase,
   type: literal(PlotMark.Point),
+  ...markBase,
   encodings: PointMarkEncodingSchema,
   properties: PointPropertiesSchema.optional(),
 }).describe('Data point mark');

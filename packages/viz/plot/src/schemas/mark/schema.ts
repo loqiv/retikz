@@ -9,12 +9,12 @@ import type { IRPlotPointMark } from './point';
 import { PointMarkSchema } from './point';
 
 /** 校验点、路径与区间图元 */
-const markSchema = discriminatedUnion('type', [PointMarkSchema, PathMarkSchema, IntervalMarkSchema]).describe(
+const MarkUnionSchema = discriminatedUnion('type', [PointMarkSchema, PathMarkSchema, IntervalMarkSchema]).describe(
   'Mark union: point, path, and interval marks',
 );
 
 /** 图元的公开解析契约，避免将内部 schema 组合展开到整个 Plot 声明 */
-export const MarkSchema: ZodType<IRPlotMark, ZodInput<typeof markSchema>> = markSchema;
+export const MarkSchema: ZodType<IRPlotMark, ZodInput<typeof MarkUnionSchema>> = MarkUnionSchema;
 
 /** Plot 图元声明 */
 export type IRPlotMark = IRPlotPointMark | IRPlotPathMark | IRPlotIntervalMark;

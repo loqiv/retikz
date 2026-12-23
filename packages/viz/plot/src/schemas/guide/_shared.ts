@@ -18,6 +18,9 @@ export const PlotGuide = {
   Legend: 'legend',
 } as const;
 
+/** 引导组件类型取值 */
+export type PlotGuide = ValueOf<typeof PlotGuide>;
+
 /** 时间刻度间隔单位常量 */
 export const GuideTickTimeUnit = {
   Millisecond: 'millisecond',
@@ -30,6 +33,9 @@ export const GuideTickTimeUnit = {
   Quarter: 'quarter',
   Year: 'year',
 } as const;
+
+/** 时间刻度间隔单位取值 */
+export type GuideTickTimeUnit = ValueOf<typeof GuideTickTimeUnit>;
 
 /** 校验复用 Core 路径描边与不透明度片段的辅助线样式 */
 export const GuideLineStyleSchema = strictObject({
@@ -92,12 +98,6 @@ export const GuideTickLabelFormatSchema = strictObject({
     'd3-format specifier for numeric ticks or UTC d3-time-format specifier for time ticks',
   ),
 }).describe('Shared guide tick label formatting options');
-
-/** 引导组件类型取值 */
-export type PlotGuide = ValueOf<typeof PlotGuide>;
-
-/** 时间刻度间隔单位取值 */
-export type GuideTickTimeUnit = ValueOf<typeof GuideTickTimeUnit>;
 
 /** 引导组件的共享辅助线样式配置 */
 export type IRPlotGuideLineStyle = ZodInfer<typeof GuideLineStyleSchema>;

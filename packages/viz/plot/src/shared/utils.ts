@@ -13,8 +13,8 @@ export const DEFAULT_AXIS_TICK_LENGTH = 6;
 /** 默认刻度线到 label 的间距（user units）；axis 与 guide 共用 */
 export const DEFAULT_AXIS_LABEL_GAP = 4;
 
-/** 解析共享轨道中单条轨道的稳定坐标视图标识 */
-export const resolveTrackViewId = (
+/** 格式化共享轨道中单条轨道的稳定坐标视图标识 */
+export const formatTrackViewId = (
   arrangement: { id: string; viewIdTemplate?: string },
   track: { id: string; view?: string },
 ): string =>

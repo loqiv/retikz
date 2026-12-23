@@ -4,7 +4,7 @@ import { LayoutGapSchema } from '@retikz/layout';
 import type { infer as ZodInfer } from 'zod';
 import { boolean, discriminatedUnion, enum as zodEnum, literal, number, strictObject, string, union } from 'zod';
 
-import { textBlockHasContent } from '../../../shared';
+import { hasTextBlockContent } from '../../../shared';
 import { GuideLineStyleSchema, GuideTextStyleSchema, PlotGuide } from '../_shared';
 import {
   AxisCrossingCorner,
@@ -98,7 +98,7 @@ const AxisTitleShiftSchema = strictObject({
 
 /** 校验坐标轴标题文本、外观及放置方式 */
 export const AxisTitleSchema = strictObject({
-  text: TextBlockSchema.refine(textBlockHasContent, {
+  text: TextBlockSchema.refine(hasTextBlockContent, {
     message: 'axis title text must not be empty',
   }).describe('Axis title text block'),
   padding: LayoutGapSchema.optional().describe('Padding from the tick label band to the title center, in user units'),

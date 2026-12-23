@@ -3,7 +3,7 @@ import { NonBlankStringSchema, NormalizedFractionSchema } from '@retikz/foundati
 import type { infer as ZodInfer, RefinementCtx } from 'zod';
 import { array, enum as zodEnum, literal, number, strictObject } from 'zod';
 
-import { resolveTrackViewId } from '../../shared';
+import { formatTrackViewId } from '../../shared';
 import { PlotCoordinateOperationSchema } from '../coordinate';
 import { CoordinateArrangementKind, ViewResolveSchema, ViewSpacingSchema } from './_shared';
 
@@ -75,7 +75,7 @@ const refineTrackArrangementLocal = (
     }
 
     trackIds.add(track.id);
-    const trackView = resolveTrackViewId(arrangement, track);
+    const trackView = formatTrackViewId(arrangement, track);
     if (localViewIds.has(trackView)) {
       ctx.addIssue({
         code: 'custom',
@@ -165,7 +165,7 @@ export const refineTrackArrangement = (
 
   const arrangementLocalViewIds = new Set<string>();
   arrangement.tracks.forEach((track, trackIndex) => {
-    const trackView = resolveTrackViewId(arrangement, track);
+    const trackView = formatTrackViewId(arrangement, track);
     if (arrangementLocalViewIds.has(trackView)) return;
     arrangementLocalViewIds.add(trackView);
 

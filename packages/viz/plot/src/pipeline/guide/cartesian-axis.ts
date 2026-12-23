@@ -468,12 +468,12 @@ export const lowerCartesianGrid = (input: InputCartesianGridLowering): IRScope |
 /** 二维笛卡尔坐标轴：水平 / 垂直轴线 + 刻度 + 跨绘图区网格 */
 export const lowerCartesianGuide = (
   guide: IRPlotAxisGuide,
-  ctx: GuideContext,
-  context: ProvenanceContext | undefined,
+  guideContext: GuideContext,
+  provenance: ProvenanceContext | undefined,
 ): LoweredGuide => {
-  const measure = ctx.textMeasurer;
+  const measure = guideContext.textMeasurer;
 
-  const { plotArea, fontSize, labelGap: configuredLabelGap, xTicks, yTicks, projectX, projectY } = ctx;
+  const { plotArea, fontSize, labelGap: configuredLabelGap, xTicks, yTicks, projectX, projectY } = guideContext;
   const labelGap = configuredLabelGap ?? DEFAULT_AXIS_LABEL_GAP;
   const left = plotArea.x;
   const right = plotArea.x + plotArea.width;
@@ -687,18 +687,18 @@ export const lowerCartesianGuide = (
     ...labels,
   ];
   if (titleNode) axisChildren.push(titleNode);
-  const axisLayer = buildAxisLayerScope(guide, axisChildren, context);
+  const axisLayer = buildAxisLayerScope(guide, axisChildren, provenance);
 
-  const gridLayer = lowerCartesianGrid({ guide, plotArea, isX, project, ticks, context });
+  const gridLayer = lowerCartesianGrid({ guide, plotArea, isX, project, ticks, context: provenance });
   return { gridLayer, axisLayer };
 };
 
 /** 一维笛卡尔任意方向直线轴下沉；无二维绘图区，不产出网格 */
 export const lowerCartesian1DGuide = (
   guide: IRPlotAxisGuide,
-  ctx: GuideContext,
+  guideContext: GuideContext,
   frame: Cartesian1DCoordinateFrame,
-  context: ProvenanceContext | undefined,
+  provenance: ProvenanceContext | undefined,
 ): LoweredGuide => {
   const scale = frame.primary;
   const { sideSign, offset } = cartesian1DPlacementOf(guide);
@@ -721,9 +721,9 @@ export const lowerCartesian1DGuide = (
   const showLabels = axisTickLabelStyleOf(guide) !== false;
   const needTickEntries = tickLineStyle !== false || shapeTickEnabled || showLabels;
   const tickEntries: Array<CartesianTickEntry> = needTickEntries
-    ? ctx.xTicks.values.map((value, index) => ({
+    ? guideContext.xTicks.values.map((value, index) => ({
         value,
-        label: ctx.xTicks.labels[index],
+        label: guideContext.xTicks.labels[index],
         projected: scale.coordinate(value),
       }))
     : [];
@@ -754,8 +754,8 @@ export const lowerCartesian1DGuide = (
       )
     : [];
 
-  const labels = buildCartesian1DTickLabels(guide, ctx, tickEntries, geometry);
-  const titleNode = buildCartesian1DTitleNode(guide, ctx, labels, geometry);
+  const labels = buildCartesian1DTickLabels(guide, guideContext, tickEntries, geometry);
+  const titleNode = buildCartesian1DTitleNode(guide, guideContext, labels, geometry);
 
   const axisChildren: Array<IRPath | IRNode> = [
     ...[axisLinePath, tickPath].filter((path): path is IRPath => path !== null),
@@ -764,5 +764,5 @@ export const lowerCartesian1DGuide = (
   ];
   if (titleNode) axisChildren.push(titleNode);
 
-  return { gridLayer: null, axisLayer: buildAxisLayerScope(guide, axisChildren, context) };
+  return { gridLayer: null, axisLayer: buildAxisLayerScope(guide, axisChildren, provenance) };
 };

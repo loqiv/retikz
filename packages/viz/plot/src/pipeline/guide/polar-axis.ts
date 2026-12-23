@@ -168,13 +168,13 @@ export const lowerPolarRadialGrid = (
 /** 下沉极坐标角向轴，沿 outerRadius 生成轴线、径向刻度、象限外展标签及可选辐条网格 */
 export const lowerAngularAxis = (
   guide: IRPlotAxisGuide,
-  ctx: GuideContext,
+  guideContext: GuideContext,
   frame: PolarCoordinateFrame,
-  context: ProvenanceContext | undefined,
+  provenance: ProvenanceContext | undefined,
 ): LoweredGuide => {
-  const measure = ctx.textMeasurer;
+  const measure = guideContext.textMeasurer;
 
-  const { fontSize, labelGap: configuredLabelGap, angularTicks } = ctx;
+  const { fontSize, labelGap: configuredLabelGap, angularTicks } = guideContext;
   const labelGap = configuredLabelGap ?? DEFAULT_AXIS_LABEL_GAP;
   const ticks = angularTicks ?? { values: [], labels: [] };
   const scale = frame.primary;
@@ -327,7 +327,7 @@ export const lowerAngularAxis = (
 
   const axisLayer: IRScope = {
     type: 'scope',
-    ...guideScopeProps(guide, 'axis', context),
+    ...guideScopeProps(guide, 'axis', provenance),
     children: [...axisChildren, ...labels],
     defaults: {
       path: {
@@ -341,7 +341,7 @@ export const lowerAngularAxis = (
   };
 
   // ---- 网格层（开启 grid 时每角向刻度生成一条内外边界间的投影辐条）----
-  const gridLayer = lowerPolarAngularGrid(guide, frame, ticks, context);
+  const gridLayer = lowerPolarAngularGrid(guide, frame, ticks, provenance);
 
   return { gridLayer, axisLayer };
 };
@@ -349,13 +349,13 @@ export const lowerAngularAxis = (
 /** 下沉极坐标径向轴，沿 startAngle 复用映射投影生成轴线、垂直刻度、标签及可选同心网格 */
 export const lowerRadialAxis = (
   guide: IRPlotAxisGuide,
-  ctx: GuideContext,
+  guideContext: GuideContext,
   frame: PolarCoordinateFrame,
-  context: ProvenanceContext | undefined,
+  provenance: ProvenanceContext | undefined,
 ): LoweredGuide => {
-  const measure = ctx.textMeasurer;
+  const measure = guideContext.textMeasurer;
 
-  const { fontSize, labelGap: configuredLabelGap, radialTicks } = ctx;
+  const { fontSize, labelGap: configuredLabelGap, radialTicks } = guideContext;
   const labelGap = configuredLabelGap ?? DEFAULT_AXIS_LABEL_GAP;
   const ticks = radialTicks ?? { values: [], labels: [] };
   const scale = frame.secondary;
@@ -503,7 +503,7 @@ export const lowerRadialAxis = (
     axisChildren.length > 0
       ? {
           type: 'scope',
-          ...guideScopeProps(guide, 'axis', context),
+          ...guideScopeProps(guide, 'axis', provenance),
           children: axisChildren,
           defaults: {
             path: {
@@ -518,7 +518,7 @@ export const lowerRadialAxis = (
       : null;
 
   // ---- 网格层（grid:true → 每径向刻度一个同心圆环）----
-  const gridLayer = lowerPolarRadialGrid(guide, frame, ticks, context);
+  const gridLayer = lowerPolarRadialGrid(guide, frame, ticks, provenance);
 
   return { gridLayer, axisLayer };
 };

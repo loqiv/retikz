@@ -15,12 +15,6 @@ import {
 } from '../guide';
 import { ColorSchemeNameSchema } from '../scale';
 
-/** 校验 Plot 数据着色使用的非空有序 CSS 颜色调色板 */
-export const PlotColorPaletteSchema = array(CssColorSchema).min(1).describe('Non-empty ordered Plot color palette');
-
-/** 校验 Plot 形状分类通道使用的非空有序形状调色板 */
-export const PlotShapePaletteSchema = array(ShapeValueSchema).min(1).describe('Non-empty ordered Plot shape palette');
-
 const PlotAxisTicksDefaultsSchema = strictObject({
   mark: AxisTickMarkSchema.optional().describe('Axis tick mark visual default'),
 }).describe(
@@ -58,6 +52,12 @@ const PlotAxisGridDefaultsSchema = strictObject({
     .optional()
     .describe('Whether enabled major grid lines include effective scale-domain endpoints'),
 }).describe('Plot Source defaults for major axis grid visibility, line style, and domain endpoint inclusion');
+
+/** 校验 Plot 数据着色使用的非空有序 CSS 颜色调色板 */
+export const PlotColorPaletteSchema = array(CssColorSchema).min(1).describe('Non-empty ordered Plot color palette');
+
+/** 校验 Plot 形状分类通道使用的非空有序形状调色板 */
+export const PlotShapePaletteSchema = array(ShapeValueSchema).min(1).describe('Non-empty ordered Plot shape palette');
 
 /** 校验 Plot 坐标轴稀疏视觉默认片段 */
 export const PlotAxisDefaultsSchema = strictObject({

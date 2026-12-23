@@ -226,37 +226,37 @@ export const MarkTargetSchema = strictObject({
 export const PathEndpointSchema = union([PositionEncodingSchema, MarkTargetSchema]);
 
 // Core 的部分目标允许剥离未知字段；在解析前排除 Plot 位置与图元身份，避免混合输入被静默接受
-const coreTargetFieldsSchema = object({
+const CoreTargetFieldsSchema = object({
   x: never().optional(),
   y: never().optional(),
   z: never().optional(),
   mark: never().optional(),
 });
-const coreTargetSchema: ZodType<IRTarget, ZodInput<typeof TargetSchema>> = TargetSchema.and(
-  coreTargetFieldsSchema.or(PositionSchema),
+const CoreTargetSchema: ZodType<IRTarget, ZodInput<typeof TargetSchema>> = TargetSchema.and(
+  CoreTargetFieldsSchema.or(PositionSchema),
 );
-const coreAxisTargetSchema: ZodType<IRAxisLineTarget, ZodInput<typeof AxisLineTargetSchema>> = AxisLineTargetSchema.and(
-  coreTargetFieldsSchema.or(PositionSchema),
+const CoreAxisTargetSchema: ZodType<IRAxisLineTarget, ZodInput<typeof AxisLineTargetSchema>> = AxisLineTargetSchema.and(
+  CoreTargetFieldsSchema.or(PositionSchema),
 );
 
 /** 校验绘图空间目标、数据位置或图元实例引用 */
-export const PlotPathStepTargetSchema = union([coreTargetSchema, PositionEncodingSchema, MarkTargetSchema]);
+export const PlotPathStepTargetSchema = union([CoreTargetSchema, PositionEncodingSchema, MarkTargetSchema]);
 
 /** 校验只接受绝对笛卡尔坐标或数据投影的控制点 */
 export const PlotPathStepControlSchema = union([PositionSchema, PositionEncodingSchema]);
 
 /** 校验单轴步骤可消费的局部坐标或实例目标 */
-export const PlotPathStepAxisTargetSchema = union([coreAxisTargetSchema, PositionEncodingSchema, MarkTargetSchema]);
+export const PlotPathStepAxisTargetSchema = union([CoreAxisTargetSchema, PositionEncodingSchema, MarkTargetSchema]);
 
 /** 校验沿用 Core 构造约束的数据绑定路径步骤 */
-const pathStepSchema = createPathStepSchema(
+const PathStepSchema = createPathStepSchema(
   PlotPathStepTargetSchema,
   PlotPathStepControlSchema,
   PlotPathStepAxisTargetSchema,
 ).describe('Path construction after data position projection, with Core geometry parameters');
 
 /** 数据绑定步骤的公开解析契约，隐藏组合 schema 的内部类型展开 */
-export const PlotPathStepSchema: ZodType<IRPlotPathStep, ZodInput<typeof pathStepSchema>> = pathStepSchema;
+export const PlotPathStepSchema: ZodType<IRPlotPathStep, ZodInput<typeof PathStepSchema>> = PathStepSchema;
 
 /** PathMark 外观绑定，附加中心线带宽通道 */
 export const PathMarkAppearanceEncodingSchema = PathEncodingSchema.extend({
@@ -298,8 +298,8 @@ export const PathMarkEncodingSchema = union([
 
 /** 校验按系列与顺序连接数据顶点的路径 */
 export const PathMarkSchema = strictObject({
-  ...markBase,
   type: literal(PlotMark.Path),
+  ...markBase,
   encodings: PathMarkEncodingSchema,
   properties: PathPropertiesSchema.optional(),
 })
@@ -378,7 +378,7 @@ export type IRPlotPathEndpoint = ZodInfer<typeof PathEndpointSchema>;
 export type IRPlotPathStepTarget = ZodInfer<typeof PlotPathStepTargetSchema>;
 
 /** 数据绑定路径步骤 IR */
-export type IRPlotPathStep = ZodInfer<typeof pathStepSchema>;
+export type IRPlotPathStep = ZodInfer<typeof PathStepSchema>;
 
 /** 使用路径简写时可与几何独立提供的外观编码 */
 export type IRPlotPathAppearanceEncoding = ZodInfer<typeof PathMarkAppearanceEncodingSchema>;

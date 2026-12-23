@@ -6,7 +6,7 @@ import { RetikzPlotError } from '../../error';
 import { defaultOriginAxisTickSideOf } from '../../providers';
 import type { IRPlot, IRPlotAxisGuide, IRPlotFacetConfiguration, IRPlotGuide } from '../../schemas';
 import { AxisGridApplyTo, CoordinateArrangementKind, CoordinateViewPlacementKind, PlotGuide } from '../../schemas';
-import { resolveTrackViewId } from '../../shared';
+import { formatTrackViewId } from '../../shared';
 import type {
   CoordinateArrangement,
   CoordinateScopeRegistry,
@@ -80,7 +80,7 @@ const resolveCoordinateScopeRegistry = (node: IRPlot): CoordinateScopeRegistry =
     });
     const generatedTrackScopes: Array<CoordinateScopeRegistryEntry> = scaffolds.flatMap(scaffold =>
       scaffold.tracks.map(track => ({
-        id: resolveTrackViewId(scaffold, track),
+        id: formatTrackViewId(scaffold, track),
         coordinate: track.coordinate ?? scaffold.coordinate,
         placement: { kind: 'track', scaffold: scaffold.id, track: track.id },
         scaffold: scaffold.id,
@@ -336,7 +336,10 @@ export const mergeViewMargin = (
 ): Partial<BoundsInsets> | undefined => (padding === undefined ? margin : { ...padding, ...margin });
 
 /** 判断显式网格选择是否命中当前 view 或 track */
-export const matchesCoordinateScope = (selector: GridTargetSelector, scope: CoordinateScopeRegistryEntry): boolean => {
+export const doesCoordinateScopeMatchSelector = (
+  selector: GridTargetSelector,
+  scope: CoordinateScopeRegistryEntry,
+): boolean => {
   if (selector.view !== undefined) {
     const views = Array.isArray(selector.view) ? selector.view : [selector.view];
     if (views.includes(scope.id)) return true;

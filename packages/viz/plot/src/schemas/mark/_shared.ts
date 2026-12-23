@@ -15,6 +15,9 @@ export const PlotMark = {
   Interval: 'interval',
 } as const;
 
+/** 图元类型取值 */
+export type PlotMark = ValueOf<typeof PlotMark>;
+
 /** 校验生成 Core 节点或坐标标识的标记局部稳定锚点规则 */
 export const AnchorIdSchema = union([
   strictObject({
@@ -81,9 +84,6 @@ export const MarkNodeLabelListSchema = union([
   MarkNodeLabelSchema,
   array(union([string(), MarkNodeLabelSchema])).min(1),
 ]).describe('Single or multiple node-host labels; array order is preserved');
-
-/** 图元类型取值 */
-export type PlotMark = ValueOf<typeof PlotMark>;
 
 /** 图元锚点标识规则配置 */
 export type IRPlotAnchorId = ZodInfer<typeof AnchorIdSchema>;

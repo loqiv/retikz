@@ -6,7 +6,7 @@ import { LegendDirection } from '@retikz/standard/presentation';
 import type { infer as ZodInfer } from 'zod';
 import { array, enum as zodEnum, literal, strictObject, union } from 'zod';
 
-import { textBlockHasContent } from '../../shared';
+import { hasTextBlockContent } from '../../shared';
 import { GuideTextStyleSchema, GuideTickLabelFormatSchema, GuideTickSourceSchema, PlotGuide } from './_shared';
 
 /** 图例符号尺寸适配策略常量 */
@@ -16,6 +16,9 @@ export const LegendSymbolFit = {
   /** 保留通道描述符给出的原始半径 */
   Preserve: 'preserve',
 } as const;
+
+/** 图例符号尺寸适配策略取值 */
+export type LegendSymbolFit = ValueOf<typeof LegendSymbolFit>;
 
 /** 校验图例视觉样式，位置、方向和刻度等语义仍由图例根字段控制 */
 export const LegendGuideStyleSchema = strictObject({
@@ -66,7 +69,7 @@ export const LegendGuideSchema = strictObject({
     .optional()
     .describe('Ordered overlaid symbols for a categorical color legend; each requires a paint or bound scale'),
   zIndex: DrawableInstanceSchema.shape.zIndex.describe('Core zIndex override applied to the generated legend scope'),
-  title: TextBlockSchema.refine(textBlockHasContent, {
+  title: TextBlockSchema.refine(hasTextBlockContent, {
     message: 'legend title text must not be empty',
   })
     .optional()
@@ -93,9 +96,6 @@ export const LegendGuideSchema = strictObject({
 }).describe(
   'Legend guide: visualizes a non-positional channel, with form derived from the color scale or channel definition',
 );
-
-/** 图例符号尺寸适配策略取值 */
-export type LegendSymbolFit = ValueOf<typeof LegendSymbolFit>;
 
 /** 图例引导组件 IR，具体展现形式由颜色比例尺或通道定义决定 */
 export type IRPlotLegendGuide = ZodInfer<typeof LegendGuideSchema>;

@@ -42,11 +42,14 @@ export const resolveNumericChannel = (
   options: NumericChannelOptions = {},
 ): ChannelResolution<number> | undefined => {
   if (channel === undefined) return undefined;
+
   const field = channelField(channel);
   const fieldType = context.model.find(item => item.name === field)?.type;
   const scaleName = channelScale(channel);
-  if (scaleName === undefined && fieldType !== undefined && fieldType !== FieldMeasurementType.Continuous)
+  if (scaleName === undefined && fieldType !== undefined && fieldType !== FieldMeasurementType.Continuous) {
     throw new RetikzPlotError(`${channelName} requires a continuous field`);
+  }
+
   let operation: IRPlotScaleOperation | undefined;
   if (scaleName !== undefined) {
     operation = context.node.scales.find(item => item.name === scaleName);
@@ -60,6 +63,7 @@ export const resolveNumericChannel = (
       clamp: options.clamp,
     };
   }
+
   if (
     operation !== undefined &&
     options.clamp !== undefined &&
@@ -74,6 +78,7 @@ export const resolveNumericChannel = (
   ) {
     operation = { ...operation, clamp: ('clamp' in operation ? operation.clamp : undefined) ?? options.clamp };
   }
+
   const mapping =
     operation === undefined
       ? undefined
@@ -85,6 +90,7 @@ export const resolveNumericChannel = (
           fieldType,
           defaultRange: options.range === undefined ? [0, 1] : [...options.range],
         });
+
   const isOpacity = channelName.toLowerCase().includes('opacity');
   const isNonNegative = NON_NEGATIVE_NUMERIC_CHANNELS.has(channelName);
   const isValidNumericTargetValue = (value: unknown): value is number => {
@@ -97,10 +103,12 @@ export const resolveNumericChannel = (
   const assertConfiguredRangeValue = (value: unknown): void => {
     if (value === undefined) return;
     if (!isFiniteNumber(value)) throw new RetikzPlotError(`${channelName} scale must produce finite numbers`);
-    if (!isValidNumericTargetValue(value))
+    if (!isValidNumericTargetValue(value)) {
       throw new RetikzPlotError(`${channelName} scale produced an out-of-range value ${value}`);
+    }
   };
   if (mapping !== undefined) for (const value of mapping.range) assertConfiguredRangeValue(value);
+
   const diagnostics = context.diagnostics;
   return {
     resolver: row => {
@@ -115,8 +123,9 @@ export const resolveNumericChannel = (
       }
       if (mapping === undefined) {
         if (!isValidNumericTargetValue(raw)) {
-          if (diagnostics !== undefined)
+          if (diagnostics !== undefined) {
             reportChannelRowFailure(diagnostics, { channel: channelName, field, row, raw });
+          }
           return undefined;
         }
         return options.integer ? Math.trunc(raw) : raw;
