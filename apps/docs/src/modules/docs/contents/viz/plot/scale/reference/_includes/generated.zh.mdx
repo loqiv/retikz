@@ -234,7 +234,7 @@ export type InputPlotPositionScaleType = 'linear' | 'time' | 'band' | 'point' | 
 
 ## 比例尺配置
 
-#### <ApiSourceLink label={"IRPlotScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={83}>IRPlotScale</ApiSourceLink> / <ApiSourceLink label={"ScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={427}>ScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotScale"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={72}>IRPlotScale</ApiSourceLink> / <ApiSourceLink label={"ScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={27}>ScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -254,7 +254,7 @@ export type IRPlotScale = ZodInput<typeof ScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotScaleOperation"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={89}>IRPlotScaleOperation</ApiSourceLink> / <ApiSourceLink label={"PlotScaleOperationSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={467}>PlotScaleOperationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotScaleOperation"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={78}>IRPlotScaleOperation</ApiSourceLink> / <ApiSourceLink label={"PlotScaleOperationSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={67}>PlotScaleOperationSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -274,7 +274,7 @@ export type IRPlotScaleOperation = ZodInput<typeof PlotScaleOperationSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCustomScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={86}>IRPlotCustomScale</ApiSourceLink> / <ApiSourceLink label={"CustomScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={448}>CustomScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCustomScale"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={75}>IRPlotCustomScale</ApiSourceLink> / <ApiSourceLink label={"CustomScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={48}>CustomScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -392,7 +392,7 @@ export type TickSet = {
 
 ## 连续位置比例尺
 
-#### <ApiSourceLink label={"IRPlotLinearScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={38}>IRPlotLinearScale</ApiSourceLink> / <ApiSourceLink label={"LinearScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={140}>LinearScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotLinearScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={144}>IRPlotLinearScale</ApiSourceLink> / <ApiSourceLink label={"LinearScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={29}>LinearScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -425,7 +425,7 @@ export type IRPlotLinearScale = ZodInfer<typeof LinearScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotTimeScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={50}>IRPlotTimeScale</ApiSourceLink> / <ApiSourceLink label={"TimeScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={206}>TimeScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotTimeScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={147}>IRPlotTimeScale</ApiSourceLink> / <ApiSourceLink label={"TimeScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={42}>TimeScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -457,7 +457,7 @@ export type IRPlotTimeScale = ZodInfer<typeof TimeScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotLogScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={53}>IRPlotLogScale</ApiSourceLink> / <ApiSourceLink label={"LogScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={223}>LogScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotLogScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={150}>IRPlotLogScale</ApiSourceLink> / <ApiSourceLink label={"LogScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={58}>LogScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -491,7 +491,7 @@ export type IRPlotLogScale = ZodInfer<typeof LogScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPowScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={56}>IRPlotPowScale</ApiSourceLink> / <ApiSourceLink label={"PowScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={242}>PowScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPowScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={153}>IRPlotPowScale</ApiSourceLink> / <ApiSourceLink label={"PowScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={76}>PowScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -525,7 +525,7 @@ export type IRPlotPowScale = ZodInfer<typeof PowScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotSqrtScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={59}>IRPlotSqrtScale</ApiSourceLink> / <ApiSourceLink label={"SqrtScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={256}>SqrtScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotSqrtScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={156}>IRPlotSqrtScale</ApiSourceLink> / <ApiSourceLink label={"SqrtScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={89}>SqrtScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -558,7 +558,7 @@ export type IRPlotSqrtScale = ZodInfer<typeof SqrtScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotSymlogScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={62}>IRPlotSymlogScale</ApiSourceLink> / <ApiSourceLink label={"SymlogScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={275}>SymlogScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotSymlogScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={159}>IRPlotSymlogScale</ApiSourceLink> / <ApiSourceLink label={"SymlogScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={107}>SymlogScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -592,7 +592,7 @@ export type IRPlotSymlogScale = ZodInfer<typeof SymlogScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotRadialScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={65}>IRPlotRadialScale</ApiSourceLink> / <ApiSourceLink label={"RadialScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={295}>RadialScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotRadialScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={162}>IRPlotRadialScale</ApiSourceLink> / <ApiSourceLink label={"RadialScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={126}>RadialScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -627,7 +627,7 @@ export type IRPlotRadialScale = ZodInfer<typeof RadialScaleSchema>;
 
 ## 离散比例尺
 
-#### <ApiSourceLink label={"IRPlotBandScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={41}>IRPlotBandScale</ApiSourceLink> / <ApiSourceLink label={"BandScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={154}>BandScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotBandScale"} path={"packages/viz/plot/src/schemas/scale/categorical.ts"} startLine={86}>IRPlotBandScale</ApiSourceLink> / <ApiSourceLink label={"BandScaleSchema"} path={"packages/viz/plot/src/schemas/scale/categorical.ts"} startLine={35}>BandScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -659,7 +659,7 @@ export type IRPlotBandScale = ZodInfer<typeof BandScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPointScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={44}>IRPlotPointScale</ApiSourceLink> / <ApiSourceLink label={"PointScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={171}>PointScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPointScale"} path={"packages/viz/plot/src/schemas/scale/categorical.ts"} startLine={89}>IRPlotPointScale</ApiSourceLink> / <ApiSourceLink label={"PointScaleSchema"} path={"packages/viz/plot/src/schemas/scale/categorical.ts"} startLine={52}>PointScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -692,7 +692,7 @@ export type IRPlotPointScale = ZodInfer<typeof PointScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotOrdinalScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={47}>IRPlotOrdinalScale</ApiSourceLink> / <ApiSourceLink label={"OrdinalScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={181}>OrdinalScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotOrdinalScale"} path={"packages/viz/plot/src/schemas/scale/categorical.ts"} startLine={92}>IRPlotOrdinalScale</ApiSourceLink> / <ApiSourceLink label={"OrdinalScaleSchema"} path={"packages/viz/plot/src/schemas/scale/categorical.ts"} startLine={62}>OrdinalScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -726,7 +726,7 @@ export type IRPlotOrdinalScale = ZodInput<typeof OrdinalScaleSchema>;
 
 ## 颜色比例尺
 
-#### <ApiSourceLink label={"IRPlotSequentialColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={68}>IRPlotSequentialColorScale</ApiSourceLink> / <ApiSourceLink label={"SequentialColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={314}>SequentialColorScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotSequentialColorScale"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={184}>IRPlotSequentialColorScale</ApiSourceLink> / <ApiSourceLink label={"SequentialColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={88}>SequentialColorScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -758,7 +758,7 @@ export type IRPlotSequentialColorScale = ZodInfer<typeof SequentialColorScaleSch
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotDivergingColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={71}>IRPlotDivergingColorScale</ApiSourceLink> / <ApiSourceLink label={"DivergingColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={337}>DivergingColorScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotDivergingColorScale"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={187}>IRPlotDivergingColorScale</ApiSourceLink> / <ApiSourceLink label={"DivergingColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={109}>DivergingColorScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -790,7 +790,7 @@ export type IRPlotDivergingColorScale = ZodInfer<typeof DivergingColorScaleSchem
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotQuantizeColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={74}>IRPlotQuantizeColorScale</ApiSourceLink> / <ApiSourceLink label={"QuantizeColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={362}>QuantizeColorScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotQuantizeColorScale"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={190}>IRPlotQuantizeColorScale</ApiSourceLink> / <ApiSourceLink label={"QuantizeColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={132}>QuantizeColorScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -821,7 +821,7 @@ export type IRPlotQuantizeColorScale = ZodInfer<typeof QuantizeColorScaleSchema>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotThresholdColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={77}>IRPlotThresholdColorScale</ApiSourceLink> / <ApiSourceLink label={"ThresholdColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={385}>ThresholdColorScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotThresholdColorScale"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={193}>IRPlotThresholdColorScale</ApiSourceLink> / <ApiSourceLink label={"ThresholdColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={149}>ThresholdColorScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -851,7 +851,7 @@ export type IRPlotThresholdColorScale = ZodInfer<typeof ThresholdColorScaleSchem
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotQuantileColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={80}>IRPlotQuantileColorScale</ApiSourceLink> / <ApiSourceLink label={"QuantileColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={407}>QuantileColorScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotQuantileColorScale"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={196}>IRPlotQuantileColorScale</ApiSourceLink> / <ApiSourceLink label={"QuantileColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={170}>QuantileColorScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -883,7 +883,7 @@ export type IRPlotQuantileColorScale = ZodInfer<typeof QuantileColorScaleSchema>
 
 ## 域留白与辅助值
 
-#### <ApiSourceLink label={"IRPlotDomainPadding"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={35}>IRPlotDomainPadding</ApiSourceLink> / <ApiSourceLink label={"DomainPaddingSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={109}>DomainPaddingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotDomainPadding"} path={"packages/viz/plot/src/schemas/scale/domain.ts"} startLine={79}>IRPlotDomainPadding</ApiSourceLink> / <ApiSourceLink label={"DomainPaddingSchema"} path={"packages/viz/plot/src/schemas/scale/domain.ts"} startLine={74}>DomainPaddingSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -919,7 +919,7 @@ mark 分支的 `clearance` 是图元外缘到自动边界的最小净空，使�
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCategoryValue"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={32}>IRPlotCategoryValue</ApiSourceLink> / <ApiSourceLink label={"CategoryValueSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={72}>CategoryValueSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCategoryValue"} path={"packages/viz/plot/src/schemas/scale/categorical.ts"} startLine={83}>IRPlotCategoryValue</ApiSourceLink> / <ApiSourceLink label={"CategoryValueSchema"} path={"packages/viz/plot/src/schemas/scale/categorical.ts"} startLine={15}>CategoryValueSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -939,6 +939,6 @@ export type IRPlotCategoryValue = ZodInfer<typeof CategoryValueSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ColorSchemeNameSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={67}>ColorSchemeNameSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ColorSchemeNameSchema"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={74}>ColorSchemeNameSchema</ApiSourceLink>
 
 <ZodSchema name="ColorSchemeNameSchema" description="内置色方案名，或通过 options.colorSchemes 注册的名称。" />
