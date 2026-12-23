@@ -252,25 +252,25 @@ describe('buildPlotIR 装配', () => {
   });
 
   it('区间 padAngle 转发到区间标记', () => {
-    const spec = buildPlotIR(<IntervalMark angle="value" properties={{ padAngle: 4 }} />, '__plot', {
+    const spec = buildPlotIR(<IntervalMark angle="value" properties={{ polar: { padAngle: 4 } }} />, '__plot', {
       coordinate: 'polar2D',
     });
 
-    expect(spec.marks[0]).toMatchObject({ type: 'interval', properties: { padAngle: 4 } });
+    expect(spec.marks[0]).toMatchObject({ type: 'interval', properties: { polar: { padAngle: 4 } } });
   });
 
   it('间隔将数字和字段值前移到间隔标记', () => {
-    const numeric = buildPlotIR(<IntervalMark angle="value" properties={{ pull: 12 }} />, '__plot', {
+    const numeric = buildPlotIR(<IntervalMark angle="value" properties={{ polar: { pull: 12 } }} />, '__plot', {
       coordinate: 'polar2D',
     });
 
-    expect(numeric.marks[0]).toMatchObject({ type: 'interval', properties: { pull: 12 } });
+    expect(numeric.marks[0]).toMatchObject({ type: 'interval', properties: { polar: { pull: 12 } } });
 
-    const field = buildPlotIR(<IntervalMark angle="value" encodings={{ pull: 'offset' }} />, '__plot', {
+    const field = buildPlotIR(<IntervalMark angle="value" encodings={{ polar: { pull: 'offset' } }} />, '__plot', {
       coordinate: 'polar2D',
     });
 
-    expect(field.marks[0]).toMatchObject({ type: 'interval', encodings: { pull: 'offset' } });
+    expect(field.marks[0]).toMatchObject({ type: 'interval', encodings: { polar: { pull: 'offset' } } });
   });
 
   it('line + point 叠加：marks 两项、共享 scales/coordinate', () => {

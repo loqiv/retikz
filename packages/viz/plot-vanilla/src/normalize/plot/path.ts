@@ -21,8 +21,16 @@ export const normalizePlotPathMark = (input: InputPlotPathMark): Omit<IRPlotPath
   if (Number(way !== undefined) + Number(children !== undefined) + Number(hasSourceGeometry) !== 1)
     throw new RetikzPlotVanillaError('Path requires exactly one of way, children, steps, position, or from/to');
   if (way !== undefined || children !== undefined || encodings.steps !== undefined) {
-    for (const field of ['curve', 'closure', 'closed', 'connectNulls', 'interpolation', 'connection'] as const) {
-      if (properties?.[field] !== undefined) throw new RetikzPlotVanillaError(`Explicit steps cannot use ${field}`);
+    if (properties !== undefined) {
+      if (properties.kind === 'ribbon') {
+        for (const field of ['curve', 'polar', 'connection'] as const) {
+          if (properties[field] !== undefined) throw new RetikzPlotVanillaError(`Explicit steps cannot use ${field}`);
+        }
+      } else {
+        for (const field of ['curve', 'closure', 'closed', 'connectNulls', 'polar', 'connection'] as const) {
+          if (properties[field] !== undefined) throw new RetikzPlotVanillaError(`Explicit steps cannot use ${field}`);
+        }
+      }
     }
   }
   if (

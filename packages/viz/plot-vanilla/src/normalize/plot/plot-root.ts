@@ -63,7 +63,9 @@ export const normalizePlotRoot = (
 
   if (
     coordKind === 'polar2D' &&
-    collected.marks.some(mark => mark.type === PlotMark.Path && mark.properties?.closed !== false)
+    collected.marks.some(
+      mark => mark.type === PlotMark.Path && mark.properties?.kind !== 'ribbon' && mark.properties?.closed !== false,
+    )
   ) {
     collected.hasClosedLine = true;
   }

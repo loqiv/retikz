@@ -58,7 +58,13 @@ export const applyDeclaration = (
     } as AxisBoundMark;
     into.marks.push(mark);
     recordResolveLabel(into, source.id, resolveLabel);
-    if (path?.properties?.closed === true || path?.properties?.closure !== undefined) into.hasClosedLine = true;
+    if (
+      (path?.properties?.kind !== 'ribbon' &&
+        (path?.properties?.closed === true || path?.properties?.closure !== undefined)) ||
+      path?.encodings?.closure !== undefined
+    ) {
+      into.hasClosedLine = true;
+    }
   } else if (declaration.kind === 'interval-mark') {
     normalizeIntervalDeclaration(child.props as InputPlotIntervalMark, context, into);
   } else if (declaration.kind === 'axis') {
