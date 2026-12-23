@@ -83,7 +83,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
               type: 'point',
               encodings: {
                 position: { x: { field: 'x' }, y: { field: 'y' } },
-                label: { unknownTarget: 'x' },
+                label: { channels: { unknownTarget: 'x' } },
               },
               properties: { label: 'fixed' },
             },
@@ -520,21 +520,19 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         ]),
       ).toThrow(/not constant within series/i);
 
-      // (c) Ribbon：有固定宽度时回退 fixed / taper；无固定宽度且代表行非法时记录告警并跳过该丝带段
+      // (c) Ribbon（LinkMark）：有固定宽度时回退 fixed / taper；无固定宽度且该行非法时记录告警并跳过该丝带段
       const ribbonFallbackSpec = makeSpec([
         {
-          type: 'path',
+          type: 'link',
           encodings: {
-            position: { x: { field: 'x' }, y: { field: 'y' } },
+            from: { x: { field: 'x' }, y: { field: 'y' } },
+            to: { x: { value: 5 }, y: { value: 5 } },
             ribbon: { width: 'w' },
           },
           properties: { kind: 'ribbon', ribbon: { width: { kind: 'fixed', value: 8 } } },
         },
       ]);
-      const ribbonFallback = lowerOf(ribbonFallbackSpec, [
-        { x: 0, y: 0, w: -2 },
-        { x: 5, y: 5, w: 6 },
-      ]);
+      const ribbonFallback = lowerOf(ribbonFallbackSpec, [{ x: 0, y: 0, w: -2 }]);
       expect(collectPaths(ribbonFallback.child)[0]).toMatchObject({
         kind: 'ribbon',
         kindOptions: { width: { kind: 'fixed', value: 8 } },
@@ -545,18 +543,16 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
 
       const ribbonTaperFallbackSpec = makeSpec([
         {
-          type: 'path',
+          type: 'link',
           encodings: {
-            position: { x: { field: 'x' }, y: { field: 'y' } },
+            from: { x: { field: 'x' }, y: { field: 'y' } },
+            to: { x: { value: 5 }, y: { value: 5 } },
             ribbon: { width: 'w', endWidth: 'ew' },
           },
           properties: { kind: 'ribbon', ribbon: { width: { kind: 'taper', start: 10, end: 2 } } },
         },
       ]);
-      const ribbonTaperFallback = lowerOf(ribbonTaperFallbackSpec, [
-        { x: 0, y: 0, w: null, ew: -1 },
-        { x: 5, y: 5, w: 6, ew: 3 },
-      ]);
+      const ribbonTaperFallback = lowerOf(ribbonTaperFallbackSpec, [{ x: 0, y: 0, w: null, ew: -1 }]);
       expect(collectPaths(ribbonTaperFallback.child)[0]).toMatchObject({
         kind: 'ribbon',
         kindOptions: { width: { kind: 'taper', start: 10, end: 2 } },
@@ -570,18 +566,16 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
 
       const ribbonOnlyBindingSpec = makeSpec([
         {
-          type: 'path',
+          type: 'link',
           encodings: {
-            position: { x: { field: 'x' }, y: { field: 'y' } },
+            from: { x: { field: 'x' }, y: { field: 'y' } },
+            to: { x: { value: 5 }, y: { value: 5 } },
             ribbon: { width: 'w' },
           },
           properties: { kind: 'ribbon' },
         },
       ]);
-      const ribbonSkipped = lowerOf(ribbonOnlyBindingSpec, [
-        { x: 0, y: 0, w: null },
-        { x: 5, y: 5, w: 6 },
-      ]);
+      const ribbonSkipped = lowerOf(ribbonOnlyBindingSpec, [{ x: 0, y: 0, w: null }]);
       expect(collectPaths(ribbonSkipped.child)).toHaveLength(0);
       expect(ribbonSkipped.warnings).toEqual([
         expect.objectContaining({ code: PlotWarningCode.MissingChannelValue, channel: 'ribbon.width', count: 1 }),
@@ -646,7 +640,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       const endpointWarn = lowerOf(
         makeSpec([
           {
-            type: 'path',
+            type: 'link',
             encodings: {
               from: { x: { field: 'x1' }, y: { field: 'y1' } },
               to: { x: { field: 'x2' }, y: { field: 'y2' } },
@@ -817,8 +811,8 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         channel: 'customRadius',
         output: { outputKind: 'number', range: [2, 10] },
         resolve: (_ctx, mark) => {
-          const binding = (mark.encodings as Record<string, string | undefined>).customRadius;
-          if (!binding) return undefined;
+          const binding = mark.encodings?.channels?.customRadius;
+          if (typeof binding !== 'string') return undefined;
           return {
             resolver: row => {
               const value = readFieldPath(row, binding);
@@ -833,7 +827,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       const nodeSpec = makeSpec([
         {
           type: 'point',
-          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, customRadius: 'r' },
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { customRadius: 'r' } },
           properties: { cornerRadius: 3 },
         },
       ]);
@@ -864,7 +858,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
           type: 'point',
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
-            label: { badCustom: 'x' },
+            label: { channels: { badCustom: 'x' } },
           },
           properties: { label: { text: 'T', textColor: 'black' } },
         },
@@ -1025,9 +1019,10 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       const ribbonBadScaleSpec = makeSpec(
         [
           {
-            type: 'path',
+            type: 'link',
             encodings: {
-              position: { x: { field: 'x' }, y: { field: 'y' } },
+              from: { x: { field: 'x' }, y: { field: 'y' } },
+              to: { x: { value: 5 }, y: { value: 6 } },
               ribbon: { width: { field: 'w', scale: 'rw' } },
             },
             properties: { kind: 'ribbon' },
@@ -1063,10 +1058,50 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       ]);
       expect(() => lowerOf(unknownScaleSpec, [{ x: 1, y: 1, op: 0.5 }], { warnings: [] })).toThrow(/unknown scale/i);
 
+      expect(() =>
+        makeSpec([
+          {
+            type: 'path',
+            encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, label: { placement: 'place' } },
+            properties: { label: { text: 'T' } },
+          },
+        ]),
+      ).toThrow(/placement|unrecognized/i);
+
+      const builtinInChannelsSpec = makeSpec([
+        {
+          type: 'path',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            label: { channels: { placement: 'place' } },
+          },
+          properties: { label: { text: 'T' } },
+        },
+      ]);
+      expect(() =>
+        lowerOf(
+          builtinInChannelsSpec,
+          [
+            { x: 1, y: 1, place: 'outside' },
+            { x: 2, y: 2, place: 'outside' },
+          ],
+          { warnings: [] },
+        ),
+      ).toThrow(/built-in label channel/i);
+
+      const nodeOnlyLabelChannel = defineLabelChannel({
+        channel: 'label.nodeOnlyCustom',
+        hosts: ['node'],
+        resolve: () => ({ resolver: () => 'x' }),
+        deliver: () => undefined,
+      });
       const unsupportedHostSpec = makeSpec([
         {
           type: 'path',
-          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, label: { placement: 'place' } },
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            label: { channels: { nodeOnlyCustom: 'place' } },
+          },
           properties: { label: { text: 'T' } },
         },
       ]);
@@ -1077,7 +1112,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
             { x: 1, y: 1, place: 'outside' },
             { x: 2, y: 2, place: 'outside' },
           ],
-          { warnings: [] },
+          { warnings: [], definitions: { channels: [nodeOnlyLabelChannel] } },
         ),
       ).toThrow(/unsupported label host/i);
 
@@ -1262,7 +1297,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       const pinSpec = makeSpec([
         {
           type: 'point',
-          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, label: { mutatePin: 'x' } },
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, label: { channels: { mutatePin: 'x' } } },
           properties: { label: { text: 'T', pin: authoredPin } },
         },
       ]);

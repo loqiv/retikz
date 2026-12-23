@@ -742,8 +742,8 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
       output: { outputKind: 'color' },
       legend: 'ramp',
       resolve: (context, mark) => {
-        const binding = (mark.encodings as Record<string, unknown>).heat;
-        if (typeof binding !== 'object' || binding === null || !('field' in binding) || !('scale' in binding)) {
+        const binding = mark.encodings?.channels?.heat;
+        if (typeof binding !== 'object') {
           return undefined;
         }
         const scale = context.resolveScaleMapping(
@@ -778,7 +778,10 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
       marks: [
         {
           type: 'point',
-          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, heat: { field: 'v', scale: 'g' } },
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            channels: { heat: { field: 'v', scale: 'g' } },
+          },
         },
       ],
       guides: [{ type: 'legend', channel: 'heat' }],
@@ -833,7 +836,7 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
       encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
       properties: { connectNulls: {} },
     });
-    expect(parsedEmptyObj.properties?.kind !== 'ribbon' ? parsedEmptyObj.properties?.connectNulls : undefined).toEqual({
+    expect(parsedEmptyObj.properties?.connectNulls).toEqual({
       dashPattern: [6, 4],
     });
   });

@@ -37,7 +37,7 @@ const point = {
   contributeToDomain: false,
 };
 const path = {
-  type: 'path',
+  type: 'link',
   encodings: { from: { x: { edge: 'start' }, y: { field: 'mean' } }, to: { x: { edge: 'end' }, y: { field: 'mean' } } },
   properties: {},
   contributeToDomain: false,

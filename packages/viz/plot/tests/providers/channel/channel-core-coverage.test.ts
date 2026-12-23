@@ -108,7 +108,10 @@ describe('通道核心覆盖（契约）', () => {
       ],
       coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
       marks: [
-        { type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, cornerRadius: 'radius' } },
+        {
+          type: 'point',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { cornerRadius: 'radius' } },
+        },
       ],
     });
     expect(() => expandOf(encodedSpec, { d: rows })).toThrow(/channel "cornerRadius" is not registered/);
@@ -406,7 +409,7 @@ describe('通道核心覆盖（契约）', () => {
             type: 'point',
             encodings: {
               position: { x: { field: 'x' }, y: { field: 'y' } },
-              [target]: 'val',
+              channels: { [target]: 'val' },
             },
           },
         ],
@@ -624,13 +627,13 @@ describe('共享图形样式传递', () => {
         marks: [
           {
             type,
-            encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, [target]: 'v' },
+            encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { [target]: 'v' } },
           },
         ],
       });
       const expectedError =
         type === 'path' && target === 'rotate'
-          ? /mark "path" does not consume channel "rotate"/
+          ? /built-in channel "rotate" must be declared directly on mark\.encodings/
           : new RegExp(`channel "${target}" is not registered`);
       expect(() =>
         expandOf(rejected, {
@@ -640,6 +643,43 @@ describe('共享图形样式传递', () => {
           ],
         }),
       ).toThrow(expectedError);
+    }
+
+    if (type === 'path') {
+      const nodeOnlyCustom = defineNodeChannel<number>({
+        channel: 'nodeOnlyMetric',
+        output: { outputKind: 'number', range: [0, 1] },
+        resolve: () => ({ resolver: () => 1 }),
+        deliver: () => undefined,
+      });
+      const unconsumed = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'linear', name: 'x' },
+          { type: 'linear', name: 'y' },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        marks: [
+          {
+            type: 'path',
+            encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { nodeOnlyMetric: 'v' } },
+          },
+        ],
+      });
+      expect(() =>
+        lowerPlotWithDataArtifact(
+          unconsumed,
+          {
+            d: [
+              { x: 0, y: 1, v: 3 },
+              { x: 1, y: 2, v: 3 },
+            ],
+          },
+          { ...opts, definitions: { channels: [nodeOnlyCustom] }, textMeasurer: measureLabel },
+        ),
+      ).toThrow(/mark "path" does not consume channel "nodeOnlyMetric"/);
     }
   });
   it('在对填充因子进行编码时保留标量整体不透明度', () => {
@@ -705,7 +745,7 @@ describe('共享图形样式传递', () => {
           properties: { animations: [...animations], paintOnly: true, pointerEvents: 'none', zIndex: 4 },
         },
         {
-          type: 'path',
+          type: 'link',
           encodings: {
             from: { x: { value: 0 }, y: { value: 0 } },
             to: { x: { value: 1 }, y: { value: 1 } },

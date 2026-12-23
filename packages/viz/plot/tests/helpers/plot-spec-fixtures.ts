@@ -379,7 +379,7 @@ export const createBoxplotComposition = (
       },
     },
     {
-      type: 'path',
+      type: 'link',
       transforms: [{ operation: boxplotSummary }],
       encodings: {
         from: { x: { field: 'boxX0' }, y: { field: 'median' } },
@@ -388,7 +388,7 @@ export const createBoxplotComposition = (
       properties: {},
     },
     {
-      type: 'path',
+      type: 'link',
       transforms: [{ operation: boxplotSummary }],
       encodings: {
         from: { x: { field: 'boxX' }, y: { field: 'whiskerMin' } },

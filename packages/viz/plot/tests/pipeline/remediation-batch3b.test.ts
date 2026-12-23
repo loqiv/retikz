@@ -13,8 +13,9 @@ import {
   AxisGridSchema,
   AxisGuideSchema,
   LegendGuideSchema,
+  LinkMarkSchema,
   PathMarkSchema,
-  PlotPathStepSchema,
+  PlotLinkStepSchema,
   PlotSchema,
   ScaleSchema,
   TrackArrangementSchema,
@@ -294,7 +295,7 @@ describe('Batch 3b 扩展契约与 Schema 严密性回归', () => {
       output: { outputKind: 'number', range: [1, 10] },
       legend: 'ramp',
       resolve: (ctx, mark) => {
-        const field = (mark.encodings as Record<string, unknown> | undefined)?.weight;
+        const field = mark.encodings?.channels?.weight;
         if (typeof field !== 'string') return undefined;
         const mapping = ctx.resolveScaleMapping(
           { type: 'linear', name: 'wScale', domain: [0, 100], range: [1, 10] },
@@ -328,7 +329,7 @@ describe('Batch 3b 扩展契约与 Schema 严密性回归', () => {
       marks: [
         {
           type: 'point',
-          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, weight: 'w' },
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { weight: 'w' } },
         },
       ],
       guides: [{ type: 'legend', channel: 'weight' }],
@@ -357,25 +358,25 @@ describe('Batch 3b 扩展契约与 Schema 严密性回归', () => {
     expect(AxisGuideSchema.safeParse({ type: 'axis', dimension: 'x', unknownKey: true }).success).toBe(false);
     expect(LegendGuideSchema.safeParse({ type: 'legend', channel: 'color', unknownKey: true }).success).toBe(false);
 
-    // P-020: PathMark properties: undefined 与 properties: {} 对称，不物化 connection
-    const omitted = PathMarkSchema.parse({
-      type: 'path',
+    // P-020: LinkMark properties: undefined 与 properties: {} 对称，不物化 connection
+    const omitted = LinkMarkSchema.parse({
+      type: 'link',
       encodings: { from: { x: { value: 0 }, y: { value: 0 } }, to: { x: { value: 1 }, y: { value: 1 } } },
     });
-    const emptyProps = PathMarkSchema.parse({
-      type: 'path',
+    const emptyProps = LinkMarkSchema.parse({
+      type: 'link',
       encodings: { from: { x: { value: 0 }, y: { value: 0 } }, to: { x: { value: 1 }, y: { value: 1 } } },
       properties: {},
     });
     expect(omitted.properties?.connection).toBeUndefined();
     expect(emptyProps.properties?.connection).toBeUndefined();
 
-    // P-020: z.input<typeof PlotPathStepSchema> 保持强类型（非 unknown）
-    const typedStep: ZodInput<typeof PlotPathStepSchema> = {
+    // P-020: z.input<typeof PlotLinkStepSchema> 保持强类型（非 unknown）
+    const typedStep: ZodInput<typeof PlotLinkStepSchema> = {
       kind: 'move',
       to: { x: { field: 'x' }, y: { field: 'y' } },
     };
-    expect(PlotPathStepSchema.parse(typedStep).kind).toBe('move');
+    expect(PlotLinkStepSchema.parse(typedStep).kind).toBe('move');
 
     // P-021(1): AxisGrid select 缺 applyTo 被拒绝
     expect(AxisGridSchema.safeParse({ select: { view: 'v1' } }).success).toBe(false);

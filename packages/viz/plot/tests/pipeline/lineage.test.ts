@@ -6,7 +6,13 @@ import { describe, expect, it } from 'vitest';
 import { literal, object, union } from 'zod';
 
 import type { IRPlot } from '../../src';
-import { createPlotLineageLocator, defineNodeChannel, lowerPlotWithLineage, PlotSchema } from '../../src';
+import {
+  createPlotLineageLocator,
+  defineLabelChannel,
+  defineNodeChannel,
+  lowerPlotWithLineage,
+  PlotSchema,
+} from '../../src';
 import { markChannelEncoding, channelField } from '../../src/contract';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { measureLabel } from '../helpers/text-measurement';
@@ -137,7 +143,7 @@ const extensionChannelSpec = (): IRPlot =>
         id: 'points',
         type: 'point',
         encodings: {
-          intensity: { field: 'revenue', scale: 'intensityScale' },
+          channels: { intensity: { field: 'revenue', scale: 'intensityScale' } },
           position: { x: { field: 'region' }, y: { field: 'revenue' } },
         },
       },
@@ -523,5 +529,79 @@ describe('绘制血缘运行时间', () => {
         anchor: hit?.anchor,
       }),
     );
+  });
+
+  it('解包 label.channels 且不把 LinkMark steps/MarkTarget 元数据字段记作数据字段', () => {
+    const customWeightLabelChannel = defineLabelChannel({
+      channel: 'label.customWeight',
+      hosts: ['node'],
+      resolve: (_ctx, binding) => {
+        const field = channelField(binding);
+        return {
+          resolver: row => {
+            const value = Number(row[field]);
+            return Number.isFinite(value) ? value : undefined;
+          },
+        };
+      },
+      deliver: () => {},
+    });
+
+    const spec: IRPlot = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      id: 'linkLineagePlot',
+      data: { reference: 'sales' },
+      scales: [
+        { type: 'band', name: 'xRegion' },
+        { type: 'linear', name: 'yRevenue' },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'xRegion', y: 'yRevenue' },
+      marks: [
+        {
+          id: 'pts',
+          type: 'point',
+          anchorId: { field: 'revenue' },
+          encodings: {
+            position: { x: { field: 'region' }, y: { field: 'revenue' } },
+            label: {
+              text: 'region',
+              channels: { customWeight: { field: 'revenue', scale: 'yRevenue' } },
+            },
+          },
+          properties: {
+            label: { placement: 'outside' },
+          },
+        },
+        {
+          id: 'links',
+          type: 'link',
+          encodings: {
+            steps: [
+              { kind: 'move', to: { mark: 'pts', key: { field: 'revenue' }, anchor: 'center', boundary: 'circle' } },
+              { kind: 'line', to: { x: { field: 'region' }, y: { field: 'revenue' } } },
+            ],
+          },
+        },
+      ],
+    });
+
+    const { lineage } = lowerPlotWithLineage(spec, datasets, {
+      definitions: { channels: [customWeightLabelChannel] },
+      environment: {},
+      lineage: {},
+    });
+
+    expect(lineage.marks[0].encoding).toEqual(
+      expect.arrayContaining([
+        { channel: 'label.text', field: 'region' },
+        { channel: 'label.customWeight', field: 'revenue', scale: 'yRevenue' },
+      ]),
+    );
+    expect(lineage.marks[1].encoding).toEqual([
+      { channel: 'steps.0.to.key', field: 'revenue' },
+      { channel: 'steps.1.to.x', field: 'region' },
+      { channel: 'steps.1.to.y', field: 'revenue' },
+    ]);
   });
 });

@@ -31,7 +31,7 @@ it('坐标对齐共享旋转节点几何形状、连接端点和来源追溯', (
           },
         },
         {
-          type: 'path',
+          type: 'link',
           encodings: {
             from: { mark: 'points', key: { field: 'name' } },
             to: { mark: 'points', key: { field: 'next' } },

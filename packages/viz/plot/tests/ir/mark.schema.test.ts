@@ -295,7 +295,9 @@ describe('MarkSchema (contract)', () => {
     });
 
     expect(parsed.type).toBe('interval');
-    expect(parsed.encodings?.bounds).toMatchObject({ x: { from: { field: 'lo' } } });
+    if (parsed.type === 'interval') {
+      expect(parsed.encodings?.bounds).toMatchObject({ x: { from: { field: 'lo' } } });
+    }
   });
 
   it('标记扇区 json 往返', () => {
@@ -390,7 +392,7 @@ describe('MarkSchema (contract)', () => {
     const m = {
       type: 'path',
       encodings: { position: { x: { field: 'dim' }, y: { field: 'value' } } },
-      properties: { connection: 'coordinate', closed: true },
+      properties: { closed: true },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -408,7 +410,7 @@ describe('MarkSchema (contract)', () => {
       MarkSchema.parse({
         type: 'path',
         encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
-        properties: { connection: 'coordinate', closed: 'yes' },
+        properties: { closed: 'yes' },
       }),
     ).toThrow();
   });
@@ -417,7 +419,7 @@ describe('MarkSchema (contract)', () => {
     const m = {
       type: 'path',
       encodings: { order: 'dim', position: { x: { field: 'dim' }, y: { field: 'value' } } },
-      properties: { connection: 'coordinate', closed: true },
+      properties: { closed: true },
     };
 
     expect(MarkSchema.parse(JSON.parse(JSON.stringify(m)))).toEqual({
@@ -430,7 +432,7 @@ describe('MarkSchema (contract)', () => {
     const m = {
       type: 'path',
       encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
-      properties: { connection: 'coordinate', connectNulls: true },
+      properties: { connectNulls: true },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -458,7 +460,7 @@ describe('MarkSchema (contract)', () => {
     const m = {
       type: 'path',
       encodings: { position: { x: { field: 'dim' }, y: { field: 'value' } } },
-      properties: { connection: 'coordinate', closure: { kind: 'cycle' } },
+      properties: { closure: { kind: 'cycle' } },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -468,7 +470,7 @@ describe('MarkSchema (contract)', () => {
     const m = {
       type: 'path',
       encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
-      properties: { connection: 'coordinate', closure: { kind: 'baseline', baseline: 5 } },
+      properties: { closure: { kind: 'baseline', baseline: 5 } },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -478,7 +480,7 @@ describe('MarkSchema (contract)', () => {
     const m = {
       type: 'path',
       encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'month' }, y: { field: 'y1' } } },
-      properties: { connection: 'coordinate' },
+      properties: {},
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -489,21 +491,21 @@ describe('MarkSchema (contract)', () => {
       MarkSchema.parse({
         type: 'path',
         encodings: { closure: { baseline: '' }, position: { x: { field: 'month' }, y: { field: 'y1' } } },
-        properties: { connection: 'coordinate' },
+        properties: {},
       }),
     ).toThrow();
     expect(() =>
       MarkSchema.parse({
         type: 'path',
         encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'month' }, y: { field: 'y1' } } },
-        properties: { connection: 'coordinate', closure: { kind: 'stack' } },
+        properties: { closure: { kind: 'stack' } },
       }),
     ).toThrow();
     expect(() =>
       MarkSchema.parse({
         type: 'path',
         encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'month' }, y: { field: 'y1' } } },
-        properties: { connection: 'coordinate', closure: { kind: 'baseline' } },
+        properties: { closure: { kind: 'baseline' } },
       }),
     ).toThrow();
   });
@@ -513,7 +515,7 @@ describe('MarkSchema (contract)', () => {
       MarkSchema.parse({
         type: 'path',
         encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
-        properties: { connection: 'coordinate', closure: { kind: 'baseline', baseline: Number.NaN } },
+        properties: { closure: { kind: 'baseline', baseline: Number.NaN } },
       }),
     ).toThrow();
   });
@@ -808,7 +810,6 @@ describe('MarkSchema (contract)', () => {
       type: 'path',
       encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
       properties: {
-        connection: 'coordinate',
         label: { text: 'trend', position: 'midway', side: 'top', sloped: true },
       },
     };
@@ -844,11 +845,11 @@ describe('MarkSchema (contract)', () => {
     const m = {
       type: 'path',
       encodings: {
-        cornerRadius: 'corner',
+        dashPattern: 'dash',
         position: { x: { field: 'x' }, y: { field: 'y' } },
         strokeWidth: 'weight',
       },
-      properties: { connection: 'coordinate', lineCap: 'round', lineJoin: 'bevel', opacity: { overall: 0.9 } },
+      properties: { lineCap: 'round', lineJoin: 'bevel', opacity: { overall: 0.9 } },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -858,7 +859,7 @@ describe('MarkSchema (contract)', () => {
     const m = {
       type: 'path',
       encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
-      properties: { connection: 'coordinate', fill: gradientPaint, stroke: gradientPaint },
+      properties: { fill: gradientPaint, stroke: gradientPaint },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -886,7 +887,7 @@ describe('MarkSchema (contract)', () => {
       MarkSchema.safeParse({
         type: 'path',
         encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
-        properties: { connection: 'coordinate', fill: '   ' },
+        properties: { fill: '   ' },
       }).success,
     ).toBe(false);
     expect(
@@ -923,7 +924,7 @@ describe('MarkSchema (contract)', () => {
       MarkSchema.parse({
         type: 'path',
         encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
-        properties: { connection: 'coordinate', label: { text: 'trend', pin: true } },
+        properties: { label: { text: 'trend', pin: true } },
       }),
     ).toThrow();
   });
@@ -966,6 +967,94 @@ describe('Polar interpolation mark contract', () => {
 
     expect(() => MarkSchema.parse({ type, encodings, properties: { polar: { interpolation: 'spline' } } })).toThrow();
     expect(() => MarkSchema.parse({ type, encodings, properties: { interpolation: 'polar' } })).toThrow();
+  });
+
+  it('rejects unknown or top-level link interpolation', () => {
+    const encodings = {
+      from: { x: { field: 'x1' }, y: { field: 'y1' } },
+      to: { x: { field: 'x2' }, y: { field: 'y2' } },
+    };
+
+    expect(() =>
+      MarkSchema.parse({ type: 'link', encodings, properties: { polar: { interpolation: 'spline' } } }),
+    ).toThrow();
+    expect(() => MarkSchema.parse({ type: 'link', encodings, properties: { interpolation: 'polar' } })).toThrow();
+  });
+});
+
+describe('PathMark vs LinkMark contract boundary', () => {
+  const endpointA = { x: { field: 'x1' }, y: { field: 'y1' } };
+  const endpointB = { x: { field: 'x2' }, y: { field: 'y2' } };
+
+  it('PathMark rejects 1-to-1 link and ribbon properties/encodings', () => {
+    for (const invalid of [
+      { type: 'path', encodings: { from: endpointA, to: endpointB } },
+      { type: 'path', encodings: { steps: [{ kind: 'move', to: [0, 0] }] } },
+      { type: 'path', encodings: { position: endpointA, ribbon: { width: 'w' } } },
+      { type: 'path', encodings: { position: endpointA }, properties: { kind: 'ribbon', ribbon: { width: 8 } } },
+      { type: 'path', encodings: { position: endpointA }, properties: { connection: 'coordinate' } },
+    ]) {
+      expect(MarkSchema.safeParse(invalid).success).toBe(false);
+    }
+  });
+
+  it('LinkMark accepts stroke/ribbon + from/to or steps and rejects trajectory-only fields', () => {
+    const strokeLink = {
+      type: 'link',
+      encodings: { from: endpointA, to: endpointB, strokeWidth: 'w' },
+      properties: { connection: 'coordinate', polar: { interpolation: 'chord' }, arrow: { end: { length: 7 } } },
+    };
+    expect(MarkSchema.parse(JSON.parse(JSON.stringify(strokeLink)))).toEqual({
+      ...strokeLink,
+      contributeToDomain: true,
+    });
+
+    const ribbonLink = {
+      type: 'link',
+      encodings: { from: endpointA, to: endpointB, ribbon: { width: 'w', endWidth: 'w2' } },
+      properties: { kind: 'ribbon', ribbon: { width: { kind: 'taper', start: 10, end: 6 } } },
+    };
+    expect(MarkSchema.parse(JSON.parse(JSON.stringify(ribbonLink)))).toMatchObject({
+      ...ribbonLink,
+      contributeToDomain: true,
+    });
+
+    for (const invalid of [
+      { type: 'link', encodings: { position: endpointA } },
+      { type: 'link', encodings: { from: endpointA, to: endpointB, series: 'g' } },
+      { type: 'link', encodings: { from: endpointA, to: endpointB, order: 't' } },
+      { type: 'link', encodings: { from: endpointA, to: endpointB, closure: { baseline: 'y0' } } },
+      {
+        type: 'link',
+        encodings: { from: endpointA, to: endpointB, steps: [{ kind: 'move', to: [0, 0] }] },
+      },
+      { type: 'link', encodings: { from: endpointA, to: endpointB }, properties: { curve: 'linear' } },
+      { type: 'link', encodings: { from: endpointA, to: endpointB }, properties: { closed: true } },
+      { type: 'link', encodings: { from: endpointA, to: endpointB }, properties: { closure: { kind: 'cycle' } } },
+      { type: 'link', encodings: { from: endpointA, to: endpointB }, properties: { connectNulls: true } },
+      {
+        type: 'link',
+        encodings: { from: endpointA, to: endpointB },
+        properties: { kind: 'ribbon', arrow: { end: { length: 7 } } },
+      },
+      {
+        type: 'link',
+        encodings: { from: endpointA, to: endpointB },
+        properties: { kind: 'stroke', ribbon: { width: { kind: 'fixed', value: 8 } } },
+      },
+      {
+        type: 'link',
+        encodings: { steps: [{ kind: 'move', to: [0, 0] }] },
+        properties: { connection: 'straight' },
+      },
+      {
+        type: 'link',
+        encodings: { steps: [{ kind: 'move', to: [0, 0] }] },
+        properties: { polar: { interpolation: 'chord' } },
+      },
+    ]) {
+      expect(MarkSchema.safeParse(invalid).success).toBe(false);
+    }
   });
 });
 

@@ -17,7 +17,7 @@ const source = (properties: object, ribbon?: object) => ({
   scales: ['x', 'y'].map(name => ({ name, type: 'linear', domain: [0, 10] })),
   marks: [
     {
-      type: 'path',
+      type: 'link',
       properties,
       encodings: {
         steps: [
@@ -43,7 +43,7 @@ const lower = (properties: object, ribbon?: object, width = 12) =>
     ).child,
   );
 
-describe('PathMark 色带', () => {
+describe('LinkMark 色带', () => {
   it('将下沉的曲线编译为与直接编写的功能区相同的 Scene', () => {
     const [actual] = lower({
       kind: 'ribbon',
@@ -96,17 +96,17 @@ describe('PathMark 色带', () => {
     expect(result[0].style?.fill).toBeDefined();
     expect(result[0].style?.fill).not.toEqual(result[1].style?.fill);
   });
-  it('使用每个系列的第一个顶点作为其色带宽度', () => {
+  it('支持端点 LinkMark 的逐行色带宽度，并拒绝在 PathMark 上声明 ribbon', () => {
     const spec = source({ kind: 'ribbon' });
     const parsed = PlotSchema.parse({
       ...spec,
       marks: [
         {
-          type: 'path',
+          type: 'link',
           properties: { kind: 'ribbon', fill: '#336699' },
           encodings: {
-            position: { x: { field: 'x' }, y: { field: 'y' } },
-            series: 'series',
+            from: { x: { field: 'x1' }, y: { field: 'y1' } },
+            to: { x: { field: 'x2' }, y: { field: 'y2' } },
             ribbon: { width: 'width' },
           },
         },
@@ -117,15 +117,33 @@ describe('PathMark 色带', () => {
         parsed,
         {
           rows: [
-            { x: 1, y: 2, width: 8, series: 'a' },
-            { x: 4, y: 6, width: 20, series: 'a' },
+            { x1: 1, y1: 2, x2: 4, y2: 6, width: 8 },
+            { x1: 2, y1: 3, x2: 8, y2: 7, width: 20 },
           ],
         },
         { textMeasurer: measureLabel },
       ).child,
     );
-    expect(result).toHaveLength(1);
-    expect(result[0].kindOptions?.width).toEqual({ kind: 'fixed', value: 8 });
+    expect(result).toHaveLength(2);
+    expect(result.map(item => item.kindOptions?.width)).toEqual([
+      { kind: 'fixed', value: 8 },
+      { kind: 'fixed', value: 20 },
+    ]);
+    expect(
+      PlotSchema.safeParse({
+        ...spec,
+        marks: [
+          {
+            type: 'path',
+            properties: { kind: 'ribbon', fill: '#336699' },
+            encodings: {
+              position: { x: { field: 'x' }, y: { field: 'y' } },
+              ribbon: { width: 'width' },
+            },
+          },
+        ],
+      }).success,
+    ).toBe(false);
   });
   it('绑定每行的宽度并保留编写的中心线', () => {
     const result = lower({ kind: 'ribbon' }, { width: 'width' });

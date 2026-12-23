@@ -33,7 +33,7 @@ describe('关联变换', () => {
       coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
       marks: [
         {
-          type: 'path',
+          type: 'link',
           transforms: [{ operation }],
           encodings: {
             label: { text: 'deltaLabel' },

@@ -533,7 +533,7 @@ describe('Batch 2b Prepared Locator、上下文 Path 定位与类型敏感分面
       coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
       marks: [
         {
-          type: 'path',
+          type: 'link',
           encodings: {
             from: { x: { field: 'x1' }, y: { field: 'y1' } },
             to: { x: { field: 'x2' }, y: { field: 'y2' } },

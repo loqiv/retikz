@@ -412,7 +412,10 @@ describe('标记填充功能', () => {
               kind: 'position',
               channel: 'custom-x',
               role: 'x',
-              pick: mark => (typeof mark.encodings?.position?.x === 'string' ? mark.encodings.position.x : undefined),
+              pick: mark =>
+                mark.type !== 'link' && typeof mark.encodings?.position?.x === 'string'
+                  ? mark.encodings.position.x
+                  : undefined,
               scales: { 'custom-affine': { continuity: 'continuous', allowsBaseline: true } },
             },
           ],

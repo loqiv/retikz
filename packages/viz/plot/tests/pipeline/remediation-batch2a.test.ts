@@ -27,13 +27,13 @@ describe('Batch 2a 统一数据路由与执行资格', () => {
       kind: ChannelDefinitionKind.Position,
       channel: 'customX',
       role: 'x',
-      pick: mark => (mark.encodings as Record<string, unknown> | undefined)?.customX as string | undefined,
+      pick: mark => mark.encodings?.channels?.customX,
     };
     const customYChannel: PositionChannelDefinition = {
       kind: ChannelDefinitionKind.Position,
       channel: 'customY',
       role: 'y',
-      pick: mark => (mark.encodings as Record<string, unknown> | undefined)?.customY as string | undefined,
+      pick: mark => mark.encodings?.channels?.customY,
     };
     // 1. 合法 PlotSchema.parse：显式 position.x = { edge: 'start' }（1D 合法位置）不被 customX 覆写，同时缺失的 y 由 customY 补齐
     const specEdge = PlotSchema.parse({
@@ -50,8 +50,7 @@ describe('Batch 2a 统一数据路由与执行资格', () => {
           type: 'point',
           encodings: {
             position: { x: { edge: 'start' } },
-            customX: 'xVal',
-            customY: 'yVal',
+            channels: { customX: 'xVal', customY: 'yVal' },
           },
         },
       ],
@@ -89,8 +88,7 @@ describe('Batch 2a 统一数据路由与执行资格', () => {
         {
           type: 'point',
           encodings: {
-            customX: 'xVal',
-            customY: 'yVal',
+            channels: { customX: 'xVal', customY: 'yVal' },
           },
         },
       ],

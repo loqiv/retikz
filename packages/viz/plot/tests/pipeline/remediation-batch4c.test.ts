@@ -245,8 +245,7 @@ describe('Batch 4c remediation (P-068, P-047)', () => {
       channel: 'customSides',
       output: { outputKind: 'number', range: [3, 12] },
       resolve: (_ctx, mark) => {
-        const binding =
-          mark.encodings !== undefined && 'customSides' in mark.encodings ? mark.encodings.customSides : undefined;
+        const binding = mark.encodings?.channels?.customSides;
         if (typeof binding !== 'string') return undefined;
         return {
           resolver: row => (typeof row[binding] === 'number' ? row[binding] : undefined),
@@ -275,7 +274,7 @@ describe('Batch 4c remediation (P-068, P-047)', () => {
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
             shape: 'cat',
-            customSides: 'sides',
+            channels: { customSides: 'sides' },
           },
         },
       ],

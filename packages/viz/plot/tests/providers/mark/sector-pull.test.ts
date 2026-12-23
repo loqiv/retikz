@@ -217,16 +217,16 @@ describe('IntervalMark.pull 扇形几何形状', () => {
     expect(() => expandOf(padAngleSpec, { share })).toThrow(/polar|polar2D/i);
   });
 
-  it('旧顶层 encodings.pull 在通道解析期报错', () => {
-    const spec = pieSpec({
-      encodings: { bounds: pieBounds, color: 'label', pull: 'offset' },
-    });
-
-    expect(() => expandOf(spec, { share })).toThrow(/pull/i);
+  it('旧顶层 encodings.pull 在 Schema 边界即被拒绝', () => {
+    expect(() =>
+      pieSpec({
+        encodings: { bounds: pieBounds, color: 'label', pull: 'offset' },
+      }),
+    ).toThrow(/pull|unrecognized/i);
   });
 
-  it('PointMark 与 PathMark 拒绝未注册的 encodings.polar 键', () => {
-    const makeNonIntervalSpec = (markType: 'point' | 'path') =>
+  it('PointMark 与 PathMark 拒绝顶层 encodings.polar 及未注册的 channels.polar', () => {
+    const makeNonIntervalSpec = (markType: 'point' | 'path', nested: boolean) =>
       PlotSchema.parse({
         namespace: 'plot',
         type: 'plot',
@@ -239,13 +239,18 @@ describe('IntervalMark.pull 扇形几何形状', () => {
         marks: [
           {
             type: markType,
-            encodings: { position: { x: { field: 'label' }, y: { field: 'value' } }, polar: 'offset' },
+            encodings: {
+              position: { x: { field: 'label' }, y: { field: 'value' } },
+              ...(nested ? { channels: { polar: 'offset' } } : { polar: 'offset' }),
+            },
           },
         ],
       });
 
-    expect(() => expandOf(makeNonIntervalSpec('point'), { share })).toThrow(/channel "polar" is not registered/i);
-    expect(() => expandOf(makeNonIntervalSpec('path'), { share })).toThrow(/channel "polar" is not registered/i);
+    expect(() => makeNonIntervalSpec('point', false)).toThrow(/polar|unrecognized/i);
+    expect(() => makeNonIntervalSpec('path', false)).toThrow(/polar|unrecognized/i);
+    expect(() => expandOf(makeNonIntervalSpec('point', true), { share })).toThrow(/channel "polar" is not registered/i);
+    expect(() => expandOf(makeNonIntervalSpec('path', true), { share })).toThrow(/channel "polar" is not registered/i);
   });
 
   it('字段绑定的 pull 负值回退到 0 并发出告警，非连续字段仍静态报错', () => {

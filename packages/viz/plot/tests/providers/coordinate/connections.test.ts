@@ -8,7 +8,7 @@ import { lowerMark } from '../../../src/pipeline/expand';
 import { createPolarCoordinate, MARK_REGISTRY } from '../../../src/providers';
 import { resolveMarkOperation, resolveMarkInstances } from '../../../src/resolve/mark';
 import type { IRPlotMark } from '../../../src/schemas';
-import { IntervalMarkSchema, PathMarkSchema } from '../../../src/schemas';
+import { IntervalMarkSchema, LinkMarkSchema } from '../../../src/schemas';
 
 const scale: PositionScale = {
   coordinate: value => Number(value),
@@ -115,18 +115,18 @@ describe('坐标连接几何体', () => {
               ],
       }),
     });
-    const path = PathMarkSchema.parse({
-      type: 'path',
+    const link = LinkMarkSchema.parse({
+      type: 'link',
       encodings: { from: { x: { value: 0 }, y: { value: 0 } }, to: { x: { value: 100 }, y: { value: 0 } } },
       properties: {},
       contributeToDomain: false,
     });
-    const output = lowerGeometry(path, frame, {});
+    const output = lowerGeometry(link, frame, {});
     expect(output).toMatchObject({ children: [{ children: [{ to: [0, 0] }, { to: [50, 90] }, { to: [100, 0] }] }] });
     const { projectSegment: _segment, ...unsupported } = frame;
-    expect(() => lowerGeometry(path, unsupported, {})).toThrow(/projectSegment/);
+    expect(() => lowerGeometry(link, unsupported, {})).toThrow(/projectSegment/);
     expect(
-      lowerGeometry({ ...path, properties: { ...path.properties, connection: 'straight' } }, unsupported, {}),
+      lowerGeometry({ ...link, properties: { ...link.properties, connection: 'straight' } }, unsupported, {}),
     ).toMatchObject({
       children: [{ children: [{ to: [0, 0] }, { to: [100, 0] }] }],
     });

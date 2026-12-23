@@ -25,7 +25,7 @@ const lower = (
         { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
         { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
       ],
-      marks: [{ type: 'path', encodings: { steps } }],
+      marks: [{ type: 'link', encodings: { steps } }],
     }),
     { data: rows },
     { textMeasurer: measureLabel },
@@ -42,7 +42,7 @@ describe('投影路径构建', () => {
         scales: [],
         marks: [
           {
-            type: 'path',
+            type: 'link',
             encodings: {
               steps: [
                 { kind: 'move', to: [0, 0] },
@@ -73,7 +73,7 @@ describe('投影路径构建', () => {
           scales: ['x', 'y'].map(name => ({ type: 'linear', name, domain, domainPadding: 0 })),
           marks: [
             {
-              type: 'path',
+              type: 'link',
               encodings: {
                 steps: [
                   { kind: 'move', to: { x: { value: 0 }, y: { value: 0 } } },
@@ -108,7 +108,7 @@ describe('投影路径构建', () => {
       ],
       marks: [
         {
-          type: 'path',
+          type: 'link',
           encodings: {
             steps: [
               { kind: 'move', to: point },

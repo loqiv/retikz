@@ -115,7 +115,7 @@ describe('独立注释', () => {
 
   it('默认使用坐标连接，并保留 JSON 中的显式直线连接', () => {
     const path = {
-      type: 'path',
+      type: 'link',
       encodings: { from: { x: { value: 0 }, y: { value: 5 } }, to: { x: { value: 5 }, y: { value: 5 } } },
       properties: {},
       contributeToDomain: false,
@@ -133,7 +133,7 @@ describe('独立注释', () => {
   it('穿过路径的中间类别并包括两个区间边界', () => {
     const source = plot([
       {
-        type: 'path',
+        type: 'link',
         encodings: { from: { x: { value: 'A' }, y: { value: 5 } }, to: { x: { value: 'C' }, y: { value: 5 } } },
         properties: {},
         contributeToDomain: false,
@@ -294,7 +294,7 @@ describe('独立注释', () => {
   it('绘制一条穿过最终视图边缘和独立区域的参考线', () => {
     const source = plot([
       {
-        type: 'path',
+        type: 'link',
         encodings: { from: { x: { edge: 'start' }, y: { value: 5 } }, to: { x: { edge: 'end' }, y: { value: 5 } } },
         properties: { stroke: 'red' },
         contributeToDomain: false,
@@ -319,7 +319,7 @@ describe('独立注释', () => {
   it('保留极坐标插值并将间隔投影为扇区', () => {
     const source = plot([
       {
-        type: 'path',
+        type: 'link',
         encodings: { from: { x: { value: 0 }, y: { value: 5 } }, to: { x: { value: 5 }, y: { value: 5 } } },
         properties: {},
         contributeToDomain: false,

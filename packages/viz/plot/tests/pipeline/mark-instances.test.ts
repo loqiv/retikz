@@ -53,9 +53,9 @@ describe('标记实例源', () => {
     expect(render(mark, [])).toHaveLength(0);
   });
 
-  it('为每个结果记录渲染一条完整的边到边路径', () => {
+  it('为每个结果记录渲染一条完整的边到边链接', () => {
     const mark = {
-      type: 'path',
+      type: 'link',
       encodings: {
         from: { x: { edge: 'start' }, y: { field: 'y' } },
         to: { x: { edge: 'end' }, y: { field: 'y' } },

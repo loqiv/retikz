@@ -23,7 +23,7 @@ const nodes = {
   encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
 };
 const connection = {
-  type: 'path',
+  type: 'link',
   id: 'links',
   encodings: {
     from: { mark: 'nodes', key: { field: 'source' } },
@@ -51,7 +51,7 @@ const flatten = (items: Array<ScenePrimitive>): Array<ScenePrimitive> =>
 describe('标记目标连接', () => {
   it('跳过不可映射的字段端点，保留有效行和独立点', () => {
     const endpoints = {
-      type: 'path',
+      type: 'link',
       encodings: { from: { x: { value: 0 }, y: { field: 'start' } }, to: { x: { value: 10 }, y: { field: 'end' } } },
     };
     const data = [
@@ -76,7 +76,7 @@ describe('标记目标连接', () => {
 
   it('缺值坐标不会掩盖另一端的无效引用', () => {
     const mixed = {
-      type: 'path',
+      type: 'link',
       encodings: {
         from: { x: { value: 0 }, y: { field: 'missingValue' } },
         to: { mark: 'nodes', key: { value: 'a' } },
@@ -97,7 +97,7 @@ describe('标记目标连接', () => {
 
   it('解析步骤目标并拒绝其前向声明，即使对于空数据也是如此', () => {
     const stepped = {
-      type: 'path',
+      type: 'link',
       encodings: {
         steps: [
           { kind: 'move', to: connection.encodings.from },
@@ -147,9 +147,9 @@ describe('标记目标连接', () => {
     expect(() => lower(plot([unnamedIdentity, connection]), { data: rows })).toThrow(/does not expose anchorId/);
   });
 
-  it('不将整个端点路径视为节点目标', () => {
+  it('不将整个端点链接视为节点目标', () => {
     const target = {
-      type: 'path',
+      type: 'link',
       id: 'nodes',
       anchorId: { template: 'a' },
       encodings: { from: { x: { value: 0 }, y: { value: 0 } }, to: { x: { value: 1 }, y: { value: 1 } } },

@@ -95,11 +95,11 @@ describe('契约标记宿主标签下沉', () => {
     );
     expect(collectNodes(root)[0].label).toMatchObject([{ text: '2026-11' }, { text: '2026' }]);
   });
-  it('端点路径优先使用行标签回调', () => {
+  it('端点链接优先使用行标签回调', () => {
     const spec = baseSpec([
       {
         id: 'link',
-        type: 'path',
+        type: 'link',
         encodings: {
           label: { text: 'label' },
           from: { x: { field: 'x' }, y: { field: 'y' } },
@@ -186,11 +186,11 @@ describe('契约标记宿主标签下沉', () => {
     });
   });
 
-  it('endpoint-path-host-label：PathMark 顶层 label lowering 到 core Path.label', () => {
+  it('endpoint-link-host-label：LinkMark 顶层 label lowering 到 core Path.label', () => {
     const root = expandOf(
       baseSpec([
         {
-          type: 'path',
+          type: 'link',
           encodings: {
             label: { text: 'label' },
             from: { x: { field: 'sourceX' }, y: { field: 'sourceY' } },
@@ -210,11 +210,11 @@ describe('契约标记宿主标签下沉', () => {
     expect(path.children.some(step => 'label' in step && step.label !== undefined)).toBe(false);
   });
 
-  it('PathMark 标签下沉到 Ribbon kindOptions.label', () => {
+  it('LinkMark 标签下沉到 Ribbon kindOptions.label', () => {
     const root = expandOf(
       baseSpec([
         {
-          type: 'path',
+          type: 'link',
           encodings: {
             from: { x: { field: 'sourceX' }, y: { field: 'sourceY' } },
             to: { x: { field: 'targetX' }, y: { field: 'targetY' } },
@@ -410,7 +410,7 @@ describe('标签依赖关系和目标契约', () => {
       },
     });
     const root = expandOf(
-      fixedDomains([constantPoint({ emphasis: 'active' })]),
+      fixedDomains([constantPoint({ channels: { emphasis: 'active' } })]),
       { d: [{ active: 'high' }, { active: 'low' }] },
       { ...opts, definitions: { channels: [definition] } },
     );
@@ -421,9 +421,9 @@ describe('标签依赖关系和目标契约', () => {
   });
 
   it('拒绝原始标签位置未注册的目标和未知比例', () => {
-    expect(() => expandOf(fixedDomains([constantPoint({ unknown: 'value' })]), { d: [{ value: 1 }] })).toThrow(
-      /label\[0\].unknown/,
-    );
+    expect(() =>
+      expandOf(fixedDomains([constantPoint({ channels: { unknown: 'value' } })]), { d: [{ value: 1 }] }),
+    ).toThrow(/label\[0\].unknown/);
     expect(() =>
       expandOf(fixedDomains([constantPoint({ font: { size: { field: 'value', scale: 'missing' } } })]), {
         d: [{ value: 1 }],

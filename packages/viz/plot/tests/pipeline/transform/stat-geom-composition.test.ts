@@ -92,7 +92,7 @@ describe('统计几何组合表面（契约）', () => {
           properties: { opacity: { fill: 0.28 } },
         },
         {
-          type: 'path',
+          type: 'link',
           transforms: [{ operation: boxSummary }],
           encodings: {
             from: { x: { field: 'boxX0' }, y: { field: 'median' } },
@@ -101,7 +101,7 @@ describe('统计几何组合表面（契约）', () => {
           properties: {},
         },
         {
-          type: 'path',
+          type: 'link',
           transforms: [{ operation: boxSummary }],
           encodings: {
             from: { x: { field: 'boxX' }, y: { field: 'whiskerMin' } },

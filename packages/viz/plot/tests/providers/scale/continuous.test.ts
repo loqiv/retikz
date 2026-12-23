@@ -756,7 +756,7 @@ describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
       ],
       marks: [
         {
-          type: 'path',
+          type: 'link',
           encodings: {
             from: { x: { field: 'x0' }, y: { field: 'y0' } },
             to: { x: { field: 'x1' }, y: { field: 'y1' } },
@@ -780,7 +780,7 @@ describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
         ],
         marks: [
           {
-            type: 'path',
+            type: 'link',
             encodings: {
               from: { x: { field: 'x0' }, y: { field: 'y0' } },
               to: { x: { field: 'x1' }, y: { field: 'y1' } },
