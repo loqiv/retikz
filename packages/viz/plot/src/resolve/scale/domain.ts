@@ -153,7 +153,7 @@ const invertRangeEndpoints = (
   range: readonly [number, number],
 ): [number, number] => {
   const { family, scaleName, base, exponent, constant } = options;
-  // 反算只使用原始数学映射；nice 和 clamp 留到最终位置映射再应用。
+  // 反算只使用原始数学映射；nice 和 clamp 留到最终位置映射再应用
   const params = {
     nice: false,
     clamp: false,
@@ -173,7 +173,7 @@ const invertRangeEndpoints = (
   const lower = invert(options.range[0]);
   const upper = invert(options.range[1]);
   if (lower === undefined || upper === undefined) {
-    // Data 不返回超出输入约束的反算值；不能用原端点替代，否则会静默丢失留白。
+    // Data 不返回超出输入约束的反算值；不能用原端点替代，否则会静默丢失留白
     const constraint =
       family === 'log'
         ? 'strictly positive and finite'

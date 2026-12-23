@@ -74,12 +74,7 @@ const getPathCurve = (curve: PathCurve | undefined, frame: CoordinateFrame): Pat
   return curve ?? PathCurve.Linear;
 };
 
-/**
- * 按指定排序字段稳定排序数据行；未指定 `order` 时原样返回原数组
- * @param rows 待排序的数据行列表
- * @param order 排序字段路径；省略时保持输入顺序
- * @returns 排序后的新数组或原数组
- */
+/** 按指定排序字段稳定排序数据行；未指定 `order` 时原样返回原数组 */
 export const orderRows = (rows: Array<DataRecord>, order: string | undefined): Array<DataRecord> =>
   order ? [...rows].sort((a, b) => compareRowsByFieldPath(a, b, order)) : rows;
 

@@ -9,32 +9,17 @@ import type { PositionScale } from './scale';
 /** 区间图元单个坐标角色的显式 `[from, to]` 边界编码 */
 export type IntervalExtentBound = Extract<IRPlotIntervalBoundEncoding, { from: IRPlotPositionBinding }>;
 
-/**
- * 读取图元在指定坐标角色上声明的单点位置输入
- * @param mark 图元声明
- * @param role 目标位置角色名
- * @returns 该角色的位置输入；未声明时返回 `undefined`
- */
+/** 读取图元在指定坐标角色上声明的单点位置输入 */
 export const positionForRole = (mark: IRPlotMark, role: string): IRPlotPositionBinding | undefined =>
   (mark.encodings?.position as Partial<Record<string, IRPlotPositionBinding>> | undefined)?.[role];
 
-/**
- * 读取区间图元在指定坐标角色上声明的显式 `[from, to]` 边界编码
- * @param mark 区间图元声明
- * @param role 目标位置角色名
- * @returns 显式起止边界对象；未配置或配置为分组子带时返回 `undefined`
- */
+/** 读取区间图元在指定坐标角色上声明的显式 `[from, to]` 边界编码 */
 export const intervalExtentBoundOf = (mark: IRPlotIntervalMark, role: string): IntervalExtentBound | undefined => {
   const bound = mark.encodings?.bounds?.[role as 'x' | 'y'];
   return bound !== undefined && 'from' in bound ? bound : undefined;
 };
 
-/**
- * 读取区间图元在指定坐标角色上声明的分组子带字段
- * @param mark 区间图元声明
- * @param role 目标位置角色名
- * @returns 分组字段名；未配置或配置为显式起止边界时返回 `undefined`
- */
+/** 读取区间图元在指定坐标角色上声明的分组子带字段 */
 export const intervalGroupFieldOf = (mark: IRPlotIntervalMark, role: string): string | undefined => {
   const bound = mark.encodings?.bounds?.[role as 'x' | 'y'];
   return bound !== undefined && 'group' in bound ? bound.group : undefined;
@@ -48,13 +33,7 @@ export const intervalGroupFieldOf = (mark: IRPlotIntervalMark, role: string): st
 export const positionField = (input: IRPlotPositionBinding | undefined): string | undefined =>
   input !== undefined && 'field' in input ? input.field : undefined;
 
-/**
- * 读取位置输入在数据空间中的原始值；坐标范围边界无数据值并返回 `undefined`
- * @param input 位置输入
- * @param row 当前数据行；当 `input` 为字段引用时必填
- * @returns 常量值或从数据行解析出的字段值；未定义或边界输入返回 `undefined`
- * @throws {RetikzPlotError} 当 `input` 为字段引用但未传入 `row` 时抛出
- */
+/** 读取位置输入在数据空间中的原始值；字段引用缺少 `row` 时抛出 `RetikzPlotError` */
 export const positionValue = (input: IRPlotPositionBinding | undefined, row?: DataRecord): unknown => {
   if (input === undefined || 'edge' in input) return undefined;
   if ('value' in input) return input.value;
@@ -62,14 +41,7 @@ export const positionValue = (input: IRPlotPositionBinding | undefined, row?: Da
   return readFieldPath(row, input.field);
 };
 
-/**
- * 将位置输入映射为坐标角色输出空间中的数值
- * @description 坐标范围边界直接取 `scale.range()` 的起点或终点；字段与常量经比例尺映射
- * @param input 位置输入
- * @param scale 对应坐标角色的有效位置比例尺
- * @param row 当前数据行；字段引用时必填
- * @returns 映射后的角色坐标数值；输入无效时可能为 `NaN`
- */
+/** 将位置输入映射为坐标角色输出空间中的数值；边界直接取 `scale.range()` 端点，字段缺少 `row` 时抛出 `RetikzPlotError` */
 export const mapPositionInput = (
   input: IRPlotPositionBinding | undefined,
   scale: PositionScale,
@@ -79,11 +51,7 @@ export const mapPositionInput = (
     ? scale.range()[input.edge === 'start' ? 0 : 1]
     : scale.coordinate(positionValue(input, row));
 
-/**
- * 按图元几何结构枚举实际消费的全部位置输入记录
- * @param mark 待检查的图元声明
- * @returns 按角色键组织的非空位置输入对象列表
- */
+/** 按图元几何结构枚举实际消费的全部非空位置输入记录 */
 export const markPositionInputs = (mark: IRPlotMark): Array<Partial<Record<string, IRPlotPositionBinding>>> => {
   if (mark.type === 'path' && mark.encodings.steps !== undefined) {
     return mark.encodings.steps.flatMap(step =>

@@ -54,24 +54,14 @@ export type CellGeometry =
       points: Array<Position>;
     };
 
-/**
- * 读取正交单元在指定位置角色上的输出空间区间
- * @param cell 正交单元描述
- * @param role 需要读取的坐标角色名
- * @returns 该角色对应的 `[start, end]` 输出区间
- * @throws {RetikzPlotError} 当 `cell.intervals` 缺少指定角色区间时抛出
- */
+/** 读取正交单元在指定位置角色上的输出空间区间；缺少该角色区间时抛出 `RetikzPlotError` */
 export const requireCellInterval = (cell: CoordinateCell, role: DimensionRole): [number, number] => {
   const interval = cell.intervals[role];
   if (interval === undefined) throw new RetikzPlotError(`plot: cell is missing "${role}" interval`);
   return interval;
 };
 
-/**
- * 计算轮廓顶点集的轴对齐包围盒（AABB）中心
- * @param points 按边界顺序排列的轮廓顶点列表
- * @returns 包围盒中心坐标；顶点少于 3 个或无法形成有效包围盒时返回 `null`
- */
+/** 计算轮廓顶点集的轴对齐包围盒（AABB）中心；顶点少于 3 个或无法形成包围盒时返回 `null` */
 export const contourAabbCenter = (points: ReadonlyArray<Position>): Position | null => {
   if (points.length < 3) return null;
 
@@ -79,12 +69,7 @@ export const contourAabbCenter = (points: ReadonlyArray<Position>): Position | n
   return bounds === undefined ? null : centerOfBounds(bounds);
 };
 
-/**
- * 计算单元几何形态的锚点屏幕位置
- * @description 矩形返回中心，扇区返回中角与中径处坐标，轮廓返回 AABB 中心；不可渲染的退化轮廓返回 `null`
- * @param geometry 投影后的单元几何形态
- * @returns 锚点屏幕坐标；无法渲染时返回 `null`
- */
+/** 计算单元几何形态的锚点屏幕位置；矩形返回中心、扇区返回中角中径坐标、退化轮廓返回 `null` */
 export const cellGeometryAnchor = (geometry: CellGeometry): Position | null => {
   switch (geometry.kind) {
     case 'rect':
@@ -104,11 +89,7 @@ export const cellGeometryAnchor = (geometry: CellGeometry): Position | null => {
   }
 };
 
-/**
- * 判断投影后的单元几何形态是否可渲染为有效图元
- * @param geometry 投影后的单元几何形态
- * @returns 矩形与扇区恒返回 `true`，轮廓顶点不少于 3 个时返回 `true`
- */
+/** 判断投影后的单元几何形态是否可渲染为有效图元（轮廓需至少 3 个顶点） */
 export const isRenderableCellGeometry = (geometry: CellGeometry): boolean =>
   geometry.kind !== 'contour' || geometry.points.length >= 3;
 
@@ -137,6 +118,7 @@ export type DensifyCellContourOptions = {
  * @param projectFn 将输出空间 `(primary, secondary)` 投影为屏幕坐标的函数；返回 `null` 时跳过该点
  * @param options 指定主次角色名及各轴是否按曲线细分
  * @returns 按边界顺序排列的闭合轮廓顶点列表
+ * @throws {RetikzPlotError} 当 `cell.intervals` 缺少 `primaryRole` 或 `secondaryRole` 区间时抛出
  */
 export const densifyCellContour = (
   cell: CoordinateCell,

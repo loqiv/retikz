@@ -74,15 +74,7 @@ const buildBandContext = (
   return { bandwidth, group, seriesRank, subWidth };
 };
 
-/**
- * 构造区间图元摆放上下文，供图元下沉与定位器共用
- * @description 内置二维笛卡尔与极坐标帧构建 `x`/`y` 带宽上下文；自定义帧仅在存在分组子带时构建
- * @param mark 区间图元声明
- * @param frame 当前运行时坐标帧
- * @param rows 当前图元的数据行列表
- * @returns 区间摆放上下文；无需上下文时返回 `undefined`
- * @throws {RetikzPlotError} 当自定义坐标帧缺少分组带宽角色对应的 `roleScales` 时抛出
- */
+/** 构造区间图元摆放上下文供下沉与定位器共用；自定义帧缺少分组带宽角色对应的 `roleScales` 时抛出 `RetikzPlotError` */
 export const buildIntervalContext = (
   mark: IRPlotIntervalMark,
   frame: CoordinateFrame,
@@ -118,7 +110,7 @@ export const buildIntervalContext = (
   return undefined;
 };
 
-/** 取某行的 group 子带序号（值不在 rank 表 / 非标量 → 0，与 lowering 兜底一致） */
+/** 取某行的 group 子带序号（值不在 rank 表或非标量时回退为 0，与 lowering 兜底一致） */
 const subBandIndexOf = (ctx: IntervalRoleContext, row: DataRecord | undefined): number => {
   if (ctx.group === undefined || row === undefined) return 0;
   const series = readFieldPath(row, ctx.group);
@@ -173,15 +165,7 @@ const resolveRoleOutputInterval = (
   return Number.isFinite(base) && Number.isFinite(value) ? [base, value] : null;
 };
 
-/**
- * 将单个数据行解析为二维笛卡尔或极坐标系下的正交单元
- * @description 任一角色映射非有限，或极坐标下角度/半径跨度小于 `DEFAULT_EPSILON` 时返回 `null`
- * @param mark 区间图元声明
- * @param row 当前数据行；独立实例为 `undefined`
- * @param frame 二维笛卡尔或极坐标运行时帧
- * @param ctx 区间图元摆放上下文
- * @returns 正交单元描述；无法生成有效单元时返回 `null`
- */
+/** 将单个数据行解析为二维笛卡尔或极坐标系下的正交单元；任一映射非有限或极坐标跨度过小时返回 `null` */
 export const intervalCell = (
   mark: IRPlotIntervalMark,
   row: DataRecord | undefined,
@@ -230,14 +214,7 @@ const genericIntervalCell = (
   return { intervals };
 };
 
-/**
- * 按当前坐标帧为区间图元单行构造逻辑正交单元
- * @param mark 图元声明；非区间图元返回 `null`
- * @param row 当前数据行；独立实例为 `undefined`
- * @param frame 当前运行时坐标帧
- * @param ctx 区间图元摆放上下文
- * @returns 正交单元描述；非区间图元、坐标帧不支持单元投影或行无效时返回 `null`
- */
+/** 按当前坐标帧为区间图元单行构造逻辑正交单元；非区间图元、坐标帧不支持或行无效时返回 `null` */
 export const markCell = (
   mark: IRPlotMark,
   row: DataRecord | undefined,
@@ -300,16 +277,7 @@ const paddedPolarCell = (cell: CoordinateCell, mark: IRPlotIntervalMark): Coordi
   };
 };
 
-/**
- * 解析单行区间图元在当前坐标帧中投影得到的单元几何形态
- * @param mark 区间图元声明
- * @param row 当前数据行；独立实例为 `undefined`
- * @param frame 当前运行时坐标帧
- * @param ctx 区间图元摆放上下文
- * @param pull 可选的极坐标径向偏移覆盖值
- * @returns 投影后的单元几何形态；坐标帧不支持单元投影或行无效时返回 `null`
- * @throws {RetikzPlotError} 当非 `polar2D` 坐标系配置了 `interpolation` 或 `pull` 时抛出
- */
+/** 解析单行区间图元在当前坐标帧中投影得到的单元几何形态；非 `polar2D` 配置 `interpolation` 或 `pull` 时抛出 `RetikzPlotError` */
 export const intervalCellGeometry = (
   mark: IRPlotIntervalMark,
   row: DataRecord | undefined,

@@ -33,11 +33,7 @@ export const BUILTIN_COLOR_SCHEMES: ReadonlySet<string> = new Set<string>(Object
 /** 默认 Plot 分类调色板：来自 d3-scale-chromatic schemeCategory10 */
 export const DEFAULT_PLOT_COLORS: ReadonlyArray<string> = Object.freeze([...d3SchemeCategory10]);
 
-/**
- * 计算数值数组的 `[min, max]` 范围；空数组或无有效数值时回退为 `[0, 1]`
- * @param values 待求极值的数值列表
- * @returns `[min, max]` 二元组
- */
+/** 计算数值数组的 `[min, max]` 范围；空数组或无有效数值时回退为 `[0, 1]` */
 export const safeExtent = (values: Array<number>): [number, number] => {
   let lo = Infinity;
   let hi = -Infinity;
@@ -49,11 +45,7 @@ export const safeExtent = (values: Array<number>): [number, number] => {
   return lo <= hi ? [lo, hi] : [0, 1];
 };
 
-/**
- * 按配色方案名查找归一化位置（`0` 到 `1`）到颜色字符串的插值函数
- * @param name 内置或自定义配色方案名称
- * @returns 接收 `[0, 1]` 归一化参数并返回颜色字符串的插值器
- */
+/** 按配色方案名查找归一化位置（`0` 到 `1`）到颜色字符串的插值函数 */
 export type ColorSchemeResolver = (name: string) => (t: number) => string;
 
 /** 内置配色方案名到 `d3-scale-chromatic` 插值函数的映射表 */
@@ -81,12 +73,7 @@ const INTERPOLATOR_BY_COLOR_SCHEME: Readonly<Record<BuiltinPlotColorScheme, (t: 
   [BuiltinPlotColorScheme.Spectral]: d3InterpolateSpectral,
 };
 
-/**
- * 按名称解析内置配色方案插值器
- * @param name 内置配色方案名称
- * @returns 对应的颜色插值函数
- * @throws {RetikzPlotError} 当 `name` 不在内置配色方案集合中时抛出
- */
+/** 按名称解析内置配色方案插值器；未命中内置方案集合时抛出 `RetikzPlotError` */
 export const builtinColorSchemeInterpolator: ColorSchemeResolver = name => {
   if (!BUILTIN_COLOR_SCHEMES.has(name)) {
     throw new RetikzPlotError(`plot: unknown color scheme "${name}"; register it via options.colorSchemes`);
@@ -95,11 +82,7 @@ export const builtinColorSchemeInterpolator: ColorSchemeResolver = name => {
   return INTERPOLATOR_BY_COLOR_SCHEME[name as BuiltinPlotColorScheme];
 };
 
-/**
- * 创建优先查找内置配色方案、再查找自定义配色表的解析器
- * @param custom 可选自定义命名配色插值器表
- * @returns 按名称返回颜色插值函数的解析器；未命中时抛出 `RetikzPlotError`
- */
+/** 创建优先查找内置配色方案、再查找自定义配色表的解析器；未命中时抛出 `RetikzPlotError` */
 export const createColorSchemeResolver =
   (custom?: Record<string, (t: number) => string>): ColorSchemeResolver =>
   name => {
@@ -111,11 +94,7 @@ export const createColorSchemeResolver =
     throw new RetikzPlotError(`plot: unknown color scheme "${name}"; register it via options.colorSchemes`);
   };
 
-/**
- * 将 `rgb(...)` / `rgba(...)` 颜色字符串归一化为 6 位十六进制颜色，其余格式原样返回
- * @param color 待归一化的颜色字符串
- * @returns 6 位十六进制颜色字符串或原字符串
- */
+/** 将不透明 `rgb(...)` / `rgba(...)` 颜色字符串归一化为 6 位十六进制颜色，其余格式原样返回 */
 export const toHexColor = (color: string): string => {
   const match =
     /^rgba?\(\s*([+-]?(?:\d+\.?\d*|\.\d+))\s*,\s*([+-]?(?:\d+\.?\d*|\.\d+))\s*,\s*([+-]?(?:\d+\.?\d*|\.\d+))(?:\s*,\s*([+-]?(?:\d+\.?\d*|\.\d+)))?\s*\)$/.exec(
@@ -136,14 +115,7 @@ export const toHexColor = (color: string): string => {
 /** 离散化色阶缺省配色方案（感知均匀、色盲友好） */
 const DEFAULT_DISCRETE_SCHEME = BuiltinPlotColorScheme.Viridis;
 
-/**
- * 从命名配色方案在 `[0, 1]` 区间等距采样指定数量的离散十六进制颜色
- * @description 当 `count <= 1` 时取中点 `0.5`；`count >= 2` 时包含 `0` 与 `1` 两端颜色
- * @param scheme 配色方案名称；省略时默认使用 `viridis`
- * @param count 需要采样的离散颜色数量
- * @param resolveScheme 配色方案解析器，默认使用 `builtinColorSchemeInterpolator`
- * @returns 采样并归一化为十六进制的颜色列表
- */
+/** 从命名配色方案在 `[0, 1]` 区间等距采样离散十六进制颜色（`count <= 1` 取中点 `0.5`，未注册方案名抛 `RetikzPlotError`） */
 export const sampleSchemeColors = (
   scheme: string | undefined,
   count: number,

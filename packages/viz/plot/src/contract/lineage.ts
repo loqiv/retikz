@@ -47,21 +47,45 @@ export type PlotHostLineageMetadataOptions = {
 export type PlotLineageOptions = {
   /** 数据层溯源选项；默认仅记录数据来源身份与变换步骤 */
   data?: DataLineageOptions;
-  /** 是否补充图元 `id`；绘图标识、数据引用与图元索引和类型始终记录 */
+  /**
+   * 是否补充图元 `id`；绘图标识、数据引用与图元索引和类型始终记录
+   * @default true
+   */
   markIdentity?: boolean;
-  /** 是否记录图元编码消费的字段与通道名（不包含具体行值） */
+  /**
+   * 是否记录图元编码消费的字段与通道名（不包含具体行值）
+   * @default true
+   */
   markEncoding?: boolean;
-  /** 是否记录根变换与图元局部变换的分段关系 */
+  /**
+   * 是否记录根变换与图元局部变换的分段关系
+   * @default true
+   */
   transformScopes?: boolean;
-  /** 是否记录比例尺名称、类型、定义域与值域摘要及通道绑定 */
+  /**
+   * 是否记录比例尺名称、类型、定义域与值域摘要及通道绑定
+   * @default false
+   */
   scaleMappings?: boolean;
-  /** 是否记录单坐标系简写与组合布局中的视图、分面和轨道摘要 */
+  /**
+   * 是否记录单坐标系简写与组合布局中的视图、分面和轨道摘要
+   * @default false
+   */
   layoutContext?: boolean;
-  /** 是否记录数据项或系列定位地址与最终锚点 */
+  /**
+   * 是否记录数据项或系列定位地址与最终锚点
+   * @default false
+   */
   locatorAnchors?: boolean;
-  /** 是否记录最终行值样本；启用时必须指定允许的字段列表与最大行数 */
+  /**
+   * 是否记录最终行值样本；启用时必须指定允许的字段列表与最大行数
+   * @default false
+   */
   rowValues?: false | DataValueSampleOptions;
-  /** 透传宿主提供的查询、AI 或权限元数据 */
+  /**
+   * 透传宿主提供的查询、AI 或权限元数据
+   * @default false
+   */
   hostMetadata?: false | PlotHostLineageMetadataOptions;
 };
 

@@ -149,11 +149,17 @@ export type CoordinateDefinition<
   resolve: (operation: TCoordinateOperation, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution;
 };
 
-type CoordinateScaleBindingDefinition = Readonly<{
+/** 坐标定义参与位置比例尺名称读写时的最小结构契约 */
+export type CoordinateScaleBindingDefinition = Readonly<{
+  /** 坐标系支持的位置角色列表 */
   roles: ReadonlyArray<DimensionRole>;
+  /** 校验坐标操作的 Zod schema */
   schema: ZodType;
+  /** 可选的比例尺名称读写钩子；省略时按角色同名字段读写 */
   scaleBinding?: Readonly<{
+    /** 从已解析坐标操作读取各角色的比例尺名称 */
     read: (operation: never) => CoordinateScaleNames;
+    /** 将角色比例尺名称写回坐标操作 */
     bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;
   }>;
 }>;
@@ -252,7 +258,7 @@ export type CoordinateFrameOptions = {
 /**
  * 建通用坐标帧
  * @description 把 definition 注册 type、roles 与 projectRoles 包成 CoordinateFrame。`type` 会保留调用方注册的真实判别值，
- *   不会压成 `custom`；point/path/region 等按 `projectRoles` 投影。第四参 options 逐项声明额外能力：
+ *   不会压成 `custom`；point/path/region 等按 `projectRoles` 投影，当 `roles.length === 2` 时 `project` 自动委托给 `projectRoles([x, y])`，否则固定返回 `null`。第四参 options 逐项声明额外能力：
  *   roleScales 允许 guide / interval 构造读取 scale，mapRoles / projectMappedRoles 开启两段 position projection，
  *   placementBoundary 开启 role-space containment，tangentAt 提供局部切向，projectSegment 提供坐标路径，projectCell 开启 cell 类 mark。
  *   supportsPlotArea 默认开启，可显式设为 false；其它未声明的能力保持不可用并由消费方 fail-loud

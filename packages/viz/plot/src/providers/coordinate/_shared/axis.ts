@@ -30,18 +30,10 @@ export const assertNonNegativeMargins = (margins: BoundsInsets): void => {
 /** 空刻度集：某维度无 axis 时给 GuideContext 的占位 */
 export const createEmptyTicks = (): TickSet => ({ values: [], labels: [] });
 
-/**
- * guide 维度到坐标角色的映射函数
- * @description cartesian / custom coordinate 的 guide.dimension 可直接作为角色；polar 会把 x/y 分别映射为 angular/radial，
- *   从而禁止同时声明两个指向同一极坐标角色的 axis
- */
+/** 将 guide 维度映射为坐标角色（polar 将 x/y 分别映射为 angular/radial 以防止同角色重复轴） */
 export type AxisRoleOf = (dimension: string) => string;
 
-/**
- * 返回原点坐标轴未显式指定 `tickSide` 时的默认刻度侧
- * @param dimension 坐标轴绑定的维度或角色名
- * @returns `x` 维度默认返回 `bottom`，其余维度默认返回 `left`
- */
+/** 返回原点坐标轴未显式指定 `tickSide` 时的默认刻度侧（`x` 默认 `bottom`，其余默认 `left`） */
 export const defaultOriginAxisTickSideOf = (dimension: string): Side => (dimension === 'x' ? Side.Bottom : Side.Left);
 
 /** 计算坐标轴放置位置的归一化唯一键，用于检测同位置重复声明；offset 仅作几何位移，不参与唯一性判定 */
@@ -59,13 +51,7 @@ export const axisPlacementKeyOf = (guide: IRPlotAxisGuide, roleOf: AxisRoleOf = 
   }
 };
 
-/**
- * 校验同一坐标角色与放置位置上至多只声明一根坐标轴
- * @description 同一角色可放置在不同边或原生边上，仅完全相同的归一化放置键视为重复
- * @param guides 当前视图内的坐标轴引导组件列表
- * @param roleOf 将 `guide.dimension` 归一化为坐标角色的映射函数，默认原样返回
- * @throws {RetikzPlotError} 当存在两根坐标轴生成相同放置键时抛出
- */
+/** 校验同一坐标角色与归一化放置位置上至多只声明一根坐标轴，重复时抛出 `RetikzPlotError` */
 export const assertUniqueAxisPlacement = (
   guides: ReadonlyArray<IRPlotAxisGuide>,
   roleOf: AxisRoleOf = dimension => dimension,

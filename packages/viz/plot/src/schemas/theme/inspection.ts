@@ -9,9 +9,13 @@ import { PlotAxisRuleSchema } from './token-rule';
 
 /** Plot 主题默认来源在解析检查结果中的稳定分类 */
 export const PlotThemeLayerKind = {
+  /** Plot 内置中性默认基线层 */
   Neutral: 'neutral',
+  /** 通过主题定义注册的命名主题样式层 */
   Style: 'style',
+  /** 预留的图表级默认覆盖层 */
   Chart: 'chart',
+  /** 写在当前 Plot IR `defaultPlot` / `plotRules` 上的源码覆盖层 */
   Source: 'source',
 } as const;
 

@@ -8,7 +8,7 @@ import { BuiltinPlotPositionAdjustment, JitterPositionAdjustmentSchema } from '.
 const createRandom = (seed: number): (() => number) => {
   let state = seed | 0;
   return () => {
-    // 每次更新保持 32 位环绕，避免长序列累加越过安全整数范围。
+    // 每次更新保持 32 位环绕，避免长序列累加越过安全整数范围
     state = (state + 0x6d2b79f5) | 0;
     let value = Math.imul(state ^ (state >>> 15), state | 1);
     value ^= value + Math.imul(value ^ (value >>> 7), value | 61);

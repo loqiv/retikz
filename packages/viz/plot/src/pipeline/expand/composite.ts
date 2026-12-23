@@ -164,7 +164,7 @@ export const createPlotProvider = (
   });
 
 /**
- * 创建 Plot 及其静态依赖形状与图例的完整 Core provider contribution
+ * 创建 Plot 及其静态依赖形状、图例、轨道布局与丝带路径的完整 Core provider contribution
  * @param datasets 按引用名索引的外部行数据集
  * @param lowerOptions Plot 编译选项
  * @returns 可直接注入 Core 编译流程的 `CoreProviderContribution`

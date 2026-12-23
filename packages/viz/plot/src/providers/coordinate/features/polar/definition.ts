@@ -30,7 +30,7 @@ const DEFAULT_INNER_RADIUS = Polar2DSchema.shape.innerRadius.parse(undefined);
 
 type Polar2DCoordinate = Extract<IRPlotCoordinate, { type: typeof BuiltinPlotCoordinate.Polar2D }>;
 
-/** guide 维度 → 极坐标定位角色 */
+/** 将 guide 维度映射为极坐标定位角色 */
 const axisRole = (dimension: string): string => {
   switch (dimension) {
     case 'x':

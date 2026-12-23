@@ -34,7 +34,18 @@ export type AnchorOwner = {
   markIndex: number;
   /** 同一数据目标中需要区分的锚点角色 */
   role?: string;
-} & ({ kind: 'single' } | { kind: 'row'; transformedIndex: number });
+} & (
+  | {
+      /** 归属种类：独立实例 */
+      kind: 'single';
+    }
+  | {
+      /** 归属种类：数据行实例 */
+      kind: 'row';
+      /** 变换后的数据行索引 */
+      transformedIndex: number;
+    }
+);
 
 /** 目标侧身份求值结果，不持久化 */
 export type MarkAnchorIdentity = {

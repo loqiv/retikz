@@ -17,11 +17,7 @@ export type ProvenanceContext = {
   datumIdField?: string;
 };
 
-/**
- * 数据项标识登记器，按数据行生成 `<plotId>.datum.<slug>` 形式的唯一标识
- * @param row 当前数据行
- * @returns 生成的稳定节点标识
- */
+/** 数据项标识登记器，按数据行生成 `<plotId>.datum.<slug>` 形式的唯一标识 */
 export type DatumIdRegistrar = (row: DataRecord) => string;
 
 /** 单个图元下沉时携带的来源追踪上下文 */
@@ -34,12 +30,7 @@ export type MarkProvenance = {
   registerDatumId?: DatumIdRegistrar;
 };
 
-/**
- * 将任意值转为安全的标识路径段
- * @description 非字符串值通过 `String()` 转换；点号会与绘图内命名层级冲突，因此替换为下划线
- * @param value 待转换的任意值
- * @returns 不含点号的路径段字符串
- */
+/** 将任意值转为不含点号的安全标识路径段（点号替换为下划线） */
 export const slug = (value: unknown): string => String(value).replace(/\./g, '_');
 
 /** plot 来源 meta 的公共前缀字段 */
@@ -51,12 +42,7 @@ const toJsonValue = (value: unknown): JsonValue => {
   return String(value);
 };
 
-/**
- * 构造图元图层 Scope 的来源元数据
- * @param markType 图元类型名
- * @param markIndex 图元在 `spec.marks` 中的序号
- * @returns 写入图元图层 Scope 的来源元数据对象
- */
+/** 构造图元图层 Scope 的来源元数据 */
 export const markLayerMeta = (markType: string, markIndex: number): JsonObject => ({
   source: PLOT_SOURCE,
   layer: 'mark',
@@ -64,35 +50,20 @@ export const markLayerMeta = (markType: string, markIndex: number): JsonObject =
   markIndex,
 });
 
-/**
- * 构造坐标轴或网格图层 Scope 的来源元数据
- * @param layer 引导图层类别（`'axis'` 或 `'grid'`）
- * @param dimension 绑定的坐标系维度名
- * @returns 写入引导图层 Scope 的来源元数据对象
- */
+/** 构造坐标轴或网格图层 Scope 的来源元数据 */
 export const guideLayerMeta = (layer: 'axis' | 'grid', dimension: string): JsonObject => ({
   source: PLOT_SOURCE,
   layer,
   dimension,
 });
 
-/**
- * 构造外层 Plot 根 Scope 的来源元数据
- * @param dataReference 绑定的数据集引用名
- * @returns 写入根 Scope 的来源元数据对象
- */
+/** 构造外层 Plot 根 Scope 的来源元数据 */
 export const rootMeta = (dataReference: string): JsonObject => ({
   source: PLOT_SOURCE,
   dataReference,
 });
 
-/**
- * 构造按系列分组路径的来源元数据
- * @param markType 图元类型名
- * @param markIndex 图元在 `spec.marks` 中的序号
- * @param series 当前路径所属的系列值
- * @returns 写入系列 Path 的来源元数据对象
- */
+/** 构造按系列分组路径的来源元数据 */
 export const seriesPathMeta = (markType: string, markIndex: number, series: unknown): JsonObject => ({
   source: PLOT_SOURCE,
   layer: 'mark',

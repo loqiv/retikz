@@ -73,12 +73,7 @@ const hasExplicitContinuousRange = (def: IRPlotScaleOperation, continuity: Posit
   def.range.length === 2 &&
   def.range.every(value => typeof value === 'number' && Number.isFinite(value));
 
-/**
- * 创建二维笛卡尔运行时坐标帧
- * @param primary `x` 角色的位置比例尺
- * @param secondary `y` 角色的位置比例尺
- * @returns 具备点投影与轴对齐矩形单元投影能力的二维笛卡尔坐标帧
- */
+/** 创建具备点投影与轴对齐矩形单元投影能力的二维笛卡尔运行时坐标帧 */
 export const createCartesianCoordinate = (
   primary: PositionScale,
   secondary: PositionScale,
@@ -136,14 +131,7 @@ export const createCartesianCoordinate = (
   };
 };
 
-/**
- * 创建一维笛卡尔运行时坐标帧
- * @description 一维坐标系无二维面积单元语义，因此不提供 `projectCell`
- * @param scale 单一位置比例尺
- * @param angle 沿轴正向的屏幕方向角（度；`0` 为 `+x` 向右，正角顺时针增大）
- * @param origin 映射参数 `s = 0` 对应的基线起点屏幕坐标
- * @returns 一维笛卡尔运行时坐标帧
- */
+/** 创建一维笛卡尔运行时坐标帧（无二维面积单元语义，不提供 `projectCell`） */
 export const createCartesian1DCoordinate = (
   scale: PositionScale,
   angle: number,

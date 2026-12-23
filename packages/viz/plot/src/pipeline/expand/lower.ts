@@ -106,9 +106,13 @@ import {
   withScopeContext,
 } from './view';
 
+/** Plot 组合节点在 layout 阶段向 compose 阶段传递的内部产物 */
 type PlotCompositeOutputInput = Readonly<{
+  /** 已完成布局的下沉子图句柄 */
   layout: LayoutChildHandle;
+  /** 本次下沉采集到的聚合告警列表 */
   warnings: ReadonlyArray<PlotWarning>;
+  /** 告警发布时触发的外部回调 */
   onWarning?: PlotsLoweringOptions['onWarning'];
 }>;
 

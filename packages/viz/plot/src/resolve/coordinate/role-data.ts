@@ -108,7 +108,7 @@ export const createRoleDataAccess = (
     return types;
   };
 
-  /** 判断指定角色是否解析为离散比例尺（用于确定单值 interval 走 band 还是带基线 0 的 span） */
+  // 判断指定角色是否解析为离散比例尺（用于确定单值 interval 走 band 还是带基线 0 的 span）
   const isRoleDiscrete = (role: DimensionRole): boolean => {
     const explicit = isExplicitDiscreteScale(role);
     if (explicit !== undefined) return explicit;
@@ -116,7 +116,7 @@ export const createRoleDataAccess = (
     return types.length > 0 && types.every(type => type === FieldMeasurementType.Categorical);
   };
 
-  /** 单值连续 interval（非显式 [from, to]、非分组 band、非离散轴）需把基线 0 纳入连续域 */
+  // 单值连续 interval（非显式 [from, to]、非分组 band、非离散轴）需把基线 0 纳入连续域
   const intervalContributesBaseline = (mark: IRPlotIntervalMark, role: DimensionRole): boolean =>
     intervalExtentBoundOf(mark, role) === undefined &&
     intervalGroupFieldOf(mark, role) === undefined &&

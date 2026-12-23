@@ -102,7 +102,7 @@ export type PolarCoordinateFrame = {
   secondary: PositionScale;
   /** 按通用 coordinate contract 暴露各 role 的位置 scale */
   roleScales: Partial<Record<DimensionRole, PositionScale>>;
-  /** 将 `[theta, radius]` 投影为屏幕坐标；任一输入非有限时返回 `null` */
+  /** 将原始角向与径向数据值经比例尺映射并投影为屏幕坐标；任一映射结果非有限时返回 `null` */
   project: (primaryValue: unknown, secondaryValue: unknown) => Position | null;
   /** 按 `roles` 顺序传入角色值并投影为屏幕坐标 */
   projectRoles: (values: ReadonlyArray<unknown>) => Position | null;
@@ -121,7 +121,12 @@ export type PolarCoordinateFrame = {
   /** 将正交单元投影为环形扇区或直弦轮廓；`options` 仅影响本次投影 */
   projectCell: (
     cell: CoordinateCell,
-    options?: CellProjectionOptions & { interpolation?: PolarInterpolation; pull?: number },
+    options?: CellProjectionOptions & {
+      /** 局部覆盖本次单元投影使用的极坐标连接插值空间 */
+      interpolation?: PolarInterpolation;
+      /** 扇区沿中角向外拉出的径向偏移量 */
+      pull?: number;
+    },
   ) => CellGeometry;
 };
 
@@ -160,10 +165,7 @@ export type Cartesian1DCoordinateFrame = {
   tangentAt?: CoordinateFrame['tangentAt'];
 };
 
-/**
- * 二维笛卡尔运行时坐标帧
- * @description 封装水平 `x` 与垂直 `y` 位置比例尺、点投影及轴对齐矩形单元投影能力
- */
+/** 二维笛卡尔运行时坐标帧；封装水平 `x` 与垂直 `y` 位置比例尺、点投影及轴对齐矩形单元投影能力 */
 export type CartesianCoordinateFrame = {
   /** 判别字段：二维笛卡尔坐标系 */
   type: typeof BuiltinPlotCoordinate.Cartesian2D;
@@ -193,10 +195,7 @@ export type CartesianCoordinateFrame = {
   projectCell: (cell: CoordinateCell) => CellGeometry;
 };
 
-/**
- * 一维极坐标运行时坐标帧
- * @description 用单一角向比例尺把 `x` 角色投影到固定半径的圆周上；不提供 cell 几何投影能力
- */
+/** 一维极坐标运行时坐标帧；用单一角向比例尺将 `x` 角色投影到固定半径的圆周上，不提供单元几何投影能力 */
 export type Polar1DCoordinateFrame = {
   /** 判别字段：一维极坐标圆周 */
   type: typeof BuiltinPlotCoordinate.Polar1D;

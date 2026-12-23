@@ -22,7 +22,7 @@ import { RetikzPlotError } from '../../../error';
 import type { IRPlotChannel, IRPlotMark, IRPlotScaleOperation } from '../../../schemas';
 import { reportChannelRowFailure } from '../_shared';
 
-/** 颜色通道 definition 的名称、取值与图例配置 */
+/** 颜色通道 definition 的名称、绑定读取与固定回退配置 */
 export type ColorChannelDefinitionOptions = {
   /** 创建的颜色类通道名称 */
   channel: string;

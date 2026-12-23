@@ -23,14 +23,23 @@ export type PlotGuide = ValueOf<typeof PlotGuide>;
 
 /** 时间刻度间隔单位常量 */
 export const GuideTickTimeUnit = {
+  /** 毫秒 */
   Millisecond: 'millisecond',
+  /** 秒 */
   Second: 'second',
+  /** 分钟 */
   Minute: 'minute',
+  /** 小时 */
   Hour: 'hour',
+  /** 天 */
   Day: 'day',
+  /** 周 */
   Week: 'week',
+  /** 月 */
   Month: 'month',
+  /** 季度 */
   Quarter: 'quarter',
+  /** 年 */
   Year: 'year',
 } as const;
 

@@ -305,6 +305,7 @@ const buildPlotLineage = (
  * @param prepared 与本次绘制共享的已准备数据结果
  * @param options 溯源采集开关与宿主元数据
  * @returns 完整的 Plot 溯源记录
+ * @throws {RetikzPlotError} 当 `options.lineage.rowValues` 配置非法时抛出
  */
 export const readPreparedPlotLineage = (
   spec: IRPlot,
@@ -369,6 +370,7 @@ export const readPreparedPlotLineage = (
  * @param options 布局、扩展定义、主题与溯源选项
  * @param preparedData 可选的已准备数据结果；传入时跳过重复数据变换
  * @returns 包含下沉生成的 Core IR 子节点与完整溯源记录的结果
+ * @throws {RetikzPlotError} 当溯源选项非法、数据集缺失或 Plot 下沉校验失败时抛出
  */
 export const lowerPlotWithLineage = (
   spec: IRPlot,
@@ -389,6 +391,7 @@ export const lowerPlotWithLineage = (
  * @param options 布局、扩展定义、主题与溯源选项
  * @param preparedData 可选的已准备数据结果；传入时跳过重复数据变换并复用已准备结果。为保留原始行 `sourceIdentity` 与数据变换事件，调用 `preparePlotData` 时须启用 `provenance: true`（及按需开启 `lineage`）
  * @returns 支持按数据项、系列值或点路径地址查询锚点与溯源信息的定位器
+ * @throws {RetikzPlotError} 当溯源选项非法或 Plot 下沉校验失败时抛出
  */
 export const createPlotLineageLocator = (
   spec: IRPlot,

@@ -60,12 +60,7 @@ const insertSampleRowIndex = (samples: Array<number>, rowIndex: number): void =>
   samples.pop();
 };
 
-/**
- * 创建单次 Plot 下沉使用的聚合告警收集器
- * @description 传入空列表时跳过 `Set` 与上报器分配直接短路；同一 `(markIndex, channel, labelIndex, code)` 按展平行索引去重计数
- * @param enabledWarnings 启用的告警类型白名单；省略时采用 `DEFAULT_PLOT_WARNINGS`
- * @returns 诊断收集器实例
- */
+/** 创建单次 Plot 下沉使用的聚合告警收集器；空列表短路无分配，同一 `(markIndex, channel, labelIndex, code)` 按展平行索引去重计数 */
 export const createPlotWarningCollector = (
   enabledWarnings: ReadonlyArray<PlotWarningCode> | undefined,
 ): PlotWarningCollector => {
@@ -161,11 +156,7 @@ export const createPlotWarningCollector = (
   };
 };
 
-/**
- * 将 `PlotWarning` 映射为相对 Plot 节点的属性路径，供 Core `CompositeContext.warn` 桥接
- * @param warning 已聚合的 Plot 告警条目
- * @returns 相对 `IRPlot` 根的属性路径
- */
+/** 将 `PlotWarning` 映射为相对 `IRPlot` 根的属性路径，供 Core `CompositeContext.warn` 桥接 */
 export const plotWarningSubPathOf = (warning: PlotWarning): PropertyPath => {
   const base: Array<string | number> = ['marks', warning.markIndex, 'encodings'];
   if (warning.channel.startsWith('label.')) {

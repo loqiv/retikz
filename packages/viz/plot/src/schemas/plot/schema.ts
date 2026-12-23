@@ -70,7 +70,7 @@ const PlotBaseSchema = CompositeBaseSchema.extend({
   guides: array(GuideSchema)
     .optional()
     .describe(
-      'Guide layers (axes, each with optional grid lines), derived from scales + coordinate; omit for no guides. Grid lines draw behind marks; axis lines / ticks / labels around the plot area.',
+      'Guide layers (axes with optional grid lines, and legends), derived from scales + coordinate + non-positional channels; omit for no guides. Grid lines draw behind marks; axis lines / ticks / labels and legends sit around the plot area.',
     ),
 });
 

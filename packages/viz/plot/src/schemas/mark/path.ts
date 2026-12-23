@@ -37,7 +37,12 @@ import { ChannelSchema, PathEncodingSchema, PositionEncodingSchema } from '../en
 import { markBase, PlotMark } from './_shared';
 
 /** PathMark 支持的路径几何种类 */
-export const PathMarkKind = { Stroke: 'stroke', Ribbon: 'ribbon' } as const;
+export const PathMarkKind = {
+  /** 描边折线或闭合面积路径 */
+  Stroke: 'stroke',
+  /** 带中心线宽度的丝带几何路径 */
+  Ribbon: 'ribbon',
+} as const;
 
 /** PathMark 支持的路径几何种类取值 */
 export type PathMarkKind = ValueOf<typeof PathMarkKind>;
@@ -182,7 +187,7 @@ const PathPlotPropertiesSchema = strictObject({
   closed: boolean()
     .optional()
     .describe(
-      'Connect the last point back to the first, closing the path into a polygon; under polar this yields a radar outline. Default false',
+      'Connect the last point back to the first, closing the path into a polygon; under polar this yields a radar outline. Defaults to true for non-ribbon paths under polar2D, and false otherwise',
     ),
   connectNulls: union([boolean(), PlotPathConnectNullsStyleSchema])
     .optional()

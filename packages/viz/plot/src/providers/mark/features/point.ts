@@ -80,17 +80,7 @@ const textStyle = (textColor: string, mark: IRPlotPointMark): IRNodeDefault => {
   };
 };
 
-/**
- * 将点图元下沉为 Core IR 图层 Scope，支持圆形符号点与无边框文本节点两种形态
- * @description 配置 `encodings.text` 或 `properties.text` 时生成无边框文本节点，否则生成圆形符号节点并应用 `size`、`shape`、`opacity` 等逐行通道与附属标签
- * @param mark 图元声明；非点图元返回 `null`
- * @param instances 点图元实例来源
- * @param frame 当前运行时坐标帧
- * @param channels 已解析的图元通道集合
- * @param ctx 图元下沉上下文
- * @returns 下沉生成的图元图层 Scope；无可绘制节点时返回 `null`
- * @throws {RetikzPlotError} 当坐标定向配置了坐标系不支持的角色、缺少切向/两段投影能力或单点实例无法有效投影时抛出
- */
+/** 将点图元下沉为 Core IR 图层 Scope（文本或符号节点）；坐标定向缺少所需角色/切向能力或单点无法投影时抛出 `RetikzPlotError` */
 const lowerPoint = (
   mark: IRPlotMark,
   instances: InputMarkInstance,

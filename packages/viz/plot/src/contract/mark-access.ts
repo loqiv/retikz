@@ -42,25 +42,13 @@ export const markChannelEncoding = (mark: IRPlotMark, target: string): IRPlotCha
   }
 };
 
-/**
- * 读取未被同目标字段编码覆盖的固定属性值
- * @template T 期望返回的属性值类型
- * @param mark 待读取的图元声明
- * @param target 视觉目标属性名
- * @returns 有效的固定属性值；若已被同目标编码覆盖或未配置则返回 `undefined`
- */
+/** 读取未被同目标字段编码覆盖的固定属性值 */
 export const markProperty = <T>(mark: IRPlotMark, target: string): T | undefined => {
   if (markChannelEncoding(mark, target) !== undefined) return undefined;
   return authoredMarkProperty<T>(mark, target);
 };
 
-/**
- * 返回剔除了已被字段编码覆盖的固定外观属性副本
- * @description `label` 等结构目标保持原样；透明度按 `overall`、`fill`、`stroke` 独立因子剔除
- * @template T 具体图元类型
- * @param mark 待处理的图元声明
- * @returns 过滤后的图元属性对象；原图元未声明 `properties` 时返回 `undefined`
- */
+/** 返回剔除了已被字段编码覆盖的固定外观属性副本；透明度按 `overall`/`fill`/`stroke` 独立因子剔除 */
 export const unencodedMarkProperties = <T extends IRPlotMark>(mark: T): T['properties'] => {
   if (mark.properties === undefined) return undefined;
   const properties: Record<string, unknown> = { ...mark.properties };
