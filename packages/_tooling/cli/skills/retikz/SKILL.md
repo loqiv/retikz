@@ -15,16 +15,18 @@ For a new drawing, open `node_modules/@retikz/<pkg>/skills/retikz-<pkg>/SKILL.md
 
 Use the component instead of hand-computing its geometry. When the recipe suffices, render first. Use other installed guides and schemas only for gaps, never package scans, source, builds or declarations. Skip drawing guides for existing scenes.
 
-## Render and check
+## Render and deliver
 
 Generate compact UTF-8 JSON, e.g. in JS `JSON.stringify({type:'scene',version:1,viewBox:{x:0,y:0,width,height},children})`. In Windows PowerShell set `$OutputEncoding = [Text.UTF8Encoding]::new($false)` before piping text.
 
-Use a short generator for repeated elements. Run generation, render and a focused check together. Render validates. Use `-` instead of a file for stdin.
+Use a short generator for repeated elements. Match the IR to the request and run `render` directly; it includes validation. Use `-` for stdin.
 
 ```sh
 ./node_modules/.bin/retikz render scene.json -o figure.svg --json
 ```
 
-PowerShell: `.\node_modules\.bin\retikz.cmd`. Repeat `-o` for multiple targets; for a temporary Canvas preview add `-o preview.png` in the same pass and remove it afterwards. On success check `artifacts` and inspect the drawing. For SVG check frame, labels and key geometry, accounting for nested transforms and rounding. Return concise measurements or discrepancies, not XML. Fix the input, never patch the export.
+PowerShell: `.\node_modules\.bin\retikz.cmd`. Repeat `-o` only for requested targets. Read the exit status, warnings and `artifacts`. On success, deliver the requested files.
 
-On failure read `errors`, correct and retry; stale files may remain. Query missing fields on their owner, e.g. `retikz schema core node --path "layout,style.font" --json`. [Command reference](references/packages.md): advanced queries, validation without export, themes, PNG and troubleshooting.
+Unless the user requests verification, do not generate previews, parse the exported SVG, recompute geometry or write verification scripts.
+
+On failure read `errors`, fix the IR and retry; stale files may remain. Never patch the export. Query missing fields on their owner, e.g. `retikz schema core node --path "layout,style.font" --json`. [Command reference](references/packages.md): advanced queries, validation without export, themes, PNG and troubleshooting.

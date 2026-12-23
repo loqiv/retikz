@@ -34,7 +34,7 @@ Use `retikz doctor --json` to inspect installed versions and backends. `render` 
 
 ## Output options
 
-Request SVG and Canvas together with `-o figure.svg -o preview.png --bg white`. PNG uses Canvas with DPR 1 for frame pixels. Remove temporary preview files when not requested.
+If both formats are requested, use `-o figure.svg -o figure.png --bg white` in one render. PNG uses Canvas with DPR 1 for frame pixels.
 
 ## Diagnose a problem
 
