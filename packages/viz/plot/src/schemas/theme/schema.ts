@@ -14,13 +14,6 @@ import {
   LegendGuideStyleSchema,
 } from '../guide';
 import { ColorSchemeNameSchema } from '../scale';
-import type {
-  PlotAxisRuleSourceRecordSchema,
-  PlotDefaultsSourceRecordSchema,
-  PlotPaletteResolutionSchema,
-  PlotThemeResolutionSchema,
-} from './inspection';
-import type { PlotAxisRuleSchema, PlotAxisRuleSelectorSchema, PlotAxisRulesSchema } from './token-rule';
 
 /** 校验 Plot 数据着色使用的非空有序 CSS 颜色调色板 */
 export const PlotColorPaletteSchema = array(CssColorSchema).min(1).describe('Non-empty ordered Plot color palette');
@@ -142,24 +135,3 @@ export type IRPlotShapePalette = ZodInfer<typeof PlotShapePaletteSchema>;
 
 /** Plot 稀疏视觉默认配置 */
 export type IRPlotDefaults = ZodInfer<typeof PlotDefaultsSchema>;
-
-/** Plot 坐标轴规则的维度选择器 */
-export type IRPlotAxisRuleSelector = ZodInfer<typeof PlotAxisRuleSelectorSchema>;
-
-/** 按坐标轴维度应用的有序 Plot 视觉规则 */
-export type IRPlotAxisRule = ZodInfer<typeof PlotAxisRuleSchema>;
-
-/** 有序 Plot 坐标轴规则列表 */
-export type IRPlotAxisRules = ZodInfer<typeof PlotAxisRulesSchema>;
-
-/** 解析检查结果中保留的单个 Plot 默认值来源记录 */
-export type IRPlotDefaultsSourceRecord = ZodInfer<typeof PlotDefaultsSourceRecordSchema>;
-
-/** 解析检查结果中保留的单个 Plot 坐标轴规则来源记录 */
-export type IRPlotAxisRuleSourceRecord = ZodInfer<typeof PlotAxisRuleSourceRecordSchema>;
-
-/** 经主题级联解析后的完整 Plot 调色板 */
-export type IRPlotPaletteResolution = ZodInfer<typeof PlotPaletteResolutionSchema>;
-
-/** Plot 主题默认值的解析与检查结果 */
-export type IRPlotThemeResolution = ZodInfer<typeof PlotThemeResolutionSchema>;

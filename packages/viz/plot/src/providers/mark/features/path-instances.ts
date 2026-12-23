@@ -2,10 +2,15 @@ import type { IRChild, IRNodeLabel, IRPath, IRStep, IRTarget, IRPaintValue } fro
 import type { Position } from '@retikz/math';
 
 import type { CoordinateFrame, MarkChannels, InputMarkInstance, MarkLoweringContext } from '../../../contract';
-import { mapPositionInput, markInstances, PlotWarningCode, unencodedMarkProperties } from '../../../contract';
+import {
+  mapPositionInput,
+  markInstances,
+  PlotWarningCode,
+  runWithDiagnosticRowIndex,
+  unencodedMarkProperties,
+} from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotPathMark, IRPlotPositionBinding, IRPlotPathEndpoint } from '../../../schemas';
-import { runWithDiagnosticRowIndex } from '../../../shared';
 import {
   attachMarkLayer,
   attachMarkAnchor,

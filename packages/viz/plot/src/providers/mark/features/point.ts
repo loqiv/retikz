@@ -18,16 +18,17 @@ import type {
   MarkLoweringContext,
 } from '../../../contract';
 import {
+  authoredMarkProperty,
   markProperty,
   unencodedMarkProperties,
   markInstances,
   markInstanceKey,
   PlotWarningCode,
+  runWithDiagnosticRowIndex,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark, IRPlotPointMark } from '../../../schemas';
 import { PlotMark, PointMarkSchema } from '../../../schemas';
-import { authoredMarkProperty, runWithDiagnosticRowIndex } from '../../../shared';
 import {
   applyStaticNodeProperties,
   assertFixedRolesMapped,

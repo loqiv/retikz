@@ -3,11 +3,8 @@ import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 import type {
   AnyCoordinateDefinition,
   Cartesian1DCoordinateFrame,
-  CoordinateCell,
-  CellGeometry,
+  CartesianCoordinateFrame,
   CoordinateDefinition,
-  CoordinateFrame,
-  DimensionRole,
   GuideContext,
   LoweredGuide,
   PositionScale,
@@ -43,39 +40,6 @@ const MAX_GUIDE_LAYOUT_PASSES = 3;
 const MAX_1D_GUIDE_LAYOUT_PASSES = 6;
 
 type Cartesian2DCoordinate = Extract<IRPlotCoordinate, { type: typeof BuiltinPlotCoordinate.Cartesian2D }>;
-
-/**
- * 二维笛卡尔运行时坐标帧
- * @description 封装水平 `x` 与垂直 `y` 位置比例尺、点投影及轴对齐矩形单元投影能力
- */
-export type CartesianCoordinateFrame = {
-  /** 判别字段：二维笛卡尔坐标系 */
-  type: typeof BuiltinPlotCoordinate.Cartesian2D;
-  /** 位置角色顺序（`['x', 'y']`） */
-  roles: ReadonlyArray<DimensionRole>;
-  /** 水平 `x` 位置比例尺 */
-  primary: PositionScale;
-  /** 垂直 `y` 位置比例尺 */
-  secondary: PositionScale;
-  /** 按通用坐标契约暴露各角色的位置比例尺 */
-  roleScales: Partial<Record<DimensionRole, PositionScale>>;
-  /** 将 `(x, y)` 原始值投影为屏幕坐标；任一结果非有限时返回 `null` */
-  project: (primaryValue: unknown, secondaryValue: unknown) => Position | null;
-  /** 按 `[x, y]` 顺序投影角色值；任一结果非有限时返回 `null` */
-  projectRoles: (values: ReadonlyArray<unknown>) => Position | null;
-  /** 将原始 `x`、`y` 值映射为比例尺输出值 */
-  mapRoles: (values: ReadonlyArray<unknown>) => ReadonlyArray<number> | null;
-  /** 将已映射的 `x`、`y` 数值直接转换为屏幕坐标 */
-  projectMappedRoles: (values: ReadonlyArray<number>) => Position | null;
-  /** 直角坐标线段投影 */
-  projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
-  /** 笛卡尔坐标系的角色空间边界约束度量 */
-  placementBoundary: NonNullable<CoordinateFrame['placementBoundary']>;
-  /** 映射后角色递增时的屏幕切向量 */
-  tangentAt?: CoordinateFrame['tangentAt'];
-  /** 将正交单元闭式投影为轴对齐矩形，中心为区间中点、宽高为区间跨度 */
-  projectCell: (cell: CoordinateCell) => CellGeometry;
-};
 
 /** 将一维笛卡尔方向关键字或数值度数解析为屏幕顺时针角度（度） */
 const resolveCartesian1DDirection = (direction: Cartesian1DDirection | undefined): number => {

@@ -11,9 +11,9 @@ import type {
 import { RetikzPlotError } from '../../error';
 import { DomainPaddingClearanceSchema } from '../../schemas';
 import type { IRPlotMarkDomainPadding, IRPlotScaleOperation, IRPlotMark } from '../../schemas';
-import { resolveMarkChannels } from '../channel';
 import type { ChannelResolveContext } from '../channel';
-import type { MarkDataView } from '../coordinate';
+import { resolveMarkChannels } from '../channel';
+import type { MarkDataView } from '../mark';
 import { resolveMarkOperation, resolveMarkInstances } from '../mark';
 import { orientNumericRange } from './mapping';
 import type { MarkPaddingResolution, MarkPaddingSample } from './mark-padding';

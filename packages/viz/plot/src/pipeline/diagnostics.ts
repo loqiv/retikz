@@ -1,11 +1,15 @@
 import type { DataRecord } from '@retikz/data';
 import type { PropertyPath } from '@retikz/foundation';
 
-import type { PlotWarning, PlotWarningCode, PlotWarningEvent, PlotWarningReporter } from '../contract';
-import { DEFAULT_PLOT_WARNINGS } from '../contract';
+import type {
+  DiagnosticReporterCursor,
+  PlotWarning,
+  PlotWarningCode,
+  PlotWarningEvent,
+  PlotWarningReporter,
+} from '../contract';
+import { DEFAULT_PLOT_WARNINGS, registerDiagnosticCursor } from '../contract';
 import type { IRPlotMark } from '../schemas';
-import type { DiagnosticReporterCursor } from '../shared';
-import { registerDiagnosticCursor } from '../shared';
 
 /** 单条聚合告警保留的样本行索引上限 */
 const MAX_SAMPLE_ROW_INDICES = 5;

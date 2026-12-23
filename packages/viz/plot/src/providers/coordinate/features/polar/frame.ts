@@ -2,7 +2,7 @@ import type { IRStep } from '@retikz/core';
 import type { Position, Vector2 } from '@retikz/math';
 import { DEFAULT_EPSILON, DEG_TO_RAD, isFiniteNumber, lerp, point, pointAtArcAngle, vector2 } from '@retikz/math';
 
-import type { CoordinateFrame, DimensionRole, PolarCoordinateFrame, PositionScale } from '../../../../contract';
+import type { DimensionRole, Polar1DCoordinateFrame, PolarCoordinateFrame, PositionScale } from '../../../../contract';
 import { requireCellInterval, RETIKZ_POLAR_SEGMENT_SAMPLES } from '../../../../contract';
 import { BuiltinPlotCoordinate, PolarInterpolation } from '../../../../schemas';
 
@@ -493,49 +493,6 @@ export const polarFixedRadiusSteps = (
   if (closed) steps.push({ type: 'step', kind: 'cycle' });
 
   return steps;
-};
-
-/**
- * 一维极坐标运行时坐标帧
- * @description 用单一角向 scale 把 x 角色投影到固定半径的圆周上；它不提供 cell 几何投影能力
- */
-export type Polar1DCoordinateFrame = {
-  /** 判别字段：1D 极坐标圆周 */
-  type: typeof BuiltinPlotCoordinate.Polar1D;
-  /** 一维坐标帧不提供绘图区背景、边框和区域锚点 */
-  supportsPlotArea: false;
-  /** 位置角色序（[angle]，单通道；x→angle 别名取值） */
-  roles: ReadonlyArray<DimensionRole>;
-  /** 圆心（屏幕坐标） */
-  center: Position;
-  /** 固定圆周半径（user units，= radius 占比 × outerRadius） */
-  radius: number;
-  /** 角向起始角（度，角向 range 起） */
-  startAngle: number;
-  /** 角向终止角（度，角向 range 止） */
-  endAngle: number;
-  /** 角向 scale 是否连续（linear / time）；连续才在段内插值采样 */
-  continuousAngle: boolean;
-  /** angle 位置 scale（range = [startAngle, endAngle] 度） */
-  primary: PositionScale;
-  /** 按通用 coordinate contract 暴露 x role 的位置 scale */
-  roleScales: Partial<Record<DimensionRole, PositionScale>>;
-  /** 把已映射的极坐标对 (θ 度, r user units) 换算成屏幕点（非有限 → null） */
-  projectPolar: (thetaDeg: number, radius: number) => Position | null;
-  /** 投影别名（2 入参形态，secondary 忽略）：等价 projectRoles([angleValue]) */
-  project: (primaryValue: unknown, secondaryValue: unknown) => Position | null;
-  /** N 通道投影：roles 长度 1，传 [angleValue] → projectPolar(angleScale(angleValue), radius)；非有限 → null */
-  projectRoles: (values: ReadonlyArray<unknown>) => Position | null;
-  /** 原始 angle 值经 position scale 映射 */
-  mapRoles: (values: ReadonlyArray<unknown>) => ReadonlyArray<number> | null;
-  /** 已映射 angle 投影到固定半径圆周 */
-  projectMappedRoles: (values: ReadonlyArray<number>) => Position | null;
-  /** 一维极坐标 role-space containment 边界度量 */
-  placementBoundary: NonNullable<CoordinateFrame['placementBoundary']>;
-  /** 映射后角色递增时的屏幕切向 */
-  tangentAt?: CoordinateFrame['tangentAt'];
-  /** 沿坐标几何连接映射位置 */
-  projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
 };
 
 /** 创建一维极坐标运行时坐标帧所需的已解析参数 */

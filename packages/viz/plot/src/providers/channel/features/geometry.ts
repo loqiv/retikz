@@ -1,7 +1,6 @@
 import type { MarkChannelDefinition } from '../../../contract';
-import { ChannelDefinitionKind } from '../../../contract';
+import { authoredMarkProperty, ChannelDefinitionKind } from '../../../contract';
 import { PlotMark } from '../../../schemas';
-import { authoredMarkProperty } from '../../../shared';
 import { resolveNumericChannel } from '../_shared';
 
 /** 极坐标区间的径向位移，先按非负数值约束解析再由区间几何消费 */

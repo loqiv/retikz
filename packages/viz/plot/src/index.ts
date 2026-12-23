@@ -25,13 +25,11 @@ export {
 } from './pipeline';
 export type {
   AxisRoleOf,
-  CartesianCoordinateFrame,
   ColorChannelDefinitionOptions,
   ColorScaleEvaluator,
   ColorSchemeResolver,
   MarkValueResolution,
   MarkValueResolverOptions,
-  Polar1DCoordinateFrame,
   InputPolar1DCoordinate,
   InputPolarCoordinate,
   PolarVertex,

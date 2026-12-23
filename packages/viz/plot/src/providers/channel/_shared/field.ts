@@ -2,12 +2,11 @@ import type { IRNodeLabel } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { FieldMeasurementType, readFieldPath } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
-import { format as d3Format } from 'd3-format';
-import { utcFormat as d3UtcFormat } from 'd3-time-format';
 
 import type { PlotFieldCollector, LabelResolver } from '../../../contract';
 import { channelField } from '../../../contract';
 import type { IRPlotChannel } from '../../../schemas';
+import { createScalarFormatter } from '../../../shared';
 
 /**
  * 读取字段编码在当前行中的原始值
@@ -24,12 +23,9 @@ const applyDisplayFormat = (
   displayFormat: string,
   fieldType: FieldMeasurementType | undefined,
 ): string => {
+  if (!isFiniteNumber(value)) return String(value);
   try {
-    if (fieldType === FieldMeasurementType.Temporal) {
-      return !isFiniteNumber(value) ? String(value) : d3UtcFormat(displayFormat)(new Date(value));
-    }
-
-    return !isFiniteNumber(value) ? String(value) : d3Format(displayFormat)(value);
+    return createScalarFormatter(displayFormat, fieldType === FieldMeasurementType.Temporal)(value);
   } catch {
     return String(value);
   }

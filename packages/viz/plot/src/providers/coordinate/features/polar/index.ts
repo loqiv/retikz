@@ -1,7 +1,7 @@
 export * from './definition';
 export * from './layout';
 export * from './types';
-export type { InputPolarCoordinate, Polar1DCoordinateFrame, InputPolar1DCoordinate, PolarVertex } from './frame';
+export type { InputPolarCoordinate, InputPolar1DCoordinate, PolarVertex } from './frame';
 export {
   createPolarCoordinate,
   isClosedPolarSweep,

@@ -15,8 +15,8 @@ import type { AnyMarkDefinition } from '../../providers';
 import { requirePathBaselineField } from '../../providers';
 import type { IRPlot, IRPlotIntervalMark, IRPlotMark } from '../../schemas';
 import { PlotMark, PathClosureKind } from '../../schemas';
+import type { MarkDataView } from '../mark';
 import { isSingleMark } from '../mark';
-import type { MarkDataView } from './types';
 
 /** 判断图元是否参与位置通道的值域推断 */
 const contributesToDomain = (mark: IRPlotMark): boolean => mark.contributeToDomain !== false;

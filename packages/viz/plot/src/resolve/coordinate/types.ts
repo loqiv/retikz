@@ -1,12 +1,5 @@
 import type { IRScope, TextBlockMeasurer } from '@retikz/core';
-import type {
-  DataRecord,
-  DataView,
-  FieldModel,
-  FieldOrderDefinition,
-  IRDataScalarValue,
-  ScaleDefinition,
-} from '@retikz/data';
+import type { DataRecord, FieldModel, FieldOrderDefinition, IRDataScalarValue, ScaleDefinition } from '@retikz/data';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import type {
@@ -21,18 +14,9 @@ import type {
   TickSet,
 } from '../../contract';
 import type { AnyMarkDefinition } from '../../providers';
-import type { IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotMark, PlotMark } from '../../schemas';
+import type { IRPlotAxisGuide, IRPlotCoordinateOperation, PlotMark } from '../../schemas';
+import type { MarkDataView } from '../mark';
 import type { MarkPaddingContext } from '../scale';
-
-/** 单个图元及其当前可见数据行的 lowering 视图 */
-export type MarkDataView = {
-  /** Source marks数组中的稳定序号 */
-  markIndex: number;
-  /** 当前scope消费的mark operation */
-  mark: IRPlotMark;
-  /** 当前作用域的完整数据行与字段模型 */
-  dataView: DataView;
-};
 
 /** 曲线坐标轴下沉器，由 pipeline 提供，resolve 只消费其窄 contract */
 type CoordinateAxisLowerer = (

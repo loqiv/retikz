@@ -4,7 +4,7 @@ import { channelScale } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { POINT_DEFAULT_RADIUS, SIZE_MAX_RADIUS } from '../../providers';
 import type { IRPlotChannel, IRPlotPointAutoPadding, IRPlotScaleOperation } from '../../schemas';
-import type { MarkDataView } from '../coordinate';
+import type { MarkDataView } from '../mark';
 
 const DEFAULT_AUTO_PADDING: IRPlotPointAutoPadding = 'max-radius';
 

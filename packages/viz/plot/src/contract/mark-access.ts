@@ -1,8 +1,21 @@
 import type { IRPlotChannel, IRPlotMark } from '../schemas';
-import { authoredMarkProperty } from '../shared';
+import { isChannelBinding } from './channel';
 
-const isChannelBinding = (value: unknown): value is IRPlotChannel =>
-  typeof value === 'string' || (value !== null && typeof value === 'object' && 'field' in value);
+/** 读取作者在 `mark.properties` 中声明的原始固定属性值（不因同目标存在字段编码而屏蔽），仅供内部异常行回退使用 */
+export const authoredMarkProperty = <T>(mark: IRPlotMark, target: string): T | undefined => {
+  const properties: Record<string, unknown> | undefined = mark.properties;
+  const opacity = properties?.opacity as number | { overall?: number; fill?: number; stroke?: number } | undefined;
+  switch (target) {
+    case 'opacity':
+      return (typeof opacity === 'number' ? opacity : opacity?.overall) as T | undefined;
+    case 'fillOpacity':
+      return (typeof opacity === 'number' ? undefined : opacity?.fill) as T | undefined;
+    case 'strokeOpacity':
+      return (typeof opacity === 'number' ? undefined : opacity?.stroke) as T | undefined;
+    default:
+      return properties?.[target] as T | undefined;
+  }
+};
 
 /**
  * 读取图元指定视觉目标的字段编码，其中透明度因子映射到 `opacity` 简写或其子成员

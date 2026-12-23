@@ -12,6 +12,7 @@ import type {
   ScopeChannelDelivery,
 } from '../../contract';
 import {
+  authoredMarkProperty,
   channelField,
   ChannelDefinitionKind,
   markChannelEncoding,
@@ -22,7 +23,6 @@ import {
 import { RetikzPlotError } from '../../error';
 import { formatFieldLabelValue, isBuiltinChannelName, reportChannelRowFailure } from '../../providers';
 import type { IRPlotMark, IRPlotLabelEncoding } from '../../schemas';
-import { authoredMarkProperty } from '../../shared';
 import { resolveMarkOperation } from '../mark';
 import type { ChannelResolveContext } from './types';
 

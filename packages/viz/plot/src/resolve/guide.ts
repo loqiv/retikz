@@ -1,13 +1,12 @@
 import { coerceTimestamp, FieldMeasurementType } from '@retikz/data';
 import type { IRDataScalarValue } from '@retikz/data';
 import { DEFAULT_EPSILON } from '@retikz/math';
-import { format as d3Format } from 'd3-format';
-import { utcFormat as d3UtcFormat } from 'd3-time-format';
 
 import type { PositionScale, TickSet } from '../contract';
 import { RetikzPlotError } from '../error';
 import { AxisTickDensityKind, GuideTickTimeUnit } from '../schemas';
 import type { IRPlotAxisGuide, IRPlotGuideTickLabelFormat, IRPlotGuideTickSource } from '../schemas';
+import { createScalarFormatter } from '../shared';
 
 /** 坐标轴网格启用且以对象配置时可用的字段 */
 export type AxisGridConfig = Exclude<NonNullable<IRPlotAxisGuide['grid']>, boolean>;
@@ -48,11 +47,7 @@ const createLabelFormatter = (
   }
 
   try {
-    if (scale.tickKind === FieldMeasurementType.Temporal) {
-      const formatter = d3UtcFormat(format);
-      return value => formatter(new Date(Number(value)));
-    }
-    const formatter = d3Format(format);
+    const formatter = createScalarFormatter(format, scale.tickKind === FieldMeasurementType.Temporal);
     return value => formatter(Number(value));
   } catch (cause) {
     throw new RetikzPlotError(`plot: invalid guide tick label format "${format}"`, { cause });

@@ -160,6 +160,82 @@ export type Cartesian1DCoordinateFrame = {
   tangentAt?: CoordinateFrame['tangentAt'];
 };
 
+/**
+ * 二维笛卡尔运行时坐标帧
+ * @description 封装水平 `x` 与垂直 `y` 位置比例尺、点投影及轴对齐矩形单元投影能力
+ */
+export type CartesianCoordinateFrame = {
+  /** 判别字段：二维笛卡尔坐标系 */
+  type: typeof BuiltinPlotCoordinate.Cartesian2D;
+  /** 位置角色顺序（`['x', 'y']`） */
+  roles: ReadonlyArray<DimensionRole>;
+  /** 水平 `x` 位置比例尺 */
+  primary: PositionScale;
+  /** 垂直 `y` 位置比例尺 */
+  secondary: PositionScale;
+  /** 按通用坐标契约暴露各角色的位置比例尺 */
+  roleScales: Partial<Record<DimensionRole, PositionScale>>;
+  /** 将 `(x, y)` 原始值投影为屏幕坐标；任一结果非有限时返回 `null` */
+  project: (primaryValue: unknown, secondaryValue: unknown) => Position | null;
+  /** 按 `[x, y]` 顺序投影角色值；任一结果非有限时返回 `null` */
+  projectRoles: (values: ReadonlyArray<unknown>) => Position | null;
+  /** 将原始 `x`、`y` 值映射为比例尺输出值 */
+  mapRoles: (values: ReadonlyArray<unknown>) => ReadonlyArray<number> | null;
+  /** 将已映射的 `x`、`y` 数值直接转换为屏幕坐标 */
+  projectMappedRoles: (values: ReadonlyArray<number>) => Position | null;
+  /** 直角坐标线段投影 */
+  projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
+  /** 笛卡尔坐标系的角色空间边界约束度量 */
+  placementBoundary: NonNullable<CoordinateFrame['placementBoundary']>;
+  /** 映射后角色递增时的屏幕切向量 */
+  tangentAt?: CoordinateFrame['tangentAt'];
+  /** 将正交单元闭式投影为轴对齐矩形，中心为区间中点、宽高为区间跨度 */
+  projectCell: (cell: CoordinateCell) => CellGeometry;
+};
+
+/**
+ * 一维极坐标运行时坐标帧
+ * @description 用单一角向比例尺把 `x` 角色投影到固定半径的圆周上；不提供 cell 几何投影能力
+ */
+export type Polar1DCoordinateFrame = {
+  /** 判别字段：一维极坐标圆周 */
+  type: typeof BuiltinPlotCoordinate.Polar1D;
+  /** 一维坐标帧不提供绘图区背景、边框和区域锚点 */
+  supportsPlotArea: false;
+  /** 位置角色序（单通道 `['x']`） */
+  roles: ReadonlyArray<DimensionRole>;
+  /** 圆心（屏幕坐标） */
+  center: Position;
+  /** 固定圆周半径（user units） */
+  radius: number;
+  /** 角向起始角（度） */
+  startAngle: number;
+  /** 角向终止角（度） */
+  endAngle: number;
+  /** 角向比例尺是否连续；连续时在段内按圆弧采样 */
+  continuousAngle: boolean;
+  /** angle 位置比例尺 */
+  primary: PositionScale;
+  /** 按通用坐标契约暴露 `x` 角色的位置比例尺 */
+  roleScales: Partial<Record<DimensionRole, PositionScale>>;
+  /** 将已映射的极坐标对 `(thetaDeg, radius)` 换算成屏幕点 */
+  projectPolar: (thetaDeg: number, radius: number) => Position | null;
+  /** 二元投影便捷方法，忽略第二参数并委托 `projectRoles` */
+  project: (primaryValue: unknown, secondaryValue: unknown) => Position | null;
+  /** 按 `roles` 顺序传入角色值并投影到固定半径圆周 */
+  projectRoles: (values: ReadonlyArray<unknown>) => Position | null;
+  /** 原始 angle 值经位置比例尺映射 */
+  mapRoles: (values: ReadonlyArray<unknown>) => ReadonlyArray<number> | null;
+  /** 已映射 angle 投影到固定半径圆周 */
+  projectMappedRoles: (values: ReadonlyArray<number>) => Position | null;
+  /** 一维极坐标角色空间边界约束度量 */
+  placementBoundary: NonNullable<CoordinateFrame['placementBoundary']>;
+  /** 映射后角色递增时的屏幕切向 */
+  tangentAt?: CoordinateFrame['tangentAt'];
+  /** 沿坐标几何连接映射位置 */
+  projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
+};
+
 /** 具备 cell 几何投影能力的运行时坐标帧 */
 export type CellProjectableCoordinate = CoordinateFrame & {
   /** 将各角色的尺度输出区间投影为可绘制单元几何 */

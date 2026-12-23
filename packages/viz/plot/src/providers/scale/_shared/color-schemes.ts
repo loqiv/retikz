@@ -1,5 +1,4 @@
 import { clamp } from '@retikz/math';
-import { extent as d3Extent } from 'd3-array';
 import {
   interpolateBlues as d3InterpolateBlues,
   interpolateBrBG as d3InterpolateBrBG,
@@ -43,9 +42,14 @@ export const DEFAULT_PLOT_COLORS = [...d3SchemeCategory10];
  * @returns `[min, max]` 二元组
  */
 export const safeExtent = (values: Array<number>): [number, number] => {
-  // d3 extent 空集返回 [undefined, undefined]（相关元组：lo 为 undefined 则 hi 必然也是）
-  const [lo, hi] = d3Extent(values);
-  return lo === undefined ? [0, 1] : [lo, hi];
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const value of values) {
+    if (!Number.isFinite(value)) continue;
+    if (value < lo) lo = value;
+    if (value > hi) hi = value;
+  }
+  return lo <= hi ? [lo, hi] : [0, 1];
 };
 
 /**

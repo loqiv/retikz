@@ -1,6 +1,10 @@
-import type { CoordinateFrame, PolarCoordinateFrame } from '../../../contract';
+import type {
+  CartesianCoordinateFrame,
+  CoordinateFrame,
+  Polar1DCoordinateFrame,
+  PolarCoordinateFrame,
+} from '../../../contract';
 import { BuiltinPlotCoordinate } from '../../../schemas';
-import type { CartesianCoordinateFrame, Polar1DCoordinateFrame } from '../features';
 
 /**
  * 判断运行时坐标帧是否为内置二维笛卡尔帧

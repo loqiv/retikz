@@ -2,6 +2,7 @@ import { ThemeMode } from '@retikz/core';
 import type { ValueOf } from '@retikz/foundation';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { array, enum as zodEnum, strictObject } from 'zod';
+import type { infer as ZodInfer } from 'zod';
 
 import { PlotColorPaletteSchema, PlotDefaultsSchema, PlotShapePaletteSchema } from './schema';
 import { PlotAxisRuleSchema } from './token-rule';
@@ -74,3 +75,15 @@ export const PlotThemeResolutionSchema = strictObject({
     });
   })
   .describe('Stable JSON-safe Plot defaults resolution and inspection result');
+
+/** 解析检查结果中保留的单个 Plot 默认值来源记录 */
+export type IRPlotDefaultsSourceRecord = ZodInfer<typeof PlotDefaultsSourceRecordSchema>;
+
+/** 解析检查结果中保留的单个 Plot 坐标轴规则来源记录 */
+export type IRPlotAxisRuleSourceRecord = ZodInfer<typeof PlotAxisRuleSourceRecordSchema>;
+
+/** 经主题级联解析后的完整 Plot 调色板 */
+export type IRPlotPaletteResolution = ZodInfer<typeof PlotPaletteResolutionSchema>;
+
+/** Plot 主题默认值的解析与检查结果 */
+export type IRPlotThemeResolution = ZodInfer<typeof PlotThemeResolutionSchema>;

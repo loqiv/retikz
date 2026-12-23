@@ -4,6 +4,7 @@ import { inferCategoryDomain, readFieldPath } from '@retikz/data';
 import { DEFAULT_EPSILON, isFiniteNumber } from '@retikz/math';
 
 import type {
+  CartesianCoordinateFrame,
   CoordinateCell,
   CellGeometry,
   CoordinateFrame,
@@ -27,12 +28,11 @@ import {
   PlotWarningCode,
   positionField,
   PositionScaleContinuity,
+  runWithDiagnosticRowIndex,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotIntervalMark, IRPlotMark } from '../../../schemas';
 import { IntervalMarkSchema, BuiltinPlotCoordinate, PlotMark } from '../../../schemas';
-import { runWithDiagnosticRowIndex } from '../../../shared';
-import type { CartesianCoordinateFrame } from '../../coordinate';
 import { isCartesianCoordinateFrame, isGenericCoordinateFrame, isPolarCoordinateFrame } from '../../coordinate';
 import {
   assertFixedRolesMapped,

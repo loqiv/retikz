@@ -12,7 +12,15 @@ import type {
   MarkProvenance,
   PlotWarningReporter,
 } from '../../../contract';
-import { seriesPathMeta, slug, channelField, PlotWarningCode } from '../../../contract';
+import {
+  authoredMarkProperty,
+  channelField,
+  PlotWarningCode,
+  runWithDiagnosticRowIndex,
+  runWithDiagnosticsMuted,
+  seriesPathMeta,
+  slug,
+} from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark, IRPlotPathClosure, IRPlotPathMark } from '../../../schemas';
 import {
@@ -22,7 +30,6 @@ import {
   PathMarkSchema,
   PlotMark,
 } from '../../../schemas';
-import { authoredMarkProperty, runWithDiagnosticRowIndex, runWithDiagnosticsMuted } from '../../../shared';
 import type { PolarVertex } from '../../coordinate';
 import {
   densifyPolarSegments,

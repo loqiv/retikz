@@ -10,6 +10,7 @@ import { isFiniteNumber } from '@retikz/math';
 
 import type { ChannelScaleResolveContext, MarkChannelDefinition, ChannelPaletteContext } from '../../../contract';
 import {
+  authoredMarkProperty,
   channelField,
   channelScale,
   markChannelEncoding,
@@ -19,7 +20,6 @@ import {
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotChannel, IRPlotMark, IRPlotScaleOperation } from '../../../schemas';
-import { authoredMarkProperty } from '../../../shared';
 import { reportChannelRowFailure } from '../_shared';
 
 /** 颜色通道 definition 的名称、取值与图例配置 */

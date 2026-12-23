@@ -24,6 +24,7 @@ import type {
   IRPlotScaleOperation,
 } from '../../schemas';
 import { PlotMark, PlotGuide } from '../../schemas';
+import type { MarkDataView } from '../mark';
 import type { PointPaddingResolution } from '../scale';
 import {
   assertBaselineScaleCompatible,
@@ -40,7 +41,7 @@ import {
   scaleScalarOf,
 } from '../scale';
 import { createRoleDataAccess } from './role-data';
-import type { CoordinateFrameResolution, CoordinateResolveContext, MarkDataView } from './types';
+import type { CoordinateFrameResolution, CoordinateResolveContext } from './types';
 
 /** 查找当前 coordinate operation 对应的 definition，并集中报告未注册坐标系 */
 export const requireCoordinateDefinition = (
