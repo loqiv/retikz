@@ -22,6 +22,14 @@
 
 从首次渲染起，测评侧在每次 CLI 读取输入时留存该样本的原始 IR（含临时文件和标准输入），在作答项目外按调用关联输入摘要、退出码与成图摘要。保留首版和与实际交付物匹配的终版，不等会话结束再收集。未匹配到终版时，依赖终版 IR 的判定记未知，不以首版、最后一次尝试或补渲染冒充。
 
+### 包能力隔离
+
+只测指定能力能否完成任务，不替代自主路由测试。测评侧在项目外保存配置，如 `{"isolation":{"allow":["core"]}}`；用 CLI 路由短名，必须包含 Core，可追加其他允许包。仍全量安装，保留原始题面与领域 Skill，不注入环境提示。
+
+1. 在新项目用 `node <check-playground.js> cli --isolation <配置> --register [输入...]` 代替复制入口。只裁剪注册副本的路由和命令索引。派遣前在实际沙箱去掉 `--register` 重跑[检查器](check-playground.js)，回执存为样本目录的 `search.json`，核对白名单和唯一入口。
+2. 留存完整 Codex `events.jsonl` 和逐进程 `calls/<调用号>.json`（`args`、退出码 `code`、原始输入 SHA-256 `sha`、`outputs:[{path,sha}]`）；每次 validate / render 的原始输入存为同名 `.ir`。仓库根执行 `pnpm exec tsx --import ./config/dev-runtime.js .agents/skills/test/task/check-isolation.js <样本目录> <全部交付图路径...>`。
+3. [隔离检查](check-isolation.js)与单包门禁分别执行。核对原始命令、生成脚本和回执，禁止越界读指南、查 Schema、直接调用或在任一版 IR 采用未允许的能力。Core Only 须 100% Core，终版还须无上层 provider 独立编译。仅安装、列目录或 CLI 内部加载不算越界。脚本不是访问沙箱；动态读取等无法核实或证据不全记未知。只有退出 0 且复核无越界才通过，失败与未知均不计入隔离成功。
+
 ### 单包题设计门禁
 
 在仓库根目录运行[检查器](check-ir-share.js)。出题时用最小正确解预检；正式判定按同题面版本、同被测版本，传入各变体、各样本与交付匹配且校验通过的全部终版作者 IR，不用 lowering 结果。综合题、SVG 直出和非绘图任务不适用。

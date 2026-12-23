@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { SceneSchema } from '../../../../packages/kernel/core/src/index.ts';
 import { parseInlineSegments } from '../../../../packages/kernel/core/src/resolve/text/inline.ts';
@@ -137,7 +138,7 @@ function fieldOwner(parent, key, value, owner) {
 }
 
 /** @param {import('../../../../packages/kernel/core/src/index.ts').IRScene} scene @param {string} target */
-function measure(scene, target) {
+export function measure(scene, target) {
   if (!SceneSchema.safeParse(scene).success || !scene.children.length) {
     throw new Error('需要已通过 CLI 校验的非空终版 Scene');
   }
@@ -272,9 +273,11 @@ function check(taskFile, files) {
   return failed ? 1 : unknown ? 2 : 0;
 }
 
-try {
-  process.exitCode = check(process.argv[2], process.argv.slice(3));
-} catch (error) {
-  console.error(String(error));
-  process.exitCode = 2;
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    process.exitCode = check(process.argv[2], process.argv.slice(3));
+  } catch (error) {
+    console.error(String(error));
+    process.exitCode = 2;
+  }
 }
