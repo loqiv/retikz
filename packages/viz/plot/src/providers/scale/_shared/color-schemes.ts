@@ -116,8 +116,13 @@ export const createColorSchemeResolver =
  * @returns 6 位十六进制颜色字符串或原字符串
  */
 export const toHexColor = (color: string): string => {
-  const match = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(color);
+  const match =
+    /^rgba?\(\s*([+-]?(?:\d+\.?\d*|\.\d+))\s*,\s*([+-]?(?:\d+\.?\d*|\.\d+))\s*,\s*([+-]?(?:\d+\.?\d*|\.\d+))(?:\s*,\s*([+-]?(?:\d+\.?\d*|\.\d+)))?\s*\)$/.exec(
+      color.trim(),
+    );
   if (!match) return color;
+  const alpha = match.at(4);
+  if (alpha !== undefined && Number(alpha) < 1) return color;
 
   const channel = (text: string): string =>
     clamp(Math.round(Number(text)), 0, 255)

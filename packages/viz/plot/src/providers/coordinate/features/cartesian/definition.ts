@@ -31,8 +31,8 @@ import {
   Cartesian2DSchema,
 } from '../../../../schemas';
 import { guideTextMeasurementOf, rotatedBoxSizeOf, unitDirectionOf } from '../../../../shared';
-import { assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
-import { axisTextOverflowOf, guideOverflowOf, addMarginReserve } from './guide-bounds';
+import { addMarginReserve, assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
+import { axisTextOverflowOf, guideOverflowOf } from './guide-bounds';
 import { layoutPlotArea, rectFromInsets } from './layout';
 
 const EMPTY_TICKS = createEmptyTicks();
@@ -249,21 +249,23 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
     const yScale = ctx.buildPositionScale(yScaleDef, yValues, [ctx.height, 0]);
 
     assertUniqueAxisPlacement(ctx.axisGuides);
-    const xAxis = ctx.axisGuides.find(guide => guide.dimension === 'x');
-    const yAxis = ctx.axisGuides.find(guide => guide.dimension === 'y');
-    const xTicks: TickSet | undefined = xAxis
-      ? (ctx.collectAxisTicks('x') ?? ctx.resolveGuideTicks(xScale, xAxis.ticks, xAxis.tickLabels || undefined))
-      : undefined;
-    const yTicks: TickSet | undefined = yAxis
-      ? (ctx.collectAxisTicks('y') ?? ctx.resolveGuideTicks(yScale, yAxis.ticks, yAxis.tickLabels || undefined))
-      : undefined;
-    const layoutXTicks =
-      ctx.plotAreaOverride === undefined && xAxis
-        ? ctx.sampleVisibleGuideTicks(xTicks ?? EMPTY_TICKS, xAxis.ticks, value => xScale.coordinate(value))
-        : undefined;
-    const layoutYTicks =
-      ctx.plotAreaOverride === undefined && yAxis
-        ? ctx.sampleVisibleGuideTicks(yTicks ?? EMPTY_TICKS, yAxis.ticks, value => yScale.coordinate(value))
+    const collectedXTicks = ctx.collectAxisTicks('x');
+    const collectedYTicks = ctx.collectAxisTicks('y');
+    const resolveCandidateTicks = (): Array<TickSet> =>
+      ctx.axisGuides.map(guide => {
+        const scale = guide.dimension === 'x' ? xScale : yScale;
+        const collected = guide.dimension === 'x' ? collectedXTicks : collectedYTicks;
+        return collected ?? ctx.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
+      });
+    const initialTicksByGuide = resolveCandidateTicks();
+    const layoutTicksByGuide =
+      ctx.plotAreaOverride === undefined
+        ? ctx.axisGuides.map((guide, index) => {
+            const scale = guide.dimension === 'x' ? xScale : yScale;
+            return ctx.sampleVisibleGuideTicks(initialTicksByGuide[index], guide.ticks, value =>
+              scale.coordinate(value),
+            );
+          })
         : undefined;
 
     let plotArea: BoundsRect = { x: 0, y: 0, width: ctx.width, height: ctx.height };
@@ -275,9 +277,9 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
         ctx.plotAreaOverride ??
         layoutPlotArea({
           size: { width: ctx.width, height: ctx.height },
-          axes: ctx.axisGuides.map(guide => ({
+          axes: ctx.axisGuides.map((guide, index) => ({
             guide,
-            ticks: (guide.dimension === 'x' ? layoutXTicks : layoutYTicks) ?? EMPTY_TICKS,
+            ticks: layoutTicksByGuide?.[index] ?? EMPTY_TICKS,
           })),
           text: { fontSize: ctx.fontSize, measure: ctx.textMeasurer },
           reserve: addMarginReserve(ctx.legendReserve, addMarginReserve(ctx.layoutReserve, guideReserve)),
@@ -293,12 +295,11 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
       if (xRangeOverride !== undefined) xScale.setRange([xRangeOverride[0], xRangeOverride[1]]);
       if (yRangeOverride !== undefined) yScale.setRange([yRangeOverride[0], yRangeOverride[1]]);
 
-      const visibleXTicks = xAxis
-        ? ctx.sampleVisibleGuideTicks(xTicks ?? EMPTY_TICKS, xAxis.ticks, value => xScale.coordinate(value))
-        : undefined;
-      const visibleYTicks = yAxis
-        ? ctx.sampleVisibleGuideTicks(yTicks ?? EMPTY_TICKS, yAxis.ticks, value => yScale.coordinate(value))
-        : undefined;
+      const candidateTicksByGuide = resolveCandidateTicks();
+      const visibleTicksByGuide = ctx.axisGuides.map((guide, index) => {
+        const scale = guide.dimension === 'x' ? xScale : yScale;
+        return ctx.sampleVisibleGuideTicks(candidateTicksByGuide[index], guide.ticks, value => scale.coordinate(value));
+      });
 
       const [xRangeStart, xRangeEnd] =
         ctx.guideRoleRangeOverrides === undefined ? xScale.range() : (ctx.guideRoleRangeOverrides.x ?? layoutXRange);
@@ -310,24 +311,27 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
         width: Math.abs(xRangeEnd - xRangeStart),
         height: Math.abs(yRangeEnd - yRangeStart),
       };
-      const guideContext: GuideContext = {
-        textMeasurer: ctx.textMeasurer,
-        plotArea: guideFrame,
-        projectX: xScale,
-        projectY: yScale,
-        xTicks: visibleXTicks ?? EMPTY_TICKS,
-        yTicks: visibleYTicks ?? EMPTY_TICKS,
-        fontSize: ctx.fontSize,
-        labelGap: ctx.labelGap,
-      };
 
-      lowered = ctx.axisGuides.map(guide => ctx.lowerGuide(guide, guideContext, ctx.provenance));
+      lowered = ctx.axisGuides.map((guide, index) => {
+        const guideTicks = visibleTicksByGuide[index];
+        const guideContext: GuideContext = {
+          textMeasurer: ctx.textMeasurer,
+          plotArea: guideFrame,
+          projectX: xScale,
+          projectY: yScale,
+          xTicks: guide.dimension === 'x' ? guideTicks : EMPTY_TICKS,
+          yTicks: guide.dimension === 'y' ? guideTicks : EMPTY_TICKS,
+          fontSize: ctx.fontSize,
+          labelGap: ctx.labelGap,
+        };
+        return ctx.lowerGuide(guide, guideContext, ctx.provenance);
+      });
       if (ctx.plotAreaOverride !== undefined) break;
 
-      const tickLabelsByGuide = ctx.axisGuides.map(guide =>
+      const tickLabelsByGuide = ctx.axisGuides.map((guide, index) =>
         guide.placement?.kind === AxisPlacementKind.Origin
           ? new Set<string>()
-          : new Set(guide.dimension === 'x' ? visibleXTicks?.labels : visibleYTicks?.labels),
+          : new Set(visibleTicksByGuide[index].labels),
       );
       const overflow = guideOverflowOf(lowered, tickLabelsByGuide, ctx);
       if (Object.values(overflow).every(value => value <= 1e-6)) break;

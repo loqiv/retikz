@@ -1,5 +1,5 @@
 import type { TextBlockMeasurer } from '@retikz/core';
-import type { BoundsInsets, Position } from '@retikz/math';
+import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
 import type { IRPlotGuideTextStyle } from '../../../../schemas';
 
@@ -34,16 +34,20 @@ export type PolarLayoutContext = {
   };
   /** 布局与装饰的四边预留 */
   reserve?: Partial<BoundsInsets>;
+  /** 外部指定的可用矩形边界，提供时覆盖画布尺寸与边距扣减 */
+  bounds?: BoundsRect;
   /** 用户逐边覆盖留白 */
   margin?: Partial<BoundsInsets>;
   /** 可见角向刻度标签 */
   angularLabels: ReadonlyArray<PolarAngularLabel>;
 };
 
-/** layoutPolarCoordinate 结果：圆心（屏幕坐标）+ 外半径（user units） */
+/** layoutPolarCoordinate 结果：圆心（屏幕坐标）+ 外半径（user units）+ 可用绘图区 */
 export type PolarLayout = {
   /** 圆心（显式留白后的可用区域中心，屏幕坐标） */
   center: Position;
   /** 外半径（user units，满足圆与角向标签包围盒约束） */
   outerRadius: number;
+  /** 扣除图例、边距或外部覆盖后的可用绘图区矩形 */
+  plotArea: BoundsRect;
 };

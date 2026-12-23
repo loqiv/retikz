@@ -270,7 +270,7 @@ export const createCoordinateFrame = (
 ): CoordinateFrame => ({
   type,
   roles,
-  project: () => null,
+  project: roles.length === 2 ? (x, y) => projectRoles([x, y]) : () => null,
   projectRoles,
   ...(options?.supportsPlotArea !== undefined ? { supportsPlotArea: options.supportsPlotArea } : {}),
   ...(options?.roleScales !== undefined ? { roleScales: options.roleScales } : {}),

@@ -39,16 +39,24 @@ const parseExplicitTick = (scale: PositionScale, value: string | number): IRData
   return value;
 };
 
-const formatLabel = (
+const createLabelFormatter = (
   scale: PositionScale,
   format: string | undefined,
-  value: IRDataScalarValue,
-  fallback: string,
-): string => {
-  if (format === undefined || scale.tickKind === undefined || scale.tickKind === FieldMeasurementType.Categorical)
-    return fallback;
-  if (scale.tickKind === FieldMeasurementType.Temporal) return d3UtcFormat(format)(new Date(Number(value)));
-  return d3Format(format)(Number(value));
+): ((value: IRDataScalarValue, fallback: string) => string) => {
+  if (format === undefined || scale.tickKind === undefined || scale.tickKind === FieldMeasurementType.Categorical) {
+    return (_value, fallback) => fallback;
+  }
+
+  try {
+    if (scale.tickKind === FieldMeasurementType.Temporal) {
+      const formatter = d3UtcFormat(format);
+      return value => formatter(new Date(Number(value)));
+    }
+    const formatter = d3Format(format);
+    return value => formatter(Number(value));
+  } catch (cause) {
+    throw new RetikzPlotError(`plot: invalid guide tick label format "${format}"`, { cause });
+  }
 };
 
 const intervalDomain = (scale: PositionScale): [number, number] => {
@@ -252,11 +260,11 @@ export const resolveGuideTicks = (
   source?: IRPlotGuideTickSource,
   labelFormat?: IRPlotGuideTickLabelFormat,
 ): TickSet => {
+  const format = createLabelFormatter(scale, labelFormat?.format);
+
   if (source?.values !== undefined) {
     const values = source.values.map(value => parseExplicitTick(scale, value));
-    const labels = values.map((value, index) =>
-      formatLabel(scale, labelFormat?.format, value, String(source.values?.[index] ?? value)),
-    );
+    const labels = values.map((value, index) => format(value, String(source.values?.[index] ?? value)));
 
     return { values, labels };
   }
@@ -265,7 +273,7 @@ export const resolveGuideTicks = (
     const values = calculateIntervalTicks(scale, source.interval);
     return {
       values,
-      labels: values.map(value => formatLabel(scale, labelFormat?.format, value, String(value))),
+      labels: values.map(value => format(value, String(value))),
     };
   }
 
@@ -274,7 +282,7 @@ export const resolveGuideTicks = (
 
   return {
     values: ticks.values,
-    labels: ticks.values.map((value, index) => formatLabel(scale, labelFormat.format, value, ticks.labels[index])),
+    labels: ticks.values.map((value, index) => format(value, ticks.labels[index])),
   };
 };
 

@@ -6,6 +6,17 @@ import { RetikzPlotError } from '../../../error';
 import type { IRPlotAxisGuide } from '../../../schemas';
 import { AxisPlacementKind } from '../../../schemas';
 
+/** 合并 composition/decorations 与 guide 反馈的额外留白 */
+export const addMarginReserve = (
+  base: Partial<BoundsInsets> | undefined,
+  extra: Partial<BoundsInsets> | undefined,
+): BoundsInsets => ({
+  top: (base?.top ?? 0) + (extra?.top ?? 0),
+  right: (base?.right ?? 0) + (extra?.right ?? 0),
+  bottom: (base?.bottom ?? 0) + (extra?.bottom ?? 0),
+  left: (base?.left ?? 0) + (extra?.left ?? 0),
+});
+
 /** 校验四边边距均为非负有限数；任一边非法时抛出 RetikzPlotError */
 export const assertNonNegativeMargins = (margins: BoundsInsets): void => {
   for (const side of ['top', 'right', 'bottom', 'left'] as const) {

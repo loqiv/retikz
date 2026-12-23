@@ -14,9 +14,6 @@ import {
   resolveNumericChannel,
 } from '../_shared';
 
-const opacityNumber = (value: unknown): number | undefined =>
-  isFiniteNumber(value) && value >= 0 && value <= 1 ? value : undefined;
-
 const integerNumber = (value: unknown): number | undefined => (isFiniteNumber(value) ? Math.trunc(value) : undefined);
 
 const defineSimplePathChannel = <T extends JsonValue>(
@@ -58,10 +55,14 @@ const pickPathOpacity = (mark: IRPlotMark): IRPlotChannel | undefined => markCha
 
 const pickPathFillOpacity = (mark: IRPlotMark): IRPlotChannel | undefined => markChannelEncoding(mark, 'fillOpacity');
 
+const pickPathStrokeOpacity = (mark: IRPlotMark): IRPlotChannel | undefined =>
+  markChannelEncoding(mark, 'strokeOpacity');
+
 const pathNumericChannels: {
   strokeWidth: PathChannelDefinition<number>;
   opacity: PathChannelDefinition<number>;
   fillOpacity: PathChannelDefinition<number>;
+  strokeOpacity: PathChannelDefinition<number>;
 } = {
   strokeWidth: definePathChannel<number>({
     channel: 'strokeWidth',
@@ -96,10 +97,10 @@ const pathNumericChannels: {
   }),
   fillOpacity: definePathChannel<number>({
     channel: 'fillOpacity',
-    output: { outputKind: 'number', range: [0.2, 1], clamp: true },
+    output: { outputKind: 'number', range: [OPACITY_MIN, 1], clamp: true },
     resolve: (ctx, mark) =>
       resolveNumericChannel(ctx, pickPathFillOpacity(mark), 'fillOpacity', {
-        range: [0.2, 1],
+        range: [OPACITY_MIN, 1],
         clamp: true,
       }),
     deliver: (path, value) => {
@@ -112,14 +113,15 @@ const pathNumericChannels: {
       };
     },
   }),
-};
-
-const directPathChannels = {
-  strokeOpacity: defineSimplePathChannel<number>(
-    'strokeOpacity',
-    { outputKind: 'number', range: [0.2, 1], clamp: true },
-    opacityNumber,
-    (path, value) => {
+  strokeOpacity: definePathChannel<number>({
+    channel: 'strokeOpacity',
+    output: { outputKind: 'number', range: [OPACITY_MIN, 1], clamp: true },
+    resolve: (ctx, mark) =>
+      resolveNumericChannel(ctx, pickPathStrokeOpacity(mark), 'strokeOpacity', {
+        range: [OPACITY_MIN, 1],
+        clamp: true,
+      }),
+    deliver: (path, value) => {
       path.style = {
         ...path.style,
         opacity: {
@@ -128,7 +130,10 @@ const directPathChannels = {
         },
       };
     },
-  ),
+  }),
+};
+
+const directPathChannels = {
   zIndex: defineSimplePathChannel<number>(
     'zIndex',
     { outputKind: 'number', range: [0, 0] },

@@ -112,14 +112,3 @@ export const axisTextOverflowOf = (
 
   return overflowFromBounds(bounds, width, height);
 };
-
-/** 合并 composition/decorations 与 guide 反馈的额外留白 */
-export const addMarginReserve = (
-  base: Partial<BoundsInsets> | undefined,
-  extra: Partial<BoundsInsets> | undefined,
-): BoundsInsets => ({
-  top: (base?.top ?? 0) + (extra?.top ?? 0),
-  right: (base?.right ?? 0) + (extra?.right ?? 0),
-  bottom: (base?.bottom ?? 0) + (extra?.bottom ?? 0),
-  left: (base?.left ?? 0) + (extra?.left ?? 0),
-});

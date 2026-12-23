@@ -121,13 +121,14 @@ const formatBinnedIntervalLabel = (
   edges: ReadonlyArray<number>,
   options: Readonly<{ format?: (value: number) => string; separator: string; emptyLabel?: string }>,
 ): string => {
-  if (edges.length === 0 && options.emptyLabel !== undefined) return options.emptyLabel;
+  if (edges.length === 0) return options.emptyLabel ?? 'All values';
   const format = options.format ?? String;
   const lower = index === 0 ? undefined : edges[index - 1];
   const upper = index < edges.length ? edges[index] : undefined;
   if (lower === undefined && upper !== undefined) return `< ${format(upper)}`;
   if (lower !== undefined && upper === undefined) return `≥ ${format(lower)}`;
-  return `${format(lower as number)}${options.separator}${format(upper as number)}`;
+  if (lower === undefined || upper === undefined) return options.emptyLabel ?? 'All values';
+  return `${format(lower)}${options.separator}${format(upper)}`;
 };
 
 /** 构造尺寸通道符号半径适配函数，按 `symbolFit`（fit / preserve）与 `symbolScale` 缩放原始半径 */
@@ -218,6 +219,11 @@ const buildColorLegendContent = (
     const edges = resolution.edges;
     const colors = resolution.range;
     if (resolution.scaleType === BuiltinDataScale.Quantile && colors.length === 0) return null;
+    if (edges.length > 0 && colors.length !== edges.length + 1) {
+      throw new RetikzPlotError(
+        `plot: binned color legend expected ${edges.length + 1} colors for ${edges.length} thresholds, got ${colors.length}`,
+      );
+    }
     const format = d3TickFormat(edges[0] ?? 0, edges.at(-1) ?? 1, 10);
     const items = colors.map((color, index) => ({
       sample: sampleOfColor(color, index),

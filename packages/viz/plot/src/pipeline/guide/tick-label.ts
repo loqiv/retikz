@@ -237,7 +237,7 @@ const hideGreedyTickLabels = (
   preserveEnds: boolean,
   separation: number,
 ): Array<IRNode> => {
-  if (boxes.length <= 2) return boxes.map(box => box.node);
+  if (boxes.length <= (preserveEnds ? 2 : 1)) return boxes.map(box => box.node);
 
   const kept: Array<TickLabelBox> = preserveEnds ? [boxes[0]] : [];
   const last = preserveEnds ? boxes[boxes.length - 1] : undefined;

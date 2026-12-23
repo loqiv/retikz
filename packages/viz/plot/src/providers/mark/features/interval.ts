@@ -254,8 +254,8 @@ export const buildIntervalContext = (
 
 /** 取某行的 group 子带序号（值不在 rank 表 / 非标量 → 0，与 lowering 兜底一致） */
 const subBandIndexOf = (ctx: IntervalRoleContext, row: DataRecord | undefined): number => {
-  if (ctx.group === undefined) return 0;
-  const series = readFieldPath(row!, ctx.group);
+  if (ctx.group === undefined || row === undefined) return 0;
+  const series = readFieldPath(row, ctx.group);
   return (typeof series === 'string' || typeof series === 'number' ? ctx.seriesRank.get(series) : undefined) ?? 0;
 };
 
@@ -474,17 +474,22 @@ export const markCell = (
 
 /** interval cell 类 mark 某行的 series 值（写进 datum meta；series 字段拆分） */
 const cellSeriesValue = (mark: IRPlotMark, row: DataRecord | undefined): unknown =>
-  mark.type === PlotMark.Interval && mark.encodings?.series !== undefined
-    ? readFieldPath(row!, mark.encodings.series)
+  row !== undefined && mark.type === PlotMark.Interval && mark.encodings?.series !== undefined
+    ? readFieldPath(row, mark.encodings.series)
     : undefined;
+
+const assertIntervalPolarPropertiesSupported = (mark: IRPlotIntervalMark, frame: CoordinateFrame): void => {
+  if (isPolarCoordinateFrame(frame)) return;
+  if (mark.properties?.interpolation !== undefined) {
+    throw new RetikzPlotError('plot: interval interpolation override is only supported under polar2D');
+  }
+  if (mark.encodings?.pull !== undefined || mark.properties?.pull !== undefined) {
+    throw new RetikzPlotError('plot: interval pull is only supported for polar2D cell geometry');
+  }
+};
 
 const readPolarCellPull = (mark: IRPlotIntervalMark, row: DataRecord | undefined): number => {
   const fallback = mark.properties?.pull ?? 0;
-  if (!isFiniteNumber(fallback) || fallback < 0) {
-    throw new RetikzPlotError(
-      'plot: interval pull requires a finite non-negative numeric value for polar cell geometry',
-    );
-  }
   const binding = mark.encodings?.pull;
   if (binding === undefined || row === undefined) return fallback;
   const value = readFieldPath(row, channelField(binding));
@@ -533,6 +538,7 @@ export const intervalCellGeometry = (
   pull?: number,
 ): CellGeometry | null => {
   if (!hasProjectCell(frame)) return null;
+  assertIntervalPolarPropertiesSupported(mark, frame);
 
   const cell = markCell(mark, row, frame, ctx);
   if (!cell) return null;
@@ -542,14 +548,6 @@ export const intervalCellGeometry = (
       interpolation: mark.properties?.interpolation ?? frame.interpolation,
       pull: pull ?? readPolarCellPull(mark, row),
     });
-  }
-
-  if (mark.properties?.interpolation !== undefined) {
-    throw new RetikzPlotError('plot: interval interpolation override is only supported under polar2D');
-  }
-
-  if (mark.encodings?.pull !== undefined || mark.properties?.pull !== undefined) {
-    throw new RetikzPlotError('plot: interval pull is only supported for polar2D cell geometry');
   }
 
   return frame.projectCell(cell, { connection: mark.properties?.connection });
@@ -578,6 +576,8 @@ const lowerCells = (
   channels: MarkChannels,
   markContext: MarkLoweringContext | undefined,
 ): IRScope | null => {
+  if (hasProjectCell(frame)) assertIntervalPolarPropertiesSupported(mark, frame);
+  assertFixedRolesMapped(mark, frame);
   const intervalContext = buildIntervalContext(mark, frame, instances.kind === 'rows' ? instances.rows : []);
   const colorOf = channelValueOf<string>(channels, 'color');
   const defaultColor = channelDefaultOf<string>(channels, 'color');
@@ -602,7 +602,6 @@ const lowerCells = (
       const geometry = intervalCellGeometry(mark, row, frame, intervalContext, pullOverride);
       if (!geometry) {
         if (row !== undefined) {
-          assertFixedRolesMapped(mark, frame);
           if (diagnostics?.isEnabled(PlotWarningCode.SkippedPositionDatum)) {
             diagnostics.report({
               code: PlotWarningCode.SkippedPositionDatum,

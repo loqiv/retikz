@@ -1,5 +1,5 @@
 import type { TextBlockMeasurer } from '@retikz/core';
-import type { BoundsInsets, Position } from '@retikz/math';
+import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
 import { RetikzPlotError } from '../../../../error';
 import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH, guideTextMeasurementOf } from '../../../../shared';
@@ -49,24 +49,34 @@ export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout 
   const { width, height } = context.size;
   const fontSize = context.text.fontSize;
   const measure = context.text.measure;
-  const explicit: Partial<BoundsInsets> = context.margin ?? {};
-  const layoutReserve = context.reserve ?? {};
-  const margins: BoundsInsets = {
-    top: explicit.top ?? layoutReserve.top ?? 0,
-    right: explicit.right ?? layoutReserve.right ?? 0,
-    bottom: explicit.bottom ?? layoutReserve.bottom ?? 0,
-    left: explicit.left ?? layoutReserve.left ?? 0,
-  };
+  let plotArea: BoundsRect;
+  if (context.bounds !== undefined) {
+    plotArea = context.bounds;
+  } else {
+    const explicit: Partial<BoundsInsets> = context.margin ?? {};
+    const layoutReserve = context.reserve ?? {};
+    const margins: BoundsInsets = {
+      top: explicit.top ?? layoutReserve.top ?? 0,
+      right: explicit.right ?? layoutReserve.right ?? 0,
+      bottom: explicit.bottom ?? layoutReserve.bottom ?? 0,
+      left: explicit.left ?? layoutReserve.left ?? 0,
+    };
+    assertNonNegativeMargins(margins);
+    plotArea = {
+      x: margins.left,
+      y: margins.top,
+      width: width - margins.left - margins.right,
+      height: height - margins.top - margins.bottom,
+    };
+  }
 
-  assertNonNegativeMargins(margins);
-
-  const availableWidth = width - margins.left - margins.right;
-  const availableHeight = height - margins.top - margins.bottom;
-  const center: Position = [margins.left + availableWidth / 2, margins.top + availableHeight / 2];
-  const minX = margins.left;
-  const maxX = width - margins.right;
-  const minY = margins.top;
-  const maxY = height - margins.bottom;
+  const availableWidth = plotArea.width;
+  const availableHeight = plotArea.height;
+  const center: Position = [plotArea.x + availableWidth / 2, plotArea.y + availableHeight / 2];
+  const minX = plotArea.x;
+  const maxX = plotArea.x + availableWidth;
+  const minY = plotArea.y;
+  const maxY = plotArea.y + availableHeight;
   const radialOffset = DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP;
   let outerRadius = Math.min(availableWidth, availableHeight) / 2;
 
@@ -112,5 +122,5 @@ export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout 
     );
   }
 
-  return { center, outerRadius };
+  return { center, outerRadius, plotArea };
 };

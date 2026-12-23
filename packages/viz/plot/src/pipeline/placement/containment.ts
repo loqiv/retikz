@@ -9,6 +9,7 @@ import type {
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
+import { mapMarkRoles } from '../../providers';
 import { resolveMarkInstances, resolvePositionAdjustmentOperation } from '../../resolve';
 import type { IRPlotMark, IRPlotMarkPlacement } from '../../schemas';
 
@@ -66,7 +67,7 @@ export const calculateMarkPlacementRangeOverrides = (
 
   const targets: Array<MappedMarkPlacementTarget> = capability
     .targets(resolution.operation as never, resolveMarkInstances(resolution, rows), frame)
-    .map(target => ({ ...target, mappedRoles: frame.mapRoles?.(target.roleValues) ?? null }));
+    .map(target => ({ ...target, mappedRoles: mapMarkRoles(resolution.operation, target.roleValues, frame) }));
   const envelopeByRole = new Map<string, { lower: number; upper: number }>();
 
   for (const { definition, operation } of contained) {

@@ -13,7 +13,7 @@ import { isBuiltinScaleOperation } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { safeExtent, POSITION_SCALE_POLICIES } from '../../providers';
 import type { IRPlotMark, IRPlotScale, IRPlotScaleOperation } from '../../schemas';
-import { PathClosureKind, PlotMark } from '../../schemas';
+import { PathClosureKind, PlotDomainPaddingKind, PlotMark } from '../../schemas';
 import { resolvePaddedDomain, DEFAULT_POW_EXPONENT } from './domain';
 import {
   createPositionScale,
@@ -194,6 +194,18 @@ export const resolveBuiltinPositionOperation = (
   }
 };
 
+const hasStaticRangeDomainPadding = (operation: IRPlotScaleOperation): boolean => {
+  if (!isBuiltinScaleOperation(operation) || !('domainPadding' in operation) || operation.domainPadding === undefined) {
+    return false;
+  }
+  const padding = operation.domainPadding;
+  if (typeof padding === 'number') return padding > 0;
+  return (
+    (padding.kind === undefined || padding.kind === PlotDomainPaddingKind.Range) &&
+    ((padding.lower ?? 0) > 0 || (padding.upper ?? 0) > 0)
+  );
+};
+
 /** 根据 position scale operation 建立位置比例尺，统一执行 definition 查找与 position/channel family 校验 */
 export const resolvePositionScale = (
   operation: IRPlotScaleOperation,
@@ -222,17 +234,65 @@ export const resolvePositionScale = (
       throw new RetikzPlotError('mark domainPadding requires a coordinate padding context');
     const lower = typeof padding === 'number' ? padding : (padding.lower ?? 0);
     const upper = typeof padding === 'number' ? padding : (padding.upper ?? 0);
-    const divisor =
-      typeof padding === 'object' && padding.kind === 'ratio'
-        ? 1 + lower + upper
-        : Math.abs(fallbackRange[1] - fallbackRange[0]);
-    if (divisor <= 0 || lower + upper >= divisor)
-      throw new RetikzPlotError('categorical domainPadding leaves no positive range');
-    return createDomainPaddingScale(mapping, operation.name, policy, operation.reverse).createScale(
-      { lower: lower / divisor, upper: upper / divisor },
-      orientNumericRange(fallbackRange, operation.reverse),
-    );
+    const isRatio = typeof padding === 'object' && padding.kind === 'ratio';
+    const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, policy, operation.reverse);
+    const buildCategoricalForRange = (targetRange: readonly [number, number]): PositionScale => {
+      const divisor = isRatio ? 1 + lower + upper : Math.abs(targetRange[1] - targetRange[0]);
+      if (divisor <= 0 || lower + upper >= divisor)
+        throw new RetikzPlotError('categorical domainPadding leaves no positive range');
+      return domainPaddingScale.createScale(
+        { lower: lower / divisor, upper: upper / divisor },
+        orientNumericRange(targetRange, operation.reverse),
+      );
+    };
+    let current = buildCategoricalForRange(fallbackRange);
+    if (isRatio) return current;
+
+    return {
+      coordinate: value => current.coordinate(value),
+      domain: () => current.domain(),
+      get bandwidth() {
+        return current.bandwidth;
+      },
+      get step() {
+        return current.step;
+      },
+      get tickKind() {
+        return current.tickKind;
+      },
+      ticks: count => current.ticks(count),
+      range: () => current.range(),
+      setRange: nextRange => {
+        current = buildCategoricalForRange(nextRange);
+      },
+    };
   }
+
+  const hasExplicitRange = 'range' in operation && operation.range !== undefined;
+  if (!hasExplicitRange && hasStaticRangeDomainPadding(operation)) {
+    let current = createPositionScale(mapping, operation.type, policy, operation.reverse);
+    return {
+      coordinate: value => current.coordinate(value),
+      domain: () => current.domain(),
+      get bandwidth() {
+        return current.bandwidth;
+      },
+      get step() {
+        return current.step;
+      },
+      get tickKind() {
+        return current.tickKind;
+      },
+      ticks: count => current.ticks(count),
+      range: () => current.range(),
+      setRange: nextRange => {
+        const nextOperation = resolveBuiltinPositionOperation(operation, values, nextRange);
+        const nextMapping = resolvePositionMapping(nextOperation, values, nextRange, context);
+        current = createPositionScale(nextMapping, operation.type, policy, operation.reverse);
+      },
+    };
+  }
+
   return createPositionScale(mapping, operation.type, policy, operation.reverse);
 };
 

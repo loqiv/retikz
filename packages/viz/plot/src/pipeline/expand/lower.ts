@@ -1091,7 +1091,10 @@ export const lowerPlotWithDataArtifact = (
         panelLayout: ViewLayout | undefined;
         roleMarkDataViews: Record<string, Array<MarkDataView>>;
       },
-    ): CoordinateFrameResolution => {
+    ): {
+      resolution: CoordinateFrameResolution;
+      roleRangeOverrides: Partial<Record<DimensionRole, readonly [number, number]>> | undefined;
+    } => {
       const frameContext = (roleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>) =>
         coordinateResolveContextOf(panelNode, panelDataView, panelFrameGuides, {
           width: panelWidth,
@@ -1106,7 +1109,7 @@ export const lowerPlotWithDataArtifact = (
           ...(roleRangeOverrides === undefined ? {} : { roleRangeOverrides, guideRoleRangeOverrides: {} }),
         });
       let resolution = resolveCoordinateFrame(panelNode, frameContext());
-      if (!hasPlacementMark) return resolution;
+      if (!hasPlacementMark) return { resolution, roleRangeOverrides: undefined };
 
       const panelScaleByName = new Map(panelNode.scales.map(scale => [scale.name, scale] as const));
       const panelScaleNames =
@@ -1123,6 +1126,7 @@ export const lowerPlotWithDataArtifact = (
         }),
       ) as Partial<Record<DimensionRole, readonly [number, number]>>;
       let currentRanges: ScopedPlacementRanges = new Map();
+      let finalRoleRangeOverrides: Partial<Record<DimensionRole, readonly [number, number]>> | undefined;
       let didConverge = false;
 
       for (let pass = 0; pass < 12; pass += 1) {
@@ -1184,10 +1188,8 @@ export const lowerPlotWithDataArtifact = (
         }
 
         currentRanges = nextRanges;
-        resolution = resolveCoordinateFrame(
-          panelNode,
-          frameContext(logicalRoleRangesOf(nextByRole, panelScaleNames, panelScaleByName)),
-        );
+        finalRoleRangeOverrides = logicalRoleRangesOf(nextByRole, panelScaleNames, panelScaleByName);
+        resolution = resolveCoordinateFrame(panelNode, frameContext(finalRoleRangeOverrides));
       }
 
       if (!didConverge) {
@@ -1196,7 +1198,7 @@ export const lowerPlotWithDataArtifact = (
         );
       }
 
-      return resolution;
+      return { resolution, roleRangeOverrides: finalRoleRangeOverrides };
     };
 
     const resolvePanelFrames = () =>
@@ -1222,7 +1224,7 @@ export const lowerPlotWithDataArtifact = (
           guides: panelFrameGuides,
         };
         const panelLayout = arrangementLayoutOf(panel.facet);
-        const frameResolution = resolveFacetFrameWithPlacement(panel, panelNode, {
+        const { resolution: frameResolution, roleRangeOverrides } = resolveFacetFrameWithPlacement(panel, panelNode, {
           panelDataView,
           panelMarkDataViews,
           panelFrameGuides,
@@ -1240,6 +1242,7 @@ export const lowerPlotWithDataArtifact = (
           panelNode,
           panelLayout,
           frameResolution,
+          roleRangeOverrides,
         };
       });
 
@@ -1270,8 +1273,11 @@ export const lowerPlotWithDataArtifact = (
         panelNode,
         panelLayout,
         frameResolution,
+        roleRangeOverrides,
       }) => {
-        if (markPadding !== undefined) frameByScope.set(panel.id, frameResolution.frame);
+        frameByScope.set(panel.id, frameResolution.frame);
+        const placementOverrides =
+          roleRangeOverrides === undefined ? {} : { roleRangeOverrides, guideRoleRangeOverrides: {} };
         const axisResolution =
           panelAxisGuides.length === panelFrameGuides.length
             ? frameResolution
@@ -1287,6 +1293,7 @@ export const lowerPlotWithDataArtifact = (
                   domainPaddingScope: panel.id,
                   paddingMarkDataViews: panelMarkDataViews,
                   roleMarkDataViews,
+                  ...placementOverrides,
                 }),
               );
 
@@ -1315,6 +1322,7 @@ export const lowerPlotWithDataArtifact = (
               domainPaddingScope: panel.id,
               paddingMarkDataViews: panelMarkDataViews,
               roleMarkDataViews,
+              ...placementOverrides,
             }),
           ).gridLayers;
 
@@ -1337,7 +1345,7 @@ export const lowerPlotWithDataArtifact = (
         );
 
         const panelAnchors = createAnchorRegistry({ plotId: node.id, generators: options.anchorIdGenerators });
-        const panelTargets = resolveMarkTargets(node.marks);
+        const panelTargets = resolveMarkTargets(panelNode.marks, node.marks);
         const markLayers: Array<IRChild> = panelMarkDataViews
           .map(view =>
             lowerMarkLayer(

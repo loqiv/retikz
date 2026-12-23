@@ -2,7 +2,8 @@ import type { TextBlockMeasurer } from '@retikz/core';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import { RetikzPlotError } from '../../../../error';
-import type { IRPlotGuideTextStyle } from '../../../../schemas';
+import type { IRPlotAxisGuide, IRPlotGuideTextStyle } from '../../../../schemas';
+import { AxisPlacementKind } from '../../../../schemas';
 import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH, guideTextMeasurementOf } from '../../../../shared';
 import { assertNonNegativeMargins } from '../../_shared';
 import type { PlotAreaLayout, PlotAreaLayoutContext } from './types';
@@ -46,33 +47,62 @@ const measureLabelBand = (
   return { maxWidth, maxHeight, lastWidth };
 };
 
+const axisSideOf = (guide: IRPlotAxisGuide): 'top' | 'right' | 'bottom' | 'left' | 'origin' => {
+  if (guide.placement?.kind === AxisPlacementKind.Origin) return 'origin';
+  if (guide.placement?.kind === AxisPlacementKind.Side) return guide.placement.side;
+  return guide.dimension === 'x' ? 'bottom' : 'left';
+};
+
 /** 根据整图尺寸、坐标轴刻度占位、额外预留与用户边距覆盖计算绘图区矩形和最终四边留白；任一边留白非法或超出画布尺寸时抛出错误 */
 export const layoutPlotArea = (context: PlotAreaLayoutContext): PlotAreaLayout => {
   const { width, height } = context.size;
-  const xAxis = context.axes.find(axis => axis.guide.dimension === 'x');
-  const yAxis = context.axes.find(axis => axis.guide.dimension === 'y');
   const fontSize = context.text.fontSize;
   const measure = context.text.measure;
-  const xBand =
-    xAxis !== undefined
-      ? measureLabelBand(xAxis.ticks.labels, fontSize, measure, xAxis.guide.tickLabels || {})
+  let top = 0;
+  let right = 0;
+  let bottom = 0;
+  let left = 0;
+
+  for (const axis of context.axes) {
+    const side = axisSideOf(axis.guide);
+    if (side === 'origin') continue;
+
+    const showTicks = axis.guide.ticks?.mark !== false;
+    const tickLength = showTicks ? DEFAULT_AXIS_TICK_LENGTH : 0;
+    const showLabels = axis.guide.tickLabels !== false;
+    const band = showLabels
+      ? measureLabelBand(axis.ticks.labels, fontSize, measure, axis.guide.tickLabels || {})
       : { maxWidth: 0, maxHeight: 0, lastWidth: 0 };
-  const yBand =
-    yAxis !== undefined
-      ? measureLabelBand(yAxis.ticks.labels, fontSize, measure, yAxis.guide.tickLabels || {})
-      : { maxWidth: 0, maxHeight: 0, lastWidth: 0 };
+    const horizontalGap = showLabels ? DEFAULT_AXIS_LABEL_GAP : 0;
+
+    switch (side) {
+      case 'bottom':
+        bottom = Math.max(bottom, tickLength + horizontalGap + band.maxHeight);
+        right = Math.max(right, band.lastWidth * 0.5);
+        break;
+      case 'top':
+        top = Math.max(top, tickLength + horizontalGap + band.maxHeight);
+        right = Math.max(right, band.lastWidth * 0.5);
+        break;
+      case 'left':
+        left = Math.max(left, tickLength + horizontalGap + band.maxWidth);
+        top = Math.max(top, band.maxHeight * 0.5);
+        break;
+      case 'right':
+        right = Math.max(right, tickLength + horizontalGap + band.maxWidth);
+        top = Math.max(top, band.maxHeight * 0.5);
+        break;
+    }
+  }
+
   const reserve = context.reserve ?? {};
 
   // 额外预留叠加在基础轴留白之外，显式 margin 仍逐边覆盖最终结果
   const auto: BoundsInsets = {
-    top: (yAxis !== undefined ? yBand.maxHeight * 0.5 : 0) + (reserve.top ?? 0),
-    right: (xAxis !== undefined ? xBand.lastWidth * 0.5 : 0) + (reserve.right ?? 0),
-    bottom:
-      (xAxis !== undefined ? DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP + xBand.maxHeight : 0) +
-      (reserve.bottom ?? 0),
-    left:
-      (yAxis !== undefined ? DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP + yBand.maxWidth : 0) +
-      (reserve.left ?? 0),
+    top: top + (reserve.top ?? 0),
+    right: right + (reserve.right ?? 0),
+    bottom: bottom + (reserve.bottom ?? 0),
+    left: left + (reserve.left ?? 0),
   };
   const margins: BoundsInsets = { ...auto, ...context.margin };
   const plotArea = rectFromInsets(width, height, margins);
