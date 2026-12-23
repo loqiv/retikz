@@ -192,7 +192,6 @@ export const ReferenceDataIntervalPreview: FC<ReferenceDataValues> = props => {
             fill: grouped ? undefined : 'dodgerblue',
             opacity: { overall: 0.2 },
             stroke: 'none',
-            bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } },
           }}
         />
       ))}

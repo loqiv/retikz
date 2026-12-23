@@ -2377,15 +2377,10 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'IntervalMark',
     url: '/viz/plot/mark/interval#irplotintervalmark--intervalmarkschema',
   },
-  IntervalBoundSchema: {
-    schema: IRPlot.IntervalBoundSchema,
-    label: 'IntervalBound',
-    url: '/viz/plot/mark/interval#intervalboundschema',
-  },
-  IntervalBoundsSchema: {
-    schema: IRPlot.IntervalBoundsSchema,
-    label: 'IntervalBounds',
-    url: '/viz/plot/mark/interval#intervalboundsschema',
+  IntervalBoundEncodingSchema: {
+    schema: IRPlot.IntervalBoundEncodingSchema,
+    label: 'IntervalBoundEncoding',
+    url: '/viz/plot/mark/interval#intervalboundencodingschema',
   },
   PathClosureSchema: {
     schema: IRPlot.PathClosureSchema,

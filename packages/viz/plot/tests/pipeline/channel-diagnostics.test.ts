@@ -1090,7 +1090,6 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
               position: { x: { field: 'cat' } },
               bounds: { y: { from: { value: 'not-a-number' }, to: { field: 'hi' } } },
             },
-            properties: { bounds: { x: { kind: 'band' }, y: { kind: 'extent' } } },
           },
         ],
         {
@@ -1110,6 +1109,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         type: 'plot',
         id: 'polar-pull',
         data: { reference: 'd' },
+        transform: [{ operation: { kind: 'stack', params: { y: 'v', startField: 'x0', endField: 'x1' } } }],
         coordinate: { type: 'polar2D', angle: 'angle', radius: 'radius' },
         scales: [
           { type: 'linear', name: 'angle', domain: [0, 10] },
@@ -1120,11 +1120,13 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
             type: 'interval',
             id: 'slices',
             encodings: {
-              bounds: { x: { weight: 'v' } },
+              bounds: {
+                x: { from: { field: 'x0' }, to: { field: 'x1' } },
+                y: { from: { edge: 'start' }, to: { edge: 'end' } },
+              },
               pull: 'p',
               series: 'k',
             },
-            properties: { bounds: { x: { kind: 'proportional' }, y: { kind: 'full' } } },
           },
         ],
       });

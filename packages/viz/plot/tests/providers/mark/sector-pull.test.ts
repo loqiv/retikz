@@ -79,16 +79,26 @@ const pieSpec = (extraMark: Record<string, unknown> = {}, innerRadius = 0): IRPl
     marks: [
       {
         type: 'interval',
-        encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'label' },
-        properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+        encodings: {
+          bounds: {
+            x: { from: { field: 'y0' }, to: { field: 'y1' } },
+            y: { from: { edge: 'start' }, to: { edge: 'end' } },
+          },
+          color: 'label',
+        },
         ...extraMark,
       },
     ],
   });
 
+const pieBounds = {
+  x: { from: { field: 'y0' }, to: { field: 'y1' } },
+  y: { from: { edge: 'start' as const }, to: { edge: 'end' as const } },
+};
+
 describe('IntervalMark.pull 扇形几何形状', () => {
   it('恒定拉力沿最终中角移动扇区节点中心', () => {
-    const spec = pieSpec({ properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } }, pull: 20 } });
+    const spec = pieSpec({ properties: { pull: 20 } });
     const nodes = sectorNodes(firstLayer(spec, { share }));
 
     expect(nodes).toHaveLength(2);
@@ -104,7 +114,7 @@ describe('IntervalMark.pull 扇形几何形状', () => {
     const nodes = sectorNodes(
       firstLayer(
         pieSpec({
-          encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'label', pull: 'offset' },
+          encodings: { bounds: pieBounds, color: 'label', pull: 'offset' },
         }),
         {
           share,
@@ -119,12 +129,12 @@ describe('IntervalMark.pull 扇形几何形状', () => {
   it('地图通过指定比例拉动并暴露相同的移位定位器锚点', () => {
     const spec = pieSpec({
       encodings: {
-        bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } },
+        bounds: pieBounds,
         color: 'label',
         pull: { field: 'offset', scale: 'pull' },
         series: 'label',
       },
-      properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } }, pull: 99 },
+      properties: { pull: 99 },
     });
     spec.scales.push({ type: 'linear', name: 'pull', domain: [0, 18], range: [0, 36] });
     const nodes = sectorNodes(firstLayer(spec, { share }));
@@ -136,15 +146,7 @@ describe('IntervalMark.pull 扇形几何形状', () => {
   });
 
   it('padAngle 和拉动使用填充扇区中角，无需重写半径', () => {
-    const nodes = sectorNodes(
-      firstLayer(
-        pieSpec(
-          { properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } }, pull: 12, padAngle: 10 } },
-          0.5,
-        ),
-        { share },
-      ),
-    );
+    const nodes = sectorNodes(firstLayer(pieSpec({ properties: { pull: 12, padAngle: 10 } }, 0.5), { share }));
     const params = sectorParams(nodes[0]);
 
     expect(params.startAngle).toBeCloseTo(5, 6);
@@ -155,11 +157,7 @@ describe('IntervalMark.pull 扇形几何形状', () => {
   });
 
   it('拉零匹配省略的拉', () => {
-    const pulled = sectorNodes(
-      firstLayer(pieSpec({ properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } }, pull: 0 } }), {
-        share,
-      }),
-    );
+    const pulled = sectorNodes(firstLayer(pieSpec({ properties: { pull: 0 } }), { share }));
     const plain = sectorNodes(firstLayer(pieSpec(), { share }));
 
     expect(pulled.map(node => node.position)).toEqual(plain.map(node => node.position));
@@ -167,11 +165,7 @@ describe('IntervalMark.pull 扇形几何形状', () => {
   });
 
   it('大的有限拉力保持扇形半径和角度不变', () => {
-    const nodes = sectorNodes(
-      firstLayer(pieSpec({ properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } }, pull: 260 } }), {
-        share,
-      }),
-    );
+    const nodes = sectorNodes(firstLayer(pieSpec({ properties: { pull: 260 } }), { share }));
     const params = sectorParams(nodes[0]);
 
     expect(params.innerRadius).toBeCloseTo(0, 6);
@@ -205,10 +199,10 @@ describe('IntervalMark.pull 扇形几何形状', () => {
 
   it('字段绑定的 pull 负值回退到 0 并发出告警，非连续字段仍静态报错', () => {
     const spec = pieSpec({
-      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'label', pull: 'offset' },
+      encodings: { bounds: pieBounds, color: 'label', pull: 'offset' },
     });
     const unpulledSpec = pieSpec({
-      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'label' },
+      encodings: { bounds: pieBounds, color: 'label' },
     });
 
     const warnings: Array<{ code: string; channel: string }> = [];
@@ -227,7 +221,7 @@ describe('IntervalMark.pull 扇形几何形状', () => {
   });
 
   it('定位器基准锚遵循拉动的扇形几何形状', () => {
-    const spec = pieSpec({ properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } }, pull: 20 } });
+    const spec = pieSpec({ properties: { pull: 20 } });
     const locator = createPlotLocator(spec, { share }, { ...opts, environment: {} });
     const node = sectorNodes(firstLayer(spec, { share }))[0];
     const params = sectorParams(node);
@@ -240,7 +234,7 @@ describe('IntervalMark.pull 扇形几何形状', () => {
   it('定位器系列质心采用拉力基准锚', () => {
     const spec = pieSpec({
       encodings: {
-        bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } },
+        bounds: pieBounds,
         color: 'label',
         pull: 'offset',
         series: 'label',
@@ -254,7 +248,6 @@ describe('IntervalMark.pull 扇形几何形状', () => {
   it('弦插值应用 padAngle 并在轮廓投影之前拉动', () => {
     const spec = pieSpec({
       properties: {
-        bounds: { x: { kind: 'extent' }, y: { kind: 'full' } },
         pull: 20,
         interpolation: 'chord',
         padAngle: 10,

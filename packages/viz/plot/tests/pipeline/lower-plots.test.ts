@@ -700,11 +700,12 @@ describe('createPlotCompositeDefinitions 区间/柱（契约）', () => {
     expect(xs[1] - xs[0]).toBeCloseTo(xs[2] - xs[1], 6);
   });
 
-  it('比例间隔轴使用角色通道作为标签', () => {
+  it('显式区间配合位置标签字段作为轴居中刻度', () => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
       data: { reference: 'labor' },
+      transform: [{ operation: { kind: 'stack', params: { y: 'gdp', startField: 'x0', endField: 'x1' } } }],
       scales: [
         { type: 'linear', name: 'xWidth', domainPadding: 0 },
         { type: 'linear', name: 'yCost', domainPadding: 0 },
@@ -713,8 +714,10 @@ describe('createPlotCompositeDefinitions 区间/柱（契约）', () => {
       marks: [
         {
           type: 'interval',
-          encodings: { bounds: { x: { weight: 'gdp' } }, position: { x: { field: 'country' }, y: { field: 'cost' } } },
-          properties: { bounds: { x: { kind: 'proportional' } } },
+          encodings: {
+            bounds: { x: { from: { field: 'x0' }, to: { field: 'x1' } } },
+            position: { x: { field: 'country' }, y: { field: 'cost' } },
+          },
         },
       ],
       guides: [{ type: 'axis', dimension: 'x' }],
@@ -739,6 +742,36 @@ describe('createPlotCompositeDefinitions 区间/柱（契约）', () => {
 
     expect(xs[0]).toBeLessThan(xs[1]);
     expect(xs[1]).toBeLessThan(xs[2]);
+  });
+
+  it('单实例显式区间在空数据与多行数据下均只生成一个居中刻度', () => {
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'rows' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 100], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'interval',
+          encodings: {
+            bounds: { x: { from: { value: 20 }, to: { value: 60 } }, y: { from: { value: 0 }, to: { value: 5 } } },
+            position: { x: { value: 'Target' } },
+          },
+        },
+      ],
+      guides: [{ type: 'axis', dimension: 'x' }],
+    });
+
+    for (const rows of [[], [{ k: 1 }, { k: 2 }, { k: 3 }]]) {
+      const outer = expandOf(spec, { rows }, opts);
+      const xAxis = outer.children[outer.children.length - 1] as IRScope;
+      const labels = xAxis.children.filter((child): child is IRNode => (child as IRNode).text !== undefined);
+      expect(labels.map(label => label.text)).toEqual(['Target']);
+    }
   });
 
   it('跳过了条形缺失值', () => {
@@ -1120,9 +1153,13 @@ describe('createPlotCompositeDefinitions 标记绘制', () => {
       marks: [
         {
           type: 'interval',
-          encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
+          encodings: {
+            bounds: {
+              x: { from: { edge: 'start' }, to: { edge: 'end' } },
+              y: { from: { value: 8 }, to: { field: 'revenue' } },
+            },
+          },
           properties: {
-            bounds: { x: { kind: 'full' }, y: { kind: 'span', baseline: 8 } },
             fill: paintGradient,
             stroke: paintGradient,
           },
@@ -1177,7 +1214,6 @@ describe('createPlotCompositeDefinitions 关系（契约）', () => {
             color: { field: 'product', scale: 'col' },
             position: { x: { field: 'month' }, y: { field: 'revenue' } },
           },
-          properties: { bounds: { x: { kind: 'band' } } },
         },
       ],
     });
@@ -1223,9 +1259,8 @@ describe('createPlotCompositeDefinitions 关系（契约）', () => {
             series: 'product',
             bounds: { y: { from: { field: 'y0' }, to: { field: 'y1' } } },
             color: { field: 'product', scale: 'col' },
-            position: { x: { field: 'month' }, y: { field: 'revenue' } },
+            position: { x: { field: 'month' } },
           },
-          properties: { bounds: { y: { kind: 'extent' } } },
         },
       ],
     });
@@ -1262,9 +1297,8 @@ describe('createPlotCompositeDefinitions 关系（契约）', () => {
           encodings: {
             series: 'product',
             bounds: { y: { from: { field: 'y0' }, to: { field: 'y1' } } },
-            position: { x: { field: 'month' }, y: { field: 'revenue' } },
+            position: { x: { field: 'month' } },
           },
-          properties: { bounds: { y: { kind: 'extent' } } },
         },
       ],
     });
@@ -1350,9 +1384,8 @@ describe('createPlotCompositeDefinitions 关系（契约）', () => {
             series: 'product',
             bounds: { y: { from: { field: 'y0' }, to: { field: 'y1' } } },
             color: { field: 'product', scale: 'col' },
-            position: { x: { field: 'month' }, y: { field: 'revenue' } },
+            position: { x: { field: 'month' } },
           },
-          properties: { bounds: { y: { kind: 'extent' } } },
         },
       ],
       guides: [

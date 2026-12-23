@@ -12,16 +12,9 @@ describe('buildPlotIR stat-geom 结构组合', () => {
         <IntervalMark
           transforms={[{ operation: boxplotSummary }]}
           encodings={{
-            position: { x: { field: 'boxX' }, y: { field: 'boxHigh' } },
             bounds: {
               x: { from: { field: 'boxX0' }, to: { field: 'boxX1' } },
               y: { from: { field: 'boxLow' }, to: { field: 'boxHigh' } },
-            },
-          }}
-          properties={{
-            bounds: {
-              x: { kind: 'extent' },
-              y: { kind: 'extent' },
             },
           }}
         />

@@ -105,14 +105,14 @@ describe('标记 Source 字段编码和固定属性', () => {
     expect(MarkSchema.parse(input)).toEqual({ ...input, contributeToDomain: true });
   });
 
-  it('将区间构造模式放置在属性中，并将端点放置在编码中', () => {
+  it('将区间端点与外观分别放置在编码与属性中', () => {
     const input = {
       type: 'interval',
       encodings: {
         position: { x: { field: 'category' } },
         bounds: { y: { from: { field: 'low' }, to: { field: 'high' } } },
       },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'band' }, y: { kind: 'extent' } }, fill: 'blue' },
+      properties: { connection: 'coordinate', fill: 'blue' },
     };
     expect(MarkSchema.parse(input)).toEqual({ ...input, contributeToDomain: true });
   });

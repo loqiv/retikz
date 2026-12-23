@@ -1,41 +1,35 @@
 import type { DataRecord } from '@retikz/data';
 
 import type { CoordinateFrame, DimensionRole, PositionScale } from '../../../contract';
-import { mapPositionInput, positionValue } from '../../../contract';
+import { intervalExtentBoundOf, mapPositionInput, positionForRole, positionValue } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import type { IRPlotMark, IRPlotPositionBinding } from '../../../schemas';
-
-/** 读取已声明的角色位置输入 */
-const positionForRole = (mark: IRPlotMark, role: string): IRPlotPositionBinding | undefined =>
-  (mark.encodings?.position as Partial<Record<string, IRPlotPositionBinding>> | undefined)?.[role];
+import type { IRPlotMark } from '../../../schemas';
 
 /** 校验行绑定图元中声明的静态位置常量（`{ value }`）、范围边界（`{ edge }`）及区间固定端点均可映射到有限坐标；静态配置非法时抛出错误 */
 export const assertFixedRolesMapped = (mark: IRPlotMark, frame: CoordinateFrame): void => {
   for (const role of frame.roles) {
     const scale = frame.roleScales?.[role];
     if (scale === undefined) continue;
-    const input = positionForRole(mark, role);
-    if (input !== undefined && !('field' in input)) {
-      const mapped = mapPositionInput(input, scale, undefined);
-      if (!Number.isFinite(mapped)) {
-        throw new RetikzPlotError(`Mark "${mark.id ?? mark.type}" fixed position role "${role}" cannot be mapped`);
-      }
-    }
-    if (mark.type === 'interval') {
-      const bound = (
-        mark.encodings?.bounds as
-          | Partial<Record<string, { from?: IRPlotPositionBinding; to?: IRPlotPositionBinding }>>
-          | undefined
-      )?.[role];
-      for (const endpoint of ['from', 'to'] as const) {
-        const endpointInput = bound?.[endpoint];
-        if (endpointInput === undefined || 'field' in endpointInput) continue;
-        const mapped = mapPositionInput(endpointInput, scale, undefined);
+    const extent = mark.type === 'interval' ? intervalExtentBoundOf(mark, role) : undefined;
+    if (extent === undefined) {
+      const input = positionForRole(mark, role);
+      if (input !== undefined && !('field' in input)) {
+        const mapped = mapPositionInput(input, scale, undefined);
         if (!Number.isFinite(mapped)) {
-          throw new RetikzPlotError(
-            `Mark "${mark.id ?? mark.type}" fixed interval bound "${role}.${endpoint}" cannot be mapped`,
-          );
+          throw new RetikzPlotError(`Mark "${mark.id ?? mark.type}" fixed position role "${role}" cannot be mapped`);
         }
+      }
+      continue;
+    }
+
+    for (const endpoint of ['from', 'to'] as const) {
+      const endpointInput = extent[endpoint];
+      if ('field' in endpointInput) continue;
+      const mapped = mapPositionInput(endpointInput, scale, undefined);
+      if (!Number.isFinite(mapped)) {
+        throw new RetikzPlotError(
+          `Mark "${mark.id ?? mark.type}" fixed interval bound "${role}.${endpoint}" cannot be mapped`,
+        );
       }
     }
   }

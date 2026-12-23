@@ -165,8 +165,13 @@ const pieSpec = (over: { id?: string } = {}): IRPlot =>
     marks: [
       {
         type: 'interval',
-        encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'k' },
-        properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+        encodings: {
+          bounds: {
+            x: { from: { field: 'y0' }, to: { field: 'y1' } },
+            y: { from: { edge: 'start' }, to: { edge: 'end' } },
+          },
+          color: 'k',
+        },
       },
     ],
   });
@@ -811,7 +816,6 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
             bounds: { x: { group: 'g' } },
             position: { x: { field: 'cat' }, y: { field: 'v' } },
           },
-          properties: { bounds: { x: { kind: 'band' } } },
         },
       ],
     });
@@ -841,9 +845,8 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
           encodings: {
             series: 'g',
             bounds: { y: { from: { field: 'y0' }, to: { field: 'y1' } } },
-            position: { x: { field: 'cat' }, y: { field: 'v' } },
+            position: { x: { field: 'cat' } },
           },
-          properties: { bounds: { y: { kind: 'extent' } } },
         },
       ],
     });
@@ -874,7 +877,6 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
             bounds: { x: { group: 'g' } },
             position: { x: { field: 'cat' }, y: { field: 'v' } },
           },
-          properties: { bounds: { x: { kind: 'band' } } },
         },
       ],
     });

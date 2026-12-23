@@ -123,7 +123,6 @@ const rectMark = (color?: string): IRPlotIntervalMark => ({
     position: { x: { field: 'rk' }, y: { field: 'ck' } },
     ...(color ? { color: { field: color, scale: 'heat' } } : {}),
   },
-  properties: { bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
 });
 
 const heatmapSpec = (color?: string): IRPlot =>
@@ -250,7 +249,6 @@ describe('rect 值 → color', () => {
         {
           type: 'interval',
           encodings: { color: { field: 'v', scale: 'heat' }, position: { x: { field: 'rk' }, y: { field: 'ck' } } },
-          properties: { bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
         },
       ],
     });
@@ -291,7 +289,6 @@ describe('rect 值 → color', () => {
         {
           type: 'interval',
           encodings: { color: { field: 'v', scale: 'heat' }, position: { x: { field: 'rk' }, y: { field: 'ck' } } },
-          properties: { bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
         },
       ],
     });
@@ -336,26 +333,28 @@ describe('rect 缺 color', () => {
   });
 });
 
-// ── 错误路径：1D fail-loud（坐标系级守卫仍在）；band×band 在 polar / 非 band scale 下的新行为 ─
-describe('rect 无效时明确报错', () => {
-  // 重构后 band bound 直接取 scale.bandwidth（linear scale = 0），不再单独要求 band scale → 退化 cell（高 0），不再 throw
-  it('直次要非带简并单元', () => {
+// ── 错误路径与比例尺自动推导：1D fail-loud；连续轴自动 span、离散轴自动 band ────────────────
+describe('rect 比例尺自动推导与无效时明确报错', () => {
+  // 去掉公开 bounds 后，单值位置按比例尺连续性自动推导：band 轴取带宽、linear 轴取 0→value 跨度
+  it('x 为 band 且 y 为 linear 时自动推导为垂直柱（y 跨度非 0）', () => {
     const frame = createCartesianCoordinate(bandStub(['r0', 'r1'], [0, 200]), linearStub([0, 10], [200, 0]));
     const nodes = nodesOf(lowerMark(rectMark(), [{ rk: 'r0', ck: 5 }], frame) as IRScope);
 
     expect(nodes).toHaveLength(1);
-    expect(nodeHeight(nodes[0])).toBe(0);
+    expect(nodeWidth(nodes[0])).toBeCloseTo(100, 6);
+    expect(nodeHeight(nodes[0])).toBeCloseTo(100, 6);
   });
 
-  it('矩形主非带简并单元', () => {
+  it('x 为 linear 且 y 为 band 时自动推导为水平柱（无需显式 bounds）', () => {
     const frame = createCartesianCoordinate(linearStub([0, 10], [0, 200]), bandStub(['c0', 'c1'], [200, 0]));
     const nodes = nodesOf(lowerMark(rectMark(), [{ rk: 5, ck: 'c0' }], frame) as IRScope);
 
     expect(nodes).toHaveLength(1);
-    expect(nodeWidth(nodes[0])).toBe(0);
+    expect(nodeWidth(nodes[0])).toBeCloseTo(100, 6);
+    expect(nodeHeight(nodes[0])).toBeCloseTo(100, 6);
   });
 
-  it('通过规格简并单元的直角线性', () => {
+  it('band 比例尺 paddingInner 为 1 导致 bandwidth 为 0 时仍识别为离散退化 band，不误判为 span（含 domainPadding 包装）', () => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -363,18 +362,25 @@ describe('rect 无效时明确报错', () => {
       coordinate: { type: 'cartesian2D', x: 'rk', y: 'ck' },
       scales: [
         { type: 'band', name: 'rk' },
-        { type: 'linear', name: 'ck' },
+        { type: 'band', name: 'ck', paddingInner: 1, domainPadding: { kind: 'range', lower: 4, upper: 4 } },
       ],
-      marks: [
-        {
-          type: 'interval',
-          encodings: { position: { x: { field: 'rk' }, y: { field: 'ck' } } },
-          properties: { bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
-        },
-      ],
+      marks: [{ type: 'interval', encodings: { position: { x: { field: 'rk' }, y: { field: 'ck' } } } }],
     });
+    const nodes = nodesOf(
+      firstLayer(
+        spec,
+        {
+          d: [
+            { rk: 'r0', ck: 'c0' },
+            { rk: 'r1', ck: 'c1' },
+          ],
+        },
+        cartOpts,
+      ),
+    );
 
-    expect(() => expandOf(spec, { d: [{ rk: 'r0', ck: 3 }] }, cartOpts)).not.toThrow();
+    expect(nodes).toHaveLength(2);
+    expect(nodeHeight(nodes[0])).toBe(0);
   });
 
   // 重构后 interval（band×band）在 polar2D 下受支持（→ sector），不再 fail-loud
@@ -401,20 +407,14 @@ describe('rect 无效时明确报错', () => {
       data: { reference: 'd' },
       coordinate: { type: 'cartesian1D', x: 'rk' },
       scales: [{ type: 'band', name: 'rk' }],
-      marks: [
-        {
-          type: 'interval',
-          encodings: { position: { x: { field: 'rk' }, y: { field: 'ck' } } },
-          properties: { bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
-        },
-      ],
+      marks: [{ type: 'interval', encodings: { position: { x: { field: 'rk' }, y: { field: 'ck' } } } }],
     });
 
     expect(() => expandOf(spec, { d: [{ rk: 'r0', ck: 'c0' }] }, cartOpts)).toThrow(/cartesian1D|not supported|rect/i);
   });
 });
 
-// ── 交互：rect + interval 共存（各自 cell 算法、同走 projectCell 装配）────────────────────
+// ── 交互：双 interval 共存（各自显式/隐式区间互不串扰）──────────────────────────────────
 describe('rect + interval 共存', () => {
   it('矩形与间隔共存', () => {
     const spec = PlotSchema.parse({
@@ -424,16 +424,18 @@ describe('rect + interval 共存', () => {
       coordinate: { type: 'cartesian2D', x: 'rk', y: 'ck' },
       scales: [
         { type: 'band', name: 'rk' },
-        { type: 'band', name: 'ck' },
+        { type: 'linear', name: 'ck', domainPadding: 0 },
       ],
       marks: [
+        // 固定区间的背景带（y 显式 [0, 10]）
         {
           type: 'interval',
-          encodings: { position: { x: { field: 'rk' }, y: { field: 'ck' } } },
-          properties: { bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
+          encodings: {
+            position: { x: { field: 'rk' } },
+            bounds: { y: { from: { value: 0 }, to: { value: 10 } } },
+          },
         },
-        // interval（柱）：x band（rk）、y 连续读 v；同 plot 双 mark 各自 cell 算法
-        // interval（柱）：x band（rk）、y 连续读 v；同 plot 双 mark 各自 cell 算法
+        // 数值柱（y 连续 span：0→v）
         { type: 'interval', encodings: { position: { x: { field: 'rk' }, y: { field: 'v' } } } },
       ],
     });
@@ -441,8 +443,8 @@ describe('rect + interval 共存', () => {
       spec,
       {
         d: [
-          { rk: 'r0', ck: 'c0', v: 3 },
-          { rk: 'r1', ck: 'c1', v: 6 },
+          { rk: 'r0', v: 3 },
+          { rk: 'r1', v: 6 },
         ],
       },
       cartOpts,
@@ -457,7 +459,7 @@ describe('rect + interval 共存', () => {
     expect(rectNodes).toHaveLength(2);
     expect(intervalNodes).toHaveLength(2);
 
-    // rect 格高 = y band bandwidth（固定）；interval 柱高随 value 变（两柱不等高）
+    // 背景带等高；interval 柱高随 value 变（两柱不等高）
     expect(nodeHeight(rectNodes[0])).toBeCloseTo(nodeHeight(rectNodes[1]), 6);
     expect(nodeHeight(intervalNodes[0])).not.toBe(nodeHeight(intervalNodes[1]));
   });

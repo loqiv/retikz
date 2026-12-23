@@ -26,7 +26,7 @@ export const markInstanceKey = (instance: MarkInstance): string =>
 
 /**
  * 区间图元摆放上下文，供图元下沉与定位器共用
- * @description 每个区间图元构造一次并逐行复用，统一提供分类子带划分与比例宽度累积区间
+ * @description 每个区间图元构造一次并逐行复用，统一提供分类带宽与子带划分上下文
  */
 export type IntervalContext = {
   /** 按坐标角色保存的分类带宽与子带划分上下文 */
@@ -36,7 +36,7 @@ export type IntervalContext = {
       {
         /** 当前角色的类别带宽 */
         bandwidth: number;
-        /** 分组子带字段；配置 `band` 分组时存在，否则使用整条带宽 */
+        /** 分组子带字段；配置 `group` 分组时存在，否则使用整条带宽 */
         group?: string;
         /** 分组取值到子带序号的映射，按数据首次出现顺序排列 */
         seriesRank: Map<string | number, number>;
@@ -45,6 +45,4 @@ export type IntervalContext = {
       }
     >
   >;
-  /** 按坐标角色保存的比例宽度累积区间，供不等宽区间图元与定位器共用 */
-  proportionalByRole?: Partial<Record<string, Map<DataRecord, [number, number]>>>;
 };

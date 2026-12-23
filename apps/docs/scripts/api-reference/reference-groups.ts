@@ -204,7 +204,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     {
       title: { zh: '组件属性', en: 'Component properties' },
       members: ['IntervalMarkProps', 'IRPlotIntervalMark'],
-      schemas: ['IntervalMarkSchema', 'IntervalBoundsSchema', 'IntervalBoundSchema'],
+      schemas: ['IntervalMarkSchema', 'IntervalBoundEncodingSchema'],
     },
   ],
   'viz/plot/mark/path': [

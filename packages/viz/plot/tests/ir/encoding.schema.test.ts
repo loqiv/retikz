@@ -125,7 +125,6 @@ describe('标记位置几何输入', () => {
   it('接受 x/y 上独立来源的范围端点', () => {
     const mark = {
       type: 'interval',
-      properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
       encodings: {
         bounds: {
           x: { from: { edge: 'start' }, to: { edge: 'end' } },
@@ -140,7 +139,7 @@ describe('标记位置几何输入', () => {
     for (const mark of [
       { type: 'interval', encodings: { position: { x: { value: 1 }, z: { value: 2 } } } },
       { type: 'interval', encodings: { bounds: { z: { from: { value: 1 }, to: { value: 2 } } } } },
-      { type: 'interval', properties: { bounds: { z: { kind: 'full' } } } },
+      { type: 'interval', properties: { bounds: { x: { kind: 'band' } } } },
     ])
       expect(IntervalMarkSchema.safeParse(mark).success).toBe(false);
   });

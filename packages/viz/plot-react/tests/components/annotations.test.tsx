@@ -29,7 +29,7 @@ describe('标记编写奇偶性', () => {
           y: { from: { value: 0 }, to: constant ? { value: 7 } : { field: 'y' } },
         },
       },
-      properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } }, fill: 'green', connection: 'coordinate' },
+      properties: { fill: 'green', connection: 'coordinate' },
     };
     const source = buildPlotIR(
       <>

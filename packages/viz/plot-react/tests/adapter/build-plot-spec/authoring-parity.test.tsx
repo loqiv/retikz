@@ -370,7 +370,7 @@ it('三种图元在 React、Vanilla 与 JSON 入口保留同一份 Core 样式',
     lineCap: 'round',
     lineJoin: 'bevel',
   } as const;
-  const intervalProperties = { ...properties, bounds: { x: { kind: 'band' }, y: { kind: 'span' } } } as const;
+  const intervalProperties = { ...properties } as const;
   const encodings = {
     position: { x: { field: 'x' }, y: { field: 'y' } },
     dashOffset: 'offset',

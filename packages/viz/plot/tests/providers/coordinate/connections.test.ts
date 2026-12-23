@@ -135,7 +135,7 @@ describe('坐标连接几何体', () => {
       encodings: {
         bounds: { x: { from: { value: 0 }, to: { value: 100 } }, y: { from: { value: 0 }, to: { value: 100 } } },
       },
-      properties: { connection: 'straight', bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
+      properties: { connection: 'straight' },
       contributeToDomain: false,
     });
     expect(lowerGeometry(interval, frame, {})).toMatchObject({

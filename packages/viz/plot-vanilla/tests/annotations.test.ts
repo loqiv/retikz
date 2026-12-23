@@ -18,7 +18,7 @@ describe('常量标记渲染', () => {
           encodings: {
             bounds: { x: { from: { value: 2 }, to: { value: 4 } }, y: { from: { value: 2 }, to: { value: 8 } } },
           },
-          properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } }, fill: 'blue' },
+          properties: { fill: 'blue' },
         },
         {
           type: 'path',

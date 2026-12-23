@@ -441,7 +441,6 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
         {
           type: 'interval',
           encodings: { color: { field: 'v', scale: 'heat' }, position: { x: { field: 'rk' }, y: { field: 'ck' } } },
-          properties: { bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
         },
       ],
     };
@@ -475,7 +474,6 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
         {
           type: 'interval',
           encodings: { position: { x: { field: 'day' }, y: { field: 'hour' } } },
-          properties: { bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
         },
       ],
     };

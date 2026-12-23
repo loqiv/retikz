@@ -294,6 +294,9 @@ export const resolvePositionScale = (
         get step() {
           return current.step;
         },
+        get continuity() {
+          return current.continuity;
+        },
         get tickKind() {
           return current.tickKind;
         },
@@ -338,6 +341,9 @@ export const resolvePositionScale = (
       get step() {
         return current.step;
       },
+      get continuity() {
+        return current.continuity;
+      },
       get tickKind() {
         return current.tickKind;
       },
@@ -362,6 +368,9 @@ export const resolvePositionScale = (
       },
       get step() {
         return current.step;
+      },
+      get continuity() {
+        return current.continuity;
       },
       get tickKind() {
         return current.tickKind;

@@ -353,6 +353,9 @@ export const createMarkPaddingContext = (
         get step() {
           return scale().step;
         },
+        get continuity() {
+          return scale().continuity;
+        },
         setRange: range => {
           activeRange = orientNumericRange(range, reverse);
           activePadding = activeGroup.padding;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { IntervalBoundsSchema, MarkSchema } from '../../src/schemas/mark';
+import { IntervalBoundEncodingSchema, MarkSchema } from '../../src/schemas/mark';
 
 const gradientPaint = {
   kind: 'linearGradient',
@@ -160,7 +160,7 @@ describe('MarkSchema (contract)', () => {
         bounds: { x: { group: 'product' } },
         position: { x: { field: 'm' }, y: { field: 'r' } },
       },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'band' } } },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -172,47 +172,60 @@ describe('MarkSchema (contract)', () => {
       encodings: {
         series: 'product',
         bounds: { y: { from: { field: 'lo' }, to: { field: 'hi' } } },
-        position: { x: { field: 'm' }, y: { field: 'r' } },
+        position: { x: { field: 'm' } },
       },
-      properties: { connection: 'coordinate', bounds: { y: { kind: 'extent' } } },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
   });
 
-  it('标记间隔边界不良被拒绝', () => {
+  it('拒绝已移除的 properties.bounds 字段', () => {
     expect(() =>
       MarkSchema.parse({
         type: 'interval',
         encodings: { position: { x: { field: 'm' }, y: { field: 'r' } } },
-        properties: { connection: 'coordinate', bounds: { x: { kind: 'pile' } } },
+        properties: { connection: 'coordinate', bounds: { x: { kind: 'band' } } },
       }),
     ).toThrow();
   });
 
-  it('标记间隔边界，空白角色被拒绝', () => {
+  it('IntervalBoundEncodingSchema 强校验 from/to 与 group 互斥并拒绝不完整或废弃 weight', () => {
+    expect(IntervalBoundEncodingSchema.safeParse({ from: { field: 'lo' }, to: { field: 'hi' } }).success).toBe(true);
+    expect(IntervalBoundEncodingSchema.safeParse({ from: { edge: 'start' }, to: { edge: 'end' } }).success).toBe(true);
+    expect(IntervalBoundEncodingSchema.safeParse({ group: 'series' }).success).toBe(true);
+
+    for (const bad of [
+      {},
+      { from: { field: 'lo' } },
+      { to: { field: 'hi' } },
+      { from: { field: 'lo' }, to: { field: 'hi' }, group: 'series' },
+      { weight: 'gdp' },
+      { group: '   ' },
+      { group: 'series', extra: true },
+    ]) {
+      expect(IntervalBoundEncodingSchema.safeParse(bad).success).toBe(false);
+    }
+  });
+
+  it('标记间隔边界，空白或非 x/y 角色被拒绝', () => {
     expect(() =>
       MarkSchema.parse({
         type: 'interval',
-        encodings: { color: 'group' },
-        properties: { connection: 'coordinate', bounds: { '   ': { kind: 'full' } } },
+        encodings: { bounds: { '   ': { from: { edge: 'start' }, to: { edge: 'end' } } } },
       }),
     ).toThrow();
   });
 
-  it('标记间隔边界在角色键验证后拒绝未知的嵌套字段', () => {
-    expect(IntervalBoundsSchema.safeParse({ custom: { kind: 'full', extra: true } }).success).toBe(false);
-  });
-
-  // contract：histogram 连续 x 区间柱（extent bound）
+  // contract：histogram 连续 x 区间柱（显式 [from, to]）
   it('标记区间范围直方图有效', () => {
     const m = {
       type: 'interval',
       encodings: {
         bounds: { x: { from: { field: 'binStart' }, to: { field: 'binEnd' } } },
-        position: { x: { field: 'binStart' }, y: { field: 'binCount' } },
+        position: { y: { field: 'binCount' } },
       },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' } } },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -224,9 +237,9 @@ describe('MarkSchema (contract)', () => {
         type: 'interval',
         encodings: {
           bounds: { x: { from: { field: '' }, to: { field: 'binEnd' } } },
-          position: { x: { field: 'm' }, y: { field: 'r' } },
+          position: { y: { field: 'r' } },
         },
-        properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' } } },
+        properties: { connection: 'coordinate' },
       }),
     ).toThrow();
   });
@@ -240,12 +253,14 @@ describe('MarkSchema (contract)', () => {
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
   });
 
-  // contract：sector(pie / donut) → interval (extent×full)
+  // contract：sector(pie / donut) → interval (x 显式累积角度 × y edge 满径向)
+  const fullY = { from: { edge: 'start' as const }, to: { edge: 'end' as const } };
+
   it('标记扇区有效', () => {
     const m = {
       type: 'interval',
-      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'label' },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } }, y: fullY }, color: 'label' },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -254,8 +269,8 @@ describe('MarkSchema (contract)', () => {
   it('标记扇区自定义绑定字段有效', () => {
     const m = {
       type: 'interval',
-      encodings: { bounds: { x: { from: { field: 'lo' }, to: { field: 'hi' } } }, color: 'label' },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+      encodings: { bounds: { x: { from: { field: 'lo' }, to: { field: 'hi' } }, y: fullY }, color: 'label' },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -265,8 +280,8 @@ describe('MarkSchema (contract)', () => {
     const m = {
       type: 'interval',
       id: 'pie',
-      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'label' },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } }, y: fullY }, color: 'label' },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -275,8 +290,8 @@ describe('MarkSchema (contract)', () => {
   it('标记扇区联合判别', () => {
     const parsed = MarkSchema.parse({
       type: 'interval',
-      encodings: { bounds: { x: { from: { field: 'lo' }, to: { field: 'hi' } } }, color: '#333' },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+      encodings: { bounds: { x: { from: { field: 'lo' }, to: { field: 'hi' } }, y: fullY }, color: '#333' },
+      properties: { connection: 'coordinate' },
     });
 
     expect(parsed.type).toBe('interval');
@@ -286,8 +301,8 @@ describe('MarkSchema (contract)', () => {
   it('标记扇区 json 往返', () => {
     const m = {
       type: 'interval',
-      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'label' },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } }, y: fullY }, color: 'label' },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(JSON.parse(JSON.stringify(m)))).toEqual({
@@ -299,8 +314,8 @@ describe('MarkSchema (contract)', () => {
   it('标志扇区拉常数有效', () => {
     const m = {
       type: 'interval',
-      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'label' },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' }, y: { kind: 'full' } }, pull: 12 },
+      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } }, y: fullY }, color: 'label' },
+      properties: { connection: 'coordinate', pull: 12 },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -309,8 +324,12 @@ describe('MarkSchema (contract)', () => {
   it('标记扇区拉字段 json 往返', () => {
     const m = {
       type: 'interval',
-      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, pull: 'offset', color: 'label' },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+      encodings: {
+        bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } }, y: fullY },
+        pull: 'offset',
+        color: 'label',
+      },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(JSON.parse(JSON.stringify(m)))).toEqual({
@@ -323,8 +342,8 @@ describe('MarkSchema (contract)', () => {
     expect(() =>
       MarkSchema.parse({
         type: 'interval',
-        encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'label' },
-        properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' }, y: { kind: 'full' } }, pull: -1 },
+        encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } }, y: fullY }, color: 'label' },
+        properties: { connection: 'coordinate', pull: -1 },
       }),
     ).toThrow();
   });
@@ -333,8 +352,8 @@ describe('MarkSchema (contract)', () => {
     expect(() =>
       MarkSchema.parse({
         type: 'interval',
-        encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } } },
-        properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+        encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } }, y: fullY } },
+        properties: { connection: 'coordinate' },
       }),
     ).not.toThrow();
   });
@@ -347,8 +366,8 @@ describe('MarkSchema (contract)', () => {
     expect(() =>
       MarkSchema.parse({
         type: 'interval',
-        encodings: { bounds: { x: { from: { field: '' }, to: { field: 'y1' } } }, color: 'label' },
-        properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+        encodings: { bounds: { x: { from: { field: '' }, to: { field: 'y1' } }, y: fullY }, color: 'label' },
+        properties: { connection: 'coordinate' },
       }),
     ).toThrow();
   });
@@ -612,7 +631,7 @@ describe('MarkSchema (contract)', () => {
         color: { field: 'value', scale: 'heat' },
         position: { x: { field: 'rowKey' }, y: { field: 'colKey' } },
       },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -623,7 +642,7 @@ describe('MarkSchema (contract)', () => {
     const m = {
       type: 'interval',
       encodings: { position: { x: { field: 'day' }, y: { field: 'hour' } } },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -634,7 +653,7 @@ describe('MarkSchema (contract)', () => {
       type: 'interval',
       id: 'heat',
       encodings: { position: { x: { field: 'r' }, y: { field: 'c' } } },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -644,7 +663,7 @@ describe('MarkSchema (contract)', () => {
     expect(() =>
       MarkSchema.parse({
         type: 'interval',
-        properties: { connection: 'coordinate', bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
+        properties: { connection: 'coordinate' },
       }),
     ).not.toThrow();
   });
@@ -659,7 +678,7 @@ describe('MarkSchema (contract)', () => {
     const parsed = MarkSchema.parse({
       type: 'interval',
       encodings: { position: { x: { field: 'r' }, y: { field: 'c' } } },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
+      properties: { connection: 'coordinate' },
     });
 
     expect(parsed.type).toBe('interval');
@@ -669,7 +688,7 @@ describe('MarkSchema (contract)', () => {
     const parsed = MarkSchema.safeParse({
       type: 'interval',
       encodings: { position: { x: { field: 'r' }, y: { field: 'c' }, size: { field: 'p' } } },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
+      properties: { connection: 'coordinate' },
     });
 
     expect(parsed.success).toBe(false);
@@ -680,7 +699,7 @@ describe('MarkSchema (contract)', () => {
       type: 'interval',
       id: 'heat',
       encodings: { color: { field: 'v', scale: 'heat' }, position: { x: { field: 'r' }, y: { field: 'c' } } },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(JSON.parse(JSON.stringify(m)))).toEqual({

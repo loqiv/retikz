@@ -28,7 +28,7 @@ export const ReferencePreview: FC<ReferencePreviewProps> = props => {
               y: { from: { edge: 'start' }, to: { edge: 'end' } },
             },
           }}
-          properties={{ fill: '#dbeafe', bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } }}
+          properties={{ fill: '#dbeafe' }}
         />
         <PathMark
           contributeToDomain={false}

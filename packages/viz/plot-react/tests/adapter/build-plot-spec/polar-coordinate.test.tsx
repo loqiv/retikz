@@ -71,7 +71,6 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
             color: { field: 'month', scale: '__color' },
             position: { x: { field: 'month' }, y: { field: 'amount' } },
           },
-          properties: { bounds: { x: { kind: 'band' }, y: { kind: 'span' } } },
         },
       ],
       guides: [],
@@ -115,10 +114,12 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
     expect(spec.marks[0]).toEqual({
       type: 'interval',
       encodings: {
-        bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } },
+        bounds: {
+          x: { from: { field: 'y0' }, to: { field: 'y1' } },
+          y: { from: { edge: 'start' }, to: { edge: 'end' } },
+        },
         color: { field: 'value', scale: '__color' },
       },
-      properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
     });
     expect(spec.transform).toEqual([{ operation: { kind: 'stack', params: { y: 'value' } } }]);
   });
@@ -133,10 +134,12 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
       type: 'interval',
       encodings: {
         series: 'label',
-        bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } },
+        bounds: {
+          x: { from: { field: 'y0' }, to: { field: 'y1' } },
+          y: { from: { edge: 'start' }, to: { edge: 'end' } },
+        },
         color: { field: 'label', scale: '__color' },
       },
-      properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
     });
   });
 

@@ -126,14 +126,16 @@ export type IntervalMarkProps = InputPlotIntervalMark;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotIntervalMark"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={148}>IRPlotIntervalMark</ApiSourceLink> / <ApiSourceLink label={"IntervalMarkSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={134}>IntervalMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotIntervalMark"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={90}>IRPlotIntervalMark</ApiSourceLink> / <ApiSourceLink label={"IntervalMarkSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={76}>IntervalMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRPlotIntervalMark = ZodInfer<typeof IntervalMarkSchema>;
+export type IRPlotIntervalMark = Omit<IntervalMarkParsed, 'contributeToDomain'> & {
+  contributeToDomain?: boolean;
+};
 ```
 
 </DocTab>
@@ -146,10 +148,6 @@ export type IRPlotIntervalMark = ZodInfer<typeof IntervalMarkSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IntervalBoundsSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={83}>IntervalBoundsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IntervalBoundEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={49}>IntervalBoundEncodingSchema</ApiSourceLink>
 
-<ZodSchema name="IntervalBoundsSchema" />
-
-#### <ApiSourceLink label={"IntervalBoundSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={74}>IntervalBoundSchema</ApiSourceLink>
-
-<ZodSchema name="IntervalBoundSchema" />
+<ZodSchema name="IntervalBoundEncodingSchema" />

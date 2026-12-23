@@ -280,7 +280,6 @@ describe('标记目标连接', () => {
       encodings: {
         bounds: { x: { from: { field: 'x' }, to: { value: 9 } }, y: { from: { value: 0 }, to: { field: 'y' } } },
       },
-      properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
     };
     const lowered = lower(plot([intervals, connection]), { data: rows });
     const warnings: Array<CompileWarning> = [];
@@ -337,7 +336,7 @@ it('Interval 拒绝无正文宿主的文本排版字段，并透传 Core 宿主�
             encodings: {
               bounds: { x: { from: { field: 'x' }, to: { value: 9 } }, y: { from: { value: 0 }, to: { field: 'y' } } },
             },
-            properties: { ...rejected, bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
+            properties: { ...rejected },
           },
         ]),
       ),
@@ -362,7 +361,6 @@ it('Interval 拒绝无正文宿主的文本排版字段，并透传 Core 宿主�
           bounds: { x: { from: { field: 'x' }, to: { value: 9 } }, y: { from: { value: 0 }, to: { field: 'y' } } },
         },
         properties: {
-          bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } },
           fillRule: 'evenodd',
           rotate: 15,
           zIndex: 7,

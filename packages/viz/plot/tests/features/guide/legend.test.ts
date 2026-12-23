@@ -286,10 +286,12 @@ const sectorColorLegendSpec = (): IRPlot =>
       {
         type: 'interval',
         encodings: {
-          bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } },
+          bounds: {
+            x: { from: { field: 'y0' }, to: { field: 'y1' } },
+            y: { from: { edge: 'start' }, to: { edge: 'end' } },
+          },
           color: { field: 'label', scale: 'sliceColor' },
         },
-        properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
       },
     ],
     guides: [{ type: 'legend', channel: 'color', scale: 'sliceColor' }],

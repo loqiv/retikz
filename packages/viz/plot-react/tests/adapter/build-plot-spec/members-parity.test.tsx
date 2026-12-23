@@ -101,7 +101,6 @@ describe('Plot 成员提取表征', () => {
           type: 'interval',
           id: 'bars',
           encodings: { position: { x: { field: 'category' }, y: { field: 'value' } } },
-          properties: { bounds: { x: { kind: 'band' }, y: { kind: 'span' } } },
         },
       ],
       guides: [

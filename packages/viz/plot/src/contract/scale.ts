@@ -36,6 +36,8 @@ export type PositionScale = {
   readonly bandwidth: number;
   /** 当前值域下的离散刻度步长；连续比例尺为 `0` */
   readonly step: number;
+  /** 位置比例尺拓扑连续性（`discrete` 或 `continuous`）；手写自定义桩省略时按 `bandwidth > 0` 推导 */
+  readonly continuity?: PositionScaleContinuity;
   /** 生成刻度值与格式化标签；连续映射生成数值或时间刻度，分类映射为每个类别生成一个刻度 */
   ticks: (count?: number) => TickSet;
   /** 供引导组件格式化标签使用的刻度测量类型；自定义比例尺可省略以保留原刻度标签 */

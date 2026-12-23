@@ -331,18 +331,16 @@ const cartesianBarSpec = (arrangement?: 'stack', series?: string): IRPlot =>
       {
         type: 'interval',
         encodings: {
-          position: { x: { field: 'm' }, y: { field: 'v' } },
+          position: { x: { field: 'm' }, ...(arrangement === 'stack' ? {} : { y: { field: 'v' } }) },
           ...(series ? { series } : {}),
-          bounds: {
-            ...(series ? { x: { group: series } } : {}),
-            ...(arrangement === 'stack' ? { y: { from: 'y0', to: 'y1' } } : {}),
-          },
-        },
-        properties: {
-          bounds: {
-            ...(series ? { x: { kind: 'band' } } : {}),
-            ...(arrangement === 'stack' ? { y: { kind: 'extent' } } : {}),
-          },
+          ...(series || arrangement === 'stack'
+            ? {
+                bounds: {
+                  ...(series ? { x: { group: series } } : {}),
+                  ...(arrangement === 'stack' ? { y: { from: { field: 'y0' }, to: { field: 'y1' } } } : {}),
+                },
+              }
+            : {}),
         },
       },
     ],
@@ -435,8 +433,13 @@ const pieSpec = (): IRPlot =>
     marks: [
       {
         type: 'interval',
-        encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'label' },
-        properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+        encodings: {
+          bounds: {
+            x: { from: { field: 'y0' }, to: { field: 'y1' } },
+            y: { from: { edge: 'start' }, to: { edge: 'end' } },
+          },
+          color: 'label',
+        },
       },
     ],
   });
@@ -770,7 +773,6 @@ describe('interval x0Field / x1Field → 连续 x 区间柱（histogram）', () 
       bounds: { x: { from: { field: 'binStart' }, to: { field: 'binEnd' } } },
       position: { y: { field: 'binCount' } },
     },
-    properties: { bounds: { x: { kind: 'extent' } } },
   });
 
   it('x0x1 主要是连续间隔而不是带状', () => {
@@ -830,7 +832,6 @@ describe('interval x0Field / x1Field → 连续 x 区间柱（histogram）', () 
             bounds: { x: { from: { field: 'binStart' }, to: { field: 'binEnd' } } },
             position: { y: { field: 'binCount' } },
           },
-          properties: { bounds: { x: { kind: 'extent' } } },
         },
       ],
     });
@@ -993,7 +994,6 @@ describe('cell 类 mark 在无 projectCell 坐标系 fail-loud', () => {
             bounds: { x: { group: 'series' } },
             position: { x: { field: 'x' }, y: { field: 'y' } },
           },
-          properties: { bounds: { x: { kind: 'band' } } },
         },
       ],
     });

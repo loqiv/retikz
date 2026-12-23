@@ -126,14 +126,16 @@ export type IntervalMarkProps = InputPlotIntervalMark;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotIntervalMark"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={148}>IRPlotIntervalMark</ApiSourceLink> / <ApiSourceLink label={"IntervalMarkSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={134}>IntervalMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotIntervalMark"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={91}>IRPlotIntervalMark</ApiSourceLink> / <ApiSourceLink label={"IntervalMarkSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={78}>IntervalMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRPlotIntervalMark = ZodInfer<typeof IntervalMarkSchema>;
+export type IRPlotIntervalMark = Omit<IntervalMarkParsed, 'contributeToDomain'> & {
+  contributeToDomain?: boolean;
+};
 ```
 
 </DocTab>
@@ -152,8 +154,8 @@ export type IRPlotIntervalMark = ZodInfer<typeof IntervalMarkSchema>;
     defaultColorIndex: '没有显式颜色或字段映射时使用的色板索引。',
     contributeToDomain: '是否用数据空间位置推断定义域，默认参与。',
     transforms: '在根级 transform 之后执行，仅影响该图元。',
-    encodings: '按坐标角色绑定区间位置与视觉通道。',
-    properties: '边界、填充、扇区间隔和标签等设置。',
+    encodings: '按坐标角色绑定区间位置、显式起止边界或分组子带与视觉通道。',
+    properties: '外观、连接方式、扇区间隔、外拉距离与标签等静态设置。',
   }}
 />
 
@@ -161,14 +163,9 @@ export type IRPlotIntervalMark = ZodInfer<typeof IntervalMarkSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IntervalBoundsSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={83}>IntervalBoundsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IntervalBoundEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={50}>IntervalBoundEncodingSchema</ApiSourceLink>
 
 <ZodSchema
-  name="IntervalBoundsSchema"
-  description="按坐标角色指定的区间边界映射。"
-  descriptions={{ x: '第一位置角色的区间边界。', y: '第二位置角色的区间边界。' }}
+  name="IntervalBoundEncodingSchema"
+  description="单角色区间边界特化编码：显式起止边界（from / to）或分类槽内分组子带（group），二者互斥。"
 />
-
-#### <ApiSourceLink label={"IntervalBoundSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={74}>IntervalBoundSchema</ApiSourceLink>
-
-<ZodSchema name="IntervalBoundSchema" description="Band、Span、Extent、Proportional 或 Full 单角色区间边界联合。" />

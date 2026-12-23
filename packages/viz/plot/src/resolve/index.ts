@@ -1,3 +1,4 @@
+export { hasCustomExtentAxisTicksForRole } from './coordinate';
 export { assertMarkEncodingFieldsAvailable, assertSourceEncodingFieldsAvailable } from './field-availability';
 export * from './guide';
 export * from './legend';

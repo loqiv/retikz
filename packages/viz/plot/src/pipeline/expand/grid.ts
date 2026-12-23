@@ -2,14 +2,9 @@ import type { IRScope } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
 import type { CoordinateFrame, DimensionRole, ProvenanceContext } from '../../contract';
-import {
-  assertUniqueAxisPlacement,
-  isCartesianCoordinateFrame,
-  isPolarCoordinateFrame,
-  resolveIntervalBound,
-} from '../../providers';
-import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
-import { BuiltinPlotCoordinate, PlotMark, IntervalBoundKind } from '../../schemas';
+import { assertUniqueAxisPlacement, isCartesianCoordinateFrame, isPolarCoordinateFrame } from '../../providers';
+import { hasCustomExtentAxisTicksForRole, resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
+import { BuiltinPlotCoordinate } from '../../schemas';
 import type { IRPlotAxisGuide, IRPlotMark } from '../../schemas';
 import { lowerCartesianGrid, lowerPolarAngularGrid, lowerPolarRadialGrid } from '../guide';
 
@@ -36,13 +31,7 @@ export const lowerFrameGridLayers = ({
   if (frame.type === BuiltinPlotCoordinate.Polar1D) return undefined;
   if (hasPlacementOverride) return undefined;
 
-  const hasProportionalInterval = marks.some(
-    mark =>
-      mark.type === PlotMark.Interval &&
-      (resolveIntervalBound(mark, 'x').kind === IntervalBoundKind.Proportional ||
-        resolveIntervalBound(mark, 'y').kind === IntervalBoundKind.Proportional),
-  );
-  if (hasProportionalInterval) return undefined;
+  if (gridGuides.some(guide => hasCustomExtentAxisTicksForRole(marks, guide.dimension))) return undefined;
 
   if (isCartesianCoordinateFrame(frame)) {
     assertUniqueAxisPlacement(gridGuides);

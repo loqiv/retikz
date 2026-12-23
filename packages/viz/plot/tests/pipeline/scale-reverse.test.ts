@@ -378,7 +378,6 @@ describe('Plot 比例尺方向反转行为契约', () => {
             type: 'interval',
             id: 'hbars',
             encodings: { position: { x: { field: 'v' }, y: { field: 'c' } } },
-            properties: { bounds: { x: { kind: 'span' }, y: { kind: 'band' } } },
           },
         ],
       },
@@ -458,12 +457,13 @@ describe('Plot 比例尺方向反转行为契约', () => {
     );
     expect(centerPoints.length).toBe(1);
 
-    // 4. Polar2D 角向反转 proportional 饼图：sector startAngle < endAngle 且跨度为真实 90°（非 270° 补角）
+    // 4. Polar2D 角向反转累积饼图：sector startAngle < endAngle 且跨度为真实 90°（非 270° 补角）
     const reversedPie = lowerOf(
       {
         namespace: 'plot',
         type: 'plot',
         data: { reference: 'd' },
+        transform: [{ operation: { kind: 'stack', params: { y: 'w', startField: 'x0', endField: 'x1' } } }],
         scales: [
           { type: 'linear', name: 'a', reverse: true, domainPadding: 0 },
           { type: 'linear', name: 'r', domain: [0, 1], domainPadding: 0 },
@@ -473,8 +473,12 @@ describe('Plot 比例尺方向反转行为契约', () => {
           {
             type: 'interval',
             id: 'pie',
-            encodings: { bounds: { x: { weight: 'w' } } },
-            properties: { bounds: { x: { kind: 'proportional' }, y: { kind: 'full' } } },
+            encodings: {
+              bounds: {
+                x: { from: { field: 'x0' }, to: { field: 'x1' } },
+                y: { from: { edge: 'start' }, to: { edge: 'end' } },
+              },
+            },
           },
         ],
       },

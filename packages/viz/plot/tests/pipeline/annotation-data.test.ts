@@ -137,7 +137,7 @@ describe('数据绑定注释', () => {
         encodings: {
           bounds: { x: { from: { value: 0 }, to: { field: 'x' } }, y: { from: { value: 0 }, to: { field: 'y' } } },
         },
-        properties: { fill: 'blue', bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
+        properties: { fill: 'blue' },
         contributeToDomain: false,
       },
     ]);
@@ -153,7 +153,7 @@ describe('数据绑定注释', () => {
         encodings: {
           bounds: { x: { from: { value: 0 }, to: { value: row.x } }, y: { from: { value: 0 }, to: { value: row.y } } },
         },
-        properties: { fill: 'blue', bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
+        properties: { fill: 'blue' },
         contributeToDomain: false,
       })),
     ]);
@@ -366,7 +366,6 @@ describe('数据绑定注释', () => {
         encodings: {
           bounds: { x: { from: { value: 0 }, to: { value: 5 } }, y: { from: { value: 1 }, to: { field: 'y' } } },
         },
-        properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
         contributeToDomain: false,
       },
     ]);

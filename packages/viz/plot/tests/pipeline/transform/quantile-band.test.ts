@@ -449,9 +449,8 @@ describe('分位数带统计行为（契约）', () => {
           type: 'interval',
           encodings: {
             bounds: { y: { from: { field: 'boxLow' }, to: { field: 'boxHigh' } } },
-            position: { x: { field: 'group' }, y: { field: 'boxHigh' } },
+            position: { x: { field: 'group' } },
           },
-          properties: { bounds: { y: { kind: 'extent' } } },
         },
       ],
     });

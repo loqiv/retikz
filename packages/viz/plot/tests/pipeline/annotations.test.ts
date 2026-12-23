@@ -149,7 +149,6 @@ describe('独立注释', () => {
         encodings: {
           bounds: { x: { from: { value: 'B' }, to: { value: 'E' } }, y: { from: { value: 2 }, to: { value: 8 } } },
         },
-        properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
         contributeToDomain: false,
       },
     ]);
@@ -305,7 +304,7 @@ describe('独立注释', () => {
         encodings: {
           bounds: { x: { from: { value: 2 }, to: { value: 8 } }, y: { from: { value: 2 }, to: { value: 8 } } },
         },
-        properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } }, fill: 'blue' },
+        properties: { fill: 'blue' },
         contributeToDomain: false,
       },
     ]);
@@ -330,7 +329,6 @@ describe('独立注释', () => {
         encodings: {
           bounds: { x: { from: { value: 0 }, to: { value: 5 } }, y: { from: { value: 2 }, to: { value: 8 } } },
         },
-        properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
         contributeToDomain: false,
       },
     ]);

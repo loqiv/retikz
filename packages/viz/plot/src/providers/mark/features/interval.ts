@@ -18,16 +18,19 @@ import type {
 } from '../../../contract';
 import {
   hasProjectCell,
+  intervalExtentBoundOf,
+  intervalGroupFieldOf,
   isRenderableCellGeometry,
   channelField,
   markInstances,
   mapPositionInput,
   PlotWarningCode,
   positionField,
+  PositionScaleContinuity,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import type { IRPlotPositionBinding, IRPlotIntervalBound, IRPlotIntervalMark, IRPlotMark } from '../../../schemas';
-import { IntervalBoundKind, IntervalMarkSchema, BuiltinPlotCoordinate, PlotMark } from '../../../schemas';
+import type { IRPlotIntervalMark, IRPlotMark } from '../../../schemas';
+import { IntervalMarkSchema, BuiltinPlotCoordinate, PlotMark } from '../../../schemas';
 import { runWithDiagnosticRowIndex } from '../../../shared';
 import type { CartesianCoordinateFrame } from '../../coordinate';
 import { isCartesianCoordinateFrame, isGenericCoordinateFrame, isPolarCoordinateFrame } from '../../coordinate';
@@ -53,36 +56,9 @@ import type { MarkDefinition } from '../types';
 
 type IntervalRoleContext = NonNullable<IntervalContext['byRole'][string]>;
 
-/**
- * 解析区间图元在指定坐标角色上的有效区间来源
- * @description 显式配置优先；省略时 `x` 默认推断为 `band`，其他角色默认推断为基线 `0` 的 `span`
- * @param mark 区间图元声明
- * @param role 目标位置角色名
- * @returns 该坐标角色的有效区间来源配置
- */
-export const resolveIntervalBound = (mark: IRPlotIntervalMark, role: DimensionRole): IRPlotIntervalBound => {
-  const explicit = (mark.properties?.bounds as Record<string, IRPlotIntervalBound | undefined> | undefined)?.[role];
-  if (explicit !== undefined) return explicit;
-  return role === 'x' ? { kind: IntervalBoundKind.Band } : { kind: IntervalBoundKind.Span };
-};
-
-/** 读取权重字段，空间端点使用位置输入 */
-export const requireIntervalWeightField = (mark: IRPlotIntervalMark, role: string): string => {
-  const field = mark.encodings?.bounds?.[role as 'x' | 'y']?.weight;
-  if (field === undefined) throw new RetikzPlotError('Interval bound requires weight for role ' + role);
-  return field;
-};
-
-/** 读取显式端点的字段、常量或边缘来源 */
-export const requireIntervalEndpoint = (
-  mark: IRPlotIntervalMark,
-  role: string,
-  endpoint: 'from' | 'to',
-): IRPlotPositionBinding => {
-  const input = mark.encodings?.bounds?.[role as 'x' | 'y']?.[endpoint];
-  if (input === undefined) throw new RetikzPlotError('Interval bound requires ' + endpoint + ' for role ' + role);
-  return input;
-};
+/** 判断运行时位置比例尺是否属于离散带宽比例尺；手写测试桩省略 `continuity` 时回退 `bandwidth > 0` */
+const isDiscretePositionScale = (scale: PositionScale): boolean =>
+  scale.continuity !== undefined ? scale.continuity === PositionScaleContinuity.Discrete : scale.bandwidth > 0;
 
 /** 为 band role 构建摆放上下文并按 group 切分等分子带，供 lowering 与 locator 共用 */
 const buildBandContext = (
@@ -98,98 +74,9 @@ const buildBandContext = (
   return { bandwidth, group, seriesRank, subWidth };
 };
 
-const readProportionalWidth = (field: string, value: unknown): number | null => {
-  if (!isFiniteNumber(value)) return null;
-  if (value < 0) {
-    throw new RetikzPlotError(`plot: interval proportional bound requires a non-negative numeric ${field} field`);
-  }
-
-  return value;
-};
-
-/**
- * 按权重字段累加计算每行数据对应的比例区间
- * @param field 提供非负数值宽度的权重字段名
- * @param rows 有序数据行列表
- * @returns 每行到 `[start, end]` 累计区间的映射；无效数值行映射为 `[NaN, NaN]`
- * @throws {RetikzPlotError} 当字段值为负或累计求和溢出非有限数时抛出
- */
-export const buildProportionalIntervals = (
-  field: string,
-  rows: Array<DataRecord>,
-): Map<DataRecord, [number, number]> => {
-  let cursor = 0;
-  const intervals = new Map<DataRecord, [number, number]>();
-
-  for (const row of rows) {
-    const width = readProportionalWidth(field, readFieldPath(row, field));
-    if (width === null) {
-      intervals.set(row, [Number.NaN, Number.NaN]);
-      continue;
-    }
-
-    const next = cursor + width;
-    if (!Number.isFinite(next)) {
-      throw new RetikzPlotError(
-        `plot: interval proportional bound overflows while accumulating ${field}; use smaller magnitudes`,
-      );
-    }
-
-    intervals.set(row, [cursor, next]);
-    cursor = next;
-  }
-
-  return intervals;
-};
-
-/**
- * 收集比例区间累计端点，供位置比例尺推断数值定义域
- * @param field 提供非负数值宽度的权重字段名
- * @param rows 有序数据行列表
- * @returns 以 `0` 起始的累计区间端点数值列表
- * @throws {RetikzPlotError} 当字段值为负或累计求和溢出非有限数时抛出
- */
-export const proportionalIntervalDomainValues = (field: string, rows: Array<DataRecord>): Array<number> => {
-  const values: Array<number> = [0];
-  let cursor = 0;
-
-  for (const row of rows) {
-    const width = readProportionalWidth(field, readFieldPath(row, field));
-    if (width === null) continue;
-
-    const next = cursor + width;
-    if (!Number.isFinite(next)) {
-      throw new RetikzPlotError(
-        `plot: interval proportional bound overflows while accumulating ${field}; use smaller magnitudes`,
-      );
-    }
-
-    values.push(cursor, next);
-    cursor = next;
-  }
-
-  return values;
-};
-
-const buildProportionalContext = (
-  mark: IRPlotIntervalMark,
-  roles: ReadonlyArray<DimensionRole>,
-  rows: Array<DataRecord>,
-): IntervalContext['proportionalByRole'] => {
-  const byRole: NonNullable<IntervalContext['proportionalByRole']> = {};
-
-  for (const role of roles) {
-    const bound = resolveIntervalBound(mark, role);
-    if (bound.kind === IntervalBoundKind.Proportional)
-      byRole[role] = buildProportionalIntervals(requireIntervalWeightField(mark, role), rows);
-  }
-
-  return Object.values(byRole)[0] === undefined ? undefined : byRole;
-};
-
 /**
  * 构造区间图元摆放上下文，供图元下沉与定位器共用
- * @description 内置二维笛卡尔与极坐标帧构建 `x`/`y` 带宽与比例区间上下文；自定义帧仅在存在分组带宽或比例区间时构建
+ * @description 内置二维笛卡尔与极坐标帧构建 `x`/`y` 带宽上下文；自定义帧仅在存在分组子带时构建
  * @param mark 区间图元声明
  * @param frame 当前运行时坐标帧
  * @param rows 当前图元的数据行列表
@@ -202,36 +89,17 @@ export const buildIntervalContext = (
   rows: Array<DataRecord>,
 ): IntervalContext | undefined => {
   if (isCartesianCoordinateFrame(frame) || isPolarCoordinateFrame(frame)) {
-    const bounds: Partial<NonNullable<NonNullable<IRPlotIntervalMark['encodings']>['bounds']>> | undefined =
-      mark.encodings?.bounds;
-    const xBound = resolveIntervalBound(mark, 'x');
-    const yBound = resolveIntervalBound(mark, 'y');
-    const xContext = buildBandContext(
-      frame.primary.bandwidth,
-      xBound.kind === IntervalBoundKind.Band ? bounds?.x?.group : undefined,
-      rows,
-    );
-    const yContext = buildBandContext(
-      frame.secondary.bandwidth,
-      yBound.kind === IntervalBoundKind.Band ? bounds?.y?.group : undefined,
-      rows,
-    );
-    const proportionalByRole = buildProportionalContext(mark, ['x', 'y'], rows);
+    const xContext = buildBandContext(frame.primary.bandwidth, intervalGroupFieldOf(mark, 'x'), rows);
+    const yContext = buildBandContext(frame.secondary.bandwidth, intervalGroupFieldOf(mark, 'y'), rows);
 
-    return {
-      byRole: { x: xContext, y: yContext },
-      ...(proportionalByRole !== undefined ? { proportionalByRole } : {}),
-    };
+    return { byRole: { x: xContext, y: yContext } };
   }
 
   if (isGenericCoordinateFrame(frame)) {
     const byRole: IntervalContext['byRole'] = {};
-    const proportionalByRole = buildProportionalContext(mark, frame.roles, rows);
 
     for (const role of frame.roles) {
-      const bound = resolveIntervalBound(mark, role);
-      const group =
-        bound.kind === IntervalBoundKind.Band ? mark.encodings?.bounds?.[role as 'x' | 'y']?.group : undefined;
+      const group = intervalGroupFieldOf(mark, role);
       if (group === undefined) continue;
 
       const scale = frame.roleScales?.[role];
@@ -244,9 +112,7 @@ export const buildIntervalContext = (
       byRole[role] = buildBandContext(scale.bandwidth, group, rows);
     }
 
-    return Object.values(byRole)[0] === undefined && proportionalByRole === undefined
-      ? undefined
-      : { byRole, ...(proportionalByRole !== undefined ? { proportionalByRole } : {}) };
+    return Object.values(byRole)[0] === undefined ? undefined : { byRole };
   }
 
   return undefined;
@@ -259,75 +125,48 @@ const subBandIndexOf = (ctx: IntervalRoleContext, row: DataRecord | undefined): 
   return (typeof series === 'string' || typeof series === 'number' ? ctx.seriesRank.get(series) : undefined) ?? 0;
 };
 
-/** 将单个角色的基线区间或显式端点映射到屏幕；内置与自定义 frame 共用 */
-const mapIntervalEndpoints = (
-  bound: Extract<IRPlotIntervalBound, { kind: 'span' | 'extent' }>,
+/** 将单轴区间编码与比例尺解析为输出空间区间 `[lo, hi]`；非有限时返回 `null` */
+const resolveRoleOutputInterval = (
   role: DimensionRole,
+  scale: PositionScale,
   mark: IRPlotIntervalMark,
   row: DataRecord | undefined,
-  scale: PositionScale,
+  frame: CoordinateFrame,
+  ctx?: IntervalContext,
+  requireGroupedContext = false,
 ): [number, number] | null => {
-  if (bound.kind === IntervalBoundKind.Span) {
-    const base = scale.coordinate(bound.baseline ?? 0);
-    const value = mappedRoleValue(mark, role, row, scale);
-    return Number.isFinite(base) && Number.isFinite(value) ? [base, value] : null;
+  const extent = intervalExtentBoundOf(mark, role);
+  if (extent !== undefined) {
+    const lo = mapPositionInput(extent.from, scale, row);
+    const hi = mapPositionInput(extent.to, scale, row);
+    return Number.isFinite(lo) && Number.isFinite(hi) ? [lo, hi] : null;
   }
-  const lo = mapPositionInput(requireIntervalEndpoint(mark, role, 'from'), scale, row);
-  const hi = mapPositionInput(requireIntervalEndpoint(mark, role, 'to'), scale, row);
-  return Number.isFinite(lo) && Number.isFinite(hi) ? [lo, hi] : null;
-};
 
-/** 将某 role 的 IntervalBound 解析为 scale 输出空间区间 [lo, hi]；非有限时返回 null，extent 缺端点时直接抛错 */
-const boundOutputInterval = (
-  bound: IRPlotIntervalBound,
-  axis: 'primary' | 'secondary',
-  scale: PositionScale,
-  {
-    mark,
-    row,
-    frame,
-    ctx,
-  }: {
-    mark: IRPlotIntervalMark;
-    row: DataRecord | undefined;
-    frame: CartesianCoordinateFrame | PolarCoordinateFrame;
-    ctx: IntervalContext;
-  },
-): [number, number] | null => {
-  const role = axis === 'primary' ? 'x' : 'y';
-  const bandCtx = ctx.byRole[role];
-
-  switch (bound.kind) {
-    case IntervalBoundKind.Band: {
-      const center = mappedRoleValue(mark, role, row, scale);
-      if (!Number.isFinite(center)) return null;
-      if (bandCtx?.group !== undefined) {
-        const index = subBandIndexOf(bandCtx, row);
-        const start = center - bandCtx.bandwidth / 2 + index * bandCtx.subWidth;
-        return [start, start + bandCtx.subWidth];
+  const group = intervalGroupFieldOf(mark, role);
+  if (group !== undefined || isDiscretePositionScale(scale)) {
+    const center = mappedRoleValue(mark, role, row, scale);
+    if (!Number.isFinite(center)) return null;
+    if (group !== undefined) {
+      const bandCtx = ctx?.byRole[role];
+      if (bandCtx === undefined) {
+        if (requireGroupedContext) {
+          throw new RetikzPlotError(
+            `plot: interval mark under the ${frame.type} coordinate system requires grouped band context for bounds.${role}.group`,
+          );
+        }
+        return [center - scale.bandwidth / 2, center + scale.bandwidth / 2];
       }
+      const index = subBandIndexOf(bandCtx, row);
+      const start = center - bandCtx.bandwidth / 2 + index * bandCtx.subWidth;
+      return [start, start + bandCtx.subWidth];
+    }
 
-      return [center - scale.bandwidth / 2, center + scale.bandwidth / 2];
-    }
-    case IntervalBoundKind.Span:
-    case IntervalBoundKind.Extent:
-      return mapIntervalEndpoints(bound, role, mark, row, scale);
-    case IntervalBoundKind.Proportional: {
-      const raw = ctx.proportionalByRole?.[role]?.get(row!);
-      if (raw === undefined) {
-        throw new RetikzPlotError(`plot: interval proportional bound requires context for role ${role}`);
-      }
-
-      const lo = scale.coordinate(raw[0]);
-      const hi = scale.coordinate(raw[1]);
-      return !Number.isFinite(lo) || !Number.isFinite(hi) ? null : [lo, hi];
-    }
-    case IntervalBoundKind.Full: {
-      if (axis === 'secondary' && frame.type === BuiltinPlotCoordinate.Polar2D)
-        return [frame.innerRadius, frame.outerRadius];
-      return scale.range();
-    }
+    return [center - scale.bandwidth / 2, center + scale.bandwidth / 2];
   }
+
+  const base = scale.coordinate(0);
+  const value = mappedRoleValue(mark, role, row, scale);
+  return Number.isFinite(base) && Number.isFinite(value) ? [base, value] : null;
 };
 
 /**
@@ -345,20 +184,10 @@ export const intervalCell = (
   frame: CartesianCoordinateFrame | PolarCoordinateFrame,
   ctx: IntervalContext,
 ): CoordinateCell | null => {
-  const primary = boundOutputInterval(resolveIntervalBound(mark, 'x'), 'primary', frame.primary, {
-    mark,
-    row,
-    frame,
-    ctx,
-  });
+  const primary = resolveRoleOutputInterval('x', frame.primary, mark, row, frame, ctx);
   if (primary === null) return null;
 
-  const secondary = boundOutputInterval(resolveIntervalBound(mark, 'y'), 'secondary', frame.secondary, {
-    mark,
-    row,
-    frame,
-    ctx,
-  });
+  const secondary = resolveRoleOutputInterval('y', frame.secondary, mark, row, frame, ctx);
   if (secondary === null) return null;
   if (frame.type === BuiltinPlotCoordinate.Polar2D) {
     if (Math.abs(primary[1] - primary[0]) < DEFAULT_EPSILON) return null;
@@ -366,70 +195,6 @@ export const intervalCell = (
   }
 
   return { intervals: { x: primary, y: secondary } };
-};
-
-/** 将通用坐标帧下的 IntervalBound 解析为 role 输出空间区间；缺少对应 roleScale 时抛出错误 */
-const genericBoundOutputInterval = (
-  bound: IRPlotIntervalBound,
-  role: DimensionRole,
-  {
-    mark,
-    row,
-    frame,
-    ctx,
-  }: { mark: IRPlotIntervalMark; row: DataRecord | undefined; frame: CoordinateFrame; ctx?: IntervalContext },
-): [number, number] | null => {
-  const scale = frame.roleScales?.[role];
-  if (!scale) {
-    throw new RetikzPlotError(
-      `plot: interval mark under the ${frame.type} coordinate system requires roleScales.${role} to build cells`,
-    );
-  }
-
-  switch (bound.kind) {
-    case IntervalBoundKind.Band: {
-      const center = mappedRoleValue(mark, role, row, scale);
-      if (!Number.isFinite(center)) return null;
-      if (mark.encodings?.bounds?.[role as 'x' | 'y']?.group !== undefined) {
-        if (ctx === undefined) {
-          throw new RetikzPlotError(
-            `plot: interval mark under the ${frame.type} coordinate system requires grouped band context for bounds.${role}.group`,
-          );
-        }
-
-        const bandCtx = ctx.byRole[role];
-        if (bandCtx === undefined) {
-          throw new RetikzPlotError(
-            `plot: interval mark under the ${frame.type} coordinate system requires grouped band context for bounds.${role}.group`,
-          );
-        }
-
-        const index = subBandIndexOf(bandCtx, row);
-        const start = center - bandCtx.bandwidth / 2 + index * bandCtx.subWidth;
-
-        return [start, start + bandCtx.subWidth];
-      }
-
-      return [center - scale.bandwidth / 2, center + scale.bandwidth / 2];
-    }
-    case IntervalBoundKind.Span:
-    case IntervalBoundKind.Extent:
-      return mapIntervalEndpoints(bound, role, mark, row, scale);
-    case IntervalBoundKind.Proportional: {
-      const raw = ctx?.proportionalByRole?.[role]?.get(row!);
-      if (raw === undefined) {
-        throw new RetikzPlotError(
-          `plot: interval proportional bound under the ${frame.type} coordinate system requires proportional context for bounds.${role}`,
-        );
-      }
-
-      const lo = scale.coordinate(raw[0]);
-      const hi = scale.coordinate(raw[1]);
-      return !Number.isFinite(lo) || !Number.isFinite(hi) ? null : [lo, hi];
-    }
-    case IntervalBoundKind.Full:
-      return scale.range();
-  }
 };
 
 /** 带 projectCell 的通用坐标帧：按 frame.roles 和各 role scale 构造正交 cell */
@@ -442,7 +207,14 @@ const genericIntervalCell = (
   const intervals: CoordinateCell['intervals'] = {};
 
   for (const role of frame.roles) {
-    const interval = genericBoundOutputInterval(resolveIntervalBound(mark, role), role, { mark, row, frame, ctx });
+    const scale = frame.roleScales?.[role];
+    if (!scale) {
+      throw new RetikzPlotError(
+        `plot: interval mark under the ${frame.type} coordinate system requires roleScales.${role} to build cells`,
+      );
+    }
+
+    const interval = resolveRoleOutputInterval(role, scale, mark, row, frame, ctx, true);
     if (interval === null) return null;
     intervals[role] = interval;
   }
@@ -694,12 +466,20 @@ export const lowerIntervalLayer = (
   return layer === null ? null : attachMarkLayer(layer, mark, ctx);
 };
 
-/** 收集 interval mark 独有字段：series 分组与显式 extent bounds */
+/** 收集 interval mark 独有字段：series、pull、分组/显式 bounds，以及被显式 bounds 覆盖但用于居中刻度标签的 position 字段 */
 const collectIntervalChannelFields = (mark: IRPlotIntervalMark, fields: PlotFieldCollector): void => {
   fields.addField(mark.encodings?.series);
   fields.addChannel(mark.encodings?.pull);
-  for (const bound of Object.values(mark.encodings?.bounds ?? {}))
-    fields.addFields(bound.group, positionField(bound.from), positionField(bound.to), bound.weight);
+  for (const input of Object.values(mark.encodings?.position ?? {})) fields.addField(positionField(input));
+  const bounds = mark.encodings?.bounds;
+  if (bounds !== undefined) {
+    for (const role of ['x', 'y'] as const) {
+      const bound = bounds[role];
+      if (bound === undefined) continue;
+      if ('group' in bound) fields.addField(bound.group);
+      else fields.addFields(positionField(bound.from), positionField(bound.to));
+    }
+  }
 };
 
 /** 内置 interval mark definition */
