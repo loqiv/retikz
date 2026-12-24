@@ -300,7 +300,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [
         'defineChannel',
         'ChannelTarget',
-        'ChannelDelivery',
+        'ChannelWriters',
         'LegendForm',
         'ChannelDefinition',
         'AnyChannelDefinition',
@@ -316,19 +316,11 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'ChannelResolution',
         'ScaleDescriptor',
         'MarkChannels',
-        'LabelChannelDelivery',
-        'LabelChannelTarget',
       ],
     },
     {
       title: { zh: '属性交付', en: 'Property delivery' },
-      members: [
-        'NodeChannelDeliveryContext',
-        'PathChannelDeliveryContext',
-        'LabelChannelDeliveryContext',
-        'NodeChannelDelivery',
-        'PathChannelDelivery',
-      ],
+      members: ['ChannelDeliveryContext', 'ChannelDelivery'],
     },
     {
       title: { zh: '共享默认值', en: 'Shared defaults' },

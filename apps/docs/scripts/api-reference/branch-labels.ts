@@ -123,10 +123,6 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'way', field: 'way', required: true, label: { zh: '路径简写', en: 'Way shorthand' } },
     { value: 'children', field: 'children', required: true, label: { zh: '步骤子组件', en: 'Step children' } },
   ],
-  '@retikz/plot#LabelChannelDelivery': [
-    { value: 'node', field: 'host', type: "'node'", label: { zh: '节点标签', en: 'Node label' } },
-    { value: 'path', field: 'host', type: "'path'", label: { zh: '路径标签', en: 'Path label' } },
-  ],
   '@retikz/plot#FieldChannel': [
     { value: 'binding', field: 'value', required: false, label: { zh: '编码绑定', en: 'Encoding binding' } },
     { value: 'style', field: 'kind', required: true, label: { zh: '样式取值', en: 'Style value' } },

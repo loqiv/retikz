@@ -3,13 +3,7 @@ import type { JsonValue, ValueOf } from '@retikz/foundation';
 
 import type { IRPlotChannel, IRPlotMark } from '../../schemas';
 import type { LegendForm } from '../guide';
-import type {
-  ChannelDefinitionResolveContext,
-  ChannelResolution,
-  LabelChannelDeliveryContext,
-  NodeChannelDeliveryContext,
-  PathChannelDeliveryContext,
-} from './types';
+import type { ChannelDefinitionResolveContext, ChannelDeliveryContext, ChannelResolution } from './types';
 
 /** 视觉通道解析时的消费目标 */
 export const ChannelTarget = {
@@ -36,15 +30,15 @@ type RequireAtLeastOne<TObject, TKeys extends keyof TObject = keyof TObject> = T
  * 视觉通道按 Core IR 宿主声明的直接投递器（声明 `deliver` 时至少指定一个宿主）
  * @template T 通道解析产出的视觉值类型
  */
-export type ChannelDelivery<T extends JsonValue = JsonValue> = RequireAtLeastOne<{
+export type ChannelWriters<T extends JsonValue = JsonValue> = RequireAtLeastOne<{
   /** 将逐行解析值直接写入 Core 节点属性 */
-  node?: (node: IRNode, value: T, context: NodeChannelDeliveryContext) => void;
+  node?: (node: IRNode, value: T, context: ChannelDeliveryContext) => void;
   /** 将逐行解析值直接写入 Core 路径属性 */
-  path?: (path: IRPath, value: T, context: PathChannelDeliveryContext) => void;
+  path?: (path: IRPath, value: T, context: ChannelDeliveryContext) => void;
   /** 将逐行解析值直接写入 Core 节点标签属性 */
-  nodeLabel?: (label: IRNodeLabel, value: T, context: LabelChannelDeliveryContext) => void;
+  nodeLabel?: (label: IRNodeLabel, value: T, context: ChannelDeliveryContext) => void;
   /** 将逐行解析值直接写入 Core 路径标签属性 */
-  pathLabel?: (label: IRPathLabel, value: T, context: LabelChannelDeliveryContext) => void;
+  pathLabel?: (label: IRPathLabel, value: T, context: ChannelDeliveryContext) => void;
 }>;
 
 /**
@@ -67,13 +61,13 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
     mark: IRPlotMark,
   ) => ChannelResolution<T> | undefined;
   /** 按 Core IR 宿主声明的直接投递器；省略表示由图元或坐标系从 `values` 按语义消费 */
-  deliver?: ChannelDelivery<T>;
+  deliver?: ChannelWriters<T>;
 };
 
 /** 注册表与运行时选项注入用的通用宽类型通道定义（以 `never` 保持异构视觉值类型的安全协变存入） */
 export type AnyChannelDefinition = Omit<ChannelDefinition<JsonValue>, 'deliver'> & {
   /** 按 Core IR 宿主声明的直接投递器；以 `never` 保持异构视觉值类型的安全协变存入 */
-  deliver?: ChannelDelivery<never>;
+  deliver?: ChannelWriters<never>;
 };
 
 /**

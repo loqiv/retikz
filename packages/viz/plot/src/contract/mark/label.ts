@@ -1,5 +1,14 @@
+import type { DataRecord } from '@retikz/data';
+
 import type { IRPlotChannel, IRPlotLabelEncoding } from '../../schemas';
 import { isChannelBinding } from '../channel';
+
+/**
+ * 从当前数据行生成标签文本的运行时回调，不写入 IR
+ * @param row 当前图元使用的数据行
+ * @returns 该行的标签文本
+ */
+export type LabelResolver = (row: DataRecord) => string;
 
 type LabelEncodingWithNodeTargets = IRPlotLabelEncoding & {
   placement?: string;

@@ -465,6 +465,7 @@ export const buildSeriesPathScopes = (
       const rowIndex = rowIndexOf?.(row);
       const buildSegmentPath = (): IRPath => {
         const label = buildGeometryMarkLabels(mark.properties?.label, {
+          mark,
           row,
           labelResolver: channels.labelTexts?.[0],
           encodings: mark.encodings.label,
@@ -707,6 +708,7 @@ const lowerPath = (
       const fill = markPaintOf(mark, channels, 'fill', segment.rows);
       assertConnectNullsUnfilled(fill);
       const label = buildGeometryMarkLabels(mark.properties?.label, {
+        mark,
         row,
         labelResolver: channels.labelTexts?.[0],
         encodings: mark.encodings.label,

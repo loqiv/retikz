@@ -159,6 +159,8 @@ type MarkLabelFieldSource = string | IRPlotLabelEncoding | ReadonlyArray<string 
 
 /** 解析图元标签时的可选行数据、通道解析器与编码上下文 */
 export type MarkLabelBuildOptions = Readonly<{
+  /** 所属图元（有逐行标签通道投递时提供交付上下文） */
+  mark?: IRPlotMark;
   /** 当前数据行；独立实例省略 */
   row?: DataRecord;
   /** 首标签内容通道的逐行解析函数 */
@@ -193,20 +195,6 @@ const collapseResolvedLabels = <T>(labels: Array<T>): T | Array<T> | undefined =
   return labels.length === 1 ? labels[0] : labels;
 };
 
-const groupLabelDeliveries = <TDelivery extends { index: number }>(
-  deliveries: ReadonlyArray<TDelivery>,
-  labelCount: number,
-): ReadonlyMap<number, Array<TDelivery>> | undefined => {
-  if (labelCount <= 1 || deliveries.length === 0) return undefined;
-  const grouped = new Map<number, Array<TDelivery>>();
-  for (const delivery of deliveries) {
-    const bucket = grouped.get(delivery.index);
-    if (bucket !== undefined) bucket.push(delivery);
-    else grouped.set(delivery.index, [delivery]);
-  }
-  return grouped;
-};
-
 /** 将图元的节点标签配置与字段编码解析为 Core 节点标签 */
 export const buildNodeMarkLabels = (
   labels: string | IRPlotMarkNodeLabel | ReadonlyArray<string | IRPlotMarkNodeLabel> | undefined,
@@ -214,20 +202,13 @@ export const buildNodeMarkLabels = (
 ): IRNode['label'] | undefined => {
   const encodings = options?.encodings;
   if (labels === undefined && encodings === undefined) return undefined;
+  const mark = options?.mark;
   const row = options?.row;
   const labelResolver = options?.labelResolver;
   const channels = options?.channels;
   const bindings = labelEntries(encodings);
   const hosts = labelEntries(labels);
   const labelCount = Math.max(hosts.length, bindings.length);
-  const nodeDeliveries =
-    row === undefined
-      ? []
-      : (channels?.labelDeliveries ?? []).filter(
-          (delivery): delivery is Extract<NonNullable<MarkChannels['labelDeliveries']>[number], { host: 'node' }> =>
-            delivery.host === 'node',
-        );
-  const grouped = groupLabelDeliveries(nodeDeliveries, labelCount);
 
   const resolved = Array.from({ length: labelCount }, (_, index) => hosts[index] ?? {}).flatMap(
     (label, index): Array<IRNodeLabel> => {
@@ -235,10 +216,13 @@ export const buildNodeMarkLabels = (
       const text = textForLabel(label, row, resolver, bindings[index]?.text);
       if (text === undefined) return [];
       const output: IRNodeLabel = { ...omitDisplayFormat(label), text };
-      if (row !== undefined) {
-        const list = grouped !== undefined ? (grouped.get(index) ?? []) : nodeDeliveries;
-        for (const delivery of list) {
-          if (grouped !== undefined || delivery.index === index) delivery.apply(output, row);
+      if (row !== undefined && mark !== undefined) {
+        const deliveries = channels?.nodeLabelDeliveries?.[index];
+        if (deliveries !== undefined) {
+          for (const entry of deliveries) {
+            const value = entry.resolver(row);
+            if (value !== undefined) entry.deliver(output, value, { mark, row });
+          }
         }
       }
       return [output];
@@ -254,20 +238,13 @@ export const buildGeometryMarkLabels = (
 ): IRPath['label'] | undefined => {
   const encodings = options?.encodings;
   if (labels === undefined && encodings === undefined) return undefined;
+  const mark = options?.mark;
   const row = options?.row;
   const labelResolver = options?.labelResolver;
   const channels = options?.channels;
   const bindings = labelEntries(encodings);
   const hosts = labelEntries(labels);
   const labelCount = Math.max(hosts.length, bindings.length);
-  const pathDeliveries =
-    row === undefined
-      ? []
-      : (channels?.labelDeliveries ?? []).filter(
-          (delivery): delivery is Extract<NonNullable<MarkChannels['labelDeliveries']>[number], { host: 'path' }> =>
-            delivery.host === 'path',
-        );
-  const grouped = groupLabelDeliveries(pathDeliveries, labelCount);
 
   const resolved = Array.from({ length: labelCount }, (_, index) => hosts[index] ?? {}).flatMap(
     (label, index): Array<IRPathLabel> => {
@@ -275,10 +252,13 @@ export const buildGeometryMarkLabels = (
       const text = textForLabel(label, row, resolver, bindings[index]?.text);
       if (text === undefined) return [];
       const output: IRPathLabel = { ...omitDisplayFormat(label), text };
-      if (row !== undefined) {
-        const list = grouped !== undefined ? (grouped.get(index) ?? []) : pathDeliveries;
-        for (const delivery of list) {
-          if (grouped !== undefined || delivery.index === index) delivery.apply(output, row);
+      if (row !== undefined && mark !== undefined) {
+        const deliveries = channels?.pathLabelDeliveries?.[index];
+        if (deliveries !== undefined) {
+          for (const entry of deliveries) {
+            const value = entry.resolver(row);
+            if (value !== undefined) entry.deliver(output, value, { mark, row });
+          }
         }
       }
 
@@ -300,7 +280,7 @@ export const attachDatumLabel = (
 
   const label = buildNodeMarkLabels(
     mark.properties?.label as string | IRPlotMarkNodeLabel | ReadonlyArray<string | IRPlotMarkNodeLabel> | undefined,
-    { row, labelResolver, encodings: mark.encodings?.label, channels },
+    { mark, row, labelResolver, encodings: mark.encodings?.label, channels },
   );
 
   return label === undefined ? node : { ...node, label };
@@ -326,17 +306,14 @@ export type StaticNodeApplier = Readonly<{
   applyDeferredShape?: (node: IRNode) => void;
 }>;
 
-/** 按图元与节点形态一次性预解析静态 Node 属性，无静态属性时返回 `undefined` */
-export const createStaticNodeApplier = (
-  mark: IRPlotMark,
-  nodeKind: 'pointGlyph' | 'pointText' | 'cell',
-): StaticNodeApplier | undefined => {
+/** 按图元一次性预解析静态 Node 属性，无静态属性时返回 `undefined` */
+export const createStaticNodeApplier = (mark: IRPlotMark): StaticNodeApplier | undefined => {
   const cornerRadius = authoredMarkProperty<number>(mark, 'cornerRadius');
   const scale = authoredMarkProperty<IRNode['scale']>(mark, 'scale');
   const boundary = authoredMarkProperty<IRNode['boundary']>(mark, 'boundary');
   const zIndex = authoredMarkProperty<number>(mark, 'zIndex');
   const rotate = authoredMarkProperty<number>(mark, 'rotate');
-  const shape = nodeKind === 'pointGlyph' ? authoredMarkProperty<IRShapeValue>(mark, 'shape') : undefined;
+  const shape = authoredMarkProperty<IRShapeValue>(mark, 'shape');
   const deferObjectShape =
     shape !== undefined && typeof shape !== 'string' && markChannelEncoding(mark, 'shape') !== undefined;
   const animations = authoredMarkProperty<IRNode['animations']>(mark, 'animations');
@@ -344,18 +321,16 @@ export const createStaticNodeApplier = (
   const pointerEvents = authoredMarkProperty<IRNode['pointerEvents']>(mark, 'pointerEvents');
 
   const opacity = authoredOpacityFactors(mark);
-  const strokeWidth =
-    nodeKind === 'pointGlyph' || nodeKind === 'cell' ? authoredMarkProperty<number>(mark, 'strokeWidth') : undefined;
+  const strokeWidth = authoredMarkProperty<number>(mark, 'strokeWidth');
   const dashed = authoredMarkProperty<boolean>(mark, 'dashed');
   const dashPattern = authoredMarkProperty<Array<number>>(mark, 'dashPattern');
-  const textColor = nodeKind === 'pointText' ? authoredMarkProperty<IRContextualColor>(mark, 'textColor') : undefined;
+  const textColor = authoredMarkProperty<IRContextualColor>(mark, 'textColor');
   const fillRule = authoredMarkProperty<NonNullable<IRNode['style']>['fillRule']>(mark, 'fillRule');
   const dotted = authoredMarkProperty<boolean>(mark, 'dotted');
   const dashOffset = authoredMarkProperty<number>(mark, 'dashOffset');
   const lineCap = authoredMarkProperty<NonNullable<IRNode['style']>['lineCap']>(mark, 'lineCap');
   const lineJoin = authoredMarkProperty<NonNullable<IRNode['style']>['lineJoin']>(mark, 'lineJoin');
-  const font =
-    nodeKind === 'cell' ? undefined : authoredMarkProperty<NonNullable<IRNode['style']>['font']>(mark, 'font');
+  const font = authoredMarkProperty<NonNullable<IRNode['style']>['font']>(mark, 'font');
   const shadow = authoredMarkProperty<NonNullable<IRNode['style']>['shadow']>(mark, 'shadow');
   const blendMode = authoredMarkProperty<NonNullable<IRNode['style']>['blendMode']>(mark, 'blendMode');
   const staticStyle =
@@ -389,26 +364,17 @@ export const createStaticNodeApplier = (
         }
       : undefined;
 
-  const textAlign =
-    nodeKind === 'cell'
-      ? undefined
-      : authoredMarkProperty<NonNullable<IRNode['layout']>['textAlign']>(mark, 'textAlign');
-  const lineHeight = nodeKind === 'cell' ? undefined : authoredMarkProperty<number>(mark, 'lineHeight');
-  const maxTextWidth = nodeKind === 'cell' ? undefined : authoredMarkProperty<number>(mark, 'maxTextWidth');
-  const textWrap =
-    nodeKind === 'cell' ? undefined : authoredMarkProperty<NonNullable<IRNode['layout']>['textWrap']>(mark, 'textWrap');
-  const textOverflow =
-    nodeKind === 'cell'
-      ? undefined
-      : authoredMarkProperty<NonNullable<IRNode['layout']>['textOverflow']>(mark, 'textOverflow');
-  const width = nodeKind === 'cell' ? undefined : authoredMarkProperty<number>(mark, 'width');
-  const authoredSize = nodeKind === 'pointGlyph' ? authoredMarkProperty<number>(mark, 'size') : undefined;
+  const textAlign = authoredMarkProperty<NonNullable<IRNode['layout']>['textAlign']>(mark, 'textAlign');
+  const lineHeight = authoredMarkProperty<number>(mark, 'lineHeight');
+  const maxTextWidth = authoredMarkProperty<number>(mark, 'maxTextWidth');
+  const textWrap = authoredMarkProperty<NonNullable<IRNode['layout']>['textWrap']>(mark, 'textWrap');
+  const textOverflow = authoredMarkProperty<NonNullable<IRNode['layout']>['textOverflow']>(mark, 'textOverflow');
+  const width = authoredMarkProperty<number>(mark, 'width');
+  const authoredSize = authoredMarkProperty<number>(mark, 'size');
   const minimumSize =
     authoredSize !== undefined
       ? authoredSize * Math.SQRT2
-      : nodeKind === 'cell'
-        ? undefined
-        : authoredMarkProperty<NonNullable<IRNode['layout']>['minimumSize']>(mark, 'minimumSize');
+      : authoredMarkProperty<NonNullable<IRNode['layout']>['minimumSize']>(mark, 'minimumSize');
   const padding = authoredMarkProperty<NonNullable<IRNode['layout']>['padding']>(mark, 'padding');
   const margin = authoredMarkProperty<NonNullable<IRNode['layout']>['margin']>(mark, 'margin');
   const staticLayout =
@@ -476,12 +442,8 @@ export const createStaticNodeApplier = (
 };
 
 /** 将作者声明的静态 Node 外观、排版与几何属性作为基线原地写入单个 Core 节点 */
-export const applyStaticNodeProperties = (
-  node: IRNode,
-  mark: IRPlotMark,
-  nodeKind: 'pointGlyph' | 'pointText' | 'cell',
-): void => {
-  const applier = createStaticNodeApplier(mark, nodeKind);
+export const applyStaticNodeProperties = (node: IRNode, mark: IRPlotMark): void => {
+  const applier = createStaticNodeApplier(mark);
   if (applier === undefined) return;
   applier.applyBase(node);
   applier.applyDeferredShape?.(node);
@@ -560,14 +522,13 @@ export const applyNodeChannelDeliveries = (
   mark: IRPlotMark,
   row: DataRecord,
   channels: MarkChannels,
-  nodeKind: 'pointGlyph' | 'pointText' | 'cell',
   staticApplier?: StaticNodeApplier,
 ): void => {
-  const applier = staticApplier ?? createStaticNodeApplier(mark, nodeKind);
+  const applier = staticApplier ?? createStaticNodeApplier(mark);
   applier?.applyBase(node);
   for (const entry of channels.nodeDeliveries ?? []) {
     const value = entry.resolver(row);
-    if (value !== undefined) entry.deliver(node, value, { mark, row, nodeKind });
+    if (value !== undefined) entry.deliver(node, value, { mark, row });
   }
   applier?.applyDeferredShape?.(node);
 };

@@ -80,18 +80,18 @@ Resolution is not a global cache. Legend collection, layout measurement, and fin
 
 A mark definition declares its Core host through `host` (`'node'` or `'path'`). Resolution matches definitions by whether `deliver` is omitted or provides the matching host key, so a channel need not inspect every mark name.
 
-| Delivery shape                  | Resolution output           | Use                                                                     |
-| ------------------------------- | --------------------------- | ----------------------------------------------------------------------- |
-| Omitted `deliver`               | `values`                    | Semantic channel interpreted by the mark (e.g. color to fill or stroke) |
-| `deliver.node`                  | `values` + `nodeDeliveries` | Overwrite node properties on top of static baselines for each row       |
-| `deliver.path`                  | `values` + `pathDeliveries` | Overwrite generated path properties for each segment row                |
-| `deliver.nodeLabel / pathLabel` | `labelDeliveries`           | Write Core node or path label properties by label index                 |
+| Delivery shape                  | Resolution output                           | Use                                                                     |
+| ------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------- |
+| Omitted `deliver`               | `values`                                    | Semantic channel interpreted by the mark (e.g. color to fill or stroke) |
+| `deliver.node`                  | `values` + `nodeDeliveries`                 | Overwrite node properties on top of static baselines for each row       |
+| `deliver.path`                  | `values` + `pathDeliveries`                 | Overwrite generated path properties for each segment row                |
+| `deliver.nodeLabel / pathLabel` | `nodeLabelDeliveries / pathLabelDeliveries` | Write Core node or path label properties by label index                 |
 
 Unencoded shared static styles (such as fixed `strokeWidth` or `opacity`) are hoisted to `IRScope.defaults.style` during mark lowering rather than routed through the channel registry.
 
 The point mark writes static baseline properties first, then evaluates each drawable row and calls `deliver.node(node, value, context)`. For a default circular point, the `size` writer converts radius 11 to `layout.minimumSize = 11 × √2` for the underlying circle layout. It does not write the radius directly as width or height. With no extra padding, minimumSize, or scale overrides, the final circle radius is 11.
 
-Size delivery applies only to `pointGlyph`; text nodes do not use this branch. When a row resolves to `undefined`, the write is skipped so `properties.size` or the default point radius naturally remains; only missing or unmappable positions skip the datum.
+When a `size` row resolves to `undefined`, the write is skipped so `properties.size` or the default point radius naturally remains; only missing or unmappable positions skip the datum.
 
 Paths need not correspond one-to-one with data rows. A line path can contain multiple rows; its implementation uses the first row of each path segment to evaluate path-level channels. This does not assign a separate opacity to every vertex.
 

@@ -188,11 +188,7 @@ const translations: Partial<Record<string, string>> = {
   '把解析值落到 core IRNode 的既有属性': 'Writes the resolved value to existing core IRNode properties',
   '逐行通道值解析器；undefined = 该行不应用、node 用默认':
     'Row-wise value resolver; undefined skips the channel so the node uses its default',
-  'Node 通道交付上下文：definition 可据 mark / row / point 形态决定是否落值':
-    'Node delivery context; a definition can use the mark, row, or point form to decide whether to apply a value',
   '正在下沉的 mark': 'Mark being lowered',
-  'point mark 的具体 node 形态；文本点和 glyph 点的可写样式不同':
-    'Specific node form of a point mark; text points and glyph points support different writable styles',
   当前数据行: 'Current data row',
   'Path 通道定义（运行时对象，不进 IR）': 'Path channel definition: a runtime object outside IR',
   '用于一一落到 core IRPath 既有标量属性的通道，例如 strokeWidth / opacity 这类路径级属性。\n  `color` 这种不同 mark 会映射到 node fill、path stroke 或 path fill 的通道应保持为 MarkChannelDefinition':
@@ -482,17 +478,9 @@ const translations: Partial<Record<string, string>> = {
     'Label channel delivery context providing the owning mark, current row, and label index',
   当前标签在声明列表中的索引: 'Index of the label in the authored label list',
   当前真实数据行: 'Current real data row',
-  '`values` 统一存放所有已解析图元级通道的逐行求值器（含语义通道与直接投递通道）；\n`defaultColor` 存放当前图层未绑定颜色时的默认系列色；\n`nodeDeliveries` / `pathDeliveries` / `labelDeliveries` 存放直接落到 Core IR 宿主的逐行交付项':
-    '`values` holds per-row evaluators for all resolved mark-level channels (both semantic and direct-delivery); `defaultColor` holds the default series color when no color encoding is bound; `nodeDeliveries`, `pathDeliveries`, and `labelDeliveries` hold per-row writers targeting Core IR hosts',
   当前图层未绑定颜色时的默认系列色: 'Default series color for the layer when no color encoding is bound',
-  '单个 Node 通道的逐行交付项：从数据行取值并落到 core IRNode':
-    'Per-row delivery entry for a Node channel writing values to core IRNode',
   '逐行通道值解析器；返回 undefined 时不覆盖静态基线属性':
     'Per-row channel value resolver; returning undefined preserves the static baseline property',
-  '单个 Path 通道的逐行交付项：从数据行取值并落到 core IRPath':
-    'Per-row delivery entry for a Path channel writing values to core IRPath',
-  'Path 通道交付上下文：definition 可据 mark / row 决定是否落值':
-    'Path channel delivery context allowing definitions to decide how to apply values from mark and row',
   '定义视觉通道，保留 `resolve` 与 `deliver` 的输出强类型关联':
     'Defines a visual channel while preserving strong typing between `resolve` and `deliver`',
   '包含注册键、解析函数与可选 Core 宿主投递器的视觉通道定义':
@@ -514,13 +502,6 @@ const translations: Partial<Record<string, string>> = {
     'Wide channel definition type for registries and runtime options (using `never` for safe covariant storage of heterogeneous value types)',
   '视觉通道按 Core IR 宿主声明的直接投递器（声明 `deliver` 时至少指定一个宿主）':
     'Direct writers declared per Core IR host (at least one host is required when `deliver` is provided)',
-  保留声明索引与宿主判别的标签样式投递: 'Label style delivery preserving the authored index and host discriminant',
-  已绑定节点标签宿主与诊断上下文的逐行投递: 'Per-row delivery bound to the node label host and diagnostic context',
-  节点标签宿主: 'Node label host',
-  已绑定路径标签宿主与诊断上下文的逐行投递: 'Per-row delivery bound to the path label host and diagnostic context',
-  路径标签宿主: 'Path label host',
-  '`values` 统一存放所有已解析图元级通道的逐行求值器（含语义通道与直接投递通道）；\n`text` 与 `labelTexts` 独立保存内置文本与附属标签内容求值器，避免与自定义通道名碰撞；\n`scopeStyle` 存放解析期确定的未编码共享静态样式默认值；\n`defaultColor` 存放当前图层未绑定颜色时的默认系列色；\n`nodeDeliveries` / `pathDeliveries` / `labelDeliveries` 存放直接落到 Core IR 宿主的逐行交付项':
-    '`values` holds per-row evaluators for all resolved mark-level channels (both semantic and direct-delivery); `text` and `labelTexts` store built-in main text and attached label content evaluators separately to avoid colliding with custom channel names; `scopeStyle` holds unencoded shared static style defaults determined during resolution; `defaultColor` holds the default series color when no color encoding is bound; `nodeDeliveries`, `pathDeliveries`, and `labelDeliveries` hold per-row writers targeting Core IR hosts',
   按原始标签索引保存的附属标签文本求值器: 'Attached label text evaluators indexed by original label position',
   '解析期确定的未编码共享静态样式默认值，供图层下沉提升至 `IRScope.defaults.style`':
     'Unencoded shared static style defaults determined during resolution and hoisted to `IRScope.defaults.style` during layer lowering',
@@ -543,6 +524,17 @@ const translations: Partial<Record<string, string>> = {
   '当前主题解析后的完整调色板（离散颜色、连续与发散色阶方案及分类形状）':
     'Complete resolved palette from the active theme (discrete colors, sequential and diverging color schemes, and categorical shapes)',
   '经主题级联解析后的完整 Plot 调色板': 'Complete resolved Plot palette after the theme defaults cascade',
+  '通道交付上下文：提供所属图元与当前数据行（节点、路径与标签宿主共用）':
+    'Channel delivery context providing the owning mark and current data row (shared by node, path, and label hosts)',
+  '单个通道的逐行交付项：从数据行取值并落到目标 Core IR 宿主':
+    'Row-wise delivery entry for a single channel: reads a row value and writes it to a target Core IR host',
+  '目标 Core IR 宿主类型（节点、路径或其附属标签）': 'Target Core IR host type (node, path, or its attached label)',
+  '把解析值落到目标 Core IR 宿主的既有属性':
+    'Writes the resolved value to existing properties of the target Core IR host',
+  '`values` 统一存放所有已解析图元级通道的逐行求值器（含语义通道与直接投递通道）；\n`text` 与 `labelTexts` 独立保存内置文本与附属标签内容求值器，避免与自定义通道名碰撞；\n`scopeStyle` 存放解析期确定的未编码共享静态样式默认值；\n`defaultColor` 存放当前图层未绑定颜色时的默认系列色；\n`nodeDeliveries` / `pathDeliveries` / `nodeLabelDeliveries` / `pathLabelDeliveries` 存放直接落到 Core IR 宿主的逐行交付项':
+    '`values` holds per-row evaluators for all resolved mark-level channels (both semantic and direct-delivery); `text` and `labelTexts` store built-in main text and attached label content evaluators separately to avoid colliding with custom channel names; `scopeStyle` holds unencoded shared static style defaults determined during resolution; `defaultColor` holds the default series color when no color encoding is bound; `nodeDeliveries`, `pathDeliveries`, `nodeLabelDeliveries`, and `pathLabelDeliveries` hold per-row writers targeting Core IR hosts',
+  按原始标签索引保存的节点标签逐行通道交付项: 'Row-wise node-label channel deliveries indexed by original label index',
+  按原始标签索引保存的路径标签逐行通道交付项: 'Row-wise path-label channel deliveries indexed by original label index',
 };
 
 const missing = new Set<string>();

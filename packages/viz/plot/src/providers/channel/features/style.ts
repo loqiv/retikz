@@ -93,10 +93,8 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
     channel: 'strokeWidth',
     resolve: (ctx, binding) => resolveNumericChannel(ctx, binding, 'strokeWidth', STROKE_WIDTH_RANGE),
     deliver: {
-      node: (node, value, context) => {
-        if (context.nodeKind === 'pointGlyph' || context.nodeKind === 'cell') {
-          node.style = { ...node.style, strokeWidth: value };
-        }
+      node: (node, value) => {
+        node.style = { ...node.style, strokeWidth: value };
       },
       path: (path, value) => {
         path.style = { ...path.style, strokeWidth: value };
@@ -207,8 +205,8 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
       };
     },
     deliver: {
-      node: (node, value, context) => {
-        if (context.nodeKind === 'pointText') node.style = { ...node.style, textColor: value };
+      node: (node, value) => {
+        node.style = { ...node.style, textColor: value };
       },
       nodeLabel: deliverLabelTextColor,
       pathLabel: deliverLabelTextColor,

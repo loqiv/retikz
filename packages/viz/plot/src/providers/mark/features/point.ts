@@ -106,7 +106,7 @@ const lowerPoint = (
   const dx = mark.properties?.dx ?? 0;
   const dy = mark.properties?.dy ?? 0;
   const placed: Array<{ color: string | undefined; node: IRNode }> = [];
-  const staticNodeApplier = createStaticNodeApplier(mark, isText ? 'pointText' : 'pointGlyph');
+  const staticNodeApplier = createStaticNodeApplier(mark);
   const nodeDeliveries = channels.nodeDeliveries ?? [];
 
   const diagnostics = ctx?.diagnostics;
@@ -122,16 +122,12 @@ const lowerPoint = (
       return nodeDeliveries.map(entry => ({ entry, value: entry.resolver(row) }));
     };
 
-    const applyChannelDeliveries = (
-      node: IRNode,
-      nodeKind: 'pointGlyph' | 'pointText',
-      deliveries: ReturnType<typeof evaluateChannelDeliveries>,
-    ): void => {
+    const applyChannelDeliveries = (node: IRNode, deliveries: ReturnType<typeof evaluateChannelDeliveries>): void => {
       staticNodeApplier?.applyBase(node);
 
-      if (deliveries !== undefined) {
+      if (deliveries !== undefined && row !== undefined) {
         for (const { entry, value } of deliveries) {
-          if (value !== undefined) entry.deliver(node, value, { mark, row, nodeKind });
+          if (value !== undefined) entry.deliver(node, value, { mark, row });
         }
       }
       staticNodeApplier?.applyDeferredShape?.(node);
@@ -179,6 +175,7 @@ const lowerPoint = (
       const lowerTextRow = (): void => {
         const text = row === undefined ? mark.properties?.text : textOf?.(row);
         const attachedLabel = buildNodeMarkLabels(mark.properties?.label, {
+          mark,
           row,
           encodings: mark.encodings.label,
           channels,
@@ -193,7 +190,7 @@ const lowerPoint = (
           text,
           ...(attachedLabel === undefined ? {} : { label: attachedLabel }),
         };
-        applyChannelDeliveries(base, 'pointText', deliveries);
+        applyChannelDeliveries(base, deliveries);
         placed.push({
           color: row === undefined ? undefined : (colorOf?.(row) ?? (colorOf ? authoredColor : undefined)),
           node:
@@ -242,7 +239,7 @@ const lowerPoint = (
       const stroke =
         row === undefined ? undefined : (strokeOf?.(row) ?? (strokeOf !== undefined ? authoredStroke : undefined));
       if (stroke !== undefined) base.style = { ...base.style, stroke };
-      applyChannelDeliveries(base, 'pointGlyph', deliveries);
+      applyChannelDeliveries(base, deliveries);
       const fixedLabels = row === undefined ? buildNodeMarkLabels(mark.properties?.label) : undefined;
       const node =
         row === undefined || transformedIndex === undefined

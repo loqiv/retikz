@@ -295,6 +295,7 @@ export const lowerLinkInstances = (
 
     const emitInstance = (): void => {
       const resolvedLabels = buildGeometryMarkLabels(label, {
+        mark,
         row,
         labelResolver,
         encodings: mark.encodings.label,

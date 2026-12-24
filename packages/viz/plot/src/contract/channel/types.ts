@@ -22,59 +22,25 @@ import type { ChannelScaleResolution, ChannelScaleResolveContext } from '../scal
  */
 export type ChannelValueResolver<T extends JsonValue = JsonValue> = (row: DataRecord) => T | undefined;
 
-/**
- * 从当前数据行生成标签文本的运行时回调，不写入 IR
- * @param row 当前图元使用的数据行
- * @returns 该行的标签文本
- */
-export type LabelResolver = (row: DataRecord) => string;
-
-/** Node 通道交付上下文：definition 可据 mark / row / point 形态决定是否落值 */
-export type NodeChannelDeliveryContext = {
-  /** 正在下沉的 mark */
-  mark: IRPlotMark;
-  /** 当前真实数据行；独立实例没有数据行 */
-  row: DataRecord | undefined;
-  /** point mark 的具体 node 形态；文本点和 glyph 点的可写样式不同 */
-  nodeKind: 'pointGlyph' | 'pointText' | 'cell';
-};
-
-/** 单个 Node 通道的逐行交付项：从数据行取值并落到 core IRNode */
-export type NodeChannelDelivery = {
-  /** 通道名（诊断 / 调试用；不参与 IR） */
-  channel: string;
-  /** 逐行通道值解析器；返回 undefined 时不覆盖静态基线属性 */
-  resolver: ChannelValueResolver;
-  /** 把解析值落到 core IRNode 的既有属性 */
-  deliver: (node: IRNode, value: JsonValue, context: NodeChannelDeliveryContext) => void;
-};
-
-/** Path 通道交付上下文：definition 可据 mark / row 决定是否落值 */
-export type PathChannelDeliveryContext = {
+/** 通道交付上下文：提供所属图元与当前数据行（节点、路径与标签宿主共用） */
+export type ChannelDeliveryContext = {
   /** 正在下沉的 mark */
   mark: IRPlotMark;
   /** 当前数据行；series / 聚合 path 暂以代表行传入 */
   row: DataRecord;
 };
 
-/** 单个 Path 通道的逐行交付项：从数据行取值并落到 core IRPath */
-export type PathChannelDelivery = {
+/**
+ * 单个通道的逐行交付项：从数据行取值并落到目标 Core IR 宿主
+ * @template TTarget 目标 Core IR 宿主类型（节点、路径或其附属标签）
+ */
+export type ChannelDelivery<TTarget> = {
   /** 通道名（诊断 / 调试用；不参与 IR） */
   channel: string;
   /** 逐行通道值解析器；返回 undefined 时不覆盖静态基线属性 */
   resolver: ChannelValueResolver;
-  /** 把解析值落到 core IRPath 的既有属性 */
-  deliver: (path: IRPath, value: JsonValue, context: PathChannelDeliveryContext) => void;
-};
-
-/** Label 通道交付上下文：提供所属图元、当前行与标签索引 */
-export type LabelChannelDeliveryContext = {
-  /** 正在下沉的 mark */
-  mark: IRPlotMark;
-  /** 当前真实数据行 */
-  row: DataRecord;
-  /** 当前标签在声明列表中的索引 */
-  labelIndex: number;
+  /** 把解析值落到目标 Core IR 宿主的既有属性 */
+  deliver: (target: TTarget, value: JsonValue, context: ChannelDeliveryContext) => void;
 };
 
 /**
@@ -104,35 +70,13 @@ export type ScaleDescriptor = {
   colorScale?: ChannelScaleResolution;
 };
 
-/** 标签通道共用的 Core 投递目标 */
-export type LabelChannelTarget = IRNodeLabel | IRPathLabel;
-
-/** 保留声明索引与宿主判别的标签样式投递 */
-export type LabelChannelDelivery =
-  | {
-      /** 节点标签宿主 */
-      host: 'node';
-      /** 原始标签索引 */
-      index: number;
-      /** 已绑定节点标签宿主与诊断上下文的逐行投递 */
-      apply: (label: IRNodeLabel, row: DataRecord) => void;
-    }
-  | {
-      /** 路径标签宿主 */
-      host: 'path';
-      /** 原始标签索引 */
-      index: number;
-      /** 已绑定路径标签宿主与诊断上下文的逐行投递 */
-      apply: (label: IRPathLabel, row: DataRecord) => void;
-    };
-
 /**
  * 一个 mark 下沉时消费的通道集合
  * @description `values` 统一存放所有已解析图元级通道的逐行求值器（含语义通道与直接投递通道）；
  *   `text` 与 `labelTexts` 独立保存内置文本与附属标签内容求值器，避免与自定义通道名碰撞；
  *   `scopeStyle` 存放解析期确定的未编码共享静态样式默认值；
  *   `defaultColor` 存放当前图层未绑定颜色时的默认系列色；
- *   `nodeDeliveries` / `pathDeliveries` / `labelDeliveries` 存放直接落到 Core IR 宿主的逐行交付项
+ *   `nodeDeliveries` / `pathDeliveries` / `nodeLabelDeliveries` / `pathLabelDeliveries` 存放直接落到 Core IR 宿主的逐行交付项
  */
 export type MarkChannels = {
   /** 当前图层未绑定颜色时的默认系列色 */
@@ -143,14 +87,16 @@ export type MarkChannels = {
   text?: ChannelValueResolver<NonNullable<IRNode['text']>>;
   /** 按原始标签索引保存的附属标签文本求值器 */
   labelTexts?: Readonly<Record<number, ChannelValueResolver<IRNodeLabel['text']>>>;
-  /** 按原始标签索引投递的字段样式 */
-  labelDeliveries?: ReadonlyArray<LabelChannelDelivery>;
   /** 按通道名称索引的逐行视觉值解析函数 */
   values?: Readonly<Record<string, ChannelValueResolver>>;
   /** 应用于各 Node 图元的逐行通道交付项 */
-  nodeDeliveries?: ReadonlyArray<NodeChannelDelivery>;
+  nodeDeliveries?: ReadonlyArray<ChannelDelivery<IRNode>>;
   /** 应用于各 Path 图元的逐行通道交付项 */
-  pathDeliveries?: ReadonlyArray<PathChannelDelivery>;
+  pathDeliveries?: ReadonlyArray<ChannelDelivery<IRPath>>;
+  /** 按原始标签索引保存的节点标签逐行通道交付项 */
+  nodeLabelDeliveries?: Readonly<Record<number, ReadonlyArray<ChannelDelivery<IRNodeLabel>>>>;
+  /** 按原始标签索引保存的路径标签逐行通道交付项 */
+  pathLabelDeliveries?: Readonly<Record<number, ReadonlyArray<ChannelDelivery<IRPathLabel>>>>;
   /** 与实际通道映射同源的图例尺度描述 */
   descriptors?: ReadonlyArray<ScaleDescriptor>;
 };

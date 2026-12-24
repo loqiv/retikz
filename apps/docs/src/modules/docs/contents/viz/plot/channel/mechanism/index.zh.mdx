@@ -80,18 +80,18 @@ Plot 下沉时先建立 1:1 的视觉通道注册表，收集内置的颜色、�
 
 图元定义通过 `host` 声明自己下沉到的 Core 宿主（`'node'` 或 `'path'`）。解析器按通道是否声明 `deliver` 以及对应宿主键进行匹配，通道本身不需要逐个判断图元名称。
 
-| 投递形态                        | 解析产物                    | 如何使用                                             |
-| ------------------------------- | --------------------------- | ---------------------------------------------------- |
-| 省略 `deliver`                  | `values`                    | 语义通道，图元自行解释（如颜色映射到填充或描边）     |
-| `deliver.node`                  | `values` + `nodeDeliveries` | 创建节点并落完静态基线后，将本行的值覆盖写入节点属性 |
-| `deliver.path`                  | `values` + `pathDeliveries` | 由图元选取数据行，覆盖写入生成路径的属性             |
-| `deliver.nodeLabel / pathLabel` | `labelDeliveries`           | 按标签索引写入 Core 节点或路径附属标签属性           |
+| 投递形态                        | 解析产物                                    | 如何使用                                             |
+| ------------------------------- | ------------------------------------------- | ---------------------------------------------------- |
+| 省略 `deliver`                  | `values`                                    | 语义通道，图元自行解释（如颜色映射到填充或描边）     |
+| `deliver.node`                  | `values` + `nodeDeliveries`                 | 创建节点并落完静态基线后，将本行的值覆盖写入节点属性 |
+| `deliver.path`                  | `values` + `pathDeliveries`                 | 由图元选取数据行，覆盖写入生成路径的属性             |
+| `deliver.nodeLabel / pathLabel` | `nodeLabelDeliveries / pathLabelDeliveries` | 按标签索引写入 Core 节点或路径附属标签属性           |
 
 未编码的共享静态样式（如静态 `strokeWidth`、`opacity`）由图元下沉阶段统一提升至外层 `IRScope.defaults.style`，不通过通道注册表处理。
 
 点图元先写入静态基线属性，再对每个可绘制数据行求值并调用 `deliver.node(node, value, context)`。在默认圆形点上，`size` 的投递函数将半径 11 换算为 `layout.minimumSize = 11 × √2`，供基础节点的圆形布局使用；它不是直接把半径写成宽高。这里没有额外的 padding、minimumSize 或 scale 覆盖，最终圆半径为 11。
 
-`size` 只向 `pointGlyph` 投递大小，文本节点不会使用这条分支。逐行结果为 `undefined` 时跳过写入，自然保留静态 `properties.size` 或默认点半径；位置缺测或不可映射时才会跳过数据点。
+`size` 逐行结果为 `undefined` 时跳过写入，自然保留静态 `properties.size` 或默认点半径；位置缺测或不可映射时才会跳过数据点。
 
 路径不一定与数据行一一对应。折线路径可以由多行组成，其实现使用每个路径片段的首行求路径级通道值，不能把它理解为“每个顶点分别设置一次透明度”。
 

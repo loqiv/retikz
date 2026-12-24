@@ -320,7 +320,7 @@ const lowerCells = (
   const placed: Array<{ color: string | undefined; node: IRNode }> = [];
   const fillOf = mark.encodings?.fill !== undefined && !colorOf ? channelValueOf(channels, 'fill') : undefined;
   const strokeOf = mark.encodings?.stroke !== undefined ? channelValueOf(channels, 'stroke') : undefined;
-  const staticCellApplier = createStaticNodeApplier(mark, 'cell');
+  const staticCellApplier = createStaticNodeApplier(mark);
   const projectionResolvers = collectCellProjectionResolvers(mark, frame, channels);
 
   const connection = mark.properties?.connection;
@@ -377,7 +377,7 @@ const lowerCells = (
       const stroke =
         row === undefined ? undefined : (strokeOf?.(row) ?? (strokeOf !== undefined ? authoredStroke : undefined));
       if (stroke !== undefined) cellNode.style = { ...cellNode.style, stroke };
-      if (row !== undefined) applyNodeChannelDeliveries(cellNode, mark, row, channels, 'cell', staticCellApplier);
+      if (row !== undefined) applyNodeChannelDeliveries(cellNode, mark, row, channels, staticCellApplier);
       else {
         staticCellApplier?.applyBase(cellNode);
         staticCellApplier?.applyDeferredShape?.(cellNode);

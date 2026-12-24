@@ -1,4 +1,4 @@
-import type { IRGraphicStyle, IRNode, IRNodeLabel, IRPaintValue, IRPathLabel } from '@retikz/core';
+import type { IRGraphicStyle, IRNode, IRNodeLabel, IRPaintValue, IRPath, IRPathLabel } from '@retikz/core';
 import { mergeGraphicStyle } from '@retikz/core';
 import { readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
@@ -6,11 +6,11 @@ import type { JsonValue } from '@retikz/foundation';
 import type {
   AnyChannelDefinition,
   ChannelDefinitionResolveContext,
+  ChannelDelivery,
+  ChannelDeliveryContext,
+  ChannelResolution,
   ChannelValueResolver,
-  LabelChannelDelivery,
   MarkChannels,
-  NodeChannelDelivery,
-  PathChannelDelivery,
   ScaleDescriptor,
 } from '../../contract';
 import {
@@ -185,16 +185,75 @@ const commitIsolatedLabelDraft = <TLabel extends IRNodeLabel | IRPathLabel>(outp
   Object.assign(target, next);
 };
 
+const createLabelDelivery = <TTarget extends IRNodeLabel | IRPathLabel>(options: {
+  channel: string;
+  location: string;
+  diagnosticChannel: string;
+  labelIndex: number;
+  field: string;
+  isBuiltin: boolean;
+  resolution: ChannelResolution<JsonValue>;
+  writer: (target: TTarget, value: never, context: ChannelDeliveryContext) => void;
+  diagnostics: ChannelResolveContext['diagnostics'];
+}): ChannelDelivery<TTarget> => {
+  const { channel, location, diagnosticChannel, labelIndex, field, isBuiltin, resolution, writer, diagnostics } =
+    options;
+  return {
+    channel,
+    resolver: row => {
+      let value: JsonValue | undefined;
+      try {
+        value = resolution.resolver(row);
+      } catch (cause) {
+        throw new RetikzPlotError(`${location}: label channel delivery failed`, { cause });
+      }
+      if (value === undefined && diagnostics !== undefined) {
+        reportChannelRowFailure(diagnostics, {
+          channel: diagnosticChannel,
+          labelIndex,
+          field,
+          row,
+          raw: readFieldPath(row, field),
+        });
+      }
+      return value;
+    },
+    deliver: (output, value, deliveryContext) => {
+      if (isBuiltin) {
+        try {
+          writer(output, value as never, deliveryContext);
+        } catch (cause) {
+          throw new RetikzPlotError(`${location}: label channel delivery failed`, { cause });
+        }
+        return;
+      }
+      const draft = structuredClone(output);
+      try {
+        writer(draft, value as never, deliveryContext);
+      } catch (cause) {
+        throw new RetikzPlotError(`${location}: label channel delivery failed`, { cause });
+      }
+      commitIsolatedLabelDraft(output, draft);
+    },
+  };
+};
+
 const resolveLabelDeliveries = (
   mark: IRPlotMark,
   markHost: MarkCoreHost,
   context: ChannelResolveContext,
   definitionContext: ChannelDefinitionResolveContext,
-): Array<LabelChannelDelivery> => {
+): {
+  nodeLabelDeliveries?: Record<number, Array<ChannelDelivery<IRNodeLabel>>>;
+  pathLabelDeliveries?: Record<number, Array<ChannelDelivery<IRPathLabel>>>;
+} => {
   const { channels: channelRegistry } = context.registries;
   const labelTarget = markHost === 'node' ? ChannelTarget.NodeLabel : ChannelTarget.PathLabel;
   const diagnostics = context.diagnostics;
-  const labelDeliveries: Array<LabelChannelDelivery> = [];
+  const nodeLabelDeliveries: Record<number, Array<ChannelDelivery<IRNodeLabel>>> = {};
+  const pathLabelDeliveries: Record<number, Array<ChannelDelivery<IRPathLabel>>> = {};
+  let hasNodeDeliveries = false;
+  let hasPathDeliveries = false;
 
   for (const [index, label] of labelEntries<IRPlotLabelEncoding>(mark.encodings?.label).entries()) {
     if ('channels' in label && label.channels !== undefined) {
@@ -217,6 +276,9 @@ const resolveLabelDeliveries = (
       }
     }
 
+    const nodeBucket: Array<ChannelDelivery<IRNodeLabel>> = [];
+    const pathBucket: Array<ChannelDelivery<IRPathLabel>> = [];
+
     for (const [target, binding] of labelEncodingBindings(label)) {
       const definition = channelRegistry.get(target);
       const location = `Mark "${mark.id ?? mark.type}" label[${index}].${target}`;
@@ -237,46 +299,19 @@ const resolveLabelDeliveries = (
           throw new RetikzPlotError(`${location}: label channel resolution failed`, { cause });
         }
         if (resolution === undefined) continue;
-        labelDeliveries.push({
-          host: 'node',
-          index,
-          apply: (output, row) => {
-            let value: JsonValue | undefined;
-            try {
-              value = resolution.resolver(row);
-            } catch (cause) {
-              throw new RetikzPlotError(`${location}: label channel delivery failed`, { cause });
-            }
-            if (value === undefined) {
-              if (diagnostics !== undefined) {
-                reportChannelRowFailure(diagnostics, {
-                  channel: diagnosticChannel,
-                  labelIndex: index,
-                  field,
-                  row,
-                  raw: readFieldPath(row, field),
-                });
-              }
-              return;
-            }
-            const deliveryContext = { mark, row, labelIndex: index };
-            if (isBuiltin) {
-              try {
-                writer(output, value as never, deliveryContext);
-              } catch (cause) {
-                throw new RetikzPlotError(`${location}: label channel delivery failed`, { cause });
-              }
-              return;
-            }
-            const draft = structuredClone(output);
-            try {
-              writer(draft, value as never, deliveryContext);
-            } catch (cause) {
-              throw new RetikzPlotError(`${location}: label channel delivery failed`, { cause });
-            }
-            commitIsolatedLabelDraft(output, draft);
-          },
-        });
+        nodeBucket.push(
+          createLabelDelivery({
+            channel: target,
+            location,
+            diagnosticChannel,
+            labelIndex: index,
+            field,
+            isBuiltin,
+            resolution,
+            writer,
+            diagnostics,
+          }),
+        );
       } else {
         const writer = definition.deliver?.pathLabel;
         if (writer === undefined) throw new RetikzPlotError(`${location}: unsupported label host`);
@@ -287,51 +322,36 @@ const resolveLabelDeliveries = (
           throw new RetikzPlotError(`${location}: label channel resolution failed`, { cause });
         }
         if (resolution === undefined) continue;
-        labelDeliveries.push({
-          host: 'path',
-          index,
-          apply: (output, row) => {
-            let value: JsonValue | undefined;
-            try {
-              value = resolution.resolver(row);
-            } catch (cause) {
-              throw new RetikzPlotError(`${location}: label channel delivery failed`, { cause });
-            }
-            if (value === undefined) {
-              if (diagnostics !== undefined) {
-                reportChannelRowFailure(diagnostics, {
-                  channel: diagnosticChannel,
-                  labelIndex: index,
-                  field,
-                  row,
-                  raw: readFieldPath(row, field),
-                });
-              }
-              return;
-            }
-            const deliveryContext = { mark, row, labelIndex: index };
-            if (isBuiltin) {
-              try {
-                writer(output, value as never, deliveryContext);
-              } catch (cause) {
-                throw new RetikzPlotError(`${location}: label channel delivery failed`, { cause });
-              }
-              return;
-            }
-            const draft = structuredClone(output);
-            try {
-              writer(draft, value as never, deliveryContext);
-            } catch (cause) {
-              throw new RetikzPlotError(`${location}: label channel delivery failed`, { cause });
-            }
-            commitIsolatedLabelDraft(output, draft);
-          },
-        });
+        pathBucket.push(
+          createLabelDelivery({
+            channel: target,
+            location,
+            diagnosticChannel,
+            labelIndex: index,
+            field,
+            isBuiltin,
+            resolution,
+            writer,
+            diagnostics,
+          }),
+        );
       }
+    }
+
+    if (nodeBucket.length > 0) {
+      nodeLabelDeliveries[index] = nodeBucket;
+      hasNodeDeliveries = true;
+    }
+    if (pathBucket.length > 0) {
+      pathLabelDeliveries[index] = pathBucket;
+      hasPathDeliveries = true;
     }
   }
 
-  return labelDeliveries;
+  return {
+    ...(hasNodeDeliveries ? { nodeLabelDeliveries } : {}),
+    ...(hasPathDeliveries ? { pathLabelDeliveries } : {}),
+  };
 };
 
 /** 确定可提升到外层 `IRScope.defaults.style` 的未编码共享静态样式（优先级裁决归 resolve 层） */
@@ -399,8 +419,8 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
   );
 
   const values: Record<string, ChannelValueResolver> = {};
-  const nodeDeliveries: Array<NodeChannelDelivery> = [];
-  const pathDeliveries: Array<PathChannelDelivery> = [];
+  const nodeDeliveries: Array<ChannelDelivery<IRNode>> = [];
+  const pathDeliveries: Array<ChannelDelivery<IRPath>> = [];
   const descriptors: Array<ScaleDescriptor> = [];
 
   const staticFill = authoredMarkProperty<IRPaintValue>(mark, 'fill');
@@ -431,7 +451,12 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
   };
 
   const { text, labelTexts } = resolveBuiltinTextChannels(mark, context);
-  const labelDeliveries = resolveLabelDeliveries(mark, markHost, context, definitionContext);
+  const { nodeLabelDeliveries, pathLabelDeliveries } = resolveLabelDeliveries(
+    mark,
+    markHost,
+    context,
+    definitionContext,
+  );
   const scopeStyle = resolveStaticScopeStyle(mark);
 
   for (const definition of channelRegistry.values()) {
@@ -493,7 +518,8 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
     values,
     nodeDeliveries,
     pathDeliveries,
+    ...(nodeLabelDeliveries === undefined ? {} : { nodeLabelDeliveries }),
+    ...(pathLabelDeliveries === undefined ? {} : { pathLabelDeliveries }),
     descriptors,
-    labelDeliveries,
   };
 };

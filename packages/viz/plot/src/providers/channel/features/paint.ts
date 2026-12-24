@@ -11,8 +11,8 @@ import { isFiniteNumber } from '@retikz/math';
 import type {
   AnyChannelDefinition,
   ChannelDefinition,
-  ChannelDelivery,
   ChannelScaleResolveContext,
+  ChannelWriters,
 } from '../../../contract';
 import { channelField, channelScale, defineChannel, isBuiltinScaleOperation } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
@@ -26,7 +26,7 @@ export type ColorChannelDefinitionOptions = {
   /** 图例呈现形式；无图例时省略 */
   legend?: ChannelDefinition<IRPaintValue>['legend'];
   /** 可选 Core IR 宿主投递器；省略表示纯语义颜色通道 */
-  deliver?: ChannelDelivery<IRPaintValue>;
+  deliver?: ChannelWriters<IRPaintValue>;
 };
 
 const colorResolveContext = (

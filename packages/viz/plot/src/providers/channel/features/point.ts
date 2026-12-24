@@ -185,8 +185,8 @@ export const POINT_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
     legend: LegendForm.Size,
     resolve: (ctx, binding) => resolveSizeChannel(ctx, binding),
     deliver: {
-      node: (node, value, context) => {
-        if (context.nodeKind === 'pointGlyph') node.layout = { ...node.layout, minimumSize: value * Math.SQRT2 };
+      node: (node, value) => {
+        node.layout = { ...node.layout, minimumSize: value * Math.SQRT2 };
       },
     },
   }),
@@ -195,8 +195,8 @@ export const POINT_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
     legend: LegendForm.Symbol,
     resolve: (ctx, binding) => resolveShapeChannel(ctx, binding),
     deliver: {
-      node: (node, value, context) => {
-        if (context.nodeKind === 'pointGlyph') node.shape = cloneShapeValue(value);
+      node: (node, value) => {
+        node.shape = cloneShapeValue(value);
       },
     },
   }),
